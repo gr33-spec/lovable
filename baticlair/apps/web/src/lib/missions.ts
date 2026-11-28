@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, messageErreur } from "@/lib/api";
 import { santeUneFois } from "@/lib/sante";
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
@@ -108,7 +108,8 @@ export function phraseErreur(e: unknown): string {
     if (e.status === 413) return "Ce fichier est trop lourd (4 Mo au plus).";
     return e.message;
   }
-  return "Ça n'a pas marché. Réessaie dans un instant.";
+  // Jamais une phrase vague (test `erreurs-precises`) : le message de l'erreur et son code support.
+  return messageErreur(e);
 }
 
 /** Ouvre un fichier professionnel par son lien privé et temporaire (5 minutes), dans l'afficheur de l'application. */

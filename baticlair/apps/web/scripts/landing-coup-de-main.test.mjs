@@ -32,19 +32,19 @@ test("la landing : le titre, la deuxième promesse, le coup de main mot pour mot
   assert.doesNotMatch(landing, /\d+\s?€/);
 });
 
-// Greg, 31 octobre 2026 (« Ma liste de matériaux ») : « Importer un document », « Saisir ma liste », « Décrire mon chantier ».
+// RÈGLE CHANGÉE (Greg, 12, 16 et 27 novembre 2026) : avant, « Importer un document », « Saisir ma liste », « Décrire mon
+// chantier » (31 octobre) → « Nouveau quantitatif » ouvre trois cartes, « Je saisis ma liste », « Mobiiz m'aide », « À la
+// voix » (`ChoixCreation`, par `PorteCreation`). Le test suit l'écran en place ; l'écran n'a pas changé ici.
 test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", () => {
-  const nouveau = sansCommentaires(lire("app/(app)/chantiers/nouveau/page.tsx"));
-  const ordre = ["<ImporterUnDocument", "<SaisieListeReprise", "<BoutonDecrire"].map((t) => nouveau.indexOf(t));
+  const page = sansCommentaires(lire("app/(app)/chantiers/nouveau/page.tsx"));
+  assert.ok(page.includes("<PorteCreation"));
+  const choix = sansCommentaires(lire("components/choix-creation.tsx"));
+  const ordre = ['titre="Je saisis ma liste"', `titre="Mobiiz m'aide"`, 'titre="À la voix"'].map((t) => choix.indexOf(t));
   assert.ok(ordre.every((i) => i > 0), JSON.stringify(ordre));
   assert.deepEqual([...ordre].sort((a, b) => a - b), ordre);
-  for (const t of ["Importer un document", "Devis, liste, photo, PDF ou capture d'écran.", "Saisir ma liste", "J'ajoute directement les matériaux, quantités et unités."])
-    // Le texte brut : `accept="image/*"` ouvrirait un faux commentaire pour `sansCommentaires`.
-    assert.ok(lire("app/(app)/chantiers/nouveau/page.tsx").includes(t.replace(/'/g, "&apos;")), t);
-  const decrire = sansCommentaires(lire("components/decrire-mon-chantier.tsx"));
-  assert.ok(decrire.includes("Décrire mon chantier") && decrire.includes("À l&apos;écrit ou au micro."));
-  // Ce que voit l'artisan : les lignes d'import (« coup-de-main-ia ») ne s'affichent pas.
-  assert.doesNotMatch(nouveau.replace(/^import .*$/gm, ""), INTERDITS);
+  for (const t of ["À partir d'une photo, d'un devis, d'un PDF, d'une liste ou de ce que je dis. Je vérifie tout.", "Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer."]) assert.ok(choix.includes(t), t);
+  // Ce que voit l'artisan : jamais « IA », « automatique », « précis », « exact » (les commentaires sont retirés).
+  assert.doesNotMatch(choix.replace(/^import .*$/gm, ""), INTERDITS);
   const tarifs = sansCommentaires(lire("app/(public)/tarifs/page.tsx"));
   // Greg, 29 octobre 2026 : la phrase vient de `TARIFS` (domaine), la même partout.
   assert.ok(tarifs.includes("TARIFS.enUneLigne"));
@@ -72,11 +72,13 @@ test("la landing premium V3 : conditions en vigueur, aucun mot interdit, aucun l
   assert.match(client, /Aucun prix ni pourcentage d’économie garanti/);
 });
 
-// Greg, 1er novembre 2026 : les deux compteurs, séparés, mot pour mot ; jamais un total unique.
-test("Ma liste de matériaux : « Analyses disponibles », deux compteurs séparés, la saisie et la description gratuites", () => {
+// RÈGLE CHANGÉE (Greg, 15 novembre 2026, nouveaux tarifs) : avant, « Analyses disponibles » et deux compteurs (devis,
+// photos) → aucun compteur ni barre à l'écran ; un compte gratuit lit ce qui lui reste seulement dans la fenêtre
+// « Analyser ce document ? », qui dit le type reconnu, puis « Annuler » ou « Analyser le document ».
+test("Ma liste de matériaux : aucun compteur à l'écran ; la fenêtre « Analyser ce document ? » dit le type reconnu", () => {
   const info = sansCommentaires(lire("components/coup-de-main-ia.tsx"));
-  for (const t of ["Analyses disponibles", "Devis PDF :", "{quotas.analyses.restantes}", "Photos et listes :", "{quotas.scans.restantes}", "Saisie manuelle et description :", "gratuites"]) assert.ok(info.includes(t), t);
-  assert.doesNotMatch(info, /analyses\.restantes\s*\+\s*quotas\.scans|scans\.restantes\s*\+/);
-  const page = lire("app/(app)/chantiers/nouveau/page.tsx");
-  for (const t of ["Ce document semble être un devis. Son analyse utilisera 1 analyse de devis.", "Ce document semble être une liste. Son analyse utilisera 1 analyse de photo ou de liste.", "Annuler", "Analyser le document"]) assert.ok(page.includes(t), t);
+  for (const t of ["Analyses disponibles", "quotas.analyses.restantes", "quotas.scans.restantes"]) assert.ok(!info.includes(t), t);
+  const fenetre = lire("components/nouveau-quantitatif.tsx");
+  for (const t of ["Analyser ce document ?", "Ce document semble être un devis", "Ce document semble être une liste", "Annuler", "Analyser le document"]) assert.ok(fenetre.includes(t), t);
 });
+

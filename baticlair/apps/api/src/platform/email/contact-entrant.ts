@@ -1,4 +1,7 @@
-import { BANDEAU_EXTERNE, contenuDangereux, expediteurEntrant, liensDesactives, objetExterne, pieceDangereuse, verdictEntrant, type Authentification, type VerdictEntrant } from "@baticlair/domain";
+// Audit de nuit du 28 novembre 2026 (accord de Greg) : l'adresse nue vient du moteur, la version qui lit le DERNIER
+// « <…> » hors guillemets (un « <contact@mobiiz.fr> » écrit dans le nom affiché ne trompe plus le tri). Avant : une copie
+// locale qui prenait le premier « <…> » venu.
+import { adresseNue, BANDEAU_EXTERNE, contenuDangereux, expediteurEntrant, liensDesactives, objetExterne, pieceDangereuse, verdictEntrant, type Authentification, type VerdictEntrant } from "@baticlair/domain";
 import type { AppLogger } from "../logging/logger.js";
 import type { TransactionalEmail, TransactionalEmailSender } from "./email.port.js";
 
@@ -115,11 +118,6 @@ export class LecteurEmailRecuDeTest implements LecteurEmailRecu {
     return Promise.resolve({ from: e.from ?? "", to: e.to ?? [], subject: e.subject ?? "", date: e.date ?? new Date().toISOString(), text: e.text ?? null, html: e.html ?? null, attachments: pieces.filter((p) => !retenues.includes(p.filename)), tropLourdes: e.tropLourdes ?? [], // Sans verdict déposé, le message est celui d'un expéditeur authentifié (comme Resend pour un vrai négoce).
       authentification: e.authentification === undefined ? { spf: "pass", dkim: "pass", dmarc: "pass" } : e.authentification, piecesRetenues: [...(e.piecesRetenues ?? []), ...retenues] });
   }
-}
-
-/** L'adresse nue d'un « Nom <adresse> ». */
-export function adresseNue(s: string): string {
-  return (/<([^>]+)>/.exec(s)?.[1] ?? s).trim().toLowerCase();
 }
 
 /** Le verdict d'un message relu (Greg, 22 novembre 2026) : authentification, pièces jointes, usurpation du domaine. */
