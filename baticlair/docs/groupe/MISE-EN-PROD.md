@@ -1,130 +1,277 @@
-# BatiClair Groupé : checklist de mise en production
+# Mobiiz : mise en production, le jour J
 
-Plan du 20 octobre 2026, bloc 11. À dérouler dans l'ordre, le jour J, par Greg. Rien de tout cela n'est fait sans son accord.
+Réécrit le 28 novembre 2026 (audit de nuit, décisions de Greg).
 
-## 0. Go prod : à faire AVANT toute mise en production (Greg, 25 octobre 2026)
+Ce qui a été retiré de l'ancienne version, périmé :
+- les PR #284 à #287 ;
+- la facture de commission et les variables `FACTURE_EMETTEUR_*` (il n'y a pas de commission) ;
+- les adresses `baticlair.fr` ;
+- le « premier lot de test » de l'ancien groupé ;
+- les migrations d'octobre (elles sont jouées par `prisma migrate deploy`).
 
-- [ ] **Sauvegarde nocturne rebranchée sur la base de PRODUCTION** (Greg, 27 novembre 2026) : aujourd'hui `SAUVEGARDE_DATABASE_URL` (GitHub › Settings › Environments › `sauvegarde`) pointe sur la base du SITE DE TEST. Le rôle `sauvegarde` du site de test (branche Neon `preview/claude/saas-achat-artisans-prompt-1lyihx`) a été créé le 27 novembre 2026 EN SQL, en lecture seule (vérifié : écritures refusées). Au lancement : RECRÉER ce rôle sur la branche Neon `main`, lui aussi EN SQL (`CREATE ROLE sauvegarde LOGIN PASSWORD '…' NOSUPERUSER NOCREATEDB NOCREATEROLE; GRANT pg_read_all_data TO sauvegarde; ALTER ROLE sauvegarde SET default_transaction_read_only = on;`) : un rôle créé par la console ou l'API Neon reçoit les droits d'administration (`neon_superuser`) et peut écrire. Puis remplacer le secret par son adresse DIRECTE (sans pooler), lancer le workflow « Sauvegarde de la base » à la main et vérifier son étape « Test de restauration ». Garder une sauvegarde du site de test tant qu'il sert, ou l'arrêter.
-- [ ] **La sauvegarde prévient la production** (Greg, 28 novembre 2026) : dans `.github/workflows/sauvegarde-base.yml`, `MOBIIZ_API` passe de `https://api-test.mobiiz.fr` à l'adresse de l'API de production, EN MÊME TEMPS que `SAUVEGARDE_DATABASE_URL` passe sur la base de production ; vérifier qu'une exécution à la main arrive dans Admin (`GET /v1/admin/sauvegarde`) et qu'un essai depuis une branche envoie bien l'e-mail « ESSAI de l'alerte ».
-- [ ] **Vercel Pro** sur l'équipe gr33-spec : obligatoire pour un usage commercial. Remettre alors la clôture de la commande du mois à l'heure (tâches planifiées horaires au lieu d'une fois par jour, `vercel.json` de l'API ; en test la clôture se fait vers 11 h UTC).
-- [ ] **Supprimer l'admin de test** `delivered+admin-recette@resend.dev` de `GROUPE_ADMINS` (projet baticlair-api, Preview, branche `claude/saas-achat-artisans-prompt-1lyihx`) : il n'a été ajouté que pour la recette en ligne du cycle complet. Il n'est pas, et ne doit jamais être, dans la variable de Production : vérifier que celle-ci ne contient que l'adresse de Greg.
-- [ ] **Référencement : ouvrir mobiiz.fr aux moteurs** (Greg, 28 novembre 2026, `docs/referencement/search-console-bing.md`) : projet du site, variable `INDEXATION_SITE=on` en **Production seulement** (jamais en Preview : le site de test reste caché) ; `www.mobiiz.fr` redirigé vers `mobiiz.fr` ; puis vérifier `https://mobiiz.fr/robots.txt` (ligne `Sitemap:`), `https://mobiiz.fr/sitemap.xml` (6 pages), l'absence de `X-Robots-Tag` sur `/` et `/tarifs`, sa présence sur `/connexion` ; envoyer le sitemap dans Search Console. `PAGES_ENTREPRISES_INDEXEES` reste éteint tant que Greg n'ouvre pas les sites des artisans.
-  - **Search Console et Bing (Greg, au lancement, 28 novembre 2026)** : propriété « Domaine » `mobiiz.fr` ; la ligne TXT `google-site-verification=…` se pose dans Vercel › Domains › mobiiz.fr › DNS Records (Name vide, Type TXT), sans toucher à la ligne `forward-email` ; puis « Valider », rapport « Pages » (aucune adresse de test indexée), sitemap ; Bing Webmaster Tools par import depuis Search Console. Pas à pas complet : `docs/referencement/search-console-bing.md`.
-  - **Protection anti-robots de Vercel** : le 28 novembre 2026, une lecture de `robots.txt` sur le site de test a reçu la page « Vercel Security Checkpoint » (défi navigateur) au lieu du fichier. Avant d'ouvrir aux moteurs : dans Vercel › projet du site › Firewall, vérifier que ni « Attack Challenge Mode » ni une règle « Bot Protection » / « Challenge » ne s'applique à `mobiiz.fr` (ou qu'elle laisse passer les robots vérifiés) ; puis lire `https://mobiiz.fr/robots.txt` et `/` avec l'agent Googlebot et un agent ordinaire, plusieurs fois de suite : réponse 200 avec le vrai contenu, jamais la page de défi ; dans Search Console, « Inspection de l'URL » › « Tester l'URL en direct » sur `/` et `/tarifs`.
-- [ ] **Discrétion des infos société, relue par l'avocat** (Greg, 28 novembre 2026) : pied des sites des artisans (« Hébergement : Mobiiz,
-  contact@mobiiz.fr, coordonnées complètes dans les mentions légales de Mobiiz ; serveurs Vercel Inc. ») et pied des e-mails (« Mobiiz ·
-  contact@mobiiz.fr · Mentions légales ») ; l'adresse du siège n'est que dans les mentions légales (en `noindex`) et les factures.
-  Si Greg domicilie le siège, mettre la nouvelle adresse dans `apps/web/src/lib/legal.ts` et `packages/domain/src/groupe/marque.ts`.
-- [ ] **Page « Couvreurs de Bretagne » hors production** (Greg, 19 novembre 2026 : mise de côté, la carte passe dans l'onboarding). Elle n'est liée nulle part et répond « Page introuvable » quand `VERCEL_ENV=production` (`apps/web/src/app/(public)/[pageLocale]/page.tsx`). Vérifier en production que `/couvreurs-bretagne` donne 404, et qu'aucun lien n'y mène.
-- [ ] **Conditions négoces, version candidate du 21 novembre 2026** (`docs/groupe/conditions-negoces-candidate-2026-11-21.md`, repères de prix) : relue par l'avocat AVANT toute publication (changement majeur : réacceptation de chaque négoce, `CONDITIONS_NEGOCE_MAJEURE`), avec ses 4 points (seuil de trois négoces et droit de la concurrence, intérêt légitime, textes CGU et confidentialité, réacceptation). Aucun repère de prix ne se montre avant.
-- [ ] **Publication des sites réservée à l'abonnement** (Greg, 28 novembre 2026 : « oui, mais coupée jusqu'au lancement, pour que mes testeurs puissent tout essayer ») : au lancement, poser `SITE_PUBLICATION_PAYANTE=on` ET `SITE_PUBLICATION_PAYANTE_DEPUIS=<date du lancement, AAAA-MM-JJ>` (projet baticlair-api, Production). Effet : publier demande un abonnement en cours (contrôle côté serveur) ; le site d'un compte sans abonnement, ou dont l'abonnement est fini, reste en ligne 30 jours après la fin (ou après la date du lancement), reçoit un e-mail et une alerte 7 jours avant, puis est retiré de la ligne chaque nuit (`menage`), sans rien effacer. Vérifier d'abord que l'article des CGU sur le site après résiliation est publié (point avocat ci-dessous). Code : `publicationPermise`, `etatDuSiteApresFin`, `sitesApresFinAbonnement` ; tests `apps/api/test/site-brouillon-publie.test.ts`.
-- [ ] Clés Stripe **live** (accord de Greg) et prix live créés par `apps/api/scripts/stripe-creer-prix.mjs --reel`.
-  **Offre de lancement (Greg, 28 novembre 2026)** : le produit « Pro » avec QUATRE prix, tous HT (`tax_behavior=exclusive`), en euros :
-  19,90 € par mois et 199 € par an (offre de lancement, `STRIPE_PRIX_PRO_LANCEMENT`, `STRIPE_PRIX_PRO_LANCEMENT_ANNUEL`),
-  29,90 € par mois et 299 € par an (prix normal, `STRIPE_PRIX_PRO`, `STRIPE_PRIX_PRO_ANNUEL`) ; plus Pro Max 49 € / 490 €
-  (`STRIPE_PRIX_PROMAX`, `_ANNUEL`), masqué au lancement mais requis par la configuration. Les poser dans Vercel (projet
-  baticlair-api, Production). Sans les deux prix de lancement, le paiement de Pro est refusé pendant l'offre (jamais le prix
-  normal à sa place). Le jour J : vérifier Admin › Réglages › « Offre de lancement » = en cours. Le jour où Greg la termine :
-  le même interrupteur, rien à toucher chez Stripe (les abonnés gardent leur prix). Code FONDATEUR : ses deux coupons
-  (`FONDATEUR_6MOIS`, `FONDATEUR_VIE`) et le code de promotion ne se créent en production qu'avec l'accord de Greg ; il n'est
-  proposé nulle part, seulement par le lien `mobiiz.fr/abonnement?code`.
-- [ ] `BATICLAIR_ANTHROPIC_KEY` : cochée Production et Preview depuis le 25 octobre ; l'ancienne `ANTHROPIC_API_KEY` (refusée par Anthropic) peut être supprimée.
-- [x] Renvoi de bonjour@mobiiz.fr vers la boîte de Greg (Forward Email, gratuit, DNS seulement) : vérifier qu'il marche encore, et passer au besoin à une vraie boîte. **Remplacé le 26 octobre 2026** : MX chez Resend, contact@ (et bonjour@) renvoyées à l'admin par l'API (`EMAILS.md`). En production : créer le webhook Resend vers l'API de production et poser `RESEND_WEBHOOK_SECRET`, `CONTACT_RENVOI_VERS`, `EMAIL_EXPEDITEUR=contact`.
+L'ancien texte reste dans l'historique de git.
 
-## 1. Avant de fusionner
+**Qui fait quoi.**
+- **Greg** fait tout ce qui touche aux paiements, à son identité et à ses codes de double authentification :
+  - se connecter aux consoles (Neon, Anthropic, Resend, Stripe, Cloudflare, GitHub) ;
+  - créer les clés et les coller lui-même ;
+  - accepter les contrats ;
+  - payer.
+- **Claude Code** fait le reste, sur son accord :
+  - le code et les tests ;
+  - la fusion ;
+  - les variables NON secrètes de Vercel ;
+  - les contrôles en ligne.
+- **Une clé ne passe jamais par une discussion** : Greg la crée et la pose lui-même dans Vercel ou GitHub.
 
-- [ ] PR #284 relue, verte (CI), Claude Approvals passée.
-- [ ] PR #285 (pages légales, basée sur #284) relue : fusionner dans #284 ou juste après. Les textes ont été relus par un avocat (CGU, conditions négoce, confidentialité, contrat d'apporteur d'affaires).
-- [ ] PR #286 (landing), #287 (PWA) : indépendantes, fusionnables avant ou après.
-- [ ] `docs/DECISIONS.md` relu : chaque décision prise seule est confirmée ou renversée.
-- [ ] `docs/A-FAIRE-RELIRE.md` traité avec l'avocat (19 points), et la rémunération tranchée : contrat PDF, page de dépôt et conditions négoce alignés (dette n° 23).
-- [ ] Indexation : retirer `X-Robots-Tag: noindex` pour la landing et les pages légales dans `apps/web/next.config.ts` (dette n° 26), le garder pour l'app.
-- [ ] Mentions légales : e-mail de contact, directeur de la publication, capital et RCS de BATI INVEST renseignés (`apps/web/src/lib/legal.ts`).
+**Règles.**
+- Rien n'est fait sans l'accord de Greg.
+- Chaque étape attend que la précédente soit vérifiée.
+- Tests verts avant et après chaque changement de code.
+- Après chaque mise en ligne : `/version` du site ET de l'API.
 
-## 2. Variables Vercel, projet API, environnement Production
+**Déjà fait** :
+- l'équipe Vercel gr33-spec est en Pro (27 novembre 2026) ;
+- la sauvegarde nocturne tourne sur la base du site de test, test de restauration réussi le 28 novembre 2026 ;
+- la double authentification GitHub est active ;
+- Secret Protection est activée sur le dépôt.
+
+## 0. Le jour J, dans l'ordre (19 étapes)
+
+### La veille
+
+**1. Décisions prises et codées.**
+- **Greg** confirme :
+  - les prix : offre de lancement à 19,90 € HT par mois ou 199 € HT par an ; prix normal à 29,90 € HT par mois ou 299 € HT
+    par an ;
+  - le passage du lancement au prix normal : pour qui, à partir de quand, avec 30 jours de préavis (CGU) ;
+  - Pro Max masqué ;
+  - le modèle d'IA de lecture (le site de test est en Sonnet ; le code par défaut est en Opus) ;
+  - `ASSISTANT_IA` allumé ou non en production.
+- **Claude Code** vérifie que la discussion « SaaS achat artisans » a fini, sur la branche de test, chaîne verte :
+  - les nouveaux prix (moteur, écrans, FAQ, e-mail de rappel annuel, script Stripe avec de NOUVELLES clés de recherche) ;
+  - le masquage de Pro Max ;
+  - les CGU / CGV à jour ;
+  - l'anonymat des achats groupés ;
+  - le lien « Mentions légales » des sites.
+
+**2. Le ménage du code** (`docs/audit-nuit/nettoyage-senior-2026-11-28.md`), une fois que les autres discussions ont fini.
+- **Claude Code** le fait par petites étapes, tests verts avant et après chacune.
+- Il supprime aussi les deux points « risqués », accord de Greg du 28 novembre 2026 : l'ancienne limite de chantiers
+  (`billing`, `paywall`) et l'ancien mode démo (`acces-demo`).
+
+**3. Clés de production NEUVES, séparées de celles du test.**
+- **Greg** les crée, chacune dans sa console. Aucune clé du site de test ne va en production : elles ont toutes servi à
+  des discussions.
+
+| Clé | Où la créer | Où la poser (Production seulement) |
+|---|---|---|
+| Base de données | Neon : projet, branche `main`, « Connect » ; mot de passe du propriétaire neuf | `DATABASE_URL` (projet baticlair-api) |
+| Clé API Neon | Neon › Account › API keys : la clé du test donne accès à toute l'organisation, la supprimer | nulle part dans l'app (outil d'administration seulement) |
+| IA | Anthropic Console : une clé « production », avec un plafond de dépense mensuel | `BATICLAIR_ANTHROPIC_KEY` |
+| E-mails | Resend : une clé limitée à l'envoi, sur le domaine de production | `RESEND_API_KEY` |
+| Paiement | Stripe : clés **live** (compte activé) | `STRIPE_SECRET_KEY`, puis `STRIPE_WEBHOOK_SECRET` (étape 13) |
+| Tâches planifiées | 32 octets aléatoires | `CRON_SECRET` |
+| Réception des e-mails | Resend › Webhooks (étape 12) | `RESEND_WEBHOOK_SECRET` |
+| Sessions et liens signés | 32 octets aléatoires | `AUTH_SECRET` |
+| Chiffrement des fichiers | 32 octets aléatoires, **gardés aussi hors de Vercel** : une clé perdue rend les fichiers illisibles | `CHIFFREMENT_CLE` |
+| Anti-robot | Cloudflare › Turnstile : un site `mobiiz.fr` | `TURNSTILE_SECRET_KEY` (API), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (site) |
+| SIRET | INSEE (API Sirene) | `INSEE_API_KEY` |
+
+**4. Services de production.**
+- **Greg** crée le stockage des photos : Vercel › Storage › Blob « mobiiz-photos », relié au projet baticlair-api en
+  **Production**. Le stockage « mobiiz-photos-test » n'est relié qu'à la prévisualisation ; sans stockage, les photos des
+  sites sont coupées en production.
+- **Claude Code** pose `PHOTOS_BLOB_URL` sur le projet du site, en Production.
+- **Greg** vérifie le domaine d'envoi `mobiiz.fr` dans Resend (SPF, DKIM).
+
+### Le matin
+
+**5. Sauvegarde juste avant.** **Greg** crée, dans Neon, une branche ou un instantané de `main`. **Claude Code**
+vérifie qu'il existe avant de continuer.
+
+**6. Fusion de la branche de test dans `main`.**
+- **Claude Code**, avec l'accord de Greg :
+  - fusionne la branche de test dans `main`, après une dernière chaîne complète verte ;
+  - pousse ;
+  - suit la construction de production des deux projets ;
+  - vérifie que `prisma migrate deploy` a joué toutes les migrations sur Neon `main` (migrations additives seulement).
+- Avant la fusion, vérifier que l'auteur des commits est bien gr33-spec (`git config author.email`) : sinon Vercel
+  refuse la mise en ligne quand le dépôt est privé.
+
+**7. Rattacher mobiiz.fr.**
+- Aujourd'hui, mobiiz.fr n'est rattaché à aucun projet Vercel. **Claude Code** :
+  - rattache `mobiiz.fr` au projet du site ;
+  - redirige `www.mobiiz.fr` vers `mobiiz.fr` ;
+  - donne son adresse de production à l'API (sous-domaine à choisir par Greg, par exemple `api.mobiiz.fr`) ;
+  - pose `WEB_APP_URL=https://mobiiz.fr` et `API_URL`.
+- **Greg** confirme le sous-domaine de l'API.
+
+**8. Variables de production.**
+- **Greg** pose les clés de l'étape 3.
+- **Claude Code** pose les variables non secrètes, puis relit la liste complète (section 1).
+- **Claude Code** vérifie l'ABSENCE en Production de :
+  - `SIRETS_DE_TEST` : la configuration refuse désormais de démarrer s'il est posé, comme la démo ;
+  - `ACCES_DEMO`, `DEMO_PUBLIQUE` et `CHANTIER_FICTIF` ;
+  - `SIRET_VERIFICATION=forme` ;
+  - les anciennes `STRIPE_PRICE_ID_*` et l'ancienne `ANTHROPIC_API_KEY`.
+
+**9. Stripe live.**
+- **Greg** active le compte Stripe live (identité, compte bancaire) et règle le portail client : résiliation, changement
+  de carte, factures.
+- **Claude Code** lance `apps/api/scripts/stripe-creer-prix.mjs --reel` avec les nouveaux prix, puis pose les variables
+  `STRIPE_PRIX_*`.
+  Offre de lancement (Greg, 28 novembre 2026) : produit « Pro », quatre prix HT en euros : 19,90 €/mois et 199 €/an
+  (`STRIPE_PRIX_PRO_LANCEMENT`, `STRIPE_PRIX_PRO_LANCEMENT_ANNUEL`), 29,90 €/mois et 299 €/an (`STRIPE_PRIX_PRO`,
+  `STRIPE_PRIX_PRO_ANNUEL`). Sans les deux prix de lancement, le paiement de Pro est refusé pendant l'offre (jamais le prix
+  normal à la place). Le jour J : Admin › Réglages › « Offre de lancement » = en cours ; la fin de l'offre se fait par ce
+  même interrupteur, rien à toucher chez Stripe. Pro Max reste masqué (`PRO_MAX` non posé).
+- **Le code FONDATEUR est gardé en réserve** : aucun coupon live n'est créé, et la case du code n'est pas affichée.
+  Il ne sera créé que sur une nouvelle décision de Greg.
+
+**10. Admin de production.**
+- **Greg**, avec sa double authentification :
+  - pose l'adresse d'alerte (Admin › Réglages, double validation ; aujourd'hui sa boîte Hotmail) ;
+  - laisse Mission sur « coupé » ;
+  - vérifie les plafonds IA (5 € Pro, 20 € Pro Max) ;
+  - vérifie que `GROUPE_ADMINS` (Production) ne contient que son adresse.
+
+### La mise en ligne
+
+**11. Textes légaux.** **Claude Code** publie :
+- les CGU / CGV, la politique de confidentialité et les mentions légales candidates du 28 novembre (`docs/legal/`),
+  avec le portable de Greg dans les mentions légales seulement ;
+- en montant `VERSION_CGU` et `VERSION_CGU_MAJEURE` : chaque compte accepte la nouvelle version.
+
+Il garde en attente les conditions négoces candidates du 21 novembre (repères de prix), qui demandent l'avocat. La
+discrétion des infos société (pied des sites et des e-mails) est déjà en ligne ; elle sera relue par l'avocat.
+
+**12. E-mails entrants.**
+- **Greg** crée, dans Resend, le webhook `email.received` vers `https://<API de production>/v1/webhooks/resend` et pose
+  `RESEND_WEBHOOK_SECRET`.
+- **Claude Code** pose `CONTACT_RENVOI_VERS`, `EMAIL_EXPEDITEUR=contact` et `EMAIL_DOMAINE=mobiiz.fr`. Il vérifie
+  ensuite qu'un e-mail écrit à contact@mobiiz.fr arrive dans la boîte d'alerte.
+
+**13. Webhook Stripe.** **Greg** crée, dans Stripe live, le webhook vers l'API de production et pose
+`STRIPE_WEBHOOK_SECRET`. **Claude Code** vérifie qu'un événement de test est reçu.
+
+**14. Sauvegarde rebranchée sur la production.**
+- **Greg** :
+  - crée le rôle `sauvegarde` sur la branche Neon `main`, EN SQL, depuis l'éditeur SQL de Neon (la console et l'API
+    Neon donneraient au rôle les droits d'administration) :
+    `CREATE ROLE sauvegarde LOGIN PASSWORD '…' NOSUPERUSER NOCREATEDB NOCREATEROLE; GRANT pg_read_all_data TO sauvegarde; ALTER ROLE sauvegarde SET default_transaction_read_only = on;`
+  - remplace le secret `SAUVEGARDE_DATABASE_URL` (GitHub › Settings › Environments › Sauvegarde) par l'adresse DIRECTE
+    (sans pooler) de ce rôle.
+- **Claude Code**, en même temps :
+  - fait passer `MOBIIZ_API` de `https://api-test.mobiiz.fr` à l'API de production, dans
+    `.github/workflows/sauvegarde-base.yml` ;
+  - lance le workflow à la main et lit « Test de restauration » ;
+  - vérifie le rapport dans Admin (`GET /v1/admin/sauvegarde`).
+- Garder ou arrêter la sauvegarde du site de test : décision de Greg.
+
+**15. Contrôles en ligne.**
+- **Claude Code** :
+  - `/version` du site et de l'API = le commit fusionné ;
+  - `GET /v1/health` dit `db: ok` ;
+  - `/couvreurs-bretagne` répond 404 et aucun lien n'y mène ;
+  - aucun Pro Max à l'écran (`/tarifs`, « Mon abonnement », FAQ) ;
+  - aucune mention de Mission en dehors du « Bientôt » ;
+  - inscription avec l'anti-robot ;
+  - un quantitatif de bout en bout (un vrai devis de Greg) ;
+  - une demande de prix vers l'adresse de Greg.
+- **Greg** paie un vrai abonnement avec sa carte, puis le résilie et le rembourse depuis Stripe.
+
+**16. Publication des sites réservée à l'abonnement.**
+- **Claude Code** pose `SITE_PUBLICATION_PAYANTE=on` et `SITE_PUBLICATION_PAYANTE_DEPUIS=<date du lancement,
+  AAAA-MM-JJ>` (projet baticlair-api, Production).
+- Effet :
+  - publier demande un abonnement en cours ;
+  - un site sans abonnement reste en ligne 30 jours ;
+  - un e-mail et une alerte partent 7 jours avant le retrait ;
+  - le site est ensuite retiré chaque nuit, sans rien effacer.
+- À faire seulement une fois les CGU publiées (étape 11). Tests : `apps/api/test/site-brouillon-publie.test.ts`.
+
+### L'ouverture aux moteurs (le jour même ou après)
+
+**17. Référencement** (`docs/referencement/search-console-bing.md`).
+- **Claude Code** :
+  - vérifie que le pare-feu de Vercel (Firewall : ni « Attack Challenge Mode » ni règle « Bot Protection » ou
+    « Challenge » sur `mobiiz.fr`) laisse passer les robots ;
+  - vérifie `robots.txt` et `/` avec l'agent Googlebot et un agent ordinaire, plusieurs fois de suite : réponse 200 avec
+    le vrai contenu, jamais la page « Vercel Security Checkpoint » ;
+  - pose `INDEXATION_SITE=on` (Production seulement, jamais en Preview) ;
+  - vérifie `robots.txt` (ligne `Sitemap:`), `sitemap.xml`, l'absence de `X-Robots-Tag` sur `/` et `/tarifs`, et sa
+    présence sur `/connexion`.
+- **Greg** :
+  - pose la ligne TXT de Google dans Vercel › Domains › mobiiz.fr › DNS Records (sans toucher à `forward-email`) ;
+  - valide la propriété « Domaine » dans Search Console ;
+  - envoie le sitemap ;
+  - importe le tout dans Bing Webmaster Tools ;
+  - lance « Inspection de l'URL » sur `/` et `/tarifs`.
+- `PAGES_ENTREPRISES_INDEXEES` reste éteint tant que Greg n'ouvre pas les sites des artisans aux moteurs.
+
+### Dans la semaine
+
+**18. Fermer les portes.**
+- **Greg** :
+  - accepte les contrats de sous-traitance (DPA) de Vercel, Neon, Resend, Anthropic (offre professionnelle, sans
+    entraînement), Cloudflare et Stripe (`RGPD-SOUS-TRAITANTS.md`) ;
+  - active la double authentification sur Vercel, Neon, Anthropic, Resend, Cloudflare (Stripe l'impose déjà) ;
+  - supprime l'ancienne `ANTHROPIC_API_KEY` et les clés du site de test qui ne servent plus ;
+  - passe le dépôt GitHub en privé, après avoir vérifié l'auteur des commits, puis relance les discussions ouvertes.
+- **Claude Code** retire l'admin de test `delivered+admin-recette@resend.dev` de `GROUPE_ADMINS`, en prévisualisation.
+
+**19. Après la première semaine.**
+- **Claude Code**, sur accord de Greg :
+  - passe DMARC de mobiiz.fr en `p=reject`, une fois les envois Resend vérifiés (accord du 22 novembre 2026) ;
+  - vérifie qu'une alerte d'erreur serveur arrive bien.
+- **Greg** fait tourner `CRON_SECRET` et `RESEND_WEBHOOK_SECRET` s'ils ont servi à des essais.
+
+## 1. Variables de production (référence pour l'étape 8)
+
+Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont posées par Greg ; le reste par Claude Code.
 
 | Variable | Valeur | Pourquoi |
 |---|---|---|
-| `GROUPE` | `on` | Allume le groupé (routes, onglet, tâche). Éteint : tout répond 404, l'onglet disparaît. |
-| `GROUPE_DEPARTEMENTS` | `22` | Première ouverture : les Côtes-d'Armor seules. Les autres voient « pas encore ouvert dans ton département ». Élargir ensuite (`22,29,35,56`), ou `*`. |
-| `GROUPE_ADMINS` | l'e-mail de Greg | L'admin du groupé (`/admin/groupe`). À défaut : `REFERENTIAL_VALIDATORS`. |
-| `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production ; `forme` est refusé au démarrage. |
-| `INSEE_API_KEY` | la clé d'intégration Sirene | Vérification du SIRET avant tout accès, et base négoces (`SIRENE_DEPARTEMENTS`, `SIRENE_NAF` par défaut : 22/29/35/56, 46.73A/B 47.52A/B). |
-| `EMAIL_PROVIDER` / `RESEND_API_KEY` / `EMAIL_DOMAINE` / `EMAIL_EXPEDITEUR` (prévisualisation : `EMAILS_AUTORISES`, `EMAIL_REDIRECTION`) | Resend, voir `EMAILS.md` | Demandes aux négoces, bons de commande, factures, relances. |
-| `REPONSES_DOMAINE` | le domaine de réception (`reponses.baticlair.fr`) | Adresse `Reply-To` `lot-<n°>@…` ; à configurer chez Resend en réception (« Receiving »), MX posés. |
-| `RESEND_WEBHOOK_SECRET` | `whsec_…` du webhook `email.received` → `POST /v1/webhooks/resend` | Sans lui, le webhook est fermé (une réponse par e-mail n'est pas traitée, le négoce garde son lien). |
-| `FACTURE_EMETTEUR_NOM` | `BATI INVEST` | Facture de commission. |
-| `FACTURE_EMETTEUR_FORME` | `SARL` | |
-| `FACTURE_EMETTEUR_SIRET` | `910 796 325 00017` | |
-| `FACTURE_EMETTEUR_ADRESSE` | `6 impasse du Ouipoure, 22620 Ploubazlanec` | |
-| `FACTURE_EMETTEUR_TVA` | `FR61910796325` | |
-| `FACTURE_TVA_POURCENT` | `20` | Assujettie. |
-| `CRON_SECRET` | à régénérer (32 octets aléatoires) | Tâches `regrouper` (6 h UTC chaque jour), `sirene` (5 h UTC chaque jour, page par page, un cycle complet par mois) et `rapport-mensuel` (le 1er du mois, 7 h UTC : l'e-mail « ce mois : X chantiers lus, Y € économisés, Z lots » à chaque artisan) ; Vercel l'envoie en `Bearer`. |
-| `WEB_APP_URL` | `https://app.baticlair.fr` (ou l'adresse du site) | Liens des e-mails, CORS. |
-| `AUTH_SECRET` | inchangé | Signe aussi les liens « pas concerné » / « stop » (expirent après 180 jours). |
+| `GROUPE` | `on` | Allume les achats groupés |
+| `GROUPE_DEPARTEMENTS` | `22` au lancement, puis élargir (`22,29,35,56`) | Départements ouverts |
+| `GROUPE_ADMINS` | l'adresse de Greg seulement | L'admin |
+| `ACHATS_GROUPES_V1` | décision de Greg | Les achats groupés « V1 » |
+| `METIERS_OUVERTS` | absent (Couverture et Peinture) ou la liste de Greg | Métiers ouverts à l'inscription |
+| `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production |
+| `LECTURES_IA_GRATUIT_TOTAL` | absent (3) | Analyses offertes ; le site de test en a 60 |
+| `BUDGET_IA_JOUR` | décision de Greg (2 € par défaut) | Alerte au-delà |
+| `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` | décision de Greg (étape 1) | Lecture des devis |
+| `ASSISTANT_IA` | décision de Greg | L'assistant |
+| `PAIEMENT` | `stripe` | Jamais `simule` en production (refusé au démarrage) |
+| `STRIPE_PRIX_*` | rendus par le script Stripe (étape 9) | Prix des formules |
+| `EMAIL_PROVIDER`, `EMAIL_DOMAINE`, `EMAIL_EXPEDITEUR`, `CONTACT_RENVOI_VERS` | Resend, `mobiiz.fr`, `contact` | Envoi et réception (`EMAILS.md`) |
+| `WEB_APP_URL` | `https://mobiiz.fr` | Liens des e-mails, CORS |
+| `SITE_PUBLICATION_PAYANTE`, `SITE_PUBLICATION_PAYANTE_DEPUIS` | `on`, date du lancement (étape 16) | Publication des sites réservée à l'abonnement |
+| `ALERT_EMAIL` | repli seulement ; l'adresse se règle dans l'admin | Alertes |
 
-Projet web : rien de nouveau (`API_URL` déjà posé).
+Projet **baticlair** (le site), Production : `API_URL`, `PHOTOS_BLOB_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, puis
+`INDEXATION_SITE=on` à l'étape 17.
 
-## 2 ter. Recentrage du 25 octobre 2026
+**Ne jamais poser en production** :
+- `SIRETS_DE_TEST`, `ACCES_DEMO`, `DEMO_PUBLIQUE` (refusés au démarrage) ;
+- `SIRET_VERIFICATION=forme`, `PAIEMENT=simule` (refusés au démarrage) ;
+- `CHANTIER_FICTIF=on` ;
+- `EMAILS_AUTORISES` et `EMAIL_REDIRECTION` (prévisualisation) ;
+- les anciennes `STRIPE_PRICE_ID_*`.
 
-- Migration `20261025180000_recentrage_demande_perso_regroupements` (colonnes ajoutées seulement, rien de supprimé).
-- Variables à poser en production : `ZONES_ACTIVES=22`, `PRIX_REPERES` et `SEUIL_VOLUME_MIN` validés par Greg (vides = aucune ligne groupable sans historique), `LECTURES_GRATUITES_MOIS=2`, `SEUIL_ZONE_ACTIVE=10`.
-- Nouveau cron `/v1/internal/demandes-perso` (déjà dans `apps/api/vercel.json`).
+## 2. Retour arrière
 
-## 3. Migrations
+- **Code** : dans Vercel, « Promote » le déploiement de production précédent (le site et l'API, ensemble). Les migrations
+  sont additives : l'ancien code tourne sur la nouvelle base.
+- **Données** : la branche ou l'instantané Neon de l'étape 5, et la sauvegarde nocturne chiffrée. Jamais de
+  restauration de toute la base sans Greg : procédure dans `docs/securite-sauvegardes-couts-2026-11-27.md`, partie 4.
+- **Achats groupés** : `GROUPE=off` (redéploiement) les éteint sans rien effacer. `GROUPE_DEPARTEMENTS=` (vide) ferme les
+  départements, sans éteindre l'admin.
+- **Mission** : l'interrupteur de l'admin, sans redéploiement.
 
-`vercel-build` lance `prisma migrate deploy` : les migrations du groupé s'appliquent au premier déploiement de production :
+## 3. Points juridiques en attente de l'avocat (ne bloquent pas le lancement, sauf mention)
 
-1. `20261019210000_groupe_donnees` (12 tables),
-2. `20261020180000_groupe_desistements`,
-3. `20261020190000_groupe_notifications`,
-4. `20261020200000_groupe_accords_factures` (tolérante : `IF NOT EXISTS`),
-5. `20261020210000_groupe_negoces_sirene`,
-6. `20261020230000_parametre_groupe`,
-7. `20261020220000_cgu` (PR #285).
-
-- [ ] Sauvegarde Neon (branche ou snapshot) juste avant le déploiement.
-- [ ] Après déploiement : `GET /v1/health` → `db: ok`, `features.groupe: true`.
-
-## 4. Ordre de fusion et de déploiement
-
-1. Fusionner #284 (groupé) → déploiement de production, `GROUPE=on`, `GROUPE_DEPARTEMENTS=22`.
-2. Fusionner #285 (pages légales) → la case CGU apparaît à l'inscription.
-3. Fusionner #286 (landing) et #287 (PWA).
-4. Lancer `GET /v1/internal/groupe/sirene` avec le `CRON_SECRET` jusqu'à `cycleTermine: true` (ou laisser la tâche quotidienne faire) : la base négoces se remplit.
-
-## 4 bis. Voir l'admin et « Mes lots » remplis sur la prévisualisation (jeu de démonstration)
-
-Jamais en production (la route y répond 403). Sur l'API de prévisualisation, avec le `CRON_SECRET` de la prévisualisation et l'e-mail du compte de Greg :
-
-```
-curl -X POST "https://baticlair-api-git-<branche>-gr33-spec.vercel.app/v1/internal/demo/jeu?entreprise=<e-mail de Greg>" -H "Authorization: Bearer $CRON_SECRET"
-```
-
-Crée 12 artisans du 22, 8 négoces, 3 lots (en cours, décidé, livré) et met l'entreprise de Greg dans chacun ; rejouable (l'ancien jeu est effacé d'abord). `curl -X DELETE …/v1/internal/demo/jeu` l'efface.
-
-## 5. Premier lot de test (avec l'adresse de Greg comme négoce)
-
-- [ ] Compte artisan A (SIRET réel, 22) : un chantier, une ligne proposée en « Chantier signé ».
-- [ ] Compte artisan B (autre SIRET, 22) : même référence, « Chantier signé » → le lot se forme (seuil : 2 artisans).
-- [ ] Dans « Mes négoces » de A : un négoce avec l'adresse e-mail de Greg, famille couverture.
-- [ ] L'e-mail « Regroupement artisans » arrive chez Greg : phrase de commission en gras, PDF, lien de dépôt, `Reply-To lot-<n°>@…`.
-- [ ] Répondre à l'e-mail (sans rien déposer) : le webhook renvoie un lien neuf, le journal du lot (admin) note `reponse_par_email`.
-- [ ] Ouvrir le lien, cocher la case, déposer un devis PDF : « Devis reçu, merci. » ; l'admin voit la réponse (prix lu ou « à vérifier »).
-- [ ] Forcer le choix depuis l'admin si on ne veut pas attendre 7 jours (« Forcer » n'existe que pour un lot ouvert ; un lot envoyé se décide quand tous ont répondu ou au cron à J+7).
-- [ ] Bons de commande reçus par Greg (négoce) et par A et B (artisans) ; facture de commission n° 1 émise (CSV admin).
-- [ ] A dit « Livré » ; le compteur « Économisé grâce au groupé » bouge si un prix de référence a été donné.
-- [ ] Vérifier dans l'admin : journal complet, facture « payée » à la main.
-
-## 6. Retour arrière
-
-- `GROUPE=off` (redéploiement) : toutes les routes du groupé répondent 404, l'onglet et le bloc « Proposer au groupé » disparaissent, la tâche planifiée ne fait rien. Les tables restent (aucune donnée perdue), rien n'est envoyé.
-- `GROUPE_DEPARTEMENTS=` (vide) ferme tous les départements sans éteindre l'admin.
-- Les migrations ne se défont pas : elles n'ont touché aucune table existante (seulement `company.siretVerifieLe`, `livraison`, `user.cgu*`), le reste de l'app ne dépend pas d'elles.
-- En cas de doute sur un lot : « Clore le lot » ou « Annuler » depuis l'admin ; les besoins annulés redeviennent libres.
-
-## 7. Après le premier lot réel
-
-- [ ] Faire tourner `CRON_SECRET` et `RESEND_WEBHOOK_SECRET` (ils ont servi aux tests).
-- [ ] Vérifier qu'une alerte 5xx arrive (`ALERT_*`).
-- [ ] Relire `docs/SECURITE.md` (dette : CSP avec nonce, limite sur `/v1/health`).
+- Les conditions négoces du 21 novembre (repères de prix) : rien n'est montré avant la relecture.
+- La discrétion des infos société (pied des sites et des e-mails) : relue par l'avocat.
+- La liste des points dans `docs/legal/README.md`.

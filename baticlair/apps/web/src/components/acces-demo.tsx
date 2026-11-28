@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, setActiveCompanyId } from "@/lib/api";
+import { api, messageErreur, setActiveCompanyId } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 /**
@@ -44,9 +44,9 @@ export function BoutonDecouvrir({ className = "btn btn-outline" }: { className?:
         onClick={() => {
           setEnCours(true);
           setErreur(null);
-          ouvrirLaDemo().catch(() => {
+          ouvrirLaDemo().catch((e: unknown) => {
             setEnCours(false);
-            setErreur("La démonstration n'a pas pu s'ouvrir. Réessaie dans un instant.");
+            setErreur(`La démonstration ne s'est pas ouverte : ${messageErreur(e)}`);
           });
         }}
       >
