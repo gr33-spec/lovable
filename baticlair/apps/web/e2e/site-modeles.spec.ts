@@ -102,7 +102,8 @@ test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) 
   await expect(v.getByRole("button", { name: "Partager" })).toBeVisible();
   // Le menu suit la rubrique lue ; la barre du haut passe en verre une fois l'accueil passé.
   await v.locator("#contact").scrollIntoViewIfNeeded();
-  await expect(v.getByRole("navigation", { name: "Menu de la page" }).getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "location");
+  // Sur téléphone ce menu est caché (le menu déroulant le remplace) : on le lit par son adresse.
+  await expect(v.locator('nav[aria-label="Menu de la page"] a[href="#contact"]')).toHaveAttribute("aria-current", "location");
   await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", "rgba(255, 255, 255, 0.8)");
   if (CAPTURES) {
     mkdirSync(CAPTURES, { recursive: true });
