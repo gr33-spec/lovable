@@ -214,17 +214,24 @@ export function teinteDeLaPage(couleur: string | null | undefined, metier: strin
 
 /**
  * LES MODÈLES DE SITE (Greg, 27 novembre 2026 : « mêmes données, habillages complètement différents, passage d'un modèle
- * à l'autre en un clic sans rien perdre ; commence par rendre le modèle actuel impeccable »). Un modèle n'est qu'un
- * habillage : il lit le même contenu (`ContenuPage`) et n'écrit rien. Changer de modèle ne change aucune donnée. Un seul
- * modèle pour l'instant ; l'éditeur ne montre le choix qu'à partir de deux.
+ * à l'autre en un clic sans rien perdre »). Un modèle n'est qu'un habillage : il lit le même contenu (`ContenuPage`) et
+ * n'écrit rien. Changer de modèle ne change aucune donnée.
+ * SITES VITRINES V1.0 (Greg, 28 novembre 2026, cahier « Sites vitrines ») : RÈGLE CHANGÉE. Avant, « Atelier » et « Sobre ».
+ * Maintenant « Atelier » s'appelle « Original » (son code `atelier` reste : les pages déjà réglées ne bougent pas), « Sobre »
+ * est retiré (une page qui l'avait se lit en « Original », rien n'est effacé), et « Horizon » arrive : c'est le modèle
+ * des pages créées à partir d'aujourd'hui (`MODELE_DES_NOUVELLES_PAGES`). Une page d'avant, sans modèle choisi, reste en
+ * « Original » : un site publié ne change jamais tout seul. Héritage, Ancrage et Impact suivront après l'accord de Greg.
  */
 export const MODELES_SITE = [
-  { id: "atelier", nom: "Atelier", description: "Grande photo d'accueil, prestations en cartes, réalisations en grand." },
-  { id: "sobre", nom: "Sobre", description: "Accueil en deux parties, texte et photo côte à côte ; prestations en liste ; fond clair." },
+  { id: "atelier", nom: "Original", description: "Grande photo d'accueil, prestations en cartes, réalisations en grand." },
+  { id: "horizon", nom: "Horizon", description: "Clair et aéré : la photo coupée en biais, le titre en grand, les prestations en colonnes." },
 ] as const;
 export type ModeleSiteId = (typeof MODELES_SITE)[number]["id"];
 
-/** Le modèle d'une page : celui choisi s'il existe encore, sinon le premier (jamais une page sans habillage). */
+/** Le modèle donné aux pages créées depuis le 28 novembre 2026 (une page d'avant garde le sien). */
+export const MODELE_DES_NOUVELLES_PAGES: ModeleSiteId = "horizon";
+
+/** Le modèle d'une page : celui choisi s'il existe encore, sinon « Original » (jamais une page sans habillage). */
 export function modeleDe(modele: string | null | undefined): (typeof MODELES_SITE)[number] {
   return MODELES_SITE.find((m) => m.id === modele) ?? MODELES_SITE[0];
 }

@@ -1439,23 +1439,26 @@ export function EditeurMaPage() {
 
 /**
  * Le dessin d'un modèle, en blocs, aux couleurs choisies : de quoi reconnaître l'habillage avant de le toucher (le vrai
- * site, à côté, change aussitôt). « Atelier » : accueil sombre sur photo ; « Sobre » : clair, texte et photo côte à côte.
+ * site, à côté, change aussitôt). « Original » : accueil sombre sur photo ; « Horizon » : blanc, la photo coupée en biais.
  */
 function Miniature({ modele, teinte, boutons }: { modele: string; teinte: string; boutons: string }) {
   const trait = (w: string, h = 4, c = "rgba(255,255,255,.85)") => <span className="block rounded-full" style={{ width: w, height: h, background: c }} />;
-  if (modele === "sobre")
+  if (modele === "horizon")
     return (
-      <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-[#fbf8f3] p-2">
-        <span className="flex items-center justify-between">{trait("30%", 4, "#15120e")}{trait("14%", 6, boutons)}</span>
-        <span className="grid flex-1 grid-cols-2 gap-2">
+      <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-white p-2">
+        <span className="flex items-center justify-between">{trait("30%", 4, "#152839")}{trait("14%", 6, boutons)}</span>
+        <span className="relative grid flex-1 grid-cols-2 gap-2">
           <span className="flex flex-col justify-center gap-1">
-            {trait("80%", 6, "#15120e")}
-            {trait("55%", 6, teinte)}
+            {trait("85%", 7, "#152839")}
+            {trait("60%", 7, "#152839")}
             {trait("40%", 6, boutons)}
           </span>
-          <span className="rounded-lg" style={{ background: `color-mix(in srgb, ${teinte} 45%, #c9c2b6)` }} />
+          <span className="relative">
+            <span className="absolute inset-0" style={{ background: teinte, clipPath: "polygon(18% 0, 100% 0, 100% 100%, 0 100%)", transform: "translateX(-6px)" }} />
+            <span className="absolute inset-0" style={{ background: `color-mix(in srgb, ${teinte} 35%, #c9d0d6)`, clipPath: "polygon(22% 0, 100% 0, 100% 100%, 6% 100%)" }} />
+          </span>
         </span>
-        <span className="h-2 rounded-sm" style={{ background: teinte }} />
+        <span className="h-2 rounded-sm bg-[#e9edf0]" />
       </span>
     );
   return (

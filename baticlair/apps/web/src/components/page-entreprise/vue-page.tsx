@@ -27,7 +27,7 @@ import { Photo } from "./photo";
 export { Photo };
 import { ContactPage, SignalerPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
-import { ModeleSobre } from "./modele-sobre";
+import { ModeleHorizon } from "./modele-horizon";
 import "./page-entreprise.css";
 
 /**
@@ -74,7 +74,7 @@ export interface VuePageProps {
  */
 export function VuePage(props: VuePageProps) {
   // La table est lue au rendu (jamais au chargement du fichier) : chaque modèle vit dans son fichier.
-  const RENDUS: Record<ModeleSiteId, (p: VuePageProps) => React.ReactElement> = { atelier: ModeleAtelier, sobre: ModeleSobre };
+  const RENDUS: Record<ModeleSiteId, (p: VuePageProps) => React.ReactElement> = { atelier: ModeleAtelier, horizon: ModeleHorizon };
   const Rendu = RENDUS[modeleDe(props.contenu.modele).id];
   return <Rendu {...props} />;
 }
