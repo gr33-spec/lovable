@@ -90,6 +90,20 @@ test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) 
   await v.goto(`/e/${adresse}`);
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
   const texteHorizon = await v.locator("main").innerText();
+  // Finitions du 28 novembre 2026, communes à tous les modèles. « Enregistrer le contact » : une fiche .vcf faite dans le
+  // navigateur, avec le nom, le métier, le téléphone et le lien de la page, jamais l'e-mail.
+  const [fiche] = await Promise.all([v.waitForEvent("download"), v.getByRole("button", { name: "Enregistrer le contact" }).click()]);
+  expect(fiche.suggestedFilename()).toBe(`${adresse}.vcf`);
+  const vcf = await (await fiche.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"));
+  expect(vcf).toContain(`FN:${nom}`);
+  expect(vcf).toContain("TEL;TYPE=WORK,VOICE:0296112233");
+  expect(vcf).toContain(`/e/${adresse}`);
+  expect(vcf).not.toMatch(/EMAIL|@/);
+  await expect(v.getByRole("button", { name: "Partager" })).toBeVisible();
+  // Le menu suit la rubrique lue ; la barre du haut passe en verre une fois l'accueil passé.
+  await v.locator("#contact").scrollIntoViewIfNeeded();
+  await expect(v.getByRole("navigation", { name: "Menu de la page" }).getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "location");
+  await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", "rgba(255, 255, 255, 0.8)");
   if (CAPTURES) {
     mkdirSync(CAPTURES, { recursive: true });
     await v.screenshot({ path: `${CAPTURES}/${info.project.name}-horizon.png`, fullPage: true });

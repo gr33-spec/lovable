@@ -25,7 +25,7 @@ import { iconeDePrestation } from "./icones";
 import { Photo } from "./photo";
 
 export { Photo };
-import { ContactPage, SignalerPage } from "./interactions";
+import { ContactPage, GarderLeContact, SignalerPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
 import { ModeleHorizon } from "./modele-horizon";
 import "./page-entreprise.css";
@@ -370,6 +370,7 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
             ) : null}
           </div>
         </div>
+        <GarderLeContact adresse={c.adresse} nom={c.nom} activite={activite} telephone={c.telephone} adressePostale={c.adressePostale} apercu={apercu} />
         <div className="pe-pied-liens">
           <details className="pe-mentions">
             <summary>Mentions légales</summary>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Flag, Send } from "lucide-react";
+import { Check, Flag, Send, Share2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import Link from "next/link";
@@ -145,5 +145,65 @@ export function SignalerPage({ adresse, apercu = false }: { adresse: string; ape
         </button>
       </form>
     </details>
+  );
+}
+
+/** Une ligne de fiche contact (vCard 3.0) : virgules, points-virgules et retours échappés. */
+const vc = (t: string) => t.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n");
+
+/**
+ * « Enregistrer le contact » et « Partager » (finitions du 28 novembre 2026, vues chez les créateurs de sites d'artisans) :
+ * le visiteur garde l'entreprise dans les contacts de son téléphone (fiche .vcf faite dans son navigateur : le nom, le
+ * métier, le téléphone, l'adresse seulement si l'artisan l'affiche, le lien de la page ; jamais l'e-mail), ou l'envoie à un
+ * proche (le partage du téléphone, sinon le lien copié). Rien ne passe par le serveur, rien à entretenir. Dans l'aperçu de
+ * l'éditeur, les boutons se montrent mais rien ne part.
+ */
+export function GarderLeContact({ adresse, nom, activite, telephone, adressePostale, apercu = false }: { adresse: string; nom: string; activite: string | null; telephone: string | null; adressePostale: string | null; apercu?: boolean }) {
+  const [copie, setCopie] = useState(false);
+  const lienPage = () => `${window.location.origin}/e/${adresse}`;
+  const enregistrer = () => {
+    if (apercu) return;
+    const lignes = ["BEGIN:VCARD", "VERSION:3.0", `FN:${vc(nom)}`, `ORG:${vc(nom)}`];
+    if (activite) lignes.push(`TITLE:${vc(activite)}`);
+    if (telephone) lignes.push(`TEL;TYPE=WORK,VOICE:${telephone.replace(/[^\d+]/g, "")}`);
+    if (adressePostale) lignes.push(`ADR;TYPE=WORK:;;${vc(adressePostale)};;;;`);
+    lignes.push(`URL:${lienPage()}`, "END:VCARD");
+    const url = URL.createObjectURL(new Blob([lignes.join("\r\n")], { type: "text/vcard;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${adresse}.vcf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const partager = async () => {
+    if (apercu) return;
+    const lien = lienPage();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: nom, text: activite ? `${nom}, ${activite.toLowerCase()}` : nom, url: lien });
+        return;
+      } catch (e) {
+        if ((e as DOMException)?.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(lien);
+      setCopie(true);
+      setTimeout(() => setCopie(false), 2500);
+    } catch {
+      window.prompt("Copiez ce lien :", lien);
+    }
+  };
+  return (
+    <div className="pe-garder">
+      {telephone ? (
+        <button type="button" className="pe-garder-btn" onClick={enregistrer}>
+          <UserPlus size={18} strokeWidth={2.1} aria-hidden="true" /> Enregistrer le contact
+        </button>
+      ) : null}
+      <button type="button" className="pe-garder-btn" onClick={partager}>
+        {copie ? <Check size={18} strokeWidth={2.4} aria-hidden="true" /> : <Share2 size={18} strokeWidth={2.1} aria-hidden="true" />} {copie ? "Lien copié" : "Partager"}
+      </button>
+    </div>
   );
 }
