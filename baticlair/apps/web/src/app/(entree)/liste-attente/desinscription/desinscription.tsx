@@ -4,18 +4,23 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, messageErreur } from "@/lib/api";
 
 type Etat = "en-cours" | "fait" | "erreur";
 
 export function Desinscription({ jeton }: { jeton: string }) {
   const [etat, setEtat] = useState<Etat>("en-cours");
   const [essai, setEssai] = useState(0);
+  const [motif, setMotif] = useState("");
   useEffect(() => {
     let fini = false;
     api("/v1/public/liste-attente/desinscription", { method: "POST", body: { jeton } }).then(
       () => !fini && setEtat("fait"),
-      () => !fini && setEtat("erreur"),
+      (e: unknown) => {
+        if (fini) return;
+        setMotif(messageErreur(e));
+        setEtat("erreur");
+      },
     );
     return () => {
       fini = true;
@@ -25,7 +30,7 @@ export function Desinscription({ jeton }: { jeton: string }) {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="t-desinscription" aria-live="polite">
       <h1 id="t-desinscription" className="text-[30px] leading-tight font-extrabold tracking-tight">
-        {etat === "fait" ? "C'est fait." : etat === "erreur" ? "Ça n'a pas marché." : "Un instant…"}
+        {etat === "fait" ? "C'est fait." : etat === "erreur" ? "La désinscription n'est pas encore faite." : "Un instant…"}
       </h1>
       {etat === "fait" ? (
         <p className="flex items-start gap-3 text-[17px] leading-relaxed">
@@ -37,7 +42,7 @@ export function Desinscription({ jeton }: { jeton: string }) {
       ) : null}
       {etat === "erreur" ? (
         <>
-          <p className="text-[17px] leading-relaxed">Réessaie dans un instant.</p>
+          <p className="text-[17px] leading-relaxed">{motif} Réessaie dans un instant.</p>
           <Button
             className="self-start"
             onClick={() => {

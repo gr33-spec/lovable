@@ -167,6 +167,11 @@ const envSchema = z
      * espace fictif sans inscription. Coupé par défaut ; `on` l'allume ; refusé en production.
      */
     ACCES_DEMO: z.enum(["on", "off"]).default("off"),
+    /**
+     * LES SIRET FICTIFS DES JEUX DE TEST (recette du 14 novembre 2026) : lus par le groupé (`groupe.service.ts`) pour que les
+     * comptes de test partagent un SIRET. Audit du 28 novembre 2026 (accord de Greg) : refusés en production, comme la démo.
+     */
+    SIRETS_DE_TEST: z.string().optional(),
     // LA DÉMONSTRATION PUBLIQUE EST RETIRÉE (Greg, 11 novembre 2026) : un visiteur n'entre plus dans une fausse session. Le
     // point d'entrée public (`POST /v1/public/demo/session`) ne s'ouvre que si ce réglage ET `ACCES_DEMO` sont allumés ;
     // coupé par défaut, partout. Le code de la démonstration reste, pour les tests internes, le temps de l'inventaire.
@@ -582,6 +587,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   }
   if (e.ACCES_DEMO === "on" && e.VERCEL_ENV === "production") {
     problemes.push("ACCES_DEMO : l'accès démo est réservé à la prévisualisation (test.mobiiz.fr), jamais en production");
+  }
+  if ((e.SIRETS_DE_TEST ?? "").trim() && e.VERCEL_ENV === "production") {
+    problemes.push("SIRETS_DE_TEST : les SIRET fictifs des jeux de test sont réservés à la prévisualisation, jamais en production");
   }
   if (e.SIRET_VERIFICATION === "forme" && e.VERCEL_ENV === "production") {
     problemes.push("SIRET_VERIFICATION : « forme » est réservé à la prévisualisation, jamais en production");
