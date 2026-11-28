@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MOIS_FACTURES_A_L_ANNEE, OFFRES, TARIFS } from "../groupe/tarifs.js";
+import { BADGE_OFFRE_LANCEMENT, MOIS_FACTURES_A_L_ANNEE, OFFRES, PHRASE_PRIX_GARANTI, PRO_MAX_PROPOSE, prixProHt, TARIFS, type TarifPro } from "../groupe/tarifs.js";
 
 /**
  * RÈGLE CHANGÉE (Greg, 15 novembre 2026) : les deux formules payantes sont PRO (29 € HT par mois, 290 € HT par an) et
@@ -24,7 +24,15 @@ import { MOIS_FACTURES_A_L_ANNEE, OFFRES, TARIFS } from "../groupe/tarifs.js";
  */
 
 export const reglagesAbonnementSchema = z.object({
-  /** Le prix de PRO HT, en centimes par mois (2 900 = 29 €). */
+  /**
+   * L'OFFRE DE LANCEMENT EN COURS (Greg, 28 novembre 2026) : l'interrupteur de l'admin. Allumée, un nouvel abonné Pro paie
+   * 19,90 € HT par mois (199 € par an) ; coupée, 29,90 € (299 €). Les abonnés existants gardent toujours leur prix.
+   */
+  offreLancement: z.boolean().default(true),
+  /**
+   * Le prix de PRO HT d'un NOUVEL abonnement, en centimes par mois. RÈGLE CHANGÉE (28 novembre 2026) : il n'est plus réglé
+   * à la main ; il suit l'offre de lancement (`appliquerOffre`) pour rester celui des prix Stripe.
+   */
   prixMensuelProHtCentimes: z.number().int().min(100).max(100_000).default(Math.round(OFFRES.pro.prixHt * 100)),
   /** Le prix de PRO MAX HT, en centimes par mois (4 900 = 49 €). */
   prixMensuelProMaxHtCentimes: z.number().int().min(100).max(100_000).default(Math.round(OFFRES.promax.prixHt * 100)),
@@ -48,7 +56,7 @@ export const reglagesAbonnementSchema = z.object({
 });
 export type ReglagesAbonnement = z.infer<typeof reglagesAbonnementSchema>;
 
-export const REGLAGES_ABONNEMENT_DEFAUT: ReglagesAbonnement = { prixMensuelProHtCentimes: 2900, prixMensuelProMaxHtCentimes: 4900, prixAnnuelHtCentimes: 34800, tauxTva: 20, joursEssaiApresResultats: 30, joursEssaiSansDepot: 60, joursGrace: 7, joursRappelAnnuel: 30 };
+export const REGLAGES_ABONNEMENT_DEFAUT: ReglagesAbonnement = { offreLancement: true, prixMensuelProHtCentimes: Math.round(prixProHt("lancement") * 100), prixMensuelProMaxHtCentimes: 4900, prixAnnuelHtCentimes: 34800, tauxTva: 20, joursEssaiApresResultats: 30, joursEssaiSansDepot: 60, joursGrace: 7, joursRappelAnnuel: 30 };
 
 const JOUR = 86_400_000;
 const plusJours = (d: Date, n: number) => new Date(d.getTime() + n * JOUR);
@@ -59,6 +67,16 @@ export type Formule = (typeof FORMULES)[number];
 export const estFormule = (v: unknown): v is Formule => v === "pro" || v === "promax";
 /** La formule d'un abonnement enregistré : « promax », sinon Pro (les anciens « essentiel », « mensuel » et « annuel » compris). */
 export const formuleDe = (v: unknown): Formule => (v === "promax" ? "promax" : "pro");
+
+/** Le tarif Pro d'un NOUVEL abonnement, selon l'interrupteur de l'admin. */
+export const tarifEnCours = (r: Pick<ReglagesAbonnement, "offreLancement">): TarifPro => (r.offreLancement ? "lancement" : "normal");
+/** Le prix HT d'un mois de Pro, en centimes, pour un tarif donné (19,90 € ou 29,90 €). */
+export const prixProCentimes = (t: TarifPro) => Math.round(prixProHt(t) * 100);
+/**
+ * Les réglages tels qu'ils s'appliquent : le prix de Pro suit le tarif (celui de l'offre en cours, ou celui qu'un abonné a
+ * gardé). Un prix de Pro enregistré à la main avant le 28 novembre 2026 n'est plus lu : il ne pourrait pas être celui de Stripe.
+ */
+export const appliquerOffre = (r: ReglagesAbonnement, tarif: TarifPro = tarifEnCours(r)): ReglagesAbonnement => ({ ...r, prixMensuelProHtCentimes: prixProCentimes(tarif) });
 
 /** Le prix HT d'un mois de la formule, en centimes. */
 export const prixDeFormule = (f: Formule, r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT) => (f === "promax" ? r.prixMensuelProMaxHtCentimes : r.prixMensuelProHtCentimes);
@@ -189,7 +207,7 @@ export function eurosDeCentimes(c: number): string {
 }
 
 /** « 29 € » : le prix d'entrée (Pro), par mois. */
-export const prixDes = (r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT) => eurosDeCentimes(r.prixMensuelProHtCentimes);
+export const prixDes = (r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT) => eurosDeCentimes(appliquerOffre(r).prixMensuelProHtCentimes);
 
 /** L'écran du paywall, mot pour mot. */
 export const phrasePaywall = (r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT) => `Ton essai est terminé. Continue dès ${prixDes(r)} HT par mois.`;
@@ -198,29 +216,42 @@ export const phrasePaywall = (r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT
 export interface OffreAbonnement {
   formule: Formule;
   titre: string;
-  /** Un badge court ; null. */
+  /** Un badge court (« Offre de lancement ») ; null. */
   badge: string | null;
   /** La ligne du prix, en gros. */
   prix: string;
+  /** Le prix normal, barré, pendant l'offre de lancement ; null sinon. */
+  prixBarre?: string | null;
+  /** « Ton prix de lancement est garanti tant que tu restes abonné. » pendant l'offre ; null sinon. */
+  garantie?: string | null;
   /** Ce qui suit, en petit. */
   details: string[];
   /** La formule mise en avant (Pro). */
   enAvant: boolean;
   /** La même formule payée à l'année (Greg, 12 novembre 2026) : ce qui est facturé, son équivalent par mois, l'économie. */
-  annuel: { prix: string; equivalent: string; economie: string; details: string[] };
+  annuel: { prix: string; prixBarre?: string | null; equivalent: string; economie: string; details: string[] };
 }
 
 /**
- * LES DEUX FORMULES (Greg, 15 novembre 2026) : Pro, mis en avant, puis Pro Max ; leurs points viennent de `TARIFS`. Aucun
- * nombre d'analyses n'est dit : le plafond est caché.
+ * LES FORMULES PROPOSÉES : Pro, mis en avant (et Pro Max seulement quand `PRO_MAX_PROPOSE`, masqué au lancement) ; leurs
+ * points viennent de `TARIFS`. Pendant l'offre de lancement, Pro porte le badge, le prix normal barré et la garantie.
+ * Aucun nombre d'analyses n'est dit : le plafond est caché.
  */
-export function offresAbonnement(r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT): OffreAbonnement[] {
-  return FORMULES.map((f) => {
+export function offresAbonnement(reglages: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT): OffreAbonnement[] {
+  const r = appliquerOffre(reglages);
+  const lancement = reglages.offreLancement;
+  const normal = appliquerOffre(reglages, "normal");
+  return FORMULES.filter((f) => f === "pro" || PRO_MAX_PROPOSE).map((f) => {
     const points = TARIFS[f].points.filter((p) => p !== "Sans engagement");
-    return { formule: f, titre: OFFRES[f].nom, badge: null, prix: `${eurosDeCentimes(prixDeFormule(f, r))} HT par mois`, details: [...points, "Sans engagement, résiliable quand tu veux"],
+    const offre = lancement && f === "pro";
+    return { formule: f, titre: OFFRES[f].nom, badge: offre ? BADGE_OFFRE_LANCEMENT : null, prix: `${eurosDeCentimes(prixDeFormule(f, r))} HT par mois`,
+      prixBarre: offre ? `${eurosDeCentimes(prixDeFormule(f, normal))} HT par mois` : null,
+      garantie: offre ? PHRASE_PRIX_GARANTI : null,
+      details: [...points, "Sans engagement, résiliable quand tu veux"],
       enAvant: f === "pro",
       annuel: {
         prix: `${eurosDeCentimes(prixAnnuelDeFormule(f, r))} HT par an`,
+        prixBarre: offre ? `${eurosDeCentimes(prixAnnuelDeFormule(f, normal))} HT par an` : null,
         equivalent: `soit ${eurosDeCentimes(equivalentMensuelDeLAnnuel(f, r))} HT par mois`,
         economie: `2 mois offerts : ${eurosDeCentimes(economieDeLAnnuel(f, r))} HT de moins que douze mois payés au mois`,
         details: [...points, PHRASE_ANNUEL],
@@ -312,7 +343,9 @@ export function emailRappelEssai(rappel: RappelEssai, c: { ecart: number | null;
 
 /** « Pro à 29 € HT par mois, ou Pro Max à 49 € HT par mois, sans engagement. » */
 export const phraseDeuxFormules = (r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT) =>
-  `${OFFRES.pro.nom} à ${eurosDeCentimes(r.prixMensuelProHtCentimes)} HT par mois, ou ${OFFRES.promax.nom} à ${eurosDeCentimes(r.prixMensuelProMaxHtCentimes)} HT par mois, sans engagement.`;
+  PRO_MAX_PROPOSE
+    ? `${OFFRES.pro.nom} à ${eurosDeCentimes(appliquerOffre(r).prixMensuelProHtCentimes)} HT par mois, ou ${OFFRES.promax.nom} à ${eurosDeCentimes(r.prixMensuelProMaxHtCentimes)} HT par mois, sans engagement.`
+    : `${OFFRES.pro.nom} à ${eurosDeCentimes(appliquerOffre(r).prixMensuelProHtCentimes)} HT par mois, sans engagement.`;
 
 /**
  * LE PASSAGE DE PRO À PRO MAX, À TOUT MOMENT, AU PRORATA (15 novembre 2026 ; avant : d'Essentiel à Pro, 30 octobre) : comme
@@ -363,8 +396,8 @@ export function argumentTarif(moyenne: { cycles: number; parCommande: number | n
   if (moyenne.cycles >= SEUIL_CYCLES_ECONOMIE && moyenne.parCommande && moyenne.parCommande > 0) {
     return `Gratuit pour publier et rejoindre un achat groupé : en moyenne, nos artisans ont économisé ${eurosRonds(moyenne.parCommande)} par regroupement.`;
   }
-  // Greg, 15 novembre 2026 : publier et rejoindre restent gratuits ; Pro inclut les analyses et la commande groupée.
-  return `Gratuit pour tes listes, tes négoces et les achats groupés. Dès ${prixDes(r)} HT par mois pour l'analyse de tes devis et la commande en achat groupé.`;
+  // Greg, 28 novembre 2026 : les achats groupés sont 100 % gratuits ; Pro inclut les analyses.
+  return `Gratuit pour tes listes, tes négoces et les achats groupés. Dès ${prixDes(r)} HT par mois pour l'analyse de tes devis, photos et listes.`;
 }
 
 /**

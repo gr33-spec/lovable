@@ -230,6 +230,13 @@ const envSchema = z
     /** Les prix ANNUELS (290 € et 490 € HT par an) : facultatifs. Tant qu'ils manquent, l'annuel n'est pas proposé au paiement Stripe. */
     STRIPE_PRIX_PRO_ANNUEL: z.string().min(4).optional(),
     STRIPE_PRIX_PROMAX_ANNUEL: z.string().min(4).optional(),
+    /**
+     * L'OFFRE DE LANCEMENT (Greg, 28 novembre 2026) : Pro à 19,90 € HT par mois et 199 € HT par an. `STRIPE_PRIX_PRO` et
+     * `STRIPE_PRIX_PRO_ANNUEL` sont alors le PRIX NORMAL (29,90 € et 299 €). Pendant l'offre, sans ces deux prix, le paiement
+     * de Pro est refusé avec une phrase : jamais le prix normal facturé à la place de l'offre.
+     */
+    STRIPE_PRIX_PRO_LANCEMENT: z.string().min(4).optional(),
+    STRIPE_PRIX_PRO_LANCEMENT_ANNUEL: z.string().min(4).optional(),
     /** Anciennes variables (Essentiel 19,90 €, Pro 39,90 €) : acceptées pour ne pas casser un environnement, plus jamais lues. */
     STRIPE_PRICE_ID_ESSENTIEL: z.string().min(4).optional(),
     STRIPE_PRICE_ID_PRO: z.string().min(4).optional(),
@@ -470,7 +477,7 @@ export interface AppConfig {
   abonnement: {
     actif: boolean;
     paiement: "simule" | "stripe";
-    stripe: { secretKey: string; webhookSecret: string; prix: { pro: string; promax: string }; prixAnnuel?: { pro: string | null; promax: string | null } | null; taxRateId: string | null } | null;
+    stripe: { secretKey: string; webhookSecret: string; prix: { pro: string; promax: string }; prixAnnuel?: { pro: string | null; promax: string | null } | null; prixLancement?: { mensuel: string | null; annuel: string | null } | null; taxRateId: string | null } | null;
   };
   /** BatiClair Groupé : désactivé par défaut (`GROUPE=on` l'ouvre). */
   groupe: {
@@ -644,7 +651,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       paiement: e.PAIEMENT,
       stripe:
         e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET && e.STRIPE_PRIX_PRO && e.STRIPE_PRIX_PROMAX
-          ? { secretKey: e.STRIPE_SECRET_KEY, webhookSecret: e.STRIPE_WEBHOOK_SECRET, prix: { pro: e.STRIPE_PRIX_PRO, promax: e.STRIPE_PRIX_PROMAX }, prixAnnuel: { pro: e.STRIPE_PRIX_PRO_ANNUEL ?? null, promax: e.STRIPE_PRIX_PROMAX_ANNUEL ?? null }, taxRateId: e.STRIPE_TAX_RATE_ID ?? null }
+          ? { secretKey: e.STRIPE_SECRET_KEY, webhookSecret: e.STRIPE_WEBHOOK_SECRET, prix: { pro: e.STRIPE_PRIX_PRO, promax: e.STRIPE_PRIX_PROMAX }, prixAnnuel: { pro: e.STRIPE_PRIX_PRO_ANNUEL ?? null, promax: e.STRIPE_PRIX_PROMAX_ANNUEL ?? null }, prixLancement: { mensuel: e.STRIPE_PRIX_PRO_LANCEMENT ?? null, annuel: e.STRIPE_PRIX_PRO_LANCEMENT_ANNUEL ?? null }, taxRateId: e.STRIPE_TAX_RATE_ID ?? null }
           : null,
     },
     groupe: {

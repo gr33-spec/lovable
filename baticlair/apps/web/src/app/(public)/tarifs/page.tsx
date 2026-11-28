@@ -1,62 +1,48 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LiensLegaux } from "@/components/legal";
+import { ReponseAnnee, TarifsFormules } from "@/components/tarifs-formules";
 import { ButtonLink } from "@/components/ui";
 import { NOM_APP } from "@/lib/nom";
 import { TARIFS } from "../../../../../../packages/domain/src/groupe/tarifs";
 
 // Référencement (Greg, 28 novembre 2026) : un titre qui dit les trois formules, sans « Mobiiz » en double ; adresse canonique.
 export const metadata: Metadata = {
-  title: { absolute: `Tarifs : Gratuit, Pro et Pro Max · ${NOM_APP}` },
+  title: { absolute: `Tarifs : Gratuit et Pro · ${NOM_APP}` },
   description: TARIFS.enUneLigne,
   alternates: { canonical: "/tarifs" },
 };
 
 /**
- * LA PAGE TARIFS (Greg, 27 octobre 2026, 2e message, point 34 ; RÈGLE CHANGÉE le 15 novembre 2026) : trois formules,
- * Gratuit (tout l'outil, 3 analyses offertes, première commande groupée offerte), Pro (29 € HT par mois) et Pro Max (49 €).
+ * LA PAGE TARIFS (Greg, 27 octobre 2026, 2e message, point 34 ; RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) :
+ * Gratuit (tout l'outil, achats groupés compris, 3 analyses offertes) et Pro (19,90 € HT par mois pendant l'offre de
+ * lancement, prix normal 29,90 € barré, prix garanti tant que l'abonné le reste). Pro Max est masqué au lancement.
+ * Avant (15 novembre) : Gratuit, Pro 29 € et Pro Max 49 €, la commande groupée réservée à Pro après la première.
  * Aucun nombre d'analyses par mois n'est dit : la limite d'usage est dite en une phrase, sans chiffre. Les mots et les prix
  * viennent de `TARIFS` et `OFFRES` (domaine), les mêmes que la landing et l'app. Avant : Découverte, Essentiel, Pro.
  */
 const PHRASE_TARIFS = TARIFS.enUneLigne;
-const FORMULES = [TARIFS.gratuit, TARIFS.pro, TARIFS.promax] as const;
 
 const ETAPES = [
   { titre: "Commence gratuitement", texte: "Inscription en deux minutes, sans carte bancaire." },
-  { titre: "Rejoins les achats groupés", texte: "Ton besoin rejoint ceux des artisans de ton métier dans ton département. Publier et rejoindre, c'est gratuit ; ta première commande groupée est offerte." },
-  { titre: "Passe à Pro quand ça te sert", texte: "Pro ou Pro Max, au mois ou à l'année, sans engagement. Sinon, tu restes en Gratuit : tes listes, tes négoces et la comparaison restent à toi." },
+  { titre: "Rejoins les achats groupés", texte: "Ton besoin rejoint ceux des artisans de ton métier dans ton département. Participer et voir le négoce retenu, c'est gratuit." },
+  { titre: "Passe à Pro quand ça te sert", texte: "Au mois ou à l'année, sans engagement. Sinon, tu restes en Gratuit : tes listes, tes négoces, la comparaison et les achats groupés restent à toi." },
 ] as const;
 
 const FAQ = [
   { q: "Qu'est-ce qui est gratuit ?", r: TARIFS.question.r },
-  { q: "Qu'est-ce qui est payant ?", r: "Deux choses, avec Pro ou Pro Max : l'analyse de tes devis, photos et listes au-delà des 3 offertes, et, dans les achats groupés, voir le négoce retenu et commander après ta première commande offerte. Rien n'est jamais facturé en plus de l'abonnement." },
+  { q: "Qu'est-ce qui est payant ?", r: "Une seule chose, avec Pro : l'analyse de tes devis, photos et listes au-delà des 3 offertes. Les achats groupés restent gratuits. Rien n'est jamais facturé en plus de l'abonnement." },
+  { q: "Que veut dire « prix garanti » ?", r: "Si tu t'abonnes pendant l'offre de lancement, tu gardes ce prix tant que tu restes abonné, sans interruption. Si tu résilies puis reviens plus tard, c'est le prix du moment qui s'applique." },
   TARIFS.limite,
-  // Recette du 13 novembre 2026 (G1) : l'année (deux mois offerts), aux prix du domaine.
-  TARIFS.annee,
+  // Recette du 13 novembre 2026 (G1) : l'année (deux mois offerts), au prix de l'offre en cours (lu au serveur).
+  { q: TARIFS.annee.q, r: <ReponseAnnee /> },
   // G8 : « Mes prix » en Gratuit ne garde que trois mois, la page Tarifs le dit.
-  { q: "Je retrouve mes anciens prix ?", r: "Oui, dans « Mes prix ». En Gratuit, tu vois les prix reçus sur les trois derniers mois ; avec Pro ou Pro Max, tu vois tout ton historique." },
+  { q: "Je retrouve mes anciens prix ?", r: "Oui, dans « Mes prix ». En Gratuit, tu vois les prix reçus sur les trois derniers mois ; avec Pro, tu vois tout ton historique." },
   { q: "Un gros devis compte double ?", r: "Parmi tes 3 analyses offertes, un devis de plus de 150 lignes compte pour 2 ; tu le vois avant que l'analyse parte. Un devis de plus de 20 pages n'est pas analysé." },
   { q: "Comment je résilie ?", r: "En deux clics dans « Mon abonnement ». Tu gardes l'accès jusqu'à la fin du mois payé, puis rien n'est plus prélevé." },
   { q: "Est-ce que j'ai des factures ?", r: "Oui, une à chaque paiement, émise par BATI INVEST, avec la TVA. Elles sont toutes dans « Mes factures »." },
   { q: "Un achat groupé, ça m'engage à quoi ?", r: "À rien tant que tu n'as pas accepté l'offre. Tu confirmes ton besoin, tu reçois l'offre du groupe, et tu décides à ce moment-là : tu commandes, ou non." },
-] as const;
-
-/** Le prix en grand, le reste en petit : « 29 € » · « HT par mois » ; « Gratuit » · « sans limite de temps ». */
-function prixEnDeux(sous: string): [string, string] {
-  const euros = /^(.+?€)\s+(.+)$/.exec(sous);
-  if (euros) return [euros[1]!, euros[2]!];
-  const [a, ...b] = sous.split(", ");
-  return [a!.charAt(0).toUpperCase() + a!.slice(1), b.join(", ")];
-}
-
-function Coche() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" className="mt-[3px] size-[18px] shrink-0 text-accent">
-      <circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14" />
-      <path d="M6 10.4l2.6 2.6L14 7.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+] as const satisfies readonly { q: string; r: React.ReactNode }[];
 
 /**
  * LA DA DE LA LANDING (Greg, 31 octobre 2026, soir : « pas belle avec le marron, classe et premium en conservant la DA ») :
@@ -81,32 +67,7 @@ export default function TarifsPage() {
           </p>
         </section>
 
-        <section aria-label="Les formules" className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
-          {FORMULES.map((f, i) => {
-            const [prix, detail] = prixEnDeux(f.sous);
-            return (
-              <div key={f.titre} className={`relative flex flex-col gap-6 p-6 sm:p-7 ${carte} ${i === 0 ? "ring-1 ring-accent/40" : ""}`}>
-                {i === 0 ? <span aria-hidden="true" className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" /> : null}
-                <h2 className="flex flex-col gap-3">
-                  <span className="text-[13px] font-extrabold tracking-[0.16em] text-[#FBF8F3]/60 uppercase">{f.titre}</span>{" "}
-                  <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-display text-[40px] leading-none font-extrabold tracking-[-0.04em] text-[#FBF8F3]">{prix}</span>{" "}
-                    <span className="text-[15px] font-semibold text-[#FBF8F3]/55">{detail}</span>
-                  </span>
-                </h2>
-                <div aria-hidden="true" className="h-px bg-white/[0.08]" />
-                <ul className="flex flex-col gap-3 text-[15.5px] leading-snug text-[#FBF8F3]/80">
-                  {f.points.map((p: string) => (
-                    <li key={p} className="flex gap-3">
-                      <Coche />
-                      <span>{p}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </section>
+        <TarifsFormules />
 
         <section aria-label="Les trois étapes">
           <ol className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">

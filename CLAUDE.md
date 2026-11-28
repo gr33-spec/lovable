@@ -544,3 +544,14 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Les tests n'utilisent plus l'adresse de Greg (adresse fictive « 1 rue des Ardoisiers, 22500 Paimpol »). Test permanent `apps/web/scripts/discretion.test.mjs` : refuse adresse, SIRET, RCS, capital ailleurs que dans les mentions légales.
 - Le seul moyen de ne plus montrer l'adresse personnelle au registre (societe.com, Infogreffe) : domicilier le siège (environ 15 à 30 € par mois et une modification du Kbis) ; à décider par Greg.
 
+
+## Décisions du 28 novembre 2026 : tarifs, offre de lancement (remplace les prix du 15 novembre)
+
+- RÈGLE CHANGÉE : avant, Pro à 29 € HT par mois ou 290 € HT par an → offre de lancement : Pro à 19,90 € HT par mois ou 199 € HT par an, le prix normal (29,90 € et 299 €) affiché barré avec le badge « Offre de lancement », jamais présenté comme une baisse d'un ancien prix. Code : `PRIX_LANCEMENT_PRO_HT`, `OFFRES.pro` (29,90), `offresAbonnement` (`prixBarre`, `garantie`), `appliquerOffre`, `tarifEnCours` (domaine).
+- Prix garanti à vie : qui s'abonne pendant l'offre garde 19,90 € (ou 199 €) tant qu'il reste abonné, sans interruption (colonne additive `abonnement.tarif`, migration `20261128190000_abonnement_tarif` ; Stripe garde le prix de l'abonnement). Dit sur la page Tarifs, au choix de la formule, au paiement (simulé et Stripe) et dans « Mon abonnement » : « Ton prix de lancement est garanti tant que tu restes abonné. »
+- Fin de l'offre : Admin › Réglages › « Offre de lancement » (confirmation, journal de l'admin, sans code ni redéploiement). Coupée, les nouveaux abonnés paient 29,90 € / 299 € ; les abonnés existants gardent leur prix. Pendant l'offre, sans les prix Stripe de lancement, le paiement est refusé (jamais le prix normal à la place).
+- RÈGLE CHANGÉE : achats groupés 100 % gratuits (participer et voir le négoce retenu) ; avant, la première commande offerte puis Pro (`droitCommandeGroupee` toujours ouvert). Quantitatif saisi à la main : gratuit, sans limite (la page publique ne dit toujours jamais « illimité »). Analyses gratuites : 3, comme avant.
+- RÈGLE CHANGÉE : Pro Max masqué au lancement (`PRO_MAX_PROPOSE = false`) : ni sur la page Tarifs, ni au choix, ni en passage depuis Pro ; le message du plafond ne le propose plus. Avant : proposé. Il reste dans le code.
+- Code FONDATEUR : gardé, plus affiché ni proposé nulle part ; la case du code de Stripe ne s'ouvre que par le lien que Greg donne (`/abonnement?code`).
+- Stripe (TEST seulement) : quatre prix créés le 28 novembre 2026 sur le produit Pro : 19,90 €/mois et 199 €/an (lancement, `STRIPE_PRIX_PRO_LANCEMENT`, `_ANNUEL`), 29,90 €/mois et 299 €/an (normal, `STRIPE_PRIX_PRO`, `_ANNUEL`), posés sur la branche de test. Production : `MISE-EN-PROD.md`, section 0.
+- CGU et CGV candidates non modifiées : passages à adapter listés pour Greg (compte rendu du 28 novembre 2026).

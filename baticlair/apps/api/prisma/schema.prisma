@@ -1711,6 +1711,9 @@ model Abonnement {
   /// Le n° de TVA intracommunautaire de l'artisan (facultatif), écrit sur ses factures.
   /// Le code promo utilisé au paiement (Greg, 14 novembre 2026 : « FONDATEUR », 6 mois offerts puis -30 % à vie).
   codePromo             String?   @map("code_promo")
+  /// L'offre de lancement (Greg, 28 novembre 2026) : le tarif Pro gardé par l'abonné, « lancement » (19,90 €) ou « normal »
+  /// (29,90 €) ; null pour un abonnement d'avant. Garanti tant qu'il reste abonné, sans interruption.
+  tarif                 String?
   tvaIntra              String?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt

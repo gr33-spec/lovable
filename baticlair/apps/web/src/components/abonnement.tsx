@@ -20,7 +20,10 @@ export function useAbonnement() {
 
 /** « Je continue » : la page de paiement (simulée, ou Stripe Checkout) de la formule choisie. */
 export async function continuerAbonnement(formule: Formule = "pro", periodicite: Periodicite = "mensuel"): Promise<void> {
-  const { url } = await api<{ url: string }>("/v1/abonnement/payer", { method: "POST", body: { formule, periodicite } });
+  // Le code FONDATEUR n'est plus proposé (Greg, 28 novembre 2026) : la case « code promotionnel » du paiement n'apparaît
+  // que pour l'artisan arrivé par le lien que Greg lui a donné (`/abonnement?code`).
+  const avecCode = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("code");
+  const { url } = await api<{ url: string }>("/v1/abonnement/payer", { method: "POST", body: { formule, periodicite, ...(avecCode ? { avecCode: true } : {}) } });
   window.location.assign(url);
 }
 

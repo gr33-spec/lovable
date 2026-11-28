@@ -83,9 +83,75 @@ function Reglages() {
           </p>
         ) : null}
       </Card>
+      <ReglageOffreLancement />
       <ReglageMissions />
       <ReglagePlafonds />
     </>
+  );
+}
+
+/**
+ * L'OFFRE DE LANCEMENT (Greg, 28 novembre 2026 : « Fin de l'offre : un interrupteur dans l'admin, sans code »). Allumée, un
+ * nouvel abonné Pro paie le prix de lancement ; coupée, le prix normal. Les abonnés déjà au prix de lancement le gardent
+ * toujours. Confirmation avant chaque changement ; noté au journal de l'admin.
+ */
+function ReglageOffreLancement() {
+  const charger = useCallback((signal: AbortSignal) => api<{ actif: boolean; prixLancement: string; prixNormal: string; abonnesLancement: number }>("/v1/admin/vue/reglages/offre-lancement", { signal }), []);
+  const { data, error, reload } = useResource(charger);
+  const [occupe, setOccupe] = useState(false);
+  const [confirmer, setConfirmer] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  async function regler(actif: boolean) {
+    if (occupe) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await api("/v1/admin/vue/reglages/offre-lancement", { method: "POST", body: { actif } });
+      setMessage({ ok: true, texte: actif ? "L'offre de lancement est rallumée pour les nouveaux abonnés." : "L'offre de lancement est terminée : les nouveaux abonnés paient le prix normal. Les abonnés existants gardent leur prix." });
+      setConfirmer(false);
+      reload();
+    } catch (x) {
+      setMessage({ ok: false, texte: `Rien n'est changé : ${messageErreur(x)}` });
+    } finally {
+      setOccupe(false);
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <SectionTitle>Offre de lancement</SectionTitle>
+      {error ? <ErrorNotice error={error} onRetry={reload} /> : !data ? <Spinner /> : (
+        <>
+          <p className="text-[16px]">
+            L&apos;offre est <strong>{data.actif ? "en cours" : "terminée"}</strong> : un nouvel abonné Pro paie <strong>{data.actif ? data.prixLancement : data.prixNormal} HT par mois</strong>.
+          </p>
+          <p className="text-[15px] text-muted">
+            {data.abonnesLancement === 0 ? "Aucun abonné" : data.abonnesLancement === 1 ? "1 abonné" : `${data.abonnesLancement} abonnés`} au prix de lancement ({data.prixLancement}) : {data.abonnesLancement > 1 ? "ils le gardent" : "il le garde"} tant qu&apos;{data.abonnesLancement > 1 ? "ils restent abonnés" : "il reste abonné"}, quoi que tu choisisses ici. Prix normal : {data.prixNormal} HT par mois.
+          </p>
+          {confirmer ? (
+            <div role="alertdialog" aria-label={data.actif ? "Terminer l'offre de lancement ?" : "Rallumer l'offre de lancement ?"} className="flex flex-col gap-2 rounded-xl bg-warn-bg p-3">
+              <p className="text-[15px] font-semibold text-warn">{data.actif ? `Terminer l'offre ? Les nouveaux abonnés paieront ${data.prixNormal} HT par mois.` : `Rallumer l'offre ? Les nouveaux abonnés paieront ${data.prixLancement} HT par mois.`}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => void regler(!data.actif)} disabled={occupe}>
+                  {data.actif ? "Oui, terminer l'offre" : "Oui, rallumer l'offre"}
+                </Button>
+                <Button variant="secondary" onClick={() => setConfirmer(false)} disabled={occupe}>
+                  Annuler
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant={data.actif ? "secondary" : "primary"} onClick={() => setConfirmer(true)}>
+              {data.actif ? "Terminer l'offre de lancement" : "Rallumer l'offre de lancement"}
+            </Button>
+          )}
+        </>
+      )}
+      {message ? (
+        <p role={message.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
+          {message.texte}
+        </p>
+      ) : null}
+    </Card>
   );
 }
 

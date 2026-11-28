@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AdresseAlerte } from "../../../platform/alerts/adresse-alerte.js";
 import { ReglageMissions } from "../../../platform/reglages/reglage-missions.js";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
+import { AbonnementService } from "../../abonnement/index.js";
 import { notFound } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
@@ -38,6 +39,7 @@ export class AdminVueController {
     @Inject(AdresseAlerte) private readonly adresse: AdresseAlerte,
     @Inject(ReglageMissions) private readonly missions: ReglageMissions,
     @Inject(ReglagePlafondsIa) private readonly plafonds: ReglagePlafondsIa,
+    @Inject(AbonnementService) private readonly abonnement: AbonnementService,
   ) {}
 
   @Get("accueil")
@@ -133,6 +135,23 @@ export class AdminVueController {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, b.actif ? "missions_ouvertes" : "missions_coupees", null);
     return this.missions.regler(b.actif);
+  }
+
+  /** L'offre de lancement de Pro (Greg, 28 novembre 2026) : allumée, 19,90 € pour un nouvel abonné ; coupée, 29,90 €. */
+  @Get("reglages/offre-lancement")
+  async etatOffreLancement(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    return this.abonnement.etatOffreLancement();
+  }
+
+  /** Un clic, confirmé à l'écran : coupe ou rallume l'offre pour les NOUVEAUX abonnés. Noté au journal de l'admin. */
+  @Throttle({ default: HOURLY(30) })
+  @Post("reglages/offre-lancement")
+  @HttpCode(200)
+  async reglerOffreLancement(@CurrentUser() user: AuthenticatedUser, @Body(new ZodPipe(missionsBody)) b: z.infer<typeof missionsBody>) {
+    await this.pilotage.exiger(user);
+    await this.pilotage.journal(user, b.actif ? "offre_lancement_allumee" : "offre_lancement_coupee", null);
+    return this.abonnement.reglerOffreLancement(b.actif);
   }
 
   /** Les plafonds cachés des abonnés (Greg, 15 novembre 2026) : euros de consommation par mois d'abonnement, Pro et Pro Max. */

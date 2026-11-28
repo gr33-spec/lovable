@@ -33,6 +33,11 @@ import {
   rappelEssaiDu,
   rappelRenouvellementDu,
   reglagesAbonnementSchema,
+  appliquerOffre,
+  tarifEnCours,
+  PHRASE_PRIX_GARANTI,
+  PRO_MAX_PROPOSE,
+  type TarifPro,
   type ActionPayante,
   type DatesEssai,
   type EtatAbonnement,
@@ -55,7 +60,7 @@ import type { StripeClient } from "./stripe.port.js";
 /** La transaction Prisma (le client de `$transaction`), sans dépendre du client généré. */
 type Tx = Parameters<Extract<Parameters<PrismaService["$transaction"]>[0], (tx: never) => unknown>>[0];
 /** Les champs de l'abonnement que change un événement. */
-type MajAbonnement = { statut?: string; formule?: Formule; periodicite?: Periodicite; periodeDebut?: Date; periodeFin?: Date; echecLe?: Date | null; resiliationDemandeeLe?: Date | null; resilieLe?: Date | null; stripeCustomerId?: string; stripeSubscriptionId?: string };
+type MajAbonnement = { statut?: string; formule?: Formule; periodicite?: Periodicite; periodeDebut?: Date; periodeFin?: Date; echecLe?: Date | null; resiliationDemandeeLe?: Date | null; resilieLe?: Date | null; stripeCustomerId?: string; stripeSubscriptionId?: string; tarif?: string | null };
 
 const CLE_REGLAGES = "abonnement:reglages";
 const JOUR = 86_400_000;
@@ -68,6 +73,8 @@ export interface EvenementPaiement {
   formule?: Formule;
   /** Au mois ou à l'année ; absente : celle de l'abonnement (mensuel par défaut). */
   periodicite?: Periodicite;
+  /** Le tarif Pro payé (offre de lancement ou prix normal, 28 novembre 2026) ; absent : celui de l'abonnement. */
+  tarif?: TarifPro;
   /** L'identifiant de l'événement (Stripe, session simulée) : un même événement n'est appliqué qu'une fois. */
   ref: string | null;
   periodeDebut?: Date;
@@ -147,6 +154,23 @@ export class AbonnementService {
     return lu.data;
   }
 
+  /**
+   * L'INTERRUPTEUR DE L'OFFRE DE LANCEMENT (Greg, 28 novembre 2026 : « Fin de l'offre : un interrupteur dans l'admin, sans
+   * code »). Coupée, un nouvel abonné Pro paie le prix normal ; les abonnés existants gardent le leur (colonne `tarif`).
+   * Appliqué au prochain paiement, sans redéploiement.
+   */
+  async etatOffreLancement(): Promise<{ actif: boolean; prixLancement: string; prixNormal: string; abonnesLancement: number }> {
+    const r = await this.reglages();
+    const abonnesLancement = await this.prisma.abonnement.count({ where: { tarif: "lancement", statut: { in: ["actif", "echec"] } } });
+    return { actif: r.offreLancement, prixLancement: eurosDeCentimes(appliquerOffre(r, "lancement").prixMensuelProHtCentimes), prixNormal: eurosDeCentimes(appliquerOffre(r, "normal").prixMensuelProHtCentimes), abonnesLancement };
+  }
+
+  async reglerOffreLancement(actif: boolean) {
+    const r = await this.reglages();
+    await this.majReglages({ ...r, offreLancement: actif });
+    return this.etatOffreLancement();
+  }
+
   /** Les dates de l'essai : l'inscription, le premier dépôt dans un regroupement et les résultats de ce cycle. */
   async datesEssai(companyId: string): Promise<DatesEssai> {
     const c = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId }, select: { createdAt: true } });
@@ -164,6 +188,14 @@ export class AbonnementService {
     const a = await this.prisma.abonnement.findUnique({ where: { companyId } });
     if (!a) return { ...PAIEMENT_AUCUN, ligne: null };
     return { statut: a.statut as StatutPaiement, periodeFin: a.periodeFin, echecLe: a.echecLe, resiliationDemandeeLe: a.resiliationDemandeeLe, formule: formuleEnregistree(a.formule), periodicite: periodiciteDe(a.periodicite), ligne: a };
+  }
+
+  /**
+   * Les réglages d'un abonné : le prix de Pro est celui de SON tarif (offre de lancement garantie tant qu'il reste abonné,
+   * Greg, 28 novembre 2026) ; sans tarif enregistré (abonnement d'avant, ou pas d'abonnement), celui de l'offre en cours.
+   */
+  private reglagesDuTarif(reglages: ReglagesAbonnement, tarif: string | null | undefined): ReglagesAbonnement {
+    return appliquerOffre(reglages, tarif === "lancement" || tarif === "normal" ? tarif : tarifEnCours(reglages));
   }
 
   async etat(companyId: string, maintenant = this.now()): Promise<EtatAbonnement> {
@@ -194,9 +226,12 @@ export class AbonnementService {
     const formule: Formule = p.formule ?? "pro";
     const periodicite: Periodicite = p.periodicite ?? "mensuel";
     const abonne = p.statut === "actif" || p.statut === "echec" || (p.statut === "resilie" && !!p.periodeFin && p.periodeFin > maintenant);
-    const prix = eurosDeCentimes(prixDeLAbonnement(formule, periodicite, reglages));
+    // Le prix d'un abonné est celui de son tarif ; sinon celui d'un nouvel abonnement (l'offre en cours).
+    const tarifAbonne = abonne ? (p.ligne?.tarif ?? null) : null;
+    const reglagesAbonne = this.reglagesDuTarif(reglages, tarifAbonne);
+    const prix = eurosDeCentimes(prixDeLAbonnement(formule, periodicite, reglagesAbonne));
     // Le passage à Pro Max au prorata ne vaut que pour un abonnement au mois (un annuel change de formule à son échéance).
-    const bascule = this.actif && abonne && formule === "pro" && periodicite === "mensuel" && p.statut === "actif" && !p.resiliationDemandeeLe && p.ligne?.periodeDebut && p.ligne.periodeFin ? prorataVersProMax({ debut: p.ligne.periodeDebut, fin: p.ligne.periodeFin }, maintenant, reglages) : null;
+    const bascule = PRO_MAX_PROPOSE && this.actif && abonne && formule === "pro" && periodicite === "mensuel" && p.statut === "actif" && !p.resiliationDemandeeLe && p.ligne?.periodeDebut && p.ligne.periodeFin ? prorataVersProMax({ debut: p.ligne.periodeDebut, fin: p.ligne.periodeFin }, maintenant, reglages, reglagesAbonne.prixMensuelProHtCentimes) : null;
     return {
       actif: this.actif,
       paiement: this.config.abonnement.paiement,
@@ -206,7 +241,13 @@ export class AbonnementService {
       formule,
       /** Le prix HT de la formule, et sa période (« par mois », « par an »). */
       prixHt: prix,
-      prixTtc: eurosDeCentimes(montantsFacture(prixDeLAbonnement(formule, periodicite, reglages), reglages.tauxTva).ttc),
+      prixTtc: eurosDeCentimes(montantsFacture(prixDeLAbonnement(formule, periodicite, reglagesAbonne), reglages.tauxTva).ttc),
+      /** Le tarif Pro gardé par l'abonné (« lancement », « normal ») ; null sans abonnement ou pour un abonnement d'avant. */
+      tarif: tarifAbonne,
+      /** Un abonné au prix de lancement lit que son prix est garanti tant qu'il reste abonné. */
+      garantie: abonne && formule === "pro" && tarifAbonne === "lancement" ? PHRASE_PRIX_GARANTI : null,
+      /** L'offre de lancement est-elle en cours (pour un nouvel abonnement) ? */
+      offreLancement: reglages.offreLancement,
       periode: periodicite === "annuel" ? "par an" : "par mois",
       /** Au mois ou à l'année (Greg, 12 novembre 2026). */
       periodicite,
@@ -215,8 +256,8 @@ export class AbonnementService {
       /** Les deux formules, Pro d'abord (paywall, « Mon abonnement »). */
       offres: offresAbonnement(reglages).map((o) => ({
         ...o,
-        ttc: eurosDeCentimes(montantsFacture(prixDeFormule(o.formule, reglages), reglages.tauxTva).ttc),
-        annuel: { ...o.annuel, ttc: eurosDeCentimes(montantsFacture(prixAnnuelDeFormule(o.formule, reglages), reglages.tauxTva).ttc) },
+        ttc: eurosDeCentimes(montantsFacture(prixDeFormule(o.formule, appliquerOffre(reglages)), reglages.tauxTva).ttc),
+        annuel: { ...o.annuel, ttc: eurosDeCentimes(montantsFacture(prixAnnuelDeFormule(o.formule, appliquerOffre(reglages)), reglages.tauxTva).ttc) },
       })),
       prixDes: prixDes(reglages),
       /** Le passage à Pro Max, au prorata : ce qui est déduit du mois en cours et ce qui sera payé tout de suite. */
@@ -241,22 +282,28 @@ export class AbonnementService {
   // ---------------------------------------------------------------- le paiement
 
   /** « Je continue » : la page de paiement (simulée, ou Stripe Checkout) de la formule choisie. */
-  async commencerPaiement(tenant: TenantContext, formule: Formule = "pro", periodicite: Periodicite = "mensuel"): Promise<{ url: string }> {
+  async commencerPaiement(tenant: TenantContext, formule: Formule = "pro", periodicite: Periodicite = "mensuel", avecCode = false): Promise<{ url: string }> {
     assertCanWrite(tenant);
     if (!this.actif) throw notFound("Route");
     const web = this.config.webAppUrl.replace(/\/$/, "");
     await this.refuserSiDejaAbonne(tenant.companyId);
+    // Pro Max masqué au lancement (Greg, 28 novembre 2026) : il ne se vend pas tant qu'il n'est pas proposé.
+    if (formule === "promax" && !PRO_MAX_PROPOSE) throw validationFailed("Pro Max not offered", { reason: "promax_non_propose", phrase: "Pro Max n'est pas proposé pour l'instant. Choisis Pro." });
+    // Le tarif d'un NOUVEL abonnement Pro : celui de l'offre en cours, lu au moment du paiement (l'interrupteur de l'admin).
+    const tarif: TarifPro | undefined = formule === "pro" ? tarifEnCours(await this.reglages()) : undefined;
     if (this.config.abonnement.paiement === "stripe") {
       // Les prix Pro et Pro Max ne sont pas encore créés chez Stripe (site de test) : rien n'est demandé, la phrase le dit.
       if (!this.stripe) throw validationFailed("Stripe prices not configured", { reason: "paiement_indisponible", phrase: "Le paiement n'est pas encore ouvert. Reviens un peu plus tard." });
       // Aucun prix annuel n'est créé ni deviné : sans ses identifiants de prix, l'annuel est refusé avec une phrase.
       if (periodicite === "annuel" && !this.stripe.annuelDisponible()) throw validationFailed("Annual plan not available", { reason: "annuel_indisponible", phrase: "L'abonnement annuel n'est pas encore ouvert au paiement. Choisis le mensuel pour l'instant." });
+      // Pendant l'offre, jamais le prix normal facturé à la place : sans le prix de lancement chez Stripe, rien n'est demandé.
+      if (tarif === "lancement" && this.stripe.lancementDisponible && !this.stripe.lancementDisponible(periodicite)) throw validationFailed("Launch price not configured", { reason: "paiement_indisponible", phrase: "Le paiement n'est pas encore ouvert. Reviens un peu plus tard." });
       const a = await this.prisma.abonnement.findUnique({ where: { companyId: tenant.companyId } });
-      const s = await this.stripe.checkout({ companyId: tenant.companyId, customerId: a?.stripeCustomerId ?? null, email: await this.emailDe(tenant.companyId), formule, periodicite, succes: `${web}/abonnement?paiement=ok`, annulation: `${web}/abonnement` });
+      const s = await this.stripe.checkout({ companyId: tenant.companyId, customerId: a?.stripeCustomerId ?? null, email: await this.emailDe(tenant.companyId), formule, periodicite, ...(tarif ? { tarif } : {}), avecCode, succes: `${web}/abonnement?paiement=ok`, annulation: `${web}/abonnement` });
       return { url: s.url };
     }
     const session = `sim_${randomBytes(12).toString("hex")}`;
-    await this.prisma.evenementAbonnement.create({ data: { companyId: tenant.companyId, type: "session", source: "simule", refExterne: session, donnees: { formule, periodicite } } });
+    await this.prisma.evenementAbonnement.create({ data: { companyId: tenant.companyId, type: "session", source: "simule", refExterne: session, donnees: { formule, periodicite, ...(tarif ? { tarif } : {}) } } });
     return { url: `${web}/paiement-simule?session=${session}` };
   }
 
@@ -291,9 +338,10 @@ export class AbonnementService {
     if (!this.actif || this.config.abonnement.paiement !== "simule") throw notFound("Route");
     const s = await this.prisma.evenementAbonnement.findUnique({ where: { refExterne: session } });
     if (!s || s.type !== "session" || s.companyId !== tenant.companyId) throw notFound("Session");
-    const d = s.donnees as { formule?: unknown; periodicite?: unknown } | null;
+    const d = s.donnees as { formule?: unknown; periodicite?: unknown; tarif?: unknown } | null;
     const formule: Formule = formuleEnregistree(d?.formule);
     const periodicite = periodiciteDe(d?.periodicite);
+    const tarif: TarifPro | undefined = d?.tarif === "lancement" || d?.tarif === "normal" ? d.tarif : undefined;
     if (issue === "payer") {
       // Recette n° 2 du 14 novembre 2026 : « deux "Payer" au même instant passent tous les deux : 2 factures ». La
       // vérification et le paiement se font d'un seul tenant, sous un verrou propre à l'entreprise : le second paiement
@@ -302,7 +350,7 @@ export class AbonnementService {
         // Un double appui sur « Payer » de la MÊME session reste sans effet (une seule facture) ; seul un AUTRE paiement est refusé.
         const dejaPayee = await this.prisma.evenementAbonnement.findUnique({ where: { refExterne: `${session}:paye` }, select: { id: true } });
         if (!dejaPayee) await this.refuserSiDejaAbonne(tenant.companyId, maintenant);
-        await this.appliquer(tenant.companyId, { type: "actif", source: "simule", formule, periodicite, ref: `${session}:paye`, periodeDebut: maintenant, periodeFin: finDePeriode(maintenant, formule, periodicite), facture: { ref: `${session}:paye` } }, maintenant);
+        await this.appliquer(tenant.companyId, { type: "actif", source: "simule", formule, periodicite, ...(tarif ? { tarif } : {}), ref: `${session}:paye`, periodeDebut: maintenant, periodeFin: finDePeriode(maintenant, formule, periodicite), facture: { ref: `${session}:paye` } }, maintenant);
       });
     } else {
       // « J'ai choisi Pro, carte refusée : "Mettre à jour ma carte" vend Essentiel » : la formule et la périodicité
@@ -313,11 +361,12 @@ export class AbonnementService {
   }
 
   /** La formule d'une session de paiement simulée (la page « Paiement (simulation) » dit le bon prix). */
-  async formuleDeSession(tenant: TenantContext, session: string): Promise<{ formule: Formule; periodicite: Periodicite }> {
+  async formuleDeSession(tenant: TenantContext, session: string): Promise<{ formule: Formule; periodicite: Periodicite; tarif: TarifPro | null; garantie: string | null }> {
     const s = await this.prisma.evenementAbonnement.findUnique({ where: { refExterne: session } });
     if (!s || s.type !== "session" || s.companyId !== tenant.companyId) throw notFound("Session");
-    const d = s.donnees as { formule?: unknown; periodicite?: unknown } | null;
-    return { formule: formuleEnregistree(d?.formule), periodicite: periodiciteDe(d?.periodicite) };
+    const d = s.donnees as { formule?: unknown; periodicite?: unknown; tarif?: unknown } | null;
+    const tarif = d?.tarif === "lancement" || d?.tarif === "normal" ? d.tarif : null;
+    return { formule: formuleEnregistree(d?.formule), periodicite: periodiciteDe(d?.periodicite), tarif, garantie: tarif === "lancement" ? PHRASE_PRIX_GARANTI : null };
   }
 
   /**
@@ -331,6 +380,7 @@ export class AbonnementService {
     const a = await this.prisma.abonnement.findUnique({ where: { companyId: tenant.companyId } });
     if (!a || a.statut !== "actif") throw validationFailed("No active subscription", { reason: "pas_d_abonnement" });
     if (formuleEnregistree(a.formule) === "promax") throw validationFailed("Already Pro Max", { reason: "deja_promax" });
+    if (!PRO_MAX_PROPOSE) throw validationFailed("Pro Max not offered", { reason: "promax_non_propose", phrase: "Pro Max n'est pas proposé pour l'instant." });
     if (a.resiliationDemandeeLe) throw validationFailed("Cancellation pending", { reason: "resiliation_programmee" });
     if (periodiciteDe(a.periodicite) === "annuel") throw validationFailed("Annual plan", { reason: "abonnement_annuel", phrase: "Ton abonnement est annuel : le passage à Pro Max se fait à son échéance. Écris-nous si tu en as besoin avant." });
     if (a.fournisseur === "stripe") {
@@ -344,7 +394,7 @@ export class AbonnementService {
     }
     const reglages = await this.reglages();
     const dernier = await this.prisma.factureAbonnement.findFirst({ where: { companyId: tenant.companyId, periodeFin: a.periodeFin ?? undefined }, orderBy: { rang: "desc" } });
-    const p = prorataVersProMax({ debut: a.periodeDebut ?? maintenant, fin: a.periodeFin ?? maintenant }, maintenant, reglages, dernier?.montantHtCentimes ?? reglages.prixMensuelProHtCentimes);
+    const p = prorataVersProMax({ debut: a.periodeDebut ?? maintenant, fin: a.periodeFin ?? maintenant }, maintenant, reglages, dernier?.montantHtCentimes ?? this.reglagesDuTarif(reglages, a.tarif).prixMensuelProHtCentimes);
     const ref = `passage-promax:${tenant.companyId}:${maintenant.toISOString()}`;
     await this.appliquer(tenant.companyId, { type: "passage_promax", source: "simule", formule: "promax", ref, periodeDebut: p.debut, periodeFin: p.fin, facture: { ref, htCentimes: p.aPayerHtCentimes } }, maintenant);
     return this.vue(tenant, maintenant);
@@ -411,6 +461,9 @@ export class AbonnementService {
         data = { statut: "resilie", resilieLe: maintenant };
         break;
     }
+    // Le tarif Pro payé (28 novembre 2026) : posé quand l'abonnement commence ou se renouvelle ; un abonnement qui repart
+    // après une résiliation reprend le tarif de son nouveau paiement (la garantie ne vaut que sans interruption).
+    if (e.tarif && (e.type === "actif" || e.type === "renouvele")) data.tarif = formule === "pro" ? e.tarif : null;
     if (e.stripe?.customerId) data.stripeCustomerId = e.stripe.customerId;
     if (e.stripe?.subscriptionId) data.stripeSubscriptionId = e.stripe.subscriptionId;
     await this.prisma.$transaction(async (tx) => {
@@ -429,7 +482,9 @@ export class AbonnementService {
   /** La facture d'un paiement : numéro suivant de la série dans la même transaction (aucun trou), HT, TVA, TTC, client. */
   private async emettreFacture(tx: Tx, companyId: string, e: EvenementPaiement, maintenant: Date, serie: SerieFacture) {
     if (e.facture?.ref && (await tx.factureAbonnement.findUnique({ where: { refExterne: e.facture.ref } }))) return;
-    const reglages = await this.reglages();
+    const reglagesBruts = await this.reglages();
+    const tarifConnu = e.tarif ?? (await tx.abonnement.findUnique({ where: { companyId }, select: { tarif: true } }))?.tarif ?? null;
+    const reglages = this.reglagesDuTarif(reglagesBruts, tarifConnu);
     const formule: Formule = e.formule ?? "pro";
     const periodicite: Periodicite = e.periodicite ?? "mensuel";
     const calcul = montantsFacture(prixDeLAbonnement(formule, periodicite, reglages), reglages.tauxTva);
@@ -509,9 +564,10 @@ export class AbonnementService {
         const companyId = str(o.client_reference_id) ?? meta(o);
         if (!companyId) return { traite: false };
         // Le paiement lui-même arrive par invoice.paid (la facture) ; ici le lien client / abonnement et l'accès.
-        const md = o.metadata as { formule?: unknown; periodicite?: unknown } | undefined;
+        const md = o.metadata as { formule?: unknown; periodicite?: unknown; tarif?: unknown } | undefined;
         const f = md?.formule;
-        await this.appliquer(companyId, { type: "actif", source: "stripe", ref: evt.id, stripe, ...(estFormule(f) ? { formule: f } : {}), ...(estPeriodicite(md?.periodicite) ? { periodicite: md.periodicite } : {}) });
+        const t = md?.tarif === "lancement" || md?.tarif === "normal" ? md.tarif : undefined;
+        await this.appliquer(companyId, { type: "actif", source: "stripe", ref: evt.id, stripe, ...(estFormule(f) ? { formule: f } : {}), ...(estPeriodicite(md?.periodicite) ? { periodicite: md.periodicite } : {}), ...(t ? { tarif: t } : {}) });
         return { traite: true };
       }
       case "invoice.paid": {
@@ -522,6 +578,7 @@ export class AbonnementService {
         const ligne = lignes.find((l) => (l.amount ?? 0) > 0) ?? lignes[0];
         const formule = formuleDe(prixDe(ligne));
         const periodicite = this.stripe?.periodiciteDuPrix(prixDe(ligne)) ?? undefined;
+        const tarif = this.stripe?.tarifDuPrix?.(prixDe(ligne)) ?? undefined;
         const ht = typeof o.subtotal === "number" ? o.subtotal : undefined;
         const ttc = typeof o.total === "number" ? o.total : undefined;
         await this.appliquer(companyId, {
@@ -530,6 +587,7 @@ export class AbonnementService {
           ref: evt.id,
           ...(formule ? { formule } : {}),
           ...(periodicite ? { periodicite } : {}),
+          ...(tarif ? { tarif } : {}),
           periodeDebut: date(ligne?.period?.start),
           periodeFin: date(ligne?.period?.end),
           facture: { ref: str(o.id) ?? evt.id, ...(ht !== undefined ? { htCentimes: ht } : {}), ...(ttc !== undefined ? { ttcCentimes: ttc, ...(ht !== undefined ? { tvaCentimes: ttc - ht } : {}) } : {}) },
@@ -643,7 +701,7 @@ export class AbonnementService {
       await this.prisma.evenementAbonnement.create({ data: { companyId: a.companyId, type: "rappel_renouvellement", source: "tache", refExterne: ref } });
       const to = await this.emailDe(a.companyId);
       if (!to) continue;
-      const m = emailRenouvellementAnnuel({ echeance: a.periodeFin!, reglages, ...(a.formule === "annuel" ? {} : { htCentimes: prixAnnuelDeFormule(formuleEnregistree(a.formule), reglages) }), lien: `${this.config.webAppUrl.replace(/\/$/, "")}/abonnement`, nomApp: NOM_APP });
+      const m = emailRenouvellementAnnuel({ echeance: a.periodeFin!, reglages, ...(a.formule === "annuel" ? {} : { htCentimes: prixAnnuelDeFormule(formuleEnregistree(a.formule), this.reglagesDuTarif(reglages, a.tarif)) }), lien: `${this.config.webAppUrl.replace(/\/$/, "")}/abonnement`, nomApp: NOM_APP });
       await this.email.send({ to, subject: m.objet, text: m.texte }).catch(() => undefined);
       n++;
     }
@@ -712,7 +770,7 @@ export class AbonnementService {
     if (!to) return;
     const lien = `${this.config.webAppUrl.replace(/\/$/, "")}/abonnement`;
     const a = await this.prisma.abonnement.findUnique({ where: { companyId } });
-    const reglages = await this.reglages();
+    const reglages = this.reglagesDuTarif(await this.reglages(), a?.tarif);
     const test = a?.fournisseur !== "stripe" ? " (mode test : aucun paiement réel)" : "";
     // Recette du 13 novembre 2026 (B5) : l'e-mail lit la PÉRIODICITÉ. Avant, il ne reconnaissait que l'ancienne formule
     // « annuel » et annonçait le prix au mois à un abonné à l'année.
@@ -726,7 +784,7 @@ export class AbonnementService {
         ? `${nom}, ${eurosDeCentimes(prixDeLAbonnement(formule, "annuel", reglages))} HT par an, payé en une fois, renouvelé chaque année (rappel 30 jours avant)`
         : `${nom}, ${eurosDeCentimes(prixDeFormule(formule, reglages))} HT par mois, sans engagement`;
     if (e.type === "actif") {
-      await this.email.send({ to, subject: `Ton abonnement ${NOM_APP} est actif`, text: ["Bonjour,", "", `Ton abonnement ${NOM_APP} est actif${test} : ${offre}.`, a?.periodeFin ? `Prochain renouvellement le ${dateFr(a.periodeFin)}.` : "", "Ta facture est dans « Mes factures ».", "", lien].filter((l) => l !== "").join("\n") });
+      await this.email.send({ to, subject: `Ton abonnement ${NOM_APP} est actif`, text: ["Bonjour,", "", `Ton abonnement ${NOM_APP} est actif${test} : ${offre}.`, formule === "pro" && a?.tarif === "lancement" ? PHRASE_PRIX_GARANTI : "", a?.periodeFin ? `Prochain renouvellement le ${dateFr(a.periodeFin)}.` : "", "Ta facture est dans « Mes factures ».", "", lien].filter((l) => l !== "").join("\n") });
     } else if (e.type === "passage_promax") {
       await this.email.send({ to, subject: `Tu es passé à ${NOM_APP} Pro Max`, text: ["Bonjour,", "", `Tu es passé à l'abonnement Pro Max${test} : ${offre}.`, "Ce qui restait de ton mois de Pro est déduit de ta première facture Pro Max.", a?.periodeFin ? `Prochain renouvellement le ${dateFr(a.periodeFin)}.` : "", "Ta facture est dans « Mes factures ».", "", lien].filter((l) => l !== "").join("\n") });
     } else if (e.type === "echec") {
