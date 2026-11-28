@@ -545,3 +545,13 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Les tests n'utilisent plus l'adresse de Greg (adresse fictive « 1 rue des Ardoisiers, 22500 Paimpol »). Test permanent `apps/web/scripts/discretion.test.mjs` : refuse adresse, SIRET, RCS, capital ailleurs que dans les mentions légales.
 - Le seul moyen de ne plus montrer l'adresse personnelle au registre (societe.com, Infogreffe) : domicilier le siège (environ 15 à 30 € par mois et une modification du Kbis) ; à décider par Greg.
 
+## Décisions du 28 novembre 2026 : documents légaux du MVP (`baticlair/docs/legal/`, candidats, rien de publié)
+
+- Quatre textes candidats, sans avocat, relus par Greg : mentions légales, CGU / CGV entre pros, politique de confidentialité, textes courts (cases, bandeaux). Index et points ouverts : `baticlair/docs/legal/README.md`.
+- Discrétion : l'adresse du siège, le RCS, le capital, la TVA et le portable de Greg n'apparaissent QUE dans les mentions légales ; ailleurs, « Mobiiz » et contact@mobiiz.fr.
+- Commission des négoces : aucune au lancement ; clause « pourra être introduite plus tard, avec contrat ». Responsabilité : 100 € pour un compte gratuit, ce qui a été payé sur 12 mois pour un compte payant. Changement de formule à la façon de Stripe (montée immédiate au prorata, descente en fin de période). FONDATEUR : la remise se reporte sur la formule qui remplacerait Pro. Missions : données effacées après 3 ans d'inactivité.
+- IA : une seule mention discrète à l'écran, « Assistant automatique (IA) : vérifie toujours ta liste ».
+- Sites des artisans : un lien « Mentions légales » en pied de page, avec les informations de l'artisan (à coder).
+- Tutoiement dans l'application et les e-mails ; vouvoiement dans les textes juridiques. Boîte des alertes : Hotmail (Microsoft).
+- RÈGLE CHANGÉE (Greg, 28 novembre 2026 : « ERREUR À CORRIGER ») : avant, les noms des entreprises d'un achat groupé étaient visibles, avec « rester anonyme » (règle du 16 novembre au soir, `participantsVisiblesV1`) → les participants restent ANONYMES entre eux, jamais un nom. Les textes suivent la nouvelle règle ; le CODE N'EST PAS ENCORE CORRIGÉ (à faire avant de publier les CGU).
+- Suite (Greg, 28 novembre 2026) : anonymat des achats groupés validé, corrigé dans le code par « SaaS achat artisans », qui code aussi le lien « Mentions légales » des sites. Listes anonymisées gardées après suppression d'un compte pour l'observatoire (métier, département, articles, quantités) : « prévu » dans les textes, code à faire plus tard (`banc-quantitatif/COORDINATION.md`). Hotmail gardé pour le lancement. E-mails aux négoces : vouvoiement.

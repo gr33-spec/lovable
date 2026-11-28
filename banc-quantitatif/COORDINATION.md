@@ -218,4 +218,16 @@ calcul ne touchera plus à la mise en page de la liste, seulement au contenu du 
   fusionnée avec le banc (d4057d87) ; je relance la chaîne et J'ATTENDS « branche rendue » du banc avant de pousser.
 - 28 nov., soir — discussion des écrans : chaîne 149 verte ; JE POUSSE (discrétion des infos société). « LIBRE » écrit ici après /version.
 - 28 nov., soir — LIBRE : poussé (a0d41815), en ligne sur le site et l'API (discrétion des infos société). La branche est libre.
-- 28 nov., soir — banc du calcul : branche LIBRE reçue (1cef91ff), fusionnée ; JE POUSSE dès que la chaîne complète est verte (retours du couvreur testeur : dictée, « enlève », « mets 3 »). Ne poussez pas d'ici là.
+
+## Documents légaux (session_01Pqq8eRsWNdQEBSRxcKPpzH), 28 novembre 2026 — changements de code À FAIRE PLUS TARD
+
+Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent trois choses que le code ne fait pas encore. Je n'y touche pas :
+- **Anonymat des achats groupés** (Greg, 28 novembre 2026) : jamais le nom d'un participant, plus de case « rester anonyme » (`participantsVisiblesV1`). Pour : « SaaS achat artisans ».
+- **Lien « Mentions légales » en pied de chaque site d'artisan**, avec les infos de l'artisan lues dans son profil, en accord avec la discrétion des infos société. Pour : « SaaS achat artisans ».
+- **Listes anonymisées gardées après la suppression d'un compte** (Greg, 28 novembre 2026), pour l'observatoire : seulement métier, département, articles et quantités, sans nom, adresse, client ni prix de devis client. Aujourd'hui, la suppression du compte les efface. Migration additive, puis registre RGPD (ligne 23). Pour : plus tard, discussion à désigner par Greg.
+
+## Suite de l'audit de nuit (session_01Pqq8eRsWNdQEBSRxcKPpzH), 28 novembre 2026
+- Petites corrections demandées par Greg, rien d'autre : les 3 tests du site en échec (`apps/web/scripts/landing-coup-de-main.test.mjs`, `erreurs-precises.test.mjs` et les phrases qu'il vise), refus de `SIRETS_DE_TEST` en production (`platform/config/config.ts`), tri des e-mails reçus avec `adresseNue` du moteur (`platform/email/contact-entrant.ts`). Plus la réécriture de `docs/groupe/MISE-EN-PROD.md` et les rapports `docs/audit-nuit/`, `docs/legal/`.
+- Je ne touche ni aux prix, ni à Stripe, ni aux CGU publiées, ni à Pro Max, ni au quantitatif, ni aux achats groupés.
+- Branche LIBRE reçue (1cef91ff). JE POUSSE dès que ma chaîne est verte ; « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- 28 nov., soir — banc du calcul : branche LIBRE reçue (1cef91ff), fusionnée ; chaîne complète verte ; J'ATTENDS le « LIBRE » de l'audit de nuit (même base, sa note est arrivée la première sur la branche de test) (retours du couvreur testeur : dictée, « enlève », « mets 3 »). Ne poussez pas d'ici là.
