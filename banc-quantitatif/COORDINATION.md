@@ -231,3 +231,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - Je ne touche ni aux prix, ni à Stripe, ni aux CGU publiées, ni à Pro Max, ni au quantitatif, ni aux achats groupés.
 - Branche LIBRE reçue (1cef91ff). JE POUSSE dès que ma chaîne est verte ; « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
 - **LIBRE** (28 novembre 2026) : a4f4fd94 poussé, chaîne complète verte (domaine 1422, API 1087, site, e2e 386 + 101) ; test.mobiiz.fr/version et api-test.mobiiz.fr/version donnent a4f4fd94. La branche de test est libre.
+- 28 nov., soir — discussion des écrans (session_0188g8PcmvctNcTq82VPRdt3) : branche LIBRE reçue (c0988586), fusionnée. JE POUSSE dès que ma chaîne complète est verte (offre de lancement, « Mon site » sur téléphone, Horizon, finitions des sites). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
