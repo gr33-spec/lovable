@@ -1,4 +1,4 @@
-import { BadgeCheck, CalendarDays, Mail, Phone, ShieldCheck, Star } from "lucide-react";
+import { BadgeCheck, CalendarDays, Mail, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 import { lienAppel } from "@baticlair/domain/page-entreprise";
 import { EnTeteSite, ListeChantiers, RetourMonSite, SuiviDefilement } from "./navigation";
 import { iconeDePrestation } from "./icones";
@@ -27,13 +27,18 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
       <EnTeteSite nom={c.nom} activite={activite} logo={c.logo} initiales={initiales(c.nom)} telephone={c.telephone} menu={menu} />
 
       <main id="contenu">
-        <section id="accueil" className="ph-accueil" aria-labelledby="pe-titre">
+        <section id="accueil" className="ph-accueil" data-site="accueil" aria-labelledby="pe-titre">
           <div className="ph-accueil-grille">
             <div className="ph-accueil-texte">
-              <p className="ph-nom">{c.nom}</p>
+              <p className="ph-nom" data-site="nom">{c.nom}</p>
               <h1 id="pe-titre">
                 <span className="ph-titre-ligne">{titreHaut}</span>
-                {titreBas ? <span className="ph-titre-ligne">{titreBas}</span> : null}
+                {titreBas ? (
+                  <>
+                    {" "}
+                    <span className="ph-titre-ligne">{titreBas}</span>
+                  </>
+                ) : null}
               </h1>
               {c.accroche ? <p className="ph-accroche">{c.accroche}</p> : null}
               <div className="pe-actions ph-actions">
@@ -46,6 +51,12 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
                   </a>
                 ) : null}
               </div>
+              {zone ? (
+                <p className="ph-zone">
+                  <MapPin size={17} strokeWidth={2} aria-hidden="true" />
+                  {zone}
+                </p>
+              ) : null}
               {c.lienGoogle ? (
                 <a href={lien(c.lienGoogle)} rel="noopener nofollow" target="_blank" className="ph-lien">
                   <Star size={17} strokeWidth={2.2} aria-hidden="true" /> Voir nos avis Google
@@ -55,7 +66,7 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
             {accueil ? (
               <div className="ph-accueil-photo">
                 <span className="ph-horizon" aria-hidden="true" />
-                <div className="ph-accueil-image">
+                <div className="ph-accueil-image" data-site="photo-accueil">
                   <Photo photo={accueil} alt={accueil.id.startsWith("defaut:") ? "Photo d'illustration du métier" : `Chantier réalisé par ${c.nom}`} sizes="(min-width: 960px) 55vw, 100vw" prioritaire />
                 </div>
               </div>
@@ -64,9 +75,9 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
         </section>
 
         {garanties.length ? (
-          <section className="ph-garanties" aria-label="Garanties">
+          <section className="ph-garanties">
             <div className="pe-cadre">
-            <ul className="ph-garanties-liste">
+            <ul className="ph-garanties-liste" data-site="garanties" aria-label="Garanties">
               {garanties.map(({ texte, Icone }) => (
                 <li key={texte}>
                   <Icone size={22} strokeWidth={1.8} aria-hidden="true" />
@@ -133,7 +144,7 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
 
         {visibles.includes("a-propos") ? (
           <section id="a-propos" className="ph-section ph-apropos" aria-labelledby="pe-t-apropos">
-            <div className={`pe-cadre ph-apropos-grille${c.photoEquipe ? " ph-apropos-avec-photo" : ""}`}>
+            <div className={`pe-cadre ph-apropos-grille${c.photoEquipe ? " ph-apropos-avec-photo" : " ph-apropos-sans-photo"}`}>
               {c.photoEquipe ? (
                 <div className="ph-apropos-photo">
                   <Photo photo={c.photoEquipe} alt={`L'équipe de ${c.nom}`} sizes="(min-width: 960px) 40vw, 100vw" />
@@ -141,13 +152,16 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
               ) : null}
               <div className="ph-apropos-texte">
                 <h2 id="pe-t-apropos">À propos</h2>
-                {presentation
-                  ? presentation.split(/\n{2,}/).map((para, i) => (
+                {presentation ? (
+                  <div className="ph-apropos-corps">
+                    {presentation.split(/\n{2,}/).map((para, i) => (
                       <p key={i} className="ph-texte">
                         {para}
                       </p>
-                    ))
-                  : null}
+                    ))}
+                  </div>
+                ) : null}
+                <div className="ph-apropos-preuves">
                 {c.verifiee || c.certifications.length || c.creeeEn ? (
                   <ul className="ph-qualifs">
                     {c.verifiee ? (
@@ -168,6 +182,7 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
                   </ul>
                 ) : null}
                 {c.certifications.length ? <p className="pe-note">Certifications et assurances déclarées par l&apos;entreprise.</p> : null}
+                </div>
               </div>
             </div>
           </section>

@@ -49,6 +49,8 @@
 /* ------------------------------------------------------------------------------------------------ Accueil */
 .pe.pe-m-horizon .ph-accueil {
   background: #fff;
+  /* L'ouverture de la photo (glissement de 28 px) ne fait jamais défiler la page de côté. */
+  overflow-x: clip;
 }
 .pe.pe-m-horizon .ph-accueil-grille {
   display: grid;
@@ -407,5 +409,94 @@
 @media (prefers-reduced-motion: reduce) {
   .pe.pe-m-horizon .pe-btn {
     transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------------------------- Retouches du 28 novembre 2026
+ * Greg : « pas mal, rends-le plus qualitatif ». Trois gestes, rien d'autre : la zone sous les boutons de l'accueil ; les
+ * garanties en carte blanche posée à cheval sur la fin de la photo (ordinateur) ; « À propos » sans photo d'équipe sur
+ * deux colonnes. Une seule animation : la photo d'accueil s'ouvre en biais au chargement (coupée si l'appareil demande
+ * moins d'animations).
+ */
+.pe.pe-m-horizon .ph-zone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ph-doux);
+}
+.pe.pe-m-horizon .ph-zone svg {
+  flex-shrink: 0;
+  color: var(--pe-teinte);
+}
+.pe.pe-m-horizon .ph-apropos-corps .ph-texte:first-child {
+  margin-top: 0;
+}
+.pe.pe-m-horizon .ph-apropos-preuves:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pe.pe-m-horizon:not(.pe-apercu) .ph-accueil-image {
+    animation: ph-ouverture 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes ph-ouverture {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@container pe (min-width: 960px) {
+  /* Les garanties : une carte blanche qui chevauche le bas de l'accueil, comme une fiche posée sur la photo. */
+  .pe.pe-m-horizon.ph-avec-photo .ph-garanties {
+    position: relative;
+    z-index: 2;
+    margin-top: -46px;
+    background: transparent;
+  }
+  .pe.pe-m-horizon.ph-avec-photo .ph-garanties .pe-cadre {
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(21, 40, 57, 0.06), 0 22px 48px -26px rgba(21, 40, 57, 0.35);
+  }
+  .pe.pe-m-horizon.ph-avec-photo .ph-garanties-liste {
+    padding: 20px 28px;
+  }
+  .pe.pe-m-horizon .ph-garanties-liste li + li {
+    border-left: 1px solid var(--ph-filet);
+    padding-left: 22px;
+  }
+  .pe.pe-m-horizon.ph-avec-photo .ph-garanties + .ph-section {
+    padding-top: 88px;
+  }
+  /* « À propos » sans photo : le titre et les preuves à gauche, le texte à droite. */
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-apropos-texte {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    grid-template-areas: "titre corps" "preuves corps";
+    column-gap: 64px;
+    align-items: start;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo h2 {
+    grid-area: titre;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-apropos-corps {
+    grid-area: corps;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-apropos-preuves {
+    grid-area: preuves;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-qualifs {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-texte {
+    font-size: 18px;
   }
 }

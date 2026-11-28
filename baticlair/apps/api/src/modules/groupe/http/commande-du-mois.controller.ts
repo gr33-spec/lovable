@@ -222,6 +222,7 @@ export class EconomiePubliqueController {
   constructor(
     @Inject(CommandeDuMoisService) private readonly commande: CommandeDuMoisService,
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
   @Public()
@@ -232,6 +233,6 @@ export class EconomiePubliqueController {
   async tarif() {
     const [moyenne, reglages] = await Promise.all([this.commande.economieMoyenne().catch(() => ({ cycles: 0, parCommande: null, total: 0 })), this.abonnement.reglages()]);
     // Les formules proposées (Pro ; Pro Max masqué au lancement) ; le prix d'un NOUVEL abonnement Pro, selon l'offre en cours.
-    return { argument: argumentTarif(moyenne, reglages), prixHt: eurosDeCentimes(appliquerOffre(reglages).prixMensuelProHtCentimes), prixProMaxHt: eurosDeCentimes(reglages.prixMensuelProMaxHtCentimes), prixDes: prixDes(reglages), offres: offresAbonnement(reglages), offreLancement: reglages.offreLancement, reponseAnnee: reponseAnnee(reglages.offreLancement), moyenneReelle: moyenne.cycles >= SEUIL_CYCLES_ECONOMIE && !!moyenne.parCommande };
+    return { argument: argumentTarif(moyenne, reglages), prixHt: eurosDeCentimes(appliquerOffre(reglages).prixMensuelProHtCentimes), prixProMaxHt: eurosDeCentimes(reglages.prixMensuelProMaxHtCentimes), prixDes: prixDes(reglages), offres: offresAbonnement(reglages, { proMax: this.config.abonnement.proMaxPropose }), offreLancement: reglages.offreLancement, reponseAnnee: reponseAnnee(reglages.offreLancement), moyenneReelle: moyenne.cycles >= SEUIL_CYCLES_ECONOMIE && !!moyenne.parCommande };
   }
 }

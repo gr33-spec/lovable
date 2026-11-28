@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { CHAMPS_PUBLIES, instantaneLu, memeInstantane, modeleDe, MODELES_SITE, PALETTES_SITE, COULEURS_BOUTONS, TEINTES, publicationPermise, refusAdresse, texteSurCouleur } from "../src/page-entreprise/index.js";
+import { MODELE_DES_NOUVELLES_PAGES, CHAMPS_PUBLIES, instantaneLu, memeInstantane, modeleDe, MODELES_SITE, PALETTES_SITE, COULEURS_BOUTONS, TEINTES, publicationPermise, refusAdresse, texteSurCouleur } from "../src/page-entreprise/index.js";
 
 /** Le socle des sites (Greg, 27 novembre 2026, cahier 03) : modèles, palettes, brouillon et publié, droit de publier, adresses. */
 describe("sites des artisans : le socle", () => {
-  it("deux modèles ; un modèle inconnu ou retiré retombe sur le premier (jamais une page sans habillage)", () => {
-    expect(MODELES_SITE.map((m) => m.id)).toEqual(["atelier", "sobre"]);
-    expect(modeleDe("sobre").id).toBe("sobre");
+  it("Original et Horizon (Greg, 28 novembre 2026) ; « Sobre » retiré, un modèle inconnu ou retiré retombe sur Original (jamais une page sans habillage) ; Horizon pour les nouvelles pages", () => {
+    expect(MODELES_SITE.map((m) => [m.id, m.nom])).toEqual([["atelier", "Original"], ["horizon", "Horizon"]]);
+    expect(modeleDe("horizon").id).toBe("horizon");
+    expect(modeleDe("sobre").id).toBe("atelier");
     expect(modeleDe("inconnu").id).toBe("atelier");
     expect(modeleDe(null).id).toBe("atelier");
+    expect(MODELE_DES_NOUVELLES_PAGES).toBe("horizon");
   });
 
   it("chaque palette n'utilise que des teintes et des couleurs de boutons déjà proposées, et son texte de bouton se lit", () => {

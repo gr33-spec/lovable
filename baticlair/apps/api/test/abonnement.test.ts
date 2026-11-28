@@ -17,6 +17,8 @@ horlogeAu("2026-11-05T09:00:00.000Z");
 let ctx: TestContext;
 const avant = { MODE_REGROUPEMENT: process.env.MODE_REGROUPEMENT, GROUPE: process.env.GROUPE, CRON_SECRET: process.env.CRON_SECRET };
 beforeAll(async () => {
+  // Pro Max est masqué au lancement (Greg, 28 novembre 2026) ; ce fichier éprouve sa mécanique, rouverte par le réglage.
+  process.env.PRO_MAX = "on";
   process.env.GROUPE = "on";
   process.env.CRON_SECRET = "secret-de-la-tache";
   // L'essai et le gratuit d'avant (25 octobre 2026) ne valent plus qu'hors du mode automatique (achat groupé par métier, 27 octobre 2026).
@@ -48,10 +50,10 @@ describe("l'essai et le paywall", () => {
     const A = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", [{ libelle: ARDOISE, quantite: "2400", unite: "pièces" }]);
     await inscritLe(A.companyId, "2026-08-01T10:00:00.000Z");
     const pendant = (await A.agent.get(`/v1/abonnement?${q("2026-09-18T10:00:00.000Z")}`).expect(200)).body;
-    expect(pendant).toMatchObject({ acces: "essai", joursEssai: 12, bandeau: "Essai gratuit : encore 12 jours", prixHt: "29 €", modeTest: "Mode test : aucun paiement réel" });
+    expect(pendant).toMatchObject({ acces: "essai", joursEssai: 12, bandeau: "Essai gratuit : encore 12 jours", prixHt: "19,90 €", modeTest: "Mode test : aucun paiement réel" });
     const fini = (await A.agent.get(`/v1/abonnement?${q("2026-10-10T08:00:00.000Z")}`).expect(200)).body;
     expect(fini.acces).toBe("bloque");
-    expect(fini.paywall.phrase).toBe("Ton essai est terminé. Continue dès 29 € HT par mois.");
+    expect(fini.paywall.phrase).toBe("Ton essai est terminé. Continue dès 19,90 € HT par mois.");
     const refus = await A.agent.post(`/v1/projects/${A.projectId}/commande-du-mois?${q("2026-10-10T08:00:00.000Z")}`).send({ articles: A.articles, nature: "chantier" });
     expect(refus.status).toBe(402);
     expect(refus.body.error.code).toBe("abonnement_requis");
@@ -135,14 +137,14 @@ describe("le paiement simulé", () => {
     expect(fb).toHaveLength(2);
     expect(fa.at(-1).numero).toBe("TEST-000001");
     expect([...fa, ...fb].map((f: { numero: string }) => f.numero).sort()).toEqual(["TEST-000001", "TEST-000002", "TEST-000003", "TEST-000004"]);
-    expect(fa[1]).toMatchObject({ test: true, ht: "29 €", ttc: "34,80 €" });
+    expect(fa[1]).toMatchObject({ test: true, ht: "19,90 €", ttc: "23,88 €" });
     const pdf = await A.agent.get(`/v1/abonnement/factures/${fa[1].id}/pdf`).buffer(true).parse((res, cb) => { const c: Buffer[] = []; res.on("data", (d: Buffer) => c.push(d)); res.on("end", () => cb(null, Buffer.concat(c))); }).expect(200);
     expect(pdf.headers["content-type"]).toBe("application/pdf");
     // La facture d'une autre entreprise n'existe pas pour elle.
     await B.agent.get(`/v1/abonnement/factures/${fa[1].id}/pdf`).expect(404);
     const rangs = await ctx.prisma.factureAbonnement.findMany({ orderBy: { rang: "asc" }, select: { rang: true, ttcCentimes: true, tvaCentimes: true, montantHtCentimes: true, raisonSociale: true } });
     expect(rangs.map((r) => r.rang)).toEqual([1, 2, 3, 4]);
-    expect(rangs[0]).toMatchObject({ montantHtCentimes: 2900, tvaCentimes: 580, ttcCentimes: 3480, raisonSociale: "Toitures A" });
+    expect(rangs[0]).toMatchObject({ montantHtCentimes: 1990, tvaCentimes: 398, ttcCentimes: 2388, raisonSociale: "Toitures A" });
   });
 
   it("échec : 7 jours de grâce avec bandeau et e-mail, puis le paywall ; la session ne se rejoue pas", async () => {

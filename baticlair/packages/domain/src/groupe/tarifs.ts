@@ -48,7 +48,8 @@ export const prixProHt = (t: TarifPro) => (t === "lancement" ? PRIX_LANCEMENT_PR
 /**
  * PRO MAX MASQUÉ AU LANCEMENT (Greg, 28 novembre 2026 : « Pro Max : inchangé, toujours masqué au lancement »). RÈGLE
  * CHANGÉE : avant, Pro Max était proposé sur la page Tarifs et dans « Mon abonnement ». Il reste dans le code et ses
- * abonnés éventuels le gardent ; il n'est plus proposé tant que ce réglage est faux.
+ * abonnés éventuels le gardent ; il n'est plus proposé tant que ce réglage est faux. Le serveur peut le rouvrir sans code
+ * (variable `PRO_MAX=on`, coupée par défaut) ; cette constante est la valeur des textes fixes (page Tarifs, FAQ).
  */
 export const PRO_MAX_PROPOSE = false;
 
@@ -132,9 +133,9 @@ const jourEtMois = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Eu
  * Le SEUL message du plafond, dit quand il est atteint (Greg, 15 novembre 2026) : « Passe au Pro Max ou attends le
  * renouvellement le [date]. » ; en Pro Max, il n'y a rien au-dessus.
  */
-export function phrasePlafondAtteint(formule: FormulePayante, renouvellement: Date): string {
+export function phrasePlafondAtteint(formule: FormulePayante, renouvellement: Date, proMaxPropose: boolean = PRO_MAX_PROPOSE): string {
   const le = jourEtMois(renouvellement);
-  return formule === "pro" && PRO_MAX_PROPOSE
+  return formule === "pro" && proMaxPropose
     ? `Tu as atteint la limite d'analyses de ton mois. Passe au Pro Max ou attends le renouvellement le ${le}.`
     : `Tu as atteint la limite d'analyses de ton mois. Attends le renouvellement le ${le} ; d'ici là, note ta liste à la main.`;
 }

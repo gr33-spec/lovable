@@ -36,7 +36,6 @@ import {
   appliquerOffre,
   tarifEnCours,
   PHRASE_PRIX_GARANTI,
-  PRO_MAX_PROPOSE,
   type TarifPro,
   type ActionPayante,
   type DatesEssai,
@@ -231,7 +230,7 @@ export class AbonnementService {
     const reglagesAbonne = this.reglagesDuTarif(reglages, tarifAbonne);
     const prix = eurosDeCentimes(prixDeLAbonnement(formule, periodicite, reglagesAbonne));
     // Le passage à Pro Max au prorata ne vaut que pour un abonnement au mois (un annuel change de formule à son échéance).
-    const bascule = PRO_MAX_PROPOSE && this.actif && abonne && formule === "pro" && periodicite === "mensuel" && p.statut === "actif" && !p.resiliationDemandeeLe && p.ligne?.periodeDebut && p.ligne.periodeFin ? prorataVersProMax({ debut: p.ligne.periodeDebut, fin: p.ligne.periodeFin }, maintenant, reglages, reglagesAbonne.prixMensuelProHtCentimes) : null;
+    const bascule = this.config.abonnement.proMaxPropose && this.actif && abonne && formule === "pro" && periodicite === "mensuel" && p.statut === "actif" && !p.resiliationDemandeeLe && p.ligne?.periodeDebut && p.ligne.periodeFin ? prorataVersProMax({ debut: p.ligne.periodeDebut, fin: p.ligne.periodeFin }, maintenant, reglages, reglagesAbonne.prixMensuelProHtCentimes) : null;
     return {
       actif: this.actif,
       paiement: this.config.abonnement.paiement,
@@ -254,7 +253,7 @@ export class AbonnementService {
       /** L'annuel peut-il être choisi ici ? Toujours en paiement simulé ; avec Stripe, seulement si ses deux prix annuels sont configurés. */
       annuelDisponible: this.config.abonnement.paiement !== "stripe" || this.stripe?.annuelDisponible() === true,
       /** Les deux formules, Pro d'abord (paywall, « Mon abonnement »). */
-      offres: offresAbonnement(reglages).map((o) => ({
+      offres: offresAbonnement(reglages, { proMax: this.config.abonnement.proMaxPropose }).map((o) => ({
         ...o,
         ttc: eurosDeCentimes(montantsFacture(prixDeFormule(o.formule, appliquerOffre(reglages)), reglages.tauxTva).ttc),
         annuel: { ...o.annuel, ttc: eurosDeCentimes(montantsFacture(prixAnnuelDeFormule(o.formule, appliquerOffre(reglages)), reglages.tauxTva).ttc) },
@@ -288,7 +287,7 @@ export class AbonnementService {
     const web = this.config.webAppUrl.replace(/\/$/, "");
     await this.refuserSiDejaAbonne(tenant.companyId);
     // Pro Max masqué au lancement (Greg, 28 novembre 2026) : il ne se vend pas tant qu'il n'est pas proposé.
-    if (formule === "promax" && !PRO_MAX_PROPOSE) throw validationFailed("Pro Max not offered", { reason: "promax_non_propose", phrase: "Pro Max n'est pas proposé pour l'instant. Choisis Pro." });
+    if (formule === "promax" && !this.config.abonnement.proMaxPropose) throw validationFailed("Pro Max not offered", { reason: "promax_non_propose", phrase: "Pro Max n'est pas proposé pour l'instant. Choisis Pro." });
     // Le tarif d'un NOUVEL abonnement Pro : celui de l'offre en cours, lu au moment du paiement (l'interrupteur de l'admin).
     const tarif: TarifPro | undefined = formule === "pro" ? tarifEnCours(await this.reglages()) : undefined;
     if (this.config.abonnement.paiement === "stripe") {
@@ -380,7 +379,7 @@ export class AbonnementService {
     const a = await this.prisma.abonnement.findUnique({ where: { companyId: tenant.companyId } });
     if (!a || a.statut !== "actif") throw validationFailed("No active subscription", { reason: "pas_d_abonnement" });
     if (formuleEnregistree(a.formule) === "promax") throw validationFailed("Already Pro Max", { reason: "deja_promax" });
-    if (!PRO_MAX_PROPOSE) throw validationFailed("Pro Max not offered", { reason: "promax_non_propose", phrase: "Pro Max n'est pas proposé pour l'instant." });
+    if (!this.config.abonnement.proMaxPropose) throw validationFailed("Pro Max not offered", { reason: "promax_non_propose", phrase: "Pro Max n'est pas proposé pour l'instant." });
     if (a.resiliationDemandeeLe) throw validationFailed("Cancellation pending", { reason: "resiliation_programmee" });
     if (periodiciteDe(a.periodicite) === "annuel") throw validationFailed("Annual plan", { reason: "abonnement_annuel", phrase: "Ton abonnement est annuel : le passage à Pro Max se fait à son échéance. Écris-nous si tu en as besoin avant." });
     if (a.fournisseur === "stripe") {

@@ -12,6 +12,8 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
 let ctx: TestContext;
 const avant = { MODE_REGROUPEMENT: process.env.MODE_REGROUPEMENT, CRON_SECRET: process.env.CRON_SECRET };
 beforeAll(async () => {
+  // Pro Max est masqué au lancement (Greg, 28 novembre 2026) ; ce fichier éprouve sa mécanique, rouverte par le réglage.
+  process.env.PRO_MAX = "on";
   process.env.CRON_SECRET = "secret-de-la-tache";
   // L'essai et le gratuit d'avant (25 octobre 2026) ne valent plus qu'hors du mode automatique (achat groupé par métier, 27 octobre 2026).
   process.env.MODE_REGROUPEMENT = "mois";
@@ -36,7 +38,7 @@ type Agent = Awaited<ReturnType<typeof signUpWithCompany>>["agent"];
 async function payer(agent: Agent, formule: "pro" | "promax" | undefined, m: string) {
   const { url } = (await agent.post("/v1/abonnement/payer").send(formule ? { formule } : {}).expect(200)).body;
   const session = new URL(url).searchParams.get("session")!;
-  expect((await agent.get(`/v1/abonnement/simulation/${session}`).expect(200)).body).toEqual({ formule: formule ?? "pro", periodicite: "mensuel" });
+  expect((await agent.get(`/v1/abonnement/simulation/${session}`).expect(200)).body).toMatchObject({ formule: formule ?? "pro", periodicite: "mensuel" });
   return (await agent.post(`/v1/abonnement/simulation/${session}?${q(m)}`).send({ issue: "payer" }).expect(200)).body;
 }
 const factures = async (companyId: string) => ctx.prisma.factureAbonnement.findMany({ where: { companyId }, orderBy: { rang: "asc" } });
@@ -49,15 +51,15 @@ describe("Pro ou Pro Max", () => {
     const v = (await A.agent.get("/v1/abonnement").expect(200)).body;
     // Le mensuel n'a pas changé (l'annuel de chaque formule a ses propres tests, `abonnement-annuel.test.ts`).
     expect(v.offres.map((o: Record<string, unknown>) => ({ formule: o.formule, titre: o.titre, badge: o.badge, prix: o.prix, details: o.details, enAvant: o.enAvant, ttc: o.ttc }))).toEqual([
-      { formule: "pro", titre: "Pro", badge: null, prix: "29 € HT par mois", details: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Achats groupés : tu vois le négoce retenu et tu commandes", "Sans engagement, résiliable quand tu veux"], enAvant: true, ttc: "34,80 €" },
+      { formule: "pro", titre: "Pro", badge: "Offre de lancement", prix: "19,90 € HT par mois", details: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Sans engagement, résiliable quand tu veux"], enAvant: true, ttc: "23,88 €" },
       { formule: "promax", titre: "Pro Max", badge: null, prix: "49 € HT par mois", details: ["Tout le Pro", "Pour ceux qui font analyser beaucoup de documents : une limite d'usage bien plus haute", "Sans engagement, résiliable quand tu veux"], enAvant: false, ttc: "58,80 €" },
     ]);
-    expect(v).toMatchObject({ formule: "pro", prixHt: "29 €", periode: "par mois", bascule: null });
+    expect(v).toMatchObject({ formule: "pro", prixHt: "19,90 €", periode: "par mois", bascule: null, offreLancement: true, tarif: null });
     await A.agent.post("/v1/abonnement/payer").send({ formule: "annuel" }).expect(400);
     expect(await payer(A.agent, undefined, T)).toMatchObject({ acces: "abonne", formule: "pro" });
     // La page publique (landing, /tarifs) dit les mêmes formules, sans session.
     const pub = (await srv().get("/v1/public/tarif").expect(200)).body;
-    expect(pub).toMatchObject({ argument: "Gratuit pour tes listes, tes négoces et les achats groupés. Dès 29 € HT par mois pour l'analyse de tes devis et la commande en achat groupé.", prixHt: "29 €", prixProMaxHt: "49 €", prixDes: "29 €" });
+    expect(pub).toMatchObject({ argument: "Gratuit pour tes listes, tes négoces et les achats groupés. Dès 19,90 € HT par mois pour l'analyse de tes devis, photos et listes.", prixHt: "19,90 €", prixProMaxHt: "49 €", prixDes: "19,90 €", offreLancement: true });
     expect(pub.offres.map((o: { formule: string }) => o.formule)).toEqual(["pro", "promax"]);
   });
 
@@ -75,18 +77,18 @@ describe("Pro ou Pro Max", () => {
   it("de Pro à Pro, au prorata : ce qui reste du mois est déduit, le mois de Pro commence le jour même", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     await payer(A.agent, "pro", T);
-    // Le 16 janvier : 16 jours sur 31 restent (du 16 au 1er février), 14,97 € des 29 € de Pro déduits des 49 €.
+    // Le 16 janvier : 16 jours sur 31 restent (du 16 au 1er février), 10,27 € des 19,90 € de Pro (offre de lancement) déduits des 49 €.
     const M = "2027-01-16T08:00:00.000Z";
     const avantPassage = (await A.agent.get(`/v1/abonnement?${q(M)}`).expect(200)).body;
-    expect(avantPassage.bascule).toEqual({ credit: "14,97 €", aPayerHt: "34,03 €", aPayerTtc: "40,84 €", jusquau: "2027-02-16T08:00:00.000Z" });
+    expect(avantPassage.bascule).toEqual({ credit: "10,27 €", aPayerHt: "38,73 €", aPayerTtc: "46,48 €", jusquau: "2027-02-16T08:00:00.000Z" });
     const v = (await A.agent.post(`/v1/abonnement/promax?${q(M)}`).expect(200)).body;
     expect(v).toMatchObject({ formule: "promax", acces: "abonne", periodeFin: "2027-02-16T08:00:00.000Z", bascule: null });
     const f = await factures(A.companyId);
-    expect(f.map((x) => [x.formule, x.montantHtCentimes])).toEqual([["pro", 2900], ["passage_promax", 4900 - 1497]]);
+    expect(f.map((x) => [x.formule, x.montantHtCentimes])).toEqual([["pro", 1990], ["passage_promax", 4900 - 1027]]);
     expect(mailsVers(ctx, "a@toitures.fr").map((m) => m.subject)).toContain("Tu es passé à Mobiiz Pro Max");
     // La facture du passage dit ce qu'elle paie.
     const liste = (await A.agent.get("/v1/abonnement/factures").expect(200)).body.factures;
-    expect(liste[0]).toMatchObject({ formule: "passage_promax", ht: "34,03 €", periode: "du 16/01/2027 au 16/02/2027" });
+    expect(liste[0]).toMatchObject({ formule: "passage_promax", ht: "38,73 €", periode: "du 16/01/2027 au 16/02/2027" });
     await A.agent.get(`/v1/abonnement/factures/${liste[0].id}/pdf`).expect(200);
     // Un mois après, le renouvellement est celui de Pro : 49 €.
     await tache("2027-02-16T09:00:00.000Z");
@@ -114,12 +116,13 @@ describe("Pro ou Pro Max", () => {
     expect(await ctx.prisma.factureAbonnement.count({ where: { companyId: A.companyId } })).toBe(1);
   });
 
-  it("les deux prix se règlent dans l'admin ; des réglages enregistrés avant le 30 octobre prennent les nouveaux prix", async () => {
+  it("le prix de Pro suit l'offre de lancement, jamais un prix réglé à la main (28 novembre 2026) ; celui de Pro Max se règle dans l'admin ; des réglages d'avant le 30 octobre prennent les nouveaux prix", async () => {
     await ctx.prisma.parametreGroupe.create({ data: { cle: "abonnement:reglages", valeur: { prixHtCentimes: 5900, prixAnnuelHtCentimes: 49000, tauxTva: 20, joursEssaiApresResultats: 30, joursEssaiSansDepot: 60, joursGrace: 7, joursRappelAnnuel: 30 } } });
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
-    expect((await A.agent.get("/v1/abonnement").expect(200)).body.offres.map((o: { prix: string }) => o.prix)).toEqual(["29 € HT par mois", "49 € HT par mois"]);
+    expect((await A.agent.get("/v1/abonnement").expect(200)).body.offres.map((o: { prix: string }) => o.prix)).toEqual(["19,90 € HT par mois", "49 € HT par mois"]);
+    // RÈGLE CHANGÉE (28 novembre 2026) : un prix de Pro réglé à la main n'est plus lu (il ne serait pas celui de Stripe).
     await ctx.prisma.parametreGroupe.update({ where: { cle: "abonnement:reglages" }, data: { valeur: { prixMensuelProHtCentimes: 2500, prixMensuelProMaxHtCentimes: 4500, tauxTva: 20, joursEssaiApresResultats: 30, joursEssaiSansDepot: 60, joursGrace: 7, joursRappelAnnuel: 30 } } });
-    expect((await A.agent.get("/v1/abonnement").expect(200)).body.offres.map((o: { prix: string }) => o.prix)).toEqual(["25 € HT par mois", "45 € HT par mois"]);
+    expect((await A.agent.get("/v1/abonnement").expect(200)).body.offres.map((o: { prix: string }) => o.prix)).toEqual(["19,90 € HT par mois", "45 € HT par mois"]);
     await payer(A.agent, "promax", T);
     expect((await factures(A.companyId))[0]).toMatchObject({ montantHtCentimes: 4500 });
   });
@@ -153,8 +156,11 @@ describe("Stripe : deux prix", () => {
     expect(maj).toContain("proration_behavior=always_invoice");
     // En passant à Pro Max, la remise du code s'arrête.
     expect(maj).toMatch(/(^|&)discounts=(&|$)/);
+    // RÈGLE CHANGÉE (28 novembre 2026) : la case du code n'apparaît que par le lien que Greg donne (`avecCode`).
     await c.checkout({ companyId: "co", customerId: null, email: "a@b.fr", formule: "pro", succes: "https://x/ok", annulation: "https://x" });
-    expect(appels[3]!.body!).toContain("allow_promotion_codes=true");
+    expect(appels[3]!.body!).not.toContain("allow_promotion_codes");
+    await c.checkout({ companyId: "co", customerId: null, email: "a@b.fr", formule: "pro", avecCode: true, succes: "https://x/ok", annulation: "https://x" });
+    expect(appels[4]!.body!).toContain("allow_promotion_codes=true");
     expect([c.formuleDuPrix("price_2900"), c.formuleDuPrix("price_4900"), c.formuleDuPrix("price_autre")]).toEqual(["pro", "promax", null]);
   });
 

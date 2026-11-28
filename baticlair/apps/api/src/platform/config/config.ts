@@ -213,6 +213,8 @@ const envSchema = z
      * commander, recommander) : `on` par défaut ; `off` ouvre tout (aucun paywall, aucune facture).
      */
     ABONNEMENT: z.enum(["on", "off"]).default("on"),
+    /** Pro Max proposé (Greg, 28 novembre 2026 : masqué au lancement). Coupé par défaut ; « on » le rouvre sans code. */
+    PRO_MAX: z.enum(["on", "off"]).default("off"),
     /**
      * Le paiement : `simule` (page « Paiement (simulation) », factures « TEST », aucun argent) ou `stripe` (Checkout,
      * portail, webhooks signés ; `docs/groupe/STRIPE.md`). Les deux envoient les mêmes événements.
@@ -477,6 +479,8 @@ export interface AppConfig {
   abonnement: {
     actif: boolean;
     paiement: "simule" | "stripe";
+    /** Pro Max proposé (`PRO_MAX=on`) ; masqué au lancement. */
+    proMaxPropose: boolean;
     stripe: { secretKey: string; webhookSecret: string; prix: { pro: string; promax: string }; prixAnnuel?: { pro: string | null; promax: string | null } | null; prixLancement?: { mensuel: string | null; annuel: string | null } | null; taxRateId: string | null } | null;
   };
   /** BatiClair Groupé : désactivé par défaut (`GROUPE=on` l'ouvre). */
@@ -649,6 +653,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     abonnement: {
       actif: e.ABONNEMENT === "on",
       paiement: e.PAIEMENT,
+      proMaxPropose: e.PRO_MAX === "on",
       stripe:
         e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET && e.STRIPE_PRIX_PRO && e.STRIPE_PRIX_PROMAX
           ? { secretKey: e.STRIPE_SECRET_KEY, webhookSecret: e.STRIPE_WEBHOOK_SECRET, prix: { pro: e.STRIPE_PRIX_PRO, promax: e.STRIPE_PRIX_PROMAX }, prixAnnuel: { pro: e.STRIPE_PRIX_PRO_ANNUEL ?? null, promax: e.STRIPE_PRIX_PROMAX_ANNUEL ?? null }, prixLancement: { mensuel: e.STRIPE_PRIX_PRO_LANCEMENT ?? null, annuel: e.STRIPE_PRIX_PRO_LANCEMENT_ANNUEL ?? null }, taxRateId: e.STRIPE_TAX_RATE_ID ?? null }

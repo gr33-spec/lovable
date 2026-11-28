@@ -64,20 +64,18 @@ export function RetourMonSite() {
   );
 }
 
-export function EnTeteSite({ nom, activite, logo, initiales, telephone, menu }: { nom: string; activite: string | null; logo: string | null; initiales: string; telephone: string | null; menu: { id: string; libelle: string }[] }) {
+export function EnTeteSite({ nom, activite, logo, telephone, menu }: { nom: string; activite: string | null; logo: string | null; /** Gardé pour les appels existants ; plus affiché (28 novembre 2026). */ initiales?: string; telephone: string | null; menu: { id: string; libelle: string }[] }) {
   const [ouvert, setOuvert] = useState(false);
   return (
     <header className="pe-entete">
       <div className="pe-cadre pe-entete-ligne">
         <a href="#accueil" className="pe-marque" onClick={() => setOuvert(false)}>
+          {/* Greg, 28 novembre 2026 : le logo de l'artisan s'il en a un, sinon son nom seul. RÈGLE CHANGÉE : avant, ses
+              initiales dans un carré sombre et jaune, prises pour le logo de Mobiiz. Mobiiz n'est que dans le pied de page. */}
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" className="pe-logo" width={40} height={40} />
-          ) : (
-            <span className="pe-initiales" aria-hidden="true">
-              {initiales}
-            </span>
-          )}
+          ) : null}
           <span className="pe-marque-texte">
             <span className="pe-marque-nom">{nom}</span>
             {activite ? <span className="pe-marque-activite">{activite}</span> : null}

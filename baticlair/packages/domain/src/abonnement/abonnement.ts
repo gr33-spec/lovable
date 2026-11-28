@@ -237,11 +237,12 @@ export interface OffreAbonnement {
  * points viennent de `TARIFS`. Pendant l'offre de lancement, Pro porte le badge, le prix normal barré et la garantie.
  * Aucun nombre d'analyses n'est dit : le plafond est caché.
  */
-export function offresAbonnement(reglages: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT): OffreAbonnement[] {
+export function offresAbonnement(reglages: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT, o: { proMax?: boolean } = {}): OffreAbonnement[] {
+  const proMax = o.proMax ?? PRO_MAX_PROPOSE;
   const r = appliquerOffre(reglages);
   const lancement = reglages.offreLancement;
   const normal = appliquerOffre(reglages, "normal");
-  return FORMULES.filter((f) => f === "pro" || PRO_MAX_PROPOSE).map((f) => {
+  return FORMULES.filter((f) => f === "pro" || proMax).map((f) => {
     const points = TARIFS[f].points.filter((p) => p !== "Sans engagement");
     const offre = lancement && f === "pro";
     return { formule: f, titre: OFFRES[f].nom, badge: offre ? BADGE_OFFRE_LANCEMENT : null, prix: `${eurosDeCentimes(prixDeFormule(f, r))} HT par mois`,

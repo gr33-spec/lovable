@@ -555,3 +555,10 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Code FONDATEUR : gardé, plus affiché ni proposé nulle part ; la case du code de Stripe ne s'ouvre que par le lien que Greg donne (`/abonnement?code`).
 - Stripe (TEST seulement) : quatre prix créés le 28 novembre 2026 sur le produit Pro : 19,90 €/mois et 199 €/an (lancement, `STRIPE_PRIX_PRO_LANCEMENT`, `_ANNUEL`), 29,90 €/mois et 299 €/an (normal, `STRIPE_PRIX_PRO`, `_ANNUEL`), posés sur la branche de test. Production : `MISE-EN-PROD.md`, section 0.
 - CGU et CGV candidates non modifiées : passages à adapter listés pour Greg (compte rendu du 28 novembre 2026).
+
+## Décisions du 28 novembre 2026 : « Mon site » sur téléphone, modèle Horizon
+
+- Modèles de site : « Original » (l'ancien Atelier) et « Horizon » (blanc et gris clair, Manrope et Inter, photo d'accueil coupée en biais avec une bande de la teinte). RÈGLE CHANGÉE : avant, « Atelier » et « Sobre » → « Sobre » est retiré (une page en Sobre s'affiche en Original, rien n'est effacé) et les NOUVELLES pages naissent en Horizon (`MODELE_DES_NOUVELLES_PAGES`). Héritage, Ancrage, Impact attendent l'accord de Greg.
+- Éditeur sur téléphone (structure inchangée). RÈGLE CHANGÉE : avant, un tiroir sous l'onglet et l'aperçu réduit → Modèles et Couleurs remplacent la barre du bas par un bandeau de choix (Couleurs : six pastilles rondes sans texte, Modèles : les noms en boutons), le choix actif entouré de jaune, l'aperçu change tout de suite et remonte en haut du site, « OK » referme et rend la barre ; les autres rubriques prennent toute la hauteur, sans aperçu, « Publier » et « Voir mon site » restent en haut. Ordinateur et tablette inchangés.
+- En-tête du site de l'artisan. RÈGLE CHANGÉE : avant, les initiales en carré sans logo → son logo s'il en a un, sinon son nom seul ; Mobiiz seulement dans le pied de page.
+- Pro Max : réglage `PRO_MAX` (coupé par défaut) ; coupé, ni proposé, ni payable, ni en passage depuis Pro.
