@@ -4233,7 +4233,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(formules.getByText("Les achats groupés : participer et voir le négoce retenu", { exact: true })).toBeVisible();
   await expect(formules.getByText("3 analyses offertes (devis, photo ou liste)", { exact: true })).toBeVisible();
   // Pro Max masqué au lancement ; les achats groupés ne sont plus payants ; jamais « baisse » d'un ancien prix.
-  await expect(page.getByText(/Pro Max|commande groupée offerte|tu commandes|baisse|ancien prix/)).toHaveCount(0);
+  await expect(page.getByText(/Pro Max|commande groupée offerte|Commander demande Pro|baisse|ancien prix/)).toHaveCount(0);
   // Ni compteur ni nombre d'analyses par mois ; la limite d'usage se dit en une phrase, sans chiffre, jamais « illimité ».
   await expect(formules.getByText(/\d+ analyses de devis par mois|scans de liste par mois/)).toHaveCount(0);
   await expect(page.getByText("Y a-t-il une limite d'analyses ?")).toBeVisible();
