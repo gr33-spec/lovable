@@ -23,7 +23,7 @@ function Paiement() {
   const session = useSearchParams().get("session") ?? "";
   const router = useRouter();
   const { data } = useAbonnement();
-  const chargerSession = useCallback((signal: AbortSignal) => api<{ formule: Formule; periodicite?: Periodicite }>(`/v1/abonnement/simulation/${encodeURIComponent(session)}`, { signal }), [session]);
+  const chargerSession = useCallback((signal: AbortSignal) => api<{ formule: Formule; periodicite?: Periodicite; garantie?: string | null }>(`/v1/abonnement/simulation/${encodeURIComponent(session)}`, { signal }), [session]);
   const choix = useResource(chargerSession).data;
   const formule = choix?.formule;
   const offre = data?.offres.find((o) => o.formule === formule);
@@ -54,6 +54,8 @@ function Paiement() {
           {annuel ? (annuel.ttc ? ` (${annuel.ttc} TTC)` : "") : offre?.ttc ? ` (${offre.ttc} TTC)` : ""}
           {formule ? (annuel ? ", payés en une fois pour douze mois." : ", sans engagement.") : ""}
         </p>
+        {/* Offre de lancement (Greg, 28 novembre 2026) : la garantie se dit aussi au paiement. */}
+        {choix?.garantie ? <p className="text-[16px] font-semibold">{choix.garantie}</p> : null}
         {error ? <ErrorNotice error={error} /> : null}
         <Button onClick={() => void envoyer("payer")} pending={pending === "payer"} disabled={!!pending} className="w-full">
           Payer

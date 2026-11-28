@@ -1,6 +1,10 @@
-// Crée (ou retrouve) chez Stripe les QUATRE PRIX de l'abonnement Mobiiz (Greg, 15 novembre 2026) :
-//   - Pro : 29 € HT par mois (« mobiiz_pro_29_mois ») et 290 € HT par an (« mobiiz_pro_290_an ») ;
-//   - Pro Max : 49 € HT par mois (« mobiiz_promax_49_mois ») et 490 € HT par an (« mobiiz_promax_490_an »).
+// Crée (ou retrouve) chez Stripe les PRIX de l'abonnement Mobiiz. OFFRE DE LANCEMENT (Greg, 28 novembre 2026) :
+//   - Pro, offre de lancement : 19,90 € HT par mois (« mobiiz_pro_lancement_1990_mois ») et 199 € HT par an
+//     (« mobiiz_pro_lancement_199_an ») → STRIPE_PRIX_PRO_LANCEMENT et STRIPE_PRIX_PRO_LANCEMENT_ANNUEL ;
+//   - Pro, prix normal : 29,90 € HT par mois (« mobiiz_pro_2990_mois ») et 299 € HT par an (« mobiiz_pro_299_an »)
+//     → STRIPE_PRIX_PRO et STRIPE_PRIX_PRO_ANNUEL ;
+//   - Pro Max (masqué au lancement, gardé) : 49 € HT par mois et 490 € HT par an.
+// Avant (15 novembre 2026) : Pro 29 € et 290 €, prix gardés chez Stripe et plus lus.
 // Des clés de recherche NEUVES : les anciens prix (Essentiel 19,90 €, Pro 39,90 €, mensuel 49 €, annuel 348 €) restent
 // tels quels chez Stripe et ne sont plus lus par l'application.
 // Puis affiche les quatre identifiants à mettre dans Vercel (STRIPE_PRIX_PRO, STRIPE_PRIX_PROMAX et leurs « _ANNUEL »).
@@ -18,9 +22,11 @@ if (!cle.startsWith("sk_test_") && !(reel && cle.startsWith("sk_live_"))) {
 }
 
 const PRIX = [
-  { cle: "mobiiz_pro_29_mois", centimes: 2900, intervalle: "month", variable: "STRIPE_PRIX_PRO", nom: "Pro, 29 € HT par mois" },
+  { cle: "mobiiz_pro_lancement_1990_mois", centimes: 1990, intervalle: "month", variable: "STRIPE_PRIX_PRO_LANCEMENT", nom: "Pro, offre de lancement, 19,90 € HT par mois" },
+  { cle: "mobiiz_pro_lancement_199_an", centimes: 19900, intervalle: "year", variable: "STRIPE_PRIX_PRO_LANCEMENT_ANNUEL", nom: "Pro, offre de lancement, 199 € HT par an" },
+  { cle: "mobiiz_pro_2990_mois", centimes: 2990, intervalle: "month", variable: "STRIPE_PRIX_PRO", nom: "Pro, prix normal, 29,90 € HT par mois" },
+  { cle: "mobiiz_pro_299_an", centimes: 29900, intervalle: "year", variable: "STRIPE_PRIX_PRO_ANNUEL", nom: "Pro, prix normal, 299 € HT par an" },
   { cle: "mobiiz_promax_49_mois", centimes: 4900, intervalle: "month", variable: "STRIPE_PRIX_PROMAX", nom: "Pro Max, 49 € HT par mois" },
-  { cle: "mobiiz_pro_290_an", centimes: 29000, intervalle: "year", variable: "STRIPE_PRIX_PRO_ANNUEL", nom: "Pro, 290 € HT par an" },
   { cle: "mobiiz_promax_490_an", centimes: 49000, intervalle: "year", variable: "STRIPE_PRIX_PROMAX_ANNUEL", nom: "Pro Max, 490 € HT par an" },
 ];
 

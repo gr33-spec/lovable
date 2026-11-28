@@ -10,6 +10,8 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
 let ctx: TestContext;
 const avant = { MODE_REGROUPEMENT: process.env.MODE_REGROUPEMENT, GROUPE_ADMINS: process.env.GROUPE_ADMINS, CRON_SECRET: process.env.CRON_SECRET };
 beforeAll(async () => {
+  // Pro Max est masqué au lancement (Greg, 28 novembre 2026) ; ce fichier éprouve sa mécanique, rouverte par le réglage.
+  process.env.PRO_MAX = "on";
   process.env.GROUPE_ADMINS = "greg@example.fr";
   process.env.CRON_SECRET = "secret-de-la-tache";
   // L'essai et le gratuit d'avant (25 octobre 2026) ne valent plus qu'hors du mode automatique (achat groupé par métier, 27 octobre 2026).
@@ -78,7 +80,7 @@ describe("le tableau de bord admin", () => {
     // A paie Pro (simulé) : 29 € HT de revenu mensuel récurrent.
     const { url } = (await a.agent.post("/v1/abonnement/payer").expect(200)).body;
     await a.agent.post(`/v1/abonnement/simulation/${new URL(url).searchParams.get("session")}`).send({ issue: "payer" }).expect(200);
-    // B paie Pro Max : 49 € par mois ; le revenu récurrent fait 78 € (29 € de Pro et 49 € de Pro Max), aucun abonné en annuel (15 novembre 2026).
+    // B paie Pro Max : 49 € par mois ; le revenu récurrent fait 68,90 € (19,90 € de Pro, offre de lancement, et 49 € de Pro Max), aucun abonné en annuel.
     const b = await signUpWithCompany(ctx.app, "b@toitures.fr", "Toitures B", ["roofing"]);
     const annuel = (await b.agent.post("/v1/abonnement/payer").send({ formule: "promax" }).expect(200)).body.url;
     await b.agent.post(`/v1/abonnement/simulation/${new URL(annuel).searchParams.get("session")}`).send({ issue: "payer" }).expect(200);
@@ -89,10 +91,10 @@ describe("le tableau de bord admin", () => {
     const t = (await greg.agent.get("/v1/admin/pilotage").expect(200)).body;
     expect(t.chiffres.map((c: { titre: string }) => c.titre)).toEqual(["Utilisateurs actifs", "Abonnés payants", "Revenu mensuel récurrent", "Coût IA du mois"]);
     expect(t.chiffres[1]).toMatchObject({ valeur: "2", fleche: { couleur: "vert", texte: "nouveau" } });
-    expect(t.chiffres[2]).toMatchObject({ valeur: "78 €", detail: "HT, Pro et Pro Max" });
-    expect(t.abonnes).toEqual({ mensuels: 2, annuels: 0, partAnnuels: 0, revenuMensuelRecurrent: 78, encaisseCeMois: 78 });
+    expect(t.chiffres[2]).toMatchObject({ valeur: "69 €", detail: "HT, Pro et Pro Max" });
+    expect(t.abonnes).toEqual({ mensuels: 2, annuels: 0, partAnnuels: 0, revenuMensuelRecurrent: 68.9, encaisseCeMois: 68.9 });
     expect(t.croissance).toMatchObject({ visites: 3, installations: 1, inscriptions: 3 });
-    expect(t.rentabilite).toMatchObject({ revenu: 78 });
+    expect(t.rentabilite).toMatchObject({ revenu: 68.9 });
     expect(t.mode).toBe("test");
     // Agrégé : aucun nom d'entreprise dans le tableau.
     expect(JSON.stringify(t)).not.toMatch(/Toitures A|Toitures B|Faux artisan/);
@@ -108,8 +110,9 @@ describe("le tableau de bord admin", () => {
     const r = (await greg.agent.put("/v1/admin/pilotage/reglages").send({ seuilIaJourEur: 0, coutServicesMensuelEur: 40, abonnement: { prixMensuelProHtCentimes: 2500, prixMensuelProMaxHtCentimes: 3500, prixAnnuelHtCentimes: 29900, tauxTva: 20, joursEssaiApresResultats: 30, joursEssaiSansDepot: 45, joursGrace: 7, joursRappelAnnuel: 30 } }).expect(200)).body;
     expect(r).toMatchObject({ seuilIaJourEur: 0, coutServicesMensuelEur: 40, abonnement: { prixMensuelProHtCentimes: 2500, prixMensuelProMaxHtCentimes: 3500, joursEssaiSansDepot: 45 } });
     const a = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
-    expect((await a.agent.get("/v1/abonnement").expect(200)).body).toMatchObject({ prixHt: "25 €", joursEssai: 45 });
-    expect((await a.agent.get("/v1/abonnement").expect(200)).body.offres.map((o: { prix: string }) => o.prix)).toEqual(["25 € HT par mois", "35 € HT par mois"]);
+    // RÈGLE CHANGÉE (28 novembre 2026) : le prix de Pro suit l'offre de lancement (celui de Stripe), plus un réglage à la main.
+    expect((await a.agent.get("/v1/abonnement").expect(200)).body).toMatchObject({ prixHt: "19,90 €", joursEssai: 45 });
+    expect((await a.agent.get("/v1/abonnement").expect(200)).body.offres.map((o: { prix: string }) => o.prix)).toEqual(["19,90 € HT par mois", "35 € HT par mois"]);
     // Un coût IA aujourd'hui au-dessus du seuil : un e-mail, une seule fois.
     await ctx.prisma.aiExecution.create({ data: { companyId: a.companyId, task: "lecture_devis", route: "text", provider: "anthropic", model: "m", promptId: "p", promptVersion: 1, costMicroUsd: 2_000_000n, priceTableVersion: "v", status: "success", durationMs: 1 } });
     const tache = () => request(ctx.app.getHttpServer()).get("/v1/internal/pilotage").set("authorization", "Bearer secret-de-la-tache").expect(200);

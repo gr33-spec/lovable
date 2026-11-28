@@ -170,6 +170,8 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
           <>
             <p className="text-[20px] font-extrabold">{a.formule === "promax" ? "Abonné Pro Max" : "Abonné Pro"}</p>
             <p className="text-[16px]">{a.periodicite === "annuel" ? `${a.prixHt} HT par an (${a.prixTtc} TTC), payés en une fois pour douze mois.` : `${a.prixHt} HT par mois (${a.prixTtc} TTC), sans engagement.`}</p>
+            {/* Offre de lancement (Greg, 28 novembre 2026) : l'abonné au prix de lancement lit qu'il le garde. */}
+            {a.garantie && !(a.resiliationProgrammee || a.statut === "resilie") ? <p className="text-[16px] font-semibold">{a.garantie}</p> : null}
             {a.resiliationProgrammee || a.statut === "resilie" ? (
               <p className="text-[16px] font-semibold">Résilié : ton accès reste jusqu&apos;au {date(a.periodeFin)}. Rien ne sera plus prélevé. Pour reprendre un abonnement, reviens ici après cette date et choisis ta formule.</p>
             ) : (

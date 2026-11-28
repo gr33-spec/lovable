@@ -100,30 +100,32 @@ describe("Ma page : réglages", () => {
     expect((await anon().get("/v1/public/pages/toits-martin")).body.contenu.telephone).toBe("06 22 22 22 22");
   });
 
-  it("MODÈLES DE SITE (Greg, 27 novembre 2026) : un habillage seulement ; un modèle inconnu est refusé ; l'aller-retour entre deux modèles ne perd rien ; « modèle précédent » se souvient", async () => {
+  it("MODÈLES DE SITE (Greg, 27 novembre 2026 ; Original et Horizon le 28 novembre) : un habillage seulement ; une nouvelle page naît en Horizon ; un modèle inconnu ou retiré (Sobre) est refusé ; l'aller-retour ne perd rien ; « modèle précédent » se souvient", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await rendrePublique(a.agent);
     await a.agent.patch("/v1/ma-page").send({ accroche: "Ardoise et zinc", couleur: "#1d3557", horaires: "8 h à 18 h", certifications: ["RGE"] }).expect(200);
     await a.agent.post("/v1/ma-page/publication").expect(201);
     const p = (await a.agent.get("/v1/ma-page").expect(200)).body;
-    expect(p.choix.modeles.map((m: { id: string }) => m.id)).toEqual(["atelier", "sobre"]);
-    expect(p.reglages.modele).toBe("atelier");
+    expect(p.choix.modeles.map((m: { id: string; nom: string }) => [m.id, m.nom])).toEqual([["atelier", "Original"], ["horizon", "Horizon"]]);
+    // Une page créée depuis le 28 novembre 2026 est en Horizon ; une page d'avant garde le sien (Original).
+    expect(p.reglages.modele).toBe("horizon");
     const avantChangement = (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
-    expect(avantChangement.modele).toBe("atelier");
+    expect(avantChangement.modele).toBe("horizon");
     const reglagesAvant = p.reglages;
     expect((await a.agent.patch("/v1/ma-page").send({ modele: "inconnu" })).status).toBe(400);
-    // Atelier → Sobre : seul le modèle change ; « modèle précédent » = Atelier.
-    const sobre = (await a.agent.patch("/v1/ma-page").send({ modele: "sobre" }).expect(200)).body;
-    expect(sobre.reglages).toEqual({ ...reglagesAvant, modele: "sobre", modelePrecedent: "atelier" });
-    // Pas encore publié : le visiteur voit toujours Atelier.
-    expect((await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu.modele).toBe("atelier");
-    expect(sobre.publication.changementsAPublier).toBe(true);
+    expect((await a.agent.patch("/v1/ma-page").send({ modele: "sobre" })).status).toBe(400);
+    // Horizon → Original : seul le modèle change ; « modèle précédent » = Horizon.
+    const original = (await a.agent.patch("/v1/ma-page").send({ modele: null }).expect(200)).body;
+    expect(original.reglages).toEqual({ ...reglagesAvant, modele: "atelier", modelePrecedent: "horizon" });
+    // Pas encore publié : le visiteur voit toujours Horizon.
+    expect((await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu.modele).toBe("horizon");
+    expect(original.publication.changementsAPublier).toBe(true);
     await a.agent.post("/v1/ma-page/publication").expect(201);
-    const enSobre = (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
-    expect({ ...enSobre, modele: null, majLe: null }).toEqual({ ...avantChangement, modele: null, majLe: null });
-    // Sobre → Atelier (« Revenir au modèle précédent ») : tout est là, à l'identique.
-    const retour = (await a.agent.patch("/v1/ma-page").send({ modele: null }).expect(200)).body;
-    expect(retour.reglages).toEqual({ ...reglagesAvant, modelePrecedent: "sobre" });
+    const enOriginal = (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
+    expect({ ...enOriginal, modele: null, majLe: null }).toEqual({ ...avantChangement, modele: null, majLe: null });
+    // Original → Horizon (« Revenir au modèle précédent ») : tout est là, à l'identique.
+    const retour = (await a.agent.patch("/v1/ma-page").send({ modele: "horizon" }).expect(200)).body;
+    expect(retour.reglages).toEqual({ ...reglagesAvant, modelePrecedent: "atelier" });
     await a.agent.post("/v1/ma-page/publication").expect(201);
     expect({ ...(await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu, majLe: null }).toEqual({ ...avantChangement, majLe: null });
   });

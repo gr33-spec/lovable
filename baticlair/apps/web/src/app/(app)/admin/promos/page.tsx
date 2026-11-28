@@ -38,7 +38,7 @@ function Promos() {
       {[{ code: "FONDATEUR", utilisateurs: fondateur?.utilisateurs ?? [] }, ...autres].map((c) => (
         <Card key={c.code} className="flex flex-col gap-2 p-4">
           <SectionTitle>{c.code}</SectionTitle>
-          {c.code === "FONDATEUR" ? <p className="text-[15px] text-muted">6 mois offerts, puis 30 % de remise à vie. Le code se saisit au moment du paiement.</p> : null}
+          {c.code === "FONDATEUR" ? <p className="text-[15px] text-muted">6 mois offerts, puis 30 % de remise à vie, sur Pro au mois. Il n&apos;est plus proposé nulle part (28 novembre 2026) : pour qu&apos;un artisan l&apos;utilise, donne-lui le lien mobiiz.fr/abonnement?code ; la case du code s&apos;ouvre alors au paiement.</p> : null}
           {c.utilisateurs.length === 0 ? (
             <p className="text-[16px]">Personne ne l&apos;utilise pour l&apos;instant.</p>
           ) : (

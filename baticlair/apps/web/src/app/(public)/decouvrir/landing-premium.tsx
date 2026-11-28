@@ -116,7 +116,7 @@ const QUESTIONS = [
   },
   {
     q: "Combien de négoces je peux consulter ?",
-    r: "Jusqu’à 5 négoces par demande, quelle que soit ta formule, la gratuite comprise. L’abonnement ajoute l’analyse de tes devis et la commande en achat groupé.",
+    r: "Jusqu’à 5 négoces par demande, quelle que soit ta formule, la gratuite comprise. L’abonnement ajoute l’analyse de tes devis, photos et listes.",
     lien: null,
   },
   { q: "Est-ce que Mobiiz est gratuit ?", r: TARIFS.question.r, lien: { href: "/tarifs", label: "Voir les tarifs détaillés" } },
@@ -160,7 +160,8 @@ const QUESTION_MISSIONS = {
  * l'impression qu'une information manquait. Un bloc compact dit ce qui est gratuit et renvoie à la page Tarifs, seul
  * endroit où les trois formules et leurs prix sont détaillés. AUCUN montant ici (règle du 30 octobre 2026).
  */
-const GRATUIT = ["Quantitatifs et listes saisies à la main", "Demandes jusqu’à 5 négoces, et la comparaison des réponses", "Publier et rejoindre des achats groupés", "3 analyses de documents offertes", "Ta première commande groupée offerte"] as const;
+// Greg, 28 novembre 2026 : les achats groupés sont 100 % gratuits (participer et voir le négoce retenu).
+const GRATUIT = ["Quantitatifs et listes saisies à la main", "Demandes jusqu’à 5 négoces, et la comparaison des réponses", "Les achats groupés : participer et voir le négoce retenu", "3 analyses de documents offertes"] as const;
 
 /**
  * Les deux écrans de l'app de la section Missions : de VRAIES captures (données fictives, entreprises « Exemple »), dans
@@ -435,7 +436,7 @@ export function LandingPremium() {
                     </li>
                   </SiMissions>
                 </ul>
-                <p>Les analyses de tes devis et la commande en achat groupé sont incluses avec Pro.</p>
+                <p>Les analyses de tes devis, photos et listes sont incluses avec Pro.</p>
               </div>
               <Link id="offresCTA" className="btn btn-outline" href="/tarifs">
                 Voir les offres et les tarifs <Icone id="i-arrow" className="arrow" />

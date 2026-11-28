@@ -121,6 +121,11 @@ vérifie qu'il existe avant de continuer.
   de carte, factures.
 - **Claude Code** lance `apps/api/scripts/stripe-creer-prix.mjs --reel` avec les nouveaux prix, puis pose les variables
   `STRIPE_PRIX_*`.
+  Offre de lancement (Greg, 28 novembre 2026) : produit « Pro », quatre prix HT en euros : 19,90 €/mois et 199 €/an
+  (`STRIPE_PRIX_PRO_LANCEMENT`, `STRIPE_PRIX_PRO_LANCEMENT_ANNUEL`), 29,90 €/mois et 299 €/an (`STRIPE_PRIX_PRO`,
+  `STRIPE_PRIX_PRO_ANNUEL`). Sans les deux prix de lancement, le paiement de Pro est refusé pendant l'offre (jamais le prix
+  normal à la place). Le jour J : Admin › Réglages › « Offre de lancement » = en cours ; la fin de l'offre se fait par ce
+  même interrupteur, rien à toucher chez Stripe. Pro Max reste masqué (`PRO_MAX` non posé).
 - **Le code FONDATEUR est gardé en réserve** : aucun coupon live n'est créé, et la case du code n'est pas affichée.
   Il ne sera créé que sur une nouvelle décision de Greg.
 

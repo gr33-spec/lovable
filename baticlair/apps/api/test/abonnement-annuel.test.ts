@@ -12,6 +12,8 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
 let ctx: TestContext;
 const avant = { MODE_REGROUPEMENT: process.env.MODE_REGROUPEMENT, CRON_SECRET: process.env.CRON_SECRET };
 beforeAll(async () => {
+  // Pro Max est masqué au lancement (Greg, 28 novembre 2026) ; ce fichier éprouve sa mécanique, rouverte par le réglage.
+  process.env.PRO_MAX = "on";
   process.env.CRON_SECRET = "secret-de-la-tache";
   process.env.MODE_REGROUPEMENT = "mois";
   ctx = await createTestApp();
@@ -45,22 +47,23 @@ describe("abonnement annuel (paiement simulé)", () => {
     const v = (await A.agent.get("/v1/abonnement").expect(200)).body;
     expect(v).toMatchObject({ periodicite: "mensuel", periode: "par mois", annuelDisponible: true });
     expect(v.offres.map((o: { formule: string; annuel: unknown }) => [o.formule, o.annuel])).toEqual([
-      ["pro", { prix: "290 € HT par an", equivalent: "soit 24,17 € HT par mois", economie: "2 mois offerts : 58 € HT de moins que douze mois payés au mois", details: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Achats groupés : tu vois le négoce retenu et tu commandes", "Payé en une fois, renouvelé chaque année ; tu peux arrêter le renouvellement quand tu veux, l'année payée reste acquise."], ttc: "348 €" }],
-      ["promax", { prix: "490 € HT par an", equivalent: "soit 40,83 € HT par mois", economie: "2 mois offerts : 98 € HT de moins que douze mois payés au mois", details: ["Tout le Pro", "Pour ceux qui font analyser beaucoup de documents : une limite d'usage bien plus haute", "Payé en une fois, renouvelé chaque année ; tu peux arrêter le renouvellement quand tu veux, l'année payée reste acquise."], ttc: "588 €" }],
+      // Offre de lancement (Greg, 28 novembre 2026) : 199 € HT par an, le prix normal (299 €) barré.
+      ["pro", { prix: "199 € HT par an", prixBarre: "299 € HT par an", equivalent: "soit 16,58 € HT par mois", economie: "2 mois offerts : 39,80 € HT de moins que douze mois payés au mois", details: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Payé en une fois, renouvelé chaque année ; tu peux arrêter le renouvellement quand tu veux, l'année payée reste acquise."], ttc: "238,80 €" }],
+      ["promax", { prix: "490 € HT par an", prixBarre: null, equivalent: "soit 40,83 € HT par mois", economie: "2 mois offerts : 98 € HT de moins que douze mois payés au mois", details: ["Tout le Pro", "Pour ceux qui font analyser beaucoup de documents : une limite d'usage bien plus haute", "Payé en une fois, renouvelé chaque année ; tu peux arrêter le renouvellement quand tu veux, l'année payée reste acquise."], ttc: "588 €" }],
     ]);
     await A.agent.post("/v1/abonnement/payer").send({ formule: "pro", periodicite: "trimestriel" }).expect(400);
   });
 
-  it("Pro annuel : 290 € HT facturés une fois, un an d'accès, la facture le dit, les quotas restent ceux de Pro", async () => {
+  it("Pro annuel : 199 € HT facturés une fois (offre de lancement), un an d'accès, la facture le dit, les quotas restent ceux de Pro", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     const s = await session(A.agent, { formule: "pro", periodicite: "annuel" });
-    expect((await A.agent.get(`/v1/abonnement/simulation/${s}`).expect(200)).body).toEqual({ formule: "pro", periodicite: "annuel" });
+    expect((await A.agent.get(`/v1/abonnement/simulation/${s}`).expect(200)).body).toEqual({ formule: "pro", periodicite: "annuel", tarif: "lancement", garantie: "Ton prix de lancement est garanti tant que tu restes abonné." });
     const v = (await A.agent.post(`/v1/abonnement/simulation/${s}?${q(T)}`).send({ issue: "payer" }).expect(200)).body;
-    expect(v).toMatchObject({ acces: "abonne", formule: "pro", periodicite: "annuel", prixHt: "290 €", prixTtc: "348 €", periode: "par an", periodeFin: "2028-01-01T08:00:00.000Z", bascule: null });
+    expect(v).toMatchObject({ acces: "abonne", formule: "pro", periodicite: "annuel", prixHt: "199 €", prixTtc: "238,80 €", periode: "par an", periodeFin: "2028-01-01T08:00:00.000Z", bascule: null, tarif: "lancement", garantie: "Ton prix de lancement est garanti tant que tu restes abonné." });
     // Double appui sur « Payer » : une seule facture, une seule année.
     await A.agent.post(`/v1/abonnement/simulation/${s}?${q(T)}`).send({ issue: "payer" }).expect(200);
     const f = await factures(A.companyId);
-    expect(f.map((x) => [x.formule, x.montantHtCentimes, x.tvaCentimes, x.ttcCentimes, x.periodeFin.toISOString()])).toEqual([["pro_annuel", 29_000, 5_800, 34_800, "2028-01-01T08:00:00.000Z"]]);
+    expect(f.map((x) => [x.formule, x.montantHtCentimes, x.tvaCentimes, x.ttcCentimes, x.periodeFin.toISOString()])).toEqual([["pro_annuel", 19_900, 3_980, 23_880, "2028-01-01T08:00:00.000Z"]]);
     const pdf = await A.agent.get(`/v1/abonnement/factures/${f[0]!.id}/pdf`).expect(200);
     expect(pdf.headers["content-type"]).toContain("application/pdf");
     expect((await A.agent.get(`/v1/quotas?${q(T)}`)).status).toBeLessThan(500);
@@ -90,8 +93,8 @@ describe("abonnement annuel (paiement simulé)", () => {
   it("le mensuel ne change pas ; résilier un annuel garde l'accès jusqu'au bout de l'année payée, sans nouvelle facture", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     const m = await session(A.agent, { formule: "pro" });
-    expect((await A.agent.post(`/v1/abonnement/simulation/${m}?${q(T)}`).send({ issue: "payer" }).expect(200)).body).toMatchObject({ periodicite: "mensuel", prixHt: "29 €", periode: "par mois", periodeFin: "2027-02-01T08:00:00.000Z" });
-    expect((await factures(A.companyId)).map((x) => [x.formule, x.montantHtCentimes])).toEqual([["pro", 2_900]]);
+    expect((await A.agent.post(`/v1/abonnement/simulation/${m}?${q(T)}`).send({ issue: "payer" }).expect(200)).body).toMatchObject({ periodicite: "mensuel", prixHt: "19,90 €", periode: "par mois", periodeFin: "2027-02-01T08:00:00.000Z" });
+    expect((await factures(A.companyId)).map((x) => [x.formule, x.montantHtCentimes])).toEqual([["pro", 1_990]]);
     const B = await signUpWithCompany(ctx.app, "b@toitures.fr", "Toitures B", ["roofing"]);
     const s = await session(B.agent, { formule: "pro", periodicite: "annuel" });
     await B.agent.post(`/v1/abonnement/simulation/${s}?${q(T)}`).send({ issue: "payer" }).expect(200);
@@ -190,7 +193,8 @@ describe("abonnement annuel (faux Stripe, aucun appel réel)", () => {
       // Webhooks rejoués par Stripe : rien en double.
       await envoyer(checkout);
       await envoyer(payee);
-      expect((await B.agent.get("/v1/abonnement").expect(200)).body).toMatchObject({ formule: "pro", periodicite: "annuel", prixHt: "290 €", periode: "par an" });
+      // Le prix « price_290an » est configuré comme prix NORMAL de Pro à l'année : l'abonné est au tarif normal (299 €).
+      expect((await B.agent.get("/v1/abonnement").expect(200)).body).toMatchObject({ formule: "pro", periodicite: "annuel", prixHt: "299 €", periode: "par an", tarif: "normal", garantie: null });
       const f = await s.prisma.factureAbonnement.findMany({ where: { companyId: B.companyId } });
       expect(f.map((x) => [x.formule, x.montantHtCentimes, x.ttcCentimes])).toEqual([["pro_annuel", 29_000, 34_800]]);
       expect((await s.prisma.abonnement.findUniqueOrThrow({ where: { companyId: B.companyId } })).periodeFin!.getTime()).toBe(1830297600 * 1000);

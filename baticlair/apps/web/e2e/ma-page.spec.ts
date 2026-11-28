@@ -61,7 +61,8 @@ async function onglet(page: Page, nom: string) {
 }
 
 const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.")).toBeVisible();
-const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible").first();
+// Sur téléphone, l'aperçu est caché (pas retiré) pendant qu'on remplit une rubrique (Greg, 28 novembre 2026) : on le lit quand même.
+const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible, [data-apercu-cache] [data-testid=apercu-page]").first();
 
 /** Les liens d'appel réellement visibles à l'écran (Greg, 18 novembre 2026 : jamais trois à la fois). */
 const appelsVisibles = (page: Page) =>
@@ -71,6 +72,12 @@ const appelsVisibles = (page: Page) =>
       return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(a).visibility !== "hidden";
     }).length,
   );
+
+/** Sur téléphone, une rubrique à remplir cache l'aperçu (Greg, 28 novembre 2026) : on la referme pour regarder le site. */
+async function voirApercu(page: Page) {
+  if (await page.locator("[data-apercu-cache]").count()) await page.getByRole("tab", { selected: true }).click();
+  await expect(page.locator("[data-apercu-cache]")).toHaveCount(0);
+}
 
 async function sansDefilementHorizontal(page: Page) {
   const deborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -95,9 +102,11 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await expect(page.getByRole("switch", { name: /Page visible/ })).toHaveAttribute("aria-checked", "false");
   // L'aperçu est déjà là, prérempli depuis le profil : le grand titre est le métier, le nom dessous ; les prestations du
   // métier sont proposées.
+  await voirApercu(page);
   await expect(apercu(page).locator("h1")).toHaveText("Couvreur");
-  await expect(apercu(page).locator(".pe-accueil-nom")).toHaveText(nom);
+  await expect(apercu(page).locator("[data-site=nom]")).toHaveText(nom);
   await expect(apercu(page).getByText("Zinguerie").first()).toBeVisible();
+  await onglet(page, "Publier");
   const adresse = ((await page.getByText(/\/e\/[a-z0-9-]+$/).first().textContent()) ?? "").split("/e/")[1]!.trim();
   expect(adresse).toMatch(/^toits-martin-/);
 
@@ -110,15 +119,26 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await onglet(page, "Couleurs");
   await expect(page.getByRole("radio", { name: "Classique en colonnes" })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: "Fond sombre" })).toHaveCount(0);
-  await page.getByRole("radio", { name: "Bleu nuit", exact: true }).click();
-  await enregistre(page);
-  // La couleur des boutons se choisit (Greg, 17 novembre 2026) ; le texte du bouton reste lisible.
-  await page.getByRole("radiogroup", { name: "Couleur des boutons" }).getByRole("radio", { name: "Bleu", exact: true }).click();
-  await enregistre(page);
-  await expect(apercu(page).locator(".pe-accueil .pe-btn-appel").first()).toHaveCSS("background-color", "rgb(25, 113, 194)");
-  await expect(apercu(page).locator(".pe-accueil .pe-btn-appel").first()).toHaveCSS("color", "rgb(255, 255, 255)");
-  await page.getByRole("radiogroup", { name: "Couleur des boutons" }).getByRole("radio", { name: "Jaune Mobiiz" }).click();
-  await enregistre(page);
+  if (info.project.name === "telephone") {
+    // Téléphone (Greg, 28 novembre 2026) : le bandeau de pastilles ; une palette change la teinte et les boutons d'un toucher.
+    const pastilles = page.getByRole("tabpanel", { name: "Couleurs" }).getByRole("radiogroup", { name: "Palettes" });
+    await pastilles.getByRole("radio", { name: "Bleu nuit et orange" }).click();
+    await enregistre(page);
+    await expect(apercu(page).locator("[data-site=accueil] .pe-btn-appel").first()).toHaveCSS("background-color", "rgb(247, 147, 30)");
+    await pastilles.getByRole("radio", { name: "Ardoise et jaune" }).click();
+    await enregistre(page);
+    await page.getByRole("tabpanel", { name: "Couleurs" }).getByRole("button", { name: "OK" }).click();
+  } else {
+    await page.getByRole("radio", { name: "Bleu nuit", exact: true }).click();
+    await enregistre(page);
+    // La couleur des boutons se choisit (Greg, 17 novembre 2026) ; le texte du bouton reste lisible.
+    await page.getByRole("radiogroup", { name: "Couleur des boutons" }).getByRole("radio", { name: "Bleu", exact: true }).click();
+    await enregistre(page);
+    await expect(apercu(page).locator("[data-site=accueil] .pe-btn-appel").first()).toHaveCSS("background-color", "rgb(25, 113, 194)");
+    await expect(apercu(page).locator("[data-site=accueil] .pe-btn-appel").first()).toHaveCSS("color", "rgb(255, 255, 255)");
+    await page.getByRole("radiogroup", { name: "Couleur des boutons" }).getByRole("radio", { name: "Jaune Mobiiz" }).click();
+    await enregistre(page);
+  }
   // Une prestation se retire.
   await onglet(page, "Prestations");
   await page.getByRole("button", { name: "Retirer la prestation Entretien et démoussage" }).click();
@@ -132,6 +152,7 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
   await page.getByRole("textbox", { name: /^Zone d'intervention/ }).fill("Lannion");
   await enregistre(page);
+  await voirApercu(page);
   await expect(apercu(page).locator("h1")).toHaveText("Couvreur à Lannion");
   await expect(apercu(page).getByText("Ardoise, zinc et tuile autour de Lannion")).toBeVisible();
   // « Mobiiz m'aide à l'écrire » propose, rien n'est remplacé sans l'artisan.
@@ -171,7 +192,7 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   // Le visiteur : la page tout de suite à jour (cache régénéré), rien d'autre de Mobiiz.
   await v.goto(`/e/${adresse}`);
   await expect(v.getByRole("heading", { name: "Couvreur à Lannion", level: 1 })).toBeVisible();
-  await expect(v.locator(".pe-accueil-nom")).toHaveText(nom);
+  await expect(v.locator("[data-site=nom]")).toHaveText(nom);
   await expect(v.getByRole("navigation", { name: "Menu de la page" }).or(v.getByRole("button", { name: "Ouvrir le menu" })).first()).toBeVisible();
   await expect(v.getByText("Ardoise, zinc et tuile autour de Lannion")).toBeVisible();
   await expect(v.getByText("Décennale", { exact: true })).toBeVisible();
@@ -192,13 +213,14 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await v.getByRole("button", { name: "Fermer" }).click();
   // Plus aucun visuel dessiné ni fond sombre : la page est claire.
   await expect(v.locator(".pe svg[viewBox='0 0 800 600']")).toHaveCount(0);
-  expect(await v.locator(".pe").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(251, 248, 243)");
+  // Horizon, le modèle des nouvelles pages (28 novembre 2026) : fond blanc (Original : ivoire).
+  expect(await v.locator(".pe").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
   if (info.project.name === "telephone") {
     // Greg, 18 novembre 2026 : dans l'accueil, « Demander un devis » et le numéro (jamais le rond du haut en plus) ; une
     // fois l'accueil passé, la barre « Appeler » collée TOUT EN BAS de l'écran ; revenu en haut, elle disparaît.
     await v.evaluate(() => window.scrollTo(0, 0));
     await expect(v.locator(".pe-entete-appel")).toBeHidden();
-    await expect(v.locator(".pe-accueil").getByRole("link", { name: /02 96 11 22 33/ })).toBeVisible();
+    await expect(v.locator("[data-site=accueil]").getByRole("link", { name: /02 96 11 22 33/ })).toBeVisible();
     await expect(v.locator(".pe-barre-appel")).not.toBeInViewport();
     expect(await appelsVisibles(v)).toBeLessThanOrEqual(2);
     // Les prestations à l'écran : un seul bouton d'appel, la barre du bas (le formulaire de contact a son propre numéro).
@@ -221,7 +243,7 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   expect(await v.content()).not.toContain("@example.fr");
   await v.getByLabel("Votre nom").fill("Paul Client");
   await v.getByLabel("Téléphone").fill("06 00 00 00 00");
-  await v.getByLabel("Votre projet").fill("Bonjour, j'ai une fuite sur ma toiture.");
+  await v.getByLabel("Votre projet", { exact: true }).fill("Bonjour, j'ai une fuite sur ma toiture.");
   await v.getByRole("button", { name: "Envoyer ma demande" }).click();
   await expect(v.getByRole("status").filter({ hasText: "votre demande est bien partie" })).toBeVisible();
   // Signaler cette page.
@@ -264,7 +286,7 @@ test("Ma page : deux comptes, chacun ne voit et ne règle que la sienne", async 
   const nomB = `Peinture Le Gall ${unique()}`;
   await inscrire(b, nomB, "Peinture");
   await b.goto("/mon-site");
-  await expect(apercu(b).locator(".pe-accueil-nom")).toHaveText(nomB);
+  await expect(apercu(b).locator("[data-site=nom]")).toHaveText(nomB);
   await expect(apercu(b).locator("h1")).toHaveText("Peintre");
   await expect(b.getByText("Accroche privée de A")).toHaveCount(0);
   await expect(b.getByText(a)).toHaveCount(0);
@@ -277,7 +299,7 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   test.setTimeout(150_000);
   await inscrire(page, `Plâtrerie Martin ${unique()}`, "Plâtrerie, isolation");
   await page.goto("/mon-site");
-  const couverture = apercu(page).locator(".pe-accueil-photo img");
+  const couverture = apercu(page).locator("[data-site=photo-accueil] img");
   // Sans photo à lui, le plaquiste a la photo de son métier, jamais un chantier qu'il n'a pas fait.
   await expect(couverture).toHaveAttribute("src", /\/site\/photos\/drywall/);
   await expect(couverture).toHaveAttribute("alt", "Photo d'illustration du métier");
@@ -309,9 +331,11 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   await inscrire(page, `Toits Martin ${unique()}`);
   await page.goto("/mon-site");
   // L'aperçu est caché aux lecteurs d'écran (aria-hidden) : on le lit par sa classe.
-  const garanties = apercu(page).locator(".pe-preuves");
-  // Sans logo envoyé : les initiales de l'entreprise, jamais le logo Mobiiz (Greg, 18 novembre 2026).
-  await expect(apercu(page).locator(".pe-entete .pe-initiales")).toHaveText("TM");
+  const garanties = apercu(page).locator("[data-site=garanties]");
+  // Sans logo envoyé : le nom seul, ni initiales en carré ni logo Mobiiz (Greg, 28 novembre 2026 ; avant : les initiales).
+  await expect(apercu(page).locator(".pe-entete .pe-initiales")).toHaveCount(0);
+  await expect(apercu(page).locator(".pe-entete .pe-logo")).toHaveCount(0);
+  await expect(apercu(page).locator(".pe-entete .pe-marque-nom")).toBeVisible();
   await expect(apercu(page).locator(".pe-entete img")).toHaveCount(0);
   // Rien de coché : aucun engagement ni bouton Google.
   await expect(apercu(page).getByText("Devis gratuit")).toHaveCount(0);
@@ -320,6 +344,7 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   await toucher(page.getByRole("button", { name: "Devis gratuit" }));
   await toucher(page.getByRole("button", { name: "Intervention rapide" }));
   await enregistre(page);
+  await voirApercu(page);
   await expect(garanties.getByText("Devis gratuit")).toBeVisible();
   await expect(garanties.getByText("Intervention rapide")).toBeVisible();
   await expect(garanties.getByText("Déplacement gratuit")).toHaveCount(0);
@@ -329,6 +354,7 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   await expect(page.getByText(/Colle le lien de ta fiche Google/)).toBeVisible();
   await champ.fill("https://maps.app.goo.gl/AbCd123");
   await enregistre(page);
+  await voirApercu(page);
   await expect(apercu(page).getByText("Voir nos avis Google")).toBeVisible();
   // En ligne : le bouton mène à la fiche, dans un autre onglet.
   await onglet(page, "Publier");
@@ -561,17 +587,32 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await expect(globe).toHaveAttribute("aria-current", "page");
     await expect(p.getByRole("tablist", { name: "Réglages du site" }).getByRole("tab")).toHaveText(["Modèles", "Couleurs", "Photos", "Prestations", "Chantiers", "À propos", "Contact", "Publier"]);
     await expect(apercu(p)).toBeVisible();
+    // Greg, 28 novembre 2026 : sur téléphone, « Couleurs » et « Modèles » remplacent la barre du bas par un bandeau de choix
+    // (pastilles rondes sans texte ; noms des modèles), l'aperçu prend tout le reste ; « OK » rend la barre.
     await onglet(p, "Couleurs");
-    await expect(p.getByRole("heading", { name: "Teinte" })).toBeVisible();
-    expect((await apercu(p).boundingBox())!.y).toBeLessThan((await p.getByRole("tabpanel", { name: "Couleurs" }).boundingBox())!.y);
-    // Une couleur touchée change le site aussitôt, sans rien faire d'autre.
-    await toucher(p.getByRole("radiogroup", { name: "Couleur des boutons" }).getByRole("radio", { name: "Rouge" }));
-    await expect(apercu(p).locator(".pe-accueil .pe-btn-appel").first()).toHaveCSS("background-color", "rgb(224, 49, 49)");
-    // « Voir mon site » et l'état « Enregistré » ne recouvrent jamais un champ : ils vivent au-dessus du site.
+    const bandeau = p.getByRole("tabpanel", { name: "Couleurs" });
+    const barre = (await nav.boundingBox())!;
+    const bb = (await bandeau.boundingBox())!;
+    expect(bb.y + bb.height).toBeGreaterThanOrEqual(barre.y + barre.height - 1);
+    expect(bb.y).toBeLessThanOrEqual(barre.y + 1);
+    expect((await apercu(p).boundingBox())!.y + (await apercu(p).boundingBox())!.height).toBeLessThanOrEqual(bb.y + 1);
+    await expect(bandeau.getByRole("radio")).toHaveCount(6);
+    expect((await bandeau.getByRole("radio").first().innerText()).trim()).toBe("");
+    // Une pastille touchée change le site aussitôt, entourée de jaune.
+    await toucher(bandeau.getByRole("radio", { name: "Anthracite et rouge" }));
+    await expect(bandeau.getByRole("radio", { name: "Anthracite et rouge" })).toHaveAttribute("aria-checked", "true");
+    await expect(apercu(p).locator("[data-site=accueil] .pe-btn-appel").first()).toHaveCSS("background-color", "rgb(224, 49, 49)");
+    await bandeau.getByRole("button", { name: "OK" }).click();
+    await expect(p.getByRole("tabpanel", { name: "Couleurs" })).toHaveCount(0);
+    await onglet(p, "Modèles");
+    await expect(p.getByRole("tabpanel", { name: "Modèles" }).getByRole("radio")).toHaveText(["Original", "Horizon"]);
+    await p.getByRole("tabpanel", { name: "Modèles" }).getByRole("button", { name: "OK" }).click();
+    // Les autres rubriques : plus d'aperçu, le contenu prend toute la hauteur ; « Voir mon site » reste en haut.
     await onglet(p, "À propos");
+    await expect(p.locator("[data-testid=apercu-page]:visible")).toHaveCount(0);
     const champ = (await p.getByRole("textbox", { name: /^Accroche/ }).boundingBox())!;
     const bouton = (await p.getByRole("button", { name: "Voir mon site" }).boundingBox())!;
-    expect(bouton.y + bouton.height <= champ.y || bouton.y >= champ.y + champ.height).toBe(true);
+    expect(bouton.y + bouton.height).toBeLessThanOrEqual(champ.y);
     await onglet(p, "Publier");
     await expect(p.getByRole("switch", { name: /Page visible/ })).toBeVisible();
     await expect(p.getByRole("button", { name: "Partager" })).toBeVisible();

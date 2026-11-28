@@ -25,9 +25,9 @@ import { iconeDePrestation } from "./icones";
 import { Photo } from "./photo";
 
 export { Photo };
-import { ContactPage, SignalerPage } from "./interactions";
+import { ContactPage, GarderLeContact, SignalerPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
-import { ModeleSobre } from "./modele-sobre";
+import { ModeleHorizon } from "./modele-horizon";
 import "./page-entreprise.css";
 
 /**
@@ -74,7 +74,7 @@ export interface VuePageProps {
  */
 export function VuePage(props: VuePageProps) {
   // La table est lue au rendu (jamais au chargement du fichier) : chaque modèle vit dans son fichier.
-  const RENDUS: Record<ModeleSiteId, (p: VuePageProps) => React.ReactElement> = { atelier: ModeleAtelier, sobre: ModeleSobre };
+  const RENDUS: Record<ModeleSiteId, (p: VuePageProps) => React.ReactElement> = { atelier: ModeleAtelier, horizon: ModeleHorizon };
   const Rendu = RENDUS[modeleDe(props.contenu.modele).id];
   return <Rendu {...props} />;
 }
@@ -143,14 +143,14 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
       <EnTeteSite nom={c.nom} activite={activite} logo={c.logo} initiales={initiales(c.nom)} telephone={c.telephone} menu={menu} />
 
       <main id="contenu">
-        <section id="accueil" className="pe-accueil" aria-labelledby="pe-titre">
+        <section id="accueil" className="pe-accueil" data-site="accueil" aria-labelledby="pe-titre">
           {accueil ? (
-            <div className="pe-accueil-photo">
+            <div className="pe-accueil-photo" data-site="photo-accueil">
               <Photo photo={accueil} alt={accueil.id.startsWith("defaut:") ? "Photo d'illustration du métier" : `Chantier réalisé par ${c.nom}`} sizes="100vw" prioritaire />
             </div>
           ) : null}
           <div className="pe-cadre pe-accueil-texte">
-            <p className="pe-accueil-nom">{c.nom}</p>
+            <p className="pe-accueil-nom" data-site="nom">{c.nom}</p>
             <h1 id="pe-titre">
               {titreHaut}
               {titreBas ? (
@@ -177,7 +177,7 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
               </a>
             ) : null}
             {garanties.length ? (
-              <ul className="pe-preuves" aria-label="Garanties" lang="fr" style={{ "--pe-preuves": Math.min(garanties.length, 3) } as React.CSSProperties}>
+              <ul className="pe-preuves" data-site="garanties" aria-label="Garanties" lang="fr" style={{ "--pe-preuves": Math.min(garanties.length, 3) } as React.CSSProperties}>
                 {garanties.map(({ texte, Icone }) => (
                   <li key={texte}>
                     <span className="pe-preuve-icone" aria-hidden="true">
@@ -352,14 +352,11 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
     <footer className="pe-pied">
       <div className="pe-cadre pe-pied-grille">
         <div className="pe-pied-marque">
+          {/* Le logo de l'artisan, sinon rien : son nom suit (Greg, 28 novembre 2026 ; avant, ses initiales en carré). */}
           {c.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={c.logo} alt="" className="pe-logo" width={40} height={40} />
-          ) : (
-            <span className="pe-initiales" aria-hidden="true">
-              {initiales(c.nom)}
-            </span>
-          )}
+          ) : null}
           <div>
             <p className="pe-pied-nom">{c.nom}</p>
             {activite ? <p className="pe-pied-activite">{activite}</p> : null}
@@ -373,6 +370,7 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
             ) : null}
           </div>
         </div>
+        <GarderLeContact adresse={c.adresse} nom={c.nom} activite={activite} telephone={c.telephone} adressePostale={c.adressePostale} apercu={apercu} />
         <div className="pe-pied-liens">
           <details className="pe-mentions">
             <summary>Mentions légales</summary>

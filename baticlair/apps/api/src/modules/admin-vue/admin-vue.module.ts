@@ -1,3 +1,4 @@
+import { AbonnementModule } from "../abonnement/index.js";
 import { Module } from "@nestjs/common";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -12,7 +13,7 @@ import { AdminVueController, AdminVuePublicController } from "./http/admin-vue.c
 
 /** L'espace admin, vue globale (Greg, 14 novembre 2026) : accueil, listes, fiches, question, adresse d'alerte, codes promo. */
 @Module({
-  imports: [PilotageModule, AiUsageModule],
+  imports: [PilotageModule, AiUsageModule, AbonnementModule],
   controllers: [AdminVueController, AdminVuePublicController],
   providers: [
     { provide: AdminVueService, useFactory: (p: PrismaService) => new AdminVueService(p), inject: [PrismaService] },

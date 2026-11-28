@@ -1,8 +1,12 @@
-import type { Formule, Periodicite } from "@baticlair/domain";
+import type { Formule, Periodicite, TarifPro } from "@baticlair/domain";
 
 /** Le port de paiement Stripe (Checkout, portail, passage à Pro, résiliation) ; l'adapter HTTP est dans `infrastructure/stripe.ts`. */
 export interface StripeClient {
-  checkout(c: { companyId: string; customerId: string | null; email: string | null; formule: Formule; periodicite?: Periodicite; succes: string; annulation: string }): Promise<{ id: string; url: string }>;
+  /**
+   * `tarif` : le tarif Pro (offre de lancement ou prix normal) ; `avecCode` : la case « code promotionnel » de Stripe, montrée
+   * seulement quand l'artisan arrive par le lien que Greg lui a donné (le code FONDATEUR n'est plus proposé nulle part).
+   */
+  checkout(c: { companyId: string; customerId: string | null; email: string | null; formule: Formule; periodicite?: Periodicite; tarif?: TarifPro; avecCode?: boolean; succes: string; annulation: string }): Promise<{ id: string; url: string }>;
   portail(customerId: string, retour: string): Promise<{ url: string }>;
   /** Le passage de Pro à Pro Max : le prix de l'abonnement change, Stripe facture tout de suite Pro Max moins ce qui reste du mois. */
   passerProMax(subscriptionId: string): Promise<void>;
@@ -13,6 +17,10 @@ export interface StripeClient {
   periodiciteDuPrix(priceId: string | null): Periodicite | null;
   /** Les deux prix annuels sont-ils configurés ? Sans eux, l'annuel n'est pas proposé au paiement (rien n'est créé chez Stripe). */
   annuelDisponible(): boolean;
+  /** Le tarif Pro d'un identifiant de prix (« lancement » ou « normal ») ; null pour un prix inconnu ou Pro Max. Facultatif (doubles de test). */
+  tarifDuPrix?(priceId: string | null): TarifPro | null;
+  /** Les prix de l'offre de lancement sont-ils configurés pour cette périodicité ? Facultatif (doubles de test : oui). */
+  lancementDisponible?(periodicite: Periodicite): boolean;
   /** Code promo (Greg, 14 novembre 2026) : les identifiants des coupons actifs sur un abonnement. Facultatif (doubles de test). */
   couponsDe?(subscriptionId: string): Promise<string[]>;
   /** Pose un coupon sur un abonnement (la remise à vie qui suit les mois offerts). */

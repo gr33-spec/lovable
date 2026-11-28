@@ -230,8 +230,7 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - Petites corrections demandées par Greg, rien d'autre : les 3 tests du site en échec (`apps/web/scripts/landing-coup-de-main.test.mjs`, `erreurs-precises.test.mjs` et les phrases qu'il vise), refus de `SIRETS_DE_TEST` en production (`platform/config/config.ts`), tri des e-mails reçus avec `adresseNue` du moteur (`platform/email/contact-entrant.ts`). Plus la réécriture de `docs/groupe/MISE-EN-PROD.md` et les rapports `docs/audit-nuit/`, `docs/legal/`.
 - Je ne touche ni aux prix, ni à Stripe, ni aux CGU publiées, ni à Pro Max, ni au quantitatif, ni aux achats groupés.
 - Branche LIBRE reçue (1cef91ff). JE POUSSE dès que ma chaîne est verte ; « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
-<<<<<<< HEAD
-- 28 nov., soir — banc du calcul : branche LIBRE reçue (1cef91ff), fusionnée ; chaîne complète verte ; J'ATTENDS le « LIBRE » de l'audit de nuit (même base, sa note est arrivée la première sur la branche de test) (retours du couvreur testeur : dictée, « enlève », « mets 3 »). Ne poussez pas d'ici là.
-=======
 - **LIBRE** (28 novembre 2026) : a4f4fd94 poussé, chaîne complète verte (domaine 1422, API 1087, site, e2e 386 + 101) ; test.mobiiz.fr/version et api-test.mobiiz.fr/version donnent a4f4fd94. La branche de test est libre.
->>>>>>> c098858678584d0dfcac82b11b4db7a1854c83fd
+- 28 nov., soir — discussion des écrans (session_0188g8PcmvctNcTq82VPRdt3) : branche LIBRE reçue (c0988586), fusionnée. JE POUSSE dès que ma chaîne complète est verte (offre de lancement, « Mon site » sur téléphone, Horizon, finitions des sites). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (28 novembre 2026, discussion des écrans) : a968fdfe poussé, chaîne complète verte ; test.mobiiz.fr/version et api-test.mobiiz.fr/version donnent a968fdfe (offre de lancement, prix Stripe de test posés en Preview, « Mon site » sur téléphone, Horizon, finitions des sites). La branche de test est libre. Banc du calcul : à toi, comme demandé.
+- 28 nov., soir — banc du calcul (session_01Pqq8eTHwaxSuJqVpH5b8Ut) : branche LIBRE reçue (9bb067fb), fusionnée. JE POUSSE dès que ma chaîne complète est verte (retours du couvreur testeur : dictée, « enlève », « mets 3 »). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.

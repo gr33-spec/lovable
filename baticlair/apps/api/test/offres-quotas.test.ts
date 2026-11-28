@@ -18,6 +18,8 @@ let ctx: TestContext;
 const VARS = ["GROUPE", "ZONES_ACTIVES", "MODE_REGROUPEMENT"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 beforeAll(async () => {
+  // Pro Max est masqué au lancement (Greg, 28 novembre 2026) ; ce fichier éprouve sa mécanique, rouverte par le réglage.
+  process.env.PRO_MAX = "on";
   delete process.env.MODE_REGROUPEMENT; // le défaut : automatique
   process.env.GROUPE = "on";
   process.env.ZONES_ACTIVES = "22";
@@ -97,7 +99,8 @@ describe("les formules et leurs garde-fous", () => {
     await depense(a.companyId, 0.6);
     const renouvellement = new Date((await ctx.prisma.abonnement.findUniqueOrThrow({ where: { companyId: a.companyId } })).periodeDebut!);
     renouvellement.setUTCMonth(renouvellement.getUTCMonth() + 1);
-    const phrase = phrasePlafondAtteint("pro", renouvellement);
+    // Pro Max rouvert par le réglage dans ce fichier : le message le propose (masqué, il ne le propose pas).
+    const phrase = phrasePlafondAtteint("pro", renouvellement, true);
     expect(phrase).toMatch(/^Tu as atteint la limite d'analyses de ton mois\. Passe au Pro Max ou attends le renouvellement le \d+ \S+\.$/);
     await expect(meter.begin(nouvelle(a))).rejects.toMatchObject({ code: "abonnement_requis", details: { refus: "plafond", phrase } });
     const avant = await ctx.prisma.aiExecution.count({ where: { companyId: a.companyId } });

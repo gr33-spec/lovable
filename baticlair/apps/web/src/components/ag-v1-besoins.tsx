@@ -314,7 +314,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
                     </div>
                   ) : b.offre.paywall ? (
                     <>
-                      {/* Greg, 15 novembre 2026 : la première commande groupée est offerte ; ensuite, voir le négoce et commander demande Pro. */}
+                      {/* Greg, 28 novembre 2026 : achats groupés 100 % gratuits ; le serveur ne renvoie plus de paywall (gardé pour une ancienne réponse). */}
                       <div role="group" aria-label="Réservé à Pro" className="flex flex-col gap-3 rounded-xl bg-accent-soft p-3">
                         <p className="text-[15px] font-semibold">{b.offre.paywall}</p>
                         <ButtonLink href="/abonnement" variant="accent" className="w-full">
