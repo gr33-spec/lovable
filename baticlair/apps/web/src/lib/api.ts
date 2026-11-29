@@ -15,7 +15,8 @@ export class ApiError extends Error {
     /** La phrase en français que l'API donne pour ce refus (« Les regroupements arrivent bientôt… »), affichée telle quelle. */
     readonly phrase?: string,
   ) {
-    super(errorMessage(code, reason));
+    // Le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question précise, jamais seulement « une chose ne va pas ».
+    super(reason === "controle_final" && phrase ? phrase : errorMessage(code, reason));
     this.name = "ApiError";
   }
 
@@ -365,6 +366,8 @@ export interface Quantitatif {
   /** Pendant la lecture (`en_cours`) : les lignes du devis déjà lues (ses propres mots) et leur nombre. */
   lecture?: { lignes: string[]; total: number };
   valide?: boolean;
+  /** Le doute de la fiche chantier en attente (contrôle avant l'envoi, « en plus ou à la place ? ») : sa question et ses boutons. */
+  doute?: { question: string; boutons: string[] } | null;
   /** Infos chantier facultatives qui ont servi au calcul : la note, et les croquis déposés. */
   infos?: { texte: string | null; croquis: ItemSketch[] };
   ecran?: Takeoff;

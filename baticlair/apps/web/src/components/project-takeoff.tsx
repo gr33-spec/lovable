@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
 import { useGroupe, useGroupeFerme } from "@/components/groupe";
-import { AnalysisScreen, CalculScreen, CLE_SUGGESTIONS, LotsCard, lotsAConfirmer, notifyReady, QuestionsStep, RecapScreen, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
+import { AnalysisScreen, CalculScreen, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, RecapScreen, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
 import { DemandesPerso, TenterPrixDeGroupe } from "@/components/demande-perso";
 import { RechercheRapprochement } from "@/components/rapprochement";
 import { ListePrete } from "@/components/liste-prete";
@@ -111,6 +111,8 @@ export function ProjectTakeoff({
   const [unitsView, setUnitsView] = useState(true);
   // Après « Envoyer aux négoces » : l'aperçu d'envoi et les demandes passent devant la liste.
   const [overview, setOverview] = useState(false);
+  /** Le contrôle avant l'envoi a bloqué la dernière validation : la feuille d'envoi ne s'ouvre pas. */
+  const bloqueParLeControle = useRef(false);
   // Correction après test de Greg (30 octobre 2026, point 2) : une demande de prix commencée (feuille d'envoi ouverte)
   // reprend ici, sur l'écran d'envoi ; la feuille relit son brouillon et rouvre l'étape quittée.
   useEffect(() => {
@@ -262,11 +264,13 @@ export function ProjectTakeoff({
     });
   const repondre = (reponses: NonNullable<CounterAnswers["reponses"]>) => run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/reponses?ecran=1`, { method: "POST", body: { reponses } })), update);
   // « Ajoute un Velux » à tout moment (Greg, 28 novembre 2026) : l'article passe par le moteur ; la phrase de ce qui est fait revient.
-  const dire = async (texte: string): Promise<string | null> => {
+  const dire = async (texte: string): Promise<ReponseDire | null> => {
     const q = await api<Quantitatif & { message?: string; boutons?: string[] }>(`/v1/quantitatifs/${qid0}/dire?ecran=1`, { method: "POST", body: { texte } });
+    // La phrase est passée : un refus d'avant (le contrôle avant l'envoi) n'a plus lieu d'être affiché.
+    setActionError(null);
     update(q);
-    // Un doute de la fiche chantier : ses choix se disent dans le fil (l'artisan répond par l'un d'eux, ou son début).
-    return q.message ? `${q.message}${q.boutons?.length ? ` ${q.boutons.map((b) => `« ${b} »`).join(" ou ")} ?` : ""}` : null;
+    // Un doute de la fiche chantier : ses choix sont de vrais boutons, comme les autres questions (Greg, 29 novembre 2026).
+    return q.message ? { texte: q.message, boutons: q.boutons ?? [] } : null;
   };
   const calculate = (answers: CounterAnswers) =>
     run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/calcul?ecran=1`, { method: "POST", body: answers })), (q) => {
@@ -312,7 +316,20 @@ export function ProjectTakeoff({
   // Toutes les actions passent par la porte : réponses, corrections, validation.
   const qid = encodeURIComponent(quantitatif!.id);
   const call = (path: "reponses" | "corrections" | "validation", body?: unknown) =>
-    run(() => api<Quantitatif>(`/v1/quantitatifs/${qid}/${path}?ecran=1`, { method: "POST", ...(body !== undefined ? { body } : {}) }), update);
+    run(
+      () =>
+        api<Quantitatif>(`/v1/quantitatifs/${qid}/${path}?ecran=1`, { method: "POST", ...(body !== undefined ? { body } : {}) }).catch((e: unknown) => {
+          // Le contrôle avant l'envoi a bloqué : sa question (et ses boutons) s'affiche sur la liste, relue du serveur.
+          if (e instanceof ApiError && e.reason === "controle_final") {
+            bloqueParLeControle.current = true;
+            // On reste sur la liste : la question du contrôle s'y affiche, avec ses boutons.
+            setOverview(false);
+            reload();
+          }
+          throw e;
+        }),
+      update,
+    );
   const ligne = (f: LineFieldsInput) => ({ libelle: f.designation, quantite: f.quantity, unite: f.unit, reference: f.reference });
   const answer = (key: string, value: string | { value: string; unit: string } | null) =>
     call("reponses", { reponses: [value !== null && typeof value === "object" ? { question: key, valeur: value.value, unite: value.unit } : { question: key, valeur: value }] });
@@ -370,7 +387,8 @@ export function ProjectTakeoff({
     setShowList(false);
     setPage(false);
     setOverview(true);
-    if (draft) void call("validation").then(() => setSendSignal((n) => n + 1));
+    bloqueParLeControle.current = false;
+    if (draft) void call("validation").then(() => (bloqueParLeControle.current ? undefined : setSendSignal((n) => n + 1)));
     else setSendSignal((n) => n + 1);
   };
   // « Aperçu » : le mail et le PDF tels qu'ils partiraient, liste validée ou non (lignes orange comprises) ; rien ne part.
@@ -440,6 +458,7 @@ export function ProjectTakeoff({
           onSend={send}
         />
       ) : null}
+      {editable && quantitatif?.doute ? <DouteAvantEnvoi doute={quantitatif.doute} onChoisir={dire} /> : null}
       <SupplyList
         takeoff={takeoff}
         editable={editable}
@@ -567,7 +586,8 @@ export function ProjectTakeoff({
               Retour au chantier
             </button>
           ) : null}
-          {actionError ? <ErrorNotice error={actionError} /> : null}
+          {/* Le contrôle avant l'envoi a sa propre carte (sa question et ses boutons) : jamais une seconde fois en erreur. */}
+          {actionError && !(actionError.reason === "controle_final" && quantitatif?.doute) ? <ErrorNotice error={actionError} /> : null}
           {units && !showList ? (
             // D'abord le chantier rangé par logement, puis le total regroupé pour le fournisseur.
             <div role="tablist" aria-label="Vue de la liste" className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1 shadow-card">

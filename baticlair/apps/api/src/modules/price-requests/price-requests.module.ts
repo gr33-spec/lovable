@@ -36,6 +36,7 @@ import { PrismaPriceRequestRepository } from "./infrastructure/prisma-price-requ
           (tenant, takeoffId, order) => t.recordSupplierOrder(tenant, takeoffId, order),
         );
         // Le cycle de vie (§19) : « Je retiens ce négoce » est une commande seule ; jamais en double avec un achat groupé.
+        service.brancherControleAvantEnvoi((tenant, takeoffId, keys) => t.exigerLeControle(tenant, takeoffId, keys));
         service.brancherGardeCircuit((tenant, projectId, keys) => gardeDemandeIndividuelle(prisma, tenant.companyId, projectId, keys));
         service.brancherVerrouCircuit((tenant, projectId, keys, engager) => avecVerrouCircuit(prisma, tenant.companyId, projectId, keys, engager));
         service.brancherGardeCommande((tenant, projectId, keys, retirerDesGroupes) => gardeCommandeSeule(prisma, tenant.companyId, projectId, keys, { retirerDesGroupes }).then(() => undefined));

@@ -238,7 +238,60 @@ export function CalculScreen() {
  * liste" qui ouvre l'écran de liste habituel (le même que la saisie à la main) »). Toujours la même discussion : combien
  * d'articles, d'où ils viennent (dits, calculés, à vérifier), et un seul bouton. Rien n'est envoyé d'ici.
  */
-export function RecapScreen({ takeoff, onVoir, onChoix, pending = false, onDire }: { takeoff: Takeoff; onVoir: () => void; onChoix?: (key: string, value: string, unit: string) => void; pending?: boolean; /** « Ajoute un Velux » après le calcul (Greg, 28 novembre 2026) : la barre reste ouverte. */ onDire?: (texte: string) => Promise<string | null> }) {
+/** Ce que Mobiiz répond à une phrase dite (la fiche chantier) : sa phrase, et les boutons d'un doute s'il en a un. */
+export type ReponseDire = { texte: string; boutons: string[] };
+
+/**
+ * LE CONTRÔLE AVANT L'ENVOI, SUR L'ÉCRAN DE LA LISTE (Greg, 29 novembre 2026) : quand l'envoi est bloqué, sa question précise
+ * en haut de la liste, et ses boutons, comme toute question ; un toucher règle la fiche, la liste se recalcule.
+ */
+export function DouteAvantEnvoi({ doute, onChoisir }: { doute: { question: string; boutons: string[] }; onChoisir: (libelle: string) => Promise<ReponseDire | null> }) {
+  const [occupe, setOccupe] = useState(false);
+  const [rate, setRate] = useState(false);
+  return (
+    <section role="alert" aria-label="À régler avant l'envoi" className="mb-3 flex flex-col gap-3 rounded-[20px] border-l-4 border-[var(--color-mark-warn)] bg-surface p-4 shadow-card">
+      <p className="text-[13px] font-bold tracking-wide text-muted uppercase">À régler avant l&apos;envoi</p>
+      <p className="text-[16px] leading-snug font-semibold">{doute.question.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0")}</p>
+      <div role="group" aria-label={doute.question} className="flex flex-wrap gap-2">
+        {doute.boutons.map((b, i) => (
+          <Button
+            key={b}
+            variant={i === 0 ? "primary" : "secondary"}
+            pending={occupe}
+            onClick={() => {
+              setOccupe(true);
+              setRate(false);
+              void onChoisir(b)
+                .catch(() => {
+                  setRate(true);
+                  return null;
+                })
+                .finally(() => setOccupe(false));
+            }}
+          >
+            {b}
+          </Button>
+        ))}
+      </div>
+      {rate ? <p className="text-[14px] text-muted">Ça n&apos;est pas passé. Réessaie dans un instant.</p> : null}
+    </section>
+  );
+}
+
+/** Les boutons d'un doute, dans le fil d'une discussion : seulement sous le dernier message de Mobiiz. */
+function BoutonsDuDoute({ boutons, onChoisir, disabled }: { boutons: readonly string[]; onChoisir: (libelle: string) => void; disabled?: boolean }) {
+  return (
+    <div role="group" aria-label="Choisis" className="flex flex-wrap gap-2 pl-10">
+      {boutons.map((b) => (
+        <Puce key={b} disabled={disabled} onClick={() => onChoisir(b)}>
+          {b}
+        </Puce>
+      ))}
+    </div>
+  );
+}
+
+export function RecapScreen({ takeoff, onVoir, onChoix, pending = false, onDire }: { takeoff: Takeoff; onVoir: () => void; onChoix?: (key: string, value: string, unit: string) => void; pending?: boolean; /** « Ajoute un Velux » après le calcul (Greg, 28 novembre 2026) : la barre reste ouverte. */ onDire?: (texte: string) => Promise<ReponseDire | null> }) {
   const router = useRouter();
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -250,18 +303,22 @@ export function RecapScreen({ takeoff, onVoir, onChoix, pending = false, onDire 
   const articles = takeoff.purchase.toBuy;
   const champ = useChampDicte();
   const dictee = useDictee(champ.surVoix);
-  const [echanges, setEchanges] = useState<{ de: "moi" | "mobiiz"; texte: string }[]>([]);
+  const [echanges, setEchanges] = useState<{ de: "moi" | "mobiiz"; texte: string; boutons?: string[] }[]>([]);
   const [occupeDire, setOccupeDire] = useState(false);
+  const parler = async (texte: string) => {
+    if (!texte || !onDire || occupeDire) return;
+    setEchanges((e) => [...e, { de: "moi", texte }]);
+    setOccupeDire(true);
+    const fait = await onDire(texte).catch(() => null);
+    setOccupeDire(false);
+    setEchanges((e) => [...e, { de: "mobiiz", texte: fait?.texte ?? "Je n'ai pas pu le faire. Réessaie dans un instant.", ...(fait?.boutons.length ? { boutons: fait.boutons } : {}) }]);
+  };
   const dire = async () => {
     const texte = champ.saisie.trim();
     if (!texte || !onDire || occupeDire) return;
     dictee.arreter();
     champ.setSaisie("");
-    setEchanges((e) => [...e, { de: "moi", texte }]);
-    setOccupeDire(true);
-    const fait = await onDire(texte).catch(() => null);
-    setOccupeDire(false);
-    setEchanges((e) => [...e, { de: "mobiiz", texte: fait ?? "Je n'ai pas pu le faire. Réessaie dans un instant." }]);
+    await parler(texte);
   };
   const compte = (o: ReturnType<typeof origineDeLaLigne>) => articles.filter((a) => origineDeLaLigne(a) === o).length;
   const [dits, calcules, aVerifier] = [compte("Dit par toi"), compte("Calculé"), compte("À vérifier")];
@@ -313,9 +370,12 @@ export function RecapScreen({ takeoff, onVoir, onChoix, pending = false, onDire 
         </div>
         {echanges.map((m, i) =>
           m.de === "mobiiz" ? (
-            <Bulle key={i} de="mobiiz" label="Message de MOBIIZ">
-              <TexteMobiiz>{m.texte}</TexteMobiiz>
-            </Bulle>
+            <div key={i} className="flex flex-col gap-2">
+              <Bulle de="mobiiz" label="Message de MOBIIZ">
+                <TexteMobiiz>{m.texte}</TexteMobiiz>
+              </Bulle>
+              {m.boutons?.length && i === echanges.length - 1 ? <BoutonsDuDoute boutons={m.boutons} disabled={occupeDire || pending} onChoisir={(b) => void parler(b)} /> : null}
+            </div>
           ) : (
             <Bulle key={i} de="moi">
               {m.texte}
@@ -584,7 +644,7 @@ function ceQuiReste(restantes: readonly { group: string }[]): string {
   return `Il me manque ${n > 1 ? `${n} infos` : "une info"}${pour}, ensuite ta liste.`;
 }
 
-type MessageQuestions = { de: "mobiiz" | "moi"; texte: string; cle?: string; /** Un message libre (écrit ou dicté) : son repère et les questions qu'il a réglées, pour le rouvrir d'un toucher. */ id?: string; cles?: string[] };
+type MessageQuestions = { de: "mobiiz" | "moi"; texte: string; /** Les boutons d'un doute de la fiche chantier, sous ce message. */ boutons?: string[]; cle?: string; /** Un message libre (écrit ou dicté) : son repère et les questions qu'il a réglées, pour le rouvrir d'un toucher. */ id?: string; cles?: string[] };
 
 /** Les morceaux d'une réponse écrite (même découpe que le moteur) : pour savoir s'il reste du texte que le code n'a pas rangé. */
 const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m) => m.trim()).filter(Boolean).length;
@@ -598,7 +658,7 @@ const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m)
  * serveur et son IA pour ce qui reste) ; Mobiiz confirme en UNE ligne et ne pose que ce qui manque. Quand tout est
  * répondu, « Calculer ma liste » est proposé dans le fil. Le serveur revalide tout au calcul.
  */
-export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<string | null> }) {
+export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null> }) {
   const router = useRouter();
   const duServeur = useMemo(() => counterQuestions(takeoff), [takeoff]);
   // Une question déjà répondue et partie au serveur n'est plus dans sa liste : on la garde ici, pour que « toucher une de
@@ -704,6 +764,16 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     setMessages((m) => [...m, { de: "mobiiz", texte: "D'accord, on reprend cette question." }]);
   };
 
+  /** Une phrase (ou un bouton de doute) qui part à la fiche chantier ; la phrase de Mobiiz revient, avec ses boutons. */
+  const parler = async (texte: string) => {
+    if (!onDire) return;
+    setMessages((m) => [...m, { de: "moi", texte }]);
+    setReflexion(true);
+    const fait = await onDire(texte).catch(() => null);
+    setReflexion(false);
+    setMessages((m) => [...m, { de: "mobiiz", texte: fait?.texte ?? "Je n'ai pas pu le faire. Réessaie dans un instant.", ...(fait?.boutons.length ? { boutons: fait.boutons } : {}) }]);
+  };
+
   const envoyer = async (dit?: string) => {
     const texte = (dit ?? champ.saisie).trim();
     // UNE VRAIE CONVERSATION, TOUJOURS OUVERTE (Greg, 28 novembre 2026 : « Ajoute un Velux » en fin de parcours ne partait
@@ -717,11 +787,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       if (dit === undefined) dictee.arreter();
       champ.setSaisie("");
       setAutre(false);
-      setMessages((m) => [...m, { de: "moi", texte }]);
-      setReflexion(true);
-      const fait = await onDire(texte).catch(() => null);
-      setReflexion(false);
-      setMessages((m) => [...m, { de: "mobiiz", texte: fait ?? "Je n'ai pas pu le faire. Réessaie dans un instant." }]);
+      await parler(texte);
       return;
     }
     if (!texte || reflexion || pending || restantes.length === 0) return;
@@ -892,9 +958,12 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         <section ref={fil} aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
           {messages.map((m, i) =>
             m.de === "mobiiz" ? (
-              <Bulle key={i} de="mobiiz" label="Message de MOBIIZ">
-                <TexteMobiiz>{m.texte}</TexteMobiiz>
-              </Bulle>
+              <div key={i} className="flex flex-col gap-2">
+                <Bulle de="mobiiz" label="Message de MOBIIZ">
+                  <TexteMobiiz>{m.texte}</TexteMobiiz>
+                </Bulle>
+                {m.boutons?.length && i === messages.length - 1 ? <BoutonsDuDoute boutons={m.boutons} disabled={reflexion || pending} onChoisir={(b) => void parler(b)} /> : null}
+              </div>
             ) : m.cles?.length && m.cles.some((k) => given[k] || retired.has(k)) && !pending ? (
               <button key={i} type="button" onClick={() => corriger(m)} aria-label={`Corriger mon message : ${m.texte}`} className="pressable max-w-[82%] self-end rounded-[22px] rounded-br-md px-4 py-2.5 text-left text-[16px] leading-snug whitespace-pre-line text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
                 {m.texte}
@@ -1248,7 +1317,7 @@ export function LotsCard({ takeoff, pending, error, onConfirm }: { takeoff: Take
 }
 
 /** L'étape des questions : sans aucune question à poser, le calcul part tout seul (rien à valider pour rien). */
-export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, onDire }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; onDire?: (texte: string) => Promise<string | null> }) {
+export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, onDire }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; onDire?: (texte: string) => Promise<ReponseDire | null> }) {
   // Décidé à l'ouverture : une discussion commencée reste ouverte quand ses réponses, enregistrées, ne laissent plus de
   // question (« Calculer ma liste » y est proposé, jamais lancé tout seul). Elle n'est jamais démontée en route : ses
   // réponses écrites et ses « Je ne sais pas » vivent en elle jusqu'au calcul.

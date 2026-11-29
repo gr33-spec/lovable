@@ -24,10 +24,20 @@ const PARLE = /\b(?:je|j|tu|il me faut|il faut|finalement|en fait|enleve|enlever
 /** Ce qui se commande en pièces, jamais en m² (§40, test du fournisseur). */
 const EN_PIECES = /^(?:ardoise|tuile|crochet|chatiere|faitiere|closoir|velux|fenetre)/;
 
-export function controleFinal(ref: Referential, fiche: FicheDeChantier, ecran: EcranDeLaFiche, ids?: ReadonlyMap<string, string>): ProblemeDeControle[] {
+export function controleFinal(
+  ref: Referential,
+  fiche: FicheDeChantier,
+  ecran: EcranDeLaFiche,
+  ids?: ReadonlyMap<string, string>,
+  /** « Envoyer une partie » (§48.5) : seulement les articles choisis (clés de la liste, « quote:<clé> » pour une ligne à chiffrer). */
+  selection?: ReadonlySet<string> | null,
+): ProblemeDeControle[] {
   const problemes: ProblemeDeControle[] = [];
   const vue = vueDeLaFiche(ref, fiche, ecran, ids);
-  const p = ecran.purchase;
+  const p = selection
+    ? { ...ecran.purchase, toBuy: ecran.purchase.toBuy.filter((b) => selection.has(b.key)), toQuote: ecran.purchase.toQuote.filter((q) => selection.has(`quote:${q.key}`)) }
+    : ecran.purchase;
+  const elementsChoisis = selection ? new Set(vue.articles.filter((a) => selection.has(a.cle) || selection.has(`quote:${a.cle}`)).map((a) => a.element).filter(Boolean)) : null;
   const garde = (cle: string) => fiche.donnees[`controle:${cle}`] === "garder";
   // Doublons et surfaces : seulement ce que l'artisan a dit (dictée, phrase). Les lignes d'un devis se retranscrivent telles
   // qu'écrites (§49.1 : jamais fusionnées ; deux lignes identiques qui se suivent ont déjà leur question, DUPLICATE_LINE).
@@ -60,7 +70,7 @@ export function controleFinal(ref: Referential, fiche: FicheDeChantier, ecran: E
       code: "pente_format",
       texte: `${b.label} : la pente est trop faible (${mini}° au moins).`,
       doute: {
-        question: `À ${pente?.valeur ?? "cette pente"}, « ${b.label.replace(/\s*\([^)]*\)$/, "")} » ne se pose pas : il faut ${mini}° au moins. Quelle est la pente du toit ?`,
+        question: `À ${pente?.valeur ? pente.valeur.replace(/\s+°/, "°") : "cette pente"}, « ${b.label.replace(/\s*\([^)]*\)$/, "")} » ne se pose pas : il faut ${mini}° au moins. Quelle est la pente du toit ?`,
         boutons: choix.map((x) => ({ label: `${x}°`, modifications: [{ type: "donnee", cle: pente?.cle ?? "param:pente", valeur: String(x), unite: "°" }] })),
       },
     });
@@ -116,6 +126,7 @@ export function controleFinal(ref: Referential, fiche: FicheDeChantier, ecran: E
     parOuvrage.set(w.id, [...(parOuvrage.get(w.id) ?? []), e]);
   }
   for (const [, es] of parOuvrage) {
+    if (elementsChoisis && !es.some((e) => elementsChoisis.has(e.id))) continue;
     if (es.length < 2 || !es.some((e) => DIT.test(e.id)) || garde(`surfaces:${es.map((e) => e.id).join("+")}`)) continue;
     const total = es.reduce((s, e) => s + Number(e.quantite!.replace(",", ".")), 0);
     const enM2 = (x: number | string) => `${String(x).replace(".", ",")} m²`;
