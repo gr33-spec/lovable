@@ -26,6 +26,12 @@ async function appel<T>(page: Page, method: string, url: string, body?: unknown)
   );
 }
 
+// L'accueil de l'achat groupé (« Tu es sur la liste », « Invite d'autres artisans ») : le mode « automatique », posé ici
+// comme dans `accueil-premium`, car d'autres parcours de la même base le changent.
+test.beforeEach(async ({ request }) => {
+  expect((await request.post("/v1/internal/test/mode-regroupement", { headers: SECRET, data: { mode: "automatique" } })).status()).toBe(200);
+});
+
 /** Le couvreur qui invite : un compte et son entreprise, créés par l'API (ce n'est pas lui qu'on teste). */
 async function couvreurQuiInvite(browser: Browser) {
   const ctx = await browser.newContext();
@@ -62,6 +68,16 @@ async function admin(browser: Browser) {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
     await page.getByRole("button", { name: "Passer le guide" }).click();
   });
+  // Un compte créé ici par l'API n'a pas accepté les conditions : il les accepte comme à l'écran, pour que les autres
+  // parcours qui reprennent ce compte (l'espace admin de `parcours-artisan`) trouvent l'accueil.
+  await page.goto("/");
+  const conditions = page.getByRole("region", { name: "Nouvelles conditions" });
+  await expect(page.getByRole("heading", { name: /^Bonjour/ }).or(conditions).first()).toBeVisible();
+  if (await conditions.count()) {
+    await conditions.getByRole("checkbox").check();
+    await conditions.getByRole("button", { name: "Accepter" }).click();
+    await expect(conditions).toHaveCount(0);
+  }
   return { ctx, page };
 }
 

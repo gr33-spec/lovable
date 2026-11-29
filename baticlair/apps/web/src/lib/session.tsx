@@ -63,7 +63,12 @@ export function SessionGate({ children, requireCompany = true }: { children: Rea
   const company = useMemo(() => {
     if (!me || me.companies.length === 0) return null;
     const stored = getActiveCompanyId();
-    return me.companies.find((c) => c.id === stored) ?? me.companies[0] ?? null;
+    const choisie = me.companies.find((c) => c.id === stored) ?? me.companies[0] ?? null;
+    // Une entreprise mémorisée qui n'est pas à ce compte (un autre compte s'est connecté sur l'appareil) est remplacée
+    // AVANT les premiers appels des écrans (ils partent avant les effets de la session) : sinon chaque appel portait
+    // l'entreprise de l'ancien compte, était refusé, et l'accueil restait sur « Chargement ».
+    if (choisie && stored && stored !== choisie.id) setActiveCompanyId(choisie.id);
+    return choisie;
   }, [me]);
 
   useEffect(() => {
