@@ -68,7 +68,11 @@ switch (commande) {
     ecrire("projet", p.id);
     if (reste[0]) {
       const brut = JSON.parse(readFileSync(reste[0], "utf8"));
-      const { json: q, status: s } = await appel("POST", "/v1/quantitatifs?ecran=1", { projetId: p.id, lignes: brut.devis.map((l) => ({ libelle: l.designation, quantite: l.quantity ?? null, unite: l.unit ?? null, prix: null })) });
+      // Le repère « JEU-FC-<nom> » : le serveur de test rend la lecture réelle enregistrée de ce devis (jamais la lecture simulée).
+      const nom = reste[0].split("/").pop().replace(/\.json$/, "");
+      const lignes = brut.devis.map((l) => ({ libelle: l.designation, quantite: l.quantity ?? null, unite: l.unit ?? null, prix: null }));
+      lignes.push({ libelle: `Référence du devis JEU-FC-${nom}`, quantite: null, unite: null, prix: null });
+      const { json: q, status: s } = await appel("POST", "/v1/quantitatifs?ecran=1", { projetId: p.id, lignes });
       if (s >= 300) throw new Error(`devis : ${s} ${JSON.stringify(q).slice(0, 300)}`);
       ecrire("id", q.id);
       fil("mobiiz", `J'ai lu ton devis (${brut.devis.length} lignes).`);

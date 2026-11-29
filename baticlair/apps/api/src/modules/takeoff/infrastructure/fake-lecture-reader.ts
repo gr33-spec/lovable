@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   tradeIdOf,
   COMMON_LABOR,
@@ -52,7 +54,10 @@ export class FakeLectureReader implements LectureReader {
   async lire(request: LectureRequest): Promise<ReadAttempt<LectureDevis> | null> {
     const text = request.document.numberedText;
     const hit = this.recorded.find((r) => r.marker.test(text));
-    const lue = hit ? structuredClone(hit.lecture) : lectureSimulee(request);
+    // Le faux couvreur (tests en local) : un devis réel déjà lu par le vrai modèle, rendu tel quel (« JEU-FC-<nom> »).
+    const fc = process.env.FAUX_COUVREUR_LECTURES && process.env.NODE_ENV !== "production" ? /\bJEU-FC-([\w-]+)\b/.exec(text) : null;
+    const enregistree = fc ? lectureDuFauxCouvreur(process.env.FAUX_COUVREUR_LECTURES!, fc[1]!) : null;
+    const lue = enregistree ?? (hit ? structuredClone(hit.lecture) : lectureSimulee(request));
     // Comme le vrai lecteur : une tranche ne rend que ses lignes (modèle rapide), la synthèse tout sauf les lignes.
     const lecture: LectureDevis =
       request.etape === "lignes" ? { ...lue, metier: null, lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: null, notes: [] } : request.etape === "synthese" ? { ...lue, lignes: [] } : lue;
@@ -392,4 +397,13 @@ export function lectureSimulee(request: LectureRequest): LectureDevis {
     }
   }
   return lecture;
+}
+
+function lectureDuFauxCouvreur(dossier: string, nom: string): LectureDevis | null {
+  try {
+    const brut = JSON.parse(readFileSync(join(dossier, `${nom}.json`), "utf8")) as { lecture: LectureDevis };
+    return structuredClone(brut.lecture);
+  } catch {
+    return null;
+  }
 }

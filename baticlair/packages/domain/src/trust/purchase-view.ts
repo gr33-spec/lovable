@@ -935,7 +935,8 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
   // §45.9 : la croix de l'aperçu retire l'article de la liste (« retire:<clé> »).
   const kept = (item: PurchaseItem) => answers[`retire:${item.key}`] !== "oui";
   // Une suggestion (§45.8) se corrige d'un tap comme une ligne de la liste. Une ligne retirée quitte aussi l'écran.
-  // Une ligne « à chiffrer » dont l'artisan dit la quantité (« mets-moi 2 boîtes de pointes ») : elle part avec SA quantité,
+  // Une ligne « à chiffrer » dont l'artisan dit la quantité (« mets-moi 2 boîtes de pointes ») : elle part avec SA quantité et
+  // son propre nom (un article, jamais la ligne de l'ouvrage dont elle vient : « kind: computed » pour le document du négoce),
   // « Dit par toi » (Greg, 29 novembre 2026 : « la ligne dit 204 m² à chiffrer, ça veut rien dire »). Avant : rien ne bougeait.
   const chiffrees = new Map<string, { value: string; unit: string }>();
   for (const q of purchase.toQuote) {
@@ -946,7 +947,7 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
     .filter((q) => chiffrees.has(q.key) && kept({ key: q.key } as PurchaseItem))
     .map((q) => {
       const a = chiffrees.get(q.key)!;
-      return { key: q.key, label: q.label, quantity: `${fr(new Decimal(a.value))} ${a.unit}`.trim(), order: { count: a.value, unit: a.unit }, approx: null, kind: "direct", needIds: [], lineIds: q.lineIds, state: "ready", assumptionKeys: [], edited: ["quantity"] };
+      return { key: q.key, label: q.label, quantity: `${fr(new Decimal(a.value))} ${a.unit}`.trim(), order: { count: a.value, unit: a.unit }, approx: null, kind: "computed", needIds: [], lineIds: q.lineIds, state: "ready", assumptionKeys: [], edited: ["quantity"] };
     });
   const toQuote = purchase.toQuote.filter((q) => !chiffrees.has(q.key));
   const toBuy = [...purchase.toBuy.filter(kept).map(precised).map(countered).map(override), ...promues];
