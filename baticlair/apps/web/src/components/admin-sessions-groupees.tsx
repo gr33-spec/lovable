@@ -1,0 +1,561 @@
+"use client";
+
+import { Check, FileText } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Button, Card, INPUT, Skeleton } from "@/components/ui";
+import { api, messageErreur } from "@/lib/api";
+import { TRADES } from "@/lib/trades";
+import { useResource } from "@/lib/use-resource";
+
+/* ---------------------------------------------------------------------------------------------- les types */
+
+interface Reference { id: string; libelle: string; type: string; attributs: Record<string, string>; uniteComparaison: string; actif: boolean }
+interface Apercu { nom: string; prochaineCloture: string; rythme: string; minimum: number; references: { id: string; libelle: string; unite: string }[] }
+interface Famille { id: string; metier: string; nom: string; departements: string[]; rythmeJours: number; minimumArtisans: number; actif: boolean; prochaineCloture: string | null; references: Reference[]; apercu: Apercu }
+interface Produit { type: string; libelle: string; unite: string; caracteristiques: { attribut: string; libelle: string; options: { valeur: string; libelle: string }[] }[]; comparaisons: { code: string; libelle: string }[] }
+interface Reglages { acces: "gratuit" | "pro"; delaiNegocesJoursOuvres: number; maxNegoces: number }
+interface Catalogue { familles: Famille[]; produits: Produit[]; unites: { code: string; libelle: string }[]; rythmes: readonly { jours: number; libelle: string }[]; reglages: Reglages }
+interface SessionLigne { id: string; numero: number; famille: string; departement: string; clotureLe: string; statut: string; libelle: string; artisans: number; minimum: number; negoces: number; offres: number; reponsesAvant: string | null }
+interface Analyse { complete: boolean; fiable: boolean; manques: string[]; alertes: string[]; coutGlobalHt: number | null; detailHt: number | null }
+interface SessionDetail {
+  id: string; numero: number; famille: string; departement: string; statut: string; libelle: string; clotureLe: string; reponsesAvant: string | null; minimum: number;
+  groupements: { id: string; reference: string; artisans: number; quantite: number | null; unite: string | null }[];
+  livraisons: { livraisons: number; retraits: number; communes: string[] };
+  consultations: { id: string; nom: string; email: string; invitePar: number; envoyeLe: string | null; relanceLe: string | null; refuseLe: string | null; offreId: string | null }[];
+  offres: { id: string; negoce: string; email: string; siret: string; deposeLe: string; validiteJusquau: string; totalHt: number | null; applicableIndividuellement: boolean; ecartee: string | null; analyse: Analyse; rang: number | null }[];
+  proposee: string | null; doublons: string[][]; transmisLe: string | null; gagnanteId: string | null;
+}
+
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }) : "—");
+const euros = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € HT`);
+const nomMetier = (id: string) => TRADES.find((t) => t.id === id)?.label ?? id;
+const ONGLET = (actif: boolean) => `pressable flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 px-4 text-[15px] font-bold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-accent ${actif ? "border-ink bg-ink text-ground" : "border-ink/40 bg-surface text-ink"}`;
+
+/**
+ * ADMIN › ACHATS GROUPÉS (Greg, 29 novembre 2026 : « le catalogue ne doit jamais être écrit en dur dans le code ») : le
+ * catalogue par métier et par département (familles, références, rythme, minimum, pause), l'aperçu de ce que voit
+ * l'artisan, les sessions (négoces consultés, offres comparées par le code, validation et transmission) et les réglages.
+ * Une modification ne touche jamais une session en cours : elle vaut pour la suivante.
+ */
+export function AdminSessionsGroupees() {
+  const [onglet, setOnglet] = useState<"catalogue" | "sessions" | "reglages">("catalogue");
+  const { data, error, reload } = useResource(useCallback((s: AbortSignal) => api<Catalogue>("/v1/admin/ag/sessions/catalogue", { signal: s }), []));
+  if (error) return <p role="alert" className="text-[16px] font-semibold text-danger">{messageErreur(error)}</p>;
+  if (!data) return <Skeleton card="h-40" label="Chargement…" />;
+  return (
+    <div className="flex flex-col gap-5">
+      <div role="tablist" aria-label="Achats groupés" className="flex flex-wrap gap-2">
+        {(
+          [
+            ["catalogue", "Catalogue"],
+            ["sessions", "Sessions"],
+            ["reglages", "Réglages"],
+          ] as const
+        ).map(([id, libelle]) => (
+          <button key={id} type="button" role="tab" aria-selected={onglet === id} className={ONGLET(onglet === id)} onClick={() => setOnglet(id)}>
+            {onglet === id ? <Check size={16} aria-hidden="true" /> : null}
+            {libelle}
+          </button>
+        ))}
+      </div>
+      {onglet === "catalogue" ? <OngletCatalogue data={data} reload={reload} /> : onglet === "sessions" ? <OngletSessions /> : <OngletReglages reglages={data.reglages} reload={reload} />}
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------------------------------------- catalogue */
+
+function OngletCatalogue({ data, reload }: { data: Catalogue; reload: () => void }) {
+  const metiers = [...new Set([...data.familles.map((f) => f.metier), "roofing"])];
+  const [metier, setMetier] = useState(metiers[0] ?? "roofing");
+  const familles = data.familles.filter((f) => f.metier === metier);
+  return (
+    <div role="tabpanel" aria-label="Catalogue" className="flex flex-col gap-4">
+      <p className="text-[15px] text-muted">Choisis un métier, puis règle ses familles : départements, rythme, minimum d&apos;artisans et références. Une famille en pause n&apos;ouvre plus de session ; une session en cours va toujours jusqu&apos;au bout.</p>
+      <label className="flex flex-col gap-1 text-[15px] font-semibold lg:max-w-sm">
+        Métier
+        <select className={INPUT} value={metier} onChange={(e) => setMetier(e.target.value)}>
+          {[...new Set([...metiers, ...TRADES.map((t) => t.id)])].map((m) => (
+            <option key={m} value={m}>
+              {nomMetier(m)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {familles.length === 0 ? <p className="text-[15px] text-muted">Aucune famille pour ce métier.</p> : null}
+      <ul className="flex flex-col gap-4">
+        {familles.map((f) => (
+          <li key={f.id}>
+            <CarteFamille f={f} data={data} reload={reload} />
+          </li>
+        ))}
+      </ul>
+      <NouvelleFamille metier={metier} rythmes={data.rythmes} reload={reload} />
+    </div>
+  );
+}
+
+function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload: () => void }) {
+  const [departements, setDepartements] = useState(f.departements.join(", "));
+  const [rythme, setRythme] = useState(f.rythmeJours);
+  const [minimum, setMinimum] = useState(String(f.minimumArtisans));
+  const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [pending, setPending] = useState(false);
+  async function patch(body: Record<string, unknown>, ok: string) {
+    setPending(true);
+    setMsg(null);
+    try {
+      await api(`/v1/admin/ag/sessions/familles/${f.id}`, { method: "PATCH", body });
+      setMsg({ ok: true, texte: ok });
+      reload();
+    } catch (e) {
+      setMsg({ ok: false, texte: messageErreur(e) });
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-4 p-5" aria-label={`Famille ${f.nom}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-[22px] font-extrabold">{f.nom}</h2>
+        <span className={`rounded-full px-3 py-1 text-[14px] font-bold ${f.actif ? "bg-ok-bg text-ok" : "bg-ground text-muted"}`}>{f.actif ? `Active · prochaine clôture le ${date(f.prochaineCloture)}` : "En pause"}</span>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-3">
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Départements
+          <input className={INPUT} value={departements} onChange={(e) => setDepartements(e.target.value)} placeholder="22, 29" />
+        </label>
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Rythme
+          <select className={INPUT} value={rythme} onChange={(e) => setRythme(Number(e.target.value))}>
+            {data.rythmes.map((r) => (
+              <option key={r.jours} value={r.jours}>
+                {r.libelle}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Minimum d&apos;artisans par session
+          <input className={INPUT} inputMode="numeric" value={minimum} onChange={(e) => setMinimum(e.target.value.replace(/\D/g, ""))} />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" pending={pending} onClick={() => patch({ departements: departements.split(/[,\s]+/).filter(Boolean), rythmeJours: rythme, minimumArtisans: Number(minimum) || 1 }, "Enregistré. Effet à la prochaine session.")}>
+          Enregistrer
+        </Button>
+        {f.actif ? (
+          <Button variant="secondary" pending={pending} onClick={() => window.confirm(`Mettre « ${f.nom} » en pause ? La session en cours va jusqu'au bout ; aucune nouvelle ne s'ouvre.`) && patch({ actif: false }, "Famille en pause.")}>
+            Mettre en pause
+          </Button>
+        ) : (
+          <Button pending={pending} onClick={() => window.confirm(`Activer « ${f.nom} » ? Les artisans de ${f.departements.join(", ")} pourront la rejoindre.`) && patch({ actif: true }, "Famille active.")}>
+            Activer
+          </Button>
+        )}
+      </div>
+      {msg ? (
+        <p role={msg.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${msg.ok ? "text-ok" : "text-danger"}`}>
+          {msg.texte}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-2">
+        <h3 className="text-[17px] font-extrabold">Références</h3>
+        <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line">
+          {f.references.map((r) => (
+            <LigneReference key={r.id} r={r} reload={reload} />
+          ))}
+          {f.references.length === 0 ? <li className="p-3 text-[15px] text-muted">Aucune référence : ajoute-en une avant d&apos;activer la famille.</li> : null}
+        </ul>
+        <NouvelleReference familleId={f.id} produits={data.produits} reload={reload} />
+      </div>
+      <ApercuArtisan apercu={f.apercu} actif={f.actif} />
+    </Card>
+  );
+}
+
+function LigneReference({ r, reload }: { r: Reference; reload: () => void }) {
+  const [pending, setPending] = useState(false);
+  async function basculer() {
+    setPending(true);
+    try {
+      await api(`/v1/admin/ag/sessions/references/${r.id}`, { method: "PATCH", body: { actif: !r.actif } });
+      reload();
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 p-3">
+      <span className={`text-[16px] font-semibold ${r.actif ? "" : "text-muted line-through"}`}>
+        {r.libelle} <span className="font-normal text-muted">· {r.uniteComparaison === "mille" ? "au mille" : r.uniteComparaison === "m" ? "au mètre" : r.uniteComparaison === "m2" ? "au m²" : "à la pièce"}</span>
+      </span>
+      <Button variant="secondary" pending={pending} onClick={basculer} aria-label={`${r.actif ? "Mettre en pause" : "Réactiver"} ${r.libelle}`}>
+        {r.actif ? "Mettre en pause" : "Réactiver"}
+      </Button>
+    </li>
+  );
+}
+
+function NouvelleReference({ familleId, produits, reload }: { familleId: string; produits: Produit[]; reload: () => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [type, setType] = useState(produits[0]?.type ?? "");
+  const [attributs, setAttributs] = useState<Record<string, string>>({});
+  const [unite, setUnite] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const p = produits.find((x) => x.type === type);
+  const uniteChoisie = unite || p?.comparaisons[0]?.code || "";
+  const nom = p ? [p.libelle, ...p.caracteristiques.filter((c) => attributs[c.attribut]).map((c) => c.options.find((o) => o.valeur === attributs[c.attribut])?.libelle ?? "")].join(" · ") : "";
+  async function ajouter() {
+    setMsg(null);
+    try {
+      await api(`/v1/admin/ag/sessions/familles/${familleId}/references`, { method: "POST", body: { type, attributs, uniteComparaison: uniteChoisie } });
+      setAttributs({});
+      setOuvert(false);
+      reload();
+    } catch (e) {
+      setMsg(messageErreur(e));
+    }
+  }
+  if (!ouvert)
+    return (
+      <Button variant="secondary" className="self-start" onClick={() => setOuvert(true)}>
+        Ajouter une référence
+      </Button>
+    );
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-line p-4">
+      <p className="text-[15px] text-muted">Une référence est un produit que Mobiiz connaît déjà. Fixe seulement ce qui la définit ; « Toutes » laisse le choix à l&apos;artisan (l&apos;épaisseur d&apos;une ardoise, par exemple).</p>
+      <label className="flex flex-col gap-1 text-[15px] font-semibold">
+        Produit
+        <select className={INPUT} value={type} onChange={(e) => { setType(e.target.value); setAttributs({}); setUnite(""); }}>
+          {produits.map((x) => (
+            <option key={x.type} value={x.type}>
+              {x.libelle}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="grid gap-3 lg:grid-cols-3">
+        {p?.caracteristiques.map((c) => (
+          <label key={c.attribut} className="flex flex-col gap-1 text-[15px] font-semibold">
+            {c.libelle}
+            <select className={INPUT} value={attributs[c.attribut] ?? ""} onChange={(e) => setAttributs((a) => { const n = { ...a }; if (e.target.value) n[c.attribut] = e.target.value; else delete n[c.attribut]; return n; })}>
+              <option value="">Toutes</option>
+              {c.options.map((o) => (
+                <option key={o.valeur} value={o.valeur}>
+                  {o.libelle}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Unité de comparaison
+          <select className={INPUT} value={uniteChoisie} onChange={(e) => setUnite(e.target.value)}>
+            {p?.comparaisons.map((u) => (
+              <option key={u.code} value={u.code}>
+                {u.libelle}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="text-[15px]">
+        Nom vu par l&apos;artisan : <strong>{nom}</strong>
+      </p>
+      {msg ? <p role="alert" className="text-[15px] font-semibold text-danger">{msg}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={ajouter}>Ajouter</Button>
+        <Button variant="secondary" onClick={() => setOuvert(false)}>
+          Annuler
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Ce que voit l'artisan de cette famille dans « Groupés » (les références actives, la prochaine clôture). */
+function ApercuArtisan({ apercu, actif }: { apercu: Apercu; actif: boolean }) {
+  return (
+    <details className="rounded-2xl border border-line p-4">
+      <summary className="cursor-pointer text-[16px] font-bold">Aperçu : ce que voit l&apos;artisan</summary>
+      <div className="mt-3 flex flex-col gap-2 rounded-[20px] bg-ground p-4">
+        {!actif ? <p className="text-[14px] font-semibold text-muted">Famille en pause : l&apos;artisan ne la voit pas encore.</p> : null}
+        <p className="font-display text-[19px] font-extrabold">{apercu.nom}</p>
+        <p className="text-[15px] text-muted">
+          {apercu.rythme} · prochaine clôture le {date(apercu.prochaineCloture)} · à partir de {apercu.minimum} artisans
+        </p>
+        <ul className="flex flex-col gap-1">
+          {apercu.references.map((r) => (
+            <li key={r.id} className="text-[15px]">
+              {r.libelle}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
+function NouvelleFamille({ metier, rythmes, reload }: { metier: string; rythmes: Catalogue["rythmes"]; reload: () => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [nom, setNom] = useState("");
+  const [departements, setDepartements] = useState("22");
+  const [rythme, setRythme] = useState(15);
+  const [minimum, setMinimum] = useState("2");
+  const [msg, setMsg] = useState<string | null>(null);
+  async function creer() {
+    setMsg(null);
+    try {
+      await api("/v1/admin/ag/sessions/familles", { method: "POST", body: { metier, nom, departements: departements.split(/[,\s]+/).filter(Boolean), rythmeJours: rythme, minimumArtisans: Number(minimum) || 1 } });
+      setOuvert(false);
+      setNom("");
+      reload();
+    } catch (e) {
+      setMsg(messageErreur(e));
+    }
+  }
+  if (!ouvert)
+    return (
+      <Button variant="secondary" className="self-start" onClick={() => setOuvert(true)}>
+        Nouvelle famille pour {nomMetier(metier)}
+      </Button>
+    );
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <h2 className="text-[18px] font-extrabold">Nouvelle famille</h2>
+      <div className="grid gap-3 lg:grid-cols-4">
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Nom
+          <input className={INPUT} value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Plaques de plâtre" />
+        </label>
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Départements
+          <input className={INPUT} value={departements} onChange={(e) => setDepartements(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Rythme
+          <select className={INPUT} value={rythme} onChange={(e) => setRythme(Number(e.target.value))}>
+            {rythmes.map((r) => (
+              <option key={r.jours} value={r.jours}>
+                {r.libelle}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Minimum d&apos;artisans
+          <input className={INPUT} inputMode="numeric" value={minimum} onChange={(e) => setMinimum(e.target.value.replace(/\D/g, ""))} />
+        </label>
+      </div>
+      <p className="text-[15px] text-muted">Elle naît en pause : ajoute ses références, regarde l&apos;aperçu, puis active-la.</p>
+      {msg ? <p role="alert" className="text-[15px] font-semibold text-danger">{msg}</p> : null}
+      <div className="flex gap-2">
+        <Button onClick={creer} disabled={nom.trim().length < 2}>
+          Créer la famille
+        </Button>
+        <Button variant="secondary" onClick={() => setOuvert(false)}>
+          Annuler
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+/* ---------------------------------------------------------------------------------------------- sessions */
+
+function OngletSessions() {
+  const { data, error, reload } = useResource(useCallback((s: AbortSignal) => api<{ sessions: SessionLigne[]; statistiques: { sessions: number; transmises: number; offres: number; besoinsAvecOffre: number; commandesDeclarees: number } }>("/v1/admin/ag/sessions", { signal: s }), []));
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  if (error) return <p role="alert" className="text-[16px] font-semibold text-danger">{messageErreur(error)}</p>;
+  if (!data) return <Skeleton card="h-40" label="Chargement…" />;
+  const st = data.statistiques;
+  return (
+    <div role="tabpanel" aria-label="Sessions" className="flex flex-col gap-4">
+      <p className="text-[15px] text-muted">
+        {st.sessions} session{st.sessions > 1 ? "s" : ""} close{st.sessions > 1 ? "s" : ""} · {st.transmises} transmise{st.transmises > 1 ? "s" : ""} · {st.offres} offre{st.offres > 1 ? "s" : ""} de négoces · {st.besoinsAvecOffre} offre{st.besoinsAvecOffre > 1 ? "s" : ""} reçue{st.besoinsAvecOffre > 1 ? "s" : ""} par les artisans · {st.commandesDeclarees} « J&apos;ai commandé »
+      </p>
+      {data.sessions.length === 0 ? <p className="text-[15px] text-muted">Aucune session pour l&apos;instant : la première s&apos;ouvre au premier besoin d&apos;une famille active.</p> : null}
+      <ul className="flex flex-col gap-3">
+        {data.sessions.map((s) => (
+          <li key={s.id}>
+            <Card className="flex flex-col gap-2 p-4">
+              <button type="button" className="pressable flex flex-wrap items-center justify-between gap-2 text-left" aria-expanded={ouverte === s.id} onClick={() => setOuverte(ouverte === s.id ? null : s.id)}>
+                <span className="text-[17px] font-extrabold">
+                  Session {s.numero} · {s.famille} · {s.departement}
+                </span>
+                <span className="text-[15px] font-semibold text-muted">
+                  {s.libelle} · clôture le {date(s.clotureLe)} · {s.artisans}/{s.minimum} artisans · {s.negoces} négoce{s.negoces > 1 ? "s" : ""} · {s.offres} offre{s.offres > 1 ? "s" : ""}
+                </span>
+              </button>
+              {ouverte === s.id ? <DetailSession id={s.id} onChange={reload} /> : null}
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function DetailSession({ id, onChange }: { id: string; onChange: () => void }) {
+  const { data, error, reload } = useResource(useCallback((s: AbortSignal) => api<SessionDetail>(`/v1/admin/ag/sessions/${id}`, { signal: s }), [id]));
+  const [choix, setChoix] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  async function faire(chemin: string, body: unknown = {}) {
+    setPending(true);
+    setMsg(null);
+    try {
+      await api(`/v1/admin/ag/sessions/${chemin}`, { method: "POST", body });
+      reload();
+      onChange();
+    } catch (e) {
+      setMsg(messageErreur(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  if (error) return <p role="alert" className="text-[15px] font-semibold text-danger">{messageErreur(error)}</p>;
+  if (!data) return <Skeleton card="h-24" label="Chargement…" />;
+  const retenue = choix ?? data.proposee;
+  const completes = data.offres.filter((o) => o.analyse.complete && !o.ecartee);
+  const nomRetenu = data.offres.find((o) => o.id === retenue)?.negoce;
+  return (
+    <div className="flex flex-col gap-4 border-t border-line pt-3">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-[16px] font-extrabold">Groupements</h3>
+        <ul className="flex flex-col gap-0.5 text-[15px]">
+          {data.groupements.map((g) => (
+            <li key={g.id}>
+              {g.reference} : {g.quantite ?? "—"} {g.unite ? `(${g.unite})` : ""} · {g.artisans} artisan{g.artisans > 1 ? "s" : ""}
+            </li>
+          ))}
+        </ul>
+        <p className="text-[15px] text-muted">
+          {data.livraisons.livraisons} livraison{data.livraisons.livraisons > 1 ? "s" : ""}, {data.livraisons.retraits} retrait{data.livraisons.retraits > 1 ? "s" : ""}
+          {data.livraisons.communes.length ? ` · ${data.livraisons.communes.join(", ")}` : ""}
+        </p>
+      </div>
+      {data.statut === "ouverte" ? (
+        <Button variant="secondary" pending={pending} className="self-start" onClick={() => window.confirm("Clôturer cette session maintenant (essai) ? Les négoces seront consultés si le minimum est atteint.") && faire(`${id}/cloture`)}>
+          Clôturer maintenant (essai)
+        </Button>
+      ) : null}
+      {data.consultations.length ? (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-[16px] font-extrabold">Négoces consultés {data.reponsesAvant ? `· réponse avant le ${date(data.reponsesAvant)}` : ""}</h3>
+          <ul className="flex flex-col gap-0.5 text-[15px]">
+            {data.consultations.map((c) => (
+              <li key={c.id}>
+                {c.nom} ({c.email}){c.invitePar ? ` · invité par ${c.invitePar} artisan${c.invitePar > 1 ? "s" : ""}` : " · annuaire"} · {c.refuseLe ? "ne chiffre pas" : c.offreId ? "a répondu" : c.relanceLe ? "relancé" : c.envoyeLe ? "envoyé" : "en attente d'envoi"}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {data.statut === "consultation" ? (
+        <Button variant="secondary" pending={pending} className="self-start" onClick={() => faire(`${id}/fin-du-delai`)}>
+          Fin du délai maintenant (essai)
+        </Button>
+      ) : null}
+      {data.doublons.length ? (
+        <p role="alert" className="rounded-2xl bg-warn-bg p-3 text-[15px] font-semibold">
+          Deux réponses du même établissement (même SIREN) : garde-en une et écarte l&apos;autre.
+        </p>
+      ) : null}
+      {data.offres.length ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-[16px] font-extrabold">Offres reçues, comparées par le code</legend>
+          {data.offres.map((o) => (
+            <label key={o.id} className={`flex flex-col gap-1 rounded-2xl border p-3 ${retenue === o.id ? "border-ink" : "border-line"}`}>
+              <span className="flex flex-wrap items-center gap-2 text-[16px] font-bold">
+                {["consultation", "analyse"].includes(data.statut) && o.analyse.complete && !o.ecartee ? <input type="radio" name={`retenue-${id}`} checked={retenue === o.id} onChange={() => setChoix(o.id)} aria-label={`Retenir ${o.negoce}`} /> : null}
+                {o.rang ? `${o.rang}. ` : ""}
+                {o.negoce} · {o.analyse.coutGlobalHt !== null ? `coût global ${euros(o.analyse.coutGlobalHt)}` : "incomplète"}
+                {data.gagnanteId === o.id ? " · retenue" : ""}
+              </span>
+              <span className="text-[14px] text-muted">
+                SIRET {o.siret} · valable jusqu&apos;au {date(o.validiteJusquau)} · total dit {euros(o.totalHt)}
+                {o.applicableIndividuellement ? " · tarif valable aussi seul" : ""}
+              </span>
+              {o.analyse.manques.length ? <span className="text-[14px] font-semibold text-danger">Manque : {o.analyse.manques.join(", ")}</span> : null}
+              {o.analyse.alertes.length ? <span className="text-[14px] font-semibold text-warn">À vérifier : {o.analyse.alertes.join(" ")}</span> : null}
+              {o.ecartee ? <span className="text-[14px] font-semibold text-muted">Écartée : {o.ecartee}</span> : null}
+              <span className="flex flex-wrap gap-3">
+                <a href={`/v1/admin/ag/sessions/offres/${o.id}/pdf`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold underline underline-offset-4">
+                  <FileText size={16} aria-hidden="true" /> Devis PDF
+                </a>
+                {["consultation", "analyse"].includes(data.statut) ? (
+                  <button type="button" className="min-h-11 text-[15px] font-semibold underline underline-offset-4" onClick={() => faire(`offres/${o.id}/ecart`, o.ecartee ? { ecartee: false } : { raison: "Écartée par Mobiiz (doublon ou incohérence)" })}>
+                    {o.ecartee ? "Reprendre" : "Écarter"}
+                  </button>
+                ) : null}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      {["consultation", "analyse"].includes(data.statut) && data.consultations.length ? (
+        <div className="flex flex-wrap gap-2">
+          {completes.length && retenue ? (
+            <Button pending={pending} onClick={() => window.confirm(`Retenir ${nomRetenu} et transmettre son offre à chaque artisan ?`) && faire(`${id}/validation`, { offreId: retenue })}>
+              Valider et transmettre : {nomRetenu}
+            </Button>
+          ) : null}
+          <Button variant="secondary" pending={pending} onClick={() => window.confirm("Aucune offre retenue : prévenir les artisans (« Aucune offre complète cette fois ») ?") && faire(`${id}/validation`, { offreId: null })}>
+            Aucune offre complète : prévenir les artisans
+          </Button>
+        </div>
+      ) : null}
+      {data.transmisLe ? <p className="text-[15px] font-semibold text-ok">Transmise le {date(data.transmisLe)}.</p> : null}
+      {msg ? <p role="alert" className="text-[15px] font-semibold text-danger">{msg}</p> : null}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------------------------- réglages */
+
+function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () => void }) {
+  const [r, setR] = useState(reglages);
+  const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
+  async function enregistrer() {
+    setMsg(null);
+    try {
+      await api("/v1/admin/ag/sessions/reglages", { method: "PUT", body: r });
+      setMsg({ ok: true, texte: "Réglages enregistrés." });
+      reload();
+    } catch (e) {
+      setMsg({ ok: false, texte: messageErreur(e) });
+    }
+  }
+  return (
+    <div role="tabpanel" aria-label="Réglages" className="flex flex-col gap-4 lg:max-w-xl">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-[16px] font-extrabold">Accès des artisans</legend>
+        <label className="flex min-h-11 items-center gap-2 text-[16px]">
+          <input type="radio" name="acces" checked={r.acces === "gratuit"} onChange={() => setR({ ...r, acces: "gratuit" })} /> Gratuit pour tous : participer et voir le négoce retenu
+        </label>
+        <label className="flex min-h-11 items-center gap-2 text-[16px]">
+          <input type="radio" name="acces" checked={r.acces === "pro"} onChange={() => setR({ ...r, acces: "pro" })} /> Le nom et les coordonnées du négoce retenu réservés à Pro (le prix reste visible)
+        </label>
+      </fieldset>
+      <label className="flex flex-col gap-1 text-[15px] font-semibold">
+        Délai de réponse des négoces (jours ouvrés, relance automatique à mi-délai)
+        <input className={INPUT} inputMode="numeric" value={r.delaiNegocesJoursOuvres} onChange={(e) => setR({ ...r, delaiNegocesJoursOuvres: Number(e.target.value.replace(/\D/g, "")) || 1 })} />
+      </label>
+      <label className="flex flex-col gap-1 text-[15px] font-semibold">
+        Négoces consultés au plus par session
+        <input className={INPUT} inputMode="numeric" value={r.maxNegoces} onChange={(e) => setR({ ...r, maxNegoces: Number(e.target.value.replace(/\D/g, "")) || 1 })} />
+      </label>
+      <Button className="self-start" onClick={() => window.confirm("Enregistrer ces réglages ? Ils valent pour les prochaines clôtures.") && enregistrer()}>
+        Enregistrer
+      </Button>
+      {msg ? (
+        <p role={msg.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${msg.ok ? "text-ok" : "text-danger"}`}>
+          {msg.texte}
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -100,7 +100,8 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   const [choisies, setChoisies] = useState<LigneChoisie[]>([]);
   const [reception, setReception] = useState<"livraison" | "retrait" | null>(null);
   const [lieu, setLieu] = useState("");
-  const [dateBesoin, setDateBesoin] = useState("");
+  // Sessions (29 novembre 2026) : pas de date à choisir ; une date est envoyée, jamais montrée ni utilisée pour regrouper.
+  const [dateBesoin, setDateBesoin] = useState(() => (etat.sessions ? jourDans(30) : ""));
   const [compat, setCompat] = useState<Record<string, CompatibiliteV1 | "erreur">>({});
   const [coche, setCoche] = useState(false);
   const [pending, setPending] = useState(false);
@@ -428,19 +429,23 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
         </div>
         <LigneZone zone={etat.zone} />
         <Note>{PHRASE_ADRESSE_PRIVEE}</Note>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="agq-date" className="text-[14px] font-semibold">
-            J&apos;ai besoin de ces matériaux avant le
-          </label>
-          <input id="agq-date" type="date" min={jourDans(DELAI_MIN_JOURS_AG)} value={dateBesoin} onChange={(e) => changerDate(e.target.value)} aria-describedby="agq-date-aide" className={INPUT} />
-          <p id="agq-date-aide" role="status" className={`text-[14px] ${dateTropProche ? "font-semibold text-danger" : "text-muted"}`}>
-            {dateTropProche
-              ? `Choisis une date au moins ${DELAI_MIN_JOURS_AG} jours après aujourd'hui : il faut le temps de consulter les négoces.`
-              : dateBesoin && dateBesoin < jourDans(21)
-                ? "Date proche : les autres entreprises auront peu de temps pour te rejoindre, et une offre n'est pas garantie."
-                : "C'est la date où il te faut les matériaux. La fin des participations est fixée avant, pour laisser le temps de consulter les négoces."}
-          </p>
-        </div>
+        {etat.sessions ? (
+          <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="agq-date" className="text-[14px] font-semibold">
+              J&apos;ai besoin de ces matériaux avant le
+            </label>
+            <input id="agq-date" type="date" min={jourDans(DELAI_MIN_JOURS_AG)} value={dateBesoin} onChange={(e) => changerDate(e.target.value)} aria-describedby="agq-date-aide" className={INPUT} />
+            <p id="agq-date-aide" role="status" className={`text-[14px] ${dateTropProche ? "font-semibold text-danger" : "text-muted"}`}>
+              {dateTropProche
+                ? `Choisis une date au moins ${DELAI_MIN_JOURS_AG} jours après aujourd'hui : il faut le temps de consulter les négoces.`
+                : dateBesoin && dateBesoin < jourDans(21)
+                  ? "Date proche : les autres entreprises auront peu de temps pour te rejoindre, et une offre n'est pas garantie."
+                  : "C'est la date où il te faut les matériaux. La fin des participations est fixée avant, pour laisser le temps de consulter les négoces."}
+            </p>
+          </div>
+        )}
       </div>
       <ul aria-label="Besoins à confirmer" className="flex flex-col gap-3">
         {choisies.map((c, i) => {

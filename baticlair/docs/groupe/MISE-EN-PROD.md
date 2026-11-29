@@ -47,7 +47,12 @@ L'ancien texte reste dans l'historique de git.
   - le passage du lancement au prix normal : pour qui, à partir de quand, avec 30 jours de préavis (CGU) ;
   - Pro Max masqué ;
   - le modèle d'IA de lecture (le site de test est en Sonnet ; le code par défaut est en Opus) ;
-  - `ASSISTANT_IA` allumé ou non en production.
+  - `ASSISTANT_IA` allumé ou non en production ;
+  - les achats groupés par sessions : le catalogue de départ validé (`docs/achats-groupes-sessions/catalogue-de-depart.md`),
+    les familles activées dans Admin › Achats groupés (en pause par défaut), la relecture par l'avocat des conditions
+    négoces (pas de volume garanti, tenue du prix malgré les désistements, offre montrée aux artisans qui ont invité le
+    négoce : changement MAJEUR) et des CGU (aucune commande ni paiement dans Mobiiz), la durée de conservation de la
+    ligne 26 du registre RGPD.
 - **Claude Code** vérifie que la discussion « SaaS achat artisans » a fini, sur la branche de test, chaîne verte :
   - les nouveaux prix (moteur, écrans, FAQ, e-mail de rappel annuel, script Stripe avec de NOUVELLES clés de recherche) ;
   - le masquage de Pro Max ;

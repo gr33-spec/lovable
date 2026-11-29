@@ -21,7 +21,7 @@ describe("une question à la fois, avec les choix du produit", () => {
   it("« de l'ardoise » : le format d'abord, puis le reste, chaque réponse d'un tap ; jamais une quantité inventée", () => {
     let t = tourAchatGroupe(P, BESOIN_VIDE, "il me faut de l'ardoise", AUJ);
     expect(t.reponse).toBe("Ardoise naturelle : c'est noté. Format ?");
-    expect(t.suggestions).toEqual(["32 × 22", "35 × 25", "40 × 25", "30 × 20", "50 × 25"]);
+    expect(t.suggestions).toEqual(["32 × 22", "35 × 25", "40 × 25", "30 × 20", "30 × 22", "50 × 25"]);
     t = tourAchatGroupe(P, t.besoin, "32 × 22", AUJ);
     expect(t.reponse).toBe("J'ai : Ardoise naturelle · 32 × 22. Origine ?");
     t = tourAchatGroupe(P, t.besoin, "Espagne", AUJ);
@@ -65,8 +65,8 @@ describe("les dates dites", () => {
 describe("l'autocomplétion se peaufine à chaque caractère", () => {
   it("« ard » → l'ardoise ; « ardoise 3 » → les formats en 3 ; « ardoise 32 22 Esp » → Espagne", async () => {
     const { suggestionsSaisie } = await import("../src/groupe/conversation-ag-v1.js");
-    expect(suggestionsSaisie(P, "ard").map((s) => s.libelle)).toEqual(["Ardoise naturelle"]);
-    expect(suggestionsSaisie(P, "ardoise 3").map((s) => s.libelle)).toEqual(["Ardoise naturelle · 32 × 22", "Ardoise naturelle · 35 × 25", "Ardoise naturelle · 30 × 20"]);
+    expect(suggestionsSaisie(P, "ard").map((s) => s.libelle)).toEqual(["Ardoise naturelle", "Ardoise fibres-ciment"]);
+    expect(suggestionsSaisie(P, "ardoise 3").map((s) => s.libelle)).toEqual(["Ardoise naturelle · 32 × 22", "Ardoise naturelle · 35 × 25", "Ardoise naturelle · 30 × 20", "Ardoise naturelle · 30 × 22"]);
     expect(suggestionsSaisie(P, "ardoise 32 22 Esp").map((s) => s.libelle)).toEqual(["Ardoise naturelle · 32 × 22 · Espagne"]);
     expect(suggestionsSaisie(P, "Ardoise naturelle · 32 × 22 · Espagne ").map((s) => s.libelle)[0]).toBe("Ardoise naturelle · 32 × 22 · Espagne · 1er choix");
   });

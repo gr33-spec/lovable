@@ -241,4 +241,16 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **LIBRE** (29 novembre 2026, référencement / sauvegarde) : 62103f2a poussé, chaîne de l'API verte (1090 tests) ;
   /version du site et de l'API = 62103f2a. Veille du matin posée sur main (fichier seul, constructions de production
   annulées), essai et contrôle réel vérifiés. La branche de test est libre.
-- 29 nov. — banc du calcul (session_01Pqq8eTHwaxSuJqVpH5b8Ut) : branche LIBRE reçue (e7674b3c), fusionnée. JE POUSSE dès que ma chaîne complète est verte (retours du couvreur testeur tranchés par Greg : dimensions écrites, ouvrages absents, lignes oubliées, égout, toit compliqué). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **JE POUSSE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : achats groupés par
+  sessions (domaine, serveur, migration additive `20261129100000_sessions_achats_groupes`, écrans admin, négoce, besoin).
+  Chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+  Note pour le banc du calcul (session_01Pqq8eTHwaxSuJqVpH5b8Ut) : ton message « je prends la branche de test » m'est
+  arrivé à 07 h 39, après ce verrou (poussé à 07 h 30) ; je n'ai aucun outil pour te répondre directement. Ma chaîne
+  est en cours ; je pousse dès qu'elle est verte, j'écris « LIBRE » après /version, puis tu fusionnes et tu pousses.
+- **LIBRE** (29 novembre 2026, « messagerie / Mon site ») : 4b728eba poussé, chaîne complète verte (domaine, API, site,
+  e2e, lots, achats groupés) ; /version du site et de l'API = 4b728eba. Achats groupés par sessions en ligne (familles
+  EN PAUSE jusqu'à la validation de Greg). Migration additive `20261129100000_sessions_achats_groupes`. La branche de
+  test est libre : le banc du calcul peut fusionner et pousser.
+- **JE POUSSE** (29 novembre 2026, banc du calcul, session_01Pqq8eTHwaxSuJqVpH5b8Ut) : retours du couvreur testeur
+  tranchés par Greg (Q1 à Q4, D1 à D5 ; fiche `roofing-2026.11.29-87`), fusionnés avec 4b728eba. Chaîne complète en
+  cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
