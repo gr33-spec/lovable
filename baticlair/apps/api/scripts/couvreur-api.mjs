@@ -3,6 +3,7 @@
 //   node scripts/couvreur-api.mjs <dossier> <api> nouveau <conv> [lecture.json]
 //   … ecran <conv> | dire <conv> <texte> | toucher <conv> <question> <valeur> | calculer <conv> [suggestions] | fin <conv>
 import { spawn } from "node:child_process";
+import http from "node:http";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -25,17 +26,32 @@ async function cookie() {
   writeFileSync(fichier, JSON.stringify({ cookie: c }));
   return c;
 }
+// node:http et non fetch : fetch abandonne au bout de 5 minutes sans en-têtes, alors qu'un tour du cerveau peut attendre
+// son agent plus longtemps (le message était perdu, puis le suivant recréait le quantitatif).
 async function appel(methode, chemin, corps) {
-  const r = await fetch(`${api}${chemin}`, { method: methode, headers: { "content-type": "application/json", cookie: await cookie(), origin: "http://localhost:3000", "idempotency-key": `k${Date.now()}${String(Math.random()).slice(2, 10)}` }, ...(corps ? { body: JSON.stringify(corps) } : {}) });
-  const texte = await r.text();
+  const c = await cookie();
+  const corpsTexte = corps ? JSON.stringify(corps) : null;
+  const { status, texte } = await new Promise((ok, ko) => {
+    const u = new URL(`${api}${chemin}`);
+    const req = http.request({ hostname: u.hostname, port: u.port, path: u.pathname + u.search, method: methode, headers: { "content-type": "application/json", cookie: c, origin: "http://localhost:3000", "idempotency-key": `k${Date.now()}${String(Math.random()).slice(2, 10)}`, ...(corpsTexte ? { "content-length": Buffer.byteLength(corpsTexte) } : {}) } }, (res) => {
+      let t = "";
+      res.setEncoding("utf8");
+      res.on("data", (d) => (t += d));
+      res.on("end", () => ok({ status: res.statusCode, texte: t }));
+    });
+    req.setTimeout(0);
+    req.on("error", ko);
+    if (corpsTexte) req.write(corpsTexte);
+    req.end();
+  });
   let json = null;
   try { json = JSON.parse(texte); } catch { json = { brut: texte.slice(0, 500) }; }
-  return { status: r.status, json };
+  return { status, json };
 }
 const fil = (de, texte) => appendFileSync(f("fil.jsonl"), `${JSON.stringify({ de, texte })}\n`);
 
 async function attendre() {
-  for (let i = 0; i < 1200 && existsSync(f("envoi")); i++) await new Promise((ok) => setTimeout(ok, 500));
+  for (let i = 0; i < 3600 && existsSync(f("envoi")); i++) await new Promise((ok) => setTimeout(ok, 500));
 }
 
 async function ecran() {
@@ -97,7 +113,16 @@ switch (commande) {
     const { texte } = lire("envoi");
     try {
       const id = lire("id");
-      const r = id ? await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte }) : await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: texte, projetId: lire("projet") });
+      // Le serveur d'essai peut redémarrer : le message repart tant qu'il n'a pas répondu (30 minutes au plus).
+      let r = null;
+      for (let essai = 0; essai < 60 && !r; essai++) {
+        try {
+          r = id ? await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte }) : await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: texte, projetId: lire("projet") });
+        } catch {
+          await new Promise((ok) => setTimeout(ok, 30_000));
+        }
+      }
+      if (!r) r = { status: 599, json: { erreur: "serveur d'essai injoignable" } };
       if (r.status >= 300) ecrire("dernier", { erreur: `${r.status} ${JSON.stringify(r.json).slice(0, 300)}` });
       else {
         if (!id) ecrire("id", r.json.id);

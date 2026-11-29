@@ -16,7 +16,7 @@ switch (commande) {
     sortir(`${CERVEAU_SYSTEME}\n\nOUTILS (nom : description ; schéma d'entrée) :\n${OUTILS_CERVEAU.map((o) => `- ${o.name} : ${o.description}\n  ${JSON.stringify(o.input_schema)}`).join("\n")}`);
     break;
   case "etat": {
-    for (let i = 0; i < 400 && !existsSync(f("tour")); i++) await attendre(300);
+    for (let i = 0; i < 2000 && !existsSync(f("tour")); i++) await attendre(300);
     if (!existsSync(f("tour"))) throw new Error("Aucun tour en attente (l'artisan n'a rien envoyé ?).");
     sortir(JSON.parse(readFileSync(f("tour"), "utf8")).message);
     break;

@@ -14,7 +14,7 @@ export class RelaisCerveau implements ModeleCerveau {
 
   constructor(
     private readonly dossier: string,
-    private readonly echeanceMs = 20 * 60_000,
+    private readonly echeanceMs = 40 * 60_000,
   ) {
     mkdirSync(dossier, { recursive: true });
   }
