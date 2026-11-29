@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
 
 /**
@@ -35,6 +36,7 @@ async function inscrire(page: Page) {
   await expect(page.getByRole("heading", { name: /^Bonjour Lise/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
   expect((await apiJson(page, "POST", "/v1/me/guide/vu")).status).toBeLessThan(300);
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: "3 rue des Ajoncs, 35000 Rennes", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
+  await ouvrirCatalogueDeTest(page, "35000");
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   await confirmerEmail(page, email);
 }

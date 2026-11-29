@@ -11,7 +11,7 @@ import { TenancyModule } from "../tenancy/index.js";
 import { AchatsGroupesV1Service } from "./application/achats-groupes-v1.service.js";
 import { SessionsGroupeesService } from "./application/sessions-groupees.service.js";
 import { AchatsGroupesV1AdminController, AchatsGroupesV1Controller, AchatsGroupesV1TacheController } from "./http/achats-groupes-v1.controller.js";
-import { SessionsAdminController, SessionsArtisanController, SessionsNegoceController } from "./http/sessions-groupees.controller.js";
+import { SessionsAdminController, SessionsArtisanController, SessionsNegoceController, CatalogueDeTestController } from "./http/sessions-groupees.controller.js";
 
 /**
  * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026, V5.2 validée) : un produit précis par achat groupé, à côté de l'ancien achat
@@ -19,7 +19,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
  */
 @Module({
   imports: [TenancyModule, GroupeModule, PilotageModule, AchatGroupeModule, RecentrageModule],
-  controllers: [AchatsGroupesV1Controller, AchatsGroupesV1AdminController, AchatsGroupesV1TacheController, SessionsArtisanController, SessionsAdminController, SessionsNegoceController],
+  controllers: [AchatsGroupesV1Controller, AchatsGroupesV1AdminController, AchatsGroupesV1TacheController, SessionsArtisanController, SessionsAdminController, SessionsNegoceController, CatalogueDeTestController],
   providers: [
     {
       // ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : catalogue de l'admin, sessions, consultation des négoces.

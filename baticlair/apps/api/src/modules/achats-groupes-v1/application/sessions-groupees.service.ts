@@ -129,6 +129,26 @@ export class SessionsGroupeesService {
     return db.agFamille.findMany({ where: { actif: true, departements: { has: departement } }, include: { references: { where: { actif: true }, orderBy: { ordre: "asc" } } }, orderBy: { ordre: "asc" } });
   }
 
+  /** Le catalogue ACTIF d'un département, à plat : les familles actives et leurs références actives (Greg, 29 novembre 2026 :
+   * « ne proposer QUE les articles du catalogue groupé actif ; ce tri se fait d'après le catalogue de l'admin »). */
+  async catalogueActif(departement: string): Promise<{ familles: string[]; references: { id: string; libelle: string; type: string; attributs: Record<string, string>; famille: string }[] }> {
+    const familles = await this.famillesActives(this.prisma, departement);
+    return {
+      familles: familles.filter((f) => f.references.length).map((f) => f.nom),
+      references: familles.flatMap((f) => f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, attributs: r.attributs as Record<string, string>, famille: f.nom }))),
+    };
+  }
+
+  /** Parcours de test : une famille ACTIVE « Catalogue de test » dans ce département, une référence ouverte par produit. */
+  async catalogueDeTest(departement: string) {
+    const nom = `Catalogue de test ${departement}`;
+    const deja = await this.prisma.agFamille.findFirst({ where: { nom } });
+    if (deja) return { id: deja.id, cree: false };
+    const f = await this.prisma.agFamille.create({ data: { metier: "roofing", nom, departements: [departement], actif: true } });
+    await this.prisma.agReference.createMany({ data: PRODUITS_V1.filter((p) => comparaisonsPossibles(p.type).length).map((p, i) => ({ familleId: f.id, libelle: p.libelle, type: p.type, attributs: {}, uniteComparaison: comparaisonsPossibles(p.type)[0]!.code, ordre: i })) });
+    return { id: f.id, cree: true };
+  }
+
   /** Le mode « sessions » est-il allumé dans ce département (au moins une famille active) ? */
   async actif(departement: string): Promise<boolean> {
     return (await this.prisma.agFamille.count({ where: { actif: true, departements: { has: departement } } })) > 0;

@@ -178,6 +178,8 @@ export interface LigneQuantitatifV1 {
   selectionnable: boolean;
   /** Déjà envoyé aux négoces : la question à laquelle répondre « oui » avant de cocher (16 novembre 2026). */
   confirmation?: string;
+  /** « À préciser » (29 novembre 2026) : les références du catalogue actif que la ligne peut devenir, à choisir d'abord. */
+  references?: { libelle: string; attributs: Record<string, string> }[];
 }
 
 /**
@@ -212,6 +214,8 @@ export const libelleLot = (id: string) => {
 
 export const CASE_UNE_LIGNE = (date: string) =>
   `Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Je la maintiendrai à jour jusqu'au ${date}. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale.`;
+/** Sessions (29 novembre 2026) : plus de date de besoin choisie, donc plus de date dans la case. */
+export const CASE_UNE_LIGNE_SESSION = "Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale.";
 export const CASE_PLUSIEURS_LIGNES = "Je confirme qu'il s'agit de besoins réels de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser séparément chaque offre finale.";
 export const PHRASE_ADRESSE_PRIVEE = "Ton adresse exacte n'est jamais montrée aux autres entreprises. Elles voient seulement la zone de regroupement.";
 export const SIGNATURE = "Mobiiz. Plus on est, moins on paie.";

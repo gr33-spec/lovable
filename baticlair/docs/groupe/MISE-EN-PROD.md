@@ -242,7 +242,7 @@ Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont po
 | `GROUPE` | `on` | Allume les achats groupés |
 | `GROUPE_DEPARTEMENTS` | `22` au lancement, puis élargir (`22,29,35,56`) | Départements ouverts |
 | `GROUPE_ADMINS` | l'adresse de Greg seulement | L'admin |
-| `ACHATS_GROUPES_V1` | décision de Greg | Les achats groupés « V1 » |
+| `ACHATS_GROUPES_V1` | **à allumer au lancement** (audit du 29 novembre 2026) | Le groupé par sessions. Coupé, l'onglet Groupés montrerait les TROIS anciens groupés (regroupement humain, commande du mois, lots) : `docs/anciens-chemins-2026-11-29.md` |
 | `METIERS_OUVERTS` | absent (Couverture et Peinture) ou la liste de Greg | Métiers ouverts à l'inscription |
 | `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production |
 | `LECTURES_IA_GRATUIT_TOTAL` | absent (3) | Analyses offertes ; le site de test en a 60 |

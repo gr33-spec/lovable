@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
 
 /**
@@ -47,6 +48,7 @@ async function inscrire(page: Page, prenom = "Jean"): Promise<{ email: string }>
   await page.getByRole("button", { name: "C'est compris" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: `3 rue des Ajoncs, ${zone().cp} ${zone().ville}`, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
+  await ouvrirCatalogueDeTest(page, zone().cp);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   await confirmerEmail(page, email);
   return { email };
@@ -63,22 +65,6 @@ async function nouvelArtisan(browser: Browser, prenom: string) {
 }
 
 /** L'admin Mobiiz (double authentification par le code reçu dans la boîte de test). */
-async function admin(browser: Browser) {
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  await page.goto("/inscription");
-  const email = "admin-groupe@example.fr";
-  const r = await page.request.post("/v1/auth/sign-in/email", { data: { email, password: "motdepasse-admin-solide" }, headers: { origin: "http://localhost:3000" } });
-  if (r.status() !== 200) {
-    await page.request.post("/v1/auth/sign-up/email", { data: { email, password: "motdepasse-admin-solide", name: "Admin Groupe" }, headers: { origin: "http://localhost:3000" } });
-  }
-  await page.request.post("/v1/admin/pilotage/code");
-  const mails = (await (await page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(email)}`, { headers: { authorization: "Bearer e2e-secret-de-la-tache" } })).json()) as { emails: { subject: string; text: string }[] };
-  const code = /(\d{6})/.exec([...mails.emails].reverse().find((m) => /code d'accès au pilotage/.test(m.subject))!.text)![1]!;
-  expect((await page.request.post("/v1/admin/pilotage/code/verifier", { data: { code } })).status()).toBe(200);
-  return { ctx, page };
-}
-
 test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
     await page.getByRole("button", { name: "Passer le guide" }).click();
@@ -276,56 +262,9 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await page.getByRole("button", { name: "Mettre à jour ma quantité" }).click();
   await expect(page.getByText("Quantité mise à jour. Ton besoin reste dans l'achat groupé.")).toBeVisible();
   await expect(page.getByText("12 palettes = 5 760 pièces").first()).toBeVisible();
-  await page.getByRole("button", { name: "Retirer ou modifier" }).click();
-  await page.getByText("Chantier reporté").click();
-  await page.getByLabel("Nouvelle date de besoin").fill(jourDans(48));
-  await page.getByRole("button", { name: "Mettre à jour la date" }).click();
-  await expect(page.getByText("Date mise à jour. Ton besoin reste dans l'achat groupé.")).toBeVisible();
-  await expect(page.getByText("Besoin confirmé", { exact: true })).toBeVisible();
-
-  // Préparation de la consultation : l'action est dans « À faire » (accueil), puis reconfirmée.
-  const g = await admin(browser);
-  const achats = (await g.page.request.get("/v1/admin/ag/achats")).json() as Promise<{ achats: { id: string }[] }>;
-  const achatId = (await achats).achats[0]!.id;
-  expect((await g.page.request.post(`/v1/admin/ag/achats/${achatId}/preparation`, { data: { heures: 72 } })).status()).toBe(200);
-  await page.goto("/");
-  await expect(page.getByText(/Reconfirme ta quantité : Ardoise naturelle 32 × 22/).first()).toBeVisible();
-  await capture(page, "12-a-faire-accueil");
-  await page.goto("/achats-groupes/mes-besoins");
-  await expect(page.getByRole("region", { name: "À faire", exact: true }).getByText("Préparation de la consultation")).toBeVisible();
-  await capture(page, "13-mes-besoins");
-  await page.getByRole("link", { name: "Reconfirmer ma quantité" }).click();
-  await capture(page, "14-preparation");
-  await page.getByRole("button", { name: "Reconfirmer ma quantité" }).click();
-  await expect(page.getByText("Quantité reconfirmée.", { exact: true })).toBeVisible();
-
-  // Clôture (test local), offre complète : « Offre à examiner », calcul détaillé, puis « Commander à ce prix » ou « Non merci »
-  // (Greg, 14 novembre 2026 : l'artisan décide à la réception de l'offre ; avant, un bouton grisé).
-  expect((await g.page.request.post(`/v1/admin/ag/achats/${achatId}/cloture`, { data: { avantLHeure: true } })).status()).toBe(200);
-  expect((await g.page.request.put(`/v1/admin/ag/achats/${achatId}/offre`, { data: { fournisseur: "Négoce de l'Armor", fournisseurEmail: "ventes-armor@negoce.example", prixUnitaireHt: 0.98, livraisonHt: 45, delai: "10 jours ouvrés", lieu: "Livraison sur chantier, Lannion", paiement: "30 jours fin de mois", validite: "72 heures", annulation: "Sans frais jusqu'à 48 h avant la livraison" } })).status()).toBe(200);
-  await page.goto(besoinUrl);
-  await expect(page.getByRole("heading", { name: "Offre à examiner" })).toBeVisible();
-  await expect(page.getByText("5 760 × 0,98 € = 5 644,80 €")).toBeVisible();
-  await expect(page.getByText("5 644,80 € + 45,00 € = 5 689,80 € HT")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Non merci" })).toBeEnabled();
-  await capture(page, "15-offre-a-examiner");
-  // Rien ne part sur un seul appui : la confirmation dit ce qui est commandé et où part le bon.
-  await page.getByRole("button", { name: "Commander à ce prix" }).click();
-  const confirmation = page.getByRole("group", { name: "Confirmer la commande" });
-  await expect(confirmation).toContainText("5 689,80 € HT livré");
-  await expect(page.getByRole("status", { name: "Commandé" })).toHaveCount(0);
-  await confirmation.getByRole("button", { name: "Confirmer la commande" }).click();
-  await expect(page.getByRole("status", { name: "Commandé" })).toContainText("Commandé chez Négoce de l'Armor");
-  await expect(page.getByRole("button", { name: "Commander à ce prix" })).toHaveCount(0);
-  // Le bon de commande est réellement parti au fournisseur.
-  const bons = (await (await g.page.request.get("/v1/internal/test/emails?to=ventes-armor%40negoce.example", { headers: { authorization: "Bearer e2e-secret-de-la-tache" } })).json()) as { emails: { subject: string }[] };
-  expect(bons.emails.some((m) => m.subject.startsWith("Bon de commande de"))).toBe(true);
-  await capture(page, "16-offre-commandee");
-  // L'autre entreprise, non reconfirmée : indicatif, jamais transmis.
-  await b.page.goto("/achats-groupes/mes-besoins");
-  await expect(b.page.getByText("Besoin indicatif").first()).toBeVisible();
+  // Sessions (Greg, 29 novembre 2026) : plus de date à changer, plus de reconfirmation ni d'offre saisie à la main ;
+  // la suite (clôture, négoces, offre de session) est le parcours « sessions » (sessions-groupees.spec.ts).
   await b.ctx.close();
-  await g.ctx.close();
 });
 
 test("« Saisir un nouveau besoin » (Greg, 16 novembre 2026) : le même outil que « Nouveau quantitatif », puis les lignes à cocher ; l'ancienne adresse y mène aussi", async ({ page }) => {

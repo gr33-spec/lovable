@@ -8,7 +8,7 @@ import { CARTE, LigneZone, Note, VerificationEntreprise } from "@/components/ag-
 import { ChoixCaracteristiques, ConfirmerConditionnement } from "@/components/ag-v1-direct";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
-import { CASE_PLUSIEURS_LIGNES, CASE_UNE_LIGNE, dateCourte, dateLongue, DELAI_MIN_JOURS_AG, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, PHRASE_ADRESSE_PRIVEE, zoneLisible, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
+import { CASE_PLUSIEURS_LIGNES, CASE_UNE_LIGNE_SESSION, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, PHRASE_ADRESSE_PRIVEE, zoneLisible, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 /** La valeur d'une caractéristique recommandée laissée « à préciser » (même valeur que le serveur). */
@@ -86,7 +86,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
       .catch(() => undefined)
       .finally(() => router.replace(`/achats-groupes/quantitatif/${encodeURIComponent(projectId)}`, { scroll: false }));
   }, [projectId, router]);
-  const fetcher = useCallback((s: AbortSignal) => api<{ nom: string; lignes: LigneQuantitatifV1[] }>(`/v1/ag/projects/${projectId}/lignes`, { signal: s }), [projectId]);
+  const fetcher = useCallback((s: AbortSignal) => api<{ nom: string; familles?: string[]; lignes: LigneQuantitatifV1[] }>(`/v1/ag/projects/${projectId}/lignes`, { signal: s }), [projectId]);
   const { data, setData, error } = useResource(fetcher);
   const [coches, setCoches] = useState<Set<string>>(new Set());
   const [precisions, setPrecisions] = useState<Record<string, Record<string, string>>>({});
@@ -101,7 +101,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   const [reception, setReception] = useState<"livraison" | "retrait" | null>(null);
   const [lieu, setLieu] = useState("");
   // Sessions (29 novembre 2026) : pas de date à choisir ; une date est envoyée, jamais montrée ni utilisée pour regrouper.
-  const [dateBesoin, setDateBesoin] = useState(() => (etat.sessions ? jourDans(30) : ""));
+  const [dateBesoin] = useState(() => jourDans(30));
   const [compat, setCompat] = useState<Record<string, CompatibiliteV1 | "erreur">>({});
   const [coche, setCoche] = useState(false);
   const [pending, setPending] = useState(false);
@@ -130,7 +130,9 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
         const attributs = { ...l.produit.attributs, ...p };
         const def = etat.produits.find((x) => x.type === l.produit!.type)!;
         if (!def.caracteristiques.every((c) => c.importance === "recommandee" || attributs[c.attribut])) return l;
-        return { ...l, produit: { ...l.produit, attributs, manquantes: [] }, mention: "compatible" as const, texte: "Compatible avec un achat groupé", pourquoi: "Produit précisé par toi.", selectionnable: true };
+        // La référence du catalogue choisie par « Préciser » donne son nom à la ligne.
+        const choisie = l.references?.find((r) => Object.entries(r.attributs).every(([k, v]) => attributs[k] === v));
+        return { ...l, produit: { ...l.produit, attributs, manquantes: [], nom: choisie?.libelle ?? l.produit.nom }, mention: "compatible" as const, texte: "Compatible avec un achat groupé", pourquoi: "Article précisé par toi.", selectionnable: true };
       }),
     [data, precisions, etat.produits],
   );
@@ -157,8 +159,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
       });
       return;
     }
-    // L'intention est gardée : dès que la précision est complète, l'article est coché.
-    setCoches((s) => new Set(s).add(l.key));
+    // Greg, 29 novembre 2026 : un article « À préciser » ne se coche pas ; « Préciser » d'abord, puis il devient cochable.
     setBlocage(l.key);
     if (precisable) setOuvertPreciser(l.key);
     else setPourquoi(l.key);
@@ -208,17 +209,11 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `produitsChoisis` résume `choisies` sans les quantités.
   }, [etape, produitsChoisis, reception, dateBesoin]);
 
-  const changerDate = (v: string) => {
-    setCompat({});
-    setErreur(null);
-    setDateBesoin(v);
-  };
   const changerReception = (r: "livraison" | "retrait") => {
     setCompat({});
     setReception(r);
   };
   const verification = !!reception && !!dateBesoin && choisies.some((c) => !compat[c.ligne.key]);
-  const dateTropProche = !!dateBesoin && dateBesoin < jourDans(DELAI_MIN_JOURS_AG);
 
   const pret = choisies.length > 0 && !!reception && lieu.trim().length >= 3 && !!dateBesoin && choisies.every((c) => Number(c.quantite.replace(",", ".")) > 0 && (!c.parUnite || c.conversionConfirmee) && (() => {
     const k = compat[c.ligne.key];
@@ -265,7 +260,8 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                         type="checkbox"
                         aria-describedby={blocage === l.key ? `blocage-${l.key}` : undefined}
                         checked={coches.has(l.key) && l.selectionnable}
-                        onChange={() => basculer(l, !!(produit && l.produit?.manquantes.length))}
+                        disabled={!l.selectionnable}
+                        onChange={() => basculer(l, !!(produit && (l.references?.length || l.produit?.manquantes.length)))}
                         className="mt-0.5 size-6 shrink-0 accent-accent"
                       />
                       <span className="flex min-w-0 flex-1 flex-col">
@@ -275,7 +271,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                     </label>
                     {blocage === l.key && !l.selectionnable ? (
                       <p id={`blocage-${l.key}`} role="status" className="ml-9 rounded-xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">
-                        {produit && l.produit?.manquantes.length ? `Il manque : ${l.produit.manquantes.map((m) => m.libelle.toLowerCase()).join(", ")}. Choisis ci-dessous : l'article sera coché aussitôt.` : "Cet article ne peut pas encore être coché. La raison est juste en dessous."}
+                        {produit && (l.references?.length || l.produit?.manquantes.length) ? "Précise d'abord l'article : il deviendra cochable." : "Cet article ne peut pas encore être coché. La raison est juste en dessous."}
                       </p>
                     ) : null}
                     <div className="flex flex-wrap items-center gap-2 pl-9">
@@ -283,8 +279,13 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                       <button type="button" onClick={() => setPourquoi(pourquoi === l.key ? null : l.key)} aria-expanded={pourquoi === l.key} className="min-h-11 text-[14px] font-semibold underline underline-offset-4">
                         Pourquoi ?
                       </button>
-                      {produit && l.produit && (l.mention === "a_preciser" ? l.produit.manquantes.length : l.produit.aPreciser?.length) ? (
-                        <button type="button" onClick={() => setOuvertPreciser(ouvertPreciser === l.key ? null : l.key)} className="min-h-11 text-[14px] font-semibold underline underline-offset-4">
+                      {produit && l.produit && (l.mention === "a_preciser" ? l.references?.length || l.produit.manquantes.length : l.produit.aPreciser?.length) ? (
+                        <button
+                          type="button"
+                          onClick={() => setOuvertPreciser(ouvertPreciser === l.key ? null : l.key)}
+                          aria-expanded={ouvertPreciser === l.key}
+                          className={l.mention === "a_preciser" ? "pressable flex min-h-11 items-center rounded-full bg-ink px-4 text-[14px] font-bold text-ground" : "min-h-11 text-[14px] font-semibold underline underline-offset-4"}
+                        >
                           Préciser
                         </button>
                       ) : null}
@@ -310,7 +311,26 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                         </select>
                       </div>
                     ) : null}
-                    {ouvertPreciser === l.key && produit && l.produit ? (
+                    {ouvertPreciser === l.key && l.references?.length ? (
+                      // Greg, 29 novembre 2026 : « Préciser » propose les références du catalogue actif, et rien d'autre.
+                      <div role="group" aria-label={`Préciser ${l.designation}`} className="flex flex-col gap-2 pl-9">
+                        <p className="text-[14px] font-semibold">Laquelle ?</p>
+                        {l.references.map((r) => (
+                          <button
+                            key={r.libelle}
+                            type="button"
+                            onClick={() => {
+                              setPrecisions((p) => ({ ...p, [l.key]: r.attributs }));
+                              setOuvertPreciser(null);
+                              setBlocage(null);
+                            }}
+                            className="pressable flex min-h-12 items-center rounded-xl border border-line bg-surface px-3 text-left text-[15px] font-semibold"
+                          >
+                            {r.libelle}
+                          </button>
+                        ))}
+                      </div>
+                    ) : ouvertPreciser === l.key && produit && l.produit ? (
                       <div className="pl-8">
                         <ChoixCaracteristiques produit={produit} attributs={{ ...l.produit.attributs, ...(precisions[l.key] ?? {}) }} onChange={(a) => setPrecisions((p) => ({ ...p, [l.key]: a }))} />
                       </div>
@@ -318,6 +338,25 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                   </li>
                 );
   };
+  // Greg, 29 novembre 2026 : rien d'éligible = un message clair et un retour, jamais une liste à cocher.
+  if (etape === "selection" && lignes.length === 0) {
+    const familles = (data.familles ?? []).map((f) => f.toLowerCase());
+    return (
+      <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-[44rem]">
+        <p className="text-[15px] font-semibold text-muted">{data.nom}</p>
+        <PageTitle>Quels articles grouper ?</PageTitle>
+        <p role="status" className={`${CARTE} p-4 text-[16px] font-semibold`}>
+          {familles.length
+            ? `Aucun article de ta liste n'est dans le prochain achat groupé (${familles.join(", ")}).`
+            : "Aucun achat groupé n'est ouvert dans ton département pour le moment."}{" "}
+          Ta liste reste prête pour tes négoces.
+        </p>
+        <Button variant="secondary" className="self-start" onClick={() => router.back()}>
+          Retour
+        </Button>
+      </div>
+    );
+  }
   if (etape === "selection")
     return (
       <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-[44rem]">
@@ -429,23 +468,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
         </div>
         <LigneZone zone={etat.zone} />
         <Note>{PHRASE_ADRESSE_PRIVEE}</Note>
-        {etat.sessions ? (
-          <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <label htmlFor="agq-date" className="text-[14px] font-semibold">
-              J&apos;ai besoin de ces matériaux avant le
-            </label>
-            <input id="agq-date" type="date" min={jourDans(DELAI_MIN_JOURS_AG)} value={dateBesoin} onChange={(e) => changerDate(e.target.value)} aria-describedby="agq-date-aide" className={INPUT} />
-            <p id="agq-date-aide" role="status" className={`text-[14px] ${dateTropProche ? "font-semibold text-danger" : "text-muted"}`}>
-              {dateTropProche
-                ? `Choisis une date au moins ${DELAI_MIN_JOURS_AG} jours après aujourd'hui : il faut le temps de consulter les négoces.`
-                : dateBesoin && dateBesoin < jourDans(21)
-                  ? "Date proche : les autres entreprises auront peu de temps pour te rejoindre, et une offre n'est pas garantie."
-                  : "C'est la date où il te faut les matériaux. La fin des participations est fixée avant, pour laisser le temps de consulter les négoces."}
-            </p>
-          </div>
-        )}
+        <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>
       </div>
       <ul aria-label="Besoins à confirmer" className="flex flex-col gap-3">
         {choisies.map((c, i) => {
@@ -470,13 +493,12 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
               {cond ? <ConfirmerConditionnement produit={produit} unite={c.unite} parUnite={c.parUnite} confirme={c.conversionConfirmee} onChange={(v) => maj({ parUnite: v.parUnite, conversionConfirmee: v.confirme })} /> : null}
               <p className="text-[15px] text-muted">
                 {etat.zone ? `Zone ${zoneLisible(etat.zone)}` : "Zone à renseigner"}
-                {dateBesoin ? ` · avant le ${dateCourte(dateBesoin)}` : ""}
               </p>
               {k && k !== "erreur" ? (
                 k.compatible ? (
                   <p className="text-[15px] font-bold">Rejoint un achat groupé ouvert</p>
                 ) : k.ouverture.possible ? (
-                  <p className="text-[15px] font-bold">Ouvre un nouvel achat groupé</p>
+                  <p className="text-[15px] font-bold">Entre dans la session de ton département</p>
                 ) : (
                   <p className="text-[15px] font-semibold text-danger">{k.ouverture.message}</p>
                 )
@@ -488,7 +510,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                 </p>
               ) : null}
               {k && k !== "erreur" && (k.compatible || k.ouverture.possible) ? (
-                <p className="text-[14px] text-muted">Fin des participations le {dateCourte(k.compatible ? k.compatible.ouvertJusquau : (k.ouverture as { ouvertJusquau: string }).ouvertJusquau)}</p>
+                <p className="text-[14px] text-muted">Clôture de la session le {dateCourte(k.compatible ? k.compatible.ouvertJusquau : (k.ouverture as { ouvertJusquau: string }).ouvertJusquau)}</p>
               ) : null}
               {k && k !== "erreur" && !k.compatible ? (
                 <button type="button" onClick={() => setChoisies((cs) => cs.filter((_, j) => j !== i))} className="min-h-11 self-start text-[15px] font-semibold underline underline-offset-4">
@@ -502,7 +524,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
       {!etat.verification.complete ? <VerificationEntreprise etat={etat} onChange={setEtat} /> : null}
       <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
         <input type="checkbox" checked={coche} onChange={(e) => setCoche(e.target.checked)} className="mt-1 size-5 shrink-0 accent-accent" />
-        <span className="text-[15px] leading-relaxed">{plusieurs ? CASE_PLUSIEURS_LIGNES : CASE_UNE_LIGNE(dateBesoin ? dateLongue(dateBesoin) : "…")}</span>
+        <span className="text-[15px] leading-relaxed">{plusieurs ? CASE_PLUSIEURS_LIGNES : CASE_UNE_LIGNE_SESSION}</span>
       </label>
       {erreur ? (
         <p role="alert" className="text-[15px] font-semibold text-danger">
@@ -514,7 +536,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
         {!pret || !etat.verification.complete || !coche ? (
           <p role="status" className="text-center text-[14px] font-semibold text-ink">
             {!reception || lieu.trim().length < 3 || !dateBesoin
-              ? `Il manque ${[!reception ? "livraison ou retrait" : null, lieu.trim().length < 3 ? "le lieu" : null, !dateBesoin ? "la date de besoin" : null].filter(Boolean).join(", ")}.`
+              ? `Il manque ${[!reception ? "livraison ou retrait" : null, lieu.trim().length < 3 ? "le lieu" : null].filter(Boolean).join(", ")}.`
               : verification
                 ? "Vérification en cours…"
                 : !pret
