@@ -37,6 +37,7 @@ import { lienGooglePropre, PALETTES_SITE, photoDefautDe, photoPubliqueDefaut, te
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
+import { AVERTISSEMENT_PHOTOS, ChantiersTelephone } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
@@ -840,6 +841,17 @@ export function EditeurMaPage() {
     };
   }, [data, r, versionLogo]);
 
+  /** « Retour » ou « OK » : ce qui attend part au brouillon tout de suite, puis l'écran d'entrée revient. */
+  const fermerRubrique = useCallback(() => {
+    if (minuteur.current) {
+      clearTimeout(minuteur.current);
+      minuteur.current = null;
+      void enregistrer();
+    }
+    setOnglet(null);
+    setGalerie(false);
+  }, [enregistrer]);
+
   const ouvrir = (o: Onglet) => {
     // Téléphone : toucher l'onglet ouvert referme le tiroir.
     setOnglet((avant) => (!ordinateur && avant === o ? null : o));
@@ -1109,12 +1121,15 @@ export function EditeurMaPage() {
     ),
     chantiers: (
       <Bloc titre="Mes chantiers" aide="Un chantier = un titre et quelques photos. Sur ton site, la première photo s'affiche en grand ; on la touche pour voir les autres.">
-        <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">
-          Mets seulement tes propres photos de chantiers. Avant de publier une photo prise chez un client, demande-lui son accord ; évite les personnes reconnaissables, les plaques d&apos;immatriculation, les numéros de rue et les intérieurs qui permettent de situer un domicile.
-        </p>
+        {/* Sur téléphone, l'avertissement est dans la fiche du chantier, là où l'on ajoute les photos. */}
+        {ordinateur ? <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">{AVERTISSEMENT_PHOTOS}</p> : null}
         {!data.choix.stockagePhotos ? <p className="rounded-xl bg-black/5 px-3 py-2 text-[14px]">L&apos;envoi de tes propres photos n&apos;est pas encore ouvert sur ce site. Tes chantiers s&apos;afficheront dès qu&apos;il le sera.</p> : null}
-        {data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
-        <Chantiers data={data} actif={photosOk} onErreur={setErreur} onChange={(d) => (d ? setData(d) : void charger())} />
+        {ordinateur && data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
+        {ordinateur ? (
+          <Chantiers data={data} actif={photosOk} onErreur={setErreur} onChange={(d) => (d ? setData(d) : void charger())} />
+        ) : (
+          <ChantiersTelephone page={data} actif={photosOk} accord={data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null} onErreur={setErreur} onChange={charger} />
+        )}
       </Bloc>
     ),
     apropos: (
@@ -1316,7 +1331,10 @@ export function EditeurMaPage() {
   // Téléphone (Greg, 28 novembre 2026) : Modèles et Couleurs se règlent dans le bandeau du bas, sur l'aperçu en grand ; les
   // autres rubriques prennent toute la hauteur, sans aperçu.
   const bandeau = !ordinateur && (actif === "modeles" || actif === "couleurs");
-  const rubriqueSeule = !ordinateur && !!actif && !bandeau;
+  // Téléphone (Greg, 29 novembre 2026, version finale) : une rubrique à remplir s'ouvre EN PLEIN ÉCRAN, par-dessus l'écran
+  // d'entrée (colonne, en-tête et barre du bas disparaissent) ; l'écran d'entrée reste tel quel dessous.
+  const pleinEcran = !ordinateur && !!actif && !bandeau;
+  const rubriqueSeule = false;
   const barreOnglets = (
     <div role="tablist" aria-label="Réglages du site" aria-orientation={ordinateur ? "horizontal" : "vertical"} className={ordinateur ? "grid grid-cols-4 gap-1.5" : "flex h-full flex-col gap-0.5"}>
       {ONGLETS.map(({ id, libelle, Icone }) => {
@@ -1397,6 +1415,8 @@ export function EditeurMaPage() {
           </section>
         </div>
       ) : (
+        // L'écran d'entrée reste monté (son défilement et ses réglages) mais caché quand une rubrique prend tout l'écran.
+        <div className={bandeau || pleinEcran ? "hidden" : "contents"}>
         <CoucheTelephone basse={typing} sansNav={bandeau}>
           {/* Une colonne d'onglets collée à gauche, qui fait un L avec le menu de l'app ; à droite, le téléphone en entier ; le
               tiroir des réglages sous lui. Rien ne recouvre rien (Greg, 18 novembre 2026). */}
@@ -1435,12 +1455,25 @@ export function EditeurMaPage() {
                 <CadreApercu contenu={contenu} ecran="telephone" ajuste cible={bandeau ? "haut" : actif ? CIBLE_APERCU[actif] : null} />
               </div>
             </section>
-            {bandeau ? null : reglages}
           </div>
         </CoucheTelephone>
+        </div>
       )}
+      {pleinEcran && actif ? (
+        <RubriquePleinEcran titre={libelleActif} onRetour={fermerRubrique} onVoir={() => setApercuPlein(true)}>
+          {panneaux[actif]}
+        </RubriquePleinEcran>
+      ) : null}
+      {bandeau ? (
+        // Modèles et Couleurs : l'aperçu du site prend tout l'écran, le bandeau de choix est en bas.
+        <div className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[calc(76px+env(safe-area-inset-bottom))]" aria-label="Aperçu de mon site" role="region">
+          <div className="min-h-0 flex-1">
+            <CadreApercu contenu={contenu} ecran="telephone" ajuste cible="haut" />
+          </div>
+        </div>
+      ) : null}
       {bandeau && actif === "modeles" ? (
-        <BandeauChoix titre="Modèles" onOk={() => setOnglet(null)}>
+        <BandeauChoix titre="Modèles" onOk={fermerRubrique}>
           <div role="radiogroup" aria-label="Modèle du site" className="flex items-center gap-2">
             {(data.choix.modeles ?? []).map((m, i) => {
               const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
@@ -1454,7 +1487,7 @@ export function EditeurMaPage() {
         </BandeauChoix>
       ) : null}
       {bandeau && actif === "couleurs" ? (
-        <BandeauChoix titre="Couleurs" onOk={() => setOnglet(null)}>
+        <BandeauChoix titre="Couleurs" onOk={fermerRubrique}>
           <div role="radiogroup" aria-label="Palettes" className="flex items-center gap-2.5">
             {PALETTES_SITE.map((p) => {
               const choisie = (r.couleur ?? "").toLowerCase() === p.teinte.toLowerCase() && (r.couleurBoutons ?? "#FED206").toLowerCase() === p.boutons.toLowerCase();
@@ -1496,7 +1529,7 @@ export function EditeurMaPage() {
 function BandeauChoix({ titre, children, onOk }: { titre: string; children: React.ReactNode; onOk: () => void }) {
   return (
     // Le bandeau EST le panneau de la rubrique ouverte (les onglets de gauche le pilotent : `aria-controls`).
-    <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-line bg-surface px-3 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
+    <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] flex items-center gap-2 border-t border-line bg-surface px-3 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
       <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto overscroll-contain py-1 pl-0.5 [scrollbar-width:none]">{children}</div>
       <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
         OK
@@ -1506,7 +1539,44 @@ function BandeauChoix({ titre, children, onOk }: { titre: string; children: Reac
 }
 
 /** L'aperçu du téléphone revient en haut du site après un choix du bandeau. */
-const remonterApercu = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="apercu-page"]')?.scrollTo({ top: 0, behavior: "smooth" }));
+const remonterApercu = () => requestAnimationFrame(() => document.querySelectorAll<HTMLElement>('[data-testid="apercu-page"]').forEach((el) => el.scrollTo({ top: 0, behavior: "smooth" })));
+
+/**
+ * UNE RUBRIQUE EN PLEIN ÉCRAN, SUR TÉLÉPHONE (Greg, 29 novembre 2026, version finale) : la colonne des rubriques, l'en-tête
+ * de l'app et la barre du bas disparaissent ; en haut, seulement « Retour », le nom de la rubrique et « Voir mon site ».
+ * « Retour » (ou Échap) ramène à l'écran d'entrée ; ce qui a été saisi part d'abord au brouillon.
+ */
+function RubriquePleinEcran({ titre, onRetour, onVoir, children }: { titre: string; onRetour: () => void; onVoir: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const html = document.documentElement;
+    const avant = html.style.overflow;
+    html.style.overflow = "hidden";
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector('[aria-label="Aperçu de mon site"][role="dialog"], [aria-label="Fiche du chantier"]')) onRetour();
+    };
+    window.addEventListener("keydown", echap);
+    return () => {
+      html.style.overflow = avant;
+      window.removeEventListener("keydown", echap);
+    };
+  }, [onRetour]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Rubrique ${titre}`} className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-2 pt-[max(8px,env(safe-area-inset-top))] pb-2">
+        <button type="button" onClick={onRetour} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold">
+          <ArrowLeft size={19} aria-hidden="true" /> Retour
+        </button>
+        <h2 className="min-w-0 flex-1 truncate text-center text-[17px] font-extrabold">{titre}</h2>
+        <button type="button" onClick={onVoir} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent">
+          <Eye size={14} aria-hidden="true" /> Voir mon site
+        </button>
+      </div>
+      <div id="reglages-site" role="tabpanel" aria-label={titre} className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-6 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(28px,env(safe-area-inset-bottom))]">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /**
  * Le dessin d'un modèle, en blocs, aux couleurs choisies : de quoi reconnaître l'habillage avant de le toucher (le vrai

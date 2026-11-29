@@ -49,8 +49,28 @@ async function toucher(l: Locator) {
   await l.click();
 }
 
+/**
+ * Sur téléphone (Greg, 29 novembre 2026, version finale), une rubrique s'ouvre en plein écran (« Retour ») et Modèles /
+ * Couleurs en aperçu plein écran avec leur bandeau (« OK ») : on revient d'abord à l'écran d'entrée.
+ */
+async function revenirALEntree(page: Page) {
+  const rubrique = page.getByRole("dialog", { name: /^Rubrique / });
+  if (await rubrique.isVisible()) {
+    await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
+    await expect(rubrique).toHaveCount(0);
+  }
+  const ok = page.locator("#reglages-site").getByRole("button", { name: "OK", exact: true });
+  if (await ok.isVisible()) {
+    await ok.click();
+    await expect(ok).toHaveCount(0);
+  }
+}
+
 /** Ouvre un onglet des réglages de « Mon site » (Greg, 17 novembre 2026) ; déjà ouvert, on n'y touche pas. */
 async function onglet(page: Page, nom: string) {
+  // Déjà ouverte en plein écran (téléphone) : rien à faire ; une autre : « Retour » d'abord.
+  if (await page.getByRole("tabpanel", { name: nom }).isVisible()) return;
+  await revenirALEntree(page);
   const t = page.getByRole("tab", { name: nom, exact: true });
   // Le clavier se referme d'abord (la barre des onglets se cache pendant la saisie, comme le menu de l'app).
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -75,8 +95,7 @@ const appelsVisibles = (page: Page) =>
 
 /** Sur téléphone, une rubrique à remplir cache l'aperçu (Greg, 28 novembre 2026) : on la referme pour regarder le site. */
 async function voirApercu(page: Page) {
-  if (await page.locator("[data-apercu-cache]").count()) await page.getByRole("tab", { selected: true }).click();
-  await expect(page.locator("[data-apercu-cache]")).toHaveCount(0);
+  await revenirALEntree(page);
 }
 
 async function sansDefilementHorizontal(page: Page) {
@@ -163,12 +182,26 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await expect(page.getByRole("textbox", { name: /^Accroche/ })).toHaveValue("Ardoise, zinc et tuile autour de Lannion");
   // Un chantier et sa photo : envoyée telle quelle, préparée par Mobiiz en arrière-plan.
   await onglet(page, "Chantiers");
-  await page.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
-  await page.getByRole("textbox", { name: "Titre du nouveau chantier" }).fill("Toiture ardoise · Paimpol");
-  await page.getByRole("button", { name: "Nouveau chantier" }).click();
-  await expect(page.getByRole("textbox", { name: "Titre du chantier" })).toHaveValue("Toiture ardoise · Paimpol");
-  await page.locator('input[type=file][multiple]').first().setInputFiles(PHOTO);
-  await expect(page.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+  if (info.project.name === "telephone") {
+    // Téléphone (Greg, 29 novembre 2026) : la liste des chantiers en cartes, « Nouveau chantier » ouvre une fiche à part.
+    await page.getByRole("button", { name: "Nouveau chantier" }).click();
+    const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
+    await expect(fiche.getByText(/Avant de publier une photo prise chez un client/)).toBeVisible();
+    await fiche.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
+    await fiche.getByRole("textbox", { name: "Titre du chantier" }).fill("Toiture ardoise · Paimpol");
+    await fiche.locator("input[type=file][multiple]").first().setInputFiles(PHOTO);
+    await expect(fiche.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+    await fiche.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(fiche).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Modifier le chantier « Toiture ardoise · Paimpol »" })).toContainText("1 photo");
+  } else {
+    await page.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
+    await page.getByRole("textbox", { name: "Titre du nouveau chantier" }).fill("Toiture ardoise · Paimpol");
+    await page.getByRole("button", { name: "Nouveau chantier" }).click();
+    await expect(page.getByRole("textbox", { name: "Titre du chantier" })).toHaveValue("Toiture ardoise · Paimpol");
+    await page.locator('input[type=file][multiple]').first().setInputFiles(PHOTO);
+    await expect(page.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+  }
   // Publier.
   await onglet(page, "Publier");
   await toucher(page.getByRole("switch", { name: /Page visible/ }));
@@ -376,7 +409,7 @@ test("Mon site : dans l'aperçu Téléphone, la barre « Appeler » reste collé
   await onglet(page, "Contact");
   await page.getByRole("textbox", { name: /^Téléphone/ }).fill("06 47 10 04 99");
   await enregistre(page);
-  await page.getByRole("button", { name: /^Fermer les réglages/ }).click();
+  await voirApercu(page);
   const tel = apercu(page);
   const barre = tel.locator(".pe-barre-appel");
   // En haut (l'onglet Contact avait fait défiler l'aperçu jusqu'au formulaire) : la barre est cachée sous le bas du téléphone.
@@ -644,4 +677,115 @@ test("Mon site sur tablette (768 px) : la disposition de l'ordinateur, sur toute
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: "/tmp/claude-0/-home-user-lovable/10a62de8-1d08-5abd-a98e-c3824ee0a600/scratchpad/tablette-768.png" });
   await ctx.close();
+});
+
+/** Un appel de l'API avec l'entreprise de la session (comme l'app). */
+const api = (page: Page, method: string, url: string, body?: unknown) =>
+  page.evaluate(
+    async ({ method, url, body }) => {
+      const c = localStorage.getItem("baticlair.companyId");
+      const r = await fetch(url, { method, headers: { "content-type": "application/json", ...(c ? { "x-company-id": c } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      return { status: r.status, body: (await r.json().catch(() => null)) as unknown };
+    },
+    { method, url, body },
+  );
+
+test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriques en plein écran, chantiers en cartes et fiche ; la carte « Mon site » de l'accueil suit l'avancement", async ({ page }, info) => {
+  test.skip(info.project.name !== "telephone", "le téléphone seulement");
+  test.setTimeout(180_000);
+  const dossier = process.env.CAPTURES_MON_SITE;
+  const capture = async (nom: string) => (dossier ? page.screenshot({ path: `${dossier}/${nom}.png` }) : undefined);
+  await inscrire(page, `Toits Martin ${unique()}`);
+  // L'accueil, rien de commencé : « Fais ton site en 5 minutes », « Faire mon site ».
+  await page.goto("/");
+  const carte = page.getByRole("region", { name: /Fais ton site en 5 minutes|Ton site est presque prêt|Ton site est en ligne/ });
+  await expect(carte.getByRole("heading", { name: "Fais ton site en 5 minutes" })).toBeVisible();
+  await carte.scrollIntoViewIfNeeded();
+  await capture("accueil-1-rien");
+  await carte.getByRole("link", { name: "Faire mon site" }).click();
+  await expect(page).toHaveURL(/\/mon-site$/);
+
+  // PLEIN ÉCRAN : une rubrique cache la colonne, l'en-tête et la barre du bas ; en haut, Retour, son nom et Voir mon site.
+  await onglet(page, "Contact");
+  const rubrique = page.getByRole("dialog", { name: "Rubrique Contact" });
+  await expect(rubrique.getByRole("heading", { name: "Contact" })).toBeVisible();
+  await expect(rubrique.getByRole("button", { name: "Voir mon site" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navigation principale" })).not.toBeInViewport();
+  await expect(page.getByRole("tab", { name: "Couleurs", exact: true })).toBeHidden();
+  const haut = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 4)?.closest("[role=dialog]")?.getAttribute("aria-label"));
+  expect(haut).toBe("Rubrique Contact");
+  // « Retour » tout de suite après la saisie : rien n'est perdu (le brouillon part avant).
+  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
+  await capture("rubrique-plein-ecran");
+  await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(rubrique).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Couleurs", exact: true })).toBeVisible();
+  await expect.poll(() => api(page, "GET", "/v1/ma-page").then((r) => (r.body as { reglages: { telephone: string | null } }).reglages.telephone)).toBe("02 96 11 22 33");
+  await onglet(page, "Contact");
+  await expect(page.getByRole("textbox", { name: /^Téléphone/ })).toHaveValue("02 96 11 22 33");
+
+  // Couleurs : l'aperçu prend tout l'écran, le bandeau de pastilles en bas, « OK » pour revenir.
+  await onglet(page, "Couleurs");
+  await expect(page.getByRole("tab", { name: "Contact", exact: true })).toBeHidden();
+  const ap = page.locator("[data-testid=apercu-page]:visible");
+  await expect(ap).toHaveCount(1);
+  expect((await ap.boundingBox())!.y).toBeLessThanOrEqual(60);
+  await capture("couleurs-plein-ecran");
+  await page.locator("#reglages-site").getByRole("button", { name: "OK" }).click();
+
+  // CHANTIERS : la liste en cartes, « Nouveau chantier » en haut, une fiche à part.
+  await onglet(page, "Chantiers");
+  const panneau = page.getByRole("tabpanel", { name: "Chantiers" });
+  await expect(panneau.getByRole("button", { name: "Nouveau chantier" })).toBeVisible();
+  await expect(panneau.getByRole("textbox")).toHaveCount(0);
+  await panneau.getByRole("button", { name: "Nouveau chantier" }).click();
+  const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
+  await expect(fiche.getByRole("heading", { name: "Nouveau chantier" })).toBeVisible();
+  await fiche.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
+  // « Annuler » après une photo : rien n'est gardé.
+  await fiche.getByRole("textbox", { name: "Titre du chantier" }).fill("Essai annulé");
+  await fiche.locator("input[type=file][multiple]").first().setInputFiles(PHOTO);
+  await expect(fiche.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+  await fiche.getByRole("button", { name: "Annuler" }).last().click();
+  await expect(fiche).toHaveCount(0);
+  await expect(panneau.getByRole("button", { name: /Essai annulé/ })).toHaveCount(0);
+  // Un vrai chantier, deux photos ; légende facultative.
+  await panneau.getByRole("button", { name: "Nouveau chantier" }).click();
+  await fiche.getByRole("textbox", { name: "Titre du chantier" }).fill("Toiture ardoise · Paimpol");
+  await fiche.locator("input[type=file][multiple]").first().setInputFiles([PHOTO, PHOTO]);
+  await expect(fiche.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(2, { timeout: 30_000 });
+  await fiche.getByRole("textbox", { name: "Légende de la photo 1" }).fill("Avant");
+  await fiche.getByRole("textbox", { name: "Légende de la photo 1" }).blur();
+  await capture("chantier-fiche");
+  await fiche.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(fiche).toHaveCount(0);
+  const carteChantier = panneau.getByRole("button", { name: "Modifier le chantier « Toiture ardoise · Paimpol »" });
+  await expect(carteChantier).toContainText("2 photos");
+  await expect(carteChantier.locator("img")).toHaveCount(1);
+  await capture("chantiers-liste");
+  // Modifier : le titre, puis Enregistrer.
+  await carteChantier.click();
+  await expect(fiche.getByRole("heading", { name: "Modifier le chantier" })).toBeVisible();
+  await fiche.getByRole("textbox", { name: "Titre du chantier" }).fill("Toiture ardoise · Ploubazlanec");
+  await fiche.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(panneau.getByRole("button", { name: "Modifier le chantier « Toiture ardoise · Ploubazlanec »" })).toBeVisible();
+  // Supprimer, avec confirmation.
+  await panneau.getByRole("button", { name: /Ploubazlanec/ }).click();
+  page.once("dialog", (d) => void d.accept());
+  await fiche.getByRole("button", { name: "Supprimer ce chantier" }).click();
+  await expect(fiche).toHaveCount(0);
+  await expect(panneau.getByRole("button", { name: /Modifier le chantier/ })).toHaveCount(0);
+
+  // L'accueil : un brouillon, puis le site en ligne (« Voir mon site » et « Modifier »).
+  await page.goto("/");
+  await expect(carte.getByRole("heading", { name: "Ton site est presque prêt" })).toBeVisible();
+  await expect(carte.getByRole("link", { name: "Continuer mon site" })).toHaveAttribute("href", "/mon-site");
+  await carte.scrollIntoViewIfNeeded();
+  await capture("accueil-2-brouillon");
+  expect((await api(page, "PATCH", "/v1/ma-page", { visible: true })).status).toBe(200);
+  await page.reload();
+  await expect(carte.getByRole("link", { name: "Voir mon site" })).toHaveAttribute("href", /^\/e\/toits-martin-.*\?depuis=mon-site$/);
+  await expect(carte.getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/mon-site");
+  await carte.scrollIntoViewIfNeeded();
+  await capture("accueil-3-publie");
 });

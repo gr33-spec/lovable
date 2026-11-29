@@ -75,6 +75,19 @@ describe("Ma page : réglages", () => {
     expect((await b.agent.get("/v1/ma-page").expect(200)).body.reglages.adresse).toBe("toits-martin-2");
   });
 
+  it("CARTE « MON SITE » DE L'ACCUEIL (Greg, 29 novembre 2026) : rien, brouillon, publié ; lire l'état ne crée rien", async () => {
+    const a = await signUpWithCompany(ctx.app, "etat@exemple.fr", "Toits Etat", ["roofing"]);
+    expect((await a.agent.get("/v1/ma-page/etat").expect(200)).body).toEqual({ etat: "rien", adresse: null });
+    expect(await ctx.prisma.pageEntreprise.count({ where: { companyId: a.companyId } })).toBe(0);
+    // Ouvrir l'éditeur ne suffit pas : rien n'est encore commencé.
+    await a.agent.get("/v1/ma-page").expect(200);
+    expect((await a.agent.get("/v1/ma-page/etat").expect(200)).body).toEqual({ etat: "rien", adresse: "toits-etat" });
+    await a.agent.patch("/v1/ma-page").send({ accroche: "Couvreur depuis 20 ans" }).expect(200);
+    expect((await a.agent.get("/v1/ma-page/etat").expect(200)).body.etat).toBe("brouillon");
+    await rendrePublique(a.agent);
+    expect((await a.agent.get("/v1/ma-page/etat").expect(200)).body).toEqual({ etat: "publie", adresse: "toits-etat" });
+  });
+
   it("SYNCHRONISÉ : le téléphone, la zone et le métier changés dans le profil changent la page ; ce que l'artisan a choisi reste", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await rendrePublique(a.agent);
