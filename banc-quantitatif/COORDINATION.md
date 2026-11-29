@@ -251,3 +251,6 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
   e2e, lots, achats groupés) ; /version du site et de l'API = 4b728eba. Achats groupés par sessions en ligne (familles
   EN PAUSE jusqu'à la validation de Greg). Migration additive `20261129100000_sessions_achats_groupes`. La branche de
   test est libre : le banc du calcul peut fusionner et pousser.
+- **JE POUSSE** (29 novembre 2026, banc du calcul, session_01Pqq8eTHwaxSuJqVpH5b8Ut) : retours du couvreur testeur
+  tranchés par Greg (Q1 à Q4, D1 à D5 ; fiche `roofing-2026.11.29-87`), fusionnés avec 4b728eba. Chaîne complète en
+  cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
