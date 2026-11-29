@@ -34,6 +34,20 @@ export const REALISATIONS_EXEMPLE: readonly ExempleRealisation[] = [
   { id: "flooring-1", metier: "flooring", titre: "Parquet à bâtons rompus", largeur: 1920, hauteur: 1280 },
   { id: "flooring-2", metier: "flooring", titre: "Séjour en parquet chêne", largeur: 960, hauteur: 1440 },
   { id: "flooring-3", metier: "flooring", titre: "Séjour en parquet clair", largeur: 960, hauteur: 1440 },
+  { id: "plumbing-1", metier: "plumbing", titre: "Salle d'eau refaite, meuble vasque et WC suspendu", largeur: 958, hauteur: 1440 },
+  { id: "plumbing-2", metier: "plumbing", titre: "Douche à l'italienne et WC", largeur: 960, hauteur: 1440 },
+  { id: "plumbing-3", metier: "plumbing", titre: "Salle de bains complète, douche et vasque", largeur: 1920, hauteur: 1440 },
+  { id: "electrical-1", metier: "electrical", titre: "Contrôle d'un tableau électrique", largeur: 1920, hauteur: 1440 },
+  { id: "electrical-2", metier: "electrical", titre: "Armoire électrique câblée", largeur: 1920, hauteur: 1280 },
+  { id: "electrical-3", metier: "electrical", titre: "Tableau électrique : disjoncteurs et câblage", largeur: 1920, hauteur: 1280 },
+  { id: "joinery-1", metier: "joinery", titre: "Fenêtre et volets en bois", largeur: 1920, hauteur: 1280 },
+  { id: "joinery-2", metier: "joinery", titre: "Fenêtre bois à petits carreaux et volets", largeur: 1920, hauteur: 1280 },
+  { id: "decking-1", metier: "decking", titre: "Terrasse bois en bordure de maison", largeur: 1920, hauteur: 1280 },
+  { id: "decking-2", metier: "decking", titre: "Terrasse en lames de bois", largeur: 1920, hauteur: 1280 },
+  { id: "decking-3", metier: "decking", titre: "Terrasse bois avec garde-corps", largeur: 1920, hauteur: 1280 },
+  { id: "kitchen-1", metier: "kitchen", titre: "Cuisine avec îlot en bois", largeur: 960, hauteur: 1440 },
+  { id: "kitchen-2", metier: "kitchen", titre: "Cuisine blanche avec îlot central", largeur: 1920, hauteur: 1272 },
+  { id: "kitchen-3", metier: "kitchen", titre: "Cuisine rénovée, îlot et plan de travail", largeur: 1920, hauteur: 1280 },
 ];
 
 /**
@@ -54,6 +68,16 @@ export const PRESENTATIONS_EXEMPLE: Readonly<Record<string, string>> = {
     "Carreleur{ville}, nous posons carrelage et faïence dans les salles de bains, les cuisines et les pièces de vie, en intérieur comme en extérieur.\n\nNous préparons les supports avec soin et vous conseillons sur le format et le calepinage.",
   flooring:
     "Poseur de sols{ville}, nous posons parquets massifs et contrecollés, stratifiés et sols souples, et nous rénovons les parquets anciens.\n\nNous préparons le support, posons, puis finissons à la teinte que vous avez choisie.",
+  plumbing:
+    "Plombier{ville}, nous créons et rénovons les salles de bains, posons sanitaires et douches à l'italienne, et intervenons sur les réseaux d'eau.\n\nNous vous aidons à choisir les équipements et laissons la pièce propre en partant.",
+  electrical:
+    "Électricien{ville}, nous réalisons l'installation électrique des maisons neuves, la rénovation et la mise en sécurité des logements anciens, et le remplacement des tableaux.\n\nNous expliquons chaque intervention et laissons un tableau clair et repéré.",
+  joinery:
+    "Menuisier{ville}, nous fabriquons et posons fenêtres, portes et volets, en bois et sur mesure, et nous rénovons les menuiseries anciennes.\n\nNous prenons les cotes chez vous et posons dans le respect de votre maison.",
+  decking:
+    "Nous construisons des terrasses en bois{ville} : structure, lames, escaliers et garde-corps, selon votre maison et votre jardin.\n\nNous vous conseillons sur l'essence du bois et son entretien.",
+  kitchen:
+    "Cuisiniste{ville}, nous concevons et posons des cuisines sur mesure : meubles, plans de travail, électroménager et raccordements.\n\nNous dessinons votre cuisine avec vous, puis nous la posons de A à Z.",
 };
 
 /** La présentation d'exemple du métier principal, avec la ville quand elle est connue ; sinon rien. */

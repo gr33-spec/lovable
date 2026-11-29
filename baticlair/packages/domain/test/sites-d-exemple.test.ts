@@ -17,8 +17,9 @@ describe("sites d'exemple", () => {
 
   it("chaque exemple a ses quatre fichiers ; deux ou trois par métier ; un métier sans exemple n'en montre aucun", () => {
     for (const e of REALISATIONS_EXEMPLE) for (const f of [`${e.id}.webp`, `${e.id}.avif`, `${e.id}-800.webp`, `${e.id}-800.avif`]) expect(existsSync(new URL(`../../../apps/web/public/site/exemples/${f}`, import.meta.url)), f).toBe(true);
-    const parMetier = Object.groupBy(REALISATIONS_EXEMPLE, (e) => e.metier);
-    for (const [m, l] of Object.entries(parMetier)) expect(l!.length, m).toBeGreaterThanOrEqual(2);
+    const parMetier = new Map<string, number>();
+    for (const e of REALISATIONS_EXEMPLE) parMetier.set(e.metier, (parMetier.get(e.metier) ?? 0) + 1);
+    for (const [m, n] of parMetier) expect(n, m).toBeGreaterThanOrEqual(2);
     expect(realisationsExemple(["hvac"])).toEqual([]);
   });
 

@@ -55,7 +55,7 @@ Tant qu'un artisan n'a mis aucun chantier, l'aperçu de son site (éditeur, « V
 
 - Photos : Unsplash seulement (licence Unsplash : usage commercial permis, sans crédit obligatoire ; aucune photo « Unsplash+ »), aucune photo de Wikimedia, aucune photo générée par IA. Couvreurs : ardoise de style breton ; plus tard, selon la région.
 - Fichiers : `apps/web/public/site/exemples/<id>[-800].webp|avif` (1920 × 1440 au plus, 800 px). Code : `packages/domain/src/page-entreprise/realisations-exemple.ts`.
-- Métiers couverts pour l'instant : couverture, peinture, charpente, maçonnerie, carrelage, sols. Les autres suivront.
+- Métiers couverts pour l'instant : couverture, peinture, charpente, maçonnerie, carrelage, sols, plomberie, électricité, menuiserie, terrasse bois, cuisine. Les autres suivront.
 
 | Photo | Ce qu'elle montre | Auteur | Licence | Source |
 |---|---|---|---|---|
@@ -76,3 +76,17 @@ Tant qu'un artisan n'a mis aucun chantier, l'aperçu de son site (éditeur, « V
 | `flooring-1` | Parquet à bâtons rompus | Alex Cooper | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-floor-interior) · `images.unsplash.com/photo-1761053130711-2515ef532bb5` |
 | `flooring-2` | Séjour en parquet chêne | Julia | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-floor-interior) · `images.unsplash.com/photo-1598718544285-7180f670198b` |
 | `flooring-3` | Séjour en parquet clair | Sayless studios | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-floor-interior) · `images.unsplash.com/photo-1769736436809-eab3de70b175` |
+| `plumbing-1` | Salle d'eau refaite, meuble vasque et WC suspendu | serjan midili | Licence Unsplash | [source](https://unsplash.com/s/photos/plumber-bathroom) · `images.unsplash.com/photo-1661107259637-4e1c55462428` |
+| `plumbing-2` | Douche à l'italienne et WC | 99.films | Licence Unsplash | [source](https://unsplash.com/s/photos/plumber-bathroom) · `images.unsplash.com/photo-1587527901949-ab0341697c1e` |
+| `plumbing-3` | Salle de bains complète, douche et vasque | POOJAN THANEKAR | Licence Unsplash | [source](https://unsplash.com/s/photos/plumber-bathroom) · `images.unsplash.com/photo-1742134131017-44d377a611b1` |
+| `electrical-1` | Contrôle d'un tableau électrique | Toolmash Expo | Licence Unsplash | [source](https://unsplash.com/s/photos/electrician) · `images.unsplash.com/photo-1758101755915-462eddc23f57` |
+| `electrical-2` | Armoire électrique câblée | Raymond Sime | Licence Unsplash | [source](https://unsplash.com/s/photos/electrician) · `images.unsplash.com/photo-1780034766312-73825064806c` |
+| `electrical-3` | Tableau électrique : disjoncteurs et câblage | mostafa mahmoudi | Licence Unsplash | [source](https://unsplash.com/s/photos/electrician) · `images.unsplash.com/photo-1635335874521-7987db781153` |
+| `joinery-1` | Fenêtre et volets en bois | Waldemar Brandt | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-window-house) · `images.unsplash.com/photo-1565633114821-7448ef07c2c7` |
+| `joinery-2` | Fenêtre bois à petits carreaux et volets | Waldemar Brandt | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-window-house) · `images.unsplash.com/photo-1596916355321-0ba9de8bb6e9` |
+| `decking-1` | Terrasse bois en bordure de maison | Eli Chamoun | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-deck) · `images.unsplash.com/photo-1787491581050-46697aa48ab6` |
+| `decking-2` | Terrasse en lames de bois | Eli Chamoun | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-deck) · `images.unsplash.com/photo-1787491581115-1d9a0e9f11ec` |
+| `decking-3` | Terrasse bois avec garde-corps | Clay Banks | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-deck) · `images.unsplash.com/photo-1716904519810-349244919824` |
+| `kitchen-1` | Cuisine avec îlot en bois | Sosey Interiors | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1628797285815-453c1d0d21e3` |
+| `kitchen-2` | Cuisine blanche avec îlot central | Aaron Huber | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1507089947368-19c1da9775ae` |
+| `kitchen-3` | Cuisine rénovée, îlot et plan de travail | Smart Renovations | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1772016127953-19bb88908950` |
