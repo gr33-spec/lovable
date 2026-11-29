@@ -439,8 +439,12 @@ export function counterQuestions(takeoff: Takeoff): CounterQuestion[] {
   const habits: CounterQuestion[] = (takeoff.habits ?? []).map((h) => ({ key: h.key, kind: "habit", text: h.question, nom: h.nom ?? h.question.replace(/\s*\?\s*$/, ""), options: h.options, unit: h.unit, about: null, hint: null, numeric: false, usual: h.value, group: groupOf({ key: h.key, lineIds: [] }), ...(freeOf(h.key, null, h.unit, h.options) ? { free: freeOf(h.key, null, h.unit, h.options)! } : {}) }));
   for (const h of habits) asked.add(h.key);
   // Les hypothèses à boutons (param ou produit) : « je pars sur 5,5 m de rampant », la valeur prise est marquée.
+  // Une seule question sur le lieu du chantier (couvreur testeur, 28 novembre 2026 : « Ton chantier est où ? » puis
+  // « Situation du chantier ? ») : la zone se demande, la situation reste une hypothèse dite, modifiable sur sa ligne
+  // (comme le dit la fiche : « un défaut affiché, modifiable, jamais une question »).
+  const zoneDemandee = asked.has("param:zone") || takeoff.purchase.assumptions.some((a) => a.key === "param:zone" && a.choices.length > 1);
   const assumptions: CounterQuestion[] = takeoff.purchase.assumptions
-    .filter((a) => /^(param|product):/.test(a.key) && a.choices.length > 1 && !asked.has(a.key))
+    .filter((a) => /^(param|product):/.test(a.key) && a.choices.length > 1 && !asked.has(a.key) && !(zoneDemandee && a.key === "param:situation"))
     .map((a) => {
       // La valeur dite (« 5,5 », « standard ») retrouvée parmi les boutons, quelle que soit sa graphie (§49.2.5 : elle part
       // comme confirmée au calcul).

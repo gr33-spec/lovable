@@ -477,6 +477,20 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Tests : domaine `quantitatif-a-la-voix` (la phrase de Greg et 5 dictées avec des mots mal entendus), API `quantitatif-a-la-voix`, parcours « le quantitatif à la voix ». Banc 99 sur 99.
 - Couvreur testeur (10 chantiers en local, 28 novembre 2026 soir), corrigé. RÈGLES CHANGÉES : un bout de phrase qui ne nomme ni un ouvrage ni une quantité (« avec les crochets », « crochet de 90 », « toit compliqué ») précise la ligne qu'il accompagne (avant : une ligne envoyée telle quelle au négoce) ; une donnée dite (« rampant 6 m », « rives des deux côtés ») va à son ouvrage (avant : une ligne « Rampant 6 m », puis le rampant redemandé) ; « deux noues de 6 m » font 12 ml de noue ; deux ouvrages dans un même souffle (« … sur une couverture ardoise de 60 m² ») font deux lignes ; « Velux sur ardoise » est un Velux (ce qui suit « sur » dit le support). « Enlève X » sans X dans la liste n'ajoute plus rien (avant : « C'est fait : ajouté » et « Enlève les chatières » au négoce) ; « mets 3 descentes » sur une ligne en mètres ne la passe plus à 3 m : Mobiiz redemande avec l'unité. Tests : domaine `quantitatif-a-la-voix`, API `conversation-toujours-ouverte`.
 
+## Décisions du 29 novembre 2026 : retours du couvreur testeur, tranchés par Greg
+
+- RÈGLE CHANGÉE : « Je ne sais pas » à « Tes m² comprennent l'égout et les coupes ? » : avant, les ardoises n'étaient pas calculées et le négoce recevait des m² → la valeur courante (compris) est prise, les ardoises sont calculées, la ligne reste « À vérifier » jusqu'à son « C'est bon » (`inconnu.aVerifier`).
+- RÈGLE CHANGÉE : « toit compliqué », dit au devis ou à la voix : avant, 5 % de perte et les mots collés dans la ligne → 10 % de perte sur les ardoises (`toit_complique`, jamais demandé ; perte conditionnelle `when`), les mots ne partent plus au négoce.
+- Crochets arrondis à la boîte entière : confirmé par Greg. Partage agrafe / pointe : à vérifier avec des sources (fabricants, négoces, DTU 40.11).
+- RÈGLE CHANGÉE : une dimension ou une référence écrite au devis n'est jamais changée (avant : « Liteaux 18x38 » devenait « Liteaux 18×40 » ou « 27×40 ») ; la ligne garde les mots du devis (`dimensionsEcrites`). Les voliges « 18×200 » gardent aussi leur largeur.
+- RÈGLE CHANGÉE : un article rangé par la lecture dans un ouvrage absent du devis (liteaux dans la tuile, faîtage zinc ou à sec dans le bac acier) va à l'ouvrage que sa ligne nomme, sinon au seul ouvrage du devis qui le porte (`dansLesOuvragesDuDevis`) ; avant, « Quel produit pour : tuiles ? » et « Bac acier : quelle teinte ? » sur un devis d'ardoises. Une question de produit d'un ouvrage absent n'est jamais posée.
+- RÈGLE CHANGÉE : une ligne d'ouvrage du devis que la lecture n'a pas rendue (la couverture à joint debout) est reprise du texte du devis par le code, avec ses questions (`avecLesLignesOubliees`) ; jamais une ligne de main-d'œuvre.
+- Une seule question sur le lieu du chantier : « Ton chantier est où ? » ; la situation (exposée ou non) reste une hypothèse dite, modifiable sur sa ligne.
+- Une ligne que le calcul ne chiffre pas encore porte les mots du devis quand ils disent un format (« Ardoise 32x22 crochet 100 ») : le même nom dans l'appli et dans le PDF.
+- La question du développé nomme la pièce, même seule (« Faîtage en bande zinc : développé de la bande zinc ? »).
+- À la voix : « remplacement du faîtage… » commande les faîtières (le geste dit n'est plus le nom de la ligne) ; une couverture dite sans quantité après un ouvrage mesuré (« tuiles romanes canal ») en dit le support, jamais « Surface du toit ? » ni « Quel produit pour : tuiles ? ».
+- Fiche couverture `roofing-2026.11.29-87`. Tests : domaine et API `retours-couvreur-testeur-29-novembre`. Banc 99 sur 99.
+
 ## Idées à venir, notées sans être codées (Greg, 20 novembre 2026)
 
 - Les derniers prix négociés affichés anonymement : jamais le nom du négoce, seulement après la clôture ; à prévoir dans les conditions des négoces.

@@ -872,7 +872,13 @@ export function ecranDeLecture(input: {
   const nombresDuDevis = new Set([...texteDuDevis.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => String(Number(m[0].replace(",", ".")))));
   const questionsDeLaFiche = new Set((fiche?.questions ?? []).map((q) => q.cle));
   const deLaFiche = (q: LectureQuestion): LectureQuestion | null => {
-    if (q.cle.startsWith("produit_") || questionsDeLaFiche.has(q.cle)) return q;
+    if (questionsDeLaFiche.has(q.cle)) return q;
+    // Le produit d'un article : seulement s'il est celui d'un ouvrage du devis (« Quel produit pour : tuiles ? » sur un devis
+    // d'ardoises, couvreur testeur, 28 novembre 2026 : jamais).
+    if (q.cle.startsWith("produit_")) {
+      const slot = q.cle.slice("produit_".length);
+      return ref.workItems.length === 0 || ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot)) ? q : null;
+    }
     // Une donnée que la fiche ne connaît pas (une contradiction du devis, « ZWC ou Pratikal ? » ; la matière d'une ligne
     // qu'aucun ouvrage ne calcule) : le code ne sait pas la poser, la question de la lecture reste.
     // Une donnée inconnue de la fiche qui est une quantité, sans boutons (« Porte-solin : longueur totale en mètres ? » sur
@@ -1298,6 +1304,11 @@ function raisonCourte(subjects: readonly string[]): string {
  * Le nom du comptoir est celui du modèle ; ce que le calcul y ajoute (« longueur 9 cm » des crochets, tirée de la pente et
  * de la zone) suit, car le comptoir en a besoin : les segments du nom calculé que le nom du modèle ne dit pas, sans « ? ».
  */
+/** Les dimensions écrites « 18x38 », « 32 × 22 », « 27*40 » d'un texte, sous une seule forme (« 18x38 »). */
+export function dimensionsEcrites(texte: string): string[] {
+  return [...texte.matchAll(/(?<![\d,.])(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?![\d,.])/gi)].map((m) => `${m[1]!.replace(",", ".")}x${m[2]!.replace(",", ".")}`);
+}
+
 function nomAvecCalcul(nom: string, calcule: string): string {
   const dit = normalizeText(nom);
   // « (modèle à préciser) » : la parenthèse que le calcul ajoute au nom quand l'artisan a refusé le modèle.
@@ -1498,10 +1509,19 @@ function finishPurchase(
     // Un article calculé dont le produit est une spécification (« Bacs joint debout Quartz-Zinc 0,65 mm », « Lames pin 27×145 »)
     // garde le nom du calcul : c'est lui que le comptoir charge. Un nom sans spécification (« Gouttière dév. 33 ») prend celui du modèle.
     const specific = item.kind !== "direct" && !/\?/.test(item.label) && /\d+(?:[.,]\d+)?\s*(?:mm|cm|m²|m2|kg|g|l)(?![a-z])|\d+\s*[×x]\s*\d+/i.test(item.label.replace(/d[ée]v\.?\s*\d+(?:[.,]\d+)?(?:\s*(?:mm|cm))?/gi, ""));
+    // Greg, 29 novembre 2026 : « Ne jamais modifier une dimension ou une référence écrite sur le devis (liteaux 18×38 →
+    // 27×40 interdit) ». Une dimension écrite (« 18x38 ») que le nom du calcul ne redit pas : la ligne garde les mots du devis.
+    const contredit = dimensionsEcrites(f.nom).some((d) => !dimensionsEcrites(item.label).includes(d));
+    // Greg, 29 novembre 2026 : « Le nom de la ligne doit être identique dans l'appli et dans le PDF. » Une ligne reprise telle
+    // qu'écrite (le calcul n'a pas pu la chiffrer) dont le nom n'est que celui de l'article de la fiche (« Ardoises ») porte
+    // les mots du devis, comme le PDF qui part au négoce (« Ardoise 32x22 crochet 100 »).
+    const generique = item.kind === "direct" && f === line.ligne.fournitures[0] && ctx.ref.workItems.some((w) => w.id === baseOf(f.ouvrage ?? "") && w.slots.some((sl) => sl.label === f.nom));
+    // Seulement quand les mots du devis disent ce que le nom de la fiche ne dit pas (un format, une section : « 32x22 »).
+    const ecritAuDevis = generique && dimensionsEcrites(line.ligne.designation).length > 0 ? withoutLabour(line.ligne.designation).trim() : "";
     return {
       ...rest,
       state,
-      label: custom || specific ? item.label : nomAvecCalcul(f.nom, item.label),
+      label: ecritAuDevis || (contredit ? f.nom : custom || specific ? item.label : nomAvecCalcul(f.nom, item.label)),
       // La précision du calcul (« 48 m² × 40,7 ardoises/m² ») d'abord ; sinon celle du modèle, et la réponse donnée.
       ...(item.precision || precision || saidFiche.length || precise || lues.length ? { precision: [...new Set([item.precision || precision, precise, ...saidFiche, ...lues])].filter(Boolean).join("; ") } : {}),
       ...(pending.length > 0 || preciserAsk

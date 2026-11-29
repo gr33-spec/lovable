@@ -1,5 +1,18 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.11.29-87 — Retours du couvreur testeur, tranchés par Greg (2026-11-29)
+
+Banc du calcul : 99 sur 99.
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| « Je ne sais pas » à « Tes m² comprennent l'égout et les coupes ? » | ardoises non calculées, m² au négoce | valeur courante (compris), ardoises calculées, ligne « À vérifier » jusqu'au « C'est bon » (`inconnu.aVerifier`) | Greg, 29 novembre 2026 |
+| Perte des ardoises (naturelles, fibres-ciment), toit dit « compliqué » au devis ou à la voix | 5 % | 10 % (`toit_complique`, jamais demandé ; perte `when`) | Greg, 29 novembre 2026 ; règles du fondateur (5 % simple, 10 % compliqué) |
+| Dimension écrite au devis (« Liteaux 18x38 ») | remplacée par la section courante (18×40, 27×40) | gardée telle qu'écrite dans le nom de la ligne | Greg, 29 novembre 2026 |
+| Article rangé dans un ouvrage absent du devis (liteaux dans la tuile, faîtage zinc dans le bac acier) | gardé là (questions de tuiles, de teinte de bac) | va à l'ouvrage que sa ligne nomme, sinon au seul ouvrage du devis qui le porte | Greg, 29 novembre 2026 |
+| Ligne d'ouvrage du devis que la lecture n'a pas rendue | absente | reprise du texte du devis, avec ses questions | Greg, 29 novembre 2026 |
+| Question du développé d'une pièce seule | « Développé de la bande zinc ? » | au nom de la pièce (« Faîtage en bande zinc : développé de la bande zinc ? ») | Greg, 29 novembre 2026 |
+
 ## roofing-2026.11.28-86 — Le quantitatif à la voix (Greg, 2026-11-28)
 
 Banc du calcul : 99 sur 99.

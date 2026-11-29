@@ -292,7 +292,12 @@ export interface ParamDef {
    * avec chacun de ses boutons pour la règle des 3 % (§41). Absente : la règle des 3 % s'applique.
    */
   toujoursDemandee?: true;
-  inconnu?: { valeur: string; /** Seulement quand une autre donnée de l'ouvrage a cette valeur (« je plie »). */ si?: { param: string; value: string } };
+  inconnu?: {
+    valeur: string;
+    /** Seulement quand une autre donnée de l'ouvrage a cette valeur (« je plie »). */ si?: { param: string; value: string };
+    /** La valeur est une hypothèse : la ligne sort « À vérifier » (Greg, 29 novembre 2026, égout et coupes). */
+    aVerifier?: true;
+  };
   /** La valeur par défaut ne dit rien à l'artisan (0 m d'arêtier quand le devis n'en a pas) : jamais listée en hypothèse. */
   silentDefault?: true;
   /** Lue sur un autre ouvrage seulement si c'est un ouvrage principal (l'aspect du zinc de la couverture, pas d'une bande). */
@@ -583,6 +588,8 @@ export interface WasteRule extends Provenance {
   workItem?: string;
   /** Un seul emplacement de l'ouvrage (les liteaux, pas les contre-liteaux, même s'ils sont de la même famille). */
   slot?: string;
+  /** Seulement quand une donnée de l'ouvrage a cette valeur (le toit compliqué : 10 % au lieu de 5 %). */
+  when?: { param: string; value: string };
   /** En pourcentage (« 5 » = 5 %). */
   rate: string;
 }

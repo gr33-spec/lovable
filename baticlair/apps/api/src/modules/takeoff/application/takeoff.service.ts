@@ -69,6 +69,7 @@ import {
   type LectureDevis,
   valeurApprise,
   designationsDuDevis,
+  avecLesLignesOubliees,
   lignesDuTexte,
   phraseGrosDevis,
   poidsAnalyse,
@@ -783,7 +784,9 @@ export class TakeoffService {
     }
     // Le même devis donne toujours la même liste (Greg, 20 novembre 2026) : la désignation de chaque ligne est reprise du
     // texte du devis, jamais des mots du modèle (titre seul, « : », « — », « . » selon la lecture).
-    const lecture = designationsDuDevis(result.output, document.numberedText);
+    // Aucune ligne du devis ne disparaît (couvreur testeur, 28 novembre 2026) : une ligne d'ouvrage que la lecture n'a pas
+    // rendue est reprise par le code, avec les mots du devis.
+    const lecture = avecLesLignesOubliees(ref, designationsDuDevis(result.output, document.numberedText), document.numberedText);
     const lignes = lignesDeLecture(lecture);
     if (lignes.length === 0) {
       await this.saveStats(analysisId, stats("failed", "nothing_read"));

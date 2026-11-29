@@ -74,7 +74,7 @@ const param = z.object({
   fromWorks: z.array(z.object({ value: str, workItems: z.array(str).min(1) })).optional(),
   askOnlyAfter: z.object({ param: str, value: str }).optional(),
   toujoursDemandee: z.literal(true).optional(),
-  inconnu: z.object({ valeur: str, si: z.object({ param: str, value: str }).optional() }).optional(),
+  inconnu: z.object({ valeur: str, si: z.object({ param: str, value: str }).optional(), aVerifier: z.literal(true).optional() }).optional(),
   silentDefault: z.literal(true).optional(),
   onlyFromPrincipal: z.literal(true).optional(),
   ownOnly: z.literal(true).optional(),
@@ -116,7 +116,7 @@ const workItem = z.object({
   points: z.record(str, points).optional(),
   needs: z.array(need).min(1),
 });
-const wasteRule = z.object({ ...provenance, family: str, product: z.string().optional(), workItem: z.string().optional(), slot: z.string().optional(), rate: z.string().regex(/^\d+(\.\d+)?$/) });
+const wasteRule = z.object({ ...provenance, family: str, product: z.string().optional(), workItem: z.string().optional(), slot: z.string().optional(), when: z.object({ param: str, value: str }).optional(), rate: z.string().regex(/^\d+(\.\d+)?$/) });
 const countedWork = z.object({ key: str, label: z.object({ one: str, many: str }), keywords: z.array(str).min(1) });
 
 export const referentialSchema = z.object({

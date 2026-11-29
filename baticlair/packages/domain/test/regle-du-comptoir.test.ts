@@ -140,7 +140,7 @@ describe("la règle du comptoir (§47.8)", () => {
       "Bobine Quartz-Zinc 0,65 mm, largeur 500 mm",
       "Pattes coulissantes joint debout",
       "Pattes fixes joint debout",
-      "Voliges sapin 18 mm",
+      "Voliges sapin 18×200 mm traité",
       "Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm", // §48.6 : feuilles 2 × 1 m, jamais de bobineau pour une bande ; le nom ne dit plus l'usage (Greg, 17 novembre 2026)
       "Gouttière zinc demi-ronde dév. 33",
       "Crochets de gouttière bandeau dév. 33",

@@ -112,6 +112,9 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
 function motsDeLArticle(reste: string): string {
   const t = reste
     .replace(DEBUT_PARLE, "")
+    // « remplacement du faîtage », « réfection de la noue » : l'artisan dit son travail ; l'article est ce qui suit (couvreur
+    // testeur, 28 novembre 2026 : « Remplacement du faîtage… » partait tel quel, sans faîtière). Jamais « dépose ».
+    .replace(/^(?:remplacement|r[ée]fection|changement|mise en place|fourniture et pose|pose)\s+(?:du|de la|de l['’]|des|de|d['’])\s*/i, "")
     .replace(/^(?:une|un|des|les|le|la|de|du)\s+|^(?:l|d)['’]\s*/i, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -169,6 +172,15 @@ export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis
     }
     // Ce qui ne nomme ni un ouvrage ni une quantité (« avec les crochets », « crochet de 90 », « toit compliqué ») précise la
     // ligne d'avant (celle dont l'ouvrage porte ce qui est dit, sinon la dernière) : jamais un article envoyé tel quel.
+    // « remplacement du faîtage 14 m…, tuiles romanes canal » : une couverture dite sans quantité, après un autre ouvrage
+    // mesuré, dit le support de cet ouvrage (les tuiles sous le faîtage), jamais une couverture à commander : sinon « Surface
+    // du toit ? » et « Quel produit pour : tuiles ? » (couvreur testeur, 28 novembre 2026, chantier 7).
+    const couverture = w && w.section === "principal" && w.slots.some((sl) => w.triggers.includes(sl.family));
+    const precedente = lignes[lignes.length - 1];
+    if (w && couverture && quantite === null && precedente?.ouvrage && precedente.ouvrage !== w.id && precedente.quantite !== null && !lignes.some((l) => l.ouvrage === w.id)) {
+      precedente.mots[precedente.mots.length - 1] += ` ${mots.charAt(0).toLowerCase()}${mots.slice(1)}`;
+      continue;
+    }
     if (!w && quantite === null && lignes.length > 0) {
       const porte = [...lignes].reverse().find((l) => l.ouvrage && ouvragePorte(ref, ref.workItems.find((x) => x.id === l.ouvrage)!, mots));
       const cible = porte ?? lignes[lignes.length - 1]!;
