@@ -11,12 +11,15 @@ import { DEPOT, type JetonSauvegarde } from "./jeton-github.js";
 export const VEILLE_HEURES = 36;
 
 export interface RapportRecu {
-  statut: "reussie" | "echec";
+  /** « absente » : seule chose que la veille du matin peut dire (aucune sauvegarde réussie depuis 30 h). */
+  statut: "reussie" | "echec" | "absente";
   etape?: string | undefined;
   tables?: number | undefined;
   lignes?: number | undefined;
   octets?: number | undefined;
 }
+
+export class RapportRefuse extends Error {}
 
 export const lienExecution = (runId: string) => `https://github.com/${DEPOT}/actions/runs/${runId}`;
 
@@ -36,6 +39,10 @@ export class SauvegardeService {
   }
 
   async recevoir(r: RapportRecu, jeton: JetonSauvegarde): Promise<{ enregistre: boolean }> {
+    // Chaque fichier ne dit que ce qui le regarde : la veille ne peut jamais annoncer une sauvegarde réussie (ni échouée),
+    // la sauvegarde ne dit jamais « absente ».
+    if ((jeton.source === "veille") !== (r.statut === "absente")) throw new RapportRefuse();
+    if (r.statut === "absente") return this.absente(jeton);
     // Un même run rejoué (« Re-run ») ne prévient pas deux fois du même résultat.
     const deja = await this.prisma.sauvegardeRapport.findFirst({ where: { runId: jeton.runId, statut: r.statut } });
     if (deja) return { enregistre: false };
@@ -55,6 +62,21 @@ export class SauvegardeService {
     } else if (precedent?.statut === "echec") {
       const chiffres = [r.tables != null ? `${r.tables} tables` : null, r.lignes != null ? `${r.lignes} lignes` : null, r.octets != null ? taille(r.octets) : null].filter(Boolean).join(", ");
       this.alerter.alert("sauvegarde_info", `la sauvegarde est rétablie : celle-ci a réussi, test de restauration compris${chiffres ? ` (${chiffres})` : ""}. Détail : ${lien}`);
+    }
+    return { enregistre: true };
+  }
+
+  /** La veille du matin (workflow GitHub) n'a trouvé aucune sauvegarde réussie depuis 30 heures. */
+  private async absente(jeton: JetonSauvegarde): Promise<{ enregistre: boolean }> {
+    const deja = await this.prisma.sauvegardeRapport.findFirst({ where: { runId: jeton.runId, statut: "absente" } });
+    if (deja) return { enregistre: false };
+    const avant = jeton.essai ? null : await this.derniereReussie();
+    await this.prisma.sauvegardeRapport.create({ data: { statut: "absente", essai: jeton.essai, etape: "Aucune sauvegarde réussie depuis 30 heures", runId: jeton.runId, ref: jeton.ref } });
+    if (jeton.essai) {
+      this.alerter.alert("sauvegarde_info", "essai du contrôle du matin de la sauvegarde. Cet e-mail confirme que, si aucune sauvegarde ne réussit pendant 30 heures, tu en es prévenu ici. Rien à faire.");
+    } else {
+      const depuis = avant ? `La dernière réussie date du ${quand(avant.recuLe)}.` : "Aucune sauvegarde réussie n'est encore connue.";
+      this.alerter.alert("sauvegarde_echec", `aucune sauvegarde réussie depuis plus de 30 heures : la sauvegarde de la nuit ne s'est pas lancée, ou n'a pas abouti. ${depuis} À relancer dans GitHub › Actions › « Sauvegarde de la base ».`);
     }
     return { enregistre: true };
   }

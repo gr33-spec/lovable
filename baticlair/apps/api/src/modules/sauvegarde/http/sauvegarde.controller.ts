@@ -9,12 +9,12 @@ import { CONFIG } from "../../../platform/tokens.js";
 import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
 import { PilotageService } from "../../pilotage/index.js";
 import { JetonRefuse, verifierJetonGithub, type LireCles } from "../application/jeton-github.js";
-import { SauvegardeService } from "../application/sauvegarde.service.js";
+import { RapportRefuse, SauvegardeService } from "../application/sauvegarde.service.js";
 
 export const LECTEUR_CLES_GITHUB = Symbol("LECTEUR_CLES_GITHUB");
 
 const entier = z.number().int().min(0).max(2_000_000_000).optional();
-const rapport = z.object({ statut: z.enum(["reussie", "echec"]), etape: z.string().trim().max(120).optional(), tables: entier, lignes: entier, octets: entier });
+const rapport = z.object({ statut: z.enum(["reussie", "echec", "absente"]), etape: z.string().trim().max(120).optional(), tables: entier, lignes: entier, octets: entier });
 
 /**
  * La sauvegarde nocturne dit son résultat (Greg, 28 novembre 2026). `POST /v1/internal/sauvegarde` : seulement avec le
@@ -42,7 +42,12 @@ export class SauvegardeInterneController {
       if (e instanceof JetonRefuse) throw forbidden("GitHub workflow token required");
       throw e;
     }
-    return this.service.recevoir({ statut: corps.statut, etape: corps.etape, tables: corps.tables, lignes: corps.lignes, octets: corps.octets }, atteste);
+    try {
+      return await this.service.recevoir({ statut: corps.statut, etape: corps.etape, tables: corps.tables, lignes: corps.lignes, octets: corps.octets }, atteste);
+    } catch (e) {
+      if (e instanceof RapportRefuse) throw forbidden("This workflow cannot report this status");
+      throw e;
+    }
   }
 
   @Public()
