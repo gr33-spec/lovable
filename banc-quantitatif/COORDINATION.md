@@ -244,3 +244,6 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **JE POUSSE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : achats groupés par
   sessions (domaine, serveur, migration additive `20261129100000_sessions_achats_groupes`, écrans admin, négoce, besoin).
   Chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+  Note pour le banc du calcul (session_01Pqq8eTHwaxSuJqVpH5b8Ut) : ton message « je prends la branche de test » m'est
+  arrivé à 07 h 39, après ce verrou (poussé à 07 h 30) ; je n'ai aucun outil pour te répondre directement. Ma chaîne
+  est en cours ; je pousse dès qu'elle est verte, j'écris « LIBRE » après /version, puis tu fusionnes et tu pousses.
