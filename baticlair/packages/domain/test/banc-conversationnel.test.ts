@@ -5,6 +5,7 @@ import {
   comprendreEnCode,
   controleFinal,
   ficheDeLaDictee,
+  ouvrageNomme,
   unTour,
   ROOFING_REFERENTIAL as ref,
   type EngineAnswer,
@@ -46,11 +47,12 @@ function lectureDuDevis(lignes: { designation: string; quantite: string | null; 
 const ficheDeLEntree = (e: Entree): FicheDeChantier => ("devis" in e ? { lecture: lectureDuDevis(e.devis), donnees: {} } : ficheDeLaDictee(ref, "voix" in e ? e.voix : e.texte));
 
 /** L'artisan répond aux questions : la réponse dite par la conversation, sinon le premier bouton, sinon « Je ne sais pas ». */
-function repondre(c: Conversation, f: FicheDeChantier): FicheDeChantier {
+function repondre(c: Conversation, f: FicheDeChantier, posees: { cle: string; fiche: FicheDeChantier }[] = []): FicheDeChantier {
   let fiche = f;
   for (let i = 0; i < 40; i++) {
     const q = calculerLaFiche(ref, fiche).questions[0];
     if (!q) break;
+    posees.push({ cle: q.key, fiche });
     const dite = c.reponses?.find(([re]) => re.test(q.key))?.[1];
     // Un produit se choisit par son identifiant ; une donnée, par sa valeur et son unité.
     const premier: EngineAnswer = !q.options?.length ? null : q.key.startsWith("product:") ? q.options[0]!.value : { value: q.options[0]!.value, unit: q.unit ?? "u" };
@@ -66,14 +68,35 @@ const lignes = (f: FicheDeChantier) => {
 };
 
 function jouer(c: Conversation, par: "code" | "ia") {
-  let fiche = repondre(c, ficheDeLEntree(c.entree));
+  const posees: { cle: string; fiche: FicheDeChantier }[] = [];
+  let fiche = repondre(c, ficheDeLEntree(c.entree), posees);
   const messages: string[] = [];
   for (const t of c.tours) {
     const u = unTour(ref, fiche, t.dit, (vue) => (par === "code" ? comprendreEnCode(ref, vue, t.dit) : t.ia));
     messages.push(u.message);
-    fiche = repondre(c, u.fiche);
+    fiche = repondre(c, u.fiche, posees);
   }
-  return { fiche, messages, lignes: lignes(fiche) };
+  return { fiche, messages, lignes: lignes(fiche), posees };
+}
+
+/**
+ * RÈGLE ABSOLUE (Greg, 29 novembre 2026 : « j'avais dit 54 m² dans ma dictée, et Mobiiz m'a redemandé la surface ») : une info
+ * déjà donnée n'est jamais redemandée. Au moment où une question se pose, sa donnée n'est ni dans la fiche, ni dans la
+ * mesure d'un élément : une surface quand une couverture a ses m², une longueur quand l'ouvrage a ses mètres.
+ */
+function dejaDonnee(cle: string, fiche: FicheDeChantier): string | null {
+  const base = cle.replace(/^engine:/, "");
+  if (fiche.donnees[base] != null) return `« ${base} » est déjà répondue`;
+  const nom = /^param:([a-z_]+)/.exec(base)?.[1];
+  if (!nom) return null;
+  for (const l of fiche.lecture.lignes) {
+    const w = ref.workItems.find((x) => x.id === (l.fournitures.find((f) => f.ouvrage)?.ouvrage ?? ouvrageNomme(ref, l.designation)?.id));
+    const p = w?.params.find((x) => x.key === nom && x.fromLineQuantity);
+    if (!p || !l.quantite) continue;
+    const u = l.unite === "m²" ? "m2" : l.unite === "ml" ? "m" : l.unite;
+    if (p.unit === u) return `« ${nom} » est la mesure dite de « ${l.designation} » (${l.quantite} ${l.unite})`;
+  }
+  return null;
 }
 
 function directe(c: Conversation): FicheDeChantier {
@@ -101,6 +124,20 @@ describe("le banc conversationnel : la liste suit la fiche, quelles que soient l
 
       it("par l'IA enregistrée, relue par le code : la même liste", () => {
         expect(jouer(c, "ia").lignes).toEqual(lignes(directe(c)));
+      });
+
+      it("une info déjà donnée n'est jamais redemandée", () => {
+        for (const par of ["code", "ia"] as const) {
+          // Une surface dite (« 54 m² », « 54 mètres carrés ») dans ce que l'artisan a dit ou écrit : jamais « Surface du toit ? ».
+          const dits = [JSON.stringify(c.entree), ...c.tours.map((t) => t.dit)].join(" ");
+          const surfaceDite = /\d+(?:[.,]\d+)?\s*(?:m²|m2|m[eè]tres?\s+carr[ée]s?)/i.test(dits);
+          const redemandees = jouer(c, par).posees.flatMap((q) => {
+            if (surfaceDite && /param:surface\b/.test(q.cle)) return [`${q.cle} : la surface est dite`];
+            const d = dejaDonnee(q.cle, q.fiche);
+            return d ? [`${q.cle} : ${d}`] : [];
+          });
+          expect(redemandees, par).toEqual([]);
+        }
       });
 
       it("jamais une phrase dite dans la liste, et le contrôle final passe", () => {

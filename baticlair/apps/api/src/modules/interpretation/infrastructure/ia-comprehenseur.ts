@@ -5,7 +5,7 @@ import type { FabriqueIa, LecteurIa } from "../../../platform/ai/lecteur-ia.js";
 import { ETIQUETTE_COMPREHENSION, type Comprehenseur } from "../application/comprehension.service.js";
 
 const modification = z.object({
-  type: z.enum(["donnee", "mesure", "mots", "ajouter", "retirer", "retirer_article"]),
+  type: z.enum(["donnee", "mesure", "mots", "ajouter", "retirer", "retirer_article", "quantite_article"]),
   cle: z.string().max(200),
   valeur: z.string().max(200),
   unite: z.string().max(20),

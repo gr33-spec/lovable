@@ -47,7 +47,12 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
   const vocab = vocabulaireDuMetier(ref);
   const doutes: Doute[] = [];
   // Un format dit « 30 par 20 », « 32 22 » ou « 32 x 22 » s'écrit comme au comptoir : « 30x20 » (jamais une longueur dite).
-  const formats = brut.replace(/\s+/g, " ").trim().replace(/\b(\d{2})\s*(?:x|par|fois|×|\s)\s*(\d{2})\b(?!\s*(?:m²|m2|ml|m\b|mètres?|metres?|cm|mm|%))/giu, "$1x$2");
+  // « 54 mètres carrés », « 12 mètres linéaires » (la dictée de l'iPhone l'écrit en toutes lettres) : l'unité du comptoir,
+  // avant toute correction (« carrés » n'est jamais un mot du métier mal entendu ; Greg, 29 novembre 2026).
+  const unites = brut
+    .replace(/\b(\d+(?:[.,]\d+)?)\s*(?:m[eè]tres?\s+carr[ée]s?|m\s*carr[ée]s?|m2)(?![\p{L}\d])/giu, "$1 m²")
+    .replace(/\b(\d+(?:[.,]\d+)?)\s*m[eè]tres?\s+lin[ée]aires?(?![\p{L}])/giu, "$1 ml");
+  const formats = unites.replace(/\s+/g, " ").trim().replace(/\b(\d{2})\s*(?:x|par|fois|×|\s)\s*(\d{2})\b(?!\s*(?:m²|m2|ml|m\b|mètres?|metres?|cm|mm|%))/giu, "$1x$2");
   const ecrit = corrigerTexte(formats, vocab, doutes, choix);
   const texte = ecrit.replace(/[\p{L}]+/gu, (mot) => {
     if (mot.length < 4 || mot === mot.toUpperCase()) return mot;
@@ -120,7 +125,9 @@ function motsDeLArticle(reste: string): string {
     .replace(/^(?:remplacement|r[ée]fection|changement|mise en place|fourniture et pose|pose)\s+(?:du|de la|de l['’]|des|de|d['’])\s*/i, "")
     .replace(/^(?:une|un|des|les|le|la|de|du)\s+|^(?:l|d)['’]\s*/i, "")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    // « de l'ardoise 32x22 pour 54 m² » : la quantité partie, « pour » ne dit plus rien.
+    .replace(/(?:\s+(?:pour|de|sur|à|avec|environ|d['’]environ|en tout))+$/i, "");
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
@@ -143,7 +150,16 @@ export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis
     // « deux noues de 6 m chacune sur une couverture ardoise de 60 m² » : deux ouvrages dans un même souffle, deux lignes.
     .flatMap((s) => {
       const m = /\s+(?:chacune?s?\s+)?sur\s+(?:une|un|la|le|l['’])\s*(?=\p{L})/iu.exec(s);
-      return m && ouvrageNomme(ref, s.slice(m.index + m[0].length)) && ouvrageNomme(ref, s.slice(0, m.index)) ? [s.slice(0, m.index), s.slice(m.index + m[0].length)] : [s];
+      if (m && ouvrageNomme(ref, s.slice(m.index + m[0].length)) && ouvrageNomme(ref, s.slice(0, m.index))) return [s.slice(0, m.index), s.slice(m.index + m[0].length)];
+      // « 54 m² d'ardoise avec une gouttière de 25 sur 10 mètres » : un AUTRE ouvrage, avec sa propre mesure, est une ligne à lui.
+      const a = /\s+(?:avec|et aussi|plus)\s+(?:une|un|des|deux|trois|\d+)\s+(?=\p{L})/iu.exec(s);
+      if (a) {
+        const gauche = ouvrageNomme(ref, s.slice(0, a.index));
+        const droite = s.slice(a.index).replace(/^\s+(?:avec|et aussi|plus)\s+/i, "");
+        const wd = ouvrageNomme(ref, droite);
+        if (gauche && wd && wd.id !== gauche.id && /\d/.test(droite)) return [s.slice(0, a.index), droite];
+      }
+      return [s];
     })
     .map((s) => s.trim())
     .filter((s) => /\p{L}{3,}/u.test(s));
@@ -153,6 +169,13 @@ export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis
     const unSeul = /^(?:une|un|l['’]|le|la)\s*(?=\p{L})/iu.test(parle);
     const lu = quantiteDite(parle.replace(/^(?:une|un)\s+(?=\p{L})/iu, ""));
     const mots = motsDeLArticle(lu.reste);
+    // « une couverture ardoise 32x22, environ 54 m² » : une mesure dite seule est celle de l'ouvrage d'avant qui n'en a pas
+    // encore (jamais perdue, jamais redemandée ; Greg, 29 novembre 2026 : « j'avais dit 54 m² et Mobiiz m'a redemandé la surface »).
+    if (!mots && lu.quantite !== null && lu.unite !== "u") {
+      const sans = [...lignes].reverse().find((l) => l.quantite === null && l.ouvrage && (uniteDeLOuvrage(ref, l.ouvrage) ?? lu.unite) === lu.unite);
+      if (sans) Object.assign(sans, { quantite: lu.quantite, unite: lu.unite });
+      continue;
+    }
     if (!mots) continue;
     const w = ouvrageNomme(ref, mots);
     // « rampant 6 m », « rives sur tasseau des deux côtés » : une donnée d'un ouvrage déjà dit, jamais une fourniture

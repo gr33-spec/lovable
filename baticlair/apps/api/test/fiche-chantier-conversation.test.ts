@@ -142,3 +142,22 @@ describe("la fiche chantier, par l'API", () => {
     expect(ok.status, JSON.stringify(ok.body).slice(0, 300)).toBe(200);
   }, 120_000);
 });
+
+describe("un seul chemin : une liste saisie à la main passe aussi par la fiche", () => {
+  it("lignes reprises telles quelles : « mets 6 sacs de colle », « ajoute 2 chatières », « enlève la colle » ; rien ne disparaît en route", async () => {
+    const agent = await artisan();
+    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ lignes: [{ libelle: "Sac de colle C2", quantite: "4", unite: "u" }, { libelle: "Rouleau de bande", quantite: "2", unite: "u" }] });
+    expect(res.status).toBe(201);
+    const e = res.body as Ecran;
+    const un = await dire(agent, e, "mets 6 sacs de colle");
+    expect(un.message).toMatch(/^Compris : « Sac de colle C2 » : 6/);
+    expect(liste(un).join(" | ")).toMatch(/Sac de colle C2 = 6/);
+    const deux = await dire(agent, un, "ajoute 2 chatières");
+    expect(liste(deux).join(" | ")).toMatch(/Rouleau de bande = 2/);
+    expect(liste(deux).join(" | ")).toMatch(/Sac de colle C2 = 6/);
+    expect(liste(deux).join(" | ")).toMatch(/Chatières = 2/);
+    const trois = await dire(agent, deux, "enlève la colle");
+    expect(liste(trois).join(" | ")).not.toMatch(/colle/i);
+    expect(liste(trois).join(" | ")).toMatch(/Rouleau de bande = 2/);
+  }, 120_000);
+});

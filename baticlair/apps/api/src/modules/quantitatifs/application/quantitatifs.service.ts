@@ -1,5 +1,10 @@
 import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
 import type { ComprehensionService } from "../../interpretation/index.js";
+import type { FicheDeChantier } from "@baticlair/domain";
+
+/** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
+const FICHE_AVANT = "conversation:avant";
+const sansConversation = (d: Record<string, EngineAnswer>) => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("conversation:")));
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { normalizeText, valeurDuReferentiel } from "@baticlair/domain";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -53,7 +58,9 @@ export type Correction =
   // Assistant Mobiiz (31 octobre 2026) : « Annuler » un retrait ; l'adresse du chantier et la livraison dites par l'artisan.
   | { action: "remettre_article"; id: string }
   | { action: "chantier"; champ: "adresse" | "livraison"; texte: string }
-  | { action: "suggestion"; id: string; reponse: "oui" | "non" };
+  | { action: "suggestion"; id: string; reponse: "oui" | "non" }
+  // La fiche chantier (Greg, 29 novembre 2026) : « Annuler » la dernière phrase passée par la fiche.
+  | { action: "annuler_fiche" };
 
 type Row = { id: string; companyId: string; projectId: string; source: string; documentId: string | null; takeoffId: string | null; reference: string | null };
 
@@ -218,8 +225,22 @@ export class QuantitatifsService {
         ? (await this.comprehension.comprendre(ref, vue, texte, { companyId: tenant.companyId, userId: tenant.userId })).comprehension
         : comprendreEnCode(ref, vue, texte);
     const tour = unTour(ref, fiche, texte, () => comprise, vue);
-    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, tour.fiche);
-    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: tour.message, boutons: tour.doute?.boutons.map((b) => b.label) ?? [] };
+    // « Annuler la dernière modification » : la fiche d'avant ce tour est gardée (une seule étape, comme l'assistant).
+    const suite = tour.modifications.length > 0 ? { ...tour.fiche, donnees: { ...tour.fiche.donnees, [FICHE_AVANT]: JSON.stringify({ lecture: fiche.lecture, donnees: sansConversation(fiche.donnees) }) } } : tour.fiche;
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, suite);
+    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: tour.message, boutons: tour.doute?.boutons.map((b) => b.label) ?? [], annulable: tour.modifications.length > 0 };
+  }
+
+  /** « Annuler » la dernière phrase passée par la fiche : la fiche d'avant revient, la liste se recalcule. */
+  async annulerLaFiche(tenant: TenantContext, id: string, rendu: Rendu = {}) {
+    const row = await this.row(tenant, id);
+    const ready = await this.ready(tenant, row);
+    const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
+    const brut = fiche.donnees[FICHE_AVANT];
+    if (typeof brut !== "string") throw notFound("Change");
+    const avant = JSON.parse(brut) as FicheDeChantier;
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { lecture: avant.lecture, donnees: sansConversation(avant.donnees) });
+    return this.view(row, await this.ready(tenant, row), rendu);
   }
 
   /** La dictée remise au propre (mots du métier), ses doutes en boutons, et si elle part au moteur. */
@@ -543,6 +564,8 @@ export class QuantitatifsService {
       return lineId;
     };
     switch (correction.action) {
+      case "annuler_fiche":
+        return this.annulerLaFiche(tenant, id, rendu);
       case "ajouter":
         return this.view(row, await this.takeoffs.addLine(tenant, reviewed.takeoff.id, fields(correction.ligne), { keepStatus: correction.depuisApercu === true }), rendu);
       case "preciser":

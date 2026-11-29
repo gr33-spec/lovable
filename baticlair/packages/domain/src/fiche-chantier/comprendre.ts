@@ -70,6 +70,12 @@ function unMorceau(ref: Referential, vue: VueDeFiche, brut: string): Resultat {
     if (r) return r;
   }
 
+  // « mets 2 boîtes de crochets à pointe », « mets 3 chatières » : une quantité dite pour ce qui est nommé ; jamais un
+  // changement de donnée (« à pointe » nomme l'article, il ne change pas le type de crochet).
+  if (/^(?:mets|met|mettre|mets moi|passe|passe a|change|corrige|il en faut|il m en faut)\s+\d/.test(t)) {
+    const q = quantiteNommee(ref, vue, t);
+    if (q) return q;
+  }
   const mods: Modification[] = [];
   // Les données du chantier dites (« la pente est à 45° », « rampant de 7 m »).
   const chantier = donneesDuChantierDites(ref, propre).donnees;
@@ -111,19 +117,37 @@ function unMorceau(ref: Referential, vue: VueDeFiche, brut: string): Resultat {
   // « la gouttière fait 15 m », « 60 m² d'ardoise » : la mesure d'un élément déjà dit.
   const mesure = mesureDite(t);
   if (mesure && !mods.some((m) => m.type === "donnee" && m.unite && m.valeur === mesure.quantite)) {
-    const e = elementVise(ref, vue, t);
-    if (e && uniteCompatible(e.unite, mesure.unite)) mods.push({ type: "mesure", element: e.id, quantite: mesure.quantite, unite: mesure.unite });
-    // « mets 3 joints mousse » sur une ligne comptée en mètres : jamais 3 m à la place de 20 m ; on redemande avec l'unité.
-    else if (e && mods.length === 0) {
-      const u = e.unite === "ml" ? "m" : (e.unite ?? "");
-      return { doute: { question: `« ${e.mots} » se compte en ${u} : dis la longueur (« mets 12 ${u} de ${e.mots.toLowerCase()} »).`, boutons: [] } };
-    }
+    const q = quantiteNommee(ref, vue, t);
+    if (q && "doute" in q && mods.length === 0) return q;
+    if (q && "modifications" in q) mods.push(...q.modifications);
   }
   if (mods.length > 0) return { modifications: mods };
   // Un ouvrage dit qui n'est pas encore dans la fiche (« un Velux 78x98 ») : un élément de plus.
   const w = ouvrageNomme(ref, propre);
   if (w && !vue.elements.some((e) => e.ouvrage === w.id) && !trompe) return { modifications: [{ type: "ajouter", texte: brutSans }] };
   return { doute: { question: `Je n'ai pas compris « ${propre} ». Tu peux me le dire autrement ?`, boutons: [] } };
+}
+
+
+/** La quantité dite pour ce qui est nommé : la mesure d'un élément, ou la quantité d'un article calculé (« Dit par toi »). */
+function quantiteNommee(ref: Referential, vue: VueDeFiche, t: string): Resultat | null {
+  const mesure = mesureDite(t);
+  if (!mesure) return null;
+  const e = elementVise(ref, vue, t);
+  const cible = t.replace(/^(?:mets|met|mettre|mets moi|passe|passe a|change|corrige|plutot|il en faut|il m en faut)\s+/, "").replace(/\d+(?:[.,]\d+)?\s*/g, " ");
+  const calcules = vue.articles.filter((a) => !a.element);
+  const vise = mesure.unite === "u" ? ligneVisee(cible, calcules.map((a) => ({ cle: a.cle, libelle: a.libelle }))) : null;
+  const article = vise && "ligne" in vise ? calcules.find((a) => a.cle === vise.ligne.cle) : undefined;
+  const tete = (x: string) => n(x).split(" ").find((w) => w.length >= 3)?.replace(/s$/, "");
+  const parTete = e && tete(e.mots) === tete(cible);
+  if (e && uniteCompatible(e.unite, mesure.unite) && (parTete || !article)) return { modifications: [{ type: "mesure", element: e.id, quantite: mesure.quantite, unite: mesure.unite }] };
+  if (article) return { modifications: [{ type: "quantite_article", article: article.cle, quantite: mesure.quantite, unite: article.unite }] };
+  // « mets 3 joints mousse » sur une ligne comptée en mètres : jamais 3 m à la place de 20 m ; on redemande avec l'unité.
+  if (e) {
+    const u = e.unite === "ml" ? "m" : (e.unite ?? "");
+    return { doute: { question: `« ${e.mots} » se compte en ${u} : dis la longueur (« mets 12 ${u} de ${e.mots.toLowerCase()} »).`, boutons: [] } };
+  }
+  return null;
 }
 
 const inverse = (m: RegExpExecArray | null): RegExpExecArray | null => (m ? (Object.assign([m[0], m[3], m[2], m[1]], { index: m.index, input: m.input }) as unknown as RegExpExecArray) : null);

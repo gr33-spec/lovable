@@ -9,7 +9,7 @@ import { BLOC_ZINGUERIE } from "./zinguerie.js";
  * doute. Le code relit tout (`validerModifications`) et recalcule la liste ; la phrase « Compris : … » est écrite par le
  * code, jamais par le modèle.
  */
-export const PROMPT_FICHE = { id: "fiche_chantier", version: 1 } as const;
+export const PROMPT_FICHE = { id: "fiche_chantier", version: 2 } as const;
 
 export const PROMPT_FICHE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -22,11 +22,13 @@ export const PROMPT_FICHE_SYSTEME = [
   "- `ajouter` : un élément qui n'est pas dans la fiche (« ajoute un Velux 78x98 »). `texte` = ses mots, avec la quantité dite, comme au comptoir.",
   "- `retirer` : retirer un élément de la fiche (« enlève les chatières »). `element`.",
   "- `retirer_article` : retirer un article CALCULÉ de la liste, qui n'est pas un élément (« enlève les crochets à pointe »). `article` = la clé de l'article.",
+  "- `quantite_article` : la quantité qu'il dit pour un article CALCULÉ (« mets 5 boîtes de crochets à pointe »). `article`, `quantite` (le nombre dit), `unite` = l'unité de vente de l'article. Pour un élément (« mets 3 chatières »), c'est `mesure`.",
   "Comment comprendre :",
   "- Une correction (« finalement », « en fait », « je me suis trompé », « non, c'est… », « X pas Y ») CHANGE la valeur existante : jamais un élément de plus.",
   "- « 7 m pas 5 m » : la donnée ou l'élément qui valait 5 m prend 7 m.",
   "- Une surface ou une longueur de plus sur un élément déjà dit (« ajoute 20 m² d'ardoise » quand il y en a 50) : c'est un doute (en plus, ou à la place ?) ; pose la question, avec deux boutons qui portent chacun leur modification.",
   "- Plusieurs choses dans la même phrase : plusieurs modifications.",
+  "- Une info déjà dans la fiche (une surface, une longueur, une donnée répondue) ne se redemande JAMAIS : si la phrase la redit, c'est une confirmation, sans question.",
   "- Une phrase qui ne change rien (« bon ben voilà ») ou que tu ne comprends pas : aucune modification, et une question courte qui demande de redire.",
   "- Les fautes de dictée se lisent avec le vocabulaire du métier (« châtia » = chatière, « fêtage » = faîtage, « ardoize » = ardoise).",
   "Le doute : `doute.question` vide quand tout est clair. Sinon UNE question courte, en tutoyant, et au plus quatre boutons dont chacun porte ses modifications. Une question, jamais une supposition.",

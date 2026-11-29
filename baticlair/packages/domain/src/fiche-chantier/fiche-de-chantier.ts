@@ -37,6 +37,11 @@ export type Modification =
   | { type: "ajouter"; texte: string }
   /** Un élément retiré de la fiche (l'ouvrage et tout ce qu'il calcule). */
   | { type: "retirer"; element: string }
+  /**
+   * La quantité d'un article calculé dite par l'artisan (« mets 5 boîtes de crochets à pointe ») : un ajustement à la main,
+   * comme le + / −, marqué « Dit par toi » ; le moteur garde son calcul derrière.
+   */
+  | { type: "quantite_article"; article: string; quantite: string; unite: string | null }
   /** Un article calculé retiré de la liste (« enlève les crochets à pointe »), ou remis. */
   | { type: "retirer_article"; article: string }
   | { type: "remettre_article"; article: string };
@@ -58,7 +63,7 @@ export interface VueDeFiche {
   elements: { id: string; mots: string; quantite: string | null; unite: string | null; ouvrage: string | null; nomOuvrage: string | null }[];
   donnees: DonneeDeFiche[];
   /** `element` : l'élément que l'article reprend tel quel (une ligne dite ou écrite sans calcul), quand il y en a un. */
-  articles: { cle: string; libelle: string; quantite: string | null; element?: string }[];
+  articles: { cle: string; libelle: string; quantite: string | null; unite: string | null; element?: string }[];
 }
 
 /** Ce que la vue lit d'un écran calculé : la liste, et le plan quand il est là (sinon les ouvrages des éléments). */
@@ -162,7 +167,8 @@ export function vueDeLaFiche(ref: Referential, fiche: FicheDeChantier, ecran: Ec
     // Une ligne reprise (`direct`), ou une ligne à chiffrer dont l'élément ne nomme aucun ouvrage : l'article EST l'élément.
     const e = b.lineIds.length === 1 ? repere(b.lineIds[0]!) : undefined;
     const direct = e && (("kind" in b && (b as PurchaseItem).kind === "direct") || (!("kind" in b) && !elements.find((x) => x.id === e)?.ouvrage)) ? e : undefined;
-    return { cle: b.key, libelle: b.label, quantite: "quantity" in b ? (b as PurchaseItem).quantity : null, ...(direct ? { element: direct } : {}) };
+    const commande = "order" in b ? (b as PurchaseItem).order : null;
+    return { cle: b.key, libelle: b.label, quantite: "quantity" in b ? (b as PurchaseItem).quantity : null, unite: commande?.unit ?? null, ...(direct ? { element: direct } : {}) };
   });
   return { elements, donnees, articles };
 }
@@ -225,6 +231,11 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       return m.texte.trim().length > 0 && m.texte.length <= 300 ? { type: "ajouter", texte: m.texte.trim() } : null;
     case "retirer":
       return element(m.element) ? m : null;
+    case "quantite_article": {
+      const a = vue.articles.find((x) => x.cle === m.article);
+      if (!a || !/^\d+(?:[.,]\d+)?$/.test(m.quantite.trim()) || Number(num(m.quantite)) <= 0) return null;
+      return { type: "quantite_article", article: a.cle, quantite: num(m.quantite), unite: accorder(m.unite?.trim() || a.unite || "u", Number(num(m.quantite))) };
+    }
     case "retirer_article":
     case "remettre_article":
       return vue.articles.some((a) => a.cle === m.article) || m.type === "remettre_article" ? m : null;
@@ -253,7 +264,7 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         lecture = {
           ...lecture,
           lignes: lecture.lignes.map((l) =>
-            l.ref !== m.element ? l : { ...l, quantite: m.quantite, unite: m.unite ?? l.unite, fournitures: l.fournitures.map((f) => (f.quantite !== null && f.ouvrage ? { ...f, quantite: m.quantite, unite: m.unite ?? f.unite } : f)) },
+            l.ref !== m.element ? l : { ...l, quantite: m.quantite, unite: m.unite ?? l.unite, fournitures: l.fournitures.map((f) => (f.quantite !== null && (f.ouvrage || l.fournitures.length === 1) ? { ...f, quantite: m.quantite, unite: m.unite ?? f.unite } : f)) },
           ),
         };
         break;
@@ -268,6 +279,9 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
       }
       case "retirer":
         lecture = { ...lecture, lignes: lecture.lignes.filter((l) => l.ref !== m.element) };
+        break;
+      case "quantite_article":
+        donnees[`quantite:${m.article}`] = { value: m.quantite, unit: m.unite ?? "u" };
         break;
       case "retirer_article":
         donnees[`retire:${m.article}`] = "oui";
@@ -315,6 +329,10 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
         return `j'ajoute « ${m.texte} »`;
       case "retirer":
         return `je retire « ${vue.elements.find((x) => x.id === m.element)?.mots ?? "l'article"} »`;
+      case "quantite_article": {
+        const a = vue.articles.find((x) => x.cle === m.article);
+        return `« ${a?.libelle ?? "l'article"} » : ${m.quantite.replace(".", ",")} ${m.unite ?? ""}${a?.quantite ? ` au lieu de ${a.quantite}` : ""} (dit par toi)`.replace(/\s+\(/, " (");
+      }
       case "retirer_article":
         return `je retire « ${vue.articles.find((x) => x.cle === m.article)?.libelle ?? "l'article"} »`;
       case "remettre_article":
@@ -375,4 +393,13 @@ export function boutonChoisi(doute: DouteDeFiche | null, phrase: string): DouteD
   if (exact || p.length < 3) return exact;
   const debut = doute.boutons.filter((b) => n(b.label).startsWith(p));
   return debut.length === 1 ? debut[0] : undefined;
+}
+
+/** L'unité de vente accordée au nombre (« 2 boîtes de 700 », « 1 boîte de 700 ») : le premier mot seulement. */
+function accorder(unite: string, nombre: number): string {
+  const [tete, ...reste] = unite.split(" ");
+  if (!tete || tete.length < 3 || /^(?:u|ml|m|m²|kg|l)$/i.test(tete)) return unite;
+  const pluriel = /[sx]$/.test(tete);
+  const mot = nombre > 1 ? (pluriel ? tete : `${tete}s`) : pluriel ? tete.replace(/s$/, "") : tete;
+  return [mot, ...reste].join(" ");
 }

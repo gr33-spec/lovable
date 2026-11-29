@@ -11,7 +11,7 @@ export const COMPREHENSION_PROMPT = PROMPT_FICHE;
 export const COMPREHENSION_SYSTEM = PROMPT_FICHE_SYSTEME;
 
 export interface ModificationWire {
-  type: "donnee" | "mesure" | "mots" | "ajouter" | "retirer" | "retirer_article";
+  type: "donnee" | "mesure" | "mots" | "ajouter" | "retirer" | "retirer_article" | "quantite_article";
   cle: string;
   valeur: string;
   unite: string;
@@ -32,7 +32,7 @@ const MODIFICATION_SCHEMA = {
   additionalProperties: false,
   required: ["type", "cle", "valeur", "unite", "element", "quantite", "mots", "texte", "article"],
   properties: {
-    type: { type: "string", enum: ["donnee", "mesure", "mots", "ajouter", "retirer", "retirer_article"] },
+    type: { type: "string", enum: ["donnee", "mesure", "mots", "ajouter", "retirer", "retirer_article", "quantite_article"] },
     cle: { type: "string" },
     valeur: { type: "string" },
     unite: { type: "string" },
@@ -71,8 +71,8 @@ export function dossierDeLaFiche(vue: VueDeFiche, phrase: string): string {
     ...(vue.elements.length ? vue.elements.map((e) => `- [${e.id}] ${e.mots}${e.quantite ? ` · ${e.quantite} ${u(e.unite)}` : ""}${e.nomOuvrage ? ` (ouvrage : ${e.nomOuvrage})` : ""}`) : ["(aucun)"]),
     "DONNÉES (clé · nom · valeur en cours · boutons valeur=libellé) :",
     ...vue.donnees.map((d) => `- ${d.cle} · ${d.libelle} · ${d.valeur ?? "inconnue"}${d.unite !== "u" ? ` (${d.unite})` : ""}${d.choix.length ? ` · ${d.choix.map((c) => `${c.value}=${c.label}`).join(" / ")}` : ""}${d.libre ? " · se nomme aussi en mots" : ""}`),
-    "ARTICLES CALCULÉS DE LA LISTE (clé · libellé · quantité) :",
-    ...(vue.articles.length ? vue.articles.map((a) => `- ${a.cle} · ${a.libelle}${a.quantite ? ` · ${a.quantite}` : ""}`) : ["(aucun)"]),
+    "ARTICLES CALCULÉS DE LA LISTE (clé · libellé · quantité · unité de vente) :",
+    ...(vue.articles.length ? vue.articles.map((a) => `- ${a.cle} · ${a.libelle}${a.quantite ? ` · ${a.quantite}` : ""}${a.unite ? ` · ${a.unite}` : ""}${a.element ? ` (c'est l'élément ${a.element})` : ""}`) : ["(aucun)"]),
     "",
     `L'ARTISAN DIT : « ${phrase.slice(0, 600)} »`,
   ].join("\n");
@@ -93,6 +93,8 @@ function uneModification(w: ModificationWire): Modification | null {
       return s(w.element) ? { type: "retirer", element: s(w.element) } : null;
     case "retirer_article":
       return s(w.article) ? { type: "retirer_article", article: s(w.article) } : null;
+    case "quantite_article":
+      return s(w.article) && s(w.quantite) ? { type: "quantite_article", article: s(w.article), quantite: s(w.quantite), unite: s(w.unite) || null } : null;
     default:
       return null;
   }

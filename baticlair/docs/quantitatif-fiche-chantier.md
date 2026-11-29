@@ -81,7 +81,9 @@ juste, quelles que soient l'entrée et le nombre de corrections.
   - l'assistant de la liste envoie au serveur ce qu'il ne sait pas faire lui-même ;
   - la discussion des questions prend une correction (« finalement… ») pour une consigne ;
   - les choix d'un doute se disent dans le fil.
-- Banc conversationnel : 17 conversations, 56 tests verts. Serveur : 6 tests. Banc du calcul : 99 sur 99.
+- Un seul chemin : toutes les phrases de l'assistant de la liste passent par la fiche ; « Annuler » remet la fiche d'avant la phrase.
+- Une info déjà donnée n'est jamais redemandée : vérifié sur chaque conversation du banc (cas réel : « 54 m² » dit, surface redemandée).
+- Banc conversationnel : 23 conversations, 97 tests verts. Serveur : 7 tests. Banc du calcul : 99 sur 99.
 
 À faire ensuite :
 

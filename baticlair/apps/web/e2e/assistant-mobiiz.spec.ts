@@ -98,17 +98,16 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   // Deux consignes dans une phrase : retirer, ajouter (quantité dite seulement).
   await champ.fill("retire les vis et ajoute 10 sacs de colle C2");
   await champ.press("Enter");
-  await expect(assistant.getByText(/C'est fait : retiré « Vis inox 4×40 », ajouté « Colle C2 », 10 sacs\./)).toBeVisible();
+  // UN SEUL CHEMIN (Greg, 29 novembre 2026) : la phrase part à la fiche chantier, qui redit ce qu'elle a compris.
+  await expect(assistant.getByText(/Compris : je retire « Vis inox 4×40 », j'ajoute « 10 sacs de colle C2 »\. Je recalcule\./)).toBeVisible();
   let lignes = (await ecran(page, id)).purchase.toBuy.map((b) => b.label);
-  expect(lignes.some((l) => /Colle C2/.test(l))).toBe(true);
+  expect(lignes.some((l) => /colle C2/i.test(l))).toBe(true);
   expect(lignes.some((l) => /Vis inox/.test(l))).toBe(false);
-  // Annuler : la dernière modification (l'ajout de la colle, puis le retrait des vis).
+  // Annuler : la dernière phrase passée par la fiche, en entier (le retrait des vis et l'ajout de la colle).
   await assistant.getByRole("button", { name: "Annuler la dernière modification" }).click();
-  await expect(assistant.getByText("J'ai annulé l'ajout de « Colle C2 ».")).toBeVisible();
-  await assistant.getByRole("button", { name: "Annuler la dernière modification" }).click();
-  await expect(assistant.getByText("J'ai annulé le retrait de « Vis inox 4×40 ».")).toBeVisible();
+  await expect(assistant.getByText("J'ai annulé « retire les vis et ajoute 10 sacs de colle C2 ».")).toBeVisible();
   lignes = (await ecran(page, id)).purchase.toBuy.map((b) => b.label);
-  expect(lignes.some((l) => /Colle C2/.test(l))).toBe(false);
+  expect(lignes.some((l) => /colle C2/i.test(l))).toBe(false);
   expect(lignes.some((l) => /Vis inox/.test(l))).toBe(true);
 
   // Une ligne touchée dans le PDF : « Modifier la ligne ».

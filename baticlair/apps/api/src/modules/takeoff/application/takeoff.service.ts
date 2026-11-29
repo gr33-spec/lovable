@@ -940,7 +940,8 @@ export class TakeoffService {
     const takeoff = await this.takeoffs.findById(tenant, takeoffId);
     if (!takeoff) throw notFound("Takeoff");
     const ref = referentialFor(takeoff.trade) ?? ROOFING_REFERENTIAL;
-    const lecture = takeoff.lecture ?? lectureDepuisLignes(takeoff.lines.map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })));
+    // Une liste reprise telle quelle : ses lignes enregistrées (celles ajoutées à la main restent des ajustements « Dit par toi »).
+    const lecture = takeoff.lecture ?? lectureDepuisLignes(takeoff.lines.filter((l) => l.origin !== "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })));
     const ids = new Map<string, string>();
     for (const l of lecture.lignes) {
       const k = lignesDeLecture({ ...lecture, lignes: [l] }).map((x) => x.id);
@@ -975,10 +976,14 @@ export class TakeoffService {
     }
     for (const [key, value] of Object.entries(apres.donnees)) {
       if (JSON.stringify(avant.donnees[key]) === JSON.stringify(value)) continue;
+      if (value === undefined) continue;
       if (/^(?:param|product):/.test(key)) await this.ecrire(tenant, takeoff, key, value, takeoff.answers[key]);
+      // « mets 5 boîtes de crochets » : l'ajustement à la main d'un article calculé (« Dit par toi »), au journal comme le + / −.
+      else if (/^quantite:/.test(key)) await this.answer(tenant, takeoff.id, key, value);
       else if (/^(?:retire|controle|conversation):/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
     }
-    for (const key of Object.keys(avant.donnees)) if (!(key in apres.donnees) && /^(?:retire|controle|conversation):/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, null);
+    // Une donnée qui n'est plus dans la fiche (« Annuler » une modification) : retirée, jamais mise à « Je ne sais pas ».
+    await this.takeoffs.removeAnswers(tenant, takeoff.id, Object.keys(avant.donnees).filter((key) => !(key in apres.donnees) && /^(?:param|product|quantite|retire|controle|conversation):/.test(key)));
     const apresEnregistre = await this.reload(tenant, takeoff.id);
     // Une modification qui ouvre une question (la bonne pente : l'ardoise se calcule, sa qualité se demande) rouvre la
     // discussion : la question se pose avant la liste, jamais une ligne qui l'attend en silence.
@@ -1740,7 +1745,9 @@ export class TakeoffService {
     const keys = lignesDeLecture(lecture).map((l) => l.id);
     const ids = new Map<string, string>();
     keys.forEach((k, i) => {
-      const line = byRef ? stored.find((l) => l.sourceRefs[0] === k) : stored[i];
+      // Une liste reprise telle quelle puis passée par la fiche chantier : ses lignes d'avant n'ont pas de repère, leur
+      // identifiant est le repère de la lecture (`lectureDepuisLignes`).
+      const line = byRef ? (stored.find((l) => l.sourceRefs[0] === k) ?? stored.find((l) => l.sourceRefs.length === 0 && (l.id === k || l.id === k.replace(/\.\d+$/, "")))) : stored[i];
       if (line) ids.set(k, line.id);
     });
     // Une ligne enregistrée par ligne du devis (porte partenaire) alors que la lecture y lit plusieurs fournitures (la

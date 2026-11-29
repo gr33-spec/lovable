@@ -242,6 +242,14 @@ export class PrismaTakeoffRepository implements TakeoffRepository {
     });
   }
 
+  async removeAnswers(tenant: TenantContext, id: string, keys: readonly string[]): Promise<void> {
+    if (keys.length === 0) return;
+    const row = await this.prisma.takeoff.findFirst({ where: { id, companyId: tenant.companyId }, select: { answers: true } });
+    if (!row) return;
+    const garde = Object.fromEntries(Object.entries(answers(row.answers)).filter(([k]) => !keys.includes(k)));
+    await this.prisma.takeoff.updateMany({ where: { id, companyId: tenant.companyId }, data: { answers: garde } });
+  }
+
   async confirmLine(tenant: TenantContext, lineId: string): Promise<void> {
     await this.prisma.takeoffLine.updateMany({
       where: { id: lineId, takeoff: { companyId: tenant.companyId } },
