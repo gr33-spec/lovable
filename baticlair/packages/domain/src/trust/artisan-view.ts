@@ -29,6 +29,8 @@ export interface ViewLine {
   confirmed: boolean;
   /** Saisie ou corrigée par l'artisan. */
   enteredByArtisan: boolean;
+  /** Proposé par le cerveau de Mobiiz : son calcul (« À vérifier »). */
+  propose?: string;
 }
 
 export type DecisionAction =
@@ -299,7 +301,7 @@ export function artisanView(
   for (const v of validation.lines) {
     const line = lines.find((l) => l.id === v.lineId);
     if (!line) continue;
-    const assessed = assessTakeoffLine(v, { documentIssues: validation.issues, confirmedByArtisan: line.confirmed, enteredByArtisan: line.enteredByArtisan });
+    const assessed = assessTakeoffLine(v, { documentIssues: validation.issues, confirmedByArtisan: line.confirmed, enteredByArtisan: line.enteredByArtisan, ...(line.propose ? { proposeParIa: line.propose } : {}) });
     if (!assessed) continue; // prestation : rien à commander
     // Un ✓ ne masque jamais un besoin du même ouvrage encore à établir.
     const openNeeds = (owned.get(line.id) ?? []).filter((n) => assessNeed(n).state !== "verified");

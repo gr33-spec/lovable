@@ -1167,7 +1167,9 @@ export function ecranDeLecture(input: {
     options: [...d.candidats.map((c) => ({ label: c, value: c })), { label: `Non, c'est bien « ${d.mot} »`, value: d.mot }],
   }));
   const questions = [...doutesOrthographe, ...live.filter((a) => !answered(a) && !doublon(a)).map((a) => a.question)];
-  const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: input.lines?.get(l.id)?.enteredByArtisan ?? false }));
+  // Un article proposé par le cerveau de Mobiiz (`propose:<repère>`, Greg, 29 novembre 2026) : « À vérifier » avec son calcul.
+  const proposeDe = (ref: string) => (typeof answers[`propose:${ref}`] === "string" ? (answers[`propose:${ref}`] as string) : undefined);
+  const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: input.lines?.get(l.id)?.enteredByArtisan ?? false, ...(proposeDe(l.ligne.ref) ? { propose: proposeDe(l.ligne.ref)! } : {}) }));
   const view = artisanView(viewLines, validation, { needs: engine.needs, questions, declined: engine.declined }, { plan, roles: roleOf, ref });
   const raw = purchaseView(view, { ...engine, questions }, { plan, roles: roleOf, ref, validation });
   const purchase = finishPurchase(raw, { ref, plan, lignes, asked: live, posees: asked, answers, validated: input.validated, interdits: input.interdits !== false, customProducts: engine.customProducts, engine: [...engine.needs, ...(engine.unknowns ?? [])], precisionWaits, answers_: answers, notes: lecture.notes, points });

@@ -44,7 +44,17 @@ export type Modification =
   | { type: "quantite_article"; article: string; quantite: string; unite: string | null }
   /** Un article calculé retiré de la liste (« enlève les crochets à pointe »), ou remis. */
   | { type: "retirer_article"; article: string }
-  | { type: "remettre_article"; article: string };
+  | { type: "remettre_article"; article: string }
+  /**
+   * LE CERVEAU (Greg, 29 novembre 2026) : un élément dit, déjà remis au propre par l'IA avec les mots du comptoir (« couverture
+   * zinc joint debout », 17, « ml ») ; le code le range sur son ouvrage, le moteur le calcule. Jamais une phrase.
+   */
+  | { type: "element"; mots: string; quantite: string | null; unite: string | null }
+  /**
+   * Un article que le moteur ne sait pas calculer, proposé par l'IA avec ses connaissances du métier : il part tel quel,
+   * marqué « À vérifier » avec son calcul expliqué, jusqu'au « C'est bon » de l'artisan.
+   */
+  | { type: "propose"; libelle: string; quantite: string; unite: string; calcul: string };
 
 /** Ce qu'une phrase veut dire : des modifications, ou UNE question quand il y a un vrai doute (et rien n'est touché). */
 export interface Comprehension {
@@ -108,7 +118,7 @@ export function ficheDe(lecture: LectureDevis, answers: Readonly<Record<string, 
  */
 export function calculerLaFiche(ref: Referential, fiche: FicheDeChantier, extra: Partial<Parameters<typeof ecranDeLecture>[0]> = {}): EcranDeLecture {
   const e = ecranDeLecture({ preferences: {}, ...extra, ref, lecture: fiche.lecture, answers: fiche.donnees });
-  return { ...e, purchase: applyPurchaseOverrides(e.purchase, fiche.donnees) };
+  return { ...e, purchase: marquerLesPropositions(applyPurchaseOverrides(e.purchase, fiche.donnees), fiche.donnees) };
 }
 
 /** Les params du chantier entier, dits dans une phrase, retirés des mots (ils ne sont jamais un article ni une précision). */
@@ -239,8 +249,38 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
     case "retirer_article":
     case "remettre_article":
       return vue.articles.some((a) => a.cle === m.article) || m.type === "remettre_article" ? m : null;
+    case "element": {
+      const mots = m.mots.trim();
+      if (!mots || mots.length > 120 || estUnePhrase(mots) || !/\p{L}{3,}/u.test(mots)) return null;
+      const quantite = m.quantite?.trim() ? m.quantite.trim() : null;
+      if (quantite !== null && (!/^\d+(?:[.,]\d+)?$/.test(quantite) || Number(num(quantite)) <= 0)) return null;
+      return { type: "element", mots, quantite: quantite === null ? null : num(quantite), unite: quantite === null ? (m.unite ? uniteNette(m.unite) : null) : m.unite ? uniteNette(m.unite) : "u" };
+    }
+    case "propose": {
+      const libelle = m.libelle.trim();
+      const calcul = m.calcul.trim();
+      if (!libelle || libelle.length > 120 || estUnePhrase(libelle) || !/\p{L}{3,}/u.test(libelle)) return null;
+      if (!/^\d+(?:[.,]\d+)?$/.test(m.quantite.trim()) || Number(num(m.quantite)) <= 0) return null;
+      const unite = m.unite.trim();
+      // Le test du fournisseur (§40) : des pièces ne se commandent jamais en m², rien ne part en « lot » ou « forfait ».
+      if (!unite || unite.length > 30 || /^(?:lot|forfait|ensemble|ens|fft)$/i.test(unite)) return null;
+      if (/^(?:m2|m²)$/i.test(unite) && /^(?:ardoise|tuile|crochet|chatiere|faitiere|closoir|velux|fenetre)/.test(n(libelle))) return null;
+      if (!calcul || calcul.length > 300) return null;
+      return { type: "propose", libelle, quantite: num(m.quantite.trim()), unite: unite === "m2" ? "m²" : unite, calcul };
+    }
   }
   void ref;
+}
+
+/**
+ * Une PHRASE de l'artisan, jamais une ligne de liste (Greg, 29 novembre 2026 : « Coup j'ai un chantier à faire un chantier en
+ * juin debout… » était devenu une ligne de 17 m) : un mot qui parle à quelqu'un, une hésitation, ou trop de mots pour un
+ * comptoir.
+ */
+export function estUnePhrase(texte: string): boolean {
+  const t = n(texte);
+  if (t.split(" ").filter(Boolean).length > 12) return true;
+  return /\b(?:je|j|tu|il me faut|il faut|finalement|en fait|enleve|enlever|ajoute|ajouter|retire|retirer|mets|mettre|pas besoin|svp|merci|comme d habitude|est a|c est|ca fait|on a|j ai|euh|heu|pardon|voila|bon ben|coup|chantier a faire|environ au total)\b/.test(t);
 }
 
 function uniteNette(u: string): string {
@@ -289,6 +329,36 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
       case "remettre_article":
         delete donnees[`retire:${m.article}`];
         break;
+      case "element": {
+        const numero = new Set(lecture.lignes.filter((l) => /^ia\d+:/.test(l.ref)).map((l) => l.ref.split(":")[0])).size + 1;
+        const ligne: LectureLigne = {
+          ref: `ia${numero}:1`,
+          dite: true,
+          role: "fourniture_et_pose",
+          designation: m.mots,
+          quantite: m.quantite,
+          unite: m.unite,
+          fournitures: [{ nom: m.mots, quantite: null, unite: null, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }],
+        };
+        lecture = { ...lecture, lignes: [...lecture.lignes, ligne] };
+        break;
+      }
+      case "propose": {
+        const numero = lecture.lignes.filter((l) => /^propose\d+$/.test(l.ref)).length + 1;
+        const ref = `propose${numero}`;
+        // Une FOURNITURE (pas « fourniture et pose ») : le code ne la range sur aucun ouvrage, elle part telle quelle.
+        const ligne: LectureLigne = {
+          ref,
+          role: "fourniture",
+          designation: m.libelle,
+          quantite: m.quantite,
+          unite: m.unite,
+          fournitures: [{ nom: m.libelle, quantite: m.quantite, unite: m.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }],
+        };
+        lecture = { ...lecture, lignes: [...lecture.lignes, ligne] };
+        donnees[`${PROPOSE}${ref}`] = m.calcul;
+        break;
+      }
     }
   }
   // Une fiche qui change rouvre l'étape « Suggestions » seulement si rien n'y avait été répondu : la réponse reste.
@@ -337,12 +407,37 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
         return `je retire « ${vue.articles.find((x) => x.cle === m.article)?.libelle ?? "l'article"} »`;
       case "remettre_article":
         return `je remets « ${vue.articles.find((x) => x.cle === m.article)?.libelle ?? "l'article"} »`;
+      case "element":
+        return `${m.mots}${m.quantite ? `, ${m.quantite.replace(".", ",")} ${m.unite === "ml" ? "m" : (m.unite ?? "")}` : ""}`.trim();
+      case "propose":
+        return `je propose ${m.quantite.replace(".", ",")} ${m.unite} de « ${m.libelle} » (à vérifier)`;
     }
   });
   return `Compris : ${morceaux.join(", ")}. Je recalcule.`;
 }
 
 const minuscule = (t: string) => (t && !/^[A-Z0-9]{2,}/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+
+/** L'explication d'un article proposé par l'IA (`propose:<repère de sa ligne>`), gardée dans la fiche. */
+export const PROPOSE = "propose:";
+
+/**
+ * Les articles proposés par l'IA restent « À vérifier », avec leur calcul, tant que l'artisan n'a pas dit « C'est bon » sur
+ * la ligne (la ligne est alors vérifiée, l'article prêt).
+ */
+export function marquerLesPropositions<P extends { toBuy: readonly PurchaseItem[] }>(purchase: P, donnees: Readonly<Record<string, EngineAnswer>>, ids?: ReadonlyMap<string, string>): P {
+  const calculs = new Map<string, string>();
+  for (const [k, v] of Object.entries(donnees)) if (k.startsWith(PROPOSE) && typeof v === "string") calculs.set(ids?.get(k.slice(PROPOSE.length)) ?? k.slice(PROPOSE.length), v);
+  if (calculs.size === 0) return purchase;
+  return {
+    ...purchase,
+    toBuy: purchase.toBuy.map((b) => {
+      const calcul = b.kind === "direct" && b.lineIds.length === 1 ? calculs.get(b.lineIds[0]!) : undefined;
+      if (calcul === undefined || b.state !== "to_confirm") return b;
+      return { ...b, rules: [...(b.rules ?? []), { key: `propose:${b.key}`, text: `Proposé par Mobiiz, à vérifier : ${calcul}`, local: true, said: true }] };
+    }),
+  };
+}
 
 /** La question en attente d'une réponse (un doute), gardée dans la fiche le temps d'un tour. */
 export const DOUTE_EN_ATTENTE = "conversation:doute";
