@@ -288,7 +288,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
                   : etape === "confirmer" && !coche
                     ? "Coche la case pour confirmer."
                     : null;
-  const titre = etape === "produit" ? (verrouille ? "Ajoute ta quantité" : "Choisis précisément le produit") : etape === "quantite" ? "Où et pour quand ?" : etape === "resultat" ? (compat?.compatible ? "Un achat groupé correspond" : "Aucun achat groupé compatible pour le moment") : etape === "raison" ? "Pourquoi cet achat groupé ne te convient pas ?" : etape === "verification" ? "Ton entreprise" : "Confirmer mon besoin";
+  const titre = etape === "produit" ? (verrouille ? "Ajoute ta quantité" : "Choisis précisément le produit") : etape === "quantite" ? "Livraison ou retrait" : etape === "resultat" ? (compat?.compatible ? "Un achat groupé correspond" : "Aucun achat groupé compatible pour le moment") : etape === "raison" ? "Pourquoi cet achat groupé ne te convient pas ?" : etape === "verification" ? "Ton entreprise" : "Confirmer mon besoin";
 
   return (
     <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-[40rem]">
@@ -483,9 +483,15 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
           )
         ) : null}
         {etape === "raison" ? (
-          <Button className="w-full" disabled={!raison} onClick={() => { setApresRaison(true); setEtape(raison === "produit" ? "produit" : "quantite"); }}>
-            {raison === "produit" ? "Préciser la caractéristique" : raison === "reception" ? "Changer livraison ou retrait" : "Changer ma date"}
-          </Button>
+          <>
+            <Button className="w-full" disabled={!raison} onClick={() => { setApresRaison(true); setEtape(raison === "produit" ? "produit" : "quantite"); }}>
+              {raison === "produit" ? "Préciser la caractéristique" : raison === "reception" ? "Changer livraison ou retrait" : "Changer ma date"}
+            </Button>
+            {/* Greg, 29 novembre 2026 : toujours un retour ; on peut finalement rejoindre l'achat. */}
+            <Button variant="secondary" className="w-full" onClick={() => setEtape("resultat")}>
+              Revenir à cet achat groupé
+            </Button>
+          </>
         ) : null}
         {etape === "verification" ? (
           <Button className="w-full" disabled={!etat.verification.complete} onClick={() => setEtape("confirmer")}>

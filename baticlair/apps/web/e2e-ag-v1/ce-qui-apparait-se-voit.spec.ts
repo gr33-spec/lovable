@@ -105,7 +105,7 @@ test("petit iPhone : toucher « longueurs » ouvre aussitôt « Combien de longu
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await auDessusDesBarres(page, page.getByRole("link", { name: "Je ne trouve pas mon produit" }));
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page.getByRole("heading", { name: "Où et pour quand ?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Livraison ou retrait" })).toBeVisible();
   await expect(page.getByText(/^12 longueurs = /)).toBeVisible();
 });
 

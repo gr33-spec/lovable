@@ -183,7 +183,9 @@ export class AchatsGroupesV1Service {
       sessions: true,
       verification: await this.verification(tenant),
       habilitations: HABILITATIONS_V1,
-      raisons: RAISONS_NE_CONVIENT_PAS,
+      // Sessions : un seul regroupement par référence, département et session ; une autre date ou une autre réception ne
+      // font plus un autre achat (Greg, 29 novembre 2026). Seule une caractéristique différente change de référence.
+      raisons: RAISONS_NE_CONVIENT_PAS.filter((r) => r.id === "produit"),
       motifs: MOTIFS_V1,
       // Lot C : seuls les produits d'un métier ouvert se publient ; les filtres disent « Bientôt » pour les autres.
       produits: PRODUITS_V1.filter((p) => this.lotOuvert(p.lot)).map((p) => ({ type: p.type, libelle: p.libelle, lot: p.lot, unite: p.unite, conditionnements: p.conditionnements, caracteristiques: p.caracteristiques.map((c) => ({ attribut: c.attribut, libelle: c.libelle, options: c.options, importance: c.importance ?? "obligatoire" })) })),

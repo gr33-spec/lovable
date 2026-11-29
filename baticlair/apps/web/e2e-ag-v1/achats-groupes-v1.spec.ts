@@ -153,14 +153,15 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(page.getByText("10 palettes = 4 800 pièces")).toBeVisible();
   await capture(page, "03-produit-precis");
   await page.getByRole("button", { name: "Continuer" }).click();
-  // 2. Livraison ou retrait, date.
-  await expect(page.getByRole("heading", { name: "Où et pour quand ?" })).toBeVisible();
+  // 2. Livraison ou retrait (sessions : plus de date, le titre ne dit plus « pour quand »).
+  await expect(page.getByRole("heading", { name: "Livraison ou retrait" })).toBeVisible();
   await expect(page.getByText("Ardoise naturelle 32 × 22 · Espagne · 1er choix · 5 mm").or(page.getByText("Ardoise naturelle", { exact: true })).first()).toBeVisible();
   await expect(page.getByText("10 palettes = 4 800 pièces")).toBeVisible();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`12 rue du Port, ${zone().cp} ${zone().ville}`);
-  await page.getByLabel("J'ai besoin de ces matériaux avant le").fill(jourDans(45));
-  await page.getByLabel("J'ai besoin de ces matériaux avant le").blur();
+  // Sessions (Greg, 29 novembre 2026) : plus de date de besoin à choisir.
+  await expect(page.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);
+  await expect(page.getByText(/^Pas de date à choisir/)).toBeVisible();
   await expect(page.getByText("Ton adresse exacte n'est jamais montrée aux autres entreprises.")).toBeVisible();
   await capture(page, "04-quantite-date");
   await page.getByRole("button", { name: "Continuer" }).click();
@@ -184,7 +185,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await capture(page, "07-confirmer");
   await page.getByRole("button", { name: "Confirmer mon besoin" }).click();
   await expect(page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
-  await expect(page.getByText("Besoin confirmé", { exact: true })).toBeVisible();
+  await expect(page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
   // Sous 3 entreprises, « En cours de regroupement » à la place du volume (les trois appareils partagent la base : à la
   // troisième entreprise, le total s'affiche). ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le 16 novembre,
   // les noms se voyaient) : jamais le nom d'une entreprise, ni de case « Rester anonyme ».
@@ -228,20 +229,15 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await b.page.getByText("Retrait au dépôt").click();
   await b.page.getByText("Livraison sur chantier").click();
   await b.page.getByLabel("Lieu de livraison (privé)").fill("Perros-Guirec");
-  await b.page.getByLabel("J'ai besoin de ces matériaux avant le").fill(jourDans(50));
-  await b.page.getByLabel("J'ai besoin de ces matériaux avant le").blur();
   await b.page.getByRole("button", { name: "Continuer" }).click();
   await expect(b.page.getByRole("heading", { name: "Un achat groupé correspond" })).toBeVisible();
   await expect(b.page.getByText(zone().ville)).toHaveCount(0);
+  // Sessions : une autre date ou une autre réception ne font plus un autre achat ; seule une caractéristique différente.
   await b.page.getByRole("button", { name: "Cet achat groupé ne me convient pas" }).click();
-  await expect(b.page.getByText("Ma zone est différente")).toHaveCount(0);
-  for (const r of ["Ma date de besoin est différente", "Livraison ou retrait différent", "Une caractéristique du produit est différente"]) await expect(b.page.getByText(r)).toBeVisible();
+  await expect(b.page.getByText("Une caractéristique du produit est différente")).toBeVisible();
+  for (const r of ["Ma zone est différente", "Ma date de besoin est différente", "Livraison ou retrait différent"]) await expect(b.page.getByText(r)).toHaveCount(0);
   await capture(b.page, "09-ne-convient-pas");
-  await b.page.getByText("Ma date de besoin est différente").click();
-  await b.page.getByRole("button", { name: "Changer ma date" }).click();
-  // Même période : toujours le même achat, et la phrase « identique ».
-  await b.page.getByRole("button", { name: "Continuer" }).click();
-  await expect(b.page.getByText("Ce besoin est identique : rejoins cet achat groupé pour ne pas diviser les volumes.")).toBeVisible();
+  await b.page.getByRole("button", { name: "Revenir à cet achat groupé" }).click();
   await capture(b.page, "10-un-achat-correspond");
   await b.page.getByRole("button", { name: "Rejoindre cet achat groupé" }).click();
   await b.page.getByText("Dirigeant", { exact: true }).click();
@@ -250,7 +246,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(b.page.getByText("Rejoindra cet achat groupé après confirmation")).toBeVisible();
   await b.page.getByRole("checkbox", { name: /Je confirme que cette quantité/ }).check();
   await b.page.getByRole("button", { name: "Confirmer mon besoin" }).click();
-  await expect(b.page.getByText("Besoin confirmé", { exact: true })).toBeVisible();
+  await expect(b.page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
 
   // Modifier : la quantité, puis la date ; le besoin reste confirmé.
   await page.goto(besoinUrl);
@@ -397,10 +393,8 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
-  await page.getByLabel("J'ai besoin de ces matériaux avant le").fill(jourDans(40));
-  await page.getByLabel("J'ai besoin de ces matériaux avant le").blur();
   // Mobiiz dit pour chaque article s'il rejoint un achat ouvert ou en ouvre un.
-  await expect(page.getByText(/^(Rejoint un achat groupé ouvert|Ouvre un nouvel achat groupé)$/)).toHaveCount(2);
+  await expect(page.getByText(/^(Rejoint un achat groupé ouvert|Entre dans la session de ton département)$/)).toHaveCount(2);
   const conversions = page.getByRole("button", { name: /^Confirmer \d+ (pièces|m) par (palette|longueur)$/ });
   await expect(conversions).toHaveCount(2);
   await conversions.first().click();
@@ -416,7 +410,7 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   // Greg, 18 novembre 2026 : ce que j'ai lancé se retrouve dans Demandes › Groupées, avec la confirmation.
   await expect(page).toHaveURL(/\/demandes\?type=groupees&ajoutes=2/);
   await expect(page.getByRole("status").filter({ hasText: "Tes besoins sont confirmés" })).toBeVisible();
-  await expect(page.getByRole("tabpanel", { name: "Groupées" }).getByText(/Besoin confirmé/)).toHaveCount(2);
+  await expect(page.getByRole("tabpanel", { name: "Groupées" }).getByText(/Session ouverte/)).toHaveCount(2);
   await capture(page, "21-mes-besoins-2");
   // La fiche le dit : ces articles ne partent pas chez les négoces.
   await page.goto(`/chantiers/${q.body.projetId}`);
@@ -472,8 +466,6 @@ test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste co
   await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
-  await page.getByLabel("J'ai besoin de ces matériaux avant le").fill(jourDans(40));
-  await page.getByLabel("J'ai besoin de ces matériaux avant le").blur();
   await page.getByRole("button", { name: /^Confirmer \d+ pièces par palette$/ }).click();
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
