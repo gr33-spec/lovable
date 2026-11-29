@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, FileText } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Button, Card, INPUT, Skeleton } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
@@ -72,6 +73,9 @@ function OngletCatalogue({ data, reload }: { data: Catalogue; reload: () => void
   return (
     <div role="tabpanel" aria-label="Catalogue" className="flex flex-col gap-4">
       <p className="text-[15px] text-muted">Choisis un métier, puis règle ses familles : départements, rythme, minimum d&apos;artisans et références. Une famille en pause n&apos;ouvre plus de session ; une session en cours va toujours jusqu&apos;au bout.</p>
+      <Link href="/admin/articles" className="flex min-h-11 items-center self-start text-[15px] font-semibold underline underline-offset-4">
+        Quel article ajouter ? Voir les articles les plus fréquents
+      </Link>
       <label className="flex flex-col gap-1 text-[15px] font-semibold lg:max-w-sm">
         Métier
         <select className={INPUT} value={metier} onChange={(e) => setMetier(e.target.value)}>

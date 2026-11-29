@@ -199,3 +199,17 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await expect(b.page.getByText(/1\s778/).first()).toBeVisible();
   await Promise.all([a.ctx.close(), b.ctx.close(), g.ctx.close()]);
 });
+
+test("Admin › « Articles les plus fréquents » : on y va depuis le catalogue, des comptes seulement (Greg, 29 novembre 2026)", async ({ browser }) => {
+  const g = await admin(browser);
+  await g.page.goto("/admin/sessions-groupees");
+  await g.page.getByRole("tabpanel", { name: "Catalogue" }).getByRole("link", { name: /Voir les articles les plus fréquents/ }).click();
+  await expect(g.page.getByRole("heading", { name: "Articles les plus fréquents" })).toBeVisible();
+  await expect(g.page.getByText(/Tirés des listes envoyées aux négoces depuis le/)).toBeVisible();
+  await expect(g.page.getByRole("list", { name: "Articles les plus fréquents" }).getByRole("listitem").first().or(g.page.getByText("Aucune liste envoyée pour le moment."))).toBeVisible();
+  await g.page.getByLabel("Chercher un article").fill("zzz-introuvable");
+  await expect(g.page.getByText("Aucun article ne correspond.").or(g.page.getByText("Aucune liste envoyée pour le moment."))).toBeVisible();
+  await g.page.getByLabel("Chercher un article").fill("");
+  await capture(g.page, "admin-articles");
+  await g.ctx.close();
+});

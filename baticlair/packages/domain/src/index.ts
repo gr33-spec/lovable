@@ -91,6 +91,7 @@ export * from "./groupe/multimetier.js";
 export * from "./groupe/suivi-des-demandes.js";
 export * from "./groupe/achats-groupes-v1.js";
 export * from "./groupe/sessions-groupees.js";
+export * from "./groupe/articles-frequents.js";
 export * from "./groupe/reference-stricte.js";
 export * from "./groupe/regroupements.js";
 export * from "./groupe/offre-artisan.js";
