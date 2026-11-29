@@ -995,6 +995,14 @@ export class TakeoffService {
       await this.takeoffs.ajouterLignesLues(tenant, takeoff.id, apresEnregistre.takeoff.lecture, []);
       return this.reload(tenant, takeoff.id);
     }
+    // Un élément ajouté ou retiré sans question à poser (« ajoute 10 sacs de colle ») : la liste se recalcule et reste à
+    // l'écran, la discussion continue ; seul un élément qui ouvre une question rouvre les questions.
+    if (lectureChangee && !ouverte && takeoff.calculatedAt && !apresEnregistre.takeoff.calculatedAt) {
+      const at = new Date();
+      await this.takeoffs.startCalcul(tenant, takeoff.id, at, at);
+      await this.takeoffs.finishCalcul(tenant, takeoff.id, at);
+      return this.reload(tenant, takeoff.id);
+    }
     return apresEnregistre;
   }
 

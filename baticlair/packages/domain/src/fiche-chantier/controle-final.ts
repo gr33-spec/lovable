@@ -29,6 +29,11 @@ export function controleFinal(ref: Referential, fiche: FicheDeChantier, ecran: E
   const vue = vueDeLaFiche(ref, fiche, ecran, ids);
   const p = ecran.purchase;
   const garde = (cle: string) => fiche.donnees[`controle:${cle}`] === "garder";
+  // Doublons et surfaces : seulement ce que l'artisan a dit (dictée, phrase). Les lignes d'un devis se retranscrivent telles
+  // qu'écrites (§49.1 : jamais fusionnées ; deux lignes identiques qui se suivent ont déjà leur question, DUPLICATE_LINE).
+  const DIT = /^(?:voix|dit\d+):/;
+  const refDe = (lineId: string) => vue.elements.find((e) => (ids?.get(e.id) ?? e.id) === lineId || (ids && [...ids].some(([r, id]) => id === lineId && r.split(".")[0] === e.id)))?.id ?? lineId;
+  const dit = (lineIds: readonly string[]) => lineIds.some((l) => DIT.test(refDe(l)));
   const retirerLigne = (cle: string, _lineIds: readonly string[]): Modification => {
     const e = vue.articles.find((a) => a.cle === cle)?.element;
     return e ? { type: "retirer", element: e } : { type: "retirer_article", article: cle };
@@ -90,7 +95,7 @@ export function controleFinal(ref: Referential, fiche: FicheDeChantier, ecran: E
       vus.set(k, b);
       continue;
     }
-    if (garde(`doublon:${n(b.label)}`)) continue;
+    if (garde(`doublon:${n(b.label)}`) || !(dit(b.lineIds) || dit(avant.lineIds))) continue;
     problemes.push({
       code: "doublon",
       texte: `« ${b.label} » est deux fois dans la liste.`,
@@ -111,17 +116,17 @@ export function controleFinal(ref: Referential, fiche: FicheDeChantier, ecran: E
     parOuvrage.set(w.id, [...(parOuvrage.get(w.id) ?? []), e]);
   }
   for (const [, es] of parOuvrage) {
-    if (es.length < 2 || garde(`surfaces:${es.map((e) => e.id).join("+")}`)) continue;
+    if (es.length < 2 || !es.some((e) => DIT.test(e.id)) || garde(`surfaces:${es.map((e) => e.id).join("+")}`)) continue;
     const total = es.reduce((s, e) => s + Number(e.quantite!.replace(",", ".")), 0);
-    const dit = (x: number | string) => `${String(x).replace(".", ",")} m²`;
+    const enM2 = (x: number | string) => `${String(x).replace(".", ",")} m²`;
     problemes.push({
       code: "deux_surfaces",
-      texte: `« ${es[0]!.mots} » a ${es.length} surfaces (${es.map((e) => dit(e.quantite!)).join(", ")}).`,
+      texte: `« ${es[0]!.mots} » a ${es.length} surfaces (${es.map((e) => enM2(e.quantite!)).join(", ")}).`,
       doute: {
-        question: `Tu m'as donné ${es.length} surfaces pour la même couverture (${es.map((e) => dit(e.quantite!)).join(" et ")}). C'est quoi, la bonne ?`,
+        question: `Tu m'as donné ${es.length} surfaces pour la même couverture (${es.map((e) => enM2(e.quantite!)).join(" et ")}). C'est quoi, la bonne ?`,
         boutons: [
-          { label: `En tout (${dit(Math.round(total * 100) / 100)})`, modifications: [{ type: "mesure" as const, element: es[0]!.id, quantite: String(Math.round(total * 100) / 100), unite: "m²" }, ...es.slice(1).map((e): Modification => ({ type: "retirer", element: e.id }))] },
-          ...es.map((garde) => ({ label: `Seulement ${dit(garde.quantite!)}`, modifications: es.filter((e) => e !== garde).map((e): Modification => ({ type: "retirer", element: e.id })) })),
+          { label: `En tout (${enM2(Math.round(total * 100) / 100)})`, modifications: [{ type: "mesure" as const, element: es[0]!.id, quantite: String(Math.round(total * 100) / 100), unite: "m²" }, ...es.slice(1).map((e): Modification => ({ type: "retirer", element: e.id }))] },
+          ...es.map((garde) => ({ label: `Seulement ${enM2(garde.quantite!)}`, modifications: es.filter((e) => e !== garde).map((e): Modification => ({ type: "retirer", element: e.id })) })),
         ].slice(0, 4),
       },
     });

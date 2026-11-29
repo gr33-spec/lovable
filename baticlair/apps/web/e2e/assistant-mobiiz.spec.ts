@@ -105,7 +105,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   expect(lignes.some((l) => /Vis inox/.test(l))).toBe(false);
   // Annuler : la dernière phrase passée par la fiche, en entier (le retrait des vis et l'ajout de la colle).
   await assistant.getByRole("button", { name: "Annuler la dernière modification" }).click();
-  await expect(assistant.getByText("J'ai annulé « retire les vis et ajoute 10 sacs de colle C2 ».")).toBeVisible();
+  await expect(assistant.getByText("J'ai annulé « retire les vis, ajoute 10 sacs de colle C2 ».")).toBeVisible();
   lignes = (await ecran(page, id)).purchase.toBuy.map((b) => b.label);
   expect(lignes.some((l) => /colle C2/i.test(l))).toBe(false);
   expect(lignes.some((l) => /Vis inox/.test(l))).toBe(true);
@@ -264,7 +264,7 @@ test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou mic
   expect((await ecran(page, id)).purchase.toBuy.some((b) => /Mortier/.test(b.label))).toBe(false);
   await assistant.getByLabel("Ton message").fill("ajoute 6 sacs de mortier");
   await assistant.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(assistant.getByText(/ajouté « Mortier », 6 sacs/)).toBeVisible();
+  await expect(assistant.getByText(/Compris : j.ajoute « 6 sacs de mortier »/i)).toBeVisible();
   // Micro refusé : la phrase, le clavier reste.
   await page.evaluate(() => localStorage.setItem("fausse-dictee", "refus"));
   await assistant.getByRole("button", { name: "Dicter" }).click();
