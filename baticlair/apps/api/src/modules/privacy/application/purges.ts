@@ -24,6 +24,8 @@ export const DUREES = {
   /** L'observatoire des prix (Greg, 22 novembre 2026) : l'empreinte de la source effacée 12 mois après la clôture, la ligne supprimée à 3 ans. */
   empreintePrixMois: 12,
   lignePrixAns: 3,
+  /** Les offres des négoces d'une session d'achats groupés et leurs devis PDF : 12 mois après la fin de la session (Greg, 29 novembre 2026). */
+  offresSessionMois: 12,
 } as const;
 
 const PAQUET = 200;
@@ -67,6 +69,7 @@ export interface BilanPurge {
   evenementsWebhook: number;
   empreintesPrix: number;
   lignesPrix: number;
+  offresSessions: number;
 }
 
 export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = new Date()): Promise<BilanPurge> {
@@ -118,7 +121,27 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
   const lignesPrix = await prisma.observationPrix.deleteMany({ where: { le: { lt: ilYa(maintenant, { ans: DUREES.lignePrixAns }) } } });
   const empreintesPrix = await prisma.$executeRaw`UPDATE "observations_prix" SET "source" = 'efface:' || "id" WHERE "le" < ${ilYa(maintenant, { mois: DUREES.empreintePrixMois })} AND "source" NOT LIKE 'efface:%'`;
 
+  // Sessions d'achats groupés (Greg, 29 novembre 2026, ligne 26 du registre) : 12 mois après la fin d'une session (offre
+  // transmise, aucune offre, annulée), les consultations des négoces sont supprimées avec leurs offres et leurs devis PDF,
+  // et la copie de l'offre gardée sur le besoin de chaque artisan est effacée. La session elle-même (sans prix) reste.
+  const finSession = ilYa(maintenant, { mois: DUREES.offresSessionMois });
+  const sessionsFinies = await prisma.agSession.findMany({
+    where: { statut: { in: ["transmise", "sans_offre", "annulee"] }, OR: [{ transmisLe: { lt: finSession } }, { transmisLe: null, analyseLe: { lt: finSession } }, { transmisLe: null, analyseLe: null, clotureLe: { lt: finSession } }] },
+    select: { id: true },
+    take: PAQUET,
+  });
+  let offresSessions = 0;
+  for (const s of sessionsFinies) {
+    const [offres] = await prisma.$transaction([
+      prisma.agOffre.deleteMany({ where: { consultation: { sessionId: s.id } } }),
+      prisma.agConsultation.deleteMany({ where: { sessionId: s.id } }),
+      prisma.$executeRaw`UPDATE "besoin_groupe_v1" SET "offre_session" = NULL WHERE "offre_session" IS NOT NULL AND "achat_id" IN (SELECT "id" FROM "achat_groupe_v1" WHERE "session_id" = ${s.id}::uuid)`,
+    ]);
+    offresSessions += offres.count;
+  }
+
   return {
+    offresSessions,
     empreintesPrix,
     lignesPrix: lignesPrix.count,
     negocesInactifs: inactifs.length,

@@ -39,7 +39,27 @@ async function toucher(l: Locator) {
   await l.click();
 }
 
+/**
+ * Sur téléphone (Greg, 29 novembre 2026, version finale), une rubrique s'ouvre en plein écran (« Retour ») et Modèles /
+ * Couleurs en aperçu plein écran avec leur bandeau (« OK ») : on revient d'abord à l'écran d'entrée.
+ */
+async function revenirALEntree(page: Page) {
+  const rubrique = page.getByRole("dialog", { name: /^Rubrique / });
+  if (await rubrique.isVisible()) {
+    await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
+    await expect(rubrique).toHaveCount(0);
+  }
+  const ok = page.locator("#reglages-site").getByRole("button", { name: "OK", exact: true });
+  if (await ok.isVisible()) {
+    await ok.click();
+    await expect(ok).toHaveCount(0);
+  }
+}
+
 async function onglet(page: Page, nom: string) {
+  // Déjà ouverte en plein écran (téléphone) : rien à faire ; une autre : « Retour » d'abord.
+  if (await page.getByRole("tabpanel", { name: nom }).isVisible()) return;
+  await revenirALEntree(page);
   const t = page.getByRole("tab", { name: nom, exact: true });
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(t).toBeVisible();
@@ -48,7 +68,7 @@ async function onglet(page: Page, nom: string) {
 }
 
 /** Enregistré : la phrase, ou, sur téléphone quand il reste des changements à mettre en ligne, le bouton « Publier » qui la remplace. */
-const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").or(page.getByRole("button", { name: "Publier", exact: true })).first()).toBeVisible();
+const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").or(page.getByRole("button", { name: "Publier", exact: true })).filter({ visible: true }).first()).toBeVisible();
 const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible, [data-apercu-cache] [data-testid=apercu-page]").first();
 
 async function visiteur(browser: Browser, page: Page, telephone: boolean) {
@@ -120,6 +140,13 @@ test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) 
   await v.reload();
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
   // « Publier » met le nouveau modèle en ligne.
+  // Sur téléphone, « Publier » est sur l'écran d'entrée de « Mon site » : on y revient d'abord.
+  await revenirALEntree(page);
+  // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("Les exemples ne sont jamais publiés");
+    void d.accept();
+  });
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
   await v.reload();
@@ -134,6 +161,13 @@ test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) 
   await onglet(page, "Modèles");
   await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Horizon/ }));
   await enregistre(page);
+  // Sur téléphone, « Publier » est sur l'écran d'entrée de « Mon site » : on y revient d'abord.
+  await revenirALEntree(page);
+  // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("Les exemples ne sont jamais publiés");
+    void d.accept();
+  });
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
   await v.reload();

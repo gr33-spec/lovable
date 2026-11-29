@@ -94,7 +94,7 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   await page.goto("/");
   await expect(page.getByRole("main").getByText("Toiture de la passe mobile").first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Mon activité" }).getByText("Toiture de la passe mobile")).toHaveCount(1);
-  for (const lien of await page.getByRole("main").getByRole("link").all()) expect((await lien.boundingBox())!.height, "cible de 44 px sur l'accueil").toBeGreaterThanOrEqual(44);
+  for (const lien of await page.getByRole("main").getByRole("link").all()) expect((await lien.boundingBox())!.height, `cible de 44 px sur l'accueil : « ${(await lien.textContent())?.trim()} »`).toBeGreaterThanOrEqual(44);
   await tientSurLEcran(page, "Accueil");
 
   // 2. « Publier un besoin » : sur téléphone, le ＋ de la barre du bas (Greg, 18 novembre 2026 ; RÈGLE CHANGÉE : avant, un

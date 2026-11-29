@@ -90,6 +90,13 @@ export class AdminVueController {
     return this.vue.correctionsFrequentes();
   }
 
+  @Get("articles")
+  async articles(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    await this.pilotage.journal(user, "vue_articles_frequents");
+    return this.vue.articlesFrequents();
+  }
+
   @Get("promos")
   async promos(@CurrentUser() user: AuthenticatedUser) {
     await this.pilotage.exiger(user);

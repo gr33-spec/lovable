@@ -31,7 +31,8 @@ export const PHOTOS_DEFAUT: readonly PhotoDefaut[] = [
   { id: "neutre-2", metier: null, nom: "Façade rénovée", largeur: 1920, hauteur: 1440, credit: "Wikibenchris, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "neutre-3", metier: null, nom: "Chantier de maisons neuves", largeur: 1920, hauteur: 1173, credit: "Geolina163, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "neutre-4", metier: null, nom: "Maisons neuves terminées", largeur: 1920, hauteur: 1219, credit: null },
-  { id: "roofing", metier: "roofing", nom: "Toiture en tuiles en cours", largeur: 1613, hauteur: 890, credit: "Hauserphoton, CC BY-SA 3.0, Wikimedia Commons" },
+  // Greg, 29 novembre 2026 : une longère bretonne en ardoise (Unsplash, licence Unsplash ; avant : un toit de tuiles de Wikimedia).
+  { id: "roofing", metier: "roofing", nom: "Longère bretonne en ardoise", largeur: 1920, hauteur: 1081, credit: null },
   { id: "masonry", metier: "masonry", nom: "Murs en parpaings", largeur: 1920, hauteur: 1440, credit: "Kolforn, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "drywall", metier: "drywall", nom: "Cloisons en plaques de plâtre", largeur: 1920, hauteur: 1077, credit: "Asurnipal, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "painting", metier: "painting", nom: "Peinture au rouleau", largeur: 1920, hauteur: 1288, credit: "James Lee from Chester, NH, USA, CC BY 2.0, Wikimedia Commons" },

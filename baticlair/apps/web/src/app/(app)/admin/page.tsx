@@ -110,6 +110,7 @@ function Accueil() {
             { href: "/admin/parrainage", texte: "Parrainage" },
             { href: "/admin/supervision", texte: "Supervision" },
             { href: "/admin/promos", texte: "Codes promo" },
+            { href: "/admin/articles", texte: "Articles les plus fréquents" },
             { href: "/admin/corrections", texte: "Corrections les plus fréquentes" },
             { href: "/admin/catalogue", texte: "Catalogue" },
             { href: "/admin/emails", texte: "E-mails mis de côté" },
