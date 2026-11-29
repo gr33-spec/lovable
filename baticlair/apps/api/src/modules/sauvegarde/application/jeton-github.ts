@@ -14,12 +14,16 @@ export const CLES_GITHUB = `${EMETTEUR_GITHUB}/.well-known/jwks`;
 export const AUDIENCE_SAUVEGARDE = "mobiiz-sauvegarde";
 export const DEPOT = "gr33-spec/lovable";
 export const WORKFLOW = `${DEPOT}/.github/workflows/sauvegarde-base.yml@`;
+/** La veille du matin (Greg, 29 novembre 2026) : elle ne peut dire qu'une chose, « aucune sauvegarde réussie depuis 30 h ». */
+export const WORKFLOW_VEILLE = `${DEPOT}/.github/workflows/veille-sauvegarde.yml@`;
 
 export interface JetonSauvegarde {
   runId: string;
   ref: string;
   /** Vrai hors de `main` : un essai de l'alerte, jamais une sauvegarde qui compte. */
   essai: boolean;
+  /** Le fichier qui parle : la sauvegarde elle-même, ou la veille du matin. */
+  source: "sauvegarde" | "veille";
 }
 
 export class JetonRefuse extends Error {}
@@ -60,10 +64,11 @@ export async function verifierJetonGithub(jeton: string, lireCles: LireCles, mai
   if (typeof c.iat !== "number" || c.iat > sec + 60) throw new JetonRefuse("jeton du futur");
   if (typeof c.nbf === "number" && c.nbf > sec + 60) throw new JetonRefuse("jeton pas encore valable");
   if (c.repository !== DEPOT || c.repository_owner !== DEPOT.split("/")[0]) throw new JetonRefuse("dépôt refusé");
-  if (typeof c.workflow_ref !== "string" || !c.workflow_ref.startsWith(WORKFLOW)) throw new JetonRefuse("workflow refusé");
+  const source = typeof c.workflow_ref !== "string" ? null : c.workflow_ref.startsWith(WORKFLOW) ? "sauvegarde" : c.workflow_ref.startsWith(WORKFLOW_VEILLE) ? "veille" : null;
+  if (!source) throw new JetonRefuse("workflow refusé");
   if (typeof c.run_id !== "string" || !/^\d{1,20}$/.test(c.run_id)) throw new JetonRefuse("exécution illisible");
   if (typeof c.ref !== "string" || !c.ref.startsWith("refs/") || c.ref.length > 200) throw new JetonRefuse("branche illisible");
-  return { runId: c.run_id, ref: c.ref, essai: c.ref !== "refs/heads/main" };
+  return { runId: c.run_id, ref: c.ref, essai: c.ref !== "refs/heads/main", source };
 }
 
 /**

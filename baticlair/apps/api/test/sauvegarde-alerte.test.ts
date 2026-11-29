@@ -20,6 +20,7 @@ const jwk = { ...(publicKey.export({ format: "jwk" }) as Record<string, string>)
 const lireCles = async () => [jwk];
 
 const maintenant = () => Math.floor(Date.now() / 1000);
+const VEILLE_MAIN = "gr33-spec/lovable/.github/workflows/veille-sauvegarde.yml@refs/heads/main";
 function jeton(claims: Record<string, unknown> = {}, cle: KeyObject = privateKey, kid = "cle-test") {
   const b = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const corps = {
@@ -33,7 +34,8 @@ function jeton(claims: Record<string, unknown> = {}, cle: KeyObject = privateKey
 
 describe("le jeton de GitHub : seul notre workflow peut écrire", () => {
   it("accepte le vrai, sur main ; une autre branche est un essai", async () => {
-    expect(await verifierJetonGithub(jeton(), lireCles)).toEqual({ runId: "123456", ref: "refs/heads/main", essai: false });
+    expect(await verifierJetonGithub(jeton(), lireCles)).toEqual({ runId: "123456", ref: "refs/heads/main", essai: false, source: "sauvegarde" });
+    expect((await verifierJetonGithub(jeton({ workflow_ref: VEILLE_MAIN }), lireCles)).source).toBe("veille");
     const essai = await verifierJetonGithub(jeton({ ref: "refs/heads/claude/x", workflow_ref: "gr33-spec/lovable/.github/workflows/sauvegarde-base.yml@refs/heads/claude/x" }), lireCles);
     expect(essai.essai).toBe(true);
   });
@@ -131,6 +133,37 @@ describe("par l'API : le rapport, l'alerte, la veille", () => {
     expect(alertes[0]!.message).toContain("aucune sauvegarde réussie depuis le ");
     await ctx.prisma.sauvegardeRapport.create({ data: { statut: "reussie", runId: "10", ref: "refs/heads/main" } });
     expect((await veille().expect(200)).body).toEqual({ enRetard: false });
+  });
+
+  it("la veille du matin (Greg, 29 novembre 2026) : « absente » prévient ; elle ne peut rien dire d'autre, et la sauvegarde ne peut pas dire « absente »", async () => {
+    await envoyer({ statut: "reussie" }, jeton({ run_id: "1" })).expect(200);
+    alertes.length = 0;
+    await envoyer({ statut: "reussie", tables: 999 }, jeton({ run_id: "50", workflow_ref: VEILLE_MAIN })).expect(403);
+    await envoyer({ statut: "echec", etape: "x" }, jeton({ run_id: "51", workflow_ref: VEILLE_MAIN })).expect(403);
+    await envoyer({ statut: "absente" }, jeton({ run_id: "52" })).expect(403);
+    expect(alertes).toEqual([]);
+    await envoyer({ statut: "absente" }, jeton({ run_id: "53", workflow_ref: VEILLE_MAIN })).expect(200);
+    expect(alertes).toHaveLength(1);
+    expect(alertes[0]!.kind).toBe("sauvegarde_echec");
+    expect(alertes[0]!.message).toContain("aucune sauvegarde réussie depuis plus de 30 heures");
+    expect(alertes[0]!.message).toContain("La dernière réussie date du ");
+    // Une « absente » ne compte jamais comme une sauvegarde réussie.
+    const etat = await ctx.app.get(SauvegardeService).etat();
+    expect(etat.derniereReussie?.lien).toContain("/runs/1");
+    expect(etat.derniere?.statut).toBe("absente");
+    // Le même run rejoué ne prévient pas deux fois.
+    await envoyer({ statut: "absente" }, jeton({ run_id: "53", workflow_ref: VEILLE_MAIN })).expect(200);
+    expect(alertes).toHaveLength(1);
+  });
+
+  it("l'essai de la veille, depuis la branche de test : un e-mail d'essai, sans lien ni majuscules", async () => {
+    const essai = jeton({ run_id: "60", ref: "refs/heads/claude/saas-achat-artisans-prompt-1lyihx", workflow_ref: "gr33-spec/lovable/.github/workflows/veille-sauvegarde.yml@refs/heads/claude/saas-achat-artisans-prompt-1lyihx" });
+    await envoyer({ statut: "absente" }, essai).expect(200);
+    expect(alertes).toHaveLength(1);
+    expect(alertes[0]!.kind).toBe("sauvegarde_info");
+    expect(alertes[0]!.message).toContain("essai du contrôle du matin de la sauvegarde");
+    expect(alertes[0]!.message).not.toMatch(/ESSAI|https?:/);
+    expect((await ctx.app.get(SauvegardeService).etat()).derniere).toBeNull();
   });
 
   it("l'état pour la carte « Santé » : réservé à l'équipe", async () => {

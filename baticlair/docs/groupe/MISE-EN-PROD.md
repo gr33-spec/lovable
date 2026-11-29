@@ -164,7 +164,8 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
     (sans pooler) de ce rôle.
 - **Claude Code**, en même temps :
   - fait passer `MOBIIZ_API` de `https://api-test.mobiiz.fr` à l'API de production, dans
-    `.github/workflows/sauvegarde-base.yml` ;
+    `.github/workflows/sauvegarde-base.yml` ET `.github/workflows/veille-sauvegarde.yml` (la veille du matin, Greg,
+    29 novembre 2026) ;
   - lance le workflow à la main et lit « Test de restauration » ;
   - vérifie le rapport dans Admin (`GET /v1/admin/sauvegarde`).
 - Garder ou arrêter la sauvegarde du site de test : décision de Greg.
