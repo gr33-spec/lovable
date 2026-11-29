@@ -139,7 +139,7 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   const session = g.page.getByRole("tabpanel", { name: "Sessions" }).getByRole("button", { name: new RegExp(`Ardoise ${dep} · ${dep}`) }).first();
   await session.click();
   g.page.once("dialog", (d) => void d.accept());
-  await g.page.getByRole("button", { name: "Clôturer maintenant (essai)" }).click();
+  await g.page.getByRole("button", { name: "Clôturer la session maintenant (essai)" }).click();
   await expect(g.page.getByText(/Négoce du Limousin .* invité par 1 artisan · envoyé/)).toBeVisible();
 
   // Le négoce : son lien (boîte de test), le formulaire, le PDF obligatoire, la case de conformité.

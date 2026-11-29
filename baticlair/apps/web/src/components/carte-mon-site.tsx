@@ -22,7 +22,7 @@ export function CarteMonSite() {
   if (!data) return null;
   const titre = data.etat === "publie" ? "Ton site est en ligne" : data.etat === "brouillon" ? "Ton site est presque prêt" : "Fais ton site en 5 minutes";
   const phrase = data.etat === "publie" ? "Tes clients te trouvent et te demandent un devis." : data.etat === "brouillon" ? "Il te reste quelques réglages, puis « Publier »." : "Tes prestations, tes chantiers en photos, ton numéro : un vrai site pour ton entreprise.";
-  const bouton = "pressable inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-extrabold";
+  const bouton = "pressable inline-flex min-h-12 items-center justify-center rounded-full px-4 text-[15px] font-extrabold";
   return (
     <section aria-labelledby="t-carte-mon-site" className="accueil-apparait flex items-start gap-3 rounded-[20px] bg-surface p-4 shadow-card">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/20" aria-hidden="true">
@@ -40,7 +40,7 @@ export function CarteMonSite() {
             <Link href={`/e/${data.adresse}?depuis=mon-site`} className={`${bouton} bg-ink text-ground`}>
               Voir mon site
             </Link>
-            <Link href="/mon-site" className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4">
+            <Link href="/mon-site" className="inline-flex min-h-12 items-center text-[15px] font-semibold underline underline-offset-4">
               Modifier
             </Link>
           </div>
