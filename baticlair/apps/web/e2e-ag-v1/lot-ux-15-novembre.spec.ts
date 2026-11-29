@@ -125,6 +125,8 @@ test("un besoin groupé publié : pas de date à choisir (session), puis l'accue
   await page.getByRole("button", { name: "Continuer avec 1 article" }).click();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel(/Lieu de livraison/).fill("Rennes");
+  // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
+  await page.getByLabel(/Lieu de livraison/).blur();
   // Sessions (Greg, 29 novembre 2026 ; RÈGLE CHANGÉE : avant, une date de besoin, « Date proche », « Fin des participations ») :
   // plus de date à choisir ; la clôture est celle de la session.
   await expect(page.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);

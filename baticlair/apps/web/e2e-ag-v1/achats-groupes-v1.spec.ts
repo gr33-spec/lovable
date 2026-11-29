@@ -159,6 +159,8 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(page.getByText("10 palettes = 4 800 pièces")).toBeVisible();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`12 rue du Port, ${zone().cp} ${zone().ville}`);
+  // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
+  await page.getByLabel("Lieu de livraison (privé)").blur();
   // Sessions (Greg, 29 novembre 2026) : plus de date de besoin à choisir.
   await expect(page.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);
   await expect(page.getByText(/^Pas de date à choisir/)).toBeVisible();
@@ -167,7 +169,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await page.getByRole("button", { name: "Continuer" }).click();
   // 3. Aucun achat compatible : l'ouvrir.
   await expect(page.getByRole("heading", { name: "Aucun achat groupé compatible pour le moment" })).toBeVisible();
-  await expect(page.getByText(/Ce n'est pas une commande : tu décideras après réception d'une offre complète/)).toBeVisible();
+  await expect(page.getByText(/^Ton besoin rejoint la session .*Sans engagement d'achat/)).toBeVisible();
   await capture(page, "05-aucun-compatible");
   await page.getByRole("button", { name: "Ouvrir cet achat groupé" }).click();
   // La vérification de l'entreprise, la première fois seulement.
@@ -177,7 +179,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(page.getByText("Tu as déclaré être : Dirigeant.")).toBeVisible();
   await capture(page, "06-entreprise");
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page.getByText("Ouvrira un nouvel achat groupé après confirmation")).toBeVisible();
+  await expect(page.getByText("Rejoindra la session après confirmation")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirmer mon besoin" })).toBeDisabled();
   await page.getByRole("checkbox", { name: /Je confirme que cette quantité correspond à un besoin réel de mon entreprise/ }).check();
   // ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026) : plus de case « Rester anonyme ».
@@ -215,7 +217,13 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(b.page.getByRole("list", { name: "Achats groupés ouverts" }).getByText(/^\d+ entreprises? · .+ · clôture dans \d+ jours$/).first()).toBeVisible();
   await expect(b.page.getByRole("list", { name: "Achats groupés ouverts" }).getByRole("link").first()).toHaveAccessibleName(/, (Rejoindre|Voir)$/);
   await capture(b.page, "08b-liste-compacte");
-  await b.page.getByRole("link", { name: /Ardoise naturelle 32 × 22 · Espagne · 1er choix · 5 mm/ }).click();
+  // Sessions : la carte porte le nom de la référence du catalogue (ici, le catalogue de test : « Ardoise naturelle ») et mène au
+  // regroupement. Le catalogue de test a des références ouvertes (sans valeurs) : on rejoint donc avec le produit précis de A,
+  // comme le fait la carte d'une vraie référence (format, origine, choix), produit verrouillé.
+  const carteB = b.page.getByRole("list", { name: "Achats groupés ouverts" }).getByRole("link", { name: /^Ardoise naturelle/ }).first();
+  await expect(carteB).toHaveAttribute("href", /achat=/);
+  const achatId = new URLSearchParams((await carteB.getAttribute("href"))!.split("?")[1]).get("achat")!;
+  await b.page.goto(`/achats-groupes/nouveau?type=ardoise&format=32x22&origine=espagne&qualite=1&epaisseur=5&reception=livraison&achat=${achatId}`);
   // Greg, 8 novembre 2026 : le produit d'un achat ouvert par d'autres ne se modifie pas ; on ajoute sa quantité.
   await expect(b.page.getByRole("heading", { name: "Ajoute ta quantité" })).toBeVisible();
   await expect(b.page.getByText("Achat groupé ouvert par d'autres entreprises : tu ajoutes ta quantité, le produit ne se modifie pas.")).toBeVisible();
@@ -229,6 +237,8 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await b.page.getByText("Retrait au dépôt").click();
   await b.page.getByText("Livraison sur chantier").click();
   await b.page.getByLabel("Lieu de livraison (privé)").fill("Perros-Guirec");
+  // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
+  await b.page.getByLabel("Lieu de livraison (privé)").blur();
   await b.page.getByRole("button", { name: "Continuer" }).click();
   await expect(b.page.getByRole("heading", { name: "Un achat groupé correspond" })).toBeVisible();
   await expect(b.page.getByText(zone().ville)).toHaveCount(0);
@@ -243,7 +253,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await b.page.getByText("Dirigeant", { exact: true }).click();
   await b.page.getByRole("button", { name: "Enregistrer" }).click();
   await b.page.getByRole("button", { name: "Continuer" }).click();
-  await expect(b.page.getByText("Rejoindra cet achat groupé après confirmation")).toBeVisible();
+  await expect(b.page.getByText("Rejoindra la session après confirmation")).toBeVisible();
   await b.page.getByRole("checkbox", { name: /Je confirme que cette quantité/ }).check();
   await b.page.getByRole("button", { name: "Confirmer mon besoin" }).click();
   await expect(b.page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
@@ -352,28 +362,24 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   // Les liteaux tapés seuls ne disparaissent jamais : désactivés, avec la raison exacte.
   const liteaux = page.getByRole("listitem").filter({ has: page.getByText("Liteaux", { exact: true }) });
   await expect(liteaux.getByText("À préciser : section manquante")).toBeVisible();
-  // Greg, 12 novembre 2026 : « la case ne réagit pas ». Aucun appui n'est ignoré : la case d'un article à préciser
-  // dit ce qui manque, ouvre la précision, et l'article se coche tout seul dès qu'elle est donnée.
-  const ardoise35 = page.getByRole("listitem").filter({ has: page.getByText("À préciser : choix manquant") });
-  await ardoise35.getByRole("checkbox").click();
-  await expect(ardoise35.getByRole("status")).toContainText("Il manque : choix.");
+  // RÈGLE CHANGÉE (Greg, 29 novembre 2026 ; avant, toucher la case ouvrait la précision et cochait tout seul) : un article
+  // « À préciser » a sa case grisée ; « Préciser » d'abord, puis il devient cochable.
+  const ardoise35 = page.getByRole("listitem").filter({ hasText: /35x25|35 × 25/ });
+  await expect(ardoise35.getByText("À préciser : choix manquant")).toBeVisible();
+  await expect(ardoise35.getByRole("checkbox")).toBeDisabled();
+  await ardoise35.getByRole("button", { name: "Préciser" }).click();
+  await ardoise35.getByLabel("Choix").selectOption({ index: 1 });
+  await expect(ardoise35.getByRole("checkbox")).toBeEnabled();
   await expect(ardoise35.getByRole("checkbox")).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Choisis des articles" })).toBeDisabled();
-  // Le nom de l'article dit aussi « épaisseur à préciser » : on vise le champ, dont le libellé COMMENCE par « Épaisseur ».
-  const precisee = page.getByRole("listitem").filter({ has: page.getByLabel(/^Épaisseur/) });
-  await precisee.getByLabel("Choix").selectOption({ index: 1 });
-  await precisee.getByLabel(/^Épaisseur/).selectOption({ index: 1 });
-  await expect(precisee.getByRole("checkbox")).toBeChecked();
+  await ardoise35.getByRole("checkbox").check();
   await expect(page.getByRole("button", { name: "Continuer avec 1 article" })).toBeEnabled();
   // Au clavier aussi : Espace décoche, et le bouton redevient inactif.
-  await precisee.getByRole("checkbox").focus();
+  await ardoise35.getByRole("checkbox").focus();
   await page.keyboard.press("Space");
-  await expect(precisee.getByRole("checkbox")).not.toBeChecked();
-  await expect(page.getByRole("button", { name: "Choisis des articles" })).toBeDisabled();
-  // Ce qui ne se groupe pas est replié en bas, avec sa raison en une phrase (rien n'est caché).
-  await page.getByText(/ne peu(t|vent) pas être groupés?$/).click();
-  await expect(page.getByRole("list", { name: "Articles qui ne peuvent pas être groupés" })).toContainText("Parpaing creux 20x20x50");
-  await expect(page.getByRole("list", { name: "Articles qui ne peuvent pas être groupés" })).toContainText("Pas encore proposé en achat groupé");
+  await expect(ardoise35.getByRole("checkbox")).not.toBeChecked();
+  // Ce qui n'est pas au catalogue des achats groupés n'apparaît pas (Greg, 29 novembre 2026 ; avant : replié en bas).
+  await expect(page.getByText("Parpaing creux 20x20x50")).toHaveCount(0);
   // Rien n'est coché d'office.
   await expect(page.getByRole("button", { name: "Choisis des articles" })).toBeDisabled();
   await capture(page, "18-selection-par-lot");
@@ -393,6 +399,8 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
+  // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
+  await page.getByLabel("Lieu de livraison (privé)").blur();
   // Mobiiz dit pour chaque article s'il rejoint un achat ouvert ou en ouvre un.
   await expect(page.getByText(/^(Rejoint un achat groupé ouvert|Entre dans la session de ton département)$/)).toHaveCount(2);
   const conversions = page.getByRole("button", { name: /^Confirmer \d+ (pièces|m) par (palette|longueur)$/ });
@@ -466,6 +474,8 @@ test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste co
   await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
+  // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
+  await page.getByLabel("Lieu de livraison (privé)").blur();
   await page.getByRole("button", { name: /^Confirmer \d+ pièces par palette$/ }).click();
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();

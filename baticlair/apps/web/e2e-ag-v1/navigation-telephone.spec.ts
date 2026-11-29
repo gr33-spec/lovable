@@ -116,11 +116,6 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
   await expect(page.getByRole("button", { name: "Réponses reçues" }).or(page.getByRole("link", { name: "Réponses reçues" })).first()).toBeVisible();
   await sortes.getByRole("tab", { name: "Groupées" }).click();
   await expect(page).toHaveURL(/\/demandes\?type=groupees$/);
-  // Les anciens groupés (commande du mois, formulaire d'octobre) ne s'ouvrent plus, même par leur adresse.
-  for (const ancien of ["/groupe", "/achats-groupes/lancer"]) {
-    await page.goto(ancien);
-    await expect(page, ancien).toHaveURL(/\/achats-groupes$/);
-  }
   await expect(page.getByText("Aucun besoin groupé pour le moment")).toBeVisible();
 
   // Groupés : ce qui se passe autour de moi, sans « Mes besoins » ni bouton flottant sur téléphone.
@@ -157,6 +152,11 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
   // Greg, 29 novembre 2026 : l'ancienne page « Mes besoins groupés » n'existe plus ; son adresse mène à Demandes › Groupées.
   await page.goto("/achats-groupes/mes-besoins");
   await expect(page).toHaveURL(/\/demandes\?type=groupees$/);
+  // Les anciens groupés (commande du mois, formulaire d'octobre) ne s'ouvrent plus, même par leur adresse.
+  for (const ancien of ["/groupe", "/achats-groupes/lancer"]) {
+    await page.goto(ancien);
+    await expect(page, ancien).toHaveURL(/\/achats-groupes$/);
+  }
   await page.goto("/chantiers");
   await expect(page.getByRole("heading", { name: "Quantitatifs", level: 1 })).toBeVisible();
 });

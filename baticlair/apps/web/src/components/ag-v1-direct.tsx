@@ -376,7 +376,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
         compat.compatible ? (
           <div className={`${CARTE} flex flex-col gap-3 p-4`}>
             <p className="text-[15px] text-muted">
-              Zone : {zoneLisible(compat.compatible.zone)} · ouvert jusqu&apos;au {dateCourte(compat.compatible.ouvertJusquau)}
+              Zone : {zoneLisible(compat.compatible.zone)} · clôture de la session le {dateCourte(compat.compatible.ouvertJusquau)}
             </p>
             <Volumes achat={compat.compatible} comprendre />
             {identique ? (
@@ -393,9 +393,8 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
             {compat.ouverture.possible ? (
               <p className="text-[16px] leading-relaxed">
                 {compat.urgent ? <span className="mb-2 block text-[15px] font-semibold text-warn">{compat.urgent}</span> : null}
-                {compat.session
-                  ? `Ton besoin rejoint la session ${compat.session.famille.toLowerCase()}${compat.session.clotureLe ? ` : clôture le ${dateCourte(compat.session.clotureLe)}` : ""}. D'autres artisans de ${compat.zone.nom} la rejoignent. Sans engagement d'achat : tu recevras l'offre obtenue par Mobiiz.`
-                  : `Tu peux ouvrir ce besoin jusqu'au ${dateCourte(compat.ouverture.ouvertJusquau)}. D'autres entreprises de ${compat.zone.nom} pourront le rejoindre. Ce n'est pas une commande : tu décideras après réception d'une offre complète.`}
+                {/* Sessions seulement (Greg, 29 novembre 2026) : l'ancienne ouverture libre « jusqu'au … » n'existe plus. */}
+                {`Ton besoin rejoint la session ${(compat.session?.famille ?? "de ton département").toLowerCase()}${compat.session?.clotureLe ? ` : clôture le ${dateCourte(compat.session.clotureLe)}` : ""}. D'autres artisans de ${compat.zone.nom} la rejoignent. Sans engagement d'achat : tu recevras l'offre obtenue par Mobiiz.`}
               </p>
             ) : (
               <p role="alert" className="text-[16px] font-semibold text-danger">
@@ -432,7 +431,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
             <p className="text-[15px] text-muted">
               Zone {zoneLisible(compat.zone)} · {compat.session?.clotureLe ? `session du ${dateCourte(compat.session.clotureLe)}` : "session de ton département"} · {reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
             </p>
-            <p className="mt-1 text-[15px] font-bold">{compat.session ? "Rejoindra la session après confirmation" : rejoindre ? "Rejoindra cet achat groupé après confirmation" : "Ouvrira un nouvel achat groupé après confirmation"}</p>
+            <p className="mt-1 text-[15px] font-bold">{/* Sessions seulement (Greg, 29 novembre 2026). */}{"Rejoindra la session après confirmation"}</p>
           </div>
           <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
             <input type="checkbox" checked={coche} onChange={(e) => setCoche(e.target.checked)} className="mt-1 size-5 shrink-0 accent-accent" />
