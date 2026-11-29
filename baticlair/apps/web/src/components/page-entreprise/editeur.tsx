@@ -350,7 +350,7 @@ function TelephoneEntier({ contenu, testid, clic, defile, cible }: { contenu: Co
  * couche est fixe, posée là où commence la page ; une cale garde sa place dans le flux. Clavier ouvert (menu caché), elle
  * descend jusqu'en bas.
  */
-function CoucheTelephone({ basse, children }: { basse: boolean; children: React.ReactNode }) {
+function CoucheTelephone({ basse, sansNav = false, children }: { basse: boolean; /** Le bandeau de choix remplace la barre du bas (même hauteur). */ sansNav?: boolean; children: React.ReactNode }) {
   const cale = useRef<HTMLDivElement>(null);
   const [haut, setHaut] = useState<number | null>(null);
   useEffect(() => {
@@ -373,7 +373,7 @@ function CoucheTelephone({ basse, children }: { basse: boolean; children: React.
     <>
       <div ref={cale} aria-hidden="true" style={{ height: `calc(100dvh - ${haut ?? 0}px - var(--nav-space))` }} />
       {haut === null ? null : (
-        <div className="fixed left-0 right-0 z-20 flex gap-2 pr-3" style={{ top: haut, bottom: basse ? 8 : "calc(var(--nav-height) + var(--nav-gap) + 2px)" }}>
+        <div className="fixed left-0 right-0 z-20 flex gap-2 pr-3" style={{ top: haut, bottom: basse ? 8 : sansNav ? "calc(78px + env(safe-area-inset-bottom))" : "calc(var(--nav-height) + var(--nav-gap) + 2px)" }}>
           {children}
         </div>
       )}
@@ -1313,6 +1313,10 @@ export function EditeurMaPage() {
   };
 
   const libelleActif = ONGLETS.find((o) => o.id === actif)?.libelle ?? "";
+  // Téléphone (Greg, 28 novembre 2026) : Modèles et Couleurs se règlent dans le bandeau du bas, sur l'aperçu en grand ; les
+  // autres rubriques prennent toute la hauteur, sans aperçu.
+  const bandeau = !ordinateur && (actif === "modeles" || actif === "couleurs");
+  const rubriqueSeule = !ordinateur && !!actif && !bandeau;
   const barreOnglets = (
     <div role="tablist" aria-label="Réglages du site" aria-orientation={ordinateur ? "horizontal" : "vertical"} className={ordinateur ? "grid grid-cols-4 gap-1.5" : "flex h-full flex-col gap-0.5"}>
       {ONGLETS.map(({ id, libelle, Icone }) => {
@@ -1347,7 +1351,7 @@ export function EditeurMaPage() {
     ) : (
       // Téléphone (Greg, 18 novembre 2026) : un tiroir qui monte du bas, la moitié de l'écran au plus ; le téléphone reste
       // visible au-dessus, en entier, et change en direct. Il ne recouvre rien : il prend sa place sous l'aperçu.
-      <section key={actif} id="reglages-site" role="tabpanel" aria-label={libelleActif} className="flex max-h-[min(50dvh,58%)] min-h-0 shrink animate-rise flex-col overflow-hidden rounded-[22px] bg-surface shadow-float ring-1 ring-ink/5">
+      <section key={actif} id="reglages-site" role="tabpanel" aria-label={libelleActif} className={`flex min-h-0 animate-rise flex-col overflow-hidden rounded-[22px] bg-surface shadow-float ring-1 ring-ink/5 ${rubriqueSeule ? "flex-1" : "max-h-[min(50dvh,58%)] shrink"}`}>
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line py-1.5 pr-1.5 pl-4">
           <h2 className="text-[17px] font-extrabold">{libelleActif}</h2>
           <button type="button" onClick={() => setOnglet(null)} aria-label={`Fermer les réglages ${libelleActif}`} className="pressable flex min-h-11 items-center gap-1 rounded-full bg-black/5 px-3 text-[14px] font-bold">
@@ -1393,7 +1397,7 @@ export function EditeurMaPage() {
           </section>
         </div>
       ) : (
-        <CoucheTelephone basse={typing}>
+        <CoucheTelephone basse={typing} sansNav={bandeau}>
           {/* Une colonne d'onglets collée à gauche, qui fait un L avec le menu de l'app ; à droite, le téléphone en entier ; le
               tiroir des réglages sous lui. Rien ne recouvre rien (Greg, 18 novembre 2026). */}
           <nav aria-label="Onglets des réglages" className="w-[76px] shrink-0 rounded-r-[20px] bg-surface p-1 shadow-card ring-1 ring-ink/5">
@@ -1405,7 +1409,10 @@ export function EditeurMaPage() {
             <BandeauRetrait retraitLe={data?.publication?.retraitLe ?? null} compact />
             {/* Spécialiste UI/UX (19 novembre 2026) : tiroir ouvert sur un petit iPhone, il ne restait qu'une bande du téléphone.
                 L'aperçu garde au moins 38 % de la colonne, le tiroir défile en dessous ; sa barre « Appeler » s'efface. */}
-            <section className={`flex min-h-0 flex-1 flex-col gap-1.5${actif ? " min-h-[38%]" : ""}`} aria-label="Aperçu de mon site">
+            {/* Greg, 28 novembre 2026 : sur une rubrique à remplir (Photos, Prestations, Chantiers, À propos, Contact, Publier),
+                plus d'aperçu, le contenu prend toute la hauteur ; « Publier » et « Voir mon site » restent en haut. Sur Modèles
+                et Couleurs, l'aperçu prend tout l'écran et le bandeau de choix remplace la barre du bas. */}
+            <section className={`flex min-h-0 flex-col gap-1.5 ${rubriqueSeule ? "shrink-0" : "flex-1"}`} aria-label={rubriqueSeule ? "Mon site" : "Aperçu de mon site"}>
               {/* Une seule ligne : l'état (ou « le rendre visible ») à gauche, « Voir mon site » en petit à droite. */}
               <div className="flex min-h-11 shrink-0 items-center gap-2">
                 {aPublier && etat !== "enregistrement" && !erreur ? (
@@ -1423,14 +1430,56 @@ export function EditeurMaPage() {
                   <Eye size={14} aria-hidden="true" /> Voir mon site
                 </button>
               </div>
-              <div className="min-h-0 flex-1">
-                <CadreApercu contenu={contenu} ecran="telephone" ajuste cible={actif ? CIBLE_APERCU[actif] : null} />
+              {/* Caché (pas retiré) sur une rubrique à remplir : il garde sa place et son défilement pour le retour. */}
+              <div className={rubriqueSeule ? "pointer-events-none invisible fixed inset-x-0 top-0 -z-10 h-[70dvh]" : "min-h-0 flex-1"} aria-hidden={rubriqueSeule || undefined} data-apercu-cache={rubriqueSeule ? "" : undefined}>
+                <CadreApercu contenu={contenu} ecran="telephone" ajuste cible={bandeau ? "haut" : actif ? CIBLE_APERCU[actif] : null} />
               </div>
             </section>
-            {reglages}
+            {bandeau ? null : reglages}
           </div>
         </CoucheTelephone>
       )}
+      {bandeau && actif === "modeles" ? (
+        <BandeauChoix titre="Modèles" onOk={() => setOnglet(null)}>
+          <div role="radiogroup" aria-label="Modèle du site" className="flex items-center gap-2">
+            {(data.choix.modeles ?? []).map((m, i) => {
+              const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
+              return (
+                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => { changer("modele", i === 0 ? null : m.id); remonterApercu(); }} className={`pressable min-h-12 shrink-0 rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap text-ink ${choisi ? "ring-[3px] ring-accent" : "ring-1 ring-line"}`}>
+                  {m.nom}
+                </button>
+              );
+            })}
+          </div>
+        </BandeauChoix>
+      ) : null}
+      {bandeau && actif === "couleurs" ? (
+        <BandeauChoix titre="Couleurs" onOk={() => setOnglet(null)}>
+          <div role="radiogroup" aria-label="Palettes" className="flex items-center gap-2.5">
+            {PALETTES_SITE.map((p) => {
+              const choisie = (r.couleur ?? "").toLowerCase() === p.teinte.toLowerCase() && (r.couleurBoutons ?? "#FED206").toLowerCase() === p.boutons.toLowerCase();
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={choisie}
+                  aria-label={p.nom}
+                  onClick={() => {
+                    changer("couleur", p.teinte);
+                    changer("couleurBoutons", p.boutons.toLowerCase() === "#fed206" ? null : p.boutons);
+                    remonterApercu();
+                  }}
+                  className={`pressable grid size-12 shrink-0 place-items-center rounded-full ${choisie ? "ring-[3px] ring-accent ring-offset-2 ring-offset-surface" : "ring-1 ring-line"}`}
+                >
+                  {/* Une pastille : la teinte, et la couleur des boutons en demi-lune. */}
+                  <span aria-hidden="true" className="size-10 rounded-full" style={{ background: `linear-gradient(135deg, ${p.teinte} 0 55%, ${p.boutons} 55% 100%)` }} />
+                </button>
+              );
+            })}
+          </div>
+        </BandeauChoix>
+      ) : null}
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}
     </>
@@ -1438,24 +1487,49 @@ export function EditeurMaPage() {
 }
 
 /**
+ * LE BANDEAU DE CHOIX DU TÉLÉPHONE (Greg, 28 novembre 2026 : « petite correction, sans refonte »). Sur « Modèles » et
+ * « Couleurs », il prend la place de la barre de navigation du bas, et l'aperçu prend tout le reste de l'écran. Couleurs :
+ * une rangée de pastilles rondes, sans texte (les palettes : la teinte et la couleur des boutons) ; Modèles : leurs noms en
+ * boutons. Le choix actif est entouré de jaune ; un toucher change l'aperçu tout de suite et le ramène en haut du site.
+ * « OK » referme le bandeau et rend la barre de navigation.
+ */
+function BandeauChoix({ titre, children, onOk }: { titre: string; children: React.ReactNode; onOk: () => void }) {
+  return (
+    // Le bandeau EST le panneau de la rubrique ouverte (les onglets de gauche le pilotent : `aria-controls`).
+    <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-line bg-surface px-3 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto overscroll-contain py-1 pl-0.5 [scrollbar-width:none]">{children}</div>
+      <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
+        OK
+      </button>
+    </div>
+  );
+}
+
+/** L'aperçu du téléphone revient en haut du site après un choix du bandeau. */
+const remonterApercu = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="apercu-page"]')?.scrollTo({ top: 0, behavior: "smooth" }));
+
+/**
  * Le dessin d'un modèle, en blocs, aux couleurs choisies : de quoi reconnaître l'habillage avant de le toucher (le vrai
- * site, à côté, change aussitôt). « Atelier » : accueil sombre sur photo ; « Sobre » : clair, texte et photo côte à côte.
+ * site, à côté, change aussitôt). « Original » : accueil sombre sur photo ; « Horizon » : blanc, la photo coupée en biais.
  */
 function Miniature({ modele, teinte, boutons }: { modele: string; teinte: string; boutons: string }) {
   const trait = (w: string, h = 4, c = "rgba(255,255,255,.85)") => <span className="block rounded-full" style={{ width: w, height: h, background: c }} />;
-  if (modele === "sobre")
+  if (modele === "horizon")
     return (
-      <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-[#fbf8f3] p-2">
-        <span className="flex items-center justify-between">{trait("30%", 4, "#15120e")}{trait("14%", 6, boutons)}</span>
-        <span className="grid flex-1 grid-cols-2 gap-2">
+      <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-white p-2">
+        <span className="flex items-center justify-between">{trait("30%", 4, "#152839")}{trait("14%", 6, boutons)}</span>
+        <span className="relative grid flex-1 grid-cols-2 gap-2">
           <span className="flex flex-col justify-center gap-1">
-            {trait("80%", 6, "#15120e")}
-            {trait("55%", 6, teinte)}
+            {trait("85%", 7, "#152839")}
+            {trait("60%", 7, "#152839")}
             {trait("40%", 6, boutons)}
           </span>
-          <span className="rounded-lg" style={{ background: `color-mix(in srgb, ${teinte} 45%, #c9c2b6)` }} />
+          <span className="relative">
+            <span className="absolute inset-0" style={{ background: teinte, clipPath: "polygon(18% 0, 100% 0, 100% 100%, 0 100%)", transform: "translateX(-6px)" }} />
+            <span className="absolute inset-0" style={{ background: `color-mix(in srgb, ${teinte} 35%, #c9d0d6)`, clipPath: "polygon(22% 0, 100% 0, 100% 100%, 6% 100%)" }} />
+          </span>
         </span>
-        <span className="h-2 rounded-sm" style={{ background: teinte }} />
+        <span className="h-2 rounded-sm bg-[#e9edf0]" />
       </span>
     );
   return (

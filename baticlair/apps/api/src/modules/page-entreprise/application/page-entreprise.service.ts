@@ -8,6 +8,7 @@ import {
   TEINTES,
   COULEURS_BOUTONS,
   MODELES_SITE,
+  MODELE_DES_NOUVELLES_PAGES,
   modeleDe,
   CHAMPS_PUBLIES,
   instantaneLu,
@@ -156,7 +157,7 @@ export class PageEntrepriseService {
       try {
         // La page se fabrique toute seule : les prestations du métier sont proposées (l'artisan les garde, corrige ou
         // retire ; la page reste privée tant qu'il ne l'a pas rendue visible).
-        return await this.prisma.pageEntreprise.create({ data: { companyId, adresse, prestations: themeDuMetier(e.trades[0]).prestations.map((x) => ({ ...x })) } });
+        return await this.prisma.pageEntreprise.create({ data: { companyId, adresse, modele: MODELE_DES_NOUVELLES_PAGES, prestations: themeDuMetier(e.trades[0]).prestations.map((x) => ({ ...x })) } });
       } catch (err) {
         // Deux ouvertures simultanées : la page existe déjà, ou l'adresse vient d'être prise par une autre.
         const p = await this.prisma.pageEntreprise.findUnique({ where: { companyId } });
@@ -164,7 +165,7 @@ export class PageEntrepriseService {
         this.logger.warn({ err: String(err) }, "page_entreprise_adresse_course");
       }
     }
-    return this.prisma.pageEntreprise.create({ data: { companyId, adresse: `entreprise-${companyId.slice(0, 8)}` } });
+    return this.prisma.pageEntreprise.create({ data: { companyId, adresse: `entreprise-${companyId.slice(0, 8)}`, modele: MODELE_DES_NOUVELLES_PAGES } });
   }
 
   private async adressePrise(adresse: string): Promise<boolean> {

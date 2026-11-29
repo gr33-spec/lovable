@@ -24,6 +24,9 @@ import {
   prixDes,
   rappelRenouvellementDu,
   revenuMensuelRecurrent,
+  appliquerOffre,
+  prixDeLAbonnement,
+  tarifEnCours,
 } from "../src/index.js";
 
 /** L'abonnement artisan (Greg, 24 octobre 2026 ; prix du 30 octobre : Essentiel et Pro), essai jusqu'à 30 jours après les premiers résultats, 60 jours sans dépôt. */
@@ -83,7 +86,8 @@ describe("le paywall", () => {
     expect(actionPermise(bloque, "voir_resultats", d("2027-01-02"))).toBe(false);
   });
   it("l'écran dit le prix et l'économie réelle du premier cycle", () => {
-    expect(phrasePaywall()).toBe("Ton essai est terminé. Continue dès 29 € HT par mois.");
+    expect(phrasePaywall()).toBe("Ton essai est terminé. Continue dès 19,90 € HT par mois.");
+    expect(phrasePaywall({ ...REGLAGES_ABONNEMENT_DEFAUT, offreLancement: false })).toBe("Ton essai est terminé. Continue dès 29,90 € HT par mois.");
     expect(phraseEconomiePremierCycle(ecartDuCycle([1200, 1540, 1310], 1200))).toBe("Sur ton premier cycle : 340 € d'écart avec le prix le plus cher reçu");
     expect(ecartDuCycle([1200], null)).toBeNull();
   });
@@ -105,29 +109,45 @@ describe("les factures et les rappels", () => {
     const m = emailRappelEssai("j7", { ecart: 340, lien: "https://exemple.fr/abonnement", nomApp: "Mobiiz" });
     expect(m.objet).toBe("Ton essai Mobiiz se termine dans 7 jours");
     expect(m.texte).toContain("Sur ton premier cycle : 340 € d'écart avec le prix le plus cher reçu.");
-    expect(m.texte).toContain("Pro à 29 € HT par mois, ou Pro Max à 49 € HT par mois, sans engagement.");
+    // Pro Max masqué au lancement (Greg, 28 novembre 2026) : seul Pro est proposé, au prix de l'offre en cours.
+    expect(m.texte).toContain("Pro à 19,90 € HT par mois, sans engagement.");
+    expect(m.texte).not.toContain("Pro Max");
   });
 });
 
-/** LES DEUX FORMULES (RÈGLE CHANGÉE, Greg, 15 novembre 2026) : Pro 29 € HT et Pro Max 49 € HT par mois, sans engagement. Avant : Essentiel 19,90 € et Pro 39,90 €. */
+/**
+ * LES FORMULES (RÈGLE CHANGÉE, Greg, 28 novembre 2026, offre de lancement) : Pro à 19,90 € HT par mois pendant l'offre
+ * (29,90 € ensuite), Pro Max 49 € HT masqué au lancement. Avant (15 novembre) : Pro 29 € et Pro Max 49 €, tous deux proposés.
+ */
 describe("Pro ou Pro Max", () => {
-  it("les prix par défaut : 29 € et 49 € par mois ; les anciens essentiel, mensuel et annuel comptent comme Pro", () => {
-    expect(REGLAGES_ABONNEMENT_DEFAUT).toMatchObject({ prixMensuelProHtCentimes: 2900, prixMensuelProMaxHtCentimes: 4900 });
-    expect(prixDeFormule("pro")).toBe(2900);
+  it("les prix par défaut : l'offre de lancement allumée (19,90 €), 29,90 € coupée ; Pro Max 49 € ; les anciens essentiel, mensuel et annuel comptent comme Pro", () => {
+    expect(REGLAGES_ABONNEMENT_DEFAUT).toMatchObject({ offreLancement: true, prixMensuelProHtCentimes: 1990, prixMensuelProMaxHtCentimes: 4900 });
+    expect(prixDeFormule("pro")).toBe(1990);
     expect(prixDeFormule("promax")).toBe(4900);
-    expect(prixDes()).toBe("29 €");
+    expect(prixDes()).toBe("19,90 €");
+    const coupee = { ...REGLAGES_ABONNEMENT_DEFAUT, offreLancement: false };
+    expect(prixDes(coupee)).toBe("29,90 €");
+    expect([tarifEnCours(REGLAGES_ABONNEMENT_DEFAUT), tarifEnCours(coupee)]).toEqual(["lancement", "normal"]);
+    // Un prix de Pro enregistré à la main avant le 28 novembre (29 €) n'est plus lu : il suit l'offre, comme Stripe.
+    expect(appliquerOffre({ ...coupee, prixMensuelProHtCentimes: 2900 }).prixMensuelProHtCentimes).toBe(2990);
+    // L'abonné garde son tarif : un abonné de lancement reste à 19,90 € même l'offre coupée.
+    expect(prixDeLAbonnement("pro", "mensuel", appliquerOffre(coupee, "lancement"))).toBe(1990);
+    expect(prixDeLAbonnement("pro", "annuel", appliquerOffre(coupee, "lancement"))).toBe(19900);
+    expect(prixDeLAbonnement("pro", "annuel", appliquerOffre(coupee))).toBe(29900);
     expect(["promax", "pro", "essentiel", "mensuel", "annuel", null].map(formuleDe)).toEqual(["promax", "pro", "pro", "pro", "pro", "pro"]);
   });
-  it("le paywall et /tarifs : Pro mis en avant, puis Pro Max ; aucun nombre d'analyses (plafond caché)", () => {
-    const [essentiel, pro] = offresAbonnement();
-    // Le mensuel n'a pas bougé ; l'annuel s'y ajoute (Greg, 12 novembre 2026 : dix mois facturés pour douze, `abonnement-annuel.test.ts`).
-    const { annuel, ...mensuel } = essentiel!;
-    expect(mensuel).toEqual({ formule: "pro", titre: "Pro", badge: null, prix: "29 € HT par mois", details: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Achats groupés : tu vois le négoce retenu et tu commandes", "Sans engagement, résiliable quand tu veux"], enAvant: true });
-    expect(annuel).toMatchObject({ prix: "290 € HT par an", equivalent: "soit 24,17 € HT par mois" });
-    expect(pro).toMatchObject({ formule: "promax", titre: "Pro Max", prix: "49 € HT par mois", details: ["Tout le Pro", "Pour ceux qui font analyser beaucoup de documents : une limite d'usage bien plus haute", "Sans engagement, résiliable quand tu veux"], enAvant: false });
+  it("le paywall et /tarifs : Pro seul (Pro Max masqué au lancement), le prix normal barré et la garantie pendant l'offre ; aucun nombre d'analyses", () => {
+    const offres = offresAbonnement();
+    expect(offres.map((o) => o.formule)).toEqual(["pro"]);
+    const { annuel, ...mensuel } = offres[0]!;
+    expect(mensuel).toEqual({ formule: "pro", titre: "Pro", badge: "Offre de lancement", prix: "19,90 € HT par mois", prixBarre: "29,90 € HT par mois", garantie: "Ton prix de lancement est garanti tant que tu restes abonné.", details: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Sans engagement, résiliable quand tu veux"], enAvant: true });
+    expect(annuel).toMatchObject({ prix: "199 € HT par an", prixBarre: "299 € HT par an", equivalent: "soit 16,58 € HT par mois" });
+    // L'offre coupée : le prix normal, sans badge, sans prix barré ni garantie.
+    const [normal] = offresAbonnement({ ...REGLAGES_ABONNEMENT_DEFAUT, offreLancement: false });
+    expect(normal).toMatchObject({ badge: null, prix: "29,90 € HT par mois", prixBarre: null, garantie: null, annuel: { prix: "299 € HT par an", prixBarre: null } });
   });
   it("l'argument de la landing : ce qui est gratuit, « Dès 29 € par mois » pour les analyses et la commande groupée", () => {
-    expect(argumentTarif({ cycles: 0, parCommande: null })).toBe("Gratuit pour tes listes, tes négoces et les achats groupés. Dès 29 € HT par mois pour l'analyse de tes devis et la commande en achat groupé.");
+    expect(argumentTarif({ cycles: 0, parCommande: null })).toBe("Gratuit pour tes listes, tes négoces et les achats groupés. Dès 19,90 € HT par mois pour l'analyse de tes devis, photos et listes.");
     expect(argumentTarif({ cycles: 3, parCommande: 412 })).toBe("Gratuit pour publier et rejoindre un achat groupé : en moyenne, nos artisans ont économisé 412 € par regroupement.");
   });
   it("une période : un mois (un ancien annuel : un an)", () => {
@@ -135,8 +155,8 @@ describe("Pro ou Pro Max", () => {
     expect(finDePeriode(d("2027-01-15"), "pro").toISOString().slice(0, 10)).toBe("2027-02-15");
   });
   it("le passage à Pro Max au prorata : ce qui reste du mois de Pro est déduit, le mois de Pro Max commence le jour même", () => {
-    // Mois du 1er au 31 janvier (30 jours), passage le 16 : 15 jours sur 30 restent, 14,50 € déduits.
-    const p = prorataVersProMax({ debut: d("2027-01-01"), fin: d("2027-01-31") }, d("2027-01-16"));
+    // Mois du 1er au 31 janvier (30 jours), passage le 16 : 15 jours sur 30 restent, la moitié du prix payé déduite.
+    const p = prorataVersProMax({ debut: d("2027-01-01"), fin: d("2027-01-31") }, d("2027-01-16"), REGLAGES_ABONNEMENT_DEFAUT, 2900);
     expect(p).toMatchObject({ creditCentimes: 1450, aPayerHtCentimes: 4900 - 1450 });
     expect(p.debut).toEqual(d("2027-01-16"));
     expect(p.fin.toISOString().slice(0, 10)).toBe("2027-02-16");

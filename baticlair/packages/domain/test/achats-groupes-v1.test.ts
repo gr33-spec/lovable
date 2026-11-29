@@ -104,7 +104,8 @@ describe("produits autorisés et caractéristiques indispensables", () => {
     expect(phraseAPreciser([{ libelle: "Épaisseur", feminin: true }])).toBe("À préciser : épaisseur manquante");
   });
   it("une famille non autorisée reste dans le quantitatif", () => {
-    for (const d of ["Parpaing 20x20x50", "Clous inox 2,5 x 50", "Ardoise fibres-ciment 40x24", "Robinet thermostatique"]) {
+    // L'ardoise fibres-ciment est ouverte depuis les sessions (Greg, 29 novembre 2026 : « ardoise tous types »).
+    for (const d of ["Parpaing 20x20x50", "Clous inox 2,5 x 50", "Robinet thermostatique"]) {
       const c = classerLigneV1({ designation: d, quantite: 100, unite: "u", faits: libre });
       expect(c.mention, d).toBe("non_ouvert");
       expect(c.texte).toBe("Pas encore ouvert aux achats groupés");

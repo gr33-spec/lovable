@@ -873,6 +873,10 @@ export interface Abonnement {
   /** La période payée est finie et le renouvellement arrive : rien n'a été refusé (recette n° 2 du 14 novembre 2026). */
   renouvellementEnCours?: boolean;
   paywall: { phrase: string; economie: string | null };
+  /** L'offre de lancement (28 novembre 2026) : le tarif gardé par l'abonné, la phrase de garantie, l'offre en cours. */
+  tarif?: "lancement" | "normal" | null;
+  garantie?: string | null;
+  offreLancement?: boolean;
 }
 
 /** Les deux formules de l'abonnement (Greg, 15 novembre 2026) : Pro 29 € HT et Pro Max 49 € HT par mois. */
@@ -882,11 +886,15 @@ export interface OffreAbonnement {
   titre: string;
   badge: string | null;
   prix: string;
+  /** Le prix normal barré pendant l'offre de lancement (28 novembre 2026) ; null sinon. */
+  prixBarre?: string | null;
+  /** « Ton prix de lancement est garanti tant que tu restes abonné. » pendant l'offre ; null sinon. */
+  garantie?: string | null;
   details: string[];
   enAvant: boolean;
   ttc?: string;
   /** La même formule payée à l'année (dix mois facturés pour douze) : ce qui est facturé, l'équivalent par mois, l'économie. */
-  annuel?: { prix: string; equivalent: string; economie: string; details: string[]; ttc?: string };
+  annuel?: { prix: string; prixBarre?: string | null; equivalent: string; economie: string; details: string[]; ttc?: string };
 }
 
 /** Au mois, ou à l'année en une fois (Greg, 12 novembre 2026). */

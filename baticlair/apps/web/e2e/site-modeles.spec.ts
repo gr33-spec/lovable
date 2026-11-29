@@ -49,7 +49,7 @@ async function onglet(page: Page, nom: string) {
 
 /** Enregistré : la phrase, ou, sur téléphone quand il reste des changements à mettre en ligne, le bouton « Publier » qui la remplace. */
 const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").or(page.getByRole("button", { name: "Publier", exact: true })).first()).toBeVisible();
-const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible").first();
+const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible, [data-apercu-cache] [data-testid=apercu-page]").first();
 
 async function visiteur(browser: Browser, page: Page, telephone: boolean) {
   const ctx = await browser.newContext({ viewport: page.viewportSize()!, isMobile: telephone, hasTouch: telephone, baseURL: "http://localhost:3000" });
@@ -61,7 +61,7 @@ async function sansDefilementHorizontal(page: Page, quoi: string) {
   expect(deborde, quoi).toBeLessThanOrEqual(1);
 }
 
-test("deux modèles, mêmes données : Atelier → Sobre → Atelier sans rien perdre ; rien n'est en ligne avant « Publier »", async ({ page, browser }, info) => {
+test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) → Original → Horizon sans rien perdre ; rien n'est en ligne avant « Publier »", async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const telephone = info.project.name === "telephone";
   const nom = `Toits Martin ${unique()}`;
@@ -88,42 +88,57 @@ test("deux modèles, mêmes données : Atelier → Sobre → Atelier sans rien p
   const adresse = ((await page.getByText(/\/e\/[a-z0-9-]+$/).first().textContent()) ?? "").split("/e/")[1]!.trim();
   const v = await visiteur(browser, page, telephone);
   await v.goto(`/e/${adresse}`);
-  await expect(v.locator("[data-modele=atelier]")).toBeVisible();
-  const texteAtelier = await v.locator("main").innerText();
+  await expect(v.locator("[data-modele=horizon]")).toBeVisible();
+  const texteHorizon = await v.locator("main").innerText();
+  // Finitions du 28 novembre 2026, communes à tous les modèles. « Enregistrer le contact » : une fiche .vcf faite dans le
+  // navigateur, avec le nom, le métier, le téléphone et le lien de la page, jamais l'e-mail.
+  const [fiche] = await Promise.all([v.waitForEvent("download"), v.getByRole("button", { name: "Enregistrer le contact" }).click()]);
+  expect(fiche.suggestedFilename()).toBe(`${adresse}.vcf`);
+  const vcf = await (await fiche.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"));
+  expect(vcf).toContain(`FN:${nom}`);
+  expect(vcf).toContain("TEL;TYPE=WORK,VOICE:0296112233");
+  expect(vcf).toContain(`/e/${adresse}`);
+  expect(vcf).not.toMatch(/EMAIL|@/);
+  await expect(v.getByRole("button", { name: "Partager" })).toBeVisible();
+  // Le menu suit la rubrique lue ; la barre du haut passe en verre une fois l'accueil passé.
+  await v.locator("#contact").scrollIntoViewIfNeeded();
+  // Sur téléphone ce menu est caché (le menu déroulant le remplace) : on le lit par son adresse.
+  await expect(v.locator('nav[aria-label="Menu de la page"] a[href="#contact"]')).toHaveAttribute("aria-current", "location");
+  await expect(v.locator(".pe[data-defile] .pe-entete")).toHaveCSS("background-color", "rgba(255, 255, 255, 0.8)");
   if (CAPTURES) {
     mkdirSync(CAPTURES, { recursive: true });
-    await v.screenshot({ path: `${CAPTURES}/${info.project.name}-atelier.png`, fullPage: true });
+    await v.screenshot({ path: `${CAPTURES}/${info.project.name}-horizon.png`, fullPage: true });
   }
 
-  // Sobre : le modèle change dans le brouillon ; le visiteur voit toujours Atelier. Les modèles ont leur onglet (Greg,
-  // 28 novembre 2026 : avant, le choix était caché dans « Couleurs »).
+  // Original : le modèle change dans le brouillon ; le visiteur voit toujours Horizon. Les modèles ont leur onglet (Greg,
+  // 28 novembre 2026 : avant, le choix était caché dans « Couleurs ») ; sur téléphone, un bandeau de noms à la place du menu.
   await onglet(page, "Modèles");
-  await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Atelier/ })).toHaveAttribute("aria-checked", "true");
-  await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Sobre/ }));
+  await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Horizon/ })).toHaveAttribute("aria-checked", "true");
+  await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Original/ }));
   await enregistre(page);
-  await expect(apercu(page).locator("[data-modele=sobre]")).toHaveCount(1);
+  await expect(apercu(page).locator("[data-modele=atelier]")).toHaveCount(1);
   await v.reload();
-  await expect(v.locator("[data-modele=atelier]")).toBeVisible();
+  await expect(v.locator("[data-modele=horizon]")).toBeVisible();
   // « Publier » met le nouveau modèle en ligne.
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
   await v.reload();
-  await expect(v.locator("[data-modele=sobre]")).toBeVisible();
+  await expect(v.locator("[data-modele=atelier]")).toBeVisible();
   // Mêmes données : chaque texte de l'artisan est là.
   for (const t of ["Ardoise, zinc et tuile autour de Lannion", "Du lundi au vendredi", "02 96 11 22 33", "Assurance décennale", "Couvreur depuis 15 ans"]) await expect(v.locator("main").getByText(t, { exact: false }).first()).toBeVisible();
   await expect(v.locator(".pe-btn-appel").first()).toHaveCSS("background-color", "rgb(247, 147, 30)");
-  await sansDefilementHorizontal(v, "Sobre");
-  if (CAPTURES) await v.screenshot({ path: `${CAPTURES}/${info.project.name}-sobre.png`, fullPage: true });
+  await sansDefilementHorizontal(v, "Original");
+  if (CAPTURES) await v.screenshot({ path: `${CAPTURES}/${info.project.name}-original.png`, fullPage: true });
 
   // Retour au modèle précédent, publié : le site est le même qu'avant, mot pour mot.
   await onglet(page, "Modèles");
-  await toucher(page.getByRole("button", { name: "Revenir au modèle Atelier" }));
+  await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Horizon/ }));
   await enregistre(page);
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
   await v.reload();
-  await expect(v.locator("[data-modele=atelier]")).toBeVisible();
-  expect(await v.locator("main").innerText()).toBe(texteAtelier);
+  await expect(v.locator("[data-modele=horizon]")).toBeVisible();
+  expect(await v.locator("main").innerText()).toBe(texteHorizon);
   await v.context().close();
 });
 

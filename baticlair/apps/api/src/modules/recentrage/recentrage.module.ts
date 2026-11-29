@@ -36,7 +36,7 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
   providers: [
     {
       provide: DroitsService,
-      useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig) => new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai" }),
+      useFactory: (p: PrismaService, a: AbonnementService, c: AppConfig) => new DroitsService(p, a, { zonesActives: c.groupe.departements, seuilZoneActive: c.groupe.recentrage.seuilZoneActive, lecturesGratuites: c.groupe.recentrage.lecturesGratuites, lecturesIaGratuitTotal: c.groupe.negocie.lecturesIaGratuitTotal, usdToEur: Number(c.aiCost.usdToEur), emailVerifieExige: c.ai.provider === "anthropic" || c.ai.provider === "openai", proMaxPropose: c.abonnement.proMaxPropose }),
       inject: [PrismaService, AbonnementService, CONFIG],
     },
     {

@@ -64,20 +64,46 @@ export function RetourMonSite() {
   );
 }
 
-export function EnTeteSite({ nom, activite, logo, initiales, telephone, menu }: { nom: string; activite: string | null; logo: string | null; initiales: string; telephone: string | null; menu: { id: string; libelle: string }[] }) {
+export function EnTeteSite({ nom, activite, logo, telephone, menu }: { nom: string; activite: string | null; logo: string | null; /** Gardé pour les appels existants ; plus affiché (28 novembre 2026). */ initiales?: string; telephone: string | null; menu: { id: string; libelle: string }[] }) {
   const [ouvert, setOuvert] = useState(false);
+  const [actif, setActif] = useState<string | null>(null);
+  const entete = useRef<HTMLElement>(null);
+  const ids = menu.map((m) => m.id).join(" ");
+  // Le menu suit la rubrique lue (finitions du 28 novembre 2026) : un IntersectionObserver par rubrique, aucun écouteur de
+  // défilement ; la rubrique la plus haute encore dans le tiers haut de l'écran est soulignée.
+  useEffect(() => {
+    const racine = entete.current?.closest<HTMLElement>(".pe");
+    if (!racine || typeof IntersectionObserver === "undefined") return;
+    let cadre: HTMLElement | null = racine.parentElement;
+    while (cadre && !/(auto|scroll)/.test(getComputedStyle(cadre).overflowY)) cadre = cadre.parentElement;
+    const vues = new Set<string>();
+    const ordre = ids.split(" ").filter(Boolean);
+    const io = new IntersectionObserver(
+      (entrees) => {
+        for (const e of entrees) {
+          if (e.isIntersecting) vues.add(e.target.id);
+          else vues.delete(e.target.id);
+        }
+        setActif(ordre.find((id) => vues.has(id)) ?? null);
+      },
+      { root: cadre, rootMargin: "-20% 0px -60% 0px" },
+    );
+    for (const id of ordre) {
+      const s = racine.querySelector(`#${CSS.escape(id)}`);
+      if (s) io.observe(s);
+    }
+    return () => io.disconnect();
+  }, [ids]);
   return (
-    <header className="pe-entete">
+    <header className="pe-entete" ref={entete}>
       <div className="pe-cadre pe-entete-ligne">
         <a href="#accueil" className="pe-marque" onClick={() => setOuvert(false)}>
+          {/* Greg, 28 novembre 2026 : le logo de l'artisan s'il en a un, sinon son nom seul. RÈGLE CHANGÉE : avant, ses
+              initiales dans un carré sombre et jaune, prises pour le logo de Mobiiz. Mobiiz n'est que dans le pied de page. */}
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt="" className="pe-logo" width={40} height={40} />
-          ) : (
-            <span className="pe-initiales" aria-hidden="true">
-              {initiales}
-            </span>
-          )}
+          ) : null}
           <span className="pe-marque-texte">
             <span className="pe-marque-nom">{nom}</span>
             {activite ? <span className="pe-marque-activite">{activite}</span> : null}
@@ -85,7 +111,7 @@ export function EnTeteSite({ nom, activite, logo, initiales, telephone, menu }: 
         </a>
         <nav className="pe-nav" aria-label="Menu de la page">
           {menu.map((m) => (
-            <a key={m.id} href={`#${m.id}`}>
+            <a key={m.id} href={`#${m.id}`} aria-current={actif === m.id ? "location" : undefined}>
               {m.libelle}
             </a>
           ))}
@@ -120,7 +146,12 @@ export function EnTeteSite({ nom, activite, logo, initiales, telephone, menu }: 
 /** Un chantier : sa première photo en grand, son titre dessus ; on touche pour voir toutes ses photos. */
 export function ChantierRealise({ realisation: r, nom }: { realisation: RealisationPublique; nom: string }) {
   const [ouvert, setOuvert] = useState<number | null>(null);
+  const [vue, setVue] = useState(0);
   const bande = useRef<HTMLDivElement>(null);
+  const suivre = () => {
+    const b = bande.current;
+    if (b && b.clientWidth) setVue(Math.round(b.scrollLeft / b.clientWidth));
+  };
   const aller = (pas: number) => {
     const b = bande.current;
     if (b) b.scrollBy({ left: pas * b.clientWidth, behavior: "smooth" });
@@ -149,7 +180,10 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
   if (!premiere) return null;
   return (
     <>
-      <button type="button" className="pe-chantier" onClick={() => setOuvert(0)} aria-label={`${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>
+      <button type="button" className="pe-chantier" onClick={() => {
+          setVue(0);
+          setOuvert(0);
+        }} aria-label={`${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>
         <Photo photo={premiere} alt="" sizes="(min-width: 900px) 50vw, 100vw" />
         <span className="pe-chantier-legende">
           <span className="pe-chantier-titre">{r.titre}</span>
@@ -163,12 +197,20 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
       {ouvert !== null ? (
         <div className="pe-visionneuse" role="dialog" aria-modal="true" aria-label={`${r.titre}, photos de ${nom}`}>
           <div className="pe-visionneuse-haut">
-            <p>{r.titre}</p>
+            <p>
+              {r.titre}
+              {r.photos.length > 1 ? (
+                <span className="pe-visionneuse-compte" aria-live="polite">
+                  {" "}
+                  {Math.min(vue, r.photos.length - 1) + 1} / {r.photos.length}
+                </span>
+              ) : null}
+            </p>
             <button type="button" onClick={() => setOuvert(null)} aria-label="Fermer" className="pe-rond">
               <X size={22} aria-hidden="true" />
             </button>
           </div>
-          <div ref={bande} className="pe-visionneuse-bande">
+          <div ref={bande} className="pe-visionneuse-bande" onScroll={suivre}>
             {r.photos.map((ph, i) => (
               <figure key={ph.id}>
                 <Photo photo={ph} alt={ph.legende ?? `${r.titre}, photo ${i + 1}`} sizes="100vw" />
@@ -199,8 +241,23 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
 export const CHANTIERS_VISIBLES = 4;
 export function ListeChantiers({ realisations, nom, titre }: { realisations: RealisationPublique[]; nom: string; titre: React.ReactNode }) {
   const [tout, setTout] = useState(false);
+  const [vu, setVu] = useState(0);
+  const liste = useRef<HTMLUListElement>(null);
   const montres = tout ? realisations : realisations.slice(0, CHANTIERS_VISIBLES);
   const reste = realisations.length - CHANTIERS_VISIBLES;
+  // Sur téléphone, les chantiers défilent au doigt (carrousel) : des points disent où l'on est, et se touchent.
+  const suivre = () => {
+    const l = liste.current;
+    const premier = l?.firstElementChild as HTMLElement | null;
+    if (!l || !premier) return;
+    const pas = premier.offsetWidth + parseFloat(getComputedStyle(l).columnGap || "0");
+    if (pas > 0) setVu(Math.min(montres.length - 1, Math.round(l.scrollLeft / pas)));
+  };
+  const allerA = (i: number) => {
+    const l = liste.current;
+    const cible = l?.children[i] as HTMLElement | undefined;
+    if (l && cible) l.scrollTo({ left: cible.offsetLeft - l.offsetLeft - parseFloat(getComputedStyle(l).paddingLeft || "0"), behavior: "smooth" });
+  };
   return (
     <>
       <div className="pe-section-tete">
@@ -211,13 +268,20 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
           </button>
         ) : null}
       </div>
-      <ul className="pe-chantiers">
+      <ul className="pe-chantiers" ref={liste} onScroll={suivre}>
         {montres.map((r) => (
           <li key={r.id}>
             <ChantierRealise realisation={r} nom={nom} />
           </li>
         ))}
       </ul>
+      {montres.length > 1 ? (
+        <div className="pe-points" aria-hidden="true">
+          {montres.map((r, i) => (
+            <button key={r.id} type="button" tabIndex={-1} className={i === vu ? "pe-point pe-point-actif" : "pe-point"} onClick={() => allerA(i)} />
+          ))}
+        </div>
+      ) : null}
     </>
   );
 }

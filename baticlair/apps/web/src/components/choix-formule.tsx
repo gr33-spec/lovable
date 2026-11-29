@@ -53,7 +53,7 @@ export function ChoixFormule({ abonnement: a, bouton = "Continuer vers le paieme
           ))}
         </div>
       ) : null}
-      <ul aria-label="Formules" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <ul aria-label="Formules" className={`grid grid-cols-1 gap-3 ${a.offres.length > 1 ? "sm:grid-cols-2" : "sm:max-w-md"}`}>
         {a.offres.map((o) => {
           const v = annuel && o.annuel ? o.annuel : null;
           const active = formule === o.formule;
@@ -61,6 +61,7 @@ export function ChoixFormule({ abonnement: a, bouton = "Continuer vers le paieme
             <li key={o.formule} className={`flex flex-col gap-3 rounded-[22px] bg-surface p-5 text-ink shadow-card transition-shadow duration-150 ${active ? "ring-2 ring-ink" : "ring-1 ring-line"}`}>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-[14px] font-extrabold tracking-[0.06em] uppercase">{o.titre}</h3>
+                {o.badge && !active ? <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-extrabold text-on-accent">{o.badge}</span> : null}
                 {active ? (
                   <span className="flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[12px] font-extrabold text-ground">
                     <Check size={14} strokeWidth={3} aria-hidden="true" />
@@ -70,6 +71,11 @@ export function ChoixFormule({ abonnement: a, bouton = "Continuer vers le paieme
               </div>
               <div className="flex flex-col gap-0.5">
                 <p className="font-display text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{v ? v.prix : o.prix}</p>
+                {(v ? v.prixBarre : o.prixBarre) ? (
+                  <p className="text-[15px] text-muted">
+                    Prix normal <s>{v ? v.prixBarre : o.prixBarre}</s>
+                  </p>
+                ) : null}
                 {v ? (
                   <>
                     <p className="text-[15px] font-semibold">{v.equivalent}</p>
@@ -87,6 +93,7 @@ export function ChoixFormule({ abonnement: a, bouton = "Continuer vers le paieme
                   </li>
                 ))}
               </ul>
+              {o.garantie ? <p className="text-[14px] font-semibold leading-snug">{o.garantie}</p> : null}
               <button
                 type="button"
                 aria-pressed={active}
@@ -109,6 +116,7 @@ export function ChoixFormule({ abonnement: a, bouton = "Continuer vers le paieme
               ? `${choisie.annuel.prix}${choisie.annuel.ttc ? ` (${choisie.annuel.ttc} TTC)` : ""}, prélevés en une fois aujourd'hui pour douze mois, puis à chaque date anniversaire. Tu peux arrêter le renouvellement quand tu veux ; l'année payée reste acquise.`
               : `${choisie.prix}${choisie.ttc ? ` (${choisie.ttc} TTC)` : ""}, prélevés aujourd'hui puis chaque mois. Sans engagement : tu résilies quand tu veux, l'accès reste jusqu'à la fin du mois payé.`}
           </p>
+          {choisie.garantie ? <p className="text-[15px] font-semibold leading-snug">{choisie.garantie}</p> : null}
         </div>
       ) : (
         <p className="text-[14px] text-muted">Choisis une formule pour voir ce qui sera prélevé.</p>

@@ -87,3 +87,14 @@ Pour info, à ne pas refaire : Suggestions sans limite ; pointes de liteaux (ard
 1 kg, une par croisement + une par bout de liteau de 4 m) ; tuiles de rive, bardelis, dauphins (la case vaut le « oui »),
 jonctions PVC, clous fibres-ciment, six kits Velux (BDX, BBX, BFX, volet, store, habillage). Le rangement par catégorie
 et la vingtaine au plus sont au banc (Greg, 22/11/2026).
+
+## Après le lancement : sites des artisans (Greg, 29 novembre 2026)
+
+Pas pour le banc d'essai : pour la discussion des écrans, une fois Mobiiz lancé. On lance avec deux modèles, Original et
+Horizon.
+
+- **Curseur avant / après sur un chantier** (accord de Greg) : dans « Chantiers », l'artisan marque deux photos « avant »
+  et « après » ; le site les montre l'une sur l'autre avec un curseur à faire glisser. Sans les deux photos, rien ne
+  change. Une colonne additive par photo, aucune photo inventée.
+- **Modèles Héritage, Ancrage et Impact** (cahier « Sites vitrines ») : mêmes données que les deux autres, un habillage
+  chacun, aller-retour sans perte (test « MODÈLES DE SITE »).

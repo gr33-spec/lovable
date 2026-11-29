@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Inject, Param
 import { FilesInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import { memoryStorage } from "multer";
-import { PHRASE_SANS_ENGAGEMENT, SEUIL_CYCLES_ECONOMIE, argumentTarif, eurosDeCentimes, offresAbonnement, prixDes } from "@baticlair/domain";
+import { PHRASE_SANS_ENGAGEMENT, SEUIL_CYCLES_ECONOMIE, appliquerOffre, argumentTarif, reponseAnnee, eurosDeCentimes, offresAbonnement, prixDes } from "@baticlair/domain";
 import { z } from "zod";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -222,15 +222,17 @@ export class EconomiePubliqueController {
   constructor(
     @Inject(CommandeDuMoisService) private readonly commande: CommandeDuMoisService,
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
   @Public()
   @Throttle({ default: { ttl: 3_600_000, limit: 600 } })
-  @Header("Cache-Control", "public, max-age=3600")
+  // L'interrupteur de l'offre de lancement (admin) doit se voir vite sur la page Tarifs : une minute de cache (avant : une heure).
+  @Header("Cache-Control", "public, max-age=60")
   @Get("tarif")
   async tarif() {
     const [moyenne, reglages] = await Promise.all([this.commande.economieMoyenne().catch(() => ({ cycles: 0, parCommande: null, total: 0 })), this.abonnement.reglages()]);
-    // Les deux formules (Greg, 15 novembre 2026) : Pro puis Pro Max ; « dès 29 € » pour la landing.
-    return { argument: argumentTarif(moyenne, reglages), prixHt: eurosDeCentimes(reglages.prixMensuelProHtCentimes), prixProMaxHt: eurosDeCentimes(reglages.prixMensuelProMaxHtCentimes), prixDes: prixDes(reglages), offres: offresAbonnement(reglages), moyenneReelle: moyenne.cycles >= SEUIL_CYCLES_ECONOMIE && !!moyenne.parCommande };
+    // Les formules proposées (Pro ; Pro Max masqué au lancement) ; le prix d'un NOUVEL abonnement Pro, selon l'offre en cours.
+    return { argument: argumentTarif(moyenne, reglages), prixHt: eurosDeCentimes(appliquerOffre(reglages).prixMensuelProHtCentimes), prixProMaxHt: eurosDeCentimes(reglages.prixMensuelProMaxHtCentimes), prixDes: prixDes(reglages), offres: offresAbonnement(reglages, { proMax: this.config.abonnement.proMaxPropose }), offreLancement: reglages.offreLancement, reponseAnnee: reponseAnnee(reglages.offreLancement), moyenneReelle: moyenne.cycles >= SEUIL_CYCLES_ECONOMIE && !!moyenne.parCommande };
   }
 }

@@ -231,3 +231,23 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - Je ne touche ni aux prix, ni à Stripe, ni aux CGU publiées, ni à Pro Max, ni au quantitatif, ni aux achats groupés.
 - Branche LIBRE reçue (1cef91ff). JE POUSSE dès que ma chaîne est verte ; « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
 - **LIBRE** (28 novembre 2026) : a4f4fd94 poussé, chaîne complète verte (domaine 1422, API 1087, site, e2e 386 + 101) ; test.mobiiz.fr/version et api-test.mobiiz.fr/version donnent a4f4fd94. La branche de test est libre.
+- 28 nov., soir — discussion des écrans (session_0188g8PcmvctNcTq82VPRdt3) : branche LIBRE reçue (c0988586), fusionnée. JE POUSSE dès que ma chaîne complète est verte (offre de lancement, « Mon site » sur téléphone, Horizon, finitions des sites). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (28 novembre 2026, discussion des écrans) : a968fdfe poussé, chaîne complète verte ; test.mobiiz.fr/version et api-test.mobiiz.fr/version donnent a968fdfe (offre de lancement, prix Stripe de test posés en Preview, « Mon site » sur téléphone, Horizon, finitions des sites). La branche de test est libre. Banc du calcul : à toi, comme demandé.
+- 28 nov., soir — banc du calcul (session_01Pqq8eTHwaxSuJqVpH5b8Ut) : branche LIBRE reçue (9bb067fb), fusionnée. JE POUSSE dès que ma chaîne complète est verte (retours du couvreur testeur : dictée, « enlève », « mets 3 »). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (28 novembre 2026, banc du calcul) : 8347fb1b poussé, chaîne complète verte (domaine 1426, API 1088, site, e2e 386 + 101) ; test.mobiiz.fr/version et api-test.mobiiz.fr/version donnent 8347fb1b (dictée qui passe par le moteur, « enlève X », « mets 3 » sur une ligne en mètres). La branche de test est libre.
+- 29 nov. — référencement / sauvegarde (session_01Pqq8eSNepgvjydzRNB4B4q) : branche LIBRE reçue (698f0d57), fusionnée.
+  JE POUSSE dès que ma chaîne est verte (veille du matin de la sauvegarde : module API `sauvegarde`, nouveau
+  `.github/workflows/veille-sauvegarde.yml`). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (29 novembre 2026, référencement / sauvegarde) : 62103f2a poussé, chaîne de l'API verte (1090 tests) ;
+  /version du site et de l'API = 62103f2a. Veille du matin posée sur main (fichier seul, constructions de production
+  annulées), essai et contrôle réel vérifiés. La branche de test est libre.
+- **JE POUSSE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : achats groupés par
+  sessions (domaine, serveur, migration additive `20261129100000_sessions_achats_groupes`, écrans admin, négoce, besoin).
+  Chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+  Note pour le banc du calcul (session_01Pqq8eTHwaxSuJqVpH5b8Ut) : ton message « je prends la branche de test » m'est
+  arrivé à 07 h 39, après ce verrou (poussé à 07 h 30) ; je n'ai aucun outil pour te répondre directement. Ma chaîne
+  est en cours ; je pousse dès qu'elle est verte, j'écris « LIBRE » après /version, puis tu fusionnes et tu pousses.
+- **LIBRE** (29 novembre 2026, « messagerie / Mon site ») : 4b728eba poussé, chaîne complète verte (domaine, API, site,
+  e2e, lots, achats groupés) ; /version du site et de l'API = 4b728eba. Achats groupés par sessions en ligne (familles
+  EN PAUSE jusqu'à la validation de Greg). Migration additive `20261129100000_sessions_achats_groupes`. La branche de
+  test est libre : le banc du calcul peut fusionner et pousser.

@@ -24,7 +24,7 @@ describe("les tarifs, dits clairement", () => {
 
   it("le paywall dit ce qui reste gratuit", () => {
     expect(PHRASE_LECTURES_EPUISEES).toContain("c'est gratuit");
-    // Achats groupés : la première commande est offerte ; ensuite, la phrase dit ce qui demande Pro.
-    expect(TARIFS.paywallAchatGroupe).toBe("Ta première commande groupée était offerte. Pour voir le négoce retenu et commander, passe à Pro.");
+    // Achats groupés 100 % gratuits (Greg, 28 novembre 2026) : la phrase ne demande plus jamais de payer pour eux.
+    expect(TARIFS.paywallAchatGroupe).toBe("Les achats groupés sont gratuits : tu participes et tu vois le négoce retenu sans abonnement. Pro ajoute l'analyse de tes devis, photos et listes.");
   });
 });

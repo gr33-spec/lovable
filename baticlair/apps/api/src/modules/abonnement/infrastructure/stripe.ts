@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { Formule, Periodicite } from "@baticlair/domain";
+import { PHRASE_PRIX_GARANTI, type Formule, type Periodicite, type TarifPro } from "@baticlair/domain";
 import type { StripeClient } from "../application/stripe.port.js";
 
 /**
@@ -22,7 +22,7 @@ function formulaire(params: Record<string, string | number | boolean | null | un
 
 export class HttpStripeClient implements StripeClient {
   constructor(
-    private readonly cfg: { secretKey: string; prix: { pro: string; promax: string }; /** Les prix annuels (Greg, 12 novembre 2026) : facultatifs ; absents, l'annuel n'est pas proposé. */ prixAnnuel?: { pro: string | null; promax: string | null } | null; taxRateId: string | null },
+    private readonly cfg: { secretKey: string; prix: { pro: string; promax: string }; /** Les prix annuels (Greg, 12 novembre 2026) : facultatifs ; absents, l'annuel n'est pas proposé. */ prixAnnuel?: { pro: string | null; promax: string | null } | null; /** L'offre de lancement (28 novembre 2026). */ prixLancement?: { mensuel: string | null; annuel: string | null } | null; taxRateId: string | null },
     private readonly fetcher: Fetch = fetch as unknown as Fetch,
   ) {}
 
@@ -41,25 +41,40 @@ export class HttpStripeClient implements StripeClient {
   formuleDuPrix(priceId: string | null): Formule | null {
     if (!priceId) return null;
     const a = this.cfg.prixAnnuel;
-    return priceId === this.cfg.prix.promax || (!!a?.promax && priceId === a.promax) ? "promax" : priceId === this.cfg.prix.pro || (!!a?.pro && priceId === a.pro) ? "pro" : null;
+    const l = this.cfg.prixLancement;
+    if (priceId === this.cfg.prix.promax || (!!a?.promax && priceId === a.promax)) return "promax";
+    return priceId === this.cfg.prix.pro || (!!a?.pro && priceId === a.pro) || (!!l?.mensuel && priceId === l.mensuel) || (!!l?.annuel && priceId === l.annuel) ? "pro" : null;
   }
 
   periodiciteDuPrix(priceId: string | null): Periodicite | null {
     if (!priceId) return null;
     const a = this.cfg.prixAnnuel;
-    if ((!!a?.promax && priceId === a.promax) || (!!a?.pro && priceId === a.pro)) return "annuel";
-    return priceId === this.cfg.prix.promax || priceId === this.cfg.prix.pro ? "mensuel" : null;
+    const l = this.cfg.prixLancement;
+    if ((!!a?.promax && priceId === a.promax) || (!!a?.pro && priceId === a.pro) || (!!l?.annuel && priceId === l.annuel)) return "annuel";
+    return priceId === this.cfg.prix.promax || priceId === this.cfg.prix.pro || (!!l?.mensuel && priceId === l.mensuel) ? "mensuel" : null;
+  }
+
+  tarifDuPrix(priceId: string | null): TarifPro | null {
+    if (!priceId) return null;
+    const l = this.cfg.prixLancement;
+    if ((!!l?.mensuel && priceId === l.mensuel) || (!!l?.annuel && priceId === l.annuel)) return "lancement";
+    return priceId === this.cfg.prix.pro || (!!this.cfg.prixAnnuel?.pro && priceId === this.cfg.prixAnnuel.pro) ? "normal" : null;
+  }
+
+  lancementDisponible(periodicite: Periodicite): boolean {
+    return !!(periodicite === "annuel" ? this.cfg.prixLancement?.annuel : this.cfg.prixLancement?.mensuel);
   }
 
   annuelDisponible(): boolean {
     return !!this.cfg.prixAnnuel?.pro && !!this.cfg.prixAnnuel?.promax;
   }
 
-  async checkout(c: { companyId: string; customerId: string | null; email: string | null; formule: Formule; periodicite?: Periodicite; succes: string; annulation: string }) {
+  async checkout(c: { companyId: string; customerId: string | null; email: string | null; formule: Formule; periodicite?: Periodicite; tarif?: TarifPro; avecCode?: boolean; succes: string; annulation: string }) {
     const annuel = c.periodicite === "annuel";
-    const prix = annuel ? this.cfg.prixAnnuel?.[c.formule] : this.cfg.prix[c.formule];
-    // Jamais un autre prix à la place : sans prix annuel configuré, rien n'est demandé à Stripe.
-    if (!prix) throw new Error("Stripe : prix annuel non configuré");
+    const lancement = c.formule === "pro" && c.tarif === "lancement";
+    const prix = lancement ? (annuel ? this.cfg.prixLancement?.annuel : this.cfg.prixLancement?.mensuel) : annuel ? this.cfg.prixAnnuel?.[c.formule] : this.cfg.prix[c.formule];
+    // Jamais un autre prix à la place : sans le prix demandé (annuel, offre de lancement), rien n'est demandé à Stripe.
+    if (!prix) throw new Error(lancement ? "Stripe : prix de l'offre de lancement non configuré" : "Stripe : prix annuel non configuré");
     const s = await this.appel<{ id: string; url: string }>("checkout/sessions", {
       mode: "subscription",
       "line_items[0][price]": prix,
@@ -72,6 +87,9 @@ export class HttpStripeClient implements StripeClient {
       "subscription_data[metadata][companyId]": c.companyId,
       "metadata[formule]": c.formule,
       "subscription_data[metadata][formule]": c.formule,
+      ...(c.formule === "pro" && c.tarif ? { "metadata[tarif]": c.tarif, "subscription_data[metadata][tarif]": c.tarif } : {}),
+      // Greg, 28 novembre 2026 : la garantie du prix de lancement se dit aussi au paiement, au-dessus du bouton de Stripe.
+      ...(lancement ? { "custom_text[submit][message]": PHRASE_PRIX_GARANTI } : {}),
       ...(c.customerId ? { customer: c.customerId, "customer_update[name]": "auto", "customer_update[address]": "auto" } : { customer_email: c.email }),
       // Le n° de TVA de l'artisan (facultatif) et son adresse, écrits sur la facture.
       "tax_id_collection[enabled]": true,
@@ -81,8 +99,9 @@ export class HttpStripeClient implements StripeClient {
       "adaptive_pricing[enabled]": false,
       // Greg, 15 novembre 2026 : le code « FONDATEUR » vaut pour le Pro au mois seulement (6 mois offerts, puis 30 % à vie).
       // La case « Ajouter un code promotionnel » n'est donc pas montrée pour Pro Max ni pour l'année (100 % d'une facture
-      // annuelle offrirait douze mois).
-      ...(c.formule === "pro" && !annuel ? { allow_promotion_codes: true } : {}),
+      // annuelle offrirait douze mois). RÈGLE CHANGÉE (Greg, 28 novembre 2026) : le code n'est plus proposé nulle part ; la
+      // case n'apparaît que pour l'artisan venu par le lien que Greg lui donne (`/abonnement?code`).
+      ...(c.formule === "pro" && !annuel && c.avecCode ? { allow_promotion_codes: true } : {}),
       locale: "fr",
       success_url: c.succes,
       cancel_url: c.annulation,

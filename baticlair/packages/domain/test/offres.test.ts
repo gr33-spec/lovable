@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANALYSES_OFFERTES, droitCommandeGroupee, formuleAuDessus, formuleDuCompte, LIGNES_PAR_ANALYSE, moisDAbonnement, OFFRES, PAGES_MAX_PAR_DEVIS, phrasePlafondAtteint, PHRASE_ANALYSES_OFFERTES_UTILISEES, PLAFOND_IA_EUR_DEFAUT, poidsAnalyse, prixAnnuelDeLOffre, prixDeLOffre, TARIFS } from "../src/index.js";
+import { ANALYSES_OFFERTES, BADGE_OFFRE_LANCEMENT, PHRASE_PRIX_GARANTI, PRIX_LANCEMENT_PRO_HT, PRO_MAX_PROPOSE, prixProHt, reponseAnnee, droitCommandeGroupee, formuleAuDessus, formuleDuCompte, LIGNES_PAR_ANALYSE, moisDAbonnement, OFFRES, PAGES_MAX_PAR_DEVIS, phrasePlafondAtteint, PHRASE_ANALYSES_OFFERTES_UTILISEES, PLAFOND_IA_EUR_DEFAUT, poidsAnalyse, prixAnnuelDeLOffre, prixDeLOffre, TARIFS } from "../src/index.js";
 
 /**
  * LES TROIS FORMULES (RÈGLE CHANGÉE, Greg, 15 novembre 2026) : Gratuit (3 analyses offertes en tout, première commande
@@ -7,16 +7,22 @@ import { ANALYSES_OFFERTES, droitCommandeGroupee, formuleAuDessus, formuleDuComp
  * (5 € et 20 € pour commencer) ; 20 pages au plus par devis. Avant : Découverte, Essentiel 19,90 €, Pro 39,90 €.
  */
 describe("les offres", () => {
-  it("la grille de Greg : Gratuit, Pro 29 €, Pro Max 49 € ; à l'année 290 € et 490 €", () => {
+  it("la grille (offre de lancement, Greg, 28 novembre 2026) : Pro normal 29,90 € (299 € par an), lancement 19,90 € (199 €) ; Pro Max 49 € masqué", () => {
     expect(Object.values(OFFRES).map((o) => [o.formule, o.nom, o.prixHt])).toEqual([
       ["gratuit", "Gratuit", 0],
-      ["pro", "Pro", 29],
+      ["pro", "Pro", 29.9],
       ["promax", "Pro Max", 49],
     ]);
     expect(prixDeLOffre(OFFRES.gratuit)).toBe("Gratuit");
-    expect(prixDeLOffre(OFFRES.pro)).toBe("29 € HT par mois");
+    expect(prixDeLOffre(OFFRES.pro)).toBe("29,90 € HT par mois");
+    expect(prixDeLOffre({ ...OFFRES.pro, prixHt: PRIX_LANCEMENT_PRO_HT })).toBe("19,90 € HT par mois");
+    expect([prixProHt("lancement"), prixProHt("normal")]).toEqual([19.9, 29.9]);
     expect(prixDeLOffre(OFFRES.promax)).toBe("49 € HT par mois");
-    expect(prixAnnuelDeLOffre(OFFRES.pro)).toBe("290 € HT par an");
+    expect(prixAnnuelDeLOffre(OFFRES.pro)).toBe("299 € HT par an");
+    expect(prixAnnuelDeLOffre({ ...OFFRES.pro, prixHt: PRIX_LANCEMENT_PRO_HT })).toBe("199 € HT par an");
+    expect(PRO_MAX_PROPOSE).toBe(false);
+    expect(BADGE_OFFRE_LANCEMENT).toBe("Offre de lancement");
+    expect(PHRASE_PRIX_GARANTI).toBe("Ton prix de lancement est garanti tant que tu restes abonné.");
     expect(prixAnnuelDeLOffre(OFFRES.promax)).toBe("490 € HT par an");
     expect([formuleAuDessus("gratuit"), formuleAuDessus("pro"), formuleAuDessus("promax")]).toEqual(["pro", "promax", null]);
   });
@@ -52,30 +58,32 @@ describe("les offres", () => {
 
   it("le plafond atteint : le message de Greg, avec la date du renouvellement ; aucun montant, aucun compteur", () => {
     const le = new Date("2026-12-12T10:00:00Z");
-    expect(phrasePlafondAtteint("pro", le)).toBe("Tu as atteint la limite d'analyses de ton mois. Passe au Pro Max ou attends le renouvellement le 12 décembre.");
+    // Pro Max masqué au lancement : on ne propose pas une formule qu'on ne vend pas.
+    expect(phrasePlafondAtteint("pro", le)).toBe("Tu as atteint la limite d'analyses de ton mois. Attends le renouvellement le 12 décembre ; d'ici là, note ta liste à la main.");
     expect(phrasePlafondAtteint("promax", le)).toBe("Tu as atteint la limite d'analyses de ton mois. Attends le renouvellement le 12 décembre ; d'ici là, note ta liste à la main.");
     expect(phrasePlafondAtteint("pro", le) + phrasePlafondAtteint("promax", le)).not.toMatch(/€|\d+ %|sur \d/);
     expect(PHRASE_ANALYSES_OFFERTES_UTILISEES).toBe("Tes 3 analyses offertes sont utilisées. Note ta liste à la main, c'est gratuit, ou passe à Pro : les analyses sont incluses.");
   });
 
-  it("achats groupés : la première commande est offerte, ensuite voir le négoce et commander demande Pro", () => {
-    expect(droitCommandeGroupee({ abonne: false, commandesPassees: 0 })).toEqual({ ok: true, offerte: true, phrase: null });
-    expect(droitCommandeGroupee({ abonne: false, commandesPassees: 1 })).toEqual({ ok: false, offerte: false, phrase: "Ta première commande groupée était offerte. Pour voir le négoce retenu et commander, passe à Pro." });
-    expect(droitCommandeGroupee({ abonne: true, commandesPassees: 7 })).toEqual({ ok: true, offerte: false, phrase: null });
+  it("achats groupés 100 % gratuits (Greg, 28 novembre 2026) : participer et voir le négoce retenu, sans abonnement, toujours", () => {
+    for (const commandesPassees of [0, 1, 7]) for (const abonne of [false, true]) expect(droitCommandeGroupee({ abonne, commandesPassees })).toEqual({ ok: true, offerte: false, phrase: null });
+    expect(TARIFS.paywallAchatGroupe).not.toMatch(/passe à Pro\.|offerte/);
   });
 
   it("TARIFS dit ce que le code applique, et les prix viennent de la grille", () => {
     expect(TARIFS.enUneLigne).toMatch(/^Gratuit : tes listes, tes négoces, la comparaison et les achats groupés\./);
     expect(TARIFS.gratuit.points).toContain("3 analyses offertes (devis, photo ou liste)");
-    expect(TARIFS.gratuit.points).toContain("Ta première commande groupée offerte");
-    expect(TARIFS.pro.sous).toBe("29 € HT par mois");
+    expect(TARIFS.gratuit.points).toContain("Les achats groupés : participer et voir le négoce retenu");
+    expect(JSON.stringify(TARIFS)).not.toMatch(/commande groupée offerte|tu commandes/);
+    expect(TARIFS.pro.sous).toBe("29,90 € HT par mois");
     expect(TARIFS.promax.sous).toBe("49 € HT par mois");
-    expect(TARIFS.annee.r).toContain("Pro : 290 € HT par an ; Pro Max : 490 € HT par an");
+    expect(TARIFS.annee.r).toContain("Pro : 299 € HT par an.");
+    expect(reponseAnnee(true)).toContain("Pro : 199 € HT par an avec l'offre de lancement (prix normal : 299 € HT par an).");
     // La limite d'usage existe et se dit, sans chiffre.
     expect(TARIFS.limite.q).toBe("Y a-t-il une limite d'analyses ?");
     expect(TARIFS.limite.r).toMatch(/^Oui, mais tu n'as rien à compter : /);
     expect(JSON.stringify(TARIFS)).not.toMatch(/illimit/i);
     // Plus aucun ancien prix ni ancienne formule ; jamais les mots interdits de la page publique.
-    expect(JSON.stringify(TARIFS)).not.toMatch(/19,90|39,90|199 €|399 €|348 €|Essentiel|Découverte|\bIA\b|automatique|précis|exact/);
+    expect(JSON.stringify(TARIFS)).not.toMatch(/39,90|399 €|348 €|Essentiel|Découverte|\bIA\b|automatique|précis|exact/);
   });
 });

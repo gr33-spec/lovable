@@ -299,6 +299,10 @@ describe("isolation entre entreprises, toutes les routes", () => {
         [/\/admin\/pages-publiques\/signalements$/, ids.signalementPage],
         // Chantier 05 : une annonce d'ouverture (B n'est pas admin : 403).
         [/\/admin\/annonces$/, ids.lot],
+        // Sessions d'achats groupés (29 novembre 2026) : l'admin seul (B : 403) ; le lien d'un négoce, inconnu de B (404).
+        [/\/admin\/ag\/sessions\/(familles|references|offres)$/, companyId],
+        [/\/admin\/ag\/sessions$/, companyId],
+        [/\/negoce-session$/, "jeton-inconnu-de-b-trente-caracteres"],
       ];
       const hit = byPrefix.find(([re]) => re.test(prefix));
       if (!hit) throw new Error(`Paramètre sans identifiant de A : ${path} (${param})`);

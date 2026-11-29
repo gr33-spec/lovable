@@ -4,6 +4,7 @@ import { PrismaService } from "../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../platform/email/email.port.js";
 import type { Alerter } from "../../platform/alerts/alerter.js";
 import { ALERTER, CONFIG, EMAIL_SENDER } from "../../platform/tokens.js";
+import { appliquerOffre } from "@baticlair/domain";
 import { AbonnementModule, AbonnementService } from "../abonnement/index.js";
 import { CommandeDuMoisService, DOMAINE_DEMO, GroupeModule, JeuDemonstrationService } from "../groupe/index.js";
 import { HabitudesService, LearningModule } from "../learning/index.js";
@@ -32,7 +33,7 @@ import { SupervisionController } from "./http/supervision.controller.js";
           economies: () => cmd.economieMoyenne(),
           prixFormules: async () => {
             const r = await abo.reglages();
-            return { pro: r.prixMensuelProHtCentimes, promax: r.prixMensuelProMaxHtCentimes, annuel: r.prixAnnuelHtCentimes };
+            return { pro: appliquerOffre(r).prixMensuelProHtCentimes, promax: r.prixMensuelProMaxHtCentimes, annuel: r.prixAnnuelHtCentimes };
           },
           paiementSimule: c.abonnement.paiement === "simule",
           stripeDeTest: c.abonnement.paiement === "stripe" && !!c.abonnement.stripe?.secretKey.startsWith("sk_test_"),

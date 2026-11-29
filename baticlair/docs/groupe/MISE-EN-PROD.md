@@ -47,7 +47,12 @@ L'ancien texte reste dans l'historique de git.
   - le passage du lancement au prix normal : pour qui, à partir de quand, avec 30 jours de préavis (CGU) ;
   - Pro Max masqué ;
   - le modèle d'IA de lecture (le site de test est en Sonnet ; le code par défaut est en Opus) ;
-  - `ASSISTANT_IA` allumé ou non en production.
+  - `ASSISTANT_IA` allumé ou non en production ;
+  - les achats groupés par sessions : le catalogue de départ validé (`docs/achats-groupes-sessions/catalogue-de-depart.md`),
+    les familles activées dans Admin › Achats groupés (en pause par défaut), la relecture par l'avocat des conditions
+    négoces (pas de volume garanti, tenue du prix malgré les désistements, offre montrée aux artisans qui ont invité le
+    négoce : changement MAJEUR) et des CGU (aucune commande ni paiement dans Mobiiz), la durée de conservation de la
+    ligne 26 du registre RGPD.
 - **Claude Code** vérifie que la discussion « SaaS achat artisans » a fini, sur la branche de test, chaîne verte :
   - les nouveaux prix (moteur, écrans, FAQ, e-mail de rappel annuel, script Stripe avec de NOUVELLES clés de recherche) ;
   - le masquage de Pro Max ;
@@ -121,6 +126,11 @@ vérifie qu'il existe avant de continuer.
   de carte, factures.
 - **Claude Code** lance `apps/api/scripts/stripe-creer-prix.mjs --reel` avec les nouveaux prix, puis pose les variables
   `STRIPE_PRIX_*`.
+  Offre de lancement (Greg, 28 novembre 2026) : produit « Pro », quatre prix HT en euros : 19,90 €/mois et 199 €/an
+  (`STRIPE_PRIX_PRO_LANCEMENT`, `STRIPE_PRIX_PRO_LANCEMENT_ANNUEL`), 29,90 €/mois et 299 €/an (`STRIPE_PRIX_PRO`,
+  `STRIPE_PRIX_PRO_ANNUEL`). Sans les deux prix de lancement, le paiement de Pro est refusé pendant l'offre (jamais le prix
+  normal à la place). Le jour J : Admin › Réglages › « Offre de lancement » = en cours ; la fin de l'offre se fait par ce
+  même interrupteur, rien à toucher chez Stripe. Pro Max reste masqué (`PRO_MAX` non posé).
 - **Le code FONDATEUR est gardé en réserve** : aucun coupon live n'est créé, et la case du code n'est pas affichée.
   Il ne sera créé que sur une nouvelle décision de Greg.
 
@@ -159,7 +169,8 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
     (sans pooler) de ce rôle.
 - **Claude Code**, en même temps :
   - fait passer `MOBIIZ_API` de `https://api-test.mobiiz.fr` à l'API de production, dans
-    `.github/workflows/sauvegarde-base.yml` ;
+    `.github/workflows/sauvegarde-base.yml` ET `.github/workflows/veille-sauvegarde.yml` (la veille du matin, Greg,
+    29 novembre 2026) ;
   - lance le workflow à la main et lit « Test de restauration » ;
   - vérifie le rapport dans Admin (`GET /v1/admin/sauvegarde`).
 - Garder ou arrêter la sauvegarde du site de test : décision de Greg.

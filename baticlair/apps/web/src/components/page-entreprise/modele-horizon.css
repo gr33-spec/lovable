@@ -1,0 +1,502 @@
+/*
+ * LE MODÈLE « HORIZON » (Greg, 28 novembre 2026, cahier « Sites vitrines »). Blanc et gris clair, encre bleu profond,
+ * titres en Manrope, texte en Inter (`polices-modeles.ts`). UNE signature : la photo d'accueil coupée en biais, doublée
+ * d'une bande de la teinte de l'artisan. Les couleurs viennent des réglages de la page (`--pe-teinte`, `--jaune` = la
+ * couleur des boutons, `--sur-jaune` = son texte). Mise en page par requêtes de conteneur, comme les autres modèles :
+ * l'aperçu de l'éditeur se dessine comme le vrai écran. Toutes les règles sont sous `.pe-m-horizon`.
+ * Rayons : pilule pour ce qui se touche, 18 px pour les photos et la carte du contact, rien pour les rubriques.
+ */
+.pe.pe-m-horizon {
+  --ph-encre: #152839;
+  --ivoire: #f4f6f8;
+  --os: #e9edf0;
+  --ph-doux: #4a5866;
+  --ph-brume: #e9edf0;
+  --ph-filet: rgba(21, 40, 57, 0.14);
+  --encre: var(--ph-encre);
+  --doux: var(--ph-doux);
+  --ph-titres: var(--font-manrope), "Manrope", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #ffffff;
+  color: var(--ph-encre);
+  font-family: var(--font-inter), "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.pe.pe-m-horizon h1,
+.pe.pe-m-horizon h2,
+.pe.pe-m-horizon h3,
+.pe.pe-m-horizon .pe-marque-nom {
+  font-family: var(--ph-titres);
+}
+.pe.pe-m-horizon .pe-entete {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--ph-filet);
+}
+.pe.pe-m-horizon h2 {
+  font-size: clamp(30px, 4.6cqi, 48px);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  margin-bottom: 14px;
+}
+.pe.pe-m-horizon h2::before {
+  content: none !important;
+}
+.pe.pe-m-horizon .ph-sous-titre {
+  color: var(--ph-doux);
+  font-size: 17px;
+  max-width: 34ch;
+}
+
+/* ------------------------------------------------------------------------------------------------ Accueil */
+.pe.pe-m-horizon .ph-accueil {
+  background: #fff;
+  /* L'ouverture de la photo (glissement de 28 px) ne fait jamais défiler la page de côté. */
+  overflow-x: clip;
+}
+.pe.pe-m-horizon .ph-accueil-grille {
+  display: grid;
+}
+/* Téléphone : la photo en haut, bord bas en biais ; le texte dessous. */
+.pe.pe-m-horizon .ph-accueil-photo {
+  order: -1;
+  position: relative;
+  height: clamp(240px, 62cqi, 420px);
+}
+.pe.pe-m-horizon .ph-horizon,
+.pe.pe-m-horizon .ph-accueil-image {
+  position: absolute;
+  inset: 0;
+}
+.pe.pe-m-horizon .ph-horizon {
+  background: var(--pe-teinte);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 46px));
+}
+.pe.pe-m-horizon .ph-accueil-image {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pe-teinte) 30%, var(--ph-brume));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 calc(100% - 60px));
+}
+.pe.pe-m-horizon .ph-accueil-image picture,
+.pe.pe-m-horizon .ph-accueil-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pe.pe-m-horizon .ph-accueil-texte {
+  width: min(1180px, calc(100% - 40px));
+  margin-inline: auto;
+  padding: 18px 0 44px;
+}
+.pe.pe-m-horizon .ph-nom {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ph-doux);
+}
+.pe.pe-m-horizon .ph-accueil h1 {
+  margin-top: 10px;
+  font-size: clamp(42px, 11cqi, 60px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--ph-encre);
+  text-wrap: balance;
+}
+.pe.pe-m-horizon .ph-titre-ligne {
+  display: block;
+}
+.pe.pe-m-horizon .ph-accroche {
+  margin-top: 18px;
+  max-width: 40ch;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ph-doux);
+}
+.pe.pe-m-horizon .ph-actions {
+  margin-top: 28px;
+}
+.pe.pe-m-horizon .ph-btn-contour {
+  border-color: var(--ph-encre);
+  color: var(--ph-encre);
+  background: #fff;
+}
+.pe.pe-m-horizon .ph-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* Sans photo : le texte seul, sur un léger fond de brume, jamais un vide. */
+.pe.pe-m-horizon:not(.ph-avec-photo) .ph-accueil {
+  background: linear-gradient(180deg, #fff, var(--ph-brume));
+}
+.pe.pe-m-horizon:not(.ph-avec-photo) .ph-accueil-texte {
+  padding-top: 56px;
+}
+
+/* ------------------------------------------------------------------------------------------------ Garanties */
+.pe.pe-m-horizon .ph-garanties {
+  background: var(--ph-brume);
+}
+.pe.pe-m-horizon .ph-garanties-liste {
+  display: grid;
+  gap: 2px 24px;
+  padding: 18px 0;
+}
+.pe.pe-m-horizon .ph-garanties-liste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 650;
+  font-size: 16px;
+}
+.pe.pe-m-horizon .ph-garanties-liste svg {
+  flex-shrink: 0;
+  color: var(--pe-teinte);
+}
+
+/* ------------------------------------------------------------------------------------------------ Rubriques */
+.pe.pe-m-horizon .ph-section {
+  padding: 64px 0;
+}
+.pe.pe-m-horizon .ph-deux-colonnes {
+  display: grid;
+  gap: 28px;
+}
+.pe.pe-m-horizon .ph-prestations {
+  display: grid;
+  gap: 0 40px;
+}
+.pe.pe-m-horizon .ph-prestations li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  column-gap: 16px;
+  align-items: start;
+  padding: 22px 0;
+  border-top: 1px solid var(--ph-filet);
+}
+.pe.pe-m-horizon .ph-prestation-icone {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pe-teinte) 10%, #fff);
+  color: var(--pe-teinte);
+}
+.pe.pe-m-horizon .ph-prestations h3 {
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.pe.pe-m-horizon .ph-prestations p {
+  margin-top: 6px;
+  color: var(--ph-doux);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Bande de la teinte : la zone, les horaires, les certifications. */
+.pe.pe-m-horizon .ph-bande {
+  background: var(--pe-teinte);
+  color: #fff;
+}
+.pe.pe-m-horizon .ph-bande-liste {
+  display: grid;
+  gap: 20px 32px;
+  padding: 34px 0;
+}
+.pe.pe-m-horizon .ph-bande-liste li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.pe.pe-m-horizon .ph-bande-liste svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  opacity: 0.9;
+}
+.pe.pe-m-horizon .ph-bande-etiquette {
+  display: block;
+  font-size: 14px;
+  opacity: 0.82;
+}
+.pe.pe-m-horizon .ph-bande-valeur {
+  display: block;
+  font-family: var(--ph-titres);
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.pe.pe-m-horizon .ph-realisations {
+  background: #fff;
+}
+.pe.pe-m-horizon .ph-realisations .pe-chantier img {
+  border-radius: 18px;
+}
+
+/* À propos : la photo de l'équipe coupée du même biais que l'accueil. */
+.pe.pe-m-horizon .ph-apropos {
+  border-top: 1px solid var(--ph-filet);
+}
+.pe.pe-m-horizon .ph-apropos-grille {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+.pe.pe-m-horizon .ph-apropos-photo {
+  overflow: hidden;
+  border-radius: 18px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 92%);
+}
+.pe.pe-m-horizon .ph-apropos-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.pe.pe-m-horizon .ph-texte {
+  margin-top: 14px;
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--ph-encre);
+}
+.pe.pe-m-horizon .ph-qualifs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 22px;
+  font-weight: 650;
+}
+.pe.pe-m-horizon .ph-qualifs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pe.pe-m-horizon .ph-qualifs svg {
+  color: var(--pe-teinte);
+}
+
+/* Contact sur brume, le formulaire dans une carte blanche. */
+.pe.pe-m-horizon .ph-contact {
+  padding: 64px 0;
+  background: var(--ph-brume);
+}
+.pe.pe-m-horizon .ph-contact-grille {
+  display: grid;
+  gap: 28px;
+}
+.pe.pe-m-horizon .ph-telephone {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 22px;
+  font-family: var(--ph-titres);
+  font-size: clamp(24px, 4cqi, 32px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.pe.pe-m-horizon .ph-telephone svg {
+  color: var(--pe-teinte);
+}
+.pe.pe-m-horizon .ph-contact-carte {
+  padding: 22px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(21, 40, 57, 0.06), 0 18px 40px -24px rgba(21, 40, 57, 0.28);
+}
+.pe.pe-m-horizon .pe-pied {
+  background: #fff;
+  border-top: 1px solid var(--ph-filet);
+}
+.pe.pe-m-horizon .pe-barre-appel {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+/* ------------------------------------------------------------------------------------------------ Tablette */
+@container pe (min-width: 640px) {
+  .pe.pe-m-horizon .ph-garanties-liste {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+  .pe.pe-m-horizon .ph-prestations {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pe.pe-m-horizon .ph-bande-liste {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+  .pe.pe-m-horizon .ph-contact-carte {
+    padding: 30px;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------ Ordinateur */
+@container pe (min-width: 960px) {
+  /* Le texte à gauche dans la colonne du site, la photo jusqu'au bord droit de l'écran, coupée en biais. */
+  .pe.pe-m-horizon.ph-avec-photo .ph-accueil-grille {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    min-height: min(720px, calc(100svh - var(--entete)));
+  }
+  .pe.pe-m-horizon .ph-accueil-photo {
+    order: 0;
+    height: auto;
+    min-height: 520px;
+  }
+  .pe.pe-m-horizon .ph-horizon {
+    clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .pe.pe-m-horizon .ph-accueil-image {
+    clip-path: polygon(calc(14% + 30px) 0, 100% 0, 100% 100%, 30px 100%);
+  }
+  .pe.pe-m-horizon .ph-accueil-texte {
+    align-self: center;
+    width: auto;
+    margin: 0;
+    padding: 64px 56px 72px max(20px, calc((100cqi - 1180px) / 2));
+  }
+  .pe.pe-m-horizon .ph-accueil h1 {
+    font-size: clamp(56px, 6.2cqi, 96px);
+  }
+  .pe.pe-m-horizon .ph-accroche {
+    font-size: 20px;
+  }
+  .pe.pe-m-horizon .ph-section,
+  .pe.pe-m-horizon .ph-contact {
+    padding: 104px 0;
+  }
+  .pe.pe-m-horizon .ph-deux-colonnes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    gap: 64px;
+  }
+  .pe.pe-m-horizon .ph-tete {
+    position: sticky;
+    top: calc(var(--entete) + 32px);
+    align-self: start;
+  }
+  .pe.pe-m-horizon .ph-prestations {
+    gap: 0 56px;
+  }
+  .pe.pe-m-horizon .ph-apropos-avec-photo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 72px;
+  }
+  .pe.pe-m-horizon .ph-contact-grille {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 72px;
+    align-items: start;
+  }
+  .pe.pe-m-horizon .ph-contact-carte {
+    padding: 36px;
+  }
+}
+
+@container pe (min-width: 1200px) {
+  .pe.pe-m-horizon .pe-cadre {
+    width: min(1320px, calc(100% - 96px));
+  }
+  .pe.pe-m-horizon .ph-accueil-texte {
+    padding-left: max(48px, calc((100cqi - 1320px) / 2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pe.pe-m-horizon .pe-btn {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------------------------- Retouches du 28 novembre 2026
+ * Greg : « pas mal, rends-le plus qualitatif ». Trois gestes, rien d'autre : la zone sous les boutons de l'accueil ; les
+ * garanties en carte blanche posée à cheval sur la fin de la photo (ordinateur) ; « À propos » sans photo d'équipe sur
+ * deux colonnes. Une seule animation : la photo d'accueil s'ouvre en biais au chargement (coupée si l'appareil demande
+ * moins d'animations).
+ */
+.pe.pe-m-horizon .ph-zone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ph-doux);
+}
+.pe.pe-m-horizon .ph-zone svg {
+  flex-shrink: 0;
+  color: var(--pe-teinte);
+}
+.pe.pe-m-horizon .ph-apropos-corps .ph-texte:first-child {
+  margin-top: 0;
+}
+.pe.pe-m-horizon .ph-apropos-preuves:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pe.pe-m-horizon:not(.pe-apercu) .ph-accueil-image {
+    animation: ph-ouverture 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes ph-ouverture {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@container pe (min-width: 960px) {
+  /* Les garanties : une carte blanche qui chevauche le bas de l'accueil, comme une fiche posée sur la photo. */
+  .pe.pe-m-horizon.ph-avec-photo .ph-garanties {
+    position: relative;
+    z-index: 2;
+    margin-top: -46px;
+    background: transparent;
+  }
+  .pe.pe-m-horizon.ph-avec-photo .ph-garanties .pe-cadre {
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(21, 40, 57, 0.06), 0 22px 48px -26px rgba(21, 40, 57, 0.35);
+  }
+  .pe.pe-m-horizon.ph-avec-photo .ph-garanties-liste {
+    padding: 20px 28px;
+  }
+  .pe.pe-m-horizon .ph-garanties-liste li + li {
+    border-left: 1px solid var(--ph-filet);
+    padding-left: 22px;
+  }
+  .pe.pe-m-horizon.ph-avec-photo .ph-garanties + .ph-section {
+    padding-top: 88px;
+  }
+  /* « À propos » sans photo : le titre et les preuves à gauche, le texte à droite. */
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-apropos-texte {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    grid-template-areas: "titre corps" "preuves corps";
+    column-gap: 64px;
+    align-items: start;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo h2 {
+    grid-area: titre;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-apropos-corps {
+    grid-area: corps;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-apropos-preuves {
+    grid-area: preuves;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-qualifs {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pe.pe-m-horizon .ph-apropos-sans-photo .ph-texte {
+    font-size: 18px;
+  }
+}

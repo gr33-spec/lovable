@@ -154,9 +154,9 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     unite: U.piece,
     conditionnements: [{ unite: U.palette, parDefaut: 480 }],
     caracteristiques: [
-      { attribut: "format", libelle: "Format", feminin: false, options: opt([["32x22", "32 × 22"], ["35x25", "35 × 25"], ["40x25", "40 × 25"], ["30x20", "30 × 20"], ["50x25", "50 × 25"]]), ecrire: fois },
+      { attribut: "format", libelle: "Format", feminin: false, options: opt([["32x22", "32 × 22"], ["35x25", "35 × 25"], ["40x25", "40 × 25"], ["30x20", "30 × 20"], ["30x22", "30 × 22"], ["50x25", "50 × 25"]]), ecrire: fois },
       { attribut: "origine", libelle: "Origine", feminin: true, options: opt([["espagne", "Espagne"], ["france", "France"], ["galles", "Pays de Galles"], ["bresil", "Brésil"], ["portugal", "Portugal"]]) },
-      { attribut: "qualite", libelle: "Choix", feminin: false, options: opt([["1", "1er choix"], ["2", "2e choix"], ["3", "3e choix"], ["extra", "Extra"]]) },
+      { attribut: "qualite", libelle: "Choix", feminin: false, options: opt([["1", "1er choix"], ["2", "2e choix"], ["3", "3e choix"], ["extra", "Extra"], ["nf", "NF (type Cupa)"]]) },
       { attribut: "epaisseur", libelle: "Épaisseur", feminin: true, options: optRecommandee([["3.5", "3,5 mm"], ["4.5", "4,5 mm"], ["5", "5 mm"], ["5.5", "5,5 mm"], ["7", "7 mm"]]), ecrire: mm, importance: "recommandee" },
     ],
     seuilRecommande: 2000,
@@ -232,11 +232,53 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     unite: U.metre,
     conditionnements: [{ unite: U.botte, parDefaut: null }],
     caracteristiques: [
-      { attribut: "format", libelle: "Section", feminin: true, options: opt([["27x40", "27 × 40"], ["25x38", "25 × 38"], ["30x40", "30 × 40"], ["38x38", "38 × 38"]]), ecrire: fois },
+      { attribut: "format", libelle: "Section", feminin: true, options: opt([["27x40", "27 × 40"], ["18x40", "18 × 40"], ["25x38", "25 × 38"], ["30x40", "30 × 40"], ["38x38", "38 × 38"]]), ecrire: fois },
       { attribut: "essence", libelle: "Essence", feminin: true, options: optRecommandee([["sapin", "sapin"], ["epicea", "épicéa"], ["douglas", "douglas"], ["pin", "pin"]]), importance: "recommandee" },
     ],
     seuilRecommande: 600,
     nom: (v) => `Liteaux ${v("format")} · ${v("essence")}`,
+  },
+  // ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026 : « ardoise tous types, voliges, liteaux, contre-liteaux ») : le
+  // vocabulaire dont l'admin tire les références du catalogue. Ce sont des CHOIX proposés, jamais une quantité ni un
+  // rendement ; une caractéristique recommandée ne bloque jamais (« Standard fabricant » ou « À préciser »).
+  {
+    type: "ardoise-fibres-ciment",
+    libelle: "Ardoise fibres-ciment",
+    lot: "couverture",
+    unite: U.piece,
+    conditionnements: [{ unite: U.palette, parDefaut: null }],
+    caracteristiques: [
+      { attribut: "format", libelle: "Format", feminin: false, options: opt([["40x24", "40 × 24"], ["60x30", "60 × 30"]]), ecrire: fois },
+      { attribut: "teinte", libelle: "Teinte", feminin: true, options: optRecommandee([["noir", "noire"], ["bleu-noir", "bleu-noir"]]), importance: "recommandee" },
+    ],
+    seuilRecommande: 2000,
+    nom: (v) => `Ardoise fibres-ciment ${v("format")} · ${v("teinte")}`,
+  },
+  {
+    type: "contre-liteau",
+    libelle: "Contre-liteaux",
+    lot: "couverture",
+    unite: U.metre,
+    conditionnements: [{ unite: U.botte, parDefaut: null }],
+    caracteristiques: [
+      { attribut: "format", libelle: "Section", feminin: true, options: opt([["27x40", "27 × 40"], ["18x40", "18 × 40"], ["38x38", "38 × 38"]]), ecrire: fois },
+      { attribut: "essence", libelle: "Essence", feminin: true, options: optRecommandee([["sapin", "sapin"], ["epicea", "épicéa"], ["douglas", "douglas"], ["pin", "pin"]]), importance: "recommandee" },
+    ],
+    seuilRecommande: 600,
+    nom: (v) => `Contre-liteaux ${v("format")} · ${v("essence")}`,
+  },
+  {
+    type: "volige",
+    libelle: "Voliges",
+    lot: "couverture",
+    unite: U.m2,
+    conditionnements: [{ unite: U.paquet, parDefaut: null }],
+    caracteristiques: [
+      { attribut: "format", libelle: "Section", feminin: true, options: opt([["18x200", "18 × 200"], ["18x150", "18 × 150"], ["22x200", "22 × 200"]]), ecrire: fois },
+      { attribut: "essence", libelle: "Essence", feminin: true, options: optRecommandee([["sapin", "sapin"], ["epicea", "épicéa"], ["douglas", "douglas"], ["pin", "pin"]]), importance: "recommandee" },
+    ],
+    seuilRecommande: 100,
+    nom: (v) => `Voliges ${v("format")} · ${v("essence")}`,
   },
   {
     type: "osb",
@@ -404,6 +446,12 @@ export function lireProduitV1(designation: string): { type: string; attributs: R
     }
     return null;
   }
+  // Les contre-liteaux (sessions, 29 novembre 2026) : un article à part des liteaux, lu avant eux (« contre-liteaux 27x40 »).
+  if (/\bcontre ?(liteaux?|lattes?|lattage)\b/.test(t)) {
+    const f = /\b(\d{2}) ?[x×*] ?(\d{2})\b/.exec(t);
+    const e = ESSENCES.find(([re]) => re.test(t))?.[1];
+    return { type: "contre-liteau", attributs: { ...(f ? { format: `${f[1]}x${f[2]}` } : {}), ...(e ? { essence: e } : {}) } };
+  }
   const lu = lireReference(designation);
   if (!lu.ok) return null;
   const p = produitV1(lu.type);
@@ -413,9 +461,15 @@ export function lireProduitV1(designation: string): { type: string; attributs: R
     const v = (lu.attributs as Record<string, string | undefined>)[c.attribut];
     if (v) attributs[c.attribut] = v;
   }
-  if (p.type === "liteau") {
+  if (p.type === "liteau" || p.type === "volige") {
     const e = ESSENCES.find(([re]) => re.test(t))?.[1];
     if (e) attributs.essence = e;
+  }
+  // L'ardoise « NF » (type Cupa) : une qualité à part du « 1er choix » (sessions, 29 novembre 2026).
+  if (p.type === "ardoise" && !attributs.qualite && /\b(nf|cupa)\b/.test(t)) attributs.qualite = "nf";
+  if (p.type === "ardoise-fibres-ciment") {
+    const teinte = /\bbleu ?noire?s?\b/.test(t) ? "bleu-noir" : /\bnoire?s?\b/.test(t) ? "noir" : null;
+    if (teinte) attributs.teinte = teinte;
   }
   if (p.type === "isolant") {
     const m = ISOLANTS.find(([re]) => re.test(t))?.[1];

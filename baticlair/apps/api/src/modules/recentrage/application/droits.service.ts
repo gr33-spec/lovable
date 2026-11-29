@@ -22,6 +22,8 @@ export interface ReglagesDroits {
   usdToEur?: number;
   /** Au-delà de ce coût en un jour (euros), le compte est signalé à l'admin comme consommant anormalement. */
   alerteCompteJourEur?: number;
+  /** Pro Max proposé (`PRO_MAX=on`) : le message du plafond ne le propose que s'il l'est (Greg, 28 novembre 2026). */
+  proMaxPropose?: boolean;
   /** Une analyse demande une adresse e-mail vérifiée (allumé quand un vrai fournisseur d'IA est branché : chaque appel coûte). */
   emailVerifieExige?: boolean;
 }
@@ -206,7 +208,7 @@ export class DroitsService {
     const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { periodeDebut: true } });
     const mois = moisDAbonnement(a?.periodeDebut ?? null, maintenant);
     const [cout, plafonds] = await Promise.all([this.coutEur(companyId, mois.debut), this.plafonds()]);
-    return { atteint: cout >= plafonds[f], phrase: phrasePlafondAtteint(f, mois.fin), renouvellement: mois.fin };
+    return { atteint: cout >= plafonds[f], phrase: phrasePlafondAtteint(f, mois.fin, this.reglages.proMaxPropose ?? false), renouvellement: mois.fin };
   }
 
   /** Refuse l'analyse d'un abonné dont le plafond du mois est atteint ; signale aussi un compte qui consomme anormalement. */

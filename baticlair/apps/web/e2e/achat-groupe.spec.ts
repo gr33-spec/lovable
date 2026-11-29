@@ -598,7 +598,7 @@ test.describe("Lot 6 : la supervision de l'admin", () => {
     // Les codes promo : « FONDATEUR » et qui l'utilise.
     await page.goto("/admin/promos");
     await expect(page.getByRole("heading", { name: "FONDATEUR" })).toBeVisible();
-    await expect(page.getByText("6 mois offerts, puis 30 % de remise à vie.", { exact: false })).toBeVisible();
+    await expect(page.getByText("6 mois offerts, puis 30 % de remise à vie", { exact: false })).toBeVisible();
     await ctx.close();
   });
 

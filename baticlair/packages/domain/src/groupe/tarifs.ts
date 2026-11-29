@@ -25,9 +25,33 @@ export interface Offre {
 
 export const OFFRES: Readonly<Record<FormuleOffre, Offre>> = {
   gratuit: { formule: "gratuit", nom: "Gratuit", prixHt: 0 },
-  pro: { formule: "pro", nom: "Pro", prixHt: 29 },
+  // OFFRE DE LANCEMENT (Greg, 28 novembre 2026) : le prix NORMAL de Pro est 29,90 € HT par mois (299 € HT par an).
+  pro: { formule: "pro", nom: "Pro", prixHt: 29.9 },
   promax: { formule: "promax", nom: "Pro Max", prixHt: 49 },
 };
+
+/**
+ * L'OFFRE DE LANCEMENT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : avant, Pro à 29 € HT par mois ou 290 € HT par an) :
+ * Pro à 19,90 € HT par mois ou 199 € HT par an, le prix normal (29,90 € et 299 €) affiché barré avec le badge « Offre de
+ * lancement », jamais présenté comme une baisse d'un ancien prix. Le prix est GARANTI tant que l'abonné le reste, sans
+ * interruption : l'abonnement garde son prix chez Stripe, même après la fin de l'offre. La fin de l'offre est un
+ * interrupteur de l'admin (`offreLancement` des réglages de l'abonnement) : coupée, les nouveaux abonnés paient le prix
+ * normal ; les abonnés existants gardent le leur.
+ */
+export const PRIX_LANCEMENT_PRO_HT = 19.9;
+export type TarifPro = "lancement" | "normal";
+export const BADGE_OFFRE_LANCEMENT = "Offre de lancement";
+export const PHRASE_PRIX_GARANTI = "Ton prix de lancement est garanti tant que tu restes abonné.";
+/** Le prix HT d'un mois de Pro, en euros, selon le tarif. */
+export const prixProHt = (t: TarifPro) => (t === "lancement" ? PRIX_LANCEMENT_PRO_HT : OFFRES.pro.prixHt);
+
+/**
+ * PRO MAX MASQUÉ AU LANCEMENT (Greg, 28 novembre 2026 : « Pro Max : inchangé, toujours masqué au lancement »). RÈGLE
+ * CHANGÉE : avant, Pro Max était proposé sur la page Tarifs et dans « Mon abonnement ». Il reste dans le code et ses
+ * abonnés éventuels le gardent ; il n'est plus proposé tant que ce réglage est faux. Le serveur peut le rouvrir sans code
+ * (variable `PRO_MAX=on`, coupée par défaut) ; cette constante est la valeur des textes fixes (page Tarifs, FAQ).
+ */
+export const PRO_MAX_PROPOSE = false;
 
 export const FORMULES_PAYANTES = ["pro", "promax"] as const;
 export type FormulePayante = (typeof FORMULES_PAYANTES)[number];
@@ -109,9 +133,9 @@ const jourEtMois = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Eu
  * Le SEUL message du plafond, dit quand il est atteint (Greg, 15 novembre 2026) : « Passe au Pro Max ou attends le
  * renouvellement le [date]. » ; en Pro Max, il n'y a rien au-dessus.
  */
-export function phrasePlafondAtteint(formule: FormulePayante, renouvellement: Date): string {
+export function phrasePlafondAtteint(formule: FormulePayante, renouvellement: Date, proMaxPropose: boolean = PRO_MAX_PROPOSE): string {
   const le = jourEtMois(renouvellement);
-  return formule === "pro"
+  return formule === "pro" && proMaxPropose
     ? `Tu as atteint la limite d'analyses de ton mois. Passe au Pro Max ou attends le renouvellement le ${le}.`
     : `Tu as atteint la limite d'analyses de ton mois. Attends le renouvellement le ${le} ; d'ici là, note ta liste à la main.`;
 }
@@ -119,14 +143,16 @@ export function phrasePlafondAtteint(formule: FormulePayante, renouvellement: Da
 /** Les analyses offertes d'un compte gratuit sont toutes utilisées : ce qui reste gratuit, et la formule au-dessus. */
 export const PHRASE_ANALYSES_OFFERTES_UTILISEES = `Tes ${ANALYSES_OFFERTES} analyses offertes sont utilisées. Note ta liste à la main, c'est gratuit, ou passe à ${OFFRES.pro.nom} : les analyses sont incluses.`;
 
-/** Achats groupés (Greg, 15 novembre 2026) : la première commande est offerte ; ensuite, voir le négoce retenu et commander demande Pro. */
-export const PHRASE_ACHAT_GROUPE_PRO = `Ta première commande groupée était offerte. Pour voir le négoce retenu et commander, passe à ${OFFRES.pro.nom}.`;
+/**
+ * ACHATS GROUPÉS 100 % GRATUITS (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : avant, la première commande groupée était
+ * offerte, puis voir le négoce retenu et commander demandait Pro). Participer et voir le négoce retenu : gratuit pour tous.
+ * La phrase reste pour les anciens appels ; elle ne dit plus jamais qu'il faut payer.
+ */
+export const PHRASE_ACHAT_GROUPE_PRO = `Les achats groupés sont gratuits : tu participes et tu vois le négoce retenu sans abonnement. ${OFFRES.pro.nom} ajoute l'analyse de tes devis, photos et listes.`;
 
-/** Un compte gratuit peut-il voir le négoce retenu et commander ? Oui tant qu'il n'a encore passé aucune commande groupée. */
-export function droitCommandeGroupee(a: { abonne: boolean; commandesPassees: number }): { ok: boolean; offerte: boolean; phrase: string | null } {
-  if (a.abonne) return { ok: true, offerte: false, phrase: null };
-  if (a.commandesPassees === 0) return { ok: true, offerte: true, phrase: null };
-  return { ok: false, offerte: false, phrase: PHRASE_ACHAT_GROUPE_PRO };
+/** Un compte peut-il voir le négoce retenu et commander ? Toujours (achats groupés gratuits depuis le 28 novembre 2026). */
+export function droitCommandeGroupee(_a: { abonne: boolean; commandesPassees: number }): { ok: boolean; offerte: boolean; phrase: string | null } {
+  return { ok: true, offerte: false, phrase: null };
 }
 
 /**
@@ -145,27 +171,34 @@ const G = OFFRES.gratuit;
 const P = OFFRES.pro;
 const M = OFFRES.promax;
 
+/** « Et si je paie à l'année ? », selon que l'offre de lancement est en cours ou non. */
+export function reponseAnnee(offreLancement: boolean): string {
+  const pro = offreLancement
+    ? `${P.nom} : ${prixAnnuelDeLOffre({ ...P, prixHt: PRIX_LANCEMENT_PRO_HT })} avec l'offre de lancement (prix normal : ${prixAnnuelDeLOffre(P)})`
+    : `${P.nom} : ${prixAnnuelDeLOffre(P)}`;
+  return `Deux mois offerts : tu paies dix mois pour douze. ${pro}${PRO_MAX_PROPOSE ? ` ; ${M.nom} : ${prixAnnuelDeLOffre(M)}` : ""}. Payé en une fois, renouvelé chaque année ; tu peux arrêter le renouvellement quand tu veux, l'année payée reste acquise.`;
+}
+
 /** Gardé pour les anciens appels : les analyses offertes à un compte gratuit. */
 export const LISTES_PREPAREES_OFFERTES = ANALYSES_OFFERTES;
 
 export const TARIFS = {
   /** Sous le bouton d'inscription, et en tête de la page Tarifs. */
-  enUneLigne: `Gratuit : tes listes, tes négoces, la comparaison et les achats groupés. ${P.nom} ajoute l'analyse de tes devis et la commande en achat groupé.`,
+  enUneLigne: `Gratuit : tes listes, tes négoces, la comparaison et les achats groupés. ${P.nom} ajoute l'analyse de tes devis, photos et listes.`,
   gratuit: {
     titre: G.nom,
     sous: "sans limite de temps",
     points: [
       "Tes listes notées à la main, sans limite",
       "L'envoi jusqu'à 5 négoces par demande, et la comparaison des réponses",
-      "Publier et rejoindre des achats groupés",
+      "Les achats groupés : participer et voir le négoce retenu",
       `${ANALYSES_OFFERTES} analyses offertes (devis, photo ou liste)`,
-      "Ta première commande groupée offerte",
     ],
   },
   pro: {
     titre: P.nom,
     sous: prixDeLOffre(P),
-    points: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Achats groupés : tu vois le négoce retenu et tu commandes", "Sans engagement"],
+    points: ["Tout le Gratuit", "L'analyse de tes devis, photos et listes incluse", "Sans engagement"],
   },
   promax: {
     titre: M.nom,
@@ -175,19 +208,19 @@ export const TARIFS = {
   /** L'année se dit sur la page Tarifs comme dans « Mon abonnement ». */
   annee: {
     q: "Et si je paie à l'année ?",
-    r: `Deux mois offerts : tu paies dix mois pour douze. ${P.nom} : ${prixAnnuelDeLOffre(P)} ; ${M.nom} : ${prixAnnuelDeLOffre(M)}. Payé en une fois, renouvelé chaque année ; tu peux arrêter le renouvellement quand tu veux, l'année payée reste acquise.`,
+    r: reponseAnnee(false),
   },
   /** L'usage normal : dit sans chiffre, et honnêtement (il y a bien une limite). */
   limite: {
     q: "Y a-t-il une limite d'analyses ?",
-    r: `Oui, mais tu n'as rien à compter : les analyses sont incluses pour un usage normal de chantier, avec une limite par mois, bien plus haute en ${M.nom}. Si tu l'atteins un jour, on te le dit, avec la date à laquelle elle repart.`,
+    r: `Oui, mais tu n'as rien à compter : les analyses sont incluses pour un usage normal de chantier, avec une limite par mois${PRO_MAX_PROPOSE ? `, bien plus haute en ${M.nom}` : ""}. Si tu l'atteins un jour, on te le dit, avec la date à laquelle elle repart.`,
   },
   /** « C'est gratuit ? » : la réponse de la landing (aucun montant sur la landing : les prix sont sur la page Tarifs). */
   question: {
     q: "C'est gratuit ?",
-    r: `Oui : tes listes, l'envoi à tes négoces, la comparaison et les achats groupés sont gratuits, sans limite de temps. On t'offre aussi ${ANALYSES_OFFERTES} analyses de documents et ta première commande groupée. Ensuite, l'abonnement ${P.nom} inclut les analyses et la commande en achat groupé ; sinon, tu notes ta liste à la main.`,
+    r: `Oui : tes listes, l'envoi à tes négoces, la comparaison et les achats groupés sont gratuits, sans limite de temps. On t'offre aussi ${ANALYSES_OFFERTES} analyses de documents. Ensuite, l'abonnement ${P.nom} inclut les analyses ; sinon, tu notes ta liste à la main.`,
   },
-  /** Publier et rejoindre restent gratuits ; la commande demande Pro après la première. */
+  /** Les achats groupés sont gratuits (28 novembre 2026). */
   paywallAchatGroupe: PHRASE_ACHAT_GROUPE_PRO,
   /** Le paywall d'un compte gratuit quand ses analyses offertes sont utilisées. */
   paywallListes: PHRASE_ANALYSES_OFFERTES_UTILISEES,

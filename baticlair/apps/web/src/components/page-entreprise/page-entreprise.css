@@ -2173,3 +2173,113 @@ body:has(.pe:not(.pe-apercu)) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ===================================================================================== Finitions du 28 novembre 2026 */
+/* Communes à tous les modèles, sans rien à entretenir (vues chez les créateurs de sites d'artisans). */
+
+/* La barre du haut devient du verre dépoli une fois l'accueil passé : le site défile dessous, flouté, le texte reste net.
+   RÈGLE CHANGÉE (Greg, 28 novembre 2026, « du glassmorphisme ») : avant, une barre opaque. Sans flou possible, ou quand
+   le téléphone demande moins de transparence, elle reste opaque. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pe.pe[data-defile] .pe-entete {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(26px) saturate(1.8);
+    -webkit-backdrop-filter: blur(26px) saturate(1.8);
+    box-shadow: 0 10px 30px -22px rgba(21, 18, 14, 0.45);
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pe.pe[data-defile] .pe-entete {
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Le menu souligne la rubrique lue. */
+.pe .pe-nav a[aria-current="location"] {
+  color: var(--encre);
+}
+.pe .pe-nav a[aria-current="location"]::after {
+  transform: scaleX(1);
+}
+
+/* Le carrousel des chantiers (téléphone) : des points sous les photos disent où l'on est. */
+.pe-points {
+  display: none;
+}
+@container pe (max-width: 639px) {
+  .pe-points {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    margin-top: 6px;
+  }
+  .pe-point {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .pe-point::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--encre) 22%, transparent);
+    transition: width 0.25s ease, background-color 0.25s ease;
+  }
+  .pe-point-actif::before {
+    width: 20px;
+    background: var(--pe-teinte, var(--encre));
+  }
+}
+
+/* La visionneuse dit « 2 / 6 ». */
+.pe-visionneuse-compte {
+  margin-left: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+/* « Enregistrer le contact » et « Partager », au pied de chaque site. */
+.pe-garder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pe-garder-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--encre) 16%, transparent);
+  background: #fff;
+  color: var(--encre);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.1s ease;
+}
+.pe-garder-btn:hover {
+  border-color: var(--encre);
+}
+.pe-garder-btn:active {
+  transform: translateY(1px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pe-point::before,
+  .pe.pe[data-defile] .pe-entete {
+    transition: none;
+  }
+}
