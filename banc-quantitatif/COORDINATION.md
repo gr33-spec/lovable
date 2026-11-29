@@ -12,6 +12,12 @@ Chaque discussion écrit ici ce qu'elle touche, et lit ce que les autres touchen
 > « Couleurs ». Limites : pas d'initiative sur les prix, les tarifs, les règles de calcul du quantitatif, la sécurité, la prod
 > ou les dépenses. Là, tu proposes et Greg arbitre. (Aussi en tête de CLAUDE.md.)
 
+> **RÈGLE PERMANENTE POUR TOUTES LES DISCUSSIONS (Greg, 29 novembre 2026) : À CHAQUE CHANGEMENT DE RÈGLE, L'ANCIEN
+> DISPARAÎT.** Quand une règle change, chercher et supprimer TOUS les anciens chemins (écrans, boutons, liens, e-mails, routes
+> de l'API, tâches planifiées, admin), et le prouver dans le compte rendu par une liste « Ancien supprimé ». Un test vérifie
+> que l'ancien n'est plus accessible. Premier audit : `baticlair/docs/anciens-chemins-2026-11-29.md`. (Aussi en tête de
+> CLAUDE.md.)
+
 ## Discussion « messagerie / Mon site » (session_0188g8PcmvctNcTq82VPRdt3), 22 novembre 2026
 - Écran de la liste de matériaux (`apps/web/src/components/supply-list.tsx`, écran « Fournitures ») : JE N'Y TOUCHE PAS.
   L'apparence (maquette « Fournitures » de Greg, `maquettes/fournitures-greg-2026-11-22.png`), la flèche du calcul et

@@ -3,7 +3,7 @@ import { Throttle } from "@nestjs/throttler";
 import { CONDITIONS_OUVERTURE, MOTIFS_SORTIE, PAIEMENTS_DEPART, RAYONS_KM, REGIONS, REGLAGES_ALERTES } from "@baticlair/domain";
 import { z } from "zod";
 import type { AppConfig } from "../../../platform/config/config.js";
-import { forbidden } from "../../../platform/errors/domain-error.js";
+import { DomainError, forbidden } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { CONFIG } from "../../../platform/tokens.js";
@@ -89,7 +89,17 @@ export class AchatGroupeController {
   constructor(
     @Inject(AchatGroupeService) private readonly achats: AchatGroupeService,
     @Inject(RapprochementService) private readonly rapprochement: RapprochementService,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
+
+  /**
+   * L'ANCIEN ACHAT GROUPÉ (27 octobre 2026 : création libre, date, négoces choisis) ne s'ouvre plus quand le groupé par
+   * sessions est allumé (Greg, 29 novembre 2026 : « quand une règle change, l'ancien reste actif quelque part »). Les achats
+   * déjà ouverts se lisent et se terminent ; aucun nouveau ne se crée.
+   */
+  private ancienFerme() {
+    if (this.config.achatsGroupesV1) throw new DomainError("conflict", "Old group purchase closed", { reason: "ancien_groupe", message: "Les achats groupés passent maintenant par les sessions de ton département : Achats groupés › Publier un besoin." });
+  }
 
   @Get("achats-groupes/catalogue")
   catalogue(@Tenant() tenant: TenantContext, @Query("q") q?: string) {
@@ -146,6 +156,7 @@ export class AchatGroupeController {
 
   @Post("achats-groupes")
   engager(@Tenant() tenant: TenantContext, @Body(new ZodPipe(engagerBody)) b: z.infer<typeof engagerBody>) {
+    this.ancienFerme();
     return this.achats.engager(tenant, { ...b, achatId: b.achatId ?? null, dateBesoin: b.dateBesoin ? date(b.dateBesoin) : null, negoces: b.negoces as NegoceAjoute[] });
   }
 
@@ -232,6 +243,7 @@ export class AchatGroupeController {
 
   @Post("projects/:projectId/achat-groupe")
   lancerDepuisListe(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string, @Body(new ZodPipe(listeBody)) b: z.infer<typeof listeBody>) {
+    this.ancienFerme();
     return this.achats.lancerDepuisListe(tenant, projectId, { confirmees: b.confirmees, dateBesoin: b.dateBesoin ? date(b.dateBesoin) : null, livraison: b.livraison ?? null, negoces: b.negoces as NegoceAjoute[], engagement: b.engagement, achatId: b.achatId ?? null, ...(b.modeLivraison ? { modeLivraison: b.modeLivraison } : {}) });
   }
 

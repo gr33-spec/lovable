@@ -54,6 +54,11 @@ describe("métiers ouverts au lancement : Couverture et Peinture", () => {
     const refus = await agent.post("/v1/ag/compatibilite").send({ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, reception: "livraison", dateBesoin: jour });
     expect(refus.status).toBe(400);
     expect(refus.body.error.details).toMatchObject({ reason: "metier_bientot", message: "Zinguerie : bientôt en achat groupé. Ce produit reste dans ton quantitatif." });
-    expect((await agent.post("/v1/ag/compatibilite").send({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, reception: "livraison", dateBesoin: jour })).status).toBe(200);
+    // Greg, 29 novembre 2026 : seul le catalogue ACTIF se groupe ; sans famille activée, même un métier ouvert est refusé.
+    const ardoise = { type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, reception: "livraison", dateBesoin: jour };
+    expect((await agent.post("/v1/ag/compatibilite").send(ardoise)).body.error.details.reason).toBe("non_ouvert");
+    const f = await ctx.prisma.agFamille.create({ data: { metier: "roofing", nom: "Ardoise", departements: ["22"], actif: true } });
+    await ctx.prisma.agReference.create({ data: { familleId: f.id, libelle: "Ardoise naturelle 32 × 22 · Espagne · 1er choix", type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } });
+    expect((await agent.post("/v1/ag/compatibilite").send(ardoise)).status).toBe(200);
   });
 });

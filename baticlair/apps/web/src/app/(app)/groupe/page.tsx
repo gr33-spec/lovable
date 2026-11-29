@@ -7,6 +7,7 @@ import { Check, FileText, Store, Tag, Truck, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAncienMode, useModeRegroupement } from "@/components/negocie";
+import { useAgV1 } from "@/lib/ag-v1";
 import { Button, ButtonLink, Card, ErrorNotice, PageTitle, SectionTitle, Skeleton, Spinner } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -85,10 +86,14 @@ export default function GroupePage() {
   const ancien = useAncienMode();
   const mode = useModeRegroupement();
   const router = useRouter();
+  // Greg, 29 novembre 2026 (« l'ancien reste actif quelque part ») : avec le groupé par sessions, l'ancienne commande du
+  // mois n'est plus accessible, même par son adresse ; elle renvoie aux achats groupés.
+  const { etat: sessions } = useAgV1();
   useEffect(() => {
-    if (mode === "humain") router.replace("/regroupements");
-  }, [mode, router]);
-  if (!ancien) return <Skeleton card="h-56" lines={2} label="Chargement des regroupements…" />;
+    if (sessions) router.replace("/achats-groupes");
+    else if (mode === "humain") router.replace("/regroupements");
+  }, [mode, router, sessions]);
+  if (sessions !== null || !ancien) return <Skeleton card="h-56" lines={2} label="Chargement des regroupements…" />;
   return <GroupeAncienMode />;
 }
 

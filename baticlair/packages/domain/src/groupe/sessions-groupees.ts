@@ -87,6 +87,15 @@ export function referenceDuBesoin<R extends Pick<ReferenceCatalogue, "type" | "a
   return ok.sort((a, b) => Object.keys(b.attributs).length - Object.keys(a.attributs).length)[0] ?? null;
 }
 
+/**
+ * Les références qu'un besoin INCOMPLET peut encore devenir (Greg, 29 novembre 2026 : « un article À préciser ne peut pas
+ * être ajouté au groupé : bouton Préciser d'abord ») : même produit, et aucune valeur écrite qui contredit la référence
+ * (« ardoise 32 × 22 » peut devenir « 32 × 22 · Espagne · 1er choix », jamais « 30 × 20 »).
+ */
+export function referencesPossibles<R extends Pick<ReferenceCatalogue, "type" | "attributs">>(refs: readonly R[], besoin: { type: string; attributs: Readonly<Record<string, string | undefined>> }): R[] {
+  return refs.filter((r) => r.type === besoin.type && Object.entries(r.attributs).every(([k, v]) => !besoin.attributs[k] || besoin.attributs[k] === "apreciser" || norm(besoin.attributs[k]!) === norm(v)));
+}
+
 /** Une référence proposée par l'admin est-elle valable ? (produit connu, valeurs parmi ses choix, unité compatible) */
 export function fautesDeReference(r: { type: string; attributs: Readonly<Record<string, string>>; uniteComparaison: string; libelle: string }): string[] {
   const fautes: string[] = [];
