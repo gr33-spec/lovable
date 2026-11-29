@@ -16,7 +16,52 @@ export interface ExempleRealisation {
   hauteur: number;
 }
 
-export const REALISATIONS_EXEMPLE: readonly ExempleRealisation[] = [];
+export const REALISATIONS_EXEMPLE: readonly ExempleRealisation[] = [
+  { id: "roofing-1", metier: "roofing", titre: "Réfection de la couverture en ardoise naturelle d'un manoir", largeur: 1920, hauteur: 1081 },
+  { id: "roofing-2", metier: "roofing", titre: "Lucarnes et couverture en ardoise", largeur: 1920, hauteur: 1280 },
+  { id: "roofing-3", metier: "roofing", titre: "Toiture en ardoise d'une maison de maître", largeur: 1920, hauteur: 1081 },
+  { id: "painting-1", metier: "painting", titre: "Mur de séjour peint en bleu gris", largeur: 919, hauteur: 1440 },
+  { id: "painting-2", metier: "painting", titre: "Séjour repeint en blanc, plafond et boiseries", largeur: 1920, hauteur: 1280 },
+  { id: "painting-3", metier: "painting", titre: "Pièce de vie, murs et plafonds en blanc mat", largeur: 1920, hauteur: 1280 },
+  { id: "carpentry-1", metier: "carpentry", titre: "Charpente neuve en bois", largeur: 1920, hauteur: 1281 },
+  { id: "carpentry-2", metier: "carpentry", titre: "Fermettes posées sur une maison neuve", largeur: 1920, hauteur: 1280 },
+  { id: "carpentry-3", metier: "carpentry", titre: "Ossature et charpente bois", largeur: 1920, hauteur: 1280 },
+  { id: "masonry-1", metier: "masonry", titre: "Maison en pierre restaurée", largeur: 960, hauteur: 1440 },
+  { id: "masonry-2", metier: "masonry", titre: "Mur en pierres sèches", largeur: 1080, hauteur: 1440 },
+  { id: "tiling-1", metier: "tiling", titre: "Salle de bains en grands carreaux gris", largeur: 1152, hauteur: 1440 },
+  { id: "tiling-2", metier: "tiling", titre: "Salle de bains, faïence grand format", largeur: 1337, hauteur: 1440 },
+  { id: "tiling-3", metier: "tiling", titre: "Douche à l'italienne en carrelage effet marbre", largeur: 1440, hauteur: 1440 },
+  { id: "flooring-1", metier: "flooring", titre: "Parquet à bâtons rompus", largeur: 1920, hauteur: 1280 },
+  { id: "flooring-2", metier: "flooring", titre: "Séjour en parquet chêne", largeur: 960, hauteur: 1440 },
+  { id: "flooring-3", metier: "flooring", titre: "Séjour en parquet clair", largeur: 960, hauteur: 1440 },
+];
+
+/**
+ * LA PRÉSENTATION D'EXEMPLE (Greg, 29 novembre 2026 : « des textes d'exemple crédibles, faciles à remplacer ») : le texte
+ * « À propos » de l'aperçu tant que l'artisan n'a rien écrit, marqué « Exemple », jamais publié. Écrit comme un artisan
+ * parle à ses clients ; « {ville} » prend sa ville (ou sa zone), sinon la phrase s'en passe.
+ */
+export const PRESENTATIONS_EXEMPLE: Readonly<Record<string, string>> = {
+  roofing:
+    "Couvreur{ville}, nous refaisons et entretenons les toitures en ardoise et en tuile : réfection complète, réparation après un coup de vent, zinguerie, gouttières et fenêtres de toit.\n\nChaque chantier commence par une visite sur place, puis un devis détaillé, poste par poste. Le chantier est bâché le soir, rangé et nettoyé à la fin.",
+  painting:
+    "Peintre{ville}, nous refaisons vos intérieurs et vos façades : préparation des supports, enduits, peinture des murs, des plafonds et des boiseries.\n\nNous protégeons les sols et les meubles avant de commencer, et nous rendons les pièces propres, prêtes à vivre.",
+  carpentry:
+    "Charpentier{ville}, nous fabriquons et posons les charpentes neuves, et nous reprenons les charpentes anciennes : traitement, renfort, remplacement des pièces abîmées.\n\nNous travaillons le bois à l'atelier et sur le chantier, du relevé des cotes à la pose.",
+  masonry:
+    "Maçon{ville}, nous construisons, agrandissons et restaurons : murs en pierre, enduits à la chaux, ouvertures, dallages et petits ouvrages.\n\nNous respectons le bâti ancien et choisissons les matériaux avec vous.",
+  tiling:
+    "Carreleur{ville}, nous posons carrelage et faïence dans les salles de bains, les cuisines et les pièces de vie, en intérieur comme en extérieur.\n\nNous préparons les supports avec soin et vous conseillons sur le format et le calepinage.",
+  flooring:
+    "Poseur de sols{ville}, nous posons parquets massifs et contrecollés, stratifiés et sols souples, et nous rénovons les parquets anciens.\n\nNous préparons le support, posons, puis finissons à la teinte que vous avez choisie.",
+};
+
+/** La présentation d'exemple du métier principal, avec la ville quand elle est connue ; sinon rien. */
+export function presentationExemple(metiers: readonly string[], ville: string | null): string | null {
+  const metier = metiers.find((m) => PRESENTATIONS_EXEMPLE[m]);
+  if (!metier) return null;
+  return PRESENTATIONS_EXEMPLE[metier]!.replace("{ville}", ville ? ` à ${ville}` : "");
+}
 
 const DOSSIER = "/site/exemples";
 

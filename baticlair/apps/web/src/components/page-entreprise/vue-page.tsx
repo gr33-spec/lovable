@@ -220,7 +220,10 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
                     </span>
                   ) : null}
                   <span className="pe-carte-apropos-texte">
-                    <span className="pe-carte-apropos-titre">{c.nom}</span>
+                    <span className="pe-carte-apropos-titre">
+                      {c.nom}
+                      {c.exemples?.presentation ? <span className="pe-exemple">Exemple</span> : null}
+                    </span>
                     <span className="pe-carte-apropos-phrase">{premierePhrase}</span>
                     <span className="pe-carte-apropos-lien">
                       En savoir plus <ArrowRight size={16} strokeWidth={2.4} aria-hidden="true" />
@@ -286,6 +289,7 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
               <div className="pe-apropos-texte">
                 <div className="pe-apropos-tete">
                   <h2 id="pe-t-apropos">À propos</h2>
+                  {c.exemples?.presentation ? <span className="pe-exemple">Exemple</span> : null}
                 </div>
                 <div className="pe-apropos-corps">
                   {suitePresentation

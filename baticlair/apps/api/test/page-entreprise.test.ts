@@ -86,6 +86,11 @@ describe("Ma page : réglages", () => {
     expect((await a.agent.get("/v1/ma-page/etat").expect(200)).body.etat).toBe("brouillon");
     await rendrePublique(a.agent);
     expect((await a.agent.get("/v1/ma-page/etat").expect(200)).body).toEqual({ etat: "publie", adresse: "toits-etat" });
+    // Sites d'exemple (Greg, 29 novembre 2026) : les chantiers et la présentation d'exemple de l'aperçu ne sont jamais publiés.
+    const publique = (await anon().get("/v1/public/pages/toits-etat").expect(200)).body.contenu;
+    expect(publique.realisations).toEqual([]);
+    expect(publique.presentation).toBeNull();
+    expect(JSON.stringify(publique)).not.toMatch(/exemple/i);
   });
 
   it("SYNCHRONISÉ : le téléphone, la zone et le métier changés dans le profil changent la page ; ce que l'artisan a choisi reste", async () => {
@@ -150,7 +155,8 @@ describe("Ma page : réglages", () => {
     let c = await lire();
     expect(c.photoDefaut.id).toBe("defaut:roofing");
     expect(c.photoDefaut.variantes[0]).toMatchObject({ largeur: 800, webp: "/site/photos/roofing-800.webp", avif: "/site/photos/roofing-800.avif" });
-    expect(c.creditPhoto).toMatch(/Hauserphoton, CC BY-SA 3\.0/);
+    // Greg, 29 novembre 2026 : la longère bretonne en ardoise d'Unsplash, sans crédit exigé (avant : Hauserphoton, CC BY-SA 3.0).
+    expect(c.creditPhoto).toBeNull();
     // Le métier change : la photo suit.
     await a.agent.patch("/v1/company/trades").send({ trades: ["electrical"] }).expect(200);
     expect((await lire()).photoDefaut.id).toBe("defaut:electrical");

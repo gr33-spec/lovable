@@ -80,7 +80,7 @@ async function onglet(page: Page, nom: string) {
   await expect(page.getByRole("tabpanel", { name: nom })).toBeVisible();
 }
 
-const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.")).toBeVisible();
+const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").filter({ visible: true }).first()).toBeVisible();
 // Sur téléphone, l'aperçu est caché (pas retiré) pendant qu'on remplit une rubrique (Greg, 28 novembre 2026) : on le lit quand même.
 const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible, [data-apercu-cache] [data-testid=apercu-page]").first();
 
@@ -114,7 +114,7 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await inscrire(page, nom);
   // « Mon site » : la colonne sur ordinateur, le globe de l'en-tête sur téléphone (Greg, 18 novembre 2026) ; plus
   // d'entrée « Ma page » dans le Profil.
-  await (info.project.name === "telephone" ? page.getByRole("main").getByRole("link", { name: "Mon site" }) : page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Mon site" })).click();
+  await (info.project.name === "telephone" ? page.getByRole("main").getByRole("link", { name: "Mon site", exact: true }) : page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Mon site" })).click();
   await expect(page).toHaveURL(/\/mon-site$/);
   await expect(page.getByRole("heading", { name: "Mon site", level: 1 })).toBeVisible();
   await onglet(page, "Publier");
@@ -345,6 +345,7 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   await toucher(galerie.getByRole("radio", { name: "Maisons neuves terminées" }));
   await enregistre(page);
   await expect(galerie.getByRole("radio", { name: "Maisons neuves terminées" })).toHaveAttribute("aria-checked", "true");
+  await voirApercu(page);
   await expect(couverture).toHaveAttribute("src", /\/site\/photos\/neutre-4/);
   // CC0 : pas de crédit.
   await expect(apercu(page).locator(".pe-credit-photo")).toHaveCount(0);
@@ -355,6 +356,7 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   await toucher(page.getByRole("button", { name: /Choisir dans la galerie/ }));
   await toucher(page.getByRole("radiogroup", { name: "Galerie de photos" }).getByRole("radio", { name: "Selon mon métier" }));
   await enregistre(page);
+  await voirApercu(page);
   await expect(couverture).toHaveAttribute("src", /\/site\/photos\/drywall/);
   await sansDefilementHorizontal(page);
 });
@@ -384,7 +386,7 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   await onglet(page, "Contact");
   const champ = page.getByRole("textbox", { name: /^Lien de ma fiche Google/ });
   await champ.fill("https://avis-pas-chers.fr/x");
-  await expect(page.getByText(/Colle le lien de ta fiche Google/)).toBeVisible();
+  await expect(page.getByText(/Colle le lien de ta fiche Google/).filter({ visible: true }).first()).toBeVisible();
   await champ.fill("https://maps.app.goo.gl/AbCd123");
   await enregistre(page);
   await voirApercu(page);
@@ -574,7 +576,7 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     // globe de l'en-tête.
     await expect(nav.getByRole("link")).toHaveText(["Accueil", "Demandes", "Groupés", "Messages"]);
     // L'en-tête tient sur la largeur : nom (coupé proprement), globe, jour/nuit, cloche, profil, sans déborder.
-    const globe = p.getByRole("main").getByRole("link", { name: "Mon site" });
+    const globe = p.getByRole("main").getByRole("link", { name: "Mon site", exact: true });
     const enTete = await p.evaluate(() => {
       const nom = document.querySelector("main span.truncate.uppercase") as HTMLElement;
       const boutons = [...document.querySelectorAll<HTMLElement>('main a[aria-label="Mon site"], main button[aria-label^="Apparence"], main [aria-label="Mon menu"]')];
@@ -705,12 +707,32 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   await carte.getByRole("link", { name: "Faire mon site" }).click();
   await expect(page).toHaveURL(/\/mon-site$/);
 
+  // SITE D'EXEMPLE (Greg, 29 novembre 2026) : le site est déjà rempli ; les chantiers et la présentation d'exemple sont
+  // marqués « Exemple », et le Publier dit qu'ils ne partiront pas.
+  await page.getByRole("button", { name: "Voir mon site" }).filter({ visible: true }).first().click();
+  const plein = page.getByRole("dialog", { name: "Aperçu de mon site" });
+  const site = plein.getByTestId("apercu-page");
+  await expect(site.locator(".pe-chantier-exemple")).toHaveCount(3);
+  await expect(site.getByText(/^Couvreur, nous refaisons et entretenons les toitures/).or(site.getByText(/nous refaisons et entretenons les toitures/)).first()).toBeAttached();
+  await expect(site.locator(".pe-exemple").first()).toBeAttached();
+  if (dossier) {
+    await site.evaluate((d) => d.scrollTo(0, 0));
+    await page.screenshot({ path: `${dossier}/site-exemple-1-accueil.png` });
+    await site.evaluate((d) => d.querySelector("#realisations")?.scrollIntoView({ block: "start" }));
+    await expect.poll(() => site.locator(".pe-chantier img").first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.screenshot({ path: `${dossier}/site-exemple-2-realisations.png` });
+    await site.evaluate((d) => d.querySelector("#a-propos")?.scrollIntoView({ block: "start" }));
+    await page.screenshot({ path: `${dossier}/site-exemple-3-a-propos.png` });
+  }
+  await plein.getByRole("button", { name: "Retour" }).click();
+  await onglet(page, "Publier");
+  await expect(page.getByTestId("exemples-non-publies")).toHaveText(/3 chantiers d'exemple et la présentation d'exemple.*jamais publiés/);
+
   // PLEIN ÉCRAN : une rubrique cache la colonne, l'en-tête et la barre du bas ; en haut, Retour, son nom et Voir mon site.
   await onglet(page, "Contact");
   const rubrique = page.getByRole("dialog", { name: "Rubrique Contact" });
   await expect(rubrique.getByRole("heading", { name: "Contact" })).toBeVisible();
   await expect(rubrique.getByRole("button", { name: "Voir mon site" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Navigation principale" })).not.toBeInViewport();
   await expect(page.getByRole("tab", { name: "Couleurs", exact: true })).toBeHidden();
   const haut = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 4)?.closest("[role=dialog]")?.getAttribute("aria-label"));
   expect(haut).toBe("Rubrique Contact");

@@ -152,6 +152,7 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
               ) : null}
               <div className="ph-apropos-texte">
                 <h2 id="pe-t-apropos">À propos</h2>
+                {c.exemples?.presentation ? <span className="pe-exemple">Exemple</span> : null}
                 {presentation ? (
                   <div className="ph-apropos-corps">
                     {presentation.split(/\n{2,}/).map((para, i) => (

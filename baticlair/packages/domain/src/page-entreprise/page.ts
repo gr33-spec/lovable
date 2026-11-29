@@ -103,6 +103,8 @@ export interface RealisationPublique {
 
 /** Ce que la page publique reçoit de l'API : tout est déjà filtré (rien de personnel sans le choix de l'artisan). */
 export interface ContenuPage {
+  /** L'aperçu de l'éditeur seulement (Greg, 29 novembre 2026) : ce qui est un exemple, marqué « Exemple », jamais publié. */
+  exemples?: { presentation?: boolean };
   adresse: string;
   nom: string;
   metierPrincipal: string;

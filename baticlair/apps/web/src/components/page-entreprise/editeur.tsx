@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { lienGooglePropre, PALETTES_SITE, photoDefautDe, photoPubliqueDefaut, realisationsExemple, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
+import { lienGooglePropre, PALETTES_SITE, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
@@ -140,6 +140,12 @@ function useOrdinateur(): boolean {
     () => window.matchMedia("(min-width: 768px)").matches,
     () => false,
   );
+}
+
+/** Ce qui reste en exemple, dit avant de publier : jamais en ligne (Greg, 29 novembre 2026). */
+function phraseExemples(x: string[]): string {
+  const liste = x.length > 1 ? `${x.slice(0, -1).join(", ")} et ${x.at(-1)}` : x[0];
+  return `Encore à remplacer : ${liste}. Les exemples ne sont jamais publiés : ton site en ligne ne montrera que ce que tu as rempli.`;
 }
 
 /** Le message quand l'envoi de photos n'est pas ouvert sur ce site (stockage pas encore créé) : jamais un échec muet. */
@@ -689,6 +695,8 @@ export function EditeurMaPage() {
   const relance = useRef<ReturnType<typeof setTimeout> | null>(null);
   const enregistrerRef = useRef<() => Promise<void>>(async () => undefined);
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Ce qui, dans l'aperçu, n'est encore qu'un exemple (chantiers, présentation) : jamais publié.
+  const exemplesRef = useRef<string[]>([]);
 
   const charger = useCallback(async () => {
     try {
@@ -792,6 +800,8 @@ export function EditeurMaPage() {
    */
   const [publication, setPublication] = useState<"repos" | "en-cours">("repos");
   const publier = useCallback(async () => {
+    // Les exemples ne partent jamais en ligne (Greg, 29 novembre 2026) : on le dit avant de publier.
+    if (exemplesRef.current.length && !window.confirm(`${phraseExemples(exemplesRef.current)} Publier quand même ?`)) return;
     setPublication("en-cours");
     try {
       if (minuteur.current) clearTimeout(minuteur.current);
@@ -828,7 +838,9 @@ export function EditeurMaPage() {
       // « Exemple » ; ils ne sont jamais publiés (le serveur ne les connaît pas).
       realisations: data.contenu.realisations.length ? data.contenu.realisations : realisationsExemple(data.contenu.metiers),
       accroche: vide(r.accroche),
-      presentation: vide(r.presentation),
+      // Greg, 29 novembre 2026 : sans présentation à lui, l'aperçu montre un texte d'exemple de son métier, marqué « Exemple ».
+      presentation: vide(r.presentation) ?? presentationExemple(data.contenu.metiers, vide(r.zone) ?? data.profil.zone),
+      exemples: { presentation: !vide(r.presentation) && !!presentationExemple(data.contenu.metiers, null) },
       telephone: vide(r.telephone) ?? data.profil.telephone,
       zone: vide(r.zone) ?? data.profil.zone,
       horaires: vide(r.horaires),
@@ -843,6 +855,17 @@ export function EditeurMaPage() {
       logo: data.profil.logo ? `/v1/company/logo?v=${versionLogo}` : null,
     };
   }, [data, r, versionLogo]);
+  const exemples = useMemo(() => {
+    if (!contenu) return [];
+    const x: string[] = [];
+    const chantiers = contenu.realisations.filter((c) => c.exemple).length;
+    if (chantiers) x.push(`${chantiers} chantier${chantiers > 1 ? "s" : ""} d'exemple`);
+    if (contenu.exemples?.presentation) x.push("la présentation d'exemple");
+    return x;
+  }, [contenu]);
+  useEffect(() => {
+    exemplesRef.current = exemples;
+  }, [exemples]);
 
   /** « Retour » ou « OK » : ce qui attend part au brouillon tout de suite, puis l'écran d'entrée revient. */
   const fermerRubrique = useCallback(() => {
@@ -1250,6 +1273,11 @@ export function EditeurMaPage() {
       <>
         <Bloc titre="Mettre en ligne">
           <div id="visibilite" data-testid="visibilite" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            {exemples.length ? (
+              <p data-testid="exemples-non-publies" className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">
+                {phraseExemples(exemples)}
+              </p>
+            ) : null}
             <Interrupteur actif={r.visible} onChange={(v) => changer("visible", v)} label="Page visible" aide={r.visible ? "En ligne : tout le monde peut voir ton site avec le lien." : "Privé : personne ne le voit pour l'instant. Le rendre visible publie ton brouillon."} />
             {aPublier ? (
               <div role="status" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--color-accent)_14%,transparent)] p-3">
@@ -1466,20 +1494,23 @@ export function EditeurMaPage() {
         </div>
       )}
       {pleinEcran && actif ? (
-        <RubriquePleinEcran titre={libelleActif} onRetour={fermerRubrique} onVoir={() => setApercuPlein(true)}>
+        <RubriquePleinEcran titre={libelleActif} onRetour={fermerRubrique} onVoir={() => setApercuPlein(true)} statut={<Statut etat={etat} erreur={erreur} compact />}>
           {panneaux[actif]}
         </RubriquePleinEcran>
       ) : null}
       {bandeau ? (
         // Modèles et Couleurs : l'aperçu du site prend tout l'écran, le bandeau de choix est en bas.
-        <div className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[calc(76px+env(safe-area-inset-bottom))]" aria-label="Aperçu de mon site" role="region">
-          <div className="min-h-0 flex-1">
-            <CadreApercu contenu={contenu} ecran="telephone" ajuste cible="haut" />
+        <div className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]" aria-label="Aperçu de mon site" role="region">
+          {/* Le site à la vraie taille de l'écran (sans cadre ni réduction) ; il défile au doigt. */}
+          <div data-testid="apercu-page" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white" style={{ transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }}>
+            <div inert aria-hidden>
+              <VuePage contenu={contenu} apercu />
+            </div>
           </div>
         </div>
       ) : null}
       {bandeau && actif === "modeles" ? (
-        <BandeauChoix titre="Modèles" onOk={fermerRubrique}>
+        <BandeauChoix titre="Modèles" onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
           <div role="radiogroup" aria-label="Modèle du site" className="flex items-center gap-2">
             {(data.choix.modeles ?? []).map((m, i) => {
               const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
@@ -1493,7 +1524,7 @@ export function EditeurMaPage() {
         </BandeauChoix>
       ) : null}
       {bandeau && actif === "couleurs" ? (
-        <BandeauChoix titre="Couleurs" onOk={fermerRubrique}>
+        <BandeauChoix titre="Couleurs" onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
           <div role="radiogroup" aria-label="Palettes" className="flex items-center gap-2.5">
             {PALETTES_SITE.map((p) => {
               const choisie = (r.couleur ?? "").toLowerCase() === p.teinte.toLowerCase() && (r.couleurBoutons ?? "#FED206").toLowerCase() === p.boutons.toLowerCase();
@@ -1532,14 +1563,18 @@ export function EditeurMaPage() {
  * boutons. Le choix actif est entouré de jaune ; un toucher change l'aperçu tout de suite et le ramène en haut du site.
  * « OK » referme le bandeau et rend la barre de navigation.
  */
-function BandeauChoix({ titre, children, onOk }: { titre: string; children: React.ReactNode; onOk: () => void }) {
+function BandeauChoix({ titre, children, onOk, statut }: { titre: string; children: React.ReactNode; onOk: () => void; statut: React.ReactNode }) {
   return (
     // Le bandeau EST le panneau de la rubrique ouverte (les onglets de gauche le pilotent : `aria-controls`).
-    <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] flex items-center gap-2 border-t border-line bg-surface px-3 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto overscroll-contain py-1 pl-0.5 [scrollbar-width:none]">{children}</div>
-      <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
-        OK
-      </button>
+    <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] flex flex-col gap-1 border-t border-line bg-surface px-3 pt-1.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
+      {/* L'état de l'enregistrement, discret, au-dessus des choix. */}
+      <div className="min-h-5 pl-0.5">{statut}</div>
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto overscroll-contain py-1 pl-0.5 [scrollbar-width:none]">{children}</div>
+        <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
+          OK
+        </button>
+      </div>
     </div>
   );
 }
@@ -1552,7 +1587,7 @@ const remonterApercu = () => requestAnimationFrame(() => document.querySelectorA
  * de l'app et la barre du bas disparaissent ; en haut, seulement « Retour », le nom de la rubrique et « Voir mon site ».
  * « Retour » (ou Échap) ramène à l'écran d'entrée ; ce qui a été saisi part d'abord au brouillon.
  */
-function RubriquePleinEcran({ titre, onRetour, onVoir, children }: { titre: string; onRetour: () => void; onVoir: () => void; children: React.ReactNode }) {
+function RubriquePleinEcran({ titre, onRetour, onVoir, statut, children }: { titre: string; onRetour: () => void; onVoir: () => void; statut: React.ReactNode; children: React.ReactNode }) {
   useEffect(() => {
     const html = document.documentElement;
     const avant = html.style.overflow;
@@ -1577,6 +1612,8 @@ function RubriquePleinEcran({ titre, onRetour, onVoir, children }: { titre: stri
           <Eye size={14} aria-hidden="true" /> Voir mon site
         </button>
       </div>
+      {/* L'état de l'enregistrement reste lisible pendant la saisie (« Enregistré dans ton brouillon. »). */}
+      <div className="shrink-0 border-b border-line px-4 py-1.5">{statut}</div>
       <div id="reglages-site" role="tabpanel" aria-label={titre} className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-6 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(28px,env(safe-area-inset-bottom))]">
         {children}
       </div>
