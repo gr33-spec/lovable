@@ -201,6 +201,7 @@ model Company {
   desistementsAchatGroupe   DesistementAchatGroupe[]
   alertesAchatGroupe        AlerteAchatGroupe[]
   besoinsGroupeV1           BesoinGroupeV1[]
+  invitationsSessionAg      AgInvitation[]
   lignesRapprochement       LigneRapprochement[]
   propositionsRapprochement PropositionRapprochement[]
   lignesAchatGroupe         LigneAchatGroupe[]
@@ -2640,11 +2641,17 @@ model AchatGroupeV1 {
   volumeTransmis          Decimal?  @map("volume_transmis") @db.Decimal(14, 3)
   offreAvant              DateTime? @map("offre_avant") @db.Timestamptz(3)
   annuleLe                DateTime? @map("annule_le") @db.Timestamptz(3)
+  /// Achats groupés par sessions (Greg, 29 novembre 2026) : le groupement d'UNE référence du catalogue dans UNE session
+  /// (index unique partiel en SQL : session_id, reference_id). Absent : un achat groupé d'avant les sessions.
+  sessionId               String?   @map("session_id") @db.Uuid
+  referenceId             String?   @map("reference_id") @db.Uuid
   createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt               DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  besoins BesoinGroupeV1[]
-  offre   OffreAchatGroupeV1?
+  besoins   BesoinGroupeV1[]
+  offre     OffreAchatGroupeV1?
+  session   AgSession?          @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  reference AgReference?        @relation(fields: [referenceId], references: [id], onDelete: SetNull)
 
   @@index([departement, cle, reception, statut])
   @@index([statut])
@@ -2690,6 +2697,8 @@ model BesoinGroupeV1 {
   cleIdempotence        String?   @map("cle_idempotence")
   /// Greg, 16 novembre 2026 : « rester anonyme » : le nom de l'entreprise n'est pas montré aux autres participants.
   anonyme               Boolean   @default(false)
+  /// Sessions (29 novembre 2026) : l'offre transmise à CETTE entreprise, figée à la transmission (historique, jamais recalculée).
+  offreSession          Json?     @map("offre_session")
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2743,6 +2752,151 @@ model OffreAchatGroupeV1 {
   achat AchatGroupeV1 @relation(fields: [achatId], references: [id], onDelete: Cascade)
 
   @@map("offre_achat_groupe_v1")
+}
+
+/// ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : le CATALOGUE réglé dans l'admin, sans code. Une famille
+/// (« Ardoise », « Bois de couverture ») pour un métier et des départements, son rythme et son minimum d'artisans ; en
+/// pause, rien ne s'ouvre ; un changement ne touche jamais une session en cours (elle garde ses références).
+model AgFamille {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  metier          String
+  nom             String
+  departements    String[]  @default([])
+  rythmeJours     Int       @default(15) @map("rythme_jours")
+  minimumArtisans Int       @default(2) @map("minimum_artisans")
+  actif           Boolean   @default(false)
+  /// La première clôture du calendrier (posée à l'activation) : les suivantes tombent tous les `rythmeJours`.
+  ancre           DateTime? @db.Timestamptz(3)
+  ordre           Int       @default(0)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  references AgReference[]
+  sessions   AgSession[]
+
+  @@map("ag_famille")
+}
+
+/// Une référence du catalogue : un produit que Mobiiz connaît (type des achats groupés) et les valeurs qui la définissent.
+model AgReference {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  familleId        String   @map("famille_id") @db.Uuid
+  libelle          String
+  type             String
+  attributs        Json     @default("{}")
+  /// L'unité de base de comparaison : mille, piece, m, m2.
+  uniteComparaison String   @map("unite_comparaison")
+  actif            Boolean  @default(true)
+  ordre            Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  famille AgFamille       @relation(fields: [familleId], references: [id], onDelete: Cascade)
+  achats  AchatGroupeV1[]
+
+  @@index([familleId])
+  @@map("ag_reference")
+}
+
+/// Une session : une famille, un département, une clôture. Statuts : ouverte | reportee | consultation | analyse |
+/// transmise | sans_offre | annulee. Les références sont figées à la clôture (`references`).
+model AgSession {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  numero          Int       @unique @default(autoincrement())
+  familleId       String    @map("famille_id") @db.Uuid
+  departement     String
+  clotureLe       DateTime  @map("cloture_le") @db.Timestamptz(3)
+  statut          String    @default("ouverte")
+  /// À la clôture : [{ referenceId, libelle, type, uniteComparaison, quantite }] (quantités totales, unité de comparaison).
+  references      Json      @default("[]")
+  minimumArtisans Int       @map("minimum_artisans")
+  artisans        Int?
+  reporteeVersId  String?   @map("reportee_vers_id") @db.Uuid
+  consultationLe  DateTime? @map("consultation_le") @db.Timestamptz(3)
+  reponsesAvant   DateTime? @map("reponses_avant") @db.Timestamptz(3)
+  relanceLe       DateTime? @map("relance_le") @db.Timestamptz(3)
+  relanceFaiteLe  DateTime? @map("relance_faite_le") @db.Timestamptz(3)
+  analyseLe       DateTime? @map("analyse_le") @db.Timestamptz(3)
+  gagnanteId      String?   @map("gagnante_id") @db.Uuid
+  valideLe        DateTime? @map("valide_le") @db.Timestamptz(3)
+  validePar       String?   @map("valide_par")
+  transmisLe      DateTime? @map("transmis_le") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  famille       AgFamille        @relation(fields: [familleId], references: [id], onDelete: Cascade)
+  achats        AchatGroupeV1[]
+  invitations   AgInvitation[]
+  consultations AgConsultation[]
+
+  @@unique([familleId, departement, clotureLe])
+  @@index([statut])
+  @@map("ag_session")
+}
+
+/// Le négoce qu'un artisan invite à chiffrer la session : le lien est gardé, même si le négoce n'est consulté qu'une fois.
+model AgInvitation {
+  sessionId  String   @map("session_id") @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  /// En minuscules : la clé qui dédoublonne (dix artisans, un négoce, une consultation).
+  email      String
+  nom        String
+  telephone  String?
+  supplierId String?  @map("supplier_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session AgSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  company Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, companyId, email])
+  @@index([companyId])
+  @@map("ag_invitation")
+}
+
+/// La consultation d'UN négoce pour UNE session : un lien sécurisé (jeton haché), une relance au plus, son refus éventuel.
+model AgConsultation {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  sessionId String    @map("session_id") @db.Uuid
+  email     String
+  nom       String
+  telephone String?
+  negoceId  String?   @map("negoce_id") @db.Uuid
+  invitePar Int       @default(0) @map("invite_par")
+  tokenHash String    @unique @map("token_hash")
+  envoyeLe  DateTime? @map("envoye_le") @db.Timestamptz(3)
+  relanceLe DateTime? @map("relance_le") @db.Timestamptz(3)
+  refuseLe  DateTime? @map("refuse_le") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session AgSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  offre   AgOffre?
+
+  @@unique([sessionId, email])
+  @@map("ag_consultation")
+}
+
+/// L'offre d'un négoce : le formulaire (SIRET, prix HT par référence, conditionnements, disponibilités, livraison, validité,
+/// total) et le devis PDF officiel, obligatoire. Rejetée par l'admin en cas de doublon d'établissement (`ecarteeLe`).
+model AgOffre {
+  id                         String    @id @default(uuid(7)) @db.Uuid
+  consultationId             String    @unique @map("consultation_id") @db.Uuid
+  siret                      String
+  lignes                     Json
+  livraison                  Json
+  validiteJusquau            DateTime  @map("validite_jusquau") @db.Date
+  totalHt                    Decimal?  @map("total_ht") @db.Decimal(14, 2)
+  applicableIndividuellement Boolean   @default(false) @map("applicable_individuellement")
+  pdfNom                     String    @map("pdf_nom")
+  pdf                        Bytes
+  deposeLe                   DateTime  @map("depose_le") @db.Timestamptz(3)
+  ecarteeLe                  DateTime? @map("ecartee_le") @db.Timestamptz(3)
+  ecarteeRaison              String?   @map("ecartee_raison")
+  createdAt                  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  consultation AgConsultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@map("ag_offre")
 }
 
 /// Le lot d'une ligne corrigé par l'artisan (« Lot : Couverture ▾ »), ligne par ligne.
