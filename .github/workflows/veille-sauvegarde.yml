@@ -1,0 +1,59 @@
+name: Veille de la sauvegarde (chaque matin)
+
+# Greg, 29 novembre 2026 : la nuit du 28 au 29, GitHub n'a pas lancé la sauvegarde programmée, et la veille de 36 h de
+# l'API ne tourne pas sur le site de test (chez Vercel, les tâches planifiées ne partent que de la production). Ce petit
+# workflow, posé sur `main` à côté de `sauvegarde-base.yml`, regarde chaque matin si une sauvegarde a RÉUSSI sur `main`
+# dans les 30 dernières heures ; sinon, il prévient Mobiiz (statut « absente »), qui envoie l'alerte e-mail habituelle.
+#
+# Aucun secret : la liste des exécutions se lit avec le jeton automatique de GitHub (lecture seule), et Mobiiz reconnaît
+# ce fichier par le jeton signé de GitHub (OIDC). Ce fichier ne peut dire qu'une chose, « absente » : l'API refuse
+# qu'il annonce une sauvegarde réussie ou échouée (`baticlair/apps/api/src/modules/sauvegarde/`).
+# Limite : il dépend lui aussi des horaires de GitHub ; une heure différente de la sauvegarde limite le risque.
+# ESSAI : lancé à la main depuis une autre branche que `main`, il fait comme si rien n'avait réussi ; l'e-mail dit
+# « essai du contrôle du matin » et rien n'est compté.
+on:
+  schedule:
+    # 6 h 47 UTC : 7 h 47 à Paris l'hiver, 8 h 47 l'été ; la sauvegarde part à 2 h 17 UTC.
+    - cron: "47 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # La même API que la sauvegarde (site de test aujourd'hui ; production au lancement, `MISE-EN-PROD.md`, section 0).
+  MOBIIZ_API: https://api-test.mobiiz.fr
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Une sauvegarde réussie dans les 30 dernières heures ?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Essai depuis $GITHUB_REF : on fait comme si aucune sauvegarde n'avait réussi."
+            N=0
+          else
+            DEPUIS=$(date -u -d '30 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            N=$(curl -sS --fail -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/sauvegarde-base.yml/runs?branch=main&status=success&per_page=1&created=%3E%3D$DEPUIS" \
+              | jq -r .total_count)
+          fi
+          echo "Sauvegardes réussies sur main depuis 30 heures : $N"
+          if [ "$N" -gt 0 ]; then echo "Tout va bien, rien à signaler."; exit 0; fi
+          JETON=$(curl -sS --fail -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mobiiz-sauvegarde" | jq -r .value)
+          for i in 1 2 3; do
+            CODE=$(curl -sS -o reponse.json -w '%{http_code}' -X POST "$MOBIIZ_API/v1/internal/sauvegarde" \
+              -H "Authorization: Bearer $JETON" -H "content-type: application/json" --data '{"statut":"absente"}' || echo 000)
+            if [ "$CODE" = "200" ]; then cat reponse.json; echo; echo "Mobiiz prévenu : aucune sauvegarde réussie depuis 30 heures."; exit 0; fi
+            echo "Réponse $CODE, nouvel essai dans 20 s."; sleep 20
+          done
+          echo "::error::Mobiiz n'a pas pu être prévenu (dernière réponse : $CODE)."
+          exit 1

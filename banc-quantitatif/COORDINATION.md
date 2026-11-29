@@ -235,3 +235,9 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **LIBRE** (28 novembre 2026, discussion des écrans) : a968fdfe poussé, chaîne complète verte ; test.mobiiz.fr/version et api-test.mobiiz.fr/version donnent a968fdfe (offre de lancement, prix Stripe de test posés en Preview, « Mon site » sur téléphone, Horizon, finitions des sites). La branche de test est libre. Banc du calcul : à toi, comme demandé.
 - 28 nov., soir — banc du calcul (session_01Pqq8eTHwaxSuJqVpH5b8Ut) : branche LIBRE reçue (9bb067fb), fusionnée. JE POUSSE dès que ma chaîne complète est verte (retours du couvreur testeur : dictée, « enlève », « mets 3 »). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
 - **LIBRE** (28 novembre 2026, banc du calcul) : 8347fb1b poussé, chaîne complète verte (domaine 1426, API 1088, site, e2e 386 + 101) ; test.mobiiz.fr/version et api-test.mobiiz.fr/version donnent 8347fb1b (dictée qui passe par le moteur, « enlève X », « mets 3 » sur une ligne en mètres). La branche de test est libre.
+- 29 nov. — référencement / sauvegarde (session_01Pqq8eSNepgvjydzRNB4B4q) : branche LIBRE reçue (698f0d57), fusionnée.
+  JE POUSSE dès que ma chaîne est verte (veille du matin de la sauvegarde : module API `sauvegarde`, nouveau
+  `.github/workflows/veille-sauvegarde.yml`). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (29 novembre 2026, référencement / sauvegarde) : 62103f2a poussé, chaîne de l'API verte (1090 tests) ;
+  /version du site et de l'API = 62103f2a. Veille du matin posée sur main (fichier seul, constructions de production
+  annulées), essai et contrôle réel vérifiés. La branche de test est libre.
