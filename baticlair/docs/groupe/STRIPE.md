@@ -44,6 +44,7 @@ Compte environ 30 minutes. Fais-le d'abord en **mode test** de Stripe (les clés
      - `invoice.payment_failed`
      - `customer.subscription.updated`
      - `customer.subscription.deleted`
+     - `charge.refunded` (le registre du parrainage note les remboursements ; Greg, 29 novembre 2026)
    - Note le **secret de signature** (`whsec_…`).
 9. **Développeurs → Clés API** : copie la **clé secrète** (`sk_test_…` ou `sk_live_…`). Ne la colle jamais dans une conversation ni dans un fichier : seulement dans Vercel.
 

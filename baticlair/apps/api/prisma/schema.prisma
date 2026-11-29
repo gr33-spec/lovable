@@ -3535,9 +3535,57 @@ model InvitationSuivi {
   invite     Company  @relation("Invite", fields: [inviteId], references: [id], onDelete: Cascade)
   code       String
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  paiements  ParrainagePaiement[]
 
   @@index([inviteurId])
   @@map("invitation_suivi")
+}
+
+/// LE REGISTRE DES PARRAINAGES (Greg, 29 novembre 2026) : les paiements Stripe confirmés d'un filleul (le premier, puis
+/// les suivants, mensuel ou annuel) et ses remboursements. Un journal seul : aucune récompense n'y est calculée ni versée
+/// tant que le programme est fermé. Chaque ligne garde la version du réglage du jour (`parrainage_reglage`), pour que
+/// changer les règles ne touche jamais le passé. Effacé avec l'invitation (l'une ou l'autre entreprise supprimée).
+model ParrainagePaiement {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  invitationId       String          @map("invitation_id") @db.Uuid
+  invitation         InvitationSuivi @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  /// « paiement » (une facture Stripe payée) ou « remboursement » (un paiement rendu, en tout ou en partie).
+  nature             String
+  /// Le rang du paiement chez ce filleul (1 : le premier) ; vide pour un remboursement.
+  rang               Int?
+  formule            String?
+  /// « mensuel » ou « annuel ».
+  periodicite        String?
+  /// « lancement » ou « normal » (Pro).
+  tarif              String?
+  montantHtCentimes  Int?            @map("montant_ht_centimes")
+  /// Le montant payé, ou rendu en tout (un remboursement partiel suivi d'un autre met cette ligne à jour).
+  montantTtcCentimes Int             @map("montant_ttc_centimes")
+  /// La facture Stripe (in_…) d'un paiement, le paiement (ch_…) d'un remboursement : jamais deux lignes pour le même.
+  refExterne         String          @unique @map("ref_externe")
+  /// La facture Stripe que le remboursement concerne, quand Stripe la donne.
+  refFacture         String?         @map("ref_facture")
+  survenuLe          DateTime        @map("survenu_le") @db.Timestamptz(3)
+  /// La version du réglage en service ce jour-là (vide : l'admin n'avait encore rien réglé, programme fermé).
+  reglageVersion     Int?            @map("reglage_version")
+  programmeOuvert    Boolean         @default(false) @map("programme_ouvert")
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([invitationId, survenuLe])
+  @@map("parrainage_paiement")
+}
+
+/// LE RÉGLAGE DU PARRAINAGE, VERSION PAR VERSION (Greg, 29 novembre 2026) : chaque enregistrement de la page admin
+/// « Parrainage » ajoute une version (jamais modifiée) ; la dernière est en service. Sans version : programme fermé.
+model ParrainageReglage {
+  version   Int      @id @default(autoincrement())
+  valeur    Json
+  /// L'e-mail de l'admin qui l'a enregistrée.
+  auteur    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("parrainage_reglage")
 }
 
 /// Le journal des e-mails entrants (Greg, 22 novembre 2026) : chaque message reçu sur contact@ ou une adresse Mobiiz,

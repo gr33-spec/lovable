@@ -157,7 +157,8 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
 - **Claude Code** pose `CONTACT_RENVOI_VERS`, `EMAIL_EXPEDITEUR=contact` et `EMAIL_DOMAINE=mobiiz.fr`. Il vérifie
   ensuite qu'un e-mail écrit à contact@mobiiz.fr arrive dans la boîte d'alerte.
 
-**13. Webhook Stripe.** **Greg** crée, dans Stripe live, le webhook vers l'API de production et pose
+**13. Webhook Stripe.** **Greg** crée, dans Stripe live, le webhook vers l'API de production, avec les six
+événements de `docs/groupe/STRIPE.md` (dont `charge.refunded`, pour le registre du parrainage), et pose
 `STRIPE_WEBHOOK_SECRET`. **Claude Code** vérifie qu'un événement de test est reçu.
 
 **14. Sauvegarde rebranchée sur la production.**

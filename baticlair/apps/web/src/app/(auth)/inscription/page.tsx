@@ -9,7 +9,8 @@ import { PHRASE_METIER_EN_RODAGE } from "../../../../../../packages/domain/src/i
 import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import { Button, ErrorNotice, Field, PageTitle } from "@/components/ui";
 import { VERSION_CGU } from "@/lib/legal";
-import { api, ApiError, newActionKey } from "@/lib/api";
+import { api, ApiError, newActionKey, setActiveCompanyId } from "@/lib/api";
+import { suivreInvitationGardee } from "@/lib/invitation-gardee";
 import { DEPARTEMENTS_INSCRIPTION, departementConnu, metierInscription, METIERS_INSCRIPTION } from "@/lib/metiers-inscription";
 import { useDepartementChoisi } from "@/lib/regions/departement-choisi";
 
@@ -81,7 +82,7 @@ function Inscription() {
         });
         accountCreated.current = true;
       }
-      await api("/v1/companies", {
+      const c = await api<{ id: string }>("/v1/companies", {
         method: "POST",
         body: {
           name: String(form.get("company")),
@@ -95,6 +96,9 @@ function Inscription() {
         method: "POST",
         body: { version: VERSION_CGU },
       });
+      // Le parrainage (Greg, 29 novembre 2026) : arrivé par un lien d'invitation, même il y a des jours, il reste rattaché.
+      setActiveCompanyId(c.id);
+      await suivreInvitationGardee();
       setPending(false);
       setAdresse(true);
     } catch (e) {
