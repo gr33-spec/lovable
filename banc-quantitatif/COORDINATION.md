@@ -241,3 +241,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **LIBRE** (29 novembre 2026, référencement / sauvegarde) : 62103f2a poussé, chaîne de l'API verte (1090 tests) ;
   /version du site et de l'API = 62103f2a. Veille du matin posée sur main (fichier seul, constructions de production
   annulées), essai et contrôle réel vérifiés. La branche de test est libre.
+- 29 nov. — banc du calcul (session_01Pqq8eTHwaxSuJqVpH5b8Ut) : branche LIBRE reçue (e7674b3c), fusionnée. JE POUSSE dès que ma chaîne complète est verte (retours du couvreur testeur tranchés par Greg : dimensions écrites, ouvrages absents, lignes oubliées, égout, toit compliqué). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
