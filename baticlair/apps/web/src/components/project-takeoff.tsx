@@ -263,9 +263,10 @@ export function ProjectTakeoff({
   const repondre = (reponses: NonNullable<CounterAnswers["reponses"]>) => run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/reponses?ecran=1`, { method: "POST", body: { reponses } })), update);
   // « Ajoute un Velux » à tout moment (Greg, 28 novembre 2026) : l'article passe par le moteur ; la phrase de ce qui est fait revient.
   const dire = async (texte: string): Promise<string | null> => {
-    const q = await api<Quantitatif & { message?: string }>(`/v1/quantitatifs/${qid0}/dire?ecran=1`, { method: "POST", body: { texte } });
+    const q = await api<Quantitatif & { message?: string; boutons?: string[] }>(`/v1/quantitatifs/${qid0}/dire?ecran=1`, { method: "POST", body: { texte } });
     update(q);
-    return q.message ?? null;
+    // Un doute de la fiche chantier : ses choix se disent dans le fil (l'artisan répond par l'un d'eux, ou son début).
+    return q.message ? `${q.message}${q.boutons?.length ? ` ${q.boutons.map((b) => `« ${b} »`).join(" ou ")} ?` : ""}` : null;
   };
   const calculate = (answers: CounterAnswers) =>
     run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/calcul?ecran=1`, { method: "POST", body: answers })), (q) => {

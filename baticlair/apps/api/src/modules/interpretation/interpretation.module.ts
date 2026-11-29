@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { ASSISTANT_IA_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
+import { ASSISTANT_IA_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import { estRequeteDemo } from "../../platform/logging/request-context.js";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -12,6 +12,9 @@ import { TenancyModule } from "../tenancy/index.js";
 import { InterpretationService, type BudgetInterpretation } from "./application/interpretation.service.js";
 import { AssistantIaService, TACHE_ASSISTANT } from "./application/assistant-ia.service.js";
 import { InterpretationController } from "./http/interpretation.controller.js";
+import { ComprehensionService, TACHE_COMPREHENSION } from "./application/comprehension.service.js";
+import { FakeComprehenseur } from "./infrastructure/fake-comprehenseur.js";
+import { IaComprehenseur } from "./infrastructure/ia-comprehenseur.js";
 import { FakeDecoupeur } from "./infrastructure/fake-decoupeur.js";
 import { IaDecoupeur } from "./infrastructure/ia-decoupeur.js";
 import { FakeInterpreteur } from "./infrastructure/fake-interpreteur.js";
@@ -90,6 +93,7 @@ export function budgetInterpretation(
 @Module({
   imports: [TenancyModule, AiUsageModule],
   controllers: [InterpretationController],
+  exports: [ComprehensionService],
   providers: [
     {
       provide: InterpretationService,
@@ -125,6 +129,29 @@ export function budgetInterpretation(
             titre: "Crédit IA indisponible : l'assistant connecté à l'IA est coupé",
           }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
           // Greg, 15 novembre 2026 : analyses offertes prises, plafond de l'abonné atteint ou e-mail non vérifié : le code seul.
+          (qui) => meter.iaPermise(qui.companyId, qui.userId),
+        );
+      },
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter],
+    },
+    {
+      // La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) : allumée avec l'assistant (`ASSISTANT_IA`), le modèle le
+      // plus capable (`AI_COMPREHENSION_MODEL`), dans le budget du jour et les droits du compte ; sinon le code seul.
+      provide: ComprehensionService,
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter) => {
+        if (!config.ai.assistant) return new ComprehensionService(null);
+        const ia = fabriqueIa(config);
+        const comprehenseur = ia ? new IaComprehenseur(ia, config.ai.comprehensionModel) : config.ai.provider === "fake" ? new FakeComprehenseur() : null;
+        return new ComprehensionService(
+          comprehenseur,
+          (e) => logger.info({ comprehension: e }, "fiche chantier : une phrase comprise"),
+          budgetInterpretation(prisma, recorder, config.ai.assistantPlafond, {
+            nom: TACHE_COMPREHENSION,
+            prompt: COMPREHENSION_PROMPT,
+            modele: config.ai.comprehensionModel,
+            cle: "credit-ia-comprehension",
+            titre: "Crédit IA indisponible : la conversation sur la liste comprend sans l'IA",
+          }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
           (qui) => meter.iaPermise(qui.companyId, qui.userId),
         );
       },

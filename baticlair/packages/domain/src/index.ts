@@ -124,3 +124,7 @@ export * from "./assistant/assistant-ia.js";
 export * from "./missions/missions.js";
 export * from "./missions/image-profil.js";
 export * from "./page-entreprise/index.js";
+export * from "./fiche-chantier/fiche-de-chantier.js";
+export * from "./fiche-chantier/comprendre.js";
+export * from "./fiche-chantier/controle-final.js";
+export * from "./fiche-chantier/comprendre-ia.js";

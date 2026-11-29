@@ -187,43 +187,8 @@ export function AssistantMobiiz({
   /** Une consigne appliquée, et ce qu'il faut pour l'annuler ; null si rien n'a changé. */
   const appliquer = useCallback(
     async (c: Consigne, t: Takeoff): Promise<{ t: Takeoff; retour: Retour | null }> => {
-      const item = (cle: string) => t.purchase.toBuy.find((b) => b.key === cle);
-      const lignesDuDevis = (ids: string[]) => ids.map((id) => t.lines.find((l) => l.id === id)).filter((l): l is TakeoffLine => !!l);
       switch (c.type) {
-        case "ajouter": {
-          const avant = new Set(t.lines.map((l) => l.id));
-          // Greg, 28 novembre 2026 (« Ajoute un Velux ») : l'article ajouté passe par le MOTEUR comme une dictée (rangé, ses
-          // seules questions, puis le calcul) ; avant, il entrait tel qu'écrit, sans calcul.
-          const q = await api<Quantitatif>(`/v1/quantitatifs/${qid}/dire?ecran=1`, { method: "POST", body: { texte: `ajoute ${[c.quantite, c.unite, c.libelle].filter(Boolean).join(" ")}` } });
-          onUpdated(q);
-          const apres = q.ecran ?? t;
-          const neuve = apres.lines.find((l) => !avant.has(l.id));
-          return { t: apres, retour: neuve ? { libelle: `l'ajout de « ${c.libelle} »`, corps: [{ action: "retirer", id: neuve.id }] } : null };
-        }
-        case "retirer": {
-          const it = item(c.cle);
-          const devis = it && it.kind === "computed" && !c.cle.startsWith("line:") ? [] : lignesDuDevis(it?.lineIds ?? t.purchase.toQuote.find((q) => q.key === c.cle)?.lineIds ?? []);
-          if (devis.length === 0 && it) {
-            const apres = await corriger({ action: "retirer_article", id: c.cle });
-            return { t: apres, retour: { libelle: `le retrait de « ${c.libelle} »`, corps: [{ action: "remettre_article", id: c.cle }] } };
-          }
-          let apres = t;
-          for (const l of devis) apres = await corriger({ action: "retirer", id: l.id });
-          return { t: apres, retour: { libelle: `le retrait de « ${c.libelle} »`, corps: devis.map((l) => ({ action: "ajouter", ligne: { libelle: l.designation, quantite: l.quantity, unite: l.unit, reference: l.reference } })) } };
-        }
-        case "quantite": {
-          const it = item(c.cle);
-          if (!it) return { t, retour: null };
-          const avant = it.quantity ? parseQuantity(it.quantity) : null;
-          const direct = it.kind === "direct" ? lignesDuDevis(it.lineIds)[0] : undefined;
-          if (direct) {
-            const apres = await corriger({ action: "modifier_ligne", id: direct.id, ligne: { libelle: direct.designation, quantite: c.quantite, unite: c.unite ?? direct.unit, reference: direct.reference } });
-            return { t: apres, retour: { libelle: `la quantité de « ${c.libelle} »`, corps: [{ action: "modifier_ligne", id: direct.id, ligne: { libelle: direct.designation, quantite: direct.quantity, unite: direct.unit, reference: direct.reference } }] } };
-          }
-          const unite = c.unite ?? avant?.unit ?? "pièces";
-          const apres = await corriger({ action: "fixer_quantite", id: c.cle, quantite: c.quantite.replace(/\s/g, ""), unite });
-          return { t: apres, retour: avant ? { libelle: `la quantité de « ${c.libelle} »`, corps: [{ action: "fixer_quantite", id: c.cle, quantite: avant.quantity.replace(/\s/g, ""), unite: avant.unit }] } : null };
-        }
+        // Ajouter, retirer, changer une quantité : plus jamais ici, tout passe par la fiche chantier (un seul chemin).
         case "adresse":
         case "livraison":
         case "date": {
@@ -237,7 +202,7 @@ export function AssistantMobiiz({
           return { t, retour: null };
       }
     },
-    [corriger, onUpdated, qid],
+    [corriger],
   );
 
   /** Une réponse à une question du document : au moteur (clé, unité), ou écrite dans la désignation de la ligne. */
@@ -382,7 +347,30 @@ export function AssistantMobiiz({
           else ratees.push(`« ${r.libelle} » n'est pas passé${e instanceof ApiError && e.message ? ` (${e.message})` : ""}`);
         }
       }
+      // UN SEUL CHEMIN, LA FICHE CHANTIER (Greg, 29 novembre 2026 : « fais passer TOUTES les phrases par la fiche ») : retrait,
+      // quantité, ajout, correction (« finalement, la pente est à 45° »), tout part au serveur EN UNE FOIS, avec les mots de
+      // l'artisan ; il les traduit en modifications de la fiche et le moteur recalcule toute la liste. Sa phrase (« Compris :
+      // … ») revient dans le fil. Restent ici : les réponses aux questions affichées (ce sont des données de la fiche), l'adresse
+      // et la livraison du chantier (pour le PDF), « passer », « annuler ». Les + / − et un nombre tapé sur une ligne restent
+      // des ajustements à la main.
+      const parLaFiche: string[] = [];
+      const pourLaFiche = consignes.filter((c) => c.type === "ajouter" || c.type === "retirer" || c.type === "quantite" || c.type === "incompris" || c.type === "ambigu");
+      if (pourLaFiche.length > 0 && resteTexte.trim()) {
+        try {
+          const q = await api<Quantitatif & { message?: string; boutons?: string[]; annulable?: boolean }>(`/v1/quantitatifs/${qid}/dire?ecran=1`, { method: "POST", body: { texte: resteTexte } });
+          onUpdated(q);
+          t = q.ecran ?? t;
+          // « Annuler la dernière modification » : la fiche d'avant cette phrase revient (le serveur la garde).
+          if (q.annulable) nouveaux.push({ libelle: `« ${resteTexte} »`, corps: [{ action: "annuler_fiche" }] });
+          if (q.message) parLaFiche.push(`${q.message}${q.boutons?.length ? ` ${q.boutons.map((b) => `« ${b} »`).join(" ou ")} ?` : ""}`);
+        } catch (e) {
+          probleme = true;
+          if (e instanceof ApiError && e.status === 0) reseau = true;
+          else faites.push({ type: "incompris", texte: e instanceof ApiError && e.message ? `${resteTexte} (${e.message})` : resteTexte });
+        }
+      }
       for (const c of consignes) {
+        if ((pourLaFiche as Consigne[]).includes(c)) continue;
         if (c.type === "passer" || c.type === "ne_sait_pas") {
           if (premiere) {
             passeesApres = Array.from(new Set([...passeesApres, premiere.id]));
@@ -408,7 +396,7 @@ export function AssistantMobiiz({
       setOccupe(false);
       setVersion((v) => v + 1);
       const passe = libres.reponses.length === 0 && consignes.length > 0 && consignes.every((c) => c.type === "passer" || c.type === "ne_sait_pas");
-      const phrases = [repondues.length ? `C'est noté : ${resumeReponses(repondues)}.` : "", ratees.length ? `${ratees.join(", ")}.` : "", faites.length ? resumeConsignes(faites) : ""].filter(Boolean).join(" ");
+      const phrases = [repondues.length ? `C'est noté : ${resumeReponses(repondues)}.` : "", ratees.length ? `${ratees.join(", ")}.` : "", faites.length ? resumeConsignes(faites) : "", ...parLaFiche].filter(Boolean).join(" ");
       if (reseau) {
         // Le réseau a lâché en route : ce qui est passé se dit, le message revient dans la case si rien n'est passé.
         if (repondues.length === 0 && faites.length === 0) setSaisie(propre);
@@ -418,7 +406,7 @@ export function AssistantMobiiz({
       setMessages((m) => [...m, { de: "mobiiz", texte: `${passe ? "Pas de souci, on passe." : phrases || "C'est noté."}${probleme ? "" : suite(t, passeesApres)}` }]);
     },
      
-    [occupe, dictee, questions, lignes, annuler, courant, passer, appliquer, repondreDoc, passees, setSaisie],
+    [occupe, dictee, questions, lignes, annuler, courant, passer, appliquer, repondreDoc, passees, setSaisie, qid, onUpdated],
   );
 
   const active = questions[0] ?? null;

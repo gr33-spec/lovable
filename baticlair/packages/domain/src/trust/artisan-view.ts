@@ -660,7 +660,10 @@ export function computeWithAnswers(
       if (g) n.question = { ...n.question!, key: scopedKey(key.slice("param:".length), g.id), text: g.question, ...(g.hint ? { hint: g.hint } : {}) };
     }
     for (const n of needs) {
-      const piece = ins.find((i) => i.workItemId === n.workItemId)?.label;
+      // Greg, 29 novembre 2026 : « Bande de zinc : nomme la pièce dans la question du développé », même quand elle est seule.
+      const piece =
+        ins.find((i) => i.workItemId === n.workItemId)?.label ??
+        (n.question?.key === "param:developpe" ? lotLabel(ref.workItems.find((w) => w.id === baseOf(n.workItemId))?.label ?? "") || undefined : undefined);
       if (!piece || !n.question || !PER_PIECE.has(n.question.key) || piecewise.includes(n.question.key)) continue;
       n.question = { ...n.question, text: questionDePiece(piece, n.question.key, n.question.text) };
     }
