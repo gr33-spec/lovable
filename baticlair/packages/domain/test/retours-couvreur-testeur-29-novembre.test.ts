@@ -153,4 +153,15 @@ describe("décisions de Greg du 29 novembre 2026", () => {
     const ardoise = e.purchase.toBuy.find((b) => /rdoise/.test(b.label) && !/rochet/.test(b.label.split(" ")[0]!));
     expect(ardoise?.label).toBe(l.lignes[0]!.designation);
   });
+
+  it("faîtage en tuiles canal à la voix : des faîtières, les abouts, le mortier ; ni « Surface du toit ? » ni tuiles à emboîtement", () => {
+    const l = lectureDeLaDictee(ref, dicteeAuPropre(ref, "remplacement du faîtage 14 m en tuiles faîtières scellées au mortier, tuiles romanes canal, et 2 abouts de faîtage").texte);
+    const e = ecranDeLecture({ ref, lecture: l, answers: { "suggestions:choisies": "aucune" }, preferences: {} });
+    expect(e.questions.map((q) => q.text).join(" ")).not.toMatch(/Surface du toit|Quel produit pour : tuiles|HP10|Volnay/);
+    const liste = e.purchase.toBuy.map((b) => `${b.label} = ${b.quantity}`);
+    expect(liste.join(" ; ")).toMatch(/Faîtières = \d+ pièces/);
+    expect(liste).toContain("Abouts de faîtage = 2 pièces");
+    expect(liste.join(" ; ")).toMatch(/Mortier/);
+    expect(liste.join(" ; ")).not.toMatch(/^Tuiles|Remplacement/);
+  });
 });
