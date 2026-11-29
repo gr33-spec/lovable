@@ -974,16 +974,21 @@ export class TakeoffService {
         for (const stored of takeoff.lines.filter((x) => x.origin !== "manual" && (k.includes(x.sourceRefs[0] ?? "") || x.id === l.ref))) await this.takeoffs.deleteLine(tenant, stored.id);
       }
     }
+    // Les questions du moteur encore ouvertes : le cerveau peut y répondre (Greg, 29 novembre 2026), comme l'écran.
+    const ouvertesAvant = new Set((await this.review(tenant, takeoff)).purchase.questions.flatMap((q) => [q.key, q.key.replace(/^engine:/, ""), ...(q.question ? [q.question.key] : [])]));
     for (const [key, value] of Object.entries(apres.donnees)) {
       if (JSON.stringify(avant.donnees[key]) === JSON.stringify(value)) continue;
       if (value === undefined) continue;
       if (/^(?:param|product):/.test(key)) await this.ecrire(tenant, takeoff, key, value, takeoff.answers[key]);
+      // Un article proposé par le cerveau : son calcul (« À vérifier »).
+      else if (/^propose:/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
+      else if (ouvertesAvant.has(key)) await this.answer(tenant, takeoff.id, key, value);
       // « mets 5 boîtes de crochets » : l'ajustement à la main d'un article calculé (« Dit par toi »), au journal comme le + / −.
       else if (/^quantite:/.test(key)) await this.answer(tenant, takeoff.id, key, value);
       else if (/^(?:retire|controle|conversation):/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
     }
     // Une donnée qui n'est plus dans la fiche (« Annuler » une modification) : retirée, jamais mise à « Je ne sais pas ».
-    await this.takeoffs.removeAnswers(tenant, takeoff.id, Object.keys(avant.donnees).filter((key) => !(key in apres.donnees) && /^(?:param|product|quantite|retire|controle|conversation):/.test(key)));
+    await this.takeoffs.removeAnswers(tenant, takeoff.id, Object.keys(avant.donnees).filter((key) => !(key in apres.donnees) && /^(?:param|product|quantite|retire|controle|conversation|propose):/.test(key)));
     const apresEnregistre = await this.reload(tenant, takeoff.id);
     // Une modification qui ouvre une question (la bonne pente : l'ardoise se calcule, sa qualité se demande) rouvre la
     // discussion : la question se pose avant la liste, jamais une ligne qui l'attend en silence.

@@ -530,7 +530,7 @@ export function AssistantMobiiz({
                 </Puce>
               </div>
             )}
-            {occupe ? <p className="pl-10 text-[14px] text-[var(--chat-texte)]/60">Je mets ta liste à jour…</p> : null}
+            {occupe ? <p className="pl-10 text-[14px] text-[var(--chat-texte)]/60">Je réfléchis…</p> : null}
           </div>
           <BarreSaisie
             valeur={saisie}

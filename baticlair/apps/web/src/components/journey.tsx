@@ -245,12 +245,12 @@ export type ReponseDire = { texte: string; boutons: string[] };
  * LE CONTRÔLE AVANT L'ENVOI, SUR L'ÉCRAN DE LA LISTE (Greg, 29 novembre 2026) : quand l'envoi est bloqué, sa question précise
  * en haut de la liste, et ses boutons, comme toute question ; un toucher règle la fiche, la liste se recalcule.
  */
-export function DouteAvantEnvoi({ doute, onChoisir }: { doute: { question: string; boutons: string[] }; onChoisir: (libelle: string) => Promise<ReponseDire | null> }) {
+export function DouteAvantEnvoi({ doute, onChoisir }: { doute: { question: string; boutons: string[]; cerveau?: boolean }; onChoisir: (libelle: string) => Promise<ReponseDire | null> }) {
   const [occupe, setOccupe] = useState(false);
   const [rate, setRate] = useState(false);
   return (
-    <section role="alert" aria-label="À régler avant l'envoi" className="mb-3 flex flex-col gap-3 rounded-[20px] border-l-4 border-[var(--color-mark-warn)] bg-surface p-4 shadow-card">
-      <p className="text-[13px] font-bold tracking-wide text-muted uppercase">À régler avant l&apos;envoi</p>
+    <section role="alert" aria-label={doute.cerveau ? "Mobiiz te demande" : "À régler avant l'envoi"} className="mb-3 flex flex-col gap-3 rounded-[20px] border-l-4 border-[var(--color-mark-warn)] bg-surface p-4 shadow-card">
+      <p className="text-[13px] font-bold tracking-wide text-muted uppercase">{doute.cerveau ? "Mobiiz te demande" : "À régler avant l'envoi"}</p>
       <p className="text-[16px] leading-snug font-semibold">{doute.question.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0")}</p>
       <div role="group" aria-label={doute.question} className="flex flex-wrap gap-2">
         {doute.boutons.map((b, i) => (
@@ -368,6 +368,11 @@ export function RecapScreen({ takeoff, onVoir, onChoix, pending = false, onDire 
             Voir ma liste
           </Button>
         </div>
+        {occupeDire ? (
+          <p role="status" className="order-last self-start pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/75">
+            Je réfléchis…
+          </p>
+        ) : null}
         {echanges.map((m, i) =>
           m.de === "mobiiz" ? (
             <div key={i} className="flex flex-col gap-2">
@@ -658,7 +663,7 @@ const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m)
  * serveur et son IA pour ce qui reste) ; Mobiiz confirme en UNE ligne et ne pose que ce qui manque. Quand tout est
  * répondu, « Calculer ma liste » est proposé dans le fil. Le serveur revalide tout au calcul.
  */
-export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null> }) {
+export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null>; /** Le cerveau de Mobiiz a déjà répondu (après une dictée) : sa phrase ouvre la discussion, avec les boutons de sa question. */ ouverture?: { message: string | null; boutons: string[] } }) {
   const router = useRouter();
   const duServeur = useMemo(() => counterQuestions(takeoff), [takeoff]);
   // Une question déjà répondue et partie au serveur n'est plus dans sa liste : on la garde ici, pour que « toucher une de
@@ -703,7 +708,8 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // Greg, 22 novembre 2026 : « J'ai lu ton devis » seulement s'il y a vraiment un devis ; sinon, la liste de l'artisan.
     const lu = takeoff.devisLu === false ? "J'ai ta liste." : "J'ai lu ton devis.";
     const tete = aPoser > 1 ? `${lu} Il me manque quelques réponses pour calculer ta liste.` : aPoser === 1 ? `${lu} Il me manque une réponse pour calculer ta liste.` : lu;
-    return [{ de: "mobiiz", texte: tete }, ...habitudes.map((h) => ({ de: "moi" as const, texte: h.texte, cle: h.cle }))];
+    const premier: MessageQuestions = ouverture?.message ? { de: "mobiiz", texte: ouverture.message, ...(ouverture.boutons.length ? { boutons: ouverture.boutons } : {}) } : { de: "mobiiz", texte: tete };
+    return [premier, ...habitudes.map((h) => ({ de: "moi" as const, texte: h.texte, cle: h.cle }))];
   });
   const [reflexion, setReflexion] = useState(false);
   const [autre, setAutre] = useState(false);
@@ -782,7 +788,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // faisait rien sans question en attente.
     // La fiche chantier (Greg, 29 novembre 2026) : une correction (« finalement la pente est à 45° », « je me suis trompé,
     // 7 m pas 5 m ») est une consigne aussi : elle change la fiche, jamais la réponse d'une autre question.
-    const consigne = /^(?:\+|ajoute|rajoute|ajouter|rajouter|retire|enl[eè]ve|supprime|vire|mets|met|passe|il me faut|il faut aussi|finalement|en fait|je me suis tromp|non,? c'est|garde|la pente|le rampant)\b/i.test(texte);
+    const consigne = /^(?:\+|ajoute|rajoute|ajouter|rajouter|retire|enl[eè]ve|supprime|vire|mets|met|passe|il me faut|il faut aussi|finalement|en fait|je me suis tromp|non,? c'est|garde|la pente|le rampant)\b/i.test(texte) || (messages[messages.length - 1]?.boutons?.length ?? 0) > 0;
     if (texte && onDire && !reflexion && !pending && (restantes.length === 0 || consigne)) {
       if (dit === undefined) dictee.arreter();
       champ.setSaisie("");
@@ -980,7 +986,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
           )}
           {reflexion || verification ? (
             <p role="status" className="self-start pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/75">
-              {verification ? "Vérification de tes réponses…" : "Réflexion…"}
+              {verification ? "Vérification de tes réponses…" : "Je réfléchis…"}
             </p>
           ) : courante ? (
             <>
@@ -1317,7 +1323,7 @@ export function LotsCard({ takeoff, pending, error, onConfirm }: { takeoff: Take
 }
 
 /** L'étape des questions : sans aucune question à poser, le calcul part tout seul (rien à valider pour rien). */
-export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, onDire }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; onDire?: (texte: string) => Promise<ReponseDire | null> }) {
+export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; onDire?: (texte: string) => Promise<ReponseDire | null>; ouverture?: { message: string | null; boutons: string[] } }) {
   // Décidé à l'ouverture : une discussion commencée reste ouverte quand ses réponses, enregistrées, ne laissent plus de
   // question (« Calculer ma liste » y est proposé, jamais lancé tout seul). Elle n'est jamais démontée en route : ses
   // réponses écrites et ses « Je ne sais pas » vivent en elle jusqu'au calcul.
@@ -1336,5 +1342,5 @@ export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, o
     if (aSuggerer && onReponses) return <SuggestionsCard options={aSuggerer} devisLu={takeoff.devisLu !== false} pending={pending} error={error} onContinuer={(valeur) => onReponses([{ question: CLE_SUGGESTIONS, valeur }])} />;
     return error ? <ErrorNotice error={error} /> : <CalculScreen />;
   }
-  return <QuestionsScreen takeoff={takeoff} pending={pending} error={error} onSubmit={onSubmit} {...(onReponses ? { onReponses } : {})} {...(onDire ? { onDire } : {})} />;
+  return <QuestionsScreen takeoff={takeoff} pending={pending} error={error} onSubmit={onSubmit} {...(onReponses ? { onReponses } : {})} {...(onDire ? { onDire } : {})} {...(ouverture ? { ouverture } : {})} />;
 }

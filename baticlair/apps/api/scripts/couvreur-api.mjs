@@ -1,0 +1,163 @@
+// LE FAUX COUVREUR SUR LE VRAI SERVEUR (Greg, 29 novembre 2026) : un agent joue l'artisan contre l'API locale (le cerveau
+// est joué par un autre agent, par le relais). Aucune donnée réelle, aucun appel à la clé de Mobiiz.
+//   node scripts/couvreur-api.mjs <dossier> <api> nouveau <conv> [lecture.json]
+//   … ecran <conv> | dire <conv> <texte> | toucher <conv> <question> <valeur> | calculer <conv> [suggestions] | fin <conv>
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [dossier, api, commande, conv, ...reste] = process.argv.slice(2);
+mkdirSync(dossier, { recursive: true });
+const f = (x) => join(dossier, `${(conv ?? "").replace(/[^\w-]/g, "_")}.${x}`);
+const lire = (x, def = null) => (existsSync(f(x)) ? JSON.parse(readFileSync(f(x), "utf8")) : def);
+const ecrire = (x, v) => writeFileSync(f(x), JSON.stringify(v, null, 1));
+const sortir = (t) => process.stdout.write(`${t}\n`);
+
+async function cookie() {
+  const fichier = join(dossier, "compte.json");
+  if (existsSync(fichier)) return JSON.parse(readFileSync(fichier, "utf8")).cookie;
+  const email = `faux-couvreur-${process.pid}@toitures.example`;
+  const r = await fetch(`${api}/v1/auth/sign-up/email`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:3000" }, body: JSON.stringify({ email, password: "motdepasse-solide", name: "Faux Couvreur" }) });
+  if (!r.ok) throw new Error(`inscription : ${r.status} ${await r.text()}`);
+  const c = r.headers.getSetCookie().map((x) => x.split(";")[0]).join("; ");
+  const e = await fetch(`${api}/v1/companies`, { method: "POST", headers: { "content-type": "application/json", cookie: c, origin: "http://localhost:3000" }, body: JSON.stringify({ name: "Toitures du Trégor", trades: ["roofing"] }) });
+  if (!e.ok) throw new Error(`entreprise : ${e.status} ${await e.text()}`);
+  writeFileSync(fichier, JSON.stringify({ cookie: c }));
+  return c;
+}
+async function appel(methode, chemin, corps) {
+  const r = await fetch(`${api}${chemin}`, { method: methode, headers: { "content-type": "application/json", cookie: await cookie(), origin: "http://localhost:3000", "idempotency-key": `k${Date.now()}${String(Math.random()).slice(2, 10)}` }, ...(corps ? { body: JSON.stringify(corps) } : {}) });
+  const texte = await r.text();
+  let json = null;
+  try { json = JSON.parse(texte); } catch { json = { brut: texte.slice(0, 500) }; }
+  return { status: r.status, json };
+}
+const fil = (de, texte) => appendFileSync(f("fil.jsonl"), `${JSON.stringify({ de, texte })}\n`);
+
+async function attendre() {
+  for (let i = 0; i < 1200 && existsSync(f("envoi")); i++) await new Promise((ok) => setTimeout(ok, 500));
+}
+
+async function ecran() {
+  await attendre();
+  const id = lire("id");
+  if (!id) return sortir("Rien encore : parle (dire).");
+  const { json: v } = await appel("GET", `/v1/quantitatifs/${id}?ecran=1`);
+  const dernier = lire("dernier");
+  const out = [];
+  if (dernier?.erreur) out.push(`ERREUR DU SERVEUR : ${dernier.erreur}`);
+  out.push(`MOBIIZ : ${dernier?.message ?? v.message_mobiiz ?? "(rien)"}`);
+  const boutons = dernier?.boutons?.length ? dernier.boutons : v.doute?.cerveau ? v.doute.boutons : [];
+  if (boutons.length) out.push(`BOUTONS DE MOBIIZ : ${boutons.map((b) => `« ${b} »`).join(" ")} (touche-les en les disant avec « dire »)`);
+  const qs = (v.questions ?? []).filter((q) => q.id && q.id !== "suggestions:choisies");
+  const sugg = v.ecran?.suggestions ?? [];
+  out.push(`ÉTAPE : ${v.phase ?? v.etat}`);
+  if (qs.length) {
+    const q = qs[0];
+    out.push(`QUESTION À L'ÉCRAN (${qs.length} en tout) : [${q.id}] ${q.texte}`, `  boutons : ${(q.boutons ?? []).map((b) => `${b.valeur}=« ${b.label} »`).join("  ") || `(réponse en chiffres${q.unite ? `, en ${q.unite}` : ""})`}${q.je_ne_sais_pas ? "  · null = « Je ne sais pas »" : ""}`);
+  } else if (v.phase === "questions") out.push(`Plus de question : « calculer » pour avoir ta liste${sugg.length ? " (avec tes suggestions cochées)" : ""}.`);
+  if (sugg.length && v.phase !== "liste") out.push(`SUGGESTIONS (à cocher au moment de « calculer ») : ${sugg.map((s) => `${s.cle ?? s.key ?? s.id}=« ${s.libelle ?? s.label} »`).join("  ")}`);
+  out.push("TA LISTE :", ...(v.lignes ?? []).map((l) => `  - ${l.libelle} · ${l.texte ?? "?"}${l.a_confirmer ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`), ...(v.a_chiffrer ?? []).map((q) => `  - ${q.libelle} · ${q.mesure} · à chiffrer`));
+  sortir(out.join("\n"));
+}
+
+switch (commande) {
+  case "nouveau": {
+    const { json: p, status } = await appel("POST", "/v1/projects", { name: conv });
+    if (status >= 300) throw new Error(`chantier : ${status} ${JSON.stringify(p)}`);
+    ecrire("projet", p.id);
+    if (reste[0]) {
+      const brut = JSON.parse(readFileSync(reste[0], "utf8"));
+      const { json: q, status: s } = await appel("POST", "/v1/quantitatifs?ecran=1", { projetId: p.id, lignes: brut.devis.map((l) => ({ libelle: l.designation, quantite: l.quantity ?? null, unite: l.unit ?? null, prix: null })) });
+      if (s >= 300) throw new Error(`devis : ${s} ${JSON.stringify(q).slice(0, 300)}`);
+      ecrire("id", q.id);
+      fil("mobiiz", `J'ai lu ton devis (${brut.devis.length} lignes).`);
+    }
+    await ecran();
+    break;
+  }
+  case "dire": {
+    await attendre();
+    const texte = reste.join(" ");
+    fil("artisan", texte);
+    ecrire("envoi", { texte });
+    spawn(process.execPath, [process.argv[1], dossier, api, "_envoyer", conv], { detached: true, stdio: "ignore" }).unref();
+    sortir("Message envoyé. Mobiiz réfléchit…");
+    break;
+  }
+  case "_envoyer": {
+    const { texte } = lire("envoi");
+    try {
+      const id = lire("id");
+      const r = id ? await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte }) : await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: texte, projetId: lire("projet") });
+      if (r.status >= 300) ecrire("dernier", { erreur: `${r.status} ${JSON.stringify(r.json).slice(0, 300)}` });
+      else {
+        if (!id) ecrire("id", r.json.id);
+        const message = r.json.message ?? r.json.message_mobiiz ?? null;
+        ecrire("dernier", { message, boutons: r.json.boutons ?? (r.json.doute?.cerveau ? r.json.doute.boutons : []) });
+        if (message) fil("mobiiz", message);
+      }
+    } finally {
+      (await import("node:fs")).rmSync(f("envoi"), { force: true });
+    }
+    break;
+  }
+  case "toucher": {
+    await attendre();
+    const id = lire("id");
+    const [question, valeur] = reste;
+    const { json: v } = await appel("GET", `/v1/quantitatifs/${id}?ecran=1`);
+    const q = (v.questions ?? []).find((x) => x.id === question);
+    const val = valeur === "null" ? null : valeur;
+    const r = await appel("POST", `/v1/quantitatifs/${id}/reponses?ecran=1`, { reponses: [{ question, valeur: val, ...(q?.unite && val !== null && /^\d/.test(val) ? { unite: q.unite } : {}) }] });
+    fil("ecran", `${q?.texte ?? question} → ${val === null ? "Je ne sais pas" : ((q?.boutons ?? []).find((b) => b.valeur === val)?.label ?? val)}`);
+    if (r.status >= 300) sortir(`REFUSÉ : ${JSON.stringify(r.json).slice(0, 300)}`);
+    ecrire("dernier", { ...(lire("dernier") ?? {}), erreur: undefined });
+    await ecran();
+    break;
+  }
+  case "calculer": {
+    await attendre();
+    const id = lire("id");
+    const choix = reste[0];
+    const r = await appel("POST", `/v1/quantitatifs/${id}/calcul?ecran=1`, choix ? { reponses: [{ question: "suggestions:choisies", valeur: choix }] } : {});
+    fil("ecran", `Calculer ma liste${choix ? ` (suggestions : ${choix})` : ""}`);
+    if (r.status >= 300) sortir(`REFUSÉ : ${JSON.stringify(r.json).slice(0, 300)}`);
+    await ecran();
+    break;
+  }
+  case "fin": {
+    await attendre();
+    const id = lire("id");
+    const lignesFil = existsSync(f("fil.jsonl")) ? readFileSync(f("fil.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x)) : [];
+    const journal = existsSync(join(dossier, `${lire("projet")}.journal.jsonl`)) ? readFileSync(join(dossier, `${lire("projet")}.journal.jsonl`), "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x)) : [];
+    const { json: v } = id ? await appel("GET", `/v1/quantitatifs/${id}?ecran=1`) : { json: {} };
+    const pdf = id ? await fetch(`${api}/v1/projects/${lire("projet")}/demande-de-devis.pdf?apercu=1`, { headers: { cookie: await cookie() } }) : null;
+    let textePdf = "";
+    if (pdf?.ok) {
+      writeFileSync(f("pdf"), Buffer.from(await pdf.arrayBuffer()));
+      textePdf = await new Promise((ok) => { const p = spawn("pdftotext", ["-layout", f("pdf"), "-"]); let o = ""; p.stdout.on("data", (d) => (o += d)); p.on("close", () => ok(o)); p.on("error", () => ok("")); });
+    }
+    sortir([
+      "CONVERSATION :",
+      ...lignesFil.map((m) => `${m.de === "artisan" ? "ARTISAN" : m.de === "mobiiz" ? "MOBIIZ" : "ÉCRAN"} : ${m.texte}`),
+      "",
+      "APPELS D'OUTILS DU CERVEAU :",
+      ...journal.map((j) => `${j.outil} ${JSON.stringify(j.entree)} → ${String(j.resultat).split("\n")[0]}`),
+      "",
+      "LISTE DANS L'APPLI :",
+      ...(v.lignes ?? []).map((l) => `- ${l.libelle} · ${l.texte ?? "sans quantité"}${l.a_confirmer ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`),
+      ...(v.a_chiffrer ?? []).map((q) => `- ${q.libelle} · ${q.mesure} · à chiffrer (${q.raison})`),
+      `Questions encore ouvertes : ${(v.questions ?? []).map((q) => q.texte).join(" | ") || "aucune"}`,
+      "",
+      "LE PDF QUE REÇOIT LE NÉGOCE (aperçu) :",
+      textePdf.trim() || "(pas de PDF)",
+    ].join("\n"));
+    break;
+  }
+  case "ecran":
+    await ecran();
+    break;
+  default:
+    throw new Error(`commande inconnue : ${commande}`);
+}

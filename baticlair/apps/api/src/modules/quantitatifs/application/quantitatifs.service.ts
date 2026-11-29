@@ -1,5 +1,6 @@
 import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
-import type { ComprehensionService } from "../../interpretation/index.js";
+import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
+import { calculerLaFiche, CERVEAU_SYSTEME, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
 
 /** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
@@ -79,6 +80,10 @@ export class QuantitatifsService {
     private readonly takeoffs: TakeoffService,
     /** La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) ; absente : le lecteur en code seul. */
     private readonly comprehension: ComprehensionService | null = null,
+    /** Le cerveau de Mobiiz (Greg, 29 novembre 2026) : l'IA avec ses outils ; absent ou indisponible : le code d'avant. */
+    private readonly cerveau: CerveauService | null = null,
+    /** Chaque tour du cerveau, gardé pour le journal de débogage (table `tour_cerveau`). */
+    private readonly garderLeTour: (t: { companyId: string; takeoffId: string; phrase: string; reponse: string; appels: unknown[]; fiche: unknown; ia: boolean; modele: string | null; coutMicroUsd: number | null; dureeMs: number }) => Promise<void> = async () => undefined,
   ) {}
 
   get iaDisponible(): boolean {
@@ -215,10 +220,13 @@ export class QuantitatifsService {
   async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
     const ready = await this.ready(tenant, row);
+    const parLeCerveau = await this.direParLeCerveau(tenant, row, ready, texte, rendu);
+    if (parLeCerveau) return parLeCerveau;
     const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
     const vue = vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids);
     // Un bouton de la question en attente vaut ses modifications : le modèle n'est pas appelé pour lui.
-    const bouton = boutonChoisi(douteEnAttente(fiche), texte);
+    const doute = douteEnAttente(fiche);
+    const bouton = doute && !(doute as { cerveau?: boolean }).cerveau ? boutonChoisi(doute, texte) : undefined;
     const comprise = bouton
       ? { modifications: [], doute: null }
       : this.comprehension
@@ -231,6 +239,44 @@ export class QuantitatifsService {
     return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: tour.message, boutons: tour.doute?.boutons.map((b) => b.label) ?? [], annulable: tour.modifications.length > 0 };
   }
 
+  /**
+   * LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026 : « L'IA comprend, le moteur calcule, le code vérifie. ») : un tour de l'IA
+   * avec ses outils, sur la fiche ; chaque appel est relu par le code (`executerOutil`), la fiche est enregistrée et la liste
+   * recalculée en entier par le moteur. `depart` : la fiche d'où partir (une dictée : une fiche vide). `null` : l'IA n'a pas
+   * pu répondre (éteinte, budget, droits, panne) et le code d'avant répond.
+   */
+  private async direParLeCerveau(tenant: TenantContext, row: Row, ready: ReviewedTakeoff, texte: string, rendu: Rendu, depart?: FicheDeChantier) {
+    if (!this.cerveau?.actif) return null;
+    const { ref, fiche: enregistree } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
+    const fiche = depart ?? enregistree;
+    const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f);
+    let tour = nouveauTour(fiche);
+    const appels: { outil: string; entree: unknown; resultat: string }[] = [];
+    const fil = filDeLaConversation(enregistree.donnees);
+    const e = calc(fiche);
+    const message = messageDuCerveau(fil, douteEnAttente(fiche), dossierDuCerveau(ref, vueDeLaFiche(ref, fiche, e), e.purchase), texte);
+    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: CERVEAU_SYSTEME, outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId }, async (nom, entree) => {
+      const x = executerOutil(ref, tour, nom, entree, calc);
+      tour = x.tour;
+      appels.push({ outil: nom, entree, resultat: x.resultat });
+      return { resultat: x.resultat, erreur: x.erreur };
+    });
+    if (!r) return null;
+    const reponse = reponseDuCerveau(r.texte, tour);
+    const fin = finDuTour(tour);
+    const suite: FicheDeChantier = {
+      ...fin,
+      donnees: {
+        ...fin.donnees,
+        [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, reponse),
+        ...(tour.modifications.length > 0 ? { [FICHE_AVANT]: JSON.stringify({ lecture: enregistree.lecture, donnees: sansConversation(enregistree.donnees) }) } : {}),
+      },
+    };
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, enregistree, suite);
+    await this.garderLeTour({ companyId: tenant.companyId, takeoffId: ready.takeoff.id, phrase: texte.slice(0, 2000), reponse, appels, fiche: { lecture: suite.lecture, donnees: sansConversation(suite.donnees) }, ia: true, modele: r.model, coutMicroUsd: r.microUsd, dureeMs: r.durationMs }).catch(() => undefined);
+    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: reponse, boutons: tour.question?.boutons.map((b) => b.label) ?? [], annulable: tour.modifications.length > 0 };
+  }
+
   /** « Annuler » la dernière phrase passée par la fiche : la fiche d'avant revient, la liste se recalcule. */
   async annulerLaFiche(tenant: TenantContext, id: string, rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
@@ -239,7 +285,8 @@ export class QuantitatifsService {
     const brut = fiche.donnees[FICHE_AVANT];
     if (typeof brut !== "string") throw notFound("Change");
     const avant = JSON.parse(brut) as FicheDeChantier;
-    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { lecture: avant.lecture, donnees: sansConversation(avant.donnees) });
+    const filGarde = fiche.donnees[FIL_DE_LA_CONVERSATION];
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { lecture: avant.lecture, donnees: { ...sansConversation(avant.donnees), ...(filGarde !== undefined ? { [FIL_DE_LA_CONVERSATION]: filGarde } : {}) } });
     return this.view(row, await this.ready(tenant, row), rendu);
   }
 
@@ -258,6 +305,14 @@ export class QuantitatifsService {
     const row = await this.prisma.quantitatif.create({
       data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
     });
+    // LE CERVEAU (Greg, 29 novembre 2026) : la dictée brute part à l'IA, depuis une fiche vide ; le rangement par le code
+    // (ci-dessus) ne reste que si l'IA ne peut pas répondre.
+    if (this.cerveau?.actif) {
+      const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, reviewed.takeoff.id);
+      const vide: FicheDeChantier = { lecture: { ...fiche.lecture, lignes: [] }, donnees: {} };
+      const parLeCerveau = await this.direParLeCerveau(tenant, row, reviewed, texte, rendu, vide);
+      if (parLeCerveau) return parLeCerveau;
+    }
     return this.view(row, reviewed, rendu);
   }
 

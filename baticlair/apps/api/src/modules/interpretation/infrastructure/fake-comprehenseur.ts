@@ -16,7 +16,9 @@ const versWire = (m: Modification): ComprehensionWire["modifications"][number] =
             ? { ...vide, type: "retirer", element: m.element }
             : m.type === "quantite_article"
               ? { ...vide, type: "quantite_article", article: m.article, quantite: m.quantite, unite: m.unite ?? "" }
-              : { ...vide, type: "retirer_article", article: m.article };
+              : "article" in m
+                ? { ...vide, type: "retirer_article", article: m.article }
+                : { ...vide, type: "ajouter", texte: "mots" in m ? m.mots : "" };
 
 /**
  * DOUBLE DE TEST (jamais en ligne, `AI_PROVIDER=fake`) : il joue le rôle du modèle sans rien coûter, avec le lecteur en code.

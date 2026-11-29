@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { ASSISTANT_IA_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
+import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import { estRequeteDemo } from "../../platform/logging/request-context.js";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -13,6 +13,10 @@ import { InterpretationService, type BudgetInterpretation } from "./application/
 import { AssistantIaService, TACHE_ASSISTANT } from "./application/assistant-ia.service.js";
 import { InterpretationController } from "./http/interpretation.controller.js";
 import { ComprehensionService, TACHE_COMPREHENSION } from "./application/comprehension.service.js";
+import { CerveauService, TACHE_CERVEAU } from "./application/cerveau.service.js";
+import { AnthropicCerveau } from "./infrastructure/anthropic-cerveau.js";
+import { FakeCerveau } from "./infrastructure/fake-cerveau.js";
+import { RelaisCerveau } from "./infrastructure/relais-cerveau.js";
 import { FakeComprehenseur } from "./infrastructure/fake-comprehenseur.js";
 import { IaComprehenseur } from "./infrastructure/ia-comprehenseur.js";
 import { FakeDecoupeur } from "./infrastructure/fake-decoupeur.js";
@@ -93,7 +97,7 @@ export function budgetInterpretation(
 @Module({
   imports: [TenancyModule, AiUsageModule],
   controllers: [InterpretationController],
-  exports: [ComprehensionService],
+  exports: [ComprehensionService, CerveauService],
   providers: [
     {
       provide: InterpretationService,
@@ -151,6 +155,30 @@ export function budgetInterpretation(
             modele: config.ai.comprehensionModel,
             cle: "credit-ia-comprehension",
             titre: "Crédit IA indisponible : la conversation sur la liste comprend sans l'IA",
+          }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
+          (qui) => meter.iaPermise(qui.companyId, qui.userId),
+        );
+      },
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter],
+    },
+    {
+      // LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026) : allumé avec l'assistant (`ASSISTANT_IA`), le modèle le plus capable
+      // (`AI_COMPREHENSION_MODEL`, Opus 5.5) avec ses outils, dans le budget du jour et les droits du compte ; sinon le code.
+      provide: CerveauService,
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter) => {
+        if (!config.ai.assistant) return new CerveauService(null);
+        // Le faux couvreur (tests en local seulement) : le cerveau joué par un agent, par un dossier de relais.
+        const relais = process.env.CERVEAU_RELAIS && process.env.NODE_ENV !== "production" ? new RelaisCerveau(process.env.CERVEAU_RELAIS) : null;
+        const modele = relais ?? (config.ai.provider === "anthropic" && config.ai.apiKey ? new AnthropicCerveau(config.ai.apiKey, config.ai.comprehensionModel) : config.ai.provider === "fake" ? new FakeCerveau() : null);
+        return new CerveauService(
+          modele,
+          (e) => logger.info({ cerveau: e }, "cerveau : un tour"),
+          budgetInterpretation(prisma, recorder, config.ai.assistantPlafond, {
+            nom: TACHE_CERVEAU,
+            prompt: CERVEAU_PROMPT,
+            modele: config.ai.comprehensionModel,
+            cle: "credit-ia-cerveau",
+            titre: "Crédit IA indisponible : la conversation du quantitatif répond sans l'IA",
           }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
           (qui) => meter.iaPermise(qui.companyId, qui.userId),
         );

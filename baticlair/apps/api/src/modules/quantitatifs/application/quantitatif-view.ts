@@ -1,4 +1,4 @@
-import { DOUTE_EN_ATTENTE, LOTS_KEY, lotsRetenus, METIER_NAMES, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
+import { DOUTE_EN_ATTENTE, FIL_DE_LA_CONVERSATION, LOTS_KEY, lotsRetenus, METIER_NAMES, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
 import type { ReviewedTakeoff } from "../../takeoff/index.js";
 
 /**
@@ -155,15 +155,28 @@ export function quantitatifView(
      * ou à la place ? ». Ses boutons se touchent comme les autres questions ; chacun repart par `dire` (son libellé).
      */
     doute: douteDeLaVue(takeoff.answers[DOUTE_EN_ATTENTE]),
+    /** La dernière réponse du cerveau de Mobiiz (Greg, 29 novembre 2026), pour l'écran qui s'ouvre après une dictée. */
+    message_mobiiz: dernierMessageDeMobiiz(takeoff.answers[FIL_DE_LA_CONVERSATION]),
   };
 }
 
-function douteDeLaVue(brut: unknown): { question: string; boutons: string[] } | null {
+function dernierMessageDeMobiiz(brut: unknown): string | null {
   if (typeof brut !== "string") return null;
   try {
-    const d = JSON.parse(brut) as { question?: unknown; boutons?: { label?: unknown }[] };
+    const fil = JSON.parse(brut) as { de?: unknown; texte?: unknown }[];
+    const m = Array.isArray(fil) ? [...fil].reverse().find((x) => x?.de === "mobiiz" && typeof x.texte === "string") : undefined;
+    return (m?.texte as string | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function douteDeLaVue(brut: unknown): { question: string; boutons: string[]; cerveau: boolean } | null {
+  if (typeof brut !== "string") return null;
+  try {
+    const d = JSON.parse(brut) as { question?: unknown; boutons?: { label?: unknown }[]; cerveau?: unknown };
     if (typeof d.question !== "string") return null;
-    return { question: d.question, boutons: (d.boutons ?? []).map((b) => (typeof b.label === "string" ? b.label : "")).filter(Boolean) };
+    return { question: d.question, boutons: (d.boutons ?? []).map((b) => (typeof b.label === "string" ? b.label : "")).filter(Boolean), cerveau: d.cerveau === true };
   } catch {
     return null;
   }

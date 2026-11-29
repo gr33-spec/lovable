@@ -367,7 +367,9 @@ export interface Quantitatif {
   lecture?: { lignes: string[]; total: number };
   valide?: boolean;
   /** Le doute de la fiche chantier en attente (contrôle avant l'envoi, « en plus ou à la place ? ») : sa question et ses boutons. */
-  doute?: { question: string; boutons: string[] } | null;
+  doute?: { question: string; boutons: string[]; cerveau?: boolean } | null;
+  /** La dernière réponse du cerveau de Mobiiz (après une dictée, elle ouvre la discussion). */
+  message_mobiiz?: string | null;
   /** Infos chantier facultatives qui ont servi au calcul : la note, et les croquis déposés. */
   infos?: { texte: string | null; croquis: ItemSketch[] };
   ecran?: Takeoff;

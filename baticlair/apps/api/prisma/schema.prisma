@@ -194,6 +194,7 @@ model Company {
   documents                 Document[]
   aiExecutions              AiExecution[]
   takeoffs                  Takeoff[]
+  toursCerveau              TourCerveau[]
   aiAnalyses                AiAnalysis[]
   suppliers                 Supplier[]
   priceRequests             PriceRequest[]
@@ -614,6 +615,7 @@ model Takeoff {
   company  Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   document Document?     @relation(fields: [documentId], references: [id], onDelete: Cascade)
   lines    TakeoffLine[]
+  tours    TourCerveau[]
 
   @@index([companyId, projectId])
   @@map("takeoff")
@@ -3583,4 +3585,31 @@ model SauvegardeRapport {
 
   @@index([essai, recuLe])
   @@map("sauvegarde_rapport")
+}
+
+/// LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026) : un tour de conversation, gardé 30 jours pour le journal de débogage.
+model TourCerveau {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  takeoffId    String   @map("takeoff_id") @db.Uuid
+  /// La phrase de l'artisan (ou le bouton touché).
+  phrase       String
+  /// La réponse de Mobiiz.
+  reponse      String
+  /// Les appels d'outils de l'IA : nom, entrée, résultat (refus compris).
+  appels       Json
+  /// La fiche chantier après le tour.
+  fiche        Json
+  /// false : l'IA n'a pas pu répondre, le code a répondu seul.
+  ia           Boolean
+  modele       String?
+  coutMicroUsd Int?     @map("cout_micro_usd")
+  dureeMs      Int      @default(0) @map("duree_ms")
+  createdAt    DateTime @default(now()) @map("created_at")
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  takeoff      Takeoff  @relation(fields: [takeoffId], references: [id], onDelete: Cascade)
+
+  @@index([takeoffId, createdAt])
+  @@index([createdAt])
+  @@map("tour_cerveau")
 }

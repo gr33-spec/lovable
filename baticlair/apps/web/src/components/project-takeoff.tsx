@@ -300,7 +300,17 @@ export function ProjectTakeoff({
         );
       return <LotsCard takeoff={takeoff} pending={pending} error={actionError} onConfirm={(m) => void confirmLots(m)} />;
     }
-    return <QuestionsStep takeoff={takeoff} pending={pending} error={actionError} onSubmit={calculate} onReponses={(r) => void repondre(r)} onDire={dire} />;
+    return (
+      <QuestionsStep
+        takeoff={takeoff}
+        pending={pending}
+        error={actionError}
+        onSubmit={calculate}
+        onReponses={(r) => void repondre(r)}
+        onDire={dire}
+        {...(quantitatif?.message_mobiiz ? { ouverture: { message: quantitatif.message_mobiiz, boutons: quantitatif.doute?.cerveau ? quantitatif.doute.boutons : [] } } : {})}
+      />
+    );
   }
   if (phase === "calcul") return <CalculScreen />;
   if (recap && takeoff.purchase.toBuy.length > 0)
