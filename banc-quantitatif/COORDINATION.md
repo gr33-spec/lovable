@@ -261,3 +261,5 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **JE POUSSE** (29 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : structure du parrainage (programme
   fermé), code gardé 30 jours, registre Stripe et remboursements, correctif de session ; fusionné avec 0e1aa193, chaîne
   complète verte. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (29 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : b900546d poussé, chaîne complète verte,
+  site et API servent b900546d. La branche de test est libre.
