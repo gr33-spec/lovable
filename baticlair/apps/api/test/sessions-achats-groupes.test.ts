@@ -171,6 +171,10 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await b.agent.put(`/v1/ag/besoins/${bb.id}/invitations`).send({ supplierIds: [sa2.id] })).status).toBe(404);
     const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { statut: "ouverte" } });
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).expect(200)).body.etat).toBe("consultation");
+    // Session close : la quantité est partie aux négoces, elle ne se modifie plus (le retrait reste possible).
+    const modif = await a.agent.post(`/v1/ag/besoins/${ba.id}/quantite`).set("idempotency-key", `k-session-${cle()}`).send({ quantite: 12 });
+    expect(modif.status).toBe(409);
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.actions).toMatchObject({ modifier: false, retirer: true });
     // Deux artisans ont invité Breizh : une seule consultation, un seul e-mail.
     const consultations = await ctx.prisma.agConsultation.findMany({ orderBy: { invitePar: "desc" } });
     expect(consultations.map((c) => [c.email, c.invitePar])).toEqual([["devis@breizh-negoce.test", 2], ["prix@tregor.test", 1]]);

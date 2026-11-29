@@ -8,7 +8,7 @@ import { CARTE, LigneZone, ligneRegroupement } from "@/components/ag-v1-commun";
 import { PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api } from "@/lib/api";
-import { FILTRES_V1, libelleLot, lotPrincipal, SIGNATURE, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
+import { dateCourte, FILTRES_V1, libelleLot, lotPrincipal, SIGNATURE, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 /**
@@ -47,7 +47,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
   const [choix, setChoix] = useState(false);
   const [tout, setTout] = useState(false);
   const [cherche, setCherche] = useState("");
-  const fetcher = useCallback((s: AbortSignal) => api<{ achats: AchatV1[] }>(`/v1/ag/achats${lot ? `?lot=${lot}` : ""}`, { signal: s }), [lot]);
+  const fetcher = useCallback((s: AbortSignal) => api<{ achats: AchatV1[]; sessions?: SessionFamille[] }>(`/v1/ag/achats${lot ? `?lot=${lot}` : ""}`, { signal: s }), [lot]);
   const { data } = useResource(fetcher);
   const { data: mes } = useResource(useCallback((s: AbortSignal) => api<{ aFaire: BesoinV1[]; enCours: BesoinV1[] }>("/v1/ag/besoins", { signal: s }).catch(() => ({ aFaire: [], enCours: [] })), []));
   const mesBesoins = mes ? [...mes.aFaire, ...mes.enCours] : [];
@@ -102,6 +102,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
         </Link>
       ) : null}
       {!etat.zone ? <LigneZone zone={null} /> : null}
+      {data?.sessions?.length ? <SessionsDuDepartement familles={data.sessions} /> : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[18px] font-extrabold whitespace-nowrap">Regroupements ouverts</h2>
         <label className="flex min-w-0 items-center gap-2 text-[15px]">
@@ -208,5 +209,52 @@ function ChoixAjout({ onFermer }: { onFermer: () => void }) {
         <CarteAction href="/achats-groupes/publier" icone={Sparkles} titre="Créer mon besoin" sous="À la main ou avec l'aide de Mobiiz." />
       </div>
     </div>
+  );
+}
+
+/** Une famille du catalogue des sessions (Greg, 29 novembre 2026), telle que l'artisan la voit. */
+interface SessionFamille {
+  id: string;
+  nom: string;
+  prochaineCloture: string;
+  rythme: string;
+  minimum: number;
+  references: { id: string; libelle: string; type: string; attributs: Record<string, string>; unite: string }[];
+}
+
+/**
+ * LES SESSIONS DU DÉPARTEMENT (Greg, 29 novembre 2026) : Mobiiz regroupe tous les N jours, par famille ; chaque référence
+ * se rejoint d'un toucher (le produit est prérempli, l'artisan dit sa quantité). Sans engagement d'achat.
+ */
+function SessionsDuDepartement({ familles }: { familles: SessionFamille[] }) {
+  return (
+    <section aria-label="Sessions de ton département" className="flex flex-col gap-2.5">
+      <h2 className="text-[18px] font-extrabold">Prochaines sessions</h2>
+      <ul className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+        {familles.map((f) => (
+          <li key={f.id} className={`${CARTE} flex flex-col gap-2 p-4`}>
+            <p className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-[17px] font-extrabold">{f.nom}</span>
+              <span className="flex items-center gap-1.5 text-[14px] font-semibold">
+                <Timer size={14} aria-hidden="true" /> Clôture le {dateCourte(f.prochaineCloture)}
+              </span>
+            </p>
+            <ul className="flex flex-col divide-y divide-line">
+              {f.references.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/achats-groupes/nouveau?type=${encodeURIComponent(r.type)}&${Object.entries(r.attributs).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&")}`} className="pressable flex min-h-12 items-center justify-between gap-3 py-2">
+                    <span className="min-w-0 text-[15px] font-semibold break-words">{r.libelle}</span>
+                    <span className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-[13px] font-extrabold text-on-accent">Ajouter</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="text-[13px] text-muted">
+              {f.rythme}. Les négoces sont consultés à partir de {f.minimum} artisans ; sinon ton besoin passe à la session suivante.
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

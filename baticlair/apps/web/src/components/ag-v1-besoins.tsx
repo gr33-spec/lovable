@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { CARTE, ligneRegroupement, Note, PastilleStatut, Volumes } from "@/components/ag-v1-commun";
+import { SessionDuBesoin } from "@/components/ag-sessions";
 import { Button, ButtonLink, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { dateCourte, dateLongue, heureCourte, jourDans, zoneLisible, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
@@ -162,6 +163,12 @@ const LIBELLES_HISTORIQUE: Record<string, string> = {
   indicatif: "Non reconfirmé à temps : besoin indicatif",
   transmis: "Volume transmis aux négoces",
   retire: "Besoin retiré",
+  session: "Besoin ajouté à la session",
+  session_suivante: "Passé à la session suivante",
+  offre_session_transmise: "Offre groupée reçue",
+  commande_declaree: "Commande déclarée",
+  offre_commandee: "Commande envoyée",
+  offre_refusee: "Offre refusée",
 };
 
 /**
@@ -210,7 +217,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
       <p className="text-[15px] font-semibold text-muted">Mon besoin</p>
       <div className="flex flex-col gap-2">
         <PastilleStatut code={b.statut.code} libelle={b.statut.libelle} />
-        <PageTitle>{b.statut.code === "offre_a_examiner" ? "Offre à examiner" : b.nom}</PageTitle>
+        <PageTitle>{b.statut.code === "offre_a_examiner" && !b.session ? "Offre à examiner" : b.nom}</PageTitle>
       </div>
       {fait ? (
         <p role="status" className="rounded-xl bg-ok-bg p-3 text-[15px] font-semibold text-ok">
@@ -222,13 +229,16 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
         <p className="text-[17px] font-bold break-words">{b.nom}</p>
         <p className="text-[15px]">{b.quantite.lisible}</p>
         <p className="text-[15px] text-muted">
-          Zone {zoneLisible(b.achat.zone)} · avant le {dateCourte(b.dateBesoin)} · {b.reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
+          {/* Sessions (29 novembre 2026) : plus de date choisie par l'artisan, la clôture de la session. */}
+          Zone {zoneLisible(b.achat.zone)} · {b.session ? `session du ${dateCourte(b.session.clotureLe)}` : `avant le ${dateCourte(b.dateBesoin)}`} · {b.reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
         </p>
         <p className="text-[14px] text-muted">
           {b.reception === "retrait" ? "Lieu de retrait" : "Lieu de livraison"} (privé) : {b.lieu}
           {b.contraintes ? ` · ${b.contraintes}` : ""}
         </p>
       </div>
+
+      {b.session ? <SessionDuBesoin b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} onChange={setData} /> : null}
 
       {b.statut.code === "preparation" ? (
         <div className={`${CARTE} flex flex-col gap-2 p-4`}>
@@ -349,7 +359,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
       <section aria-label="L'achat groupé" className={`${CARTE} flex flex-col gap-2 p-4`}>
         <h2 className="text-[16px] font-bold">L&apos;achat groupé</h2>
         <p className="text-[14px] text-muted">
-          Zone {zoneLisible(b.achat.zone)} · ouvert jusqu&apos;au {dateCourte(b.achat.ouvertJusquau)}
+          Zone {zoneLisible(b.achat.zone)} · {b.session ? `session du ${dateCourte(b.session.clotureLe)}` : `ouvert jusqu'au ${dateCourte(b.achat.ouvertJusquau)}`}
         </p>
         <Volumes achat={b.achat} comprendre />
         {b.depuisPublication && b.depuisPublication.entreprises > 0 ? (

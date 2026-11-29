@@ -100,6 +100,7 @@ function Accueil() {
         <p className="text-[15px] font-semibold text-muted">Le reste de l&apos;espace admin</p>
         <div className="flex flex-wrap gap-x-5 gap-y-1">
           {[
+            { href: "/admin/sessions-groupees", texte: "Achats groupés : catalogue et sessions" },
             { href: "/admin/pilotage", texte: "Tableau de bord détaillé" },
             { href: "/admin/signalements", texte: "Signalements" },
             { href: "/admin/pages-publiques", texte: "Pages publiques" },

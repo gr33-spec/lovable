@@ -177,6 +177,8 @@ export class AchatsGroupesV1Service {
     return {
       actif: true,
       zone,
+      // Sessions (29 novembre 2026) : le département a son catalogue ; plus de date de besoin qui fixe une clôture.
+      sessions: !!zone && !!this.sessions && (await this.sessions.actif(zone.code)),
       verification: await this.verification(tenant),
       habilitations: HABILITATIONS_V1,
       raisons: RAISONS_NE_CONVIENT_PAS,
@@ -250,7 +252,7 @@ export class AchatsGroupesV1Service {
         // Un besoin n'entre dans un achat qu'après la vérification de l'entreprise (SIRET, e-mail, qualité).
         verifiees: true,
       },
-      urgent: a.statut === "ouvert" && besoinUrgentV1(a.dateBesoin, this.now()) ? PHRASE_BESOIN_URGENT : null,
+      urgent: a.statut === "ouvert" && !a.sessionId && besoinUrgentV1(a.dateBesoin, this.now()) ? PHRASE_BESOIN_URGENT : null,
       aPreciser: aPreciserPlusTardV1(a.type, Object.fromEntries(a.cle.split("|").slice(1).map((kv) => kv.split("=") as [string, string]))).map((x) => x.libelle),
     };
   }
@@ -491,7 +493,7 @@ export class AchatsGroupesV1Service {
     const etatA = a.statut as EtatAchatV1;
     const etatB = b.statut as EtatBesoinV1;
     const code = statutAfficheV1({ statut: etatA }, { statut: etatB });
-    const peut = (action: Parameters<typeof peutBesoinV1>[2]) => peutBesoinV1({ statut: etatA, reconfirmerAvant: a.reconfirmerAvant }, { statut: etatB }, action, maintenant).permis;
+    const peut = (action: Parameters<typeof peutBesoinV1>[2]) => !figeeParLaSession(a, action) && peutBesoinV1({ statut: etatA, reconfirmerAvant: a.reconfirmerAvant }, { statut: etatB }, action, maintenant).permis;
     const quantite = n(b.quantite)!;
     const historique = await this.prisma.historiqueBesoinGroupeV1.findMany({ where: { besoinId: b.id, companyId: tenant.companyId }, orderBy: { le: "asc" } });
     const offreRow = ["offre_verification", "offre_a_examiner", "renegociation"].includes(a.statut) ? await this.prisma.offreAchatGroupeV1.findUnique({ where: { achatId: a.id } }) : null;
@@ -690,7 +692,7 @@ export class AchatsGroupesV1Service {
     await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-besoin:${id}`}))`;
       const b = await this.besoinDe(tx, tenant, id);
-      const v = peutBesoinV1({ statut: b.achat.statut as EtatAchatV1, reconfirmerAvant: b.achat.reconfirmerAvant }, { statut: b.statut as EtatBesoinV1 }, action, this.now());
+      const v = figeeParLaSession(b.achat, action) ?? peutBesoinV1({ statut: b.achat.statut as EtatAchatV1, reconfirmerAvant: b.achat.reconfirmerAvant }, { statut: b.statut as EtatBesoinV1 }, action, this.now());
       if (!v.permis) {
         const r = v as { raison: string; message: string };
         throw conflit(r.raison, r.message);
@@ -1068,4 +1070,13 @@ export class AchatsGroupesV1Service {
       return false;
     }
   }
+}
+
+/**
+ * SESSIONS (Greg, 29 novembre 2026) : à la clôture, les quantités partent aux négoces et l'offre de chaque artisan se
+ * calcule sur elles : ensuite on ne les modifie plus (le retrait reste toujours possible, l'artisan n'est jamais engagé).
+ */
+function figeeParLaSession(a: { sessionId: string | null; statut: string }, action: string): { permis: false; raison: string; message: string } | null {
+  if (!a.sessionId || a.statut === "ouvert" || !action.startsWith("modifier")) return null;
+  return { permis: false, raison: "session_close", message: "La session est close : ta quantité est partie aux négoces. Tu peux encore retirer ton besoin." };
 }

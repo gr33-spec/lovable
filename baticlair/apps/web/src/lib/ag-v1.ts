@@ -28,6 +28,8 @@ export interface ProduitV1 {
 export interface EtatV1 {
   actif: true;
   zone: { code: string; nom: string } | null;
+  /** Le département a ses sessions (29 novembre 2026) : la clôture est celle de la session, pas une date choisie. */
+  sessions?: boolean;
   verification: { entreprise: string; siret: string | null; siretVerifie: boolean; siretVerifieLe: string | null; email: string | null; emailVerifie: boolean; habilitation: string | null; complete: boolean };
   habilitations: { id: string; libelle: string }[];
   raisons: { id: string; libelle: string }[];
@@ -91,8 +93,44 @@ export interface OffreVueV1 {
   /** Compte gratuit qui n'a encore rien commandé en achat groupé : cette commande est offerte. */
   premiereOfferte?: boolean;
 }
+/** Une offre de session figée sur le besoin (Greg, 29 novembre 2026) : SES quantités seulement. */
+export interface OffrePersoV1 {
+  lignes: { referenceId: string; libelle: string; quantite: number; uniteComparaison: string; prixUnitaireHt: number; totalHt: number; conditionnement: string; disponibilite: string }[];
+  livraisonHt: number | null;
+  reception: string;
+  totalHt: number;
+  tvaHt: number;
+  totalTtc: number;
+}
+export interface SessionBesoinV1 {
+  numero: number;
+  famille: string;
+  clotureLe: string;
+  statut: "ouverte" | "reportee" | "consultation" | "analyse" | "transmise" | "sans_offre" | "annulee";
+  libelle: string;
+  reponsesAvant: string | null;
+  phrase: string | null;
+  invitations: { nom: string; email: string; supplierId: string | null }[];
+  peutInviter: boolean;
+  offre: null | {
+    session: number;
+    referenceMobiiz: string;
+    validiteJusquau: string;
+    negoce: { nom: string; email: string; telephone: string | null; siret: string };
+    livraison: { conditions: string; retraitPossible: boolean; francoAPartirDeHt: number | null };
+    offre: OffrePersoV1;
+    comparatives: { nom: string; applicableIndividuellement: boolean; validiteJusquau: string; offre: OffrePersoV1 }[];
+  };
+  masque: boolean;
+  commandeDeclaree: string | null;
+  peutDeclarerCommande: boolean;
+  peutPasserSuivante: boolean;
+}
+
 export interface BesoinV1 {
   id: string;
+  /** La session d'achats groupés de ce besoin (29 novembre 2026) ; absente pour un achat groupé d'avant les sessions. */
+  session?: SessionBesoinV1 | null;
   nom: string;
   lot: string;
   statut: { code: string; libelle: string };
@@ -122,6 +160,8 @@ export interface CompatibiliteV1 {
   urgent?: string | null;
   ouverture: { possible: true; ouvertJusquau: string } | { possible: false; message: string };
   phraseIdentique: string;
+  /** Le besoin rejoint une session (29 novembre 2026) : sa famille, sa référence et sa clôture. */
+  session?: { famille: string; reference: string; clotureLe: string | null };
 }
 export interface LigneQuantitatifV1 {
   key: string;

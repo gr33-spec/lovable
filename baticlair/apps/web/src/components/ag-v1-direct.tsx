@@ -200,7 +200,9 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
   const [quantite, setQuantite] = useState(() => params.get("quantite") ?? "");
   const [reception, setReception] = useState<"livraison" | "retrait" | null>(() => (params.get("reception") === "livraison" || params.get("reception") === "retrait" ? (params.get("reception") as "livraison" | "retrait") : null));
   const [lieu, setLieu] = useState("");
-  const [dateBesoin, setDateBesoin] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : ""));
+  // Sessions (29 novembre 2026) : la clôture est celle de la session ; aucune date à choisir (une date est tout de même
+  // envoyée au serveur, jamais montrée ni utilisée pour regrouper).
+  const [dateBesoin, setDateBesoin] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : etat.sessions ? jourDans(30) : ""));
   const [contraintes, setContraintes] = useState("");
   const [compat, setCompat] = useState<CompatibiliteV1 | null>(null);
   const [rejoindre, setRejoindre] = useState<string | null>(null);
@@ -359,12 +361,16 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
             </div>
             <LigneZone zone={etat.zone} />
             <Note>{PHRASE_ADRESSE_PRIVEE}</Note>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="ag-date" className="text-[14px] font-semibold">
-                J&apos;ai besoin de ces matériaux avant le
-              </label>
-              <input id="ag-date" type="date" min={jourDans(DELAI_MIN_JOURS_AG)} value={dateBesoin} onChange={(e) => setDateBesoin(e.target.value)} className={INPUT} />
-            </div>
+            {etat.sessions ? (
+              <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="ag-date" className="text-[14px] font-semibold">
+                  J&apos;ai besoin de ces matériaux avant le
+                </label>
+                <input id="ag-date" type="date" min={jourDans(DELAI_MIN_JOURS_AG)} value={dateBesoin} onChange={(e) => setDateBesoin(e.target.value)} className={INPUT} />
+              </div>
+            )}
             <div className="flex flex-col gap-2">
               <label htmlFor="ag-contraintes" className="text-[14px] font-semibold">
                 Contraintes de livraison (facultatif)
@@ -396,7 +402,9 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
             {compat.ouverture.possible ? (
               <p className="text-[16px] leading-relaxed">
                 {compat.urgent ? <span className="mb-2 block text-[15px] font-semibold text-warn">{compat.urgent}</span> : null}
-                Tu peux ouvrir ce besoin jusqu&apos;au {dateCourte(compat.ouverture.ouvertJusquau)}. D&apos;autres entreprises de {compat.zone.nom} pourront le rejoindre. Ce n&apos;est pas une commande : tu décideras après réception d&apos;une offre complète.
+                {compat.session
+                  ? `Ton besoin rejoint la session ${compat.session.famille.toLowerCase()}${compat.session.clotureLe ? ` : clôture le ${dateCourte(compat.session.clotureLe)}` : ""}. D'autres artisans de ${compat.zone.nom} la rejoignent. Sans engagement d'achat : tu recevras l'offre obtenue par Mobiiz.`
+                  : `Tu peux ouvrir ce besoin jusqu'au ${dateCourte(compat.ouverture.ouvertJusquau)}. D'autres entreprises de ${compat.zone.nom} pourront le rejoindre. Ce n'est pas une commande : tu décideras après réception d'une offre complète.`}
               </p>
             ) : (
               <p role="alert" className="text-[16px] font-semibold text-danger">
@@ -431,9 +439,9 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
               {quantiteLisible} · lot {libelleLot(produit.lot)}
             </p>
             <p className="text-[15px] text-muted">
-              Zone {zoneLisible(compat.zone)} · avant le {dateCourte(dateBesoin)} · {reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
+              Zone {zoneLisible(compat.zone)} · {compat.session?.clotureLe ? `session du ${dateCourte(compat.session.clotureLe)}` : `avant le ${dateCourte(dateBesoin)}`} · {reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
             </p>
-            <p className="mt-1 text-[15px] font-bold">{rejoindre ? "Rejoindra cet achat groupé après confirmation" : "Ouvrira un nouvel achat groupé après confirmation"}</p>
+            <p className="mt-1 text-[15px] font-bold">{compat.session ? "Rejoindra la session après confirmation" : rejoindre ? "Rejoindra cet achat groupé après confirmation" : "Ouvrira un nouvel achat groupé après confirmation"}</p>
           </div>
           <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
             <input type="checkbox" checked={coche} onChange={(e) => setCoche(e.target.checked)} className="mt-1 size-5 shrink-0 accent-accent" />
