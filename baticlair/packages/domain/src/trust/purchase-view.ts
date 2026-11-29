@@ -935,7 +935,21 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
   // §45.9 : la croix de l'aperçu retire l'article de la liste (« retire:<clé> »).
   const kept = (item: PurchaseItem) => answers[`retire:${item.key}`] !== "oui";
   // Une suggestion (§45.8) se corrige d'un tap comme une ligne de la liste. Une ligne retirée quitte aussi l'écran.
-  const toBuy = purchase.toBuy.filter(kept).map(precised).map(countered).map(override);
+  // Une ligne « à chiffrer » dont l'artisan dit la quantité (« mets-moi 2 boîtes de pointes ») : elle part avec SA quantité,
+  // « Dit par toi » (Greg, 29 novembre 2026 : « la ligne dit 204 m² à chiffrer, ça veut rien dire »). Avant : rien ne bougeait.
+  const chiffrees = new Map<string, { value: string; unit: string }>();
+  for (const q of purchase.toQuote) {
+    const a = answers[`quantite:${q.key}`];
+    if (a && typeof a === "object" && /^\d+(?:\.\d+)?$/.test(a.value) && Number(a.value) > 0) chiffrees.set(q.key, a);
+  }
+  const promues: PurchaseItem[] = purchase.toQuote
+    .filter((q) => chiffrees.has(q.key) && kept({ key: q.key } as PurchaseItem))
+    .map((q) => {
+      const a = chiffrees.get(q.key)!;
+      return { key: q.key, label: q.label, quantity: `${fr(new Decimal(a.value))} ${a.unit}`.trim(), order: { count: a.value, unit: a.unit }, approx: null, kind: "direct", needIds: [], lineIds: q.lineIds, state: "ready", assumptionKeys: [], edited: ["quantity"] };
+    });
+  const toQuote = purchase.toQuote.filter((q) => !chiffrees.has(q.key));
+  const toBuy = [...purchase.toBuy.filter(kept).map(precised).map(countered).map(override), ...promues];
   const present = new Set(toBuy.map((b) => b.key));
   const done = new Set([...[...answered.keys()].map((id) => `${PRECISE}${id}`), ...counterDone]);
   const questions = purchase.questions.filter((q) => !done.has(q.key) && !counterClosed.has(q.key));
@@ -943,6 +957,7 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
     .map((g) => ({
       ...g,
       rows: g.rows
+        .map((r): ScreenRow => (r.quoteKey && chiffrees.has(r.quoteKey) ? { key: `item:${r.quoteKey}`, status: "ok", itemKey: r.quoteKey, lineIds: r.lineIds } : r))
         .filter((r) => !r.itemKey || present.has(r.itemKey))
         .map((r): ScreenRow => {
           if (r.decisionKey && counterClosed.has(r.decisionKey)) {
@@ -962,8 +977,8 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
     .filter((g) => g.rows.length > 0);
   const rows = groups.flatMap((g) => g.rows);
   const screen = { groups, total: rows.length, toCheck: rows.filter((r) => r.status === "check").length };
-  const canValidate = sendable(toBuy, purchase.toQuote, questions);
-  return { ...purchase, toBuy, questions, canValidate, suggestions: purchase.suggestions.map(override), screen };
+  const canValidate = sendable(toBuy, toQuote, questions);
+  return { ...purchase, toBuy, toQuote, questions, canValidate, suggestions: purchase.suggestions.map(override), screen };
 }
 
 

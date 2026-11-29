@@ -77,7 +77,11 @@ switch (commande) {
     break;
   }
   case "dire": {
-    await attendre();
+    // Un message déjà parti ne se renvoie pas : Mobiiz y réfléchit (un seul message par étape).
+    if (existsSync(f("envoi"))) {
+      sortir("Ton message est déjà parti : Mobiiz réfléchit. Ne le renvoie pas ; termine ton étape.");
+      break;
+    }
     const texte = reste.join(" ");
     fil("artisan", texte);
     ecrire("envoi", { texte });

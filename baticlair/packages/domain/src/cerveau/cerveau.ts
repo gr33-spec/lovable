@@ -49,10 +49,11 @@ export const OUTILS_CERVEAU = [
             properties: {
               type: {
                 type: "string",
-                enum: ["element", "donnee", "mesure", "mots", "retirer", "quantite_article", "retirer_article", "remettre_article"],
+                enum: ["ajouter", "element", "donnee", "mesure", "mots", "retirer", "quantite_article", "retirer_article", "remettre_article"],
                 description:
-                  "element : un ouvrage ou un article dit (mots du comptoir, sans phrase) ; donnee : une donnée de la fiche (clé donnée dans le dossier) ; mesure : la mesure d'un élément ; mots : les mots d'un élément (autre format, autre modèle) ; retirer : un élément ; quantite_article : la quantité dite pour un article calculé ; retirer_article / remettre_article : un article calculé.",
+                  "ajouter : ce que l'artisan dit de son chantier, remis au propre comme au comptoir (`texte`), rangé par le lecteur de dictée de Mobiiz (le chemin le plus sûr) ; element : un ouvrage ou un article précis que `ajouter` n'a pas rangé (mots du comptoir, sans phrase) ; donnee : une donnée de la fiche (clé donnée dans le dossier) ; mesure : la mesure d'un élément ; mots : les mots d'un élément (autre format, autre modèle) ; retirer : un élément ; quantite_article : la quantité dite pour un article calculé ; retirer_article / remettre_article : un article calculé.",
               },
+              texte: { type: "string", description: "ajouter : la phrase remise au propre, avec ses quantités (« 54 m² d'ardoise 32x22, gouttière bandeau de 25 sur 12 m avec crochets, 2 chatières »)." },
               mots: { type: "string", description: "element : les mots du comptoir, corrigés (« couverture zinc joint debout », « ardoise 32x22 »). mots : les nouveaux mots de l'élément." },
               quantite: { type: "string", description: "Le nombre dit (« 54 », « 17 »). Vide si l'artisan ne l'a pas dit." },
               unite: { type: "string", description: "m², ml, u, ou l'unité de la donnée." },
@@ -134,7 +135,7 @@ export type NomOutilCerveau = (typeof OUTILS_CERVEAU)[number]["name"];
 const texte = z.string().max(400).optional().nullable();
 const entreeModifier = z.object({
   modifications: z
-    .array(z.object({ type: z.string().max(40), mots: texte, quantite: texte, unite: texte, element: texte, cle: texte, valeur: texte, article: texte }))
+    .array(z.object({ type: z.string().max(40), texte, mots: texte, quantite: texte, unite: texte, element: texte, cle: texte, valeur: texte, article: texte }))
     .max(12),
 });
 const entreeRepondre = z.object({ question: z.string().max(200), valeur: z.string().max(200), unite: texte });
@@ -253,13 +254,14 @@ export const CERVEAU_SYSTEME = [
   "",
   "À chaque message :",
   "1. Comprends ce qu'il dit. Corrige la dictée par le contexte : « juin debout » = joint debout, « zingue » = zinc, « châtia » = chatière, « habergement » = abergement, « fêtage » = faîtage, « litos » = liteaux, « vélusse » = Velux. Ignore les hésitations (« euh », « pardon », « coup », « voilà », « bon »).",
-  "2. Mets la fiche à jour avec `modifier_fiche` : un ouvrage ou un article dit → `element` avec les mots du comptoir (jamais sa phrase) et la mesure dite ; une donnée (pente, rampant, zone, format, qualité) → `donnee` avec la clé du dossier ; une correction (« finalement », « en fait », « je me suis trompé », « X pas Y ») → change la valeur existante, jamais un élément de plus ; un retrait → `retirer`.",
+  "2. Mets la fiche à jour avec `modifier_fiche` : ce qu'il dit de son chantier → `ajouter`, avec sa phrase remise au propre comme au comptoir, toutes ses quantités comprises (« 54 m² d'ardoise 32x22, pente 30°, gouttière bandeau de 25 sur 12 m avec les crochets, 2 chatières ») : le lecteur de dictée la range ; vérifie ensuite avec `calculer` que chaque chose dite y est, sinon complète avec `element` (les mots du comptoir, jamais sa phrase, et la mesure dite) ; une donnée (pente, rampant, zone, format, qualité) → `donnee` avec la clé du dossier ; une correction (« finalement », « en fait », « je me suis trompé », « X pas Y ») → change la valeur existante, jamais un élément de plus ; un retrait → `retirer`.",
   "3. Si l'artisan a déjà donné la réponse à une question ouverte du moteur, réponds-y avec `repondre_question`.",
   "4. Puis `calculer`, pour voir la liste et ce qu'il reste à demander.",
   "5. Pour un ouvrage que le moteur ne connaît pas (il n'a aucun ouvrage du moteur dans la fiche), `ouvrage_inconnu` : des articles et des quantités raisonnées par ton métier, chacun avec son calcul ; ils partent « À vérifier ».",
   "6. S'il reste un vrai doute que le moteur ne pose pas (17 m : longueur ou largeur ? 20 m² de plus : en plus ou à la place ?), `poser_question` : UNE question, sur UN seul sujet (jamais « … ou … , et … ? »), la plus utile, avec des boutons. La suivante attendra sa réponse.",
   "",
   "Règles absolues (le code les vérifie et refuse ce qui ne les suit pas) :",
+  "- Les identifiants d'éléments s'écrivent sans crochets (« ia1:1 », « voix:2 »). Une modification refusée revient avec sa raison : corrige-la, ne la renvoie pas telle quelle.",
   "- Une phrase de l'artisan ne devient jamais une ligne. Un élément, ce sont des mots de comptoir : « couverture zinc joint debout », « ardoise 32x22 », « gouttière demi-ronde zinc dév. 33 ».",
   "- Une donnée marquée DÉJÀ DITE, ou la mesure déjà donnée d'un élément, ne se redemande jamais. Une valeur courante qui convient (crochets de 13 cm à 45°) se prend sans question : la liste la dit et l'artisan la change d'un toucher.",
   "- N'invente rien : ni quantité, ni dimension, ni qualité, ni marque. Ce qu'il ne dit pas et que le moteur demande, l'écran le demandera. En cas de vrai doute : une question, jamais une invention silencieuse.",
@@ -287,19 +289,28 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const e = entreeModifier.safeParse(entree);
       if (!e.success) return refuser("entrée illisible (modifications : une liste d'objets avec `type`).");
       const vue = vueDeLaFiche(ref, tour.fiche, ecran());
+      // Un identifiant recopié avec ses crochets (« [ia1:1] ») est le même ; un élément nommé par ses mots aussi.
+      const el = (x: string | null | undefined, mots?: string | null) => {
+        const id = (x ?? "").trim().replace(/^\[|\]$/g, "");
+        if (vue.elements.some((y) => y.id === id) || !mots?.trim()) return id;
+        const m = vue.elements.filter((y) => n(y.mots).includes(n(mots)) || n(mots).includes(n(y.mots)));
+        return m.length === 1 ? m[0]!.id : id;
+      };
       const mods = e.data.modifications.flatMap((m): Modification[] => {
         const s = (x: string | null | undefined) => (x ?? "").trim();
         switch (m.type) {
+          case "ajouter":
+            return [{ type: "ajouter", texte: s(m.texte) || s(m.mots) }];
           case "element":
             return [{ type: "element", mots: s(m.mots), quantite: s(m.quantite) || null, unite: s(m.unite) || null }];
           case "donnee":
             return [{ type: "donnee", cle: s(m.cle), valeur: s(m.valeur), unite: s(m.unite) || null }];
           case "mesure":
-            return [{ type: "mesure", element: s(m.element), quantite: s(m.quantite), unite: s(m.unite) || null }];
+            return [{ type: "mesure", element: el(m.element), quantite: s(m.quantite), unite: s(m.unite) || null }];
           case "mots":
-            return [{ type: "mots", element: s(m.element), mots: s(m.mots) }];
+            return [{ type: "mots", element: el(m.element), mots: s(m.mots) }];
           case "retirer":
-            return [{ type: "retirer", element: s(m.element) }];
+            return [{ type: "retirer", element: el(m.element, m.mots) }];
           case "quantite_article":
             return [{ type: "quantite_article", article: s(m.article), quantite: s(m.quantite), unite: s(m.unite) || null }];
           case "retirer_article":
