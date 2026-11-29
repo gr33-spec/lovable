@@ -129,6 +129,14 @@ export class SessionsAdminController {
     return this.sessions.cloturerMaintenant(id, this.production);
   }
 
+  @Post(":id/relance")
+  @HttpCode(200)
+  async relance(@CurrentUser() u: AuthenticatedUser, @Param("id") id: string) {
+    await this.pilotage.exiger(u);
+    await this.pilotage.journal(u, "ags_relance_maintenant", id);
+    return this.sessions.relancerMaintenant(id, this.production);
+  }
+
   @Post(":id/fin-du-delai")
   @HttpCode(200)
   async finDuDelai(@CurrentUser() u: AuthenticatedUser, @Param("id") id: string) {

@@ -26,6 +26,12 @@ async function appel<T>(page: Page, method: string, url: string, body?: unknown)
   );
 }
 
+// L'accueil de l'achat groupé (« Tu es sur la liste », « Invite d'autres artisans ») : le mode « automatique », posé ici
+// comme dans `accueil-premium`, car d'autres parcours de la même base le changent.
+test.beforeEach(async ({ request }) => {
+  expect((await request.post("/v1/internal/test/mode-regroupement", { headers: SECRET, data: { mode: "automatique" } })).status()).toBe(200);
+});
+
 /** Le couvreur qui invite : un compte et son entreprise, créés par l'API (ce n'est pas lui qu'on teste). */
 async function couvreurQuiInvite(browser: Browser) {
   const ctx = await browser.newContext();
@@ -62,6 +68,16 @@ async function admin(browser: Browser) {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
     await page.getByRole("button", { name: "Passer le guide" }).click();
   });
+  // Un compte créé ici par l'API n'a pas accepté les conditions : il les accepte comme à l'écran, pour que les autres
+  // parcours qui reprennent ce compte (l'espace admin de `parcours-artisan`) trouvent l'accueil.
+  await page.goto("/");
+  const conditions = page.getByRole("region", { name: "Nouvelles conditions" });
+  await expect(page.getByRole("heading", { name: /^Bonjour/ }).or(conditions).first()).toBeVisible();
+  if (await conditions.count()) {
+    await conditions.getByRole("checkbox").check();
+    await conditions.getByRole("button", { name: "Accepter" }).click();
+    await expect(conditions).toHaveCount(0);
+  }
   return { ctx, page };
 }
 
@@ -185,6 +201,48 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   await expect(visiteur.getByRole("heading", { name: "C'est fait." })).toBeVisible();
   await expect(visiteur.getByText("Tu es désinscrit de la liste d'attente de Mobiiz.")).toBeVisible();
   await visiteur.close();
+  await a.ctx.close();
+  await parrain.ctx.close();
+});
+
+/**
+ * LE PARRAINAGE, LE CODE NE SE PERD PLUS (Greg, 29 novembre 2026 ; avant : gardé le temps de l'onglet, et seulement sur
+ * `/commencer`). Il clique le lien, ferme l'onglet, revient plus tard et s'inscrit par l'ancienne page `/inscription` :
+ * il reste rattaché au couvreur qui l'a invité, et le code est oublié une fois suivi.
+ */
+test("parrainage : lien cliqué, onglet fermé, inscription plus tard par /inscription : toujours rattaché", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const parrain = await couvreurQuiInvite(browser);
+  const ctx = await browser.newContext({ ...(test.info().project.use as object) });
+  const premier = await ctx.newPage();
+  await premier.goto(`/invitation/${parrain.code}`);
+  await expect(premier.getByRole("heading", { name: "Un artisan t'invite à découvrir Mobiiz." })).toBeVisible();
+  await expect.poll(() => premier.evaluate(() => localStorage.getItem("mobiiz.invitation.gardee"))).toContain(parrain.code);
+  await premier.close();
+
+  // Plus tard, un autre onglet : l'ancienne page d'inscription, sans aucun code dans l'adresse.
+  const page = await ctx.newPage();
+  const entreprise = `Toitures Filleul ${unique()}`;
+  await page.goto("/inscription");
+  await page.getByLabel("Prénom et nom").fill("Loïc Le Goff");
+  await page.getByLabel("Nom de ton entreprise").fill(entreprise);
+  await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
+  await page.getByLabel("E-mail professionnel").fill(`filleul-${unique()}@example.fr`);
+  await page.getByLabel("Mot de passe").fill("motdepasse-solide");
+  await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).toBeVisible();
+  // Suivi, puis oublié sur l'appareil.
+  expect(await page.evaluate(() => localStorage.getItem("mobiiz.invitation.gardee"))).toBeNull();
+  await ctx.close();
+
+  const a = await admin(browser);
+  const invitations = (await (await a.page.request.get("/v1/admin/invitations")).json()) as { suivis: { inviteur: string; invite: string }[] };
+  expect(invitations.suivis.find((s) => s.invite === entreprise)?.inviteur).toBe("Toitures du Trieux");
+  // L'admin voit la page « Parrainage », programme fermé par défaut… ou tel qu'un parcours précédent l'a laissé.
+  await a.page.goto("/admin/parrainage");
+  await expect(a.page.getByRole("heading", { name: "Registre des parrainages" })).toBeVisible();
+  await expect(a.page.getByText(/Le programme est (fermé|ouvert)/)).toBeVisible();
   await a.ctx.close();
   await parrain.ctx.close();
 });

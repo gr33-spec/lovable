@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import {
-  ALPHABET_INVITATION,
+  codeInvitationDe,
   codeInvitationValide,
   CONSENTEMENT_LISTE_ATTENTE,
   DELAI_SUIVI_INVITATION_MS,
@@ -121,8 +121,7 @@ export class CommunauteService {
   // ------------------------------------------------------------------------------------------------ Invitations
 
   private nouveauCode(): string {
-    const octets = randomBytes(10);
-    return Array.from(octets, (o) => ALPHABET_INVITATION[o % ALPHABET_INVITATION.length]).join("");
+    return codeInvitationDe(randomBytes(10));
   }
 
   /** Le lien personnel de l'entreprise, créé à la première demande. */

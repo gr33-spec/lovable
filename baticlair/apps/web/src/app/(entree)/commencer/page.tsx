@@ -13,17 +13,9 @@ import { METIERS_INSCRIPTION, type MetierInscription } from "@/lib/metiers-inscr
 import { choisirDepartement as retenirDepartement } from "@/lib/regions/departement-choisi";
 import { PHRASE_METIER_EN_RODAGE } from "../../../../../../packages/domain/src/inscription/essai";
 import { portableValide } from "../../../../../../packages/domain/src/groupe/identite-artisan";
+import { garderInvitation, suivreInvitationGardee } from "@/lib/invitation-gardee";
 import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe } from "../../../../../../packages/domain/src/inscription/liste-attente";
 
-/** Chantier 05 : le code du lien d'invitation, gardé le temps de l'inscription (jamais au-delà de l'onglet). */
-const CLE_INVITATION = "mobiiz.invitation";
-const lireInvitation = (): string | null => {
-  try {
-    return sessionStorage.getItem(CLE_INVITATION);
-  } catch {
-    return null;
-  }
-};
 
 /**
  * LE NOUVEL ONBOARDING, « ESSAIE D'ABORD » (Greg, 19 novembre 2026 ; RÈGLE CHANGÉE : avant, « Commencer » menait à un
@@ -66,15 +58,11 @@ export default function Commencer() {
     return () => c.abort();
   }, [router]);
 
-  // Chantier 05 : arrivé par un lien d'invitation (« /commencer?invitation=… ») : le code est gardé pour l'inscription.
+  // Chantier 05 : arrivé par un lien d'invitation (« /commencer?invitation=… ») : le code est gardé 30 jours (`lib/invitation-gardee`).
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("invitation")?.trim().toLowerCase();
     if (!code || !codeInvitationValide(code)) return;
-    try {
-      sessionStorage.setItem(CLE_INVITATION, code);
-    } catch {
-      /* navigation privée : l'invitation n'est pas suivie, l'inscription marche */
-    }
+    garderInvitation(code);
   }, []);
 
   // Chaque étape remonte en haut de l'écran.
@@ -258,15 +246,7 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
       setActiveCompanyId(c.id);
       await api("/v1/me/cgu", { method: "POST", body: { version: VERSION_CGU } });
       if (enAttente && prevenir) await api("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }).catch(() => undefined);
-      const invitation = lireInvitation();
-      if (invitation) {
-        await api("/v1/communaute/invitation", { method: "POST", body: { code: invitation } }).catch(() => undefined);
-        try {
-          sessionStorage.removeItem(CLE_INVITATION);
-        } catch {
-          /* rien à faire */
-        }
-      }
+      await suivreInvitationGardee();
       // Le premier essai d'abord : le guide ne s'ouvre pas par-dessus (il reste dans le menu, « Revoir le guide »).
       await api("/v1/me/guide/vu", { method: "POST" }).catch(() => undefined);
       onFait(email.trim());

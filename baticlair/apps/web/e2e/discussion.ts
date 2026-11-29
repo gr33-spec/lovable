@@ -31,6 +31,18 @@ export const carteSuggestions = (page: Page) => page.getByRole("group", { name: 
 export async function passerLesSuggestions(page: Page, cocher: readonly (string | RegExp)[] = [/^Naissances de gouttière/]) {
   const carte = carteSuggestions(page);
   if (!(await carte.isVisible())) return;
+  // Le « Continuer » automatique (`continuerQuandLesSuggestionsSOuvrent`) attend pendant qu'on coche : sinon il touchait
+  // « Continuer » au milieu du clic sur une case (course vue le 29 novembre 2026). Il revient juste après.
+  const automatique = avecContinuerAutomatique.has(page);
+  if (automatique) await page.removeLocatorHandler(boutonContinuer(page));
+  try {
+    await cocherEtContinuer(page, carte, cocher);
+  } finally {
+    if (automatique) await installerContinuer(page);
+  }
+}
+
+async function cocherEtContinuer(page: Page, carte: Locator, cocher: readonly (string | RegExp)[]) {
   // Règle changée (Greg, 21 novembre 2026) : la sortie de ventilation, quand elle est proposée, porte ce nom exact, décochée.
   const ventilation = carte.getByRole("checkbox", { name: /^Sortie de ventilation/ });
   if ((await ventilation.count()) > 0) {
@@ -53,7 +65,14 @@ export async function passerLesSuggestions(page: Page, cocher: readonly (string 
  * un parcours qui teste la carte elle-même.
  */
 export async function continuerQuandLesSuggestionsSOuvrent(page: Page) {
-  await page.addLocatorHandler(carteSuggestions(page).getByRole("button", { name: "Continuer", exact: true }), async (bouton) => {
+  avecContinuerAutomatique.add(page);
+  await installerContinuer(page);
+}
+
+const avecContinuerAutomatique = new WeakSet<Page>();
+const boutonContinuer = (page: Page) => carteSuggestions(page).getByRole("button", { name: "Continuer", exact: true });
+async function installerContinuer(page: Page) {
+  await page.addLocatorHandler(boutonContinuer(page), async (bouton) => {
     await bouton.click();
   });
 }

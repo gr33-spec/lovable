@@ -11,6 +11,7 @@
  */
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { purgerSelonLeRegistre } from "../src/modules/privacy/application/purges.js";
 import { doubleAuthentification } from "./support/admin.js";
 import { SIRET_ARTISAN } from "./support/cycle.js";
 import { createTestApp, resetDatabase, signUp, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
@@ -181,6 +182,10 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect(ctx.emails.sent.filter((e) => e.to.toLowerCase() === "devis@breizh-negoce.test")).toHaveLength(1);
     const j1 = lienDe("devis@breizh-negoce.test");
     const j2 = lienDe("prix@tregor.test");
+    // « Relancer les négoces maintenant » (admin, site de test) : une fois, aux seuls silencieux, avec le même lien.
+    expect((await g.post(`/v1/admin/ag/sessions/${session.id}/relance`).expect(200)).body.relances).toBe(2);
+    expect(lienDe("prix@tregor.test")).toBe(j2);
+    expect((await g.post(`/v1/admin/ag/sessions/${session.id}/relance`)).status).toBe(409);
     expect(ctx.emails.lastTo("prix@tregor.test")?.text).toContain("Mobiiz ne garantit aucun volume de commandes.");
     const page = (await request(ctx.app.getHttpServer()).get(`/v1/negoce-session/${j1}`).expect(200)).body;
     // 10 palettes de 480 + 2 000 pièces = 6,8 mille ; une livraison (A), un retrait (B) ; aucune adresse, aucun nom d'artisan.
@@ -225,6 +230,19 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     await a.agent.post(`/v1/ag/besoins/${ba.id}/commande-declaree`).expect(200);
     expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.commandeDeclaree).toBeTruthy();
     expect((await g.get("/v1/admin/ag/sessions").expect(200)).body.statistiques).toMatchObject({ transmises: 1, commandesDeclarees: 1 });
+    // CONSERVATION (Greg, 29 novembre 2026, ligne 26 du registre) : 12 mois après la fin de la session, les offres des
+    // négoces, leurs PDF et la copie de l'offre de chaque artisan sont supprimés ; avant, rien ne bouge.
+    const dans = (mois: number) => new Date(Date.now() + mois * 30.5 * 86_400_000);
+    expect((await purgerSelonLeRegistre(ctx.prisma, dans(11))).offresSessions).toBe(0);
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.offre).not.toBeNull();
+    expect((await purgerSelonLeRegistre(ctx.prisma, dans(13))).offresSessions).toBe(2);
+    expect(await ctx.prisma.agOffre.count()).toBe(0);
+    expect(await ctx.prisma.agConsultation.count()).toBe(0);
+    expect((await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id: ba.id } })).offreSession).toBeNull();
+    expect(await ctx.prisma.agSession.count({ where: { id: session.id } })).toBe(1);
+    // L'artisan rouvre son besoin : rien ne casse, l'offre n'est simplement plus là.
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.offre).toBeNull();
+    expect((await g.get(`/v1/admin/ag/sessions/${session.id}`).expect(200)).body.offres).toEqual([]);
   });
 
   it("une offre incomplète n'est jamais retenue ; aucune offre complète : « Aucune offre complète cette fois », puis la session suivante d'un toucher", async () => {

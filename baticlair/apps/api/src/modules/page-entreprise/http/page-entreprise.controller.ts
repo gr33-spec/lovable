@@ -72,6 +72,12 @@ export class MaPageController {
     return this.pages.maPage(t);
   }
 
+  /** Où en est le site, pour la carte de l'accueil : ne crée rien. */
+  @Get("etat")
+  etat(@Tenant() t: TenantContext) {
+    return this.pages.etatDuSite(t);
+  }
+
   @Patch()
   modifier(@Tenant() t: TenantContext, @Body(new ZodPipe(corpsReglages)) b: z.infer<typeof corpsReglages>) {
     // Champ par champ (l'hébergeur compile en mode non strict, cf. CLAUDE.md).

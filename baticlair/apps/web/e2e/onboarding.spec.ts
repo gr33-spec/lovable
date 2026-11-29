@@ -266,8 +266,12 @@ test("aucun nom d'entreprise avant le SIRET ; « Voici ton adresse Mobiiz » au 
   const feuille = page.getByRole("dialog", { name: "À qui j'envoie ?" });
   const ouvrir = page.getByRole("button", { name: /^(Demander les prix à mes négoces|Envoyer la demande de devis)$/ }).first();
   await expect(feuille.or(ouvrir).first()).toBeVisible();
-  if (!(await feuille.isVisible())) await ouvrir.click();
-  await expect(feuille).toBeVisible();
+  // La feuille peut se rouvrir seule juste après l'apparition du bouton (état gardé au rechargement) : on ne touche le
+  // bouton que tant qu'elle n'est pas là, et on réessaie (course vue le 29 novembre 2026).
+  await expect(async () => {
+    if (!(await feuille.isVisible())) await ouvrir.click({ timeout: 2_000 });
+    await expect(feuille).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(page.getByRole("dialog", { name: "Voici ton adresse Mobiiz :" })).toHaveCount(0);
 });
 

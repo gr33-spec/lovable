@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui";
+import { GarderInvitation } from "./garder";
 import { codeInvitationValide, PHRASE_DISPONIBILITE } from "../../../../../../../packages/domain/src/inscription/liste-attente";
 
 /** Une page d'invitation n'est jamais indexée : elle porte un code personnel. */
@@ -8,7 +9,8 @@ export const metadata: Metadata = { title: "Invitation · Mobiiz", robots: { ind
 
 /**
  * CHANTIER 05 (Greg, 28 novembre 2026) : l'arrivée par le lien qu'un artisan a partagé. Rien sur celui qui invite (ni nom,
- * ni adresse) : la page présente Mobiiz, dit la disponibilité réelle sans date, et garde le code jusqu'à l'inscription.
+ * ni adresse) : la page présente Mobiiz, dit la disponibilité réelle sans date, et garde le code 30 jours sur l'appareil
+ * (Greg, 29 novembre 2026 : l'artisan qui s'inscrit plus tard, ou par une autre page d'inscription, reste rattaché).
  * Un code faux mène à la même page, sans code.
  */
 export default async function Invitation({ params }: { params: Promise<{ code: string }> }) {
@@ -17,6 +19,7 @@ export default async function Invitation({ params }: { params: Promise<{ code: s
   const commencer = valide ? `/commencer?invitation=${code.toLowerCase()}` : "/commencer";
   return (
     <section className="flex flex-col gap-5" aria-labelledby="t-invitation">
+      {valide ? <GarderInvitation code={code.toLowerCase()} /> : null}
       <p className="text-[13px] font-semibold tracking-wide text-muted uppercase">Mobiiz</p>
       <h1 id="t-invitation" className="text-[30px] leading-tight font-extrabold tracking-tight">
         Un artisan t&apos;invite à découvrir Mobiiz.

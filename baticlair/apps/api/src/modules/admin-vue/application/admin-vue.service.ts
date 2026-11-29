@@ -1,4 +1,4 @@
-import { formuleDe } from "@baticlair/domain";
+import { articlesLesPlusFrequents, formuleDe, type ArticleFrequent } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 
 /**
@@ -102,6 +102,34 @@ export class AdminVueService {
         return { geste: f.action, cause: f.cause, metier: f.metier, fois: f.fois, entreprises: f.entreprises.size, proposee: exemple.proposee, corrigee: exemple.corrigee, dernierLe: f.dernierLe.toISOString() };
       });
     return { depuis: depuis.toISOString(), total: gestes.length, corrections };
+  }
+
+  /**
+   * LES ARTICLES LES PLUS FRÉQUENTS (Greg, 29 novembre 2026 : « pour que je choisisse le prochain article à mettre en
+   * groupé »). Tirés des listes que les artisans ont envoyées à leurs négoces ces 12 derniers mois (la copie figée de
+   * chaque demande) : un article compte une fois par chantier. Chantiers de démonstration et comptes de visite exclus.
+   * Des comptes seulement : jamais un nom d'entreprise, de chantier ni de client, ni une quantité, ni un prix.
+   */
+  async articlesFrequents(maintenant = this.now()): Promise<{ depuis: string; listes: number; articles: ArticleFrequent[] }> {
+    const depuis = new Date(maintenant.getTime() - 365 * JOUR);
+    const [demandes, references] = await Promise.all([
+      this.prisma.priceRequest.findMany({
+        where: { createdAt: { gte: depuis }, project: { demo: false }, company: this.vrais },
+        select: { projectId: true, companyId: true, lines: true },
+        orderBy: { createdAt: "desc" },
+        take: 20_000,
+      }),
+      this.prisma.agReference.findMany({ select: { type: true, attributs: true, actif: true, famille: { select: { actif: true } } } }),
+    ]);
+    const r = articlesLesPlusFrequents(
+      demandes.map((d) => ({
+        chantier: d.projectId,
+        entreprise: d.companyId,
+        lignes: (Array.isArray(d.lines) ? (d.lines as { designation?: unknown }[]) : []).map((l) => ({ designation: typeof l?.designation === "string" ? l.designation : "" })),
+      })),
+      references.map((x) => ({ type: x.type, attributs: (x.attributs ?? {}) as Record<string, string>, active: x.actif && x.famille.actif })),
+    );
+    return { depuis: depuis.toISOString(), ...r };
   }
 
   async accueil(): Promise<{ cartes: CarteAccueil[]; problemes: Probleme[] }> {
