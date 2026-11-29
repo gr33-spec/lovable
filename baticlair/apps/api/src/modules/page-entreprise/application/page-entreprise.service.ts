@@ -239,6 +239,22 @@ export class PageEntrepriseService {
 
   /* --------------------------------------------------------------------------------------------- L'artisan */
 
+  /**
+   * LA CARTE « MON SITE » DE L'ACCUEIL (Greg, 29 novembre 2026) : où en est le site, sans rien créer. « rien » : jamais ouvert,
+   * ou ouvert sans rien changer ; « brouillon » : commencé, pas en ligne ; « publie » : en ligne (et non masqué par l'admin).
+   */
+  async etatDuSite(t: TenantContext): Promise<{ etat: "rien" | "brouillon" | "publie"; adresse: string | null }> {
+    const page = await this.prisma.pageEntreprise.findUnique({ where: { companyId: t.companyId } });
+    if (!page) return { etat: "rien", adresse: null };
+    if (page.visible && !page.masqueeLe) return { etat: "publie", adresse: page.adresse };
+    const [photos, chantiers] = await Promise.all([this.prisma.photoPage.count({ where: { companyId: t.companyId } }), this.prisma.realisationPage.count({ where: { companyId: t.companyId } })]);
+    // Commencé : un réglage écrit par l'artisan, une photo, un chantier, une publication passée, ou une page changée après
+    // sa création (prestations, modèle) ; ouvrir l'éditeur seul ne compte pas.
+    const ecrit = [page.accroche, page.presentation, page.telephone, page.zone, page.horaires, page.siteWeb, page.couleur, page.couleurBoutons, page.photoDefaut].some((v) => v !== null);
+    const touchee = ecrit || !!page.publieLe || photos > 0 || chantiers > 0 || page.updatedAt.getTime() - page.createdAt.getTime() > 2000;
+    return { etat: touchee ? "brouillon" : "rien", adresse: page.adresse };
+  }
+
   /** L'éditeur : réglages, valeurs du profil (pour « prérempli, synchronisé »), aperçu et photos (en cours compris). */
   async maPage(t: TenantContext) {
     const page = await this.pageDe(t.companyId);

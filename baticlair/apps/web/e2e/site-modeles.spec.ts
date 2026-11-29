@@ -39,7 +39,27 @@ async function toucher(l: Locator) {
   await l.click();
 }
 
+/**
+ * Sur téléphone (Greg, 29 novembre 2026, version finale), une rubrique s'ouvre en plein écran (« Retour ») et Modèles /
+ * Couleurs en aperçu plein écran avec leur bandeau (« OK ») : on revient d'abord à l'écran d'entrée.
+ */
+async function revenirALEntree(page: Page) {
+  const rubrique = page.getByRole("dialog", { name: /^Rubrique / });
+  if (await rubrique.isVisible()) {
+    await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
+    await expect(rubrique).toHaveCount(0);
+  }
+  const ok = page.locator("#reglages-site").getByRole("button", { name: "OK", exact: true });
+  if (await ok.isVisible()) {
+    await ok.click();
+    await expect(ok).toHaveCount(0);
+  }
+}
+
 async function onglet(page: Page, nom: string) {
+  // Déjà ouverte en plein écran (téléphone) : rien à faire ; une autre : « Retour » d'abord.
+  if (await page.getByRole("tabpanel", { name: nom }).isVisible()) return;
+  await revenirALEntree(page);
   const t = page.getByRole("tab", { name: nom, exact: true });
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(t).toBeVisible();

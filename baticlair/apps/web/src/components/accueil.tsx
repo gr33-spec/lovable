@@ -16,6 +16,7 @@ import {
   phraseGroupe,
 } from "../../../../packages/domain/src/accueil/mon-activite";
 import { InstallHint } from "@/components/install-hint";
+import { CarteMonSite } from "@/components/carte-mon-site";
 import { CommunauteAccueil } from "@/components/communaute-accueil";
 import { BandeauReprises } from "@/components/reprises";
 import { useGroupeActif } from "@/components/app-nav";
@@ -461,6 +462,8 @@ export function AccueilMaquette() {
         {groupe ? <ZoneGroupes ouverts={ouverts} metiers={metiers} /> : null}
       </div>
 
+      {/* Greg, 29 novembre 2026 : la carte « Mon site », discrète, qui suit l'avancement du site. */}
+      <CarteMonSite />
       {/* Chantier 05 : liste d'attente et invitation, discrètes, sous les actions prioritaires. */}
       <CommunauteAccueil />
       <InstallHint />
