@@ -241,3 +241,6 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **LIBRE** (29 novembre 2026, référencement / sauvegarde) : 62103f2a poussé, chaîne de l'API verte (1090 tests) ;
   /version du site et de l'API = 62103f2a. Veille du matin posée sur main (fichier seul, constructions de production
   annulées), essai et contrôle réel vérifiés. La branche de test est libre.
+- **JE POUSSE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : achats groupés par
+  sessions (domaine, serveur, migration additive `20261129100000_sessions_achats_groupes`, écrans admin, négoce, besoin).
+  Chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
