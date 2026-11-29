@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { codeInvitationDe } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { CompanyMembershipView, CompanyProfile, CompanyRepository } from "../application/company.repository.js";
 
@@ -39,6 +41,9 @@ export class PrismaCompanyRepository implements CompanyRepository {
     const company = await this.prisma.company.create({
       data: { name, trades, departement, phone: extra.phone, parcoursInscription: extra.parcoursInscription, memberships: { create: { userId: ownerUserId, role: "owner" } } },
     });
+    // LE CODE DE PARRAINAGE DÈS L'INSCRIPTION (Greg, 29 novembre 2026), affiché nulle part de plus. Un échec (code déjà pris,
+    // très rare) ne bloque jamais l'inscription : le code se crée alors à la première demande, comme avant.
+    await this.prisma.invitationArtisan.create({ data: { companyId: company.id, code: codeInvitationDe(randomBytes(10)) } }).catch(() => undefined);
     return { companyId: company.id, companyName: company.name, role: "owner", trades: company.trades };
   }
 

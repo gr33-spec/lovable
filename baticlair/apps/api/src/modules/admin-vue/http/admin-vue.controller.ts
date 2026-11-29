@@ -4,8 +4,10 @@ import { z } from "zod";
 import { AdresseAlerte } from "../../../platform/alerts/adresse-alerte.js";
 import { ReglageMissions } from "../../../platform/reglages/reglage-missions.js";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
+import { RegistreParrainage } from "../../../platform/reglages/registre-parrainage.js";
+import { validerReglageParrainage } from "@baticlair/domain";
 import { AbonnementService } from "../../abonnement/index.js";
-import { notFound } from "../../../platform/errors/domain-error.js";
+import { DomainError, notFound } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
@@ -39,6 +41,7 @@ export class AdminVueController {
     @Inject(AdresseAlerte) private readonly adresse: AdresseAlerte,
     @Inject(ReglageMissions) private readonly missions: ReglageMissions,
     @Inject(ReglagePlafondsIa) private readonly plafonds: ReglagePlafondsIa,
+    @Inject(RegistreParrainage) private readonly parrainage: RegistreParrainage,
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
   ) {}
 
@@ -169,6 +172,30 @@ export class AdminVueController {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, "plafonds_ia_regles", `Pro ${b.pro} €, Pro Max ${b.promax} €`);
     return this.plafonds.regler(b);
+  }
+
+  /**
+   * LE PARRAINAGE (Greg, 29 novembre 2026) : le réglage en service, ses versions, et le registre des paiements des filleuls.
+   * Programme fermé par défaut : rien ne se calcule, ne s'affiche à un artisan, ne s'envoie ni ne se verse.
+   */
+  @Get("reglages/parrainage")
+  async etatParrainage(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    await this.pilotage.journal(user, "vue_parrainage");
+    return this.parrainage.vueAdmin();
+  }
+
+  /** Enregistrer le réglage : une nouvelle version (les anciennes restent). Ouvrir se confirme à l'écran. Noté au journal. */
+  @Throttle({ default: HOURLY(30) })
+  @Post("reglages/parrainage")
+  @HttpCode(200)
+  async reglerParrainage(@CurrentUser() user: AuthenticatedUser, @Body() b: unknown) {
+    await this.pilotage.exiger(user);
+    const v = validerReglageParrainage(b);
+    if (!("reglage" in v)) throw new DomainError("validation_failed", v.fautes.join(" "), { reason: "reglage_parrainage", fautes: v.fautes });
+    const r = await this.parrainage.regler(v.reglage, user.email);
+    await this.pilotage.journal(user, v.reglage.ouvert ? "parrainage_ouvert" : "parrainage_ferme", `version ${r.version}`);
+    return this.parrainage.vueAdmin();
   }
 }
 

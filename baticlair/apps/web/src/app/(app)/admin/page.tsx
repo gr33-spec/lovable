@@ -107,6 +107,7 @@ function Accueil() {
             { href: "/admin/liste-attente", texte: "Métiers et départements des inscrits" },
             { href: "/admin/prevenir", texte: "Prévenir les inscrits" },
             { href: "/admin/invitations", texte: "Invitations" },
+            { href: "/admin/parrainage", texte: "Parrainage" },
             { href: "/admin/supervision", texte: "Supervision" },
             { href: "/admin/promos", texte: "Codes promo" },
             { href: "/admin/corrections", texte: "Corrections les plus fréquentes" },
