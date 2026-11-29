@@ -1511,13 +1511,15 @@ function finishPurchase(
     const specific = item.kind !== "direct" && !/\?/.test(item.label) && /\d+(?:[.,]\d+)?\s*(?:mm|cm|m²|m2|kg|g|l)(?![a-z])|\d+\s*[×x]\s*\d+/i.test(item.label.replace(/d[ée]v\.?\s*\d+(?:[.,]\d+)?(?:\s*(?:mm|cm))?/gi, ""));
     // Greg, 29 novembre 2026 : « Ne jamais modifier une dimension ou une référence écrite sur le devis (liteaux 18×38 →
     // 27×40 interdit) ». Une dimension écrite (« 18x38 ») que le nom du calcul ne redit pas : la ligne garde les mots du devis.
-    const contredit = dimensionsEcrites(f.nom).some((d) => !dimensionsEcrites(item.label).includes(d));
+    // Un produit que l'artisan choisit lui-même (la flèche de la ligne, « 40×22 ») passe devant : c'est sa décision.
+    const choisiParLArtisan = ctx.engine.filter((n) => item.needIds.includes(n.needId)).some((n) => [`product:${n.slot}`, `product:${n.slot}@${n.workItemId}`].some((k) => ctx.answers[k] != null));
+    const contredit = !choisiParLArtisan && dimensionsEcrites(f.nom).some((d) => !dimensionsEcrites(item.label).includes(d));
     // Greg, 29 novembre 2026 : « Le nom de la ligne doit être identique dans l'appli et dans le PDF. » Une ligne reprise telle
     // qu'écrite (le calcul n'a pas pu la chiffrer) dont le nom n'est que celui de l'article de la fiche (« Ardoises ») porte
     // les mots du devis, comme le PDF qui part au négoce (« Ardoise 32x22 crochet 100 »).
     const generique = item.kind === "direct" && f === line.ligne.fournitures[0] && ctx.ref.workItems.some((w) => w.id === baseOf(f.ouvrage ?? "") && w.slots.some((sl) => sl.label === f.nom));
     // Seulement quand les mots du devis disent ce que le nom de la fiche ne dit pas (un format, une section : « 32x22 »).
-    const ecritAuDevis = generique && dimensionsEcrites(line.ligne.designation).length > 0 ? withoutLabour(line.ligne.designation).trim() : "";
+    const ecritAuDevis = generique && !choisiParLArtisan && dimensionsEcrites(item.label).length === 0 && dimensionsEcrites(line.ligne.designation).length > 0 ? withoutLabour(line.ligne.designation).trim() : "";
     return {
       ...rest,
       state,

@@ -76,6 +76,10 @@ const GESTE_SEUL = /^(?:pose|repose|depose|demontage|main d ?oeuvre|installation
 
 export function avecLesLignesOubliees(ref: Referential | null | undefined, lecture: LectureDevis, numberedText: string): LectureDevis {
   if (!ref || ref.workItems.length === 0) return lecture;
+  // Seulement quand la lecture est bien celle de ce texte : au moins une ligne lue (« rien lu » reste un échec), et
+  // chaque repère lu est une ligne du texte numéroté. Sinon, rien n'est repris.
+  const dansLeTexte = new Set([...numberedText.matchAll(/^\[(\d+:\d+)\]/gm)].map((m) => m[1]!));
+  if (lecture.lignes.length === 0 || !lecture.lignes.every((l) => dansLeTexte.has(l.ref))) return lecture;
   const lues = new Set(lecture.lignes.map((l) => l.ref));
   const designations = lecture.lignes.map((l) => norme(l.designation));
   const ajout: LectureDevis["lignes"] = [];

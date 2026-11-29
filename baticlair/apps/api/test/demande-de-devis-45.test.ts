@@ -333,7 +333,7 @@ describe("§45.9 — l'aperçu avant envoi", () => {
     // L'aperçu passe par le même chemin que la correction d'un tap : quantité, désignation, précision, croix.
     await agent.post(`/v1/takeoffs/${takeoff.id}/answers`).send({ key: `quantite:${gouttiere.key}`, value: { value: "5", unit: "longueurs de 4 m" } }).expect(200);
     await agent.post(`/v1/takeoffs/${takeoff.id}/answers`).send({ key: `precision:${gouttiere.key}`, value: "demi-ronde 33, naissances à souder" }).expect(200);
-    const voliges = takeoff.purchase.toBuy.find((b: { label: string }) => b.label.startsWith("Voliges"));
+    const voliges = takeoff.purchase.toBuy.find((b: { label: string }) => b.label.startsWith("Volig"));
     await agent.post(`/v1/takeoffs/${takeoff.id}/answers`).send({ key: `retire:${voliges.key}`, value: "oui" }).expect(200);
     const added = (await agent.post(`/v1/takeoffs/${takeoff.id}/lines`).send({ designation: "Chevilles à frapper 6 × 40 mm", quantity: "2", unit: "u", depuisApercu: true }).expect(201)).body;
     expect(added.status).toBe("validated");
