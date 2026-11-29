@@ -841,6 +841,22 @@ const longueurLue = (key: string, label: string): ParamDef => ({
   silentDefault: true,
   default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "le devis n'en parle pas" },
 });
+/**
+ * TOIT COMPLIQUÉ (Greg, 29 novembre 2026 : « "Toit compliqué" : applique 10 % de perte au lieu de 5 %, et ne mets plus ces
+ * mots dans la ligne envoyée » ; règles du fondateur : « perte 5 % toit simple, 10 % toit compliqué (croupes, noues,
+ * lucarnes) »). Lu quand le devis ou la dictée le dit ; jamais demandé (§49.4.3 : la perte n'est pas une question).
+ */
+const TOIT_COMPLIQUE_PARAM: ParamDef = {
+  key: "toit_complique",
+  label: "Toit compliqué",
+  unit: "u",
+  kind: "site_data",
+  question: "Le toit est-il compliqué (croupes, noues, lucarnes) ?",
+  neverAsk: true,
+  silentDefault: true,
+  textValues: [{ value: "1", keywords: ["toit complique", "toiture compliquee", "toit tres complique", "complique"] }],
+  default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "toit simple" },
+};
 const OUVRAGES_AU_METRE_ARDOISE: ParamDef[] = [
   longueurLue("longueur_aretier", "Longueur d'arêtier"),
   longueurLue("longueur_noue", "Longueur de noue"),
@@ -853,6 +869,9 @@ const OUVRAGES_AU_METRE_ARDOISE: ParamDef[] = [
     unit: "u",
     kind: "site_data",
     question: "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?",
+    // Greg, 29 novembre 2026 : « "Je ne sais pas" : prends la valeur courante, calcule les ardoises et marque la ligne
+    // "À vérifier". Le négoce ne reçoit jamais des m² à la place d'ardoises. » La valeur courante : compris (rien en plus).
+    inconnu: { valeur: "1", aVerifier: true },
     // Greg, 22 novembre 2026 : « Jouées de lucarne : pas de question d'égout, elles n'en ont pas. »
     textValues: [{ value: "1", keywords: ["jouee", "jouees"] }],
     ownOnly: true,
@@ -1581,7 +1600,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.11.28-86",
+  version: "roofing-2026.11.29-87",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2944,6 +2963,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         ...OUVRAGES_AU_METRE_ARDOISE,
         ARETIER_FERME_PARAM,
         TYPE_CROCHET_PARAM,
+        TOIT_COMPLIQUE_PARAM,
         // Les rives (clous d'ardoise) : lues au devis ; demandées seulement si la case des clous est cochée.
         { key: "longueur_rives", label: "Longueur des rives", unit: "m", kind: "site_data", question: "Longueur totale de tes rives (en mètres) ?", textLabels: ["rive", "rives"], ownOnly: true },
         {
@@ -3206,7 +3226,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       section: "principal",
       label: "Couverture en ardoises fibres-ciment",
       triggers: ["roof_slate_fc"],
-      params: [SURFACE_PARAM, TEINTE_FC_PARAM, ENTRAXE_PARAM, PENTE_PARAM],
+      params: [SURFACE_PARAM, TEINTE_FC_PARAM, ENTRAXE_PARAM, PENTE_PARAM, TOIT_COMPLIQUE_PARAM],
       slots: [
         { key: "ardoise", family: "roof_slate_fc", label: "Ardoises fibres-ciment", ask: "Ardoises fibres-ciment : 40 × 24, 40 × 27, 60 × 30 ou 60 × 40 ?" },
         { key: "clou", family: "slate_nail", label: "Clous", usual: { text: "Deux clous inox par ardoise (§4).", source: F, productId: "clou-ardoise-fc" }, suggested: { label: "Clous d'ardoise fibres-ciment" } },
@@ -5356,6 +5376,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
     // Pertes du référentiel du fondateur (pan simple) : appliquées après le calcul, avant l'arrondi au conditionnement.
     { family: "roof_slate", rate: "5", source: F, verification: FOUNDER_DOC, version: 1, note: "Casse et coupes de rive, pans rectangulaires simples." },
     { family: "roof_slate_fc", rate: "5", source: F, verification: FOUNDER_DOC, version: 1, note: "Comme l'ardoise naturelle (§4 : « mêmes formules »)." },
+    // Greg, 29 novembre 2026 : un toit compliqué (dit au devis ou à la voix) prend 10 % de perte au lieu de 5 %.
+    { family: "roof_slate", when: { param: "toit_complique", value: "1" }, rate: "10", source: F, verification: FOUNDER_DOC, version: 1, note: "Toit compliqué (croupes, noues, lucarnes) : 10 % (Greg, 29 novembre 2026)." },
+    { family: "roof_slate_fc", when: { param: "toit_complique", value: "1" }, rate: "10", source: F, verification: FOUNDER_DOC, version: 1, note: "Toit compliqué : 10 %, comme l'ardoise naturelle (Greg, 29 novembre 2026)." },
     // Un crochet par ardoise commandée (fiche couverture, ardoise.perte_crochets) : une perte nulle n'est pas une marge à dire.
     ...(Number(constanteFiche("ardoise.perte_crochets").valeur) > 0
       ? [{ family: "slate_hook", rate: constanteFiche("ardoise.perte_crochets").valeur, source: FICHE, verification: FICHE_VERIFIEE, version: 2, note: "Perte sur les crochets (fiche couverture)." }]

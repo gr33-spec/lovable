@@ -48,7 +48,8 @@ describe("la conversation reste ouverte jusqu'à la liste finale", () => {
     expect(avant.phase).toBe("resultat");
     const r = await agent.post(`/v1/quantitatifs/${id}/dire?ecran=1`).send({ texte: "ajoute un velux 78x98" });
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    expect((r.body as Ecran).message).toMatch(/^C'est fait : ajouté/);
+    // La fiche chantier (Greg, 29 novembre 2026) : Mobiiz redit ce qu'il a compris, puis recalcule.
+    expect((r.body as Ecran).message).toMatch(/^Compris : j'ajoute « un velux 78x98 »\. Je recalcule\.$/);
     const apres = await jusquALaListe(agent, id, r.body as Ecran);
     // Les lignes d'avant sont toutes là ; la fenêtre de toit en plus.
     for (const nom of noms(avant)) expect(noms(apres)).toContain(nom);

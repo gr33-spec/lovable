@@ -28,7 +28,7 @@ Questions du comptoir :
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Chevronnage | — | Longueur à préciser |
+| Remplacement des chevrons 63x75 sapin traité classe 2 | — | Longueur à préciser |
 | Planches de rive 22×200, L 4 m | 7 planches | Quantité à confirmer |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :

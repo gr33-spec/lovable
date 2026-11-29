@@ -20,9 +20,63 @@ import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js
  */
 export function lectureParLeCode(ref: Referential, lecture: LectureDevis): LectureDevis {
   if (ref.workItems.length === 0) return lecture;
-  const lues = lecture.lignes.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, lecture.lignes, lecture.source === "dictee" || l.dite === true))));
+  const rangees = dansLesOuvragesDuDevis(ref, lecture.lignes);
+  const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   const lignes = sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, lues));
   return { ...lecture, lignes };
+}
+
+/**
+ * UN ARTICLE NE VA JAMAIS DANS UN OUVRAGE ABSENT DU DEVIS (couvreur testeur, 28 novembre 2026 ; Greg, 29 novembre 2026 :
+ * « liteaux 18×38 → 27×40 interdit », « un faîtage zinc qui devient bac acier ») : sur un devis d'ardoises, « Liteaux sapin
+ * traité 18x38 » rangé dans la couverture en tuiles, ou « Faîtage zinc » rangé dans le bac acier, faisait poser « Quel
+ * produit pour : tuiles ? », « Bac acier : quelle teinte ? » et sortir des « Liteaux 27×40 » ou des « Faîtières bac
+ * acier ». Un ouvrage est au devis quand une ligne en écrit l'article principal (la famille qui le déclenche), par les mots
+ * de la fiche ou par la lecture. Une fourniture rangée dans un ouvrage qui n'y est pas va :
+ * - à l'ouvrage que sa ligne nomme (« Faîtage zinc » : le faîtage zinc ; « Faîtage à sec » : le faîtage), s'il y en a un ;
+ * - sinon au seul ouvrage du devis qui porte cet article (les liteaux d'un devis d'ardoises : la couverture en ardoises) ;
+ * - sinon elle reste où la lecture l'a mise (jamais deviner).
+ */
+function dansLesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const work = (id: string | null | undefined) => (id ? ref.workItems.find((w) => w.id === id) : undefined);
+  const nommeParLaLigne = (l: LectureLigne) => ouvrageNomme(ref, titreDe(l.designation)) ?? ouvrageNomme(ref, l.designation);
+  const auDevis = new Set<string>();
+  for (const l of lignes) {
+    if (l.role === "hors_quantitatif" || l.role === "pose") continue;
+    // Une ligne qui écrit un mot de la famille qui déclenche l'ouvrage (« Arêtiers en bande zinc » : l'arêtier).
+    const t = motsDeLaFiche(l.designation);
+    for (const w of ref.workItems) if (w.triggers.some((fam) => motsDeFamille(ref, fam).some((k) => contient(t, k)))) auDevis.add(w.id);
+    for (const f of l.fournitures) {
+      const w = work(f.ouvrage);
+      const s = w?.slots.find((x) => x.key === f.emplacement);
+      if (w && s && w.triggers.includes(s.family)) auDevis.add(w.id);
+    }
+  }
+  if (auDevis.size === 0) return [...lignes];
+  return lignes.map((l) => {
+    if (l.role === "hors_quantitatif" || l.role === "pose") return l;
+    let change = false;
+    const nomme = nommeParLaLigne(l);
+    const fournitures = l.fournitures.map((f) => {
+      const w = work(f.ouvrage);
+      if (!w || auDevis.has(w.id)) return f;
+      const famille = w.slots.find((x) => x.key === f.emplacement)?.family;
+      const cible =
+        nomme && nomme.id !== w.id
+          ? nomme
+          : (() => {
+              const porteurs = [...auDevis].map((id) => work(id)!).filter((x) => x.slots.some((s) => s.family === famille));
+              return porteurs.length === 1 ? porteurs[0]! : null;
+            })();
+      if (!cible) return f;
+      const slot = cible.slots.find((s) => s.family === famille) ?? (cible === nomme ? cible.slots.find((s) => cible.triggers.includes(s.family)) : undefined);
+      if (!slot) return f;
+      change = true;
+      const params = new Set(cible.params.map((p) => p.key));
+      return { ...f, ouvrage: cible.id, emplacement: slot.key, donnees: Object.fromEntries(Object.entries(f.donnees).filter(([k]) => params.has(k))) };
+    });
+    return change ? { ...l, fournitures } : l;
+  });
 }
 
 /** Les mots, sans accent ni pluriel (« Chéneaux » = « cheneau », « bacs » = « bac »), pour chercher un mot de la fiche. */

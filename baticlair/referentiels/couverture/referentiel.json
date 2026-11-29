@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.11.28-86",
+  "version": "roofing-2026.11.29-87",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -8205,6 +8205,10 @@
           "unit": "u",
           "kind": "site_data",
           "question": "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?",
+          "inconnu": {
+            "valeur": "1",
+            "aVerifier": true
+          },
           "textValues": [
             {
               "value": "1",
@@ -8328,6 +8332,38 @@
           "display": {
             "1": "à agrafe",
             "2": "à pointe"
+          }
+        },
+        {
+          "key": "toit_complique",
+          "label": "Toit compliqué",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Le toit est-il compliqué (croupes, noues, lucarnes) ?",
+          "neverAsk": true,
+          "silentDefault": true,
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "toit complique",
+                "toiture compliquee",
+                "toit tres complique",
+                "complique"
+              ]
+            }
+          ],
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "toit simple"
           }
         },
         {
@@ -10756,6 +10792,38 @@
               "value": "45"
             }
           ]
+        },
+        {
+          "key": "toit_complique",
+          "label": "Toit compliqué",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Le toit est-il compliqué (croupes, noues, lucarnes) ?",
+          "neverAsk": true,
+          "silentDefault": true,
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "toit complique",
+                "toiture compliquee",
+                "toit tres complique",
+                "complique"
+              ]
+            }
+          ],
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "toit simple"
+          }
         }
       ],
       "slots": [
@@ -23180,6 +23248,40 @@
       },
       "version": 1,
       "note": "Comme l'ardoise naturelle (§4 : « mêmes formules »)."
+    },
+    {
+      "family": "roof_slate",
+      "when": {
+        "param": "toit_complique",
+        "value": "1"
+      },
+      "rate": "10",
+      "source": "fondateur-referentiel-2026-10-03",
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-10-03",
+        "verifiedBy": "Fondateur (couvreur)",
+        "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+      },
+      "version": 1,
+      "note": "Toit compliqué (croupes, noues, lucarnes) : 10 % (Greg, 29 novembre 2026)."
+    },
+    {
+      "family": "roof_slate_fc",
+      "when": {
+        "param": "toit_complique",
+        "value": "1"
+      },
+      "rate": "10",
+      "source": "fondateur-referentiel-2026-10-03",
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-10-03",
+        "verifiedBy": "Fondateur (couvreur)",
+        "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+      },
+      "version": 1,
+      "note": "Toit compliqué : 10 %, comme l'ardoise naturelle (Greg, 29 novembre 2026)."
     },
     {
       "family": "roof_tile",

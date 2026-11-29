@@ -835,6 +835,14 @@ function computeNeed(
         origin: given.origin === "devis" ? "devis" : "project",
         verified: true,
       });
+      // « Je ne sais pas » à une donnée dont la valeur courante est une hypothèse (`inconnu.aVerifier`, Greg, 29 novembre
+      // 2026 : égout et coupes) : la ligne est calculée et reste « À vérifier » jusqu'à son « C'est bon ».
+      if (given.evidence === "Je ne sais pas" && def.inconnu?.aVerifier && read.value === def.inconnu.valeur) {
+        provisional = true;
+        const full = `${ref.id}/${work.id}/inconnu:${def.key}`;
+        const dit = displayed(def, read.value).shown ?? read.value;
+        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: `${def.label} : ${dit}, pris par défaut (tu ne savais pas)` });
+      }
       return point(value, unit.dim);
     };
     /** Hypothèse par défaut : une valeur fixe ou une formule, tracée et dite à l'artisan. */
@@ -1058,9 +1066,10 @@ function computeNeed(
           (w.product === undefined || w.product === product?.id) &&
           (w.workItem === undefined || w.workItem === work.id) &&
           (w.slot === undefined || w.slot === slot.key) &&
+          (w.when === undefined || input.params[w.when.param]?.value === w.when.value) &&
           (w.verification.status === "verified" || options.acceptDraft),
       )
-      .sort((a, b) => Number(b.product !== undefined) * 4 + Number(b.slot !== undefined) * 2 + Number(b.workItem !== undefined) - (Number(a.product !== undefined) * 4 + Number(a.slot !== undefined) * 2 + Number(a.workItem !== undefined)))[0];
+      .sort((a, b) => Number(b.when !== undefined) * 8 + Number(b.product !== undefined) * 4 + Number(b.slot !== undefined) * 2 + Number(b.workItem !== undefined) - (Number(a.when !== undefined) * 8 + Number(a.product !== undefined) * 4 + Number(a.slot !== undefined) * 2 + Number(a.workItem !== undefined)))[0];
     let factor = new Decimal(1);
     if (companyRate !== undefined) {
       factor = new Decimal(companyRate).dividedBy(100).plus(1);

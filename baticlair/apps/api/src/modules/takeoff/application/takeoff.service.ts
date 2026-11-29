@@ -56,9 +56,11 @@ import {
   ficheAvecBref,
   lectureDepuisLignes,
   lignesDeLecture,
-  lectureDeLaDictee,
   ajouterALaLecture,
-  dicteeAuPropre,
+  ficheDeLaDictee,
+  controleFinal,
+  type FicheDeChantier,
+  type ProblemeDeControle,
   lotLabel,
   choixParPiece,
   donneesDicibles,
@@ -69,6 +71,7 @@ import {
   type LectureDevis,
   valeurApprise,
   designationsDuDevis,
+  avecLesLignesOubliees,
   lignesDuTexte,
   phraseGrosDevis,
   poidsAnalyse,
@@ -783,7 +786,9 @@ export class TakeoffService {
     }
     // Le même devis donne toujours la même liste (Greg, 20 novembre 2026) : la désignation de chaque ligne est reprise du
     // texte du devis, jamais des mots du modèle (titre seul, « : », « — », « . » selon la lecture).
-    const lecture = designationsDuDevis(result.output, document.numberedText);
+    // Aucune ligne du devis ne disparaît (couvreur testeur, 28 novembre 2026) : une ligne d'ouvrage que la lecture n'a pas
+    // rendue est reprise par le code, avec les mots du devis.
+    const lecture = avecLesLignesOubliees(ref, designationsDuDevis(result.output, document.numberedText), document.numberedText);
     const lignes = lignesDeLecture(lecture);
     if (lignes.length === 0) {
       await this.saveStats(analysisId, stats("failed", "nothing_read"));
@@ -892,7 +897,9 @@ export class TakeoffService {
     assertCanWrite(tenant);
     const ref = referentialFor(trade) ?? ROOFING_REFERENTIAL;
     await this.reading.referentials?.ensure(ref);
-    const lecture = lectureDeLaDictee(ref, dicteeAuPropre(ref, texte).texte);
+    // La fiche chantier (Greg, 29 novembre 2026) : les données du chantier dites (« pente 30° ») vont aux données, jamais
+    // collées aux mots d'un article.
+    const { lecture, donnees } = ficheDeLaDictee(ref, texte);
     if (lecture.lignes.length === 0) throw validationFailed("Nothing read in the dictation", { reason: "nothing_read" });
     const takeoff = await this.takeoffs.create(tenant, {
       projectId,
@@ -921,7 +928,88 @@ export class TakeoffService {
         origin: "partner",
       })),
     });
-    return this.review(tenant, takeoff);
+    for (const [key, value] of Object.entries(donnees)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
+    return Object.keys(donnees).length ? this.reload(tenant, takeoff.id) : this.review(tenant, takeoff);
+  }
+
+  /**
+   * LA FICHE CHANTIER D'UN QUANTITATIF (Greg, 29 novembre 2026) : sa lecture (ou ses lignes reprises), ses données (les
+   * réponses), et le repère de chaque élément vers sa ligne enregistrée. C'est d'elle que la liste se calcule, en entier.
+   */
+  async ficheDuQuantitatif(tenant: TenantContext, takeoffId: string): Promise<{ takeoff: TakeoffRecord; ref: Referential; fiche: FicheDeChantier; ids: Map<string, string>; reviewed: ReviewedTakeoff }> {
+    const takeoff = await this.takeoffs.findById(tenant, takeoffId);
+    if (!takeoff) throw notFound("Takeoff");
+    const ref = referentialFor(takeoff.trade) ?? ROOFING_REFERENTIAL;
+    // Une liste reprise telle quelle : ses lignes enregistrées (celles ajoutées à la main restent des ajustements « Dit par toi »).
+    const lecture = takeoff.lecture ?? lectureDepuisLignes(takeoff.lines.filter((l) => l.origin !== "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })));
+    const ids = new Map<string, string>();
+    for (const l of lecture.lignes) {
+      const k = lignesDeLecture({ ...lecture, lignes: [l] }).map((x) => x.id);
+      const stored = takeoff.lines.find((x) => x.origin !== "manual" && (k.includes(x.sourceRefs[0] ?? "") || x.id === l.ref));
+      if (stored) ids.set(l.ref, stored.id);
+    }
+    return { takeoff, ref, fiche: { lecture, donnees: { ...takeoff.answers } }, ids, reviewed: await this.review(tenant, takeoff) };
+  }
+
+  /**
+   * La fiche après une phrase de l'artisan, enregistrée : la lecture (éléments ajoutés, retirés, remesurés), les lignes
+   * enregistrées qui vont avec, et les données changées. Le calcul repart de la fiche, en entier.
+   */
+  async enregistrerLaFiche(tenant: TenantContext, takeoffId: string, avant: FicheDeChantier, apres: FicheDeChantier): Promise<ReviewedTakeoff> {
+    const takeoff = await this.editable(tenant, await this.takeoffs.findById(tenant, takeoffId));
+    const refs = (f: FicheDeChantier) => new Set(f.lecture.lignes.map((l) => l.ref));
+    const avantRefs = refs(avant);
+    const apresRefs = refs(apres);
+    const lectureChangee = JSON.stringify(avant.lecture) !== JSON.stringify(apres.lecture);
+    if (lectureChangee) {
+      const nouvelles = apres.lecture.lignes.filter((l) => !avantRefs.has(l.ref));
+      await this.takeoffs.ajouterLignesLues(
+        tenant,
+        takeoff.id,
+        apres.lecture,
+        nouvelles.map((l) => ({ designation: l.designation, quantityRaw: l.quantite, unitRaw: l.unite, sourceRef: lignesDeLecture({ ...apres.lecture, lignes: [l] })[0]?.id ?? l.ref })),
+      );
+      for (const l of avant.lecture.lignes.filter((x) => !apresRefs.has(x.ref))) {
+        const k = lignesDeLecture({ ...avant.lecture, lignes: [l] }).map((x) => x.id);
+        for (const stored of takeoff.lines.filter((x) => x.origin !== "manual" && (k.includes(x.sourceRefs[0] ?? "") || x.id === l.ref))) await this.takeoffs.deleteLine(tenant, stored.id);
+      }
+    }
+    for (const [key, value] of Object.entries(apres.donnees)) {
+      if (JSON.stringify(avant.donnees[key]) === JSON.stringify(value)) continue;
+      if (value === undefined) continue;
+      if (/^(?:param|product):/.test(key)) await this.ecrire(tenant, takeoff, key, value, takeoff.answers[key]);
+      // « mets 5 boîtes de crochets » : l'ajustement à la main d'un article calculé (« Dit par toi »), au journal comme le + / −.
+      else if (/^quantite:/.test(key)) await this.answer(tenant, takeoff.id, key, value);
+      else if (/^(?:retire|controle|conversation):/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
+    }
+    // Une donnée qui n'est plus dans la fiche (« Annuler » une modification) : retirée, jamais mise à « Je ne sais pas ».
+    await this.takeoffs.removeAnswers(tenant, takeoff.id, Object.keys(avant.donnees).filter((key) => !(key in apres.donnees) && /^(?:param|product|quantite|retire|controle|conversation):/.test(key)));
+    const apresEnregistre = await this.reload(tenant, takeoff.id);
+    // Une modification qui ouvre une question (la bonne pente : l'ardoise se calcule, sa qualité se demande) rouvre la
+    // discussion : la question se pose avant la liste, jamais une ligne qui l'attend en silence.
+    const ouverte = apresEnregistre.purchase.questions.some((q) => {
+      const cle = q.key.replace(/^engine:/, "");
+      return q.question && /^(?:param|product):/.test(cle) && !(cle in apresEnregistre.takeoff.answers);
+    });
+    if (ouverte && !lectureChangee && apresEnregistre.takeoff.lecture && apresEnregistre.takeoff.calculatedAt) {
+      await this.takeoffs.ajouterLignesLues(tenant, takeoff.id, apresEnregistre.takeoff.lecture, []);
+      return this.reload(tenant, takeoff.id);
+    }
+    // Un élément ajouté ou retiré sans question à poser (« ajoute 10 sacs de colle ») : la liste se recalcule et reste à
+    // l'écran, la discussion continue ; seul un élément qui ouvre une question rouvre les questions.
+    if (lectureChangee && !ouverte && takeoff.calculatedAt && !apresEnregistre.takeoff.calculatedAt) {
+      const at = new Date();
+      await this.takeoffs.startCalcul(tenant, takeoff.id, at, at);
+      await this.takeoffs.finishCalcul(tenant, takeoff.id, at);
+      return this.reload(tenant, takeoff.id);
+    }
+    return apresEnregistre;
+  }
+
+  /** Le contrôle final de la liste (texte brut, unités, doublons, pente et format, une seule surface), avant tout envoi. */
+  async controle(tenant: TenantContext, takeoffId: string): Promise<ProblemeDeControle[]> {
+    const { ref, fiche, ids, reviewed } = await this.ficheDuQuantitatif(tenant, takeoffId);
+    return controleFinal(ref, fiche, { purchase: reviewed.purchase }, ids);
   }
 
   /**
@@ -1476,6 +1564,13 @@ export class TakeoffService {
       const open = purchase.questions.filter((q) => q.lineIds.length > 0).length + purchase.toBuy.filter((b) => b.state !== "ready").length;
       throw validationFailed("Decisions remain", { reason: "decisions_remaining", count: open });
     }
+    // LE CONTRÔLE FINAL (Greg, 29 novembre 2026) : une phrase dite, des pièces en m², un doublon, une pente qui refuse le
+    // format, deux surfaces : rien ne part ; la question revient dans la conversation (ses boutons valent leurs modifications).
+    const problemes = await this.controle(tenant, takeoff.id);
+    if (problemes.length > 0) {
+      await this.takeoffs.setAnswer(tenant, takeoff.id, "conversation:doute", JSON.stringify(problemes[0]!.doute));
+      throw validationFailed(problemes[0]!.doute.question, { reason: "controle_final", phrase: problemes[0]!.doute.question, count: problemes.length, problemes: problemes.map((p) => ({ code: p.code, texte: p.texte, question: p.doute.question, boutons: p.doute.boutons.map((b) => b.label) })) });
+    }
     await this.takeoffs.setStatus(tenant, takeoff.id, "validated");
     // §45.6 : chaque ligne tombée en « à préciser avec vous » est journalisée, avec la raison.
     for (const q of purchase.toQuote) {
@@ -1658,7 +1753,9 @@ export class TakeoffService {
     const keys = lignesDeLecture(lecture).map((l) => l.id);
     const ids = new Map<string, string>();
     keys.forEach((k, i) => {
-      const line = byRef ? stored.find((l) => l.sourceRefs[0] === k) : stored[i];
+      // Une liste reprise telle quelle puis passée par la fiche chantier : ses lignes d'avant n'ont pas de repère, leur
+      // identifiant est le repère de la lecture (`lectureDepuisLignes`).
+      const line = byRef ? (stored.find((l) => l.sourceRefs[0] === k) ?? stored.find((l) => l.sourceRefs.length === 0 && (l.id === k || l.id === k.replace(/\.\d+$/, "")))) : stored[i];
       if (line) ids.set(k, line.id);
     });
     // Une ligne enregistrée par ligne du devis (porte partenaire) alors que la lecture y lit plusieurs fournitures (la

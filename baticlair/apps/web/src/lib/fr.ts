@@ -108,6 +108,8 @@ const reasonMessages: Record<string, string> = {
   refused: "Le service de lecture a refusé ce document. Écris-nous par « Contact » en bas de page.",
   email_taken: "Ce fournisseur est déjà dans ton carnet (même adresse e-mail).",
   takeoff_not_validated: "Valide d'abord la liste de matériaux.",
+  // La fiche chantier (Greg, 29 novembre 2026) : le contrôle final avant l'envoi ; la question précise suit (« phrase »).
+  controle_final: "Une chose ne va pas dans ta liste avant l'envoi : écris ta réponse à Mobiiz pour la régler.",
   lines_to_check: "Des lignes sont encore à vérifier : pour chacune, « C'est bon » ou « Corriger ».",
   blocking_issues: "Des lignes n'ont pas de quantité : indique-la ou retire la ligne.",
   no_material: "La liste ne contient aucun matériau à demander.",

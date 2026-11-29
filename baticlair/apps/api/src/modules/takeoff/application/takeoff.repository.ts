@@ -116,6 +116,8 @@ export interface TakeoffRepository {
   deleteLine(tenant: TenantContext, lineId: string): Promise<void>;
   setStatus(tenant: TenantContext, id: string, status: TakeoffStatus): Promise<void>;
   setAnswer(tenant: TenantContext, id: string, key: string, value: string | { value: string; unit: string } | null): Promise<void>;
+  /** Des réponses retirées (pas « Je ne sais pas » : plus de réponse du tout) ; « Annuler » une modification de la fiche. */
+  removeAnswers(tenant: TenantContext, id: string, keys: readonly string[]): Promise<void>;
   /** Enregistre ce que l'appel IA n° 2 propose (ajouts, doutes). */
   setCompletion(tenant: TenantContext, id: string, completion: CompletionRecord): Promise<void>;
   /** §51.2 : la fiche mise à jour par la relecture d'une réponse « Autre ». */
