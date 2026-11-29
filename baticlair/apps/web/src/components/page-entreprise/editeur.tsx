@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { lienGooglePropre, PALETTES_SITE, photoDefautDe, photoPubliqueDefaut, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
+import { lienGooglePropre, PALETTES_SITE, photoDefautDe, photoPubliqueDefaut, realisationsExemple, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
@@ -824,6 +824,9 @@ export function EditeurMaPage() {
       photoDefaut: defaut ? photoPubliqueDefaut(defaut) : null,
       creditPhoto: !data.contenu.couverture && defaut ? defaut.credit : null,
       prestations: r.prestations.filter((x) => x.titre.trim()),
+      // Greg, 29 novembre 2026 : sans chantier à lui, l'aperçu montre deux ou trois exemples de son métier, marqués
+      // « Exemple » ; ils ne sont jamais publiés (le serveur ne les connaît pas).
+      realisations: data.contenu.realisations.length ? data.contenu.realisations : realisationsExemple(data.contenu.metiers),
       accroche: vide(r.accroche),
       presentation: vide(r.presentation),
       telephone: vide(r.telephone) ?? data.profil.telephone,
@@ -1121,6 +1124,9 @@ export function EditeurMaPage() {
     ),
     chantiers: (
       <Bloc titre="Mes chantiers" aide="Un chantier = un titre et quelques photos. Sur ton site, la première photo s'affiche en grand ; on la touche pour voir les autres.">
+        {data.realisations.length === 0 && realisationsExemple(data.contenu.metiers).length ? (
+          <p className="rounded-xl bg-black/5 px-3 py-2 text-[14px]">Ton aperçu montre des chantiers d&apos;exemple, marqués « Exemple ». Ils ne sont jamais publiés : ton premier chantier les remplace.</p>
+        ) : null}
         {/* Sur téléphone, l'avertissement est dans la fiche du chantier, là où l'on ajoute les photos. */}
         {ordinateur ? <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">{AVERTISSEMENT_PHOTOS}</p> : null}
         {!data.choix.stockagePhotos ? <p className="rounded-xl bg-black/5 px-3 py-2 text-[14px]">L&apos;envoi de tes propres photos n&apos;est pas encore ouvert sur ce site. Tes chantiers s&apos;afficheront dès qu&apos;il le sera.</p> : null}
