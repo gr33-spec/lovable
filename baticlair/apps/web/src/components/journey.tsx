@@ -710,7 +710,9 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // pas) : quand plus rien n'attend de réponse, ou que le message est une consigne (« ajoute », « retire », « mets »),
     // il part au serveur, qui range l'article par le moteur ; ses questions arrivent dans le fil. Avant : le bouton ne
     // faisait rien sans question en attente.
-    const consigne = /^(?:\+|ajoute|rajoute|ajouter|rajouter|retire|enl[eè]ve|supprime|vire|mets|met|passe|il me faut|il faut aussi)\b/i.test(texte);
+    // La fiche chantier (Greg, 29 novembre 2026) : une correction (« finalement la pente est à 45° », « je me suis trompé,
+    // 7 m pas 5 m ») est une consigne aussi : elle change la fiche, jamais la réponse d'une autre question.
+    const consigne = /^(?:\+|ajoute|rajoute|ajouter|rajouter|retire|enl[eè]ve|supprime|vire|mets|met|passe|il me faut|il faut aussi|finalement|en fait|je me suis tromp|non,? c'est|garde|la pente|le rampant)\b/i.test(texte);
     if (texte && onDire && !reflexion && !pending && (restantes.length === 0 || consigne)) {
       if (dit === undefined) dictee.arreter();
       champ.setSaisie("");

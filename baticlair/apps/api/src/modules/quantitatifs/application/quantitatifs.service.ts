@@ -1,4 +1,5 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, interpreter, ouvrageNomme } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
+import type { ComprehensionService } from "../../interpretation/index.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { normalizeText, valeurDuReferentiel } from "@baticlair/domain";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -69,6 +70,8 @@ export class QuantitatifsService {
     private readonly billing: BillingService,
     private readonly documents: DocumentsService,
     private readonly takeoffs: TakeoffService,
+    /** La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) ; absente : le lecteur en code seul. */
+    private readonly comprehension: ComprehensionService | null = null,
   ) {}
 
   get iaDisponible(): boolean {
@@ -196,57 +199,27 @@ export class QuantitatifsService {
    * questions, puis le calcul, les suggestions et la liste, exactement comme un devis. Jamais des m² envoyés tels quels.
    */
   /**
-   * UNE VRAIE CONVERSATION, TOUJOURS OUVERTE (Greg, 28 novembre 2026 : « Ajoute un Velux » en fin de parcours, impossible à
-   * envoyer). À tout moment, l'artisan écrit ou dicte : « retire les chatières », « mets 3 descentes », « ajoute un Velux ».
-   * Retirer et changer une quantité : la ligne de la liste. Ajouter : l'article passe par le moteur comme une dictée (rangé,
-   * ses seules questions, puis le calcul). Rend l'écran et une phrase courte de ce qui est fait.
+   * UNE VRAIE CONVERSATION, TOUJOURS OUVERTE (Greg, 28 novembre 2026), PAR LA FICHE CHANTIER (Greg, 29 novembre 2026 : « pente
+   * 30° », puis « finalement, la pente est à 45° », et une liste qui n'avait plus rien de cohérent). Chaque phrase de l'artisan
+   * devient des MODIFICATIONS de la fiche (l'IA, sinon le lecteur en code), relues par le code ; la fiche est enregistrée et
+   * la liste recalculée en entier par le moteur. Jamais une phrase ajoutée comme un article. Rend l'écran, la phrase de
+   * Mobiiz (« Compris : pente 45° au lieu de 30°. Je recalcule. ») et, en cas de doute, les boutons de sa question.
    */
   async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
-    const reviewed = await this.ready(tenant, row);
-    const lignes = reviewed.purchase.toBuy.map((b) => ({ cle: b.key, libelle: b.label }));
-    const consignes = interpreter(texte, lignes);
-    const faits: string[] = [];
-    const doutes: string[] = [];
-    const aAjouter: string[] = [];
-    for (const c of consignes) {
-      if (c.type === "retirer") {
-        await this.correct(tenant, id, { action: "retirer_article", id: c.cle });
-        faits.push(`retiré « ${c.libelle} »`);
-      } else if (c.type === "quantite") {
-        const uniteLigne = reviewed.purchase.toBuy.find((b) => b.key === c.cle)?.order?.unit ?? null;
-        // « mets 3 descentes » sur une ligne comptée en mètres : 3 pièces, pas 3 m (couvreur testeur, chantier 10). Sans unité
-        // dite, un nombre de pièces ne remplace jamais une longueur ou une surface : on le redemande avec l'unité.
-        if (!c.unite && uniteLigne && /^(?:m|ml|m²|m2)$/.test(uniteLigne) && /^(?:mets|met|mettre|passe|passer|change|changer)\s+\d/i.test(texte.trim())) {
-          doutes.push(`« ${c.libelle} » se compte en ${uniteLigne} : dis la longueur (« mets 12 m de ${c.libelle.toLowerCase()} »)`);
-          continue;
-        }
-        const unite = c.unite ?? uniteLigne ?? "u";
-        await this.correct(tenant, id, { action: "fixer_quantite", id: c.cle, quantite: c.quantite, unite });
-        faits.push(`« ${c.libelle} » passe à ${c.quantite} ${unite}`);
-      } else if (c.type === "ajouter") {
-        // Un article qui nomme un ouvrage du métier (un Velux, une gouttière) passe par le moteur ; les autres (10 sacs de
-        // colle) entrent tels qu'écrits, avec leur quantité et leur unité dites (rien à calculer).
-        const ref = referentialFor(reviewed.takeoff.trade) ?? referentialFor("roofing")!;
-        if (ouvrageNomme(ref, c.libelle)) aAjouter.push([c.quantite, c.unite, c.libelle].filter(Boolean).join(" "));
-        else {
-          await this.correct(tenant, id, { action: "ajouter", ligne: { libelle: c.libelle, quantite: c.quantite, unite: c.unite, reference: null, prix: null } });
-          faits.push(`ajouté « ${c.libelle} »${c.quantite ? `, ${c.quantite}${c.unite ? ` ${c.unite}` : ""}` : ""}`);
-        }
-      }
-      // « enlève les chatières » qui ne trouve pas sa ligne n'est jamais un ajout (couvreur testeur, chantier 2 : « C'est fait :
-      // ajouté », et « Enlève les chatières » au négoce).
-      else if (c.type === "incompris" && /^(?:retire|retirer|retires|enl[eè]ve|enlever|enl[eè]ves|supprime|supprimer|vire|virer|pas besoin|pas de|plus de|sans)\b/i.test(c.texte.trim()))
-        doutes.push(`je ne trouve pas « ${c.texte.trim().replace(/^\S+\s+(?:les?\s+|la\s+|l['’]|des?\s+|du\s+|d['’])?/i, "")} » dans ta liste`);
-      else if (c.type === "incompris") aAjouter.push(c.texte);
-      else if (c.type === "ambigu") doutes.push(`« ${c.texte} » : laquelle ? ${c.candidats.map((x) => x.libelle).join(" ou ")}`);
-    }
-    let ajoutees = 0;
-    if (aAjouter.length > 0) ajoutees = await this.takeoffs.ajouterUnArticleDit(tenant, reviewed.takeoff.id, aAjouter.join(", "));
-    if (ajoutees > 0) faits.push(ajoutees > 1 ? `ajouté ${ajoutees} articles` : "ajouté");
-    else if (aAjouter.length > 0) doutes.push(`je n'ai pas trouvé d'article dans « ${aAjouter.join(", ")} »`);
-    const message = [faits.length ? `C'est fait : ${faits.join(", ")}.` : "", doutes.length ? `${doutes.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(". ")}. Dis-le autrement.` : ""].filter(Boolean).join(" ") || "C'est noté.";
-    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message };
+    const ready = await this.ready(tenant, row);
+    const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
+    const vue = vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids);
+    // Un bouton de la question en attente vaut ses modifications : le modèle n'est pas appelé pour lui.
+    const bouton = boutonChoisi(douteEnAttente(fiche), texte);
+    const comprise = bouton
+      ? { modifications: [], doute: null }
+      : this.comprehension
+        ? (await this.comprehension.comprendre(ref, vue, texte, { companyId: tenant.companyId, userId: tenant.userId })).comprehension
+        : comprendreEnCode(ref, vue, texte);
+    const tour = unTour(ref, fiche, texte, () => comprise, vue);
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, tour.fiche);
+    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: tour.message, boutons: tour.doute?.boutons.map((b) => b.label) ?? [] };
   }
 
   /** La dictée remise au propre (mots du métier), ses doutes en boutons, et si elle part au moteur. */

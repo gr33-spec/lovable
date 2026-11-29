@@ -133,6 +133,8 @@ const envSchema = z
      */
     ASSISTANT_IA: z.enum(["on", "off"]).default("off"),
     AI_ASSISTANT_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
+    // La fiche chantier (Greg, 29 novembre 2026 : « la compréhension prime sur quelques centimes ») : le modèle le plus capable.
+    AI_COMPREHENSION_MODEL: z.string().min(1).default("claude-opus-5-5"),
     ASSISTANT_IA_PLAFOND_USD: z.coerce.number().min(0).max(1000).default(2),
     ASSISTANT_IA_PLAFOND_APPELS: z.coerce.number().int().min(0).max(1_000_000).default(300),
     AI_EXTRACTION_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("high"),
@@ -533,6 +535,8 @@ export interface AppConfig {
     /** L'assistant connecté à l'IA (éteint par défaut), son modèle et son plafond total. */
     assistant: boolean;
     assistantModel: string;
+    /** La compréhension des phrases de l'artisan en modifications de la fiche chantier (allumée avec l'assistant). */
+    comprehensionModel: string;
     assistantPlafond: { microUsd: number; appels: number };
     effort: "low" | "medium" | "high" | "xhigh" | "max";
     /** `minimale` : la lecture s'écrit sans réflexion préalable du modèle (`AI_EXTRACTION_REFLEXION`). */
@@ -742,6 +746,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       interpretePlafond: { microUsd: Math.round(e.INTERPRETE_IA_PLAFOND_USD * 1_000_000), appels: e.INTERPRETE_IA_PLAFOND_APPELS },
       assistant: e.ASSISTANT_IA === "on",
       assistantModel: e.AI_ASSISTANT_MODEL,
+      comprehensionModel: e.AI_COMPREHENSION_MODEL,
       assistantPlafond: { microUsd: Math.round(e.ASSISTANT_IA_PLAFOND_USD * 1_000_000), appels: e.ASSISTANT_IA_PLAFOND_APPELS },
       effort: e.AI_EXTRACTION_EFFORT,
       reflexion: e.AI_EXTRACTION_REFLEXION,

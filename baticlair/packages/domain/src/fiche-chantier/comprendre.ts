@@ -1,0 +1,234 @@
+import type { Referential } from "../referential/model.js";
+import { normalizeText } from "../trades/trade-profile.js";
+import { dicteeAuPropre } from "../lecture/dictee.js";
+import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
+import { ligneVisee } from "../assistant/assistant.js";
+import { donneesDuChantierDites, type Comprehension, type DouteDeFiche, type Modification, type VueDeFiche } from "./fiche-de-chantier.js";
+
+/**
+ * LE LECTEUR EN CODE (Greg, 29 novembre 2026) : sans IA (coupée, en panne, au-delà du budget) ou pour relire ce qu'elle
+ * rend, une phrase courante de l'artisan devient des modifications de la fiche, jamais des lignes de liste :
+ *  - « finalement, la pente est à 45° », « c'est en bord de mer », « crochets à pointe » : une DONNÉE ;
+ *  - « la gouttière fait 15 m », « je me suis trompé, 7 m pas 5 m » : la MESURE d'un élément (ou une donnée qui valait 5) ;
+ *  - « finalement du 40x22 », « garde l'ardoise mais en 2e choix » : les MOTS d'un élément, ou sa qualité ;
+ *  - « ajoute un Velux 78x98 », « il me faut aussi 2 chatières » : un ÉLÉMENT de plus ;
+ *  - « enlève les chatières », « enlève les crochets à pointe » : un élément, ou un article calculé, retiré.
+ * Un vrai doute (deux articles possibles, une surface « en plus ou à la place ») : UNE question à boutons, jamais une
+ * supposition. Ce qui n'est pas compris n'est jamais ajouté tel quel.
+ */
+export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phrase: string): Comprehension {
+  const texte = dicteeAuPropre(ref, phrase).texte;
+  // Un bouton touché (« 20 m² en plus ») revient comme une phrase : il se comprend comme les autres.
+  const modifications: Modification[] = [];
+  let doute: DouteDeFiche | null = null;
+  for (const morceau of morceaux(texte)) {
+    // « finalement, » seul : rien à comprendre, ce n'est pas un doute.
+    if (!n(morceau).replace(AVANT, "").trim()) continue;
+    const r = unMorceau(ref, vue, morceau);
+    if ("doute" in r) doute ??= r.doute;
+    else modifications.push(...r.modifications);
+  }
+  return { modifications: sansDoublon(modifications), doute };
+}
+
+const n = (t: string) => normalizeText(t);
+const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
+
+/** Ce qui s'entend avant ce que l'artisan veut dire, et ne dit rien (« bon », « finalement », « en fait »). */
+const AVANT = /^(?:(?:et|puis|alors|bon|ok|okay|ah|euh|non|oui|si|attends|pardon|oups|bref|enfin|donc|par contre|finalement|en fait|en realite|plutot|au final|mais|tiens)\b[\s,]*)+/i;
+const TROMPE = /^(?:je me suis (?:trompe|plante|goure)e?s?|j ai fait une erreur|erreur|correction|je corrige|c est pas ca)\b[\s,:]*(?:sur\s+|pour\s+)?/i;
+const RETRAIT = /^(?:tu peux\s+)?(?:retire|retirer|retires|enleve|enlever|enleves|supprime|supprimer|supprimes|vire|virer|oublie|enleve moi|retire moi|pas besoin d(?:e|es|u)?|pas de|plus de|on enleve|on retire|j ai pas besoin d(?:e|es|u)?|je n ai pas besoin d(?:e|es|u)?)\s+/i;
+const AJOUT = /^(?:tu peux\s+)?(?:ajoute|ajouter|ajoutes|rajoute|rajouter|rajoutes|ajoute moi|rajoute moi|mets aussi|mets moi aussi|mets en plus|ajoute aussi|il (?:me|nous) faut aussi|il faut aussi|il (?:me|nous) faut en plus|prevois|prevoir|je veux aussi|j ai aussi|il y a aussi|y a aussi|plus)\s+/i;
+
+/** La phrase coupée en morceaux qui disent chacun une chose (« enlève les chatières, et la pente est à 45° »). */
+function morceaux(texte: string): string[] {
+  return texte
+    .split(/[.;!?\n]+|,\s*(?=(?:et\s+)?(?:enl|retir|suppr|vire|ajout|rajout|mets|met\b|finalement|en fait|par contre|garde|je me suis|la pente|le rampant|c'est|il me faut|il faut|plus de|pas de|pas besoin))|\s+et\s+(?=(?:enl|retir|suppr|vire|ajout|rajout|mets|la pente|le rampant))/i)
+    .map((s) => s.trim())
+    .filter((s) => /\p{L}{2,}|\d/u.test(s));
+}
+
+type Resultat = { modifications: Modification[] } | { doute: DouteDeFiche };
+
+function unMorceau(ref: Referential, vue: VueDeFiche, brut: string): Resultat {
+  const propre = brut.replace(/^[\s,]+/, "");
+  const sans = n(propre).replace(AVANT, "").trim();
+  const trompe = TROMPE.test(sans);
+  const t = sans.replace(TROMPE, "").replace(AVANT, "").trim();
+  // Les mots d'origine (accents, chiffres) du même morceau, sans ce qui s'entend avant.
+  const brutSans = apresLettres(propre, lettres(n(propre)) - lettres(t));
+
+  const retrait = RETRAIT.exec(t);
+  if (retrait) return retirer(vue, brutSans.slice(longueurBrute(brutSans, retrait[0])));
+  const ajout = AJOUT.exec(t);
+  if (ajout) return ajouter(ref, vue, brutSans.slice(longueurBrute(brutSans, ajout[0])));
+
+  // « 7 m pas 5 m », « pas 5 m mais 7 m » : la valeur qui valait l'ancienne.
+  const remplace = /(\d+(?:[.,]\d+)?)\s*(m2|m²|ml|m|metres?|°|degres?)?\s*(?:,\s*)?(?:et\s+)?pas\s+(\d+(?:[.,]\d+)?)/.exec(t) ?? inverse(/pas\s+(\d+(?:[.,]\d+)?)\s*(m2|m²|ml|m|metres?|°|degres?)?\s*(?:,\s*)?mais\s+(\d+(?:[.,]\d+)?)/.exec(t));
+  if (remplace) {
+    const r = remplacerUneValeur(vue, num(remplace[1]!), num(remplace[3]!), remplace[2] ?? null);
+    if (r) return r;
+  }
+
+  const mods: Modification[] = [];
+  // Les données du chantier dites (« la pente est à 45° », « rampant de 7 m »).
+  const chantier = donneesDuChantierDites(ref, propre).donnees;
+  for (const [cle, v] of Object.entries(chantier)) if (v && typeof v !== "string" && vue.donnees.some((d) => d.cle === cle || `param:${d.nom}` === cle)) mods.push({ type: "donnee", cle: vue.donnees.find((d) => `param:${d.nom}` === cle)?.cle ?? cle, valeur: v.value, unite: v.unit });
+  // « Ton chantier est où ? » dit en mots simples.
+  const zone = /bord de (?:la )?mer|littoral|cote|montagne|interieur des terres|dans les terres|entre les deux/.exec(t)?.[0];
+  const dZone = vue.donnees.find((d) => d.nom === "zone");
+  if (zone && dZone) mods.push({ type: "donnee", cle: dZone.cle, valeur: /interieur|dans les terres/.test(zone) ? "1" : zone === "entre les deux" ? "2" : "3", unite: "u" });
+  // Les autres données nommées par leurs mots (« à pointe », « Ø 100 », « je plie moi-même »).
+  for (const d of vue.donnees) {
+    if (mods.some((m) => m.type === "donnee" && (m.cle === d.cle || m.cle === `param:${d.nom}`)) || d.nom === "zone" || d.nom === "pente") continue;
+    const lu = donneesEcrites([d.def], propre)[d.nom];
+    if (lu !== undefined) {
+      const [v, u] = lu.split(" ");
+      mods.push({ type: "donnee", cle: d.cle, valeur: v!, unite: u ?? d.unite });
+      continue;
+    }
+    const choix = d.choix.find((c) => c.label.length >= 4 && ` ${t} `.includes(` ${n(c.label)} `));
+    if (choix) mods.push({ type: "donnee", cle: d.cle, valeur: choix.value, unite: d.unite });
+  }
+  // « en 2e choix », « en premier choix » : la qualité nommée, le reste de son nom gardé (« Espagne 2e choix »).
+  const rang = /\b(?:en\s+)?(1er|premier|2e|2eme|deuxieme|second|3e|troisieme)\s+choix\b/.exec(t);
+  const qualite = vue.donnees.find((d) => d.libre && /qualite/.test(d.nom));
+  if (rang && qualite && !mods.some((m) => m.type === "donnee" && m.cle === qualite.cle)) {
+    const dit = /^(?:1er|premier)$/.test(rang[1]!) ? "1er choix" : /^(?:3e|troisieme)$/.test(rang[1]!) ? "3e choix" : "2e choix";
+    const actuelle = qualite.valeur ?? "";
+    const valeur = /\b(?:1er|2e|3e|premier|deuxieme|second) choix\b/i.test(actuelle) ? actuelle.replace(/\b(?:1er|2e|3e|premier|deuxième|deuxieme|second) choix\b/i, dit) : dit;
+    const bouton = qualite.choix.find((c) => n(c.label) === n(valeur));
+    mods.push({ type: "donnee", cle: qualite.cle, valeur: bouton?.value ?? valeur, unite: bouton ? qualite.unite : null });
+  }
+  // « finalement du 40x22 » : le format d'un élément qui en dit un.
+  const format = /\b(\d{2})\s*(?:x|×|par|sur)\s*(\d{2})\b(?!\s*(?:m|cm|mm))/.exec(t);
+  if (format) {
+    const visant = elementVise(ref, vue, t);
+    const avecFormat = vue.elements.filter((e) => /\b\d{2}\s*[x×]\s*\d{2}\b/.test(e.mots));
+    const e = visant && /\b\d{2}\s*[x×]\s*\d{2}\b/.test(visant.mots) ? visant : avecFormat.length === 1 ? avecFormat[0] : undefined;
+    if (e && !new RegExp(`\\b${format[1]}\\s*[x×]\\s*${format[2]}\\b`).test(e.mots)) mods.push({ type: "mots", element: e.id, mots: e.mots.replace(/\b\d{2}\s*[x×]\s*\d{2}\b/, `${format[1]}x${format[2]}`) });
+  }
+  // « la gouttière fait 15 m », « 60 m² d'ardoise » : la mesure d'un élément déjà dit.
+  const mesure = mesureDite(t);
+  if (mesure && !mods.some((m) => m.type === "donnee" && m.unite && m.valeur === mesure.quantite)) {
+    const e = elementVise(ref, vue, t);
+    if (e && uniteCompatible(e.unite, mesure.unite)) mods.push({ type: "mesure", element: e.id, quantite: mesure.quantite, unite: mesure.unite });
+    // « mets 3 joints mousse » sur une ligne comptée en mètres : jamais 3 m à la place de 20 m ; on redemande avec l'unité.
+    else if (e && mods.length === 0) {
+      const u = e.unite === "ml" ? "m" : (e.unite ?? "");
+      return { doute: { question: `« ${e.mots} » se compte en ${u} : dis la longueur (« mets 12 ${u} de ${e.mots.toLowerCase()} »).`, boutons: [] } };
+    }
+  }
+  if (mods.length > 0) return { modifications: mods };
+  // Un ouvrage dit qui n'est pas encore dans la fiche (« un Velux 78x98 ») : un élément de plus.
+  const w = ouvrageNomme(ref, propre);
+  if (w && !vue.elements.some((e) => e.ouvrage === w.id) && !trompe) return { modifications: [{ type: "ajouter", texte: brutSans }] };
+  return { doute: { question: `Je n'ai pas compris « ${propre} ». Tu peux me le dire autrement ?`, boutons: [] } };
+}
+
+const inverse = (m: RegExpExecArray | null): RegExpExecArray | null => (m ? (Object.assign([m[0], m[3], m[2], m[1]], { index: m.index, input: m.input }) as unknown as RegExpExecArray) : null);
+
+const lettres = (x: string) => x.replace(/[^\p{L}\d]/gu, "").length;
+/** Le texte d'origine après ses `k` premières lettres et chiffres (sa forme sans accents en garde le même nombre). */
+function apresLettres(brut: string, k: number): string {
+  let i = 0;
+  let vus = 0;
+  while (i < brut.length && vus < k) {
+    if (/[\p{L}\d]/u.test(brut[i]!)) vus++;
+    i++;
+  }
+  return brut.slice(i).replace(/^[^\p{L}\d]+/u, "");
+}
+const longueurBrute = (brut: string, debutNormalise: string) => brut.length - apresLettres(brut, lettres(debutNormalise)).length;
+
+/** Une quantité dite avec son unité (« 15 m », « 60 m² », « 3 descentes »). */
+function mesureDite(t: string): { quantite: string; unite: string } | null {
+  const m = /(\d+(?:[.,]\d+)?)\s*(m2|m²|metres? carres?|ml|metres? lineaires?|metres?|m)(?![\p{L}\d])/iu.exec(t);
+  if (m) return { quantite: num(m[1]!), unite: /2|²|carre/.test(m[2]!) ? "m²" : "ml" };
+  const p = /^(?:(?:il y a|j ai|c est|ca fait|y a|en tout|mets|met|mettre|mets moi|passe|passe a|change|corrige|il en faut|il m en faut|plutot)\s+)?(\d{1,3})\s+(?=\p{L}{3,})/u.exec(t);
+  return p ? { quantite: p[1]!, unite: "u" } : null;
+}
+
+const uniteCompatible = (a: string | null, b: string) => a === null || (a === "m²" ? b === "m²" : a === "ml" || a === "m" ? b === "ml" : b === "u");
+
+/** L'élément que les mots visent : par l'ouvrage nommé, sinon par ses mots (le nom de tête compte double). */
+function elementVise(ref: Referential, vue: VueDeFiche, t: string): VueDeFiche["elements"][number] | null {
+  const w = ouvrageNomme(ref, t);
+  const parOuvrage = w ? vue.elements.filter((e) => e.ouvrage === w.id) : [];
+  if (parOuvrage.length === 1) return parOuvrage[0]!;
+  const v = ligneVisee(t.replace(/\d+(?:[.,]\d+)?\s*(?:m2|m²|ml|m|metres?)?/g, " "), (parOuvrage.length > 1 ? parOuvrage : vue.elements).map((e) => ({ cle: e.id, libelle: e.mots })));
+  return v && "ligne" in v ? vue.elements.find((e) => e.id === v.ligne.cle)! : null;
+}
+
+/** « 7 m pas 5 m » : l'élément ou la donnée qui valait l'ancienne valeur prend la nouvelle. */
+function remplacerUneValeur(vue: VueDeFiche, nouvelle: string, ancienne: string, unite: string | null): Resultat | null {
+  const u = unite ? (/2|²/.test(unite) ? "m²" : /°|degre/.test(unite) ? "°" : "ml") : null;
+  const egal = (x: string | null) => x !== null && Number(num(x)) === Number(ancienne);
+  const elements = vue.elements.filter((e) => egal(e.quantite) && (u === null || uniteCompatible(e.unite, u === "°" ? "x" : u)));
+  const donnees = vue.donnees.filter((d) => d.unite !== "u" && d.valeur !== null && egal(d.valeur.split(" ")[0]!) && (u === null || (u === "°" ? d.unite === "°" : d.unite === "m" || d.unite === "m2")));
+  const mods: Modification[] = [
+    ...elements.map((e): Modification => ({ type: "mesure", element: e.id, quantite: nouvelle, unite: e.unite })),
+    ...donnees.map((d): Modification => ({ type: "donnee", cle: d.cle, valeur: nouvelle, unite: d.unite })),
+  ];
+  if (mods.length === 1) return { modifications: mods };
+  if (mods.length === 0) return null;
+  return {
+    doute: {
+      question: `${nouvelle.replace(".", ",")} au lieu de ${ancienne.replace(".", ",")} : pour quoi ?`,
+      boutons: mods.map((m) => ({ label: m.type === "mesure" ? (vue.elements.find((e) => e.id === m.element)?.mots ?? "") : (vue.donnees.find((d) => d.cle === (m as { cle: string }).cle)?.libelle ?? ""), modifications: [m] })),
+    },
+  };
+}
+
+function retirer(vue: VueDeFiche, cible: string): Resultat {
+  const c = cible.replace(/^(?:les?|la|l['’]|des|du|de la|de l['’]|d['’]|de|mes|ma|mon|tes|ta|ton)\s*/i, "").trim();
+  const tete = (x: string) => n(x).split(" ").find((w) => w.length >= 3)?.replace(/(?:s|x)$/, "") ?? "";
+  const t = tete(c);
+  // Le nom de tête d'un élément (« les chatières », « la gouttière ») : l'élément et tout ce qu'il calcule.
+  const parTete = vue.elements.filter((e) => tete(e.mots) === t);
+  if (parTete.length === 1 && n(c).split(" ").filter((w) => w.length >= 3).length <= 2) return { modifications: [{ type: "retirer", element: parTete[0]!.id }] };
+  const v = ligneVisee(c, vue.articles.map((a) => ({ cle: a.cle, libelle: a.libelle })));
+  if (v && "ligne" in v) {
+    // Une ligne reprise telle quelle (l'élément lui-même) : c'est l'élément qui part.
+    const element = vue.articles.find((a) => a.cle === v.ligne.cle)?.element;
+    return { modifications: [element ? { type: "retirer", element } : { type: "retirer_article", article: v.ligne.cle }] };
+  }
+  if (v && "candidats" in v) {
+    return { doute: { question: `Je retire lequel ?`, boutons: v.candidats.slice(0, 4).map((a) => ({ label: a.libelle, modifications: [{ type: "retirer_article", article: a.cle }] })) } };
+  }
+  if (parTete.length === 1) return { modifications: [{ type: "retirer", element: parTete[0]!.id }] };
+  return { doute: { question: `Je ne trouve pas « ${c} » dans ta liste. Tu peux me dire quelle ligne ?`, boutons: [] } };
+}
+
+function ajouter(ref: Referential, vue: VueDeFiche, texte: string): Resultat {
+  const t = texte.replace(/^(?:aussi|en plus)\s+/i, "").trim();
+  if (!t) return { doute: { question: "Tu veux ajouter quoi ?", boutons: [] } };
+  const w = ouvrageNomme(ref, t);
+  const m = mesureDite(n(t));
+  const deja = w && !w.perLine ? vue.elements.find((e) => e.ouvrage === w.id) : undefined;
+  // Une surface ou une longueur de plus sur un ouvrage déjà dit : en plus, ou à la place ? On demande (jamais deux surfaces).
+  if (deja && m && deja.quantite && m.unite !== "u" && uniteCompatible(deja.unite, m.unite)) {
+    const total = String(Math.round((Number(num(deja.quantite)) + Number(m.quantite)) * 100) / 100);
+    const u = m.unite === "ml" ? "m" : m.unite;
+    return {
+      doute: {
+        question: `Tu as déjà ${deja.quantite.replace(".", ",")} ${deja.unite === "ml" ? "m" : (deja.unite ?? "")} pour « ${deja.mots} » : c'est ${m.quantite.replace(".", ",")} ${u} en plus, ou à la place ?`,
+        boutons: [
+          { label: `En plus (${total.replace(".", ",")} ${u} en tout)`, modifications: [{ type: "mesure", element: deja.id, quantite: total, unite: m.unite }] },
+          { label: `À la place (${m.quantite.replace(".", ",")} ${u})`, modifications: [{ type: "mesure", element: deja.id, quantite: m.quantite, unite: m.unite }] },
+        ],
+      },
+    };
+  }
+  return { modifications: [{ type: "ajouter", texte: t }] };
+}
+
+function sansDoublon(mods: Modification[]): Modification[] {
+  const vus = new Set<string>();
+  return mods.filter((m) => {
+    const k = JSON.stringify(m.type === "donnee" ? { t: m.type, c: m.cle } : m);
+    if (vus.has(k)) return false;
+    vus.add(k);
+    return true;
+  });
+}

@@ -382,7 +382,24 @@ export function AssistantMobiiz({
           else ratees.push(`« ${r.libelle} » n'est pas passé${e instanceof ApiError && e.message ? ` (${e.message})` : ""}`);
         }
       }
+      // LA FICHE CHANTIER (Greg, 29 novembre 2026 : « finalement, la pente est à 45° ») : ce que l'assistant ne sait pas faire
+      // sur une ligne part au serveur, qui le traduit en modifications de la fiche et recalcule toute la liste ; sa phrase
+      // (« Compris : pente 45° au lieu de 30°. Je recalcule. ») revient dans le fil. Jamais une phrase ajoutée comme un article.
+      const parLaFiche: string[] = [];
       for (const c of consignes) {
+        if (c.type === "incompris") {
+          try {
+            const q = await api<Quantitatif & { message?: string }>(`/v1/quantitatifs/${qid}/dire?ecran=1`, { method: "POST", body: { texte: c.texte } });
+            onUpdated(q);
+            t = q.ecran ?? t;
+            if (q.message) parLaFiche.push(q.message);
+          } catch (e) {
+            probleme = true;
+            if (e instanceof ApiError && e.status === 0) reseau = true;
+            else faites.push(c);
+          }
+          continue;
+        }
         if (c.type === "passer" || c.type === "ne_sait_pas") {
           if (premiere) {
             passeesApres = Array.from(new Set([...passeesApres, premiere.id]));
@@ -408,7 +425,7 @@ export function AssistantMobiiz({
       setOccupe(false);
       setVersion((v) => v + 1);
       const passe = libres.reponses.length === 0 && consignes.length > 0 && consignes.every((c) => c.type === "passer" || c.type === "ne_sait_pas");
-      const phrases = [repondues.length ? `C'est noté : ${resumeReponses(repondues)}.` : "", ratees.length ? `${ratees.join(", ")}.` : "", faites.length ? resumeConsignes(faites) : ""].filter(Boolean).join(" ");
+      const phrases = [repondues.length ? `C'est noté : ${resumeReponses(repondues)}.` : "", ratees.length ? `${ratees.join(", ")}.` : "", faites.length ? resumeConsignes(faites) : "", ...parLaFiche].filter(Boolean).join(" ");
       if (reseau) {
         // Le réseau a lâché en route : ce qui est passé se dit, le message revient dans la case si rien n'est passé.
         if (repondues.length === 0 && faites.length === 0) setSaisie(propre);
@@ -418,7 +435,7 @@ export function AssistantMobiiz({
       setMessages((m) => [...m, { de: "mobiiz", texte: `${passe ? "Pas de souci, on passe." : phrases || "C'est noté."}${probleme ? "" : suite(t, passeesApres)}` }]);
     },
      
-    [occupe, dictee, questions, lignes, annuler, courant, passer, appliquer, repondreDoc, passees, setSaisie],
+    [occupe, dictee, questions, lignes, annuler, courant, passer, appliquer, repondreDoc, passees, setSaisie, qid, onUpdated],
   );
 
   const active = questions[0] ?? null;

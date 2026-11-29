@@ -52,6 +52,9 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
   const texte = ecrit.replace(/[\p{L}]+/gu, (mot) => {
     if (mot.length < 4 || mot === mot.toUpperCase()) return mot;
     const cle = sansAccent(mot.toLowerCase());
+    // Un mot du métier dit avec d'autres accents (« châtières ») s'écrit comme au comptoir (« chatières »).
+    const ecrit = vocab.connus.get(cle);
+    if (ecrit && ecrit !== mot.toLowerCase() && sansAccent(ecrit) === cle && mot === mot.toLowerCase()) return ecrit;
     if (vocab.connus.has(cle) || MOTS_COURANTS.has(cle) || doutes.some((d) => d.mot === mot)) return mot;
     const choisi = choix[mot];
     if (choisi !== undefined) return choisi;
