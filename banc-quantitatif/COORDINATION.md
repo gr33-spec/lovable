@@ -256,3 +256,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
   cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
 - **LIBRE** (29 novembre 2026, banc du calcul, session_01Pqq8eTHwaxSuJqVpH5b8Ut) : fiche chantier (un seul chemin, une
   info donnée jamais redemandée, contrôle final) en ligne, site et API au commit 17c41c911. La branche de test est libre.
+- **JE POUSSE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : Mon site téléphone (plein écran, chantiers en fiche), carte « Mon site » de l'accueil, sites d'exemple, relance et purge des sessions groupées, catalogue de lancement et « Articles les plus fréquents ». Chaîne complète en cours.
