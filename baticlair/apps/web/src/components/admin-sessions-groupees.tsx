@@ -18,7 +18,7 @@ interface Catalogue { familles: Famille[]; produits: Produit[]; unites: { code: 
 interface SessionLigne { id: string; numero: number; famille: string; departement: string; clotureLe: string; statut: string; libelle: string; artisans: number; minimum: number; negoces: number; offres: number; reponsesAvant: string | null }
 interface Analyse { complete: boolean; fiable: boolean; manques: string[]; alertes: string[]; coutGlobalHt: number | null; detailHt: number | null }
 interface SessionDetail {
-  id: string; numero: number; famille: string; departement: string; statut: string; libelle: string; clotureLe: string; reponsesAvant: string | null; minimum: number;
+  id: string; numero: number; famille: string; departement: string; statut: string; libelle: string; clotureLe: string; reponsesAvant: string | null; relanceFaiteLe: string | null; minimum: number;
   groupements: { id: string; reference: string; artisans: number; quantite: number | null; unite: string | null }[];
   livraisons: { livraisons: number; retraits: number; communes: string[] };
   consultations: { id: string; nom: string; email: string; invitePar: number; envoyeLe: string | null; relanceLe: string | null; refuseLe: string | null; offreId: string | null }[];
@@ -439,7 +439,7 @@ function DetailSession({ id, onChange }: { id: string; onChange: () => void }) {
       </div>
       {data.statut === "ouverte" ? (
         <Button variant="secondary" pending={pending} className="self-start" onClick={() => window.confirm("Clôturer cette session maintenant (essai) ? Les négoces seront consultés si le minimum est atteint.") && faire(`${id}/cloture`)}>
-          Clôturer maintenant (essai)
+          Clôturer la session maintenant (essai)
         </Button>
       ) : null}
       {data.consultations.length ? (
@@ -455,9 +455,15 @@ function DetailSession({ id, onChange }: { id: string; onChange: () => void }) {
         </div>
       ) : null}
       {data.statut === "consultation" ? (
-        <Button variant="secondary" pending={pending} className="self-start" onClick={() => faire(`${id}/fin-du-delai`)}>
-          Fin du délai maintenant (essai)
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {/* Site de test : les tâches planifiées n'y tournent pas ; ces gestes les remplacent (refusés en production). */}
+          <Button variant="secondary" pending={pending} disabled={!!data.relanceFaiteLe} onClick={() => window.confirm("Relancer maintenant les négoces qui n'ont pas encore répondu (essai) ? Une seule relance par session.") && faire(`${id}/relance`)}>
+            {data.relanceFaiteLe ? `Négoces relancés le ${date(data.relanceFaiteLe)}` : "Relancer les négoces maintenant (essai)"}
+          </Button>
+          <Button variant="secondary" pending={pending} onClick={() => faire(`${id}/fin-du-delai`)}>
+            Fin du délai maintenant (essai)
+          </Button>
+        </div>
       ) : null}
       {data.doublons.length ? (
         <p role="alert" className="rounded-2xl bg-warn-bg p-3 text-[15px] font-semibold">

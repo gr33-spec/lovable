@@ -693,6 +693,7 @@ export class SessionsGroupeesService {
       clotureLe: s.clotureLe.toISOString(),
       reponsesAvant: s.reponsesAvant?.toISOString() ?? null,
       relanceLe: s.relanceLe?.toISOString() ?? null,
+      relanceFaiteLe: s.relanceFaiteLe?.toISOString() ?? null,
       minimum: s.minimumArtisans,
       // L'admin voit qui participe ; les artisans entre eux, jamais.
       groupements: groupements.map((g) => ({ id: g.id, reference: g.reference?.libelle ?? g.nom, artisans: new Set(g.besoins.map((b) => b.companyId)).size, quantite: g.reference ? quantiteComparee(g.besoins.reduce((t, b) => t + Number(b.quantite), 0), g.reference.uniteComparaison) : null, unite: g.reference ? (uniteComparaison(g.reference.uniteComparaison)?.libelle ?? g.reference.uniteComparaison) : null })),
@@ -740,6 +741,21 @@ export class SessionsGroupeesService {
     const r = await this.cloturer(id);
     await this.envoyerLesConsultations();
     return { etat: r };
+  }
+
+  /**
+   * « Relancer les négoces maintenant » (admin, site de test : les tâches planifiées ne tournent pas sur la prévisualisation).
+   * La même relance que celle de mi-délai, une seule fois par session, aux seuls négoces qui n'ont ni répondu ni refusé.
+   */
+  async relancerMaintenant(id: string, production: boolean) {
+    if (production) throw new DomainError("forbidden", "Not in production", { reason: "production" });
+    if (!isUuid(id)) throw notFound("Session");
+    const s = await this.prisma.agSession.findUnique({ where: { id }, select: { statut: true, relanceFaiteLe: true } });
+    if (!s) throw notFound("Session");
+    if (s.statut !== "consultation") throw conflit("pas_en_consultation", "La relance ne se fait que pendant la consultation des négoces.");
+    if (s.relanceFaiteLe) throw conflit("deja_relance", "Les négoces de cette session ont déjà été relancés.");
+    const relances = await this.relancer(id);
+    return { relances, session: await this.adminSession(id) };
   }
 
   /** « Fin du délai maintenant » (admin, site de test) : la session passe à la comparaison sans attendre l'échéance. */
