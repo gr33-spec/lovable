@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
 
 /**
@@ -35,6 +36,7 @@ async function inscrire(page: Page) {
   await expect(page.getByRole("heading", { name: /^Bonjour Lise/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
   expect((await apiJson(page, "POST", "/v1/me/guide/vu")).status).toBeLessThan(300);
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: "3 rue des Ajoncs, 35000 Rennes", siret: "73282932000074", phone: "0299000000", email: null })).status).toBe(200);
+  await ouvrirCatalogueDeTest(page, "35000");
   await confirmerEmail(page, email);
   await page.goto("/");
 }
@@ -135,7 +137,8 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
     await nav.getByRole("link", { name: "Messages" }).click();
   } else await page.goto("/messages");
   await page.getByRole("link", { name: /^Mon site, Paul Client, non lu/ }).click();
-  await expect(page.getByText("Une fuite sur mon toit")).toBeVisible();
+  // Sur ordinateur, la liste (aperçu) et le message ouvert montrent tous deux le texte : on regarde le message ouvert.
+  await expect(page.getByText("Une fuite sur mon toit").last()).toBeVisible();
   // Et la cloche l'a dit aussi.
   const alertes = (await apiJson<{ items: { titre: string }[] }>(page, "GET", "/v1/alertes")).body.items.map((a) => a.titre);
   expect(alertes).toContain("Nouvelle demande depuis ton site");
@@ -147,8 +150,14 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
   // Les anciens liens marchent toujours.
   await page.goto("/chantiers?vue=suivi");
   await expect(page.getByRole("heading", { name: "Mes demandes", level: 1 })).toBeVisible();
+  // Greg, 29 novembre 2026 : l'ancienne page « Mes besoins groupés » n'existe plus ; son adresse mène à Demandes › Groupées.
   await page.goto("/achats-groupes/mes-besoins");
-  await expect(page.getByRole("heading", { name: "Mes besoins groupés", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/demandes\?type=groupees$/);
+  // Les anciens groupés (commande du mois, formulaire d'octobre) ne s'ouvrent plus, même par leur adresse.
+  for (const ancien of ["/groupe", "/achats-groupes/lancer"]) {
+    await page.goto(ancien);
+    await expect(page, ancien).toHaveURL(/\/achats-groupes$/);
+  }
   await page.goto("/chantiers");
   await expect(page.getByRole("heading", { name: "Quantitatifs", level: 1 })).toBeVisible();
 });

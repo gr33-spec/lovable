@@ -8,7 +8,7 @@ import { CARTE, LigneZone, Note, VerificationEntreprise, Volumes } from "@/compo
 import { Button, INPUT, PageTitle } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
-import { CASE_UNE_LIGNE, dateCourte, dateLongue, DELAI_MIN_JOURS_AG, jourDans, libelleLot, PHRASE_ADRESSE_PRIVEE, zoneLisible, type BesoinV1, type CompatibiliteV1, type EtatV1, type ProduitV1 } from "@/lib/ag-v1";
+import { CASE_UNE_LIGNE_SESSION, dateCourte, jourDans, libelleLot, PHRASE_ADRESSE_PRIVEE, zoneLisible, type BesoinV1, type CompatibiliteV1, type EtatV1, type ProduitV1 } from "@/lib/ag-v1";
 
 type Etape = "produit" | "quantite" | "resultat" | "raison" | "verification" | "confirmer";
 
@@ -202,7 +202,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
   const [lieu, setLieu] = useState("");
   // Sessions (29 novembre 2026) : la clôture est celle de la session ; aucune date à choisir (une date est tout de même
   // envoyée au serveur, jamais montrée ni utilisée pour regrouper).
-  const [dateBesoin, setDateBesoin] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : etat.sessions ? jourDans(30) : ""));
+  const [dateBesoin] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : jourDans(30)));
   const [contraintes, setContraintes] = useState("");
   const [compat, setCompat] = useState<CompatibiliteV1 | null>(null);
   const [rejoindre, setRejoindre] = useState<string | null>(null);
@@ -267,7 +267,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
     }
   }
 
-  const manqueQuantite = [!reception ? "livraison ou retrait" : null, lieu.trim().length < 3 ? "le lieu" : null, !dateBesoin ? "la date de besoin" : null].filter(Boolean);
+  const manqueQuantite = [!reception ? "livraison ou retrait" : null, lieu.trim().length < 3 ? "le lieu" : null].filter(Boolean);
   const bloque =
     etape === "produit" && produit && !complet
       ? "Choisis toutes les caractéristiques pour continuer."
@@ -288,7 +288,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
                   : etape === "confirmer" && !coche
                     ? "Coche la case pour confirmer."
                     : null;
-  const titre = etape === "produit" ? (verrouille ? "Ajoute ta quantité" : "Choisis précisément le produit") : etape === "quantite" ? "Où et pour quand ?" : etape === "resultat" ? (compat?.compatible ? "Un achat groupé correspond" : "Aucun achat groupé compatible pour le moment") : etape === "raison" ? "Pourquoi cet achat groupé ne te convient pas ?" : etape === "verification" ? "Ton entreprise" : "Confirmer mon besoin";
+  const titre = etape === "produit" ? (verrouille ? "Ajoute ta quantité" : "Choisis précisément le produit") : etape === "quantite" ? "Livraison ou retrait" : etape === "resultat" ? (compat?.compatible ? "Un achat groupé correspond" : "Aucun achat groupé compatible pour le moment") : etape === "raison" ? "Pourquoi cet achat groupé ne te convient pas ?" : etape === "verification" ? "Ton entreprise" : "Confirmer mon besoin";
 
   return (
     <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-[40rem]">
@@ -361,16 +361,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
             </div>
             <LigneZone zone={etat.zone} />
             <Note>{PHRASE_ADRESSE_PRIVEE}</Note>
-            {etat.sessions ? (
-              <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <label htmlFor="ag-date" className="text-[14px] font-semibold">
-                  J&apos;ai besoin de ces matériaux avant le
-                </label>
-                <input id="ag-date" type="date" min={jourDans(DELAI_MIN_JOURS_AG)} value={dateBesoin} onChange={(e) => setDateBesoin(e.target.value)} className={INPUT} />
-              </div>
-            )}
+            <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>
             <div className="flex flex-col gap-2">
               <label htmlFor="ag-contraintes" className="text-[14px] font-semibold">
                 Contraintes de livraison (facultatif)
@@ -385,7 +376,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
         compat.compatible ? (
           <div className={`${CARTE} flex flex-col gap-3 p-4`}>
             <p className="text-[15px] text-muted">
-              Zone : {zoneLisible(compat.compatible.zone)} · ouvert jusqu&apos;au {dateCourte(compat.compatible.ouvertJusquau)}
+              Zone : {zoneLisible(compat.compatible.zone)} · clôture de la session le {dateCourte(compat.compatible.ouvertJusquau)}
             </p>
             <Volumes achat={compat.compatible} comprendre />
             {identique ? (
@@ -402,9 +393,8 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
             {compat.ouverture.possible ? (
               <p className="text-[16px] leading-relaxed">
                 {compat.urgent ? <span className="mb-2 block text-[15px] font-semibold text-warn">{compat.urgent}</span> : null}
-                {compat.session
-                  ? `Ton besoin rejoint la session ${compat.session.famille.toLowerCase()}${compat.session.clotureLe ? ` : clôture le ${dateCourte(compat.session.clotureLe)}` : ""}. D'autres artisans de ${compat.zone.nom} la rejoignent. Sans engagement d'achat : tu recevras l'offre obtenue par Mobiiz.`
-                  : `Tu peux ouvrir ce besoin jusqu'au ${dateCourte(compat.ouverture.ouvertJusquau)}. D'autres entreprises de ${compat.zone.nom} pourront le rejoindre. Ce n'est pas une commande : tu décideras après réception d'une offre complète.`}
+                {/* Sessions seulement (Greg, 29 novembre 2026) : l'ancienne ouverture libre « jusqu'au … » n'existe plus. */}
+                {`Ton besoin rejoint la session ${(compat.session?.famille ?? "de ton département").toLowerCase()}${compat.session?.clotureLe ? ` : clôture le ${dateCourte(compat.session.clotureLe)}` : ""}. D'autres artisans de ${compat.zone.nom} la rejoignent. Sans engagement d'achat : tu recevras l'offre obtenue par Mobiiz.`}
               </p>
             ) : (
               <p role="alert" className="text-[16px] font-semibold text-danger">
@@ -439,13 +429,13 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
               {quantiteLisible} · lot {libelleLot(produit.lot)}
             </p>
             <p className="text-[15px] text-muted">
-              Zone {zoneLisible(compat.zone)} · {compat.session?.clotureLe ? `session du ${dateCourte(compat.session.clotureLe)}` : `avant le ${dateCourte(dateBesoin)}`} · {reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
+              Zone {zoneLisible(compat.zone)} · {compat.session?.clotureLe ? `session du ${dateCourte(compat.session.clotureLe)}` : "session de ton département"} · {reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
             </p>
-            <p className="mt-1 text-[15px] font-bold">{compat.session ? "Rejoindra la session après confirmation" : rejoindre ? "Rejoindra cet achat groupé après confirmation" : "Ouvrira un nouvel achat groupé après confirmation"}</p>
+            <p className="mt-1 text-[15px] font-bold">{/* Sessions seulement (Greg, 29 novembre 2026). */}{"Rejoindra la session après confirmation"}</p>
           </div>
           <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
             <input type="checkbox" checked={coche} onChange={(e) => setCoche(e.target.checked)} className="mt-1 size-5 shrink-0 accent-accent" />
-            <span className="text-[15px] leading-relaxed">{CASE_UNE_LIGNE(dateLongue(dateBesoin))}</span>
+            <span className="text-[15px] leading-relaxed">{CASE_UNE_LIGNE_SESSION}</span>
           </label>
         </>
       ) : null}
@@ -492,9 +482,15 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
           )
         ) : null}
         {etape === "raison" ? (
-          <Button className="w-full" disabled={!raison} onClick={() => { setApresRaison(true); setEtape(raison === "produit" ? "produit" : "quantite"); }}>
-            {raison === "produit" ? "Préciser la caractéristique" : raison === "reception" ? "Changer livraison ou retrait" : "Changer ma date"}
-          </Button>
+          <>
+            <Button className="w-full" disabled={!raison} onClick={() => { setApresRaison(true); setEtape(raison === "produit" ? "produit" : "quantite"); }}>
+              {raison === "produit" ? "Préciser la caractéristique" : raison === "reception" ? "Changer livraison ou retrait" : "Changer ma date"}
+            </Button>
+            {/* Greg, 29 novembre 2026 : toujours un retour ; on peut finalement rejoindre l'achat. */}
+            <Button variant="secondary" className="w-full" onClick={() => setEtape("resultat")}>
+              Revenir à cet achat groupé
+            </Button>
+          </>
         ) : null}
         {etape === "verification" ? (
           <Button className="w-full" disabled={!etat.verification.complete} onClick={() => setEtape("confirmer")}>

@@ -1,11 +1,12 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect } from "react";
 import { FormulaireAchatGroupe } from "@/components/achat-groupe";
 import { BackButton, PageTitle, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { AchatOuvert } from "@/lib/achat-groupe";
+import { useAgV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 /**
@@ -34,6 +35,14 @@ function Lancer() {
 }
 
 export default function LancerPage() {
+  // Greg, 29 novembre 2026 : l'ancien « Proposer un besoin groupé » (date libre, négoces choisis) n'est plus accessible
+  // quand le groupé par sessions est allumé, même par son adresse : il renvoie aux achats groupés.
+  const { etat: sessions } = useAgV1();
+  const router = useRouter();
+  useEffect(() => {
+    if (sessions) router.replace("/achats-groupes");
+  }, [sessions, router]);
+  if (sessions !== null) return <Skeleton card="h-56" lines={2} label="Chargement des achats groupés…" />;
   return (
     <Suspense>
       <Lancer />

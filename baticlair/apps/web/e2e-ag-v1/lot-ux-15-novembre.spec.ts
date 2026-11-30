@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
 
 /**
@@ -8,7 +9,6 @@ import { confirmerEmail } from "../e2e/confirmer-email";
  * d'entreprises, sans aucun nom (lots G et H), la date de besoin réagit tout de suite (lot E).
  */
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-const jourDans = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 async function apiJson<T = unknown>(page: Page, method: string, url: string, body?: unknown): Promise<{ status: number; body: T }> {
   return page.evaluate(
@@ -35,6 +35,7 @@ async function inscrire(page: Page) {
   await expect(page.getByRole("heading", { name: /^Bonjour Lise/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
   expect((await apiJson(page, "POST", "/v1/me/guide/vu")).status).toBeLessThan(300);
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: "3 rue des Ajoncs, 35000 Rennes", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
+  await ouvrirCatalogueDeTest(page, "35000");
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   await confirmerEmail(page, email);
   return email;
@@ -104,7 +105,7 @@ test("Compte et sécurité : « Modifier mon mot de passe » ; l'actuel faux est
   expect((await essai("nouveau-motdepasse")).status).toBe(200);
 });
 
-test("un besoin groupé publié : la date réagit tout de suite, puis l'accueil le montre avec son type, son volume et le nombre d'entreprises, sans aucun nom", async ({ page }) => {
+test("un besoin groupé publié : pas de date à choisir (session), puis l'accueil le montre avec son type, son volume et le nombre d'entreprises, sans aucun nom", async ({ page }) => {
   test.setTimeout(120_000);
   await inscrire(page);
   expect((await apiJson(page, "POST", "/v1/ag/habilitation", { role: "dirigeant" })).status).toBe(200);
@@ -124,23 +125,14 @@ test("un besoin groupé publié : la date réagit tout de suite, puis l'accueil 
   await page.getByRole("button", { name: "Continuer avec 1 article" }).click();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel(/Lieu de livraison/).fill("Rennes");
-  const date = page.getByLabel("J'ai besoin de ces matériaux avant le");
-  // Trop proche : l'erreur se lit sous la date, tout de suite, sans attendre le serveur.
-  await date.fill(jourDans(3));
-  await expect(page.getByText(/Choisis une date au moins 7 jours après aujourd'hui/)).toBeVisible();
-  // Corrigée : l'erreur disparaît aussitôt ; une date proche est dite urgente, sans promesse.
-  const debut = Date.now();
-  await date.fill(jourDans(10));
-  await expect(page.getByText(/Choisis une date au moins 7 jours après aujourd'hui/)).toHaveCount(0);
-  await expect(page.getByText(/^Date proche :/)).toBeVisible();
-  // (Les appareils du parcours partagent la base : le premier ouvre l'achat, les suivants le rejoignent.)
-  await expect(page.getByText(/^(Ouvre un nouvel achat groupé|Rejoint un achat groupé ouvert)$/)).toBeVisible();
-  const latence = Date.now() - debut;
-  test.info().annotations.push({ type: "latence-date-ms", description: String(latence) });
-  expect(latence, "le changement de date se voit en moins de trois secondes").toBeLessThan(3000);
-  await date.fill(jourDans(40));
-  await expect(page.getByText(/^Date proche :/)).toHaveCount(0);
-  await expect(page.getByText(/Fin des participations le/)).toBeVisible();
+  // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
+  await page.getByLabel(/Lieu de livraison/).blur();
+  // Sessions (Greg, 29 novembre 2026 ; RÈGLE CHANGÉE : avant, une date de besoin, « Date proche », « Fin des participations ») :
+  // plus de date à choisir ; la clôture est celle de la session.
+  await expect(page.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);
+  await expect(page.getByText(/^Pas de date à choisir/)).toBeVisible();
+  await expect(page.getByText(/^(Entre dans la session de ton département|Rejoint un achat groupé ouvert)$/)).toBeVisible();
+  await expect(page.getByText(/Clôture de la session le/)).toBeVisible();
   const cond = page.getByRole("button", { name: /^Confirmer \d+ pièces par palette/ });
   if (await cond.count()) await cond.click();
   await page.getByRole("checkbox", { name: /Je confirme que cette quantité correspond à un besoin réel/ }).check();
