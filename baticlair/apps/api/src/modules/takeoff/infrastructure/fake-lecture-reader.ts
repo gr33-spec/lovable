@@ -56,7 +56,7 @@ export class FakeLectureReader implements LectureReader {
     const hit = this.recorded.find((r) => r.marker.test(text));
     // Le faux couvreur (tests en local) : un devis réel déjà lu par le vrai modèle, rendu tel quel (« JEU-FC-<nom> »).
     const fc = process.env.FAUX_COUVREUR_LECTURES && process.env.NODE_ENV !== "production" ? /\bJEU-FC-([\w-]+)\b/.exec(text) : null;
-    const enregistree = fc ? lectureDuFauxCouvreur(process.env.FAUX_COUVREUR_LECTURES!, fc[1]!) : null;
+    const enregistree = fc ? avecLaLigneDuRepere(lectureDuFauxCouvreur(process.env.FAUX_COUVREUR_LECTURES!, fc[1]!), text) : null;
     const lue = enregistree ?? (hit ? structuredClone(hit.lecture) : lectureSimulee(request));
     // Comme le vrai lecteur : une tranche ne rend que ses lignes (modèle rapide), la synthèse tout sauf les lignes.
     const lecture: LectureDevis =
@@ -397,6 +397,15 @@ export function lectureSimulee(request: LectureRequest): LectureDevis {
     }
   }
   return lecture;
+}
+
+/** La ligne du repère « JEU-FC-… » n'est pas du devis : elle est lue « hors quantitatif », pour qu'une ligne lue réponde à chaque ligne envoyée. */
+function avecLaLigneDuRepere(lecture: LectureDevis | null, text: string): LectureDevis | null {
+  if (!lecture) return null;
+  const envoyees = text.split("\n").filter((l) => l.trim()).length;
+  const lignes = [...lecture.lignes];
+  while (lignes.length < envoyees) lignes.push({ ref: String(lignes.length + 1), designation: "Référence du devis", quantite: null, unite: null, role: "hors_quantitatif", fournitures: [] });
+  return { ...lecture, lignes };
 }
 
 function lectureDuFauxCouvreur(dossier: string, nom: string): LectureDevis | null {
