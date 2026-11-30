@@ -84,11 +84,9 @@ juste, quelles que soient l'entrée et le nombre de corrections.
 - Un seul chemin : toutes les phrases de l'assistant de la liste passent par la fiche ; « Annuler » remet la fiche d'avant la phrase.
 - Une info déjà donnée n'est jamais redemandée : vérifié sur chaque conversation du banc (cas réel : « 54 m² » dit, surface redemandée).
 - Contrôle final : doublons et « une seule surface » ne portent que sur ce que l'artisan a dit ou ajouté (lignes `voix:` et `ditN:`) ; les lignes du devis restent telles qu'écrites.
+- Tous les chemins d'envoi passent par le contrôle : validation, « Envoyer une partie », envoi et renvoi à un négoce, PDF téléchargé. Un envoi bloqué montre la carte « À régler avant l'envoi » (question et boutons) sur la liste ; les choix d'un doute sont de vrais boutons.
 - Banc conversationnel : 23 conversations, 97 tests verts. Serveur : 7 tests. Banc du calcul : 99 sur 99.
 
 À faire ensuite :
 
-- les choix d'un doute en vrais boutons dans le fil (aujourd'hui, ils sont écrits dans la phrase) ;
-- la phrase précise du contrôle final affichée sur l'écran de la liste ;
-- l'envoi d'une partie de la liste, qui ne passe pas encore par le contrôle ;
 - la dictée exacte de Greg du 29 novembre à mettre au banc.

@@ -143,6 +143,35 @@ describe("la fiche chantier, par l'API", () => {
   }, 120_000);
 });
 
+describe("le même contrôle sur tous les chemins d'envoi (Greg, 29 novembre 2026)", () => {
+  it("« Envoyer une partie », l'envoi à un négoce et le PDF téléchargé : le défaut arrête tout ; une partie sans le défaut part ; l'aperçu se voit toujours", async () => {
+    const agent = await artisan();
+    const e = await dicter(agent, "60 m² d'ardoise 32x22 avec une pente de 20° et 12 m de gouttière zinc demi-ronde dév. 33");
+    const vue = (await agent.get(`/v1/quantitatifs/${e.id}`).expect(200)).body as { a_chiffrer?: { id: string; libelle: string }[]; lignes: { id: string; libelle: string }[] };
+    const ardoise = (vue.a_chiffrer ?? []).find((q) => /ardoise/i.test(q.libelle));
+    expect(ardoise, JSON.stringify(vue).slice(0, 600)).toBeTruthy();
+    const autre = e.lignes.find((l) => /goutti/i.test(l.libelle));
+    expect(autre, liste(e).join(" | ")).toBeTruthy();
+    const s = (await agent.post("/v1/suppliers").send({ name: "Kerbrat", email: "devis@kerbrat.example" }).expect(201)).body as { id: string };
+    // Une partie qui contient l'ardoise : refusée, la phrase du contrôle, rien de créé.
+    const partie = await agent.post(`/v1/projects/${e.projetId}/price-requests`).send({ supplierIds: [s.id], articles: [`quote:${ardoise!.id}`, autre!.id] });
+    expect(partie.status).toBe(400);
+    expect(JSON.stringify(partie.body)).toMatch(/controle_final/);
+    expect(JSON.stringify(partie.body)).toMatch(/il faut 25° au moins/);
+    // Le PDF téléchargé : refusé aussi ; l'aperçu se voit toujours.
+    expect((await agent.get(`/v1/projects/${e.projetId}/demande-de-devis.pdf`)).status).toBe(400);
+    expect((await agent.get(`/v1/projects/${e.projetId}/demande-de-devis.pdf?apercu=1`)).status).toBe(200);
+    // Une partie sans l'ardoise : elle part (le défaut ne la concerne pas).
+    const gouttiere = await agent.post(`/v1/projects/${e.projetId}/price-requests`).send({ supplierIds: [s.id], articles: [autre!.id] });
+    expect(gouttiere.status, JSON.stringify(gouttiere.body).slice(0, 300)).toBe(201);
+    // L'envoi au négoce relit la liste au moment où elle part : toujours bon pour la gouttière.
+    const destinataire = (gouttiere.body as { recipients: { id: string }[] }).recipients[0]!.id;
+    const envoi = await agent.post(`/v1/price-request-recipients/${destinataire}/send`);
+    expect(envoi.status, JSON.stringify(envoi.body).slice(0, 300)).toBeLessThan(500);
+    expect(JSON.stringify(envoi.body)).not.toMatch(/controle_final/);
+  }, 120_000);
+});
+
 describe("un seul chemin : une liste saisie à la main passe aussi par la fiche", () => {
   it("lignes reprises telles quelles : « mets 6 sacs de colle », « ajoute 2 chatières », « enlève la colle » ; rien ne disparaît en route", async () => {
     const agent = await artisan();

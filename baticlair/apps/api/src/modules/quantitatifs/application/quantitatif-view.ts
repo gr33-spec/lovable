@@ -1,4 +1,4 @@
-import { LOTS_KEY, lotsRetenus, METIER_NAMES, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
+import { DOUTE_EN_ATTENTE, LOTS_KEY, lotsRetenus, METIER_NAMES, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
 import type { ReviewedTakeoff } from "../../takeoff/index.js";
 
 /**
@@ -150,5 +150,21 @@ export function quantitatifView(
     peut_partir: purchase.canValidate,
     /** L'artisan a validé la liste : elle peut partir en demande de prix. */
     valide: takeoff.status === "validated",
+    /**
+     * Le doute de la fiche chantier en attente (Greg, 29 novembre 2026) : la question du contrôle avant l'envoi, ou « en plus,
+     * ou à la place ? ». Ses boutons se touchent comme les autres questions ; chacun repart par `dire` (son libellé).
+     */
+    doute: douteDeLaVue(takeoff.answers[DOUTE_EN_ATTENTE]),
   };
+}
+
+function douteDeLaVue(brut: unknown): { question: string; boutons: string[] } | null {
+  if (typeof brut !== "string") return null;
+  try {
+    const d = JSON.parse(brut) as { question?: unknown; boutons?: { label?: unknown }[] };
+    if (typeof d.question !== "string") return null;
+    return { question: d.question, boutons: (d.boutons ?? []).map((b) => (typeof b.label === "string" ? b.label : "")).filter(Boolean) };
+  } catch {
+    return null;
+  }
 }

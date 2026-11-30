@@ -1007,9 +1007,26 @@ export class TakeoffService {
   }
 
   /** Le contrôle final de la liste (texte brut, unités, doublons, pente et format, une seule surface), avant tout envoi. */
-  async controle(tenant: TenantContext, takeoffId: string): Promise<ProblemeDeControle[]> {
+  async controle(tenant: TenantContext, takeoffId: string, selection: readonly string[] | null = null): Promise<ProblemeDeControle[]> {
     const { ref, fiche, ids, reviewed } = await this.ficheDuQuantitatif(tenant, takeoffId);
-    return controleFinal(ref, fiche, { purchase: reviewed.purchase }, ids);
+    return controleFinal(ref, fiche, { purchase: reviewed.purchase }, ids, selection && selection.length > 0 ? new Set(selection) : null);
+  }
+
+  /**
+   * LE MÊME CONTRÔLE SUR TOUS LES CHEMINS D'ENVOI (Greg, 29 novembre 2026) : la validation, « Envoyer une partie », l'envoi
+   * (ou le renvoi) à un négoce, le PDF téléchargé. Un défaut : rien ne part, la question revient dans la conversation
+   * (ses boutons valent leurs modifications de la fiche) et le refus porte la phrase à afficher sur l'écran de la liste.
+   */
+  async exigerLeControle(tenant: TenantContext, takeoffId: string, selection: readonly string[] | null = null): Promise<void> {
+    const problemes = await this.controle(tenant, takeoffId, selection);
+    if (problemes.length === 0) return;
+    await this.takeoffs.setAnswer(tenant, takeoffId, "conversation:doute", JSON.stringify(problemes[0]!.doute));
+    throw validationFailed(problemes[0]!.doute.question, {
+      reason: "controle_final",
+      phrase: problemes[0]!.doute.question,
+      count: problemes.length,
+      problemes: problemes.map((p) => ({ code: p.code, texte: p.texte, question: p.doute.question, boutons: p.doute.boutons.map((b) => b.label) })),
+    });
   }
 
   /**
@@ -1566,11 +1583,7 @@ export class TakeoffService {
     }
     // LE CONTRÔLE FINAL (Greg, 29 novembre 2026) : une phrase dite, des pièces en m², un doublon, une pente qui refuse le
     // format, deux surfaces : rien ne part ; la question revient dans la conversation (ses boutons valent leurs modifications).
-    const problemes = await this.controle(tenant, takeoff.id);
-    if (problemes.length > 0) {
-      await this.takeoffs.setAnswer(tenant, takeoff.id, "conversation:doute", JSON.stringify(problemes[0]!.doute));
-      throw validationFailed(problemes[0]!.doute.question, { reason: "controle_final", phrase: problemes[0]!.doute.question, count: problemes.length, problemes: problemes.map((p) => ({ code: p.code, texte: p.texte, question: p.doute.question, boutons: p.doute.boutons.map((b) => b.label) })) });
-    }
+    await this.exigerLeControle(tenant, takeoff.id);
     await this.takeoffs.setStatus(tenant, takeoff.id, "validated");
     // §45.6 : chaque ligne tombée en « à préciser avec vous » est journalisée, avec la raison.
     for (const q of purchase.toQuote) {

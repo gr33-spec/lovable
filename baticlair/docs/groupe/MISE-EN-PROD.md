@@ -157,9 +157,18 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
 - **Claude Code** pose `CONTACT_RENVOI_VERS`, `EMAIL_EXPEDITEUR=contact` et `EMAIL_DOMAINE=mobiiz.fr`. Il vérifie
   ensuite qu'un e-mail écrit à contact@mobiiz.fr arrive dans la boîte d'alerte.
 
-**13. Webhook Stripe.** **Greg** crée, dans Stripe live, le webhook vers l'API de production, avec les six
-événements de `docs/groupe/STRIPE.md` (dont `charge.refunded`, pour le registre du parrainage), et pose
-`STRIPE_WEBHOOK_SECRET`. **Claude Code** vérifie qu'un événement de test est reçu.
+**13. Webhook Stripe.** **Greg** crée, dans Stripe **live** (Développeurs › Webhooks), le point de terminaison
+`https://<API de production>/v1/abonnement/stripe/webhook` et coche ces **six** événements, pas un de moins :
+- `checkout.session.completed` : l'abonnement démarre après le paiement ;
+- `invoice.paid` : chaque paiement confirmé (facture, et registre du parrainage) ;
+- `invoice.payment_failed` : paiement refusé (alerte, abonnement en défaut) ;
+- `customer.subscription.updated` : changement de formule, résiliation programmée ;
+- `customer.subscription.deleted` : fin de l'abonnement ;
+- `charge.refunded` : **obligatoire**, le registre des parrainages note les remboursements (sans lui, un filleul
+  remboursé compterait encore comme payé).
+
+Il pose ensuite `STRIPE_WEBHOOK_SECRET` (`whsec_…` du point de terminaison live). **Claude Code** vérifie qu'un
+événement de test est reçu en 200 (un 403 = mauvais secret). Détail : `docs/groupe/STRIPE.md`, étape 8.
 
 **14. Sauvegarde rebranchée sur la production.**
 - **Greg** :
@@ -175,6 +184,19 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
   - lance le workflow à la main et lit « Test de restauration » ;
   - vérifie le rapport dans Admin (`GET /v1/admin/sauvegarde`).
 - Garder ou arrêter la sauvegarde du site de test : décision de Greg.
+- **Sauvegarde à heure fixe** (Greg, 30 novembre 2026). Constat : GitHub retarde ses horaires (la nuit du 28, rien ;
+  celle du 29, partie à 11 h 27 au lieu de 3 h 17). Au jour J, une tâche planifiée Vercel de PRODUCTION (elle part à
+  l'heure) déclenche la sauvegarde ; l'horaire GitHub (`17 2 * * *`) reste en secours, et la veille du matin reste.
+  - **Greg** crée sur GitHub un jeton « fine-grained » : dépôt `gr33-spec/lovable` seulement, droit « Actions : Read and
+    write » et rien d'autre, durée 1 an (noter la date de fin dans son agenda ; un jeton expiré se voit par l'alerte de
+    la veille). Il le pose dans Vercel, projet de l'API, environnement **Production** seulement, variable sensible
+    `GITHUB_SAUVEGARDE_JETON`. Il ne l'écrit nulle part ailleurs.
+  - **Claude Code** ajoute alors (code, tests, chaîne verte) : une route `GET /v1/internal/sauvegarde/declencher`
+    (secret de la tâche, `CRON_SECRET`, comme les autres tâches) qui lance `sauvegarde-base.yml` sur `main` par l'API
+    GitHub (`workflow_dispatch`) avec ce jeton, sauf si une exécution a déjà démarré depuis 2 h UTC (pas de double
+    sauvegarde) ; une ligne dans `apps/api/vercel.json` : `{ "path": "/v1/internal/sauvegarde/declencher",
+    "schedule": "17 2 * * *" }` ; puis vérifie la première nuit (exécution « workflow_dispatch » à 2 h 17 UTC,
+    « Prévenir Mobiiz » vert).
 
 **15. Contrôles en ligne.**
 - **Claude Code** :

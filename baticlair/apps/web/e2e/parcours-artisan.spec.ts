@@ -3381,6 +3381,65 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-liste-voix.png`, fullPage: true });
 });
 
+async function quantitatifALaVoix(page: Page, dictee: string) {
+  await fausseDicteeContinue(page, [dictee]);
+  await signUp(page);
+  await page.goto("/chantiers/nouveau");
+  await page.getByRole("link", { name: /^À la voix/ }).click();
+  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" }).click();
+  await expect.poll(() => dicteeEntendue(page)).toBe(true);
+  await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
+  await ecran.getByRole("region", { name: "Ce que tu as dit" }).getByRole("button", { name: "Envoyer", exact: true }).click();
+  await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
+}
+
+test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'écran de la liste, avec de vrais boutons ; un toucher règle tout", async ({ page }) => {
+  await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 avec une pente de 20°");
+  await repondreAuxQuestions(page, async (q) => (/Quelle ardoise/.test(q) ? "Je ne sais pas" : null));
+  await calculerEtVoirMaListe(page);
+  const liste = page.getByRole("region", { name: "Liste des fournitures" });
+  await expect(liste).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  // L'envoi est bloqué : la question précise, en haut de la liste, et ses boutons (jamais « une chose ne va pas » seul).
+  const aRegler = page.getByRole("alert", { name: "À régler avant l'envoi" });
+  await expect(aRegler).toBeVisible({ timeout: 30_000 });
+  await expect(aRegler).toContainText("il faut 25° au moins");
+  const choix = aRegler.getByRole("group");
+  await expect(choix.getByRole("button")).toHaveText(["30°", "35°", "45°"]);
+  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-controle-avant-envoi.png`, fullPage: true });
+  await choix.getByRole("button", { name: "35°" }).click();
+  await expect(aRegler).toHaveCount(0, { timeout: 30_000 });
+  // La nouvelle pente rouvre ce que le calcul doit savoir (l'égout et les coupes) : la discussion reprend, sans l'ancien refus.
+  await expect(zoneDesQuestions(page).or(liste).first()).toBeVisible({ timeout: 30_000 });
+  if (await zoneDesQuestions(page).isVisible()) {
+    await expect(zoneDesQuestions(page).getByText(/il faut 25° au moins/)).toHaveCount(0);
+    await repondreAuxQuestions(page);
+    await calculerEtVoirMaListe(page);
+  }
+  await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  await expect(page.getByRole("alert", { name: "À régler avant l'envoi" })).toHaveCount(0);
+});
+
+test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons dans la discussion, le bouton touché vaut sa modification", async ({ page }) => {
+  await quantitatifALaVoix(page, "50 m² d'ardoise 32x22");
+  await repondreAuxQuestions(page, async (q) => (/Quelle ardoise/.test(q) ? "Je ne sais pas" : null));
+  await lancerLeCalcul(page);
+  const recap = page.getByRole("region", { name: "Récapitulatif" });
+  await expect(recap).toBeVisible({ timeout: 60_000 });
+  await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
+  await recap.getByRole("button", { name: "Envoyer le message" }).click();
+  const choix = recap.getByRole("group", { name: "Choisis" });
+  await expect(choix.getByRole("button")).toHaveText(["En plus (70 m² en tout)", "À la place (20 m²)"], { timeout: 30_000 });
+  // Plus jamais les choix écrits dans la phrase (« « En plus » ou « À la place » ? »).
+  await expect(recap.getByText(/» ou «/)).toHaveCount(0);
+  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-doute-boutons.png` });
+  await choix.getByRole("button", { name: "En plus (70 m² en tout)" }).click();
+  await expect(recap.getByText("Compris : « Ardoise 32x22 » : 70 m² au lieu de 50 m². Je recalcule.")).toBeVisible({ timeout: 30_000 });
+  await expect(choix).toHaveCount(0);
+});
+
 test("la discussion (Greg, 16 novembre 2026) : une question à la fois, une réponse écrite va à SA question, confirmée en une ligne, jamais reposée", async ({ page }) => {
   await signUp(page);
   await createProject(page, "Toiture Kervella", "M. Kervella", "2 rue du Port, Lorient");

@@ -147,6 +147,8 @@ export function AssistantMobiiz({
   const champDicte = useChampDicte();
   const { saisie, setSaisie } = champDicte;
   const [propositions, setPropositions] = useState<LigneDecrite[]>(propositionsInitiales);
+  /** Les boutons du doute de la fiche chantier en attente (« en plus, ou à la place ? »). */
+  const [doute, setDoute] = useState<string[]>([]);
   useEffect(() => {
     ecrireStockage(cleFil, JSON.stringify({ messages: messages.slice(-60) }));
   }, [messages, cleFil]);
@@ -301,6 +303,7 @@ export function AssistantMobiiz({
       const propre = texte.trim();
       if (!propre || occupe) return;
       dictee.arreter();
+      setDoute([]);
       // Recette du 13 novembre 2026 (G21) : sans réseau, on le dit et la case garde ce qui est écrit ; rien n'est répondu à l'aveugle.
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         setMessages((m) => (m.at(-1)?.texte === PAS_DE_RESEAU ? m : [...m, { de: "mobiiz", texte: PAS_DE_RESEAU }]));
@@ -362,7 +365,9 @@ export function AssistantMobiiz({
           t = q.ecran ?? t;
           // « Annuler la dernière modification » : la fiche d'avant cette phrase revient (le serveur la garde).
           if (q.annulable) nouveaux.push({ libelle: `« ${resteTexte} »`, corps: [{ action: "annuler_fiche" }] });
-          if (q.message) parLaFiche.push(`${q.message}${q.boutons?.length ? ` ${q.boutons.map((b) => `« ${b} »`).join(" ou ")} ?` : ""}`);
+          if (q.message) parLaFiche.push(q.message);
+          // Un doute de la fiche chantier : ses choix sont de vrais boutons, sous le message (Greg, 29 novembre 2026).
+          setDoute(q.boutons ?? []);
         } catch (e) {
           probleme = true;
           if (e instanceof ApiError && e.status === 0) reseau = true;
@@ -409,6 +414,26 @@ export function AssistantMobiiz({
     [occupe, dictee, questions, lignes, annuler, courant, passer, appliquer, repondreDoc, passees, setSaisie, qid, onUpdated],
   );
 
+  /** Un bouton du doute : son libellé part tel quel à la fiche, qui applique ses modifications. */
+  const choisirDoute = async (libelle: string) => {
+    if (occupe) return;
+    setDoute([]);
+    setMessages((m) => [...m, { de: "moi", texte: libelle }]);
+    setOccupe(true);
+    try {
+      const q = await api<Quantitatif & { message?: string; boutons?: string[]; annulable?: boolean }>(`/v1/quantitatifs/${qid}/dire?ecran=1`, { method: "POST", body: { texte: libelle } });
+      onUpdated(q);
+      if (q.annulable) setRetours((r) => [...r, { libelle: `« ${libelle} »`, corps: [{ action: "annuler_fiche" }] }]);
+      setDoute(q.boutons ?? []);
+      setVersion((v) => v + 1);
+      setMessages((m) => [...m, { de: "mobiiz", texte: q.message ?? "C'est noté." }]);
+    } catch {
+      setMessages((m) => [...m, { de: "mobiiz", texte: "Ça n'est pas passé. Réessaie dans un instant." }]);
+    } finally {
+      setOccupe(false);
+    }
+  };
+
   const active = questions[0] ?? null;
   const pdf = <ApercuPdf projectId={projectId} version={version} onLigne={(cle) => setEdition({ cle })} onAjouter={() => setEdition({ cle: null })} />;
 
@@ -451,6 +476,15 @@ export function AssistantMobiiz({
                 </Bulle>
               ),
             )}
+            {doute.length > 0 ? (
+              <div role="group" aria-label="Choisis" className="flex flex-wrap gap-2 pl-10">
+                {doute.map((b) => (
+                  <Puce key={b} disabled={occupe} onClick={() => void choisirDoute(b)}>
+                    {b}
+                  </Puce>
+                ))}
+              </div>
+            ) : null}
             {propositions.length > 0 ? (
               <Bulle de="mobiiz" label="Sans quantité en chiffres">
                 <TexteMobiiz>Sans quantité en chiffres, je n&apos;ai rien compté pour : {propositions.map((p) => p.libelle).join(", ")}. Je les ajoute ?</TexteMobiiz>

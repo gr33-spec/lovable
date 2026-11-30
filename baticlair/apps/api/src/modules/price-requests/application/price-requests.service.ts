@@ -332,6 +332,8 @@ export class PriceRequestsService {
     if (!request.packet) throw new DomainError("conflict", "This request predates the supplier packet", { reason: "no_packet" });
     // Vérification rapide avant de préparer le PDF ; la vraie protection est le verrou commun autour de l'envoi.
     await this.gardeCircuit(tenant, request.projectId, request.itemKeys.length ? request.itemKeys : null);
+    // Envoi, renvoi ou négoce ajouté : la liste est relue par le même contrôle, au moment où elle part.
+    await this.controleAvantEnvoi(tenant, request.takeoffId, request.itemKeys.length ? request.itemKeys : null);
     const packet = request.packet;
     // L'étiquette d'abord (assistant, point 10) : le PDF imprime l'adresse étiquetée qui sert de « Répondre à ».
     const via = await this.expediteur(tenant.companyId);
@@ -380,7 +382,9 @@ export class PriceRequestsService {
    * fournisseur (un seul générateur, une seule mise en page, aucun prix) ; pour l'imprimer ou la donner au comptoir.
    */
   async exportPdf(tenant: TenantContext, projectId: string, options: { apercu?: boolean; zones?: ZonePdf[] } = {}): Promise<{ filename: string; bytes: Uint8Array }> {
-    const { packet, logo } = await this.order(tenant, projectId, { message: null, dueDate: null, apercu: options.apercu === true });
+    const { takeoff, packet, logo } = await this.order(tenant, projectId, { message: null, dueDate: null, apercu: options.apercu === true });
+    // Le PDF téléchargé (à donner au comptoir) part aussi chez un négoce : même contrôle ; l'aperçu, lui, se voit toujours.
+    if (options.apercu !== true) await this.controleAvantEnvoi(tenant, takeoff.id, null);
     return { filename: fileName(packet.chantier), bytes: await packetPdf(packet, await this.sketchFiles(tenant, packet), { logo, ...(await this.optionsPdf(tenant, packet, null)), ...(options.zones ? { zones: options.zones } : {}) }) };
   }
 
@@ -571,6 +575,7 @@ export class PriceRequestsService {
     input = { ...input, dueDate };
     await this.gardeCircuit(tenant, projectId, input.articles && input.articles.length > 0 ? [...new Set(input.articles)] : null);
     const { takeoff, lines, packet } = await this.order(tenant, projectId, input);
+    await this.controleAvantEnvoi(tenant, takeoff.id, input.articles && input.articles.length > 0 ? [...new Set(input.articles)] : null);
     const supplierIds = await this.checkSuppliers(tenant, input.supplierIds);
     const created = await this.requests.create(tenant, {
       projectId,
@@ -758,6 +763,12 @@ export class PriceRequestsService {
   private gardeCircuit: (tenant: TenantContext, projectId: string, keys: string[] | null) => Promise<void> = async () => undefined;
   brancherGardeCircuit(f: (tenant: TenantContext, projectId: string, keys: string[] | null) => Promise<void>): void {
     this.gardeCircuit = f;
+  }
+
+  /** Le contrôle final avant TOUT envoi (Greg, 29 novembre 2026) : la liste entière ou la partie choisie (branché par le module). */
+  private controleAvantEnvoi: (tenant: TenantContext, takeoffId: string, keys: readonly string[] | null) => Promise<void> = async () => undefined;
+  brancherControleAvantEnvoi(f: (tenant: TenantContext, takeoffId: string, keys: readonly string[] | null) => Promise<void>): void {
+    this.controleAvantEnvoi = f;
   }
 
   async classify(tenant: TenantContext, requestId: string, classified: boolean, retainedSupplierIds: string[]): Promise<PriceRequestView> {
