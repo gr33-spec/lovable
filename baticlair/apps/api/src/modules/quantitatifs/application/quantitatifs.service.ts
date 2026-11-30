@@ -1,6 +1,6 @@
 import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
-import { calculerLaFiche, CERVEAU_SYSTEME, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseDuCerveau } from "@baticlair/domain";
+import { calculerLaFiche, CERVEAU_SYSTEME, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
 
 /** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
@@ -249,7 +249,9 @@ export class QuantitatifsService {
     if (!this.cerveau?.actif) return null;
     const { ref, fiche: enregistree } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
     const fiche = depart ?? enregistree;
-    const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f);
+    // La même vue que l'écran (Greg, 30 novembre 2026) : le lieu du chantier, et la commune demandée quand il manque.
+    const lieu = await this.takeoffs.faitsDuLieu(tenant, row.projectId);
+    const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { extraFacts: lieu, demanderLaCommune: true });
     let tour = nouveauTour(fiche);
     const appels: { outil: string; entree: unknown; resultat: string }[] = [];
     const fil = filDeLaConversation(enregistree.donnees);
@@ -262,7 +264,8 @@ export class QuantitatifsService {
       return { resultat: x.resultat, erreur: x.erreur };
     });
     if (!r) return null;
-    const reponse = reponseDuCerveau(r.texte, tour);
+    // Greg, 30 novembre 2026 : la phrase de Mobiiz correspond toujours à la liste recalculée (relue par le code).
+    const reponse = reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte);
     const fin = finDuTour(tour);
     const suite: FicheDeChantier = {
       ...fin,
@@ -572,6 +575,9 @@ export class QuantitatifsService {
     const seen = await this.ready(tenant, row);
     const plain = (t: string) => t.toLowerCase().replace(",", ".").trim();
     const kept = seen.purchase.assumptions.flatMap((a) => {
+      // Greg, 30 novembre 2026 : la zone (« bord de mer ») n'est JAMAIS confirmée en silence : elle vient de la commune du
+      // chantier ; sans commune, elle reste une hypothèse « À vérifier », jamais un fait du PDF.
+      if (a.key === "param:zone" || a.key === "param:situation") return [];
       if (!a.key.startsWith("param:") || (a.choices?.length ?? 0) < 2 || a.key in seen.takeoff.answers) return [];
       const choice = a.choices!.find((c) => plain(c.label) === plain(a.value) || plain(c.value) === plain(a.value) || plain(c.label).startsWith(`${plain(a.value)} `));
       return choice && /^\d+(?:[.,]\d+)?$/.test(choice.value) ? [{ question: a.key, valeur: choice.value, unite: a.unit }] : [];

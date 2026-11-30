@@ -33,9 +33,10 @@ describe("chantier Test : les corrections du §45.5", () => {
     expect(JSON.stringify(g)).not.toMatch(/soit/);
   });
 
-  it("RÈGLE NUMÉRO UN : ni pattes ni pointes, le devis n'en écrit pas (avant : 519 coulissantes, 173 fixes, 1 384 pointes d'office)", () => {
+  it("Greg, 30 novembre 2026 (§49.1 point 3) : les pattes fixes et coulissantes du joint debout sortent d'office, « à vérifier » ; jamais les pointes (avant : ni pattes ni pointes)", () => {
     const v = readQuote(TEST, REPONSES);
-    for (const absent of ["Pattes coulissantes", "Pattes fixes", "Pointes annelées", "Pattes de fixation"]) expect(line(v, absent)).toBeUndefined();
+    for (const present of ["Pattes coulissantes", "Pattes fixes"]) expect(line(v, present)).toBeDefined();
+    for (const absent of ["Pointes annelées", "Pattes de fixation"]) expect(line(v, absent)).toBeUndefined();
   });
 
   it("bandes zinc commandées façonnées : en longueurs de 2 m, avec ce qu'elles couvrent", () => {

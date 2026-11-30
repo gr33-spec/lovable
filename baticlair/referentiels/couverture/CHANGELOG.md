@@ -1,5 +1,16 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.11.30-88 — Décisions de Greg après le faux couvreur (2026-11-30)
+
+Banc du calcul : 101 sur 101 (les 99 d'avant, plus les 2 lignes de pattes de C09).
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Pattes coulissantes et fixes du joint debout | jamais sorties si le devis ne les écrit pas | d'office (§49.1 point 3, décision de Greg), comptées au tableau VMZINC 36.2 (par m², selon le rampant et la largeur de bobine), « à vérifier » tant que Greg n'a pas validé ; sans attendre le façonnage | Greg, 30 novembre 2026 ; VMZINC « Joint debout, dossier technique » (DTU 40.41) |
+| Zone du chantier sans adresse | supposée « bord de mer » (zone 3), confirmée en silence au calcul et écrite au PDF | la commune se demande une fois (sauf si le devis ou la dictée la dit) et donne la zone par la carte des communes ; sans réponse : « Chantier supposé en bord de mer (ou en montagne), faute de commune : à vérifier », jamais un fait du PDF | Greg, 30 novembre 2026 |
+| « rive zinc », « rive en zinc » | aucun ouvrage (ligne sans quantité) | bandes zinc (question du développé) | Greg, 30 novembre 2026 (« Mobiiz pose les questions de dimension ») |
+| Article au m² que la fiche ne connaît pas (natte de structure) | « à chiffrer » en m² | « un rouleau fait combien de m² ? », puis le nombre de rouleaux (arithmétique seule) | Greg, 30 novembre 2026 |
+
 ## roofing-2026.11.29-87 — Retours du couvreur testeur, tranchés par Greg (2026-11-29)
 
 Banc du calcul : 99 sur 99.

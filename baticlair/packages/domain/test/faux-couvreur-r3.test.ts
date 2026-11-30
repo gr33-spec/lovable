@@ -3,7 +3,8 @@ import { referentialFor } from "../src/index.js";
 import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-chantier/fiche-de-chantier.js";
 import { executerOutil, nouveauTour, type TourDuCerveau } from "../src/cerveau/cerveau.js";
 import { RATIO } from "../src/trust/purchase-view.js";
-import { SUGGESTIONS_KEY } from "../src/lecture/lecture.js";
+import { COMMUNE_KEY, SUGGESTIONS_KEY } from "../src/lecture/lecture.js";
+import { reponseConforme } from "../src/cerveau/cerveau.js";
 import { lectureParLeCode } from "../src/lecture/par-le-code.js";
 import { readFileSync } from "node:fs";
 
@@ -13,7 +14,7 @@ import { readFileSync } from "node:fs";
  */
 const ref = referentialFor("roofing")!;
 const vide = (): FicheDeChantier => ficheDe({ source: "dictee", metier: "roofing", lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: null, notes: [], lignes: [] }, {});
-const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { validated: new Set() });
+const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { validated: new Set(), demanderLaCommune: true });
 function jouer(appels: [string, unknown][], tour: TourDuCerveau = nouveauTour(vide())): TourDuCerveau {
   for (const [nom, entree] of appels) tour = executerOutil(ref, tour, nom, entree, calc).tour;
   return tour;
@@ -45,19 +46,20 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
       ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }] }],
     ]);
 
-  it("r3-G1 : les pointes des pattes ne sont jamais proposées sans patte dans la liste (cochées, elles ne se calculaient pas)", () => {
-    const e = calc(dicteeZinc().fiche);
-    expect(e.suggestions.map((x) => x.key).filter((k) => k.includes("fixation_patte"))).toEqual([]);
+  it("r3-G1 puis Greg (30 novembre) : les pointes des pattes ne sont proposées qu'avec des pattes, et cochées elles se calculent (jamais « Calcul impossible »)", () => {
+    const f = dicteeZinc().fiche;
+    expect(calc(f).suggestions.map((x) => x.key).filter((k) => k.includes("fixation_patte"))).toHaveLength(1);
+    const coche = calc({ ...f, donnees: { ...f.donnees, [SUGGESTIONS_KEY]: "couverture-zinc-joint-debout/fixation_patte" } }).purchase;
+    expect(coche.toQuote.filter((q) => /Pointes annelées/.test(q.label))).toEqual([]);
+    expect(coche.toBuy.find((b) => /Pointes annelées/.test(b.label))?.quantity).toMatch(/\d/);
   });
 
-  it("r3-G1 : « enlève-les » sur une ligne « à chiffrer » la retire vraiment de la liste", () => {
-    const tour = dicteeZinc();
-    // Les pointes cochées sur une ancienne liste (avant la correction) : « à chiffrer », faute de pattes.
-    const coche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, [SUGGESTIONS_KEY]: "couverture-zinc-joint-debout/fixation_patte" } };
-    const avant = calc(coche).purchase.toQuote.find((q) => /Pointes annelées/.test(q.label));
+  it("r3-G1 : « enlève-la » sur une ligne « à chiffrer » la retire vraiment de la liste", () => {
+    const t = jouer([["modifier_fiche", { modifications: [{ type: "element", mots: "natte de structure sous zinc", quantite: "204", unite: "m²" }] }]], dicteeZinc());
+    const avant = calc(t.fiche).purchase.toQuote.find((q) => /Natte/.test(q.label));
     expect(avant).toBeDefined();
-    const retire = jouer([["modifier_fiche", { modifications: [{ type: "retirer_article", article: avant!.key }] }]], nouveauTour(coche));
-    expect(calc(retire.fiche).purchase.toQuote.filter((q) => /Pointes annelées/.test(q.label))).toEqual([]);
+    const retire = jouer([["modifier_fiche", { modifications: [{ type: "retirer_article", article: avant!.key }] }]], nouveauTour(t.fiche));
+    expect(calc(retire.fiche).purchase.toQuote.filter((q) => /Natte/.test(q.label))).toEqual([]);
   });
 
   it("G1 : « rive zinc joint debout, 24 ml » n'est jamais une seconde couverture à joint debout (la bobine comptée deux fois)", () => {
@@ -91,5 +93,63 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(apres.some((b) => /30×22/.test(b.label))).toBe(false);
     const liteaux = (l: typeof avant) => l.find((b) => /^Liteaux/.test(b.label))?.quantity;
     expect(liteaux(apres)).not.toBe(liteaux(avant));
+  });
+
+  /** La dictée zinc de Greg, mesurée, façonnée par lui, avec ce que le cerveau a ajouté (natte, rive, faîtage). */
+  const zincComplet = (donnees: Record<string, unknown> = {}): FicheDeChantier => {
+    const t = jouer([
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout" }] }],
+      ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }, { type: "element", mots: "natte de structure sous zinc", quantite: "204", unite: "m²" }, { type: "element", mots: "rive zinc joint debout", quantite: "24", unite: "ml" }, { type: "element", mots: "faîtage zinc joint debout", quantite: "17", unite: "ml" }] }],
+    ]);
+    return { ...t.fiche, donnees: { ...t.fiche.donnees, ...(donnees as FicheDeChantier["donnees"]) } };
+  };
+
+  it("Greg, 30 novembre : joint debout, les pattes fixes et coulissantes sortent d'office (tableau VMZINC), « À vérifier »", () => {
+    const p = calc(zincComplet({ [COMMUNE_KEY]: "Rostrenen" })).purchase;
+    for (const nom of ["Pattes coulissantes", "Pattes fixes"]) {
+      const b = p.toBuy.find((x) => x.label.startsWith(nom))!;
+      expect(b.quantity).toMatch(/pièces$/);
+      expect(b.rules?.map((r) => r.text).join(" ")).toMatch(/à vérifier/);
+    }
+  });
+
+  it("Greg, 30 novembre : la commune se demande UNE fois ; elle donne la zone (Rostrenen : bobine 650 ; Perros-Guirec : 500) ; sans elle, « supposé … à vérifier », jamais un fait", () => {
+    const question = (f: FicheDeChantier) => calc(f).purchase.questions.filter((q) => q.question?.key === COMMUNE_KEY).length;
+    const bobine = (f: FicheDeChantier) => calc(f).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!;
+    expect(question(zincComplet())).toBe(1);
+    expect(bobine(zincComplet()).rules?.map((r) => r.text).join(" ")).toMatch(/supposé en bord de mer.*à vérifier/);
+    expect(bobine(zincComplet({ [COMMUNE_KEY]: "Rostrenen" })).label).toMatch(/650 mm/);
+    expect(question(zincComplet({ [COMMUNE_KEY]: "Rostrenen" }))).toBe(0);
+    expect(bobine(zincComplet({ [COMMUNE_KEY]: "Perros-Guirec" })).label).toMatch(/500 mm/);
+    expect(bobine(zincComplet({ [COMMUNE_KEY]: "Perros-Guirec" })).rules?.map((r) => r.text).join(" ") ?? "").not.toMatch(/supposé/);
+    // « Je ne sais pas » : plus de question, l'hypothèse reste dite.
+    expect(question(zincComplet({ [COMMUNE_KEY]: null }))).toBe(0);
+    expect(bobine(zincComplet({ [COMMUNE_KEY]: null })).rules?.map((r) => r.text).join(" ")).toMatch(/supposé/);
+  });
+
+  it("Greg, 30 novembre : la commune dite dans la dictée (« … à Rostrenen ») n'est jamais redemandée", () => {
+    const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout de 204 m² à Rostrenen" }] }]]);
+    expect(calc(t.fiche).purchase.questions.filter((q) => q.question?.key === COMMUNE_KEY)).toEqual([]);
+  });
+
+  it("Greg, 30 novembre : faîtage et rives en zinc posent leur question (développé) ; la natte, la taille d'un rouleau, puis se compte en rouleaux", () => {
+    const e = calc(zincComplet({ [COMMUNE_KEY]: "Rostrenen" }));
+    const textes = e.purchase.questions.map((q) => q.text).join(" | ");
+    expect(textes).toMatch(/Faîtage en bande zinc : développé/);
+    expect(textes).toMatch(/Rive zinc joint debout : développé/);
+    const natte = e.purchase.toQuote.find((q) => /Natte/.test(q.label))!;
+    expect(textes).toMatch(/Natte de structure sous zinc : un rouleau fait combien de m²/);
+    const apres = calc(zincComplet({ [COMMUNE_KEY]: "Rostrenen", [`rouleau:${natte.lineIds[0]}`]: "25" })).purchase;
+    expect(apres.toBuy.find((b) => /Natte/.test(b.label))?.quantity).toBe("9 rouleaux de 25 m²");
+  });
+
+  it("Greg, 30 novembre : une phrase de Mobiiz qui ne correspond pas à la liste (« 984 ml », « affiche encore ») est remplacée par une phrase juste", () => {
+    const t = nouveauTour(zincComplet({ [COMMUNE_KEY]: "Rostrenen" }));
+    const fait = { ...t, modifications: [{ type: "donnee" as const, cle: "param:pente", valeur: "45", unite: "°" }] };
+    const p = calc(t.fiche).purchase;
+    expect(reponseConforme("J'ai 984 ml de bobine en 650.", fait, p, "")).not.toMatch(/984/);
+    expect(reponseConforme("La ligne affiche encore 30×22.", fait, p, "")).toMatch(/^C'est fait\. Ta liste est à jour/);
+    const juste = `Compris : ${p.toBuy.find((b) => /^Bobine/.test(b.label))!.quantity} de bobine.`;
+    expect(reponseConforme(juste, fait, p, "")).toBe(juste);
   });
 });

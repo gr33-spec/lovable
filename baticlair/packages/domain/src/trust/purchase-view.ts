@@ -403,10 +403,20 @@ export function supplierTest(designation: string, unit: string | null): string |
 const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation"]);
 export const DEFAUTS_AFFICHES: ReadonlySet<string> = SHOWN_ONLY;
 
-function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
+function lineRules(key: string, group: readonly OwnedNeed[], zoneSupposee = false): RuleToConfirm[] {
   const out: RuleToConfirm[] = [];
   const cited = group.find((n) => n.citedAs)?.citedAs;
   if (cited) out.push({ key: `cite:${key}`, text: `Le devis parle de ${cited} sans les chiffrer : quantité calculée, à vérifier`, local: true, said: true });
+  // La zone par défaut (faute de commune, Greg, 30 novembre 2026) : une hypothèse dite sur la ligne, « À vérifier ».
+  const zone = zoneSupposee ? group.flatMap((n) => n.assumptions).find((a) => a.key === "param:zone" && !a.fromQuote) : undefined;
+  if (zone) {
+    // La zone climatique (« 3 ») et la région ardoise (« III ») disent la même chose : en mots simples, une seule phrase.
+    const v = zone.value.toUpperCase();
+    const dit = v === "1" || v === "I" ? "à l'intérieur des terres" : v === "2" || v === "II" ? "entre la mer et l'intérieur" : "en bord de mer (ou en montagne)";
+    out.push({ key: "zone:supposee", text: `Chantier supposé ${dit}, faute de commune : à vérifier`, local: true, said: true });
+  }
+  const aVerifier = group.find((n) => n.aVerifier)?.aVerifier;
+  if (aVerifier) out.push({ key: `averifier:${key}`, text: aVerifier, local: true, said: true });
   if (group.some((n) => n.consumable)) out.push({ key: `consommable:${key}`, text: "Consommable ajouté sur ton oui : retire-le s'il ne sert pas", local: true, said: true });
   // Seulement les défauts que l'écran des questions annonce, réglables d'un tap (« Je pars sur ces valeurs ») ; la zone
   // climatique est un défaut affiché, jamais une question (§49.4.3).
@@ -432,6 +442,7 @@ function aggregate(
   characteristicsBySlot: Record<string, string[]>,
   consumables: ReadonlySet<string> = new Set(),
   suggested = false,
+  zoneSupposee = false,
 ): PurchaseItem[] {
   const groups = new Map<string, OwnedNeed[]>();
   for (const n of needs) {
@@ -533,7 +544,7 @@ function aggregate(
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       ...(() => {
-        const rules = [...group.flatMap((n) => n.toConfirm ?? []), ...lineRules(key, group)].filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
+        const rules = [...group.flatMap((n) => n.toConfirm ?? []), ...lineRules(key, group, zoneSupposee)].filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
         return rules.length > 0 ? { rules } : {};
       })(),
       ...(() => {
@@ -611,6 +622,8 @@ export function purchaseView(
     validation: TakeoffValidation;
     /** §45.8 : réponses de l'artisan sur ce chantier (clé de l'article suggéré), et ce que l'entreprise ne veut plus voir. */
     consumables?: { accepted?: ReadonlySet<string>; refused?: ReadonlySet<string>; hidden?: ReadonlySet<string> };
+    /** La zone n'est que supposée (le parcours de l'appli, sans commune) : la ligne qui en dépend le dit, « À vérifier ». */
+    zoneSupposee?: boolean;
   },
 ): PurchaseView {
   const consumableFamilies = new Set(link.ref.families.filter((f) => f.consumable).map((f) => f.code));
@@ -619,6 +632,8 @@ export function purchaseView(
     view.ouvrages,
     link.plan.characteristicsBySlot,
     consumableFamilies,
+    false,
+    link.zoneSupposee === true,
   );
   // §45.8 : les consommables suggérés (besoins non « cœur » d'une famille consommable), réunis par article comme le reste.
   // Un besoin « à proposer » (égout et faîtage du joint debout, §47.8) rejoint le bloc, sauf si le devis le cite déjà.
@@ -1159,13 +1174,15 @@ export function applyRuleConfirmations(
   // Faux couvreur r3-G2 (30 novembre 2026) : « Valeur par défaut à confirmer : … » revenait une fois par ligne qui la porte
   // (ardoises, crochets à agrafe, crochets à pointe), avec la même phrase. Un « C'est bon » vaut pour toutes les lignes dont
   // il ne reste QUE ces mêmes défauts à confirmer : jamais la même question deux fois.
-  const signature = (rules: readonly RuleToConfirm[]) => (rules.length > 0 && rules.every((r) => r.key.startsWith("defaut:")) ? rules.map((r) => r.key).sort().join("|") : null);
-  const confirmees = new Set(purchase.toBuy.filter((i) => `${RATIO}${i.key}` in answers).map((i) => signature(enAttente(i))).filter((x): x is string => x !== null));
+  // Les règles qui valent pour tout le chantier (une valeur par défaut, la zone supposée) : un « C'est bon » sur une ligne
+  // les confirme sur toutes les lignes qui ne portent qu'elles.
+  const globale = (r: RuleToConfirm) => r.key.startsWith("defaut:") || r.key.startsWith("zone:");
+  const confirmees = new Set(purchase.toBuy.filter((i) => `${RATIO}${i.key}` in answers).flatMap((i) => enAttente(i).filter(globale).map((r) => r.key)));
   const toBuy = purchase.toBuy.map((item): PurchaseItem => {
     // §51.6, §49.4 : une ligne qui attend une réponse (« manque: ») se règle par sa question, jamais par un « C'est bon » en double.
     const pending = enAttente(item);
-    const sig = signature(pending);
-    if (pending.length === 0 || `${RATIO}${item.key}` in answers || item.edited?.includes("quantity") || (sig !== null && confirmees.has(sig))) return item;
+    const couverte = pending.length > 0 && pending.every((r) => globale(r) && confirmees.has(r.key));
+    if (pending.length === 0 || `${RATIO}${item.key}` in answers || item.edited?.includes("quantity") || couverte) return item;
     decisions.push({
       key: `${RATIO}${item.key}`,
       state: "to_confirm",

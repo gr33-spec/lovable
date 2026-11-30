@@ -1,8 +1,8 @@
 # Banc du calcul de la couverture
 
-- Entraînement (10 chantiers) : 65/65 (100 %), 0 en trop, 0 « à chiffrer » sans question
+- Entraînement (10 chantiers) : 67/67 (100 %), 0 en trop, 0 « à chiffrer » sans question
 - Examen (5 chantiers) : 34/34 (100 %), 0 en trop, 0 « à chiffrer » sans question
-- Ensemble : 99/99 (100 %), 0 en trop, 0 « à chiffrer » sans question
+- Ensemble : 101/101 (100 %), 0 en trop, 0 « à chiffrer » sans question
 
 | Chantier | Justes | Lignes fausses | En trop |
 |---|---|---|---|
@@ -14,7 +14,7 @@
 | C06 | 7/7 | aucune | aucune |
 | C07 | 6/6 | aucune | aucune |
 | C08 | 4/4 | aucune | aucune |
-| C09 | 6/6 | aucune | aucune |
+| C09 | 8/8 | aucune | aucune |
 | C10 | 8/8 | aucune | aucune |
 | C11 | 7/7 | aucune | aucune |
 | C12 | 13/13 | aucune | aucune |

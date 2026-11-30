@@ -1600,7 +1600,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.11.29-87",
+  version: "roofing-2026.11.30-88",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -1877,7 +1877,7 @@ export const ROOFING_REFERENTIAL: Referential = {
       needUnit: "u",
       attributes: [],
       keyAttributes: [],
-      keywords: ["bande de ventilation", "bande zinc", "bande en zinc", "bande de solin", "bande solin", "bande de rive zinc", "bande de rive en zinc", "bande d'egout", "bande egout", "couvre-joint zinc", "bavette zinc", "habillage de rive en zinc", "habillage de rive zinc"],
+      keywords: ["bande de ventilation", "bande zinc", "bande en zinc", "bande de solin", "bande solin", "bande de rive zinc", "bande de rive en zinc", "bande d'egout", "bande egout", "couvre-joint zinc", "bavette zinc", "habillage de rive en zinc", "habillage de rive zinc", "rive zinc", "rive en zinc"],
     },
     { code: "zinc_sheet", label: "Feuille de zinc", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["feuille de zinc", "feuille zinc"] },
     { code: "zinc_narrow_coil", label: "Bobineau de zinc", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["bobineau"] },
@@ -4499,8 +4499,10 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "bac", family: "zinc_panel", label: "Bacs joint debout", usual: { text: "Bacs façonnés par le fournisseur à la longueur du rampant.", source: F, productId: "bac-joint-debout-standard" }, formOf: "couverture" },
         // §45.5 : pattes coulissantes, pattes fixes et pointes sont trois lignes (le fournisseur les sert séparément).
         // « pattes en inox fixes et coulissantes » (D-2026-018) : deux articles écrits, deux lignes (§49.1).
-        { key: "patte_coulissante", family: "seam_clip_sliding", label: "Pattes coulissantes", keywords: ["coulissante", "coulissantes"], usual: { text: "Pattes coulissantes, selon le rampant (VMZINC 36.2).", source: "vmzinc-joint-debout", productId: "patte-coulissante-joint-debout" } },
-        { key: "patte_fixe", family: "seam_clip_fixed", label: "Pattes fixes", keywords: ["patte fixe", "pattes fixes", "fixes"], usual: { text: "Pattes fixes, selon le rampant (VMZINC 36.2).", source: "vmzinc-joint-debout", productId: "patte-fixe-joint-debout" } },
+        // Greg, 30 novembre 2026 (§49.1 point 3, sa décision) : « Joint debout : ajoute les pattes fixes et coulissantes » :
+        // indissociables de la couverture, comptées au tableau VMZINC 36.2, à vérifier tant qu'il n'a pas validé la règle.
+        { key: "patte_coulissante", family: "seam_clip_sliding", label: "Pattes coulissantes", keywords: ["coulissante", "coulissantes"], usual: { text: "Pattes coulissantes, selon le rampant (VMZINC 36.2).", source: "vmzinc-joint-debout", productId: "patte-coulissante-joint-debout" }, indissociable: true },
+        { key: "patte_fixe", family: "seam_clip_fixed", label: "Pattes fixes", keywords: ["patte fixe", "pattes fixes", "fixes"], usual: { text: "Pattes fixes, selon le rampant (VMZINC 36.2).", source: "vmzinc-joint-debout", productId: "patte-fixe-joint-debout" }, indissociable: true },
         { key: "fixation_patte", family: "clip_fixing", label: "Fixations des pattes", keywords: ["pointe", "pointes"], usual: { text: "Pointes annelées 2,5 × 28 mm sur volige 18 mm, 2 par patte (VMZINC 36.2).", source: "vmzinc-joint-debout", productId: "pointe-annelee-2-5x28" } },
         { key: "egout", family: "eaves_strip", label: "Bandes d'égout", keywords: ["egout"], usual: { text: "Bande d'égout à ourlet, développé 33 cm, longueurs de 2 m (§7).", source: F, productId: "bande-egout-zinc-330" } },
         { key: "faitage", family: "zinc_ridge", label: "Faîtage zinc", usual: { text: "Bande de faîtage zinc en longueurs de 2 m (fiche couverture).", source: F, productId: "bande-faitage-zinc-standard" } },
@@ -4642,8 +4644,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "pour bobine {largeur_bobine|mm}",
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
-          // §49.2 : tant que le façonnage (bobines ou bacs) n'est pas choisi, la ligne attend : orange « Info manquante ».
-          precisionRequires: ["faconnage"],
+          aVerifier: "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
+          // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
         },
         {
@@ -4656,8 +4658,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "pour bobine {largeur_bobine|mm}, zone fixe de chaque bac",
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
-          // §49.2 : tant que le façonnage (bobines ou bacs) n'est pas choisi, la ligne attend : orange « Info manquante ».
-          precisionRequires: ["faconnage"],
+          aVerifier: "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
+          // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
         },
         {

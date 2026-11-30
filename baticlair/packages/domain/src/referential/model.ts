@@ -506,6 +506,11 @@ export interface NeedRule extends Provenance {
    */
   offer?: { unlessQuoteSays?: string[] };
   /**
+   * Une règle que le fondateur n'a pas encore validée (Greg, 30 novembre 2026 : les pattes du joint debout) : la quantité
+   * se calcule, et la ligne sort « À vérifier » avec cette phrase, jusqu'à son « C'est bon ».
+   */
+  aVerifier?: string;
+  /**
    * Besoin qui n'existe que si ces données sont connues (« tuiles de rive »
    * seulement si le devis donne une longueur de rives) : sinon il est omis,
    * sans question ni « inconnu ».

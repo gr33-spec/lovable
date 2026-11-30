@@ -260,3 +260,20 @@ export function zoneDeLAdresse(carte: CarteRegions | null, adresse: string | nul
   const pire = candidates.reduce((a, b) => (Math.max(b[3], b[4]) > Math.max(a[3], a[4]) ? b : a));
   return { ...vers(pire, "code_postal"), exposee: candidates.some((l) => l[5] === 1) };
 }
+
+/**
+ * La zone d'une commune dite par son seul nom (Greg, 30 novembre 2026 : « Mobiiz demande la commune du chantier […] et en
+ * déduit l'exposition selon mes règles »). Le nom doit désigner UNE commune de la carte ; deux communes du même nom, ou
+ * aucune : null (jamais deviner).
+ */
+export function zoneDeLaCommune(carte: CarteRegions | null, nom: string | null | undefined): ZoneCommune | null {
+  const table = (carte as { zones_communes?: { lignes: [string, string, string, number, number, number][] } } | null)?.zones_communes?.lignes;
+  if (!table || !nom) return null;
+  const ville = sansAccents(nom).replace(/^(st|ste)\b/, (x) => (x === "st" ? "saint" : "sainte")).trim();
+  if (ville.length < 2) return null;
+  const memes = table.filter((l) => l[1] === ville);
+  if (memes.length !== 1) return null;
+  const l = memes[0]!;
+  return { insee: l[0], nom: l[1], zoneArdoise: l[3], zoneTuile: l[4], exposee: l[5] === 1, trouvee: "commune" };
+}
+

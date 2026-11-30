@@ -91,6 +91,9 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { texte: "40 m² de zinc joint debout, rampant 7 m" } },
     attendu: [
       "Bobine zinc naturel 0,65 mm, largeur 500 mm = 101 ml",
+      // Greg, 30 novembre 2026 : les pattes du joint debout sortent d'office (tableau VMZINC, à vérifier).
+      "Pattes coulissantes joint debout = 228 pièces",
+      "Pattes fixes joint debout = 76 pièces",
     ],
   },
   {

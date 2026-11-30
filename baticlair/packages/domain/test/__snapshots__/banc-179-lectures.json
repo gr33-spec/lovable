@@ -749,6 +749,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
@@ -812,6 +826,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Surface à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Surface à préciser"
+   },
+   {
     "designation": "Voliges sapin traité",
     "quantite": "96 m²",
     "unite": "m²",
@@ -859,6 +887,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
@@ -1219,6 +1261,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
     "designation": "Voliges sapin 18×200 mm traité",
     "quantite": "96 m²",
     "unite": "m²",
@@ -1277,6 +1333,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
     "designation": "Voliges sapin 18×200 mm traité",
     "quantite": "96 m²",
     "unite": "m²",
@@ -1326,6 +1396,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Voliges sapin 18×200 mm traité",
@@ -1444,6 +1528,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Voliges sapin 18×200 mm traité",
@@ -2565,6 +2663,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
     "designation": "Voliges sapin 18×200 mm traité",
     "quantite": "96 m²",
     "unite": "m²",
@@ -2858,6 +2970,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
@@ -3084,6 +3210,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc demi-ronde",
@@ -3563,6 +3703,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
     "designation": "Voliges sapin 18×200 mm traité",
     "quantite": "96 m²",
     "unite": "m²",
@@ -3968,6 +4122,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
     "designation": "Panneaux OSB",
     "quantite": "96 m²",
     "unite": "m²",
@@ -4222,6 +4390,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
     "designation": "Platine zinc de sortie de toit",
     "quantite": "2 pièces",
     "unite": "pièces",
@@ -4303,6 +4485,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Bande de ventilation en Z en zinc quartz",
@@ -4417,6 +4613,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
     "designation": "Voliges sapin 18×200 mm traité",
     "quantite": "96 m²",
     "unite": "m²",
@@ -4471,6 +4681,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
@@ -4602,6 +4826,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Voliges sapin 18×200 mm traité",
@@ -4799,6 +5037,20 @@
     "raison": "Façonnage à préciser"
    },
    {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
     "designation": "Voliges sapin 18×200 mm traité",
     "quantite": "96 m²",
     "unite": "m²",
@@ -4939,6 +5191,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Voliges sapin 18 mm",
@@ -5362,6 +5628,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
@@ -5450,6 +5730,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
+   },
+   {
+    "designation": "Pattes fixes",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Voliges sapin 18×200 mm traité",
@@ -5574,6 +5868,20 @@
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Pattes coulissantes joint debout",
+    "quantite": "519 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Pattes fixes joint debout",
+    "quantite": "173 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
   "questions": [

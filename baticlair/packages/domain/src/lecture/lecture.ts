@@ -6,6 +6,7 @@ import { CONSUMABLES_KEY, CONSUMABLES_QUESTION, type CompanyPreferences, type En
 import { FICHE_PARAMS_CHANTIER, ficheFacts, paramOfDonnee, paramParNom, parseFiche, parseFicheEnregistree, type FicheChantier } from "../referential/fiche.js";
 import type { LineRole, RoleProposal } from "../referential/line-roles.js";
 import { baseOf, INSTANCE_SEP, type Referential, type Slot, type WorkItemType } from "../referential/model.js";
+import { baseDuMetier, zoneDeLaCommune, type ZoneCommune } from "../referential/base/index.js";
 import { readDimension, type LinePlan, type QuotePlan } from "../referential/plan.js";
 import { parseRefUnit, sameDim } from "../referential/units.js";
 import type { LineValidation, TakeoffIssue, TakeoffValidation } from "../takeoff/validation.js";
@@ -700,6 +701,35 @@ const unitWord = (unit: string | null) => (unit === "u" ? "pièces" : unit === "
 /** La raison dite sur une ligne de fourniture que la lecture n'a pas su traduire en articles. */
 export const LIGNE_NON_CHIFFREE = "Je n'ai pas su en tirer les articles : ajoute ce qu'il te faut, ou retire la ligne.";
 export const SUGGESTIONS_KEY = "suggestions:choisies";
+/**
+ * LA COMMUNE DU CHANTIER (Greg, 30 novembre 2026) : « "Bord de mer" : jamais posé comme un fait. Mobiiz demande la commune
+ * du chantier (une seule fois, sauf si elle est déjà dans le devis ou la dictée), et en déduit l'exposition selon mes
+ * règles. Sans réponse : hypothèse affichée À vérifier, jamais écrite comme un fait dans le PDF. » La réponse s'écrit
+ * (« Perros-Guirec ») ; « Je ne sais pas » (null) ne la redemande plus.
+ */
+export const COMMUNE_KEY = "chantier:commune";
+export const QUESTION_COMMUNE = "Ton chantier est dans quelle commune ?";
+
+/** La commune nommée dans le devis ou la dictée (« … à Perros-Guirec »), si la carte la connaît, une seule. */
+export function communeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): ZoneCommune | null {
+  const textes = [...lecture.lignes.map((l) => l.designation), ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string")];
+  const trouvees = new Map<string, ZoneCommune>();
+  for (const t of textes) {
+    for (const m of t.matchAll(/(?:^|[\s,(])(?:à|a|au|sur la commune de|commune de|chantier de)\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:sur|sous|en|le|la|les|de|du|des|aux|et|\p{Lu}[\p{L}'’]+))*)/gu)) {
+      const z = zoneDeLaCommune(carte, m[1]!);
+      if (z) trouvees.set(z.insee, z);
+    }
+  }
+  return trouvees.size === 1 ? [...trouvees.values()][0]! : null;
+}
+
+/** Les faits que donne la commune du chantier (zone, situation exposée), d'après la carte des régions de la fiche. */
+export function faitsDeLaCommune(z: ZoneCommune, preuve: string): SiteFact[] {
+  return [
+    { key: "zone", value: String(Math.max(z.zoneArdoise, z.zoneTuile)), unit: "u", evidence: preuve, origin: "artisan" },
+    ...(z.exposee ? [{ key: "situation", value: "2", unit: "u", evidence: `${preuve} : bord de mer, situation exposée`, origin: "artisan" as const }] : []),
+  ];
+}
 export const SUGGESTIONS_AUCUNE = "aucune";
 export const SUGGESTIONS_TEXTE = "Suggestions. Coche ce qu'il te faut, on l'ajoute à ta liste.";
 
@@ -784,6 +814,11 @@ export function ecranDeLecture(input: {
   interdits?: boolean;
   /** La fiche métier qui calcule (§52, format commun) ; absent : celle du métier du référentiel. Les tests la donnent. */
   fiche?: FicheMetier;
+  /**
+   * Le parcours de l'appli (Greg, 30 novembre 2026) : sans adresse, la commune du chantier se demande, et la zone par défaut
+   * se dit « supposée … à vérifier ». Absent : le calcul seul (bancs), sans question de lieu.
+   */
+  demanderLaCommune?: boolean;
 }): EcranDeLecture {
   // Greg, 20 novembre 2026 : le même devis donne toujours la même liste et les mêmes questions ; l'ouvrage, les articles et
   // les données d'une ligne sont décidés par le code d'après la fiche du métier, les questions par le calcul.
@@ -828,7 +863,12 @@ export function ecranDeLecture(input: {
   const consoDeLaFiche = new Set((fiche?.conditionnements ?? []).filter((c) => c.consommable).map((c) => c.fourniture));
   const consoEnAttente = conso === null && (tous.some(estConso) || (fiche !== null && lignesPoint.some((l) => fiche.ratios.some((r) => r.ouvrage === l.fourniture?.ouvrage && consoDeLaFiche.has(r.fourniture)))));
   const points = tous.filter((a) => !estConso(a) || Number(conso) >= 1);
-  const plan = planDeLecture(ref, lecture, generiques(), input.extraFacts, suggestionsChoisies(answers[SUGGESTIONS_KEY]));
+  // La commune dite (réponse, devis ou dictée) donne la zone quand l'adresse du chantier ne l'a pas donnée.
+  const zoneParLAdresse = (input.extraFacts ?? []).some((f) => f.key === "zone");
+  const communeRepondue = typeof answers[COMMUNE_KEY] === "string" ? zoneDeLaCommune(baseDuMetier("couverture")?.carte ?? null, answers[COMMUNE_KEY] as string) : null;
+  const commune = zoneParLAdresse ? null : (communeRepondue ?? communeDansLaLecture(lecture));
+  const extraFacts = [...(input.extraFacts ?? []), ...(commune ? faitsDeLaCommune(commune, `Commune du chantier (${commune.nom})`) : [])];
+  const plan = planDeLecture(ref, lecture, generiques(), extraFacts, suggestionsChoisies(answers[SUGGESTIONS_KEY]));
   // « JE NE SAIS PAS » À UNE DONNÉE DU TOIT (18 novembre 2026) : l'ouvrage qui a une valeur courante pour elle la reprend (le
   // rampant d'une couverture en ardoises, qui ne règle que son recouvrement) ; celui qui n'en a pas reste à préciser (la
   // longueur des bacs d'un joint debout). Avant : la question, posée pour les bacs, bloquait aussi les ardoises.
@@ -1171,14 +1211,27 @@ export function ecranDeLecture(input: {
   const proposeDe = (ref: string) => (typeof answers[`propose:${ref}`] === "string" ? (answers[`propose:${ref}`] as string) : undefined);
   const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: input.lines?.get(l.id)?.enteredByArtisan ?? false, ...(proposeDe(l.ligne.ref) ? { propose: proposeDe(l.ligne.ref)! } : {}) }));
   const view = artisanView(viewLines, validation, { needs: engine.needs, questions, declined: engine.declined }, { plan, roles: roleOf, ref });
-  const raw = purchaseView(view, { ...engine, questions }, { plan, roles: roleOf, ref, validation });
+  const raw = purchaseView(view, { ...engine, questions }, { plan, roles: roleOf, ref, validation, zoneSupposee: input.demanderLaCommune === true && !zoneParLAdresse && !commune });
   const purchase = finishPurchase(raw, { ref, plan, lignes, asked: live, posees: asked, answers, validated: input.validated, interdits: input.interdits !== false, customProducts: engine.customProducts, engine: [...engine.needs, ...(engine.unknowns ?? [])], precisionWaits, answers_: answers, notes: lecture.notes, points });
   // Une question close sans réponse (null) qu'aucune ligne n'attend (le calcul a sa valeur par défaut) ne bloque pas l'envoi :
   // elle n'a plus de ligne orange où se régler. Celle qu'une ligne attend reste, avec ses boutons sur la ligne (§51.6).
   const waited = new Set(purchase.toBuy.flatMap((b) => b.waitsOn ?? []));
   const kept = purchase.questions.filter((d) => !(d.question && answers[d.question.key] === null && !waited.has(d.question.key)));
   const canValidate = purchase.toBuy.length + purchase.toQuote.length > 0 && kept.every((q) => q.lineIds.length === 0 && !q.question) && purchase.toBuy.every((b) => b.state === "ready");
-  const final = kept.length === purchase.questions.length ? purchase : { ...purchase, questions: kept, canValidate };
+  const sansCommune = kept.length === purchase.questions.length ? purchase : { ...purchase, questions: kept, canValidate };
+  // La zone n'est connue que par sa valeur par défaut et elle compte pour la liste : la commune se demande, une fois.
+  const zoneSupposee = input.demanderLaCommune === true && !zoneParLAdresse && !commune && sansCommune.toBuy.some((b) => b.assumptionKeys.includes("param:zone"));
+  const final =
+    zoneSupposee && answers[COMMUNE_KEY] === undefined
+      ? {
+          ...sansCommune,
+          canValidate: false,
+          questions: [
+            ...sansCommune.questions,
+            { key: `engine:${COMMUNE_KEY}`, state: "missing" as const, title: "Ton chantier", text: QUESTION_COMMUNE, lineIds: [], primary: null, secondary: [], question: { key: COMMUNE_KEY, kind: "param" as const, text: QUESTION_COMMUNE, named: true, options: [] } },
+          ],
+        }
+      : sansCommune;
   // Étape « Suggestions » : tant que l'artisan n'a pas répondu, l'écran la montre avant les questions de précision (point 14),
   // qui ne portent ensuite que sur la liste, cases cochées comprises (point 16). Elle ne bloque rien : sans réponse, rien
   // n'est ajouté (« ce qui est coché s'ajoute, le reste est ignoré »).
@@ -1220,7 +1273,51 @@ export function ecranDeLecture(input: {
     .filter((q) => !complet.questions.some((d) => d.key === q.key))
     .map((q) => ({ key: q.key, state: "missing" as const, title: q.text, text: q.text, lineIds: [] as string[], primary: null, secondary: [], question: q }));
   const avecDoutes = doutesDeLaListe.length === 0 ? complet : { ...complet, questions: [...doutesDeLaListe, ...complet.questions], canValidate: false };
-  return { plan, validation, roles, view, purchase: avecDoutes, questions, lignes, sansFourniture, suggestions };
+  return { plan, validation, roles, view, purchase: parRouleaux(avecDoutes, answers), questions, lignes, sansFourniture, suggestions };
+}
+
+/**
+ * UN ARTICLE AU M² QUE LA FICHE NE CONNAÎT PAS (Greg, 30 novembre 2026 : « Natte, faîtage et rives : Mobiiz pose les
+ * questions de dimension au lieu de les laisser sans quantité. ») : « Natte de structure, 204 m² » ne se charge pas
+ * dans un camion. Mobiiz demande ce que fait un rouleau (ou un paquet), puis compte : 204 m² en rouleaux de 25 m² = 9
+ * rouleaux. De l'arithmétique seulement, aucune règle de métier ; « Je ne sais pas » : la ligne reste à chiffrer.
+ */
+export const ROULEAU_KEY = "rouleau:";
+function parRouleaux(purchase: PurchaseView, answers: Answers): PurchaseView {
+  const m2 = (mesure: string) => /^([\d\s]+(?:[.,]\d+)?)\s*m²$/.exec(mesure.trim());
+  const nombre = (a: unknown) => {
+    const v = typeof a === "string" ? a : a && typeof a === "object" && "value" in a ? String((a as { value: string }).value) : "";
+    const n = Number(v.replace(/\s/g, "").replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const toBuy = [...purchase.toBuy];
+  const toQuote: typeof purchase.toQuote = [];
+  const questions = [...purchase.questions];
+  for (const q of purchase.toQuote) {
+    const m = m2(q.measure);
+    const ligne = q.lineIds[0];
+    if (!m || !ligne || q.lineIds.length !== 1 || !q.key.startsWith("line:")) {
+      toQuote.push(q);
+      continue;
+    }
+    const cle = `${ROULEAU_KEY}${ligne}`;
+    const mot = /natte|ecran|film|membrane|pare|feutre|rouleau|bache|epdm|lé/.test(normalizeText(q.label)) ? "rouleau" : "paquet";
+    const taille = nombre(answers[cle]);
+    if (taille) {
+      const surface = Number(m[1]!.replace(/\s/g, "").replace(",", "."));
+      const n = Math.ceil(surface / taille - 1e-9);
+      const unite = `${n > 1 ? (mot === "rouleau" ? "rouleaux" : "paquets") : mot} de ${String(taille).replace(".", ",")} m²`;
+      toBuy.push({ key: q.key, label: q.label, quantity: `${n} ${unite}`, order: { count: String(n), unit: unite }, approx: `${m[1]} m² ÷ ${String(taille).replace(".", ",")} m² par ${mot}`, kind: "computed", needIds: [], lineIds: q.lineIds, state: "ready", assumptionKeys: [] });
+      continue;
+    }
+    toQuote.push(q);
+    if (answers[cle] === undefined && !questions.some((d) => d.key === `engine:${cle}`)) {
+      const texte = `${q.label} : un ${mot} fait combien de m² ?`;
+      questions.push({ key: `engine:${cle}`, state: "missing", title: q.label, text: texte, lineIds: [], primary: null, secondary: [], question: { key: cle, kind: "param", text: texte, unit: "m²", options: [] } });
+    }
+  }
+  const ajoutes = questions.length > purchase.questions.length;
+  return { ...purchase, toBuy, toQuote, questions, ...(ajoutes ? { canValidate: false } : {}) };
 }
 
 interface Asked {

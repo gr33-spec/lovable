@@ -1730,15 +1730,11 @@ export class TakeoffService {
   }
 
   /**
-   * §51.5 : l'écran à partir de la lecture du modèle : le calcul (ratios, conversions) puise dans la fiche et les données
-   * lues, la liste suit l'ordre du devis sous les noms du modèle, les questions sont celles du modèle. Les faits du
-   * chantier que le code connaît sans rien demander (la zone par le code postal) s'ajoutent.
+   * Ce que le lieu du chantier dit au calcul (zone par commune ou département, situation exposée, vent, crochet littoral),
+   * d'après l'adresse du chantier : le même pour l'écran et pour le cerveau de Mobiiz (Greg, 30 novembre 2026).
    */
-  private async reviewLecture(tenant: TenantContext, takeoff: TakeoffRecord, lecture: LectureDevis): Promise<ReviewedTakeoff> {
-    const notes = (await this.reading.projectNotes?.(tenant, takeoff.projectId)) ?? null;
-    const current = referentialFor(takeoff.trade) ?? ROOFING_REFERENTIAL;
-    const ref = (takeoff.referentialVersion && takeoff.referentialVersion !== current.version ? await this.reading.referentials?.load(takeoff.referentialVersion) : null) ?? current;
-    const address = (await this.reading.projectAddress?.(tenant, takeoff.projectId)) ?? null;
+  async faitsDuLieu(tenant: TenantContext, projectId: string): Promise<SiteFact[]> {
+    const address = (await this.reading.projectAddress?.(tenant, projectId)) ?? null;
     // Zone PAR COMMUNE (décision du fondateur, 2026-11-19 : distance à la côte et altitude, carte des régions de la fiche
     // couverture) ; à défaut, la table par département. Ardoise et tuile peuvent différer (Méditerranée) : la plus forte.
     const commune = zoneDeLAdresse(baseDuMetier("couverture")?.carte ?? null, address);
@@ -1764,6 +1760,20 @@ export class TakeoffService {
     if (isCoastal(postalCodeIn(address))) {
       extraFacts.push({ key: "diametre_crochet", value: "2.7", unit: "mm", evidence: `Département littoral (${postalCodeIn(address)}) : crochet inox 2,7 mm`, origin: "document" });
     }
+    return extraFacts;
+  }
+
+  /**
+   * §51.5 : l'écran à partir de la lecture du modèle : le calcul (ratios, conversions) puise dans la fiche et les données
+   * lues, la liste suit l'ordre du devis sous les noms du modèle, les questions sont celles du modèle. Les faits du
+   * chantier que le code connaît sans rien demander (la zone par le code postal) s'ajoutent.
+   */
+  private async reviewLecture(tenant: TenantContext, takeoff: TakeoffRecord, lecture: LectureDevis): Promise<ReviewedTakeoff> {
+    const notes = (await this.reading.projectNotes?.(tenant, takeoff.projectId)) ?? null;
+    const current = referentialFor(takeoff.trade) ?? ROOFING_REFERENTIAL;
+    const ref = (takeoff.referentialVersion && takeoff.referentialVersion !== current.version ? await this.reading.referentials?.load(takeoff.referentialVersion) : null) ?? current;
+    const address = (await this.reading.projectAddress?.(tenant, takeoff.projectId)) ?? null;
+    const extraFacts = await this.faitsDuLieu(tenant, takeoff.projectId);
     // Les lignes enregistrées, reliées à la lecture par leur repère (« 1:003 »), ou par leur rang pour un chantier d'avant :
     // chaque fourniture (ou ligne sans fourniture) a son identifiant ; une ligne supprimée par l'artisan ne se lit plus.
     const stored = takeoff.lines.filter((l) => l.origin !== "manual");
@@ -1794,7 +1804,7 @@ export class TakeoffService {
     const lue: LectureDevis = { ...lecture, fiche: ficheLue, lignes: [...lignesGardees(lecture, keys, ids), ...manual.lignes] };
     const lines = new Map(takeoff.lines.map((l) => [l.id, { confirmed: l.confirmed, enteredByArtisan: l.origin !== "ai" || l.edited, ...(l.edited ? { designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw } : {}) }]));
     const preferences = await this.memory.forEngine(tenant);
-    const input = { ref, lecture: lue, answers: takeoff.answers, preferences, options: { acceptDraft: true }, extraFacts, ids, lines };
+    const input = { ref, lecture: lue, answers: takeoff.answers, preferences, options: { acceptDraft: true }, extraFacts, ids, lines, demanderLaCommune: true };
     // §47.1 : une règle « à vérifier » sort orange (« Quantité à confirmer »), « C'est bon » la passe au vert ;
     // §47.4 : une règle validée par trois entreprises est verte partout ; l'écran est rejoué avec ces règles.
     // §52 : un devis à plusieurs lots se calcule lot par lot, chacun avec le tiroir de son métier (une section par lot).

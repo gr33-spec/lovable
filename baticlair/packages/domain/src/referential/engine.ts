@@ -304,6 +304,8 @@ export interface NeedResult {
   citedAs?: string;
   /** Consommable de pose sorti sur le « oui » de l'artisan (§49.1 point 4) : orange, décochable. */
   consumable?: true;
+  /** La règle n'est pas encore validée par le fondateur (`NeedRule.aVerifier`) : la ligne sort « À vérifier ». */
+  aVerifier?: string;
   /** Données encore inconnues, sans effet sur la commande (le développé des feuilles) : la ligne attend leur réponse. */
   unknownParams?: string[];
   trace: TraceLine[];
@@ -476,7 +478,7 @@ export function computeWorkItem(ref: Referential, input: WorkItemInput, options:
       const cited = consumable ? undefined : citedSlot(rule.slot);
       // Cité par la pose ou consommable accepté : il sort dans la liste (orange), jamais en simple suggestion.
       const listed = (cited && !everything) || consumable ? { origin: result.origin === "suggested" ? ("deduced" as const) : result.origin } : {};
-      return { ...result, ...listed, ...(cited && !everything ? { citedAs: cited.word } : {}), ...(consumable ? { consumable: true as const } : {}) };
+      return { ...result, ...listed, ...(cited && !everything ? { citedAs: cited.word } : {}), ...(consumable ? { consumable: true as const } : {}), ...(rule.aVerifier && !everything ? { aVerifier: rule.aVerifier } : {}) };
     });
   // La question qui débloque le plus de besoins demandés par le devis (à égalité : la première).
   const asked = needs.filter((n) => n.question && n.origin !== "suggested").map((n) => n.question!);

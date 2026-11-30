@@ -128,18 +128,18 @@ const motsDeFamille = (ref: Referential, code: string) => (ref.families.find((f)
  * L'ouvrage que nomme un texte : celui dont la fiche trouve le plus de mots (puis le plus long) ; deux ouvrages à égalité,
  * aucun (jamais deviner).
  */
-export function ouvrageNomme(ref: Referential, texte: string, lu?: string | null): WorkItemType | null {
+export function ouvrageNomme(ref: Referential, texte: string, lu?: string | null, dim?: "m2" | "m" | "u"): WorkItemType | null {
   // « Velux 78x98 sur ardoise » : ce qui suit « sur » dit le support, pas l'ouvrage (couvreur testeur, 28 novembre 2026) ;
   // quand le début nomme à lui seul un ouvrage, c'est lui.
   const avantSur = /^(.+?)\s+sur\s+(?!tasseaux?\b|chevrons?\b|liteaux?\b|voliges?\b)/iu.exec(texte)?.[1];
   if (avantSur && !lu) {
-    const seul = ouvrageNommeSansSupport(ref, avantSur, lu);
+    const seul = ouvrageNommeSansSupport(ref, avantSur, lu, dim);
     if (seul) return seul;
   }
-  return ouvrageNommeSansSupport(ref, texte, lu);
+  return ouvrageNommeSansSupport(ref, texte, lu, dim);
 }
 
-function ouvrageNommeSansSupport(ref: Referential, texte: string, lu?: string | null): WorkItemType | null {
+function ouvrageNommeSansSupport(ref: Referential, texte: string, lu?: string | null, dim?: "m2" | "m" | "u"): WorkItemType | null {
   // Un mot qui finit par « é » dit une façon ou une teinte, jamais le nom d'un ouvrage : « tuiles HP10 ardoisé » est une
   // tuile de teinte ardoisée, pas une ardoise (banc du calcul, C12, 21 novembre 2026). Il est retiré avant de chercher.
   // Un nom en « ée » que la fiche connaît (« jouée », « cheminée ») reste : c'est un ouvrage, pas une façon.
@@ -162,7 +162,14 @@ function ouvrageNommeSansSupport(ref: Referential, texte: string, lu?: string | 
   if (choisi) return choisi.w;
   const len = Math.max(...best.map((b) => b.len));
   const longs = best.filter((b) => b.len === len);
-  return longs.length === 1 ? longs[0]!.w : null;
+  if (longs.length === 1) return longs[0]!.w;
+  // Faux couvreur G1 (30 novembre 2026) : « faîtage zinc joint debout, 17 ml » nomme autant le faîtage zinc que le joint
+  // debout ; seul le faîtage se mesure en mètres, comme la ligne : c'est lui.
+  if (dim && dim !== "u" && longs.length > 1) {
+    const memeMesure = longs.filter((b) => b.w.params.some((p) => p.fromLineQuantity && (/^m ?(?:2|²)$|^m2$/.test(p.unit) ? "m2" : /^(?:ml|m)$/.test(p.unit) ? "m" : "u") === dim));
+    if (memeMesure.length === 1) return memeMesure[0]!.w;
+  }
+  return null;
 }
 
 /** Un ouvrage porte-t-il un article que nomme ce texte (« avec les crochets » : la gouttière a ses crochets) ? */
@@ -373,7 +380,9 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   const dimLigne = dimension(motsDeLaFiche(l.unite ?? "").replace("²", "2"));
   const ouvrageLu = ref.workItems.find((x) => x.id === l.fournitures[0]?.ouvrage);
   const lu = ouvrageLu && (dimLigne === "u" || ouvrageLu.params.some((p) => p.fromLineQuantity && dimension(p.unit) === dimLigne)) ? ouvrageLu.id : null;
-  const w = ouvrageNomme(ref, titre, lu) ?? ouvrageNomme(ref, l.designation, lu);
+  // Seulement pour une ligne que la lecture n'a rangée dans aucun ouvrage (une ligne dite) : sinon, la lecture départage.
+  const dimNette = l.fournitures.some((f) => f.ouvrage) ? undefined : (dimension(motsDeLaFiche((l.unite ?? "").replace(/²/g, "2"))) as "m2" | "m" | "u");
+  const w = ouvrageNomme(ref, titre, lu, dimNette) ?? ouvrageNomme(ref, l.designation, lu, dimNette);
   if (!w || w.slots.length === 0) return l;
   const texte = motsDeLaFiche(l.designation);
   const titreMots = motsDeLaFiche(titre);
@@ -407,7 +416,14 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   const mesuresDuPrincipal = w.params.filter((p) => p.fromLineQuantity && (!p.forSlots || p.forSlots.includes(principal.key)));
   const dimDe = (u: string) => dimension(motsDeLaFiche(u.replace(/²/g, "2")));
   const dimEcrite = dimDe(l.unite ?? "");
-  if (mesure && principal.measureOnly && dimEcrite !== "u" && mesuresDuPrincipal.length > 0 && !mesuresDuPrincipal.some((p) => dimDe(p.unit) === dimEcrite)) return l;
+  // Seulement une ligne dite, que la lecture n'a rangée nulle part : une ligne du devis garde le rangement de sa lecture.
+  if (!l.fournitures.some((f) => f.ouvrage) && mesure && principal.measureOnly && dimEcrite !== "u" && mesuresDuPrincipal.length > 0 && !mesuresDuPrincipal.some((p) => dimDe(p.unit) === dimEcrite)) {
+    // Un autre ouvrage que la ligne nomme aussi (« faîtage zinc joint debout » : le faîtage en bande zinc ; « rive zinc » :
+    // les bandes zinc), qui pose ses propres questions (pliage, développé) au lieu d'une ligne sans quantité.
+    const sansLui = { ...ref, workItems: ref.workItems.filter((x) => x.id !== w.id) };
+    const autre = sansLui.workItems.length < ref.workItems.length ? ligneParLeCode(sansLui, l0, toutes, dictee) : l;
+    return autre.fournitures.some((f) => f.ouvrage) ? autre : l;
+  }
   // Les autres articles écrits sur la ligne (« sur tasseaux bois et couvre-joints ») : cités, le calcul les compte.
   // Une dictée : l'article qui suit toujours son ouvrage (`dicteAvec` : 1 crochet par ardoise) est cité même s'il n'est pas dit.
   const cites = w.slots.filter((s) => s.key !== principal.key && !s.formOf && (motsDEmplacement(ref, w, s).some((k) => contient(sansLesExclus(texte), k)) || (dictee && s.dicteAvec === true && principal.key !== s.key)));

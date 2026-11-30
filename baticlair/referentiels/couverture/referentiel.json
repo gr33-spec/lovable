@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.11.29-87",
+  "version": "roofing-2026.11.30-88",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -508,7 +508,9 @@
         "couvre-joint zinc",
         "bavette zinc",
         "habillage de rive en zinc",
-        "habillage de rive zinc"
+        "habillage de rive zinc",
+        "rive zinc",
+        "rive en zinc"
       ]
     },
     {
@@ -19145,7 +19147,8 @@
             "text": "Pattes coulissantes, selon le rampant (VMZINC 36.2).",
             "source": "vmzinc-joint-debout",
             "productId": "patte-coulissante-joint-debout"
-          }
+          },
+          "indissociable": true
         },
         {
           "key": "patte_fixe",
@@ -19160,7 +19163,8 @@
             "text": "Pattes fixes, selon le rampant (VMZINC 36.2).",
             "source": "vmzinc-joint-debout",
             "productId": "patte-fixe-joint-debout"
-          }
+          },
+          "indissociable": true
         },
         {
           "key": "fixation_patte",
@@ -19858,9 +19862,7 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
-          "precisionRequires": [
-            "faconnage"
-          ],
+          "aVerifier": "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
           "version": 1
         },
         {
@@ -19878,9 +19880,7 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
-          "precisionRequires": [
-            "faconnage"
-          ],
+          "aVerifier": "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
           "version": 1
         },
         {
