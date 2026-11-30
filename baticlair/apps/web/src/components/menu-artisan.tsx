@@ -9,7 +9,6 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Cloche } from "./notifications";
-import { PastilleEssai } from "./abonnement";
 import { viderCacheAppareil } from "./service-worker";
 
 /** « Jean Martin » → « JM » ; « Jean » → « JE ». */
@@ -84,7 +83,6 @@ export function MenuArtisan() {
     <div className="relative flex items-center justify-between">
       <span className="min-w-0 truncate text-[16px] font-extrabold tracking-[0.01em] uppercase">{company?.name}</span>
       <span className="ml-auto flex shrink-0 items-center gap-2 pl-2 max-[389px]:gap-1.5">
-        <PastilleEssai />
         {/* « Mon site » (Greg, 18 novembre 2026) : sur téléphone, le globe de l'en-tête, à gauche du jour/nuit, sur tous les
             écrans (la barre du bas revient à quatre onglets) ; sur ordinateur, il reste dans la colonne de gauche. */}
         <Link href="/mon-site" aria-label="Mon site" aria-current={surMonSite ? "page" : undefined} className={`pressable bouton-nuit flex size-11 shrink-0 items-center justify-center rounded-full lg:hidden ${surMonSite ? "ring-2 ring-accent" : ""}`}>

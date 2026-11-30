@@ -65,7 +65,8 @@ anciennes pages renvoient à Achats groupés (`e2e-ag-v1/navigation-telephone.sp
 | Groupé libre de novembre : date à choisir, reconfirmation, offre saisie à la main, « Commander à ce prix », « Non merci », admin `/v1/admin/ag/achats` | `achats-groupes-v1` | Sessions (validation de l'admin, « J'ai commandé ✓ ») |
 | Familles de la supervision (`/v1/admin/pilotage/familles`), onglet « Familles » | `pilotage/supervision` | Catalogue des sessions (Admin › Achats groupés) |
 | Alertes de l'ancien groupé (`/v1/me/alertes-achats-groupes`), carte du profil | `groupe`, `compte/[rubrique]` | Réglages « Achats groupés » de la cloche |
-| Mode d'essai / zone offerte des droits, « Passer la fin de l'essai » | `droits.service`, admin › pilotage | Droits toujours au mode réel |
+| Mode d'essai / zone offerte des droits, « Passer la fin de l'essai », pastille « N j » de l'essai, bloc « Essai gratuit » de l'abonnement, réglages des jours d'essai dans l'admin | `droits.service`, en-tête, `/abonnement`, admin › pilotage | Droits toujours au mode réel ; un compte sans abonnement est « Gratuit » |
+| Ancien accueil des modes « humain » et « mois » (recherche de chantier, « Ma liste de matériaux », encart des regroupements, « dans la boucle ») | `(app)/page.tsx` | L'accueil premium du 20 novembre (« Nouveau quantitatif », « Mon activité », « Achats groupés ») ; la recherche est dans Demandes |
 | Tâches planifiées `regrouper`, `commande-du-mois`, `negocie`, `rapport-mensuel`, `internal/achats-groupes` | `vercel.json` | `/v1/internal/achats-groupes-v1/rappels` (sessions) |
 | Route de test `/v1/internal/test/mode-regroupement` | API | — |
 | Pages `/groupe`, `/achats-groupes/lancer`, `/achats-groupes/[id]`, `/regroupements`, `/regroupements/[id]` | site | Redirection vers `/achats-groupes` |

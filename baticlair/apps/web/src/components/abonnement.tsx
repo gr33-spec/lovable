@@ -45,17 +45,6 @@ export function BandeauAbonnement({ seulementRouge = false }: { seulementRouge?:
   );
 }
 
-/** La pastille « 35 j » de l'essai, à côté de la cloche : un appui ouvre l'abonnement. */
-export function PastilleEssai() {
-  const { data } = useAbonnement();
-  if (!data?.actif || data.acces !== "essai" || data.joursEssai === null) return null;
-  return (
-    <Link href="/abonnement" aria-label={`Essai gratuit : encore ${data.joursEssai} jours`} className="pressable flex min-h-11 shrink-0 items-center rounded-full bg-accent-soft px-3 text-[13px] font-extrabold whitespace-nowrap text-ink">
-      {data.joursEssai} j
-    </Link>
-  );
-}
-
 /**
  * Le contenu du paywall, mot pour mot : la phrase, l'économie réelle du premier cycle, les deux formules (l'annuel coché
  * d'office, Greg, 24 octobre 2026), « Je continue », « Pas maintenant ».

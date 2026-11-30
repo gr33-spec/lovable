@@ -380,8 +380,6 @@ function ReglagesCarte() {
         {champ("Prix au mois", "en € hors taxes", a.prixHtCentimes / 100, (n) => majA({ prixHtCentimes: Math.round(n * 100) }), 0.5)}
         {champ("Prix à l'année", "en € hors taxes", a.prixAnnuelHtCentimes / 100, (n) => majA({ prixAnnuelHtCentimes: Math.round(n * 100) }), 1)}
         {champ("Rappel avant de renouveler l'année", "en jours", a.joursRappelAnnuel, (n) => majA({ joursRappelAnnuel: n }))}
-        {champ("Essai gratuit après les premiers prix", "en jours", a.joursEssaiApresResultats, (n) => majA({ joursEssaiApresResultats: n }))}
-        {champ("Essai gratuit au plus, sans liste", "en jours", a.joursEssaiSansDepot, (n) => majA({ joursEssaiSansDepot: n }))}
         {champ("Délai après une carte refusée", "en jours, avant de couper", a.joursGrace, (n) => majA({ joursGrace: n }))}
         {champ("Alerte si l'IA coûte plus de", "en € par jour", data.seuilIaJourEur, (n) => setData({ ...data, seuilIaJourEur: n }), 0.5)}
         {champ("Coût de l'hébergement", "en € par mois", data.coutServicesMensuelEur, (n) => setData({ ...data, coutServicesMensuelEur: n }))}

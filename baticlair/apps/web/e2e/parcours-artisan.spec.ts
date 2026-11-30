@@ -265,11 +265,8 @@ test("un client appelle : on retrouve son chantier, et Retour garde la recherche
   await createProject(page, "Réfection toiture", "M. Dupont", "12 rue des Ardoisiers, Vannes");
   await createProject(page, "Extension garage", "Mme Moreau", "3 impasse du Port, Auray");
 
-  // Recherche depuis l'accueil, sans accent ni majuscule.
-  await page.goto("/");
-  await page.getByLabel("Chercher un chantier, un client ou une adresse").fill("refection");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/chantiers\?q=refection/);
+  // Recherche sans accent ni majuscule (l'ancien accueil et sa case de recherche sont supprimés le 30 novembre 2026).
+  await page.goto("/chantiers?q=refection");
   await expect(page.getByRole("link", { name: /Réfection toiture/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Extension garage/ })).toHaveCount(0);
 
@@ -586,7 +583,7 @@ test("un couvreur dépose son devis client (lecture sans IA)", async ({ page }) 
   // Compte : la formule en mots simples (essai, chantiers utilisés), jamais de coûts techniques.
   await page.goto("/compte/abonnement");
   // L'abonnement (24 octobre 2026). L'ancienne limite de chantiers ne s'affiche plus jamais (14 novembre 2026).
-  await expect(page.getByText("Essai gratuit", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Gratuit", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/chantiers? sur 3/)).toHaveCount(0);
   await expect(page.getByText(/Consommation IA|analyse|tokens/i)).toHaveCount(0);
 
@@ -2902,13 +2899,13 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(page.getByRole("heading", { name: "Gratuit pour les négoces" })).toBeVisible();
   await expect(page.getByText("Comment je résilie ?")).toBeVisible();
 
-  // L'essai du mode humain (ce parcours y tourne ; le mode automatique n'en a plus) : le bandeau compte les jours.
+  // L'essai de l'ancien mode est supprimé avec lui (30 novembre 2026) : plus de pastille « N j », le compte est Gratuit.
   await signUp(page);
-  await expect(page.getByRole("link", { name: /Essai gratuit : encore 60 jours/ })).toBeVisible();
-  await page.getByRole("link", { name: /Essai gratuit : encore 60 jours/ }).click();
-  await expect(page).toHaveURL(/\/abonnement$/);
+  await expect(page.getByRole("link", { name: /Essai gratuit : encore/ })).toHaveCount(0);
+  await page.goto("/abonnement");
   await expect(page.getByText("Mode test : aucun paiement réel")).toBeVisible();
-  await expect(page.getByText("Essai gratuit", { exact: true })).toBeVisible();
+  await expect(page.getByText("Gratuit", { exact: true })).toBeVisible();
+  await expect(page.getByText("Essai gratuit", { exact: true })).toHaveCount(0);
 
   // Greg, 12 novembre 2026 (dossier de corrections UX, point 13) : un bouton par formule, rien de choisi d'office, et
   // le choix « au mois » ou « à l'année ». Tant qu'aucune formule n'est choisie, on ne va pas au paiement.
