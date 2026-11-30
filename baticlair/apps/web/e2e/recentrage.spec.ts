@@ -197,7 +197,7 @@ test.describe("Recentrage du 25 octobre 2026", () => {
     // Greg, 30 novembre 2026 : la case des conditions, obligatoire pour une adresse qui ne les a pas encore acceptées.
     const conditions = npage.getByRole("checkbox", { name: /J'accepte les conditions/ });
     await expect(conditions).not.toBeChecked();
-    await expect(npage.getByRole("link", { name: "conditions" })).toHaveAttribute("href", "/conditions-negoce");
+    await expect(npage.getByRole("link", { name: "conditions", exact: true })).toHaveAttribute("href", "/conditions-negoce");
     await conditions.check();
     await npage.getByRole("button", { name: "Envoyer mon offre" }).click();
     await expect(npage.getByRole("alert").filter({ hasText: "Validité de 7 jours au moins." })).toBeVisible();
