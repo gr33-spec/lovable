@@ -95,6 +95,21 @@ describe("le cerveau : ses outils et les garde-fous du code", () => {
     expect(calc(tour.fiche).purchase.questions.some((x) => x.question?.key === q.key)).toBe(false);
   });
 
+  it("faux couvreur r3-G2 : la qualité choisie par son bouton (« 1 ») donne « Espagne 1er choix » dans la ligne, jamais « Ardoises naturelles 1 »", () => {
+    const debut = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "54", unite: "m²" }, { type: "donnee", cle: "param:pente", valeur: "45", unite: "°" }] }]]).tour;
+    let { tour, resultats } = jouer(debut, [["repondre_question", { question: "param:qualite_ardoise", valeur: "1" }]]);
+    expect(resultats[0]).toMatch(/^FAIT .*Espagne 1er choix/);
+    // Le reste des questions, d'un toucher sur le premier bouton (« Je ne sais pas » quand il n'y en a pas).
+    for (let i = 0; i < 12; i++) {
+      const q = calc(tour.fiche).purchase.questions.find((x) => x.question)?.question;
+      if (!q) break;
+      tour = jouer(tour, [["repondre_question", { question: q.key, valeur: q.options?.[0]?.value ?? "6" }]]).tour;
+    }
+    const ardoises = calc(tour.fiche).purchase.toBuy.find((b) => /^Ardoises naturelles/.test(b.label))!;
+    expect(ardoises.label).toMatch(/Espagne 1er choix/);
+    expect(ardoises.label).not.toMatch(/naturelles 1 /);
+  });
+
   it("un outil inconnu ou une entrée illisible : un refus avec sa raison, jamais une erreur", () => {
     const { resultats } = jouer(nouveauTour(vide()), [["ecrire_ligne", { texte: "x" }], ["modifier_fiche", { pas: "ça" }], ["expliquer", { article: "rien" }]]);
     expect(resultats.every((r) => r.startsWith("REFUSÉ"))).toBe(true);

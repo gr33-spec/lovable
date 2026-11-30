@@ -346,7 +346,8 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const bouton = q.boutons.find((b) => b.valeur === v) ?? q.boutons.find((b) => n(b.label) === n(v));
       const nombre = /^\d+(?:[.,]\d+)?$/.test(v) ? v.replace(",", ".") : null;
       if (!bouton && !(nombre && (q.unite || q.boutons.length === 0)) && !(q.boutons.length === 0 && v.length <= 80)) return refuser(`« ${v} » n'est pas une réponse de « ${q.texte} » : ${q.boutons.map((b) => b.valeur).join(", ") || "un nombre"}.`);
-      const reponse: EngineAnswer = bouton ? bouton.valeur : nombre && q.unite ? { value: nombre, unit: q.unite } : v;
+      // Un bouton s'enregistre comme à l'écran (valeur et unité pour une donnée « param: »), jamais comme un texte écrit : sinon « 1 » devient le nom (« Ardoises naturelles 1 »).
+      const reponse: EngineAnswer = bouton ? (q.id.startsWith("param:") ? { value: bouton.valeur, unit: q.unite || "u" } : bouton.valeur) : nombre && q.unite ? { value: nombre, unit: q.unite } : v;
       const fiche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, [q.id]: reponse } };
       return { tour: { ...tour, fiche, recalcul: true }, resultat: `FAIT : « ${q.texte} » → ${bouton?.label ?? v}`, erreur: false };
     }
