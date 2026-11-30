@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
-import { QUESTION_EXPOSITION } from "./support/exposition.js";
+import { QUESTION_EXPOSITION, CHOIX } from "./support/exposition.js";
 
 /**
  * LA FICHE CHANTIER, PAR L'API (Greg, 29 novembre 2026, test réel à la voix : « pente 30° », puis « finalement, la pente est à
@@ -38,7 +38,7 @@ async function jusquALaListe(agent: Agent, id: string, e: Ecran): Promise<Ecran>
     const q = e.questions.find((x) => x.id.startsWith("engine:"));
     if (!q) break;
     const longueur = /longueur|surface|combien/i.test(q.texte) && !q.boutons?.length;
-    const r = await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur: q.id === QUESTION_EXPOSITION ? "3" : longueur ? "12" : (q.boutons?.[0]?.valeur ?? null), ...(longueur ? { unite: "m" } : {}) }] });
+    const r = await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur: q.id === QUESTION_EXPOSITION ? "3" : longueur ? "12" : ((CHOIX.includes(q.id.replace(/^engine:/, "")) ? null : q.boutons?.[0]?.valeur ?? null)), ...(longueur ? { unite: "m" } : {}) }] });
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
     e = r.body as Ecran;
   }

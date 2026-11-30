@@ -18962,8 +18962,7 @@
             }
           ],
           "textLabels": [
-            "bobine",
-            "largeur"
+            "bobine"
           ],
           "textRange": {
             "min": "400",

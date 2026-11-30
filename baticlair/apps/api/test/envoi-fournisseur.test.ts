@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cocherLesNaissances } from "./support/suggestions.js";
-import { QUESTION_EXPOSITION, attendreLaQuestionDeLExposition } from "./support/exposition.js";
+import { QUESTION_EXPOSITION, CHOIX } from "./support/exposition.js";
 import { attendreLaQuestionDesCrochets } from "./support/crochets.js";
 import { pdfPageCount } from "../src/modules/documents/index.js";
 import { packetDocument, packetDocumentLines, packetMail, packetPdf, priceLeak, type SupplierPacket } from "../src/modules/price-requests/application/supplier-packet.js";
@@ -50,10 +50,11 @@ async function chantierPret(agent: Agent) {
   // Le devis écrit « posées au crochet », sans type : la question est posée ; le premier bouton répond « À agrafe ».
   attendreLaQuestionDesCrochets(current.questions);
   // La zone (Greg, 30 novembre 2026) : jamais devinée par la ville ; Brest, l'artisan répond « Site exposé ».
-  attendreLaQuestionDeLExposition(current.questions);
+  // Le couvreur choisit (Greg, 30 novembre 2026) : la taille des crochets se demande ; « Je ne sais pas » fait demander la zone.
+  expect(current.questions.map((q: { id: string }) => q.id)).toContain("engine:param:longueur_crochet");
   for (let i = 0; i < 10 && current.questions.length > 0; i++) {
     const question = current.questions[0];
-    current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur: question.id === QUESTION_EXPOSITION ? "4" : (question.boutons[0]?.valeur ?? "ok") }] })).body;
+    current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur: question.id === QUESTION_EXPOSITION ? "4" : ((CHOIX.includes(question.id.replace(/^engine:/, "")) ? null : question.boutons[0]?.valeur ?? "ok")) }] })).body;
   }
   expect((await agent.post(`/v1/quantitatifs/${q.id}/validation`)).status).toBe(200);
   const supplier = (await agent.post("/v1/suppliers").send({ name: "Point.P", email: "devis@pointp.fr", contactName: "Paul" })).body;

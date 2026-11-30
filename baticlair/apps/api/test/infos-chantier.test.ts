@@ -39,10 +39,9 @@ describe("la note de l'artisan entre dans le calcul", () => {
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce sont les DEUX seules questions : ni la pente ni le rampant ne se demandent. Après « Oui » et « À agrafe », les ardoises sont comme avant.
     // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
-    expect(cree.questions.map((x) => x.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS, QUESTION_EXPOSITION]);
+    expect(cree.questions.map((x) => x.id)).toEqual(["engine:param:longueur_crochet", QUESTION_EGOUT, QUESTION_CROCHETS]);
     attendreLaQuestionDeLEgout(cree.questions);
     attendreLaQuestionDesCrochets(cree.questions);
-    attendreLaQuestionDeLExposition(cree.questions);
     await expositionDuQuantitatif<Q>(agent, cree.id, "4");
     await egoutCompris<Q>(agent, cree.id);
     const q = await crochetsAAgrafe<Q>(agent, cree.id);

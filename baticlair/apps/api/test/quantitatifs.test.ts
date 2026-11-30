@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
-import { QUESTION_EXPOSITION, attendreLaQuestionDeLExposition, expositionDuQuantitatif } from "./support/exposition.js";
+import { QUESTION_EXPOSITION, attendreLaQuestionDeLExposition, expositionDuQuantitatif, CHOIX } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris, QUESTION_EGOUT } from "./support/egout.js";
 import { cocherLesNaissances } from "./support/suggestions.js";
 import { LECTURE_READER, type LectureReader, type LectureRequest } from "../src/modules/takeoff/application/lecture-reader.js";
@@ -129,7 +129,8 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     const res = await agent.get(`/v1/quantitatifs/${cree.body.id}`);
     expect(res.body.etat).toBe("questions");
     expect(res.body.questions.length).toBeGreaterThan(0);
-    expect(res.body.questions.length).toBeLessThanOrEqual(4);
+    // Plus les choix de l'artisan (Greg, 30 novembre 2026 : taille des crochets, espacement des crochets de gouttière).
+    expect(res.body.questions.length).toBeLessThanOrEqual(6);
     for (const q of res.body.questions) expect(q.texte).not.toMatch(/quelle quantité/i);
     const descentes = res.body.questions.find((q: { id: string }) => q.id === "engine:param:nb_descentes");
     expect(descentes).toMatchObject({ texte: "Combien de descentes pour cette gouttière ?", je_ne_sais_pas: true, saisie_libre: false });
@@ -257,10 +258,9 @@ describe("POST /v1/quantitatifs en PDF", () => {
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce devis n'a que des ardoises : ce sont les deux seules questions (la pente, lue dans l'en-tête, ne se demande pas). « Oui » : rien n'est ajouté.
     // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
-    expect(res.body.questions.map((q: { id: string }) => q.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS, QUESTION_EXPOSITION]);
+    expect(res.body.questions.map((q: { id: string }) => q.id)).toEqual(["engine:param:longueur_crochet", QUESTION_EGOUT, QUESTION_CROCHETS]);
     attendreLaQuestionDeLEgout(res.body.questions);
     attendreLaQuestionDesCrochets(res.body.questions);
-    attendreLaQuestionDeLExposition(res.body.questions);
     expect(ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22")).toBeUndefined();
     await expositionDuQuantitatif(agent, res.body.id, "4");
     await egoutCompris(agent, res.body.id);
@@ -409,7 +409,7 @@ describe("le chat de l'appli passe par la porte", () => {
     current = removed.body;
     for (let i = 0; i < 10 && current.questions.length > 0; i++) {
       const question = current.questions[0];
-      const valeur = question.boutons[0]?.valeur ?? "ok";
+      const valeur = (CHOIX.includes(question.id.replace(/^engine:/, "")) ? null : question.boutons[0]?.valeur ?? "ok");
       current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur }] })).body;
     }
     const validated = await agent.post(`/v1/quantitatifs/${q.id}/validation?ecran=1`);

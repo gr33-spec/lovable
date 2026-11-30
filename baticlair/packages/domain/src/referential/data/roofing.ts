@@ -623,7 +623,8 @@ const LARGEUR_BOBINE_PARAM: ParamDef = {
     { label: "500 mm", value: "500" },
     { label: "650 mm", value: "650" },
   ],
-  textLabels: ["bobine", "largeur"],
+  // Seulement « bobine » : « largeur de 13 m » au devis est celle du toit (D-2026-018), jamais la bobine.
+  textLabels: ["bobine"],
   textRange: { min: "400", max: "700" },
   bareNumber: true,
   default: { formula: "si(zone >= regle.zone_littorale, regle.largeur_littoral, regle.largeur_courante)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1, note: "VMZINC : 500 dès la zone 3 du NF DTU 40.11, 650 ailleurs (seulement sur « Je ne sais pas »)" },

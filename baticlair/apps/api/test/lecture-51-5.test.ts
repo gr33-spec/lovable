@@ -54,9 +54,9 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
     const { projetId } = await depose(agent);
     const vue = await ecran(agent, projetId);
     const textes = vue.questions.map((q) => q.texte);
-    // Sept questions du calcul, plus la zone du NF DTU 40.11 (Greg, 30 novembre 2026 : jamais devinée).
+    // Sept questions du calcul, plus le choix de l'espacement des crochets de gouttière (Greg, 30 novembre 2026).
     expect(textes).toHaveLength(8);
-    expect(textes).toContain("Ton chantier est dans quelle zone (NF DTU 40.11) ?");
+    expect(textes).toContain("Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?");
     expect(textes.join("\n")).toMatch(/Gouttière de 25/);
     expect(textes.join("\n")).toMatch(/chevrons/);
     expect(textes.join("\n")).toMatch(/descentes/);

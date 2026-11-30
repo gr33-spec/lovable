@@ -400,6 +400,9 @@ export class QuantitatifsService {
         continue;
       }
       const decision = reviewed.purchase.questions.find((d) => d.key === r.question);
+      // Un « C'est bon » déjà couvert par un autre (la même confirmation, posée une fois pour toutes les lignes qui la
+      // portent) : rien à faire, jamais un refus.
+      if (!decision && r.question.startsWith(RATIO) && r.valeur === "ok") continue;
       const q = decision?.question;
       // §47.3 : « C'est bon » sur une quantité calculée avec une règle « à vérifier ».
       // Les lignes orange de la vérification (interdits du code, doutes et ajouts du quantitatif IA) : « ok » ou « non ».
