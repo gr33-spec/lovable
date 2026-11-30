@@ -101,6 +101,8 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
         // « oui » à la question des consommables ; ils se cochent maintenant à l'étape « Suggestions ».
         // Puis (Greg, 30 novembre 2026) : les pattes fixes et coulissantes du joint debout, d'office : 7 articles.
         "Voici une demande de prix pour un chantier de couverture zinc à joint debout à Brest (liste en pièce jointe, 7 articles).",
+        // Greg, 30 novembre 2026 : toute demande part en livraison, le négoce chiffre la livraison à part.
+        "Livraison sur chantier à Brest. Merci d'indiquer le prix de la livraison sur une ligne séparée.",
         "Pour répondre : répondez simplement à cet e-mail avec votre devis, ou chiffrez en ligne en 2 minutes :\n(votre lien personnel)",
         "Une question ? 06 12 34 56 78.",
         "Merci d'avance,\nGreg, Bati invest",
@@ -111,7 +113,7 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     expect(email.body).not.toContain("greg@batiinvest.fr");
     expect(sansPied(email.body)).not.toMatch(/command|référentiel|BatiClair|Mobiiz|inscri(re|vez)|commission/i);
     expect(forbiddenWord(sansPied(email.body))).toBeNull();
-    expect(priceLeak(email.body)).toBeNull();
+    expect(priceLeak(email.body.replace("Merci d'indiquer le prix de la livraison sur une ligne séparée.", ""))).toBeNull();
     // Le mail qui part est celui-là, avec le PDF joint.
     await agent.post(`/v1/price-request-recipients/${created.recipients[0].id}/send`).expect(200);
     const mail = ctx.emails.lastTo("devis@pointp-brest.fr")!;
@@ -141,7 +143,9 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     // Le logo est une image dans le PDF.
     expect(pdf.includes(Buffer.from("/Subtype /Image"))).toBe(true);
     // Aucun prix, et jamais « commande ».
-    expect(priceLeak(text)).toBeNull();
+    // (Sauf la phrase de livraison de Greg, qui demande au négoce le prix de la livraison.)
+    expect(text).toContain("Livraison sur chantier à Brest. Merci d'indiquer le prix de la livraison sur une ligne séparée.");
+    expect(priceLeak(text.replace("Merci d'indiquer le prix de la livraison sur une ligne séparée.", ""))).toBeNull();
     // Retour du fondateur (2026-10-12) : « Pas besoin de noter « sans prix », c'est pour le négoce, pas d'info inutile. »
     expect(text).not.toMatch(/sans prix/i);
     // La référence « CH-xxxxxx » est tirée au hasard (hexadécimal) : elle peut contenir « 142 », ce n'est pas un prix.

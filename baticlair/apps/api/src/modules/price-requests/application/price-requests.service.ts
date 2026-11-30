@@ -120,7 +120,9 @@ export function buildPacket(
     return `${net(supplierLineLabel(line?.designation ?? q.label))}${q.measure ? ` · ${q.measure}` : ""}`;
   });
   // §45.3 bloc 1 : 5 à 8 faits confirmés (jamais une hypothèse de l'app tant que l'artisan ne l'a pas confirmée).
-  const brief = { ...reviewed.brief, ville: reviewed.brief.ville ?? communeOf(sender.projectAddress) };
+  // La commune dite par l'artisan (posée en dernier, pour la livraison ; Greg, 30 novembre 2026), sinon celle de l'adresse.
+  const communeDite = reviewed.takeoff.answers["chantier:commune"];
+  const brief = { ...reviewed.brief, ville: reviewed.brief.ville ?? communeOf(sender.projectAddress) ?? (typeof communeDite === "string" && communeDite.trim() ? communeDite.trim().replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : null) };
   // La note de l'artisan (§44 : « accès par la cour ») : telle qu'écrite, deux lignes au plus, jamais une ligne qui parle
   // de prix ni une ligne de mesures (déjà lues comme faits). Elle passe avant les derniers faits, la ville ferme le bloc.
   // §50.7 : le bref de l'écran « Ton chantier », corrections de l'artisan comprises : le fournisseur reçoit le même.

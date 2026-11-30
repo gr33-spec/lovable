@@ -113,23 +113,27 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     }
   });
 
-  it("Greg, 30 novembre : la commune se demande UNE fois ; elle donne la zone (Rostrenen : bobine 650 ; Perros-Guirec : 500) ; sans elle, « supposé … à vérifier », jamais un fait", () => {
+  it("Greg, 30 novembre (soir) : la commune ne sert qu'à la livraison : demandée en DERNIER, une fois, jamais pour la zone", () => {
     const question = (f: FicheDeChantier) => calc(f).purchase.questions.filter((q) => q.question?.key === COMMUNE_KEY).length;
-    const bobine = (f: FicheDeChantier) => calc(f).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!;
-    expect(question(zincComplet())).toBe(1);
-    expect(bobine(zincComplet()).rules?.map((r) => r.text).join(" ")).toMatch(/supposé en bord de mer.*à vérifier/);
-    expect(bobine(zincComplet({ [COMMUNE_KEY]: "Rostrenen" })).label).toMatch(/650 mm/);
-    expect(question(zincComplet({ [COMMUNE_KEY]: "Rostrenen" }))).toBe(0);
-    expect(bobine(zincComplet({ [COMMUNE_KEY]: "Perros-Guirec" })).label).toMatch(/500 mm/);
-    expect(bobine(zincComplet({ [COMMUNE_KEY]: "Perros-Guirec" })).rules?.map((r) => r.text).join(" ") ?? "").not.toMatch(/supposé/);
-    // « Je ne sais pas » : plus de question, l'hypothèse reste dite.
-    expect(question(zincComplet({ [COMMUNE_KEY]: null }))).toBe(0);
-    expect(bobine(zincComplet({ [COMMUNE_KEY]: null })).rules?.map((r) => r.text).join(" ")).toMatch(/supposé/);
+    // D'autres questions restent (développés, rouleau de natte) : pas encore la commune.
+    expect(question(zincComplet())).toBe(0);
+    // Plus rien d'autre à demander : la commune, une fois.
+    const seul = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout" }] }], ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }] }]]).fiche;
+    expect(calc(seul).purchase.questions.filter((q) => q.question).map((q) => q.question!.key)).toEqual([COMMUNE_KEY]);
+    expect(calc(seul).purchase.canValidate).toBe(true); // elle ne bloque jamais l'envoi
+    // Répondue (ou « Je ne sais pas ») : plus jamais demandée ; la bobine ne change pas (la commune ne règle pas la zone).
+    const bobine = (f: FicheDeChantier) => calc(f).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!.label;
+    for (const r of ["Rostrenen", null]) {
+      const f = { ...seul, donnees: { ...seul.donnees, [COMMUNE_KEY]: r } };
+      expect(question(f)).toBe(0);
+      expect(bobine(f)).toBe(bobine(seul));
+    }
   });
 
   it("Greg, 30 novembre : la commune dite dans la dictée (« … à Rostrenen ») n'est jamais redemandée", () => {
     const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout de 204 m² à Rostrenen" }] }]]);
-    expect(calc(t.fiche).purchase.questions.filter((q) => q.question?.key === COMMUNE_KEY)).toEqual([]);
+    const f = { ...t.fiche, donnees: { ...t.fiche.donnees, "param:longueur_rampant": { value: "6", unit: "m" }, "param:faconnage": { value: "1", unit: "u" } } };
+    expect(calc(f).purchase.questions.filter((q) => q.question?.key === COMMUNE_KEY)).toEqual([]);
   });
 
   it("Greg, 30 novembre : faîtage et rives en zinc posent leur question (développé) ; la natte, la taille d'un rouleau, puis se compte en rouleaux", () => {

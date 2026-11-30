@@ -708,7 +708,7 @@ export const SUGGESTIONS_KEY = "suggestions:choisies";
  * (« Perros-Guirec ») ; « Je ne sais pas » (null) ne la redemande plus.
  */
 export const COMMUNE_KEY = "chantier:commune";
-export const QUESTION_COMMUNE = "Ton chantier est dans quelle commune ?";
+export const QUESTION_COMMUNE = "Dernière chose : ton chantier est dans quelle commune (pour la livraison) ?";
 
 /** La commune nommée dans le devis ou la dictée (« … à Perros-Guirec »), si la carte la connaît, une seule. */
 export function communeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): ZoneCommune | null {
@@ -864,10 +864,12 @@ export function ecranDeLecture(input: {
   const consoEnAttente = conso === null && (tous.some(estConso) || (fiche !== null && lignesPoint.some((l) => fiche.ratios.some((r) => r.ouvrage === l.fourniture?.ouvrage && consoDeLaFiche.has(r.fourniture)))));
   const points = tous.filter((a) => !estConso(a) || Number(conso) >= 1);
   // La commune dite (réponse, devis ou dictée) donne la zone quand l'adresse du chantier ne l'a pas donnée.
+  // RÈGLE CHANGÉE (Greg, 30 novembre 2026, le soir) : la commune ne sert qu'à la LIVRAISON, jamais à la zone ; l'adresse du
+  // chantier garde ses faits (zone par commune, décision du 19 novembre).
   const zoneParLAdresse = (input.extraFacts ?? []).some((f) => f.key === "zone");
-  const communeRepondue = typeof answers[COMMUNE_KEY] === "string" ? zoneDeLaCommune(baseDuMetier("couverture")?.carte ?? null, answers[COMMUNE_KEY] as string) : null;
-  const commune = zoneParLAdresse ? null : (communeRepondue ?? communeDansLaLecture(lecture));
-  const extraFacts = [...(input.extraFacts ?? []), ...(commune ? faitsDeLaCommune(commune, `Commune du chantier (${commune.nom})`) : [])];
+  const communeConnue = zoneParLAdresse || typeof answers[COMMUNE_KEY] === "string" || communeDansLaLecture(lecture) !== null;
+  const commune = null as ZoneCommune | null;
+  const extraFacts = [...(input.extraFacts ?? [])];
   const plan = planDeLecture(ref, lecture, generiques(), extraFacts, suggestionsChoisies(answers[SUGGESTIONS_KEY]));
   // « JE NE SAIS PAS » À UNE DONNÉE DU TOIT (18 novembre 2026) : l'ouvrage qui a une valeur courante pour elle la reprend (le
   // rampant d'une couverture en ardoises, qui ne règle que son recouvrement) ; celui qui n'en a pas reste à préciser (la
@@ -1219,10 +1221,11 @@ export function ecranDeLecture(input: {
   const kept = purchase.questions.filter((d) => !(d.question && answers[d.question.key] === null && !waited.has(d.question.key)));
   const canValidate = purchase.toBuy.length + purchase.toQuote.length > 0 && kept.every((q) => q.lineIds.length === 0 && !q.question) && purchase.toBuy.every((b) => b.state === "ready");
   const sansCommune = kept.length === purchase.questions.length ? purchase : { ...purchase, questions: kept, canValidate };
-  // La zone n'est connue que par sa valeur par défaut et elle compte pour la liste : la commune se demande, une fois.
-  const zoneSupposee = input.demanderLaCommune === true && !zoneParLAdresse && !commune && sansCommune.toBuy.some((b) => b.assumptionKeys.includes("param:zone"));
+  // LIVRAISON (Greg, 30 novembre 2026) : la commune se demande en DERNIER, une fois toutes les questions du quantitatif
+  // terminées, et seulement si ni l'adresse, ni le devis, ni la dictée ne la donnent. Elle ne bloque jamais l'envoi.
+  const plusRienADemander = sansCommune.questions.every((q) => !q.question);
   const final =
-    zoneSupposee && answers[COMMUNE_KEY] === undefined
+    input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommune.toBuy.length + sansCommune.toQuote.length > 0
       ? {
           ...sansCommune,
           // Elle ne bloque pas l'envoi (en attente de la décision de Greg) : sans réponse, l'hypothèse reste dite sur la ligne.

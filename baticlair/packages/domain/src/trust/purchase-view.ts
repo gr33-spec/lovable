@@ -413,7 +413,7 @@ function lineRules(key: string, group: readonly OwnedNeed[], zoneSupposee = fals
     // La zone climatique (« 3 ») et la région ardoise (« III ») disent la même chose : en mots simples, une seule phrase.
     const v = zone.value.toUpperCase();
     const dit = v === "1" || v === "I" ? "à l'intérieur des terres" : v === "2" || v === "II" ? "entre la mer et l'intérieur" : "en bord de mer";
-    out.push({ key: "zone:supposee", text: `Chantier supposé ${dit}, faute de commune : à vérifier`, local: true, said: true });
+    out.push({ key: "zone:supposee", text: `Chantier supposé ${dit} : à vérifier`, local: true, said: true });
   }
   const aVerifier = group.find((n) => n.aVerifier)?.aVerifier;
   if (aVerifier) out.push({ key: `averifier:${key}`, text: aVerifier, local: true, said: true });

@@ -152,6 +152,7 @@ export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | n
     "Bonjour,",
     // Le texte que l'artisan a écrit lui-même dans l'aperçu remplace la phrase d'ouverture ; sinon la phrase neutre.
     ...(p.message?.trim() ? [p.message.trim(), `La liste est en pièce jointe (${n} article${n > 1 ? "s" : ""}).`] : [voici]),
+    phraseLivraison(p.commune),
     ...(p.echeance ? [tu ? `Si possible, réponse souhaitée avant le ${p.echeance}.` : `Si possible, réponse souhaitée avant le ${p.echeance}.`] : []),
     // Le lien est seul sur sa ligne, sans point derrière : un point collé à une adresse la casse dans certaines messageries.
     `Pour répondre : ${tu ? "réponds" : "répondez"} simplement à cet e-mail avec ${tu ? "ton" : "votre"} devis${o.lien ? `, ou ${tu ? "chiffre" : "chiffrez"} en ligne en 2 minutes :\n${o.lien}` : "."}`,
@@ -204,6 +205,14 @@ export interface PacketDocument {
 }
 
 const BREF = "Le chantier en bref";
+/**
+ * LIVRAISON (Greg, 30 novembre 2026) : « Par défaut, toute demande part EN LIVRAISON. » Le PDF et l'e-mail le disent
+ * toujours ; si l'artisan va chercher le matériel lui-même, il déduit la ligne du devis du négoce (aucune question).
+ */
+export function phraseLivraison(commune: string | null | undefined): string {
+  const c = commune?.trim();
+  return `Livraison sur chantier${c ? ` à ${c}` : ""}. Merci d'indiquer le prix de la livraison sur une ligne séparée.`;
+}
 /** Le titre de la section de contexte (elle s'appelait « Détail du devis » et répétait le tableau). */
 export const TITRE_COMPLEMENTS = "Informations complémentaires sur le chantier";
 /**
@@ -241,7 +250,7 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
     destinataire: options.destinataire ?? null,
     blocs,
     croquis: (p.croquis ?? []).map((c) => ({ article: c.article, nom: c.nom, commentaire: c.commentaire })),
-    chantierInfos: [p.adresse_chantier?.trim() ? `Adresse du chantier : ${p.adresse_chantier.trim()}` : null, p.livraison?.trim() ? `Livraison : ${p.livraison.trim()}` : null].filter((x): x is string => !!x),
+    chantierInfos: [p.adresse_chantier?.trim() ? `Adresse du chantier : ${p.adresse_chantier.trim()}` : null, p.livraison?.trim() ? `Livraison : ${p.livraison.trim()}` : null, phraseLivraison(p.commune)].filter((x): x is string => !!x),
     // Le bloc de réponse (texte de Greg, 31 octobre 2026, mot pour mot) : l'adresse où répondre, puis ce qu'on attend du négoce.
     reponse: reponse ? { phrase: PHRASE_REPONSE_PDF, adresse: reponse, conditions: CONDITIONS_PDF } : null,
     pied: { question: tel ? `Une question sur ce chantier ? ${tel}` : null, mention: `Généré avec ${NOM_APP}` },

@@ -128,6 +128,8 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       "Bonjour,",
       // Greg, 22 novembre 2026 : les crochets se partagent (à agrafe, à pointe), une ligne de plus : 10 articles (avant 9).
       expect.stringMatching(/^Voici une demande de prix pour un chantier .*\(liste en pièce jointe, 10 articles\)\.$/),
+      // Greg, 30 novembre 2026 : toute demande part en livraison.
+      "Livraison sur chantier à Ploubazlanec. Merci d'indiquer le prix de la livraison sur une ligne séparée.",
       "Pour répondre : répondez simplement à cet e-mail avec votre devis, ou chiffrez en ligne en 2 minutes :",
       "(votre lien personnel)",
       "Merci d'avance,",
