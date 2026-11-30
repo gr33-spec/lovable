@@ -20,12 +20,7 @@
        "modifications": [
         {
          "type": "ajouter",
-         "texte": "54 m² d'ardoise 32x22, pente 30°, gouttière bandeau de 25 sur 12 m avec les crochets, 2 chatières"
-        },
-        {
-         "type": "donnee",
-         "cle": "param:pente",
-         "valeur": "30"
+         "texte": "54 m² d ardoise 32x22, pente 30°, gouttière bandeau de 25 sur 12 m avec crochets de gouttière bandeau, 2 chatières"
         }
        ]
       }
@@ -33,14 +28,26 @@
      {
       "nom": "calculer",
       "entree": {}
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "donnee",
+         "cle": "param:fixation_crochet",
+         "valeur": "2"
+        }
+       ]
+      }
      }
     ],
-    "reponse": "Compris : 54 m² d'ardoise 32x22 à 30°, gouttière bandeau de 25 sur 12 m avec ses crochets, et 2 chatières. Je pars sur un rampant de 5,5 m et des crochets standard de 13 cm, dis-moi si ça ne colle pas. Je te pose les dernières questions."
+    "reponse": "Compris : 54 m² d'ardoise 32x22 à 30°, une gouttière de 25 sur 12 m en bandeau avec ses crochets, et 2 chatières. Il me manque quelques infos pour ta commande."
    }
   },
   {
    "type": "dire",
-   "texte": "Finalement, la pente est à 45° ",
+   "texte": "Finalement, la pente est à 45°",
    "cerveau": {
     "appels": [
      {
@@ -61,13 +68,23 @@
       "entree": {}
      }
     ],
-    "reponse": "Compris : la pente passe à 45°, ça donne 2 258 ardoises 32x22 et des crochets de 10 cm (5 boîtes de 500). Il me reste le type de crochet et la qualité d'ardoise à te demander."
+    "reponse": "Compris : la pente passe à 45° au lieu de 30°, pour tes 54 m² d'ardoise 32x22."
    }
   },
   {
    "type": "toucher",
+   "question": "engine:param:longueur_crochet",
+   "valeur": "11"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:espacement_crochets",
+   "valeur": "0.5"
+  },
+  {
+   "type": "toucher",
    "question": "engine:param:type_crochet@crochets-ardoise",
-   "valeur": "2"
+   "valeur": "1"
   },
   {
    "type": "toucher",
@@ -75,8 +92,13 @@
    "valeur": "ok"
   },
   {
+   "type": "toucher",
+   "question": "engine:chantier:commune",
+   "valeur": "Vannes"
+  },
+  {
    "type": "calculer",
-   "suggestions": "gouttiere/naissance,gouttiere/angle,gouttiere/talon,couverture-ardoises-crochet/clou"
+   "suggestions": "gouttiere/naissance,gouttiere/angle,couverture-ardoises-crochet/clou"
   },
   {
    "type": "toucher",
@@ -90,14 +112,22 @@
   },
   {
    "type": "dire",
-   "texte": "euh pour la qualité d'ardoise c'est du premier choix espagne comme t'as mis et ajoute moi aussi les crochets de gouttière tu me les as mis 31 c'est bon",
+   "texte": "euh attend j'ai dit crochets à agrafe moi pourquoi tu me mets aussi une boîte à pointe et les clous d'ardoise je les ai cochés ils sont où",
    "cerveau": {
     "appels": [
      {
-      "nom": "repondre_question",
+      "nom": "modifier_fiche",
       "entree": {
-       "question": "param:qualite_ardoise",
-       "valeur": "1"
+       "modifications": [
+        {
+         "type": "retirer_article",
+         "article": "product:Crochets d'ardoise inox à pointe standard, longueur 11 cm"
+        },
+        {
+         "type": "element",
+         "mots": "clous d'ardoise cuivre"
+        }
+       ]
       }
      },
      {
@@ -105,12 +135,42 @@
       "entree": {}
      }
     ],
-    "reponse": "Compris : ardoise Espagne 1er choix, 2 258 pièces, et les 31 crochets de gouttière bandeau sont bien dans ta liste. Ta liste est prête."
+    "reponse": "Tu as raison : j'ai retiré la boîte de crochets à pointe, tu gardes seulement les crochets à agrafe. J'ai ajouté les clous d'ardoise cuivre à ta liste."
+   }
+  },
+  {
+   "type": "dire",
+   "texte": "euh les clous cuivre non enlève les moi je pose tout au crochet et dis moi pourquoi quatre longueurs de gouttière pour douze mètres",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "retirer",
+         "element": "ia1:1"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "expliquer",
+      "entree": {
+       "article": "product:Gouttière dév. 25"
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "C'est fait : j'ai retiré les clous cuivre, tout reste au crochet. Pour la gouttière, je compte 12 m à couvrir en longueurs de 4 m, soit 3 longueurs plus une pour les recouvrements et les coupes, d'où 4 longueurs."
    }
   }
  ],
  "attendu": {
-  "liste": "- Ardoises naturelles Espagne 1er choix 32×22 · 2 258 pièces\n- Crochets d'ardoise inox à pointe standard, longueur 10 cm · 4 boîtes de 700\n- Gouttière dév. 25 · 4 longueurs de 4 m\n- Crochets de gouttière bandeau dév. 25 · 31 pièces\n- Naissances dév. 25 Ø80 · 2 pièces\n- Talons de gouttière dév. 25 · 2 pièces\n- Chatières · 2 pièces\nQuestions encore ouvertes : aucune",
-  "pdf": "Demande de prix — Matériaux\nLe chantier en bref\nPente du toit 45°, 2 descentes, longueur du rampant : Jusqu'à 5,5 m, diamètre des descentes : Ø 80.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nArdoises naturelles Espagne 1er choix 32×22 2 258 pièces\nCrochets d'ardoise inox à pointe standard, longueur 10 cm 4 boîtes de 700\nGouttière dév. 25 4 longueurs de 4 m\nCrochets de gouttière bandeau dév. 25 31 pièces\nNaissances dév. 25 Ø80 2 pièces\nTalons de gouttière dév. 25 2 pièces\nChatières 2 pièces\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
+  "liste": "- Ardoises naturelles Espagne 1er choix 32×22 · 2 444 pièces\n- Crochets d'ardoise inox à agrafe standard, longueur 11 cm · 4 boîtes de 500\n- Gouttière dév. 25 · 4 longueurs de 4 m\n- Crochets de gouttière bandeau dév. 25 · 25 pièces\n- Naissances dév. 25 Ø80 · 2 pièces\n- Chatières · 2 pièces\nQuestions encore ouvertes : aucune",
+  "pdf": "Demande de prix — Matériaux\nVannes\nChantier\nLivraison sur chantier à Vannes. Merci d'indiquer le prix de la livraison sur une ligne séparée.\nLe chantier en bref\nPente du toit 45°, 2 descentes, diamètre des descentes : Ø 80.\nChantier à Vannes.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nArdoises naturelles Espagne 1er choix 32×22 2 444 pièces\nCrochets d'ardoise inox à agrafe standard, longueur 11 cm 4 boîtes de 500\nGouttière dév. 25 4 longueurs de 4 m\nCrochets de gouttière bandeau dév. 25 25 pièces\nNaissances dév. 25 Ø80 2 pièces\nChatières 2 pièces\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
  }
 }

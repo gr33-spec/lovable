@@ -128,3 +128,4 @@ export * from "./fiche-chantier/comprendre.js";
 export * from "./fiche-chantier/controle-final.js";
 export * from "./fiche-chantier/comprendre-ia.js";
 export * from "./cerveau/cerveau.js";
+export * from "./apprentissage/regles-apprises.js";

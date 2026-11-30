@@ -1,6 +1,7 @@
 import { ecranGarde } from "./ecran-garde.js";
 import {
   baseOf,
+  reponseCourante,
   type SectionDuDevis,
   lectureParLots,
   AI_ADDITION,
@@ -105,7 +106,7 @@ export interface ReadingOptions {
    * L'apprentissage des corrections (Greg, 24 octobre 2026) : une correction répétée sur 2 chantiers (ou validée par l'admin
    * après 3 artisans) s'applique d'elle-même à la liste, « Ajusté selon tes habitudes », annulable en un clic.
    */
-  habitudes?: Pick<HabitudesService, "apprendre" | "ajustements" | "annuler">;
+  habitudes?: Pick<HabitudesService, "apprendre" | "ajustements" | "annuler"> & Partial<Pick<HabitudesService, "noterReponse" | "reponsesValidees">>;
   /** Compte autorisé à voir les calculs des règles en brouillon (marqués « provisoire »), pour les valider. */
   isValidator?: (tenant: TenantContext) => Promise<boolean>;
   /** Adresse du chantier (code postal → zone climatique), sans rien demander à l'artisan. */
@@ -403,6 +404,8 @@ export interface ReviewedTakeoff {
    */
   /** `nom` : le nom de la donnée (« Épaisseur du zinc »), pour que l'habitude dise toujours ce qu'elle concerne (Greg, 27 novembre 2026). */
   habits: { key: string; question: string; nom: string; unit: string; options: { label: string; value: string }[]; value: string }[];
+  /** Les réponses validées par l'admin (apprentissage, Greg, 30 novembre 2026), par question ouverte : proposées sur leur bouton. */
+  courants?: Record<string, string>;
   /** Les pièces d'un groupe « une seule réponse pour tout le devis », chacune avec son choix (modifiable pour elle seule). */
   choixPieces?: ChoixDePiece[];
   /** Les données à boutons que ce devis ne demande pas, mais que l'artisan peut dire de lui-même (jamais posées). */
@@ -975,7 +978,8 @@ export class TakeoffService {
       }
     }
     // Les questions du moteur encore ouvertes : le cerveau peut y répondre (Greg, 29 novembre 2026), comme l'écran.
-    const ouvertesAvant = new Set((await this.review(tenant, takeoff)).purchase.questions.flatMap((q) => [q.key, q.key.replace(/^engine:/, ""), ...(q.question ? [q.question.key] : [])]));
+    const revuAvant = (await this.review(tenant, takeoff)).purchase;
+    const ouvertesAvant = new Set([...revuAvant.questions, ...(revuAvant.livraison ? [revuAvant.livraison] : [])].flatMap((q) => [q.key, q.key.replace(/^engine:/, ""), ...(q.question ? [q.question.key] : [])]));
     for (const [key, value] of Object.entries(apres.donnees)) {
       if (JSON.stringify(avant.donnees[key]) === JSON.stringify(value)) continue;
       if (value === undefined) continue;
@@ -1544,6 +1548,8 @@ export class TakeoffService {
       // §49.4 point 4 : la réponse consommables (oui / non) est une habitude de l'artisan, mémorisée comme les autres.
       // Une pièce écrite au devis (« faconnage@bandes-zinc__<ligne> ») fait l'habitude de son ouvrage, pas d'un chantier.
       if (def?.kind === "artisan_preference" || name === CONSUMABLES_KEY) await this.memory.recordChoice(tenant, { kind: "param", key: `param:${baseOf(scopedName)}`, value: value.value, projectId: takeoff.projectId });
+      // L'apprentissage validé (Greg, 30 novembre 2026) : la réponse à un choix est notée pour l'admin, jamais appliquée seule.
+      if (def?.kind === "artisan_preference") await this.reading.habitudes?.noterReponse?.(tenant, { metier: takeoff.trade, cle: `param:${name}`, valeur: value, projectId: takeoff.projectId }).catch(() => undefined);
     }
     const text = (v: EngineAnswer | undefined) => (v === undefined ? null : v === null ? "aucun" : typeof v === "string" ? v : `${v.value} ${v.unit}`);
     await this.journal.record(tenant, {
@@ -1857,8 +1863,17 @@ export class TakeoffService {
           .filter(([key]) => takeoff.answers[key] === undefined),
       ).values(),
     ];
+    // L'apprentissage validé (Greg, 30 novembre 2026) : une réponse validée par l'admin est proposée sur son bouton.
+    const validees = (await this.reading.habitudes?.reponsesValidees?.(takeoff.trade).catch(() => [])) ?? [];
+    const courants = Object.fromEntries(
+      purchase.questions.flatMap((q) => {
+        const v = q.question ? reponseCourante(validees, takeoff.trade, q.question.key) : null;
+        return v !== null && q.question?.options?.some((o) => o.value === v) ? [[q.key, v] as const] : [];
+      }),
+    );
     return {
       takeoff,
+      courants,
       validation: e.validation,
       roles: e.roles,
       view: e.view,

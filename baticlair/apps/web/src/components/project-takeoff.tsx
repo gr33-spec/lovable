@@ -190,7 +190,7 @@ export function ProjectTakeoff({
     lastStep.current = step;
     if (before === "lecture" && step && step !== "lecture") {
       onProjectChanged?.();
-      if (step === "questions") notifyReady("Ton devis est lu", "J'ai quelques questions pour toi avant de calculer.", `chantier-${projectId}`);
+      if (step === "questions") notifyReady("Ton devis est lu", "Il me manque quelques infos pour ta commande.", `chantier-${projectId}`);
     }
     if (before === "calcul" && step === "resultat") notifyReady("Ta liste est prête", "Les matériaux sont calculés : il te reste à vérifier les lignes orange.", `chantier-${projectId}`);
   }, [step, onProjectChanged, projectId]);

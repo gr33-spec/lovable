@@ -30,7 +30,7 @@ export const TOURS_JOUES: Readonly<Record<string, TourJoue>> = {
       ["modifier_fiche", { modifications: [{ type: "mesure", element: "ia1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:nb_pans", valeur: "2" }] }],
       ["calculer", {}],
     ],
-    texte: "Compris : 2 pans de 17 m sur 6 m, soit 204 m² de zinc à joint debout. Je te pose les dernières questions.",
+    texte: "Compris : 2 pans de 17 m sur 6 m, soit 204 m² de zinc à joint debout. Il me manque quelques infos pour ta commande.",
   },
   // Une phrase dite telle quelle : le modèle essaie d'en faire une ligne, le code refuse, il se reprend.
   "il me faut aussi euh un truc pour la cheminee en pierre la couronne": {

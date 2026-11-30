@@ -1,0 +1,36 @@
+import { expect } from "vitest";
+import type { Agent } from "./test-app.js";
+
+/**
+ * L'EXPOSITION DU CHANTIER (Greg, 30 novembre 2026) : en couverture, la zone du NF DTU 40.11 n'est jamais devinée (ni par
+ * la commune, ni par l'adresse) ; elle se demande une fois, en quatre boutons, et la liste ne part pas sans réponse
+ * (« Je ne sais pas » compris). Les tests écrits avant cette règle répondent ici comme l'artisan, avec la zone que donnait
+ * leur commune : leurs quantités et leurs vérifications restent les mêmes.
+ */
+export const EXPOSITION = "chantier:exposition";
+export const QUESTION_EXPOSITION = `engine:${EXPOSITION}`;
+export type Exposition = "1" | "2" | "3" | "4" | null;
+
+type Takeoff = { id: string; purchase?: { canValidate?: boolean }; view?: { decisions?: { key: string; question?: { key: string; options?: { value: string }[] } | null }[] } };
+
+/** La question est posée (ses quatre boutons), puis réglée par la route des réponses du quantitatif lu (takeoff). */
+export async function repondreALExposition(agent: Agent, takeoffId: string, valeur: Exposition = "3"): Promise<void> {
+  const res = await agent.post(`/v1/takeoffs/${takeoffId}/answers`).send({ key: EXPOSITION, value: valeur });
+  if (res.status !== 200) throw new Error(`Exposition : ${res.status} ${JSON.stringify(res.body).slice(0, 300)}`);
+  const apres = (res.body.takeoff ?? res.body) as Takeoff;
+  expect((apres.view?.decisions ?? []).map((d) => d.key)).not.toContain(QUESTION_EXPOSITION);
+}
+
+/** La question figure parmi celles d'un quantitatif (porte /v1/quantitatifs), avec ses quatre boutons. */
+export function attendreLaQuestionDeLExposition(questions: { id: string; boutons?: { valeur: string }[] }[]): void {
+  const q = questions.find((x) => x.id === QUESTION_EXPOSITION);
+  expect(q?.boutons?.map((b) => b.valeur)).toEqual(["1", "2", "3", "4"]);
+}
+
+/** Répond par la porte /v1/quantitatifs (l'écran des questions). */
+export async function expositionDuQuantitatif<T = unknown>(agent: Agent, quantitatifId: string, valeur: Exposition = "3"): Promise<T> {
+  const res = await agent.post(`/v1/quantitatifs/${quantitatifId}/reponses`).send({ reponses: [{ question: QUESTION_EXPOSITION, valeur }] });
+  if (res.status !== 200 && res.status !== 201) throw new Error(`Exposition : ${res.status} ${JSON.stringify(res.body).slice(0, 300)}`);
+  expect((res.body as { questions: { id: string }[] }).questions.map((q) => q.id)).not.toContain(QUESTION_EXPOSITION);
+  return res.body as T;
+}

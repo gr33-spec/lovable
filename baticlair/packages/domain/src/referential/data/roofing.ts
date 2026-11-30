@@ -604,6 +604,58 @@ const EPAISSEUR_ZINC_PARAM: ParamDef = {
   // Écrite comme au comptoir dans une désignation (« bobineau 650 × 31 m, 0,65 »).
   display: { "0.65": "0,65", "0.7": "0,70", "0.8": "0,80" },
 };
+/**
+ * LE COUVREUR CHOISIT, MOBIIZ CALCULE (Greg, 30 novembre 2026). RÈGLE CHANGÉE : avant, la largeur de bobine du joint debout
+ * se déduisait de la zone (500 dès la zone 3, 650 ailleurs) → elle se demande : « Bobine de 500 ou de 650 ? » s'il façonne,
+ * la largeur de ses bacs s'il les fait faire. La règle de zone (VMZINC, prise dès la zone 3 du NF DTU 40.11) ne sert que
+ * sur « Je ne sais pas », et c'est alors seulement que l'exposition se demande. Les pattes suivent la bobine choisie.
+ */
+const LARGEUR_BOBINE_PARAM: ParamDef = {
+  key: "largeur_bobine",
+  label: "Largeur de bobine",
+  unit: "mm",
+  kind: "artisan_preference",
+  question: "Tes bacs font quelle largeur : 500 ou 650 ?",
+  questionSelon: { param: "faconnage", textes: { "1": "Bobine de 500 ou de 650 ?", "2": "Tes bacs font quelle largeur : 500 ou 650 ?" } },
+  demandee: true,
+  remplaceExposition: true,
+  choices: [
+    { label: "500 mm", value: "500" },
+    { label: "650 mm", value: "650" },
+  ],
+  textLabels: ["bobine", "largeur"],
+  textRange: { min: "400", max: "700" },
+  bareNumber: true,
+  default: { formula: "si(zone >= regle.zone_littorale, regle.largeur_littoral, regle.largeur_courante)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1, note: "VMZINC : 500 dès la zone 3 du NF DTU 40.11, 650 ailleurs (seulement sur « Je ne sais pas »)" },
+};
+/** L'épaisseur du joint debout (Greg, 30 novembre 2026 : « Épaisseur 0,65 ou 0,80 ? ») : demandée ; 0,65 sur « Je ne sais pas ». */
+const EPAISSEUR_JOINT_DEBOUT_PARAM: ParamDef = {
+  ...EPAISSEUR_ZINC_PARAM,
+  question: "Épaisseur du zinc : 0,65 ou 0,80 ?",
+  demandee: true,
+  choices: [
+    { label: "0,65 mm", value: "0.65" },
+    { label: "0,80 mm", value: "0.8" },
+  ],
+};
+/**
+ * L'espacement des crochets de gouttière (Greg, 30 novembre 2026, « on DEMANDE au lieu de déduire »). RÈGLE CHANGÉE : avant,
+ * 50 cm, ou 40 cm en zone 3 (déduit de la zone) → demandé ; la règle de zone ne sert que sur « Je ne sais pas ».
+ */
+const ESPACEMENT_CROCHETS_PARAM: ParamDef = {
+  key: "espacement_crochets",
+  label: "Espacement des crochets",
+  unit: "m",
+  kind: "artisan_preference",
+  question: "Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?",
+  demandee: true,
+  remplaceExposition: true,
+  choices: [
+    { label: "Tous les 50 cm", value: "0.5" },
+    { label: "Tous les 40 cm", value: "0.4" },
+  ],
+  default: { formula: "si(zone >= regle.zone_littorale, regle.espacement_crochet_littoral, regle.espacement_crochet)", source: F, verification: FOUNDER_DOC, version: 1, note: "50 cm, 40 cm en zone 3 (§15), seulement sur « Je ne sais pas »" },
+};
 /** Même clé « faconnage » que le joint debout : une seule réponse, et une seule habitude, pour tout le métal façonné. */
 /**
  * RÈGLE DU COMPTOIR (§47.8) : une question n'existe que si le vendeur du négoce la poserait pour chiffrer. Les données
@@ -703,16 +755,19 @@ const QUALITE_ARDOISE_PARAM: ParamDef = {
   label: "Qualité de l'ardoise",
   unit: "u",
   kind: "artisan_preference",
-  question: "Quelle ardoise : Espagne 1er choix, ou ardoise NF (type Cupa) ?",
+  // Greg, 30 novembre 2026 (« le choix, 1er ou 2e ») : avant, Espagne 1er choix ou NF → plus Espagne 2e choix.
+  question: "Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?",
   choices: [
     { label: "Espagne 1er choix", value: "1" },
+    { label: "Espagne 2e choix", value: "3" },
     { label: "Ardoise NF (type Cupa)", value: "2" },
   ],
   textValues: [
     { value: "2", keywords: ["cupa", "nf", "marque nf"] },
+    { value: "3", keywords: ["2e choix", "2eme choix", "deuxieme choix", "second choix"] },
     { value: "1", keywords: ["espagne", "1er choix", "premier choix"] },
   ],
-  display: { "1": "Espagne 1er choix", "2": "NF (type Cupa)" },
+  display: { "1": "Espagne 1er choix", "2": "NF (type Cupa)", "3": "Espagne 2e choix" },
   named: true,
 };
 const FACONNAGE_BANDES_PARAM: ParamDef = {
@@ -1600,7 +1655,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.11.30-88",
+  version: "roofing-2026.11.30-90",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2910,6 +2965,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       triggers: ["roof_slate"],
       params: [
         SURFACE_PARAM,
+        // L'ordre de Greg (30 novembre 2026) : le format (l'article), le choix, puis la taille des crochets.
+        QUALITE_ARDOISE_PARAM,
         {
           key: "pureau",
           label: "Pureau",
@@ -2937,10 +2994,23 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Le comptoir sert un crochet à sa longueur : celle du devis s'il l'écrit, sinon recouvrement + 3 mm arrondi au cm
           // supérieur (fiche couverture, 2026-11-19 : Cupa, Frénéhard, NF DTU 40.11).
           key: "longueur_crochet",
-          label: "Longueur de crochet",
+          label: "Taille des crochets",
           unit: "cm",
-          kind: "site_data",
-          question: "Quelle longueur de crochet ?",
+          kind: "artisan_preference",
+          // LE COUVREUR CHOISIT, MOBIIZ CALCULE (Greg, 30 novembre 2026). RÈGLE CHANGÉE : avant, la taille du crochet se
+          // déduisait de la pente et de la zone (jamais demandée) → elle se demande, en boutons ; format + crochet donnent le
+          // pureau (règle du 17 novembre). La règle du DTU (ci-dessous) ne sert que sur « Je ne sais pas », et c'est alors
+          // seulement que l'exposition du chantier se demande.
+          question: "Tes crochets d'ardoise font quelle taille ?",
+          demandee: true,
+          remplaceExposition: true,
+          choices: [
+            { label: "8 cm", value: "8" },
+            { label: "9 cm", value: "9" },
+            { label: "10 cm", value: "10" },
+            { label: "11 cm", value: "11" },
+            { label: "13 cm", value: "13" },
+          ],
           textLabels: ["crochet"],
           labelGap: 5,
           textRange: { min: "5", max: "20" },
@@ -2959,7 +3029,6 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         REGION_ARDOISE_PARAM,
         SITUATION_PARAM,
         DIAMETRE_CROCHET_PARAM,
-        QUALITE_ARDOISE_PARAM,
         ...OUVRAGES_AU_METRE_ARDOISE,
         ARETIER_FERME_PARAM,
         TYPE_CROCHET_PARAM,
@@ -4491,7 +4560,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       section: "principal",
       label: "Couverture zinc à joint debout",
       triggers: ["standing_seam"],
-      params: [SURFACE_PARAM, FACONNAGE_PARAM, EPAISSEUR_ZINC_PARAM, ASPECT_ZINC_PARAM, RAMPANT_BACS_PARAM, BACS_LONGS_PARAM, ZONE_PARAM],
+      params: [SURFACE_PARAM, FACONNAGE_PARAM, LARGEUR_BOBINE_PARAM, EPAISSEUR_JOINT_DEBOUT_PARAM, ASPECT_ZINC_PARAM, RAMPANT_BACS_PARAM, BACS_LONGS_PARAM, ZONE_PARAM],
       slots: [
         { key: "couverture", family: "standing_seam", label: "Couverture zinc joint debout", measureOnly: true },
         { key: "bobine", family: "zinc_coil", label: "Zinc en bobine", keywords: ["bobine"], usual: { text: "Zinc en bobine largeur 650 mm (naturel ou prépatiné selon le devis), commandé au mètre linéaire.", source: "vmzinc-joint-debout", productId: "bobine-zinc-standard" }, formOf: "couverture" },
@@ -4511,7 +4580,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       constants: {
         zone_littorale: ZONE_LITTORALE,
         largeur_courante: condition("650", "mm", "vmzinc-joint-debout", FOUNDER_DOC, "Bobine 650 → entraxe des joints 580 mm."),
-        largeur_littoral: condition("500", "mm", "vmzinc-joint-debout", FOUNDER_DOC, "Bobine 500 → entraxe 430 mm, imposée en zone de vent 3 exposé et 4 : tout le littoral breton."),
+        // DEUX CARTES À NE JAMAIS MÉLANGER (Greg, 30 novembre 2026) : VMZINC impose la bobine de 500 selon les ZONES DE VENT
+        // (NV65 / Eurocode 1, « zone de vent 3 exposée et 4 »), qui ne sont pas les ZONES ARDOISE du NF DTU 40.11 (annexe B,
+        // distance à la côte), celles de la question d'exposition. Décision de Greg : 500 dès la zone 3 du DTU 40.11, en site
+        // exposé et si l'exposition n'est pas dite (le plus prudent), 650 ailleurs ; « à vérifier » sur la ligne.
+        largeur_littoral: condition("500", "mm", "vmzinc-joint-debout", FOUNDER_DOC, "Bobine 500 → entraxe 430 mm (VMZINC : zone de vent 3 exposée et 4) ; prise dès la zone 3 du NF DTU 40.11 (décision de Greg, 30 novembre 2026)."),
         entraxe_courant: condition("580", "mm", "vmzinc-joint-debout", FOUNDER_DOC),
         entraxe_littoral: condition("430", "mm", "vmzinc-joint-debout", FOUNDER_DOC),
         poids_065: condition("5.5", "kg/m2", "vmzinc-joint-debout", FOUNDER_DOC, "Zinc posé, joints compris, 0,65 mm."),
@@ -4565,8 +4638,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
       },
       derived: [
-        { key: "largeur_bobine", label: "Largeur de bobine", unit: "mm", formula: "si(zone >= regle.zone_littorale, regle.largeur_littoral, regle.largeur_courante)", shown: true, source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
-        { key: "entraxe_joints", label: "Largeur utile du bac (entraxe des joints)", unit: "mm", formula: "si(zone >= regle.zone_littorale, regle.entraxe_littoral, regle.entraxe_courant)", shown: true, source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
+        { key: "entraxe_joints", label: "Largeur utile du bac (entraxe des joints)", unit: "mm", formula: "si(largeur_bobine <= regle.largeur_littoral, regle.entraxe_littoral, regle.entraxe_courant)", shown: true, source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
         { key: "poids_zinc", label: "Poids du zinc posé", unit: "kg/m2", formula: "si(epaisseur_zinc >= regle.seuil_080, regle.poids_080, si(epaisseur_zinc >= regle.seuil_070, regle.poids_070, regle.poids_065))", shown: true, source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
         { key: "largeur_pan", label: "Largeur du pan", unit: "m", formula: "surface / longueur_rampant", shown: true, source: F, verification: FOUNDER_DOC, version: 1 },
         { key: "nb_bacs", label: "Nombre de bacs", unit: "u", formula: "arrondi_sup(largeur_pan / entraxe_joints)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
@@ -4581,7 +4653,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "zinc-bobines",
           slot: "bobine",
           // Je façonne ; ou bien je commande façonné mais le rampant dépasse 10 m et je profile la bobine sur place.
-          when: "si(zone >= regle.zone_littorale, 0, si(faconnage < 2, 1, si(longueur_rampant > regle.rampant_max_bac, si(bacs_longs < 2, 1, 0), 0)))",
+          when: "si(largeur_bobine <= regle.largeur_littoral, 0, si(faconnage < 2, 1, si(longueur_rampant > regle.rampant_max_bac, si(bacs_longs < 2, 1, 0), 0)))",
           // Une bande de bobine par bac : nombre de bacs (largeur du pan ÷ largeur utile) × (rampant + 15 cm de surlongueur).
           // L'épaisseur ne change pas la longueur mais l'article : le facteur 1 la garde dans le calcul, donc dite
           // (hypothèse modifiable) et transmise au fournisseur dans « Le chantier en bref ».
@@ -4593,7 +4665,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "{nb_bacs} bacs × {longueur_bac|m}",
           // Comme au comptoir : « Bobine Quartz-Zinc 0,65 mm, largeur 500 mm » (aspect lu au devis, épaisseur, largeur).
           designation: "Bobine {aspect_zinc} {epaisseur_zinc} mm, largeur {largeur_bobine|mm}",
-          precisionRequires: ["aspect_zinc"],
+          // L'épaisseur fait l'article (Greg, 30 novembre 2026 : demandée après la bobine).
+          precisionRequires: ["aspect_zinc", "epaisseur_zinc"],
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
           version: 1,
@@ -4602,7 +4675,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "zinc-bobines-littoral",
           slot: "bobine_littoral",
           // Je façonne ; ou bien je commande façonné mais le rampant dépasse 10 m et je profile la bobine sur place.
-          when: "si(zone >= regle.zone_littorale, si(faconnage < 2, 1, si(longueur_rampant > regle.rampant_max_bac, si(bacs_longs < 2, 1, 0), 0)), 0)",
+          when: "si(largeur_bobine <= regle.largeur_littoral, si(faconnage < 2, 1, si(longueur_rampant > regle.rampant_max_bac, si(bacs_longs < 2, 1, 0), 0)), 0)",
           // Une bande de bobine par bac : nombre de bacs (largeur du pan ÷ largeur utile) × (rampant + 15 cm de surlongueur).
           // L'épaisseur ne change pas la longueur mais l'article : le facteur 1 la garde dans le calcul, donc dite
           // (hypothèse modifiable) et transmise au fournisseur dans « Le chantier en bref ».
@@ -4614,7 +4687,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "{nb_bacs} bacs × {longueur_bac|m}",
           // Comme au comptoir : « Bobine Quartz-Zinc 0,65 mm, largeur 500 mm » (aspect lu au devis, épaisseur, largeur).
           designation: "Bobine {aspect_zinc} {epaisseur_zinc} mm, largeur {largeur_bobine|mm}",
-          precisionRequires: ["aspect_zinc"],
+          // L'épaisseur fait l'article (Greg, 30 novembre 2026 : demandée après la bobine).
+          precisionRequires: ["aspect_zinc", "epaisseur_zinc"],
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
           version: 1,
@@ -4629,7 +4703,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Un pan rectangulaire ; chaque bac fait la longueur du rampant, ou 10 m au plus avec jonction transversale au-delà. Hors bandes d'égout, de rive, de faîtage et de noue.",
           designation: "Bacs joint debout {aspect_zinc} {epaisseur_zinc} mm, longueur {longueur_bac_commande|m}",
-          precisionRequires: ["aspect_zinc"],
+          precisionRequires: ["aspect_zinc", "epaisseur_zinc"],
           source: F,
           verification: FOUNDER_DOC,
           version: 1,
@@ -4911,6 +4985,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           ],
         },
         ZONE_PARAM,
+        ESPACEMENT_CROCHETS_PARAM,
         NB_ANGLES_PARAM,
         DEVELOPPE_GOUTTIERE_PARAM,
         FIXATION_CROCHET_PARAM,
@@ -4938,17 +5013,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         ...CROCHETS_GOUTTIERE,
         talons_par_ligne: condition("2", "u", F, FOUNDER_DOC, "« 2 talons par ligne droite » (§15, « même logique que le zinc »)."),
       },
-      derived: [
-        {
-          key: "espacement_crochets",
-          label: "Espacement des crochets",
-          unit: "m",
-          formula: "si(zone >= regle.zone_littorale, regle.espacement_crochet_littoral, regle.espacement_crochet)",
-          source: F,
-          verification: FOUNDER_DOC,
-          version: 1,
-        },
-      ],
+      derived: [],
       needs: [
         {
           id: "profil",
@@ -5107,6 +5172,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
         NB_ANGLES_PARAM,
         ZONE_PARAM,
+        ESPACEMENT_CROCHETS_PARAM,
         DEVELOPPE_GOUTTIERE_PARAM,
         FIXATION_CROCHET_PARAM,
         DIAMETRE_DESCENTE_PARAM,
@@ -5142,7 +5208,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "crochets",
           slot: "crochet",
-          formula: "arrondi_sup(longueur_gouttiere / si(zone >= regle.zone_littorale, regle.espacement_crochet_littoral, regle.espacement_crochet)) + nb_lignes",
+          formula: "arrondi_sup(longueur_gouttiere / espacement_crochets) + nb_lignes",
           unit: "u",
           core: true,
           exclusions: "Un crochet en bout de chaque ligne compris.",

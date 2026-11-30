@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
+import { QUESTION_EXPOSITION, attendreLaQuestionDeLExposition, expositionDuQuantitatif } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris, QUESTION_EGOUT } from "./support/egout.js";
 import { cocherLesNaissances } from "./support/suggestions.js";
 import { LECTURE_READER, type LectureReader, type LectureRequest } from "../src/modules/takeoff/application/lecture-reader.js";
@@ -210,9 +211,13 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
   // l'Isère en zone 3). 45°, zone 2 : recouvrement 80 mm, table Cupa 40,7/m² → 8 140 ardoises ; crochet 80 + 3 → 9 cm.
   // Règle changée (Greg, 21 novembre 2026) : le rang d'égout de la gouttière (24 m ÷ 0,22 = 109,09 ardoises) s'ajoute avant la perte :
   // (8 140 + 109,09) × 1,05 = 8 661,55 → 8 662 ; avant 8 547 → 8 662. Crochets : 8 662 ÷ 500 = 17,3 → 18 boîtes (inchangé).
-  it("hors littoral (Grenoble, zone 2 à la commune) : crochet courant 1 mm, 8 662 ardoises (ligne de la table Cupa, plus le rang d'égout), toujours au moins autant de crochets", async () => {
+  // Règle changée (Greg, 30 novembre 2026) : la zone n'est plus déduite de la commune ; l'artisan répond « Zone 2 ». Tant
+  // qu'il n'a pas répondu, la liste prend le plus prudent (zone 3, site exposé) : plus d'ardoises, « À vérifier ».
+  it("hors littoral (Grenoble, « Zone 2 » répondue) : crochet courant 1 mm, 8 662 ardoises (ligne de la table Cupa, plus le rang d'égout), toujours au moins autant de crochets", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
-    const res = await agent.post("/v1/quantitatifs").send({ ...RAPPIDOS, adresse: "38000 Grenoble" });
+    const cree = await agent.post("/v1/quantitatifs").send({ ...RAPPIDOS, adresse: "38000 Grenoble" });
+    expect(ligne(cree.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBeGreaterThan(8662);
+    const res = { body: await expositionDuQuantitatif<{ lignes: Ligne[] }>(agent, cree.body.id, "2") };
     const ardoises = ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22");
     expect(ardoises.quantite).toBe(8662);
     expect(ardoises.explication.phrase).toMatch(/diamètre du crochet standard/);
@@ -251,10 +256,13 @@ describe("POST /v1/quantitatifs en PDF", () => {
     // Règle changée (Greg, 21 novembre 2026) : sans gouttière écrite, l'égout se demande (avant : aucune question).
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce devis n'a que des ardoises : ce sont les deux seules questions (la pente, lue dans l'en-tête, ne se demande pas). « Oui » : rien n'est ajouté.
-    expect(res.body.questions.map((q: { id: string }) => q.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS]);
+    // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
+    expect(res.body.questions.map((q: { id: string }) => q.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS, QUESTION_EXPOSITION]);
     attendreLaQuestionDeLEgout(res.body.questions);
     attendreLaQuestionDesCrochets(res.body.questions);
+    attendreLaQuestionDeLExposition(res.body.questions);
     expect(ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22")).toBeUndefined();
+    await expositionDuQuantitatif(agent, res.body.id, "4");
     await egoutCompris(agent, res.body.id);
     const repondu = await crochetsAAgrafe<{ lignes: Ligne[]; hypotheses: { cle: string }[]; questions: { id: string }[] }>(agent, res.body.id);
     // Les crochets se partagent (Greg, 22 novembre 2026), sur les 10 306 ardoises de ce devis : à agrafe ⌈10 306 × 0,8⌉ = 8 245

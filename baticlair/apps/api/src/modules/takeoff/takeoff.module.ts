@@ -110,7 +110,7 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
               const devices = await prisma.pushSubscription.findMany({ where: { userId: tenant.userId } });
               const message =
                 ready.step === "questions"
-                  ? { title: "Ton devis est lu", body: "J'ai quelques questions pour toi avant de calculer." }
+                  ? { title: "Ton devis est lu", body: "Il me manque quelques infos pour ta commande." }
                   : { title: "Ta liste est prête", body: "Les matériaux sont calculés : il te reste à vérifier les lignes orange." };
               for (const d of devices) {
                 const sent = await push.send(d, { ...message, url: `/chantiers/${ready.projectId}`, tag: `chantier-${ready.projectId}` });

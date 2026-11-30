@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
+import { QUESTION_EXPOSITION, attendreLaQuestionDeLExposition, expositionDuQuantitatif } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris, QUESTION_EGOUT } from "./support/egout.js";
 import { makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
@@ -37,9 +38,12 @@ describe("la note de l'artisan entre dans le calcul", () => {
     // Règle changée (Greg, 21 novembre 2026) : sans gouttière écrite, l'égout se demande (avant : aucune question).
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce sont les DEUX seules questions : ni la pente ni le rampant ne se demandent. Après « Oui » et « À agrafe », les ardoises sont comme avant.
-    expect(cree.questions.map((x) => x.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS]);
+    // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
+    expect(cree.questions.map((x) => x.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS, QUESTION_EXPOSITION]);
     attendreLaQuestionDeLEgout(cree.questions);
     attendreLaQuestionDesCrochets(cree.questions);
+    attendreLaQuestionDeLExposition(cree.questions);
+    await expositionDuQuantitatif<Q>(agent, cree.id, "4");
     await egoutCompris<Q>(agent, cree.id);
     const q = await crochetsAAgrafe<Q>(agent, cree.id);
     // Les crochets se partagent (Greg, 22 novembre 2026) : à agrafe ⌈10 537 × 0,8⌉ = 8 430 → 8 430 ÷ 500 = 16,9 → 17 boîtes ;

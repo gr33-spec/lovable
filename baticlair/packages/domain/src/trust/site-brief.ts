@@ -250,7 +250,9 @@ export function siteBrief(input: {
   // La situation, jamais la zone : zone 3 (et au-delà) = bord de mer (§7, §36.6).
   const zone = fact("zone");
   // « Je ne sais pas » à l'exposition (Greg, 30 novembre 2026) : la valeur prudente n'est jamais écrite comme un fait.
-  const situation = zone && zone.value.greaterThanOrEqualTo(3) && input.answers["chantier:exposition"] !== null ? "bord de mer" : null;
+  // Tant que l'exposition n'est pas dite (la valeur prudente prise en attendant), ce n'est pas un fait non plus.
+  const prudente = input.answers["chantier:exposition"] === null || plan.context.facts.some((f) => f.key === "zone" && f.evidence.startsWith("Exposition non dite"));
+  const situation = zone && zone.value.greaterThanOrEqualTo(3) && !prudente ? "bord de mer" : null;
   return { ouvrage: label, ville: input.ville, faits: faits.slice(0, MAX_FAITS - 2), situation, complements };
 }
 

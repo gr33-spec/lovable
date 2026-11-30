@@ -352,8 +352,8 @@ function Apprentissage({ taux }: { taux: number | null }) {
   const decider = async (id: string, decision: "valider" | "refuser") => setData(await api<NonNullable<typeof data>>(`/v1/admin/pilotage/apprentissage/${id}`, { method: "POST", body: { decision } }));
   return (
     <Bloc
-      titre={`Corrections proposées par les artisans${data && data.aValider.length > 0 ? ` (${data.aValider.length})` : ""}`}
-      aide={`Quand 3 artisans corrigent la même chose, l'app te demande si elle doit l'appliquer pour tout le monde. Ce mois, ${pct(taux)} des listes ont été corrigées.`}
+      titre={`Corrections et réponses proposées par les artisans${data && data.aValider.length > 0 ? ` (${data.aValider.length})` : ""}`}
+      aide={`Quand 3 artisans corrigent la même chose, ou donnent la même réponse à une question (taille des crochets, bobine…), l'app te demande si elle doit l'appliquer pour tout le monde. Une réponse validée est seulement proposée sur son bouton, « le plus courant » : l'artisan choisit toujours. Ce mois, ${pct(taux)} des listes ont été corrigées.`}
       label="Apprentissage"
     >
       <Card className="flex flex-col gap-3 p-4">

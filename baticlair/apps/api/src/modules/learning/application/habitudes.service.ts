@@ -1,12 +1,16 @@
 import {
   AJUSTE_ARTISANS,
   AJUSTE_HABITUDES,
+  choixDeLArtisan,
   cleDeProposition,
   habitudeEtablie,
   phraseDeRegle,
+  phraseDeReponse,
+  questionDeLaReponse,
   regleGlobaleAProposer,
   reponseApprise,
   tauxDeCorrection,
+  valeurNotee,
   type ChampAppris,
   type Occurrence,
 } from "@baticlair/domain";
@@ -74,6 +78,42 @@ export class HabitudesService {
     }
   }
 
+  /**
+   * L'APPRENTISSAGE VALIDÉ DES RÉPONSES (Greg, 30 novembre 2026) : la réponse d'un artisan à une question de CHOIX (taille des
+   * crochets, bobine, épaisseur…) est notée ; la même réponse chez 3 entreprises devient une règle proposée à l'admin. Elle ne
+   * s'applique à personne avant sa validation, et jamais à la place de l'artisan (proposée sur son bouton).
+   */
+  async noterReponse(tenant: TenantContext, r: { metier: string; cle: string; valeur: unknown; projectId: string }): Promise<void> {
+    const valeur = valeurNotee(r.valeur);
+    if (valeur === null || !choixDeLArtisan(r.metier, r.cle)) return;
+    const cle = questionDeLaReponse(r.cle);
+    const at = this.now().toISOString();
+    const where = { portee_proprietaire_metier_cle_champ_valeur: { portee: "artisan", proprietaire: tenant.companyId, metier: r.metier, cle, champ: "reponse", valeur } };
+    const existante = await this.prisma.regleApprise.findUnique({ where });
+    const occ = occurrencesDe(existante?.occurrences);
+    if (!occ.some((o) => o.projectId === r.projectId)) occ.push({ companyId: tenant.companyId, projectId: r.projectId, at });
+    // Jamais « active » : l'habitude d'une entreprise a déjà son chemin (« comme d'habitude ») ; ceci ne sert qu'à l'admin.
+    await this.prisma.regleApprise.upsert({
+      where,
+      create: { portee: "artisan", proprietaire: tenant.companyId, companyId: tenant.companyId, metier: r.metier, cle, champ: "reponse", valeur, statut: "en_cours", occurrences: occ as object[] },
+      update: { occurrences: occ as object[] },
+    });
+    const pareilles = await this.prisma.regleApprise.findMany({ where: { portee: "artisan", metier: r.metier, cle, champ: "reponse", valeur }, select: { proprietaire: true, occurrences: true } });
+    if (!regleGlobaleAProposer(pareilles.map((p) => p.proprietaire))) return;
+    const toutes = pareilles.flatMap((p) => occurrencesDe(p.occurrences));
+    await this.prisma.regleApprise.upsert({
+      where: { portee_proprietaire_metier_cle_champ_valeur: { portee: "global", proprietaire: "global", metier: r.metier, cle, champ: "reponse", valeur } },
+      create: { portee: "global", proprietaire: "global", metier: r.metier, cle, champ: "reponse", valeur, statut: "proposee", occurrences: toutes as object[] },
+      update: { occurrences: toutes as object[] },
+    });
+  }
+
+  /** Les réponses validées par l'admin pour un métier : proposées sur leur bouton (« le plus courant »). */
+  async reponsesValidees(metier: string): Promise<{ metier: string; cle: string; valeur: string }[]> {
+    const r = await this.prisma.regleApprise.findMany({ where: { portee: "global", statut: "validee", champ: "reponse", metier }, orderBy: { decideLe: "desc" }, select: { metier: true, cle: true, valeur: true } });
+    return r;
+  }
+
   /** Les règles qui s'appliquent à cette liste : celles de l'artisan d'abord, puis les règles globales validées. */
   async ajustements(tenant: TenantContext, metier: string, lignes: readonly LigneApprise[], dejaRepondu: (cle: string) => boolean): Promise<Ajustement[]> {
     const regles = await this.prisma.regleApprise.findMany({
@@ -109,7 +149,13 @@ export class HabitudesService {
     const proposees = await this.prisma.regleApprise.findMany({ where: { portee: "global", statut: "proposee" }, orderBy: { createdAt: "asc" } });
     const validees = await this.prisma.regleApprise.count({ where: { portee: "global", statut: "validee" } });
     return {
-      aValider: proposees.map((r) => ({ id: r.id, metier: r.metier, phrase: phraseDeRegle({ cle: r.cle, champ: r.champ as ChampAppris, valeur: r.valeur }), artisans: new Set(occurrencesDe(r.occurrences).map((o) => o.companyId)).size })),
+      aValider: proposees.map((r) => ({
+        id: r.id,
+        metier: r.metier,
+        // Une réponse à une question de choix (Greg, 30 novembre 2026) : « Taille des crochets : 11 cm ».
+        phrase: r.champ === "reponse" ? `Réponse la plus donnée : ${phraseDeReponse(r)}` : phraseDeRegle({ cle: r.cle, champ: r.champ as ChampAppris, valeur: r.valeur }),
+        artisans: new Set(occurrencesDe(r.occurrences).map((o) => o.companyId)).size,
+      })),
       validees,
       tauxParMois: await this.tauxParMois(6),
     };

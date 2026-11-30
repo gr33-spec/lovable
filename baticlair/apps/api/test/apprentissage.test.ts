@@ -107,3 +107,58 @@ describe("l'apprentissage des corrections", () => {
     expect((await liste(D.agent)).ligne.label).toBe(ARDOISE);
   });
 });
+
+/**
+ * L'APPRENTISSAGE VALIDÉ DES RÉPONSES (Greg, 30 novembre 2026) : « note les réponses des artisans. Quand plusieurs donnent la
+ * même réponse à une même question, propose-la dans l'admin ; je valide en un clic avant qu'elle s'applique à tous. »
+ */
+describe("l'apprentissage validé des réponses", () => {
+  type Q = { id: string; texte: string; boutons?: { valeur: string }[] };
+  const CROCHET = "engine:param:longueur_crochet";
+  /** Une dictée d'ardoise, menée jusqu'à la question de la taille des crochets. */
+  async function jusquAuCrochet(agent: Agent) {
+    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "54 m² d'ardoise 32x22 pente 45°" }).expect(201);
+    let e = res.body as { id: string; questions: Q[] };
+    for (let i = 0; i < 6 && !e.questions.some((q) => q.id === CROCHET); i++) {
+      const q = e.questions[0];
+      if (!q) break;
+      e = (await agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur: q.boutons?.[0]?.valeur ?? null }] })).body;
+    }
+    expect(e.questions.map((q) => q.id)).toContain(CROCHET);
+    return e;
+  }
+
+  it("la même taille de crochets chez 3 entreprises : proposée à l'admin ; validée, proposée sur son bouton à un autre, jamais répondue à sa place", async () => {
+    for (const nom of ["a", "b", "c"]) {
+      const X = await signUpWithCompany(ctx.app, `${nom}@toitures.fr`, `Toitures ${nom}`, ["roofing"]);
+      const e = await jusquAuCrochet(X.agent);
+      await X.agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: CROCHET, valeur: "11" }] }).expect((r) => expect(r.status).toBeLessThan(300));
+    }
+    const D = await signUpWithCompany(ctx.app, "d@toitures.fr", "Toitures D", ["roofing"]);
+    const avant = await jusquAuCrochet(D.agent);
+    // Rien ne s'applique avant la validation : ni réponse, ni bouton marqué.
+    const ouvert = (await D.agent.get(`/v1/projects/${(await ctx.prisma.quantitatif.findUniqueOrThrow({ where: { id: avant.id } })).projectId}/takeoff`).expect(200)).body.takeoff;
+    expect(ouvert.courants).toEqual({});
+    const greg = await signUpWithCompany(ctx.app, "greg@example.fr", "Bati Invest", ["roofing"]);
+    await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
+    const admin = (await greg.agent.get("/v1/admin/pilotage/apprentissage").expect(200)).body;
+    const regle = admin.aValider.find((r: { phrase: string }) => r.phrase === "Réponse la plus donnée : Taille des crochets : 11 cm");
+    expect(regle).toMatchObject({ metier: "roofing", artisans: 3 });
+    await greg.agent.post(`/v1/admin/pilotage/apprentissage/${regle.id}`).send({ decision: "valider" }).expect(200);
+    // Validée : le bouton « 11 cm » est proposé (« le plus courant ») ; la question reste posée, l'artisan choisit.
+    const apres = (await D.agent.get(`/v1/projects/${ouvert.projectId}/takeoff`).expect(200)).body.takeoff;
+    expect(apres.courants).toEqual({ [CROCHET]: "11" });
+    expect(apres.view.decisions.map((d: { key: string }) => d.key)).toContain(CROCHET);
+    expect(Object.keys(apres.view.decisions.find((d: { key: string }) => d.key === CROCHET) ?? {})).not.toContain("answer");
+  }, 120_000);
+
+  it("une mesure de chantier n'est jamais notée ; « Je ne sais pas » non plus", async () => {
+    for (const nom of ["a", "b", "c"]) {
+      const X = await signUpWithCompany(ctx.app, `${nom}@toitures.fr`, `Toitures ${nom}`, ["roofing"]);
+      const e = await jusquAuCrochet(X.agent);
+      await X.agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: CROCHET, valeur: null }] }).expect((r) => expect(r.status).toBeLessThan(300));
+    }
+    expect(await ctx.prisma.regleApprise.count({ where: { champ: "reponse", portee: "global" } })).toBe(0);
+    expect(await ctx.prisma.regleApprise.count({ where: { champ: "reponse", cle: { in: ["param:pente", "param:longueur_rampant"] } } })).toBe(0);
+  }, 120_000);
+});

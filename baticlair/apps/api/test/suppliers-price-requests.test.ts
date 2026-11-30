@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { makePdf } from "./support/pdf-fixtures.js";
+import { repondreALExposition } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
 let ctx: TestContext;
@@ -43,6 +44,8 @@ async function projectWithValidatedList(agent: Agent) {
   for (const line of takeoff.lines.filter((l: { status: string }) => l.status === "to_verify")) {
     await agent.post(`/v1/takeoff-lines/${line.id}/confirm`).expect(200);
   }
+  // Vannes (Morbihan, à moins de 20 km de l'Atlantique) : zone 3 du NF DTU 40.11, réponse de l'artisan.
+  await repondreALExposition(agent, takeoff.id, "3");
   await agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
   return project.body.id as string;
 }
@@ -157,6 +160,7 @@ describe("demandes de prix", () => {
     for (const line of reviewed.lines.filter((l: { designation: string; unit: string | null }) => !l.unit)) {
       await agent.post(`/v1/takeoffs/${takeoff.id}/answers`).send({ key: `unite:${line.id}`, value: "u" }).expect(200);
     }
+    await repondreALExposition(agent, takeoff.id, "3");
     await agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
     const s = await supplier(agent, "Rexel", "devis@rexel.fr");
     const created = await agent.post(`/v1/projects/${project.body.id}/price-requests`).send({ supplierIds: [s.body.id] });
@@ -194,7 +198,7 @@ describe("demandes de prix", () => {
     expect(first.email.subject).toBe("Toitures Martin : demande de prix couverture, Vannes");
     // RÈGLE CHANGÉE (Greg, 17 novembre 2026) : « Bonjour, » sans prénom, e-mail court. Le message de l'artisan remplace la
     // phrase d'ouverture ; la pièce jointe et la date souhaitée restent dites.
-    expect(first.email.body).toMatch(/^Bonjour,\nLivraison sur chantier possible \?\nLa liste est en pièce jointe \(\d+ articles?\)\.\nSi possible, réponse souhaitée avant le 15 octobre\./);
+    expect(first.email.body).toMatch(/^Bonjour,\nLivraison sur chantier possible \?\nLa liste est en pièce jointe \(\d+ articles?\)\.\nLivraison sur chantier à Vannes\. Merci d'indiquer le prix de la livraison sur une ligne séparée\.\nSi possible, réponse souhaitée avant le 15 octobre\./);
     // Greg, 12 novembre 2026 : jamais de pression, le nombre de négoces consultés n'est pas dit.
     expect(first.email.body).not.toMatch(/plusieurs (fournisseurs|négoces)/i);
     // §51.5 : la ligne part sous la désignation lue par le modèle, sans la référence d'article du devis.

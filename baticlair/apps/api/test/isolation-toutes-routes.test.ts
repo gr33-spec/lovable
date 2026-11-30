@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { confirmRemaining } from "./support/confirm.js";
 import { makePdf } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { repondreALExposition } from "./support/exposition.js";
 
 let ctx: TestContext;
 const avantV1 = process.env.ACHATS_GROUPES_V1;
@@ -53,6 +54,8 @@ describe("isolation entre entreprises, toutes les routes", () => {
     const takeoff = (await a.agent.post(`/v1/documents/${demoDoc.id}/takeoff`).expect(201)).body as { id: string; lines: { id: string; status: string }[] };
     for (const line of takeoff.lines.filter((l) => l.status === "to_verify")) await a.agent.post(`/v1/takeoff-lines/${line.id}/confirm`).expect(200);
     await confirmRemaining(a.agent, demo.projectId, takeoff.id);
+    // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+    await repondreALExposition(a.agent, takeoff.id, "3");
     await a.agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
     const suppliers = (await a.agent.get("/v1/suppliers")).body.items as { id: string }[];
     const request = (await a.agent.post(`/v1/projects/${demo.projectId}/price-requests`).send({ supplierIds: suppliers.map((x) => x.id) }).expect(201)).body as { recipients: { id: string }[] };

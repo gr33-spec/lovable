@@ -75,10 +75,12 @@ describe("le PDF « Demande de prix — Matériaux » en trois modèles", () => 
     expect(packetDocument(PACKET).reponse).toBeNull();
   });
 
-  it("l'adresse du chantier et la livraison seulement quand elles sont données", async () => {
-    expect(packetDocument(PACKET).chantierInfos).toEqual([]);
+  // Greg, 30 novembre 2026 : toute demande part en livraison ; la phrase est TOUJOURS là, la commune du chantier dedans.
+  it("l'adresse du chantier et ce que l'artisan dit de la livraison seulement quand ils sont donnés ; la phrase de livraison toujours", async () => {
+    const phrase = "Livraison sur chantier à Lannion. Merci d'indiquer le prix de la livraison sur une ligne séparée.";
+    expect(packetDocument(PACKET).chantierInfos).toEqual([phrase]);
     const avec = { ...PACKET, adresse_chantier: "3 rue du Port, 22300 Lannion", livraison: "sur chantier le 12 novembre" };
-    expect(packetDocument(avec).chantierInfos).toEqual(["Adresse du chantier : 3 rue du Port, 22300 Lannion", "Livraison : sur chantier le 12 novembre"]);
+    expect(packetDocument(avec).chantierInfos).toEqual(["Adresse du chantier : 3 rue du Port, 22300 Lannion", "Livraison : sur chantier le 12 novembre", phrase]);
     expect(await items(await packetPdf(avec))).toContain("Livraison : sur chantier le 12 novembre");
   });
 

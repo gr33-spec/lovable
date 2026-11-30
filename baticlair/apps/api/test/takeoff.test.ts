@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DEVIS_LINES, makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
+import { repondreALExposition } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
 // Lecture simulée (AI_PROVIDER=fake, voir vitest.config.ts) : aucun appel payant. §51.5 : une lecture, une fois.
@@ -98,6 +99,7 @@ describe("liste de matériaux tirée du devis client (lecture simulée)", () => 
     expect(removed.status).toBe(200);
     expect(removed.body.purchase.toBuy.map((b: { label: string }) => b.label)).not.toContain("Closoir ventilé");
 
+    await repondreALExposition(agent, draft.id, "3");
     const validated = await agent.post(`/v1/takeoffs/${draft.id}/validate`);
     expect(validated.status).toBe(200);
     expect(validated.body.status).toBe("validated");
@@ -134,6 +136,7 @@ describe("liste de matériaux tirée du devis client (lecture simulée)", () => 
     }
     expect(current.lines.filter((l: { confirmed: boolean }) => l.confirmed)).toHaveLength(2);
     expect(current.counts.toVerify).toBe(0);
+    await repondreALExposition(agent, draft.id, "3");
     expect((await agent.post(`/v1/takeoffs/${draft.id}/validate`)).body.status).toBe("validated");
 
     // Une ligne corrigée après confirmation est relue : plus confirmée, plus un doublon.

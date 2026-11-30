@@ -58,6 +58,8 @@ function purchaseDto(p: PurchaseView) {
     screen: p.screen,
     /** Ce que l'artisan doit savoir (l'amiante, §18) : dit en haut de la liste, jamais envoyé au fournisseur. */
     warnings: p.warnings,
+    /** Greg, 30 novembre 2026 : la commune du chantier, demandée en dernier pour la livraison, jamais bloquante. */
+    livraison: p.livraison?.question ? { key: p.livraison.question.key, text: p.livraison.text } : null,
   };
 }
 
@@ -122,7 +124,7 @@ function viewDto(view: ArtisanView) {
   };
 }
 
-export function takeoffDto({ takeoff, validation, view, roles, purchase, excluded, habits, choixPieces, dicibles, aiSuggestions, withoutSupply, suggestions, brief, siteNotes, fiche, ajustements }: ReviewedTakeoff) {
+export function takeoffDto({ takeoff, validation, view, roles, purchase, excluded, habits, choixPieces, dicibles, aiSuggestions, withoutSupply, suggestions, brief, siteNotes, fiche, ajustements, courants }: ReviewedTakeoff) {
   const byId = new Map(validation.lines.map((v) => [v.lineId, v]));
   return {
     id: takeoff.id,
@@ -134,6 +136,8 @@ export function takeoffDto({ takeoff, validation, view, roles, purchase, exclude
     purchase: purchaseDto(purchase),
     // §48 : « Comme d'habitude ? » sur l'écran des questions.
     habits: habits ?? [],
+    /** L'apprentissage validé (Greg, 30 novembre 2026) : la réponse validée par l'admin, par question, proposée sur son bouton. */
+    courants: courants ?? {},
     choixPieces: choixPieces ?? [],
     dicibles: dicibles ?? [],
     // §49.9 : « N lignes sans fourniture », repliées sous la liste.

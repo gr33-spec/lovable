@@ -409,31 +409,52 @@ export function computeWorkItem(ref: Referential, input: WorkItemInput, options:
   const done = new Map<string, Earlier>();
   // Condition d'existence d'un besoin (« faconnage < 2 ») : jugée sur les données connues (réponse, devis,
   // hypothèse fixe) ; une donnée encore inconnue laisse le besoin exister, et il posera sa question.
+  // La valeur connue d'une variable de condition : une constante, une donnée donnée, une hypothèse fixe, ou une hypothèse
+  // CALCULÉE (« largeur de bobine » sur « Je ne sais pas » : 500 dès la zone 3) quand ses propres variables sont connues.
+  const connue = (ruleId: string, name: string, profondeur = 0): IntervalValue | null => {
+    if (name.startsWith("regle.")) {
+      const c = work.constants?.[name.slice("regle.".length)];
+      if (!c) throw new FormulaError(`Condition du besoin ${ruleId} : constante inconnue ${name}`);
+      const u = parseRefUnit(c.unit);
+      return point(new Decimal(c.value).times(u.factor), u.dim);
+    }
+    const def = work.params.find((p) => p.key === name);
+    if (!def) throw new FormulaError(`Condition du besoin ${ruleId} : variable inconnue ${name}`);
+    const factor = parseRefUnit(def.unit);
+    const given = input.params[name];
+    if (given) return point(new Decimal(given.value).times(parseRefUnit(given.unit).factor), factor.dim);
+    const d = defaultOf(def);
+    if (d?.value !== undefined) return point(new Decimal(d.value).times(factor.factor), factor.dim);
+    if (d?.formula && !d.whenGiven && profondeur < 3) {
+      const f = parseFormula(d.formula);
+      const vals = new Map<string, IntervalValue>();
+      for (const n of formulaVariables(f)) {
+        const v = connue(ruleId, n, profondeur + 1);
+        if (!v) return null;
+        vals.set(n, v);
+      }
+      try {
+        return evaluateInterval(f, (n) => vals.get(n)!);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
   const applies = (rule: NeedRule): boolean => {
     if (!rule.when) return true;
     const expr = parseFormula(rule.when);
     const values = new Map<string, IntervalValue>();
     for (const name of formulaVariables(expr)) {
-      // Une constante sourcée de l'ouvrage (« regle.rampant_max_bac ») : un seuil de la condition.
-      if (name.startsWith("regle.")) {
-        const c = work.constants?.[name.slice("regle.".length)];
-        if (!c) throw new FormulaError(`Condition du besoin ${rule.id} : constante inconnue ${name}`);
-        const u = parseRefUnit(c.unit);
-        values.set(name, point(new Decimal(c.value).times(u.factor), u.dim));
-        continue;
-      }
-      const def = work.params.find((p) => p.key === name);
-      if (!def) throw new FormulaError(`Condition du besoin ${rule.id} : variable inconnue ${name}`);
-      const factor = parseRefUnit(def.unit);
-      const given = input.params[name];
-      const raw = given ? given.value : defaultOf(def)?.value;
+      const v = connue(rule.id, name);
       // Donnée inconnue : toutes les valeurs restent possibles ; le besoin existe si la condition PEUT être vraie
       // (il posera alors sa question), et n'existe pas si elle est fausse quoi qu'il arrive.
-      if (raw === undefined) {
-        values.set(name, { lo: new Decimal(-Infinity), hi: new Decimal(Infinity), dim: factor.dim });
+      if (!v) {
+        const def = work.params.find((p) => p.key === name);
+        values.set(name, { lo: new Decimal(-Infinity), hi: new Decimal(Infinity), dim: parseRefUnit(def!.unit).dim });
         continue;
       }
-      values.set(name, point(new Decimal(raw).times(given ? parseRefUnit(given.unit).factor : factor.factor), factor.dim));
+      values.set(name, v);
     }
     const v = evaluateInterval(expr, (name) => values.get(name)!);
     return !v.hi.isZero();
@@ -801,7 +822,7 @@ function computeNeed(
           missing.push({
             key: name,
             label: def.label,
-            question: { key: `param:${name}`, kind: "param", text: def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) },
+            question: { key: `param:${name}`, kind: "param", text: (def.questionSelon && input.params[def.questionSelon.param] ? def.questionSelon.textes[input.params[def.questionSelon.param]!.value] : undefined) ?? def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) },
           });
         }
         if (bounds) return { lo: bounds.min.lo, hi: bounds.max.hi, dim: expected.dim };
@@ -859,7 +880,9 @@ function computeNeed(
       if (cached) return cached;
       let v: IntervalValue;
       // L'hypothèse suit une donnée du chantier quand celle-ci est donnée (les crochets du devis fixent le pureau).
-      const from = d.whenGiven && input.params[d.whenGiven.param] ? d.whenGiven : null;
+      // Une donnée que l'artisan choisit (`demandee`, Greg, 30 novembre 2026) et pas encore répondue : l'hypothèse l'attend
+      // (le pureau attend la taille des crochets), elle ne se rabat sur la règle qu'après « Je ne sais pas ».
+      const from = d.whenGiven && (input.params[d.whenGiven.param] || input.askInstead?.includes(d.whenGiven.param)) ? d.whenGiven : null;
       if (from) {
         v = evaluateInterval(parseFormula(from.formula), valueOf);
         if (!sameDim(v.dim, expected.dim)) throw new FormulaError(`L'hypothèse ${def.key} ne donne pas des ${def.unit}`);
@@ -1108,6 +1131,16 @@ function computeNeed(
     if (!exact) {
       const decided = purchase && purchase.orderLo.equals(purchase.orderHi) && purchase.orderLo.isFinite();
       if (!decided) {
+        // L'ordre du comptoir (Greg, 30 novembre 2026 : « le format, le choix, puis la taille des crochets ») : quand ce qui
+        // manque est un choix de l'artisan (`demandee`), une caractéristique de l'article placée AVANT lui dans l'ouvrage se
+        // demande d'abord.
+        const premier = missing[0]!;
+        const rang = (k: string) => work.params.findIndex((x) => x.key === k);
+        if (work.params.find((x) => x.key === premier.key)?.demandee) {
+          for (const name of rule.precisionRequires ?? []) valueOf(name);
+          const avant = missing.filter((m) => rule.precisionRequires?.includes(m.key) && rang(m.key) >= 0 && rang(m.key) < rang(premier.key)).sort((a, b) => rang(a.key) - rang(b.key))[0];
+          if (avant) throw new Stop({ status: "question", question: avant.question });
+        }
         const q = missing[0]!.question;
         const impact =
           purchase && purchase.orderLo.isFinite() && purchase.orderHi.isFinite()

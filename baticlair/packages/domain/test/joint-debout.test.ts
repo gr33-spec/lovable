@@ -45,7 +45,7 @@ describe("joint debout : la question de façonnage, puis des lignes que le fourn
     expect(bought(v)["Bobine zinc naturel 0,65 mm, largeur 500 mm"]).toBe("221 ml");
     expect(JSON.stringify(v.toBuy)).not.toMatch(/\bkg\b/);
     expect(bought(v)["Bacs joint debout zinc"]).toBeUndefined();
-    expect(v.assumptions.map((a) => `${a.key}=${a.value}`)).toEqual(expect.arrayContaining(["param:epaisseur_zinc=0,65", "derived:largeur_bobine=500", "param:zone=3"]));
+    expect(v.assumptions.map((a) => `${a.key}=${a.value}`)).toEqual(expect.arrayContaining(["param:epaisseur_zinc=0,65", "param:largeur_bobine=500", "param:zone=3"]));
     // 0,70 mm : la longueur ne change pas ; l'épaisseur part dans « Le chantier en bref ».
     const thick = readQuote(DEVIS, { ...RAMPANT, "param:faconnage": { value: "1", unit: "u" }, "param:epaisseur_zinc": { value: "0.7", unit: "mm" } });
     expect(bought(thick)["Bobine zinc naturel 0,70 mm, largeur 500 mm"]).toBe("221 ml");

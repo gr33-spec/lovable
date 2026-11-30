@@ -495,7 +495,8 @@ export function counterQuestions(takeoff: Takeoff): CounterQuestion[] {
         about: engine ? null : d.title,
         hint: q.hint,
         numeric: q.kind === "param" && q.options.length === 0,
-        usual: null,
+        // L'apprentissage validé (Greg, 30 novembre 2026) : la réponse validée par l'admin, marquée « le plus courant ».
+        usual: takeoff.courants?.[d.key] ?? null,
         ...(freeOf(q.key, q.kind, q.unit, q.options, q.named) ? { free: freeOf(q.key, q.kind, q.unit, q.options, q.named)! } : {}),
         group: q.key === CONSUMABLES_KEY ? CONSUMABLES_GROUP : groupOf({ key: q.key, lineIds: d.lineIds }),
       };
@@ -556,7 +557,12 @@ export function counterQuestions(takeoff: Takeoff): CounterQuestion[] {
     usual: null,
     group: CONSUMABLES_GROUP,
   }));
-  return [...decisions, ...habits, ...assumptions, ...onsite, ...ajouts];
+  // Greg, 30 novembre 2026 : la commune du chantier, pour la livraison, en dernier ; elle s'écrit, elle ne bloque jamais.
+  const l = takeoff.purchase.livraison;
+  const livraison: CounterQuestion[] = l
+    ? [{ key: l.key, kind: "decision", text: l.text, options: [], unit: null, about: null, hint: null, numeric: false, usual: null, free: "text", group: "Livraison" }]
+    : [];
+  return [...decisions, ...habits, ...assumptions, ...onsite, ...ajouts, ...livraison];
 }
 
 const CONSUMABLES_GROUP = "Consommables";
@@ -707,7 +713,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const aPoser = questions.length - habitudes.length;
     // Greg, 22 novembre 2026 : « J'ai lu ton devis » seulement s'il y a vraiment un devis ; sinon, la liste de l'artisan.
     const lu = takeoff.devisLu === false ? "J'ai ta liste." : "J'ai lu ton devis.";
-    const tete = aPoser > 1 ? `${lu} Il me manque quelques réponses pour calculer ta liste.` : aPoser === 1 ? `${lu} Il me manque une réponse pour calculer ta liste.` : lu;
+    const tete = aPoser > 1 ? `${lu} Il me manque quelques infos pour ta commande.` : aPoser === 1 ? `${lu} Il me manque une info pour ta commande.` : lu;
     const premier: MessageQuestions = ouverture?.message ? { de: "mobiiz", texte: ouverture.message, ...(ouverture.boutons.length ? { boutons: ouverture.boutons } : {}) } : { de: "mobiiz", texte: tete };
     return [premier, ...habitudes.map((h) => ({ de: "moi" as const, texte: h.texte, cle: h.cle }))];
   });
@@ -997,7 +1003,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                 {courante.simple.options.map((o) => (
                   <Puce key={`${o.value}:${o.label}`} onClick={() => noter(courante, { value: o.value, label: o.label })}>
                     {o.label}
-                    {courante.usual === o.value && courante.simple.options.filter((x) => x.value === o.value).length === 1 ? <span className="pl-1.5 text-[12px] font-bold text-[var(--chat-texte)]/70">par défaut</span> : null}
+                    {courante.usual === o.value && courante.simple.options.filter((x) => x.value === o.value).length === 1 ? <span className="pl-1.5 text-[12px] font-bold text-[var(--chat-texte)]/70">{courante.kind === "decision" ? "le plus courant" : "par défaut"}</span> : null}
                   </Puce>
                 ))}
                 {courante.free && courante.options.length > 0 ? (

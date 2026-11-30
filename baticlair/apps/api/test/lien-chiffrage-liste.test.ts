@@ -2,6 +2,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ARDOISE, LITEAU, couvreurAvecListe, mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, type TestContext } from "./support/test-app.js";
+import { repondreALExposition } from "./support/exposition.js";
 
 /**
  * UN SEUL BOUTON, ET LA COMPARAISON RESTE (Greg, 28 octobre 2026, points 7 et 8) : la liste part par l'unique « Demander
@@ -30,6 +31,8 @@ describe("la liste envoyée aux négoces", () => {
       { libelle: LITEAU, quantite: "100", unite: "m" },
     ]);
     const { takeoff } = (await a.agent.get(`/v1/projects/${a.projectId}/takeoff`).expect(200)).body;
+    // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+    await repondreALExposition(a.agent, takeoff.id, "3");
     await a.agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
     const b = (await a.agent.post("/v1/suppliers").send({ name: "Négoce B", email: "b@negoce.fr" }).expect(201)).body;
     const c = (await a.agent.post("/v1/suppliers").send({ name: "Négoce C", email: "c@negoce.fr" }).expect(201)).body;

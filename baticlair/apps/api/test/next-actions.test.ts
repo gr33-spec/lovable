@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 import { confirmRemaining } from "./support/confirm.js";
+import { repondreALExposition } from "./support/exposition.js";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -37,6 +38,8 @@ describe("accueil : prochaine action de chaque chantier", () => {
       await agent.post(`/v1/takeoff-lines/${line.id}/confirm`).expect(200);
     }
     await confirmRemaining(agent, projectId, takeoff.id);
+    // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+    await repondreALExposition(agent, takeoff.id, "3");
     await agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
     expect(await demo()).toMatchObject({ kind: "send_requests", label: "Envoyer les demandes" });
 

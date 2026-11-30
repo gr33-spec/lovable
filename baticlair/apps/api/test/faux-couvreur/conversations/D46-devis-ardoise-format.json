@@ -11,13 +11,18 @@
   },
   {
    "type": "toucher",
+   "question": "engine:param:longueur_crochet",
+   "valeur": null
+  },
+  {
+   "type": "toucher",
    "question": "engine:param:feuilles_cheminee",
    "valeur": "2"
   },
   {
    "type": "toucher",
    "question": "engine:param:developpe",
-   "valeur": "330"
+   "valeur": "250"
   },
   {
    "type": "toucher",
@@ -31,26 +36,31 @@
   },
   {
    "type": "toucher",
+   "question": "ratio:product:Ardoises naturelles Espagne 1er choix 30×22",
+   "valeur": "ok"
+  },
+  {
+   "type": "toucher",
    "question": "ratio:product:Feuilles zinc naturel 2 × 1 m, 0,65 mm",
    "valeur": "ok"
   },
   {
+   "type": "toucher",
+   "question": "engine:chantier:exposition",
+   "valeur": "3"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:chantier:commune",
+   "valeur": "Quimper"
+  },
+  {
    "type": "calculer",
-   "suggestions": "gouttiere/crochet,gouttiere/naissance,couverture-ardoises-crochet/pointe,couverture-ardoises-crochet/clou,faitage-zinc/patte"
-  },
-  {
-   "type": "toucher",
-   "question": "engine:param:nb_descentes",
-   "valeur": "2"
-  },
-  {
-   "type": "toucher",
-   "question": "engine:param:diametre_descente",
-   "valeur": "100"
+   "suggestions": "gouttiere/crochet,couverture-ardoises-crochet/clou,faitage-zinc/patte"
   },
   {
    "type": "dire",
-   "texte": "finalement les ardoises c'est du 32x22 pas du 30x22",
+   "texte": "finalement c'est du 32x22 pas du 30x22",
    "cerveau": {
     "appels": [
      {
@@ -60,7 +70,7 @@
         {
          "type": "mots",
          "element": "ligne 2",
-         "mots": "Ardoises naturelles 32x22"
+         "mots": "ardoises naturelles 32x22"
         }
        ]
       }
@@ -70,145 +80,12 @@
       "entree": {}
      }
     ],
-    "reponse": "Compris : tes ardoises passent en 32x22 au lieu de 30x22, sur les 200 m². Je te pose les dernières questions."
-   }
-  },
-  {
-   "type": "dire",
-   "texte": "Attends, mes ardoises c'est du 32x22 maintenant, pas du 30x22. Corrige la ligne, et les liteaux et pointes avec.",
-   "cerveau": {
-    "appels": [
-     {
-      "nom": "modifier_fiche",
-      "entree": {
-       "modifications": [
-        {
-         "type": "mots",
-         "element": "ligne 2",
-         "mots": "ardoise naturelle 32x22"
-        }
-       ]
-      }
-     },
-     {
-      "nom": "calculer",
-      "entree": {}
-     },
-     {
-      "nom": "modifier_fiche",
-      "entree": {
-       "modifications": [
-        {
-         "type": "donnee",
-         "cle": "param:format_ardoise",
-         "valeur": "32x22"
-        }
-       ]
-      }
-     },
-     {
-      "nom": "calculer",
-      "entree": {}
-     }
-    ],
-    "reponse": "Compris : tes ardoises sont en 32x22, c'est corrigé sur la ligne des 200 m². Mais la ligne Ardoises affiche encore 30x22 et les liteaux (4 171 ml) et les pointes (22 boîtes) n'ont pas bougé, donc vérifie-les d'un toucher avant de commander. Il me reste à savoir pour tes pièces pliées : tu les plies toi-même ou tu les achètes toutes faites ?"
-   }
-  },
-  {
-   "type": "dire",
-   "texte": "Je les plie moi-même, j'ai la plieuse au dépôt. Et mets bien du 32x22 sur la ligne ardoises, c'est pas du 30.",
-   "cerveau": {
-    "appels": [
-     {
-      "nom": "repondre_question",
-      "entree": {
-       "question": "param:faconnage@pieces-pliees",
-       "valeur": "1"
-      }
-     },
-     {
-      "nom": "modifier_fiche",
-      "entree": {
-       "modifications": [
-        {
-         "type": "mots",
-         "element": "ligne 2",
-         "mots": "ardoise naturelle 32x22"
-        },
-        {
-         "type": "mots",
-         "element": "ligne 1",
-         "mots": "liteaux bois pour ardoises 32x22"
-        }
-       ]
-      }
-     },
-     {
-      "nom": "calculer",
-      "entree": {}
-     }
-    ],
-    "reponse": "Compris : tu plies toi-même, je t'ai mis 5 feuilles de zinc naturel 2 × 1 m en 0,65 mm (épaisseur par défaut, change-la si besoin). Tes ardoises sont bien en 32x22 sur ta ligne, mais la ligne Ardoises à chiffrer affiche encore 30×22, et les liteaux et les pointes n'ont pas bougé. Corrige le format d'un toucher sur cette ligne avant de commander."
-   }
-  },
-  {
-   "type": "dire",
-   "texte": "Non c'est du 32x22 mes ardoises, change la ligne ardoises en 32x22 et ajuste les liteaux et les pointes avec.",
-   "cerveau": {
-    "appels": [
-     {
-      "nom": "modifier_fiche",
-      "entree": {
-       "modifications": [
-        {
-         "type": "mots",
-         "element": "ligne 2",
-         "mots": "ardoise naturelle 32x22"
-        }
-       ]
-      }
-     },
-     {
-      "nom": "calculer",
-      "entree": {}
-     }
-    ],
-    "reponse": "Compris : tes ardoises sont en 32x22, c'est bien enregistré sur ton chantier. Mais je n'arrive pas à faire changer la ligne Ardoises, qui affiche toujours 30×22, ni les liteaux (4 171 ml) et les pointes (22 boîtes), qui n'ont pas bougé. Corrige le format d'un toucher sur la ligne Ardoises et vérifie les liteaux et les pointes avant de commander."
-   }
-  },
-  {
-   "type": "dire",
-   "texte": "Bon, je t'ai dit 32x22 donc mets 32x22 sur la ligne ardoises, et recalcule les liteaux et les pointes avec ce format. Je suis sur le toit, j'ai pas le temps de cliquer partout.",
-   "cerveau": {
-    "appels": [
-     {
-      "nom": "modifier_fiche",
-      "entree": {
-       "modifications": [
-        {
-         "type": "mots",
-         "element": "ligne 2",
-         "mots": "ardoise 32x22"
-        },
-        {
-         "type": "donnee",
-         "cle": "param:format_ardoise",
-         "valeur": "32x22"
-        }
-       ]
-      }
-     },
-     {
-      "nom": "calculer",
-      "entree": {}
-     }
-    ],
-    "reponse": "Compris : tes ardoises sont en 32x22, sur tes 200 m², et c'est enregistré sur ton chantier. Je n'arrive toujours pas à passer la ligne Ardoises en 32x22 : elle affiche encore 30×22, et les liteaux (4 171 ml) et les pointes (22 boîtes) n'ont pas été recalculés. Je préfère te le dire franchement plutôt que de te faire commander faux : vérifie ces trois lignes avant de passer commande."
+    "reponse": "Compris : ardoise 32x22 au lieu de 30x22, ça fait maintenant 8 311 ardoises pour tes 200 m². Il me manque quelques infos pour ta commande."
    }
   }
  ],
  "attendu": {
-  "liste": "- Liteaux 18×40 · 4 171 ml\n- Pointes galva 2,8 × 60 · 22 boîtes de 1 kg\n- Gouttière zinc dév. 25 · 5 longueurs de 4 m\n- Crochets de gouttière bandeau dév. 25 · 44 pièces\n- Naissances dév. 25 Ø100 · 2 pièces\n- Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces\n- Pattes de fixation · 51 pièces\n- Ardoises pour jouées de lucarnes · 6 pièces\n- Bandes porte-solin 2 m · 4 pièces\n- Chatières de ventilation · 12 pièces\n- Ardoises (Ardoises naturelles Espagne 1er choix 30×22) · 200 m² · à chiffrer (Pas encore calculé : le fournisseur proposera pour la mesure du devis.)\nQuestions encore ouvertes : aucune",
-  "pdf": "Demande de prix — Matériaux\nLe chantier en bref\nPente du toit 45°, aspect du zinc : zinc naturel, 2 descentes, entraxe des chevrons ou fermettes 60 cm, longueur du rampant :\nJusqu'à 5,5 m, diamètre des descentes : Ø 100.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nLiteaux 18×40 4 171 m\nPointes galva 2,8 × 60 22 boîtes de 1 kg\nGouttière zinc dév. 25 5 longueurs de 4 m\nCrochets de gouttière bandeau dév. 25 44 pièces\nNaissances dév. 25 Ø100 2 pièces\nFeuilles zinc naturel 2 × 1 m, 0,65 mm 5 pièces\nPattes de fixation 51 pièces\nArdoises pour jouées de lucarnes 6 pièces\nBandes porte-solin 2 m 4 pièces\nChatières de ventilation 12 pièces\n2. À préciser\n• Ardoises naturelles 30x22 · 200 m²\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
+  "liste": "- Liteaux 18×40 · 1 905 ml\n- Ardoises naturelles Espagne 1er choix 32×22 · 8 311 pièces\n- Gouttière zinc dév. 25 · 5 longueurs de 4 m\n- Crochets de gouttière bandeau dév. 25 · 44 pièces\n- Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces\n- Pattes de fixation · 51 pièces\n- Ardoises pour jouées de lucarnes · 6 pièces\n- Bandes porte-solin 2 m · 4 pièces\n- Chatières de ventilation · 12 pièces\nQuestions encore ouvertes : aucune",
+  "pdf": "Demande de prix — Matériaux\nQuimper\nChantier\nLivraison sur chantier à Quimper. Merci d'indiquer le prix de la livraison sur une ligne séparée.\nLe chantier en bref\nPente du toit 45°, aspect du zinc : zinc naturel, longueur du rampant : Jusqu'à 5,5 m.\nChantier à Quimper, bord de mer.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nLiteaux 18×40 1 905 m\nArdoises naturelles Espagne 1er choix 32×22 8 311 pièces\nGouttière zinc dév. 25 5 longueurs de 4 m\nCrochets de gouttière bandeau dév. 25 44 pièces\nFeuilles zinc naturel 2 × 1 m, 0,65 mm 5 pièces\nPattes de fixation 51 pièces\nArdoises pour jouées de lucarnes 6 pièces\nBandes porte-solin 2 m 4 pièces\nChatières de ventilation 12 pièces\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
  }
 }

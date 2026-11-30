@@ -21,15 +21,17 @@ describe("les questions de l'assistant", () => {
   });
   it("infos manquantes : toutes les questions dans un seul message, par priorité ; jamais une quantité", () => {
     const q = questionsAssistant({ adresse: null, livraison: null, passees: [] });
-    expect(q.map((x) => x.cle)).toEqual(["adresse", "livraison"]);
+    // Greg, 30 novembre 2026 : la livraison ne se demande plus (toute demande part en livraison).
+    expect(q.map((x) => x.cle)).toEqual(["adresse"]);
     const m = messageOuverture(12, 2, q);
-    expect(m).toBe("J'ai préparé ta liste : 12 lignes, dont 2 à vérifier. Il me manque 2 précisions. Tu peux répondre à plusieurs d'un coup, ou passer.");
-    expect(q.map((x) => x.texte)).toEqual(["Où se trouve le chantier ?", "Livraison sur chantier ou retrait en agence ?"]);
+    expect(m).toBe("J'ai préparé ta liste : 12 lignes, dont 2 à vérifier. Il me manque une précision. Tu peux répondre à plusieurs d'un coup, ou passer.");
+    expect(q.map((x) => x.texte)).toEqual(["Où se trouve le chantier ?"]);
     expect(m).not.toMatch(/combien|quelle quantit/i);
   });
-  it("une question passée ne revient jamais ; la date ne se demande que pour une livraison", () => {
-    expect(questionsAssistant({ adresse: null, livraison: null, passees: ["adresse", "livraison"] })).toEqual([]);
-    expect(questionsAssistant({ adresse: "x", livraison: LIVRAISON_CHANTIER, passees: [] }).map((x) => x.cle)).toEqual(["date"]);
+  it("une question passée ne revient jamais ; ni la livraison ni sa date ne se demandent (Greg, 30 novembre 2026)", () => {
+    expect(questionsAssistant({ adresse: null, livraison: null, passees: ["adresse"] })).toEqual([]);
+    expect(questionsAssistant({ adresse: "x", livraison: null, passees: [] })).toEqual([]);
+    expect(questionsAssistant({ adresse: "x", livraison: LIVRAISON_CHANTIER, passees: [] })).toEqual([]);
     expect(questionsAssistant({ adresse: "x", livraison: RETRAIT_DEPOT, passees: [] })).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUp, type TestContext } from "./support/test-app.js";
+import { expositionDuQuantitatif } from "./support/exposition.js";
 
 /**
  * « LE CHANTIER EN BREF » NE DIT QUE CE QUI EST ÉCRIT (retour de Greg, 11 novembre 2026). Une liste saisie à la main avec
@@ -36,7 +37,7 @@ describe("le chantier en bref d'une liste saisie à la main", () => {
       const q = (await agent.post("/v1/quantitatifs").send({ ...(adresse ? { adresse } : {}), lignes: lignes.map(([libelle, quantite, unite]) => ({ libelle, quantite, unite })) }).expect(201)).body;
       const t = (await agent.get(`/v1/projects/${q.projetId}/takeoff`).expect(200)).body.takeoff;
       const apercu = (await agent.post(`/v1/projects/${q.projetId}/price-requests/preview`).send({}).expect(200)).body;
-      return { projetId: q.projetId as string, texte: t.brefTexte as string, tout: [t.brefTexte, ...(t.bref as { texte: string }[]).map((b) => b.texte), apercu.mail].join(" | ") };
+      return { id: q.id as string, projetId: q.projetId as string, texte: t.brefTexte as string, tout: [t.brefTexte, ...(t.bref as { texte: string }[]).map((b) => b.texte), apercu.mail].join(" | ") };
     };
     const PAS_TUILE = /tuile|embo[îi]tement/i;
     const PAS_ARDOISE = /ardoise/i;
@@ -52,7 +53,11 @@ describe("le chantier en bref d'une liste saisie à la main", () => {
       expect(r.tout, lignes.map((l) => l[0]).join(" + ")).not.toMatch(PAS_TUILE);
       expect(r.tout).not.toMatch(/zinc|joint debout/i);
       expect(r.texte).toMatch(/^Couverture en ardoises au crochet/);
-      expect(r.texte).toMatch(/Chantier à Lannion, bord de mer\.$/);
+      // Greg, 30 novembre 2026 : la zone n'est jamais devinée par la ville ; tant qu'elle n'est pas dite, « bord de mer » n'est
+      // jamais écrit. Dite (« Zone 3 »), le bref le dit.
+      expect(r.texte).toMatch(/Chantier à Lannion\.$/);
+      await expositionDuQuantitatif(agent, r.id, "3");
+      expect((await agent.get(`/v1/projects/${r.projetId}/takeoff`).expect(200)).body.takeoff.brefTexte).toMatch(/Chantier à Lannion, bord de mer\.$/);
       // Le PDF envoyé aux négoces porte le même bref.
       const pdf = await agent.get(`/v1/projects/${r.projetId}/demande-de-devis.pdf?apercu=1`).buffer(true).expect(200);
       expect(pdf.headers["content-type"]).toBe("application/pdf");
@@ -92,6 +97,7 @@ describe("le chantier en bref d'une liste saisie à la main", () => {
     expect(inegal[1]!.texte).toBe(inegal[0]!.texte);
     const neutre = await bref([LITEAU, ECRAN], "Chantier exemple, 22300 Lannion");
     expect(neutre.tout).not.toMatch(AUCUN_TYPE);
-    expect(neutre.texte).toBe("Lannion, bord de mer.");
+    // Greg, 30 novembre 2026 : la ville ne dit jamais la zone ; sans ouvrage qui en dépend, la question n'est pas posée.
+    expect(neutre.texte).toBe("Lannion.");
   }, 180_000);
 });

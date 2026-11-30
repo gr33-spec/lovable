@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { repondreALExposition } from "./support/exposition.js";
 
 /**
  * GREG, 19 NOVEMBRE 2026 : une liste faite pour un besoin groupé (chemin « Besoin groupé ») ne doit plus apparaître dans
@@ -41,6 +42,8 @@ describe("la liste d'un besoin groupé", () => {
 
     // Partie chez un négoce : elle redevient une liste ordinaire, avec ses actions.
     const { takeoff } = (await agent.get(`/v1/projects/${groupee}/takeoff`).expect(200)).body;
+    // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+    await repondreALExposition(agent, takeoff.id, "3");
     await agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
     const fournisseur = (await agent.post("/v1/suppliers").send({ name: "Négoce Bleu", email: "bleu@negoce.example" }).expect(201)).body.id as string;
     const demande = (await agent.post(`/v1/projects/${groupee}/price-requests`).send({ supplierIds: [fournisseur] }).expect(201)).body;

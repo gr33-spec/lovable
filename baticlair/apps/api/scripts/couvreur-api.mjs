@@ -73,6 +73,8 @@ async function ecran() {
   if (qs.length) {
     const q = qs[0];
     out.push(`QUESTION À L'ÉCRAN (${qs.length} en tout) : [${q.id}] ${q.texte}`, `  boutons : ${(q.boutons ?? []).map((b) => `${b.valeur}=« ${b.label} »`).join("  ") || `(réponse en chiffres${q.unite ? `, en ${q.unite}` : ""})`}${q.je_ne_sais_pas ? "  · null = « Je ne sais pas »" : ""}`);
+  } else if (v.livraison) {
+    out.push(`DERNIÈRE QUESTION À L'ÉCRAN (livraison) : [${v.livraison.id}] ${v.livraison.texte}`, `  réponse en texte (le nom de la commune) · null = « Je ne sais pas »`);
   } else if (v.phase === "questions") out.push(`Plus de question : « calculer » pour avoir ta liste${sugg.length ? " (avec tes suggestions cochées)" : ""}.`);
   if (sugg.length && v.phase !== "liste") out.push(`SUGGESTIONS (à cocher au moment de « calculer ») : ${sugg.map((s) => `${s.cle ?? s.key ?? s.id}=« ${s.libelle ?? s.label} »`).join("  ")}`);
   out.push("TA LISTE :", ...(v.lignes ?? []).map((l) => `  - ${l.libelle} · ${l.texte ?? "?"}${l.a_confirmer ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`), ...(v.a_chiffrer ?? []).map((q) => `  - ${q.libelle} · ${q.mesure} · à chiffrer`));

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUp, type TestContext } from "./support/test-app.js";
+import { QUESTION_EXPOSITION } from "./support/exposition.js";
 
 /**
  * §50.7 (fondateur, 2026-10-10) : « L'écran 3 est le document » : après les questions, « Ton chantier », présenté comme le
@@ -29,7 +30,7 @@ async function chantier() {
   let current = (await agent.get(`/v1/quantitatifs/${q.id}`)).body;
   for (let i = 0; i < 10 && current.questions.length > 0; i++) {
     const question = current.questions[0];
-    current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur: question.boutons[0]?.valeur ?? "ok" }] })).body;
+    current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur: question.id === QUESTION_EXPOSITION ? "3" : (question.boutons[0]?.valeur ?? "ok") }] })).body;
   }
   expect((await agent.post(`/v1/quantitatifs/${q.id}/validation`)).status).toBe(200);
   const supplier = (await agent.post("/v1/suppliers").send({ name: "Négoce test", email: "devis@example.com" })).body;

@@ -12,7 +12,8 @@ import { normalizeText } from "../trades/trade-profile.js";
  * Tout s'applique par le code (une réponse sur la ligne, comme une correction à la main), jamais par le modèle.
  */
 
-export type ChampAppris = "libelle" | "precision" | "quantite";
+/** « reponse » : la réponse d'un artisan à une question de choix (Greg, 30 novembre 2026, `regles-apprises.ts`). */
+export type ChampAppris = "libelle" | "precision" | "quantite" | "reponse";
 export const CHAMPS_APPRIS: readonly ChampAppris[] = ["libelle", "precision", "quantite"];
 
 export const SEUIL_HABITUDE = 2;
@@ -73,6 +74,7 @@ export function reponseApprise(champ: ChampAppris, valeur: string, item: { count
 export function phraseDeRegle(r: { cle: string; champ: ChampAppris; valeur: string }): string {
   if (r.champ === "libelle") return `« ${r.cle} » s'appelle « ${r.valeur} »`;
   if (r.champ === "precision") return `« ${r.cle} » : précision « ${r.valeur} »`;
+  if (r.champ === "reponse") return `« ${r.cle} » : réponse « ${r.valeur} »`;
   return `« ${r.cle} » : quantité × ${Number(r.valeur).toLocaleString("fr-FR")}`;
 }
 

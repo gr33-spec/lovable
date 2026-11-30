@@ -33,15 +33,17 @@ describe("assistant Mobiiz : adresse, livraison, annuler, zones", () => {
     const l = await liste(agent);
     expect(l.ecran.chantier).toEqual({ adresse: null, livraison: null });
     const avant = (await agent.post(`/v1/projects/${l.projetId}/price-requests/preview`).send({})).body;
-    expect(avant.document.chantierInfos).toEqual([]);
+    // Greg, 30 novembre 2026 : toute demande part en livraison ; la phrase est toujours là (sans commune connue : sans commune).
+    const livraison = (commune: string | null) => `Livraison sur chantier${commune ? ` à ${commune}` : ""}. Merci d'indiquer le prix de la livraison sur une ligne séparée.`;
+    expect(avant.document.chantierInfos).toEqual([livraison(null)]);
     const r = (await agent.post(`/v1/quantitatifs/${l.id}/corrections?ecran=1`).send({ action: "chantier", champ: "adresse", texte: "3 rue du Port, 22300 Lannion" })).body;
     expect(r.ecran.chantier.adresse).toBe("3 rue du Port, 22300 Lannion");
     await agent.post(`/v1/quantitatifs/${l.id}/corrections?ecran=1`).send({ action: "chantier", champ: "livraison", texte: "Livraison sur le chantier, demain" }).expect(201);
     const apres = (await agent.post(`/v1/projects/${l.projetId}/price-requests/preview`).send({})).body;
-    expect(apres.document.chantierInfos).toEqual(["Adresse du chantier : 3 rue du Port, 22300 Lannion", "Livraison : Livraison sur le chantier, demain"]);
+    expect(apres.document.chantierInfos).toEqual(["Adresse du chantier : 3 rue du Port, 22300 Lannion", "Livraison : Livraison sur le chantier, demain", livraison("Lannion")]);
     await agent.post(`/v1/quantitatifs/${l.id}/corrections?ecran=1`).send({ action: "chantier", champ: "adresse", texte: "" }).expect(201);
     const vide = (await agent.post(`/v1/projects/${l.projetId}/price-requests/preview`).send({})).body;
-    expect(vide.document.chantierInfos).toEqual(["Livraison : Livraison sur le chantier, demain"]);
+    expect(vide.document.chantierInfos).toEqual(["Livraison : Livraison sur le chantier, demain", livraison(null)]);
     expect((await agent.post(`/v1/quantitatifs/${l.id}/corrections`).send({ action: "chantier", champ: "client", texte: "x" })).status).toBe(400);
   });
 

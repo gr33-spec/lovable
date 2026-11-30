@@ -39,7 +39,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
       "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?",
       "Tes crochets d'ardoise : à agrafe ou à pointe ?",
       "Longueur de gouttière ?",
-      "Quelle ardoise : Espagne 1er choix, ou ardoise NF (type Cupa) ?",
+      "Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?",
     ]);
     expect(r.liste).toEqual([
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 095 pièces",

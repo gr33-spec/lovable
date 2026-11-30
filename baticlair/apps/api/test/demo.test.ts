@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 import { confirmRemaining } from "./support/confirm.js";
+import { repondreALExposition } from "./support/exposition.js";
 
 let ctx: TestContext;
 const modeAvant = process.env.MODE_REGROUPEMENT;
@@ -43,6 +44,8 @@ describe("mode démo", () => {
       await agent.post(`/v1/takeoff-lines/${line.id}/confirm`).expect(200);
     }
     await confirmRemaining(agent, projectId, takeoff.id);
+    // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+    await repondreALExposition(agent, takeoff.id, "3");
     await agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
 
     // Demande aux 3 fournisseurs fictifs ; chacun « répond » en un appui.
@@ -75,6 +78,8 @@ describe("mode démo", () => {
       await a.agent.post(`/v1/takeoff-lines/${line.id}/confirm`).expect(200);
     }
     await confirmRemaining(a.agent, projectId, takeoff.id);
+    // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+    await repondreALExposition(a.agent, takeoff.id, "3");
     await a.agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
     const real = (await a.agent.post("/v1/suppliers").send({ name: "Point.P", email: "devis@pointp.fr" })).body;
     const request = (await a.agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [real.id] })).body;

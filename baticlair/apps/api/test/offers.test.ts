@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+import { repondreALExposition } from "./support/exposition.js";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -34,6 +35,8 @@ async function withTwoQuotes(agent: Agent) {
   for (const line of takeoff.lines.filter((l: { status: string }) => l.status === "to_verify")) {
     await agent.post(`/v1/takeoff-lines/${line.id}/confirm`).expect(200);
   }
+  // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+  await repondreALExposition(agent, takeoff.id, "3");
   await agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
   const a = await agent.post("/v1/suppliers").send({ name: "Point.P", email: "a@pointp.fr" });
   const b = await agent.post("/v1/suppliers").send({ name: "Tuiles & Co", email: "b@tuiles.fr" });

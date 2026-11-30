@@ -382,6 +382,8 @@ export interface Takeoff {
   phrasePrecision?: string;
   /** « Comme d'habitude ? » : les habitudes établies de l'entreprise appliquées à ce chantier. */
   habits?: { key: string; question: string; nom?: string; unit: string; options: { label: string; value: string }[]; value: string }[];
+  /** La réponse validée par l'admin (apprentissage, Greg, 30 novembre 2026), par question : proposée sur son bouton. */
+  courants?: Record<string, string>;
   /** Les pièces d'un choix commun au devis (le pliage), chacune avec son choix : il se change pour une pièce au récapitulatif. */
   choixPieces?: { key: string; piece: string; value: string; unit: string; options: { label: string; value: string }[] }[];
   /** Les données à boutons que ce devis ne demande pas, mais que l'artisan peut dire de lui-même : jamais posées, confirmées s'il les dit. */
@@ -507,6 +509,8 @@ export interface TakeoffPurchase {
   screen: SupplyScreen;
   /** Ce que l'artisan doit savoir (l'amiante, §18) : dit en haut de la liste, jamais envoyé au fournisseur. */
   warnings?: string[];
+  /** La commune du chantier, demandée en dernier pour la livraison (texte libre), jamais bloquante. */
+  livraison?: { key: string; text: string } | null;
 }
 
 export interface ScreenRow {

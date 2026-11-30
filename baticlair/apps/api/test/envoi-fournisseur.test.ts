@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cocherLesNaissances } from "./support/suggestions.js";
+import { QUESTION_EXPOSITION, attendreLaQuestionDeLExposition } from "./support/exposition.js";
 import { attendreLaQuestionDesCrochets } from "./support/crochets.js";
 import { pdfPageCount } from "../src/modules/documents/index.js";
 import { packetDocument, packetDocumentLines, packetMail, packetPdf, priceLeak, type SupplierPacket } from "../src/modules/price-requests/application/supplier-packet.js";
@@ -10,6 +11,13 @@ import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestC
  * PDF structuré, rendus d'un seul document. Aucun prix n'y apparaît, même quand le devis en contient (lignes Rappidos
  * avec leurs prix). Le test refuse tout prix. La forme exacte du §45 : test/demande-de-devis-45.test.ts.
  */
+/** La phrase de livraison (Greg, 30 novembre 2026) demande le prix de la livraison : elle est là, puis retirée avant de chercher un prix. */
+const PHRASE_LIVRAISON = "Merci d'indiquer le prix de la livraison sur une ligne séparée.";
+function sansLivraison(texte: string): string {
+  expect(texte).toContain(PHRASE_LIVRAISON);
+  return texte.replace(PHRASE_LIVRAISON, "");
+}
+
 let ctx: TestContext;
 beforeAll(async () => {
   ctx = await createTestApp();
@@ -41,9 +49,11 @@ async function chantierPret(agent: Agent) {
   // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
   // Le devis écrit « posées au crochet », sans type : la question est posée ; le premier bouton répond « À agrafe ».
   attendreLaQuestionDesCrochets(current.questions);
+  // La zone (Greg, 30 novembre 2026) : jamais devinée par la ville ; Brest, l'artisan répond « Site exposé ».
+  attendreLaQuestionDeLExposition(current.questions);
   for (let i = 0; i < 10 && current.questions.length > 0; i++) {
     const question = current.questions[0];
-    current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur: question.boutons[0]?.valeur ?? "ok" }] })).body;
+    current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur: question.id === QUESTION_EXPOSITION ? "4" : (question.boutons[0]?.valeur ?? "ok") }] })).body;
   }
   expect((await agent.post(`/v1/quantitatifs/${q.id}/validation`)).status).toBe(200);
   const supplier = (await agent.post("/v1/suppliers").send({ name: "Point.P", email: "devis@pointp.fr", contactName: "Paul" })).body;
@@ -98,7 +108,7 @@ describe("envoi fournisseur : un document, aucun prix", () => {
     const sans = (await agent.post(`/v1/projects/${projectId}/price-requests/preview`).send({ message: "Je vous envoie la liste des fournitures pour un chantier de couverture en ardoises au crochet à Brest." }).expect(200)).body;
     expect(sans.mail).toMatch(/^Bonjour,\nJe vous envoie la liste des fournitures pour un chantier de couverture en ardoises au crochet à Brest/);
     // Le test du §42.2 et du §43.5 : rien du devis chiffré ne passe (85,00 €, 42, 19,90…).
-    expect(priceLeak(email.body)).toBeNull();
+    expect(priceLeak(sansLivraison(email.body))).toBeNull();
     expect(email.body).not.toMatch(/85,00|19,90/);
   });
 
@@ -189,7 +199,7 @@ describe("envoi fournisseur : un document, aucun prix", () => {
     // La ligne de l'article dit « croquis joint » dans sa précision ; le document liste les croquis joints.
     expect(created.packet.fournitures.find((f: { designation: string }) => f.designation === gouttiere.label).precision).toMatch(/croquis joint/);
     expect(created.document.croquis).toEqual([{ article: gouttiere.label, nom: "couvertine.png", commentaire: "Couvertine dév. 330, 2 plis, longueurs de 2 m" }]);
-    expect(priceLeak(created.recipients[0].email.body)).toBeNull();
+    expect(priceLeak(sansLivraison(created.recipients[0].email.body))).toBeNull();
     // Le PDF a une page de plus pour le croquis ; le mail joint le PDF et le croquis d'origine.
     const pdf = await agent.get(`/v1/price-requests/${created.id}/demande-de-devis.pdf`).buffer(true);
     expect(await pdfPageCount(pdf.body as Buffer)).toBe(avant + 1);

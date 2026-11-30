@@ -33,15 +33,15 @@ export interface EtatAssistant {
 
 export const LIVRAISON_CHANTIER = "Livraison sur le chantier";
 export const RETRAIT_DEPOT = "Retrait en agence";
-const DATES = ["Dès que possible", "Cette semaine", "La semaine prochaine"];
 
 /** Les questions qui restent, dans l'ordre : où, livré ou retiré, quand. */
 export function questionsAssistant(e: EtatAssistant): QuestionAssistant[] {
   const q: QuestionAssistant[] = [];
   // Les mots de la maquette de Greg (31 octobre 2026).
   if (!e.adresse && !e.passees.includes("adresse")) q.push({ cle: "adresse", texte: "Où se trouve le chantier ?", choix: [] });
-  if (!e.livraison && !e.passees.includes("livraison")) q.push({ cle: "livraison", texte: "Livraison sur chantier ou retrait en agence ?", choix: ["Livraison", "Retrait"] });
-  if (e.livraison?.startsWith(LIVRAISON_CHANTIER) && !aUneDate(e.livraison) && !e.passees.includes("date")) q.push({ cle: "date", texte: "Pour quand ?", choix: DATES });
+  // RÈGLE CHANGÉE (Greg, 30 novembre 2026, « LIVRAISON : aucune question à l'artisan ») : avant, « Livraison sur chantier ou
+  // retrait en agence ? » puis « Pour quand ? » → plus aucune des deux. Toute demande part en livraison (le PDF et l'e-mail le
+  // disent) ; ce que l'artisan en dit lui-même reste noté.
   return q;
 }
 
@@ -244,9 +244,6 @@ export function dateDite(t: string): string | null {
   return brut === "asap" ? "dès que possible" : brut;
 }
 
-function aUneDate(livraison: string): boolean {
-  return /, .+$/.test(livraison.slice(LIVRAISON_CHANTIER.length));
-}
 
 /**
  * Un message entier : chaque consigne qu'il contient, dans l'ordre (« retire les vis, ajoute 10 sacs de colle et passe les

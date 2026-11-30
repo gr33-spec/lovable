@@ -31,7 +31,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 5 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 6 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -156,6 +156,8 @@ export interface TourDuCerveau {
   question: DouteDeFiche | null;
   /** Le tour a demandé un calcul, ou la fiche a changé (la liste se recalcule à la fin). */
   recalcul: boolean;
+  /** Le tour a expliqué un article (outil « expliquer ») : sa réponse peut citer les étapes du calcul. */
+  explique?: boolean;
 }
 
 export function nouveauTour(fiche: FicheDeChantier): TourDuCerveau {
@@ -167,7 +169,7 @@ const u = (x: string | null) => (x === "ml" ? "m" : x === "m2" ? "m²" : (x ?? "
 
 /** Les questions du moteur encore ouvertes, avec leurs boutons (l'écran les pose une à une). */
 export function questionsDuMoteur(purchase: PurchaseView): { id: string; texte: string; boutons: { label: string; valeur: string }[]; unite: string | null }[] {
-  return purchase.questions
+  return [...purchase.questions, ...(purchase.livraison ? [purchase.livraison] : [])]
     .filter((q) => q.question)
     .map((q) => ({ id: q.question!.key, texte: q.question!.text, boutons: (q.question!.options ?? []).map((o) => ({ label: o.label, valeur: o.value })), unite: q.question!.unit && q.question!.unit !== "u" ? q.question!.unit : null }));
 }
@@ -274,7 +276,8 @@ export const CERVEAU_SYSTEME = [
   "- Ne parle jamais du « moteur », du « code », de « la fiche » ni de « tes outils » à l'artisan : dis « je ».",
   "- Ne dis que ce que la liste montre après `calculer` : jamais un nombre qui n'y est pas encore. « Ta liste est prête » seulement si plus rien n'attend : aucune ligne « à chiffrer », aucune question ouverte.",
   `- Tu ne parles QUE du quantitatif en cours. Hors sujet, insulte, demande sans rapport (la météo, une blague, « ajoute un café »), texte absurde : n'appelle aucun outil qui change la fiche, ne crée aucune ligne, et réponds exactement : « ${RECENTRAGE} »`,
-  "- L'exposition du chantier (zone 1, 2, 3 ou site exposé, NF DTU 40.11) : jamais devinée, ni par la commune. Si l'artisan la dit (« site exposé », « zone 2 », « en bord de mer »), réponds à la question `chantier:exposition` avec le bouton qui correspond ; sinon, l'écran la pose. Ne dis jamais « bord de mer » comme un fait.",
+  "- Le couvreur choisit, Mobiiz calcule : ne déduis JAMAIS un produit (taille des crochets, choix de l'ardoise, largeur de bobine, épaisseur du zinc, espacement des crochets de gouttière) de la pente, de la zone ou du secteur. S'il l'a dit, réponds à la question du moteur avec son bouton ; sinon, c'est l'écran qui la pose. Ne propose jamais de valeur « standard » à sa place.",
+  "- L'exposition du chantier (zone 1, 2, 3 ou site exposé, NF DTU 40.11) : jamais devinée, ni par la commune ; le moteur ne la demande que si l'artisan ne sait pas un de ses choix. Si l'artisan la dit (« site exposé », « zone 2 », « en bord de mer »), réponds à la question `chantier:exposition` avec le bouton qui correspond ; sinon, l'écran la pose. Ne dis jamais « bord de mer » comme un fait.",
   "- La commune ne sert qu'à la livraison : si l'artisan la dit, réponds à la question `chantier:commune` avec son nom.",
   "- Une valeur par défaut (la zone faute d'adresse, un rampant courant) est une HYPOTHÈSE : dis-la comme telle (« je pars sur le bord de mer faute d'adresse, d'où la bobine de 500 ; dis-moi si c'est dans les terres »), jamais comme un fait.",
   "- N'annonce jamais les questions à venir (« je te pose le façonnage, la commune… ») : l'écran les pose, une à la fois. Toi, au plus UNE question, et seulement un vrai doute.",
@@ -285,7 +288,7 @@ export const CERVEAU_SYSTEME = [
   "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
   "- Un élément à remplacer à l'identique (faîtières, tuiles, ardoises de réparation) : si le modèle ou la teinte ne sont pas dits, demande-les (une question).",
   "",
-  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris (« Compris : couverture en zinc naturel à joint debout, environ 17 m. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Je te pose les dernières questions ». Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
+  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris (« Compris : couverture en zinc naturel à joint debout, environ 17 m. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande ». Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
   "",
   "Vocabulaire du métier :",
   ...[BLOC_COUVERTURE, BLOC_ZINGUERIE].flatMap((b) => [`${b.nom} :`, ...b.vocabulaire.map((v) => `- ${v}`)]),
@@ -401,9 +404,11 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const b = p.toBuy.find((x) => x.key === e.data.article);
       if (!b) return refuser(`l'article « ${e.data.article} » n'est pas dans la liste.`);
       const hyp = p.assumptions.filter((a) => b.assumptionKeys.includes(a.key)).map((a) => `${a.label} : ${a.value}${a.unit && a.unit !== "u" ? ` ${a.unit}` : ""}`);
+      // Le détail du calcul, poste par poste (celui de la flèche de la ligne) : l'IA explique avec les vrais chiffres.
+      const postes = (b.postes ?? []).map((x) => `Détail : ${x.texte}${x.valeur ? ` = ${x.valeur}${x.unite && x.unite !== "u" ? ` ${x.unite}` : ""}` : ""}`);
       return {
-        tour,
-        resultat: [`${b.label} · ${b.quantity ?? "quantité à établir"}`, b.approx ? `Calcul : ${b.approx}` : "", b.precision ? `Précision : ${b.precision}` : "", ...(b.rules ?? []).map((r) => `À savoir : ${r.text}`), ...(hyp.length ? [`Hypothèses : ${hyp.join(" ; ")}`] : [])].filter(Boolean).join("\n"),
+        tour: { ...tour, explique: true },
+        resultat: [`${b.label} · ${b.quantity ?? "quantité à établir"}`, b.approx ? `Calcul : ${b.approx}` : "", b.precision ? `Précision : ${b.precision}` : "", ...postes, ...(b.rules ?? []).map((r) => `À savoir : ${r.text}`), ...(hyp.length ? [`Hypothèses : ${hyp.join(" ; ")}`] : [])].filter(Boolean).join("\n"),
         erreur: false,
       };
     }
@@ -455,8 +460,14 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
       phrase,
     ].flatMap((t) => [...t.matchAll(/\d[\d\s ]*(?:[.,]\d+)?/g)].map((m) => chiffre(m[0]))),
   );
-  const inconnu = annonces.some((n) => !connus.has(n));
+  // Une explication (« pourquoi quatre longueurs ? », outil « expliquer ») cite les étapes du calcul (« 3 longueurs plus une
+  // pour les recouvrements ») : ses chiffres ne sont pas des quantités de la liste.
+  const explication = tour.explique === true || /\bpourquoi\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/i.test(normalizeText(phrase));
+  const inconnu = !explication && annonces.some((n) => !connus.has(n));
   const pasBouge = tour.modifications.length > 0 && /(?:affiche|montre|indique) (?:encore|toujours)|n'(?:a|ont) pas (?:bougé|changé|été recalcul)|je n'arrive (?:pas|toujours pas)|toujours pas/i.test(texte);
+  // « Il me manque quelques infos pour ta commande » seulement quand une question reste ouverte (jamais une promesse vide).
+  const ouvertes = purchase.questions.some((q) => q.question) || purchase.livraison !== undefined;
+  if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande\.?/g, "").trim();
   if (!inconnu && !pasBouge) return texte;
   return [tour.modifications.length ? "C'est fait, ta liste est à jour." : "Je n'ai rien changé : ta liste est celle-ci.", tour.question?.question ?? ""].filter(Boolean).join(" ");
 }

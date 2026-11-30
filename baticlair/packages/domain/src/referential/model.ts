@@ -292,6 +292,20 @@ export interface ParamDef {
    * avec chacun de ses boutons pour la règle des 3 % (§41). Absente : la règle des 3 % s'applique.
    */
   toujoursDemandee?: true;
+  /**
+   * LE COUVREUR CHOISIT, MOBIIZ CALCULE (Greg, 30 novembre 2026) : ce que l'artisan choisit en achetant (taille des crochets,
+   * largeur de bobine, épaisseur) se DEMANDE, avec ses boutons et « Je ne sais pas », même quand une règle sait le déduire ;
+   * la valeur par défaut (la règle du DTU) ne sert qu'en secours, sur « Je ne sais pas ». Lue au devis ou dite : jamais
+   * redemandée.
+   */
+  demandee?: true;
+  /** Le texte de la question selon la réponse à une autre donnée (« Bobine de 500 ou de 650 ? » si l'artisan façonne). */
+  questionSelon?: { param: string; textes: Record<string, string> };
+  /**
+   * Ce choix remplace l'exposition du chantier pour cet ouvrage (le crochet fait le recouvrement, la bobine fait l'entraxe) :
+   * la question de la zone ne se pose pour lui que si l'artisan répond « Je ne sais pas » à ce choix.
+   */
+  remplaceExposition?: true;
   inconnu?: {
     valeur: string;
     /** Seulement quand une autre donnée de l'ouvrage a cette valeur (« je plie »). */ si?: { param: string; value: string };

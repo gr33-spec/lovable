@@ -104,6 +104,11 @@ export interface PurchaseView {
   /** Ce qui attend l'artisan (une phrase, des boutons). */
   questions: Decision[];
   /**
+   * LIVRAISON (Greg, 30 novembre 2026) : la commune du chantier, demandée en DERNIER, une fois les questions du quantitatif
+   * terminées, pour tous les métiers. Hors des questions du quantitatif : elle ne bloque jamais l'envoi.
+   */
+  livraison?: Decision;
+  /**
    * §45.8 « On ajoute ? » : les consommables que le devis ne cite pas, avec une quantité déjà proposée (Oui / Non d'un
    * tap, quantité modifiable). Jamais plus de huit ; vide = le bloc n'apparaît pas. Un « Oui » les fait passer en fin
    * de « Fournitures à chiffrer » (groupe consommables) ; un « Non » les fait disparaître.
@@ -1165,17 +1170,41 @@ export function applyRuleConfirmations(
   // Les règles qui valent pour tout le chantier (une valeur par défaut, la zone supposée) : un « C'est bon » sur une ligne
   // les confirme sur toutes les lignes qui ne portent qu'elles.
   const globale = (r: RuleToConfirm) => r.key.startsWith("defaut:");
-  const confirmees = new Set(purchase.toBuy.filter((i) => `${RATIO}${i.key}` in answers).flatMap((i) => enAttente(i).filter(globale).map((r) => r.key)));
-  const dejaPosees = new Set<string>();
+  // Faux couvreur r4 (30 novembre 2026) : un « C'est bon » confirme CHAQUE valeur par défaut qu'il portait (la pente, le
+  // rampant), sur toutes les lignes ; une ligne ne redemande que ce qui reste (le diamètre du crochet). Une même mention « à
+  // vérifier » (les pattes coulissantes et fixes, tableau VMZINC) ne se confirme qu'une fois.
+  const PREFIXE = "Valeur par défaut à confirmer : ";
+  const atomes = (r: RuleToConfirm) => {
+    const cles = r.key.slice("defaut:".length).split("&");
+    const dits = r.text.startsWith(PREFIXE) ? r.text.slice(PREFIXE.length).split(" ; ") : [];
+    return cles.map((cle, i) => ({ cle, dit: dits.length === cles.length ? dits[i]! : cle }));
+  };
+  const confirmes = purchase.toBuy.filter((i) => `${RATIO}${i.key}` in answers).flatMap((i) => enAttente(i));
+  const atomesConfirmes = new Set(confirmes.filter(globale).flatMap((r) => atomes(r).map((a) => a.cle)));
+  const textesConfirmes = new Set(confirmes.filter((r) => !globale(r)).map((r) => r.text));
+  const reste = (pending: readonly RuleToConfirm[]): RuleToConfirm[] =>
+    pending.flatMap((r) => {
+      if (!globale(r)) return textesConfirmes.has(r.text) ? [] : [r];
+      const a = atomes(r).filter((x) => !atomesConfirmes.has(x.cle));
+      if (a.length === 0) return [];
+      return [{ ...r, key: `defaut:${a.map((x) => x.cle).join("&")}`, text: `${PREFIXE}${a.map((x) => x.dit).join(" ; ")}` }];
+    });
+  const dejaPosees = new Map<string, string>();
+  // Une ligne qui porte une confirmation déjà posée reste orange, rattachée à elle (un seul « C'est bon » les lève toutes).
+  const rattachees = new Map<string, string>();
   const toBuy = purchase.toBuy.map((item): PurchaseItem => {
     // §51.6, §49.4 : une ligne qui attend une réponse (« manque: ») se règle par sa question, jamais par un « C'est bon » en double.
-    const pending = enAttente(item);
-    const couverte = pending.length > 0 && pending.every((r) => globale(r) && confirmees.has(r.key));
-    if (pending.length === 0 || `${RATIO}${item.key}` in answers || item.edited?.includes("quantity") || couverte) return item;
-    // La même confirmation (mêmes règles du chantier entier) ne se pose qu'une fois à l'écran : son « C'est bon » vaut pour toutes.
-    const memeTexte = pending.every(globale) ? pending.map((r) => r.key).sort().join("|") : null;
-    if (memeTexte !== null && dejaPosees.has(memeTexte)) return { ...item, toConfirm: pending };
-    if (memeTexte !== null) dejaPosees.add(memeTexte);
+    if (`${RATIO}${item.key}` in answers || item.edited?.includes("quantity")) return item;
+    const pending = reste(enAttente(item));
+    if (pending.length === 0) return item;
+    // La même confirmation ne se pose qu'une fois à l'écran : son « C'est bon » vaut pour toutes les lignes qui la portent.
+    const memeTexte = pending.map((r) => r.text).sort().join("|");
+    const posee = dejaPosees.get(memeTexte);
+    if (posee) {
+      rattachees.set(item.key, posee);
+      return { ...item, toConfirm: pending };
+    }
+    dejaPosees.set(memeTexte, `${RATIO}${item.key}`);
     decisions.push({
       key: `${RATIO}${item.key}`,
       state: "to_confirm",
@@ -1189,6 +1218,10 @@ export function applyRuleConfirmations(
   });
   if (decisions.length === 0) return { ...purchase, toBuy };
   const byItem = new Map(decisions.map((d) => [d.key.slice(RATIO.length), d]));
+  for (const [itemKey, decisionKey] of rattachees) {
+    const d = decisions.find((x) => x.key === decisionKey);
+    if (d) byItem.set(itemKey, d);
+  }
   const groups = purchase.screen.groups.map((g) => ({
     ...g,
     rows: g.rows.map((r): ScreenRow => {

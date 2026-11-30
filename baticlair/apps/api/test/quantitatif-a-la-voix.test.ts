@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { QUESTION_EXPOSITION } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
 /**
@@ -34,12 +35,17 @@ describe("« Décris ton chantier » passe par le moteur", () => {
     for (let i = 0; i < 12 && e.questions.length > 0; i++) {
       const q = e.questions[0]!;
       posees.push(q.texte);
-      const valeur = /longueur de goutti/i.test(q.texte) ? "12" : q.boutons?.[0]?.valeur ?? null;
+      // Le couvreur choisit (Greg, 30 novembre 2026) : ses crochets de 11 cm, un crochet de gouttière tous les 40 cm.
+      const valeur = q.id === QUESTION_EXPOSITION ? "3" : /longueur_crochet/.test(q.id) ? "11" : /espacement_crochets/.test(q.id) ? "0.4" : /longueur de goutti/i.test(q.texte) ? "12" : q.boutons?.[0]?.valeur ?? null;
       const r = await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur, ...(/longueur/i.test(q.texte) ? { unite: "m" } : {}) }] });
       expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
       e = r.body as Ecran;
     }
     expect(posees.join(" | ")).toMatch(/agrafe ou à pointe/);
+    // Il a choisi ses crochets : la zone ne se demande pas (seulement sur « Je ne sais pas »).
+    expect(posees.join(" | ")).not.toMatch(/dans quelle zone/);
+    expect(posees.join(" | ")).toMatch(/Tes crochets d'ardoise font quelle taille \?/);
+    expect(posees.join(" | ")).toMatch(/Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm \?/);
     expect(posees.join(" | ")).toMatch(/Longueur de gouttière/);
     expect(posees.join(" | ")).not.toMatch(/Gouttière de 25, de 28|bandeau\) \?/);
     const fin = await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] });
@@ -47,7 +53,7 @@ describe("« Décris ton chantier » passe par le moteur", () => {
     const liste = ((fin.body as Ecran).lignes ?? []).map((l) => `${l.libelle} = ${l.texte ?? l.quantite}`);
     const texte = liste.join(" | ");
     expect(texte).toMatch(/Ardoises naturelles .*32×22 = [\d  ]+ pièces/);
-    expect(texte).toMatch(/Crochets d'ardoise/);
+    expect(texte).toMatch(/Crochets d'ardoise inox à agrafe standard, longueur 11 cm/);
     expect(texte).toMatch(/Gouttière dév\. 25 = 4 longueurs de 4 m/);
     expect(texte).toMatch(/Crochets de gouttière bandeau dév\. 25 = 31 pièces/);
     expect(texte).toMatch(/Chatières = 2 pièces/);

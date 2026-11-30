@@ -1,5 +1,32 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.11.30-90 — Le couvreur choisit, Mobiiz calcule (Greg, 2026-11-30)
+
+Principe : ce que l'artisan choisit en achetant se DEMANDE (boutons + « Je ne sais pas ») ; les règles du DTU ne servent
+qu'en secours, sur « Je ne sais pas ». Remplace la question d'exposition en premier choix (version 89).
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Taille des crochets d'ardoise | déduite de la pente et de la zone, jamais demandée | « Tes crochets d'ardoise font quelle taille ? » : 8, 9, 10, 11, 13 cm ; format + crochet → pureau (règle du 17 novembre) ; règle du DTU seulement sur « Je ne sais pas » | Greg, 30 novembre 2026 |
+| Choix de l'ardoise | Espagne 1er choix, ou NF (type Cupa) | Espagne 1er choix, Espagne 2e choix, ou NF (type Cupa) ; demandé avant la taille des crochets | Greg, 30 novembre 2026 |
+| Exposition (zone du NF DTU 40.11) | demandée dès qu'un ouvrage en dépend | demandée seulement sur « Je ne sais pas » aux crochets, à la bobine ou à l'espacement des crochets de gouttière ; « Je ne sais pas » à la zone : zone 3 site exposé, « À vérifier » | Greg, 30 novembre 2026 |
+| Largeur de bobine du joint debout | 500 dès la zone 3, 650 ailleurs (déduite), « à vérifier » | « Bobine de 500 ou de 650 ? » s'il façonne, « Tes bacs font quelle largeur : 500 ou 650 ? » s'il les fait faire ; la règle de zone seulement sur « Je ne sais pas » ; l'entraxe et les pattes (tableau VMZINC, « à vérifier ») suivent la bobine choisie | Greg, 30 novembre 2026 ; VMZINC |
+| Épaisseur du zinc du joint debout | 0,65 mm par défaut, non demandée | « Épaisseur du zinc : 0,65 ou 0,80 ? », après la bobine ; 0,65 sur « Je ne sais pas ». Bandes et noues : inchangées (0,65 par défaut) | Greg, 30 novembre 2026 |
+| Espacement des crochets de gouttière | 50 cm, 40 cm en zone 3 (déduit de la zone) | « Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ? » ; la règle de zone seulement sur « Je ne sais pas » | Greg, 30 novembre 2026 (« même logique partout ») ; §15 |
+
+Le calcul seul (bancs, tests du calcul) garde la règle de secours : les choix ne se demandent que dans le parcours de l'appli.
+
+## roofing-2026.11.30-89 — Exposition en boutons, bobine, livraison (Greg, 2026-11-30)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Zone du chantier | déduite de la commune (carte des communes), sinon « bord de mer » supposé | jamais devinée : « Ton chantier est dans quelle zone (NF DTU 40.11) ? », une fois, sauf si le devis ou la dictée la dit ; boutons Zone 1, Zone 2, Zone 3, Site exposé ; « Je ne sais pas » = zone 3 site exposé, « À vérifier », jamais un fait du PDF ; réponse obligatoire avant l'envoi ; couverture seulement | Greg, 30 novembre 2026 ; NF DTU 40.11 |
+| Site exposé | supplément de recouvrement | le plus prudent de + 10 mm ou + 10 % (déjà la formule `max`) | Greg, 30 novembre 2026 |
+| Bobine du joint debout | 500 dès la zone 3, sans mention | 500 dès « Zone 3 », « Site exposé » et « Je ne sais pas » (le plus prudent), 650 ailleurs ; les deux « à vérifier » | Greg, 30 novembre 2026 ; VMZINC |
+| Cartes des zones | — | les zones de vent de VMZINC (NV65 / Eurocode 1) ne sont pas les zones du NF DTU 40.11 : les libellés ne parlent que des zones du DTU | Greg, 30 novembre 2026 |
+| Commune du chantier | demandée pour la zone, bloquante | demandée en dernier, pour la livraison seulement, tous métiers, jamais bloquante ; le PDF et l'e-mail disent « Livraison sur chantier à [commune]. Merci d'indiquer le prix de la livraison sur une ligne séparée. » | Greg, 30 novembre 2026 |
+| Pattes du joint debout | tableau VMZINC 36.2, « à vérifier » | inchangé : « à vérifier » jusqu'à la validation de Greg sur un vrai chantier | Greg, 30 novembre 2026 |
+
 ## roofing-2026.11.30-88 — Décisions de Greg après le faux couvreur (2026-11-30)
 
 Banc du calcul : 101 sur 101 (les 99 d'avant, plus les 2 lignes de pattes de C09).
