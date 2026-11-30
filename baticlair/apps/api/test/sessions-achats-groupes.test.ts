@@ -81,7 +81,7 @@ async function catalogue(g: Agent) {
   return { ardoise, bois, ref };
 }
 
-const ARDOISE = (b: Record<string, unknown> = {}) => ({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "5" }, quantite: 10, unite: "palette", parUnite: 480, conversionConfirmee: true, reception: "livraison", lieu: ADRESSE, dateBesoin: jour(30), ...b });
+const ARDOISE = (b: Record<string, unknown> = {}) => ({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "5" }, quantite: 4800, unite: "piece", reception: "livraison", lieu: ADRESSE, dateBesoin: jour(30), ...b });
 const confirmer = (agent: Agent, besoins: Record<string, unknown>[]) => agent.post("/v1/ag/besoins").send({ besoins, confirmation: true, cleIdempotence: cle() });
 const lienDe = (to: string) => {
   const m = /\/negoce\/session\/([A-Za-z0-9_-]+)/.exec(ctx.emails.lastTo(to)?.text ?? "");
@@ -146,7 +146,7 @@ describe("une session : un seul groupement par référence, le minimum par famil
     expect(await ctx.prisma.agSession.count({ where: { statut: "reportee" } })).toBe(1);
     // Un deuxième artisan rejoint la session suivante, avec une autre épaisseur : le même groupement.
     const b = await entreprise("b@couvreur.fr", "Couvreur B");
-    const bb = (await confirmer(b.agent, [ARDOISE({ attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "4.5" }, quantite: 2000, unite: "piece", parUnite: null, conversionConfirmee: false })]).expect(201)).body.besoins[0];
+    const bb = (await confirmer(b.agent, [ARDOISE({ attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "4.5" }, quantite: 2000 })]).expect(201)).body.besoins[0];
     expect(bb.achat.id).toBe(apres.achat.id);
     expect(await ctx.prisma.achatGroupeV1.count({ where: { sessionId: { not: null }, statut: { not: "annule" } } })).toBe(1);
     // Un artisan ne voit jamais le besoin d'un autre.
@@ -161,7 +161,7 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     const a = await entreprise("a@toitures.fr", "Toitures A");
     const b = await entreprise("b@couvreur.fr", "Couvreur B");
     const ba = (await confirmer(a.agent, [ARDOISE()]).expect(201)).body.besoins[0];
-    const bb = (await confirmer(b.agent, [ARDOISE({ quantite: 2000, unite: "piece", parUnite: null, conversionConfirmee: false, reception: "retrait" })]).expect(201)).body.besoins[0];
+    const bb = (await confirmer(b.agent, [ARDOISE({ quantite: 2000, reception: "retrait" })]).expect(201)).body.besoins[0];
     // Les deux invitent le même négoce (chacun depuis son carnet) ; A invite aussi un second.
     const sa1 = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
     const sa2 = (await a.agent.post("/v1/suppliers").send({ name: "Matériaux du Trégor", email: "prix@tregor.test", specialites: [] }).expect(201)).body;
@@ -188,7 +188,7 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/relance`)).status).toBe(409);
     expect(ctx.emails.lastTo("prix@tregor.test")?.text).toContain("Mobiiz ne garantit aucun volume de commandes.");
     const page = (await request(ctx.app.getHttpServer()).get(`/v1/negoce-session/${j1}`).expect(200)).body;
-    // 10 palettes de 480 + 2 000 pièces = 6,8 mille ; une livraison (A), un retrait (B) ; aucune adresse, aucun nom d'artisan.
+    // 4 800 + 2 000 ardoises = 6,8 mille ; une livraison (A), un retrait (B) ; aucune adresse, aucun nom d'artisan.
     expect(page).toMatchObject({ ouverte: true, famille: "Ardoise", references: [{ referenceId: ref.id, quantite: 6.8, unite: "au mille" }], livraisons: { nombre: 1, retraits: 1, communes: ["Lannion"] } });
     expect(JSON.stringify(page)).not.toMatch(/Toitures A|Couvreur B|rue du Port/);
     expect((await request(ctx.app.getHttpServer()).get("/v1/negoce-session/jeton-faux-de-trente-caracteres-xx")).status).toBe(404);
