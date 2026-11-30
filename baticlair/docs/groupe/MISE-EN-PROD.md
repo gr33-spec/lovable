@@ -175,6 +175,19 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
   - lance le workflow à la main et lit « Test de restauration » ;
   - vérifie le rapport dans Admin (`GET /v1/admin/sauvegarde`).
 - Garder ou arrêter la sauvegarde du site de test : décision de Greg.
+- **Sauvegarde à heure fixe** (Greg, 30 novembre 2026). Constat : GitHub retarde ses horaires (la nuit du 28, rien ;
+  celle du 29, partie à 11 h 27 au lieu de 3 h 17). Au jour J, une tâche planifiée Vercel de PRODUCTION (elle part à
+  l'heure) déclenche la sauvegarde ; l'horaire GitHub (`17 2 * * *`) reste en secours, et la veille du matin reste.
+  - **Greg** crée sur GitHub un jeton « fine-grained » : dépôt `gr33-spec/lovable` seulement, droit « Actions : Read and
+    write » et rien d'autre, durée 1 an (noter la date de fin dans son agenda ; un jeton expiré se voit par l'alerte de
+    la veille). Il le pose dans Vercel, projet de l'API, environnement **Production** seulement, variable sensible
+    `GITHUB_SAUVEGARDE_JETON`. Il ne l'écrit nulle part ailleurs.
+  - **Claude Code** ajoute alors (code, tests, chaîne verte) : une route `GET /v1/internal/sauvegarde/declencher`
+    (secret de la tâche, `CRON_SECRET`, comme les autres tâches) qui lance `sauvegarde-base.yml` sur `main` par l'API
+    GitHub (`workflow_dispatch`) avec ce jeton, sauf si une exécution a déjà démarré depuis 2 h UTC (pas de double
+    sauvegarde) ; une ligne dans `apps/api/vercel.json` : `{ "path": "/v1/internal/sauvegarde/declencher",
+    "schedule": "17 2 * * *" }` ; puis vérifie la première nuit (exécution « workflow_dispatch » à 2 h 17 UTC,
+    « Prévenir Mobiiz » vert).
 
 **15. Contrôles en ligne.**
 - **Claude Code** :
