@@ -3073,7 +3073,9 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   const onglets = page.getByRole("tablist", { name: "Parties de l'espace admin" });
   await expect(onglets.getByRole("tab")).toHaveText(["À faire", "Chiffres", "Réglages", "Test"]);
   // À faire : ce qui attend un geste, chaque bloc avec sa phrase.
-  for (const bloc of ["Regroupements à négocier", "Artisans à relancer", "Les autres écrans"]) await expect(page.getByRole("heading", { name: bloc })).toBeVisible();
+  for (const bloc of ["Artisans à relancer", "Les autres écrans"]) await expect(page.getByRole("heading", { name: bloc })).toBeVisible();
+  // L'ancien groupé est supprimé (30 novembre 2026) : plus de « Regroupements à négocier ».
+  await expect(page.getByRole("heading", { name: "Regroupements à négocier" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Négoces à vérifier/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Corrections proposées par les artisans/ })).toBeVisible();
   await page.getByRole("button", { name: /Essais qui finissent cette semaine/ }).click();
@@ -3084,14 +3086,13 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   await expect(page.getByText(/jetons/)).toHaveCount(0);
   // Réglages.
   await onglets.getByRole("tab", { name: "Réglages" }).click();
-  for (const bloc of ["Qui négocie les regroupements ?", "Qui peut s'inscrire ?", "Prix et durées", "Qui est venu ici"]) await expect(page.getByRole("heading", { name: bloc })).toBeVisible();
-  // Test : la démo, étape par étape, un jeu de test d'un bouton, effacé d'un autre.
+  for (const bloc of ["Prix et durées", "Qui est venu ici"]) await expect(page.getByRole("heading", { name: bloc })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Qui négocie les regroupements ?" })).toHaveCount(0);
+  // Test : le jeu de démonstration de l'ancien groupé est supprimé (30 novembre 2026) ; restent l'échec de paiement
+  // simulé et la purge des recettes.
   await onglets.getByRole("tab", { name: "Test" }).click();
   const demo = page.getByRole("region", { name: "Démo" });
-  await demo.getByRole("button", { name: "1. Créer un jeu de test" }).click();
-  await expect(demo.getByRole("status")).toHaveText("5 faux artisans et 3 faux négoces dans le 22 (un généraliste, deux spécialistes), 18 lignes déposées. Ta liste de démonstration (couverture et placo) est dans la commande. Deux regroupements négociés (ardoise avec offre, zinc en collecte) sont dans Regroupements et sur l'écran du chasseur.");
-  await demo.getByRole("button", { name: "Tout effacer" }).click();
-  await expect(demo.getByRole("status")).toContainText("Effacé : 5 faux artisans");
+  await expect(demo.getByRole("button")).toHaveText(["Simuler un échec de paiement", "Purger les recettes"]);
 });
 
 test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat groupé, sans sa logique ; une suggestion, un matériau absent, la désignation libre, quantité et unité, retour sans perte, bouton dynamique, puis l'éditeur ; aucun crédit, aucun achat groupé, aucun négoce", async ({ page }) => {
