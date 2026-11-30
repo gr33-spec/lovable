@@ -129,7 +129,7 @@ describe("chaque e-mail d'un cycle, tel qu'il part", () => {
     const jeton = /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(mailsVers(ctx, "alpha@negoce.fr").at(-1)!.text)![1]!;
     const srv = () => request(ctx.app.getHttpServer());
     const cles = ((await srv().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle);
-    await srv().post(`/v1/public/chiffrer/${jeton}`).send({ prix: Object.fromEntries(cles.map((c) => [c, 0.9])), livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    await srv().post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((c) => [c, 0.9])), livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
 
     const sujets = ctx.emails.sent.map((e) => e.subject);
     expect(sujets.length).toBeGreaterThanOrEqual(2);

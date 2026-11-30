@@ -52,7 +52,7 @@ describe("le prix d'un devis client n'est jamais un prix d'achat", () => {
     const page = (await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body;
     expect(JSON.stringify(page)).not.toMatch(VENTE);
     const cles = (page.lignes as { cle: string }[]).map((l) => l.cle);
-    await publique().post(`/v1/public/chiffrer/${jeton}`).send({ prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.5 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.5 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
 
     const observes = (await ctx.prisma.observationPrix.findMany()).map((o) => Number(o.prixUnitaireHt)).sort();
     expect(observes).toEqual([0.5, 1.2]);

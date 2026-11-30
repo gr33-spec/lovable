@@ -81,6 +81,8 @@ export interface PageChiffrage {
   /** Le parcours du négoce (6 novembre 2026) : « Je vais répondre », motif d'un refus, précision et sa réponse. */
   vaRepondre?: boolean;
   refusMotif?: string | null;
+  /** Greg, 30 novembre 2026 : la case « J'accepte les conditions », obligatoire à chaque version majeure. */
+  conditions?: { version: string; aAccepter: boolean };
   precision?: { question: string; reponse: string | null; repondueLe: string | null } | null;
 }
 

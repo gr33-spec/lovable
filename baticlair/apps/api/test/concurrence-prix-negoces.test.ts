@@ -41,8 +41,8 @@ it("rien du prix ni du nom d'un négoce n'atteint un autre négoce, pendant ni a
   const jetonA = lien(mailsVers(ctx, "alpha@negoce.fr").at(-1)!.text)!;
   const jetonB = lien(mailsVers(ctx, "beta@negoce.fr").at(-1)!.text)!;
   const cles = ((await srv().get(`/v1/public/chiffrer/${jetonA}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle);
-  await srv().post(`/v1/public/chiffrer/${jetonA}`).send({ prix: { [cles[0]!]: 0.8731, [cles[1]!]: 1 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
-  await srv().post(`/v1/public/chiffrer/${jetonB}`).send({ prix: { [cles[0]!]: 0.95, [cles[1]!]: 1.2 }, livraisonHt: 40, delaiJours: 3, validiteJours: 14 }).expect(200);
+  await srv().post(`/v1/public/chiffrer/${jetonA}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 0.8731, [cles[1]!]: 1 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+  await srv().post(`/v1/public/chiffrer/${jetonB}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 0.95, [cles[1]!]: 1.2 }, livraisonHt: 40, delaiJours: 3, validiteJours: 14 }).expect(200);
 
   // Pendant la consultation : la page de B ne dit rien de A.
   expect(JSON.stringify((await srv().get(`/v1/public/chiffrer/${jetonB}`).expect(200)).body)).not.toMatch(PRIX_A);

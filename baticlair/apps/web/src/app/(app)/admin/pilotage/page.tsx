@@ -24,9 +24,9 @@ interface Tableau {
   modeTexte?: string | null;
   demo?: boolean;
   chiffres: { cle: string; titre: string; valeur: string; detail: string; fleche: Fleche }[];
-  croissance: { visites: number; inscriptions: number; inscriptionsAvant: number; installations: number; essais: number; conversion: number | null };
+  croissance: { visites: number; inscriptions: number; inscriptionsAvant: number; installations: number };
   abonnes: { mensuels: number; annuels: number; partAnnuels: number | null; revenuMensuelRecurrent: number; encaisseCeMois: number };
-  fidelite: { desabonnements: number; tauxDesabonnement: number | null; aRisque: number; essaisCetteSemaine: number; paiementsEchoues: number };
+  fidelite: { desabonnements: number; tauxDesabonnement: number | null; aRisque: number; paiementsEchoues: number };
   activite: { listes: number; negoces: number; tauxReponse: number | null; commandes: number };
   ia: { parJour: { jour: string; jetons: number; euros: number }[]; coutMoyenParDevis: number | null; seuilJour: number };
   rentabilite: { revenu: number; coutIa: number; services: number; resultat: number };
@@ -39,7 +39,7 @@ interface Reglages {
   coutServicesMensuelEur: number;
   abonnement: { prixHtCentimes: number; prixAnnuelHtCentimes: number; tauxTva: number; joursEssaiApresResultats: number; joursEssaiSansDepot: number; joursGrace: number; joursRappelAnnuel: number };
 }
-type Detail = "a_risque" | "essais_semaine" | "paiements_echoues";
+type Detail = "a_risque" | "paiements_echoues";
 type Onglet = "faire" | "chiffres" | "reglages" | "test";
 
 const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError("internal_error", 500));
@@ -189,7 +189,6 @@ function AFaire({ t }: { t: Tableau }) {
       <Bloc titre="Artisans à relancer" aide="Touche une ligne pour voir les noms et les appeler. L'ouverture est notée au journal.">
         <Liste>
           <Ligne titre="Cartes bancaires refusées" valeur={String(t.fidelite.paiementsEchoues)} onDetail={() => void ouvrir("paiements_echoues")} />
-          <Ligne titre="Essais qui finissent cette semaine" valeur={String(t.fidelite.essaisCetteSemaine)} onDetail={() => void ouvrir("essais_semaine")} />
           <Ligne titre="Pas venus depuis 30 jours" valeur={String(t.fidelite.aRisque)} onDetail={() => void ouvrir("a_risque")} />
         </Liste>
         {detail ? (
@@ -243,8 +242,6 @@ function Chiffres({ t }: { t: Tableau }) {
           <Ligne titre="Visites du site" valeur={String(t.croissance.visites)} />
           <Ligne titre={`Comptes créés (mois dernier : ${t.croissance.inscriptionsAvant})`} valeur={String(t.croissance.inscriptions)} />
           <Ligne titre="Ajoutés sur l'écran du téléphone" valeur={String(t.croissance.installations)} />
-          <Ligne titre="En période d'essai" valeur={String(t.croissance.essais)} />
-          <Ligne titre="Essais qui finissent par payer" valeur={pct(t.croissance.conversion)} />
         </Liste>
       </Bloc>
 

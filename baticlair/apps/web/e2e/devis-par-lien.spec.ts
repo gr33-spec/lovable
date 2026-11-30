@@ -65,7 +65,7 @@ async function deuxReponses(page: Page): Promise<string> {
   ] as const) {
     const jeton = await jetonDe(page, email);
     const cles = (await apiJson<{ lignes: { cle: string }[] }>(page, "GET", `/v1/public/chiffrer/${jeton}`)).body.lignes.map((l) => l.cle);
-    expect((await apiJson(page, "POST", `/v1/public/chiffrer/${jeton}`, { prix: Object.fromEntries(cles.map((k) => [k, pu])), livraisonHt: livraison, delaiJours: 3, validiteJours: 14 })).status).toBe(200);
+    expect((await apiJson(page, "POST", `/v1/public/chiffrer/${jeton}`, { conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, pu])), livraisonHt: livraison, delaiJours: 3, validiteJours: 14 })).status).toBe(200);
   }
 
   return projectId;
@@ -150,7 +150,7 @@ test("envoi trié par métier : les offres de chaque demande se comparent, « Co
     const cles = (await apiJson<{ lignes: { cle: string }[] }>(page, "GET", `/v1/public/chiffrer/${jeton}`)).body.lignes.map((l) => l.cle);
     // La gouttière et sa naissance (cochée dans les suggestions) : le zingueur ne reçoit que ses lignes, jamais l'ardoise.
     expect(cles).toHaveLength(2);
-    expect((await apiJson(page, "POST", `/v1/public/chiffrer/${jeton}`, { prix: Object.fromEntries(cles.map((k) => [k, pu])), livraisonHt: 0, delaiJours: 3, validiteJours: 14 })).status).toBe(200);
+    expect((await apiJson(page, "POST", `/v1/public/chiffrer/${jeton}`, { conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, pu])), livraisonHt: 0, delaiJours: 3, validiteJours: 14 })).status).toBe(200);
   }
 
   await page.goto(`/chantiers/${projectId}`);
@@ -235,7 +235,7 @@ test("rappel de suivi à 7 jours : « Où en es-tu avec cette demande ? » sur l
   expect((await apiJson(page, "POST", `/v1/price-request-recipients/${demande.body.recipients[0]!.id}/send`)).status).toBe(200);
   const jeton = await jetonDe(page, email);
   const cles = (await apiJson<{ lignes: { cle: string }[] }>(page, "GET", `/v1/public/chiffrer/${jeton}`)).body.lignes.map((l) => l.cle);
-  expect((await apiJson(page, "POST", `/v1/public/chiffrer/${jeton}`, { prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 0, delaiJours: 3, validiteJours: 30 })).status).toBe(200);
+  expect((await apiJson(page, "POST", `/v1/public/chiffrer/${jeton}`, { conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 0, delaiJours: 3, validiteJours: 30 })).status).toBe(200);
 
   // Avant 7 jours : la réponse attend comme d'habitude, sans question de suivi.
   const question = page.getByRole("group", { name: "Où en es-tu avec cette demande ?" });

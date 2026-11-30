@@ -235,16 +235,11 @@ export class PilotageService {
     const inscriptions = async (de: Date, a: Date) => this.prisma.company.count({ where: { createdAt: { gte: de, lt: a }, id: pasFactice } });
     const entreprises = await this.prisma.company.findMany({ where: { id: pasFactice }, select: { id: true, name: true, abonnement: { select: { statut: true } }, memberships: { select: { user: { select: { lastSeenAt: true } } } } } });
     const etats = await Promise.all(entreprises.map(async (e) => ({ e, etat: await this.sources.etatAbonnement(e.id, maintenant).catch(() => ({ acces: "essai", essaiFinLe: null })) })));
-    const enEssai = etats.filter((x) => x.etat.acces === "essai").length;
-    const dejaPaye = new Set((await this.prisma.factureAbonnement.findMany({ where: { serie, companyId: pasFactice }, distinct: ["companyId"], select: { companyId: true } })).map((f) => f.companyId));
-    const essaiFini = etats.filter((x) => x.etat.acces !== "essai" || dejaPaye.has(x.e.id)).length;
 
     // Fidélité.
     const resilies = await this.prisma.evenementAbonnement.count({ where: { type: "resilie", createdAt: { gte: mois }, companyId: pasFactice } });
     const derniereVisite = (e: (typeof entreprises)[number]) => Math.max(0, ...e.memberships.map((m) => m.user.lastSeenAt?.getTime() ?? 0));
     const aRisque = etats.filter((x) => (x.etat.acces === "essai" || x.etat.acces === "abonne") && derniereVisite(x.e) < trenteJours.getTime());
-    const semaine = new Date(maintenant.getTime() + 7 * JOUR);
-    const essaisSemaine = etats.filter((x) => x.etat.acces === "essai" && x.etat.essaiFinLe && x.etat.essaiFinLe <= semaine);
     const echecs = entreprises.filter((e) => e.abonnement?.statut === "echec").length;
 
     // Activité.
@@ -279,9 +274,9 @@ export class PilotageService {
         { cle: "revenu", titre: "Revenu mensuel récurrent", valeur: eurosEntiers(mrr.centimes / 100), detail: mrr.annuels > 0 ? `HT, annuel ÷ 12 · ${mrr.partAnnuels} % en annuel` : "HT, Pro et Pro Max", fleche: flecheDe(mrr.centimes, mrrAvant.centimes) },
         { cle: "ia", titre: "Coût IA du mois", valeur: eurosEntiers(ia), detail: "", fleche: flecheDe(Math.round(ia), Math.round(iaP), "bas") },
       ],
-      croissance: { visites: await this.compteur("visite", mois, new Date(maintenant.getTime() + JOUR)), inscriptions: await inscriptions(mois, maintenant), inscriptionsAvant: await inscriptions(moisPrec, mois), installations: await this.compteur("installation", mois, new Date(maintenant.getTime() + JOUR)), essais: enEssai, conversion: taux(dejaPaye.size, essaiFini) },
+      croissance: { visites: await this.compteur("visite", mois, new Date(maintenant.getTime() + JOUR)), inscriptions: await inscriptions(mois, maintenant), inscriptionsAvant: await inscriptions(moisPrec, mois), installations: await this.compteur("installation", mois, new Date(maintenant.getTime() + JOUR)) },
       abonnes: { mensuels: mrr.mensuels, annuels: mrr.annuels, partAnnuels: mrr.partAnnuels, revenuMensuelRecurrent: mrr.centimes / 100, encaisseCeMois: rev },
-      fidelite: { desabonnements: resilies, tauxDesabonnement: taux(resilies, payP || pay), aRisque: aRisque.length, essaisCetteSemaine: essaisSemaine.length, paiementsEchoues: echecs },
+      fidelite: { desabonnements: resilies, tauxDesabonnement: taux(resilies, payP || pay), aRisque: aRisque.length, paiementsEchoues: echecs },
       activite: { listes, negoces, tauxReponse: taux(envois.filter((e) => e.reponduLe).length, envois.length), commandes },
       ia: { parJour, coutMoyenParDevis: devisDuMois ? Math.round((ia / devisDuMois) * 100) / 100 : null, seuilJour: reglages.seuilIaJourEur },
       // La rentabilité du mois sur le revenu récurrent : un annuel encaissé d'un coup ne gonfle pas un seul mois.
@@ -293,7 +288,7 @@ export class PilotageService {
   }
 
   /** Le détail nominatif d'un chiffre, sur un clic volontaire : journalisé ; à l'écran seulement, jamais exporté. */
-  async detail(user: AuthenticatedUser, quoi: "a_risque" | "essais_semaine" | "paiements_echoues") {
+  async detail(user: AuthenticatedUser, quoi: "a_risque" | "paiements_echoues") {
     await this.exiger(user);
     await this.journal(user, `detail:${quoi}`);
     const maintenant = this.now();
@@ -306,9 +301,6 @@ export class PilotageService {
         continue;
       }
       const etat = await this.sources.etatAbonnement(e.id, maintenant);
-      if (quoi === "essais_semaine" && etat.acces === "essai" && etat.essaiFinLe && etat.essaiFinLe.getTime() <= maintenant.getTime() + 7 * JOUR) {
-        lignes.push({ entreprise: e.name, info: `essai fini le ${etat.essaiFinLe.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}` });
-      }
       if (quoi === "a_risque" && (etat.acces === "essai" || etat.acces === "abonne")) {
         const vu = Math.max(0, ...e.memberships.map((m) => m.user.lastSeenAt?.getTime() ?? 0));
         if (vu < maintenant.getTime() - 30 * JOUR) lignes.push({ entreprise: e.name, info: vu ? `vu le ${new Date(vu).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}` : "jamais revenu" });

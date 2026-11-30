@@ -164,7 +164,7 @@ test.describe("Recentrage du 25 octobre 2026", () => {
     expect((await apiJson(page, "POST", `/v1/projects/${a.projectId}/demandes-perso`, { but: "chiffrer", accord: true, articles: await articlesDe(page, a.projectId), negoces: [{ nom: "Négoce Prix", email }] })).status).toBe(201);
     const jeton = jetonDe((await emailsVers(page, email)).at(-1)!.text);
     const cle = (await apiJson<{ lignes: { cle: string }[] }>(page, "GET", `/v1/public/chiffrer/${jeton}`)).body.lignes[0]!.cle;
-    expect((await apiJson(page, "POST", `/v1/public/chiffrer/${jeton}`, { prix: { [cle]: 1.07 }, livraisonHt: 0, delaiJours: 2, validiteJours: 10 })).status).toBe(200);
+    expect((await apiJson(page, "POST", `/v1/public/chiffrer/${jeton}`, { conditionsAcceptees: true, prix: { [cle]: 1.07 }, livraisonHt: 0, delaiJours: 2, validiteJours: 10 })).status).toBe(200);
 
     // Achat groupé (27 octobre 2026) : « Mes prix » passe dans Profil.
     await page.goto("/compte"); // Greg, 6 novembre 2026 : sur téléphone, Profil passe par l'avatar.
@@ -194,6 +194,11 @@ test.describe("Recentrage du 25 octobre 2026", () => {
     await npage.getByLabel(`Prix unitaire HT de ${ARDOISE}`).fill("1,10");
     await npage.getByLabel("Livraison HT (€)").fill("0");
     await npage.getByLabel(/^Validité/).fill("5");
+    // Greg, 30 novembre 2026 : la case des conditions, obligatoire pour une adresse qui ne les a pas encore acceptées.
+    const conditions = npage.getByRole("checkbox", { name: /J'accepte les conditions/ });
+    await expect(conditions).not.toBeChecked();
+    await expect(npage.getByRole("link", { name: "conditions" })).toHaveAttribute("href", "/conditions-negoce");
+    await conditions.check();
     await npage.getByRole("button", { name: "Envoyer mon offre" }).click();
     await expect(npage.getByRole("alert").filter({ hasText: "Validité de 7 jours au moins." })).toBeVisible();
     await npage.getByLabel(/^Validité/).fill("7");

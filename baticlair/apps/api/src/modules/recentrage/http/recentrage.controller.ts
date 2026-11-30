@@ -49,6 +49,8 @@ const chiffrageBody = z.object({
   livraisons: z.enum(["unique", "plusieurs"]).nullable().optional(),
   minimumCommandeHt: z.number().min(0).max(1_000_000).nullable().optional(),
   dechargement: z.string().trim().max(200).nullable().optional(),
+  // Greg, 30 novembre 2026 : la case « J'accepte les conditions », obligatoire à chaque version majeure.
+  conditionsAcceptees: z.boolean().optional(),
 });
 
 /**
@@ -159,7 +161,7 @@ export class ChiffrageController {
   @Post(":jeton")
   @HttpCode(200)
   chiffrer(@Param("jeton") jeton: string, @Body(new ZodPipe(chiffrageBody)) body: z.infer<typeof chiffrageBody>) {
-    return this.demandes.chiffrer(jeton, { prix: body.prix, livraisonHt: body.livraisonHt, delaiJours: body.delaiJours ?? null, validiteJours: body.validiteJours, livraisons: body.livraisons ?? null, minimumCommandeHt: body.minimumCommandeHt ?? null, dechargement: body.dechargement?.trim() || null });
+    return this.demandes.chiffrer(jeton, { prix: body.prix, livraisonHt: body.livraisonHt, delaiJours: body.delaiJours ?? null, validiteJours: body.validiteJours, livraisons: body.livraisons ?? null, minimumCommandeHt: body.minimumCommandeHt ?? null, dechargement: body.dechargement?.trim() || null, conditionsAcceptees: body.conditionsAcceptees });
   }
 
   @Public()

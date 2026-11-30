@@ -52,7 +52,7 @@ describe("l'e-mail de connexion de l'artisan n'est jamais imprimé", { timeout: 
     // Le négoce chiffre ; l'artisan commande : le bon de commande non plus.
     const jeton = lien(demande.text)!;
     const cles = ((await request(ctx.app.getHttpServer()).get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle);
-    await request(ctx.app.getHttpServer()).post(`/v1/public/chiffrer/${jeton}`).send({ prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 0, delaiJours: 2, validiteJours: 30 }).expect(200);
+    await request(ctx.app.getHttpServer()).post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 0, delaiJours: 2, validiteJours: 30 }).expect(200);
     await a.agent.post(`/v1/demandes-perso/${d.id}/commander`).send({ recipientId: d.recipients[0]!.id, livraisonSouhaitee: "2099-12-03" }).expect(200);
     const bon = mailsVers(ctx, "devis@kerbrat.example").at(-1)!;
     expect(bon.subject).toMatch(/^Bon de commande de Toitures Martin/);

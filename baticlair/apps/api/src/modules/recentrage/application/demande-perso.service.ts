@@ -35,6 +35,8 @@ import {
   type LigneDemandee,
   type PrixRecu,
   type ReponseNegocePerso,
+  CONDITIONS_NEGOCE_VERSION,
+  conditionsNegoceAJour,
 } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -515,6 +517,20 @@ export class DemandePersoService {
     return r;
   }
 
+  /**
+   * LES CONDITIONS SUR LA PAGE DE CHIFFRAGE (Greg, 30 novembre 2026) : une case obligatoire « J'accepte les conditions »,
+   * redemandée à chaque version majeure (`CONDITIONS_NEGOCE_MAJEURE`). Avant : vérifiées seulement au dépôt d'une grille
+   * de l'ancien groupé (supprimé), donc plus nulle part. Une acceptation à jour, sur cette page ou dans l'espace négoce,
+   * vaut pour toutes les demandes de cette adresse ; l'e-mail n'est gardé que par son empreinte.
+   */
+  private async conditionsAJour(email: string): Promise<boolean> {
+    const e = email.trim().toLowerCase();
+    const faites = await this.prisma.acceptationConditionsNegoce.findMany({ where: { emailHash: createHash("sha256").update(e).digest("hex") }, select: { version: true } });
+    if (faites.some((a) => conditionsNegoceAJour(a.version))) return true;
+    const compte = await this.prisma.compteNegoce.findFirst({ where: { email: { equals: e, mode: "insensitive" } }, select: { conditionsVersion: true } });
+    return conditionsNegoceAJour(compte?.conditionsVersion);
+  }
+
   /** Ce que voit le négoce : le nom de l'artisan (il a donné son accord), la liste, la ville de livraison ; jamais un prix d'un autre. */
   async page(jeton: string) {
     const r = await this.parJeton(jeton);
@@ -537,6 +553,7 @@ export class DemandePersoService {
       vaRepondre: r.intention === "repondra" && !r.reponduLe && !r.refuseLe,
       refusMotif: r.refuseLe ? r.refusMotif : null,
       precision: r.precisionQuestion ? { question: r.precisionQuestion, reponse: r.precisionReponse, repondueLe: r.precisionRepondueLe } : null,
+      conditions: { version: CONDITIONS_NEGOCE_VERSION, aAccepter: !(await this.conditionsAJour(r.supplier.email)) },
     };
   }
 
@@ -622,7 +639,7 @@ export class DemandePersoService {
       await signalerException(this.prisma, { type: "prix_incoherent", cle: recipientId, titre: `Prix très éloignés des autres offres chez ${nom}`, detail: ecarts.map((l) => `${l.designation} : ${prix[l.cle]} € HT`).slice(0, 10).join(" ; "), companyId });
   }
 
-  async chiffrer(jeton: string, body: { prix: Record<string, number>; livraisonHt: number; delaiJours: number | null; validiteJours: number; livraisons?: "unique" | "plusieurs" | null; minimumCommandeHt?: number | null; dechargement?: string | null }) {
+  async chiffrer(jeton: string, body: { prix: Record<string, number>; livraisonHt: number; delaiJours: number | null; validiteJours: number; livraisons?: "unique" | "plusieurs" | null; minimumCommandeHt?: number | null; dechargement?: string | null; conditionsAcceptees?: boolean }) {
     const r = await this.parJeton(jeton);
     const d = r.priceRequest;
     const maintenant = this.now();
@@ -633,6 +650,11 @@ export class DemandePersoService {
     const prix = Object.fromEntries(Object.entries(body.prix).filter(([k, v]) => cles.has(k) && Number.isFinite(v) && v >= 0));
     // Une grille partielle est acceptée ; une réponse vide, non.
     if (Object.keys(prix).length === 0) throw validationFailed("At least one price", { reason: "aucun_prix" });
+    // La case des conditions : obligatoire tant que la version majeure n'est pas acceptée par cette adresse.
+    if (!(await this.conditionsAJour(r.supplier.email))) {
+      if (body.conditionsAcceptees !== true) throw validationFailed("Conditions must be accepted", { reason: "conditions_a_accepter", version: CONDITIONS_NEGOCE_VERSION });
+      await this.prisma.acceptationConditionsNegoce.create({ data: { emailHash: createHash("sha256").update(r.supplier.email.trim().toLowerCase()).digest("hex"), version: CONDITIONS_NEGOCE_VERSION, accepteLe: maintenant, source: "chiffrage" } });
+    }
     const premiere = !r.reponduLe;
     await this.prisma.priceRequestRecipient.update({
       where: { id: r.id },

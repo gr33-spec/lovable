@@ -3632,3 +3632,19 @@ model SauvegardeRapport {
   @@index([essai, recuLe])
   @@map("sauvegarde_rapport")
 }
+
+/// Conditions négoces acceptées sur la page de chiffrage (Greg, 30 novembre 2026) : la case « J'accepte les conditions »,
+/// redemandée à chaque version majeure (`CONDITIONS_NEGOCE_MAJEURE`). L'e-mail n'est gardé que par son empreinte.
+model AcceptationConditionsNegoce {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// SHA-256 de l'e-mail du négoce, en minuscules.
+  emailHash String   @map("email_hash")
+  version   String
+  accepteLe DateTime @map("accepte_le") @db.Timestamptz(3)
+  /// chiffrage
+  source    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([emailHash])
+  @@map("acceptation_conditions_negoce")
+}

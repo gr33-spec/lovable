@@ -42,8 +42,8 @@ describe("la liste envoyée aux négoces", () => {
     const page = (await publique().get(`/v1/public/chiffrer/${jeton("b@negoce.fr")}`).expect(200)).body;
     expect(page).toMatchObject({ artisan: "Toitures A", negoce: "Négoce B", but: "chiffrer", etat: "a_chiffrer" });
     const cles = (page.lignes as { cle: string }[]).map((l) => l.cle);
-    await publique().post(`/v1/public/chiffrer/${jeton("b@negoce.fr")}`).send({ prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 80, delaiJours: 3, validiteJours: 14 }).expect(200);
-    await publique().post(`/v1/public/chiffrer/${jeton("c@negoce.fr")}`).send({ prix: Object.fromEntries(cles.map((k) => [k, 1.02])), livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jeton("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 80, delaiJours: 3, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jeton("c@negoce.fr")}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, 1.02])), livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
 
     const vue = (await a.agent.get(`/v1/demandes-perso/${demande.id}`).expect(200)).body;
     expect(vue.offres.map((o: { nom: string }) => o.nom)).toHaveLength(2);

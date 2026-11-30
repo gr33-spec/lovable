@@ -70,11 +70,11 @@ describe("la supervision (admin)", () => {
 
   it("la file d'exceptions : une offre incomplète et un prix incohérent remontent une fois, puis l'admin les résout", async () => {
     const { cles } = await demandeATroisNegoces();
-    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ prix: { [cles[0]!]: 1.1, [cles[1]!]: 0.9 }, livraisonHt: 60, delaiJours: 3, validiteJours: 14 }).expect(200);
-    await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}`).send({ prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.95 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.1, [cles[1]!]: 0.9 }, livraisonHt: 60, delaiJours: 3, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.95 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
     // D : une seule ligne, et un prix dix fois au-dessus des deux autres ; deux fois la même réponse.
     const jetonD = jetonPour("d@negoce.fr");
-    for (let i = 0; i < 2; i++) await publique().post(`/v1/public/chiffrer/${jetonD}`).send({ prix: { [cles[0]!]: 12 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    for (let i = 0; i < 2; i++) await publique().post(`/v1/public/chiffrer/${jetonD}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 12 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
     const greg = await admin();
     const file = (await greg.agent.get("/v1/admin/pilotage/exceptions").expect(200)).body;
     expect(file.types).toHaveLength(11);
@@ -116,7 +116,7 @@ describe("la supervision (admin)", () => {
         await a.agent.post(`/v1/projects/${a.projectId}/demandes-perso`).send({ but: "chiffrer", accord: true, articles: a.articles, negoces: [{ nom: "Négoce B", email: "b@negoce.fr" }, { nom: "Négoce C", email: "c@negoce.fr" }] }).expect(201);
         return { cles: ((await publique().get(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle) };
       })();
-      await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ prix: { [cles[0]!]: 1.1, [cles[1]!]: 0.9 }, livraisonHt: 60, delaiJours: 3, validiteJours: 14 }).expect(200);
+      await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.1, [cles[1]!]: 0.9 }, livraisonHt: 60, delaiJours: 3, validiteJours: 14 }).expect(200);
       if (i === 0) await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}/refuser`).send({ motif: "Pas en stock" }).expect(200);
     }
     const greg = await admin();

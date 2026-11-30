@@ -3078,7 +3078,9 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   await expect(page.getByRole("heading", { name: "Regroupements à négocier" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Négoces à vérifier/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Corrections proposées par les artisans/ })).toBeVisible();
-  await page.getByRole("button", { name: /Essais qui finissent cette semaine/ }).click();
+  // L'essai de l'ancien mode est supprimé (30 novembre 2026) : le détail ouvert est celui des comptes à relancer.
+  await expect(page.getByText(/Essais qui finissent|En période d'essai/)).toHaveCount(0);
+  await page.getByRole("button", { name: /Pas venus depuis 30 jours/ }).first().click();
   await expect(page.getByText("Détail ouvert et noté au journal. Rien ne s'exporte.")).toBeVisible();
   // Chiffres : des titres de tous les jours.
   await onglets.getByRole("tab", { name: "Chiffres" }).click();

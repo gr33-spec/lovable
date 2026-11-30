@@ -68,7 +68,8 @@ export class PilotageController {
 
   @Get("detail/:quoi")
   detail(@CurrentUser() user: AuthenticatedUser, @Param("quoi") quoi: string) {
-    if (quoi !== "a_risque" && quoi !== "essais_semaine" && quoi !== "paiements_echoues") throw forbidden("Unknown detail");
+    // L'essai de l'ancien mode est supprimé (30 novembre 2026) : plus de détail « essais_semaine ».
+    if (quoi !== "a_risque" && quoi !== "paiements_echoues") throw forbidden("Unknown detail");
     return this.pilotage.detail(user, quoi);
   }
 

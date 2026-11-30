@@ -91,7 +91,7 @@ describe("e-mails : désabonnement en un clic", { timeout: 120_000 }, () => {
     const chiffrer = async (email: string, prix: number) => {
       const j = /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(mailsVers(ctx, email).at(-1)!.text)![1]!;
       const cles = ((await serveur().get(`/v1/public/chiffrer/${j}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle);
-      await serveur().post(`/v1/public/chiffrer/${j}`).send({ prix: Object.fromEntries(cles.map((c) => [c, prix])), livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+      await serveur().post(`/v1/public/chiffrer/${j}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((c) => [c, prix])), livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
     };
     const avantNotif = mailsVers(ctx, A.email).length;
     await chiffrer("n1-stop@negoce.fr", 0.92);

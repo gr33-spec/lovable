@@ -91,14 +91,14 @@ describe("la demande perso", () => {
     expect(cles.length).toBe(2);
 
     // Validité trop courte : refusée ; grille partielle : acceptée.
-    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ prix: { [cles[0]!]: 1, [cles[1]!]: 1 }, livraisonHt: 80, delaiJours: 3, validiteJours: 6 }).expect(400);
-    const b = (await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ prix: { [cles[0]!]: 1, [cles[1]!]: 1 }, livraisonHt: 80, delaiJours: 3, validiteJours: 7 }).expect(200)).body;
+    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1, [cles[1]!]: 1 }, livraisonHt: 80, delaiJours: 3, validiteJours: 6 }).expect(400);
+    const b = (await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1, [cles[1]!]: 1 }, livraisonHt: 80, delaiJours: 3, validiteJours: 7 }).expect(200)).body;
     // Première réponse sans compte : l'invitation à créer son compte négoce.
     expect(b.compte).toMatchObject({ lien: expect.stringMatching(/\/negoce\/rejoindre\//) });
     // Recette du 13 novembre 2026 (B8) : le lien est une seule adresse, jamais « …/rejoindre/http… ».
     expect(b.compte.lien).toMatch(/^https?:\/\/[^/]+\/negoce\/rejoindre\/[^/:]+$/);
-    await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}`).send({ prix: { [cles[0]!]: 1.05, [cles[1]!]: 1 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
-    await publique().post(`/v1/public/chiffrer/${jetonPour("d@negoce.fr")}`).send({ prix: { [cles[0]!]: 0.5 }, livraisonHt: 0, delaiJours: null, validiteJours: 7 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.05, [cles[1]!]: 1 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonPour("d@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 0.5 }, livraisonHt: 0, delaiJours: null, validiteJours: 7 }).expect(200);
     await publique().post(`/v1/public/chiffrer/${jetonPour("e@negoce.fr")}/refuser`).expect(200);
     // L'artisan est prévenu, par e-mail ET dans la cloche (Greg, 18 novembre 2026), une alerte par négoce qui chiffre.
     expect(mailsVers(ctx, "a@toitures.fr").some((m) => /a chiffré ta demande/.test(m.subject))).toBe(true);
@@ -159,7 +159,7 @@ describe("la demande perso", () => {
     const jetonDe = (email: string) => lien(mailsVers(ctx, email).at(-1)!.text);
     const pageB = (await publique().get(`/v1/public/chiffrer/${jetonDe("b@negoce.fr")}`).expect(200)).body as { lignes: { cle: string; designation: string }[] };
     const cles = pageB.lignes.map((l) => l.cle);
-    const chiffrer = (email: string, pu: number) => publique().post(`/v1/public/chiffrer/${jetonDe(email)}`).send({ prix: Object.fromEntries(cles.map((k) => [k, pu])), livraisonHt: 0, delaiJours: 2, validiteJours: 30 });
+    const chiffrer = (email: string, pu: number) => publique().post(`/v1/public/chiffrer/${jetonDe(email)}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, pu])), livraisonHt: 0, delaiJours: 2, validiteJours: 30 });
     // Un seul prix reçu : aucun repère, rien n'est dit (on ne juge jamais sans repère réel).
     await chiffrer("c@negoce.fr", 620).expect(200);
     let vue = (await a.agent.get(`/v1/demandes-perso/${envoi.id}`).expect(200)).body as { offres: { nom: string; prixAVerifier: { designation: string; prixHt: number }[] }[] };
@@ -194,7 +194,7 @@ describe("la demande perso", () => {
     const resume = async () => ((await a.agent.get("/v1/projects?limit=30&resume=1").expect(200)).body.items as { id: string; resume: { statut: string; demande: { aSuivre: boolean; regle: boolean; choisi: boolean } } }[]).find((p) => p.id === a.projectId)!.resume;
     // Aucune réponse : jamais de rappel de suivi, même longtemps après.
     expect((await tache(new Date(Date.now() + 20 * 86_400_000))).body.suivis).toBe(0);
-    await publique().post(`/v1/public/chiffrer/${jetonDe("b@negoce.fr")}`).send({ prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 0, delaiJours: 2, validiteJours: 30 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonDe("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 0, delaiJours: 2, validiteJours: 30 }).expect(200);
     const reponduLe = (await ctx.prisma.priceRequestRecipient.findFirstOrThrow({ where: { priceRequestId: envoi.id, reponduLe: { not: null } } })).reponduLe!;
     // Six jours après la réponse : rien. Sept jours : un rappel, à l'artisan seul ; le lendemain : pas de second.
     expect((await tache(new Date(reponduLe.getTime() + 6 * 86_400_000))).body.suivis).toBe(0);
@@ -224,7 +224,7 @@ describe("la demande perso", () => {
     const envoi = (await a.agent.post(`/v1/projects/${a.projectId}/demandes-perso`).send({ but: "commander", accord: true, articles: a.articles, dateBesoin: "2099-12-01", negoces: [{ nom: "Négoce B", email: "b@negoce.fr" }] }).expect(201)).body;
     const jeton = lien(mailsVers(ctx, "b@negoce.fr").at(-1)!.text);
     const cles = ((await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle);
-    await publique().post(`/v1/public/chiffrer/${jeton}`).send({ prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 0, delaiJours: 2, validiteJours: 30 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((k) => [k, 1])), livraisonHt: 0, delaiJours: 2, validiteJours: 30 }).expect(200);
     const vue = (await a.agent.get(`/v1/demandes-perso/${envoi.id}`).expect(200)).body;
     await a.agent.post(`/v1/demandes-perso/${envoi.id}/commander`).send({ recipientId: vue.offres[0].recipientId, livraisonSouhaitee: "2099-12-03" }).expect(200);
     const r = await publique().get(`/v1/internal/demandes-perso?maintenant=${encodeURIComponent(new Date(Date.now() + 15 * 86_400_000).toISOString())}`).set("authorization", "Bearer secret-de-la-tache").expect(200);
@@ -248,7 +248,7 @@ describe("la demande perso", () => {
     expect((await tache(new Date(envoyeLe.getTime() + 6 * 86_400_000))).body).toMatchObject({ relances: 0 });
     // La demande close, plus de chiffrage.
     await ctx.prisma.priceRequest.update({ where: { id: envoi.id }, data: { closLe: new Date(Date.now() - 1000) } });
-    const r = await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ prix: { "0": 1 }, livraisonHt: 0, delaiJours: 1, validiteJours: 7 }).expect(409);
+    const r = await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { "0": 1 }, livraisonHt: 0, delaiJours: 1, validiteJours: 7 }).expect(409);
     expect(r.body.error.details.reason).toBe("demande_close");
   });
 
@@ -256,9 +256,9 @@ describe("la demande perso", () => {
     const a = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
     const b = await couvreurAvecListe(ctx, "b@toitures.fr", "Toitures B", "8 rue du Port, 22500 Paimpol", LIGNES);
     const da = (await a.agent.post(`/v1/projects/${a.projectId}/demandes-perso`).send({ but: "chiffrer", accord: true, articles: a.articles, negoces: [{ nom: "Négoce X", email: "x@negoce.fr" }] }).expect(201)).body;
-    await publique().post(`/v1/public/chiffrer/${jetonPour("x@negoce.fr")}`).send({ prix: { "0": 1.12, "1": 0.9 }, livraisonHt: 0, delaiJours: 2, validiteJours: 7 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonPour("x@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { "0": 1.12, "1": 0.9 }, livraisonHt: 0, delaiJours: 2, validiteJours: 7 }).expect(200);
     await b.agent.post(`/v1/projects/${b.projectId}/demandes-perso`).send({ but: "chiffrer", accord: true, articles: b.articles, negoces: [{ nom: "Négoce Y", email: "y@negoce.fr" }] }).expect(201);
-    await publique().post(`/v1/public/chiffrer/${jetonPour("y@negoce.fr")}`).send({ prix: { "0": 0.77 }, livraisonHt: 0, delaiJours: 2, validiteJours: 7 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonPour("y@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { "0": 0.77 }, livraisonHt: 0, delaiJours: 2, validiteJours: 7 }).expect(200);
 
     const mesA = (await a.agent.get("/v1/mes-prix").expect(200)).body;
     expect(mesA.articles.map((x: { designation: string; dernier: { prixHt: number; negoce: string } }) => [x.designation, x.dernier.prixHt, x.dernier.negoce]).sort()).toEqual([
