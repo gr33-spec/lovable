@@ -22,8 +22,30 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   if (ref.workItems.length === 0) return lecture;
   const rangees = dansLesOuvragesDuDevis(ref, lecture.lignes);
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
-  const lignes = sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, lues));
+  const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, lues)));
   return { ...lecture, lignes };
+}
+
+/**
+ * FAUX COUVREUR D46 (30 novembre 2026) : « Ardoises pour jouées de lucarnes, 6 u » rangée sur les ardoises d'une couverture
+ * déjà mesurée par une autre ligne (« Ardoises naturelles 30x22, 200 m² ») : le calcul ne savait plus quelle mesure prendre
+ * et les 200 m² restaient « à chiffrer ». Une ligne en pièces sur le même article qu'une ligne mesurée en m² n'est pas la
+ * mesure de cet ouvrage : elle part telle qu'écrite (ses 6 pièces), la couverture se calcule sur sa surface.
+ */
+function piecesSurUnArticleMesure(lignes: readonly LectureLigne[]): LectureLigne[] {
+  const enM2 = (u: string | null | undefined) => /^m ?(?:2|²)$/.test(motsDeLaFiche((u ?? "").replace(/²/g, "2")));
+  const mesures = new Set(lignes.flatMap((l) => l.fournitures.filter((f) => f.ouvrage && enM2(f.unite ?? l.unite) && (f.quantite ?? l.quantite)).map((f) => `${f.ouvrage}/${f.emplacement}`)));
+  if (mesures.size === 0) return [...lignes];
+  return lignes.map((l) => {
+    let change = false;
+    const fournitures = l.fournitures.map((f) => {
+      // Des pièces comptées (« 6 u »), jamais un ensemble (« 1 ens » d'habillage de jouées, que le calcul sait compter).
+      if (!f.ouvrage || !mesures.has(`${f.ouvrage}/${f.emplacement}`) || !/^(?:u|unite|piece|pce|pc)$/.test(motsDeLaFiche(f.unite ?? l.unite ?? ""))) return f;
+      change = true;
+      return { ...f, ouvrage: null, emplacement: null };
+    });
+    return change ? { ...l, fournitures } : l;
+  });
 }
 
 /**
@@ -378,6 +400,14 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   // la lecture reste, jamais une question « Surface du toit ? » derrière.
   const compteEnPieces = w.params.some((x) => x.fromLineQuantity && x.unit === "u");
   if (!mesure && principal.measureOnly && !compteEnPieces) return l;
+  // Faux couvreur r3-G1 (30 novembre 2026) : « rive zinc joint debout, 24 ml » rangée sur la COUVERTURE à joint debout, qui
+  // se mesure en m² : une seconde couverture, et la bobine comptée deux fois (984 ml pour 204 m²). Une ligne mesurée dans
+  // une autre dimension que l'article qu'elle mesurerait (des mètres pour une surface) n'est pas cet article : la ligne
+  // reste telle qu'écrite, à chiffrer avec ses mots.
+  const mesuresDuPrincipal = w.params.filter((p) => p.fromLineQuantity && (!p.forSlots || p.forSlots.includes(principal.key)));
+  const dimDe = (u: string) => dimension(motsDeLaFiche(u.replace(/²/g, "2")));
+  const dimEcrite = dimDe(l.unite ?? "");
+  if (mesure && principal.measureOnly && dimEcrite !== "u" && mesuresDuPrincipal.length > 0 && !mesuresDuPrincipal.some((p) => dimDe(p.unit) === dimEcrite)) return l;
   // Les autres articles écrits sur la ligne (« sur tasseaux bois et couvre-joints ») : cités, le calcul les compte.
   // Une dictée : l'article qui suit toujours son ouvrage (`dicteAvec` : 1 crochet par ardoise) est cité même s'il n'est pas dit.
   const cites = w.slots.filter((s) => s.key !== principal.key && !s.formOf && (motsDEmplacement(ref, w, s).some((k) => contient(sansLesExclus(texte), k)) || (dictee && s.dicteAvec === true && principal.key !== s.key)));

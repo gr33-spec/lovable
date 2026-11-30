@@ -3169,10 +3169,17 @@
   "lignes": [
    {
     "designation": "Liteaux 18×40",
-    "quantite": "4 171 ml",
+    "quantite": "2 086 ml",
     "unite": "ml",
     "etat": "ok",
     "raison": null
+   },
+   {
+    "designation": "Ardoises naturelles Espagne 1er choix 30×22",
+    "quantite": "9 088 pièces",
+    "unite": "pièces",
+    "etat": "check",
+    "raison": "Qualité à préciser"
    },
    {
     "designation": "Gouttière zinc dév. 25",
@@ -3208,24 +3215,16 @@
     "unite": "pièces",
     "etat": "ok",
     "raison": null
-   },
-   {
-    "designation": "Ardoises (Ardoises naturelles Espagne 1er choix 30×22)",
-    "quantite": null,
-    "unite": null,
-    "etat": "supplier",
-    "raison": null
    }
   ],
   "questions": [
    "param:perimetre_cheminee",
    "param:developpe",
    "param:feuilles_cheminee",
-   "param:faconnage@pieces-pliees"
+   "param:faconnage@pieces-pliees",
+   "param:qualite_ardoise"
   ],
-  "aChiffrer": [
-   "Ardoises (Ardoises naturelles Espagne 1er choix 30×22)"
-  ]
+  "aChiffrer": []
  },
  {
   "fichier": "roofing-84df6e68911e.json",

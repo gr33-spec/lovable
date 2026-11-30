@@ -3,7 +3,7 @@ import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
-import { ecranDeLecture, SUGGESTIONS_KEY, type EcranDeLecture, type LectureDevis, type LectureLigne } from "../lecture/lecture.js";
+import { ecranDeLecture, SUGGESTIONS_KEY, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 
@@ -309,7 +309,7 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         };
         break;
       case "mots":
-        lecture = { ...lecture, lignes: lecture.lignes.map((l) => (l.ref !== m.element ? l : { ...l, designation: m.mots, fournitures: l.dite ? l.fournitures.map((f) => ({ ...f, nom: m.mots })) : l.fournitures })) };
+        lecture = { ...lecture, lignes: lecture.lignes.map((l) => (l.ref !== m.element ? l : { ...l, designation: m.mots, fournitures: l.dite ? l.fournitures.map((f) => ({ ...f, nom: m.mots })) : avecLaNouvelleDimension(l.designation, m.mots, l.fournitures) })) };
         break;
       case "ajouter": {
         const { texte, donnees: dites } = donneesDuChantierDites(ref, dicteeAuPropre(ref, m.texte).texte);
@@ -498,3 +498,27 @@ function accorder(unite: string, nombre: number): string {
   const mot = nombre > 1 ? (pluriel ? tete : `${tete}s`) : pluriel ? tete.replace(/s$/, "") : tete;
   return [mot, ...reste].join(" ");
 }
+
+/**
+ * FAUX COUVREUR D46 (30 novembre 2026) : « finalement les ardoises c'est du 32x22 pas du 30x22 » changeait les mots de la
+ * ligne du devis, mais l'article lu (« Ardoises … 30×22 », produit « ardoise-30x22 ») restait : quatre fois « c'est
+ * corrigé » et la commande partait en 30×22. Quand l'artisan change UNE dimension de la ligne (« 30x22 » → « 32x22 »), la
+ * même dimension change sur l'article, et ce que la lecture en avait tiré (le produit) se relit sur les nouveaux mots.
+ */
+function avecLaNouvelleDimension(avant: string, apres: string, fournitures: readonly LectureFourniture[]): LectureFourniture[] {
+  const dims = (t: string) => [...new Set([...t.matchAll(/(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)/gi)].map((x) => `${x[1]}x${x[2]}`))];
+  const [vieille, ...autresV] = dims(avant);
+  const [nouvelle, ...autresN] = dims(apres);
+  if (!vieille || !nouvelle || autresV.length > 0 || autresN.length > 0 || vieille === nouvelle) return [...fournitures];
+  const [a, b] = vieille.split("x") as [string, string];
+  const [c, d] = nouvelle.split("x") as [string, string];
+  const motif = new RegExp(`${a.replace(/[.,]/g, "[.,]")}\\s*[x×*]\\s*${b.replace(/[.,]/g, "[.,]")}`, "gi");
+  return fournitures.map((f) => {
+    if (!motif.test(f.nom)) return f;
+    motif.lastIndex = 0;
+    const ancienne = new RegExp(`${a}\\s*[x×*-]?\\s*${b}`, "i");
+    const donnees = Object.fromEntries(Object.entries(f.donnees).filter(([, v]) => !ancienne.test(String(v))));
+    return { ...f, nom: f.nom.replace(motif, `${c}×${d}`), donnees };
+  });
+}
+

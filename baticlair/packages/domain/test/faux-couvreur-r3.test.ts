@@ -4,6 +4,8 @@ import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-cha
 import { executerOutil, nouveauTour, type TourDuCerveau } from "../src/cerveau/cerveau.js";
 import { RATIO } from "../src/trust/purchase-view.js";
 import { SUGGESTIONS_KEY } from "../src/lecture/lecture.js";
+import { lectureParLeCode } from "../src/lecture/par-le-code.js";
+import { readFileSync } from "node:fs";
 
 /**
  * FAUX COUVREUR, lot r3 (30 novembre 2026) : chaque défaut relevé par le juge sur une vraie conversation devient un test
@@ -56,5 +58,38 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(avant).toBeDefined();
     const retire = jouer([["modifier_fiche", { modifications: [{ type: "retirer_article", article: avant!.key }] }]], nouveauTour(coche));
     expect(calc(retire.fiche).purchase.toQuote.filter((q) => /Pointes annelées/.test(q.label))).toEqual([]);
+  });
+
+  it("G1 : « rive zinc joint debout, 24 ml » n'est jamais une seconde couverture à joint debout (la bobine comptée deux fois)", () => {
+    const tour = jouer([
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout" }] }],
+      ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "element", mots: "rive zinc joint debout", quantite: "24", unite: "ml" }] }],
+    ]);
+    const lu = lectureParLeCode(ref, tour.fiche.lecture);
+    const couvertures = lu.lignes.filter((l) => l.fournitures.some((f) => f.ouvrage === "couverture-zinc-joint-debout" && f.emplacement === "couverture"));
+    expect(couvertures.map((l) => l.designation)).toEqual(["Couverture zinc naturel joint debout"]);
+  });
+
+  /** Le devis ardoises et zinguerie du faux couvreur D46 (lecture réelle enregistrée). */
+  const devisD46 = () => {
+    const d = JSON.parse(readFileSync(new URL("./lectures/roofing-84ad3b9a4e3b.json", import.meta.url), "utf8"));
+    return ficheDe({ metier: null, lots: [], ...d.lecture, source: "devis" }, { "param:pente": { value: "35", unit: "°" } });
+  };
+
+  it("D46 : « Ardoises pour jouées de lucarnes, 6 u » ne bloque plus le calcul des 200 m² d'ardoises (elles partent en pièces)", { timeout: 60000 }, () => {
+    const p = calc(devisD46()).purchase;
+    expect(p.toQuote.map((q) => q.label)).toEqual([]);
+    expect(p.toBuy.find((b) => /^Ardoises naturelles .*30×22/.test(b.label))?.quantity).toMatch(/pièces$/);
+    expect(p.toBuy.find((b) => b.label === "Ardoises pour jouées de lucarnes")?.quantity).toBe("6 pièces");
+  });
+
+  it("D46 : « finalement c'est du 32x22 pas du 30x22 » change l'article lu et recalcule ardoises et liteaux", { timeout: 60000 }, () => {
+    const f0 = devisD46();
+    const avant = calc(f0).purchase.toBuy;
+    const apres = calc(jouer([["modifier_fiche", { modifications: [{ type: "mots", element: "ligne 2", mots: "ardoise naturelle 32x22" }] }]], nouveauTour(f0)).fiche).purchase.toBuy;
+    expect(apres.some((b) => /^Ardoises naturelles .*32×22/.test(b.label))).toBe(true);
+    expect(apres.some((b) => /30×22/.test(b.label))).toBe(false);
+    const liteaux = (l: typeof avant) => l.find((b) => /^Liteaux/.test(b.label))?.quantity;
+    expect(liteaux(apres)).not.toBe(liteaux(avant));
   });
 });
