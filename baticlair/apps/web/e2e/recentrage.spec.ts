@@ -12,7 +12,6 @@ import { continuerSansSuggestionParApi, continuerQuandLesSuggestionsSOuvrent } f
 
 const SECRET = "Bearer e2e-secret-de-la-tache";
 const ARDOISE = "Ardoise naturelle 32×22 Espagne 1er choix";
-const LITEAU = "Liteau sapin traité 27×38";
 
 /** Une ville par département, deux par cas (téléphone, ordinateur). */
 const VILLES: Record<string, string> = {
@@ -127,154 +126,17 @@ async function autreArtisan(browser: Browser, zone: string, lignes: { libelle: s
   return { ...a, page, fermer: () => ctx.close() };
 }
 
-/** Le seuil de la zone franchi il y a longtemps (le gratuit s'applique) ou il y a peu (préavis de 30 jours). */
-async function seuilFranchi(page: Page, zone: string, le: Date | null) {
-  expect((await apiJson(page, "POST", "/v1/internal/test/zone", { zone, franchiLe: le?.toISOString() ?? null }, SECRET)).status).toBe(200);
-}
-async function finEssai(page: Page, email: string) {
-  expect((await apiJson<{ fait: boolean }>(page, "POST", "/v1/internal/test/fin-essai", { email }, SECRET)).body).toEqual({ fait: true });
-}
-const ilYaLongtemps = () => new Date(Date.now() - 120 * 86_400_000);
-
 /** Les clés des lignes du chantier (comme l'écran les envoie avec la demande perso). */
 async function articlesDe(page: Page, projectId: string): Promise<string[]> {
   return (await apiJson<{ takeoff: { purchase: { toBuy: { key: string }[] } } }>(page, "GET", `/v1/projects/${projectId}/takeoff`)).body.takeoff.purchase.toBuy.map((l) => l.key);
 }
 
 test.describe("Recentrage du 25 octobre 2026", () => {
+  // Les cas 1 et 2 (envoi à cinq négoces, chiffrage, comparaison, commande) passaient par l'écran de l'ancien mode,
+  // supprimé le 30 novembre 2026 ; le vrai parcours les vérifie : `negoces-par-demande.spec.ts`, `devis-par-lien.spec.ts`.
   test.setTimeout(180_000);
 
   // RÈGLE CHANGÉE (Greg, 11 novembre 2026) : jusqu'à 5 négoces par demande pour toutes les formules, ancien mode compris.
-  test("1. gratuit : la demande part chez ses négoces, jusqu'à cinq ; au sixième, une phrase neutre, jamais le paywall", async ({ page }, info) => {
-    const zone = zoneDuCas("gratuit", info.project.name);
-    const a = await couvreur(page, zone, [
-      { libelle: ARDOISE, quantite: "1000", unite: "pièces" },
-      { libelle: LITEAU, quantite: "100", unite: "m" },
-    ]);
-    await seuilFranchi(page, zone, ilYaLongtemps());
-    await finEssai(page, a.email);
-    expect((await apiJson<{ formule: string }>(page, "GET", "/v1/droits")).body).toMatchObject({ formule: "gratuit", negocesParDemande: 5, regroupements: false });
-
-    await page.goto(`/chantiers/${a.projectId}`);
-    await page.getByRole("button", { name: "Envoyer à mes négoces" }).click();
-    const form = page.getByRole("region", { name: "Envoyer à mes négoces" }).or(page.getByLabel("Envoyer à mes négoces")).first();
-    await expect(form.getByText("Tes négoces (jusqu'à 5)")).toBeVisible();
-    await expect(form.getByText(/un seul en gratuit/)).toHaveCount(0);
-    await form.getByLabel("Nom du négoce").fill("Négoce Gratuit");
-    await form.getByLabel("E-mail").fill(`gratuit-${unique()}@negoce.example.com`);
-    await form.getByRole("button", { name: "Ajouter ce négoce" }).click();
-    await form.getByRole("checkbox", { name: /J'accepte que mon nom/ }).check();
-    await form.getByRole("button", { name: "Envoyer", exact: true }).click();
-    await expect(page.getByRole("list", { name: "Négoces sollicités" }).getByText("Négoce Gratuit · Envoyée")).toBeVisible();
-
-    // Six négoces dans la même demande : refusé d'une phrase neutre, sans écran d'abonnement.
-    const six = await apiJson<{ error: { code: string; details: { refus: string; phrase: string } } }>(page, "POST", `/v1/projects/${a.projectId}/demandes-perso`, {
-      but: "chiffrer",
-      accord: true,
-      negoces: Array.from({ length: 6 }, (_, i) => ({ nom: `N${i + 1}`, email: `n${i + 1}-${unique()}@negoce.example.com` })),
-    });
-    expect(six.status).toBe(400);
-    expect(six.body.error.code).toBe("validation_failed");
-    expect(six.body.error.details).toMatchObject({ refus: "negoces", phrase: "Jusqu'à 5 négoces par demande." });
-    await expect(page.getByRole("heading", { name: "Ton essai est terminé" })).toHaveCount(0);
-  });
-
-  test("2. payant : cinq négoces, chiffrage en ligne sans compte, comparaison livraison comprise, commande, confirmation, livrée", async ({ page, browser }, info) => {
-    const zone = zoneDuCas("cinq", info.project.name);
-    const a = await couvreur(page, zone, [
-      { libelle: ARDOISE, quantite: "1000", unite: "pièces" },
-      { libelle: LITEAU, quantite: "100", unite: "m" },
-    ]);
-    const tag = unique();
-    const negoces = ["A", "B", "C", "D", "E"].map((x) => ({ nom: `Négoce ${x}`, email: `${x.toLowerCase()}-${tag}@negoce.example.com` }));
-    await page.goto(`/chantiers/${a.projectId}`);
-    await page.getByRole("button", { name: "Envoyer à mes négoces" }).click();
-    const form = page.getByLabel("Envoyer à mes négoces");
-    await expect(form.getByText("Tes négoces (jusqu'à 5)")).toBeVisible();
-    for (const n of negoces) {
-      await form.getByLabel("Nom du négoce").fill(n.nom);
-      await form.getByLabel("E-mail").fill(n.email);
-      await form.getByRole("button", { name: "Ajouter ce négoce" }).click();
-    }
-    await form.getByRole("radio", { name: "Commander" }).click();
-    await form.getByRole("checkbox", { name: /J'accepte que mon nom/ }).check();
-    await form.getByRole("button", { name: "Envoyer à 5 négoces" }).click();
-    await expect(page.getByRole("list", { name: "Négoces sollicités" }).getByRole("listitem")).toHaveCount(5);
-
-    // Le négoce A chiffre en ligne, sans compte, dans son navigateur : vouvoiement, nom de l'artisan, total livré.
-    const mailA = (await emailsVers(page, negoces[0]!.email)).at(-1)!;
-    expect(mailA.text).toContain("sans compte");
-    const nctx = await browser.newContext();
-    const npage = await nctx.newPage();
-    await npage.goto(`/chiffrer/${jetonDe(mailA.text)}`);
-    await expect(npage.getByRole("heading", { name: "Demande de prix avant commande" })).toBeVisible();
-    // Recette du 13 novembre 2026 (G11) : « abc » ou « -5 » ne partent pas ; la ligne est nommée, jamais « NaN ».
-    await npage.getByLabel(`Prix unitaire HT de ${ARDOISE}`).fill("abc");
-    await expect(npage.getByText(/NaN/)).toHaveCount(0);
-    await npage.getByRole("button", { name: "Envoyer mon offre" }).click();
-    await expect(npage.getByRole("alert").filter({ hasText: `Le prix de « ${ARDOISE} » doit être un nombre plus grand que 0.` })).toBeVisible();
-    await npage.getByLabel(`Prix unitaire HT de ${ARDOISE}`).fill("-5");
-    await npage.getByRole("button", { name: "Envoyer mon offre" }).click();
-    await expect(npage.getByRole("alert").filter({ hasText: "doit être un nombre plus grand que 0" })).toBeVisible();
-    await expect(npage.getByText(/NaN/)).toHaveCount(0);
-    // Recette n° 2 du 14 novembre 2026 (« 620 € la pièce part sans alerte ») : le total de la ligne se lit pendant la
-    // saisie ; un prix tapé pour le lot au lieu de l'unité saute aux yeux.
-    await npage.getByLabel(`Prix unitaire HT de ${ARDOISE}`).fill("620");
-    await expect(npage.getByRole("status", { name: `Total de ${ARDOISE}` })).toHaveText(/× 620,00 € = 620\s000,00\s€ HT$/);
-    await npage.getByLabel(`Prix unitaire HT de ${ARDOISE}`).fill("1,10");
-    await expect(npage.getByRole("status", { name: `Total de ${ARDOISE}` })).toHaveText(/× 1,10 € = 1\s100,00\s€ HT$/);
-    await npage.getByLabel(/^Prix unitaire HT de Liteau/).fill("0,50");
-    // La livraison se dit toujours (jamais « offerte » par défaut) ; un délai « 2,5 » se refuse avec des mots simples.
-    await npage.getByRole("button", { name: "Envoyer mon offre" }).click();
-    await expect(npage.getByRole("alert").filter({ hasText: "Indiquez le prix de la livraison (0 si elle est offerte)." })).toBeVisible();
-    await npage.getByLabel("Livraison HT (€)").fill("80");
-    await npage.getByLabel("Délai (jours)").fill("2,5");
-    await npage.getByRole("button", { name: "Envoyer mon offre" }).click();
-    await expect(npage.getByRole("alert").filter({ hasText: "Le délai se donne en jours entiers (par exemple 3)." })).toBeVisible();
-    await npage.getByLabel("Délai (jours)").fill("3");
-    await npage.getByRole("button", { name: "Envoyer mon offre" }).click();
-    await expect(npage.getByText(/^Votre offre est envoyée, valable jusqu'au/)).toBeVisible();
-    // G12 : après l'envoi, le négoce relit son total, sa livraison et son délai.
-    const recap = npage.getByLabel("Votre offre", { exact: true });
-    await expect(recap).toContainText("Livraison HT");
-    await expect(recap).toContainText("80,00 €");
-    await expect(recap).toContainText("Total livré HT");
-    await expect(recap).toContainText("3 jours");
-    // Première réponse sans compte : l'invitation à créer son compte négoce.
-    await expect(npage.getByRole("link", { name: "Créer mon compte négoce" })).toBeVisible();
-
-    // B, C, D répondent, E ne chiffre pas.
-    const jetons = await Promise.all(negoces.slice(1).map(async (n) => jetonDe((await emailsVers(page, n.email)).at(-1)!.text)));
-    const page0 = (await apiJson<{ lignes: { cle: string }[] }>(npage, "GET", `/v1/public/chiffrer/${jetons[0]}`)).body;
-    const [c0, c1] = page0.lignes.map((l) => l.cle);
-    expect((await apiJson(npage, "POST", `/v1/public/chiffrer/${jetons[0]}`, { prix: { [c0!]: 1.05, [c1!]: 0.5 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 })).status).toBe(200);
-    expect((await apiJson(npage, "POST", `/v1/public/chiffrer/${jetons[1]}`, { prix: { [c0!]: 1.2, [c1!]: 0.55 }, livraisonHt: 40, delaiJours: 5, validiteJours: 7 })).status).toBe(200);
-    expect((await apiJson(npage, "POST", `/v1/public/chiffrer/${jetons[2]}`, { prix: { [c0!]: 0.8 }, livraisonHt: 0, delaiJours: null, validiteJours: 7 })).status).toBe(200);
-    expect((await apiJson(npage, "POST", `/v1/public/chiffrer/${jetons[3]}/refuser`)).status).toBe(200);
-
-    // L'artisan compare, livraison comprise : la moins chère d'abord, l'incomplète le dit.
-    await page.reload();
-    const offres = page.getByRole("list", { name: "Les offres, livraison comprise" });
-    await expect(offres.getByRole("listitem")).toHaveCount(4);
-    await expect(offres.getByRole("listitem").first()).toContainText("Négoce B");
-    await expect(offres.getByRole("listitem").first()).toContainText("La moins chère");
-    await expect(offres.getByText("1 ligne non chiffrée")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Négoces sollicités" }).getByText("Négoce E · Ne chiffre pas")).toBeVisible();
-    await offres.getByRole("button", { name: "Commander chez Négoce B" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Commandé chez Négoce B · Commande reçue" })).toBeVisible();
-
-    // Le bon part chez B, qui confirme sur sa page ; puis « C'est livré ».
-    const bon = (await emailsVers(page, negoces[1]!.email)).find((m) => m.subject.startsWith("Bon de commande de"))!;
-    await npage.goto(`/chiffrer/${jetonDe(bon.text)}`);
-    await npage.getByRole("button", { name: "Confirmer la commande" }).click();
-    await expect(npage.getByText("Confirmée. Merci.")).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole("status").filter({ hasText: "Commande confirmée" })).toBeVisible();
-    await page.getByRole("button", { name: "C'est livré" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Livrée" })).toBeVisible();
-    await nctx.close();
-  });
-
   test("3. relance à mi-délai, une seule fois (lot final, point 6)", async ({ page }, info) => {
     const zone = zoneDuCas("relance", info.project.name);
     const a = await couvreur(page, zone, [{ libelle: ARDOISE, quantite: "1000", unite: "pièces" }]);
