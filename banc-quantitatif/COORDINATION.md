@@ -275,3 +275,5 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **LIBRE** (30 novembre 2026, « quantitatif / cerveau », session_01Pqq8eTHwaxSuJqVpH5b8Ut) : bf175ea3 poussé (contrôle avant envoi sur tous les chemins, carte « À régler avant l'envoi », doutes en boutons), chaîne complète verte, site et API servent bf175ea3. La branche de test est libre.
 - **JE POUSSE** (30 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : MISE-EN-PROD, étape 13, les six
   événements du webhook Stripe de production en clair (dont `charge.refunded`). Texte seul. « LIBRE » après /version.
+- **LIBRE** (30 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : 1c6c0c6c poussé (texte seul), site et API
+  servent 1c6c0c6c. La branche de test est libre.
