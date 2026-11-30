@@ -2855,8 +2855,7 @@ test("Cas limites (plan « finition », bloc 6) : fichier trop lourd, réseau co
   await expect(page.getByText("Ta session a expiré. Reconnecte-toi.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Me reconnecter" })).toHaveAttribute("href", "/connexion?retour=%2Fchantiers%2Fnouveau");
   // Liens expirés ou tronqués (négoce) : la page le dit, sans formulaire.
-  await page.goto("/reponse/lien-expire");
-  await expect(page.getByText("Ce lien n'est plus valable.")).toBeVisible();
+  // (La page de réponse des lots, `/reponse/…`, est supprimée le 30 novembre 2026 avec l'ancien groupé.)
   await page.goto("/negoces/lien/lien-expire");
   await expect(page.getByText("Ce lien n'est plus valable.")).toBeVisible();
 });
