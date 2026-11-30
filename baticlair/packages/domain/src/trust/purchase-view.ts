@@ -417,7 +417,7 @@ function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
         .filter((a) => a.key.startsWith("param:") && !a.fromQuote && !a.computed && !a.sur && (a.choices?.length ?? 0) > 1 && !SHOWN_ONLY.has(a.key) && !a.shownOnly)
         .map((a) => [a.key, a]),
     ).values(),
-  ];
+  ].sort((a, b) => a.key.localeCompare(b.key)); // toujours le même ordre : la même phrase sur chaque ligne qui les porte
   if (defaults.length > 0) {
     const said = defaults.map((a) => `${a.label.toLowerCase()} ${a.value}${a.unit && a.unit !== "u" && /\d/.test(a.value) ? `${a.unit === "°" ? "" : " "}${a.unit}` : ""}`).join(" ; ");
     out.push({ key: `defaut:${defaults.map((a) => `${a.key}=${a.value}`).join("&")}`, text: `Valeur par défaut à confirmer : ${said}`, local: true, said: true });
@@ -1154,10 +1154,17 @@ export function applyRuleConfirmations(
   validated: ReadonlySet<string> = new Set(),
 ): PurchaseView {
   const decisions: Decision[] = [];
+  const enAttente = (item: PurchaseItem) => (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && (r.local || !validated.has(r.key)));
+  // Faux couvreur r3-G2 (30 novembre 2026) : « Valeur par défaut à confirmer : … » revenait une fois par ligne qui la porte
+  // (ardoises, crochets à agrafe, crochets à pointe), avec la même phrase. Un « C'est bon » vaut pour toutes les lignes dont
+  // il ne reste QUE ces mêmes défauts à confirmer : jamais la même question deux fois.
+  const signature = (rules: readonly RuleToConfirm[]) => (rules.length > 0 && rules.every((r) => r.key.startsWith("defaut:")) ? rules.map((r) => r.key).sort().join("|") : null);
+  const confirmees = new Set(purchase.toBuy.filter((i) => `${RATIO}${i.key}` in answers).map((i) => signature(enAttente(i))).filter((x): x is string => x !== null));
   const toBuy = purchase.toBuy.map((item): PurchaseItem => {
     // §51.6, §49.4 : une ligne qui attend une réponse (« manque: ») se règle par sa question, jamais par un « C'est bon » en double.
-    const pending = (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && (r.local || !validated.has(r.key)));
-    if (pending.length === 0 || `${RATIO}${item.key}` in answers || item.edited?.includes("quantity")) return item;
+    const pending = enAttente(item);
+    const sig = signature(pending);
+    if (pending.length === 0 || `${RATIO}${item.key}` in answers || item.edited?.includes("quantity") || (sig !== null && confirmees.has(sig))) return item;
     decisions.push({
       key: `${RATIO}${item.key}`,
       state: "to_confirm",
