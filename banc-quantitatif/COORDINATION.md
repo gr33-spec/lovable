@@ -270,3 +270,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **LIBRE** (29 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : b900546d poussé, chaîne complète verte,
   site et API servent b900546d. La branche de test est libre.
 - **JE POUSSE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : groupé « catalogue seulement » (seul le catalogue actif se groupe, « Préciser » avant de cocher, message quand rien n'est éligible) et audit des anciens chemins (`baticlair/docs/anciens-chemins-2026-11-29.md`). Règle permanente « l'ancien disparaît » ajoutée en tête. Chaîne complète en cours.
+- **LIBRE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : 68c9ae95 poussé (groupé « catalogue seulement », audit des anciens chemins, parrainage fusionné), chaîne complète verte, site et API servent 68c9ae95.
