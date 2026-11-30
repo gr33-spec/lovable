@@ -402,7 +402,9 @@ export function lectureSimulee(request: LectureRequest): LectureDevis {
 function lectureDuFauxCouvreur(dossier: string, nom: string): LectureDevis | null {
   try {
     const brut = JSON.parse(readFileSync(join(dossier, `${nom}.json`), "utf8")) as { lecture: LectureDevis };
-    return structuredClone(brut.lecture);
+    // Les lectures enregistrées avant les lots (§52) n'ont ni « metier » ni « lots » : comme le vrai lecteur, un seul lot.
+    const lue = structuredClone(brut.lecture);
+    return { ...lue, metier: lue.metier ?? null, lots: lue.lots ?? [] };
   } catch {
     return null;
   }
