@@ -47,6 +47,9 @@ produits. Rien à retirer.
 
 ## Écrans hors catalogue (décor ou exemple, rien de commandé)
 
-- `apps/web/src/components/landing-illustrations.tsx` : « couronnes de 100 » dans un dessin de la page d'accueil.
-- `apps/web/src/lib/exemple.ts` : « couronne de 50 », « boîte de 100 » dans le chantier d'exemple.
-À retirer ou garder comme simple décor : à trancher par Greg.
+Retirés (Greg, 30 novembre 2026 : « aucun chiffre sans source, même en décor ») :
+- `apps/web/src/components/landing-illustrations.tsx` : « 3 couronnes de 100 m » de câble → « 300 m ».
+- `apps/web/src/lib/exemple.ts` : « Tube multicouche en couronne de 50 m, 2 couronnes » → « 100 m » ; « Collier, 1 boîte
+  de 100 » → « 60 pièces » ; « Vis TTPC, 2 boîtes de 1 000 » → « 1 500 pièces ».
+Gardés : les longueurs de 2 m et de 4 m (zinc façonné, gouttières, descentes), écrites dans le référentiel du fondateur.
+Test : `apps/web/scripts/decors-sans-conditionnement.test.mjs` (`pnpm test` dans `apps/web`).

@@ -105,6 +105,7 @@ base du métier, et le négoce donne son conditionnement dans son offre. Ancien 
 | Les 10 conditionnements du catalogue du groupé (ardoise 480, tuile, gouttière 4 m, liteau et contre-liteau en bottes, volige en paquets, ardoise fibres-ciment en palettes, câble en couronnes de 100 m, peinture en pots de 15 L) | `PRODUITS_V1` (domaine) | domaine `achats-groupes-v1.test.ts` (« ANCIEN SUPPRIMÉ » : aucun conditionnement, ni « 480 » ni « palette ») |
 | Refus « conversion non confirmée » ; un besoin en palettes | serveur `achats-groupes-v1.service.ts` | API `achats-groupes-v1.test.ts` : une ardoise en palettes est refusée (400 `unite`) |
 | Besoins et achats déjà enregistrés en conditionnement | base (migration `20261130140000_groupe_sans_conditionnement`, UPDATE seulement) | quantité saisie = quantité de base, conditionnement vidé |
+| Décors chiffrés sans source : « 3 couronnes de 100 m » (dessin de l'accueil), « couronne de 50 m », « boîte de 100 », « boîtes de 1 000 » (chantier d'exemple) | `landing-illustrations.tsx`, `lib/exemple.ts` | `apps/web/scripts/decors-sans-conditionnement.test.mjs` |
 | Phrase « 10 palettes d'ardoise… » prise pour une quantité dans la conversation | `conversation-ag-v1.ts` | domaine `conversation-ag-v1.test.ts` (« Combien d'ardoises ? ») |
 
 ## Règle permanente (COORDINATION.md)

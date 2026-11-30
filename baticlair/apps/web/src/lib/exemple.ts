@@ -35,11 +35,11 @@ export const EXEMPLE = {
       metier: "Plomberie",
       photo: "Paimpol (22) · Salle de bain et chauffe-eau",
       liste: [
-        { designation: "Tube multicouche 16×2 en couronne de 50 m", quantite: "2 couronnes" },
+        { designation: "Tube multicouche 16×2", quantite: "100 m" },
         { designation: "Coude à sertir multicouche 16", quantite: "24 pièces" },
         { designation: "Tube PVC évacuation Ø100", quantite: "4 longueurs de 4 m" },
         { designation: "Chauffe-eau électrique 200 L vertical", quantite: "1 pièce" },
-        { designation: "Collier Atlas Ø16", quantite: "1 boîte de 100" },
+        { designation: "Collier Atlas Ø16", quantite: "60 pièces" },
       ],
     },
     {
@@ -50,7 +50,7 @@ export const EXEMPLE = {
         { designation: "Rail R48 de 3 m", quantite: "30 longueurs" },
         { designation: "Montant M48 de 3 m", quantite: "70 longueurs" },
         { designation: "Laine de verre 45 mm en rouleau", quantite: "6 rouleaux" },
-        { designation: "Vis TTPC 25 mm", quantite: "2 boîtes de 1 000" },
+        { designation: "Vis TTPC 25 mm", quantite: "1 500 pièces" },
       ],
     },
   ],
