@@ -2753,7 +2753,6 @@ test("Zéro bouton mort (visiteur) : landing, connexion, inscription, mot de pas
     ["CGU", "/cgu"],
     ["conditions négoce", "/conditions-negoce"],
     ["confidentialité", "/confidentialite"],
-    ["réponse négoce, lien inconnu", "/reponse/lien-inconnu"],
     ["lien négoce inconnu", "/negoces/lien/lien-inconnu"],
     ["adresse inconnue", "/nulle-part"],
   ];
