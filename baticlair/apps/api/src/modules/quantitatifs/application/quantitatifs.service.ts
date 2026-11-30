@@ -547,6 +547,14 @@ export class QuantitatifsService {
       if (reponses.length > 0 && mandatory.every((d) => !dejaPosees.has(d.question!.key))) return this.view(row, apres, rendu);
       throw validationFailed("Answer the forming questions first", { reason: "faconnage_required", questions: mandatory.map((d) => d.question!.key) });
     }
+    // Une case « Suggestions » cochée vaut un article écrit : SES questions se posent ensuite (Greg, 18 novembre 2026 ; faux
+    // couvreur G2, 30 novembre 2026 : les clous d'ardoise cochés demandent la longueur des rives). Avant, le calcul les
+    // fermait en « Je ne sais pas » et l'article disparaissait. Une seule fois : posée et laissée, elle se ferme ensuite.
+    const cochees = reponses.find((r) => r.question === SUGGESTIONS_KEY && r.valeur !== null && r.valeur !== SUGGESTIONS_AUCUNE);
+    if (cochees) {
+      const nees = apres.purchase.questions.filter((d) => d.question && !ouvertesAvant.has(d.question.key) && !d.key.startsWith("ratio:"));
+      if (nees.length > 0) return this.view(row, apres, rendu);
+    }
     // Greg, 23 novembre 2026 : « Je ne sais pas » au développé mène à « Combien de feuilles ? », sans bloquer l'écran. Cette
     // question naît des réponses tout juste envoyées (« Je ne sais pas » ne part qu'au calcul) : l'écran des questions
     // revient avec elle, AVANT le calcul, comme pour le façonnage né d'une réponse. Une seule fois : posée et laissée sans

@@ -93,6 +93,8 @@ export function quantitatifView(
       ouvrage: groupOf.get(b.key) ?? null,
       origine: b.kind === "computed" ? "calcul" : "devis",
       a_confirmer: b.state === "to_confirm" || Boolean(b.toConfirm?.length),
+      /** Une règle « à vérifier » que Greg n'a pas encore validée (les pattes du joint debout) : dite même après « C'est bon ». */
+      a_verifier: Boolean(b.toConfirm?.length) || (b.rules ?? []).some((r) => /à vérifier|tu ne savais pas/i.test(r.text)),
       /** §47.3 : calculée avec une règle « à vérifier » : « Quantité à confirmer : colle 4 kg/m² » ; « C'est bon » la passe au vert. */
       ...(b.toConfirm?.length ? { raison: toConfirmText(b.toConfirm) } : {}),
       // Le prix d'une ligne de devis est celui de l'ouvrage (85 €/m² de couverture), pas d'un article calculé.
@@ -145,6 +147,8 @@ export function quantitatifView(
     /** Livraison (Greg, 30 novembre 2026) : la commune du chantier, demandée en dernier, après les questions ; jamais bloquante. */
     livraison: purchase.livraison?.question ? { id: purchase.livraison.key, texte: purchase.livraison.question.text, saisie_libre: true } : null,
     /** §51 : la fiche de chantier, chaque donnée avec son origine (devis, deduite, reponse, manquante) et sa preuve ou sa règle. */
+    /** Les habitudes appliquées sans question (« Épaisseur du zinc : 0,65 mm, comme d'habitude »), modifiables d'un toucher. */
+    habitudes: (reviewed.habits ?? []).map((h) => ({ id: h.key, texte: `${h.nom} : ${h.options.find((o) => o.value === h.value)?.label ?? h.value}, comme d'habitude` })),
     fiche: reviewed.fiche.donnees.map((d) => ({ cle: d.cle, libelle: d.libelle, valeur: d.valeur, origine: d.origine, regle: d.regle ?? null, preuve: d.preuve ?? null })),
     lignes,
     a_chiffrer: purchase.toQuote.map((q) => ({ id: q.key, libelle: q.label, mesure: q.measure, raison: q.reason })),

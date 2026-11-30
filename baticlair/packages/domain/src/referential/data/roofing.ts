@@ -649,7 +649,11 @@ const ESPACEMENT_CROCHETS_PARAM: ParamDef = {
   kind: "artisan_preference",
   question: "Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?",
   demandee: true,
+  siEmplacement: ["crochet"],
   remplaceExposition: true,
+  // Greg, 30 novembre 2026 : « Je ne sais pas » → 40 cm, le plus prudent, « À vérifier » (jamais la question de la zone).
+  inconnu: { valeur: "0.4", aVerifier: true },
+  display: { "0.5": "un tous les 50 cm", "0.4": "un tous les 40 cm" },
   choices: [
     { label: "Tous les 50 cm", value: "0.5" },
     { label: "Tous les 40 cm", value: "0.4" },

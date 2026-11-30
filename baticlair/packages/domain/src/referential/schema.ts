@@ -75,6 +75,7 @@ const param = z.object({
   askOnlyAfter: z.object({ param: str, value: str }).optional(),
   toujoursDemandee: z.literal(true).optional(),
   demandee: z.literal(true).optional(),
+  siEmplacement: z.array(z.string()).optional(),
   questionSelon: z.object({ param: str, textes: z.record(z.string(), z.string()) }).optional(),
   remplaceExposition: z.literal(true).optional(),
   inconnu: z.object({ valeur: str, si: z.object({ param: str, value: str }).optional(), aVerifier: z.literal(true).optional() }).optional(),

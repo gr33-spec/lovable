@@ -12,7 +12,7 @@ qu'en secours, sur « Je ne sais pas ». Remplace la question d'exposition en pr
 | Exposition (zone du NF DTU 40.11) | demandée dès qu'un ouvrage en dépend | demandée seulement sur « Je ne sais pas » aux crochets, à la bobine ou à l'espacement des crochets de gouttière ; « Je ne sais pas » à la zone : zone 3 site exposé, « À vérifier » | Greg, 30 novembre 2026 |
 | Largeur de bobine du joint debout | 500 dès la zone 3, 650 ailleurs (déduite), « à vérifier » | « Bobine de 500 ou de 650 ? » s'il façonne, « Tes bacs font quelle largeur : 500 ou 650 ? » s'il les fait faire ; la règle de zone seulement sur « Je ne sais pas » ; l'entraxe et les pattes (tableau VMZINC, « à vérifier ») suivent la bobine choisie | Greg, 30 novembre 2026 ; VMZINC |
 | Épaisseur du zinc du joint debout | 0,65 mm par défaut, non demandée | « Épaisseur du zinc : 0,65 ou 0,80 ? », après la bobine ; 0,65 sur « Je ne sais pas ». Bandes et noues : inchangées (0,65 par défaut) | Greg, 30 novembre 2026 |
-| Espacement des crochets de gouttière | 50 cm, 40 cm en zone 3 (déduit de la zone) | « Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ? » ; la règle de zone seulement sur « Je ne sais pas » | Greg, 30 novembre 2026 (« même logique partout ») ; §15 |
+| Espacement des crochets de gouttière | 50 cm, 40 cm en zone 3 (déduit de la zone) | « Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ? » ; « Je ne sais pas » → 40 cm (le plus prudent), « À vérifier », jamais la question de la zone | Greg, 30 novembre 2026 (validé) ; §15 |
 
 Le calcul seul (bancs, tests du calcul) garde la règle de secours : les choix ne se demandent que dans le parcours de l'appli.
 

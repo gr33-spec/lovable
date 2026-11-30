@@ -21267,7 +21267,18 @@
           "kind": "artisan_preference",
           "question": "Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?",
           "demandee": true,
+          "siEmplacement": [
+            "crochet"
+          ],
           "remplaceExposition": true,
+          "inconnu": {
+            "valeur": "0.4",
+            "aVerifier": true
+          },
+          "display": {
+            "0.5": "un tous les 50 cm",
+            "0.4": "un tous les 40 cm"
+          },
           "choices": [
             {
               "label": "Tous les 50 cm",
@@ -22313,7 +22324,18 @@
           "kind": "artisan_preference",
           "question": "Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?",
           "demandee": true,
+          "siEmplacement": [
+            "crochet"
+          ],
           "remplaceExposition": true,
+          "inconnu": {
+            "valeur": "0.4",
+            "aVerifier": true
+          },
+          "display": {
+            "0.5": "un tous les 50 cm",
+            "0.4": "un tous les 40 cm"
+          },
           "choices": [
             {
               "label": "Tous les 50 cm",

@@ -77,7 +77,8 @@ async function ecran() {
     out.push(`DERNIÈRE QUESTION À L'ÉCRAN (livraison) : [${v.livraison.id}] ${v.livraison.texte}`, `  réponse en texte (le nom de la commune) · null = « Je ne sais pas »`);
   } else if (v.phase === "questions") out.push(`Plus de question : « calculer » pour avoir ta liste${sugg.length ? " (avec tes suggestions cochées)" : ""}.`);
   if (sugg.length && v.phase !== "liste") out.push(`SUGGESTIONS (à cocher au moment de « calculer ») : ${sugg.map((s) => `${s.cle ?? s.key ?? s.id}=« ${s.libelle ?? s.label} »`).join("  ")}`);
-  out.push("TA LISTE :", ...(v.lignes ?? []).map((l) => `  - ${l.libelle} · ${l.texte ?? "?"}${l.a_confirmer ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`), ...(v.a_chiffrer ?? []).map((q) => `  - ${q.libelle} · ${q.mesure} · à chiffrer`));
+  if ((v.habitudes ?? []).length) out.push(`HABITUDES APPLIQUÉES (sans question, tu peux les changer en le disant) : ${v.habitudes.map((h) => h.texte).join(" | ")}`);
+  out.push("TA LISTE :", ...(v.lignes ?? []).map((l) => `  - ${l.libelle} · ${l.texte ?? "?"} · ${l.origine === "devis" ? "du devis / dit par toi" : "calculé"}${l.a_confirmer || l.a_verifier ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`), ...(v.a_chiffrer ?? []).map((q) => `  - ${q.libelle} · ${q.mesure} · à chiffrer`));
   sortir(out.join("\n"));
 }
 
@@ -187,9 +188,10 @@ switch (commande) {
       ...journal.map((j) => `${j.outil} ${JSON.stringify(j.entree)} → ${String(j.resultat).split("\n")[0]}`),
       "",
       "LISTE DANS L'APPLI :",
-      ...(v.lignes ?? []).map((l) => `- ${l.libelle} · ${l.texte ?? "sans quantité"}${l.a_confirmer ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`),
+      ...(v.lignes ?? []).map((l) => `- ${l.libelle} · ${l.texte ?? "sans quantité"} · ${l.origine === "devis" ? "du devis / dit par toi" : "calculé"}${l.a_confirmer || l.a_verifier ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`),
       ...(v.a_chiffrer ?? []).map((q) => `- ${q.libelle} · ${q.mesure} · à chiffrer (${q.raison})`),
       `Questions encore ouvertes : ${(v.questions ?? []).map((q) => q.texte).join(" | ") || "aucune"}`,
+      `Habitudes appliquées sans question (modifiables d'un toucher) : ${(v.habitudes ?? []).map((h) => h.texte).join(" | ") || "aucune"}`,
       "",
       "LE PDF QUE REÇOIT LE NÉGOCE (aperçu) :",
       textePdf.trim() || "(pas de PDF)",

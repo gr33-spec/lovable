@@ -299,6 +299,8 @@ export interface ParamDef {
    * redemandée.
    */
   demandee?: true;
+  /** Demandée seulement quand l'un de ces emplacements est dans la liste (l'espacement des crochets : s'il y a des crochets). */
+  siEmplacement?: string[];
   /** Le texte de la question selon la réponse à une autre donnée (« Bobine de 500 ou de 650 ? » si l'artisan façonne). */
   questionSelon?: { param: string; textes: Record<string, string> };
   /**

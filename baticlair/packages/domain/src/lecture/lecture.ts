@@ -332,7 +332,7 @@ export function planDeLecture(
    * Le parcours de l'appli (Greg, 30 novembre 2026, « le couvreur choisit, Mobiiz calcule ») : les choix de l'artisan
    * (`demandee`) se demandent. Sans lui (calcul seul, bancs), la règle de secours calcule, comme avant.
    */
-  demanderLesChoix = false,
+  _demanderLesChoix = false,
 ): QuotePlan {
   // Un ouvrage écrit sur plusieurs lignes POUR LE MÊME EMPLACEMENT (deux fenêtres, deux gouttières) se prend ligne par
   // ligne ; ses autres emplacements (le raccord de la fenêtre) suivent la ligne du devis qui les écrit. Une gouttière et
@@ -469,9 +469,6 @@ export function planDeLecture(
     const work = ref.workItems.find((w) => w.id === baseOf(input.workItemId));
     const keys = lecture.questions.filter((q) => asked.has(q.cle) || plans.some((p) => p.status === "planned" && p.workItemId === input.workItemId && (p.ref === q.ligne || p.ref.startsWith(`${q.ligne}.`)))).map((q) => q.cle).filter((cle) => work?.params.some((p) => p.key === cle && !p.neverAsk) && !input.params[cle]);
     if (keys.length > 0) input.askInstead = [...new Set([...(input.askInstead ?? []), ...keys])];
-    // Le choix de l'artisan (`demandee`) : demandé plutôt que déduit, sauf s'il est écrit au devis ou dans les faits du chantier.
-    const choix = (work?.params ?? []).filter((p) => demanderLesChoix && p.demandee && !input.params[p.key] && !facts.some((f) => f.key === p.key && (!f.workItemId || f.workItemId === input.workItemId))).map((p) => p.key);
-    if (choix.length > 0) input.askInstead = [...new Set([...(input.askInstead ?? []), ...choix])];
   }
   const context: ChantierContext = { facts };
   const principal = new Set([...inputs.keys()].filter((wid) => ref.workItems.find((w) => w.id === baseOf(wid))?.section === "principal"));
@@ -1291,7 +1288,9 @@ export function ecranDeLecture(input: {
     if (!w?.params.some((p) => p.key === "zone" || p.key === "situation" || p.key === "region_ardoise")) return false;
     const remplacants = w.params.filter((p) => p.remplaceExposition);
     if (remplacants.length === 0) return true;
-    return remplacants.some((p) => answers[`param:${p.key}`] === null || answers[scopedKey(p.key, l.workItemId)] === null);
+    // Un choix qui a sa propre valeur prudente sur « Je ne sais pas » (`inconnu` : 40 cm de crochets de gouttière) ne fait
+    // jamais demander la zone.
+    return remplacants.some((p) => !p.inconnu && (answers[`param:${p.key}`] === null || answers[scopedKey(p.key, l.workItemId)] === null));
   };
   const dependDeLExposition = ref.trade === "roofing" && plan.lines.some(exposeMesure);
   const expositionDite =
@@ -1299,13 +1298,42 @@ export function ecranDeLecture(input: {
     zoneParLAdresse ||
     ["param:zone", "param:situation", "param:region_ardoise"].some((k) => answers[k] !== undefined && answers[k] !== null) ||
     plan.inputs.some((i) => ["zone", "situation", "region_ardoise"].some((k) => i.params[k]?.origin === "devis"));
+  // LE COUVREUR CHOISIT, MOBIIZ CALCULE (Greg, 30 novembre 2026) : chaque choix de l'artisan (`demandee`) pas encore dit est
+  // une question à boutons, posée juste après la question de son ouvrage qui le précède dans la fiche (le choix de l'ardoise,
+  // puis la taille des crochets ; le façonnage, puis la bobine, puis l'épaisseur). En attendant, la liste se calcule avec la
+  // règle de secours et ne part pas. Lu au devis, dit, ou habitude de l'entreprise : jamais demandé.
+  const choixAPoser: Decision[] = [];
+  if (input.demanderLaCommune === true) {
+    const vus = new Set<string>();
+    for (const i of plan.inputs) {
+      const w = ref.workItems.find((x) => x.id === baseOf(i.workItemId));
+      if (!w || !plan.lines.some((l) => l.status === "planned" && l.workItemId === i.workItemId)) continue;
+      for (const d of w.params) {
+        if (!d.demandee || vus.has(d.key) || i.params[d.key] || answers[`param:${d.key}`] !== undefined || answers[scopedKey(d.key, i.workItemId)] !== undefined) continue;
+        if (plan.context.facts.some((f) => f.key === d.key && (!f.workItemId || f.workItemId === i.workItemId))) continue;
+        if (d.siEmplacement && !d.siEmplacement.some((e) => i.mentioned.includes(e) || plan.lines.some((l) => l.status === "planned" && l.workItemId === i.workItemId && l.slot === e))) continue;
+        vus.add(d.key);
+        const selon = d.questionSelon ? (i.params[d.questionSelon.param]?.value ?? (answers[`param:${d.questionSelon.param}`] as { value?: string } | undefined)?.value) : undefined;
+        const text = (selon !== undefined ? d.questionSelon!.textes[selon] : undefined) ?? d.question;
+        choixAPoser.push({ key: `engine:param:${d.key}`, state: "missing", title: d.label, text, lineIds: [], primary: null, secondary: [], question: { key: `param:${d.key}`, kind: "param", text, unit: d.unit, options: (d.choices ?? []).map((c) => ({ label: c.label, value: c.value })) } });
+      }
+    }
+  }
+  const rangDansSonOuvrage = (cle: string) => Math.max(-1, ...ref.workItems.map((w) => w.params.findIndex((p) => `param:${p.key}` === cle.replace(/^engine:/, "").replace(/@.*$/, ""))));
+  const questionsAvecChoix = [...sansCommune.questions];
+  for (const c of choixAPoser) {
+    const rang = rangDansSonOuvrage(c.key);
+    const avant = questionsAvecChoix.map((q, n) => ({ n, r: q.question ? rangDansSonOuvrage(q.question.key) : -1 })).filter((x) => x.r >= 0 && x.r < rang).map((x) => x.n);
+    questionsAvecChoix.splice(avant.length ? Math.max(...avant) + 1 : 0, 0, c);
+  }
+  const avecChoix = choixAPoser.length ? { ...sansCommune, canValidate: false, questions: questionsAvecChoix } : sansCommune;
   const avecExposition =
     input.demanderLaCommune === true && dependDeLExposition && !expositionDite
       ? {
-          ...sansCommune,
+          ...avecChoix,
           canValidate: false,
           questions: [
-            ...sansCommune.questions,
+            ...avecChoix.questions,
             {
               key: `engine:${EXPOSITION_KEY}`,
               state: "missing" as const,
@@ -1318,12 +1346,12 @@ export function ecranDeLecture(input: {
             },
           ],
         }
-      : sansCommune;
+      : avecChoix;
   // « Je ne sais pas » : les lignes des ouvrages qui en dépendent le disent, « À vérifier » (jamais un fait au PDF).
   const ouvragesExposes = new Set(plan.lines.filter(exposeMesure).map((l) => l.ref));
   const regleExposition: RuleToConfirm = { key: "exposition:prudente", text: "Exposition non dite : calcul en zone 3, site exposé (le plus prudent) : à vérifier", local: true, said: true };
   const regleEnAttente: RuleToConfirm = { key: "exposition:prudente", text: "Exposition pas encore dite : calcul en zone 3, site exposé (le plus prudent) : à vérifier", local: true, said: true };
-  const prudente = answers[EXPOSITION_KEY] === null || (prudenceEnAttente && avecExposition !== sansCommune);
+  const prudente = answers[EXPOSITION_KEY] === null || (prudenceEnAttente && avecExposition !== avecChoix);
   const regle = answers[EXPOSITION_KEY] === null ? regleExposition : regleEnAttente;
   const sansCommuneAvecExposition =
     prudente
