@@ -412,7 +412,7 @@ function lineRules(key: string, group: readonly OwnedNeed[], zoneSupposee = fals
   if (zone) {
     // La zone climatique (« 3 ») et la région ardoise (« III ») disent la même chose : en mots simples, une seule phrase.
     const v = zone.value.toUpperCase();
-    const dit = v === "1" || v === "I" ? "à l'intérieur des terres" : v === "2" || v === "II" ? "entre la mer et l'intérieur" : "en bord de mer (ou en montagne)";
+    const dit = v === "1" || v === "I" ? "à l'intérieur des terres" : v === "2" || v === "II" ? "entre la mer et l'intérieur" : "en bord de mer";
     out.push({ key: "zone:supposee", text: `Chantier supposé ${dit}, faute de commune : à vérifier`, local: true, said: true });
   }
   const aVerifier = group.find((n) => n.aVerifier)?.aVerifier;
@@ -1178,11 +1178,16 @@ export function applyRuleConfirmations(
   // les confirme sur toutes les lignes qui ne portent qu'elles.
   const globale = (r: RuleToConfirm) => r.key.startsWith("defaut:") || r.key.startsWith("zone:");
   const confirmees = new Set(purchase.toBuy.filter((i) => `${RATIO}${i.key}` in answers).flatMap((i) => enAttente(i).filter(globale).map((r) => r.key)));
+  const dejaPosees = new Set<string>();
   const toBuy = purchase.toBuy.map((item): PurchaseItem => {
     // §51.6, §49.4 : une ligne qui attend une réponse (« manque: ») se règle par sa question, jamais par un « C'est bon » en double.
     const pending = enAttente(item);
     const couverte = pending.length > 0 && pending.every((r) => globale(r) && confirmees.has(r.key));
     if (pending.length === 0 || `${RATIO}${item.key}` in answers || item.edited?.includes("quantity") || couverte) return item;
+    // La même confirmation (mêmes règles du chantier entier) ne se pose qu'une fois à l'écran : son « C'est bon » vaut pour toutes.
+    const memeTexte = pending.every(globale) ? pending.map((r) => r.key).sort().join("|") : null;
+    if (memeTexte !== null && dejaPosees.has(memeTexte)) return { ...item, toConfirm: pending };
+    if (memeTexte !== null) dejaPosees.add(memeTexte);
     decisions.push({
       key: `${RATIO}${item.key}`,
       state: "to_confirm",

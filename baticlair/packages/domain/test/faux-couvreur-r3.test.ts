@@ -148,7 +148,7 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     const fait = { ...t, modifications: [{ type: "donnee" as const, cle: "param:pente", valeur: "45", unite: "°" }] };
     const p = calc(t.fiche).purchase;
     expect(reponseConforme("J'ai 984 ml de bobine en 650.", fait, p, "")).not.toMatch(/984/);
-    expect(reponseConforme("La ligne affiche encore 30×22.", fait, p, "")).toMatch(/^C'est fait\. Ta liste est à jour/);
+    expect(reponseConforme("La ligne affiche encore 30×22.", fait, p, "")).toMatch(/^C'est fait, ta liste est à jour/);
     const juste = `Compris : ${p.toBuy.find((b) => /^Bobine/.test(b.label))!.quantity} de bobine.`;
     expect(reponseConforme(juste, fait, p, "")).toBe(juste);
   });

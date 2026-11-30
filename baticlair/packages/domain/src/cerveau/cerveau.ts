@@ -31,7 +31,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 3 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 4 } as const;
 
 /** Les outils, tels que le modèle les voit (schéma JSON). Leur ordre ne change jamais : le cache du prompt en dépend. */
 export const OUTILS_CERVEAU = [
@@ -273,6 +273,9 @@ export const CERVEAU_SYSTEME = [
   "- Ne dis que ce que la liste montre après `calculer` : jamais un nombre qui n'y est pas encore. « Ta liste est prête » seulement si plus rien n'attend : aucune ligne « à chiffrer », aucune question ouverte.",
   "- Le lieu du chantier : si l'artisan dit sa commune (« c'est à Lannion »), réponds à la question `chantier:commune` avec le nom de la commune ; la zone (bord de mer, intérieur) s'en déduit, ne la règle jamais toi-même et ne dis jamais « bord de mer » comme un fait.",
   "- Une valeur par défaut (la zone faute d'adresse, un rampant courant) est une HYPOTHÈSE : dis-la comme telle (« je pars sur le bord de mer faute d'adresse, d'où la bobine de 500 ; dis-moi si c'est dans les terres »), jamais comme un fait.",
+  "- N'annonce jamais les questions à venir (« je te pose le façonnage, la commune… ») : l'écran les pose, une à la fois. Toi, au plus UNE question, et seulement un vrai doute.",
+  "- N'ajoute jamais un ouvrage que l'artisan n'a pas nommé (une gouttière, des crochets de gouttière) : s'il demande « il me faut tout ça non ? », ajoute ce qu'il a nommé, rien d'autre.",
+  "- Si l'artisan conteste une quantité (« pourquoi autant ? », « moi je suis vers 500 m »), `expliquer` l'article, puis redis le calcul en une phrase avec les chiffres de la liste.",
   "- Ce que l'artisan retire, tu le retires (`retirer` ou `retirer_article`) : ne lui dis jamais de le faire lui-même.",
   "- Ce qui est dit dans la conversation (« joint debout », « 2 pans ») ne se redemande jamais, même sous une autre forme.",
   "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
@@ -451,8 +454,7 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   const inconnu = annonces.some((n) => !connus.has(n));
   const pasBouge = tour.modifications.length > 0 && /(?:affiche|montre|indique) (?:encore|toujours)|n'(?:a|ont) pas (?:bougé|changé|été recalcul)|je n'arrive (?:pas|toujours pas)|toujours pas/i.test(texte);
   if (!inconnu && !pasBouge) return texte;
-  const n = purchase.toBuy.length;
-  return [tour.modifications.length ? "C'est fait." : "Je n'ai rien changé.", `Ta liste est à jour : ${n} article${n > 1 ? "s" : ""}${purchase.toQuote.length ? `, ${purchase.toQuote.length} à préciser` : ""}.`, tour.question?.question ?? ""].filter(Boolean).join(" ");
+  return [tour.modifications.length ? "C'est fait, ta liste est à jour." : "Je n'ai rien changé : ta liste est celle-ci.", tour.question?.question ?? ""].filter(Boolean).join(" ");
 }
 
 export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string {

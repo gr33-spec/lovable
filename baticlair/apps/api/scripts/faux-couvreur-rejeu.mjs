@@ -6,6 +6,9 @@
 //   node scripts/faux-couvreur-rejeu.mjs enregistrer <dossier-couvreur> <api> <scenario.json> <conv> <dossier-du-depot>
 //   node scripts/faux-couvreur-rejeu.mjs rejouer <dossier-couvreur> <api> <relais> <conversation.json>
 //   node scripts/faux-couvreur-rejeu.mjs tout <dossier-couvreur> <api> <relais> <dossier-du-depot>
+//   node scripts/faux-couvreur-rejeu.mjs avancer <dossier-couvreur> <api> <conversation.json>
+//     (le cerveau EN DIRECT : rejoue les gestes enregistrés de l'artisan jusqu'à son prochain message, l'envoie, et rend la
+//     main ; un agent joue alors le tour du cerveau par le relais, comme en production. Conversation « vivant-<id> ».)
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -38,7 +41,7 @@ function cli(dossier, api, ...reste) {
 /** Range les gestes et les tours du cerveau d'une conversation jouée, et ce qu'elle a donné, dans un fichier du dépôt. */
 function enregistrer(dossier, api, fichierScenario, conv, depot) {
   const scenarios = JSON.parse(readFileSync(fichierScenario, "utf8"));
-  const s = (scenarios.scenarios ?? scenarios).find((x) => x.id === conv);
+  const s = (scenarios.scenarios ?? scenarios).find((x) => x.id === conv || `vivant-${x.id}` === conv);
   if (!s) throw new Error(`scénario ${conv} absent de ${fichierScenario}`);
   const etapes = lignesDe(join(dossier, `${nom(conv)}.etapes.jsonl`));
   const cerveau = lignesDe(join(dossier, `${nom(conv)}.cerveau.jsonl`));
@@ -55,8 +58,8 @@ function enregistrer(dossier, api, fichierScenario, conv, depot) {
   const gestes = etapes.map((e) => (e.type === "dire" ? { ...e, cerveau: tours[t++] ?? null } : e));
   const fin = cli(dossier, api, "fin", conv);
   mkdirSync(depot, { recursive: true });
-  const sortie = join(depot, `${nom(conv)}.json`);
-  writeFileSync(sortie, `${JSON.stringify({ id: conv, entree: s.entree, brief: s.brief, ouverture: s.ouverture ?? null, suite: s.suite ?? null, gestes, attendu: resultat(fin) }, null, 1)}\n`);
+  const sortie = join(depot, `${nom(s.id)}.json`);
+  writeFileSync(sortie, `${JSON.stringify({ id: s.id, entree: s.entree, brief: s.brief, ouverture: s.ouverture ?? null, suite: s.suite ?? null, gestes, attendu: resultat(fin) }, null, 1)}\n`);
   process.stdout.write(`${sortie} : ${gestes.length} gestes, ${tours.length} tours du cerveau\n`);
 }
 
@@ -98,7 +101,35 @@ async function rejouer(dossier, api, relais, fichier) {
   return { id: c.id, identique, ...(identique ? {} : { avant: c.attendu, apres: maintenant, fin: join(dossier, `${nom(conv)}.fin.txt`) }) };
 }
 
-if (commande === "enregistrer") {
+/** Le cerveau en direct : les gestes de l'artisan jusqu'à son prochain message (envoyé), puis la main à l'agent du cerveau. */
+async function avancer(dossier, api, fichier) {
+  const c = JSON.parse(readFileSync(fichier, "utf8"));
+  const conv = `vivant-${c.id}`;
+  const curseur = join(dossier, `${nom(conv)}.curseur`);
+  if (!existsSync(curseur)) for (const x of readdirSync(dossier)) if (x.startsWith(`${nom(conv)}.`)) rmSync(join(dossier, x), { force: true });
+  let i = existsSync(curseur) ? Number(readFileSync(curseur, "utf8")) : 0;
+  // Le message d'avant est reparti (le cerveau a répondu) avant de rejouer la suite.
+  for (let k = 0; k < 4800 && existsSync(join(dossier, `${nom(conv)}.envoi`)); k++) await attendre(250);
+  for (; i < c.gestes.length; i++) {
+    const g = c.gestes[i];
+    if (g.type === "nouveau") cli(dossier, api, "nouveau", conv, ...(g.depart ? [join(LECTURES, g.depart)] : []));
+    else if (g.type === "toucher") process.stdout.write(cli(dossier, api, "toucher", conv, g.question, g.valeur === null ? "null" : String(g.valeur)).split("\n").filter((l) => /^REFUSÉ/.test(l)).join("\n"));
+    else if (g.type === "calculer") cli(dossier, api, "calculer", conv, ...(g.suggestions ? [g.suggestions] : []));
+    else if (g.type === "dire") {
+      cli(dossier, api, "dire", conv, g.texte);
+      writeFileSync(curseur, String(i + 1));
+      process.stdout.write(`MESSAGE DE L'ARTISAN ENVOYÉ (conversation ${conv}) : « ${g.texte} »\nÀ toi : joue le tour du cerveau pour la conversation ${conv}.\n`);
+      return;
+    }
+  }
+  writeFileSync(curseur, String(i));
+  process.stdout.write(`FIN : tous les gestes de l'artisan sont rejoués (conversation ${conv}).\n`);
+}
+
+if (commande === "avancer") {
+  const [dossier, api, fichier] = args;
+  await avancer(dossier, api, fichier);
+} else if (commande === "enregistrer") {
   const [dossier, api, scenario, conv, depot] = args;
   enregistrer(dossier, api, scenario, conv, depot);
 } else if (commande === "rejouer") {
