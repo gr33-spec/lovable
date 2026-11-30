@@ -2569,7 +2569,7 @@ test("« J'ai déjà ma liste » : un bon de négoce (photo) et un tableau (PDF)
 test("« Importer un document » (Greg, 31 octobre 2026) : une capture d'écran (photo) et une photo prise se lisent comme une liste ; une analyse de photo, jamais une analyse de devis ; le type n'est jamais demandé", async ({ page }) => {
   test.slow();
   await signUp(page);
-  // Une photo passe par le scan de liste (lecture_liste), jamais par l'analyse de devis : la jauge des analyses ne bouge pas.
+  // Une photo passe par le scan de liste (lecture_liste), jamais par l'analyse de devis.
   const avant = (await apiJson(page, "GET", "/v1/ai-usage/jauge")).body;
   for (const champ of ["Choisir une photo", "Prendre une photo"]) {
     await page.goto("/chantiers/nouveau?mode=assistant");
@@ -2580,7 +2580,11 @@ test("« Importer un document » (Greg, 31 octobre 2026) : une capture d'écran 
     await expect(liste).toBeVisible({ timeout: 60_000 });
     await expect(liste.getByRole("button", { name: /^Modifier : / }).first()).toBeVisible();
   }
-  expect((await apiJson(page, "GET", "/v1/ai-usage/jauge")).body).toEqual(avant);
+  // Jamais une analyse de devis (« utilisees » ne bouge pas) ; RÈGLE du 15 novembre 2026 : un compte gratuit a 3 analyses
+  // EN TOUT, scans de photo compris : après deux photos lues, il en reste une (l'ancien mode les comptait à part).
+  const apres = (await apiJson<{ jauge: { utilisees: number; limite: number; restantes: number } }>(page, "GET", "/v1/ai-usage/jauge")).body;
+  expect(apres.jauge.utilisees).toBe((avant as { jauge: { utilisees: number } }).jauge.utilisees);
+  expect(apres.jauge).toMatchObject({ limite: 1, restantes: 1 });
 });
 
 test("« Importer un document » (Greg, 1er novembre 2026) : avant toute analyse, le type reconnu et son coût ; « Annuler » ne crée et ne décompte rien ; une photo de devis part à l'analyse de devis", async ({ page }) => {
