@@ -157,9 +157,18 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
 - **Claude Code** pose `CONTACT_RENVOI_VERS`, `EMAIL_EXPEDITEUR=contact` et `EMAIL_DOMAINE=mobiiz.fr`. Il vérifie
   ensuite qu'un e-mail écrit à contact@mobiiz.fr arrive dans la boîte d'alerte.
 
-**13. Webhook Stripe.** **Greg** crée, dans Stripe live, le webhook vers l'API de production, avec les six
-événements de `docs/groupe/STRIPE.md` (dont `charge.refunded`, pour le registre du parrainage), et pose
-`STRIPE_WEBHOOK_SECRET`. **Claude Code** vérifie qu'un événement de test est reçu.
+**13. Webhook Stripe.** **Greg** crée, dans Stripe **live** (Développeurs › Webhooks), le point de terminaison
+`https://<API de production>/v1/abonnement/stripe/webhook` et coche ces **six** événements, pas un de moins :
+- `checkout.session.completed` : l'abonnement démarre après le paiement ;
+- `invoice.paid` : chaque paiement confirmé (facture, et registre du parrainage) ;
+- `invoice.payment_failed` : paiement refusé (alerte, abonnement en défaut) ;
+- `customer.subscription.updated` : changement de formule, résiliation programmée ;
+- `customer.subscription.deleted` : fin de l'abonnement ;
+- `charge.refunded` : **obligatoire**, le registre des parrainages note les remboursements (sans lui, un filleul
+  remboursé compterait encore comme payé).
+
+Il pose ensuite `STRIPE_WEBHOOK_SECRET` (`whsec_…` du point de terminaison live). **Claude Code** vérifie qu'un
+événement de test est reçu en 200 (un 403 = mauvais secret). Détail : `docs/groupe/STRIPE.md`, étape 8.
 
 **14. Sauvegarde rebranchée sur la production.**
 - **Greg** :
