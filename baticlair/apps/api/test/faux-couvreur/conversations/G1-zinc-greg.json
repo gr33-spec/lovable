@@ -1,0 +1,257 @@
+{
+ "id": "G1-zinc-greg",
+ "entree": "voix",
+ "brief": "Greg, couvreur breton. Chantier zinc naturel joint debout, environ 17 m dont il hésite entre longueur et largeur (en fait 17 m de largeur de toit, rampants de 6 m, 2 pans). Réponds aux questions comme un vrai couvreur.",
+ "ouverture": "Coup j'ai un chantier à faire un chantier en juin debout c'est un chantier en zingue naturel j'ai environ au total de largeur de longueur pardon 17 m",
+ "suite": null,
+ "gestes": [
+  {
+   "type": "nouveau",
+   "depart": null
+  },
+  {
+   "type": "dire",
+   "texte": "Coup j'ai un chantier à faire un chantier en juin debout c'est un chantier en zingue naturel j'ai environ au total de largeur de longueur pardon 17 m",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "ajouter",
+         "texte": "couverture zinc naturel joint debout, environ 17 m de longueur"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "retirer",
+         "element": "dit1:2"
+        },
+        {
+         "type": "donnee",
+         "cle": "param:aspect_zinc",
+         "valeur": "1"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "poser_question",
+      "entree": {
+       "question": "Tes 17 m, c est la longueur du toit (le long du faîtage) ou la longueur du rampant ?",
+       "boutons": [
+        "Longueur du toit",
+        "Longueur du rampant"
+       ],
+       "donnee": "param:longueur_rampant"
+      }
+     }
+    ],
+    "reponse": "Compris : couverture en zinc naturel à joint debout, environ 17 m. Tes 17 m, c'est la longueur du toit ou celle du rampant ?"
+   }
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:surface",
+   "valeur": "204"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:longueur_rampant",
+   "valeur": "6"
+  },
+  {
+   "type": "calculer",
+   "suggestions": null
+  },
+  {
+   "type": "dire",
+   "texte": "euh les 17 mètres cest la largeur du toit pas le rampant le rampant il fait 6 mètres et jai deux pans",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "donnee",
+         "cle": "param:nb_pans",
+         "valeur": "2"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "mesure",
+         "element": "dit1:1",
+         "quantite": "204",
+         "unite": "m²"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "Compris : toit de 17 m de long, 2 pans avec des rampants de 6 m, donc 204 m² de zinc naturel à joint debout. Je te pose les dernières questions."
+   }
+  },
+  {
+   "type": "dire",
+   "texte": "ok mais y a que la bobine dans ma liste la je met pas de sous couche ni de crochets ni le faitage et les rives euh en zinc joint debout il me faut tout ca non",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "ajouter",
+         "texte": "sous-couche sous le zinc joint debout, pattes de fixation, faîtage et rives en zinc joint debout"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "retirer",
+         "element": "dit2:1"
+        },
+        {
+         "type": "element",
+         "mots": "natte de structure sous zinc",
+         "quantite": "204",
+         "unite": "m²"
+        },
+        {
+         "type": "element",
+         "mots": "rive zinc joint debout",
+         "quantite": "24",
+         "unite": "ml"
+        },
+        {
+         "type": "mesure",
+         "element": "dit2:2",
+         "quantite": "17",
+         "unite": "ml"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     },
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "mots",
+         "element": "dit2:2",
+         "mots": "faîtage zinc joint debout"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "Oui, tu as raison : j'ai ajouté la natte sous zinc sur 204 m², le faîtage zinc sur 17 m et les rives sur 24 m (4 rives de 6 m). Je te pose les dernières questions pour finir de chiffrer, à commencer par le façonnage."
+   }
+  },
+  {
+   "type": "dire",
+   "texte": "euh attend pourquoi autant de bobine neuf cent quatre vingt quatre mètres linéaires pour deux pans de six mètres sur dix sept ça fait deux cent quatre mètres carrés moi je suis plutôt vers cinq cents mètres de bande non",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "expliquer",
+      "entree": {
+       "article": "manque:line:dit1:1"
+      }
+     }
+    ],
+    "reponse": "Pour l'instant je n'ai encore aucune quantité de bobine : je pars bien sur tes 204 m² de zinc naturel à joint debout (2 pans de 6 m sur 17 m). Le métrage exact dépend du façonnage : dis-moi si tu façonnes toi-même en bobine ou si tu commandes des bacs façonnés."
+   }
+  },
+  {
+   "type": "dire",
+   "texte": "euh je façonne moi même en bobine hein j ai la plieuse sur le camion et les 17 mètres c est la largeur du toit pas la longueur les rampants font 6 mètres",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "repondre_question",
+      "entree": {
+       "cle": "param:faconnage@couverture-zinc-joint-debout__dit1-1",
+       "valeur": "1"
+      }
+     },
+     {
+      "nom": "repondre_question",
+      "entree": {
+       "cle": "param:faconnage@couverture-zinc-joint-debout__ia2-1",
+       "valeur": "1"
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     },
+     {
+      "nom": "repondre_question",
+      "entree": {
+       "question": "param:faconnage@couverture-zinc-joint-debout__dit1-1",
+       "valeur": "1"
+      }
+     },
+     {
+      "nom": "repondre_question",
+      "entree": {
+       "question": "param:faconnage@couverture-zinc-joint-debout__ia2-1",
+       "valeur": "1"
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "Compris : tu façonnes en bobine, toit de 17 m de large avec 2 rampants de 6 m, soit 204 m². J'ai 984 ml de bobine zinc naturel 0,65 mm en 500 de large, car je pars sur le bord de mer : dis-moi si c'est dans les terres, la bande serait plus large et le métrage plus court. Il reste le faîtage et la natte à chiffrer."
+   }
+  }
+ ],
+ "attendu": {
+  "liste": "- Bobine zinc naturel 0,65 mm, largeur 500 mm · 984 ml\n- Faîtage zinc joint debout · 17 ml · à chiffrer (Du métal au mètre sans largeur ni épaisseur : le fournisseur ne sait pas quoi charger.)\n- Natte de structure sous zinc · 204 m² · à chiffrer (Une surface en m² ne se charge pas dans un camion : il faut des pièces aux dimensions. Le fournisseur proposera pour cette mesure.)\nQuestions encore ouvertes : aucune",
+  "pdf": "Demande de prix — Matériaux\nLe chantier en bref\nAspect du zinc : zinc naturel, pans : Deux pans, longueur du rampant 6 m.\nChantier à bord de mer.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nBobine zinc naturel 0,65 mm, largeur 500 mm 984 m\n2. À préciser\n• Faîtage zinc joint debout · 17 ml\n• Natte de structure sous zinc · 204 m²\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
+ }
+}

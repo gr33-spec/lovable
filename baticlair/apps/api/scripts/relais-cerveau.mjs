@@ -31,11 +31,13 @@ switch (commande) {
     const r = JSON.parse(readFileSync(f(`resultat-${id}`), "utf8"));
     rmSync(f(`resultat-${id}`), { force: true });
     appendFileSync(join(couvreur, `${projet()}.journal.jsonl`), `${JSON.stringify({ outil: nom, entree, resultat: r.resultat })}\n`);
+    appendFileSync(join(couvreur, `${conv.replace(/[^\w-]/g, "_")}.cerveau.jsonl`), `${JSON.stringify({ outil: nom, entree })}\n`);
     sortir(r.resultat);
     break;
   }
   case "repondre":
     writeFileSync(f("fin"), JSON.stringify({ texte: reste.join(" ") }));
+    appendFileSync(join(couvreur, `${conv.replace(/[^\w-]/g, "_")}.cerveau.jsonl`), `${JSON.stringify({ reponse: reste.join(" ") })}\n`);
     sortir("Réponse envoyée.");
     break;
   default:

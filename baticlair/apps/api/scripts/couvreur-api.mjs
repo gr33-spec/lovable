@@ -11,6 +11,8 @@ const [dossier, api, commande, conv, ...reste] = process.argv.slice(2);
 mkdirSync(dossier, { recursive: true });
 const f = (x) => join(dossier, `${(conv ?? "").replace(/[^\w-]/g, "_")}.${x}`);
 const lire = (x, def = null) => (existsSync(f(x)) ? JSON.parse(readFileSync(f(x), "utf8")) : def);
+// L'enregistrement de la conversation (rejouée ensuite sans agent : `scripts/faux-couvreur-rejeu.mjs`).
+const etape = (e) => appendFileSync(f("etapes.jsonl"), `${JSON.stringify(e)}\n`);
 const ecrire = (x, v) => writeFileSync(f(x), JSON.stringify(v, null, 1));
 const sortir = (t) => process.stdout.write(`${t}\n`);
 
@@ -82,6 +84,7 @@ switch (commande) {
     const { json: p, status } = await appel("POST", "/v1/projects", { name: conv });
     if (status >= 300) throw new Error(`chantier : ${status} ${JSON.stringify(p)}`);
     ecrire("projet", p.id);
+    etape({ type: "nouveau", depart: reste[0] ? reste[0].split("/").pop() : null });
     if (reste[0]) {
       const brut = JSON.parse(readFileSync(reste[0], "utf8"));
       // Le repère « JEU-FC-<nom> » : le serveur de test rend la lecture réelle enregistrée de ce devis (jamais la lecture simulée).
@@ -104,6 +107,7 @@ switch (commande) {
     }
     const texte = reste.join(" ");
     fil("artisan", texte);
+    etape({ type: "dire", texte });
     ecrire("envoi", { texte });
     spawn(process.execPath, [process.argv[1], dossier, api, "_envoyer", conv], { detached: true, stdio: "ignore" }).unref();
     sortir("Message envoyé. Mobiiz réfléchit…");
@@ -142,6 +146,7 @@ switch (commande) {
     const { json: v } = await appel("GET", `/v1/quantitatifs/${id}?ecran=1`);
     const q = (v.questions ?? []).find((x) => x.id === question);
     const val = valeur === "null" ? null : valeur;
+    etape({ type: "toucher", question, valeur: val });
     const r = await appel("POST", `/v1/quantitatifs/${id}/reponses?ecran=1`, { reponses: [{ question, valeur: val, ...(q?.unite && val !== null && /^\d/.test(val) ? { unite: q.unite } : {}) }] });
     fil("ecran", `${q?.texte ?? question} → ${val === null ? "Je ne sais pas" : ((q?.boutons ?? []).find((b) => b.valeur === val)?.label ?? val)}`);
     if (r.status >= 300) sortir(`REFUSÉ : ${JSON.stringify(r.json).slice(0, 300)}`);
@@ -153,6 +158,7 @@ switch (commande) {
     await attendre();
     const id = lire("id");
     const choix = reste[0];
+    etape({ type: "calculer", suggestions: choix ?? null });
     const r = await appel("POST", `/v1/quantitatifs/${id}/calcul?ecran=1`, choix ? { reponses: [{ question: "suggestions:choisies", valeur: choix }] } : {});
     fil("ecran", `Calculer ma liste${choix ? ` (suggestions : ${choix})` : ""}`);
     if (r.status >= 300) sortir(`REFUSÉ : ${JSON.stringify(r.json).slice(0, 300)}`);
