@@ -208,12 +208,12 @@ async function passQuestions(page: Page) {
 test("un artisan crée son compte et son premier chantier depuis le +", async ({ page }) => {
   await signUp(page);
   await expect(page.getByText("Toitures Martin")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ma liste de matériaux" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
 
   // Le « + » : un nouveau chantier = déposer un fichier, rien d'autre à remplir (§48).
   // Recentrage (25 octobre 2026) : plus de « + » au centre de la barre ; le gros bouton « Nouveau chantier » de l'accueil.
   await page.goto("/");
-  await page.getByRole("link", { name: "Ma liste de matériaux" }).first().click();
+  await page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" }).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
   await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
   // Deux parcours reliés (Greg, 7 novembre 2026) : une conversation ; le « + » ouvre « Ajouter » (photo, document,
@@ -753,7 +753,7 @@ test("accueil : la prochaine action de chaque chantier ; plus de limite de chant
   await expect(page.getByText(/Comparer les offres|offres reçues|on avance/)).toHaveCount(0);
   // Recentrage (Greg, 25 octobre 2026, maquette) : l'accueil dit « Bonjour », le gros « Nouveau chantier », puis les
   // chantiers ; plus de bloc de la commande du mois (il vit dans l'onglet Regroupements).
-  await expect(page.getByRole("link", { name: "Ma liste de matériaux" })).toHaveAttribute("href", "/chantiers/nouveau");
+  await expect(page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
   await expect(page.getByRole("region", { name: /^Commande d/ })).toHaveCount(0);
 
   // RÈGLE CHANGÉE (Greg, 14 novembre 2026, recette B2 et B3) : plus de limite de chantiers ni d'écran « Ton essai est
@@ -2461,7 +2461,7 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   // 1. Les deux gros boutons.
   // Recentrage (25 octobre 2026) : plus de « + » au centre de la barre ; le gros bouton « Nouveau chantier » de l'accueil.
   await page.goto("/");
-  await page.getByRole("link", { name: "Ma liste de matériaux" }).first().click();
+  await page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" }).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
   await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
   // Deux parcours reliés (Greg, 7 novembre 2026) : une seule porte, la conversation ; le « + » ouvre « Ajouter ».
