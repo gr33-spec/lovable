@@ -143,20 +143,23 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(page.getByLabel("Épaisseur").getByRole("option", { name: "Standard fabricant" })).toBeAttached();
   await capture(page, "02-produit-a-preciser");
   await page.getByLabel("Épaisseur").selectOption("5");
-  // Greg, 22 novembre 2026 : la quantité se tape tout de suite, dans l'unité choisie, le conditionnement écrit dans la
-  // question ; « Continuer » le confirme (avant : « Confirmer 480 pièces par palette » à part, la quantité ensuite).
+  // RÈGLE CHANGÉE (Greg, 30 novembre 2026 : « Combien de palettes de 480 pièces ? » est faux) : l'ardoise se compte en
+  // ARDOISES ; plus de « Je compte en » ni de conditionnement écrit par Mobiiz : le négoce dit le sien dans son offre.
   await expect(page.getByText("Écris ta quantité pour continuer.")).toBeVisible();
-  const combien = page.getByLabel("Combien de palettes de 480 pièces ?");
-  await combien.fill("10");
+  await expect(page.getByRole("group", { name: "Je compte en" })).toHaveCount(0);
+  await expect(page.getByText(/palette|480/)).toHaveCount(0);
+  await expect(page.getByText("Le négoce indique son conditionnement dans son offre.")).toBeVisible();
+  const combien = page.getByLabel("Combien d’ardoises ?");
+  await combien.fill("4800");
   // Pendant la saisie, la barre « Continuer » se range ; le clavier refermé (« Terminé »), elle revient.
   await combien.blur();
-  await expect(page.getByText("10 palettes = 4 800 pièces")).toBeVisible();
+  await expect(page.getByText(/^4\s?800 ardoises$/).first()).toBeVisible();
   await capture(page, "03-produit-precis");
   await page.getByRole("button", { name: "Continuer" }).click();
   // 2. Livraison ou retrait (sessions : plus de date, le titre ne dit plus « pour quand »).
   await expect(page.getByRole("heading", { name: "Livraison ou retrait" })).toBeVisible();
   await expect(page.getByText("Ardoise naturelle 32 × 22 · Espagne · 1er choix · 5 mm").or(page.getByText("Ardoise naturelle", { exact: true })).first()).toBeVisible();
-  await expect(page.getByText("10 palettes = 4 800 pièces")).toBeVisible();
+  await expect(page.getByText(/^4\s?800 ardoises$/).first()).toBeVisible();
   await page.getByText("Livraison sur chantier").click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`12 rue du Port, ${zone().cp} ${zone().ville}`);
   // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
@@ -230,9 +233,9 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(b.page.getByRole("combobox")).toHaveCount(0);
   await expect(b.page.getByRole("definition").filter({ hasText: "32 × 22" })).toBeVisible();
   await capture(b.page, "08c-produit-verrouille");
-  // Recette du 18 novembre 2026 : rejoindre propose l'unité du total (les pièces), plus la palette d'office.
-  await b.page.getByLabel("Combien de pièces ?").fill("1920");
-  await b.page.getByLabel("Combien de pièces ?").blur();
+  // Rejoindre : la même unité pour tous, les ardoises (30 novembre 2026).
+  await b.page.getByLabel("Combien d’ardoises ?").fill("1920");
+  await b.page.getByLabel("Combien d’ardoises ?").blur();
   await b.page.getByRole("button", { name: "Continuer" }).click();
   await b.page.getByText("Retrait au dépôt").click();
   await b.page.getByText("Livraison sur chantier").click();
@@ -262,12 +265,12 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await page.goto(besoinUrl);
   await page.getByRole("button", { name: "Retirer ou modifier" }).click();
   await page.getByText("Quantité modifiée").click();
-  await page.getByLabel(/Nouvelle quantité/).fill("12");
-  await expect(page.getByText("= 5 760 pièces")).toBeVisible();
+  await expect(page.getByText("Nouvelle quantité (ardoises)")).toBeVisible();
+  await page.getByLabel(/Nouvelle quantité/).fill("5760");
   await capture(page, "11-modifier-quantite");
   await page.getByRole("button", { name: "Mettre à jour ma quantité" }).click();
   await expect(page.getByText("Quantité mise à jour. Ton besoin reste dans l'achat groupé.")).toBeVisible();
-  await expect(page.getByText("12 palettes = 5 760 pièces").first()).toBeVisible();
+  await expect(page.getByText(/^5\s?760 ardoises$/).first()).toBeVisible();
   // Sessions (Greg, 29 novembre 2026) : plus de date à changer, plus de reconfirmation ni d'offre saisie à la main ;
   // la suite (clôture, négoces, offre de session) est le parcours « sessions » (sessions-groupees.spec.ts).
   await b.ctx.close();
@@ -289,8 +292,8 @@ test("« Saisir un nouveau besoin » (Greg, 16 novembre 2026) : le même outil q
   await ecran.getByRole("button", { name: /^Ajouter « Ardoise naturelle 32x22 Espagne 1er choix 5 mm » tel que je l'écris/ }).click();
   await ecran.getByRole("button", { name: "Ajouter à la sélection" }).click();
   const maListe = ecran.getByRole("region", { name: "Ma liste en cours" });
-  await maListe.getByLabel("Quantité de Ardoise naturelle 32x22 Espagne 1er choix 5 mm").fill("10");
-  await maListe.getByLabel("Unité de Ardoise naturelle 32x22 Espagne 1er choix 5 mm").selectOption("palettes");
+  await maListe.getByLabel("Quantité de Ardoise naturelle 32x22 Espagne 1er choix 5 mm").fill("4800");
+  await maListe.getByLabel("Unité de Ardoise naturelle 32x22 Espagne 1er choix 5 mm").selectOption("pièces");
   await page.getByRole("button", { name: /^Continuer · 1 matériau$/ }).filter({ visible: true }).click();
   // La liste créée mène à l'écran où l'on coche ce que l'on groupe (et elle existe comme un quantitatif normal).
   await expect(page).toHaveURL(/\/achats-groupes\/quantitatif\/[0-9a-f-]{36}$/);
@@ -331,12 +334,12 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   await inscrire(page);
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
     lignes: [
-      { libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "10", unite: "palettes" },
+      { libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" },
       { libelle: "Crochets inox 100 mm", quantite: "950", unite: "u" },
       { libelle: "Liteaux", quantite: "300", unite: "m" },
       { libelle: "Ardoise naturelle 35x25 Espagne", quantite: "3000", unite: "pièces" },
       { libelle: "Gouttière zinc dév. 33", quantite: "40", unite: "m" },
-      { libelle: "Câble R2V 3G2,5", quantite: "6", unite: "couronnes" },
+      { libelle: "Câble R2V 3G2,5", quantite: "600", unite: "m" },
       { libelle: "Parpaing creux 20x20x50", quantite: "200", unite: "u" },
     ],
   });
@@ -403,12 +406,9 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   await page.getByLabel("Lieu de livraison (privé)").blur();
   // Mobiiz dit pour chaque article s'il rejoint un achat ouvert ou en ouvre un.
   await expect(page.getByText(/^(Rejoint un achat groupé ouvert|Entre dans la session de ton département)$/)).toHaveCount(2);
-  const conversions = page.getByRole("button", { name: /^Confirmer \d+ (pièces|m) par (palette|longueur)$/ });
-  await expect(conversions).toHaveCount(2);
-  await conversions.first().click();
-  await expect(conversions).toHaveCount(1);
-  await conversions.first().click();
-  await expect(page.getByText("Conditionnement confirmé.")).toHaveCount(2);
+  // ANCIEN SUPPRIMÉ (30 novembre 2026) : plus aucun conditionnement à confirmer ; chaque article dans son unité de base.
+  await expect(page.getByRole("button", { name: /^Confirmer \d+ .* par / })).toHaveCount(0);
+  await expect(page.getByText(/palette|Conditionnement/)).toHaveCount(0);
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
@@ -431,7 +431,7 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
 test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste cochable, la question est posée, « Non » ne change rien, « Oui » l'ajoute au besoin groupé", async ({ page }) => {
   test.setTimeout(180_000);
   await inscrire(page);
-  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "10", unite: "palettes" }] });
+  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" }] });
   expect(q.status).toBe(201);
   let courant = (await apiJson<{ questions: { id: string; boutons: { valeur: string }[] }[] }>(page, "GET", `/v1/quantitatifs/${q.body.id}`)).body;
   for (let i = 0; i < 15 && courant.questions.length > 0; i++) {
@@ -463,7 +463,7 @@ test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste co
   await expect(caseArticle).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Choisis des articles" })).toBeDisabled();
   // Sans le « oui », le serveur refuse et pose la même question, quoi qu'envoie l'écran.
-  const corps = { type: "ardoise", attributs: { format: "32x22", origine: "espagne", choix: "1", epaisseur: "5" }, quantite: 10, unite: "palette", parUnite: 480, conversionConfirmee: true, reception: "livraison", lieu: `3 rue des Ajoncs, ${zone().cp} ${zone().ville}`, dateBesoin: jourDans(40), projectId: q.body.projetId, articleKey: (await apiJson<{ lignes: { key: string }[] }>(page, "GET", `/v1/ag/projects/${q.body.projetId}/lignes`)).body.lignes[0]!.key };
+  const corps = { type: "ardoise", attributs: { format: "32x22", origine: "espagne", choix: "1", epaisseur: "5" }, quantite: 4800, unite: "piece", reception: "livraison", lieu: `3 rue des Ajoncs, ${zone().cp} ${zone().ville}`, dateBesoin: jourDans(40), projectId: q.body.projetId, articleKey: (await apiJson<{ lignes: { key: string }[] }>(page, "GET", `/v1/ag/projects/${q.body.projetId}/lignes`)).body.lignes[0]!.key };
   const refus = await apiJson<{ error: { details?: { reason?: string; message?: string; aConfirmer?: boolean; verification?: unknown } } }>(page, "POST", "/v1/ag/besoins", { confirmation: true, cleIdempotence: unique(), besoins: [corps] });
   expect(refus.status).toBeGreaterThanOrEqual(400);
   // « Oui » : l'article est coché, puis le parcours habituel jusqu'à la validation.
@@ -476,7 +476,6 @@ test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste co
   await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
   // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
   await page.getByLabel("Lieu de livraison (privé)").blur();
-  await page.getByRole("button", { name: /^Confirmer \d+ pièces par palette$/ }).click();
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();

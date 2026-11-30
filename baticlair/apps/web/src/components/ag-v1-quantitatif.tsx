@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CARTE, LigneZone, Note, VerificationEntreprise } from "@/components/ag-v1-commun";
-import { ChoixCaracteristiques, ConfirmerConditionnement } from "@/components/ag-v1-direct";
+import { ChoixCaracteristiques } from "@/components/ag-v1-direct";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
 import { CASE_PLUSIEURS_LIGNES, CASE_UNE_LIGNE_SESSION, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, PHRASE_ADRESSE_PRIVEE, zoneLisible, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
@@ -66,8 +66,6 @@ interface LigneChoisie {
   attributs: Record<string, string>;
   quantite: string;
   unite: string;
-  parUnite: number | null;
-  conversionConfirmee: boolean;
 }
 
 /**
@@ -178,7 +176,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
     setChoisies(
       lignes
         .filter((l) => coches.has(l.key) && l.selectionnable && l.produit && l.quantite)
-        .map((l) => ({ ligne: l, attributs: l.produit!.attributs, quantite: String(l.quantite!.valeur), unite: l.quantite!.unite, parUnite: l.quantite!.conditionnement?.parDefaut ?? null, conversionConfirmee: false })),
+        .map((l) => ({ ligne: l, attributs: l.produit!.attributs, quantite: String(l.quantite!.valeur), unite: l.quantite!.unite })),
     );
     setEtape("confirmer");
     window.scrollTo({ top: 0 });
@@ -215,7 +213,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   };
   const verification = !!reception && !!dateBesoin && choisies.some((c) => !compat[c.ligne.key]);
 
-  const pret = choisies.length > 0 && !!reception && lieu.trim().length >= 3 && !!dateBesoin && choisies.every((c) => Number(c.quantite.replace(",", ".")) > 0 && (!c.parUnite || c.conversionConfirmee) && (() => {
+  const pret = choisies.length > 0 && !!reception && lieu.trim().length >= 3 && !!dateBesoin && choisies.every((c) => Number(c.quantite.replace(",", ".")) > 0 && (() => {
     const k = compat[c.ligne.key];
     return !!k && k !== "erreur" && (!!k.compatible || k.ouverture.possible);
   })());
@@ -232,7 +230,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
           cleIdempotence,
           besoins: choisies.map((c) => {
             const k = compat[c.ligne.key] as CompatibiliteV1;
-            return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: Number(c.quantite.replace(",", ".")), unite: c.unite, parUnite: c.parUnite, conversionConfirmee: c.conversionConfirmee, ...(c.ligne.confirmation && ouiDejaEnvoye.has(c.ligne.key) ? { dejaEnvoyeConfirme: true } : {}), reception, lieu, dateBesoin, achatId: k.compatible?.id ?? null, projectId, articleKey: c.ligne.key };
+            return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: Number(c.quantite.replace(",", ".")), unite: c.unite, parUnite: null, conversionConfirmee: false, ...(c.ligne.confirmation && ouiDejaEnvoye.has(c.ligne.key) ? { dejaEnvoyeConfirme: true } : {}), reception, lieu, dateBesoin, achatId: k.compatible?.id ?? null, projectId, articleKey: c.ligne.key };
           }),
         },
       });
@@ -473,8 +471,6 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
       <ul aria-label="Besoins à confirmer" className="flex flex-col gap-3">
         {choisies.map((c, i) => {
           const produit = etat.produits.find((p) => p.type === c.ligne.produit!.type)!;
-          const cond = produit.conditionnements.find((x) => x.unite.code === c.unite) ?? null;
-          const q = Number(c.quantite.replace(",", "."));
           const k = compat[c.ligne.key];
           const maj = (v: Partial<LigneChoisie>) => setChoisies((cs) => cs.map((x, j) => (j === i ? { ...x, ...v } : x)));
           return (
@@ -486,11 +482,9 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                 </label>
                 <input id={`agq-q-${i}`} inputMode="decimal" value={c.quantite} onChange={(e) => maj({ quantite: e.target.value })} className={`${INPUT} w-28`} />
                 <span className="text-[15px]">
-                  {(cond?.unite ?? produit.unite).pluriel}
-                  {cond && c.parUnite && q > 0 ? ` = ${nf(q * c.parUnite)} ${produit.unite.pluriel}` : ""} · lot {libelleLot(c.ligne.lot)}
+                  {produit.unite.pluriel} · lot {libelleLot(c.ligne.lot)}
                 </span>
               </div>
-              {cond ? <ConfirmerConditionnement produit={produit} unite={c.unite} parUnite={c.parUnite} confirme={c.conversionConfirmee} onChange={(v) => maj({ parUnite: v.parUnite, conversionConfirmee: v.confirme })} /> : null}
               <p className="text-[15px] text-muted">
                 {etat.zone ? `Zone ${zoneLisible(etat.zone)}` : "Zone à renseigner"}
               </p>
@@ -542,10 +536,10 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                 : !pret
                   ? (() => {
                       // L'erreur qui reste nomme la ligne et le champ (lot E).
-                      const f = choisies.find((c) => !(Number(c.quantite.replace(",", ".")) > 0) || (c.parUnite && !c.conversionConfirmee) || compat[c.ligne.key] === "erreur");
+                      const f = choisies.find((c) => !(Number(c.quantite.replace(",", ".")) > 0) || compat[c.ligne.key] === "erreur");
                       if (!f) return "Vérifie chaque ligne.";
                       const nom = f.ligne.produit!.nom;
-                      return !(Number(f.quantite.replace(",", ".")) > 0) ? `« ${nom} » : indique la quantité.` : f.parUnite && !f.conversionConfirmee ? `« ${nom} » : confirme le conditionnement.` : `« ${nom} » : vérification impossible, réessaie.`;
+                      return !(Number(f.quantite.replace(",", ".")) > 0) ? `« ${nom} » : indique la quantité.` : `« ${nom} » : vérification impossible, réessaie.`;
                     })()
                 : !etat.verification.complete
                   ? "Complète la vérification ci-dessus : SIRET, e-mail, qualité."

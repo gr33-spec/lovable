@@ -2631,7 +2631,7 @@ model AchatGroupeV1 {
   dateBesoin              DateTime  @map("date_besoin") @db.Date
   ouvertJusquau           DateTime  @map("ouvert_jusquau") @db.Timestamptz(3)
   statut                  String    @default("ouvert")
-  /// Le conditionnement confirmé par qui a ouvert l'achat (« 1 palette = 480 pièces ») ; ceux qui rejoignent le confirment.
+  /// Plus utilisé depuis le 30 novembre 2026 : Mobiiz n'écrit aucun conditionnement, le négoce le donne dans son offre.
   conditionnementUnite    String?   @map("conditionnement_unite")
   conditionnementParUnite Decimal?  @map("conditionnement_par_unite") @db.Decimal(14, 3)
   reconfirmerAvant        DateTime? @map("reconfirmer_avant") @db.Timestamptz(3)

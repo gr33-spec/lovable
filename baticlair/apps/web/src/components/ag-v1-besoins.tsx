@@ -11,7 +11,6 @@ import { api, messageErreur, newActionKey } from "@/lib/api";
 import { dateCourte, dateLongue, zoneLisible, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
-const nf = (n: number) => n.toLocaleString("fr-FR").replace(/ | /g, " ");
 
 /** La ligne d'échéance d'un besoin, selon son statut (« Avant le 5 janvier, 18 h »…). */
 function echeance(b: BesoinV1): string | null {
@@ -269,10 +268,9 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
               {motif === "quantite" ? (
                 <div className="flex flex-col gap-2">
                   <label htmlFor="ag-nouvelle-q" className="text-[14px] font-semibold">
-                    Nouvelle quantité ({b.quantite.parUnite ? b.quantite.unite : b.quantite.reference.pluriel})
+                    Nouvelle quantité ({b.quantite.reference.pluriel})
                   </label>
                   <input id="ag-nouvelle-q" inputMode="decimal" value={quantite} onChange={(e) => setQuantite(e.target.value)} className={INPUT} />
-                  {b.quantite.parUnite && q > 0 ? <p className="text-[15px]">= {nf(q * b.quantite.parUnite)} {b.quantite.reference.pluriel}</p> : null}
                 </div>
               ) : null}
               {m?.geste === "retirer" ? (

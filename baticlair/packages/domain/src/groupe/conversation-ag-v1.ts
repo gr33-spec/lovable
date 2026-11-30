@@ -206,7 +206,7 @@ export function tourAchatGroupe(produits: readonly ProduitConv[], avant: BesoinC
   }
   if (b.quantite === null) {
     const u = produit.conditionnements[0]?.unite ?? produit.unite;
-    return { besoin: b, reponse: `${nomDuBesoin(produit, b.attributs)}. Combien de ${u.pluriel} ?`, suggestions: [], complet: false };
+    return { besoin: b, reponse: `${nomDuBesoin(produit, b.attributs)}. Combien ${/^[aeiouyéèêh]/i.test(u.pluriel) ? "d'" : "de "}${u.pluriel} ?`, suggestions: [], complet: false };
   }
   if (!b.reception) return { besoin: b, reponse: "Livraison sur chantier ou retrait au dépôt ?", suggestions: ["Livraison sur chantier", "Retrait au dépôt"], complet: false };
   if (!b.dateBesoin) return { besoin: b, reponse: "Pour quand en as-tu besoin ?", suggestions: ["Dans 3 semaines", "Dans 1 mois", "Dans 2 mois"], complet: false };

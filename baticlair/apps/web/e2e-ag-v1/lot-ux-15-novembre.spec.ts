@@ -133,8 +133,6 @@ test("un besoin groupé publié : pas de date à choisir (session), puis l'accue
   await expect(page.getByText(/^Pas de date à choisir/)).toBeVisible();
   await expect(page.getByText(/^(Entre dans la session de ton département|Rejoint un achat groupé ouvert)$/)).toBeVisible();
   await expect(page.getByText(/Clôture de la session le/)).toBeVisible();
-  const cond = page.getByRole("button", { name: /^Confirmer \d+ pièces par palette/ });
-  if (await cond.count()) await cond.click();
   await page.getByRole("checkbox", { name: /Je confirme que cette quantité correspond à un besoin réel/ }).check();
   const publier = page.getByRole("button", { name: "Publier mon besoin", exact: true });
   await expect(publier).toBeEnabled();

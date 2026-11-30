@@ -52,23 +52,6 @@ async function hautDesBarres(page: Page): Promise<number> {
   });
 }
 
-/** Fait défiler pour que `l` touche le haut des barres du bas : ce qui s'ouvre juste dessous naît caché. */
-async function auRasDesBarres(page: Page, l: Locator) {
-  await l.scrollIntoViewIfNeeded();
-  const r = (await l.boundingBox())!;
-  const barres = await hautDesBarres(page);
-  await page.evaluate((d) => window.scrollBy(0, d), r.y + r.height - barres + 2);
-  await page.waitForTimeout(200);
-  // La page garde la place en bas (Greg, 22 novembre 2026) : on peut toujours amener un élément contre les barres.
-  const apres = (await l.boundingBox())!;
-  expect(Math.abs(apres.y + apres.height - (await hautDesBarres(page)))).toBeLessThanOrEqual(6);
-}
-
-/** Un toucher de doigt sur l'élément, sans le défilement que le robot de test ferait avant (le vrai téléphone ne le fait pas). */
-async function toucher(l: Locator) {
-  await l.dispatchEvent("click");
-}
-
 async function auDessusDesBarres(page: Page, l: Locator) {
   await expect
     .poll(async () => {
@@ -78,7 +61,7 @@ async function auDessusDesBarres(page: Page, l: Locator) {
     .toBe(true);
 }
 
-test("petit iPhone : toucher « longueurs » ouvre aussitôt « Combien de longueurs de … ? », au-dessus de « Continuer », et la case prend la saisie ; rien n'est coincé sous les barres", async ({ page }, info) => {
+test("petit iPhone : la quantité en mètres, au-dessus de « Continuer », la case prend la saisie ; rien n'est coincé sous les barres", async ({ page }, info) => {
   test.skip(info.project.name !== "iphone-se", "Le petit iPhone est le cas qui cache le plus.");
   await inscrire(page);
   await page.goto("/achats-groupes/nouveau?type=gouttiere");
@@ -86,15 +69,14 @@ test("petit iPhone : toucher « longueurs » ouvre aussitôt « Combien de longu
   await expect(page.getByRole("heading", { name: "Choisis précisément le produit" })).toBeVisible();
   await page.getByLabel("Matière").selectOption("zinc");
   await page.getByLabel("Développé").selectOption("33");
-  // Comme sur le téléphone de Greg : le choix est tout en bas de ce qui se voit, juste au-dessus de la barre « Continuer ».
-  const longueurs = page.getByRole("group", { name: "Je compte en" }).getByText("longueurs", { exact: true });
-  await auRasDesBarres(page, longueurs);
-  await toucher(longueurs);
-  // La question de la quantité, dans l'unité choisie, est là et la case a la main (Greg, 22 novembre 2026).
-  const champ = page.getByLabel(/^Combien de longueurs de [\d,]+ m \?$/);
+  // ANCIEN SUPPRIMÉ (Greg, 30 novembre 2026) : plus de « Je compte en » ni de « longueurs de 4 m » écrites par Mobiiz ;
+  // la gouttière se compte en mètres, le négoce dit son conditionnement.
+  await expect(page.getByRole("group", { name: "Je compte en" })).toHaveCount(0);
+  const champ = page.getByLabel("Combien de mètres ?");
+  await champ.click();
   await expect(champ).toBeFocused();
-  await champ.fill("12");
-  await expect(page.getByRole("status").filter({ hasText: /^12 longueurs = [\d\s,]+ m$/ })).toBeVisible();
+  await champ.fill("48");
+  await expect(page.getByRole("status").filter({ hasText: /^48 m$/ })).toBeVisible();
   // Pendant la saisie, la barre « Continuer » se range : jamais une barre qui flotte au milieu de l'écran.
   await expect(page.locator("[data-barre-action]")).toHaveCSS("opacity", "0");
   await champ.blur();
@@ -106,20 +88,18 @@ test("petit iPhone : toucher « longueurs » ouvre aussitôt « Combien de longu
   await auDessusDesBarres(page, page.getByRole("link", { name: "Je ne trouve pas mon produit" }));
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { name: "Livraison ou retrait" })).toBeVisible();
-  await expect(page.getByText(/^12 longueurs = /)).toBeVisible();
+  await expect(page.getByText(/^48 m$/).first()).toBeVisible();
 });
 
-test("petit iPhone : « Ajoute ta quantité » (produit verrouillé), en longueurs : la quantité d'abord, et le lien « Pas exactement ton produit ? » se lit au-dessus des barres", async ({ page }, info) => {
+test("petit iPhone : « Ajoute ta quantité » (produit verrouillé), en mètres : la quantité d'abord, et le lien « Pas exactement ton produit ? » se lit au-dessus des barres", async ({ page }, info) => {
   test.skip(info.project.name !== "iphone-se", "Le petit iPhone est le cas qui cache le plus.");
   await inscrire(page);
   // L'écran verrouillé, comme depuis la carte d'un achat ouvert par d'autres.
   await page.goto("/achats-groupes/nouveau?type=gouttiere&matiere=zinc&developpe=33&achat=verrouille");
   await zoneDuGeste(page);
   await expect(page.getByRole("heading", { name: "Ajoute ta quantité" })).toBeVisible();
-  const longueurs = page.getByRole("group", { name: "Je compte en" }).getByText("longueurs", { exact: true });
-  await auRasDesBarres(page, longueurs);
-  await toucher(longueurs);
-  const champ = page.getByLabel(/^Combien de longueurs de [\d,]+ m \?$/);
+  const champ = page.getByLabel("Combien de mètres ?");
+  await champ.click();
   await expect(champ).toBeFocused();
   await champ.blur();
   await auDessusDesBarres(page, champ);

@@ -249,7 +249,7 @@ export const offreLigneSchema = z.object({
   referenceId: z.string().min(1),
   /** Prix HT dans l'unité de comparaison de la référence (au mille, au mètre…). */
   prixUnitaireHt: z.number().positive().max(1_000_000).nullable(),
-  /** L'unité de vente et le conditionnement (« palette de 480 », « botte de 10 × 4 m »). */
+  /** L'unité de vente et le conditionnement, tels que le négoce les écrit (c'est lui qui les donne, jamais Mobiiz). */
   conditionnement: z.string().trim().max(120).default(""),
   disponibilite: z.enum(DISPONIBILITES).nullable(),
   delaiJours: z.number().int().min(0).max(120).nullable().default(null),

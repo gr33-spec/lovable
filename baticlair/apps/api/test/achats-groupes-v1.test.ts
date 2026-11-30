@@ -66,7 +66,7 @@ async function entreprise(email: string, nom = "Toitures", options: { declarer?:
   return { agent, companyId, email };
 }
 
-const besoin = (b: Partial<Record<string, unknown>> = {}) => ({ ...ARDOISE, quantite: 10, unite: "palette", parUnite: 480, conversionConfirmee: true, reception: "livraison", lieu: ADRESSE, dateBesoin: jour(40), ...b });
+const besoin = (b: Partial<Record<string, unknown>> = {}) => ({ ...ARDOISE, quantite: 4800, unite: "piece", parUnite: null, conversionConfirmee: false, reception: "livraison", lieu: ADRESSE, dateBesoin: jour(40), ...b });
 const confirmer = (agent: Agent, besoins: Record<string, unknown>[], cleIdempotence = cle()) => agent.post("/v1/ag/besoins").send({ besoins, confirmation: true, cleIdempotence });
 
 /** Une liste tapée à la main, validée, dans un chantier de l'entreprise. */
@@ -102,7 +102,7 @@ describe("entrée directe par produit", () => {
     expect(etat.raisons.map((r: { libelle: string }) => r.libelle)).not.toContain("Ma zone est différente");
   });
 
-  it("caractéristique manquante : refus qui dit quoi préciser ; conversion non confirmée : refus", async () => {
+  it("caractéristique manquante : refus qui dit quoi préciser ; une unité autre que celle du produit : refus", async () => {
     const a = await entreprise("a@toitures.fr");
     // RÈGLE CHANGÉE (Greg, 15 novembre 2026, lot D) : l'épaisseur d'une ardoise est recommandée, elle ne bloque plus ; sans
     // elle, le produit est « à préciser », jamais avec une valeur inventée. Une caractéristique obligatoire bloque toujours.
@@ -114,22 +114,34 @@ describe("entrée directe par produit", () => {
     expect(manque.body.error.details.message).toBe("À préciser : choix manquant. Précise-les pour rejoindre un achat groupé.");
     // Sessions (29 novembre 2026) : plus de date choisie, donc plus de « Date proche » ni de refus pour une date.
     expect((await a.agent.post("/v1/ag/compatibilite").send({ ...ARDOISE, reception: "livraison", dateBesoin: jour(5) }).expect(200)).body).toMatchObject({ ouverture: { possible: true }, urgent: null });
-    const conv = await confirmer(a.agent, [besoin({ conversionConfirmee: false })]);
+    // Ancien supprimé (30 novembre 2026) : plus de « conversion à confirmer » ; une autre unité que l'ardoise est refusée.
+    const conv = await confirmer(a.agent, [besoin({ quantite: 10, unite: "palette", parUnite: 480, conversionConfirmee: true })]);
     expect(conv.status).toBe(400);
-    expect(conv.body.error.details.reason).toBe("conversion_non_confirmee");
+    expect(conv.body.error.details).toMatchObject({ reason: "unite", message: "La quantité de « Ardoise naturelle 32 × 22 · Espagne · 1er choix · 5 mm » doit être en ardoises." });
     expect(await ctx.prisma.besoinGroupeV1.count()).toBe(0);
   });
 
-  it("aucun achat compatible : on l'ouvre ; la quantité de référence reste en pièces (10 palettes = 4 800 pièces)", async () => {
+  it("aucun achat compatible : on l'ouvre ; l'ardoise se compte en ardoises (4 800 ardoises)", async () => {
     const a = await entreprise("a@toitures.fr");
     const c = (await a.agent.post("/v1/ag/compatibilite").send({ ...ARDOISE, reception: "livraison", dateBesoin: jour(40) }).expect(200)).body;
     expect(c.compatible).toBeNull();
     expect(c.produit.nom).toBe("Ardoise naturelle 32 × 22 · Espagne · 1er choix · 5 mm");
     expect(c.ouverture.possible).toBe(true);
     const r = (await confirmer(a.agent, [besoin()]).expect(201)).body;
-    expect(r.besoins[0]).toMatchObject({ statut: { libelle: "Session ouverte" }, quantite: { valeur: 4800, lisible: "10 palettes = 4 800 pièces" } });
+    expect(r.besoins[0]).toMatchObject({ statut: { libelle: "Session ouverte" }, quantite: { valeur: 4800, lisible: expect.stringMatching(/^4\s?800 ardoises$/u) } });
     const h = await ctx.prisma.historiqueBesoinGroupeV1.findMany();
     expect(h.map((x) => x.type)).toEqual(["session"]);
+  });
+
+  it("ANCIEN SUPPRIMÉ (Greg, 30 novembre 2026 : « palettes de 480 » est faux) : une ardoise en palettes est refusée ; aucun conditionnement n'est proposé", async () => {
+    const a = await entreprise("palette@toitures.fr");
+    const refus = await confirmer(a.agent, [besoin({ quantite: 10, unite: "palette", parUnite: 480, conversionConfirmee: true })]);
+    expect(refus.status).toBe(400);
+    expect(JSON.stringify(refus.body)).toMatch(/unite/);
+    expect(await ctx.prisma.besoinGroupeV1.count()).toBe(0);
+    const c = (await a.agent.post("/v1/ag/compatibilite").send({ ...ARDOISE, reception: "livraison", dateBesoin: jour(40) }).expect(200)).body;
+    expect(JSON.stringify(c)).not.toMatch(/palette|480/);
+    expect(JSON.stringify((await a.agent.get("/v1/ag/etat").expect(200)).body)).not.toMatch(/palettes? de 480|"parDefaut":480/);
   });
 
   it("opérations répétées : la même confirmation renvoyée ne crée rien de plus", async () => {
@@ -187,24 +199,24 @@ describe("isolation entre entreprises", () => {
     expect((await b.agent.put(`/v1/ag/projects/${projectId}/lignes/x/lot`).send({ lot: "bois" })).status).toBe(404);
   });
 
-  it("plusieurs entreprises : le total seulement (palettes), jamais un nom ni la quantité de chacune (anonymes par défaut, 28 novembre 2026) ; les autres participants sont prévenus dans la cloche", async () => {
+  it("plusieurs entreprises : le total seulement (en ardoises), jamais un nom ni la quantité de chacune (anonymes par défaut, 28 novembre 2026) ; les autres participants sont prévenus dans la cloche", async () => {
     const agents = [];
     for (const i of [1, 2, 3, 4, 5]) agents.push(await entreprise(`e${i}@toitures.fr`, `Toitures E${i}`));
     const premier = (await confirmer(agents[0]!.agent, [besoin()]).expect(201)).body.besoins[0];
-    await confirmer(agents[1]!.agent, [besoin({ quantite: 4, achatId: premier.achat.id })]).expect(201);
+    await confirmer(agents[1]!.agent, [besoin({ quantite: 1920, achatId: premier.achat.id })]).expect(201);
     // À deux entreprises : toujours « En cours de regroupement », et « depuis ta publication » ne dit aucune quantité.
     const aDeux = (await agents[0]!.agent.get(`/v1/ag/besoins/${premier.id}`).expect(200)).body;
     expect(aDeux.achat.volumes.principale).toBe("En cours de regroupement");
     expect(aDeux.depuisPublication).toEqual({ entreprises: 1, quantite: null });
-    for (const e of agents.slice(2)) await confirmer(e.agent, [besoin({ quantite: 4, achatId: premier.achat.id })]).expect(201);
+    for (const e of agents.slice(2)) await confirmer(e.agent, [besoin({ quantite: 1920, achatId: premier.achat.id })]).expect(201);
     const vu = (await agents[1]!.agent.get("/v1/ag/achats").expect(200)).body.achats[0];
     // Sessions : jamais « À reconfirmer » (pas de reconfirmation).
-    expect(vu.volumes).toMatchObject({ principale: "12 480 pièces de besoins confirmés par 5 entreprises", sous: null });
+    expect(vu.volumes).toMatchObject({ principale: expect.stringMatching(/^12\s?480 ardoises de besoins confirmés par 5 entreprises$/u), sous: null });
     expect(JSON.stringify(vu)).not.toMatch(/"quantite"|companyId|"lieu"|Toitures|"noms"/);
-    expect(vu.resume).toMatchObject({ entreprises: 5, volume: "12 480 pièces", regroupement: false });
+    expect(vu.resume).toMatchObject({ entreprises: 5, volume: expect.stringMatching(/^12\s?480 ardoises$/u), regroupement: false });
     // Lot H : « +… depuis ta publication » pour le créateur, et une alerte courte, réelle, sans nom, une seule par tranche.
     const mien = (await agents[0]!.agent.get(`/v1/ag/besoins/${premier.id}`).expect(200)).body;
-    expect(mien.depuisPublication).toEqual({ entreprises: 4, quantite: "+7 680 pièces" });
+    expect(mien.depuisPublication).toEqual({ entreprises: 4, quantite: expect.stringMatching(/^\+7\s?680 ardoises$/u) });
     const alertes = await ctx.prisma.alerteCourte.findMany({ where: { companyId: agents[0]!.companyId, cle: { startsWith: "ag-rejoint:" } } });
     expect(alertes).toHaveLength(1);
     expect(alertes[0]).toMatchObject({ titre: "Une entreprise vient de rejoindre ton besoin", href: `/achats-groupes/besoins/${premier.id}`, categorie: "groupe" });
@@ -231,7 +243,7 @@ describe("depuis un quantitatif : une ligne, un seul circuit", () => {
   it("une ligne d'achat groupé ne part pas en demande individuelle ; une ligne envoyée rejoint un achat groupé seulement après un « oui »", async () => {
     const a = await entreprise("a@toitures.fr");
     const { projectId, lignes } = await liste(a.agent, [
-      { libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "10", unite: "palettes" },
+      { libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" },
       { libelle: "Gouttière zinc dév. 33", quantite: "40", unite: "m" },
     ]);
     const ardoise = lignes.find((l) => /Ardoise/.test(l.designation))!;
@@ -274,7 +286,7 @@ describe("depuis un quantitatif : une ligne, un seul circuit", () => {
 
   it("une demande d'une ligne retirée de l'achat groupé redevient possible", async () => {
     const a = await entreprise("a@toitures.fr");
-    const { projectId, lignes } = await liste(a.agent, [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "10", unite: "palettes" }]);
+    const { projectId, lignes } = await liste(a.agent, [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" }]);
     const b = (await confirmer(a.agent, [besoin({ projectId, articleKey: lignes[0]!.key })]).expect(201)).body.besoins[0];
     await a.agent.post(`/v1/ag/besoins/${b.id}/retrait`).send({ motif: "autrement" }).expect(200);
     const s = (await a.agent.post("/v1/suppliers").send({ name: "Kerbrat", email: "devis@kerbrat.example" }).expect(201)).body;
@@ -291,7 +303,7 @@ describe("double engagement simultané : demande individuelle contre achat group
    */
   async function preparer(n: number) {
     const a = await entreprise(`course${n}@toitures.fr`, `Toitures Course ${n}`);
-    const { projectId, lignes } = await liste(a.agent, [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "10", unite: "palettes" }]);
+    const { projectId, lignes } = await liste(a.agent, [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" }]);
     const key = lignes[0]!.key;
     const s = (await a.agent.post("/v1/suppliers").send({ name: "Kerbrat", email: `devis${n}@kerbrat.example` }).expect(201)).body;
     const demande = (await a.agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s.id], articles: [key] }).expect(201)).body;

@@ -91,6 +91,22 @@ ajouté. La réacceptation des conditions négoces à une version majeure ne se 
 n'est plus vérifiée nulle part. Tranché par Greg (30 novembre 2026) : case obligatoire « J'accepte les conditions » sur la
 page de chiffrage, redemandée à chaque version majeure (test `apps/api/test/conditions-negoce-chiffrage.test.ts`).
 
+## Conditionnements du groupé (Greg, 30 novembre 2026 : « Combien de palettes de 480 pièces ? » est faux)
+
+Règle changée : avant, Mobiiz écrivait un conditionnement par produit du groupé (sans source) ; maintenant, l'unité de
+base du métier, et le négoce donne son conditionnement dans son offre. Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| « Je compte en palettes / pièces » (et longueurs, bottes, paquets, couronnes, pots) | `ag-v1-direct.tsx` | e2e `achats-groupes-v1.spec.ts` (aucun groupe « Je compte en »), `ce-qui-apparait-se-voit.spec.ts` |
+| « Combien de palettes de 480 pièces ? », « Pas 480 pièces par palette chez toi ? Corriger » | `ag-v1-direct.tsx` (`CombienEn`) | e2e : « Combien d’ardoises ? », aucun texte « palette » ni « 480 » |
+| Bloc « Conditionnement » à confirmer (« Confirmer 480 pièces par palette », « Conditionnement confirmé ») | `ConfirmerConditionnement`, `ag-v1-quantitatif.tsx` | e2e « depuis un quantitatif tapé » (aucun bouton « Confirmer … par ») |
+| « = N pièces » sous « Nouvelle quantité » | `ag-v1-besoins.tsx` | e2e « Nouvelle quantité (ardoises) » |
+| Les 10 conditionnements du catalogue du groupé (ardoise 480, tuile, gouttière 4 m, liteau et contre-liteau en bottes, volige en paquets, ardoise fibres-ciment en palettes, câble en couronnes de 100 m, peinture en pots de 15 L) | `PRODUITS_V1` (domaine) | domaine `achats-groupes-v1.test.ts` (« ANCIEN SUPPRIMÉ » : aucun conditionnement, ni « 480 » ni « palette ») |
+| Refus « conversion non confirmée » ; un besoin en palettes | serveur `achats-groupes-v1.service.ts` | API `achats-groupes-v1.test.ts` : une ardoise en palettes est refusée (400 `unite`) |
+| Besoins et achats déjà enregistrés en conditionnement | base (migration `20261130140000_groupe_sans_conditionnement`, UPDATE seulement) | quantité saisie = quantité de base, conditionnement vidé |
+| Phrase « 10 palettes d'ardoise… » prise pour une quantité dans la conversation | `conversation-ag-v1.ts` | domaine `conversation-ag-v1.test.ts` (« Combien d'ardoises ? ») |
+
 ## Règle permanente (COORDINATION.md)
 
 À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,

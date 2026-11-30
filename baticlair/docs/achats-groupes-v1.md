@@ -14,7 +14,7 @@ reste exactement celle de test.mobiiz.fr.
 | Un achat groupé | UN produit précis (clé stricte de ses caractéristiques indispensables), une zone, un mode de réception, une période (date de besoin ± 14 jours). |
 | Zone | Le département de l'entreprise (code postal de son adresse). Pas de département voisin ni de rayon, non modifiable. « Ma zone est différente » n'est plus une raison proposée. |
 | Produits autorisés | Liste blanche : ardoise naturelle (format, origine, choix, épaisseur), tuile (marque, modèle, teinte), fenêtre de toit (gamme, taille), écran sous-toiture (surface du rouleau), gouttière (matière, développé), isolant (matière, épaisseur), liteaux (section, essence), OSB (épaisseur, format), câble R2V (section). Les autres familles restent dans le quantitatif : « Pas encore ouvert aux achats groupés ». |
-| Conditionnement | La quantité de référence reste dans l'unité du produit (pièces, m, rouleaux…). La conversion (« 1 palette = 480 pièces », « longueurs de 4 m ») est toujours confirmée ou corrigée par l'artisan ; jamais supposée. Ceux qui rejoignent un achat confirment le conditionnement de l'achat. |
+| Conditionnement | RÈGLE CHANGÉE (Greg, 30 novembre 2026) : la quantité se dit dans l'unité de base du produit (ardoises, m, m², litres), jamais dans un conditionnement écrit par Mobiiz ; c'est le négoce qui indique le sien dans son offre. Avant : « palettes de 480 », « longueurs de 4 m », bottes, paquets, couronnes de 100 m, pots de 15 L, à confirmer par l'artisan. Une liste qui écrit elle-même son contenu (« longueurs de 4 m » pour une gouttière en mètres) se convertit avec ses mots. |
 | Fragmentation | Un nouvel achat ne s'ouvre que si aucun achat compatible n'existe (le serveur refuse : « Ce besoin est identique : rejoins cet achat groupé pour ne pas diviser les volumes. »), même sous deux ouvertures simultanées (verrou par produit, zone, réception). |
 | Une ligne, un seul circuit | Une ligne de quantitatif engagée dans une demande individuelle envoyée n'entre jamais dans un achat groupé ; une ligne d'achat groupé ne part jamais en demande individuelle (création ou envoi refusés, avec les lignes nommées) ; une ligne commandée n'a plus de circuit ; une ligne surveillée peut rejoindre (la veille s'arrête, gardée dans l'historique). Index unique partiel : une ligne, un besoin actif. |
 | Double engagement simultané | Un verrou de transaction PostgreSQL commun par chantier (`pg_advisory_xact_lock`, `avecVerrouCircuit` dans `platform/cycle/lignes.ts`) : l'envoi d'une demande individuelle le prend avant de vérifier et le garde jusqu'à « envoyée » (mail compris) ; la confirmation d'un besoin d'achat groupé le prend en tête de sa transaction. L'un attend l'autre puis refuse (409). Test concurrent dans les deux ordres. |
@@ -48,8 +48,8 @@ reste exactement celle de test.mobiiz.fr.
    adresse avec code postal des Côtes-d'Armor et le SIRET ; vérifier l'e-mail par le lien reçu.
 2. Onglet « Achat en gros » : l'accueil V1 (phrase, recherche, filtres, « Mon département Côtes-d'Armor (22) »).
 3. Chercher « ardoise » → Ardoise naturelle. Choisir 32 × 22, Espagne, 1er choix ; voir « Précise l'épaisseur… » et
-   « Continuer » grisé ; choisir 5 mm ; « Confirmer 480 pièces par palette » ; Continuer.
-4. 10 palettes (voir « 10 palettes = 4 800 pièces »), Livraison sur chantier, une adresse, une date à plus de 3 semaines.
+   « Continuer » grisé ; choisir 5 mm ; « Combien d’ardoises ? » : 4800 ; Continuer.
+4. Livraison sur chantier, une adresse, une date à plus de 3 semaines.
 5. « Aucun achat groupé compatible pour le moment » → « Ouvrir cet achat groupé » → « Ton entreprise » : Dirigeant,
    Enregistrer, Continuer → cocher la case → « Confirmer mon besoin » → « Besoin confirmé ».
 6. Second compte (autre e-mail, même département) : la carte de l'achat sur l'accueil → même produit prérempli →

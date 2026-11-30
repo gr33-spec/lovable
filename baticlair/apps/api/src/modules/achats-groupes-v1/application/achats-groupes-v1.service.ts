@@ -33,7 +33,6 @@ import {
   PRODUITS_V1,
   quantiteAvecConversion,
   quantiteLisible,
-  quantiteReference,
   RAISONS_NE_CONVIENT_PAS,
   statutAfficheV1,
   transitionV1,
@@ -339,14 +338,11 @@ export class AchatsGroupesV1Service {
     const maintenant = this.now();
     const prepares = input.besoins.map((b) => {
       const { p, cle, nom } = this.produitValide(b.type, b.attributs);
-      const code = b.unite;
-      const enReference = code === p.unite.code;
-      const cond = p.conditionnements.find((c) => c.unite.code === code);
-      if (!enReference && !cond) throw validationFailed("Unit not allowed", { reason: "unite", message: `La quantité de « ${nom} » doit être en ${p.unite.pluriel}${p.conditionnements.length ? ` ou en ${p.conditionnements.map((c) => c.unite.pluriel).join(", ")}` : ""}.` });
-      if (cond && (!b.parUnite || b.parUnite <= 0)) throw validationFailed("Packaging required", { reason: "conditionnement", message: `Indique combien de ${p.unite.pluriel} contient 1 ${cond.unite.singulier}.` });
-      if (cond && !b.conversionConfirmee) throw validationFailed("Packaging must be confirmed", { reason: "conversion_non_confirmee", message: `Confirme ${b.parUnite} ${p.unite.pluriel} par ${cond.unite.singulier} (ou corrige-le) : une conversion n'est jamais supposée.` });
+      // RÈGLE CHANGÉE (Greg, 30 novembre 2026 : « palettes de 480 » était faux) : la quantité se dit dans l'unité de base
+      // du produit (ardoises, mètres, m², litres), jamais dans un conditionnement écrit par Mobiiz ; le négoce dit le sien.
+      if (b.unite !== p.unite.code) throw validationFailed("Unit not allowed", { reason: "unite", message: `La quantité de « ${nom} » doit être en ${p.unite.pluriel}.` });
       if (!b.lieu.trim()) throw validationFailed("Delivery place required", { reason: "lieu_requis", message: "Indique le lieu de livraison ou de retrait." });
-      return { b, p, cle, nom, parUnite: cond ? b.parUnite : null, quantiteRef: quantiteReference(b.quantite, cond ? b.parUnite : null) };
+      return { b, p, cle, nom, quantiteRef: b.quantite };
     });
     // Deux lignes identiques dans la même confirmation ne divisent pas les volumes : refus, la quantité se met sur une seule.
     const vues = new Set<string>();
@@ -396,8 +392,8 @@ export class AchatsGroupesV1Service {
               quantite: x.quantiteRef,
               quantiteSaisie: b.quantite,
               uniteSaisie: b.unite,
-              parUnite: x.parUnite,
-              conversionConfirmeeLe: x.parUnite ? maintenant : null,
+              parUnite: null,
+              conversionConfirmeeLe: null,
               reception: b.reception,
               lieu: b.lieu.trim(),
               contraintes: b.contraintes?.trim() || null,
@@ -505,12 +501,10 @@ export class AchatsGroupesV1Service {
   /** « Mettre à jour ma quantité » : ne retire jamais le besoin ; après la consultation, transmis aux négoces concernés. */
   modifierQuantite(tenant: TenantContext, id: string, q: { quantite: number; parUnite: number | null; conversionConfirmee: boolean }) {
     return this.geste(tenant, id, "modifier_quantite", async (tx, b, transmis) => {
-      const conditionne = !!b.parUnite;
-      const parUnite = conditionne ? (q.parUnite ?? Number(b.parUnite)) : null;
-      if (conditionne && parUnite !== Number(b.parUnite) && !q.conversionConfirmee) throw validationFailed("Packaging must be confirmed", { reason: "conversion_non_confirmee", message: "Confirme le nouveau conditionnement : une conversion n'est jamais supposée." });
-      const quantite = quantiteReference(q.quantite, parUnite);
+      // Unité de base seulement (30 novembre 2026) : la quantité saisie est la quantité.
+      const quantite = q.quantite;
       const avant = { quantite: Number(b.quantite), saisie: Number(b.quantiteSaisie) };
-      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { quantite, quantiteSaisie: q.quantite, parUnite, ...(conditionne && parUnite !== Number(b.parUnite) ? { conversionConfirmeeLe: this.now() } : {}) } });
+      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { quantite, quantiteSaisie: q.quantite, parUnite: null } });
       if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { increment: quantite - avant.quantite } } });
       await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "quantite_modifiee", transmis, detail: { avant: avant.saisie, apres: q.quantite, motif: "quantite" } } });
     });
