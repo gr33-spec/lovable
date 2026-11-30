@@ -1132,7 +1132,8 @@ export const RATIO = "ratio:";
  * bloquent à part (`applyRuleConfirmations`).
  */
 function sendable(toBuy: readonly PurchaseItem[], toQuote: readonly ToQuoteItem[], questions: readonly Decision[]): boolean {
-  return toBuy.length + toQuote.length > 0 && questions.every((q) => q.lineIds.length === 0 && !q.question) && toBuy.every((b) => b.state === "ready");
+  // La commune du chantier (Greg, 30 novembre 2026) ne bloque pas l'envoi : sans elle, l'hypothèse est dite sur la ligne.
+  return toBuy.length + toQuote.length > 0 && questions.every((q) => q.lineIds.length === 0 && (!q.question || q.question.key === "chantier:commune")) && toBuy.every((b) => b.state === "ready");
 }
 
 /** « Quantité à confirmer : colle 4 kg/m², pertes 10 % » (§47.3). */

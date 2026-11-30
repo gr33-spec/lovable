@@ -19862,6 +19862,9 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
+          "requires": [
+            "longueur_rampant"
+          ],
           "aVerifier": "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
           "version": 1
         },
@@ -19880,6 +19883,9 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
+          "requires": [
+            "longueur_rampant"
+          ],
           "aVerifier": "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
           "version": 1
         },

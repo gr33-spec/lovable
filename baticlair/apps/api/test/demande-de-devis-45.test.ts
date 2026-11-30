@@ -99,7 +99,8 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
         "Bonjour,",
         // RÈGLE CHANGÉE (Greg, 18 novembre 2026) : 5 articles, ceux du devis. Avant : 7, avec deux consommables ajoutés sur un
         // « oui » à la question des consommables ; ils se cochent maintenant à l'étape « Suggestions ».
-        "Voici une demande de prix pour un chantier de couverture zinc à joint debout à Brest (liste en pièce jointe, 5 articles).",
+        // Puis (Greg, 30 novembre 2026) : les pattes fixes et coulissantes du joint debout, d'office : 7 articles.
+        "Voici une demande de prix pour un chantier de couverture zinc à joint debout à Brest (liste en pièce jointe, 7 articles).",
         "Pour répondre : répondez simplement à cet e-mail avec votre devis, ou chiffrez en ligne en 2 minutes :\n(votre lien personnel)",
         "Une question ? 06 12 34 56 78.",
         "Merci d'avance,\nGreg, Bati invest",
@@ -152,9 +153,10 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     // RÈGLE CHANGÉE (Greg, 17 novembre 2026) : la quantité dans l'unité de vente, rien d'autre (plus « (13 m à couvrir) »).
     expect(text).toMatch(/Gouttière zinc demi-ronde dév\. 33[\s\S]{0,120}?\b4\s+longueurs\s+de\s+4\s+m/);
     expect(text).not.toMatch(/à couvrir/);
-    // RÈGLE NUMÉRO UN : ni pattes ni pointes, le devis n'en écrit pas. Bande de 13 ml façonnée sur place : des feuilles
-    // 2 × 1 m estimées d'après le développé (§48.6), jamais un bobineau.
-    expect(text).not.toMatch(/Pattes|Pointes|Bobineau/);
+    // RÈGLE NUMÉRO UN : ni pointes, le devis n'en écrit pas ; les pattes du joint debout, d'office (Greg, 30 novembre 2026).
+    // Bande de 13 ml façonnée sur place : des feuilles 2 × 1 m estimées d'après le développé (§48.6), jamais un bobineau.
+    expect(text).not.toMatch(/Pointes|Bobineau/);
+    expect(text).toMatch(/Pattes coulissantes/);
     // RÈGLE CHANGÉE (Greg, 17 novembre 2026) : jamais l'usage dans le document (« pour bande zinc d'égout », « pour 13 m
     // de bande ») : l'article et sa quantité.
     expect(text).toMatch(/Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm\s+\d+\s+pièces?/);
@@ -279,7 +281,7 @@ describe("§45.8 remplacé par la RÈGLE NUMÉRO UN (fondateur, 2026-10-06) : ri
     const { takeoff } = await chantierOuvert(agent);
     expect(takeoff.purchase.suggestions).toEqual([]);
     expect(takeoff.aiSuggestions).toEqual([]);
-    expect((takeoff.purchase.toBuy as { label: string }[]).map((b) => b.label).filter((l) => /silicone|vis inox|faîtage|pattes|pointes/i.test(l))).toEqual([]);
+    expect((takeoff.purchase.toBuy as { label: string }[]).map((b) => b.label).filter((l) => /silicone|vis inox|faîtage|pointes/i.test(l))).toEqual([]);
   });
 
   it("9. une ligne ajoutée à la main sur deux chantiers ne devient jamais une suggestion d'office", async () => {

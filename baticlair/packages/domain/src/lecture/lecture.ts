@@ -1225,7 +1225,7 @@ export function ecranDeLecture(input: {
     zoneSupposee && answers[COMMUNE_KEY] === undefined
       ? {
           ...sansCommune,
-          canValidate: false,
+          // Elle ne bloque pas l'envoi (en attente de la décision de Greg) : sans réponse, l'hypothèse reste dite sur la ligne.
           questions: [
             ...sansCommune.questions,
             { key: `engine:${COMMUNE_KEY}`, state: "missing" as const, title: "Ton chantier", text: QUESTION_COMMUNE, lineIds: [], primary: null, secondary: [], question: { key: COMMUNE_KEY, kind: "param" as const, text: QUESTION_COMMUNE, named: true, options: [] } },

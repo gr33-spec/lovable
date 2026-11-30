@@ -4644,6 +4644,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "pour bobine {largeur_bobine|mm}",
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
+          // Seulement le rampant connu (il se demande pour les bacs) : en attente, elles bloqueraient les questions des autres ouvrages.
+          requires: ["longueur_rampant"],
           aVerifier: "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
           // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
@@ -4658,6 +4660,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "pour bobine {largeur_bobine|mm}, zone fixe de chaque bac",
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
+          // Seulement le rampant connu (il se demande pour les bacs) : en attente, elles bloqueraient les questions des autres ouvrages.
+          requires: ["longueur_rampant"],
           aVerifier: "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
           // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,

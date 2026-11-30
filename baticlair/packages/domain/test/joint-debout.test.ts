@@ -33,10 +33,10 @@ describe("joint debout : la question de façonnage, puis des lignes que le fourn
     expect(bought(v)["Couverture zinc joint debout"]).toBeUndefined();
     // RÈGLE NUMÉRO UN : seul ce que le devis écrit sort. Les voliges (ligne z3) se calculent déjà (91 × 1,05) ; les pointes,
     // absentes du devis, ne sortent pas. Règle changée (Greg, 30 novembre 2026, §49.1 point 3) : les pattes fixes et
-    // coulissantes sortent d'office, « à vérifier » (avant : jamais) ; ici elles attendent le façonnage, comme la couverture.
+    // coulissantes sortent d'office, « à vérifier » (avant : jamais), dès que le rampant est connu (ici, pas encore).
     // §49.2.5 : la couverture attend sa réponse (façonnage) : elle sort orange « Info manquante », sans quantité (jamais
     // de m² au comptoir).
-    expect(bought(v)).toEqual({ "Couverture zinc à joint debout": null, "Pattes coulissantes": null, "Pattes fixes": null, "Voliges sapin 18×200 mm traité": "96 m²" });
+    expect(bought(v)).toEqual({ "Couverture zinc à joint debout": null, "Voliges sapin 18×200 mm traité": "96 m²" });
   });
 
   it("« je façonne » : de la bobine au mètre linéaire, jamais au kg : 39 bacs × (5,5 m + 15 cm de surlongueur) = 221 ml de bobine 500 mm en bord de mer", () => {
