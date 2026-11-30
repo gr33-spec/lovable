@@ -2,7 +2,7 @@ import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
 import { Decimal } from "../shared/decimal.js";
 import { parseUnit, type UnitCode } from "../quantity/unit.js";
 import { paramsFromContext, type ChantierContext, type SiteFact } from "../referential/context.js";
-import { CONSUMABLES_KEY, CONSUMABLES_QUESTION, type CompanyPreferences, type EngineOptions, type ParamValue, type Question, type WorkItemInput } from "../referential/engine.js";
+import { CONSUMABLES_KEY, CONSUMABLES_QUESTION, type CompanyPreferences, type EngineOptions, type ParamValue, type Question, type RuleToConfirm, type WorkItemInput } from "../referential/engine.js";
 import { FICHE_PARAMS_CHANTIER, ficheFacts, paramOfDonnee, paramParNom, parseFiche, parseFicheEnregistree, type FicheChantier } from "../referential/fiche.js";
 import type { LineRole, RoleProposal } from "../referential/line-roles.js";
 import { baseOf, INSTANCE_SEP, type Referential, type Slot, type WorkItemType } from "../referential/model.js";
@@ -708,6 +708,31 @@ export const SUGGESTIONS_KEY = "suggestions:choisies";
  * (« Perros-Guirec ») ; « Je ne sais pas » (null) ne la redemande plus.
  */
 export const COMMUNE_KEY = "chantier:commune";
+/**
+ * L'EXPOSITION DU CHANTIER (Greg, 30 novembre 2026, soir : « Mobiiz ne la devine jamais, c'est une responsabilité ») :
+ * UNE question à boutons, d'après les zones du NF DTU 40.11 (annexe B), posée une fois sauf si le devis ou la dictée la
+ * dit, et répondue avant l'envoi (« Je ne sais pas » compris : la valeur la plus prudente, zone 3 en site exposé, marquée
+ * « À vérifier », jamais écrite comme un fait au PDF). La commune ne sert jamais à la deviner.
+ */
+export const EXPOSITION_KEY = "chantier:exposition";
+export const QUESTION_EXPOSITION = "Ton chantier est dans quelle zone (NF DTU 40.11) ?";
+export const CHOIX_EXPOSITION: readonly { label: string; value: string; zone: string; situation: string }[] = [
+  { label: "Zone 1 (intérieur, sous 200 m d'altitude)", value: "1", zone: "1", situation: "1" },
+  { label: "Zone 2 (de 20 à 40 km environ de la côte, ou de 200 à 500 m d'altitude)", value: "2", zone: "2", situation: "1" },
+  { label: "Zone 3 (moins de 20 km de la Manche ou de l'Atlantique jusqu'à Lorient)", value: "3", zone: "3", situation: "1" },
+  { label: "Site exposé (moins de 5 km de la mer, île, presqu'île, estuaire)", value: "4", zone: "3", situation: "2" },
+];
+/** Ce que la réponse donne au calcul ; « Je ne sais pas » (null) : la valeur la plus prudente (zone 3, site exposé). */
+export function faitsDeLExposition(reponse: unknown): SiteFact[] | null {
+  if (reponse === undefined) return null;
+  const choix = reponse === null ? CHOIX_EXPOSITION[3]! : CHOIX_EXPOSITION.find((c) => c.value === (typeof reponse === "string" ? reponse : (reponse as { value?: string })?.value));
+  if (!choix) return null;
+  const preuve = reponse === null ? "Exposition non dite : la valeur la plus prudente (zone 3, site exposé)" : `Ta réponse : ${choix.label}`;
+  return [
+    { key: "zone", value: choix.zone, unit: "u", evidence: preuve, origin: "artisan" },
+    { key: "situation", value: choix.situation, unit: "u", evidence: preuve, origin: "artisan" },
+  ];
+}
 export const QUESTION_COMMUNE = "Dernière chose : ton chantier est dans quelle commune (pour la livraison) ?";
 
 /** La commune nommée dans le devis ou la dictée (« … à Perros-Guirec »), si la carte la connaît, une seule. */
@@ -868,8 +893,9 @@ export function ecranDeLecture(input: {
   // chantier garde ses faits (zone par commune, décision du 19 novembre).
   const zoneParLAdresse = (input.extraFacts ?? []).some((f) => f.key === "zone");
   const communeConnue = zoneParLAdresse || typeof answers[COMMUNE_KEY] === "string" || communeDansLaLecture(lecture) !== null;
-  const commune = null as ZoneCommune | null;
-  const extraFacts = [...(input.extraFacts ?? [])];
+  // L'exposition répondue (ou « Je ne sais pas ») : ses faits passent avant tout le reste.
+  const exposition = faitsDeLExposition(answers[EXPOSITION_KEY]);
+  const extraFacts = [...(input.extraFacts ?? []).filter((f) => !exposition || !["zone", "situation", "region_ardoise"].includes(f.key)), ...(exposition ?? [])];
   const plan = planDeLecture(ref, lecture, generiques(), extraFacts, suggestionsChoisies(answers[SUGGESTIONS_KEY]));
   // « JE NE SAIS PAS » À UNE DONNÉE DU TOIT (18 novembre 2026) : l'ouvrage qui a une valeur courante pour elle la reprend (le
   // rampant d'une couverture en ardoises, qui ne règle que son recouvrement) ; celui qui n'en a pas reste à préciser (la
@@ -1213,7 +1239,7 @@ export function ecranDeLecture(input: {
   const proposeDe = (ref: string) => (typeof answers[`propose:${ref}`] === "string" ? (answers[`propose:${ref}`] as string) : undefined);
   const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: input.lines?.get(l.id)?.enteredByArtisan ?? false, ...(proposeDe(l.ligne.ref) ? { propose: proposeDe(l.ligne.ref)! } : {}) }));
   const view = artisanView(viewLines, validation, { needs: engine.needs, questions, declined: engine.declined }, { plan, roles: roleOf, ref });
-  const raw = purchaseView(view, { ...engine, questions }, { plan, roles: roleOf, ref, validation, zoneSupposee: input.demanderLaCommune === true && !zoneParLAdresse && !commune });
+  const raw = purchaseView(view, { ...engine, questions }, { plan, roles: roleOf, ref, validation });
   const purchase = finishPurchase(raw, { ref, plan, lignes, asked: live, posees: asked, answers, validated: input.validated, interdits: input.interdits !== false, customProducts: engine.customProducts, engine: [...engine.needs, ...(engine.unknowns ?? [])], precisionWaits, answers_: answers, notes: lecture.notes, points });
   // Une question close sans réponse (null) qu'aucune ligne n'attend (le calcul a sa valeur par défaut) ne bloque pas l'envoi :
   // elle n'a plus de ligne orange où se régler. Celle qu'une ligne attend reste, avec ses boutons sur la ligne (§51.6).
@@ -1223,18 +1249,53 @@ export function ecranDeLecture(input: {
   const sansCommune = kept.length === purchase.questions.length ? purchase : { ...purchase, questions: kept, canValidate };
   // LIVRAISON (Greg, 30 novembre 2026) : la commune se demande en DERNIER, une fois toutes les questions du quantitatif
   // terminées, et seulement si ni l'adresse, ni le devis, ni la dictée ne la donnent. Elle ne bloque jamais l'envoi.
-  const plusRienADemander = sansCommune.questions.every((q) => !q.question);
-  const final =
-    input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommune.toBuy.length + sansCommune.toQuote.length > 0
+  // L'EXPOSITION : demandée une fois (sauf si le devis, la dictée ou une réponse la dit déjà), avant l'envoi, quand un
+  // ouvrage du chantier en dépend.
+  const dependDeLExposition = plan.inputs.some((i) => ref.workItems.find((w) => w.id === baseOf(i.workItemId))?.params.some((p) => p.key === "zone" || p.key === "situation" || p.key === "region_ardoise"));
+  const expositionDite =
+    answers[EXPOSITION_KEY] !== undefined ||
+    zoneParLAdresse ||
+    ["param:zone", "param:situation", "param:region_ardoise"].some((k) => answers[k] !== undefined && answers[k] !== null) ||
+    plan.inputs.some((i) => ["zone", "situation", "region_ardoise"].some((k) => i.params[k]?.origin === "devis"));
+  const avecExposition =
+    input.demanderLaCommune === true && dependDeLExposition && !expositionDite
       ? {
           ...sansCommune,
-          // Elle ne bloque pas l'envoi (en attente de la décision de Greg) : sans réponse, l'hypothèse reste dite sur la ligne.
+          canValidate: false,
           questions: [
             ...sansCommune.questions,
-            { key: `engine:${COMMUNE_KEY}`, state: "missing" as const, title: "Ton chantier", text: QUESTION_COMMUNE, lineIds: [], primary: null, secondary: [], question: { key: COMMUNE_KEY, kind: "param" as const, text: QUESTION_COMMUNE, named: true, options: [] } },
+            {
+              key: `engine:${EXPOSITION_KEY}`,
+              state: "missing" as const,
+              title: "Ton chantier",
+              text: QUESTION_EXPOSITION,
+              lineIds: [],
+              primary: null,
+              secondary: [],
+              question: { key: EXPOSITION_KEY, kind: "param" as const, text: QUESTION_EXPOSITION, options: CHOIX_EXPOSITION.map((c) => ({ label: c.label, value: c.value })) },
+            },
           ],
         }
       : sansCommune;
+  // « Je ne sais pas » : les lignes des ouvrages qui en dépendent le disent, « À vérifier » (jamais un fait au PDF).
+  const ouvragesExposes = new Set(plan.lines.filter((l) => l.status === "planned" && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === "zone" || p.key === "situation" || p.key === "region_ardoise")).map((l) => l.ref));
+  const regleExposition: RuleToConfirm = { key: "exposition:prudente", text: "Exposition non dite : calcul en zone 3, site exposé (le plus prudent) : à vérifier", local: true, said: true };
+  const sansCommuneAvecExposition =
+    answers[EXPOSITION_KEY] === null
+      ? { ...avecExposition, toBuy: avecExposition.toBuy.map((b) => (b.lineIds.some((id) => ouvragesExposes.has(id)) ? { ...b, rules: [...(b.rules ?? []), regleExposition], toConfirm: [...(b.toConfirm ?? []), regleExposition] } : b)) }
+      : avecExposition;
+  const plusRienADemander = sansCommuneAvecExposition.questions.every((q) => !q.question);
+  const final =
+    input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommuneAvecExposition.toBuy.length + sansCommuneAvecExposition.toQuote.length > 0
+      ? {
+          ...sansCommuneAvecExposition,
+          // Elle ne bloque jamais l'envoi : elle ne sert qu'à la livraison.
+          questions: [
+            ...sansCommuneAvecExposition.questions,
+            { key: `engine:${COMMUNE_KEY}`, state: "missing" as const, title: "Ton chantier", text: QUESTION_COMMUNE, lineIds: [], primary: null, secondary: [], question: { key: COMMUNE_KEY, kind: "param" as const, text: QUESTION_COMMUNE, named: true, options: [] } },
+          ],
+        }
+      : sansCommuneAvecExposition;
   // Étape « Suggestions » : tant que l'artisan n'a pas répondu, l'écran la montre avant les questions de précision (point 14),
   // qui ne portent ensuite que sur la liste, cases cochées comprises (point 16). Elle ne bloque rien : sans réponse, rien
   // n'est ajouté (« ce qui est coché s'ajoute, le reste est ignoré »).

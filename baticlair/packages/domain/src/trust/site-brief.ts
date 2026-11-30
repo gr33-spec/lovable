@@ -249,7 +249,8 @@ export function siteBrief(input: {
   if (descentes && descentes.value.greaterThan(0)) complements.push(`${fr(descentes.value)} descente${descentes.value.greaterThan(1) ? "s" : ""}`);
   // La situation, jamais la zone : zone 3 (et au-delà) = bord de mer (§7, §36.6).
   const zone = fact("zone");
-  const situation = zone && zone.value.greaterThanOrEqualTo(3) ? "bord de mer" : null;
+  // « Je ne sais pas » à l'exposition (Greg, 30 novembre 2026) : la valeur prudente n'est jamais écrite comme un fait.
+  const situation = zone && zone.value.greaterThanOrEqualTo(3) && input.answers["chantier:exposition"] !== null ? "bord de mer" : null;
   return { ouvrage: label, ville: input.ville, faits: faits.slice(0, MAX_FAITS - 2), situation, complements };
 }
 

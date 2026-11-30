@@ -3,8 +3,8 @@ import { referentialFor } from "../src/index.js";
 import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-chantier/fiche-de-chantier.js";
 import { executerOutil, nouveauTour, type TourDuCerveau } from "../src/cerveau/cerveau.js";
 import { RATIO } from "../src/trust/purchase-view.js";
-import { COMMUNE_KEY, SUGGESTIONS_KEY } from "../src/lecture/lecture.js";
-import { reponseConforme } from "../src/cerveau/cerveau.js";
+import { COMMUNE_KEY, EXPOSITION_KEY, SUGGESTIONS_KEY } from "../src/lecture/lecture.js";
+import { CERVEAU_SYSTEME, RECENTRAGE, reponseConforme } from "../src/cerveau/cerveau.js";
 import { lectureParLeCode } from "../src/lecture/par-le-code.js";
 import { readFileSync } from "node:fs";
 
@@ -119,6 +119,9 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(question(zincComplet())).toBe(0);
     // Plus rien d'autre à demander : la commune, une fois.
     const seul = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout" }] }], ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }] }]]).fiche;
+    // L'exposition d'abord (elle se demande avant l'envoi), puis, en dernier, la commune.
+    expect(calc(seul).purchase.questions.filter((q) => q.question).map((q) => q.question!.key)).toEqual([EXPOSITION_KEY]);
+    seul.donnees[EXPOSITION_KEY] = "3";
     expect(calc(seul).purchase.questions.filter((q) => q.question).map((q) => q.question!.key)).toEqual([COMMUNE_KEY]);
     expect(calc(seul).purchase.canValidate).toBe(true); // elle ne bloque jamais l'envoi
     // Répondue (ou « Je ne sais pas ») : plus jamais demandée ; la bobine ne change pas (la commune ne règle pas la zone).
@@ -155,5 +158,51 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(reponseConforme("La ligne affiche encore 30×22.", fait, p, "")).toMatch(/^C'est fait, ta liste est à jour/);
     const juste = `Compris : ${p.toBuy.find((b) => /^Bobine/.test(b.label))!.quantity} de bobine.`;
     expect(reponseConforme(juste, fait, p, "")).toBe(juste);
+  });
+
+  /** Une couverture en ardoises dictée, tout répondu sauf l'exposition. */
+  const ardoise = (donnees: Record<string, unknown> = {}): FicheDeChantier => {
+    const t = jouer([
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°" }] }],
+      ["repondre_question", { question: "param:type_crochet@crochets-ardoise", valeur: "1" }],
+      ["repondre_question", { question: "param:qualite_ardoise", valeur: "1" }],
+      ["repondre_question", { question: "param:egout_compris", valeur: "1" }],
+    ]);
+    return { ...t.fiche, donnees: { ...t.fiche.donnees, [COMMUNE_KEY]: "Rostrenen", ...(donnees as FicheDeChantier["donnees"]) } };
+  };
+  const exposition = (f: FicheDeChantier) => calc(f).purchase.questions.find((q) => q.question?.key === EXPOSITION_KEY)?.question;
+
+  it("Greg, 30 novembre (soir) : l'exposition se demande, en boutons du DTU 40.11, et bloque l'envoi jusqu'à sa réponse ; jamais devinée", () => {
+    const q = exposition(ardoise())!;
+    expect(q.options!.map((o) => o.label)).toEqual([
+      "Zone 1 (intérieur, sous 200 m d'altitude)",
+      "Zone 2 (de 20 à 40 km environ de la côte, ou de 200 à 500 m d'altitude)",
+      "Zone 3 (moins de 20 km de la Manche ou de l'Atlantique jusqu'à Lorient)",
+      "Site exposé (moins de 5 km de la mer, île, presqu'île, estuaire)",
+    ]);
+    expect(calc(ardoise()).purchase.canValidate).toBe(false);
+    expect(calc(ardoise()).purchase.toBuy.flatMap((b) => (b.rules ?? []).map((r) => r.text)).join(" ")).not.toMatch(/supposé/);
+  });
+
+  it("Greg, 30 novembre (soir) : chaque réponse règle le calcul ; « Je ne sais pas » prend le plus prudent (zone 3, site exposé), « À vérifier »", () => {
+    const crochets = (r: unknown) => calc(ardoise({ [EXPOSITION_KEY]: r })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!;
+    const zone1 = crochets("1").quantity, zone3 = crochets("3").quantity, expose = crochets("4").quantity, nsp = crochets(null);
+    expect(new Set([zone1, zone3, expose]).size).toBe(3); // la zone change le recouvrement, donc le nombre d'ardoises
+    expect(nsp.quantity).toBe(expose);
+    expect(nsp.rules?.map((r) => r.text).join(" ")).toMatch(/Exposition non dite : calcul en zone 3, site exposé \(le plus prudent\) : à vérifier/);
+    for (const r of ["1", "4", null]) {
+      expect(exposition(ardoise({ [EXPOSITION_KEY]: r }))).toBeUndefined();
+      expect(calc(ardoise({ [EXPOSITION_KEY]: r })).purchase.canValidate).toBe(true);
+    }
+  });
+
+  it("Greg, 30 novembre (soir) : dite par l'artisan (« site exposé ») ou au devis, l'exposition n'est jamais redemandée", () => {
+    expect(exposition(ardoise({ "param:zone": { value: "3", unit: "u" }, "param:situation": { value: "2", unit: "u" } }))).toBeUndefined();
+  });
+
+  it("Greg, 30 novembre (soir) : le cadre ; hors sujet, l'IA recentre en une phrase, mot pour mot", () => {
+    expect(RECENTRAGE).toBe("Je suis là pour ta liste de matériaux. On reprend ?");
+    expect(CERVEAU_SYSTEME).toContain(`réponds exactement : « ${RECENTRAGE} »`);
+    expect(CERVEAU_SYSTEME).toMatch(/L'exposition du chantier .* jamais devinée, ni par la commune/);
   });
 });

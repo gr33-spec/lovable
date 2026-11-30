@@ -1760,7 +1760,9 @@ export class TakeoffService {
     if (isCoastal(postalCodeIn(address))) {
       extraFacts.push({ key: "diametre_crochet", value: "2.7", unit: "mm", evidence: `Département littoral (${postalCodeIn(address)}) : crochet inox 2,7 mm`, origin: "document" });
     }
-    return extraFacts;
+    // RÈGLE CHANGÉE (Greg, 30 novembre 2026, soir) : « La commune ne sert jamais à deviner la zone » : ni la zone ni la
+    // situation exposée ne se lisent à l'adresse ; l'exposition se demande (une question, avant l'envoi).
+    return extraFacts.filter((f) => f.key !== "zone" && f.key !== "situation");
   }
 
   /**
