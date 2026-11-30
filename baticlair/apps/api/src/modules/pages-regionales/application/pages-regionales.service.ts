@@ -25,7 +25,6 @@ export interface RegroupementsDuDepartement {
 export class PagesRegionalesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly options: { achatsGroupesV1: boolean },
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -34,7 +33,6 @@ export class PagesRegionalesService {
     if (!dep) return { departement: null, total: 0, achats: [] };
     const zone = { code: dep.code, nom: dep.nom };
     // Achats groupés coupés : rien d'ouvert à rejoindre, la page invite à lancer le premier.
-    if (!this.options.achatsGroupesV1) return { departement: zone, total: 0, achats: [] };
     const retenus = [...new Set(lots.filter((l): l is LotV1 => estLotV1(l)).flatMap((l) => lotsComprisV1(l)))];
     const where = { departement: dep.code, statut: "ouvert", ouvertJusquau: { gt: this.now() }, ...(retenus.length ? { lot: { in: retenus } } : {}) };
     const [total, achats] = await Promise.all([

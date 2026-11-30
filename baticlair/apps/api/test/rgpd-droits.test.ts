@@ -1,6 +1,6 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ARDOISE, couvreurAvecListe, deposerGrille, jetonDeGrille, mailsVers, tacheDuMois } from "./support/cycle.js";
+import { ARDOISE, couvreurAvecListe, mailsVers } from "./support/cycle.js";
 import { inscrireNegoce } from "./support/negoce.js";
 import { signerJetonNegoce } from "../src/modules/groupe/application/jetons-negoce.js";
 import type { AppConfig } from "../src/platform/config/config.js";
@@ -31,7 +31,6 @@ afterAll(async () => {
 });
 
 const AVANT = "2026-10-10T08:00:00.000Z";
-const CLOTURE = "2026-10-15T10:01:00.000Z";
 const serveur = () => request(ctx.app.getHttpServer());
 const purge = (maintenant: string) =>
   serveur().get(`/v1/internal/purge-inactive?maintenant=${encodeURIComponent(maintenant)}`).set("authorization", `Bearer ${process.env.CRON_SECRET}`).expect(200);
@@ -61,10 +60,10 @@ describe("export et suppression du compte artisan", { timeout: 60_000 }, () => {
   it("export JSON et PDF, puis suppression : preuve CGU gardée, aucune donnée nominative restante", async () => {
     const { agent, companyId } = await signUpWithCompany(ctx.app, "export@toitures.fr", "Toitures Export");
     await agent.post("/v1/me/cgu").send({ version: "2026-10-24" }).expect(200);
-    const json = (await agent.get("/v1/me/export").expect(200)).body as { user: { email: string; cguVersion: string }; companies: { name: string; commandeCommune: unknown }[] };
+    const json = (await agent.get("/v1/me/export").expect(200)).body as { user: { email: string; cguVersion: string }; companies: { name: string; negoces: unknown }[] };
     expect(json.user).toMatchObject({ email: "export@toitures.fr", cguVersion: "2026-10-24" });
     expect(json.companies[0]).toMatchObject({ name: "Toitures Export" });
-    expect(json.companies[0]!.commandeCommune).toBeDefined();
+    expect(json.companies[0]!.negoces).toBeDefined();
     const pdf = await agent.get("/v1/me/export.pdf").buffer(true).parse((res, cb) => {
       const morceaux: Buffer[] = [];
       res.on("data", (c: Buffer) => morceaux.push(c));
@@ -86,15 +85,16 @@ describe("e-mails : désabonnement en un clic", { timeout: 120_000 }, () => {
   it("le lien de chaque notification coupe les e-mails suivants ; Compte les remet", async () => {
     const adresse = "3 rue des Ajoncs, 22300 Lannion";
     const A = await couvreurAvecListe(ctx, "stop@toitures.fr", "Toitures Stop", adresse, [{ libelle: ARDOISE, quantite: "2400", unite: "pièces" }]);
-    const negoces = ["n1-stop@negoce.fr", "n2-stop@negoce.fr"];
-    for (const [i, email] of negoces.entries()) {
-      await A.agent.post(`/v1/groupe/negoces?maintenant=${AVANT}`).send({ nom: `Négoce Stop ${i}`, email, familles: ["couverture"] }).expect(201);
-      await inscrireNegoce(ctx, email, { depot: "ZA du Port, 22300 Lannion", enseigne: `Négoce Stop ${i}`, departements: ["22"], maintenant: AVANT });
-    }
-    await A.agent.post(`/v1/projects/${A.projectId}/commande-du-mois?maintenant=${AVANT}`).send({ articles: A.articles, nature: "chantier" }).expect(201);
-    await tacheDuMois(ctx, CLOTURE);
+    // La demande de prix à deux négoces ; chaque chiffrage prévient l'artisan par e-mail, avec le lien qui coupe les e-mails.
+    const envoi = await A.agent.post(`/v1/projects/${A.projectId}/demandes-perso`).send({ but: "chiffrer", accord: true, articles: A.articles, negoces: [{ nom: "Négoce Stop 1", email: "n1-stop@negoce.fr" }, { nom: "Négoce Stop 2", email: "n2-stop@negoce.fr" }] }).expect(201);
+    expect(envoi.body.destinataires).toHaveLength(2);
+    const chiffrer = async (email: string, prix: number) => {
+      const j = /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(mailsVers(ctx, email).at(-1)!.text)![1]!;
+      const cles = ((await serveur().get(`/v1/public/chiffrer/${j}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle);
+      await serveur().post(`/v1/public/chiffrer/${j}`).send({ prix: Object.fromEntries(cles.map((c) => [c, prix])), livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    };
     const avantNotif = mailsVers(ctx, A.email).length;
-    expect((await deposerGrille(ctx, jetonDeGrille(ctx, negoces[0]!), [["A", ARDOISE, "3400 pièces", "0,92", ""]], "2026-10-16T10:00:00.000Z")).status).toBe(201);
+    await chiffrer("n1-stop@negoce.fr", 0.92);
     const notif = mailsVers(ctx, A.email).slice(avantNotif).at(-1)!;
     const jeton = lien(notif.text, /Ne plus recevoir ces e-mails : \S+\/emails\/stop\/([A-Za-z0-9_.-]+)/);
     expect(jeton).not.toBeNull();
@@ -103,9 +103,8 @@ describe("e-mails : désabonnement en un clic", { timeout: 120_000 }, () => {
     await serveur().post(`/v1/emails/stop/${jeton}`).expect(200);
     expect((await A.agent.get("/v1/me/emails").expect(200)).body).toEqual({ actifs: false });
     const apresStop = mailsVers(ctx, A.email).length;
-    expect((await deposerGrille(ctx, jetonDeGrille(ctx, negoces[1]!), [["A", ARDOISE, "3400 pièces", "0,95", ""]], "2026-10-17T10:00:00.000Z")).status).toBe(201);
-    await tacheDuMois(ctx, "2026-10-18T07:05:00.000Z");
-    expect(mailsVers(ctx, A.email).slice(apresStop).filter((m) => /nouvelle réponse/.test(m.text))).toHaveLength(0);
+    await chiffrer("n2-stop@negoce.fr", 0.95);
+    expect(mailsVers(ctx, A.email).length).toBe(apresStop);
     // Un jeton faux : rien.
     await serveur().post("/v1/emails/stop/faux").expect(404);
     await A.agent.put("/v1/me/emails").send({ actifs: true }).expect(200);
@@ -130,9 +129,6 @@ describe("négoce : opposition, liste d'exclusion, export, suppression", { timeo
     const B = await artisan("oppo-b@toitures.fr", "Toitures Oppo B");
     const avantAjout = mailsVers(ctx, "refus@negoce.fr").length;
     await B.agent.post(`/v1/groupe/negoces?maintenant=${AVANT}`).send({ nom: "Négoce Refus", email: "REFUS@negoce.fr", familles: ["couverture"] }).expect(201);
-    expect(mailsVers(ctx, "refus@negoce.fr").length).toBe(avantAjout);
-    // La relance du mois non plus.
-    await tacheDuMois(ctx, CLOTURE);
     expect(mailsVers(ctx, "refus@negoce.fr").length).toBe(avantAjout);
   });
 

@@ -1,5 +1,5 @@
 import { estExclu } from "../../privacy/index.js";
-import { FAMILLES_GROUPE, LIBELLES_FAMILLES, mailRegroupementAuNegoce, messageAuNegoce, zoneDuCodePostal, type FamilleGroupe , famillesDuMetier } from "@baticlair/domain";
+import { FAMILLES_GROUPE, LIBELLES_FAMILLES, mailRegroupementAuNegoce, messageAuNegoce, zoneDuCodePostal, type FamilleGroupe } from "@baticlair/domain";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -37,13 +37,6 @@ export interface NegoceSaisi {
 }
 
 /** Ce que l'artisan saisit dans « Mets ton négoce dans la boucle » : l'e-mail suffit ; le nom et le SIRET viennent de Sirene. */
-export interface NegoceEnBoucle {
-  email: string;
-  nom?: string | null;
-  siret?: string | null;
-  departement?: string | null;
-}
-
 const familles = (f: readonly string[]) => FAMILLES_GROUPE.filter((x) => f.includes(x));
 
 /**
@@ -133,37 +126,6 @@ export class NegocesService {
     return (n.compteId ? this.espace.lienInvitation(n.compteId, maintenant) : await this.espace.inviter(n, maintenant)) || null;
   }
 
-  /**
-   * « METS TON NÉGOCE DANS LA BOUCLE » (Greg, 23 octobre 2026) : un champ e-mail, un bouton. Le négoce entre dans la base
-   * couverture du département (ou y est retrouvé par SIRET ou par e-mail, jamais en double) et dans ma liste ; déjà dans
-   * ma liste, rien ne change et la réponse le dit quand même. Le nom vient de Sirene (par le SIRET), sinon de la saisie,
-   * sinon de l'e-mail.
-   */
-  async mettreDansLaBoucle(tenant: TenantContext, b: NegoceEnBoucle, maintenant = new Date()): Promise<{ negoce: Pick<NegoceVue, "id" | "nom" | "email" | "departement">; dejaLa: boolean; lienInvitation: string | null; exclu: boolean }> {
-    const email = b.email.trim().toLowerCase();
-    const siret = b.siret?.replace(/\s+/g, "") || null;
-    const sirene = siret ? await this.prisma.negoceSirene.findUnique({ where: { siret } }) : null;
-    const nom = b.nom?.trim() || sirene?.nom || nomDepuisLEmail(email);
-    let dejaLa = false;
-    try {
-      // Multimétier (23 octobre au soir) : le négoce entre dans les familles du métier de l'entreprise (couverture pour un couvreur…).
-      const company = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { trades: true } });
-      // RÈGLE CHANGÉE (Greg, 14 novembre 2026) : un négoce invité par un couvreur entre avec Couverture, Zinguerie et
-      // Étanchéité cochées d'office ; il décoche ce qu'il ne vend pas. (Le 13 novembre : couverture seule.)
-      const familles = famillesDuMetier(company?.trades[0]);
-      await this.ajouter(tenant, { nom, email, siret, departement: b.departement ?? sirene?.departement ?? null, familles: familles.length ? [...familles] : ["couverture"] }, maintenant);
-    } catch (e) {
-      if (!(e instanceof DomainError && (e.details as { reason?: string } | undefined)?.reason === "deja_ajoute")) throw e;
-      dejaLa = true;
-    }
-    const negoce = (await this.negoceParSiret(tenant, siret)) ?? (await this.mesNegoces(tenant)).find((n) => n.email === email) ?? null;
-    if (!negoce) throw notFound("Negoce");
-    // Un négoce qui a demandé à ne plus être contacté (opposition, compte supprimé) entre arrêté : l'écran le dit, jamais
-    // « dans la boucle » en silence (retour de Greg, 24 octobre 2026).
-    const exclu = await estExclu(this.prisma, { email, siret });
-    return { negoce: { id: negoce.id, nom: negoce.nom, email: negoce.email, departement: negoce.departement }, dejaLa, lienInvitation: await this.lienInvitation(negoce.id, maintenant), exclu };
-  }
-
   private async negoceParSiret(tenant: TenantContext, siret: string | null): Promise<NegoceVue | null> {
     if (!siret) return null;
     const ids = new Set((await this.prisma.negoce.findMany({ where: { siret }, select: { id: true } })).map((n) => n.id));
@@ -247,12 +209,6 @@ export class NegocesService {
     const c = await this.prisma.company.findUniqueOrThrow({ where: { id: tenant.companyId }, select: { address: true } });
     return zoneDuCodePostal(c.address);
   }
-}
-
-/** « ardoises@pointp.fr » → « pointp.fr » : un nom lisible quand l'artisan n'en a pas donné. */
-function nomDepuisLEmail(email: string): string {
-  const domaine = email.split("@")[1] ?? email;
-  return /^(gmail|hotmail|outlook|orange|free|wanadoo|sfr|laposte|yahoo|live|icloud)\./i.test(domaine) ? email : domaine;
 }
 
 function vue(n: { id: string; nom: string; email: string; departement: string; familles: string[]; stopLe: Date | null }, favori: boolean, numeroCompte: string | null, departements: string[]): NegoceVue {

@@ -28,6 +28,7 @@ export { Photo };
 import { ContactPage, GarderLeContact, SignalerPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
 import { ModeleHorizon } from "./modele-horizon";
+import { ModeleHeritage } from "./modele-heritage";
 import "./page-entreprise.css";
 
 /**
@@ -74,7 +75,7 @@ export interface VuePageProps {
  */
 export function VuePage(props: VuePageProps) {
   // La table est lue au rendu (jamais au chargement du fichier) : chaque modèle vit dans son fichier.
-  const RENDUS: Record<ModeleSiteId, (p: VuePageProps) => React.ReactElement> = { atelier: ModeleAtelier, horizon: ModeleHorizon };
+  const RENDUS: Record<ModeleSiteId, (p: VuePageProps) => React.ReactElement> = { atelier: ModeleAtelier, horizon: ModeleHorizon, heritage: ModeleHeritage };
   const Rendu = RENDUS[modeleDe(props.contenu.modele).id];
   return <Rendu {...props} />;
 }

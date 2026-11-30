@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Send } from "lucide-react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { BackButton, Button, Card, ErrorNotice, INPUT, PageTitle, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { METIERS_INSCRIPTION } from "@/lib/metiers-inscription";

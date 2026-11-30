@@ -179,11 +179,6 @@ const envSchema = z
     // coupé par défaut, partout. Le code de la démonstration reste, pour les tests internes, le temps de l'inventaire.
     DEMO_PUBLIQUE: z.enum(["on", "off"]).default("off"),
     /**
-     * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026, V5.2 validée) : le nouveau parcours (un produit précis par achat groupé).
-     * Coupé par défaut : rien ne change en ligne tant qu'il n'est pas allumé ; développement local seulement.
-     */
-    ACHATS_GROUPES_V1: z.enum(["on", "off"]).default("off"),
-    /**
      * MISSIONS ENTRE ENTREPRISES (Greg, 10 novembre 2026) : annonces, réponses, conversations, dossier professionnel et profil
      * public. Coupé par défaut : routes en 404 et onglet absent ; allumé seulement sur la prévisualisation (test.mobiiz.fr).
      */
@@ -269,8 +264,6 @@ const envSchema = z
      * explicite » ; `on` l'ouvre (écrans, regroupement, envois aux négoces).
      */
     GROUPE: z.enum(["on", "off"]).default("off"),
-    /** Le regroupement du mois (Greg, 22 octobre 2026) par défaut ; `lots` rallume l'ancien regroupement au fil de l'eau. */
-    COMMANDE_COMMUNE: z.enum(["mois", "lots"]).default("mois"),
     /** Clé d'intégration de l'API Sirene de l'INSEE (vérification du SIRET avant le groupé). Vide : vérification indisponible. */
     INSEE_API_KEY: z.string().min(1).optional(),
     /**
@@ -323,11 +316,6 @@ const envSchema = z
     /** Sous ce nombre d'artisans actifs dans une zone, le payant y est offert. */
     SEUIL_ZONE_ACTIVE: z.coerce.number().int().min(1).default(10),
     /**
-     * Business model final (Greg, 25 octobre 2026) : `humain` (défaut, un chasseur de Mobiiz négocie) ou `automatique`
-     * (la consultation des négoces par cycles, gardée telle quelle). L'admin peut basculer sans redéployer.
-     */
-    MODE_REGROUPEMENT: z.enum(["automatique", "humain", "mois"]).default("automatique"),
-    /**
      * L'ACHAT GROUPÉ AUTOMATIQUE (Greg, 27 octobre 2026) : le délai de réponse des négoces (clôture = besoin − livraison −
      * réponse), le maximum d'alertes par jour et par entreprise, la commission de lancement (0 possible) pour les N premiers
      * achats groupés, le budget IA par jour pour lire les devis PDF des négoces (euros).
@@ -337,8 +325,6 @@ const envSchema = z
     COMMISSION_LANCEMENT: z.coerce.number().min(0).max(20).optional(),
     COMMISSION_LANCEMENT_PREMIERS: z.coerce.number().int().min(0).max(10_000).default(20),
     BUDGET_IA_JOUR: z.string().regex(/^\d+(\.\d+)?$/).default("2"),
-    /** Les chasseurs d'opportunités (e-mails) : un rôle à part, distinct de l'admin complet (GROUPE_ADMINS). */
-    CHASSEURS: z.string().optional(),
     /** Achat groupé par métier (Greg, 27 octobre 2026, 2e message) : 0 par défaut ; à 0, rien n'est calculé ni dit. */
     COMMISSION_DEFAUT: z.coerce.number().min(0).max(20).default(0),
     /** « oui » : l'admin valide les offres avant publication (point 14). */
@@ -352,8 +338,7 @@ const envSchema = z
     LECTURES_IA_GRATUIT_TOTAL: z.coerce.number().int().min(0).max(1000).default(3),
     /** Le seuil de la suggestion « mets-les en achat groupé » par famille (« couverture=300,charpente=100 »). */
     SEUIL_SUGGESTION: z.string().optional(),
-    /** Point 4 bis : l'adresse des alertes du chasseur (défaut : le premier admin) et le délai de livraison avant la date de besoin. */
-    EMAIL_CHASSEUR: z.string().email().optional(),
+    /** Le délai de livraison avant la date de besoin. */
     DELAI_LIVRAISON_JOURS: z.coerce.number().int().min(0).max(60).default(10),
     /** Codes NAF du commerce de matériaux acceptés à l'inscription d'un négoce (séparés par des virgules). */
     NAF_MATERIAUX: z.string().optional(),
@@ -471,7 +456,8 @@ export interface AppConfig {
   accesDemo: boolean;
   /** Le point d'entrée PUBLIC de la démonstration (coupé par défaut ; il faut aussi `accesDemo`). */
   demoPublique: boolean;
-  achatsGroupesV1: boolean;
+  /** Le groupé par sessions : toujours allumé depuis le 30 novembre 2026 (les anciens groupés sont supprimés). */
+  achatsGroupesV1: true;
   missionsV1: boolean;
   /** Ma page Mobiiz : le stockage des photos (jamais la base). */
   pagesEntreprises: { stockage: "blob" | "local" | "off"; blobToken: string | null; dossierLocal: string };
@@ -504,9 +490,7 @@ export interface AppConfig {
     /** Recentrage (25 octobre 2026) : seuils et réglages des regroupements, du gratuit et du payant. */
     recentrage: { seuilLigneHt: number; seuilAnonymat: number; seuilVolumeMin: Record<string, number> | null; prixReperes: Record<string, number>; familles: string[]; lecturesGratuites: number; seuilZoneActive: number };
     /** Le regroupement négocié par un humain (business model final, 25 octobre 2026). */
-    negocie: { mode: "automatique" | "humain" | "mois"; delaiReponseJours: number; alertesJour: number; commissionLancement: number | null; commissionLancementPremiers: number; budgetIaJourEur: number; validationAdmin: boolean; delaiValidationAdminHeures: number; delaiCommandeJours: number; exclusionMois: number; reconfirmation: boolean; lecturesIaGratuitTotal: number; seuilSuggestion: Record<string, number> | null; chasseurs: string[]; commissionDefaut: number; emailChasseur: string | null; delaiLivraisonJours: number; naf: string[] | null; rechercheEntreprises: "on" | "off" | "fake" };
-    /** mois : un regroupement par mois (Greg, 22 octobre 2026) ; lots : l'ancien regroupement au fil de l'eau. */
-    mode: "mois" | "lots";
+    negocie: { delaiReponseJours: number; alertesJour: number; commissionLancement: number | null; commissionLancementPremiers: number; budgetIaJourEur: number; validationAdmin: boolean; delaiValidationAdminHeures: number; delaiCommandeJours: number; exclusionMois: number; reconfirmation: boolean; lecturesIaGratuitTotal: number; seuilSuggestion: Record<string, number> | null; commissionDefaut: number; delaiLivraisonJours: number; naf: string[] | null; rechercheEntreprises: "on" | "off" | "fake" };
     sirene: { departements: string[]; naf: string[] };
   };
   rateLimit: { enabled: boolean };
@@ -651,7 +635,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     billing: { plans, activationCodes: parseActivationCodes(e.PLAN_ACTIVATION_CODES), enforced: false },
     accesDemo: e.ACCES_DEMO === "on",
     demoPublique: e.ACCES_DEMO === "on" && e.DEMO_PUBLIQUE === "on",
-    achatsGroupesV1: e.ACHATS_GROUPES_V1 === "on",
+    achatsGroupesV1: true,
     missionsV1: e.MISSIONS_V1 === "on",
     pagesEntreprises: {
       stockage: e.STOCKAGE_PHOTOS ?? (e.BLOB_READ_WRITE_TOKEN ? "blob" : e.NODE_ENV === "production" ? "off" : "local"),
@@ -703,10 +687,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
         seuilZoneActive: e.SEUIL_ZONE_ACTIVE,
       },
       negocie: {
-        mode: e.MODE_REGROUPEMENT,
-        chasseurs: (e.CHASSEURS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
         commissionDefaut: e.COMMISSION_DEFAUT,
-        emailChasseur: (e.EMAIL_CHASSEUR ?? (e.GROUPE_ADMINS ?? "").split(",")[0] ?? "").trim().toLowerCase() || null,
         delaiLivraisonJours: e.DELAI_LIVRAISON_JOURS,
         delaiReponseJours: e.DELAI_REPONSE_NEGOCE_JOURS,
         alertesJour: e.ALERTES_ACHATS_GROUPES_JOUR,
@@ -723,7 +704,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
         naf: e.NAF_MATERIAUX ? e.NAF_MATERIAUX.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean) : null,
         rechercheEntreprises: e.RECHERCHE_ENTREPRISES ?? (e.NODE_ENV === "test" ? "fake" : "on"),
       },
-      mode: e.COMMANDE_COMMUNE,
       sirene: { departements: e.SIRENE_DEPARTEMENTS.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean), naf: e.SIRENE_NAF.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean) },
     },
     rateLimit: { enabled: e.RATE_LIMIT === "on" },

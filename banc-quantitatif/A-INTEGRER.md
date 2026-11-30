@@ -96,5 +96,12 @@ Horizon.
 - **Curseur avant / après sur un chantier** (accord de Greg) : dans « Chantiers », l'artisan marque deux photos « avant »
   et « après » ; le site les montre l'une sur l'autre avec un curseur à faire glisser. Sans les deux photos, rien ne
   change. Une colonne additive par photo, aucune photo inventée.
-- **Modèles Héritage, Ancrage et Impact** (cahier « Sites vitrines ») : mêmes données que les deux autres, un habillage
+- **Modèles Ancrage et Impact** (cahier « Sites vitrines » ; Héritage est fait le 30 novembre 2026) : mêmes données que les deux autres, un habillage
   chacun, aller-retour sans perte (test « MODÈLES DE SITE »).
+
+## À l'ouverture des peintres : la peinture en achat groupé (Greg, 30 novembre 2026)
+
+Pas maintenant. Le catalogue des sessions compare au mille, à la pièce, au mètre ou au m², jamais au litre : la peinture
+(murs et plafonds, façade, comptée en litres) ne peut pas entrer dans un groupé. À l'ouverture des peintres : ajouter
+l'unité de comparaison « au litre » (et le pot de 15 L), puis la famille « Peinture » dans l'admin. Rien d'autre à faire
+d'ici là.

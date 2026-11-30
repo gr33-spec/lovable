@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "./confirmer-email";
-import { departementReserve } from "./departement";
 
 /**
  * L'ACCUEIL ET « MES LISTES » (Greg, 1er novembre 2026, maquette « Bonjour Greg ») : 1) « À faire maintenant » (une action,
@@ -11,14 +10,12 @@ import { departementReserve } from "./departement";
  * définitive (annuler, confirmer, double clic, refus motivé, sélection multiple sans suppression partielle silencieuse).
  * Rien n'est envoyé à un négoce depuis l'accueil. Données de test seulement.
  */
-const SECRET = "Bearer e2e-secret-de-la-tache";
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-test.beforeEach(async ({ page, request }) => {
+test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
     await page.getByRole("button", { name: "Passer le guide" }).click();
   });
-  expect((await request.post("/v1/internal/test/mode-regroupement", { headers: { authorization: SECRET }, data: { mode: "automatique" } })).status()).toBe(200);
 });
 
 async function apiJson<T = unknown>(page: Page, method: string, url: string, body?: unknown): Promise<{ status: number; body: T }> {
@@ -170,29 +167,6 @@ test("Mon activité : une demande envoyée se suit, la réponse reçue passe en 
   expect(JSON.stringify((await demandes()).map((d) => ({ ...d, recipients: d.recipients.length })))).toBe(JSON.stringify(JSON.parse(avant).map((d: { recipients: unknown[] }) => ({ ...d, recipients: d.recipients.length }))));
   await afaire.getByRole("listitem").first().getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/chantiers/${projectId}`));
-});
-
-test("Groupes : un achat groupé actif se suit dans « Mes groupes » (« Inscriptions ouvertes ») ; jamais « Seul jusqu'au… »", async ({ page }) => {
-  await inscrire(page);
-  // Tiré parmi 19 départements communs à tous, l'ordinateur tombait parfois sur celui du téléphone (même base), rejoignait
-  // son achat et lisait « Avec d'autres artisans du secteur » (11 novembre 2026).
-  const dep = departementReserve([13, 15], [16, 19]);
-  expect((await apiJson(page, "PATCH", "/v1/company/profile", { name: `Toitures ${unique()}`, address: `3 rue de la Gare, ${dep}100 Ville-${dep}`, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
-  expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
-  const cat = (await apiJson<{ articles?: { cle: string; libelle: string; unite: string }[] }>(page, "GET", "/v1/achats-groupes/catalogue")).body;
-  const art = cat.articles?.[0];
-  const ligne = art ? { designation: art.libelle, quantite: 120, unite: art.unite, cle: art.cle } : { designation: "Ardoise naturelle 32x22", quantite: 900, unite: "pièces", libre: true };
-  const dans = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
-  const r = await apiJson(page, "POST", "/v1/achats-groupes", { achatId: null, lignes: [ligne], livraison: `${dep}100 Ville-${dep}`, dateBesoin: dans, negoces: [{ nom: "Négoce test", email: `test-${unique()}@negoce.example` }], engagement: true });
-  expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
-  await page.goto("/achats-groupes");
-  await expect(page.getByRole("tab", { name: "Mes groupes" })).toHaveAttribute("aria-selected", "true");
-  const carte = page.getByRole("tabpanel", { name: "Mes groupes" }).getByRole("region", { name: /^Mes (participations|propositions)$/ }).getByRole("link").filter({ hasText: "Inscriptions ouvertes" }).first();
-  await expect(carte).toBeVisible();
-  await expect(page.getByText(/Seul jusqu/)).toHaveCount(0);
-  await carte.click();
-  await expect(page).toHaveURL(/\/achats-groupes\/[0-9a-f-]{36}$/);
-  await expect(page.getByText(/Seul jusqu/)).toHaveCount(0);
 });
 
 test("Mes listes : le nom, la recherche, les filtres, la carte ; supprimer un brouillon (annuler, puis confirmer ; un double clic ne part qu'une fois) ; la carte disparaît tout de suite", async ({ page }) => {

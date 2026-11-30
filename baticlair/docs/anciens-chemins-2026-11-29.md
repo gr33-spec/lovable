@@ -35,21 +35,60 @@ partout aujourd'hui, toutes les familles étant en pause), l'ancien groupé libr
 - Mission : « Bientôt » tant que l'admin ne l'ouvre pas.
 - « Mon site » sur téléphone : aperçu seulement dans Modèles et Couleurs.
 
-## À faire trancher par Greg
+## Réponses de Greg (30 novembre 2026)
 
-1. **Production : le réglage `ACHATS_GROUPES_V1` est coupé par défaut.** Sans lui, l'onglet Groupés montrerait les TROIS
-   anciens groupés (regroupement « humain », commande du mois, regroupement par lots). Proposition : l'allumer au
-   lancement (ajouté à `MISE-EN-PROD.md`), puis supprimer pour de bon ces anciens modules, leurs pages, leur admin
-   (Admin › Pilotage › achats groupés) et leurs tests (la série « lots »). C'est un gros retrait : je le fais sur ton accord.
-2. **Données du site de test** : d'anciens achats libres (V1 et octobre) peuvent rester en base. Ils ne sont plus
-   proposés ; leurs participants les voient encore jusqu'au bout. Les supprimer demande ton accord.
-3. **Peinture** : le catalogue des sessions compare au mille, à la pièce, au mètre ou au m², jamais au litre. La peinture
-   ne peut donc pas entrer dans un groupé (l'ancienne « peinture en achat groupé » est de fait arrêtée).
-4. **`/cgu` publiée (27/10/2026)** affiche encore 49 € : texte juridique, la discussion « Sécurité » s'en charge.
-5. **Dictée dans la zone de question du quantitatif** : la décision du 27 novembre a remis la dictée normale dans la case.
-   Si tu veux la retirer, c'est la discussion du banc d'essai (questions du quantitatif).
-6. **« Mon site » sur ordinateur** : l'aperçu reste à droite pour toutes les rubriques (« ordinateur inchangé », 29
-   novembre). À garder ?
+1. Groupé par sessions allumé au lancement, et les anciens groupés supprimés pour de bon : fait (section suivante).
+2. Anciens achats libres du site de test : supprimés (migration `20261130090000_anciens_groupes_effaces`, DELETE seulement).
+3. Peinture : pas maintenant, à l'ouverture des peintres (noté dans `banc-quantitatif/A-INTEGRER.md`).
+4. `/cgu` : la discussion « Sécurité » s'en charge.
+5. Dictée des questions : c'est la discussion du banc d'essai, rien n'est touché ici.
+6. « Mon site » sur ordinateur : l'aperçu reste dans toutes les rubriques.
+
+## Ancien supprimé (30 novembre 2026)
+
+Règle changée : avant, quatre achats groupés vivaient côte à côte (achat groupé d'octobre, commande du mois et ses grilles,
+regroupement par lots, regroupement négocié avec le chasseur), plus le groupé libre de novembre et le rapprochement
+continu, derrière les réglages `ACHATS_GROUPES_V1`, `COMMANDE_COMMUNE` et `MODE_REGROUPEMENT` → un seul achat groupé, par
+sessions sur le catalogue actif de l'admin, toujours allumé. Preuve : `apps/api/test/anciens-groupes-supprimes.test.ts`
+(chaque ancien chemin répond 404, connecté ou non, tâches planifiées comprises) et les parcours qui vérifient que les
+anciennes pages renvoient à Achats groupés (`e2e-ag-v1/navigation-telephone.spec.ts`).
+
+| Ancien | Où | Ce qui le remplace |
+|---|---|---|
+| Achat groupé d'octobre (`/v1/achats-groupes…`, `/v1/projects/:id/achat-groupe`) | module `achat-groupe` entier | Sessions (`/v1/ag`) |
+| Commande du mois, grilles des négoces (`/v1/commande-du-mois`, `/v1/grille/:jeton`, admin `commande-du-mois`) | `groupe` : commande-du-mois, choix, commande, demande, notifications, jeu de démonstration | Sessions |
+| Regroupement par lots, page de réponse des lots (`/v1/reponse/:jeton`), admin des lots et des factures de commission (`/v1/admin/groupe`) | `groupe` : regroupement, admin-groupe, reponse, extracteur IA des réponses de négoce | Sessions (offre PDF par lien sécurisé) |
+| Rapport mensuel (`/v1/internal/rapport-mensuel`) | `groupe` : rapport-mensuel | — |
+| Regroupement négocié et chasseur (`/v1/negocie…`, `/v1/chasseur…`, `/v1/regroupement/mode`, `/v1/regroupements…`) | `recentrage` : negocie, regroupements | Sessions |
+| Rapprochement continu (`/v1/projects/:id/rapprochement`, `/v1/rapprochements/actions`) | `recentrage`, `lib/rapprochement` | — |
+| « Mets ton négoce dans la boucle » (`/v1/groupe/negoces/boucle`) | `groupe/negoces` | « Mes négoces » (invités avec la première demande de prix) |
+| Groupé libre de novembre : date à choisir, reconfirmation, offre saisie à la main, « Commander à ce prix », « Non merci », admin `/v1/admin/ag/achats` | `achats-groupes-v1` | Sessions (validation de l'admin, « J'ai commandé ✓ ») |
+| Familles de la supervision (`/v1/admin/pilotage/familles`), onglet « Familles » | `pilotage/supervision` | Catalogue des sessions (Admin › Achats groupés) |
+| Alertes de l'ancien groupé (`/v1/me/alertes-achats-groupes`), carte du profil | `groupe`, `compte/[rubrique]` | Réglages « Achats groupés » de la cloche |
+| Mode d'essai / zone offerte des droits, « Passer la fin de l'essai » | `droits.service`, admin › pilotage | Droits toujours au mode réel |
+| Tâches planifiées `regrouper`, `commande-du-mois`, `negocie`, `rapport-mensuel`, `internal/achats-groupes` | `vercel.json` | `/v1/internal/achats-groupes-v1/rappels` (sessions) |
+| Route de test `/v1/internal/test/mode-regroupement` | API | — |
+| Pages `/groupe`, `/achats-groupes/lancer`, `/achats-groupes/[id]`, `/regroupements`, `/regroupements/[id]` | site | Redirection vers `/achats-groupes` |
+| Pages `/grille/…`, `/reponse/…`, `/achat-groupe/…` (négoce), admin `/admin/groupe`, `/admin/chasseur`, `/admin/achats-groupes`, `/admin/achats-groupes-v1` | site | Supprimées (« Page introuvable ») |
+| Bandeau « commande du mois », « Ton quantitatif est prêt », carte du regroupement, « Autres options de regroupement », conflit de groupe, économies du groupe, argument du tarif d'après les économies | composants du site | La carte « Achats groupés » de la fiche (« Ajouter aux achats groupés ») |
+| Guide : « Prochaine clôture » | guide du premier lancement | « Mets tes articles dans le prochain achat groupé de ton métier, dans ton département. » |
+| Espace négoce : clôture, grilles, commandes | `/negoce` | « Vous recevez par e-mail les demandes de prix des artisans de vos départements » |
+| Réglages `ACHATS_GROUPES_V1`, `COMMANDE_COMMUNE`, `MODE_REGROUPEMENT`, `CHASSEURS`, `EMAIL_CHASSEUR` | `config.ts` | Plus lus |
+| Code du moteur : rapprochement, opportunités, regroupement, choix, commande, rapport mensuel, alertes du chasseur | `packages/domain/src/groupe` | — |
+| Données du site de test : lots, besoins, grilles, choix, commandes garanties, cycles, offres négociées, appels du chasseur, rapprochements, achats libres V1 sans session | base (migration `20261130090000_anciens_groupes_effaces`, DELETE seulement, aucune table supprimée) | — |
+| Tests : une quarantaine de fichiers de l'API, sept du moteur, quatre parcours et la passe « lots » des parcours | `apps/api/test`, `packages/domain/test`, `apps/web/e2e` | `anciens-groupes-supprimes.test.ts`, tests des sessions |
+
+Gardé (servait aussi ailleurs) : la vérification du SIRET, « Mes négoces », l'espace négoce, « Prévenir les autres
+négoces », les prix observés du secteur, la vérification des négoces par l'admin, l'export de l'observatoire, le tarif
+public (`/v1/public/tarif`, recréé dans le module abonnement), les archives de bons de commande (`archive_commande`).
+
+Reste, sans chemin ouvert : quelques règles du moteur encore lues par des modules gardés (`commande-du-mois`,
+`regroupements`, `cap-22-octobre`, `negocie`, `achat-groupe`, `multimetier`), à démêler plus tard sans risque.
+
+Trouvé en route : l'e-mail « X a chiffré ta demande » n'avait pas « Ne plus recevoir ces e-mails » (obligation RGPD) :
+ajouté. La réacceptation des conditions négoces à une version majeure ne se vérifiait qu'au dépôt d'une grille : elle
+n'est plus vérifiée nulle part (ni sur la page de chiffrage, ni sur l'offre d'une session). À trancher par Greg (texte
+juridique : proposer, pas coder).
 
 ## Règle permanente (COORDINATION.md)
 

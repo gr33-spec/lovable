@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import {
   BackButton,
   Button,
   Card,
   PageTitle,
-  SectionTitle,
   Skeleton,
 } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
@@ -15,13 +14,11 @@ import { useResource } from "@/lib/use-resource";
 
 /**
  * LA SUPERVISION (lot 6, Greg, 6 novembre 2026, prompt maître points 6, 13 et 14) : la file d'exceptions (seuls les cas
- * qui demandent une décision humaine), la taxonomie des familles (réglée ici, plus codée en dur) et le score interne
- * de fiabilité des négoces (des faits ; jamais montré aux artisans ni aux négoces).
+ * qui demandent une décision humaine) et le score interne de fiabilité des négoces (des faits ; jamais montré aux artisans ni aux négoces).
  */
-type Onglet = "exceptions" | "familles" | "negoces";
+type Onglet = "exceptions" | "negoces";
 const ONGLETS: { value: Onglet; label: string }[] = [
   { value: "exceptions", label: "Exceptions" },
-  { value: "familles", label: "Familles" },
   { value: "negoces", label: "Négoces" },
 ];
 
@@ -55,13 +52,7 @@ export default function AdminSupervisionPage() {
           aria-label={ONGLETS.find((o) => o.value === onglet)!.label}
           className="flex flex-col gap-3"
         >
-          {onglet === "exceptions" ? (
-            <Exceptions />
-          ) : onglet === "familles" ? (
-            <Familles />
-          ) : (
-            <Negoces />
-          )}
+          {onglet === "exceptions" ? <Exceptions /> : <Negoces />}
         </div>
       </PorteAdmin>
     </div>
@@ -217,172 +208,7 @@ function Exceptions() {
   );
 }
 
-interface Famille {
-  code: string;
-  libelle: string;
-  ordre: number;
-  active: boolean;
-}
 
-function Familles() {
-  const fetcher = useCallback(
-    (signal: AbortSignal) =>
-      api<{ familles: Famille[] }>("/v1/admin/pilotage/familles", { signal }),
-    [],
-  );
-  const { data, error, setData } = useResource(fetcher);
-  const [libelles, setLibelles] = useState<Record<string, string>>({});
-  const [nouvelle, setNouvelle] = useState({ code: "", libelle: "" });
-  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(
-    null,
-  );
-  const geste = async (
-    f: () => Promise<{ familles: Famille[] }>,
-    ok: string,
-  ) => {
-    setMessage(null);
-    try {
-      setData(await f());
-      setMessage({ ok: true, texte: ok });
-    } catch (e) {
-      setMessage({ ok: false, texte: messageErreur(e) });
-    }
-  };
-  return (
-    <section aria-label="Familles de matériaux" className="flex flex-col gap-3">
-      <p className="text-[14px] text-muted">
-        Les familles proposées dans les achats groupés et les filtres de «
-        Découvrir ». Un changement vaut pour toute l&apos;application dans la
-        minute.
-      </p>
-      {message ? (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={`text-[14px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}
-        >
-          {message.texte}
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-[14px] font-semibold text-danger">
-          {messageErreur(error)}
-        </p>
-      ) : null}
-      {!data && !error ? (
-        <Skeleton card="h-32" lines={2} label="Chargement des familles…" />
-      ) : null}
-      {data?.familles.map((f) => (
-        <Card key={f.code} className="flex flex-col gap-2 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-muted">
-              {f.code}
-            </span>
-            <label className="flex min-h-11 items-center gap-2 text-[14px] font-semibold">
-              <input
-                type="checkbox"
-                checked={f.active}
-                onChange={() =>
-                  void geste(
-                    () =>
-                      api(`/v1/admin/pilotage/familles/${f.code}`, {
-                        method: "PUT",
-                        body: { active: !f.active },
-                      }),
-                    f.active
-                      ? `« ${f.libelle} » n'est plus proposée.`
-                      : `« ${f.libelle} » est proposée.`,
-                  )
-                }
-                className="size-5 accent-[var(--color-accent)]"
-              />
-              Proposée
-            </label>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="sr-only" htmlFor={`libelle-${f.code}`}>
-              Libellé de {f.code}
-            </label>
-            <input
-              id={`libelle-${f.code}`}
-              value={libelles[f.code] ?? f.libelle}
-              onChange={(e) =>
-                setLibelles((l) => ({ ...l, [f.code]: e.target.value }))
-              }
-              className="min-h-11 min-w-0 grow rounded-lg border border-line bg-surface px-3 text-[16px]"
-            />
-            {libelles[f.code] && libelles[f.code] !== f.libelle ? (
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  void geste(
-                    () =>
-                      api(`/v1/admin/pilotage/familles/${f.code}`, {
-                        method: "PUT",
-                        body: { libelle: libelles[f.code]!.trim() },
-                      }),
-                    "Libellé enregistré.",
-                  )
-                }
-              >
-                Enregistrer
-              </Button>
-            ) : null}
-          </div>
-        </Card>
-      ))}
-      {data ? (
-        <Card className="flex flex-col gap-2 p-3">
-          <SectionTitle>Ajouter une famille</SectionTitle>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <input
-              aria-label="Code de la famille"
-              value={nouvelle.code}
-              onChange={(e) =>
-                setNouvelle((n) => ({ ...n, code: e.target.value }))
-              }
-              placeholder="isolation"
-              className="min-h-11 rounded-lg border border-line bg-surface px-3 text-[16px]"
-            />
-            <input
-              aria-label="Libellé de la famille"
-              value={nouvelle.libelle}
-              onChange={(e) =>
-                setNouvelle((n) => ({ ...n, libelle: e.target.value }))
-              }
-              placeholder="Isolation"
-              className="min-h-11 rounded-lg border border-line bg-surface px-3 text-[16px]"
-            />
-          </div>
-          <p className="text-[13px] text-muted">
-            Elle naît non proposée : coche « Proposée » quand le catalogue a ses
-            articles.
-          </p>
-          <Button
-            variant="secondary"
-            disabled={
-              !nouvelle.code.trim() || nouvelle.libelle.trim().length < 2
-            }
-            onClick={() =>
-              void geste(
-                () =>
-                  api("/v1/admin/pilotage/familles", {
-                    method: "POST",
-                    body: {
-                      code: nouvelle.code.trim(),
-                      libelle: nouvelle.libelle.trim(),
-                    },
-                  }),
-                "Famille ajoutée.",
-              ).then(() => setNouvelle({ code: "", libelle: "" }))
-            }
-          >
-            Ajouter la famille
-          </Button>
-        </Card>
-      ) : null}
-    </section>
-  );
-}
 
 interface Fiabilite {
   phrase: string;

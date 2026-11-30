@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { BackButton, Button, Card, ErrorNotice, Field, PageTitle, Spinner } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";

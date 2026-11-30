@@ -1,16 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useParams } from "next/navigation";
-import { DetailAchatGroupe } from "@/components/achat-groupe";
-import { BackButton } from "@/components/ui";
-
-/** Le détail d'une participation à un achat groupé (Greg, 27 octobre 2026, point 8). */
-export default function AchatGroupePage() {
-  const { id } = useParams<{ id: string }>();
-  return (
-    <>
-      <BackButton fallback="/achats-groupes" compact />
-      <DetailAchatGroupe id={id} />
-    </>
-  );
+/** Ancien détail d'un achat groupé d'octobre 2026, supprimé le 30 novembre 2026. L'ancienne adresse (liens d'e-mails, favoris) mène aux achats groupés par sessions. */
+export default function Page() {
+  redirect("/achats-groupes");
 }

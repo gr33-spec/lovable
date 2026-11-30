@@ -213,17 +213,16 @@ export class AbonnementService {
     return this.etatOffreLancement();
   }
 
-  /** Les dates de l'essai : l'inscription, le premier dépôt dans un regroupement et les résultats de ce cycle. */
+  /** Les dates de l'essai : l'inscription (l'ancien regroupement du mois, qui la prolongeait, est supprimé). */
   async datesEssai(companyId: string): Promise<DatesEssai> {
     const c = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId }, select: { createdAt: true } });
-    const premier = await this.prisma.besoin.findFirst({ where: { companyId, cycleId: { not: null } }, orderBy: { createdAt: "asc" }, select: { createdAt: true, cycle: { select: { resultatsLe: true } } } });
     const force = await this.prisma.parametreGroupe.findUnique({ where: { cle: `abonnement:essai-fini:${companyId}` } });
     // « Finir l'essai » du mode démo (admin) : l'essai se termine comme le calendrier l'aurait fait, à cet instant.
     if (force) {
       const le = new Date(String((force.valeur as { le?: string }).le));
       return { inscritLe: new Date(le.getTime() - 60 * JOUR), premierDepotLe: null, premiersResultatsLe: null };
     }
-    return { inscritLe: c.createdAt, premierDepotLe: premier?.createdAt ?? null, premiersResultatsLe: premier?.cycle?.resultatsLe ?? null };
+    return { inscritLe: c.createdAt, premierDepotLe: null, premiersResultatsLe: null };
   }
 
   private async paiement(companyId: string): Promise<EtatPaiement & { ligne: Awaited<ReturnType<PrismaService["abonnement"]["findUnique"]>> }> {

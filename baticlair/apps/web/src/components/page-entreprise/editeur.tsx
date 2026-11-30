@@ -923,13 +923,13 @@ export function EditeurMaPage() {
             {(data.choix.modeles ?? []).map((m, i) => {
               const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
               return (
-                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => changer("modele", i === 0 ? null : m.id)} className={`pressable flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2 text-left text-ink ${choisi ? "border-accent bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)]" : "border-line"}`}>
+                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => changer("modele", i === 0 ? null : m.id)} className={`pressable flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2 text-left ${choisi ? "border-accent bg-accent text-on-accent shadow-card" : "border-line text-ink"}`}>
                   <Miniature modele={m.id} teinte={r.couleur ?? "#1F2A37"} boutons={r.couleurBoutons ?? "#FED206"} />
                   <span className="px-1 text-[15px] font-extrabold">
                     {m.nom}
-                    {choisi ? <span className="ml-2 text-[13px] font-bold text-accent-text">Choisi</span> : null}
+                    {choisi ? <span className="ml-2 rounded-full bg-[#14110F] px-2 py-0.5 text-[12px] font-extrabold text-white">Choisi</span> : null}
                   </span>
-                  <span className="px-1 pb-1 text-[13px] text-muted">{m.description}</span>
+                  <span className={`px-1 pb-1 text-[13px] ${choisi ? "" : "text-muted"}`}>{m.description}</span>
                 </button>
               );
             })}
@@ -1437,11 +1437,11 @@ export function EditeurMaPage() {
               </div>
               <ChoixEcran ecran={ecran} onChange={setEcran} />
               {aPublier ? (
-                <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-extrabold text-ground">
+                <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent shadow-card">
                   <Send size={16} aria-hidden="true" /> Publier
                 </button>
               ) : null}
-              <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent">
+              <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-white text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 px-4 text-[14px] font-extrabold">
                 <Maximize2 size={16} aria-hidden="true" /> Voir mon site
               </button>
             </div>
@@ -1470,7 +1470,7 @@ export function EditeurMaPage() {
               {/* Une seule ligne : l'état (ou « le rendre visible ») à gauche, « Voir mon site » en petit à droite. */}
               <div className="flex min-h-11 shrink-0 items-center gap-2">
                 {aPublier && etat !== "enregistrement" && !erreur ? (
-                  <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-ink px-3 text-[13px] font-extrabold text-ground">
+                  <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent shadow-card">
                     <Send size={14} aria-hidden="true" /> Publier
                   </button>
                 ) : etat === "pret" && !erreur && !r.visible && actif !== "publier" ? (
@@ -1480,7 +1480,7 @@ export function EditeurMaPage() {
                 ) : (
                   <Statut etat={etat} erreur={erreur} compact />
                 )}
-                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent">
+                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 px-3 text-[13px] font-extrabold">
                   <Eye size={14} aria-hidden="true" /> Voir mon site
                 </button>
               </div>
@@ -1515,7 +1515,7 @@ export function EditeurMaPage() {
             {(data.choix.modeles ?? []).map((m, i) => {
               const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
               return (
-                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => { changer("modele", i === 0 ? null : m.id); remonterApercu(); }} className={`pressable min-h-12 shrink-0 rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap text-ink ${choisi ? "ring-[3px] ring-accent" : "ring-1 ring-line"}`}>
+                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => { changer("modele", i === 0 ? null : m.id); remonterApercu(); }} className={`pressable min-h-12 shrink-0 rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap ${choisi ? "bg-accent text-on-accent shadow-card" : "text-ink ring-1 ring-line"}`}>
                   {m.nom}
                 </button>
               );
@@ -1608,7 +1608,7 @@ function RubriquePleinEcran({ titre, onRetour, onVoir, statut, children }: { tit
           <ArrowLeft size={19} aria-hidden="true" /> Retour
         </button>
         <h2 className="min-w-0 flex-1 truncate text-center text-[17px] font-extrabold">{titre}</h2>
-        <button type="button" onClick={onVoir} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent">
+        <button type="button" onClick={onVoir} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 px-3 text-[13px] font-extrabold">
           <Eye size={14} aria-hidden="true" /> Voir mon site
         </button>
       </div>
@@ -1623,10 +1623,30 @@ function RubriquePleinEcran({ titre, onRetour, onVoir, statut, children }: { tit
 
 /**
  * Le dessin d'un modèle, en blocs, aux couleurs choisies : de quoi reconnaître l'habillage avant de le toucher (le vrai
- * site, à côté, change aussitôt). « Original » : accueil sombre sur photo ; « Horizon » : blanc, la photo coupée en biais.
+ * site, à côté, change aussitôt). « Original » : accueil sombre sur photo ; « Horizon » : blanc, la photo coupée en biais ;
+ * « Héritage » : ivoire, titre à empattements, photo dans un cadre bronze.
  */
 function Miniature({ modele, teinte, boutons }: { modele: string; teinte: string; boutons: string }) {
   const trait = (w: string, h = 4, c = "rgba(255,255,255,.85)") => <span className="block rounded-full" style={{ width: w, height: h, background: c }} />;
+  if (modele === "heritage")
+    return (
+      <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-[3px] border border-[#95774f]/50 bg-[#f4f0e7] p-2">
+        <span className="flex items-center justify-between">{trait("30%", 4, "#252522")}{trait("14%", 6, boutons)}</span>
+        <span className="grid flex-1 grid-cols-2 gap-2">
+          <span className="flex flex-col justify-center gap-1">
+            {trait("80%", 8, "#252522")}
+            {trait("55%", 8, teinte)}
+            <span className="block h-px w-1/4 bg-[#95774f]" />
+            {trait("40%", 6, boutons)}
+          </span>
+          <span className="relative mr-1 mb-1">
+            <span className="absolute inset-0 translate-x-1 translate-y-1 border border-[#95774f]" />
+            <span className="absolute inset-0" style={{ background: `color-mix(in srgb, ${teinte} 40%, #d9d2c3)` }} />
+          </span>
+        </span>
+        <span className="h-2" style={{ background: teinte }} />
+      </span>
+    );
   if (modele === "horizon")
     return (
       <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-white p-2">

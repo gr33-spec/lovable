@@ -4,25 +4,19 @@ import { MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import { CARTE, ligneRegroupement, Note, PastilleStatut, Volumes } from "@/components/ag-v1-commun";
+import { CARTE, ligneRegroupement, PastilleStatut, Volumes } from "@/components/ag-v1-commun";
 import { SessionDuBesoin } from "@/components/ag-sessions";
-import { Button, ButtonLink, INPUT, PageTitle, Skeleton } from "@/components/ui";
+import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
-import { dateCourte, dateLongue, heureCourte, jourDans, zoneLisible, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
+import { dateCourte, dateLongue, zoneLisible, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 const nf = (n: number) => n.toLocaleString("fr-FR").replace(/ | /g, " ");
-const euros = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ | /g, " ")} €`;
 
 /** La ligne d'échéance d'un besoin, selon son statut (« Avant le 5 janvier, 18 h »…). */
 function echeance(b: BesoinV1): string | null {
-  if (b.statut.code === "preparation" && b.reconfirmerAvant) return b.etat === "reconfirme" ? "Quantité reconfirmée" : `Avant le ${heureCourte(b.reconfirmerAvant)}`;
-  if (b.statut.code === "offre_a_examiner" && b.offreAvant) return `Réponse avant le ${heureCourte(b.offreAvant)}`;
   if (b.statut.code === "besoin_confirme") return `Modifiable jusqu'au ${dateCourte(b.achat.ouvertJusquau)}`;
   if (b.statut.code === "consultation_envoyee") return "Les négoces chiffrent";
-  if (b.statut.code === "offre_verification") return "Mobiiz vérifie que l'offre est complète";
-  if (b.statut.code === "renegociation") return "Mobiiz renégocie ou annule ; tu seras informé";
-  if (b.statut.code === "besoin_indicatif") return "Pas transmis aux négoces";
   return null;
 }
 
@@ -30,7 +24,7 @@ function CarteBesoin({ b }: { b: BesoinV1 }) {
   const [menu, setMenu] = useState(false);
   const href = `/achats-groupes/besoins/${b.id}`;
   const e = echeance(b);
-  const bouton = b.actions.reconfirmer ? "Reconfirmer ma quantité" : b.statut.code === "offre_a_examiner" ? "Voir l'offre" : b.actions.confirmer ? "Confirmer" : null;
+  const bouton = b.statut.code === "offre_a_examiner" ? "Voir l'offre" : null;
   return (
     <li className={`${CARTE} flex flex-col gap-2 p-4`}>
       <div className="flex items-start justify-between gap-2">
@@ -172,9 +166,9 @@ const LIBELLES_HISTORIQUE: Record<string, string> = {
 };
 
 /**
- * MON BESOIN (V5.2, écrans 11 et 13, statuts) : le détail, la reconfirmation, « Retirer ou modifier » (« Garder mon
- * besoin » reste l'action principale d'un retrait), l'offre complète jusqu'à « Offre à examiner ». Le bouton final reste
- * un emplacement désactivé tant que le cadre juridique n'est pas décidé.
+ * MON BESOIN : le détail, la session (son offre, « J'ai commandé »), « Retirer ou modifier » (« Garder mon besoin » reste
+ * l'action principale d'un retrait), l'historique. L'ancien cycle libre (reconfirmation, date, offre saisie à la main,
+ * « Commander à ce prix ») est supprimé depuis le 30 novembre 2026.
  */
 export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   const params = useSearchParams();
@@ -184,11 +178,8 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   const [motif, setMotif] = useState<string | null>(geste0 === "modifier" ? "quantite" : null);
   const [ouvert, setOuvert] = useState(geste0 === "modifier" || geste0 === "retirer");
   const [quantite, setQuantite] = useState("");
-  const [date, setDate] = useState("");
   const [precision, setPrecision] = useState("");
   const [pending, setPending] = useState(false);
-  // « Commander à ce prix » ouvre d'abord la confirmation : rien ne part sur un seul appui.
-  const [aCommander, setACommander] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fait, setFait] = useState<string | null>(params.get("nouveau") ? "Ton besoin est confirmé. Ce n'est pas encore une commande : tu décideras après réception d'une offre complète." : null);
 
@@ -217,7 +208,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
       <p className="text-[15px] font-semibold text-muted">Mon besoin</p>
       <div className="flex flex-col gap-2">
         <PastilleStatut code={b.statut.code} libelle={b.statut.libelle} />
-        <PageTitle>{b.statut.code === "offre_a_examiner" && !b.session ? "Offre à examiner" : b.nom}</PageTitle>
+        <PageTitle>{b.nom}</PageTitle>
       </div>
       {fait ? (
         <p role="status" className="rounded-xl bg-ok-bg p-3 text-[15px] font-semibold text-ok">
@@ -230,7 +221,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
         <p className="text-[15px]">{b.quantite.lisible}</p>
         <p className="text-[15px] text-muted">
           {/* Sessions (29 novembre 2026) : plus de date choisie par l'artisan, la clôture de la session. */}
-          Zone {zoneLisible(b.achat.zone)} · {b.session ? `session du ${dateCourte(b.session.clotureLe)}` : `avant le ${dateCourte(b.dateBesoin)}`} · {b.reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
+          Zone {zoneLisible(b.achat.zone)} · {b.session ? `session du ${dateCourte(b.session.clotureLe)}` : "session"} · {b.reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
         </p>
         <p className="text-[14px] text-muted">
           {b.reception === "retrait" ? "Lieu de retrait" : "Lieu de livraison"} (privé) : {b.lieu}
@@ -240,126 +231,10 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
 
       {b.session ? <SessionDuBesoin b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} onChange={setData} /> : null}
 
-      {b.statut.code === "preparation" ? (
-        <div className={`${CARTE} flex flex-col gap-2 p-4`}>
-          <h2 className="text-[18px] font-extrabold">Préparation de la consultation</h2>
-          {b.etat === "reconfirme" ? (
-            <p className="text-[15px]">Quantité reconfirmée : elle sera transmise aux négoces à la clôture.</p>
-          ) : (
-            <p className="text-[15px] leading-relaxed">
-              Mobiiz est prêt à consulter les négoces. Reconfirme ta quantité{b.reconfirmerAvant ? ` avant le ${heureCourte(b.reconfirmerAvant)}` : ""}. Sans reconfirmation, ton besoin reste indicatif et n&apos;est pas transmis.
-            </p>
-          )}
-          {b.actions.reconfirmer ? (
-            <Button pending={pending} onClick={() => void agir("reconfirmation", {}, "Quantité reconfirmée.")} className="w-full">
-              Reconfirmer ma quantité
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {b.actions.confirmer ? (
-        <Button pending={pending} onClick={() => void agir("confirmation", {}, "Besoin confirmé.")} className="w-full">
-          Confirmer
-        </Button>
-      ) : null}
-
-      {b.offre ? (
-        <section aria-label="Offre" className={`${CARTE} flex flex-col gap-3 p-4`}>
-          {!b.offre.complete ? (
-            <>
-              <h2 className="text-[18px] font-extrabold">Offre reçue — vérification en cours</h2>
-              <p className="text-[15px]">Une information obligatoire manque ({b.offre.manques.join(", ")}). Mobiiz la demande au négoce ; l&apos;offre ne peut pas être acceptée en l&apos;état.</p>
-            </>
-          ) : (
-            <>
-              <h2 className="text-[18px] font-extrabold">{b.offre.paywall ? "Une offre est arrivée" : b.offre.fournisseur}</h2>
-              <p className="text-[15px] font-semibold">{b.quantite.lisible}</p>
-              <ul className="flex flex-col gap-1 text-[15px]">
-                {b.offre.calcul!.lignes.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-              <p className="text-[20px] font-extrabold">{euros(b.offre.calcul!.ht)} HT livré</p>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[15px]">
-                <dt className="text-muted">Fournisseur</dt>
-                <dd>{b.offre.paywall ? "Visible avec Pro" : b.offre.fournisseur}</dd>
-                <dt className="text-muted">Délai</dt>
-                <dd>{b.offre.delai}</dd>
-                <dt className="text-muted">Lieu</dt>
-                <dd>{b.offre.paywall ? "Visible avec Pro" : b.offre.lieu}</dd>
-                <dt className="text-muted">Paiement</dt>
-                <dd>{b.offre.paiement}</dd>
-                <dt className="text-muted">Validité</dt>
-                <dd>{b.offre.validite}</dd>
-                <dt className="text-muted">Annulation</dt>
-                <dd>{b.offre.annulation}</dd>
-              </dl>
-              {/* Greg, 14 novembre 2026 (recette n° 2) : l'artisan décide à la réception de l'offre. Deux boutons, « Commander à
-                  ce prix » (avec confirmation : le bon de commande part au fournisseur) et « Non merci ». Avant : un bouton grisé. */}
-              {b.decision?.choix === "commandee" ? (
-                <p role="status" aria-label="Commandé" className="rounded-xl bg-ok-bg p-3 text-[15px] font-bold text-ok">
-                  Commandé chez {b.offre.fournisseur}{b.decision.le ? ` le ${heureCourte(b.decision.le)}` : ""}. Le bon de commande lui est parti par e-mail.
-                </p>
-              ) : b.decision?.choix === "refusee" ? (
-                <p role="status" aria-label="Offre refusée" className="rounded-xl bg-surface p-3 text-[15px] font-semibold">
-                  Tu as dit non merci à cette offre{b.decision.le ? ` le ${heureCourte(b.decision.le)}` : ""}. Rien n&apos;est commandé.
-                </p>
-              ) : (
-                <>
-                  {b.offreAvant ? <p className="text-[14px] text-muted">Réponse avant le {heureCourte(b.offreAvant)}</p> : null}
-                  {aCommander ? (
-                    <div role="group" aria-label="Confirmer la commande" className="flex flex-col gap-3 rounded-xl border border-line p-3">
-                      <p className="text-[15px] font-semibold">
-                        Tu commandes {b.quantite.lisible} chez {b.offre.fournisseur}, {euros(b.offre.calcul!.ht)} HT livré. Le bon de commande part tout de suite par e-mail au fournisseur.
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <Button variant="secondary" disabled={pending} onClick={() => setACommander(false)}>
-                          Annuler
-                        </Button>
-                        <Button variant="accent" pending={pending} onClick={() => void agir("offre/commande", {}, "C'est commandé : le bon de commande est parti.").then(() => setACommander(false))}>
-                          Confirmer la commande
-                        </Button>
-                      </div>
-                    </div>
-                  ) : b.offre.paywall ? (
-                    <>
-                      {/* Greg, 28 novembre 2026 : achats groupés 100 % gratuits ; le serveur ne renvoie plus de paywall (gardé pour une ancienne réponse). */}
-                      <div role="group" aria-label="Réservé à Pro" className="flex flex-col gap-3 rounded-xl bg-accent-soft p-3">
-                        <p className="text-[15px] font-semibold">{b.offre.paywall}</p>
-                        <ButtonLink href="/abonnement" variant="accent" className="w-full">
-                          Voir Pro
-                        </ButtonLink>
-                      </div>
-                      <Button variant="secondary" disabled={!b.actions.refuser} pending={pending} onClick={() => void agir("offre/refus", {}, "C'est noté : tu as refusé cette offre.")} className="w-full">
-                        Non merci
-                      </Button>
-                      <Note>Tu n&apos;es jamais obligé de commander.</Note>
-                    </>
-                  ) : (
-                    <>
-                      {b.offre.premiereOfferte ? <p className="text-[14px] font-semibold text-ok">Ta première commande groupée est offerte.</p> : null}
-                      {!b.actions.commander && b.actions.refuser ? <p className="text-[14px] text-muted">Mobiiz complète l&apos;offre : tu pourras commander dès que l&apos;adresse du fournisseur est là.</p> : null}
-                      <Button variant="accent" disabled={!b.actions.commander || pending} onClick={() => setACommander(true)} className="w-full">
-                        Commander à ce prix
-                      </Button>
-                      <Button variant="secondary" disabled={!b.actions.refuser} pending={pending} onClick={() => void agir("offre/refus", {}, "C'est noté : tu as refusé cette offre.")} className="w-full">
-                        Non merci
-                      </Button>
-                      <Note>Tu n&apos;es jamais obligé de commander. La vente se fait directement entre toi et le fournisseur.</Note>
-                    </>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </section>
-      ) : null}
-
       <section aria-label="L'achat groupé" className={`${CARTE} flex flex-col gap-2 p-4`}>
         <h2 className="text-[16px] font-bold">L&apos;achat groupé</h2>
         <p className="text-[14px] text-muted">
-          Zone {zoneLisible(b.achat.zone)} · {b.session ? `session du ${dateCourte(b.session.clotureLe)}` : `ouvert jusqu'au ${dateCourte(b.achat.ouvertJusquau)}`}
+          Zone {zoneLisible(b.achat.zone)} · {b.session ? `session du ${dateCourte(b.session.clotureLe)}` : `jusqu'au ${dateCourte(b.achat.ouvertJusquau)}`}
         </p>
         <Volumes achat={b.achat} comprendre />
         {b.depuisPublication && b.depuisPublication.entreprises > 0 ? (
@@ -400,14 +275,6 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
                   {b.quantite.parUnite && q > 0 ? <p className="text-[15px]">= {nf(q * b.quantite.parUnite)} {b.quantite.reference.pluriel}</p> : null}
                 </div>
               ) : null}
-              {motif === "report" ? (
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="ag-nouvelle-date" className="text-[14px] font-semibold">
-                    Nouvelle date de besoin
-                  </label>
-                  <input id="ag-nouvelle-date" type="date" min={jourDans(1)} value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
-                </div>
-              ) : null}
               {m?.geste === "retirer" ? (
                 <div className="flex flex-col gap-2">
                   <label htmlFor="ag-precision" className="text-[14px] font-semibold">
@@ -420,10 +287,6 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
               {motif === "quantite" ? (
                 <Button pending={pending} disabled={!(q > 0)} onClick={() => void agir("quantite", { quantite: q }, "Quantité mise à jour. Ton besoin reste dans l'achat groupé.")} className="w-full">
                   Mettre à jour ma quantité
-                </Button>
-              ) : motif === "report" ? (
-                <Button pending={pending} disabled={!date} onClick={() => void agir("date", { dateBesoin: date }, "Date mise à jour. Ton besoin reste dans l'achat groupé.")} className="w-full">
-                  Mettre à jour la date
                 </Button>
               ) : m?.geste === "retirer" ? (
                 <>

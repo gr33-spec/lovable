@@ -16,7 +16,7 @@ import { CommunauteProfil } from "@/components/communaute-accueil";
 import { NotificationsCard } from "@/components/notifications-card";
 import { PartnerKeysCard } from "@/components/partner-keys-card";
 import { PlanSummary } from "@/components/paywall";
-import { CarteAlertesAchats, CarteSiretAchatGroupe, LienMesPrix } from "@/components/profil-achat-groupe";
+import { CarteSiretAchatGroupe, LienMesPrix } from "@/components/profil-achat-groupe";
 import { CompanyProfileCard, EmailsActifs, MemoryCard, MetiersCard, MyData, TradesCard } from "@/components/profil-cartes";
 import { viderCacheAppareil } from "@/components/service-worker";
 import { Badge, Button, Card, ErrorNotice } from "@/components/ui";
@@ -101,7 +101,6 @@ function Contenu({ id }: { id: Exclude<RubriqueProfil, "apparence"> }) {
         <>
           <ReglagesNotifications />
           <NotificationsCard />
-          <CarteAlertesAchats />
           <Card className="flex flex-col gap-1 p-4">
             <h2 className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">E-mails</h2>
             <EmailsActifs />

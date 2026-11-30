@@ -1,8 +1,7 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { inscrireNegoce, lienInvitation } from "./support/negoce.js";
-import { ARDOISE, couvreurAvecListe, mailsVers, tacheDuMois } from "./support/cycle.js";
-import { doubleAuthentification } from "./support/admin.js";
+import { mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
 /**
@@ -68,17 +67,15 @@ describe("1. le lien d'invitation unique par négoce", { timeout: 60_000 }, () =
   it("dédoublonné par SIRET : deux e-mails pour le même SIRET font un seul compte", async () => {
     await ctx.prisma.negoceSirene.create({ data: { siret: "12345678900011", siren: "123456789", nom: "POINT D'EPREUVE LANNION", adresse: "ZA de Kerampont", codePostal: "22300", commune: "LANNION", departement: "22", naf: "46.73A", importeLe: new Date() } });
     const a = await artisan("a@example.fr", "Toitures A");
-    await a.agent.post(`/v1/groupe/negoces/boucle?maintenant=${T0}`).send({ email: "lannion@pointdepreuve.fr", siret: "12345678900011" }).expect(200);
+    await a.agent.post(`/v1/groupe/negoces?maintenant=${T0}`).send({ nom: "Point d'Épreuve", email: "lannion@pointdepreuve.fr", siret: "12345678900011", familles: ["couverture"] }).expect(201);
     const b = await artisan("b@example.fr", "Toitures B");
-    const r = await b.agent.post(`/v1/groupe/negoces/boucle?maintenant=${T0}`).send({ email: "vendeur@pointdepreuve.fr", siret: "12345678900011" }).expect(200);
+    await b.agent.post(`/v1/groupe/negoces?maintenant=${T0}`).send({ nom: "Point d'Épreuve", email: "vendeur@pointdepreuve.fr", siret: "12345678900011", familles: ["couverture"] }).expect(201);
     expect(await ctx.prisma.compteNegoce.count()).toBe(1);
-    expect(r.body.lienInvitation).toBe((await ctx.prisma.compteNegoce.findFirstOrThrow()).id && r.body.lienInvitation);
-    expect(await lienInvitation(ctx, "lannion@pointdepreuve.fr", T0)).toBe(/\/negoce\/rejoindre\/(.+)$/.exec(r.body.lienInvitation)![1]);
   });
 });
 
 describe("2. l'inscription en une page", { timeout: 60_000 }, () => {
-  it("dépôts géocodés, paliers, départements cochés d'après les dépôts, conditions obligatoires ; ensuite la phrase de la prochaine clôture et une session", async () => {
+  it("dépôts géocodés, paliers, départements cochés d'après les dépôts, conditions obligatoires ; ensuite la phrase de bienvenue et une session", async () => {
     const a = await artisan("a@example.fr", "Toitures A");
     await ajouter(a.agent, "contact@negoce-ponant.fr", "Négoce du Ponant");
     const jeton = await lienInvitation(ctx, "contact@negoce-ponant.fr");
@@ -87,7 +84,7 @@ describe("2. l'inscription en une page", { timeout: 60_000 }, () => {
     expect((await srv().post(`/v1/negoce/inscription?maintenant=${T0}`).send({ ...corps, livraison: { gratuiteJusquaKm: 50, paliers: [{ jusquaKm: 40, prixHt: 10 }], maxKm: 100 } }).expect(400)).body.error.details).toMatchObject({ reason: "paliers_invalides" });
     expect((await srv().post(`/v1/negoce/inscription?maintenant=${T0}`).send({ ...corps, siret: "123" }).expect(400)).body.error.details).toMatchObject({ reason: "siret_invalide" });
     const r = await srv().post(`/v1/negoce/inscription?maintenant=${T0}`).send(corps).expect(201);
-    expect(r.body).toEqual({ phrase: "Vous recevrez la prochaine grille de votre secteur à la clôture du 15 octobre à 12 h.", departements: ["22", "29"] });
+    expect(r.body).toEqual({ phrase: "C'est fait. Vous recevrez par e-mail les demandes de prix des artisans de votre secteur.", departements: ["22", "29"] });
     const cookie = (r.headers["set-cookie"] as unknown as string[])[0]!;
     expect(cookie).toMatch(/^bc_negoce=.+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=2592000$/);
     const compte = await ctx.prisma.compteNegoce.findFirstOrThrow({ include: { depots: true, abonnements: true } });
@@ -106,7 +103,10 @@ describe("2. l'inscription en une page", { timeout: 60_000 }, () => {
     expect((await srv().post(`/v1/negoce/inscription?maintenant=${T0}`).send(corps).expect(409)).body.error.details).toMatchObject({ reason: "deja_inscrit" });
     // Le compte, par le cookie.
     const c = (await srv().get(`/v1/negoce/compte?maintenant=${T0}`).set("cookie", cookie).expect(200)).body;
-    expect(c).toMatchObject({ enseigne: "Négoce du Ponant", departements: ["22", "29"], livraison: PALIERS, prochaine: { mois: "2026-10-15", de: "du 15 octobre" }, grilles: [], commandes: [] });
+    expect(c).toMatchObject({ enseigne: "Négoce du Ponant", departements: ["22", "29"], livraison: PALIERS });
+    // L'ancienne commande du mois (prochaine clôture, grilles, commandes du cycle) n'apparaît plus (30 novembre 2026).
+    expect(c).not.toHaveProperty("prochaine");
+    expect(c).not.toHaveProperty("grilles");
     expect(c.depots).toHaveLength(2);
     await srv().get("/v1/negoce/compte").expect(401);
   });
@@ -135,42 +135,6 @@ describe("1 bis. la connexion par lien magique, la session de 30 jours", { timeo
 });
 
 describe("3. l'abonnement à la zone", { timeout: 90_000 }, () => {
-  it("à la clôture, un négoce inscrit reçoit « La grille est prête » avec son lien de désabonnement ; un invité sans compte reçoit le rappel d'inscription, trois cycles au plus", async () => {
-    const A = await couvreurAvecListe(ctx, "a@example.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", [{ libelle: ARDOISE, quantite: "2000", unite: "pièces" }]);
-    await ajouter(A.agent, "inscrit@negoce.fr", "Inscrit");
-    await ajouter(A.agent, "invite@negoce.fr", "Invité");
-    await inscrireNegoce(ctx, "inscrit@negoce.fr", { depot: "Zone de Kerampont, 22300 Lannion", maintenant: T0 });
-    const deposer = async (maintenant: string) => {
-      const q = (await A.agent.post("/v1/quantitatifs").send({ lignes: [{ libelle: ARDOISE, quantite: "100", unite: "pièces" }] }).expect(201)).body as { projetId: string };
-      await A.agent.patch(`/v1/projects/${q.projetId}`).send({ address: "3 rue des Ajoncs, 22300 Lannion" }).expect(200);
-      const articles = ((await A.agent.get(`/v1/projects/${q.projetId}/takeoff`).expect(200)).body.takeoff.purchase.toBuy as { key: string }[]).map((b) => b.key);
-      await A.agent.post(`/v1/projects/${q.projetId}/commande-du-mois?maintenant=${maintenant}`).send({ articles, nature: "chantier" }).expect(201);
-    };
-    await deposer(T0);
-    expect((await tacheDuMois(ctx, "2026-10-15T10:00:00.000Z")).body).toMatchObject({ clos: 1, grillesEnvoyees: 1 });
-    const grille = mailsVers(ctx, "inscrit@negoce.fr").at(-1)!;
-    expect(grille.subject).toBe("La grille du 15 octobre est prête (22) : 1 article à chiffrer");
-    expect(grille.text).toMatch(/Se désabonner : http.*\/negoce\/desabonner\//);
-    const rappel = mailsVers(ctx, "invite@negoce.fr").at(-1)!;
-    expect(rappel.subject).toBe("La grille du 15 octobre (22) est prête : créez votre accès pour la chiffrer");
-    expect(rappel.text).toMatch(/\/negoce\/rejoindre\//);
-    // Rejoué dans l'heure : rien de plus.
-    await tacheDuMois(ctx, "2026-10-15T11:00:00.000Z");
-    expect(mailsVers(ctx, "invite@negoce.fr").filter((m) => /est prête : créez votre accès/.test(m.subject))).toHaveLength(1);
-    // Trois cycles, puis plus rien.
-    for (const [depot, cloture] of [["2026-10-20T09:00:00.000Z", "2026-11-01T11:00:00.000Z"], ["2026-11-05T09:00:00.000Z", "2026-11-15T11:00:00.000Z"], ["2026-11-20T09:00:00.000Z", "2026-12-01T11:00:00.000Z"]] as const) {
-      await deposer(depot);
-      await tacheDuMois(ctx, cloture);
-    }
-    expect(mailsVers(ctx, "invite@negoce.fr").filter((m) => /est prête : créez votre accès/.test(m.subject))).toHaveLength(3);
-    expect(mailsVers(ctx, "inscrit@negoce.fr").filter((m) => /est prête/.test(m.subject))).toHaveLength(4);
-    // Le lien « Se désabonner » de l'e-mail, confirmé : plus de grille à la clôture suivante.
-    const jeton = /\/negoce\/desabonner\/([A-Za-z0-9_.-]+)/.exec(grille.text)![1]!;
-    expect((await srv().post(`/v1/negoce/desabonner/${jeton}?maintenant=2026-12-02T09:00:00.000Z`).expect(200)).body).toEqual({ departements: [], departement: "22" });
-    await deposer("2026-12-05T09:00:00.000Z");
-    expect((await tacheDuMois(ctx, "2026-12-15T11:00:00.000Z")).body).toMatchObject({ clos: 1, grillesEnvoyees: 0 });
-  });
-
   it("le compte : modifier dépôts, paliers et départements ; se désabonner d'un département ; supprimer son compte", async () => {
     const a = await artisan("a@example.fr", "Toitures A");
     await ajouter(a.agent, "contact@negoce-ponant.fr", "Négoce du Ponant");
@@ -192,28 +156,5 @@ describe("3. l'abonnement à la zone", { timeout: 90_000 }, () => {
     const r = (await srv().get("/v1/negoce/conditions").expect(200)).body;
     expect(r.version).toBe("2026-11-14");
     expect(r.points).toHaveLength(19);
-  });
-});
-
-describe("8. l'admin", { timeout: 60_000 }, () => {
-  it("la liste des négoces (inscrits, invités jamais venus, désabonnés), réservée aux admins", async () => {
-    const admin = await signUpWithCompany(ctx.app, "greg@example.fr", "Admin");
-    await doubleAuthentification(ctx, admin.agent, "greg@example.fr");
-    const a = await artisan("a@example.fr", "Toitures A");
-    await ajouter(a.agent, "inscrit@negoce.fr", "Inscrit");
-    await ajouter(a.agent, "invite@negoce.fr", "Invité");
-    await ajouter(a.agent, "parti@negoce.fr", "Parti");
-    const i = await inscrireNegoce(ctx, "inscrit@negoce.fr", { depot: "Zone de Kerampont, 22300 Lannion", maintenant: T0 });
-    const p = await inscrireNegoce(ctx, "parti@negoce.fr", { depot: "Zone de Kerampont, 22300 Lannion", maintenant: T0 });
-    await srv().post(`/v1/negoce/desabonner?maintenant=${T0}`).set("cookie", p.cookie).send({}).expect(200);
-    void i;
-    await a.agent.get("/v1/admin/commande-du-mois/negoces").expect(403);
-    const t = (await admin.agent.get("/v1/admin/commande-du-mois/negoces").expect(200)).body;
-    expect(t.negoces.map((n: { email: string; etat: string }) => [n.email, n.etat]).sort()).toEqual([
-      ["inscrit@negoce.fr", "inscrit"],
-      ["invite@negoce.fr", "invite"],
-      ["parti@negoce.fr", "desabonne"],
-    ]);
-    expect(t.cycles).toEqual([]);
   });
 });

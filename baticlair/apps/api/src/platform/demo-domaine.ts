@@ -28,14 +28,12 @@ export { estRequeteDemo } from "./logging/request-context.js";
 /**
  * Ce qu'un visiteur ne peut pas faire, même simulé (Greg, 7 novembre 2026 : « aucun paiement ni commande réelle »,
  * « conserver l'isolation stricte avec les comptes normaux ») : payer ou s'abonner, créer une clé partenaire, vérifier un
- * SIRET auprès de l'INSEE, et tout ce qui touche d'autres entreprises (achats groupés, rapprochements, commande du mois,
- * espaces négoce et admin). Les lectures (GET) restent ouvertes ; le reste de l'app se parcourt en entier.
+ * SIRET auprès de l'INSEE, et tout ce qui touche d'autres entreprises (achats groupés par sessions, espaces négoce et
+ * admin). Les lectures (GET) restent ouvertes ; le reste de l'app se parcourt en entier.
  */
 const ROUTES_INTERDITES_EN_DEMO: readonly RegExp[] = [
-  /^\/v1\/(abonnement|billing|partner-keys|achats-groupes|rapprochements|groupe|missions|dossier-pro|profil-public|fichiers-pro|commande-du-mois|negoce|chasseur|admin|internal)(\/|$)/,
+  /^\/v1\/(abonnement|billing|partner-keys|ag|groupe|missions|dossier-pro|profil-public|fichiers-pro|negoce|admin|internal)(\/|$)/,
   /^\/v1\/company\/identite(\/|$)/,
-  /^\/v1\/me\/alertes-achats-groupes(\/|$)/,
-  /^\/v1\/projects\/[^/]+\/(achat-groupe|rapprochement|groupe|commande-du-mois)(\/|$)/,
 ];
 export function routeInterditeEnDemo(methode: string, chemin: string): boolean {
   if (["GET", "HEAD", "OPTIONS"].includes(methode.toUpperCase())) return false;

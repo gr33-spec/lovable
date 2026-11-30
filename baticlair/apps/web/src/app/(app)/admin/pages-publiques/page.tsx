@@ -2,7 +2,7 @@
 
 import { ExternalLink, Flag } from "lucide-react";
 import { useCallback, useState } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { BackButton, Button, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
 import { api, getActiveCompanyId, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";

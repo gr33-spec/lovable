@@ -6,7 +6,6 @@ import { useTrackNavigation } from "@/lib/history";
 import { AppNav } from "./app-nav";
 import { FileViewer } from "./file-viewer";
 import { MenuArtisan } from "./menu-artisan";
-import { BandeauDuMois } from "./commande-du-mois";
 import { CguAJour } from "./cgu-a-jour";
 import { PiedLegal } from "./legal";
 import {
@@ -50,7 +49,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <PaywallAbonnement />
           <CompterInstallation />
           {/* Greg (23 octobre) : le minuteur de la commande du mois sur chaque écran. */}
-          <BandeauDuMois />
           {children}
           <PiedLegal profilSeulement />
           </div>

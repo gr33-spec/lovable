@@ -4,11 +4,11 @@ import Link from "next/link";
 import { BoutonTheme } from "@/components/bouton-theme";
 import { SignalerProbleme, type SignalementHandle } from "@/components/signaler-probleme";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, CreditCard, Globe, LayoutGrid, LifeBuoy, Sparkles, UserRound, X, type LucideIcon } from "lucide-react";
+import { ChevronRight, CreditCard, Globe, LayoutGrid, LifeBuoy, UserRound, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { Cloche } from "./achat-groupe";
+import { Cloche } from "./notifications";
 import { PastilleEssai } from "./abonnement";
 import { viderCacheAppareil } from "./service-worker";
 
@@ -36,14 +36,10 @@ export function MenuArtisan() {
   const [leaving, setLeaving] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
-  const [chasseur, setChasseur] = useState<{ aTraiter: number } | null>(null);
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
     if (!open) return;
     let vivant = true;
-    api<{ chasseur: boolean; aTraiter: number }>("/v1/chasseur/statut")
-      .then((s) => vivant && setChasseur(s.chasseur ? { aTraiter: s.aTraiter } : null))
-      .catch(() => undefined);
     api<{ admin: boolean }>("/v1/admin/pilotage/statut")
       .then((s) => vivant && setAdmin(s.admin))
       .catch(() => undefined);
@@ -132,18 +128,6 @@ export function MenuArtisan() {
             <div className="flex flex-col divide-y divide-black/10 border-t border-black/10">
               {/* La page « Mon abonnement » réunit déjà l'offre, les factures et les reçus de paiement. */}
               {ligne("/abonnement", CreditCard, "Abonnement, factures et reçus")}
-              {chasseur
-                ? ligne(
-                    "/admin/chasseur",
-                    Sparkles,
-                    "Opportunités commerciales",
-                    chasseur.aTraiter > 0 ? (
-                      <span aria-label={`${chasseur.aTraiter} à traiter`} className="flex h-7 min-w-9 items-center justify-center rounded-full bg-accent px-2 text-[13px] font-extrabold text-on-accent">
-                        {chasseur.aTraiter}
-                      </span>
-                    ) : undefined,
-                  )
-                : null}
             </div>
             {admin ? (
               <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className="pressable mt-3 flex min-h-14 items-center gap-4 rounded-[18px] bg-[#0b0b0c] px-4 text-[16px] font-extrabold text-white">

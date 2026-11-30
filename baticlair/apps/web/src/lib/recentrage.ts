@@ -90,41 +90,5 @@ export interface MesPrix {
   articles: { cle: string; designation: string; unite: string; dernier: { prixHt: number; negoce: string; date: string; source: "recu" | "paye" }; meilleur: { prixHt: number; negoce: string; date: string }; nombre: number; repere: string }[];
 }
 
-export interface Regroupement {
-  id: string;
-  famille: string;
-  titre: string;
-  departement: string;
-  cycle: string;
-  phase: "inscriptions" | "negoces" | "resultats";
-  nonConsulte: boolean;
-  clotureLe: string;
-  clotureDans: string | null;
-  participants: string;
-  participantsDetail: string | null;
-  materiaux: { cle: string; libelle: string; unite: string }[];
-  jeSuisDedans: boolean;
-  maParticipation: "intention" | "quantite_confirmee" | "commande" | "bascule" | "retire" | null;
-}
-
-export interface DetailRegroupement extends Regroupement {
-  mesLignes: { id: string; designation: string; quantite: number; unite: string; chantier: string; statut: string; libelle: string }[];
-}
-
-export interface ListeRegroupements {
-  zone: string | null;
-  zoneActive: boolean;
-  message: string | null;
-  regroupements: Regroupement[];
-}
-
-export interface LignesGroupables {
-  zone: string | null;
-  zoneActive: boolean;
-  message: string | null;
-  cycles: { cle: string; de: string; clotureLe: string }[];
-  lignes: { key: string; designation: string; quantite: number; unite: string; groupable: boolean; reference: string | null; famille: string; estimeHt: number | null; raison: string | null }[];
-}
-
 export const euros = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n).replace(/ | /g, " ");
 export const jourFr = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date(iso));

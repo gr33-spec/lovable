@@ -55,31 +55,6 @@ export function CarteSiretAchatGroupe() {
   );
 }
 
-type Reglage = "toutes" | "resume" | "aucune";
-
-export function CarteAlertesAchats() {
-  const fetcher = useCallback((signal: AbortSignal) => api<{ reglage: Reglage; choix: { valeur: Reglage; libelle: string }[] }>("/v1/me/alertes-achats-groupes", { signal }).catch(() => null), []);
-  const { data, setData } = useResource(fetcher);
-  if (!data) return null;
-  async function choisir(reglage: Reglage) {
-    const r = await api<typeof data>("/v1/me/alertes-achats-groupes", { method: "PUT", body: { reglage } }).catch(() => null);
-    if (r) setData(r);
-  }
-  return (
-    <Card className="flex flex-col gap-3 p-4">
-      <SectionTitle>Alertes « Nouvel achat groupé »</SectionTitle>
-      <p className="text-[14px] text-muted">Quand une entreprise de ton métier et de ton secteur lance un achat groupé. Deux par jour au plus ; les autres arrivent dans le résumé.</p>
-      <div role="radiogroup" aria-label="Alertes des achats groupés" className="grid gap-2">
-        {data.choix.map((c) => (
-          <button key={c.valeur} type="button" role="radio" aria-checked={data.reglage === c.valeur} onClick={() => void choisir(c.valeur)} className={`min-h-12 rounded-xl border-2 px-4 text-left text-[15px] font-semibold ${data.reglage === c.valeur ? "border-ink bg-accent-soft" : "border-line bg-surface text-muted"}`}>
-            {c.libelle}
-          </button>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 export function LienMesPrix() {
   return (
     <Link href="/mes-prix" className="pressable flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 shadow-card">

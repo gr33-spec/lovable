@@ -912,7 +912,6 @@ export function preparationV1(maintenant: Date, heures: number = PREPARATION_HEU
 
 export const MOTIFS_V1 = [
   { id: "quantite", libelle: "Quantité modifiée", geste: "modifier" },
-  { id: "report", libelle: "Chantier reporté", geste: "modifier" },
   { id: "annule", libelle: "Besoin annulé", geste: "retirer" },
   { id: "autrement", libelle: "Achat réalisé autrement", geste: "retirer" },
   { id: "autre", libelle: "Autre", geste: "retirer" },

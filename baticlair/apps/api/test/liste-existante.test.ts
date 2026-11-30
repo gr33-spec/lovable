@@ -105,7 +105,7 @@ describe("lecture d'une liste déjà comptée", () => {
   });
 });
 
-describe("la suite d'un devis : envoi et groupé", () => {
+describe("la suite d'un devis : l'envoi (l'ancien groupé par lots est supprimé le 30 novembre 2026)", () => {
   async function couvreur(email: string, adresse: string) {
     const { agent, companyId } = await signUpWithCompany(ctx.app, email, `Toitures ${email}`);
     await ctx.prisma.company.update({ where: { id: companyId }, data: { siret: "73282932000074", siretVerifieLe: new Date() } });
@@ -119,21 +119,6 @@ describe("la suite d'un devis : envoi et groupé", () => {
     const toBuy = (await agent.get(`/v1/projects/${projectId}/takeoff`).expect(200)).body.takeoff.purchase.toBuy as { key: string; label: string }[];
     return { agent, projectId, tuile: toBuy.find((x) => /^Tuile romane canal rouge.*Edilians/.test(x.label))! };
   }
-  const FENETRE = { tot: "2026-11-02", tard: "2026-11-20" };
-
-  it("deux listes lues, même article, même département : un seul lot au groupé", async () => {
-    const a = await couvreur("a@example.fr", "3 rue des Ajoncs, 22300 Lannion");
-    const b = await couvreur("b@example.fr", "8 rue du Port, 22500 Paimpol");
-    expect(a.tuile).toBeDefined();
-    await a.agent.post(`/v1/projects/${a.projectId}/groupe`).send({ articles: [a.tuile.key], fenetre: FENETRE, statut: "signe", engagement: true }).expect(201);
-    await b.agent.post(`/v1/projects/${b.projectId}/groupe`).send({ articles: [b.tuile.key], fenetre: FENETRE, statut: "signe", engagement: true }).expect(201);
-    const lots = await ctx.prisma.lotGroupe.findMany({ include: { besoins: true } });
-    expect(lots).toHaveLength(1);
-    expect(lots[0]).toMatchObject({ zone: "22", statut: "forme" });
-    expect(lots[0]!.besoins).toHaveLength(2);
-    expect(lots[0]!.besoins[0]!.designation).toMatch(/^Tuile romane canal rouge/);
-  });
-
   it("rien n'est envoyé aux négoces sans la validation de l'artisan : la liste attend, les lignes corrigées sont celles qui partent", async () => {
     const a = await couvreur("c@example.fr", "3 rue des Ajoncs, 22300 Lannion");
     const takeoff = (await a.agent.get(`/v1/projects/${a.projectId}/takeoff`).expect(200)).body.takeoff;

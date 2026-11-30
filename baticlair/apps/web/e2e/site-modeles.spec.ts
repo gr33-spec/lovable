@@ -81,7 +81,7 @@ async function sansDefilementHorizontal(page: Page, quoi: string) {
   expect(deborde, quoi).toBeLessThanOrEqual(1);
 }
 
-test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) → Original → Horizon sans rien perdre ; rien n'est en ligne avant « Publier »", async ({ page, browser }, info) => {
+test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages) → Original → Héritage → Horizon sans rien perdre ; rien n'est en ligne avant « Publier »", async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const telephone = info.project.name === "telephone";
   const nom = `Toits Martin ${unique()}`;
@@ -156,6 +156,27 @@ test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) 
   await expect(v.locator(".pe-btn-appel").first()).toHaveCSS("background-color", "rgb(247, 147, 30)");
   await sansDefilementHorizontal(v, "Original");
   if (CAPTURES) await v.screenshot({ path: `${CAPTURES}/${info.project.name}-original.png`, fullPage: true });
+
+  // Héritage (Greg, 30 novembre 2026) : ivoire, titres à empattements, boutons rectangulaires ; mêmes données. Boutons
+  // premium : le modèle choisi est en jaune, « Publier » est jaune, « Voir mon site » est un vrai bouton blanc.
+  await onglet(page, "Modèles");
+  await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Héritage/ }));
+  await enregistre(page);
+  await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Héritage/ })).toHaveCSS("background-color", "rgb(254, 210, 6)");
+  await expect(apercu(page).locator("[data-modele=heritage]")).toHaveCount(1);
+  await revenirALEntree(page);
+  await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCSS("background-color", "rgb(254, 210, 6)");
+  await expect(page.getByRole("button", { name: "Voir mon site" }).first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  page.once("dialog", (d) => void d.accept());
+  await toucher(page.getByRole("button", { name: "Publier", exact: true }));
+  await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
+  await v.reload();
+  await expect(v.locator("[data-modele=heritage]")).toBeVisible();
+  for (const t of ["Ardoise, zinc et tuile autour de Lannion", "Du lundi au vendredi", "02 96 11 22 33", "Assurance décennale", "Couvreur depuis 15 ans"]) await expect(v.locator("main").getByText(t, { exact: false }).first()).toBeVisible();
+  await expect(v.locator("main .pe-btn-appel").first()).toHaveCSS("border-radius", "2px");
+  await expect(v.locator("main .pe-btn-appel").first()).toHaveCSS("background-color", "rgb(247, 147, 30)");
+  await sansDefilementHorizontal(v, "Héritage");
+  if (CAPTURES) await v.screenshot({ path: `${CAPTURES}/${info.project.name}-heritage.png`, fullPage: true });
 
   // Retour au modèle précédent, publié : le site est le même qu'avant, mot pour mot.
   await onglet(page, "Modèles");

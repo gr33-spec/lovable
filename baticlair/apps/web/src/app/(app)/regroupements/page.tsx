@@ -1,6 +1,6 @@
-import { PageAchatsGroupes } from "@/components/achats-groupes-page";
+import { redirect } from "next/navigation";
 
-/** L'ancienne adresse de l'onglet (« Regroupements », 25 octobre 2026) : la même page que « Achats groupés ». */
-export default function RegroupementsPage() {
-  return <PageAchatsGroupes />;
+/** Anciens regroupements (octobre 2026), supprimés le 30 novembre 2026. L'ancienne adresse (liens d'e-mails, favoris) mène aux achats groupés par sessions. */
+export default function Page() {
+  redirect("/achats-groupes");
 }

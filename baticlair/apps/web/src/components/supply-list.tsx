@@ -2,20 +2,17 @@
 
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import { AideBouton } from "@/components/aide";
-import { Check, ChevronDown, Eye, ListChecks, Paperclip, Pencil, Plus, Send, Trash2, Users, X } from "lucide-react";
+import { Check, ChevronDown, Eye, ListChecks, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { openDocument } from "@/lib/open-document";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type ItemEdit, type SketchHandlers } from "@/components/purchase-list";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { SelectionBar, type SelectionSend } from "@/components/selection-send";
-import { GroupeBar, GroupeSection, type Groupe } from "@/components/groupe";
-import { CommandeDuMoisBar, CommandeDuMoisBloc, MesLignesDuMois } from "@/components/commande-du-mois";
-import { Button, ButtonLink, ErrorNotice } from "@/components/ui";
+import { Button, ErrorNotice } from "@/components/ui";
 import type { ApiError, ItemSketch, PurchaseItem, ScreenRow, Takeoff, TakeoffDecision } from "@/lib/api";
 import { nombreDuCalcul, origineDeLaLigne } from "@/lib/origine-ligne";
 import { enMetres, parseQuantity, shortName } from "@/lib/labels";
-import { NOM, nom } from "@/lib/nom";
 
 /**
  * §50.7 L'ÉCRAN 3 EST LE DOCUMENT (fondateur, 2026-10-10) : « Ton chantier », ce que le fournisseur recevra.
@@ -42,8 +39,6 @@ export function SupplyList({
   sent = false,
   docked = true,
   selection,
-  groupe,
-  groupeFerme = false,
   onAdd,
   onBrief,
   error = null,
@@ -56,10 +51,6 @@ export function SupplyList({
   onBrief?: (cle: string, texte: string) => Promise<void>;
   /** §48.5 : « Envoyer une sélection à un autre fournisseur » (absent : la fonction n'existe pas ici). */
   selection?: SelectionSend;
-  /** BatiClair Groupé (étape 2) : présent seulement quand l'entreprise y a accès ; absent, l'écran ne change pas. */
-  groupe?: Groupe;
-  /** Le groupé existe mais l'entreprise n'y a pas encore accès (SIRET) : un bloc grisé renvoie à l'onglet Groupé. */
-  groupeFerme?: boolean;
   /** Une barre de chat est en bas de l'écran : le gros bouton se pose au-dessus d'elle. Sur la page des fournitures, non. */
   docked?: boolean;
   /** La demande est déjà partie : le gros bouton mène aux fournisseurs, il ne propose plus un premier envoi. */
@@ -87,9 +78,6 @@ export function SupplyList({
   const [removing, setRemoving] = useState<string[]>([]);
   // §48.5 : cases à cocher seulement après le petit bouton ; par défaut l'écran ne change pas.
   const [selecting, setSelecting] = useState(false);
-  // BatiClair Groupé : les mêmes cases servent à proposer des lignes au groupé (par ligne, ou « Cocher cette partie »).
-  const [pourGroupe, setPourGroupe] = useState(false);
-  const [messageMois, setMessageMois] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   // « Envoyer » touché avec des lignes orange : la phrase dit pourquoi rien ne part.
   const [blocked, setBlocked] = useState(false);
@@ -123,20 +111,10 @@ export function SupplyList({
   // §48.5 : entrer en sélection coche chaque ligne prête et pas encore envoyée à part (« je dois tout avoir de coché ») ;
   // l'artisan décoche ce qui ne part pas.
   const startSelecting = () => {
-    setPourGroupe(false);
     setChecked(new Set(selectable));
     setSelecting(true);
   };
-  // Proposer au groupé : rien de coché d'office (un engagement ferme se choisit ligne par ligne ou lot par lot).
-  const startGroupe = () => {
-    setPourGroupe(true);
-    setChecked(new Set());
-    setSelecting(true);
-  };
-  const stopSelecting = () => {
-    setSelecting(false);
-    setPourGroupe(false);
-  };
+  const stopSelecting = () => setSelecting(false);
   // La commande répartie : ce qui n'est encore parti chez aucun fournisseur, dont les lignes orange à vérifier d'abord.
   const unsent = rows.filter((r) => articleOf(r) && !selection?.sent.has(articleOf(r)!));
   const unsentToCheck = unsent.filter((r) => r.status === "check").length;
@@ -158,12 +136,8 @@ export function SupplyList({
         return { key: g.key, label: g.label as string | null, rows: [...own.filter((r) => r.status === "check"), ...own.filter((r) => r.status !== "check")] };
       }).filter((x) => x.rows.length > 0)
     : [{ key: "liste", label: null as string | null, rows: ordered.filter((r) => !replier || !autre(r)) }];
-  // Les lignes qu'on peut cocher : prêtes (pas orange), avec un article, pas encore parties à part ; au groupé, un article
-  // calculé ou repris (jamais une ligne « à faire chiffrer ») qui n'y est pas déjà.
-  // Décision de Greg (22 octobre) : une ligne vague ne se propose pas au regroupement (elle part chez ton négoce).
-  const vagueRow = (r: ScreenRow) => Boolean(r.itemKey && (items.get(r.itemKey)?.aPreciserPourGroupe?.length ?? 0) > 0);
-  const cochable = (r: ScreenRow) =>
-    r.status !== "check" && Boolean(articleOf(r)) && (pourGroupe ? Boolean(r.itemKey) && !groupe?.besoins.has(r.itemKey!) && !vagueRow(r) : !selection?.sent.has(articleOf(r)!));
+  // Les lignes qu'on peut cocher : prêtes (pas orange), avec un article, pas encore parties à part.
+  const cochable = (r: ScreenRow) => r.status !== "check" && Boolean(articleOf(r)) && !selection?.sent.has(articleOf(r)!);
   const selectable = rows.filter(cochable).map((r) => articleOf(r)!);
   // La bulle de première utilisation : sur la première ligne qui a le détail de son calcul.
   const bulleSur = rows.find((r) => r.itemKey && items.get(r.itemKey)?.kind === "computed" && (items.get(r.itemKey)?.postes?.length ?? 0) > 0)?.key;
@@ -175,11 +149,9 @@ export function SupplyList({
               ? {
                   selectMode: {
                     checked: checked.has(articleOf(r) ?? ""),
-                    // Une ligne orange se vérifie d'abord ; une ligne sans article (question) ne part pas ; au groupé, une
-                    // ligne déjà proposée non plus (une ligne déjà envoyée à part reste décochée, pas grisée).
-                    disabled: !articleOf(r) || r.status === "check" || (pourGroupe && !cochable(r)),
-                    ...(pourGroupe && vagueRow(r) ? { note: takeoff.phrasePrecision ?? "à préciser d'abord" } : {}),
-                    ...(pourGroupe ? { label: groupe?.mode === "mois" ? "Ajouter à la commande" : `Ajouter au ${nom}` } : {}),
+                    // Une ligne orange se vérifie d'abord ; une ligne sans article (question) ne part pas (une ligne déjà
+                    // envoyée à part reste décochée, pas grisée).
+                    disabled: !articleOf(r) || r.status === "check",
                     onToggle: () =>
                       setChecked((prev) => {
                         const next = new Set(prev);
@@ -279,41 +251,11 @@ export function SupplyList({
           </span>
         ) : null}
       </div>
-      {/* BatiClair Groupé (demande du fondateur, 2026-10-20) : « Proposer au groupé » mis en avant, un bloc visible en haut, pas
-          une ligne discrète. Seulement quand le groupé est ouvert à l'entreprise, et hors sélection. */}
-      {!groupe && groupeFerme && editable && !selecting ? (
-        <section aria-label={`${NOM} fermé`} className="mb-3 flex flex-col gap-2 rounded-xl border border-dashed border-line bg-ground p-4 opacity-80">
-          <p className="flex items-center gap-2 text-[15px] font-extrabold text-muted">
-            <Users size={18} aria-hidden="true" />
-            {`Renseigne ton SIRET pour rejoindre le ${nom}`}
-          </p>
-          <p className="text-[14px] leading-snug text-muted">Un seul négoce, un seul prix, avec les autres artisans du département.</p>
-          <ButtonLink href="/groupe" variant="secondary" className="min-h-10 self-start px-3.5 text-[14px]">
-            {NOM}
-          </ButtonLink>
-        </section>
-      ) : null}
-      {/* Le regroupement du mois (Greg, 22 octobre 2026) : un bloc, le chrono, et « Ajouter à la commande d'octobre ». */}
-      {groupe && groupe.mode === "mois" && editable && !selecting ? (
-        <CommandeDuMoisBloc etat={groupe.mois} onAjouter={startGroupe} message={messageMois} />
-      ) : null}
-      {groupe && groupe.mode === "lots" && editable && !selecting ? (
-        <section aria-label={`Ajouter au ${nom}`} className="mb-3 flex flex-col gap-2 rounded-xl bg-surface p-4 shadow-card">
-          <p className="flex items-center gap-2 text-[15px] font-extrabold">
-            <Users size={18} aria-hidden="true" className="text-accent-text" />
-            {`${NOM} : un seul négoce, un seul prix`}
-          </p>
-          <p className="text-[14px] leading-snug text-muted">Tes commandes regroupées avec les autres artisans du département. Tu commandes sur ton compte, tu es livré sur ton chantier.</p>
-          <Button variant="secondary" className="self-start" onClick={startGroupe}>
-            {`Ajouter au ${nom}`}
-          </Button>
-        </section>
-      ) : null}
       {/* Greg, 28 octobre 2026 (point 2) : plus de légende (une case vide donne envie de cocher et ne fait rien) ; l'état est
           sur chaque ligne : bordure gauche orange, « À vérifier », « Valider ». Aucune case à cocher qui ne soit une action. */}
       {selecting ? (
         <p className="mb-2 text-[14px] leading-snug font-bold text-ink">
-          {pourGroupe && groupe?.mode === "mois" ? "Coche ce que tu ajoutes à la commande. Mets seulement ce que tu es sûr de commander." : pourGroupe ? `Coche ce que tu ajoutes au ${nom}. Ton nom ne part pas avec.` : "Coche ce qui part chez ce fournisseur. Le reste pourra partir chez un autre."}
+          Coche ce qui part chez ce fournisseur. Le reste pourra partir chez un autre.
         </p>
       ) : null}
       {sections.map((section) => (
@@ -418,37 +360,7 @@ export function SupplyList({
 
       {/* §50.3 : en bas, l'aperçu et l'envoi ; dessous, en petit, les autres gestes. Seuls les deux boutons restent collés en
           bas ; les liens suivent la liste, jamais par-dessus. */}
-      {groupe && !selecting ? groupe.mode === "mois" ? <MesLignesDuMois groupe={groupe} /> : <GroupeSection groupe={groupe} /> : null}
-      {selecting && pourGroupe && groupe && groupe.mode === "mois" ? (
-        <div className={`sticky z-10 mt-2 fade-ground pt-6 ${docked ? "bottom-[68px] pb-5 lg:bottom-[70px]" : "bottom-(--nav-space) pb-3 lg:bottom-0 lg:pb-[max(12px,env(safe-area-inset-bottom))]"}`}>
-          <CommandeDuMoisBar
-            count={checked.size}
-            de={groupe.mois?.prochaine?.de ?? "en cours"}
-            phrase={groupe.mois?.phrases.sansEngagement ?? ""}
-            onCancel={stopSelecting}
-            onAdresse={groupe.adresse}
-            adresseConnue={groupe.adresseConnue}
-            onDeposer={async (nature) => {
-              setMessageMois(await groupe.deposer([...checked], nature));
-              stopSelecting();
-              setChecked(new Set());
-            }}
-          />
-        </div>
-      ) : selecting && pourGroupe && groupe ? (
-        <div className={`sticky z-10 mt-2 fade-ground pt-6 ${docked ? "bottom-[68px] pb-5 lg:bottom-[70px]" : "bottom-(--nav-space) pb-3 lg:bottom-0 lg:pb-[max(12px,env(safe-area-inset-bottom))]"}`}>
-          <GroupeBar
-            count={checked.size}
-            onCancel={stopSelecting}
-            onAdresse={groupe.adresse}
-            onPropose={async (fenetre, statut, engagement) => {
-              await groupe.proposer([...checked], fenetre, statut, engagement);
-              stopSelecting();
-              setChecked(new Set());
-            }}
-          />
-        </div>
-      ) : selecting && selection ? (
+      {selecting && selection ? (
         <div className={`sticky z-10 mt-2 fade-ground pt-6 ${docked ? "bottom-[68px] pb-5 lg:bottom-[70px]" : "bottom-(--nav-space) pb-3 lg:bottom-0 lg:pb-[max(12px,env(safe-area-inset-bottom))]"}`}>
           <SelectionBar
             count={checked.size}

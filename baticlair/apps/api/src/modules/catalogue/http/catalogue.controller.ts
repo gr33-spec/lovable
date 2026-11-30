@@ -35,7 +35,6 @@ const texte = (max: number) => z.string().trim().min(1).max(max);
 const ajoutBody = z.object({ metier: texte(40), famille: texte(80), produit: texte(120), variante: z.string().trim().max(120).nullable(), designation: z.string().trim().max(200).nullable(), unite: texte(40), synonymes: z.array(texte(60)).max(30).default([]) });
 const modifBody = z.object({ metier: texte(40), famille: texte(80), produit: texte(120), variante: z.string().trim().max(120).nullable(), designation: texte(200), unite: texte(40), synonymes: z.array(texte(60)).max(30), masque: z.boolean(), aVerifier: z.boolean(), metiersSecondaires: z.array(texte(40)).max(11) }).partial();
 
-const rattacherBody = z.object({ ligneId: z.uuid(), cle: texte(200) });
 const accepterBody = z.object({ cle: texte(200), metier: texte(40), famille: texte(80) });
 const ecarterBody = z.object({ cle: texte(200) });
 
@@ -116,20 +115,6 @@ export class AdminCatalogueController {
     const email = await this.garde(tenant);
     const r = await this.catalogue.synchroniser();
     await this.journal(tenant, email, "synchronisation", `${r.ajoutes} ajoutés ; ${r.avant.enBase} → ${r.apres.enBase} articles`);
-    return r;
-  }
-
-  @Get("lignes-libres")
-  async lignesLibres(@Tenant() tenant: TenantContext) {
-    await this.garde(tenant);
-    return { items: await this.catalogue.lignesLibres() };
-  }
-
-  @Post("lignes-libres/rattacher")
-  async rattacher(@Tenant() tenant: TenantContext, @Body(new ZodPipe(rattacherBody)) body: z.infer<typeof rattacherBody>) {
-    const email = await this.garde(tenant);
-    const r = await this.catalogue.rattacherLigneLibre(body.ligneId, body.cle);
-    await this.journal(tenant, email, "rattachement", `${body.ligneId} → ${body.cle}`);
     return r;
   }
 

@@ -389,14 +389,10 @@ export function emailRenouvellementAnnuel(c: { echeance: Date; reglages?: Reglag
 }
 
 /**
- * L'ARGUMENT DES TARIFS (Greg, 24 octobre 2026) : une possibilité, jamais une moyenne garantie (A-FAIRE-RELIRE : publicité
- * trompeuse) ; dès 3 cycles publiés, il est remplacé par la vraie économie moyenne par artisan et par commande.
+ * L'ARGUMENT DES TARIFS (landing, /tarifs) : une possibilité, jamais une moyenne garantie. (L'économie moyenne des cycles de
+ * l'ancienne commande du mois est supprimée avec elle, le 30 novembre 2026.)
  */
-export const SEUIL_CYCLES_ECONOMIE = 3;
-export function argumentTarif(moyenne: { cycles: number; parCommande: number | null }, r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT): string {
-  if (moyenne.cycles >= SEUIL_CYCLES_ECONOMIE && moyenne.parCommande && moyenne.parCommande > 0) {
-    return `Gratuit pour publier et rejoindre un achat groupé : en moyenne, nos artisans ont économisé ${eurosRonds(moyenne.parCommande)} par regroupement.`;
-  }
+export function argumentTarif(r: ReglagesAbonnement = REGLAGES_ABONNEMENT_DEFAUT): string {
   // Greg, 28 novembre 2026 : les achats groupés sont 100 % gratuits ; Pro inclut les analyses.
   return `Gratuit pour tes listes, tes négoces et les achats groupés. Dès ${prixDes(r)} HT par mois pour l'analyse de tes devis, photos et listes.`;
 }

@@ -1,51 +1,18 @@
-import { LIBELLES_EXCEPTION, TYPES_EXCEPTION, codeFamilleValide, referenceStricte, scoreFiabilite, type TypeException } from "@baticlair/domain";
+import { LIBELLES_EXCEPTION, TYPES_EXCEPTION, referenceStricte, scoreFiabilite, type TypeException } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
-import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
-import { famillesConfigurees } from "../../../platform/supervision/familles.js";
+import { notFound } from "../../../platform/errors/domain-error.js";
 import { signalerException } from "../../../platform/supervision/exceptions.js";
 import { isUuid } from "../../../platform/validation/ids.js";
 
 /**
  * LA SUPERVISION (lot 6, Greg, 6 novembre 2026, prompt maître points 6, 13 et 14), réservée à l'admin (double
- * authentification, vérifiée par le contrôleur) : la taxonomie des familles, la file d'exceptions et le score interne de
- * fiabilité des négoces (jamais montré aux artisans ni publié).
+ * authentification, vérifiée par le contrôleur) : la file d'exceptions et le score interne de fiabilité des négoces (jamais montré aux artisans ni publié).
  */
 export class SupervisionService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly famillesParDefaut: readonly string[],
     private readonly now: () => Date = () => new Date(),
   ) {}
-
-  /* ------------------------------------------------------------------------------------------- les familles */
-
-  /** La première ouverture recopie la configuration en base : ensuite, l'admin seul règle les familles. */
-  async familles() {
-    const cfg = famillesConfigurees(this.prisma, this.famillesParDefaut);
-    if ((await this.prisma.familleMateriau.count()) === 0) await this.prisma.familleMateriau.createMany({ data: cfg.defaut(), skipDuplicates: true });
-    await cfg.rafraichir(true);
-    const rows = await this.prisma.familleMateriau.findMany({ orderBy: [{ ordre: "asc" }, { code: "asc" }] });
-    return { familles: rows.map((r) => ({ code: r.code, libelle: r.libelle, ordre: r.ordre, active: r.active })) };
-  }
-
-  async changerFamille(code: string, d: { libelle?: string; ordre?: number; active?: boolean }) {
-    await this.familles();
-    const f = await this.prisma.familleMateriau.findUnique({ where: { code } });
-    if (!f) throw notFound("Famille");
-    if (d.active === false && (await this.prisma.familleMateriau.count({ where: { active: true, code: { not: code } } })) === 0)
-      throw new DomainError("conflict", "At least one family must stay active", { reason: "derniere_famille", message: "Garde au moins une famille proposée." });
-    await this.prisma.familleMateriau.update({ where: { code }, data: { ...(d.libelle ? { libelle: d.libelle } : {}), ...(d.ordre !== undefined ? { ordre: d.ordre } : {}), ...(d.active !== undefined ? { active: d.active } : {}) } });
-    return this.familles();
-  }
-
-  async ajouterFamille(d: { code: string; libelle: string }) {
-    if (!codeFamilleValide(d.code)) throw validationFailed("Invalid family code", { reason: "code_famille", message: "Le code : minuscules, chiffres et « _ » (ex. « isolation »)." });
-    await this.familles();
-    if (await this.prisma.familleMateriau.findUnique({ where: { code: d.code } })) throw new DomainError("conflict", "Family exists", { reason: "famille_existe", message: "Cette famille existe déjà." });
-    const ordre = ((await this.prisma.familleMateriau.aggregate({ _max: { ordre: true } }))._max.ordre ?? 0) + 1;
-    await this.prisma.familleMateriau.create({ data: { code: d.code, libelle: d.libelle, ordre, active: false } });
-    return this.familles();
-  }
 
   /* -------------------------------------------------------------------------------------- la file d'exceptions */
 

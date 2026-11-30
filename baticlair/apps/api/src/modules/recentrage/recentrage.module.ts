@@ -9,7 +9,7 @@ import { NotificationsGroupeService } from "../../platform/notifications/notific
 import { lienEmailsCoupes } from "../privacy/index.js";
 import { AbonnementModule, AbonnementService } from "../abonnement/index.js";
 import { AiUsageModule, AnalysisMeter } from "../ai-usage/index.js";
-import { CommandeDuMoisService, EspaceNegoceService, GroupeModule, GroupeService } from "../groupe/index.js";
+import { EspaceNegoceService, GroupeModule, GroupeService } from "../groupe/index.js";
 import { IdentiteService } from "./application/identite.service.js";
 import { IdentiteController } from "./http/identite.controller.js";
 import { PriceRequestsModule, PriceRequestsService } from "../price-requests/index.js";
@@ -18,13 +18,11 @@ import { PilotageModule } from "../pilotage/index.js";
 import { DemandePersoService } from "./application/demande-perso.service.js";
 import { AdresseMobiizModule, AdresseMobiizService } from "../adresse-mobiiz/index.js";
 import { DroitsService } from "./application/droits.service.js";
-import { RegroupementsService } from "./application/regroupements.service.js";
 import { HypothesesService } from "./application/hypotheses.service.js";
-import { NegocieService } from "./application/negocie.service.js";
 import { ObservatoireService } from "./application/observatoire.service.js";
 import { ApiRechercheEntreprises, FakeRechercheEntreprises, VerificationNegoceService } from "./application/verification-negoce.service.js";
-import { ChasseurController, NegocieAdminController, NegocieController } from "./http/negocie.controller.js";
-import { ChiffrageController, RecentrageController, RecentrageNegoceController, RegroupementsController, HypothesesController } from "./http/recentrage.controller.js";
+import { NegocesAdminController, PrevenirEtSecteurController } from "./http/negoces-admin.controller.js";
+import { ChiffrageController, RecentrageController, RecentrageNegoceController, HypothesesController } from "./http/recentrage.controller.js";
 
 /**
  * RECENTRAGE (Greg, 25 octobre 2026) : la demande perso, « Mes prix », les droits gratuit / payant. Branche au démarrage
@@ -32,7 +30,7 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
  */
 @Module({
   imports: [TenancyModule, AbonnementModule, PriceRequestsModule, GroupeModule, AiUsageModule, PilotageModule, AdresseMobiizModule],
-  controllers: [IdentiteController, RecentrageController, ChiffrageController, RecentrageNegoceController, RegroupementsController, HypothesesController, NegocieController, ChasseurController, NegocieAdminController],
+  controllers: [IdentiteController, RecentrageController, ChiffrageController, RecentrageNegoceController, HypothesesController, PrevenirEtSecteurController, NegocesAdminController],
   providers: [
     {
       provide: DroitsService,
@@ -42,18 +40,13 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
     {
       provide: DemandePersoService,
       useFactory: (p: PrismaService, pr: PriceRequestsService, d: DroitsService, espace: EspaceNegoceService, e: TransactionalEmailSender, push: PushSender, c: AppConfig) => {
-        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl });
+        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId) });
         // Lot final, point 6 : les relances préviennent l'artisan comme les achats groupés (notification, puis e-mail).
         const notifs = new NotificationsGroupeService(p, push, e, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine, c.webAppUrl);
         s.brancherPrevenir((companyId, m, courriel) => notifs.prevenir(companyId, m, courriel));
         return s;
       },
       inject: [PrismaService, PriceRequestsService, DroitsService, EspaceNegoceService, EMAIL_SENDER, PUSH_SENDER, CONFIG],
-    },
-    {
-      provide: RegroupementsService,
-      useFactory: (p: PrismaService, cmd: CommandeDuMoisService, d: DroitsService, dp: DemandePersoService, c: AppConfig) => new RegroupementsService(p, cmd, d, dp, c.groupe.recentrage),
-      inject: [PrismaService, CommandeDuMoisService, DroitsService, DemandePersoService, CONFIG],
     },
     {
       provide: HypothesesService,
@@ -64,12 +57,6 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
       provide: ObservatoireService,
       useFactory: (p: PrismaService) => new ObservatoireService(p),
       inject: [PrismaService],
-    },
-    {
-      provide: NegocieService,
-      useFactory: (p: PrismaService, d: DroitsService, cmd: CommandeDuMoisService, o: ObservatoireService, e: TransactionalEmailSender, push: PushSender, c: AppConfig) =>
-        new NegocieService(p, d, cmd, o, e, push, { webAppUrl: c.webAppUrl, mode: c.groupe.negocie.mode, chasseurs: c.groupe.negocie.chasseurs, admins: c.groupe.admins, commissionDefaut: c.groupe.negocie.commissionDefaut, seuilAnonymat: c.groupe.recentrage.seuilAnonymat, emailChasseur: c.groupe.negocie.emailChasseur, delaiLivraisonJours: c.groupe.negocie.delaiLivraisonJours }),
-      inject: [PrismaService, DroitsService, CommandeDuMoisService, ObservatoireService, EMAIL_SENDER, PUSH_SENDER, CONFIG],
     },
     {
       provide: IdentiteService,
@@ -85,7 +72,7 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
       inject: [CONFIG],
     },
   ],
-  exports: [DroitsService, DemandePersoService, RegroupementsService, NegocieService, ObservatoireService],
+  exports: [DroitsService, DemandePersoService, ObservatoireService],
 })
 export class RecentrageModule implements OnModuleInit {
   constructor(
@@ -94,9 +81,6 @@ export class RecentrageModule implements OnModuleInit {
     @Inject(AnalysisMeter) private readonly meter: AnalysisMeter,
     @Inject(DroitsService) private readonly droits: DroitsService,
     @Inject(DemandePersoService) private readonly demandes: DemandePersoService,
-    @Inject(CommandeDuMoisService) private readonly commande: CommandeDuMoisService,
-    @Inject(RegroupementsService) private readonly regroupements: RegroupementsService,
-    @Inject(NegocieService) private readonly negocie: NegocieService,
     @Inject(AdresseMobiizService) private readonly adresses: AdresseMobiizService,
     @Inject(ObservatoireService) private readonly observatoire: ObservatoireService,
     @Inject(VerificationNegoceService) private readonly verification: VerificationNegoceService,
@@ -118,15 +102,11 @@ export class RecentrageModule implements OnModuleInit {
     this.meter.brancherEmail((userId) => this.droits.verifierEmail(userId));
     this.meter.brancherDroitIa((companyId, userId) => this.droits.assistantPermis(companyId, userId));
     this.meter.brancherScan((companyId) => this.droits.verifierScan(companyId));
-    this.commande.brancherVolume((c) => this.regroupements.volume(c));
-    // Business model final (25 octobre 2026) : veille, observatoire, vérification des négoces, mode des regroupements.
-    this.demandes.brancherApresEnvoi((companyId, requestId) => this.negocie.mettreEnVeille(companyId, requestId));
+    // Business model final (25 octobre 2026) : observatoire, vérification des négoces.
     this.demandes.brancherObservatoire(this.observatoire);
     this.espace.brancherVerification((i) => this.verification.verifier(i));
-    this.regroupements.brancherMode(() => this.negocie.mode());
-    // Achat groupé par métier (27 octobre 2026, 2e message) : en mode automatique, plus d'essai (gratuit sans limite de temps).
-    const modeAuto = async () => (await this.negocie.mode()) === "automatique";
-    this.droits.brancherModeAuto(modeAuto);
-    this.abonnement.brancherSansEssai(modeAuto);
+    // Achat groupé par métier (27 octobre 2026, 2e message) : plus d'essai (gratuit sans limite de temps). L'ancien mode
+    // des regroupements, qui le gardait, est supprimé (30 novembre 2026).
+    this.abonnement.brancherSansEssai(async () => true);
   }
 }

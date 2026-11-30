@@ -20,12 +20,6 @@ async function appel(page: Page, method: string, url: string, body?: unknown): P
   );
 }
 
-// Le mode par défaut, comme les autres séries : l'achat groupé automatique (une série interrompue a pu en laisser un autre) ;
-// les analyses offertes se comptent dans ce mode.
-test.beforeEach(async ({ request }) => {
-  expect((await request.post("/v1/internal/test/mode-regroupement", { headers: { authorization: "Bearer e2e-secret-de-la-tache" }, data: { mode: "automatique" } })).status()).toBe(200);
-});
-
 /**
  * La carte : région puis département, au toucher. RÈGLE CHANGÉE (Greg, 20 novembre 2026) : sous la carte, plus la liste
  * des départements ; seuls les trop petits (Paris, la petite couronne) ont un bouton (`parLaCarte: false`).

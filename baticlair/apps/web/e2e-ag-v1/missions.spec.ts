@@ -339,7 +339,7 @@ test("compte : le menu, « Profil et paramètres », notifications par catégori
   // Réservé : ni l'administration ni les opportunités commerciales pour un compte qui n'y a pas droit.
   await expect(menu.getByRole("menuitem", { name: /Espace administration/ })).toHaveCount(0);
   await expect(menu.getByRole("menuitem", { name: /Opportunités commerciales/ })).toHaveCount(0);
-  for (const url of ["/v1/admin/ag/achats", "/v1/admin/missions/signalements"]) expect((await apiJson(page, "GET", url)).status).toBe(403);
+  expect((await apiJson(page, "GET", "/v1/admin/missions/signalements")).status).toBe(403);
   await capture(page, "17-menu-compte");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);

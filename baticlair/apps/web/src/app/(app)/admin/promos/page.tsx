@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { formule, jour } from "@/components/admin-vue";
 import { BackButton, Card, ErrorNotice, PageTitle, SectionTitle, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";

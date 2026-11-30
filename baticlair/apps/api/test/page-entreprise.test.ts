@@ -118,13 +118,13 @@ describe("Ma page : réglages", () => {
     expect((await anon().get("/v1/public/pages/toits-martin")).body.contenu.telephone).toBe("06 22 22 22 22");
   });
 
-  it("MODÈLES DE SITE (Greg, 27 novembre 2026 ; Original et Horizon le 28 novembre) : un habillage seulement ; une nouvelle page naît en Horizon ; un modèle inconnu ou retiré (Sobre) est refusé ; l'aller-retour ne perd rien ; « modèle précédent » se souvient", async () => {
+  it("MODÈLES DE SITE (Greg, 27 novembre 2026 ; Original et Horizon le 28 novembre ; Héritage le 30 novembre) : un habillage seulement ; une nouvelle page naît en Horizon ; un modèle inconnu ou retiré (Sobre) est refusé ; l'aller-retour ne perd rien ; « modèle précédent » se souvient", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await rendrePublique(a.agent);
     await a.agent.patch("/v1/ma-page").send({ accroche: "Ardoise et zinc", couleur: "#1d3557", horaires: "8 h à 18 h", certifications: ["RGE"] }).expect(200);
     await a.agent.post("/v1/ma-page/publication").expect(201);
     const p = (await a.agent.get("/v1/ma-page").expect(200)).body;
-    expect(p.choix.modeles.map((m: { id: string; nom: string }) => [m.id, m.nom])).toEqual([["atelier", "Original"], ["horizon", "Horizon"]]);
+    expect(p.choix.modeles.map((m: { id: string; nom: string }) => [m.id, m.nom])).toEqual([["atelier", "Original"], ["horizon", "Horizon"], ["heritage", "Héritage"]]);
     // Une page créée depuis le 28 novembre 2026 est en Horizon ; une page d'avant garde le sien (Original).
     expect(p.reglages.modele).toBe("horizon");
     const avantChangement = (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
@@ -146,6 +146,14 @@ describe("Ma page : réglages", () => {
     expect(retour.reglages).toEqual({ ...reglagesAvant, modelePrecedent: "atelier" });
     await a.agent.post("/v1/ma-page/publication").expect(201);
     expect({ ...(await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu, majLe: null }).toEqual({ ...avantChangement, majLe: null });
+    // Horizon → Héritage (30 novembre 2026) → Horizon : seul le modèle change, rien ne se perd.
+    const heritage = (await a.agent.patch("/v1/ma-page").send({ modele: "heritage" }).expect(200)).body;
+    expect(heritage.reglages).toEqual({ ...reglagesAvant, modele: "heritage", modelePrecedent: "horizon" });
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    const enHeritage = (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
+    expect(enHeritage.modele).toBe("heritage");
+    expect({ ...enHeritage, modele: null, majLe: null }).toEqual({ ...avantChangement, modele: null, majLe: null });
+    expect((await a.agent.patch("/v1/ma-page").send({ modele: "horizon" }).expect(200)).body.reglages).toEqual({ ...reglagesAvant, modelePrecedent: "heritage" });
   });
 
   it("PHOTO PAR DÉFAUT : celle du métier, qui suit le métier ; la galerie la remplace ; crédit en pied de page ; la photo de l'artisan passe devant", async () => {

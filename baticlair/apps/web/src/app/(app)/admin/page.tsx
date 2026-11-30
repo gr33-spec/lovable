@@ -3,7 +3,7 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { RaccourcisAdmin } from "@/components/admin-vue";
 import { BackButton, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";

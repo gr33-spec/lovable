@@ -111,7 +111,7 @@ describe("le tableau de bord admin", () => {
     expect(r).toMatchObject({ seuilIaJourEur: 0, coutServicesMensuelEur: 40, abonnement: { prixMensuelProHtCentimes: 2500, prixMensuelProMaxHtCentimes: 3500, joursEssaiSansDepot: 45 } });
     const a = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     // RÈGLE CHANGÉE (28 novembre 2026) : le prix de Pro suit l'offre de lancement (celui de Stripe), plus un réglage à la main.
-    expect((await a.agent.get("/v1/abonnement").expect(200)).body).toMatchObject({ prixHt: "19,90 €", joursEssai: 45 });
+    expect((await a.agent.get("/v1/abonnement").expect(200)).body).toMatchObject({ prixHt: "19,90 €" });
     expect((await a.agent.get("/v1/abonnement").expect(200)).body.offres.map((o: { prix: string }) => o.prix)).toEqual(["19,90 € HT par mois", "35 € HT par mois"]);
     // Un coût IA aujourd'hui au-dessus du seuil : un e-mail, une seule fois.
     await ctx.prisma.aiExecution.create({ data: { companyId: a.companyId, task: "lecture_devis", route: "text", provider: "anthropic", model: "m", promptId: "p", promptVersion: 1, costMicroUsd: 2_000_000n, priceTableVersion: "v", status: "success", durationMs: 1 } });

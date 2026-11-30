@@ -5,7 +5,6 @@
  */
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
-import { DemoService as DemoAdmin } from "../src/modules/pilotage/application/demo.service.js";
 import { loadConfig } from "../src/platform/config/config.js";
 import { routeInterditeEnDemo, estVisiteurDemo } from "../src/platform/demo-domaine.js";
 import { runWithRequestContext } from "../src/platform/logging/request-context.js";
@@ -114,14 +113,14 @@ describe("l'accès démo", () => {
       ["post", "/v1/abonnement/payer"],
       ["post", "/v1/partner-keys"],
       ["put", "/v1/company/identite"],
-      ["post", "/v1/achats-groupes"],
-      ["post", "/v1/projects/00000000-0000-0000-0000-000000000000/rapprochement"],
+      ["post", "/v1/ag/besoins"],
+      ["post", "/v1/groupe/siret"],
     ] as const) {
       const res = await v[m](u).send({});
       expect(res.status, `${m} ${u}`).toBe(403);
       expect(res.body.error?.message ?? res.text).toMatch(/démonstration/);
     }
-    expect(routeInterditeEnDemo("GET", "/v1/achats-groupes")).toBe(false);
+    expect(routeInterditeEnDemo("GET", "/v1/ag/achats")).toBe(false);
     expect(routeInterditeEnDemo("POST", "/v1/projects/x/price-requests")).toBe(false);
     // L'envoi d'un visiteur n'atteint jamais le prestataire, même pour une adresse réelle.
     await runWithRequestContext({ requestId: "t", demo: true }, () => c.emails.send({ to: "devis@negoce-reel.fr", subject: "Demande de prix", text: "x", mustDeliver: true }));
@@ -147,15 +146,5 @@ describe("l'accès démo", () => {
     expect(await c.prisma.user.findUnique({ where: { id: ancien.id } })).toBeNull();
     expect(await c.prisma.user.count({ where: { email: { startsWith: "visiteur-" } } })).toBe(1);
     expect(await c.prisma.company.count()).toBe(1);
-  });
-
-  it("le jeu de démonstration de l'admin (créer, tout effacer) ne touche jamais l'espace d'un visiteur", async () => {
-    const c = await app("on");
-    await visiteur(c);
-    const admin = c.app.get(DemoAdmin);
-    await admin.creer(new Date(), null);
-    await admin.effacer();
-    expect(await c.prisma.user.count({ where: { email: { startsWith: "visiteur-" } } })).toBe(1);
-    expect(await c.prisma.supplier.count({ where: { company: { memberships: { some: { user: { email: { startsWith: "visiteur-" } } } } } } })).toBeGreaterThanOrEqual(6);
   });
 });

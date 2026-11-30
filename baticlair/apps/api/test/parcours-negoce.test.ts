@@ -89,7 +89,7 @@ describe("le parcours du négoce", () => {
     const b = await destinataire(a, demandeId, "Négoce B");
     expect(b.negoce.precision).toMatchObject({ question: "Les liteaux : traités classe 2 ou classe 4 ?", reponse: null });
     // « À faire » : la question attend l'artisan, puis disparaît une fois répondue.
-    const aFaire = async () => (await a.agent.get("/v1/rapprochements/actions").expect(200)).body.items.filter((i: { cle: string }) => i.cle.startsWith("precision:"));
+    const aFaire = async () => (await a.agent.get("/v1/questions-des-negoces").expect(200)).body.items.filter((i: { cle: string }) => i.cle.startsWith("precision:"));
     expect(await aFaire()).toEqual([expect.objectContaining({ texte: "Négoce B a besoin d'une précision", href: `/chantiers/${a.projectId}?onglet=suivi` })]);
     await a.agent.post(`/v1/price-request-recipients/${b.id}/precision`).send({ reponse: "Classe 4, autoclave vert." }).expect(200);
     expect(await aFaire()).toEqual([]);

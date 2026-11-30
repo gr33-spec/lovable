@@ -43,16 +43,6 @@ export class DroitsService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  /**
-   * Achat groupé par métier (Greg, 27 octobre 2026, 2e message) : en mode automatique, plus d'essai ni de zone offerte ;
-   * gratuit sans limite de temps (listes, envoi à ses négoces, achats du secteur), 3 lectures IA en tout ; l'abonnement
-   * pour les achats groupés (le premier offert, vérifié par l'achat groupé).
-   */
-  private modeAuto: () => Promise<boolean> = async () => false;
-  brancherModeAuto(f: () => Promise<boolean>): void {
-    this.modeAuto = f;
-  }
-
   /** Abonné payant (ou tout ouvert sans abonnement artisan) : ni l'essai ni la zone offerte. */
   async abonnePayant(companyId: string, maintenant = this.now()): Promise<boolean> {
     if (!this.abonnement.actif) return true;
@@ -120,8 +110,10 @@ export class DroitsService {
     ]);
     // Sans abonnement artisan (`ABONNEMENT=off`), tout est ouvert : payant pour tous.
     const abonne = etat === null || etat.acces === "abonne" || etat.acces === "grace";
-    const auto = await this.modeAuto();
-    const d = droitsDe({ abonne, essai: !auto && etat?.acces === "essai", zoneOfferte: !auto && offre.offert, zoneActive: this.zoneActive(zone) }, { lecturesGratuites: this.reglages.lecturesGratuites });
+    // Achat groupé par métier (Greg, 27 octobre 2026, 2e message) : plus d'essai ni de zone offerte ; gratuit sans limite
+    // de temps, 3 analyses en tout. (L'ancien mode des regroupements, qui les gardait, est supprimé le 30 novembre 2026.)
+    void offre;
+    const d = droitsDe({ abonne, essai: false, zoneOfferte: false, zoneActive: this.zoneActive(zone) }, { lecturesGratuites: this.reglages.lecturesGratuites });
     return { ...d, zone, zoneActive: this.zoneActive(zone), preavis: zone ? phrasePreavis(zone, offre.preavisJusquau) : null, lecturesCeMois: lectures };
   }
 
@@ -202,7 +194,6 @@ export class DroitsService {
    * prévenu une fois par mois et par compte. Rend null quand rien n'est plafonné (compte gratuit, abonnement éteint).
    */
   async etatPlafond(companyId: string, maintenant = this.now()): Promise<{ atteint: boolean; phrase: string; renouvellement: Date } | null> {
-    if (!(await this.modeAuto())) return null;
     const f = await this.formule(companyId, maintenant);
     if (!f || f === "gratuit") return null;
     const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { periodeDebut: true } });
@@ -243,7 +234,6 @@ export class DroitsService {
     } catch {
       return false;
     }
-    if (!(await this.modeAuto())) return true;
     const f = await this.formule(companyId, maintenant);
     if (!f) return true;
     if (f !== "gratuit") return !(await this.etatPlafond(companyId, maintenant))?.atteint;
@@ -253,7 +243,6 @@ export class DroitsService {
 
   /** Le scan d'une liste est-il permis ? Compte gratuit : il compte dans les analyses offertes ; abonné : le plafond caché. */
   async verifierScan(companyId: string, maintenant = this.now()): Promise<void> {
-    if (!(await this.modeAuto())) return;
     const f = await this.formule(companyId, maintenant);
     if (!f) return;
     if (f !== "gratuit") return this.verifierPlafond(companyId, maintenant);
@@ -272,14 +261,9 @@ export class DroitsService {
    * (la limite rendue est ce qui reste aux analyses de documents) ; un abonné n'a pas de nombre (plafond caché) : null.
    */
   async limiteGratuite(companyId: string): Promise<{ limite: number; phrase: (n: number) => string; total?: boolean } | null> {
-    if (await this.modeAuto()) {
-      const f = await this.formule(companyId);
-      if (f !== "gratuit") return null;
-      return { limite: Math.max(0, this.reglages.lecturesIaGratuitTotal - (await this.scansFaits(companyId))), total: true, phrase: () => PHRASE_ANALYSES_OFFERTES_UTILISEES };
-    }
-    const d = await this.droits(companyId);
-    if (d.lecturesParMois === null) return null;
-    return { limite: d.lecturesParMois, phrase: (n) => `Tu as utilisé tes ${n} lectures gratuites du mois. Passe à l'abonnement pour lire tous tes devis.` };
+    const f = await this.formule(companyId);
+    if (f !== "gratuit") return null;
+    return { limite: Math.max(0, this.reglages.lecturesIaGratuitTotal - (await this.scansFaits(companyId))), total: true, phrase: () => PHRASE_ANALYSES_OFFERTES_UTILISEES };
   }
 
   /** Pour l'abonnement : le payant offert dans la zone de l'entreprise. */

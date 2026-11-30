@@ -38,7 +38,7 @@ async function inscrire(page: Page) {
   expect(r).toBe(200);
 }
 
-test("une phrase, deux articles : « J'ai compris », ajouter, voir ma liste, puis la carte du regroupement", async ({ page }) => {
+test("une phrase, deux articles : « J'ai compris », ajouter, voir ma liste ; plus de carte de l'ancien regroupement", async ({ page }) => {
   await inscrire(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   const chat = page.getByRole("dialog", { name: "Nouveau quantitatif" });
@@ -64,30 +64,11 @@ test("une phrase, deux articles : « J'ai compris », ajouter, voir ma liste, pu
   await expect(chat.getByRole("button", { name: "Ma liste · 2" })).toBeVisible();
   await chat.getByRole("button", { name: "Voir ma liste (2)" }).click();
   await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/);
-  // « Ton quantitatif est prêt » : l'interrupteur allumé sur l'article à fort potentiel ; un seul bouton principal.
-  const prete = page.getByRole("region", { name: "Ton quantitatif est prêt" });
-  await expect(prete).toBeVisible({ timeout: 20_000 });
-  await expect(prete).toContainText("Ton quantitatif est prêt : 2 articles.");
-  const inter = prete.getByRole("switch", { name: "Chercher aussi un regroupement" });
-  await expect(inter).toHaveAttribute("aria-checked", "true");
-  await prete.getByRole("button", { name: "Voir les 1 article sélectionné" }).click();
-  await expect(prete.getByRole("list", { name: "Articles pour le regroupement" })).toContainText(/Gros volume|cherchen?t? ce produit/);
-  await expect(prete.getByText("Rien ne rejoint un groupe sans ton accord.")).toBeVisible();
-  await expect(prete.getByRole("button", { name: "Continuer" })).toHaveCount(0);
-  // « Demander les prix à mes négoces » (le bouton de la liste) : la demande s'ouvre ET la ligne cherche, seule.
-  const projectId = /\/chantiers\/([0-9a-f-]{36})/.exec(page.url())![1]!;
-  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).first().click();
-  await expect
-    .poll(async () => {
-      const a = await page.evaluate(async (url) => {
-        const companyId = localStorage.getItem("baticlair.companyId");
-        const r = await fetch(url, { headers: { accept: "application/json", ...(companyId ? { "x-company-id": companyId } : {}) } });
-        return (await r.json()) as { lignes: { recherche: { statut: string } | null }[] };
-      }, `/v1/projects/${projectId}/rapprochement`);
-      // « proposee » quand un besoin compatible d'une autre entreprise existe déjà (série ordinateur après téléphone).
-      return a.lignes.filter((l) => ["disponible", "proposee", "rejointe"].includes(l.recherche?.statut ?? "")).length;
-    }, { timeout: 15_000 })
-    .toBe(1);
+  // L'ancien regroupement (« Ton quantitatif est prêt », « Chercher aussi un regroupement », la recherche de besoins
+  // compatibles) est supprimé le 30 novembre 2026 : la liste s'ouvre, sans lui.
+  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("region", { name: "Ton quantitatif est prêt" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Chercher aussi un regroupement" })).toHaveCount(0);
 });
 
 test("le langage des artisans (Greg, 8 novembre 2026) : « 36 mètres de Lito » → « Tu veux dire 36 mètres linéaires de liteaux ? », la section, puis la validation finale", async ({ page }) => {

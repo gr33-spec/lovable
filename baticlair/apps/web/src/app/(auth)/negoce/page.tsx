@@ -6,15 +6,14 @@ import { useCallback, useEffect, useState } from "react";
 import { DepartementsForm, DepotsForm, OffreForm, PaliersForm, depuisPaliers, offreValide, versPaliers, type OffreSaisie, type PaliersSaisis } from "@/components/negoce/paliers-form";
 import { Button, ErrorNotice, Field, PageTitle, SectionTitle, Skeleton } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
-import { chrono } from "@/lib/cycle";
 import { NOM, nom } from "@/lib/nom";
-import { dateFr, euros, type CompteNegoce } from "@/lib/negoce";
+import { euros, type CompteNegoce } from "@/lib/negoce";
 
 /**
- * LE COMPTE DU NÉGOCE (Greg, 23 octobre 2026, points 1 à 4) : son espace, par lien magique, session de 30 jours. Pendant
- * les dépôts des artisans, il ne voit que « Prochaine clôture dans X jours » ; après la clôture, ses grilles à chiffrer ;
- * ses commandes reçues (là seulement il voit l'artisan). Dépôts, paliers et départements modifiables ; désabonnement d'un
- * département ou de tout ; suppression du compte. Vouvoiement.
+ * LE COMPTE DU NÉGOCE (Greg, 23 octobre 2026, points 1 à 4) : son espace, par lien magique, session de 30 jours. Ses
+ * départements, ses résultats (demandes reçues, réponses, commandes gagnées). Dépôts, paliers et départements modifiables ;
+ * désabonnement d'un département ou de tout ; suppression du compte. Vouvoiement. (Les grilles et la clôture de l'ancienne
+ * commande du mois sont supprimées depuis le 30 novembre 2026.)
  */
 const CARTE = "flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-card";
 
@@ -24,18 +23,6 @@ const ERREURS: Record<string, string> = {
   departement_requis: "Indiquez au moins un département desservi.",
   enseigne_requise: "Indiquez le nom de votre enseigne.",
 };
-
-function useClotureDans(clotureLe: string | null, initial: string | null): string | null {
-  const [texte, setTexte] = useState(initial);
-  useEffect(() => {
-    if (!clotureLe) return;
-    const calcule = () => setTexte(chrono(new Date(), new Date(clotureLe)));
-    calcule();
-    const t = setInterval(calcule, 30_000);
-    return () => clearInterval(t);
-  }, [clotureLe]);
-  return texte;
-}
 
 export default function CompteNegocePage() {
   const router = useRouter();
@@ -51,7 +38,6 @@ export default function CompteNegocePage() {
       });
   }, [router]);
   useEffect(charger, [charger]);
-  const clotureDans = useClotureDans(compte?.prochaine?.clotureLe ?? null, compte?.prochaine?.clotureDans ?? null);
 
   async function deconnecter() {
     try {
@@ -75,58 +61,15 @@ export default function CompteNegocePage() {
       <PageTitle>{compte.enseigne}</PageTitle>
       <p className="text-[15px] text-muted">{`Votre espace ${NOM} · ${compte.email}`}</p>
 
-      <section aria-label="Prochaine clôture" className={CARTE}>
-        {compte.prochaine && clotureDans ? (
-          <>
-            <p className="text-[13px] font-semibold tracking-[0.06em] text-muted uppercase">Prochaine clôture dans</p>
-            <p className="text-[32px] leading-none font-extrabold tracking-[-0.02em] tabular-nums">{clotureDans.replace(/ /g, " ")}</p>
-            <p className="text-[15px] text-muted">{`Les artisans déposent leurs listes. À la clôture, vous recevez la grille ${compte.prochaine.de} de vos départements (${compte.departements.join(", ")}) par e-mail.`}</p>
-          </>
+      <section aria-label="Mes départements" className={CARTE}>
+        {compte.departements.length ? (
+          <p className="text-[15px]">{`Vous recevez par e-mail les demandes de prix des artisans de vos départements (${compte.departements.join(", ")}).`}</p>
         ) : (
-          <p className="text-[15px] font-semibold">Vous n&apos;êtes abonné à aucun département : vous ne recevez plus de grille.</p>
+          <p className="text-[15px] font-semibold">Vous n&apos;êtes abonné à aucun département : vous ne recevez plus de demande.</p>
         )}
       </section>
-
-      {compte.grilles.length > 0 ? (
-        <section aria-label="Grilles à chiffrer" className={CARTE}>
-          <SectionTitle>Grilles à chiffrer</SectionTitle>
-          <ul className="flex flex-col divide-y divide-line">
-            {compte.grilles.map((g) => (
-              <li key={`${g.mois}-${g.departement}`} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-[16px] font-extrabold">{`Grille ${g.de} (${g.departement})`}</span>
-                  <span className="text-[13px] font-semibold text-muted">{g.deposee ? "Devis déposé." : `Réponse attendue dans ${g.reponseDans}.`}</span>
-                  {g.consultation ? <span className="text-[13px] text-muted">{g.consultation}</span> : null}
-                </span>
-                <Link href={g.lien} className="pressable inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-[15px] font-semibold text-on-accent">
-                  {g.deposee ? "Voir ma grille" : "Chiffrer"}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
 
       <VosResultats />
-
-      <section aria-label="Commandes reçues" className={CARTE}>
-        <SectionTitle>Commandes reçues</SectionTitle>
-        {compte.commandes.length === 0 ? (
-          <p className="text-[15px] text-muted">Aucune commande pour l&apos;instant. Quand un artisan commande chez vous, son bon arrive par e-mail et il apparaît ici.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line">
-            {compte.commandes.map((c, i) => (
-              <li key={i} className="flex items-baseline justify-between gap-3 py-3 text-[15px]">
-                <span className="min-w-0">
-                  <span className="font-extrabold">{c.artisan}</span>
-                  <span className="block text-[13px] font-semibold text-muted">{`${c.type === "garantie" ? "Commande sur grille garantie" : "Commande"} ${c.de} · ${dateFr(c.le)}`}</span>
-                </span>
-                <span className="shrink-0 font-extrabold tabular-nums">{`${euros(c.totalHt)} HT`}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
       <Reglages compte={compte} onChange={charger} />
       <Abonnements compte={compte} onChange={charger} />
@@ -209,7 +152,7 @@ function Reglages({ compte, onChange }: { compte: CompteNegoce; onChange: () => 
       ) : null}
       {fait ? (
         <p role="status" className="rounded-xl bg-ok-bg p-4 text-[14px] font-semibold text-ok">
-          C&apos;est enregistré. Vos prochaines grilles en tiennent compte.
+          C&apos;est enregistré.
         </p>
       ) : null}
       <Button type="submit" pending={pending} disabled={!enseigne.trim() || !depots.some((d) => d.trim()) || (offre.offre !== null && !offreValide(offre))}>
@@ -282,7 +225,7 @@ function SupprimerCompte() {
   }
   return (
     <div role="group" aria-label="Supprimer mon compte" className="flex flex-col gap-3 rounded-xl bg-warn-bg p-4">
-      <p className="text-[14px] font-semibold text-warn">Votre accès, vos dépôts et vos paliers seront effacés ; vous ne recevrez plus aucune grille. Les commandes déjà passées restent dans nos livres.</p>
+      <p className="text-[14px] font-semibold text-warn">Votre accès, vos dépôts et vos paliers seront effacés ; vous ne recevrez plus aucune demande. Les commandes déjà passées restent dans nos livres.</p>
       <div className="flex flex-wrap gap-3">
         <Button variant="ink" pending={pending} onClick={supprimer}>
           Oui, supprimer mon compte

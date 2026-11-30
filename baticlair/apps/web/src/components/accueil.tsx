@@ -28,7 +28,6 @@ import { dicteeDisponible } from "@/lib/dictee";
 import { photoDuQuantitatif, PHOTO_GROUPES, type PhotoAccueil } from "@/lib/photos-accueil";
 import { useSession } from "@/lib/session";
 import { useResource } from "@/lib/use-resource";
-import type { CarteAchat, MesAchats } from "@/lib/achat-groupe";
 import { moisAbrege } from "@/lib/titres";
 
 /**
@@ -145,71 +144,23 @@ function cartesDesBrouillons(brouillons: Brouillon<unknown>[]): Carte[] {
   });
 }
 
-function cartesDesAchats(achats: CarteAchat[]): Carte[] {
-  const out: Carte[] = [];
-  for (const c of achats) {
-    if (c.etat === "offre")
-      out.push({
-        cle: `o-${c.id}`,
-        dossier: `achat-${c.id}`,
-        sorte: "achat-offre",
-        immediate: true,
-        echeance: c.commandeAvantLe,
-        modifieLe: null,
-        type: "Achat groupé",
-        titre: c.titreAchat,
-        info: c.commandeAvantLe
-          ? `Offre reçue · à choisir avant le ${jourCourt(c.commandeAvantLe)}`
-          : "Offre reçue",
-        action: "Voir l'offre",
-        href: `/achats-groupes/${c.id}`,
-      });
-    else if (c.etat === "pas_assez" && c.actions.planB)
-      out.push({
-        cle: `p-${c.id}`,
-        dossier: `achat-${c.id}`,
-        sorte: "achat-pas-assez",
-        immediate: true,
-        echeance: null,
-        modifieLe: null,
-        type: "Achat groupé",
-        titre: c.titreAchat,
-        info: "Pas assez de volume cette fois",
-        action: "Voir",
-        href: `/achats-groupes/${c.id}`,
-      });
-  }
-  return out;
-}
-
-function cartesDesRapprochements(
+/** Une question d'un négoce attend la réponse de l'artisan (« X a besoin d'une précision »). */
+function cartesDesQuestions(
   items: { cle: string; texte: string; href: string }[],
 ): Carte[] {
-  return items.map((r) => {
-    const groupe = r.cle.startsWith("ag-");
-    const [info, action] = r.cle.startsWith("ag-reconfirmer:")
-      ? ["Reconfirme ta quantité", "Reconfirmer"]
-      : r.cle.startsWith("ag-offre:")
-        ? ["Offre à examiner", "Voir l'offre"]
-        : r.cle.startsWith("ag-confirmer:")
-          ? ["Besoin à confirmer", "Confirmer"]
-          : r.cle.startsWith("precision:")
-            ? ["Une question sur ta demande", "Répondre"]
-            : ["Un besoin proche du tien", "Voir"];
-    return {
-      cle: r.cle,
-      dossier: projetDeUrl(r.href) ?? r.href,
-      sorte: "rapprochement" as const,
-      immediate: true,
-      echeance: null,
-      modifieLe: null,
-      type: groupe ? ("Achat groupé" as const) : ("Demande de prix" as const),
-      titre: r.texte,
-      info,
-      action,
-      href: r.href,
-    };
-  });
+  return items.map((r) => ({
+    cle: r.cle,
+    dossier: projetDeUrl(r.href) ?? r.href,
+    sorte: "rapprochement" as const,
+    immediate: true,
+    echeance: null,
+    modifieLe: null,
+    type: "Demande de prix" as const,
+    titre: r.texte,
+    info: "Une question sur ta demande",
+    action: "Répondre",
+    href: r.href,
+  }));
 }
 
 function cartesDesListes(
@@ -341,13 +292,6 @@ export function AccueilMaquette() {
       [],
     ),
   );
-  const { data: mes } = useResource(
-    useCallback(
-      (s: AbortSignal) =>
-        api<MesAchats>("/v1/achats-groupes", { signal: s }).catch(() => null),
-      [],
-    ),
-  );
   const { data: next } = useResource(
     useCallback(
       (s: AbortSignal) =>
@@ -366,11 +310,11 @@ export function AccueilMaquette() {
       [],
     ),
   );
-  const { data: rapprochements } = useResource(
+  const { data: questions } = useResource(
     useCallback(
       (s: AbortSignal) =>
         api<{ items: { cle: string; texte: string; href: string }[] }>(
-          "/v1/rapprochements/actions",
+          "/v1/questions-des-negoces",
           { signal: s },
         ).catch(() => ({ items: [] })),
       [],
@@ -415,7 +359,6 @@ export function AccueilMaquette() {
   const activite = charge
     ? monActivite([
         ...cartesDesBrouillons(brouillons.items),
-        ...cartesDesAchats(mes?.achats ?? []),
         ...cartesDesDemandes(projets.items),
         ...cartesDesListes(
           next.items,
@@ -426,7 +369,7 @@ export function AccueilMaquette() {
               .filter((x): x is string => x !== null),
           ),
         ),
-        ...cartesDesRapprochements(rapprochements?.items ?? []),
+        ...cartesDesQuestions(questions?.items ?? []),
         ...cartesDesBesoins(besoins),
       ])
     : [];

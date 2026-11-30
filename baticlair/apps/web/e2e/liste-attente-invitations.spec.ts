@@ -26,12 +26,6 @@ async function appel<T>(page: Page, method: string, url: string, body?: unknown)
   );
 }
 
-// L'accueil de l'achat groupé (« Tu es sur la liste », « Invite d'autres artisans ») : le mode « automatique », posé ici
-// comme dans `accueil-premium`, car d'autres parcours de la même base le changent.
-test.beforeEach(async ({ request }) => {
-  expect((await request.post("/v1/internal/test/mode-regroupement", { headers: SECRET, data: { mode: "automatique" } })).status()).toBe(200);
-});
-
 /** Le couvreur qui invite : un compte et son entreprise, créés par l'API (ce n'est pas lui qu'on teste). */
 async function couvreurQuiInvite(browser: Browser) {
   const ctx = await browser.newContext();

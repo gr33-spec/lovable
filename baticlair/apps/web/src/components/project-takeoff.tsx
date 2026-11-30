@@ -7,12 +7,8 @@ import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
-import { useGroupe, useGroupeFerme } from "@/components/groupe";
 import { AnalysisScreen, CalculScreen, CLE_SUGGESTIONS, LotsCard, lotsAConfirmer, notifyReady, QuestionsStep, RecapScreen, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
-import { DemandesPerso, TenterPrixDeGroupe } from "@/components/demande-perso";
-import { RechercheRapprochement } from "@/components/rapprochement";
-import { ListePrete } from "@/components/liste-prete";
-import { useAgV1 } from "@/lib/ag-v1";
+import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
@@ -72,13 +68,7 @@ export function ProjectTakeoff({
     [projectId],
   );
   const { data: raw, setData, error, reload, refresh } = useResource(fetchQuantitatif);
-  // Le regroupement choisi dans « Ton quantitatif est prêt », lancé par « Demander les prix à mes négoces ».
-  const avantEnvoiRef = useRef<(() => Promise<void>) | null>(null);
-  const brancherLancement = useCallback((lancer: (() => Promise<void>) | null) => {
-    avantEnvoiRef.current = lancer;
-  }, []);
   const quantitatif = raw?.items[0] ?? null;
-  const agV1 = !!useAgV1().etat;
   const data = useMemo(() => {
     if (!raw) return null;
     const q = raw.items[0];
@@ -94,9 +84,6 @@ export function ProjectTakeoff({
   // §48.5 : « Envoyer une sélection à un autre fournisseur » ; une sélection partie fait relire les demandes.
   const [requestsSignal, setRequestsSignal] = useState(0);
   const selection = useSelectionSend(projectId, () => setRequestsSignal((n) => n + 1));
-  // BatiClair Groupé : null tant que le drapeau est éteint ou que l'entreprise n'y a pas accès (l'écran 3 ne change pas).
-  const groupe = useGroupe(projectId);
-  const groupeFerme = useGroupeFerme();
   const [sent, setSent] = useState(false);
   // « Aperçu » : le mail et le PDF du fournisseur, par-dessus la liste.
   const [previewing, setPreviewing] = useState(false);
@@ -363,10 +350,7 @@ export function ProjectTakeoff({
   const detachSketch = (sketchId: string) =>
     run(() => api<null>(`/v1/documents/${encodeURIComponent(sketchId)}`, { method: "DELETE" }), () => reload());
   // « Envoyer aux négoces » : la liste est validée (si elle ne l'est pas encore), puis l'aperçu s'ouvre (§45.9).
-  // Deux parcours reliés (Greg, 7 novembre 2026) : le même bouton lance aussi le regroupement choisi dans « Ton quantitatif
-  // est prêt », sans attendre ni bloquer la demande.
   const send = () => {
-    void avantEnvoiRef.current?.();
     setShowList(false);
     setPage(false);
     setOverview(true);
@@ -452,11 +436,9 @@ export function ProjectTakeoff({
         error={actionError}
         docked={false}
         sent={sent}
-        groupeFerme={groupeFerme}
         sketches={quantitatif?.infos?.croquis ?? []}
         sketchHandlers={{ onAttach: attachSketch, onDetach: detachSketch }}
         {...(!archived ? { selection } : {})}
-        {...(!archived && groupe ? { groupe } : {})}
         {...(editable
           ? {
               onAdd: () => setShowList("ajouter"),
@@ -515,39 +497,16 @@ export function ProjectTakeoff({
   const persoEtGroupe = quantitatif ? (
     <div className="flex flex-col gap-4">
       <DemandesPerso projectId={projectId} articles={aAcheter} lots={lotsEnvoi} canCreate archived={archived} dejaEnvoye={sent} principal={!listShown} bouton={false} />
-      {/* UX SIMPLIFIÉE (Greg, 8 novembre 2026) : réglage des achats groupés allumé, la fiche porte UN bouton clair,
-          « Ajouter aux achats groupés » (sélection des articles, quantités, validation) ; les anciens réglages du
-          regroupement restent, repliés sous « Autres options de regroupement ». */}
-      {agV1 ? (
-        <section aria-label="Achats groupés" className="flex flex-col gap-3 rounded-2xl bg-surface p-4 shadow-card">
-          <p className="text-[17px] font-extrabold">Achats groupés</p>
-          <p className="text-[15px] text-muted">Achète certains articles avec d&apos;autres artisans pour payer moins cher. Tu choisis lesquels.</p>
-          <CircuitsDeLaListe projectId={projectId} />
-          <ButtonLink href={`/achats-groupes/quantitatif/${projectId}`} variant="secondary" className="w-full text-center">
-            Ajouter aux achats groupés
-          </ButtonLink>
-          <details>
-            <summary className="min-h-11 cursor-pointer py-2 text-[14px] font-semibold text-muted">Autres options de regroupement</summary>
-            <div className="flex flex-col gap-3 pt-2">
-              {!sent ? <TenterPrixDeGroupe projectId={projectId} /> : null}
-              <RechercheRapprochement projectId={projectId} />
-            </div>
-          </details>
-        </section>
-      ) : (
-      <ListePrete
-        projectId={projectId}
-        nbArticles={aAcheter.length + takeoff.purchase.toQuote.length}
-        envoye={sent}
-        brancherLancement={brancherLancement}
-        options={
-          <>
-            {!sent ? <TenterPrixDeGroupe projectId={projectId} /> : null}
-            <RechercheRapprochement projectId={projectId} />
-          </>
-        }
-      />
-      )}
+      {/* Le groupé par sessions (Greg, 29 novembre 2026) : UN bouton, « Ajouter aux achats groupés » ; seuls les articles du
+          catalogue actif s'y cochent. L'ancien « prix de groupe » et l'ancienne recherche de regroupement sont supprimés. */}
+      <section aria-label="Achats groupés" className="flex flex-col gap-3 rounded-2xl bg-surface p-4 shadow-card">
+        <p className="text-[17px] font-extrabold">Achats groupés</p>
+        <p className="text-[15px] text-muted">Achète certains articles avec d&apos;autres artisans pour payer moins cher. Tu choisis lesquels.</p>
+        <CircuitsDeLaListe projectId={projectId} />
+        <ButtonLink href={`/achats-groupes/quantitatif/${projectId}`} variant="secondary" className="w-full text-center">
+          Ajouter aux achats groupés
+        </ButtonLink>
+      </section>
     </div>
   ) : null;
   return (

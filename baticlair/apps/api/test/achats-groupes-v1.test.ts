@@ -89,21 +89,6 @@ async function admin() {
   return agent;
 }
 
-describe("le réglage", () => {
-  it("coupé par défaut : les routes V1 n'existent pas (404), rien ne change en ligne", async () => {
-    delete process.env.ACHATS_GROUPES_V1;
-    const coupe = await createTestApp();
-    try {
-      const { agent } = await signUpWithCompany(coupe.app, "off@toitures.fr", "Off");
-      expect((await agent.get("/v1/ag/etat")).status).toBe(404);
-      expect((await agent.post("/v1/ag/besoins").send({ besoins: [besoin()], confirmation: true, cleIdempotence: cle() })).status).toBe(404);
-    } finally {
-      await coupe.app.close();
-      process.env.ACHATS_GROUPES_V1 = "on";
-    }
-  });
-});
-
 describe("entrée directe par produit", () => {
   it("vérification de l'entreprise d'abord : sans « Je déclare être », rien n'est créé", async () => {
     const a = await entreprise("a@toitures.fr", "Toitures A", { declarer: false });
@@ -406,21 +391,14 @@ describe("catalogue seulement : l'ancien groupé libre n'existe plus", () => {
     expect(l!.references.map((r) => r.libelle)).toEqual(["Ardoise naturelle 30 × 20 · Espagne · 1er choix"]);
   });
 
-  it("l'ancien cycle (préparer, clôturer, offre saisie, reconfirmer, date, « Commander à ce prix ») ne touche jamais une session", async () => {
+  it("l'ancien cycle (préparer, clôturer, offre saisie, reconfirmer, date, « Commander à ce prix ») n'existe plus : 404", async () => {
     await catalogueDeLancement();
     const a = await entreprise("a@toitures.fr");
     const b = (await confirmer(a.agent, [besoin()]).expect(201)).body.besoins[0];
     const g = await admin();
-    for (const route of ["preparation", "cloture", "renegociation", "annulation"]) {
-      const r = await g.post(`/v1/admin/ag/achats/${b.achat.id}/${route}`).send({});
-      expect(r.status, route).toBe(409);
-      expect(r.body.error.details.reason, route).toBe("session");
-    }
-    const offre = await g.put(`/v1/admin/ag/achats/${b.achat.id}/offre`).send({ fournisseur: "Négoce", fournisseurEmail: "n@negoce.test", prixUnitaireHt: 1, livraisonHt: 0, delai: "8 jours", lieu: "Lannion", paiement: "30 jours", validite: "15 jours", annulation: "Non" });
-    expect(offre.status).toBe(409);
-    expect((await a.agent.post(`/v1/ag/besoins/${b.id}/reconfirmation`).send({})).status).toBe(409);
-    expect((await a.agent.post(`/v1/ag/besoins/${b.id}/date`).send({ dateBesoin: jour(60) })).status).toBe(409);
-    expect((await a.agent.post(`/v1/ag/besoins/${b.id}/offre/commande`).send({})).status).toBe(409);
+    for (const route of ["preparation", "cloture", "renegociation", "annulation"]) expect((await g.post(`/v1/admin/ag/achats/${b.achat.id}/${route}`).send({})).status, route).toBe(404);
+    expect((await g.put(`/v1/admin/ag/achats/${b.achat.id}/offre`).send({})).status).toBe(404);
+    for (const route of ["reconfirmation", "date", "offre/commande", "offre/refus"]) expect((await a.agent.post(`/v1/ag/besoins/${b.id}/${route}`).send({})).status, route).toBe(404);
   });
 
   it("un ancien achat libre resté en base n'est plus proposé à personne", async () => {
