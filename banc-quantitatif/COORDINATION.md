@@ -277,3 +277,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
   événements du webhook Stripe de production en clair (dont `charge.refunded`). Texte seul. « LIBRE » après /version.
 - **LIBRE** (30 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : 1c6c0c6c poussé (texte seul), site et API
   servent 1c6c0c6c. La branche de test est libre.
+- **JE POUSSE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : anciens groupés supprimés pour de bon (code, écrans, routes, tâches planifiées, tests, données du site de test), groupé par sessions toujours allumé ; « Mon site » : boutons premium et modèle Héritage. Chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
