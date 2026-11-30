@@ -22,7 +22,8 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   if (ref.workItems.length === 0) return lecture;
   const rangees = dansLesOuvragesDuDevis(ref, lecture.lignes);
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
-  const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, lues)));
+  // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
+  const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
   return { ...lecture, lignes };
 }
 
@@ -75,12 +76,49 @@ function dansLesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[
     }
   }
   if (auDevis.size === 0) return [...lignes];
+  // Faux couvreur G2 (30 novembre 2026) : « écran sous toiture » et « liteaux » dits SANS mesure sur un chantier d'ardoises
+  // mesuré devenaient leur propre ouvrage (l'écran posé seul attend sa surface) et restaient « à chiffrer ». Sans mesure, un
+  // article qu'un ouvrage MESURÉ du chantier porte (l'écran et les liteaux de la couverture en ardoises) va à cet ouvrage.
+  const mesure = (l: LectureLigne) => !!l.quantite || l.fournitures.some((f) => !!f.quantite);
+  const auDevisMesure = new Set(
+    lignes.filter((l) => mesure(l) && l.role !== "hors_quantitatif" && l.role !== "pose").flatMap((l) => l.fournitures.map((f) => f.ouvrage).filter((x): x is string => !!x && auDevis.has(x))),
+  );
   return lignes.map((l) => {
     if (l.role === "hors_quantitatif" || l.role === "pose") return l;
     let change = false;
     const nomme = nommeParLaLigne(l);
     const fournitures = l.fournitures.map((f) => {
       const w = work(f.ouvrage);
+      // Sans ouvrage du tout (« liteaux », « écran sous toiture » dits seuls) : la place d'un ouvrage mesuré que ses mots nomment.
+      if (!w && !mesure(l)) {
+        const t = motsDeLaFiche(l.designation);
+        const candidates = (parMots: boolean) =>
+          [...auDevisMesure].flatMap((id) => {
+            const x = work(id)!;
+            return x.slots.filter((sl) => !x.triggers.includes(sl.family) && (parMots ? (sl.keywords ?? []).some((k) => contient(t, motsDeLaFiche(k))) : motsDeFamille(ref, sl.family).some((k) => contient(t, k)))).map((sl) => ({ x, sl }));
+          });
+        // Les mots propres d'une place d'abord (« liteau » : les liteaux, pas les contre-liteaux de la même famille).
+        const parMots = candidates(true).filter((c, _, all) => !all.some((o) => o !== c && (o.sl.keywords ?? []).some((k) => contient(t, motsDeLaFiche(k)) && motsDeLaFiche(k).length > Math.max(...(c.sl.keywords ?? []).filter((kk) => contient(t, motsDeLaFiche(kk))).map((kk) => motsDeLaFiche(kk).length)))));
+        const places = parMots.length > 0 ? parMots : candidates(false);
+        if (places.length === 1) {
+          const { x, sl } = places[0]!;
+          change = true;
+          return { ...f, ouvrage: x.id, emplacement: sl.key };
+        }
+        return f;
+      }
+      const seulSansMesure = !!w && auDevis.has(w.id) && !mesure(l) && !auDevisMesure.has(w.id);
+      if (seulSansMesure) {
+        const famille = w!.slots.find((x) => x.key === f.emplacement)?.family;
+        const porteurs = [...auDevisMesure].map((id) => work(id)!).filter((x) => x.id !== w!.id && x.slots.some((s) => s.family === famille));
+        if (porteurs.length === 1) {
+          const cible = porteurs[0]!;
+          const slot = cible.slots.find((s) => s.family === famille)!;
+          change = true;
+          const params = new Set(cible.params.map((p) => p.key));
+          return { ...f, ouvrage: cible.id, emplacement: slot.key, donnees: Object.fromEntries(Object.entries(f.donnees).filter(([k]) => params.has(k))) };
+        }
+      }
       if (!w || auDevis.has(w.id)) return f;
       const famille = w.slots.find((x) => x.key === f.emplacement)?.family;
       const cible =

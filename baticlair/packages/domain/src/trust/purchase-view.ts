@@ -1157,6 +1157,13 @@ export function ruleValidatedBy(companies: { screen: number; order: number }): b
  * corriger la quantité aussi (le chiffre de l'artisan remplace le calcul). Une règle confirmée par trois artisans
  * différents est VALIDÉE (`validated`) : elle sort verte partout. L'envoi attend que tout soit vert ou gris.
  */
+/** Une valeur par défaut confirmée une fois pour toutes (« confirme:param:pente=45 ») : les réponses la gardent. */
+export const CONFIRME = "confirme:";
+/** Les clés « confirme: » d'une ligne qu'on confirme : chacune de ses valeurs par défaut. */
+export function valeursConfirmees(item: PurchaseItem): string[] {
+  return (item.toConfirm ?? item.rules ?? []).filter((r) => r.key.startsWith("defaut:")).flatMap((r) => r.key.slice("defaut:".length).split("&")).map((a) => `${CONFIRME}${a}`);
+}
+
 export function applyRuleConfirmations(
   purchase: PurchaseView,
   answers: Record<string, string | { value: string; unit: string } | null>,
@@ -1180,7 +1187,9 @@ export function applyRuleConfirmations(
     return cles.map((cle, i) => ({ cle, dit: dits.length === cles.length ? dits[i]! : cle }));
   };
   const confirmes = purchase.toBuy.filter((i) => `${RATIO}${i.key}` in answers).flatMap((i) => enAttente(i));
-  const atomesConfirmes = new Set(confirmes.filter(globale).flatMap((r) => atomes(r).map((a) => a.cle)));
+  // Gardés valeur par valeur (« confirme:param:diametre_crochet=1 ») : une ligne qui change (30×22 devenu 32×22) ne fait pas
+  // redemander ce qui a déjà été confirmé (faux couvreur D46, 30 novembre 2026).
+  const atomesConfirmes = new Set([...confirmes.filter(globale).flatMap((r) => atomes(r).map((a) => a.cle)), ...Object.keys(answers).filter((k) => k.startsWith(CONFIRME)).map((k) => k.slice(CONFIRME.length))]);
   const textesConfirmes = new Set(confirmes.filter((r) => !globale(r)).map((r) => r.text));
   const reste = (pending: readonly RuleToConfirm[]): RuleToConfirm[] =>
     pending.flatMap((r) => {

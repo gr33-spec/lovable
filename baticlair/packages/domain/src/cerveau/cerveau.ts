@@ -464,7 +464,11 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   // Une explication (« pourquoi quatre longueurs ? », outil « expliquer ») cite les étapes du calcul (« 3 longueurs plus une
   // pour les recouvrements ») : ses chiffres ne sont pas des quantités de la liste.
   const explication = tour.explique === true || /\bpourquoi\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/i.test(normalizeText(phrase));
-  const inconnu = !explication && annonces.some((n) => !connus.has(n));
+  // Une explication garde ses étapes de calcul seulement si elle retombe sur une quantité de la liste (« d'où 4 longueurs ») :
+  // un total qui n'est pas celui de la liste (« 2 380 ardoises » quand elle en dit 2 492) est remplacé (faux couvreur G2).
+  const quantitesDeLaListe = new Set(purchase.toBuy.flatMap((b) => [...(b.quantity ?? "").matchAll(/\d[\d\s ]*(?:[.,]\d+)?/g)].map((m) => chiffre(m[0]))));
+  const retombeSurLaListe = annonces.some((n) => quantitesDeLaListe.has(n));
+  const inconnu = annonces.some((n) => !connus.has(n)) && !(explication && retombeSurLaListe);
   const pasBouge = tour.modifications.length > 0 && /(?:affiche|montre|indique) (?:encore|toujours)|n'(?:a|ont) pas (?:bougé|changé|été recalcul)|je n'arrive (?:pas|toujours pas)|toujours pas/i.test(texte);
   // « Il me manque quelques infos pour ta commande » seulement quand une question reste ouverte (jamais une promesse vide).
   const ouvertes = purchase.questions.some((q) => q.question) || purchase.livraison !== undefined;

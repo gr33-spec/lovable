@@ -122,3 +122,19 @@ Déjà corrigé après ce rejeu (non rejoué) :
   - `apps/api/test/apprentissage.test.ts`.
 - Le plan du cerveau : `docs/cerveau-mobiiz.md`. Le CHANGELOG de la fiche : `referentiels/couverture/CHANGELOG.md`
   (versions 88, 89, 90).
+
+## 6. Mise à jour (suite, nouvelle discussion du 30 novembre 2026)
+
+- Décision de Greg : crochets de gouttière, la question « 40 ou 50 cm ? » est validée ; « Je ne sais pas » → 40 cm, « À vérifier »,
+  jamais la zone (`inconnu` sur `ESPACEMENT_CROCHETS_PARAM`).
+- Les choix de l'artisan ne bloquent plus le calcul : la liste se calcule avec la règle de secours, et chaque choix non dit
+  est une question posée à l'écran, juste après la question de son ouvrage qui le précède (`choixAPoser` dans
+  `ecranDeLecture`) ; l'envoi reste bloqué tant qu'il n'est pas répondu.
+- Corrigé : clous cochés (leurs questions se posent avant la liste), « largeur de 13 m » n'est plus la bobine, un « C'est
+  bon » couvert n'est jamais refusé et garde chaque valeur confirmée (`confirme:`), la commune vient après les suggestions,
+  l'écran et les liteaux dits sans mesure se rangent dans la couverture mesurée, l'IA explique les crochets à pointe avant
+  de les retirer (cerveau v7), une explication ne peut plus annoncer un total absent de la liste, l'outil d'essai affiche
+  les habitudes et « À vérifier ».
+- Rejeu 2 (avant ces dernières corrections) : G1 8/10, G2 4/10, D46 5/10 ; 1,78 million de jetons.
+- Question ouverte pour Greg : un devis d'ardoises « au crochet » qui n'écrit pas les crochets → crochets d'office (règle
+  « 1 crochet par ardoise ») ou seulement en suggestion (règle numéro un) ?

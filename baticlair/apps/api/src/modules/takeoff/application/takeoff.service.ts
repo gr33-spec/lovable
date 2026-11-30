@@ -2,6 +2,7 @@ import { ecranGarde } from "./ecran-garde.js";
 import {
   baseOf,
   reponseCourante,
+  valeursConfirmees,
   type SectionDuDevis,
   lectureParLots,
   AI_ADDITION,
@@ -1386,6 +1387,12 @@ export class TakeoffService {
     const itemOnly = /^(quantite|libelle|precision|retire|ajout|bref|habitude|chantier):/.test(key);
     const takeoff = itemOnly ? await this.itemEditable(tenant, await this.takeoffs.findById(tenant, takeoffId)) : await this.editable(tenant, await this.takeoffs.findById(tenant, takeoffId));
     const previous = takeoff.answers[key];
+    // Un « C'est bon » garde chacune des valeurs par défaut qu'il confirme (faux couvreur D46, 30 novembre 2026) : une ligne
+    // qui change ensuite (30×22 devenu 32×22) ne les fait pas redemander.
+    if (key.startsWith("ratio:") && value === "ok") {
+      const item = (await this.review(tenant, takeoff)).purchase.toBuy.find((b) => `ratio:${b.key}` === key);
+      for (const cle of item ? valeursConfirmees(item) : []) await this.takeoffs.setAnswer(tenant, takeoff.id, cle, "ok");
+    }
     // §45.8 : « On ajoute ? » — Oui / Non d'un tap, mémorisé pour l'entreprise.
     if (key.startsWith("ajout:")) {
       const itemKey = key.slice("ajout:".length);

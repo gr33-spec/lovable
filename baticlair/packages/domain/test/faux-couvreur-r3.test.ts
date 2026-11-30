@@ -129,6 +129,9 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(cles()).toEqual(["param:epaisseur_zinc"]);
     seul.donnees["param:epaisseur_zinc"] = { value: "0.65", unit: "mm" };
     expect(calc(seul).purchase.questions.filter((q) => q.question)).toEqual([]);
+    // Pas avant l'étape « Suggestions » (une case cochée pose encore ses questions) : la commune vient après.
+    expect(calc(seul).purchase.livraison).toBeUndefined();
+    seul.donnees[SUGGESTIONS_KEY] = "aucune";
     expect(calc(seul).purchase.livraison?.question?.key).toBe(COMMUNE_KEY);
     expect(calc(seul).purchase.canValidate).toBe(true); // elle ne bloque jamais l'envoi
     // Répondue (ou « Je ne sais pas ») : plus jamais demandée ; la bobine ne change pas (la commune ne règle pas la zone).
@@ -268,5 +271,28 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(RECENTRAGE).toBe("Je suis là pour ta liste de matériaux. On reprend ?");
     expect(CERVEAU_SYSTEME).toContain(`réponds exactement : « ${RECENTRAGE} »`);
     expect(CERVEAU_SYSTEME).toMatch(/L'exposition du chantier .* jamais devinée, ni par la commune/);
+  });
+});
+
+describe("faux couvreur r4 (30 novembre 2026)", () => {
+  it("G2 : une explication qui annonce un total absent de la liste (« 2 380 ardoises ») est remplacée ; celle qui retombe sur la liste (« d'où 4 longueurs ») reste", () => {
+    const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°, gouttière de 25 sur 12 m" }] }]]);
+    const p = calculerLaFiche(ref, t.fiche, { validated: new Set(), demanderLaCommune: true }).purchase;
+    const gouttiere = p.toBuy.find((b) => /^Gouttière/.test(b.label))!.quantity!;
+    const n = gouttiere.match(/\d+/)![0];
+    const bonne = `Je compte 12 m à couvrir en longueurs de 4 m, soit 3 longueurs plus une pour les recouvrements, d'où ${n} longueurs.`;
+    expect(reponseConforme(bonne, { ...t, explique: true }, p, "pourquoi autant de longueurs ?")).toBe(bonne);
+    expect(reponseConforme("Ça fait 2 111 ardoises 32x22 à 45°.", { ...t, explique: true }, p, "pourquoi autant d'ardoises ?")).not.toMatch(/2 111/);
+  });
+});
+
+describe("faux couvreur r4 : ce que l'artisan ajoute sans mesure", () => {
+  it("G2 : « écran sous toiture » et « liteaux » dits seuls sur 54 m² d'ardoise : calculés sur la couverture, jamais « à chiffrer »", () => {
+    let t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°" }] }]]);
+    t = jouer([["modifier_fiche", { modifications: [{ type: "element", mots: "écran sous toiture" }, { type: "element", mots: "liteaux" }] }]], t);
+    const p = calc(t.fiche).purchase;
+    expect(p.toQuote.map((q) => q.label)).toEqual([]);
+    expect(p.toBuy.find((b) => /^Écran/.test(b.label))?.quantity).toMatch(/rouleau/);
+    expect(p.toBuy.find((b) => /^Liteaux/.test(b.label))?.quantity).toMatch(/\d/);
   });
 });
