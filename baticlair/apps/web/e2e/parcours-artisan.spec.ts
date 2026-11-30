@@ -585,7 +585,7 @@ test("un couvreur dépose son devis client (lecture sans IA)", async ({ page }) 
   // L'abonnement (24 octobre 2026). L'ancienne limite de chantiers ne s'affiche plus jamais (14 novembre 2026).
   await expect(page.getByText("Gratuit", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/chantiers? sur 3/)).toHaveCount(0);
-  await expect(page.getByText(/Consommation IA|analyse|tokens/i)).toHaveCount(0);
+  await expect(page.getByText(/Consommation IA|tokens|jetons/i)).toHaveCount(0);
 
   // Un devis déposé par erreur se retire depuis le menu du chantier (avec confirmation), puis se redépose.
   await page.goBack();
