@@ -949,7 +949,8 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
       const a = chiffrees.get(q.key)!;
       return { key: q.key, label: q.label, quantity: `${fr(new Decimal(a.value))} ${a.unit}`.trim(), order: { count: a.value, unit: a.unit }, approx: null, kind: "computed", needIds: [], lineIds: q.lineIds, state: "ready", assumptionKeys: [], edited: ["quantity"] };
     });
-  const toQuote = purchase.toQuote.filter((q) => !chiffrees.has(q.key));
+  // Faux couvreur r3-G1 : « enlève-moi les pointes » sur une ligne « à chiffrer » disait « fait » et la ligne restait.
+  const toQuote = purchase.toQuote.filter((q) => !chiffrees.has(q.key) && kept({ key: q.key } as PurchaseItem));
   const toBuy = [...purchase.toBuy.filter(kept).map(precised).map(countered).map(override), ...promues];
   const present = new Set(toBuy.map((b) => b.key));
   const done = new Set([...[...answered.keys()].map((id) => `${PRECISE}${id}`), ...counterDone]);

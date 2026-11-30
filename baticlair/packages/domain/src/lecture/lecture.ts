@@ -1190,7 +1190,10 @@ export function ecranDeLecture(input: {
     const parNom = new Map<string, string[]>();
     const familleDe = new Map<string, string>();
     for (const n of avec.needs) {
-      if (!n.consumable) continue;
+      // Faux couvreur r3-G1 (30 novembre 2026) : les pointes des pattes proposées sans aucune patte dans la liste ; cochées,
+      // elles restaient « à chiffrer » avec « Calcul impossible ». Un consommable qui ne se calcule pas sur un « oui » (il
+      // part d'un besoin absent) n'est pas proposé.
+      if (!n.consumable || n.status === "unknown") continue;
       const cle = `${baseOf(n.workItemId)}/${n.slot}`;
       const nom = n.label.replace(/\s*\?.*$/, "").trim() || n.slotLabel;
       if (!familleDe.has(nom)) familleDe.set(nom, n.family);
