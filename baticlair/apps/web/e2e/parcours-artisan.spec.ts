@@ -2411,8 +2411,8 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Commencer gratuitement" })).toHaveCount(0);
-  // « Inviter un collègue » aussi dans l\'app, après l\'inscription (accueil).
-  await expect(page.getByRole("region", { name: "Inviter un collègue" }).getByRole("link", { name: "Envoyer sur WhatsApp" })).toBeVisible();
+  // Inviter d'autres artisans depuis l'app, après l'inscription (accueil ; chantier 05 du 28 novembre 2026).
+  await expect(page.getByRole("region", { name: "Invite d'autres artisans" }).getByRole("link", { name: "WhatsApp" })).toBeVisible();
 });
 
 test("PWA : manifeste et icônes installables ; sur le téléphone, « Ajouter à l'écran d'accueil » expliqué une fois", async ({ page }) => {
