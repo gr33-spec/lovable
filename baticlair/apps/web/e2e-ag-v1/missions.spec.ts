@@ -473,7 +473,7 @@ test("guide d'accueil, missions ouvertes : quatre écrans, un par usage (négoce
   const guide = page.getByRole("dialog", { name: "Guide" });
   const ecrans: [string, RegExp][] = [
     ["Compare tes négoces", /Donne ton devis, une photo ou dicte ta liste de matériaux, puis envoie-la jusqu'à 5 négoces\./],
-    ["Achète en collectif", /Rejoins les achats groupés de ton métier dans ton département, ou lance le tien\./],
+    ["Achète en collectif", /Mets tes articles dans le prochain achat groupé de ton métier, dans ton département\./],
     ["Crée ton site", /Avec « Mon site », la page de ton entreprise se prépare en quelques touches\./],
     ["Publie ou trouve une mission", /Recherche une entreprise ou indique tes disponibilités et ton tarif indicatif\./],
   ];
