@@ -1409,7 +1409,9 @@ export function ecranDeLecture(input: {
     .filter((q) => !complet.questions.some((d) => d.key === q.key))
     .map((q) => ({ key: q.key, state: "missing" as const, title: q.text, text: q.text, lineIds: [] as string[], primary: null, secondary: [], question: q }));
   const avecDoutes = doutesDeLaListe.length === 0 ? complet : { ...complet, questions: [...doutesDeLaListe, ...complet.questions], canValidate: false };
-  return { plan, validation, roles, view, purchase: parRouleaux(avecDoutes, answers), questions, lignes, sansFourniture, suggestions };
+  // La commune vient après l'étape « Suggestions » (Greg, 30 novembre 2026 ; faux couvreur G2) : tant qu'elle attend, pas de commune.
+  const sansCommuneAvant = suggestions.length > 0 ? (({ livraison: _l, ...reste }) => reste)(avecDoutes) : avecDoutes;
+  return { plan, validation, roles, view, purchase: parRouleaux(sansCommuneAvant, answers), questions, lignes, sansFourniture, suggestions };
 }
 
 /**

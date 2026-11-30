@@ -23,7 +23,7 @@ describe("les clous d'ardoise", () => {
   it("cochée : la longueur des rives, absente du devis, se demande ; puis 2 clous par ardoise d'égout (2 rangs), de faîtage et de rive", () => {
     const coche = lire({ [SUGGESTIONS_KEY]: CASE });
     const q = coche.questions.find((x) => /longueur_rives/.test(x.key));
-    expect(q?.text).toBe("Longueur totale de tes rives (en mètres) ?");
+    expect(q?.text).toBe("Pour les clous : longueur totale de tes rives (en mètres) ?");
     const e = lire({ [SUGGESTIONS_KEY]: CASE, [q!.key]: { value: "28", unit: "m" } });
     const clous = e.purchase.toBuy.find((b) => /^Clous galva/.test(b.label))!;
     // C01 : ardoise 32×22. Égout 16 m (la gouttière) : 2 × 2 × 16 ÷ 0,22 = 290,9 ; faîtage 8 m : 2 × 8 ÷ 0,22 = 72,7 ;

@@ -1660,7 +1660,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.11.30-90",
+  version: "roofing-2026.11.30-91",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3039,7 +3039,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         TYPE_CROCHET_PARAM,
         TOIT_COMPLIQUE_PARAM,
         // Les rives (clous d'ardoise) : lues au devis ; demandées seulement si la case des clous est cochée.
-        { key: "longueur_rives", label: "Longueur des rives", unit: "m", kind: "site_data", question: "Longueur totale de tes rives (en mètres) ?", textLabels: ["rive", "rives"], ownOnly: true },
+        { key: "longueur_rives", label: "Longueur des rives", unit: "m", kind: "site_data", question: "Pour les clous : longueur totale de tes rives (en mètres) ?", textLabels: ["rive", "rives"], ownOnly: true },
         {
           key: "longueur_rampant",
           label: "Longueur du rampant",
@@ -3059,7 +3059,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       slots: [
         // Banc du calcul (C08, « ardoises identiques à l'existant ») : sans format écrit, le comptoir demande l'ardoise.
         { key: "ardoise", family: "roof_slate", label: "Ardoises", ask: "Quelle ardoise ? Donne son format." },
-        { key: "crochet", family: "slate_hook", label: "Crochets d'ardoise", keywords: ["crochet"], dicteAvec: true, usual: { text: "Un crochet inox par ardoise.", source: F, productId: "crochet-ardoise-standard" } },
+        { key: "crochet", family: "slate_hook", label: "Crochets d'ardoise", keywords: ["crochet"], dicteAvec: true, usual: { text: "Un crochet inox par ardoise.", source: F, productId: "crochet-ardoise-standard" }, suggested: { label: "Crochets d'ardoise (un par ardoise)" } },
         // Les crochets à pointe : une autre pièce au comptoir (boîtes de 700), forme d'achat des crochets écrits.
         { key: "crochet_pointe", family: "slate_hook_pointe", label: "Crochets d'ardoise à pointe", usual: { text: "Crochets à pointe : au droit des chevrons en pose à agrafe, tous sur volige.", source: F, productId: "crochet-ardoise-pointe" }, formOf: "crochet" },
         {

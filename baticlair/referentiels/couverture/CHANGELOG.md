@@ -1,5 +1,13 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.11.30-91 — Faux couvreur r4 (2026-11-30)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Crochets d'ardoise non écrits au devis | jamais proposés (D46 : la commande partait sans crochets) | proposés en case « Suggestions » (« Crochets d'ardoise (un par ardoise) »), jamais ajoutés d'office | décision de Greg du 19 novembre 2026 (les Suggestions) ; faux couvreur D46 |
+| Question des rives (clous d'ardoise cochés) | « Longueur totale de tes rives (en mètres) ? » | « Pour les clous : longueur totale de tes rives (en mètres) ? » (elle ne fait pas de ligne de rive) | faux couvreur G2 |
+| Mot « largeur » au devis | lu comme la largeur de bobine (« largeur de 13 m ») | seul « bobine » annonce la bobine | faux couvreur, D-2026-018 |
+
 ## roofing-2026.11.30-90 — Le couvreur choisit, Mobiiz calcule (Greg, 2026-11-30)
 
 Principe : ce que l'artisan choisit en achetant se DEMANDE (boutons + « Je ne sais pas ») ; les règles du DTU ne servent

@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.11.30-90",
+  "version": "roofing-2026.11.30-91",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -8411,7 +8411,7 @@
           "label": "Longueur des rives",
           "unit": "m",
           "kind": "site_data",
-          "question": "Longueur totale de tes rives (en mètres) ?",
+          "question": "Pour les clous : longueur totale de tes rives (en mètres) ?",
           "textLabels": [
             "rive",
             "rives"
@@ -8478,6 +8478,9 @@
             "text": "Un crochet inox par ardoise.",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "crochet-ardoise-standard"
+          },
+          "suggested": {
+            "label": "Crochets d'ardoise (un par ardoise)"
           }
         },
         {

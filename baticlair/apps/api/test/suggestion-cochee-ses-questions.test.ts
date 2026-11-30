@@ -36,7 +36,7 @@ describe("une suggestion cochée pose ses questions", () => {
     const e = await jusquAuCalcul(agent);
     const coche = (await agent.post(`/v1/quantitatifs/${e.id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "couverture-ardoises-crochet/clou" }] }).expect(200)).body as E;
     expect(coche.phase).toBe("questions");
-    expect(coche.questions.map((q) => q.texte)).toEqual(["Longueur totale de tes rives (en mètres) ?"]);
+    expect(coche.questions.map((q) => q.texte)).toEqual(["Pour les clous : longueur totale de tes rives (en mètres) ?"]);
     await agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: coche.questions[0]!.id, valeur: "24", unite: "m" }] });
     const fin = (await agent.post(`/v1/quantitatifs/${e.id}/calcul?ecran=1`).send({}).expect(200)).body as E;
     expect(fin.lignes.map((l) => l.libelle)).toContain("Clous galva 2,7 × 30");

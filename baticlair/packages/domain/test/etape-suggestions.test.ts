@@ -103,6 +103,7 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
     "couverture-tuiles-emboitement/chatiere : Chatières (ventilation de la toiture)",
     "couverture-tuiles-emboitement/rive : Tuiles de rive",
       "couverture-tuiles-canal/rive : Bardelis (tuiles de rive)",
+      "couverture-ardoises-crochet/crochet : Crochets d'ardoise (un par ardoise)",
       "couverture-ardoises-crochet/pointe : Pointes pour liteaux",
       "couverture-ardoises-crochet/clou : Clous d'ardoise (égout, rives, faîtage)",
       // Clous (skill du fondateur : « Clous (en Suggestion, jamais d'office) »).

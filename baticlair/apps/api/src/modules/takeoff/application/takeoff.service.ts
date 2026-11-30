@@ -1389,7 +1389,7 @@ export class TakeoffService {
     const previous = takeoff.answers[key];
     // Un « C'est bon » garde chacune des valeurs par défaut qu'il confirme (faux couvreur D46, 30 novembre 2026) : une ligne
     // qui change ensuite (30×22 devenu 32×22) ne les fait pas redemander.
-    if (key.startsWith("ratio:") && value === "ok") {
+    if (key.startsWith("ratio:") && (value === "ok" || value === null)) {
       const item = (await this.review(tenant, takeoff)).purchase.toBuy.find((b) => `ratio:${b.key}` === key);
       for (const cle of item ? valeursConfirmees(item) : []) await this.takeoffs.setAnswer(tenant, takeoff.id, cle, "ok");
     }
