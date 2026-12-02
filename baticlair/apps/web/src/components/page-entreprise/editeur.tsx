@@ -941,7 +941,7 @@ export function EditeurMaPage() {
             {(data.choix.modeles ?? []).map((m, i) => {
               const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
               return (
-                <button key={m.id} type="button" role="radio" aria-checked={choisi} tabIndex={choisi ? 0 : -1} onClick={() => changer("modele", i === 0 ? null : m.id)} className={`pressable flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${choisi ? "border-accent bg-accent text-on-accent shadow-card" : "border-line bg-surface text-ink hover:border-ink/40"}`}>
+                <button key={m.id} type="button" role="radio" aria-checked={choisi} tabIndex={choisi ? 0 : -1} onClick={() => changer("modele", i === 0 ? null : m.id)} className={`pressable flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2.5 text-left shadow-sm transition-shadow hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 ${choisi ? "border-accent bg-accent text-on-accent shadow-card" : "border-line bg-surface text-ink hover:border-ink/40"}`}>
                   <Miniature modele={m.id} teinte={r.couleur ?? "#1F2A37"} boutons={r.couleurBoutons ?? "#FED206"} photo={photoMiniature} />
                   <span className="px-1 text-[15px] font-extrabold">
                     {m.nom}
@@ -1437,7 +1437,7 @@ export function EditeurMaPage() {
     <>
       {ordinateur ? (
         // Tablette : la colonne de l'app est étroite (672 px) ; l'éditeur prend toute la largeur de l'écran.
-        <div className="grid grid-cols-[minmax(320px,27%)_minmax(0,1fr)] items-start gap-6 max-lg:mx-[calc(50%_-_50vw_+_1rem)] max-lg:gap-4">
+        <div className="grid grid-cols-[minmax(320px,27%)_minmax(0,1fr)] items-start gap-6 xl:grid-cols-[clamp(340px,31%,440px)_minmax(0,1fr)] max-lg:mx-[calc(50%_-_50vw_+_1rem)] max-lg:gap-4">
           <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" aria-label="Réglages">
             <div>
               <h1 className="font-display text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Mon site</h1>
@@ -1528,12 +1528,12 @@ export function EditeurMaPage() {
         </div>
       ) : null}
       {bandeau && actif === "modeles" ? (
-        <BandeauChoix titre="Modèles" onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
-          <div role="radiogroup" aria-label="Modèle du site" className="flex items-center gap-2">
+        <BandeauChoix titre="Modèles" nombre={data.choix.modeles?.length ?? 0} onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
+          <div role="radiogroup" aria-label="Modèle du site" className="grid grid-cols-3 gap-1.5 min-[500px]:grid-cols-5">
             {(data.choix.modeles ?? []).map((m, i) => {
               const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
               return (
-                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => { changer("modele", i === 0 ? null : m.id); remonterApercu(); }} className={`pressable min-h-12 shrink-0 rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap ${choisi ? "bg-accent text-on-accent shadow-card" : "text-ink ring-1 ring-line"}`}>
+                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => { changer("modele", i === 0 ? null : m.id); remonterApercu(); }} className={`pressable min-h-11 min-w-0 rounded-xl border px-1 text-[13px] font-extrabold ${choisi ? "border-accent bg-accent text-on-accent shadow-card" : "border-line text-ink"}`}>
                   {m.nom}
                 </button>
               );
@@ -1581,7 +1581,26 @@ export function EditeurMaPage() {
  * boutons. Le choix actif est entouré de jaune ; un toucher change l'aperçu tout de suite et le ramène en haut du site.
  * « OK » referme le bandeau et rend la barre de navigation.
  */
-function BandeauChoix({ titre, children, onOk, statut }: { titre: string; children: React.ReactNode; onOk: () => void; statut: React.ReactNode }) {
+function BandeauChoix({ titre, nombre, children, onOk, statut }: { titre: string; nombre?: number; children: React.ReactNode; onOk: () => void; statut: React.ReactNode }) {
+  const ok = (
+    <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
+      OK
+    </button>
+  );
+  if (nombre !== undefined) {
+    return (
+      <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] max-h-[60dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-surface px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-extrabold">{nombre} modèles</h2>
+            {statut}
+          </div>
+          {ok}
+        </div>
+        {children}
+      </div>
+    );
+  }
   return (
     // Le bandeau EST le panneau de la rubrique ouverte (les onglets de gauche le pilotent : `aria-controls`).
     <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] flex flex-col gap-1 border-t border-line bg-surface px-3 pt-1.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
@@ -1589,9 +1608,7 @@ function BandeauChoix({ titre, children, onOk, statut }: { titre: string; childr
       <div className="min-h-5 pl-0.5">{statut}</div>
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto overscroll-contain py-1 pl-0.5 [scrollbar-width:none]">{children}</div>
-        <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
-          OK
-        </button>
+        {ok}
       </div>
     </div>
   );
@@ -1661,7 +1678,7 @@ function Miniature({ modele, teinte, boutons, photo }: { modele: string; teinte:
   const styles = MINIATURES[modele];
   if (styles) {
     return (
-      <span aria-hidden="true" className={`relative grid h-24 overflow-hidden rounded-lg border border-line p-2 ${styles.grille}`} style={{ background: styles.fond }}>
+      <span aria-hidden="true" className={`relative grid h-28 overflow-hidden rounded-lg border border-line p-2 ${styles.grille}`} style={{ background: styles.fond }}>
         <span className={`min-h-4 ${styles.photo}`} style={fondPhoto(teinte)} />
         <span className={`z-10 flex min-w-0 flex-col justify-center gap-1 p-1 ${styles.texte}`}>
           {trait("85%", 6, styles.encre)}
@@ -1673,7 +1690,7 @@ function Miniature({ modele, teinte, boutons, photo }: { modele: string; teinte:
   }
   if (modele === "heritage")
     return (
-      <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-[3px] border border-[#95774f]/50 bg-[#f4f0e7] p-2">
+      <span aria-hidden="true" className="flex h-28 flex-col gap-1.5 overflow-hidden rounded-[3px] border border-[#95774f]/50 bg-[#f4f0e7] p-2">
         <span className="flex items-center justify-between">{trait("30%", 4, "#252522")}{trait("14%", 6, boutons)}</span>
         <span className="grid flex-1 grid-cols-2 gap-2">
           <span className="flex flex-col justify-center gap-1">
@@ -1692,7 +1709,7 @@ function Miniature({ modele, teinte, boutons, photo }: { modele: string; teinte:
     );
   if (modele === "horizon")
     return (
-      <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-white p-2">
+      <span aria-hidden="true" className="flex h-28 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-white p-2">
         <span className="flex items-center justify-between">{trait("30%", 4, "#152839")}{trait("14%", 6, boutons)}</span>
         <span className="relative grid flex-1 grid-cols-2 gap-2">
           <span className="flex flex-col justify-center gap-1">
@@ -1709,7 +1726,7 @@ function Miniature({ modele, teinte, boutons, photo }: { modele: string; teinte:
       </span>
     );
   return (
-    <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl p-2" style={{ ...fondPhoto(teinte), backgroundImage: image ? `linear-gradient(#10182088, #101820dd), ${image}` : undefined }}>
+    <span aria-hidden="true" className="flex h-28 flex-col gap-1.5 overflow-hidden rounded-xl p-2" style={{ ...fondPhoto(teinte), backgroundImage: image ? `linear-gradient(#10182088, #101820dd), ${image}` : undefined }}>
       <span className="flex items-center justify-between">{trait("30%")}{trait("14%", 6, boutons)}</span>
       <span className="flex flex-1 flex-col items-start justify-center gap-1">
         {trait("60%", 7)}

@@ -286,3 +286,30 @@
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
+
+@container pe (min-width: 850px) {
+  /* Sur ordinateur, la photo couvre la section sans en imposer la hauteur. */
+  .pe.pe-nouveau-modele[data-modele="impact"] .pe-accueil-photo {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+@container pe (min-width: 1280px) {
+  /* Plus d'air pour les compositions desktop, y compris dans l'aperçu de l'éditeur. */
+  .pe.pe-nouveau-modele .pe-accueil-texte {
+    width: min(100% - 112px, 68rem);
+  }
+
+  .pe.pe-nouveau-modele:is([data-modele="ancrage"], [data-modele="matiere"], [data-modele="trame"], [data-modele="perspective"]).pe-avec-photo .pe-accueil {
+    min-height: 640px;
+  }
+
+  .pe.pe-nouveau-modele[data-modele="relief"].pe-avec-photo .pe-accueil-texte {
+    width: calc(100% + 80px);
+  }
+
+  .pe.pe-nouveau-modele[data-modele="impact"].pe-avec-photo .pe-accueil {
+    min-height: clamp(590px, 78svh, 750px);
+  }
+}

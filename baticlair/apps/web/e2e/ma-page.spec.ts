@@ -640,10 +640,22 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await bandeau.getByRole("button", { name: "OK" }).click();
     await expect(p.getByRole("tabpanel", { name: "Couleurs" })).toHaveCount(0);
     await onglet(p, "Modèles");
-    await expect(p.getByRole("tabpanel", { name: "Modèles" }).getByRole("radio")).toHaveText([
+    const modeles = p.getByRole("tabpanel", { name: "Modèles" });
+    await expect(modeles.getByRole("heading", { name: "10 modèles" })).toBeVisible();
+    const choix = modeles.getByRole("radio");
+    await expect(choix).toHaveText([
       "Original", "Horizon", "Héritage", "Ancrage", "Impact", "Matière", "Ligne", "Trame", "Relief", "Perspective",
     ]);
-    await p.getByRole("tabpanel", { name: "Modèles" }).getByRole("button", { name: "OK" }).click();
+    const panneau = (await modeles.boundingBox())!;
+    for (const bouton of await choix.all()) {
+      const cadre = (await bouton.boundingBox())!;
+      expect(cadre.x).toBeGreaterThanOrEqual(0);
+      expect(cadre.x + cadre.width).toBeLessThanOrEqual(largeur + 1);
+      expect(cadre.y + cadre.height).toBeLessThanOrEqual(panneau.y + panneau.height + 1);
+    }
+    await modeles.getByRole("radio", { name: "Perspective" }).click();
+    await expect(apercu(p).locator("[data-modele=perspective]")).toHaveCount(1);
+    await modeles.getByRole("button", { name: "OK" }).click();
     // Les autres rubriques : plus d'aperçu, le contenu prend toute la hauteur ; « Voir mon site » reste en haut.
     await onglet(p, "À propos");
     await expect(p.locator("[data-testid=apercu-page]:visible")).toHaveCount(0);
