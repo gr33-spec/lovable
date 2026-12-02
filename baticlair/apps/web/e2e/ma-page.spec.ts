@@ -562,10 +562,10 @@ test.describe("captures du rapport", () => {
   });
 });
 
-test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Messages) et le globe dans l'en-tête tiennent sur un petit iPhone, sans texte coupé ; un seul chemin vers l'éditeur", async ({ browser }) => {
+test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Messages) et le globe dans l'en-tête tiennent sur un petit iPhone, sans texte coupé ; un seul chemin vers l'éditeur", async ({ browser, baseURL }) => {
   test.setTimeout(120_000);
   for (const largeur of [375, 320]) {
-    const ctx = await browser.newContext({ baseURL: "http://localhost:3000", viewport: { width: largeur, height: 667 }, isMobile: true, hasTouch: true });
+    const ctx = await browser.newContext({ baseURL, viewport: { width: largeur, height: 667 }, isMobile: true, hasTouch: true });
     const p = await ctx.newPage();
     await p.addLocatorHandler(p.getByRole("dialog", { name: "Guide" }), async () => {
       await p.getByRole("button", { name: "Passer le guide" }).click();
@@ -642,6 +642,14 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await onglet(p, "Modèles");
     const modeles = p.getByRole("tabpanel", { name: "Modèles" });
     await expect(modeles.getByRole("heading", { name: "10 modèles" })).toBeVisible();
+    const roue = modeles.getByTestId("roue-modeles");
+    await roue.evaluate((element) => { element.scrollTop = 4 * element.clientHeight / 3; });
+    await expect(roue.getByRole("radio", { name: "Impact" })).toHaveAttribute("aria-checked", "true");
+    await expect(modeles.getByText("5 sur 10 · Fais défiler")).toBeVisible();
+    await expect(apercu(p).locator("[data-modele=impact]")).toHaveCount(1);
+    await roue.getByRole("radio", { name: "Impact" }).press("ArrowDown");
+    await expect(roue.getByRole("radio", { name: "Matière" })).toHaveAttribute("aria-checked", "true");
+    await modeles.getByRole("button", { name: "Voir les 10 modèles" }).click();
     const choix = modeles.getByRole("radio");
     await expect(choix).toHaveText([
       "Original", "Horizon", "Héritage", "Ancrage", "Impact", "Matière", "Ligne", "Trame", "Relief", "Perspective",
@@ -655,6 +663,8 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     }
     await modeles.getByRole("radio", { name: "Perspective" }).click();
     await expect(apercu(p).locator("[data-modele=perspective]")).toHaveCount(1);
+    await modeles.getByRole("button", { name: "Revenir à la roue" }).click();
+    await expect(roue.getByRole("radio", { name: "Perspective" })).toHaveAttribute("aria-checked", "true");
     await modeles.getByRole("button", { name: "OK" }).click();
     // Les autres rubriques : plus d'aperçu, le contenu prend toute la hauteur ; « Voir mon site » reste en haut.
     await onglet(p, "À propos");

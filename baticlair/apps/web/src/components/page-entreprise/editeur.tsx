@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
+  ChevronUp,
   Copy,
   ExternalLink,
   Eye,
@@ -32,7 +33,7 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -1529,16 +1530,11 @@ export function EditeurMaPage() {
       ) : null}
       {bandeau && actif === "modeles" ? (
         <BandeauChoix titre="Modèles" nombre={data.choix.modeles?.length ?? 0} onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
-          <div role="radiogroup" aria-label="Modèle du site" className="grid grid-cols-3 gap-1.5 min-[500px]:grid-cols-5">
-            {(data.choix.modeles ?? []).map((m, i) => {
-              const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
-              return (
-                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => { changer("modele", i === 0 ? null : m.id); remonterApercu(); }} className={`pressable min-h-11 min-w-0 rounded-xl border px-1 text-[13px] font-extrabold ${choisi ? "border-accent bg-accent text-on-accent shadow-card" : "border-line text-ink"}`}>
-                  {m.nom}
-                </button>
-              );
-            })}
-          </div>
+          <RoueModeles
+            modeles={data.choix.modeles ?? []}
+            modele={r.modele}
+            onChoisir={(modele) => { changer("modele", modele); remonterApercu(); }}
+          />
         </BandeauChoix>
       ) : null}
       {bandeau && actif === "couleurs" ? (
@@ -1571,6 +1567,83 @@ export function EditeurMaPage() {
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}
     </>
+  );
+}
+
+const HAUTEUR_CRAN = 44;
+
+function RoueModeles({ modeles, modele, onChoisir }: {
+  modeles: NonNullable<MaPage["choix"]["modeles"]>;
+  modele: string | null | undefined;
+  onChoisir: (modele: string | null) => void;
+}) {
+  const [liste, setListe] = useState(false);
+  const piste = useRef<HTMLDivElement>(null);
+  const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const index = Math.max(0, modeles.findIndex((m) => m.id === modele));
+
+  useLayoutEffect(() => {
+    piste.current?.scrollTo({ top: index * HAUTEUR_CRAN, behavior: "instant" });
+    return () => {
+      if (attente.current !== null) clearTimeout(attente.current);
+    };
+  }, [index, liste]);
+
+  function choisir(position: number) {
+    if (attente.current !== null) clearTimeout(attente.current);
+    const choix = modeles[position];
+    if (choix && position !== index) onChoisir(position === 0 ? null : choix.id);
+  }
+
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[13px] font-semibold text-muted">
+          {index + 1} sur {modeles.length}{!liste ? " · Fais défiler" : ""}
+        </p>
+        <button type="button" aria-expanded={liste} aria-controls="choix-modeles-site" onClick={() => setListe(!liste)} className="pressable min-h-11 rounded-full border border-line px-3 text-[13px] font-bold text-ink">
+          {liste ? "Revenir à la roue" : `Voir les ${modeles.length} modèles`}
+        </button>
+      </div>
+      <div className={liste ? "" : "grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2"}>
+        <div
+          key={liste ? "liste" : "roue"}
+          ref={liste ? undefined : piste}
+          id="choix-modeles-site"
+          data-testid={liste ? undefined : "roue-modeles"}
+          role="radiogroup"
+          aria-label="Modèle du site"
+          className={liste ? "grid grid-cols-3 gap-1.5 min-[500px]:grid-cols-5" : "h-[132px] snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-2xl bg-ground px-2 py-11 [scrollbar-width:none]"}
+          onScroll={liste ? undefined : (event) => {
+            const element = event.currentTarget;
+            if (attente.current !== null) clearTimeout(attente.current);
+            attente.current = setTimeout(() => choisir(Math.round(element.scrollTop / HAUTEUR_CRAN)), 130);
+          }}
+          onKeyDown={(event) => {
+            const directions: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
+            const pas = directions[event.key];
+            const suivant = event.key === "Home" ? 0 : event.key === "End" ? modeles.length - 1 : pas === undefined ? undefined : Math.max(0, Math.min(modeles.length - 1, index + pas));
+            if (suivant === undefined) return;
+            event.preventDefault();
+            choisir(suivant);
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus({ preventScroll: true });
+          }}
+        >
+          {modeles.map((m, i) => (
+            <button key={m.id} type="button" role="radio" aria-checked={i === index} tabIndex={i === index ? 0 : -1} onClick={() => choisir(i)}
+              className={`pressable min-h-11 min-w-0 rounded-xl px-1 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:-outline-offset-2 ${liste ? "border" : "block h-11 w-full snap-center motion-safe:transition-transform"} ${i === index ? "border-accent bg-accent text-on-accent" : liste ? "border-line text-ink" : "scale-90 text-muted"}`}>
+              {m.nom}
+            </button>
+          ))}
+        </div>
+        {!liste ? (
+          <div className="grid gap-1">
+            <button type="button" disabled={index === 0} onClick={() => choisir(index - 1)} aria-label="Modèle précédent" className="pressable grid size-11 place-items-center rounded-full border border-line text-ink disabled:opacity-30"><ChevronUp size={18} aria-hidden="true" /></button>
+            <button type="button" disabled={index >= modeles.length - 1} onClick={() => choisir(index + 1)} aria-label="Modèle suivant" className="pressable grid size-11 place-items-center rounded-full border border-line text-ink disabled:opacity-30"><ChevronDown size={18} aria-hidden="true" /></button>
+          </div>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
