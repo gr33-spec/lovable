@@ -641,11 +641,12 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await expect(p.getByRole("tabpanel", { name: "Couleurs" })).toHaveCount(0);
     await onglet(p, "Modèles");
     const modeles = p.getByRole("tabpanel", { name: "Modèles" });
-    await expect(modeles.getByRole("heading", { name: "10 modèles" })).toBeVisible();
+    await expect(modeles.getByRole("heading", { name: "10 modèles" })).toBeAttached();
+    expect((await modeles.boundingBox())!.height).toBeLessThanOrEqual(125);
     const roue = modeles.getByTestId("roue-modeles");
-    await roue.evaluate((element) => { element.scrollTop = 4 * element.clientHeight / 3; });
+    await roue.evaluate((element) => { element.scrollTop = 4 * element.clientHeight / 2; });
     await expect(roue.getByRole("radio", { name: "Impact" })).toHaveAttribute("aria-checked", "true");
-    await expect(modeles.getByText("5 sur 10 · Fais défiler")).toBeVisible();
+    await expect(modeles.getByText("5/10", { exact: true })).toBeVisible();
     await expect(apercu(p).locator("[data-modele=impact]")).toHaveCount(1);
     await roue.getByRole("radio", { name: "Impact" }).press("ArrowDown");
     await expect(roue.getByRole("radio", { name: "Matière" })).toHaveAttribute("aria-checked", "true");

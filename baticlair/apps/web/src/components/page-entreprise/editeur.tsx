@@ -6,7 +6,7 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
-  ChevronUp,
+  ChevronsUpDown,
   Copy,
   ExternalLink,
   Eye,
@@ -1529,13 +1529,14 @@ export function EditeurMaPage() {
         </div>
       ) : null}
       {bandeau && actif === "modeles" ? (
-        <BandeauChoix titre="Modèles" nombre={data.choix.modeles?.length ?? 0} onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
-          <RoueModeles
-            modeles={data.choix.modeles ?? []}
-            modele={r.modele}
-            onChoisir={(modele) => { changer("modele", modele); remonterApercu(); }}
-          />
-        </BandeauChoix>
+        <RoueModeles
+          modeles={data.choix.modeles ?? []}
+          modele={r.modele}
+          onChoisir={(modele) => { changer("modele", modele); remonterApercu(); }}
+          onOk={fermerRubrique}
+          statut={<Statut etat={etat} erreur={erreur} compact />}
+          afficherStatut={Boolean(erreur) || etat === "enregistrement"}
+        />
       ) : null}
       {bandeau && actif === "couleurs" ? (
         <BandeauChoix titre="Couleurs" onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
@@ -1572,10 +1573,13 @@ export function EditeurMaPage() {
 
 const HAUTEUR_CRAN = 44;
 
-function RoueModeles({ modeles, modele, onChoisir }: {
+function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut }: {
   modeles: NonNullable<MaPage["choix"]["modeles"]>;
   modele: string | null | undefined;
   onChoisir: (modele: string | null) => void;
+  onOk: () => void;
+  statut: React.ReactNode;
+  afficherStatut: boolean;
 }) {
   const [liste, setListe] = useState(false);
   const piste = useRef<HTMLDivElement>(null);
@@ -1596,53 +1600,46 @@ function RoueModeles({ modeles, modele, onChoisir }: {
   }
 
   return (
-    <div className="grid gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold text-muted">
-          {index + 1} sur {modeles.length}{!liste ? " · Fais défiler" : ""}
-        </p>
-        <button type="button" aria-expanded={liste} aria-controls="choix-modeles-site" onClick={() => setListe(!liste)} className="pressable min-h-11 rounded-full border border-line px-3 text-[13px] font-bold text-ink">
-          {liste ? "Revenir à la roue" : `Voir les ${modeles.length} modèles`}
-        </button>
+    <div id="reglages-site" role="tabpanel" aria-label="Modèles" className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[61] mx-auto grid max-h-[60dvh] max-w-md grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 overflow-y-auto overscroll-contain rounded-[1.65rem] border border-white/65 bg-surface p-1.5 shadow-float supports-backdrop-filter:bg-surface/75 supports-backdrop-filter:backdrop-blur-xl">
+      <h2 className="sr-only">{modeles.length} modèles</h2>
+      <button type="button" aria-expanded={liste} aria-controls="choix-modeles-site" aria-label={liste ? "Revenir à la roue" : `Voir les ${modeles.length} modèles`} onClick={() => setListe(!liste)} className="pressable grid min-h-11 min-w-12 place-content-center gap-0.5 rounded-2xl bg-surface/80 px-1.5 text-center text-ink">
+        <span className="text-[11px] leading-none font-bold">{liste ? "Roue" : "Modèles"}</span>
+        <span className="text-[12px] leading-tight font-extrabold tabular-nums">{index + 1}/{modeles.length}</span>
+      </button>
+      {liste ? <p className="text-center text-[14px] font-extrabold">{modeles.length} modèles</p> : null}
+      <div
+        key={liste ? "liste" : "roue"}
+        ref={liste ? undefined : piste}
+        id="choix-modeles-site"
+        data-testid={liste ? undefined : "roue-modeles"}
+        role="radiogroup"
+        aria-label={liste ? "Modèle du site" : "Modèle du site, fais défiler"}
+        className={liste ? "col-span-3 row-start-2 grid grid-cols-3 gap-1.5 pt-1.5 min-[500px]:grid-cols-5" : "h-[88px] snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-[1.25rem] bg-surface/50 px-1 py-[22px] [scrollbar-width:none]"}
+        onScroll={liste ? undefined : (event) => {
+          const element = event.currentTarget;
+          if (attente.current !== null) clearTimeout(attente.current);
+          attente.current = setTimeout(() => choisir(Math.round(element.scrollTop / HAUTEUR_CRAN)), 130);
+        }}
+        onKeyDown={(event) => {
+          const directions: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
+          const pas = directions[event.key];
+          const suivant = event.key === "Home" ? 0 : event.key === "End" ? modeles.length - 1 : pas === undefined ? undefined : Math.max(0, Math.min(modeles.length - 1, index + pas));
+          if (suivant === undefined) return;
+          event.preventDefault();
+          choisir(suivant);
+          event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus({ preventScroll: true });
+        }}
+      >
+        {modeles.map((m, i) => (
+          <button key={m.id} type="button" role="radio" aria-checked={i === index} tabIndex={i === index ? 0 : -1} onClick={() => choisir(i)}
+            className={`pressable min-h-11 min-w-0 rounded-xl px-1 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:-outline-offset-2 ${liste ? "border" : "block h-11 w-full snap-center motion-safe:transition-transform"} ${i === index ? "border-accent bg-accent text-on-accent" : liste ? "border-line text-ink" : "scale-90 text-muted"}`}>
+            {m.nom}
+            {!liste && i === index ? <ChevronsUpDown size={16} aria-hidden="true" className="ml-1 inline-block align-middle" /> : null}
+          </button>
+        ))}
       </div>
-      <div className={liste ? "" : "grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2"}>
-        <div
-          key={liste ? "liste" : "roue"}
-          ref={liste ? undefined : piste}
-          id="choix-modeles-site"
-          data-testid={liste ? undefined : "roue-modeles"}
-          role="radiogroup"
-          aria-label="Modèle du site"
-          className={liste ? "grid grid-cols-3 gap-1.5 min-[500px]:grid-cols-5" : "h-[132px] snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-2xl bg-ground px-2 py-11 [scrollbar-width:none]"}
-          onScroll={liste ? undefined : (event) => {
-            const element = event.currentTarget;
-            if (attente.current !== null) clearTimeout(attente.current);
-            attente.current = setTimeout(() => choisir(Math.round(element.scrollTop / HAUTEUR_CRAN)), 130);
-          }}
-          onKeyDown={(event) => {
-            const directions: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
-            const pas = directions[event.key];
-            const suivant = event.key === "Home" ? 0 : event.key === "End" ? modeles.length - 1 : pas === undefined ? undefined : Math.max(0, Math.min(modeles.length - 1, index + pas));
-            if (suivant === undefined) return;
-            event.preventDefault();
-            choisir(suivant);
-            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus({ preventScroll: true });
-          }}
-        >
-          {modeles.map((m, i) => (
-            <button key={m.id} type="button" role="radio" aria-checked={i === index} tabIndex={i === index ? 0 : -1} onClick={() => choisir(i)}
-              className={`pressable min-h-11 min-w-0 rounded-xl px-1 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:-outline-offset-2 ${liste ? "border" : "block h-11 w-full snap-center motion-safe:transition-transform"} ${i === index ? "border-accent bg-accent text-on-accent" : liste ? "border-line text-ink" : "scale-90 text-muted"}`}>
-              {m.nom}
-            </button>
-          ))}
-        </div>
-        {!liste ? (
-          <div className="grid gap-1">
-            <button type="button" disabled={index === 0} onClick={() => choisir(index - 1)} aria-label="Modèle précédent" className="pressable grid size-11 place-items-center rounded-full border border-line text-ink disabled:opacity-30"><ChevronUp size={18} aria-hidden="true" /></button>
-            <button type="button" disabled={index >= modeles.length - 1} onClick={() => choisir(index + 1)} aria-label="Modèle suivant" className="pressable grid size-11 place-items-center rounded-full border border-line text-ink disabled:opacity-30"><ChevronDown size={18} aria-hidden="true" /></button>
-          </div>
-        ) : null}
-      </div>
+      <button type="button" onClick={onOk} className="pressable col-start-3 row-start-1 min-h-11 min-w-11 rounded-full bg-ink px-2 text-[14px] font-extrabold text-ground">OK</button>
+      <div className={afficherStatut ? "col-span-3 bg-surface/90 px-2 py-1" : "sr-only"}>{statut}</div>
     </div>
   );
 }
@@ -1654,26 +1651,12 @@ function RoueModeles({ modeles, modele, onChoisir }: {
  * boutons. Le choix actif est entouré de jaune ; un toucher change l'aperçu tout de suite et le ramène en haut du site.
  * « OK » referme le bandeau et rend la barre de navigation.
  */
-function BandeauChoix({ titre, nombre, children, onOk, statut }: { titre: string; nombre?: number; children: React.ReactNode; onOk: () => void; statut: React.ReactNode }) {
+function BandeauChoix({ titre, children, onOk, statut }: { titre: string; children: React.ReactNode; onOk: () => void; statut: React.ReactNode }) {
   const ok = (
     <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
       OK
     </button>
   );
-  if (nombre !== undefined) {
-    return (
-      <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] max-h-[60dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-surface px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-[16px] font-extrabold">{nombre} modèles</h2>
-            {statut}
-          </div>
-          {ok}
-        </div>
-        {children}
-      </div>
-    );
-  }
   return (
     // Le bandeau EST le panneau de la rubrique ouverte (les onglets de gauche le pilotent : `aria-controls`).
     <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] flex flex-col gap-1 border-t border-line bg-surface px-3 pt-1.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
