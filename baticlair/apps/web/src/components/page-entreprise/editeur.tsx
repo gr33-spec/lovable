@@ -18,6 +18,7 @@ import {
   Maximize2,
   Monitor,
   Palette,
+  PencilLine,
   Phone,
   Plus,
   Send,
@@ -249,6 +250,101 @@ function BoutonFichier({ libelle, actif, onFichier, multiple = false }: { libell
 }
 
 /** Le site dans son cadre : il défile au doigt, il se dessine à la taille choisie (téléphone ou ordinateur). */
+type EditionDirecte = "textes" | "photo" | "telephone";
+
+const ACTIONS_EDITION = [
+  { id: "textes", libelle: "Titre et accroche", Icone: PencilLine },
+  { id: "photo", libelle: "Photo d’accueil", Icone: ImageIcon },
+  { id: "telephone", libelle: "Téléphone", Icone: Phone },
+] as const;
+
+function ApercuEditable({ contenu, champs, statut, onFermer }: {
+  contenu: ContenuPage;
+  champs: Record<EditionDirecte, React.ReactNode>;
+  statut: React.ReactNode;
+  onFermer: () => void;
+}) {
+  const [modifier, setModifier] = useState(true);
+  const [actif, setActif] = useState<EditionDirecte | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const titreActif = ACTIONS_EDITION.find(({ id }) => id === actif)?.libelle;
+
+  useEffect(() => {
+    const focusRetour = document.activeElement;
+    const element = dialog.current;
+    element?.showModal();
+    bouton.current?.focus();
+    return () => {
+      element?.close();
+      if (focusRetour instanceof HTMLElement) focusRetour.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (actif) titre.current?.focus();
+  }, [actif]);
+
+  return (
+    <dialog ref={dialog} aria-label="Édition du site" className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink open:flex" onCancel={(event) => {
+      event.preventDefault();
+      if (actif) setActif(null);
+      else onFermer();
+    }}>
+      <header className="flex items-center justify-between gap-2 border-b border-line bg-surface px-2 py-1.5 sm:px-5">
+        <button ref={bouton} type="button" onClick={onFermer} className="pressable flex min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-bold">
+          <ArrowLeft size={17} aria-hidden="true" /> Retour
+        </button>
+        <div role="group" aria-label="Mode d’affichage" className="flex rounded-full bg-ink/5 p-0.5">
+          <button type="button" aria-pressed={modifier} onClick={() => setModifier(true)} className={`pressable min-h-11 rounded-full px-3 text-[13px] font-bold ${modifier ? "bg-ink text-ground" : "text-ink"}`}>Modifier</button>
+          <button type="button" aria-pressed={!modifier} onClick={() => { setActif(null); setModifier(false); }} className={`pressable min-h-11 rounded-full px-3 text-[13px] font-bold ${!modifier ? "bg-ink text-ground" : "text-ink"}`}>Aperçu</button>
+        </div>
+      </header>
+      {modifier ? (
+        <div role="group" aria-label="Éléments à modifier" className="grid grid-cols-3 gap-1 border-b border-line bg-surface px-2 py-1 sm:flex sm:px-5">
+          {ACTIONS_EDITION.map(({ id, libelle, Icone }) => (
+            <button key={id} type="button" aria-pressed={actif === id} onClick={() => setActif(actif === id ? null : id)} className={`pressable flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-[12px] leading-tight font-bold sm:px-4 ${actif === id ? "bg-accent text-on-accent" : "text-ink"}`}>
+              <Icone size={15} className="shrink-0" aria-hidden="true" /> {libelle}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div
+          data-testid="apercu-edition"
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white [transform:translateZ(0)] ${modifier ? "[&_#accueil_h1]:cursor-pointer [&_#accueil_[data-site=photo-accueil]]:cursor-pointer [&_#accueil_a[href^='tel:']]:cursor-pointer" : ""}`}
+          onClickCapture={(e) => {
+            if (!(e.target instanceof Element)) return;
+            const lien = e.target.closest("a");
+            if (lien) e.preventDefault();
+            if (!modifier) {
+              const ancre = lien?.getAttribute("href");
+              if (ancre?.startsWith("#")) e.currentTarget.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView({ block: "start" });
+              return;
+            }
+            if (e.target.closest("#accueil h1, #accueil .pe-accueil-accroche, #accueil .ph-accroche, #accueil .ht-accroche")) setActif("textes");
+            else if (e.target.closest('#accueil [data-site="photo-accueil"]')) setActif("photo");
+            else if (lien?.getAttribute("href")?.startsWith("tel:")) setActif("telephone");
+          }}
+        >
+          <VuePage contenu={contenu} apercu />
+        </div>
+        {actif ? (
+          <section aria-label={titreActif} className="grid max-h-[45dvh] shrink-0 content-start gap-3 overflow-y-auto overscroll-contain border-t border-line bg-surface px-3 pb-3 lg:max-h-none lg:w-[min(34vw,400px)] lg:border-t-0 lg:border-l lg:px-5">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface py-1.5">
+              <h2 tabIndex={-1} ref={titre} className="text-[17px] font-extrabold outline-none">{titreActif}</h2>
+              <button type="button" onClick={() => setActif(null)} className="pressable min-h-11 rounded-full bg-ink px-4 text-[13px] font-bold text-ground">Terminé</button>
+            </div>
+            {champs[actif]}
+            {statut}
+          </section>
+        ) : null}
+      </div>
+    </dialog>
+  );
+}
+
 function CadreApercu({ contenu, ecran, hauteur = "100%", interactif = false, testid = "apercu-page", ajuste = false, cible = null }: { contenu: ContenuPage; ecran: "telephone" | "ordinateur"; hauteur?: string; interactif?: boolean; testid?: string; ajuste?: boolean; cible?: string | null }) {
   const cadre = useRef<HTMLDivElement>(null);
   const defile = useRef<HTMLDivElement>(null);
@@ -676,6 +772,7 @@ export function EditeurMaPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState<ApiError | null>(null);
   const [etat, setEtat] = useState<Etat>("pret");
+  const [editionDirecte, setEditionDirecte] = useState(false);
   const [apercuPlein, setApercuPlein] = useState(false);
   const fermerApercu = useCallback(() => setApercuPlein(false), []);
   const [partage, setPartage] = useState(false);
@@ -916,6 +1013,57 @@ export function EditeurMaPage() {
 
   const photoMiniature = contenu ? photoAccueil(contenu)?.variantes[0]?.webp : undefined;
 
+  const champAccroche = <Champ label="Accroche" valeur={r.accroche ?? ""} onChange={(v) => changer("accroche", v || null)} max={data.choix.limites.accroche} placeholder={theme.accroche.replace("{zone}", contenu.zone ? ` à ${contenu.zone}` : "")} aide="Une phrase sous ton nom. Vide : ton métier et ta ville." />;
+  const champTelephone = <Champ label="Téléphone" type="tel" inputMode="tel" valeur={r.telephone ?? ""} onChange={(v) => changer("telephone", v || null)} max={25} placeholder={data.profil.telephone ?? "06 12 34 56 78"} aide={data.profil.telephone ? "Vide : celui de ton profil, mis à jour tout seul." : "Le bouton « Appeler » apparaît avec un numéro."} />;
+  const champZone = <Champ label="Zone d'intervention" valeur={r.zone ?? ""} onChange={(v) => changer("zone", v || null)} max={120} placeholder={data.profil.zone ?? "Lannion, Perros-Guirec, Trégor"} aide={data.profil.zone ? `Vide : ${data.profil.zone}, d'après ton profil.` : undefined} />;
+  const blocCouverture = (
+    <Bloc titre="Photo de couverture" aide="La grande photo en haut de ton site. Sans photo à toi, une belle photo de ton métier s'affiche.">
+      <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-line bg-black/5">
+        {photoEnCouverture ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoEnCouverture} alt="Photo de couverture" className="size-full object-cover" />
+        ) : (
+          <span className="flex size-full items-center justify-center p-4 text-center text-[14px] text-muted">{couvertureEnCours ? "Préparation de la photo…" : "Pas encore de photo."}</span>
+        )}
+        {couvertureEnCours ? <Loader2 size={20} className="absolute top-3 right-3 motion-safe:animate-spin" aria-hidden="true" /> : null}
+        <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-2.5 py-1 text-[12px] font-bold text-white">{couverture ? "Ta photo" : "Photo de la galerie"}</span>
+      </div>
+      {data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
+        <BoutonFichier
+          libelle={couverture ? "Changer ma photo" : "Ajouter une photo"}
+          actif={photosOk}
+          onFichier={async (f) => {
+            setErreur(null);
+            const err = await envoyerPhoto(f, "couverture");
+            if (err) setErreur(err);
+            await charger();
+          }}
+        />
+        <button type="button" onClick={() => setGalerie((v) => !v)} aria-expanded={galerie} className="pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink/80 px-4 text-[15px] font-extrabold">
+          <Images size={18} aria-hidden="true" /> Choisir dans la galerie <ChevronDown size={16} aria-hidden="true" className={galerie ? "rotate-180" : ""} />
+        </button>
+      </div>
+      {!data.choix.stockagePhotos ? <p className="rounded-xl border border-accent/60 bg-surface px-3 py-2 text-[13.5px] font-semibold text-ink">{PHRASE_STOCKAGE}</p> : data.choix.stockagePhotos && !data.reglages.photosAccord ? <p className="text-[14px] text-muted">Coche la case ci-dessus pour envoyer tes photos.</p> : null}
+      {galerie ? <GalerieDefaut photos={data.choix.photosDefaut} choisie={couverture ? "__aucune__" : r.photoDefaut} metierPhoto={photoMetier} onChoisir={(id) => void choisirPhotoDefaut(id)} /> : null}
+      {couverture ? (
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-1 justify-self-start text-[14px] font-bold text-muted underline"
+          onClick={async () => {
+            const d = await api<MaPage>("/v1/ma-page/couverture", { method: "DELETE" }).catch(() => null);
+            if (d) {
+              setData(d);
+              void rafraichirPagePublique();
+            }
+          }}
+        >
+          <Trash2 size={14} aria-hidden="true" /> Retirer ma photo (la galerie reprend sa place)
+        </button>
+      ) : null}
+    </Bloc>
+  );
+
   const panneaux: Record<Onglet, React.ReactNode> = {
     modeles: (
       <>
@@ -1027,51 +1175,7 @@ export function EditeurMaPage() {
     ),
     photos: (
       <>
-        <Bloc titre="Photo de couverture" aide="La grande photo en haut de ton site. Sans photo à toi, une belle photo de ton métier s'affiche.">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-line bg-black/5">
-            {photoEnCouverture ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={photoEnCouverture} alt="Photo de couverture" className="size-full object-cover" />
-            ) : (
-              <span className="flex size-full items-center justify-center p-4 text-center text-[14px] text-muted">{couvertureEnCours ? "Préparation de la photo…" : "Pas encore de photo."}</span>
-            )}
-            {couvertureEnCours ? <Loader2 size={20} className="absolute top-3 right-3 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-2.5 py-1 text-[12px] font-bold text-white">{couverture ? "Ta photo" : "Photo de la galerie"}</span>
-          </div>
-          {data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
-            <BoutonFichier
-              libelle={couverture ? "Changer ma photo" : "Ajouter une photo"}
-              actif={photosOk}
-              onFichier={async (f) => {
-                setErreur(null);
-                const err = await envoyerPhoto(f, "couverture");
-                if (err) setErreur(err);
-                await charger();
-              }}
-            />
-            <button type="button" onClick={() => setGalerie((v) => !v)} aria-expanded={galerie} className="pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink/80 px-4 text-[15px] font-extrabold">
-              <Images size={18} aria-hidden="true" /> Choisir dans la galerie <ChevronDown size={16} aria-hidden="true" className={galerie ? "rotate-180" : ""} />
-            </button>
-          </div>
-          {!data.choix.stockagePhotos ? <p className="rounded-xl border border-accent/60 bg-surface px-3 py-2 text-[13.5px] font-semibold text-ink">{PHRASE_STOCKAGE}</p> : data.choix.stockagePhotos && !data.reglages.photosAccord ? <p className="text-[14px] text-muted">Coche la case ci-dessus pour envoyer tes photos.</p> : null}
-          {galerie ? <GalerieDefaut photos={data.choix.photosDefaut} choisie={couverture ? "__aucune__" : r.photoDefaut} metierPhoto={photoMetier} onChoisir={(id) => void choisirPhotoDefaut(id)} /> : null}
-          {couverture ? (
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center gap-1 justify-self-start text-[14px] font-bold text-muted underline"
-              onClick={async () => {
-                const d = await api<MaPage>("/v1/ma-page/couverture", { method: "DELETE" }).catch(() => null);
-                if (d) {
-                  setData(d);
-                  void rafraichirPagePublique();
-                }
-              }}
-            >
-              <Trash2 size={14} aria-hidden="true" /> Retirer ma photo (la galerie reprend sa place)
-            </button>
-          ) : null}
-        </Bloc>
+        {blocCouverture}
         <Bloc titre="Logo" aide="Le même que sur tes demandes de prix. Sans logo, tes initiales s'affichent.">
           <div className="flex flex-wrap items-center gap-3">
             {data.profil.logo ? (
@@ -1183,7 +1287,7 @@ export function EditeurMaPage() {
     apropos: (
       <>
         <Bloc titre="Tes textes">
-          <Champ label="Accroche" valeur={r.accroche ?? ""} onChange={(v) => changer("accroche", v || null)} max={data.choix.limites.accroche} placeholder={theme.accroche.replace("{zone}", contenu.zone ? ` à ${contenu.zone}` : "")} aide="Une phrase sous ton nom. Vide : ton métier et ta ville." />
+          {champAccroche}
           <Champ label="Présentation" multi valeur={r.presentation ?? ""} onChange={(v) => changer("presentation", v || null)} max={data.choix.limites.presentation} placeholder={theme.presentation} aide="Ta première phrase s'affiche dans une carte sous tes prestations, la suite dans « À propos »." />
           <Button
             variant="secondary"
@@ -1279,8 +1383,8 @@ export function EditeurMaPage() {
             Repris de ton profil et synchronisés. <Link href="/compte/entreprise" className="font-bold underline">Modifier dans Mon entreprise</Link>
           </p>
         </div>
-        <Champ label="Téléphone" type="tel" inputMode="tel" valeur={r.telephone ?? ""} onChange={(v) => changer("telephone", v || null)} max={25} placeholder={data.profil.telephone ?? "06 12 34 56 78"} aide={data.profil.telephone ? "Vide : celui de ton profil, mis à jour tout seul." : "Le bouton « Appeler » apparaît avec un numéro."} />
-        <Champ label="Zone d'intervention" valeur={r.zone ?? ""} onChange={(v) => changer("zone", v || null)} max={120} placeholder={data.profil.zone ?? "Lannion, Perros-Guirec, Trégor"} aide={data.profil.zone ? `Vide : ${data.profil.zone}, d'après ton profil.` : undefined} />
+        {champTelephone}
+        {champZone}
         <Champ label="Horaires" valeur={r.horaires ?? ""} onChange={(v) => changer("horaires", v || null)} max={200} placeholder="Du lundi au vendredi, 8 h – 18 h" />
         <Champ label="Lien de ma fiche Google" type="url" inputMode="url" valeur={r.lienGoogle ?? ""} onChange={(v) => changer("lienGoogle", v || null)} max={500} placeholder="https://maps.app.goo.gl/…" aide="Dans Google Maps, ouvre ta fiche, touche « Partager » et colle le lien ici : un bouton « Voir nos avis Google » apparaît sur ton site." />
         <Champ label="Ton autre site internet" type="url" inputMode="url" valeur={r.siteWeb ?? ""} onChange={(v) => changer("siteWeb", v || null)} max={200} placeholder="www.mon-entreprise.fr" aide="Si tu en as déjà un : un lien « Voir mon site » apparaît en bas de ton site Mobiiz." />
@@ -1434,6 +1538,12 @@ export function EditeurMaPage() {
     )
   ) : null;
 
+  const modifierApercu = (
+    <button type="button" onClick={() => setEditionDirecte(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-3 text-[13px] font-extrabold">
+      <PencilLine size={15} aria-hidden="true" /> Modifier
+    </button>
+  );
+
   return (
     <>
       {ordinateur ? (
@@ -1455,6 +1565,7 @@ export function EditeurMaPage() {
                 <Statut etat={etat} erreur={erreur} />
               </div>
               <ChoixEcran ecran={ecran} onChange={setEcran} />
+              {modifierApercu}
               {aPublier ? (
                 <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent shadow-card">
                   <Send size={16} aria-hidden="true" /> Publier
@@ -1487,7 +1598,8 @@ export function EditeurMaPage() {
                 et Couleurs, l'aperçu prend tout l'écran et le bandeau de choix remplace la barre du bas. */}
             <section className={`flex min-h-0 flex-col gap-1.5 ${rubriqueSeule ? "shrink-0" : "flex-1"}`} aria-label={rubriqueSeule ? "Mon site" : "Aperçu de mon site"}>
               {/* Une seule ligne : l'état (ou « le rendre visible ») à gauche, « Voir mon site » en petit à droite. */}
-              <div className="flex min-h-11 shrink-0 items-center gap-2">
+              <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2">
+                {modifierApercu}
                 {aPublier && etat !== "enregistrement" && !erreur ? (
                   <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent shadow-card">
                     <Send size={14} aria-hidden="true" /> Publier
@@ -1564,6 +1676,14 @@ export function EditeurMaPage() {
             })}
           </div>
         </BandeauChoix>
+      ) : null}
+      {editionDirecte ? (
+        <ApercuEditable
+          contenu={contenu}
+          champs={{ textes: <>{champZone}{champAccroche}</>, photo: blocCouverture, telephone: champTelephone }}
+          statut={<Statut etat={etat} erreur={erreur} compact />}
+          onFermer={() => { setGalerie(false); setEditionDirecte(false); }}
+        />
       ) : null}
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}

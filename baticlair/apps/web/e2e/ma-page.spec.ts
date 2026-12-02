@@ -108,6 +108,49 @@ async function visiteur(browser: Browser, appareil: { viewport: { width: number;
   return ctx.newPage();
 }
 
+test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperçu", async ({ page }) => {
+  await inscrire(page, `Toitures Direct ${unique()}`);
+  await page.goto("/mon-site");
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  const editeur = page.getByRole("dialog", { name: "Édition du site" });
+  const vitrine = editeur.getByTestId("apercu-edition");
+  await vitrine.locator("#accueil h1").click();
+  const textes = editeur.getByRole("region", { name: "Titre et accroche" });
+  await textes.getByLabel("Zone d'intervention").fill("Lannion");
+  await textes.getByLabel(/^Accroche/).fill("Couverture et zinguerie dans le Trégor");
+  await expect(vitrine.locator("#accueil h1")).toHaveText("Couvreur à Lannion");
+  await expect(vitrine.getByText("Couverture et zinguerie dans le Trégor")).toBeVisible();
+  await textes.getByRole("button", { name: "Terminé" }).click();
+  await vitrine.locator('#accueil [data-site="photo-accueil"]').click();
+  const photo = editeur.getByRole("region", { name: "Photo d’accueil" });
+  await photo.getByRole("button", { name: "Choisir dans la galerie" }).click();
+  await expect(photo.getByRole("button", { name: "Choisir dans la galerie" })).toHaveAttribute("aria-expanded", "true");
+  const image = vitrine.locator('#accueil [data-site="photo-accueil"] img');
+  const sourceAvant = await image.getAttribute("src");
+  const autrePhoto = photo.getByRole("radio", { checked: false }).first();
+  const choixPhoto = await autrePhoto.getAttribute("aria-label");
+  await autrePhoto.click();
+  await expect(photo.getByRole("radio", { name: choixPhoto! })).toBeChecked();
+  await expect(image).not.toHaveAttribute("src", sourceAvant!);
+  const sourceApres = await image.getAttribute("src");
+  await photo.getByRole("button", { name: "Terminé" }).click();
+  await editeur.getByRole("button", { name: "Téléphone", exact: true }).click();
+  const contact = editeur.getByRole("region", { name: "Téléphone" });
+  await contact.getByLabel(/^Téléphone/).fill("02 96 11 22 33");
+  await expect(vitrine.locator('#accueil a[href^="tel:"]')).toHaveText("02 96 11 22 33");
+  await expect(contact.getByRole("status")).toHaveText("Enregistré dans ton brouillon.");
+  await editeur.getByRole("button", { name: "Aperçu", exact: true }).click();
+  await expect(editeur.getByRole("group", { name: "Éléments à modifier" })).toHaveCount(0);
+  await vitrine.locator("#accueil h1").click();
+  await expect(textes).toHaveCount(0);
+  await editeur.getByRole("button", { name: "Retour" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  await expect(vitrine.locator("#accueil h1")).toHaveText("Couvreur à Lannion");
+  await expect(vitrine.locator('#accueil a[href^="tel:"]')).toHaveText("02 96 11 22 33");
+  await expect(image).toHaveAttribute("src", sourceApres!);
+});
+
 test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue par un visiteur, contact et signalement", async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const nom = `Toits Martin ${unique()}`;
