@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { lienGooglePropre, PALETTES_SITE, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
+import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
@@ -913,23 +913,41 @@ export function EditeurMaPage() {
     changer("photoDefaut", id);
   };
 
+  const photoMiniature = contenu ? photoAccueil(contenu)?.variantes[0]?.webp : undefined;
+
   const panneaux: Record<Onglet, React.ReactNode> = {
     modeles: (
       <>
         {/* Les modèles de site (Greg, 27 novembre 2026) : même contenu, autre habillage, un toucher. Le site à côté change
             aussitôt ; rien n'est en ligne avant « Publier ». */}
         <Bloc titre="Modèle du site" aide="Ton contenu reste le même : seul l'habillage change. Rien ne part en ligne avant « Publier ».">
-          <div role="radiogroup" aria-label="Modèle du site" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div
+            role="radiogroup"
+            aria-label="Modèle du site"
+            className="grid grid-cols-2 gap-3"
+            onKeyDown={(event) => {
+              const directions: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 };
+              const pas = directions[event.key];
+              if (pas === undefined) return;
+              const cartes = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+              const position = cartes.findIndex((carte) => carte === event.target);
+              if (position < 0) return;
+              event.preventDefault();
+              const suivante = cartes[(position + pas + cartes.length) % cartes.length];
+              suivante?.focus();
+              suivante?.click();
+            }}
+          >
             {(data.choix.modeles ?? []).map((m, i) => {
               const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
               return (
-                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => changer("modele", i === 0 ? null : m.id)} className={`pressable flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2 text-left ${choisi ? "border-accent bg-accent text-on-accent shadow-card" : "border-line text-ink"}`}>
-                  <Miniature modele={m.id} teinte={r.couleur ?? "#1F2A37"} boutons={r.couleurBoutons ?? "#FED206"} />
+                <button key={m.id} type="button" role="radio" aria-checked={choisi} tabIndex={choisi ? 0 : -1} onClick={() => changer("modele", i === 0 ? null : m.id)} className={`pressable flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${choisi ? "border-accent bg-accent text-on-accent shadow-card" : "border-line bg-surface text-ink hover:border-ink/40"}`}>
+                  <Miniature modele={m.id} teinte={r.couleur ?? "#1F2A37"} boutons={r.couleurBoutons ?? "#FED206"} photo={photoMiniature} />
                   <span className="px-1 text-[15px] font-extrabold">
                     {m.nom}
                     {choisi ? <span className="ml-2 rounded-full bg-[#14110F] px-2 py-0.5 text-[12px] font-extrabold text-white">Choisi</span> : null}
                   </span>
-                  <span className={`px-1 pb-1 text-[13px] ${choisi ? "" : "text-muted"}`}>{m.description}</span>
+                  <span className={`px-1 pb-1 text-[13px] leading-snug ${choisi ? "" : "text-muted"}`}>{m.description}</span>
                 </button>
               );
             })}
@@ -1626,8 +1644,33 @@ function RubriquePleinEcran({ titre, onRetour, onVoir, statut, children }: { tit
  * site, à côté, change aussitôt). « Original » : accueil sombre sur photo ; « Horizon » : blanc, la photo coupée en biais ;
  * « Héritage » : ivoire, titre à empattements, photo dans un cadre bronze.
  */
-function Miniature({ modele, teinte, boutons }: { modele: string; teinte: string; boutons: string }) {
+const MINIATURES: Record<string, { fond: string; encre: string; grille: string; photo: string; texte: string }> = {
+  ancrage: { fond: "#ede5d7", encre: "#32271f", grille: "grid-cols-2 gap-1", photo: "", texte: "" },
+  impact: { fond: "#161a1c", encre: "#fff", grille: "", photo: "absolute inset-0 brightness-50", texte: "self-end" },
+  matiere: { fond: "#e8eee8", encre: "#23322a", grille: "grid-cols-2 gap-1", photo: "order-2 rounded-t-full", texte: "" },
+  ligne: { fond: "#fff", encre: "#15191e", grille: "grid-rows-2", photo: "order-2", texte: "items-center" },
+  trame: { fond: "#e8eff4", encre: "#193247", grille: "grid-cols-[3fr_2fr] gap-1", photo: "", texte: "" },
+  relief: { fond: "#ded8ce", encre: "#2e2a24", grille: "", photo: "absolute inset-y-2 left-2 w-3/4", texte: "ml-[42%] self-center bg-[#fffdf8]" },
+  perspective: { fond: "#f3efe6", encre: "#30283b", grille: "grid-cols-[3fr_2fr] gap-2", photo: "order-2 m-1 outline outline-offset-2", texte: "" },
+};
+
+function Miniature({ modele, teinte, boutons, photo }: { modele: string; teinte: string; boutons: string; photo?: string }) {
+  const image = photo ? `url(${JSON.stringify(photo)})` : undefined;
+  const fondPhoto = (couleur: string) => ({ backgroundColor: couleur, backgroundImage: image, backgroundSize: "cover", backgroundPosition: "center" });
   const trait = (w: string, h = 4, c = "rgba(255,255,255,.85)") => <span className="block rounded-full" style={{ width: w, height: h, background: c }} />;
+  const styles = MINIATURES[modele];
+  if (styles) {
+    return (
+      <span aria-hidden="true" className={`relative grid h-24 overflow-hidden rounded-lg border border-line p-2 ${styles.grille}`} style={{ background: styles.fond }}>
+        <span className={`min-h-4 ${styles.photo}`} style={fondPhoto(teinte)} />
+        <span className={`z-10 flex min-w-0 flex-col justify-center gap-1 p-1 ${styles.texte}`}>
+          {trait("85%", 6, styles.encre)}
+          {trait("58%", 6, styles.encre)}
+          {trait("38%", 5, boutons)}
+        </span>
+      </span>
+    );
+  }
   if (modele === "heritage")
     return (
       <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-[3px] border border-[#95774f]/50 bg-[#f4f0e7] p-2">
@@ -1641,7 +1684,7 @@ function Miniature({ modele, teinte, boutons }: { modele: string; teinte: string
           </span>
           <span className="relative mr-1 mb-1">
             <span className="absolute inset-0 translate-x-1 translate-y-1 border border-[#95774f]" />
-            <span className="absolute inset-0" style={{ background: `color-mix(in srgb, ${teinte} 40%, #d9d2c3)` }} />
+            <span className="absolute inset-0" style={fondPhoto(`color-mix(in srgb, ${teinte} 40%, #d9d2c3)`)} />
           </span>
         </span>
         <span className="h-2" style={{ background: teinte }} />
@@ -1659,14 +1702,14 @@ function Miniature({ modele, teinte, boutons }: { modele: string; teinte: string
           </span>
           <span className="relative">
             <span className="absolute inset-0" style={{ background: teinte, clipPath: "polygon(18% 0, 100% 0, 100% 100%, 0 100%)", transform: "translateX(-6px)" }} />
-            <span className="absolute inset-0" style={{ background: `color-mix(in srgb, ${teinte} 35%, #c9d0d6)`, clipPath: "polygon(22% 0, 100% 0, 100% 100%, 6% 100%)" }} />
+            <span className="absolute inset-0" style={{ ...fondPhoto(`color-mix(in srgb, ${teinte} 35%, #c9d0d6)`), clipPath: "polygon(22% 0, 100% 0, 100% 100%, 6% 100%)" }} />
           </span>
         </span>
         <span className="h-2 rounded-sm bg-[#e9edf0]" />
       </span>
     );
   return (
-    <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl p-2" style={{ background: `linear-gradient(160deg, ${teinte}, color-mix(in srgb, ${teinte} 60%, #000))` }}>
+    <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl p-2" style={{ ...fondPhoto(teinte), backgroundImage: image ? `linear-gradient(#10182088, #101820dd), ${image}` : undefined }}>
       <span className="flex items-center justify-between">{trait("30%")}{trait("14%", 6, boutons)}</span>
       <span className="flex flex-1 flex-col items-start justify-center gap-1">
         {trait("60%", 7)}

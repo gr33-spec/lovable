@@ -8,7 +8,6 @@ import {
   couleurBoutonsDe,
   couleurSurSombre,
   modeleDe,
-  type ModeleSiteId,
   melange,
   teinteDe,
   texteSurCouleur,
@@ -30,6 +29,7 @@ import { EntrePros } from "./entre-pros";
 import { ModeleHorizon } from "./modele-horizon";
 import { ModeleHeritage } from "./modele-heritage";
 import "./page-entreprise.css";
+import "./nouveaux-modeles.css";
 
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026, REFONTE du même jour : « quand un client ouvre le lien, il doit croire qu'il est
@@ -71,13 +71,14 @@ export interface VuePageProps {
 
 /**
  * LES MODÈLES DE SITE (Greg, 27 novembre 2026) : chaque modèle est un habillage qui lit le MÊME contenu ; changer de
- * modèle ne touche à aucune donnée. Ajouter un modèle = une entrée de `MODELES_SITE` (domaine) et son composant ici.
+ * modèle ne touche à aucune donnée. Horizon et Héritage ont leur propre structure ; les autres
+ * modèles partagent les mêmes sections et interactions avec Original.
  */
 export function VuePage(props: VuePageProps) {
-  // La table est lue au rendu (jamais au chargement du fichier) : chaque modèle vit dans son fichier.
-  const RENDUS: Record<ModeleSiteId, (p: VuePageProps) => React.ReactElement> = { atelier: ModeleAtelier, horizon: ModeleHorizon, heritage: ModeleHeritage };
-  const Rendu = RENDUS[modeleDe(props.contenu.modele).id];
-  return <Rendu {...props} />;
+  const { id } = modeleDe(props.contenu.modele);
+  if (id === "horizon") return <ModeleHorizon {...props} />;
+  if (id === "heritage") return <ModeleHeritage {...props} />;
+  return <ModeleAtelier {...props} />;
 }
 
 /**
@@ -135,10 +136,11 @@ export function preparerSite(c: ContenuPage, apercu: boolean, annee: number) {
 
 /** Le modèle « Atelier » : barre blanche, grande photo d'accueil, prestations en cartes, réalisations en grand. */
 function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullYear() }: VuePageProps) {
+  const { id: modele } = modeleDe(c.modele);
   const { visibles, menu, accueil, titreHaut, titreBas, activite, style, ville, garanties, premierePhrase, suitePresentation, zone, confiance, lien } = preparerSite(c, apercu, annee);
 
   return (
-    <div className={`pe${accueil ? " pe-avec-photo" : ""}${apercu ? " pe-apercu" : ""}`} data-modele="atelier" style={style}>
+    <div className={`pe${modele === "atelier" ? "" : " pe-nouveau-modele"}${accueil ? " pe-avec-photo" : ""}${apercu ? " pe-apercu" : ""}`} data-modele={modele} style={style}>
       <SuiviDefilement />
       {apercu ? null : <RetourMonSite />}
       <EnTeteSite nom={c.nom} activite={activite} logo={c.logo} initiales={initiales(c.nom)} telephone={c.telephone} menu={menu} />

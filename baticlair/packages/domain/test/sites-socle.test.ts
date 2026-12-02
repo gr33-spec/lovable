@@ -4,7 +4,11 @@ import { MODELE_DES_NOUVELLES_PAGES, CHAMPS_PUBLIES, instantaneLu, memeInstantan
 /** Le socle des sites (Greg, 27 novembre 2026, cahier 03) : modèles, palettes, brouillon et publié, droit de publier, adresses. */
 describe("sites des artisans : le socle", () => {
   it("Original et Horizon (Greg, 28 novembre 2026), Héritage (30 novembre) ; « Sobre » retiré, un modèle inconnu ou retiré retombe sur Original (jamais une page sans habillage) ; Horizon pour les nouvelles pages", () => {
-    expect(MODELES_SITE.map((m) => [m.id, m.nom])).toEqual([["atelier", "Original"], ["horizon", "Horizon"], ["heritage", "Héritage"]]);
+    expect(MODELES_SITE.map((m) => [m.id, m.nom])).toEqual([
+      ["atelier", "Original"], ["horizon", "Horizon"], ["heritage", "Héritage"],
+      ["ancrage", "Ancrage"], ["impact", "Impact"], ["matiere", "Matière"], ["ligne", "Ligne"],
+      ["trame", "Trame"], ["relief", "Relief"], ["perspective", "Perspective"],
+    ]);
     expect(modeleDe("heritage").id).toBe("heritage");
     expect(modeleDe("horizon").id).toBe("horizon");
     expect(modeleDe("sobre").id).toBe("atelier");

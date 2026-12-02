@@ -122,13 +122,21 @@ describe("Ma page : réglages", () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await rendrePublique(a.agent);
     await a.agent.patch("/v1/ma-page").send({ accroche: "Ardoise et zinc", couleur: "#1d3557", horaires: "8 h à 18 h", certifications: ["RGE"] }).expect(200);
+    await a.agent.post("/v1/ma-page/accord-photos").expect(200);
+    const photo = (await a.agent.post("/v1/ma-page/photos").field("role", "couverture").attach("file", await photoDeTelephone(1200, 900), "toiture.jpg").expect(202)).body;
+    await service.traitementsTermines();
     await a.agent.post("/v1/ma-page/publication").expect(201);
     const p = (await a.agent.get("/v1/ma-page").expect(200)).body;
-    expect(p.choix.modeles.map((m: { id: string; nom: string }) => [m.id, m.nom])).toEqual([["atelier", "Original"], ["horizon", "Horizon"], ["heritage", "Héritage"]]);
+    expect(p.choix.modeles.map((m: { id: string; nom: string }) => [m.id, m.nom])).toEqual([
+      ["atelier", "Original"], ["horizon", "Horizon"], ["heritage", "Héritage"],
+      ["ancrage", "Ancrage"], ["impact", "Impact"], ["matiere", "Matière"], ["ligne", "Ligne"],
+      ["trame", "Trame"], ["relief", "Relief"], ["perspective", "Perspective"],
+    ]);
     // Une page créée depuis le 28 novembre 2026 est en Horizon ; une page d'avant garde le sien (Original).
     expect(p.reglages.modele).toBe("horizon");
     const avantChangement = (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
     expect(avantChangement.modele).toBe("horizon");
+    expect(avantChangement.couverture?.id).toBe(photo.id);
     const reglagesAvant = p.reglages;
     expect((await a.agent.patch("/v1/ma-page").send({ modele: "inconnu" })).status).toBe(400);
     expect((await a.agent.patch("/v1/ma-page").send({ modele: "sobre" })).status).toBe(400);
@@ -154,6 +162,13 @@ describe("Ma page : réglages", () => {
     expect(enHeritage.modele).toBe("heritage");
     expect({ ...enHeritage, modele: null, majLe: null }).toEqual({ ...avantChangement, modele: null, majLe: null });
     expect((await a.agent.patch("/v1/ma-page").send({ modele: "horizon" }).expect(200)).body.reglages).toEqual({ ...reglagesAvant, modelePrecedent: "heritage" });
+    for (const modele of ["ancrage", "impact", "matiere", "ligne", "trame", "relief", "perspective"]) {
+      const brouillon = (await a.agent.patch("/v1/ma-page").send({ modele }).expect(200)).body;
+      expect(brouillon.reglages.modele).toBe(modele);
+      await a.agent.post("/v1/ma-page/publication").expect(201);
+      const publie = (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
+      expect(publie).toEqual({ ...avantChangement, modele, majLe: publie.majLe });
+    }
   });
 
   it("PHOTO PAR DÉFAUT : celle du métier, qui suit le métier ; la galerie la remplace ; crédit en pied de page ; la photo de l'artisan passe devant", async () => {

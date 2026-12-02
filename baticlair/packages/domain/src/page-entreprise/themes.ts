@@ -221,12 +221,19 @@ export function teinteDeLaPage(couleur: string | null | undefined, metier: strin
  * est retiré (une page qui l'avait se lit en « Original », rien n'est effacé), et « Horizon » arrive : c'est le modèle
  * des pages créées à partir d'aujourd'hui (`MODELE_DES_NOUVELLES_PAGES`). Une page d'avant, sans modèle choisi, reste en
  * « Original » : un site publié ne change jamais tout seul. Héritage arrive le 30 novembre 2026 (Greg : « le 3e modèle
- * HÉRITAGE ») ; Ancrage et Impact suivront après le lancement.
+ * HÉRITAGE »). Les modèles suivants sont proposés dans le même éditeur.
  */
 export const MODELES_SITE = [
   { id: "atelier", nom: "Original", description: "Grande photo d'accueil, prestations en cartes, réalisations en grand." },
   { id: "horizon", nom: "Horizon", description: "Clair et aéré : la photo coupée en biais, le titre en grand, les prestations en colonnes." },
   { id: "heritage", nom: "Héritage", description: "Traditionnel et soigné : fond ivoire, titres à empattements, filets bronze, contact sur ta teinte." },
+  { id: "ancrage", nom: "Ancrage", description: "Photo côte à côte, matière et titres affirmés." },
+  { id: "impact", nom: "Impact", description: "Grande photo immersive, contraste marqué et titre XXL." },
+  { id: "matiere", nom: "Matière", description: "Une composition éditoriale sur fond minéral, photo à droite." },
+  { id: "ligne", nom: "Ligne", description: "Une composition blanche, centrée, avec une grande photo panoramique." },
+  { id: "trame", nom: "Trame", description: "Une grille inspirée des plans, avec la photo à gauche." },
+  { id: "relief", nom: "Relief", description: "Une photo grand format et un panneau de présentation superposé." },
+  { id: "perspective", nom: "Perspective", description: "Une composition asymétrique avec une photo verticale encadrée." },
 ] as const;
 export type ModeleSiteId = (typeof MODELES_SITE)[number]["id"];
 

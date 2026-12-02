@@ -133,8 +133,17 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   // Original : le modèle change dans le brouillon ; le visiteur voit toujours Horizon. Les modèles ont leur onglet (Greg,
   // 28 novembre 2026 : avant, le choix était caché dans « Couleurs ») ; sur téléphone, un bandeau de noms à la place du menu.
   await onglet(page, "Modèles");
-  await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Horizon/ })).toHaveAttribute("aria-checked", "true");
-  await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Original/ }));
+  const modeles = page.getByRole("radiogroup", { name: "Modèle du site" });
+  await expect(modeles.getByRole("radio")).toHaveCount(10);
+  const horizon = modeles.getByRole("radio", { name: /Horizon/ });
+  const original = modeles.getByRole("radio", { name: /Original/ });
+  await expect(horizon).toHaveAttribute("aria-checked", "true");
+  if (info.project.name === "ordinateur") {
+    await horizon.press("ArrowLeft");
+    await expect(original).toBeFocused();
+  } else {
+    await toucher(original);
+  }
   await enregistre(page);
   await expect(apercu(page).locator("[data-modele=atelier]")).toHaveCount(1);
   await v.reload();
