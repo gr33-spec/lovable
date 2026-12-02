@@ -6,7 +6,7 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
-  ChevronsUpDown,
+  ChevronsLeftRight,
   Copy,
   ExternalLink,
   Eye,
@@ -1571,7 +1571,7 @@ export function EditeurMaPage() {
   );
 }
 
-const HAUTEUR_CRAN = 44;
+const LARGEUR_CRAN = 34;
 
 function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut }: {
   modeles: NonNullable<MaPage["choix"]["modeles"]>;
@@ -1587,7 +1587,8 @@ function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut 
   const index = Math.max(0, modeles.findIndex((m) => m.id === modele));
 
   useLayoutEffect(() => {
-    piste.current?.scrollTo({ top: index * HAUTEUR_CRAN, behavior: "instant" });
+    const element = piste.current;
+    if (element) element.scrollTo({ left: index * element.clientWidth * LARGEUR_CRAN / 100, behavior: "instant" });
     return () => {
       if (attente.current !== null) clearTimeout(attente.current);
     };
@@ -1600,13 +1601,13 @@ function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut 
   }
 
   return (
-    <div id="reglages-site" role="tabpanel" aria-label="Modèles" className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[61] mx-auto grid max-h-[60dvh] max-w-md grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 overflow-y-auto overscroll-contain rounded-[1.65rem] border border-white/65 bg-surface p-1.5 shadow-float supports-backdrop-filter:bg-surface/75 supports-backdrop-filter:backdrop-blur-xl">
+    <div id="reglages-site" role="tabpanel" aria-label="Modèles" className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[61] mx-auto grid max-h-[60dvh] max-w-md grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 overflow-y-auto overscroll-contain rounded-[1.65rem] border border-white/75 bg-surface p-1.5 shadow-float supports-backdrop-filter:bg-surface/85 supports-backdrop-filter:backdrop-blur-xl">
       <h2 className="sr-only">{modeles.length} modèles</h2>
-      <button type="button" aria-expanded={liste} aria-controls="choix-modeles-site" aria-label={liste ? "Revenir à la roue" : `Voir les ${modeles.length} modèles`} onClick={() => setListe(!liste)} className="pressable grid min-h-11 min-w-12 place-content-center gap-0.5 rounded-2xl bg-surface/80 px-1.5 text-center text-ink">
-        <span className="text-[11px] leading-none font-bold">{liste ? "Roue" : "Modèles"}</span>
-        <span className="text-[12px] leading-tight font-extrabold tabular-nums">{index + 1}/{modeles.length}</span>
+      <button type="button" aria-expanded={liste} aria-controls="choix-modeles-site" aria-label={liste ? "Revenir à la roue" : `Voir les ${modeles.length} modèles`} onClick={() => setListe(!liste)} className="pressable flex min-h-11 w-fit items-center gap-2 rounded-full px-3 text-ink">
+        <LayoutTemplate size={16} aria-hidden="true" />
+        <span className="text-[13px] font-extrabold">{liste ? "Retour au carrousel" : "Modèles"}</span>
+        <span className="rounded-full bg-ink/8 px-2 py-0.5 text-[11px] font-bold text-ink tabular-nums">{index + 1}/{modeles.length}</span>
       </button>
-      {liste ? <p className="text-center text-[14px] font-extrabold">{modeles.length} modèles</p> : null}
       <div
         key={liste ? "liste" : "roue"}
         ref={liste ? undefined : piste}
@@ -1614,12 +1615,13 @@ function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut 
         data-testid={liste ? undefined : "roue-modeles"}
         role="radiogroup"
         aria-label="Modèle du site"
-        aria-description={liste ? undefined : "Fais défiler pour changer de modèle"}
-        className={liste ? "col-span-3 row-start-2 grid grid-cols-3 gap-1.5 pt-1.5 min-[500px]:grid-cols-5" : "h-[88px] snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-[1.25rem] bg-surface/50 px-1 py-[22px] [scrollbar-width:none]"}
+        aria-description={liste ? undefined : "Glisse vers la gauche ou la droite pour changer de modèle"}
+        style={liste ? undefined : { "--cran": `${LARGEUR_CRAN}%` } as React.CSSProperties}
+        className={liste ? "col-span-2 row-start-2 grid grid-cols-3 gap-1.5 min-[500px]:grid-cols-5" : "col-span-2 row-start-2 flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[1.25rem] bg-ink/5 py-0.5 before:shrink-0 before:basis-[calc((100%-var(--cran))/2)] after:shrink-0 after:basis-[calc((100%-var(--cran))/2)] [scrollbar-width:none]"}
         onScroll={liste ? undefined : (event) => {
           const element = event.currentTarget;
           if (attente.current !== null) clearTimeout(attente.current);
-          attente.current = setTimeout(() => choisir(Math.round(element.scrollTop / HAUTEUR_CRAN)), 130);
+          attente.current = setTimeout(() => choisir(Math.round(element.scrollLeft / (element.clientWidth * LARGEUR_CRAN / 100))), 130);
         }}
         onKeyDown={(event) => {
           const directions: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
@@ -1633,14 +1635,14 @@ function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut 
       >
         {modeles.map((m, i) => (
           <button key={m.id} type="button" role="radio" aria-checked={i === index} tabIndex={i === index ? 0 : -1} onClick={() => choisir(i)}
-            className={`pressable min-h-11 min-w-0 rounded-xl px-1 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:-outline-offset-2 ${liste ? "border" : "block h-11 w-full snap-center motion-safe:transition-transform"} ${i === index ? "border-accent bg-accent text-on-accent" : liste ? "border-line text-ink" : "scale-90 text-muted"}`}>
+            className={`pressable min-h-11 min-w-0 rounded-xl px-1 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:-outline-offset-2 ${liste ? "border" : "flex shrink-0 basis-(--cran) snap-center items-center justify-center gap-1.5 motion-safe:transition-colors"} ${i === index ? "border-accent bg-accent text-on-accent shadow-sm" : liste ? "border-line text-ink" : "text-muted"}`}>
             {m.nom}
-            {!liste && i === index ? <ChevronsUpDown size={16} aria-hidden="true" className="ml-1 inline-block align-middle" /> : null}
+            {!liste && i === index ? <ChevronsLeftRight size={14} aria-hidden="true" className="shrink-0" /> : null}
           </button>
         ))}
       </div>
-      <button type="button" onClick={onOk} className="pressable col-start-3 row-start-1 min-h-11 min-w-11 rounded-full bg-ink px-2 text-[14px] font-extrabold text-ground">OK</button>
-      <div className={afficherStatut ? "col-span-3 bg-surface/90 px-2 py-1" : "sr-only"}>{statut}</div>
+      <button type="button" onClick={onOk} className="pressable col-start-2 row-start-1 min-h-11 min-w-11 rounded-full bg-ink px-3 text-[14px] font-extrabold text-ground">OK</button>
+      <div className={afficherStatut ? "col-span-2 bg-surface/90 px-2 py-1" : "sr-only"}>{statut}</div>
     </div>
   );
 }

@@ -644,11 +644,14 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await expect(modeles.getByRole("heading", { name: "10 modèles" })).toBeAttached();
     expect((await modeles.boundingBox())!.height).toBeLessThanOrEqual(125);
     const roue = modeles.getByTestId("roue-modeles");
-    await roue.evaluate((element) => { element.scrollTop = 4 * element.clientHeight / 2; });
+    await roue.evaluate((element) => {
+      const carte = element.querySelector<HTMLElement>('[role="radio"]')!;
+      element.scrollLeft = 4 * carte.getBoundingClientRect().width;
+    });
     await expect(roue.getByRole("radio", { name: "Impact" })).toHaveAttribute("aria-checked", "true");
     await expect(modeles.getByText("5/10", { exact: true })).toBeVisible();
     await expect(apercu(p).locator("[data-modele=impact]")).toHaveCount(1);
-    await roue.getByRole("radio", { name: "Impact" }).press("ArrowDown");
+    await roue.getByRole("radio", { name: "Impact" }).press("ArrowRight");
     await expect(roue.getByRole("radio", { name: "Matière" })).toHaveAttribute("aria-checked", "true");
     await modeles.getByRole("button", { name: "Voir les 10 modèles" }).click();
     const choix = modeles.getByRole("radio");
