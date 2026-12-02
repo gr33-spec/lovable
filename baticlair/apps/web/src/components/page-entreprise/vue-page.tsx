@@ -30,6 +30,7 @@ import { ModeleHorizon } from "./modele-horizon";
 import { ModeleHeritage } from "./modele-heritage";
 import "./page-entreprise.css";
 import "./nouveaux-modeles.css";
+import "./finition-vitrines.css";
 
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026, REFONTE du même jour : « quand un client ouvre le lien, il doit croire qu'il est

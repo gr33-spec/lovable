@@ -662,8 +662,18 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
       expect(cadre.x + cadre.width).toBeLessThanOrEqual(largeur + 1);
       expect(cadre.y + cadre.height).toBeLessThanOrEqual(panneau.y + panneau.height + 1);
     }
-    await modeles.getByRole("radio", { name: "Perspective" }).click();
-    await expect(apercu(p).locator("[data-modele=perspective]")).toHaveCount(1);
+    const titreVitrine = await apercu(p).locator("h1").innerText();
+    for (const [i, id] of ["atelier", "horizon", "heritage", "ancrage", "impact", "matiere", "ligne", "trame", "relief", "perspective"].entries()) {
+      await choix.nth(i).click();
+      const vitrine = apercu(p).locator(`[data-modele=${id}]`);
+      await expect(vitrine).toHaveCount(1);
+      await expect(vitrine.locator("h1")).toHaveText(titreVitrine.replace(/\s+/g, " ").trim());
+      const boutonDevis = vitrine.locator('#accueil a[href="#contact"]');
+      await expect(boutonDevis).toBeVisible();
+      const cadreDevis = (await boutonDevis.boundingBox())!;
+      expect(cadreDevis.x, id).toBeGreaterThanOrEqual(0);
+      expect(cadreDevis.x + cadreDevis.width, id).toBeLessThanOrEqual(largeur + 1);
+    }
     await modeles.getByRole("button", { name: "Revenir à la roue" }).click();
     await expect(roue.getByRole("radio", { name: "Perspective" })).toHaveAttribute("aria-checked", "true");
     await modeles.getByRole("button", { name: "OK" }).click();

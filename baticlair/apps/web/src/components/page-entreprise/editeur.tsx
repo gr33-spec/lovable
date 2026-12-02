@@ -1613,7 +1613,8 @@ function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut 
         id="choix-modeles-site"
         data-testid={liste ? undefined : "roue-modeles"}
         role="radiogroup"
-        aria-label={liste ? "Modèle du site" : "Modèle du site, fais défiler"}
+        aria-label="Modèle du site"
+        aria-description={liste ? undefined : "Fais défiler pour changer de modèle"}
         className={liste ? "col-span-3 row-start-2 grid grid-cols-3 gap-1.5 pt-1.5 min-[500px]:grid-cols-5" : "h-[88px] snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-[1.25rem] bg-surface/50 px-1 py-[22px] [scrollbar-width:none]"}
         onScroll={liste ? undefined : (event) => {
           const element = event.currentTarget;

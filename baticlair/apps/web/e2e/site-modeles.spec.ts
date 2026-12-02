@@ -72,7 +72,7 @@ const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton b
 const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible, [data-apercu-cache] [data-testid=apercu-page]").first();
 
 async function visiteur(browser: Browser, page: Page, telephone: boolean) {
-  const ctx = await browser.newContext({ viewport: page.viewportSize()!, isMobile: telephone, hasTouch: telephone, baseURL: "http://localhost:3000" });
+  const ctx = await browser.newContext({ viewport: page.viewportSize()!, isMobile: telephone, hasTouch: telephone, baseURL: new URL(page.url()).origin });
   return ctx.newPage();
 }
 

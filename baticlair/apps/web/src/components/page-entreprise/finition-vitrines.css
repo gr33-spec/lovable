@@ -1,0 +1,200 @@
+/* Les effets restent de la décoration : photos, textes et liens sont servis tels quels. */
+.pe[data-modele] {
+  --pe-entree-x: 0px;
+  --pe-entree-y: 10px;
+}
+
+.pe[data-modele] #accueil h1 {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.pe[data-modele] .pe-accueil-accroche {
+  text-wrap: pretty;
+}
+
+/* Original : le bandeau dépoli fait ressortir les preuves sur la photo. */
+.pe[data-modele="atelier"].pe-avec-photo .pe-preuves {
+  background: #10191ce0;
+  border-color: #ffffff52;
+  box-shadow: 0 16px 38px #0003, inset 0 1px #ffffff36;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .pe[data-modele="atelier"].pe-avec-photo .pe-preuves {
+    background: #10191cad;
+    backdrop-filter: blur(16px);
+  }
+}
+
+/* Horizon : le trait oblique de l'accueil revient au pied des cartes. */
+.pe.pe-m-horizon .ph-prestations li {
+  border-block-end: 2px solid color-mix(in srgb, var(--pe-teinte) 30%, transparent);
+  background-image: linear-gradient(132deg, transparent 88%, color-mix(in srgb, var(--pe-teinte) 8%, transparent) 88%);
+}
+
+.pe[data-modele="horizon"] {
+  --pe-entree-x: -12px;
+}
+
+/* Héritage : filets fins et encadrement façon tirage photo. */
+.pe.pe-m-heritage .ht-accueil-image {
+  outline: 1px solid #8e6e52;
+  outline-offset: 4px;
+}
+
+.pe.pe-m-heritage .ht-prestations li {
+  border-block-start: 1px solid #91765b72;
+}
+
+.pe[data-modele="heritage"] .pe-chantier {
+  border-radius: 2px;
+}
+
+/* Ancrage : joints décalés et cartes massives inspirés de la maçonnerie. */
+.pe.pe-nouveau-modele[data-modele="ancrage"] .pe-accueil-texte {
+  background:
+    linear-gradient(90deg, var(--fond-ouverture) 32%, transparent),
+    repeating-linear-gradient(0deg, transparent 0 33px, #32271f12 33px 34px);
+}
+
+.pe[data-modele="ancrage"] .pe-prestations li {
+  border-radius: 4px;
+  border-block-end: 3px solid #a47755;
+  box-shadow: 0 8px 0 #32271f0b;
+}
+
+.pe[data-modele="ancrage"] .pe-prestations li:nth-child(even) {
+  --pe-entree-x: 16px;
+}
+
+/* Impact : encadrement en lumière sur un fond sombre, et portfolio grand format. */
+.pe.pe-nouveau-modele[data-modele="impact"] .pe-preuves {
+  background: #171d21d6;
+  border-color: #ffffff50;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .pe.pe-nouveau-modele[data-modele="impact"] .pe-preuves {
+    background: #171d21a6;
+    backdrop-filter: blur(14px);
+  }
+}
+
+.pe[data-modele="impact"] .pe-section-realisations .pe-chantier {
+  border: 1px solid #ffffff50;
+}
+
+.pe[data-modele="impact"] {
+  --pe-entree-y: 20px;
+}
+
+/* Matière : une arche et des surfaces minérales mates. */
+.pe[data-modele="matiere"] .pe-section-prestations {
+  background: linear-gradient(155deg, #f8f6ef, #e6ede7);
+}
+
+.pe[data-modele="matiere"] .pe-prestations li {
+  border: 1px solid #4d645345;
+  border-radius: 30px 30px 7px 7px;
+  box-shadow: none;
+}
+
+.pe[data-modele="matiere"] .pe-chantier {
+  border-radius: 32px 32px 7px 7px;
+}
+
+/* Ligne : typographie, blanc et filets à la place des cartes pleines. */
+.pe[data-modele="ligne"] .pe-prestations-tete .pe-sous-titre {
+  margin-inline: auto;
+}
+
+.pe[data-modele="ligne"] .pe-prestations li {
+  border-radius: 0;
+  border-block-start: 1px solid #252b2e45;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pe[data-modele="ligne"] .pe-accueil-photo {
+  border-radius: 2px;
+  overflow: clip;
+}
+
+/* Trame : les repères du plan se poursuivent dans les prestations. */
+.pe[data-modele="trame"] .pe-section-prestations {
+  background-image: radial-gradient(#19324724 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.pe[data-modele="trame"] .pe-prestations li {
+  border: 1px solid #19324760;
+  border-radius: 2px;
+  box-shadow: 4px 4px #19324715;
+}
+
+.pe[data-modele="trame"] {
+  --pe-entree-x: 10px;
+}
+
+/* Relief : profondeur par superposition et ombres courtes, jusque dans le portfolio. */
+.pe[data-modele="relief"] .pe-accueil-texte {
+  border-radius: 6px;
+  box-shadow: 0 10px 0 #2e2a2414, 0 22px 40px #2e2a242b;
+}
+
+.pe[data-modele="relief"] .pe-chantier {
+  border: 4px solid #fffdf8;
+  box-shadow: 0 9px 0 #2e2a2418, 0 16px 30px #2e2a2426;
+}
+
+.pe[data-modele="relief"] {
+  --pe-entree-y: 24px;
+}
+
+/* Perspective : cadrage de galerie, asymétrie sur les écrans larges. */
+.pe[data-modele="perspective"] .pe-section-realisations {
+  background: #eee8f0;
+}
+
+.pe[data-modele="perspective"] .pe-chantier {
+  border: 5px solid #fffdf8;
+  border-radius: 0;
+  outline: 1px solid #30283b65;
+}
+
+.pe[data-modele="perspective"] {
+  --pe-entree-x: 12px;
+}
+
+@container pe (min-width: 850px) {
+  .pe[data-modele="impact"] .pe-chantiers > li:first-child:not(:only-child) {
+    grid-column: span 2;
+  }
+
+  .pe[data-modele="perspective"] .pe-chantiers > li:nth-child(even) {
+    margin-block-start: 22px;
+  }
+}
+
+/* Le contenu est immédiatement visible si le navigateur n'a pas de timeline native. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .pe[data-modele] :is(.pe-prestations, .ph-prestations, .ht-prestations) > li {
+      animation: pe-arrivee ease-out both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 85%;
+    }
+
+    .pe:is([data-modele="impact"], [data-modele="relief"], [data-modele="perspective"]) .pe-chantier {
+      animation: pe-arrivee ease-out both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 75%;
+    }
+  }
+}
+
+@keyframes pe-arrivee {
+  from { translate: var(--pe-entree-x) var(--pe-entree-y); }
+  to { translate: 0 0; }
+}
