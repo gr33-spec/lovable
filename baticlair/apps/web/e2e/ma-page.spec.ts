@@ -138,7 +138,7 @@ test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperç
   const contact = editeur.getByRole("region", { name: "Téléphone" });
   await contact.getByLabel(/^Téléphone/).fill("02 96 11 22 33");
   await expect(vitrine.locator('#accueil a[href^="tel:"]')).toHaveText("02 96 11 22 33");
-  await expect(contact.getByRole("status")).toHaveText("Enregistré dans ton brouillon.");
+  await expect(editeur.getByRole("status")).toHaveText("Enregistré dans ton brouillon.");
   await editeur.getByRole("button", { name: "Aperçu", exact: true }).click();
   await expect(editeur.getByRole("group", { name: "Éléments à modifier" })).toHaveCount(0);
   await vitrine.locator("#accueil h1").click();
@@ -149,6 +149,38 @@ test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperç
   await expect(vitrine.locator("#accueil h1")).toHaveText("Couvreur à Lannion");
   await expect(vitrine.locator('#accueil a[href^="tel:"]')).toHaveText("02 96 11 22 33");
   await expect(image).toHaveAttribute("src", sourceApres!);
+  await editeur.getByRole("button", { name: "Prestations", exact: true }).click();
+  const prestations = editeur.getByRole("region", { name: "Prestations", exact: true });
+  await prestations.getByLabel("Titre de la prestation 1").fill("Réfection de toiture");
+  await expect(vitrine.locator("#prestations").getByText("Réfection de toiture", { exact: true })).toBeVisible();
+  await prestations.getByRole("button", { name: "Terminé" }).click();
+  await editeur.getByRole("button", { name: "Apparence", exact: true }).click();
+  const apparence = editeur.getByRole("region", { name: "Apparence" });
+  await apparence.getByRole("radio", { name: /Héritage/ }).click();
+  await expect(vitrine.locator("[data-modele=heritage]")).toHaveCount(1);
+  await apparence.getByRole("button", { name: "Couleurs", exact: true }).click();
+  await expect(apparence.getByRole("radiogroup", { name: "Palettes" })).toBeVisible();
+  await expect(editeur.getByRole("status")).toHaveText("Enregistré dans ton brouillon.");
+  await expect(editeur.getByText("Site privé", { exact: true })).toBeVisible();
+  await editeur.getByRole("button", { name: "Publier", exact: true }).click();
+  await expect(editeur).toHaveCount(0);
+  const visibilite = page.getByRole("switch", { name: /Page visible/ });
+  await expect(visibilite).toHaveAttribute("aria-checked", "false");
+  const visibleEnregistre = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/v1/ma-page" && response.request().method() === "PATCH" && response.ok(),
+  );
+  await visibilite.click();
+  await visibleEnregistre;
+  await expect(visibilite).toHaveAttribute("aria-checked", "true");
+  await page.goto("/mon-site");
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  await editeur.getByRole("button", { name: "Téléphone", exact: true }).click();
+  await editeur.getByRole("region", { name: "Téléphone" }).getByLabel(/^Téléphone/).fill("02 96 11 22 44");
+  await expect(editeur.getByText("Modifications à publier")).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await editeur.getByRole("button", { name: "Publier", exact: true }).click();
+  await expect(editeur.getByText("Site en ligne", { exact: true })).toBeVisible();
+
 });
 
 test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue par un visiteur, contact et signalement", async ({ page, browser }, info) => {

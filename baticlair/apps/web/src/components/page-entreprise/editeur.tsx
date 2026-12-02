@@ -250,18 +250,36 @@ function BoutonFichier({ libelle, actif, onFichier, multiple = false }: { libell
 }
 
 /** Le site dans son cadre : il défile au doigt, il se dessine à la taille choisie (téléphone ou ordinateur). */
-type EditionDirecte = "textes" | "photo" | "telephone";
+type EditionDirecte = "textes" | "photo" | "telephone" | "prestations" | "apparence";
 
 const ACTIONS_EDITION = [
   { id: "textes", libelle: "Titre et accroche", Icone: PencilLine },
   { id: "photo", libelle: "Photo d’accueil", Icone: ImageIcon },
   { id: "telephone", libelle: "Téléphone", Icone: Phone },
+  { id: "prestations", libelle: "Prestations", Icone: Wrench },
+  { id: "apparence", libelle: "Apparence", Icone: Palette },
 ] as const;
 
-function ApercuEditable({ contenu, champs, statut, onFermer }: {
+function ApparenceEditable({ modeles, couleurs }: { modeles: React.ReactNode; couleurs: React.ReactNode }) {
+  const [onglet, setOnglet] = useState<"Modèles" | "Couleurs">("Modèles");
+  return (
+    <>
+      <div role="group" aria-label="Réglages d’apparence" className="flex gap-2">
+        {(["Modèles", "Couleurs"] as const).map((nom) => (
+          <button key={nom} type="button" aria-pressed={onglet === nom} onClick={() => setOnglet(nom)} className={`pressable min-h-11 rounded-full border border-line px-4 text-[13px] font-bold ${onglet === nom ? "bg-ink text-ground" : "text-ink"}`}>{nom}</button>
+        ))}
+      </div>
+      {onglet === "Modèles" ? modeles : couleurs}
+    </>
+  );
+}
+
+function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFermer }: {
   contenu: ContenuPage;
   champs: Record<EditionDirecte, React.ReactNode>;
   statut: React.ReactNode;
+  etatPublic: string;
+  publication: React.ReactNode;
   onFermer: () => void;
 }) {
   const [modifier, setModifier] = useState(true);
@@ -300,7 +318,12 @@ function ApercuEditable({ contenu, champs, statut, onFermer }: {
           <button type="button" aria-pressed={modifier} onClick={() => setModifier(true)} className={`pressable min-h-11 rounded-full px-3 text-[13px] font-bold ${modifier ? "bg-ink text-ground" : "text-ink"}`}>Modifier</button>
           <button type="button" aria-pressed={!modifier} onClick={() => { setActif(null); setModifier(false); }} className={`pressable min-h-11 rounded-full px-3 text-[13px] font-bold ${!modifier ? "bg-ink text-ground" : "text-ink"}`}>Aperçu</button>
         </div>
+        {publication}
       </header>
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 border-b border-line bg-surface px-3 py-1 text-[12px] sm:px-5">
+        <p className="font-bold text-ink">{etatPublic}</p>
+        <div className="flex min-w-0 items-center">{statut}</div>
+      </div>
       {modifier ? (
         <div role="group" aria-label="Éléments à modifier" className="grid grid-cols-3 gap-1 border-b border-line bg-surface px-2 py-1 sm:flex sm:px-5">
           {ACTIONS_EDITION.map(({ id, libelle, Icone }) => (
@@ -313,7 +336,7 @@ function ApercuEditable({ contenu, champs, statut, onFermer }: {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div
           data-testid="apercu-edition"
-          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white [transform:translateZ(0)] ${modifier ? "[&_#accueil_h1]:cursor-pointer [&_#accueil_[data-site=photo-accueil]]:cursor-pointer [&_#accueil_a[href^='tel:']]:cursor-pointer" : ""}`}
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white [transform:translateZ(0)] ${modifier ? "[&_#accueil_h1]:cursor-pointer [&_#accueil_[data-site=photo-accueil]]:cursor-pointer [&_#accueil_a[href^='tel:']]:cursor-pointer [&_#prestations]:cursor-pointer" : ""}`}
           onClickCapture={(e) => {
             if (!(e.target instanceof Element)) return;
             const lien = e.target.closest("a");
@@ -326,6 +349,7 @@ function ApercuEditable({ contenu, champs, statut, onFermer }: {
             if (e.target.closest("#accueil h1, #accueil .pe-accueil-accroche, #accueil .ph-accroche, #accueil .ht-accroche")) setActif("textes");
             else if (e.target.closest('#accueil [data-site="photo-accueil"]')) setActif("photo");
             else if (lien?.getAttribute("href")?.startsWith("tel:")) setActif("telephone");
+            else if (e.target.closest("#prestations")) setActif("prestations");
           }}
         >
           <VuePage contenu={contenu} apercu />
@@ -337,7 +361,6 @@ function ApercuEditable({ contenu, champs, statut, onFermer }: {
               <button type="button" onClick={() => setActif(null)} className="pressable min-h-11 rounded-full bg-ink px-4 text-[13px] font-bold text-ground">Terminé</button>
             </div>
             {champs[actif]}
-            {statut}
           </section>
         ) : null}
       </div>
@@ -904,6 +927,7 @@ export function EditeurMaPage() {
     try {
       if (minuteur.current) clearTimeout(minuteur.current);
       await enregistrer();
+      if (refuse.current || Object.keys(enAttente.current).length) return;
       const d = await api<MaPage>("/v1/ma-page/publication", { method: "POST" });
       setData(d);
       setR(d.reglages);
@@ -1680,7 +1704,20 @@ export function EditeurMaPage() {
       {editionDirecte ? (
         <ApercuEditable
           contenu={contenu}
-          champs={{ textes: <>{champZone}{champAccroche}</>, photo: blocCouverture, telephone: champTelephone }}
+          champs={{
+            textes: <>{champZone}{champAccroche}</>,
+            photo: blocCouverture,
+            telephone: champTelephone,
+            prestations: panneaux.prestations,
+            apparence: <ApparenceEditable modeles={panneaux.modeles} couleurs={panneaux.couleurs} />,
+          }}
+          etatPublic={!r.visible ? "Site privé" : aPublier ? "Modifications à publier" : "Site en ligne"}
+          publication={aPublier || !r.visible ? (
+            <button type="button" disabled={etat === "enregistrement" || Boolean(erreur) || publication === "en-cours"} onClick={() => {
+              if (r.visible) void publier();
+              else { setEditionDirecte(false); ouvrir("publier"); }
+            }} className="pressable min-h-11 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent disabled:opacity-50">Publier</button>
+          ) : null}
           statut={<Statut etat={etat} erreur={erreur} compact />}
           onFermer={() => { setGalerie(false); setEditionDirecte(false); }}
         />
