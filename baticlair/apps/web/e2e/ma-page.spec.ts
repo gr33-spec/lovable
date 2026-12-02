@@ -640,7 +640,9 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await bandeau.getByRole("button", { name: "OK" }).click();
     await expect(p.getByRole("tabpanel", { name: "Couleurs" })).toHaveCount(0);
     await onglet(p, "Modèles");
-    await expect(p.getByRole("tabpanel", { name: "Modèles" }).getByRole("radio")).toHaveText(["Original", "Horizon", "Héritage"]);
+    await expect(p.getByRole("tabpanel", { name: "Modèles" }).getByRole("radio")).toHaveText([
+      "Original", "Horizon", "Héritage", "Ancrage", "Impact", "Matière", "Ligne", "Trame", "Relief", "Perspective",
+    ]);
     await p.getByRole("tabpanel", { name: "Modèles" }).getByRole("button", { name: "OK" }).click();
     // Les autres rubriques : plus d'aperçu, le contenu prend toute la hauteur ; « Voir mon site » reste en haut.
     await onglet(p, "À propos");
