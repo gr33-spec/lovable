@@ -149,6 +149,13 @@ test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperç
   await expect(vitrine.locator("#accueil h1")).toHaveText("Couvreur à Lannion");
   await expect(vitrine.locator('#accueil a[href^="tel:"]')).toHaveText("02 96 11 22 33");
   await expect(image).toHaveAttribute("src", sourceApres!);
+  await editeur.getByRole("button", { name: "Plus", exact: true }).click();
+  await editeur.getByRole("button", { name: "À propos", exact: true }).click();
+  const apropos = editeur.getByRole("region", { name: "À propos", exact: true });
+  await expect(apropos.getByLabel(/^Présentation/)).toBeVisible();
+  await apropos.getByRole("button", { name: "Terminé" }).click();
+  await expect(editeur.getByRole("button", { name: "À propos", exact: true })).toBeFocused();
+  await editeur.getByRole("button", { name: "Moins", exact: true }).click();
   await editeur.getByRole("button", { name: "Prestations", exact: true }).click();
   const prestations = editeur.getByRole("region", { name: "Prestations", exact: true });
   await prestations.getByLabel("Titre de la prestation 1").fill("Réfection de toiture");

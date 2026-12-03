@@ -250,15 +250,18 @@ function BoutonFichier({ libelle, actif, onFichier, multiple = false }: { libell
 }
 
 /** Le site dans son cadre : il défile au doigt, il se dessine à la taille choisie (téléphone ou ordinateur). */
-type EditionDirecte = "textes" | "photo" | "telephone" | "prestations" | "apparence";
-
 const ACTIONS_EDITION = [
-  { id: "textes", libelle: "Titre et accroche", Icone: PencilLine },
-  { id: "photo", libelle: "Photo d’accueil", Icone: ImageIcon },
-  { id: "telephone", libelle: "Téléphone", Icone: Phone },
-  { id: "prestations", libelle: "Prestations", Icone: Wrench },
-  { id: "apparence", libelle: "Apparence", Icone: Palette },
+  { id: "textes", libelle: "Titre et accroche", court: "Titre", Icone: PencilLine, cible: "#accueil h1, #accueil .pe-accueil-accroche, #accueil .ph-accroche, #accueil .ht-accroche" },
+  { id: "photo", libelle: "Photo d’accueil", court: "Photo", Icone: ImageIcon, cible: '#accueil [data-site="photo-accueil"]' },
+  { id: "telephone", libelle: "Téléphone", court: "Téléphone", Icone: Phone, cible: '#accueil a[href^="tel:"]' },
+  { id: "prestations", libelle: "Prestations", court: "Prestations", Icone: Wrench, cible: "#prestations h2" },
+  { id: "apparence", libelle: "Apparence", court: "Apparence", Icone: Palette, cible: "" },
+  { id: "chantiers", libelle: "Chantiers", court: "Chantiers", Icone: Hammer, cible: "#realisations h2" },
+  { id: "apropos", libelle: "À propos", court: "À propos", Icone: UserRound, cible: "#a-propos h2" },
+  { id: "contact", libelle: "Coordonnées", court: "Coordonnées", Icone: Phone, cible: "#contact h2" },
 ] as const;
+
+type EditionDirecte = (typeof ACTIONS_EDITION)[number]["id"];
 
 function ApparenceEditable({ modeles, couleurs }: { modeles: React.ReactNode; couleurs: React.ReactNode }) {
   const [onglet, setOnglet] = useState<"Modèles" | "Couleurs">("Modèles");
@@ -287,6 +290,19 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
   const dialog = useRef<HTMLDialogElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
+  const vitrine = useRef<HTMLDivElement>(null);
+  const [plus, setPlus] = useState(false);
+  const commandes = useRef<Partial<Record<EditionDirecte, HTMLButtonElement | null>>>({});
+  const ouvrirPanneau = (id: EditionDirecte, rejoindre = false) => {
+    setActif(id);
+    if (ACTIONS_EDITION.findIndex((action) => action.id === id) >= 5) setPlus(true);
+    const cible = ACTIONS_EDITION.find((action) => action.id === id)?.cible;
+    if (rejoindre && cible) requestAnimationFrame(() => vitrine.current?.querySelector(cible)?.scrollIntoView({ block: "nearest" }));
+  };
+  const fermerPanneau = () => {
+    if (actif) commandes.current[actif]?.focus();
+    setActif(null);
+  };
   const titreActif = ACTIONS_EDITION.find(({ id }) => id === actif)?.libelle;
 
   useEffect(() => {
@@ -307,7 +323,7 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
   return (
     <dialog ref={dialog} aria-label="Édition du site" className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink open:flex" onCancel={(event) => {
       event.preventDefault();
-      if (actif) setActif(null);
+      if (actif) fermerPanneau();
       else onFermer();
     }}>
       <header className="flex items-center justify-between gap-2 border-b border-line bg-surface px-2 py-1.5 sm:px-5">
@@ -325,31 +341,33 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
         <div className="flex min-w-0 items-center">{statut}</div>
       </div>
       {modifier ? (
-        <div role="group" aria-label="Éléments à modifier" className="grid grid-cols-3 gap-1 border-b border-line bg-surface px-2 py-1 sm:flex sm:px-5">
-          {ACTIONS_EDITION.map(({ id, libelle, Icone }) => (
-            <button key={id} type="button" aria-pressed={actif === id} onClick={() => setActif(actif === id ? null : id)} className={`pressable flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-[12px] leading-tight font-bold sm:px-4 ${actif === id ? "bg-accent text-on-accent" : "text-ink"}`}>
-              <Icone size={15} className="shrink-0" aria-hidden="true" /> {libelle}
+        <div role="group" aria-label="Éléments à modifier" className="grid grid-cols-3 gap-1 border-b border-line bg-surface px-2 py-1 sm:flex sm:flex-wrap sm:px-5">
+          {(plus ? ACTIONS_EDITION : ACTIONS_EDITION.slice(0, 5)).map(({ id, libelle, court, Icone }) => (
+            <button key={id} ref={(el) => { commandes.current[id] = el; }} type="button" aria-label={libelle} aria-pressed={actif === id} onClick={() => actif === id ? fermerPanneau() : ouvrirPanneau(id, true)} className={`pressable flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-[12px] leading-tight font-bold sm:px-4 ${actif === id ? "bg-accent text-on-accent" : "text-ink"}`}>
+              <Icone size={15} className="shrink-0" aria-hidden="true" /> {court}
             </button>
           ))}
+          <button type="button" aria-expanded={plus} onClick={() => setPlus(!plus)} className="pressable flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-[12px] font-bold text-ink sm:px-4">
+            <ChevronDown size={15} className={plus ? "rotate-180" : ""} aria-hidden="true" /> {plus ? "Moins" : "Plus"}
+          </button>
         </div>
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div
+          ref={vitrine}
           data-testid="apercu-edition"
-          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white [transform:translateZ(0)] ${modifier ? "[&_#accueil_h1]:cursor-pointer [&_#accueil_[data-site=photo-accueil]]:cursor-pointer [&_#accueil_a[href^='tel:']]:cursor-pointer [&_#prestations]:cursor-pointer" : ""}`}
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white [transform:translateZ(0)] ${modifier ? "[&_#accueil_h1]:cursor-pointer [&_#accueil_[data-site=photo-accueil]]:cursor-pointer [&_#accueil_a[href^='tel:']]:cursor-pointer [&_#prestations_h2]:cursor-pointer [&_#realisations_h2]:cursor-pointer [&_#a-propos_h2]:cursor-pointer [&_#contact_h2]:cursor-pointer" : ""}`}
           onClickCapture={(e) => {
             if (!(e.target instanceof Element)) return;
             const lien = e.target.closest("a");
             if (lien) e.preventDefault();
-            if (!modifier) {
-              const ancre = lien?.getAttribute("href");
-              if (ancre?.startsWith("#")) e.currentTarget.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView({ block: "start" });
-              return;
+            if (modifier) {
+              const action = ACTIONS_EDITION.find(({ cible }) => cible && (e.target as Element).closest(cible));
+              if (action) { ouvrirPanneau(action.id); return; }
+              if (lien?.getAttribute("href")?.startsWith("tel:")) { ouvrirPanneau("telephone"); return; }
             }
-            if (e.target.closest("#accueil h1, #accueil .pe-accueil-accroche, #accueil .ph-accroche, #accueil .ht-accroche")) setActif("textes");
-            else if (e.target.closest('#accueil [data-site="photo-accueil"]')) setActif("photo");
-            else if (lien?.getAttribute("href")?.startsWith("tel:")) setActif("telephone");
-            else if (e.target.closest("#prestations")) setActif("prestations");
+            const ancre = lien?.getAttribute("href");
+            if (ancre?.startsWith("#")) e.currentTarget.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView({ block: "start" });
           }}
         >
           <VuePage contenu={contenu} apercu />
@@ -358,7 +376,7 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
           <section aria-label={titreActif} className="grid max-h-[45dvh] shrink-0 content-start gap-3 overflow-y-auto overscroll-contain border-t border-line bg-surface px-3 pb-3 lg:max-h-none lg:w-[min(34vw,400px)] lg:border-t-0 lg:border-l lg:px-5">
             <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface py-1.5">
               <h2 tabIndex={-1} ref={titre} className="text-[17px] font-extrabold outline-none">{titreActif}</h2>
-              <button type="button" onClick={() => setActif(null)} className="pressable min-h-11 rounded-full bg-ink px-4 text-[13px] font-bold text-ground">Terminé</button>
+              <button type="button" onClick={fermerPanneau} className="pressable min-h-11 rounded-full bg-ink px-4 text-[13px] font-bold text-ground">Terminé</button>
             </div>
             {champs[actif]}
           </section>
@@ -814,6 +832,7 @@ export function EditeurMaPage() {
   // ne l'a pas changé, même si les autres réglages, eux, passent.
   const refuse = useRef<string | null>(null);
   const relance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sauvegarde = useRef<Promise<void> | null>(null);
   const enregistrerRef = useRef<() => Promise<void>>(async () => undefined);
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Ce qui, dans l'aperçu, n'est encore qu'un exemple (chantiers, présentation) : jamais publié.
@@ -857,39 +876,44 @@ export function EditeurMaPage() {
   }, [enPreparation, charger]);
 
   const enregistrer = useCallback(async () => {
+    while (sauvegarde.current) await sauvegarde.current;
     const corps = enAttente.current;
     enAttente.current = {};
     if (!Object.keys(corps).length) return;
-    setEtat("enregistrement");
-    try {
-      const d = await api<MaPage>("/v1/ma-page", { method: "PATCH", body: corps });
-      setData(d);
-      // Les valeurs nettoyées par le serveur (site web, téléphone) reviennent, sauf un champ qu'on est en train de taper.
-      setR((avant) => (avant ? ({ ...d.reglages, ...Object.fromEntries(Object.keys(avant).filter((k) => CHAMPS_TEXTE.has(k as keyof Reglages) && k in enAttente.current).map((k) => [k, avant[k as keyof Reglages]])) } as Reglages) : d.reglages));
-      // « Enregistré : ton site est à jour » seulement quand la page publique est régénérée.
-      await rafraichirPagePublique();
-      if (refuse.current) setEtat("erreur");
-      else {
-        if (!Object.keys(enAttente.current).length) setEtat("enregistre");
-        setErreur(null);
+    const requete = (async () => {
+      setEtat("enregistrement");
+      try {
+        const d = await api<MaPage>("/v1/ma-page", { method: "PATCH", body: corps });
+        setData(d);
+        // Les valeurs nettoyées par le serveur (site web, téléphone) reviennent, sauf un champ qu'on est en train de taper.
+        setR((avant) => (avant ? ({ ...d.reglages, ...enAttente.current } as Reglages) : d.reglages));
+        // « Enregistré : ton site est à jour » seulement quand la page publique est régénérée.
+        await rafraichirPagePublique();
+        if (refuse.current) setEtat("erreur");
+        else {
+          if (!Object.keys(enAttente.current).length) setEtat("enregistre");
+          setErreur(null);
+        }
+      } catch (e) {
+        // DÉVELOPPEUR SENIOR (19 novembre 2026) : un envoi raté ne perd plus rien. Avant, le lot partait à la poubelle ;
+        // un changement suivant affichait « Enregistré » sans lui. Le lot revient en attente (ce qui a été changé depuis
+        // passe devant) ; un champ refusé par le serveur reste de côté avec son erreur, et le reste repart aussitôt.
+        const err = e instanceof ApiError ? e : new ApiError("network", 0);
+        const champ = err.status === 400 && err.champ && err.champ in corps ? (err.champ as keyof Reglages) : null;
+        const reste: Partial<Reglages> = { ...corps };
+        if (champ) {
+          delete reste[champ];
+          refuse.current = champ;
+        }
+        enAttente.current = { ...reste, ...enAttente.current };
+        setEtat("erreur");
+        setErreur(err.phrase ?? (err.retryable ? "Pas de réseau : ton changement n'est pas encore enregistré. Je réessaie tout seul." : "Ce changement n'a pas été enregistré. Réessaie."));
+        if (relance.current) clearTimeout(relance.current);
+        if (Object.keys(enAttente.current).length && (champ || err.retryable)) relance.current = setTimeout(() => void enregistrerRef.current(), champ ? 50 : 5000);
       }
-    } catch (e) {
-      // DÉVELOPPEUR SENIOR (19 novembre 2026) : un envoi raté ne perd plus rien. Avant, le lot partait à la poubelle ;
-      // un changement suivant affichait « Enregistré » sans lui. Le lot revient en attente (ce qui a été changé depuis
-      // passe devant) ; un champ refusé par le serveur reste de côté avec son erreur, et le reste repart aussitôt.
-      const err = e instanceof ApiError ? e : new ApiError("network", 0);
-      const champ = err.status === 400 && err.champ && err.champ in corps ? (err.champ as keyof Reglages) : null;
-      const reste: Partial<Reglages> = { ...corps };
-      if (champ) {
-        delete reste[champ];
-        refuse.current = champ;
-      }
-      enAttente.current = { ...reste, ...enAttente.current };
-      setEtat("erreur");
-      setErreur(err.phrase ?? (err.retryable ? "Pas de réseau : ton changement n'est pas encore enregistré. Je réessaie tout seul." : "Ce changement n'a pas été enregistré. Réessaie."));
-      if (relance.current) clearTimeout(relance.current);
-      if (Object.keys(enAttente.current).length && (champ || err.retryable)) relance.current = setTimeout(() => void enregistrerRef.current(), champ ? 50 : 5000);
-    }
+    })();
+    sauvegarde.current = requete;
+    try { await requete; } finally { sauvegarde.current = null; }
   }, []);
   useEffect(() => {
     enregistrerRef.current = enregistrer;
@@ -1709,11 +1733,14 @@ export function EditeurMaPage() {
             photo: blocCouverture,
             telephone: champTelephone,
             prestations: panneaux.prestations,
+            chantiers: panneaux.chantiers,
+            apropos: panneaux.apropos,
+            contact: panneaux.contact,
             apparence: <ApparenceEditable modeles={panneaux.modeles} couleurs={panneaux.couleurs} />,
           }}
           etatPublic={!r.visible ? "Site privé" : aPublier ? "Modifications à publier" : "Site en ligne"}
           publication={aPublier || !r.visible ? (
-            <button type="button" disabled={etat === "enregistrement" || Boolean(erreur) || publication === "en-cours"} onClick={() => {
+            <button type="button" disabled={etat === "enregistrement" || publication === "en-cours"} onClick={() => {
               if (r.visible) void publier();
               else { setEditionDirecte(false); ouvrir("publier"); }
             }} className="pressable min-h-11 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent disabled:opacity-50">Publier</button>
