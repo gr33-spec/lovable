@@ -108,6 +108,37 @@ async function visiteur(browser: Browser, appareil: { viewport: { width: number;
   return ctx.newPage();
 }
 
+test("Mon site : ajouter un chantier et modifier sa photo ou son titre depuis la vitrine", async ({ page }) => {
+  await inscrire(page, `Toitures Chantier ${unique()}`);
+  await page.goto("/mon-site");
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  const editeur = page.getByRole("dialog", { name: "Édition du site" });
+  await editeur.getByRole("button", { name: "Chantiers", exact: true }).click();
+  await editeur.getByRole("button", { name: "Nouveau chantier" }).click();
+  const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
+  const titre = fiche.getByRole("textbox", { name: "Titre du chantier" });
+  await titre.fill("Chantier Paris");
+  await fiche.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
+  await expect(fiche.locator('input[type="file"]')).toBeEnabled();
+  await fiche.locator('input[type="file"]').setInputFiles(PHOTO);
+  await expect(fiche.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+  await fiche.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(fiche).toHaveCount(0);
+  await editeur.getByRole("button", { name: "Terminé" }).click();
+  const carte = editeur.getByTestId("apercu-edition").locator("button[data-chantier]").filter({ hasText: "Chantier Paris" });
+  await carte.locator("img").click();
+  await expect(titre).toHaveValue("Chantier Paris");
+  await titre.fill("Chantier Paris rénové");
+  await fiche.getByRole("textbox", { name: "Légende de la photo 1" }).fill("Photo de la rénovation");
+  await fiche.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(fiche).toHaveCount(0);
+  await expect(carte).toContainText("Chantier Paris rénové");
+  await editeur.getByRole("button", { name: "Aperçu", exact: true }).click();
+  await carte.click();
+  await expect(editeur.getByRole("dialog", { name: "Chantier Paris rénové" })).toBeVisible();
+  await expect(fiche).toHaveCount(0);
+});
+
 test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperçu", async ({ page }) => {
   await inscrire(page, `Toitures Direct ${unique()}`);
   await page.route("**/v1/ma-page", async (route) => {

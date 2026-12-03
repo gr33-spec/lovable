@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ImageOff, Images, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { api, type ApiError } from "@/lib/api";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
@@ -25,8 +25,8 @@ const photosDe = (page: PageChantiers, id: string | null) => page.photos.filter(
  * titre, photos (légende facultative, réorganisables), « Enregistrer » et « Annuler » ; « Supprimer ce chantier » en bas
  * d'un chantier existant, avec confirmation.
  */
-export function ChantiersTelephone({ page, actif, accord, onErreur, onChange }: { page: PageChantiers; actif: boolean; accord: React.ReactNode; onErreur: (m: string | null) => void; onChange: () => void | Promise<void> }) {
-  const [fiche, setFiche] = useState<{ id: string | null } | null>(null);
+export function ChantiersTelephone({ page, actif, accord, onErreur, onChange, chantierInitial }: { chantierInitial?: string | null; page: PageChantiers; actif: boolean; accord: React.ReactNode; onErreur: (m: string | null) => void; onChange: () => void | Promise<void> }) {
+  const [fiche, setFiche] = useState<{ id: string | null } | null>(() => chantierInitial === undefined ? null : { id: chantierInitial });
   const sansChantier = photosDe(page, null);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
@@ -78,13 +78,12 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
   const total = page.photos.filter((p) => p.role === "galerie" && p.statut !== "erreur").length;
   const nom = titre.trim();
 
+  const dialogue = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const echap = (e: KeyboardEvent) => {
-      if (e.key === "Escape") void annuler();
-    };
-    window.addEventListener("keydown", echap);
-    return () => window.removeEventListener("keydown", echap);
-  });
+    const element = dialogue.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
 
   const erreur = (e: unknown, repli: string) => {
     const phrase = (e as ApiError).phrase ?? repli;
@@ -155,9 +154,13 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Fiche du chantier" className="fixed top-0 left-0 z-[65] flex h-dvh w-full flex-col bg-ground">
+    <dialog ref={dialogue} aria-label="Fiche du chantier" className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col bg-ground text-ink open:flex" onCancel={(event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!pending) void annuler();
+    }}>
       <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-2 pt-[max(8px,env(safe-area-inset-top))] pb-2">
-        <button type="button" onClick={() => void annuler()} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold">
+        <button type="button" onClick={() => void annuler()} disabled={pending} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold">
           <ArrowLeft size={19} aria-hidden="true" /> Annuler
         </button>
         <h2 className="min-w-0 flex-1 truncate text-center text-[17px] font-extrabold">{existant ? "Modifier le chantier" : "Nouveau chantier"}</h2>
@@ -186,12 +189,17 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
                   const fichiers = Array.from(e.target.files ?? []).slice(0, Math.max(0, page.choix.limites.photos - total));
                   e.target.value = "";
                   if (!fichiers.length) return;
-                  const rid = await assurer();
-                  if (!rid) return;
-                  for (const f of fichiers) {
-                    const err = await envoyerPhoto(f, "galerie", rid);
-                    if (err) setMessage(err);
-                    await onChange();
+                  setPending(true);
+                  try {
+                    const rid = await assurer();
+                    if (!rid) return;
+                    for (const f of fichiers) {
+                      const err = await envoyerPhoto(f, "galerie", rid);
+                      if (err) setMessage(err);
+                      await onChange();
+                    }
+                  } finally {
+                    setPending(false);
                   }
                 }}
               />
@@ -219,6 +227,6 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
           Enregistrer
         </Button>
       </div>
-    </div>
+    </dialog>
   );
 }

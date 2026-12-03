@@ -180,7 +180,7 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
   if (!premiere) return null;
   return (
     <>
-      <button type="button" className="pe-chantier" onClick={() => {
+      <button type="button" className="pe-chantier" data-chantier={r.id} onClick={() => {
           setVue(0);
           setOuvert(0);
         }} aria-label={`${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>

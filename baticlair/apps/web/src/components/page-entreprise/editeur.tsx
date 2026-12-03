@@ -278,9 +278,10 @@ function ApparenceEditable({ modeles, couleurs }: { modeles: React.ReactNode; co
   );
 }
 
-function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFermer }: {
+function ApercuEditable({ contenu, champs, chantiers, statut, etatPublic, publication, onFermer }: {
   contenu: ContenuPage;
-  champs: Record<EditionDirecte, React.ReactNode>;
+  champs: Record<Exclude<EditionDirecte, "chantiers">, React.ReactNode>;
+  chantiers: (id?: string) => React.ReactNode;
   statut: React.ReactNode;
   etatPublic: string;
   publication: React.ReactNode;
@@ -288,15 +289,17 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
 }) {
   const [modifier, setModifier] = useState(true);
   const [actif, setActif] = useState<EditionDirecte | null>(null);
+  const [chantier, setChantier] = useState<string>();
   const dialog = useRef<HTMLDialogElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const vitrine = useRef<HTMLDivElement>(null);
   const [plus, setPlus] = useState(false);
   const commandes = useRef<Partial<Record<EditionDirecte, HTMLButtonElement | null>>>({});
-  const ouvrirPanneau = (id: EditionDirecte, rejoindre = false) => {
+  const ouvrirPanneau = (id: EditionDirecte, rejoindre = false, chantierId?: string) => {
+    setChantier(chantierId);
     setActif(id);
-    if (ACTIONS_EDITION.findIndex((action) => action.id === id) >= 5) setPlus(true);
+    if (ACTIONS_EDITION.findIndex((action) => action.id === id) >= 6) setPlus(true);
     const cible = ACTIONS_EDITION.find((action) => action.id === id)?.cible;
     if (rejoindre && cible) requestAnimationFrame(() => vitrine.current?.querySelector(cible)?.scrollIntoView({ block: "nearest" }));
   };
@@ -342,8 +345,8 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
         <div className="flex min-w-0 items-center">{statut}</div>
       </div>
       {modifier ? (
-        <div role="group" aria-label="Éléments à modifier" className="grid grid-cols-3 gap-1 border-b border-line bg-surface px-2 py-1 sm:flex sm:flex-wrap sm:px-5">
-          {(plus ? ACTIONS_EDITION : ACTIONS_EDITION.slice(0, 5)).map(({ id, libelle, court, Icone }) => (
+        <div role="group" aria-label="Éléments à modifier" className="grid grid-cols-4 gap-1 border-b border-line bg-surface px-2 py-1 sm:flex sm:flex-wrap sm:px-5">
+          {(plus ? ACTIONS_EDITION : ACTIONS_EDITION.slice(0, 6)).map(({ id, libelle, court, Icone }) => (
             <button key={id} ref={(el) => { commandes.current[id] = el; }} type="button" aria-label={libelle} aria-pressed={actif === id} onClick={() => actif === id ? fermerPanneau() : ouvrirPanneau(id, true)} className={`pressable flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-[12px] leading-tight font-bold sm:px-4 ${actif === id ? "bg-accent text-on-accent" : "text-ink"}`}>
               <Icone size={15} className="shrink-0" aria-hidden="true" /> {court}
             </button>
@@ -363,6 +366,13 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
             const lien = e.target.closest("a");
             if (lien) e.preventDefault();
             if (modifier) {
+              const carte = e.target.closest<HTMLElement>("[data-chantier]");
+              if (carte) {
+                e.preventDefault();
+                e.stopPropagation();
+                ouvrirPanneau("chantiers", false, carte.dataset.chantier);
+                return;
+              }
               const action = ACTIONS_EDITION.find(({ cible }) => cible && (e.target as Element).closest(cible));
               if (action) { ouvrirPanneau(action.id); return; }
               if (lien?.getAttribute("href")?.startsWith("tel:")) { ouvrirPanneau("telephone"); return; }
@@ -379,7 +389,7 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
               <h2 tabIndex={-1} ref={titre} className="text-[17px] font-extrabold outline-none">{titreActif}</h2>
               <button type="button" onClick={fermerPanneau} className="pressable min-h-11 rounded-full bg-ink px-4 text-[13px] font-bold text-ground">Terminé</button>
             </div>
-            {champs[actif]}
+            {actif === "chantiers" ? chantiers(chantier) : champs[actif]}
           </section>
         ) : null}
       </div>
@@ -1736,11 +1746,21 @@ export function EditeurMaPage() {
             photo: blocCouverture(true),
             telephone: champTelephone,
             prestations: panneaux.prestations,
-            chantiers: panneaux.chantiers,
             apropos: panneaux.apropos,
             contact: panneaux.contact,
             apparence: <ApparenceEditable modeles={panneaux.modeles} couleurs={panneaux.couleurs} />,
           }}
+          chantiers={(id) => (
+            <ChantiersTelephone
+              key={id ?? "liste"}
+              chantierInitial={id && data.realisations.some((r) => r.id === id) ? id : undefined}
+              page={data}
+              actif={photosOk}
+              accord={data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
+              onErreur={setErreur}
+              onChange={charger}
+            />
+          )}
           etatPublic={!r.visible ? "Site privé" : aPublier ? "Modifications à publier" : "Site en ligne"}
           publication={aPublier || !r.visible ? (
             <button type="button" disabled={etat === "enregistrement" || publication === "en-cours"} onClick={() => {
