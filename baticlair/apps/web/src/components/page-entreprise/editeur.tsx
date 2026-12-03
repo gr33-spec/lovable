@@ -39,6 +39,7 @@ import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubl
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
+import { CadrageCouverture } from "./cadrage-couverture";
 import { AVERTISSEMENT_PHOTOS, ChantiersTelephone } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
@@ -348,7 +349,7 @@ function ApercuEditable({ contenu, champs, statut, etatPublic, publication, onFe
             </button>
           ))}
           <button type="button" aria-expanded={plus} onClick={() => setPlus(!plus)} className="pressable flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-[12px] font-bold text-ink sm:px-4">
-            <ChevronDown size={15} className={plus ? "rotate-180" : ""} aria-hidden="true" /> {plus ? "Moins" : "Plus"}
+            <ChevronDown size={15} className={plus ? "rotate-180" : ""} aria-hidden="true" /> {plus ? "Moins" : "Autres réglages"}
           </button>
         </div>
       ) : null}
@@ -822,6 +823,7 @@ export function EditeurMaPage() {
   const [nouvelleAdresse, setNouvelleAdresse] = useState<string | null>(null);
   const [versionLogo, setVersionLogo] = useState(0);
   const [galerie, setGalerie] = useState(false);
+  const [photoACadrer, setPhotoACadrer] = useState<File | null>(null);
   const [ecran, setEcran] = useState<"telephone" | "ordinateur">("ordinateur");
   // Téléphone : aucun onglet ouvert au départ (le site en grand) ; ordinateur : « Couleurs ».
   const [onglet, setOnglet] = useState<Onglet | null>(null);
@@ -1064,7 +1066,15 @@ export function EditeurMaPage() {
   const champAccroche = <Champ label="Accroche" valeur={r.accroche ?? ""} onChange={(v) => changer("accroche", v || null)} max={data.choix.limites.accroche} placeholder={theme.accroche.replace("{zone}", contenu.zone ? ` à ${contenu.zone}` : "")} aide="Une phrase sous ton nom. Vide : ton métier et ta ville." />;
   const champTelephone = <Champ label="Téléphone" type="tel" inputMode="tel" valeur={r.telephone ?? ""} onChange={(v) => changer("telephone", v || null)} max={25} placeholder={data.profil.telephone ?? "06 12 34 56 78"} aide={data.profil.telephone ? "Vide : celui de ton profil, mis à jour tout seul." : "Le bouton « Appeler » apparaît avec un numéro."} />;
   const champZone = <Champ label="Zone d'intervention" valeur={r.zone ?? ""} onChange={(v) => changer("zone", v || null)} max={120} placeholder={data.profil.zone ?? "Lannion, Perros-Guirec, Trégor"} aide={data.profil.zone ? `Vide : ${data.profil.zone}, d'après ton profil.` : undefined} />;
-  const blocCouverture = (
+  const envoyerCouverture = async (fichier: File) => {
+    setErreur(null);
+    const refus = await envoyerPhoto(fichier, "couverture");
+    if (!refus) await charger();
+    return refus;
+  };
+  const blocCouverture = (edition = false) => edition && photoACadrer ? (
+    <CadrageCouverture fichier={photoACadrer} onAnnuler={() => setPhotoACadrer(null)} onEnvoyer={envoyerCouverture} />
+  ) : (
     <Bloc titre="Photo de couverture" aide="La grande photo en haut de ton site. Sans photo à toi, une belle photo de ton métier s'affiche.">
       <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-line bg-black/5">
         {photoEnCouverture ? (
@@ -1081,11 +1091,9 @@ export function EditeurMaPage() {
         <BoutonFichier
           libelle={couverture ? "Changer ma photo" : "Ajouter une photo"}
           actif={photosOk}
-          onFichier={async (f) => {
-            setErreur(null);
-            const err = await envoyerPhoto(f, "couverture");
-            if (err) setErreur(err);
-            await charger();
+          onFichier={edition ? (f) => { setGalerie(false); setPhotoACadrer(f); } : async (f) => {
+            const refus = await envoyerCouverture(f);
+            if (refus) setErreur(refus);
           }}
         />
         <button type="button" onClick={() => setGalerie((v) => !v)} aria-expanded={galerie} className="pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink/80 px-4 text-[15px] font-extrabold">
@@ -1223,7 +1231,7 @@ export function EditeurMaPage() {
     ),
     photos: (
       <>
-        {blocCouverture}
+        {blocCouverture()}
         <Bloc titre="Logo" aide="Le même que sur tes demandes de prix. Sans logo, tes initiales s'affichent.">
           <div className="flex flex-wrap items-center gap-3">
             {data.profil.logo ? (
@@ -1645,24 +1653,19 @@ export function EditeurMaPage() {
                 plus d'aperçu, le contenu prend toute la hauteur ; « Publier » et « Voir mon site » restent en haut. Sur Modèles
                 et Couleurs, l'aperçu prend tout l'écran et le bandeau de choix remplace la barre du bas. */}
             <section className={`flex min-h-0 flex-col gap-1.5 ${rubriqueSeule ? "shrink-0" : "flex-1"}`} aria-label={rubriqueSeule ? "Mon site" : "Aperçu de mon site"}>
-              {/* Une seule ligne : l'état (ou « le rendre visible ») à gauche, « Voir mon site » en petit à droite. */}
-              <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2">
-                {modifierApercu}
-                {aPublier && etat !== "enregistrement" && !erreur ? (
-                  <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent shadow-card">
-                    <Send size={14} aria-hidden="true" /> Publier
-                  </button>
-                ) : etat === "pret" && !erreur && !r.visible && actif !== "publier" ? (
-                  <button type="button" onClick={() => ouvrir("publier")} className="min-w-0 flex-1 text-left text-[12.5px] leading-tight font-bold underline">
-                    Site privé : le rendre visible
-                  </button>
-                ) : (
-                  <Statut etat={etat} erreur={erreur} compact />
-                )}
-                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 px-3 text-[13px] font-extrabold">
+              <div className="flex min-h-11 shrink-0 items-center gap-1.5">
+                <button type="button" onClick={() => setEditionDirecte(true)} className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-accent px-2 text-[13px] font-extrabold text-on-accent shadow-card">
+                  <PencilLine size={15} className="shrink-0" aria-hidden="true" /> Modifier
+                </button>
+                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-extrabold text-[#14110F] shadow-card ring-1 ring-[#14110F]/15">
                   <Eye size={14} aria-hidden="true" /> Voir mon site
                 </button>
               </div>
+              {erreur || etat === "enregistrement" ? <Statut etat={etat} erreur={erreur} compact /> : (
+                <p className="px-1 text-[12px] font-semibold text-muted">
+                  {!r.visible ? "Site privé" : aPublier ? "Modifications à publier" : "Site en ligne"}
+                </p>
+              )}
               {/* Caché (pas retiré) sur une rubrique à remplir : il garde sa place et son défilement pour le retour. */}
               <div className={rubriqueSeule ? "pointer-events-none invisible fixed inset-x-0 top-0 -z-10 h-[70dvh]" : "min-h-0 flex-1"} aria-hidden={rubriqueSeule || undefined} data-apercu-cache={rubriqueSeule ? "" : undefined}>
                 <CadreApercu contenu={contenu} ecran="telephone" ajuste cible={bandeau ? "haut" : actif ? CIBLE_APERCU[actif] : null} />
@@ -1730,7 +1733,7 @@ export function EditeurMaPage() {
           contenu={contenu}
           champs={{
             textes: <>{champZone}{champAccroche}</>,
-            photo: blocCouverture,
+            photo: blocCouverture(true),
             telephone: champTelephone,
             prestations: panneaux.prestations,
             chantiers: panneaux.chantiers,
@@ -1746,7 +1749,7 @@ export function EditeurMaPage() {
             }} className="pressable min-h-11 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent disabled:opacity-50">Publier</button>
           ) : null}
           statut={<Statut etat={etat} erreur={erreur} compact />}
-          onFermer={() => { setGalerie(false); setEditionDirecte(false); }}
+          onFermer={() => { setGalerie(false); setPhotoACadrer(null); setEditionDirecte(false); }}
         />
       ) : null}
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}

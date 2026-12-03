@@ -149,8 +149,9 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await v.reload();
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
   // « Publier » met le nouveau modèle en ligne.
-  // Sur téléphone, « Publier » est sur l'écran d'entrée de « Mon site » : on y revient d'abord.
+  // Sur téléphone, la publication se fait dans l’éditeur direct.
   await revenirALEntree(page);
+  if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
   // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
   page.once("dialog", (d) => {
     expect(d.message()).toContain("Les exemples ne sont jamais publiés");
@@ -158,6 +159,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   });
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
+  if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
   await expect(v.locator("[data-modele=atelier]")).toBeVisible();
   // Mêmes données : chaque texte de l'artisan est là.
@@ -174,11 +176,13 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Héritage/ })).toHaveCSS("background-color", "rgb(254, 210, 6)");
   await expect(apercu(page).locator("[data-modele=heritage]")).toHaveCount(1);
   await revenirALEntree(page);
+  if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCSS("background-color", "rgb(254, 210, 6)");
-  await expect(page.getByRole("button", { name: "Voir mon site" }).first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  if (info.project.name === "ordinateur") await expect(page.getByRole("button", { name: "Voir mon site" }).first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
   page.once("dialog", (d) => void d.accept());
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
+  if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
   await expect(v.locator("[data-modele=heritage]")).toBeVisible();
   for (const t of ["Ardoise, zinc et tuile autour de Lannion", "Du lundi au vendredi", "02 96 11 22 33", "Assurance décennale", "Couvreur depuis 15 ans"]) await expect(v.locator("main").getByText(t, { exact: false }).first()).toBeVisible();
@@ -191,8 +195,9 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await onglet(page, "Modèles");
   await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Horizon/ }));
   await enregistre(page);
-  // Sur téléphone, « Publier » est sur l'écran d'entrée de « Mon site » : on y revient d'abord.
+  // Sur téléphone, la publication se fait dans l’éditeur direct.
   await revenirALEntree(page);
+  if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
   // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
   page.once("dialog", (d) => {
     expect(d.message()).toContain("Les exemples ne sont jamais publiés");
@@ -200,6 +205,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   });
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
+  if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
   expect(await v.locator("main").innerText()).toBe(texteHorizon);

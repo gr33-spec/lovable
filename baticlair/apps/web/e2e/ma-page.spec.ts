@@ -110,10 +110,36 @@ async function visiteur(browser: Browser, appareil: { viewport: { width: number;
 
 test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperçu", async ({ page }) => {
   await inscrire(page, `Toitures Direct ${unique()}`);
+  await page.route("**/v1/ma-page", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const corps = await response.json();
+    corps.choix.stockagePhotos = true;
+    corps.reglages.photosAccord = true;
+    await route.fulfill({ response, json: corps });
+  });
+  let envois = 0;
+  await page.route("**/v1/ma-page/photos", async (route) => {
+    expect(route.request().method()).toBe("POST");
+    envois++;
+    await route.fulfill({ json: {} });
+  });
   await page.goto("/mon-site");
   await page.getByRole("button", { name: "Modifier", exact: true }).click();
   const editeur = page.getByRole("dialog", { name: "Édition du site" });
   const vitrine = editeur.getByTestId("apercu-edition");
+  await editeur.getByRole("button", { name: "Photo d’accueil", exact: true }).click();
+  const couverture = editeur.getByRole("region", { name: "Photo d’accueil" });
+  await couverture.locator('input[type="file"]').setInputFiles(PHOTO);
+  const cadrage = couverture.getByRole("region", { name: "Cadrer la nouvelle photo" });
+  await expect(cadrage.getByRole("img", { name: "Aperçu du cadrage" })).toBeVisible();
+  expect(envois).toBe(0);
+  await cadrage.getByRole("slider", { name: "Zoom" }).press("End");
+  await expect(cadrage.getByRole("slider", { name: "Gauche / droite" })).toBeVisible();
+  await cadrage.getByRole("button", { name: "Utiliser cette photo" }).click();
+  await expect(cadrage).toHaveCount(0);
+  expect(envois).toBe(1);
+  await couverture.getByRole("button", { name: "Terminé" }).click();
   await vitrine.locator("#accueil h1").click();
   const textes = editeur.getByRole("region", { name: "Titre et accroche" });
   await textes.getByLabel("Zone d'intervention").fill("Lannion");
@@ -149,7 +175,7 @@ test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperç
   await expect(vitrine.locator("#accueil h1")).toHaveText("Couvreur à Lannion");
   await expect(vitrine.locator('#accueil a[href^="tel:"]')).toHaveText("02 96 11 22 33");
   await expect(image).toHaveAttribute("src", sourceApres!);
-  await editeur.getByRole("button", { name: "Plus", exact: true }).click();
+  await editeur.getByRole("button", { name: "Autres réglages", exact: true }).click();
   await editeur.getByRole("button", { name: "À propos", exact: true }).click();
   const apropos = editeur.getByRole("region", { name: "À propos", exact: true });
   await expect(apropos.getByLabel(/^Présentation/)).toBeVisible();
