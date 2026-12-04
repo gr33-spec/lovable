@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.04-94",
+  "version": "roofing-2026.12.04-95",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -4863,7 +4863,7 @@
       "id": "patte-zinc-standard",
       "family": "zinc_clip",
       "label": "Patte de fixation pour bande zinc",
-      "shortLabel": "Pattes de fixation",
+      "shortLabel": "Pattes de fixation pour bande zinc",
       "aliases": [],
       "generic": true,
       "attributes": {},

@@ -1,6 +1,6 @@
 # Audit du référentiel couverture : une règle, une section, un test
 
-Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.04-93`.
+Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.04-95`.
 
 251 règles de calcul : 102 constantes, 8 tables, 30 valeurs intermédiaires, 111 besoins. Règles sans test qui les cite : 4.
 
@@ -251,7 +251,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Besoin | `mortier-faitage` | `longueur_faitage * regle.mortier_faitage_par_ml` | §5 | faitage | lot-couverture-1.test.ts (par §5), tuiles-canal.test.ts (par §5) |
 | Besoin | `mortier-porte-solin` | `longueur_bande * regle.mortier_solin_par_ml` | §49.7 | bande-porte-solin | devis-d2026-020.test.ts (par §49.7) |
 | Besoin | `mortier-solin` | `longueur_bande * regle.mortier_solin_par_ml` | §49.7 | bandes-zinc | devis-d2026-020.test.ts (par §49.7) |
-| Besoin | `naissances` | `nb_descentes` | §7, §25, §15 | gouttiere, gouttiere-pvc-alu | characteristics.test.ts, devis-d2026-020.test.ts, etape-suggestions.test.ts, lecture-de00000071.test.ts, liste-des-fournitures.test.ts, pliage-une-reponse-pour-le-devis.test.ts, questions-3-pourcent.test.ts, regle-du-comptoir.test.ts, six-reponses-sur-six.test.ts, demande-de-devis-45.test.ts, etape-suggestions.test.ts, platform.test.ts, prompt-lecture.test.ts, suppliers-price-requests.test.ts |
+| Besoin | `naissances` | `nb_descentes` | §7, §25, §15 | gouttiere, gouttiere-pvc-alu | characteristics.test.ts, devis-d2026-020.test.ts, etape-suggestions.test.ts, lecture-de00000071.test.ts, liste-des-fournitures.test.ts, pliage-une-reponse-pour-le-devis.test.ts, questions-3-pourcent.test.ts, regle-du-comptoir.test.ts, reprise-4-decembre.test.ts, six-reponses-sur-six.test.ts, demande-de-devis-45.test.ts, etape-suggestions.test.ts, platform.test.ts, prompt-lecture.test.ts, suppliers-price-requests.test.ts |
 | Besoin | `noues-faconnees` | `arrondi_sup(longueur_noue / regle.longueur_utile_noue)` | §25.2 | noue | dernier-recours.test.ts (par §25.2), lot-couverture-1.test.ts (par §25.2) |
 | Besoin | `panneaux-sandwich` | `nb_pans * arrondi_sup(largeur_pan / regle.largeur_utile)` | §8 | couverture-bac-acier | lot-couverture-4.test.ts (par §8) |
 | Besoin | `pare-vapeur-fenetre` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |

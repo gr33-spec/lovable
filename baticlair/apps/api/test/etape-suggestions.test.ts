@@ -47,7 +47,7 @@ describe("l'étape « Suggestions » : proposée par la fiche, répondue une foi
       // Fixations
       { key: "couverture-ardoises-crochet/clou", label: "Clous d'ardoise (égout, rives, faîtage)", categorie: "Fixations" },
       { key: "bandes-zinc/vis", label: "Vis inox 4 × 40", categorie: "Fixations" },
-      { key: "faitage-zinc/patte", label: "Pattes de fixation", categorie: "Fixations" },
+      { key: "faitage-zinc/patte", label: "Pattes de fixation pour bande zinc", categorie: "Fixations" },
       // Ventilation (Greg, 21 novembre 2026, soir : sur toute couverture écrite avec sa surface, sans sortie de toit au devis)
       { key: "couverture-ardoises-crochet/sortie_ventilation", label: "Sortie de ventilation (VMC, extraction d'air)", categorie: "Ventilation" },
     ]);

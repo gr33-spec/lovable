@@ -1,5 +1,11 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.04-95 — Faux couvreur D46 (2026-12-04)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Nom des pattes du faîtage et de l'arêtier zinc | « Pattes de fixation » (le négoce ne sait pas lesquelles) | « Pattes de fixation pour bande zinc » (le nom du catalogue) ; quantité inchangée (3 par mètre) | faux couvreur D46, juge |
+
 ## roofing-2026.12.04-94 — Faux couvreur G1, deuxième passe (2026-12-04)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

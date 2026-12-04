@@ -31,7 +31,7 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       // Fixations (A-INTEGRER §3, 22 novembre 2026 : les clous d'ardoise en case) :
       "Clous d'ardoise (égout, rives, faîtage)",
       "Vis inox 4 × 40",
-      "Pattes de fixation",
+      "Pattes de fixation pour bande zinc",
       // Ventilation (Greg, 21 novembre 2026, soir : sur toute couverture écrite avec sa surface et sans sortie de toit) :
       "Sortie de ventilation (VMC, extraction d'air)",
     ]);
