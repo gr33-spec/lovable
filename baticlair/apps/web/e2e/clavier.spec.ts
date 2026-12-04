@@ -95,31 +95,7 @@ test.describe("Le clavier ouvert sur iPhone SE", () => {
     await dialogue.getByRole("button", { name: "Retour" }).click();
     await page.getByRole("alertdialog", { name: "Quitter la saisie ?" }).getByRole("button", { name: "Quitter" }).click();
 
-    // 3. L'achat groupé : la quantité, la commune, les négoces (e-mail, nom, téléphone).
-    await page.goto("/achats-groupes/lancer");
-    // Point 3 du 30 octobre : le catalogue en listes, famille › produit › format.
-    await page.getByRole("button", { name: "Ardoises", exact: true }).filter({ visible: true }).click();
-    await page.getByRole("button", { name: "Ardoise naturelle", exact: true }).click();
-    await page.getByRole("button", { name: "32×22", exact: true }).click();
-    await page.getByRole("button", { name: "Espagne 1er choix", exact: true }).click();
-    const qte = page.getByLabel("Quantité de Ardoise naturelle 32×22 · Espagne 1er choix");
-    await champVisible(page, qte);
-    await qte.fill("900");
-    await page.getByRole("button", { name: "Ajouter à ma liste" }).click();
-    await page.getByRole("button", { name: "Continuer" }).click();
-    const commune = page.getByLabel("Commune de livraison");
-    await champVisible(page, commune);
-    await commune.fill("22300 Lannion");
-    await page.getByRole("button", { name: "Continuer" }).click();
-    const courriel = page.getByLabel(/^(E-mail de ton commercial|Ou l'e-mail du commercial d'un autre négoce)$/);
-    await champVisible(page, courriel);
-    await courriel.fill(`n-${unique()}@negoce.example`);
-    const nom = page.getByLabel("Nom du négoce");
-    await champVisible(page, nom);
-    await nom.fill("Négoce Clavier");
-    const tel = page.getByLabel("Son téléphone (pour le prévenir)");
-    await champVisible(page, tel);
-    await tel.fill("02 96 00 00 09");
+    // (3. L'ancien achat groupé libre, `/achats-groupes/lancer`, est supprimé le 30 novembre 2026.)
 
     // 4. Le profil.
     await page.goto("/compte/entreprise");

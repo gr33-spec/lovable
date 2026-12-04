@@ -31,6 +31,7 @@ import {
   preparationV1,
   quantiteAvecConversion,
   produitV1,
+  PRODUITS_V1,
   uniteDuProduit,
   lireUnite,
   statutAfficheV1,
@@ -151,10 +152,10 @@ describe("classement par lot d'une liste tapée à la main", () => {
 
 describe("mentions de la sélection", () => {
   it("recommandé (quantité adaptée), compatible (modeste), déjà envoyé aux négoces (cochable, avec sa question)", () => {
-    const reco = classerLigneV1({ designation: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: 10, unite: "palettes", faits: libre });
+    const reco = classerLigneV1({ designation: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: 4800, unite: "pièces", faits: libre });
     expect(reco.mention).toBe("recommande");
-    expect(reco.quantite).toEqual({ valeur: 10, unite: "palette", conditionnement: { unite: "palette", parDefaut: 480 } });
-    const cable = classerLigneV1({ designation: "Câble R2V 3G2,5", quantite: 6, unite: "couronnes", faits: libre });
+    expect(reco.quantite).toEqual({ valeur: 4800, unite: "piece", conditionnement: null });
+    const cable = classerLigneV1({ designation: "Câble R2V 3G2,5", quantite: 600, unite: "m", faits: libre });
     expect(cable.mention).toBe("compatible");
     const ecran = classerLigneV1({ designation: "Écran sous toiture HPV rouleau 75 m2", quantite: 3, unite: "rouleaux", faits: { ...libre, demandeEnvoyee: true } });
     expect(ecran.texte).toBe("Déjà envoyé à tes négoces");
@@ -168,16 +169,26 @@ describe("mentions de la sélection", () => {
   it("une quantité dans une unité étrangère au produit est à préciser (jamais convertie en douce)", () => {
     const c = classerLigneV1({ designation: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: 120, unite: "m²", faits: libre });
     expect(c.mention).toBe("a_preciser");
-    expect(c.texte).toBe("À préciser : quantité en pièces");
+    expect(c.texte).toBe("À préciser : quantité en ardoises");
   });
 });
 
-describe("conditionnement", () => {
-  it("la conversion est affichée, jamais garantie : 10 palettes = 4 800 pièces", () => {
-    const p = produitV1("ardoise")!;
-    expect(quantiteAvecConversion(p, 10, { unite: "palette", parUnite: 480 })).toBe("10 palettes = 4 800 pièces");
+describe("conditionnement (RÈGLE CHANGÉE, Greg, 30 novembre 2026 : « une palette d'ardoises n'a pas de taille fixe »)", () => {
+  it("ANCIEN SUPPRIMÉ : Mobiiz n'écrit plus aucun conditionnement ; l'ardoise se compte en ardoises, le bois en mètres ou en m²", () => {
+    // Avant : « Je compte en palettes » et « palettes de 480 », longueurs de 4 m, bottes, paquets, couronnes de 100 m, pots
+    // de 15 L, tous écrits par Mobiiz sans source. Maintenant : l'unité de base du métier ; le négoce dit son conditionnement
+    // dans son offre.
+    for (const p of PRODUITS_V1) expect(p.conditionnements, p.type).toEqual([]);
+    expect(produitV1("ardoise")!.unite).toMatchObject({ code: "piece", pluriel: "ardoises" });
+    expect(produitV1("volige")!.unite.code).toBe("m2");
+    expect(produitV1("liteau")!.unite.code).toBe("m");
+    expect(JSON.stringify(PRODUITS_V1)).not.toMatch(/480|palette/);
+    // « 10 palettes » d'ardoise n'est plus converti : à préciser, en ardoises.
+    const c = classerLigneV1({ designation: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: 10, unite: "palettes", faits: libre });
+    expect(c).toMatchObject({ mention: "a_preciser", texte: "À préciser : quantité en ardoises" });
+    expect(uniteDuProduit(produitV1("ardoise")!, "palettes")?.sorte).not.toBe("conditionnement");
+    expect(quantiteAvecConversion(produitV1("ardoise")!, 4800, null)).toMatch(/^4\s?800 ardoises$/u);
     expect(quantiteAvecConversion(produitV1("gouttiere")!, 40, null)).toBe("40 m");
-    expect(p.conditionnements[0]!.parDefaut).toBe(480);
   });
 });
 
@@ -312,13 +323,14 @@ describe("la peinture en achat groupé (Greg, 16 novembre 2026)", () => {
   it("une ligne de peinture incomplète est « à préciser » ; complète et libre, elle se coche ; litres ou pots", () => {
     expect(classerLigneV1({ designation: "Peinture murs et plafonds acrylique", quantite: 60, unite: "L", faits: libre })).toMatchObject({ lot: "peinture", selectionnable: false, mention: "a_preciser" });
     const complete = classerLigneV1({ designation: "Peinture murs et plafonds acrylique mat blanc", quantite: 12, unite: "pots", faits: libre });
-    expect(complete).toMatchObject({ lot: "peinture", selectionnable: true });
+    // Règle changée (30 novembre 2026) : le pot de 15 L n'est plus proposé ; la peinture se compte en litres.
+    expect(complete).toMatchObject({ lot: "peinture", selectionnable: false, mention: "a_preciser" });
+    expect(classerLigneV1({ designation: "Peinture murs et plafonds acrylique mat blanc", quantite: 180, unite: "L", faits: libre })).toMatchObject({ lot: "peinture", selectionnable: true });
     const produit = produitV1("peinture-murs")!;
     expect(uniteDuProduit(produit, "L")).toEqual({ sorte: "reference" });
-    expect(uniteDuProduit(produit, "pots")).toMatchObject({ sorte: "conditionnement" });
-    // Le contenu du pot est une proposition que l'artisan confirme : « 12 pots = 180 L ».
+    expect(uniteDuProduit(produit, "pots")?.sorte).not.toBe("conditionnement");
+    // Les mots de l'artisan se lisent toujours (« pots de 15 L »), sans que Mobiiz en tire une conversion.
     expect(lireUnite("pots de 15 L")).toEqual({ code: "pot", contenu: 15 });
-    expect(quantiteAvecConversion(produit, 12, { unite: "pot", parUnite: 15 })).toBe("12 pots = 180 L");
   });
 });
 
@@ -359,13 +371,18 @@ describe("cycle partagé : la demande individuelle refuse une ligne d'achat grou
 });
 
 describe("unités écrites par le moteur de liste", () => {
-  it("« longueurs de 4 m » : conditionnement proposé (4 m), à confirmer ; « m » reste l'unité de référence", async () => {
+  it("« longueurs de 4 m » : le contenu écrit se convertit en mètres ; aucun conditionnement supposé par Mobiiz", async () => {
     const { lireUnite, codeUnite } = await import("../src/index.js");
     expect(lireUnite("longueurs de 4 m")).toEqual({ code: "longueur", contenu: 4 });
     expect(lireUnite("couronnes de 100 m")).toEqual({ code: "couronne", contenu: 100 });
     expect(codeUnite("ml")).toBe("m");
     const c = classerLigneV1({ designation: "Gouttière zinc dév. 33", quantite: 10, unite: "longueurs de 4 m", faits: libre });
-    expect(c).toMatchObject({ mention: "recommande", quantite: { valeur: 10, unite: "longueur", conditionnement: { unite: "longueur", parDefaut: 4 } } });
+    // Le contenu écrit dans l'unité de la liste se convertit (10 × 4 m = 40 m) : ce sont ses mots, pas une taille supposée.
+    expect(c).toMatchObject({ mention: "recommande", quantite: { valeur: 40, unite: "m", conditionnement: null } });
+    expect(classerLigneV1({ designation: "Gouttière zinc dév. 33", quantite: 40, unite: "m", faits: libre })).toMatchObject({ mention: "recommande", quantite: { valeur: 40, unite: "m", conditionnement: null } });
+    // Sans contenu écrit, ou dans une autre unité : rien n'est supposé.
+    expect(classerLigneV1({ designation: "Gouttière zinc dév. 33", quantite: 10, unite: "longueurs", faits: libre }).mention).toBe("a_preciser");
+    expect(classerLigneV1({ designation: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: 10, unite: "palettes", faits: libre }).mention).toBe("a_preciser");
   });
 });
 

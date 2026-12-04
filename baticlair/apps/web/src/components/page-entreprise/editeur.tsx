@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
+  ChevronsLeftRight,
   Copy,
   ExternalLink,
   Eye,
@@ -17,6 +18,7 @@ import {
   Maximize2,
   Monitor,
   Palette,
+  PencilLine,
   Phone,
   Plus,
   Send,
@@ -32,11 +34,13 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { lienGooglePropre, PALETTES_SITE, photoDefautDe, photoPubliqueDefaut, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
+import { CadrageCouverture } from "./cadrage-couverture";
+import { AVERTISSEMENT_PHOTOS, ChantiersTelephone } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
@@ -141,6 +145,12 @@ function useOrdinateur(): boolean {
   );
 }
 
+/** Ce qui reste en exemple, dit avant de publier : jamais en ligne (Greg, 29 novembre 2026). */
+function phraseExemples(x: string[]): string {
+  const liste = x.length > 1 ? `${x.slice(0, -1).join(", ")} et ${x.at(-1)}` : x[0];
+  return `Encore à remplacer : ${liste}. Les exemples ne sont jamais publiés : ton site en ligne ne montrera que ce que tu as rempli.`;
+}
+
 /** Le message quand l'envoi de photos n'est pas ouvert sur ce site (stockage pas encore créé) : jamais un échec muet. */
 const PHRASE_STOCKAGE = "L'envoi de tes propres photos n'est pas encore ouvert sur ce site. En attendant, choisis une photo dans la galerie : ton site reste beau.";
 
@@ -241,6 +251,152 @@ function BoutonFichier({ libelle, actif, onFichier, multiple = false }: { libell
 }
 
 /** Le site dans son cadre : il défile au doigt, il se dessine à la taille choisie (téléphone ou ordinateur). */
+const ACTIONS_EDITION = [
+  { id: "textes", libelle: "Titre et accroche", court: "Titre", Icone: PencilLine, cible: "#accueil h1, #accueil .pe-accueil-accroche, #accueil .ph-accroche, #accueil .ht-accroche" },
+  { id: "photo", libelle: "Photo d’accueil", court: "Photo", Icone: ImageIcon, cible: '#accueil [data-site="photo-accueil"]' },
+  { id: "telephone", libelle: "Téléphone", court: "Téléphone", Icone: Phone, cible: '#accueil a[href^="tel:"]' },
+  { id: "prestations", libelle: "Prestations", court: "Prestations", Icone: Wrench, cible: "#prestations h2" },
+  { id: "apparence", libelle: "Apparence", court: "Apparence", Icone: Palette, cible: "" },
+  { id: "chantiers", libelle: "Chantiers", court: "Chantiers", Icone: Hammer, cible: "#realisations h2" },
+  { id: "apropos", libelle: "À propos", court: "À propos", Icone: UserRound, cible: "#a-propos h2" },
+  { id: "contact", libelle: "Coordonnées", court: "Coordonnées", Icone: Phone, cible: "#contact h2" },
+] as const;
+
+type EditionDirecte = (typeof ACTIONS_EDITION)[number]["id"];
+
+function ApparenceEditable({ modeles, couleurs }: { modeles: React.ReactNode; couleurs: React.ReactNode }) {
+  const [onglet, setOnglet] = useState<"Modèles" | "Couleurs">("Modèles");
+  return (
+    <>
+      <div role="group" aria-label="Réglages d’apparence" className="flex gap-2">
+        {(["Modèles", "Couleurs"] as const).map((nom) => (
+          <button key={nom} type="button" aria-pressed={onglet === nom} onClick={() => setOnglet(nom)} className={`pressable min-h-11 rounded-full border border-line px-4 text-[13px] font-bold ${onglet === nom ? "bg-ink text-ground" : "text-ink"}`}>{nom}</button>
+        ))}
+      </div>
+      {onglet === "Modèles" ? modeles : couleurs}
+    </>
+  );
+}
+
+function ApercuEditable({ contenu, champs, chantiers, statut, etatPublic, publication, onFermer }: {
+  contenu: ContenuPage;
+  champs: Record<Exclude<EditionDirecte, "chantiers">, React.ReactNode>;
+  chantiers: (id?: string) => React.ReactNode;
+  statut: React.ReactNode;
+  etatPublic: string;
+  publication: React.ReactNode;
+  onFermer: () => void;
+}) {
+  const [modifier, setModifier] = useState(true);
+  const [actif, setActif] = useState<EditionDirecte | null>(null);
+  const [chantier, setChantier] = useState<string>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const vitrine = useRef<HTMLDivElement>(null);
+  const [plus, setPlus] = useState(false);
+  const commandes = useRef<Partial<Record<EditionDirecte, HTMLButtonElement | null>>>({});
+  const ouvrirPanneau = (id: EditionDirecte, rejoindre = false, chantierId?: string) => {
+    setChantier(chantierId);
+    setActif(id);
+    if (ACTIONS_EDITION.findIndex((action) => action.id === id) >= 6) setPlus(true);
+    const cible = ACTIONS_EDITION.find((action) => action.id === id)?.cible;
+    if (rejoindre && cible) requestAnimationFrame(() => vitrine.current?.querySelector(cible)?.scrollIntoView({ block: "nearest" }));
+  };
+  const fermerPanneau = () => {
+    if (actif) commandes.current[actif]?.focus();
+    setActif(null);
+  };
+  const titreActif = ACTIONS_EDITION.find(({ id }) => id === actif)?.libelle;
+
+  useEffect(() => {
+    const focusRetour = document.activeElement;
+    const element = dialog.current;
+    element?.showModal();
+    bouton.current?.focus();
+    return () => {
+      element?.close();
+      if (focusRetour instanceof HTMLElement) focusRetour.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (actif) titre.current?.focus();
+  }, [actif]);
+
+  return (
+    <dialog ref={dialog} aria-label="Édition du site" className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink open:flex" onCancel={(event) => {
+      event.preventDefault();
+      if (actif) fermerPanneau();
+      else onFermer();
+    }}>
+      <header className="flex items-center justify-between gap-2 border-b border-line bg-surface px-2 py-1.5 sm:px-5">
+        <button ref={bouton} type="button" onClick={onFermer} className="pressable flex min-h-11 items-center gap-1 rounded-full px-2 text-[13px] font-bold">
+          <ArrowLeft size={17} aria-hidden="true" /> Retour
+        </button>
+        <div role="group" aria-label="Mode d’affichage" className="flex rounded-full bg-ink/5 p-0.5">
+          <button type="button" aria-pressed={modifier} onClick={() => setModifier(true)} className={`pressable min-h-11 rounded-full px-3 text-[13px] font-bold ${modifier ? "bg-ink text-ground" : "text-ink"}`}>Modifier</button>
+          <button type="button" aria-pressed={!modifier} onClick={() => { setActif(null); setModifier(false); }} className={`pressable min-h-11 rounded-full px-3 text-[13px] font-bold ${!modifier ? "bg-ink text-ground" : "text-ink"}`}>Aperçu</button>
+        </div>
+        {publication}
+      </header>
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 border-b border-line bg-surface px-3 py-1 text-[12px] sm:px-5">
+        <p className="font-bold text-ink">{etatPublic}</p>
+        <div className="flex min-w-0 items-center">{statut}</div>
+      </div>
+      {modifier ? (
+        <div role="group" aria-label="Éléments à modifier" className="grid grid-cols-4 gap-1 border-b border-line bg-surface px-2 py-1 sm:flex sm:flex-wrap sm:px-5">
+          {(plus ? ACTIONS_EDITION : ACTIONS_EDITION.slice(0, 6)).map(({ id, libelle, court, Icone }) => (
+            <button key={id} ref={(el) => { commandes.current[id] = el; }} type="button" aria-label={libelle} aria-pressed={actif === id} onClick={() => actif === id ? fermerPanneau() : ouvrirPanneau(id, true)} className={`pressable flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-[12px] leading-tight font-bold sm:px-4 ${actif === id ? "bg-accent text-on-accent" : "text-ink"}`}>
+              <Icone size={15} className="shrink-0" aria-hidden="true" /> {court}
+            </button>
+          ))}
+          <button type="button" aria-expanded={plus} onClick={() => setPlus(!plus)} className="pressable flex min-h-11 items-center justify-center gap-1 rounded-xl px-1 text-[12px] font-bold text-ink sm:px-4">
+            <ChevronDown size={15} className={plus ? "rotate-180" : ""} aria-hidden="true" /> {plus ? "Moins" : "Autres réglages"}
+          </button>
+        </div>
+      ) : null}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div
+          ref={vitrine}
+          data-testid="apercu-edition"
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white [transform:translateZ(0)] ${modifier ? "[&_#accueil_h1]:cursor-pointer [&_#accueil_[data-site=photo-accueil]]:cursor-pointer [&_#accueil_a[href^='tel:']]:cursor-pointer [&_#prestations_h2]:cursor-pointer [&_#realisations_h2]:cursor-pointer [&_#a-propos_h2]:cursor-pointer [&_#contact_h2]:cursor-pointer" : ""}`}
+          onClickCapture={(e) => {
+            if (!(e.target instanceof Element)) return;
+            const lien = e.target.closest("a");
+            if (lien) e.preventDefault();
+            if (modifier) {
+              const carte = e.target.closest<HTMLElement>("[data-chantier]");
+              if (carte) {
+                e.preventDefault();
+                e.stopPropagation();
+                ouvrirPanneau("chantiers", false, carte.dataset.chantier);
+                return;
+              }
+              const action = ACTIONS_EDITION.find(({ cible }) => cible && (e.target as Element).closest(cible));
+              if (action) { ouvrirPanneau(action.id); return; }
+              if (lien?.getAttribute("href")?.startsWith("tel:")) { ouvrirPanneau("telephone"); return; }
+            }
+            const ancre = lien?.getAttribute("href");
+            if (ancre?.startsWith("#")) e.currentTarget.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView({ block: "start" });
+          }}
+        >
+          <VuePage contenu={contenu} apercu />
+        </div>
+        {actif ? (
+          <section aria-label={titreActif} className="grid max-h-[45dvh] shrink-0 content-start gap-3 overflow-y-auto overscroll-contain border-t border-line bg-surface px-3 pb-3 lg:max-h-none lg:w-[min(34vw,400px)] lg:border-t-0 lg:border-l lg:px-5">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface py-1.5">
+              <h2 tabIndex={-1} ref={titre} className="text-[17px] font-extrabold outline-none">{titreActif}</h2>
+              <button type="button" onClick={fermerPanneau} className="pressable min-h-11 rounded-full bg-ink px-4 text-[13px] font-bold text-ground">Terminé</button>
+            </div>
+            {actif === "chantiers" ? chantiers(chantier) : champs[actif]}
+          </section>
+        ) : null}
+      </div>
+    </dialog>
+  );
+}
+
 function CadreApercu({ contenu, ecran, hauteur = "100%", interactif = false, testid = "apercu-page", ajuste = false, cible = null }: { contenu: ContenuPage; ecran: "telephone" | "ordinateur"; hauteur?: string; interactif?: boolean; testid?: string; ajuste?: boolean; cible?: string | null }) {
   const cadre = useRef<HTMLDivElement>(null);
   const defile = useRef<HTMLDivElement>(null);
@@ -668,6 +824,7 @@ export function EditeurMaPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState<ApiError | null>(null);
   const [etat, setEtat] = useState<Etat>("pret");
+  const [editionDirecte, setEditionDirecte] = useState(false);
   const [apercuPlein, setApercuPlein] = useState(false);
   const fermerApercu = useCallback(() => setApercuPlein(false), []);
   const [partage, setPartage] = useState(false);
@@ -676,6 +833,7 @@ export function EditeurMaPage() {
   const [nouvelleAdresse, setNouvelleAdresse] = useState<string | null>(null);
   const [versionLogo, setVersionLogo] = useState(0);
   const [galerie, setGalerie] = useState(false);
+  const [photoACadrer, setPhotoACadrer] = useState<File | null>(null);
   const [ecran, setEcran] = useState<"telephone" | "ordinateur">("ordinateur");
   // Téléphone : aucun onglet ouvert au départ (le site en grand) ; ordinateur : « Couleurs ».
   const [onglet, setOnglet] = useState<Onglet | null>(null);
@@ -686,8 +844,11 @@ export function EditeurMaPage() {
   // ne l'a pas changé, même si les autres réglages, eux, passent.
   const refuse = useRef<string | null>(null);
   const relance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sauvegarde = useRef<Promise<void> | null>(null);
   const enregistrerRef = useRef<() => Promise<void>>(async () => undefined);
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Ce qui, dans l'aperçu, n'est encore qu'un exemple (chantiers, présentation) : jamais publié.
+  const exemplesRef = useRef<string[]>([]);
 
   const charger = useCallback(async () => {
     try {
@@ -727,39 +888,44 @@ export function EditeurMaPage() {
   }, [enPreparation, charger]);
 
   const enregistrer = useCallback(async () => {
+    while (sauvegarde.current) await sauvegarde.current;
     const corps = enAttente.current;
     enAttente.current = {};
     if (!Object.keys(corps).length) return;
-    setEtat("enregistrement");
-    try {
-      const d = await api<MaPage>("/v1/ma-page", { method: "PATCH", body: corps });
-      setData(d);
-      // Les valeurs nettoyées par le serveur (site web, téléphone) reviennent, sauf un champ qu'on est en train de taper.
-      setR((avant) => (avant ? ({ ...d.reglages, ...Object.fromEntries(Object.keys(avant).filter((k) => CHAMPS_TEXTE.has(k as keyof Reglages) && k in enAttente.current).map((k) => [k, avant[k as keyof Reglages]])) } as Reglages) : d.reglages));
-      // « Enregistré : ton site est à jour » seulement quand la page publique est régénérée.
-      await rafraichirPagePublique();
-      if (refuse.current) setEtat("erreur");
-      else {
-        if (!Object.keys(enAttente.current).length) setEtat("enregistre");
-        setErreur(null);
+    const requete = (async () => {
+      setEtat("enregistrement");
+      try {
+        const d = await api<MaPage>("/v1/ma-page", { method: "PATCH", body: corps });
+        setData(d);
+        // Les valeurs nettoyées par le serveur (site web, téléphone) reviennent, sauf un champ qu'on est en train de taper.
+        setR((avant) => (avant ? ({ ...d.reglages, ...enAttente.current } as Reglages) : d.reglages));
+        // « Enregistré : ton site est à jour » seulement quand la page publique est régénérée.
+        await rafraichirPagePublique();
+        if (refuse.current) setEtat("erreur");
+        else {
+          if (!Object.keys(enAttente.current).length) setEtat("enregistre");
+          setErreur(null);
+        }
+      } catch (e) {
+        // DÉVELOPPEUR SENIOR (19 novembre 2026) : un envoi raté ne perd plus rien. Avant, le lot partait à la poubelle ;
+        // un changement suivant affichait « Enregistré » sans lui. Le lot revient en attente (ce qui a été changé depuis
+        // passe devant) ; un champ refusé par le serveur reste de côté avec son erreur, et le reste repart aussitôt.
+        const err = e instanceof ApiError ? e : new ApiError("network", 0);
+        const champ = err.status === 400 && err.champ && err.champ in corps ? (err.champ as keyof Reglages) : null;
+        const reste: Partial<Reglages> = { ...corps };
+        if (champ) {
+          delete reste[champ];
+          refuse.current = champ;
+        }
+        enAttente.current = { ...reste, ...enAttente.current };
+        setEtat("erreur");
+        setErreur(err.phrase ?? (err.retryable ? "Pas de réseau : ton changement n'est pas encore enregistré. Je réessaie tout seul." : "Ce changement n'a pas été enregistré. Réessaie."));
+        if (relance.current) clearTimeout(relance.current);
+        if (Object.keys(enAttente.current).length && (champ || err.retryable)) relance.current = setTimeout(() => void enregistrerRef.current(), champ ? 50 : 5000);
       }
-    } catch (e) {
-      // DÉVELOPPEUR SENIOR (19 novembre 2026) : un envoi raté ne perd plus rien. Avant, le lot partait à la poubelle ;
-      // un changement suivant affichait « Enregistré » sans lui. Le lot revient en attente (ce qui a été changé depuis
-      // passe devant) ; un champ refusé par le serveur reste de côté avec son erreur, et le reste repart aussitôt.
-      const err = e instanceof ApiError ? e : new ApiError("network", 0);
-      const champ = err.status === 400 && err.champ && err.champ in corps ? (err.champ as keyof Reglages) : null;
-      const reste: Partial<Reglages> = { ...corps };
-      if (champ) {
-        delete reste[champ];
-        refuse.current = champ;
-      }
-      enAttente.current = { ...reste, ...enAttente.current };
-      setEtat("erreur");
-      setErreur(err.phrase ?? (err.retryable ? "Pas de réseau : ton changement n'est pas encore enregistré. Je réessaie tout seul." : "Ce changement n'a pas été enregistré. Réessaie."));
-      if (relance.current) clearTimeout(relance.current);
-      if (Object.keys(enAttente.current).length && (champ || err.retryable)) relance.current = setTimeout(() => void enregistrerRef.current(), champ ? 50 : 5000);
-    }
+    })();
+    sauvegarde.current = requete;
+    try { await requete; } finally { sauvegarde.current = null; }
   }, []);
   useEffect(() => {
     enregistrerRef.current = enregistrer;
@@ -791,10 +957,13 @@ export function EditeurMaPage() {
    */
   const [publication, setPublication] = useState<"repos" | "en-cours">("repos");
   const publier = useCallback(async () => {
+    // Les exemples ne partent jamais en ligne (Greg, 29 novembre 2026) : on le dit avant de publier.
+    if (exemplesRef.current.length && !window.confirm(`${phraseExemples(exemplesRef.current)} Publier quand même ?`)) return;
     setPublication("en-cours");
     try {
       if (minuteur.current) clearTimeout(minuteur.current);
       await enregistrer();
+      if (refuse.current || Object.keys(enAttente.current).length) return;
       const d = await api<MaPage>("/v1/ma-page/publication", { method: "POST" });
       setData(d);
       setR(d.reglages);
@@ -823,8 +992,13 @@ export function EditeurMaPage() {
       photoDefaut: defaut ? photoPubliqueDefaut(defaut) : null,
       creditPhoto: !data.contenu.couverture && defaut ? defaut.credit : null,
       prestations: r.prestations.filter((x) => x.titre.trim()),
+      // Greg, 29 novembre 2026 : sans chantier à lui, l'aperçu montre deux ou trois exemples de son métier, marqués
+      // « Exemple » ; ils ne sont jamais publiés (le serveur ne les connaît pas).
+      realisations: data.contenu.realisations.length ? data.contenu.realisations : realisationsExemple(data.contenu.metiers),
       accroche: vide(r.accroche),
-      presentation: vide(r.presentation),
+      // Greg, 29 novembre 2026 : sans présentation à lui, l'aperçu montre un texte d'exemple de son métier, marqué « Exemple ».
+      presentation: vide(r.presentation) ?? presentationExemple(data.contenu.metiers, vide(r.zone) ?? data.profil.zone),
+      exemples: { presentation: !vide(r.presentation) && !!presentationExemple(data.contenu.metiers, null) },
       telephone: vide(r.telephone) ?? data.profil.telephone,
       zone: vide(r.zone) ?? data.profil.zone,
       horaires: vide(r.horaires),
@@ -839,6 +1013,28 @@ export function EditeurMaPage() {
       logo: data.profil.logo ? `/v1/company/logo?v=${versionLogo}` : null,
     };
   }, [data, r, versionLogo]);
+  const exemples = useMemo(() => {
+    if (!contenu) return [];
+    const x: string[] = [];
+    const chantiers = contenu.realisations.filter((c) => c.exemple).length;
+    if (chantiers) x.push(`${chantiers} chantier${chantiers > 1 ? "s" : ""} d'exemple`);
+    if (contenu.exemples?.presentation) x.push("la présentation d'exemple");
+    return x;
+  }, [contenu]);
+  useEffect(() => {
+    exemplesRef.current = exemples;
+  }, [exemples]);
+
+  /** « Retour » ou « OK » : ce qui attend part au brouillon tout de suite, puis l'écran d'entrée revient. */
+  const fermerRubrique = useCallback(() => {
+    if (minuteur.current) {
+      clearTimeout(minuteur.current);
+      minuteur.current = null;
+      void enregistrer();
+    }
+    setOnglet(null);
+    setGalerie(false);
+  }, [enregistrer]);
 
   const ouvrir = (o: Onglet) => {
     // Téléphone : toucher l'onglet ouvert referme le tiroir.
@@ -875,23 +1071,98 @@ export function EditeurMaPage() {
     changer("photoDefaut", id);
   };
 
+  const photoMiniature = contenu ? photoAccueil(contenu)?.variantes[0]?.webp : undefined;
+
+  const champAccroche = <Champ label="Accroche" valeur={r.accroche ?? ""} onChange={(v) => changer("accroche", v || null)} max={data.choix.limites.accroche} placeholder={theme.accroche.replace("{zone}", contenu.zone ? ` à ${contenu.zone}` : "")} aide="Une phrase sous ton nom. Vide : ton métier et ta ville." />;
+  const champTelephone = <Champ label="Téléphone" type="tel" inputMode="tel" valeur={r.telephone ?? ""} onChange={(v) => changer("telephone", v || null)} max={25} placeholder={data.profil.telephone ?? "06 12 34 56 78"} aide={data.profil.telephone ? "Vide : celui de ton profil, mis à jour tout seul." : "Le bouton « Appeler » apparaît avec un numéro."} />;
+  const champZone = <Champ label="Zone d'intervention" valeur={r.zone ?? ""} onChange={(v) => changer("zone", v || null)} max={120} placeholder={data.profil.zone ?? "Lannion, Perros-Guirec, Trégor"} aide={data.profil.zone ? `Vide : ${data.profil.zone}, d'après ton profil.` : undefined} />;
+  const envoyerCouverture = async (fichier: File) => {
+    setErreur(null);
+    const refus = await envoyerPhoto(fichier, "couverture");
+    if (!refus) await charger();
+    return refus;
+  };
+  const blocCouverture = (edition = false) => edition && photoACadrer ? (
+    <CadrageCouverture fichier={photoACadrer} onAnnuler={() => setPhotoACadrer(null)} onEnvoyer={envoyerCouverture} />
+  ) : (
+    <Bloc titre="Photo de couverture" aide="La grande photo en haut de ton site. Sans photo à toi, une belle photo de ton métier s'affiche.">
+      <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-line bg-black/5">
+        {photoEnCouverture ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoEnCouverture} alt="Photo de couverture" className="size-full object-cover" />
+        ) : (
+          <span className="flex size-full items-center justify-center p-4 text-center text-[14px] text-muted">{couvertureEnCours ? "Préparation de la photo…" : "Pas encore de photo."}</span>
+        )}
+        {couvertureEnCours ? <Loader2 size={20} className="absolute top-3 right-3 motion-safe:animate-spin" aria-hidden="true" /> : null}
+        <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-2.5 py-1 text-[12px] font-bold text-white">{couverture ? "Ta photo" : "Photo de la galerie"}</span>
+      </div>
+      {data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
+        <BoutonFichier
+          libelle={couverture ? "Changer ma photo" : "Ajouter une photo"}
+          actif={photosOk}
+          onFichier={edition ? (f) => { setGalerie(false); setPhotoACadrer(f); } : async (f) => {
+            const refus = await envoyerCouverture(f);
+            if (refus) setErreur(refus);
+          }}
+        />
+        <button type="button" onClick={() => setGalerie((v) => !v)} aria-expanded={galerie} className="pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink/80 px-4 text-[15px] font-extrabold">
+          <Images size={18} aria-hidden="true" /> Choisir dans la galerie <ChevronDown size={16} aria-hidden="true" className={galerie ? "rotate-180" : ""} />
+        </button>
+      </div>
+      {!data.choix.stockagePhotos ? <p className="rounded-xl border border-accent/60 bg-surface px-3 py-2 text-[13.5px] font-semibold text-ink">{PHRASE_STOCKAGE}</p> : data.choix.stockagePhotos && !data.reglages.photosAccord ? <p className="text-[14px] text-muted">Coche la case ci-dessus pour envoyer tes photos.</p> : null}
+      {galerie ? <GalerieDefaut photos={data.choix.photosDefaut} choisie={couverture ? "__aucune__" : r.photoDefaut} metierPhoto={photoMetier} onChoisir={(id) => void choisirPhotoDefaut(id)} /> : null}
+      {couverture ? (
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-1 justify-self-start text-[14px] font-bold text-muted underline"
+          onClick={async () => {
+            const d = await api<MaPage>("/v1/ma-page/couverture", { method: "DELETE" }).catch(() => null);
+            if (d) {
+              setData(d);
+              void rafraichirPagePublique();
+            }
+          }}
+        >
+          <Trash2 size={14} aria-hidden="true" /> Retirer ma photo (la galerie reprend sa place)
+        </button>
+      ) : null}
+    </Bloc>
+  );
+
   const panneaux: Record<Onglet, React.ReactNode> = {
     modeles: (
       <>
         {/* Les modèles de site (Greg, 27 novembre 2026) : même contenu, autre habillage, un toucher. Le site à côté change
             aussitôt ; rien n'est en ligne avant « Publier ». */}
         <Bloc titre="Modèle du site" aide="Ton contenu reste le même : seul l'habillage change. Rien ne part en ligne avant « Publier ».">
-          <div role="radiogroup" aria-label="Modèle du site" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div
+            role="radiogroup"
+            aria-label="Modèle du site"
+            className="grid grid-cols-2 gap-3"
+            onKeyDown={(event) => {
+              const directions: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 };
+              const pas = directions[event.key];
+              if (pas === undefined) return;
+              const cartes = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+              const position = cartes.findIndex((carte) => carte === event.target);
+              if (position < 0) return;
+              event.preventDefault();
+              const suivante = cartes[(position + pas + cartes.length) % cartes.length];
+              suivante?.focus();
+              suivante?.click();
+            }}
+          >
             {(data.choix.modeles ?? []).map((m, i) => {
               const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
               return (
-                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => changer("modele", i === 0 ? null : m.id)} className={`pressable flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2 text-left text-ink ${choisi ? "border-accent bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)]" : "border-line"}`}>
-                  <Miniature modele={m.id} teinte={r.couleur ?? "#1F2A37"} boutons={r.couleurBoutons ?? "#FED206"} />
+                <button key={m.id} type="button" role="radio" aria-checked={choisi} tabIndex={choisi ? 0 : -1} onClick={() => changer("modele", i === 0 ? null : m.id)} className={`pressable flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2.5 text-left shadow-sm transition-shadow hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 ${choisi ? "border-accent bg-accent text-on-accent shadow-card" : "border-line bg-surface text-ink hover:border-ink/40"}`}>
+                  <Miniature modele={m.id} teinte={r.couleur ?? "#1F2A37"} boutons={r.couleurBoutons ?? "#FED206"} photo={photoMiniature} />
                   <span className="px-1 text-[15px] font-extrabold">
                     {m.nom}
-                    {choisi ? <span className="ml-2 text-[13px] font-bold text-accent-text">Choisi</span> : null}
+                    {choisi ? <span className="ml-2 rounded-full bg-[#14110F] px-2 py-0.5 text-[12px] font-extrabold text-white">Choisi</span> : null}
                   </span>
-                  <span className="px-1 pb-1 text-[13px] text-muted">{m.description}</span>
+                  <span className={`px-1 pb-1 text-[13px] leading-snug ${choisi ? "" : "text-muted"}`}>{m.description}</span>
                 </button>
               );
             })}
@@ -970,51 +1241,7 @@ export function EditeurMaPage() {
     ),
     photos: (
       <>
-        <Bloc titre="Photo de couverture" aide="La grande photo en haut de ton site. Sans photo à toi, une belle photo de ton métier s'affiche.">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-line bg-black/5">
-            {photoEnCouverture ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={photoEnCouverture} alt="Photo de couverture" className="size-full object-cover" />
-            ) : (
-              <span className="flex size-full items-center justify-center p-4 text-center text-[14px] text-muted">{couvertureEnCours ? "Préparation de la photo…" : "Pas encore de photo."}</span>
-            )}
-            {couvertureEnCours ? <Loader2 size={20} className="absolute top-3 right-3 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-2.5 py-1 text-[12px] font-bold text-white">{couverture ? "Ta photo" : "Photo de la galerie"}</span>
-          </div>
-          {data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
-            <BoutonFichier
-              libelle={couverture ? "Changer ma photo" : "Ajouter une photo"}
-              actif={photosOk}
-              onFichier={async (f) => {
-                setErreur(null);
-                const err = await envoyerPhoto(f, "couverture");
-                if (err) setErreur(err);
-                await charger();
-              }}
-            />
-            <button type="button" onClick={() => setGalerie((v) => !v)} aria-expanded={galerie} className="pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink/80 px-4 text-[15px] font-extrabold">
-              <Images size={18} aria-hidden="true" /> Choisir dans la galerie <ChevronDown size={16} aria-hidden="true" className={galerie ? "rotate-180" : ""} />
-            </button>
-          </div>
-          {!data.choix.stockagePhotos ? <p className="rounded-xl border border-accent/60 bg-surface px-3 py-2 text-[13.5px] font-semibold text-ink">{PHRASE_STOCKAGE}</p> : data.choix.stockagePhotos && !data.reglages.photosAccord ? <p className="text-[14px] text-muted">Coche la case ci-dessus pour envoyer tes photos.</p> : null}
-          {galerie ? <GalerieDefaut photos={data.choix.photosDefaut} choisie={couverture ? "__aucune__" : r.photoDefaut} metierPhoto={photoMetier} onChoisir={(id) => void choisirPhotoDefaut(id)} /> : null}
-          {couverture ? (
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center gap-1 justify-self-start text-[14px] font-bold text-muted underline"
-              onClick={async () => {
-                const d = await api<MaPage>("/v1/ma-page/couverture", { method: "DELETE" }).catch(() => null);
-                if (d) {
-                  setData(d);
-                  void rafraichirPagePublique();
-                }
-              }}
-            >
-              <Trash2 size={14} aria-hidden="true" /> Retirer ma photo (la galerie reprend sa place)
-            </button>
-          ) : null}
-        </Bloc>
+        {blocCouverture()}
         <Bloc titre="Logo" aide="Le même que sur tes demandes de prix. Sans logo, tes initiales s'affichent.">
           <div className="flex flex-wrap items-center gap-3">
             {data.profil.logo ? (
@@ -1109,18 +1336,24 @@ export function EditeurMaPage() {
     ),
     chantiers: (
       <Bloc titre="Mes chantiers" aide="Un chantier = un titre et quelques photos. Sur ton site, la première photo s'affiche en grand ; on la touche pour voir les autres.">
-        <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">
-          Mets seulement tes propres photos de chantiers. Avant de publier une photo prise chez un client, demande-lui son accord ; évite les personnes reconnaissables, les plaques d&apos;immatriculation, les numéros de rue et les intérieurs qui permettent de situer un domicile.
-        </p>
+        {data.realisations.length === 0 && realisationsExemple(data.contenu.metiers).length ? (
+          <p className="rounded-xl bg-black/5 px-3 py-2 text-[14px]">Ton aperçu montre des chantiers d&apos;exemple, marqués « Exemple ». Ils ne sont jamais publiés : ton premier chantier les remplace.</p>
+        ) : null}
+        {/* Sur téléphone, l'avertissement est dans la fiche du chantier, là où l'on ajoute les photos. */}
+        {ordinateur ? <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">{AVERTISSEMENT_PHOTOS}</p> : null}
         {!data.choix.stockagePhotos ? <p className="rounded-xl bg-black/5 px-3 py-2 text-[14px]">L&apos;envoi de tes propres photos n&apos;est pas encore ouvert sur ce site. Tes chantiers s&apos;afficheront dès qu&apos;il le sera.</p> : null}
-        {data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
-        <Chantiers data={data} actif={photosOk} onErreur={setErreur} onChange={(d) => (d ? setData(d) : void charger())} />
+        {ordinateur && data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
+        {ordinateur ? (
+          <Chantiers data={data} actif={photosOk} onErreur={setErreur} onChange={(d) => (d ? setData(d) : void charger())} />
+        ) : (
+          <ChantiersTelephone page={data} actif={photosOk} accord={data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null} onErreur={setErreur} onChange={charger} />
+        )}
       </Bloc>
     ),
     apropos: (
       <>
         <Bloc titre="Tes textes">
-          <Champ label="Accroche" valeur={r.accroche ?? ""} onChange={(v) => changer("accroche", v || null)} max={data.choix.limites.accroche} placeholder={theme.accroche.replace("{zone}", contenu.zone ? ` à ${contenu.zone}` : "")} aide="Une phrase sous ton nom. Vide : ton métier et ta ville." />
+          {champAccroche}
           <Champ label="Présentation" multi valeur={r.presentation ?? ""} onChange={(v) => changer("presentation", v || null)} max={data.choix.limites.presentation} placeholder={theme.presentation} aide="Ta première phrase s'affiche dans une carte sous tes prestations, la suite dans « À propos »." />
           <Button
             variant="secondary"
@@ -1216,8 +1449,8 @@ export function EditeurMaPage() {
             Repris de ton profil et synchronisés. <Link href="/compte/entreprise" className="font-bold underline">Modifier dans Mon entreprise</Link>
           </p>
         </div>
-        <Champ label="Téléphone" type="tel" inputMode="tel" valeur={r.telephone ?? ""} onChange={(v) => changer("telephone", v || null)} max={25} placeholder={data.profil.telephone ?? "06 12 34 56 78"} aide={data.profil.telephone ? "Vide : celui de ton profil, mis à jour tout seul." : "Le bouton « Appeler » apparaît avec un numéro."} />
-        <Champ label="Zone d'intervention" valeur={r.zone ?? ""} onChange={(v) => changer("zone", v || null)} max={120} placeholder={data.profil.zone ?? "Lannion, Perros-Guirec, Trégor"} aide={data.profil.zone ? `Vide : ${data.profil.zone}, d'après ton profil.` : undefined} />
+        {champTelephone}
+        {champZone}
         <Champ label="Horaires" valeur={r.horaires ?? ""} onChange={(v) => changer("horaires", v || null)} max={200} placeholder="Du lundi au vendredi, 8 h – 18 h" />
         <Champ label="Lien de ma fiche Google" type="url" inputMode="url" valeur={r.lienGoogle ?? ""} onChange={(v) => changer("lienGoogle", v || null)} max={500} placeholder="https://maps.app.goo.gl/…" aide="Dans Google Maps, ouvre ta fiche, touche « Partager » et colle le lien ici : un bouton « Voir nos avis Google » apparaît sur ton site." />
         <Champ label="Ton autre site internet" type="url" inputMode="url" valeur={r.siteWeb ?? ""} onChange={(v) => changer("siteWeb", v || null)} max={200} placeholder="www.mon-entreprise.fr" aide="Si tu en as déjà un : un lien « Voir mon site » apparaît en bas de ton site Mobiiz." />
@@ -1229,6 +1462,11 @@ export function EditeurMaPage() {
       <>
         <Bloc titre="Mettre en ligne">
           <div id="visibilite" data-testid="visibilite" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            {exemples.length ? (
+              <p data-testid="exemples-non-publies" className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">
+                {phraseExemples(exemples)}
+              </p>
+            ) : null}
             <Interrupteur actif={r.visible} onChange={(v) => changer("visible", v)} label="Page visible" aide={r.visible ? "En ligne : tout le monde peut voir ton site avec le lien." : "Privé : personne ne le voit pour l'instant. Le rendre visible publie ton brouillon."} />
             {aPublier ? (
               <div role="status" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--color-accent)_14%,transparent)] p-3">
@@ -1316,7 +1554,10 @@ export function EditeurMaPage() {
   // Téléphone (Greg, 28 novembre 2026) : Modèles et Couleurs se règlent dans le bandeau du bas, sur l'aperçu en grand ; les
   // autres rubriques prennent toute la hauteur, sans aperçu.
   const bandeau = !ordinateur && (actif === "modeles" || actif === "couleurs");
-  const rubriqueSeule = !ordinateur && !!actif && !bandeau;
+  // Téléphone (Greg, 29 novembre 2026, version finale) : une rubrique à remplir s'ouvre EN PLEIN ÉCRAN, par-dessus l'écran
+  // d'entrée (colonne, en-tête et barre du bas disparaissent) ; l'écran d'entrée reste tel quel dessous.
+  const pleinEcran = !ordinateur && !!actif && !bandeau;
+  const rubriqueSeule = false;
   const barreOnglets = (
     <div role="tablist" aria-label="Réglages du site" aria-orientation={ordinateur ? "horizontal" : "vertical"} className={ordinateur ? "grid grid-cols-4 gap-1.5" : "flex h-full flex-col gap-0.5"}>
       {ONGLETS.map(({ id, libelle, Icone }) => {
@@ -1363,11 +1604,17 @@ export function EditeurMaPage() {
     )
   ) : null;
 
+  const modifierApercu = (
+    <button type="button" onClick={() => setEditionDirecte(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-3 text-[13px] font-extrabold">
+      <PencilLine size={15} aria-hidden="true" /> Modifier
+    </button>
+  );
+
   return (
     <>
       {ordinateur ? (
         // Tablette : la colonne de l'app est étroite (672 px) ; l'éditeur prend toute la largeur de l'écran.
-        <div className="grid grid-cols-[minmax(320px,27%)_minmax(0,1fr)] items-start gap-6 max-lg:mx-[calc(50%_-_50vw_+_1rem)] max-lg:gap-4">
+        <div className="grid grid-cols-[minmax(320px,27%)_minmax(0,1fr)] items-start gap-6 xl:grid-cols-[clamp(340px,31%,440px)_minmax(0,1fr)] max-lg:mx-[calc(50%_-_50vw_+_1rem)] max-lg:gap-4">
           <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" aria-label="Réglages">
             <div>
               <h1 className="font-display text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Mon site</h1>
@@ -1384,12 +1631,13 @@ export function EditeurMaPage() {
                 <Statut etat={etat} erreur={erreur} />
               </div>
               <ChoixEcran ecran={ecran} onChange={setEcran} />
+              {modifierApercu}
               {aPublier ? (
-                <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-extrabold text-ground">
+                <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent shadow-card">
                   <Send size={16} aria-hidden="true" /> Publier
                 </button>
               ) : null}
-              <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent">
+              <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-white text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 px-4 text-[14px] font-extrabold">
                 <Maximize2 size={16} aria-hidden="true" /> Voir mon site
               </button>
             </div>
@@ -1397,6 +1645,8 @@ export function EditeurMaPage() {
           </section>
         </div>
       ) : (
+        // L'écran d'entrée reste monté (son défilement et ses réglages) mais caché quand une rubrique prend tout l'écran.
+        <div className={bandeau || pleinEcran ? "hidden" : "contents"}>
         <CoucheTelephone basse={typing} sansNav={bandeau}>
           {/* Une colonne d'onglets collée à gauche, qui fait un L avec le menu de l'app ; à droite, le téléphone en entier ; le
               tiroir des réglages sous lui. Rien ne recouvre rien (Greg, 18 novembre 2026). */}
@@ -1413,48 +1663,56 @@ export function EditeurMaPage() {
                 plus d'aperçu, le contenu prend toute la hauteur ; « Publier » et « Voir mon site » restent en haut. Sur Modèles
                 et Couleurs, l'aperçu prend tout l'écran et le bandeau de choix remplace la barre du bas. */}
             <section className={`flex min-h-0 flex-col gap-1.5 ${rubriqueSeule ? "shrink-0" : "flex-1"}`} aria-label={rubriqueSeule ? "Mon site" : "Aperçu de mon site"}>
-              {/* Une seule ligne : l'état (ou « le rendre visible ») à gauche, « Voir mon site » en petit à droite. */}
-              <div className="flex min-h-11 shrink-0 items-center gap-2">
-                {aPublier && etat !== "enregistrement" && !erreur ? (
-                  <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-ink px-3 text-[13px] font-extrabold text-ground">
-                    <Send size={14} aria-hidden="true" /> Publier
-                  </button>
-                ) : etat === "pret" && !erreur && !r.visible && actif !== "publier" ? (
-                  <button type="button" onClick={() => ouvrir("publier")} className="min-w-0 flex-1 text-left text-[12.5px] leading-tight font-bold underline">
-                    Site privé : le rendre visible
-                  </button>
-                ) : (
-                  <Statut etat={etat} erreur={erreur} compact />
-                )}
-                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent">
+              <div className="flex min-h-11 shrink-0 items-center gap-1.5">
+                <button type="button" onClick={() => setEditionDirecte(true)} className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-accent px-2 text-[13px] font-extrabold text-on-accent shadow-card">
+                  <PencilLine size={15} className="shrink-0" aria-hidden="true" /> Modifier
+                </button>
+                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-extrabold text-[#14110F] shadow-card ring-1 ring-[#14110F]/15">
                   <Eye size={14} aria-hidden="true" /> Voir mon site
                 </button>
               </div>
+              {erreur || etat === "enregistrement" ? <Statut etat={etat} erreur={erreur} compact /> : (
+                <p className="px-1 text-[12px] font-semibold text-muted">
+                  {!r.visible ? "Site privé" : aPublier ? "Modifications à publier" : "Site en ligne"}
+                </p>
+              )}
               {/* Caché (pas retiré) sur une rubrique à remplir : il garde sa place et son défilement pour le retour. */}
               <div className={rubriqueSeule ? "pointer-events-none invisible fixed inset-x-0 top-0 -z-10 h-[70dvh]" : "min-h-0 flex-1"} aria-hidden={rubriqueSeule || undefined} data-apercu-cache={rubriqueSeule ? "" : undefined}>
                 <CadreApercu contenu={contenu} ecran="telephone" ajuste cible={bandeau ? "haut" : actif ? CIBLE_APERCU[actif] : null} />
               </div>
             </section>
-            {bandeau ? null : reglages}
           </div>
         </CoucheTelephone>
+        </div>
       )}
-      {bandeau && actif === "modeles" ? (
-        <BandeauChoix titre="Modèles" onOk={() => setOnglet(null)}>
-          <div role="radiogroup" aria-label="Modèle du site" className="flex items-center gap-2">
-            {(data.choix.modeles ?? []).map((m, i) => {
-              const choisi = (r.modele ?? data.choix.modeles![0]!.id) === m.id;
-              return (
-                <button key={m.id} type="button" role="radio" aria-checked={choisi} onClick={() => { changer("modele", i === 0 ? null : m.id); remonterApercu(); }} className={`pressable min-h-12 shrink-0 rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap text-ink ${choisi ? "ring-[3px] ring-accent" : "ring-1 ring-line"}`}>
-                  {m.nom}
-                </button>
-              );
-            })}
+      {pleinEcran && actif ? (
+        <RubriquePleinEcran titre={libelleActif} onRetour={fermerRubrique} onVoir={() => setApercuPlein(true)} statut={<Statut etat={etat} erreur={erreur} compact />}>
+          {panneaux[actif]}
+        </RubriquePleinEcran>
+      ) : null}
+      {bandeau ? (
+        // Modèles et Couleurs : l'aperçu du site prend tout l'écran, le bandeau de choix est en bas.
+        <div className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]" aria-label="Aperçu de mon site" role="region">
+          {/* Le site à la vraie taille de l'écran (sans cadre ni réduction) ; il défile au doigt. */}
+          <div data-testid="apercu-page" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white" style={{ transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }}>
+            <div inert aria-hidden>
+              <VuePage contenu={contenu} apercu />
+            </div>
           </div>
-        </BandeauChoix>
+        </div>
+      ) : null}
+      {bandeau && actif === "modeles" ? (
+        <RoueModeles
+          modeles={data.choix.modeles ?? []}
+          modele={r.modele}
+          onChoisir={(modele) => { changer("modele", modele); remonterApercu(); }}
+          onOk={fermerRubrique}
+          statut={<Statut etat={etat} erreur={erreur} compact />}
+          afficherStatut={Boolean(erreur) || etat === "enregistrement"}
+        />
       ) : null}
       {bandeau && actif === "couleurs" ? (
-        <BandeauChoix titre="Couleurs" onOk={() => setOnglet(null)}>
+        <BandeauChoix titre="Couleurs" onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
           <div role="radiogroup" aria-label="Palettes" className="flex items-center gap-2.5">
             {PALETTES_SITE.map((p) => {
               const choisie = (r.couleur ?? "").toLowerCase() === p.teinte.toLowerCase() && (r.couleurBoutons ?? "#FED206").toLowerCase() === p.boutons.toLowerCase();
@@ -1480,9 +1738,119 @@ export function EditeurMaPage() {
           </div>
         </BandeauChoix>
       ) : null}
+      {editionDirecte ? (
+        <ApercuEditable
+          contenu={contenu}
+          champs={{
+            textes: <>{champZone}{champAccroche}</>,
+            photo: blocCouverture(true),
+            telephone: champTelephone,
+            prestations: panneaux.prestations,
+            apropos: panneaux.apropos,
+            contact: panneaux.contact,
+            apparence: <ApparenceEditable modeles={panneaux.modeles} couleurs={panneaux.couleurs} />,
+          }}
+          chantiers={(id) => (
+            <ChantiersTelephone
+              key={id ?? "liste"}
+              chantierInitial={id && data.realisations.some((r) => r.id === id) ? id : undefined}
+              page={data}
+              actif={photosOk}
+              accord={data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null}
+              onErreur={setErreur}
+              onChange={charger}
+            />
+          )}
+          etatPublic={!r.visible ? "Site privé" : aPublier ? "Modifications à publier" : "Site en ligne"}
+          publication={aPublier || !r.visible ? (
+            <button type="button" disabled={etat === "enregistrement" || publication === "en-cours"} onClick={() => {
+              if (r.visible) void publier();
+              else { setEditionDirecte(false); ouvrir("publier"); }
+            }} className="pressable min-h-11 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent disabled:opacity-50">Publier</button>
+          ) : null}
+          statut={<Statut etat={etat} erreur={erreur} compact />}
+          onFermer={() => { setGalerie(false); setPhotoACadrer(null); setEditionDirecte(false); }}
+        />
+      ) : null}
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}
     </>
+  );
+}
+
+const LARGEUR_CRAN = 34;
+
+function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut }: {
+  modeles: NonNullable<MaPage["choix"]["modeles"]>;
+  modele: string | null | undefined;
+  onChoisir: (modele: string | null) => void;
+  onOk: () => void;
+  statut: React.ReactNode;
+  afficherStatut: boolean;
+}) {
+  const [liste, setListe] = useState(false);
+  const piste = useRef<HTMLDivElement>(null);
+  const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const index = Math.max(0, modeles.findIndex((m) => m.id === modele));
+
+  useLayoutEffect(() => {
+    const element = piste.current;
+    if (element) element.scrollTo({ left: index * element.clientWidth * LARGEUR_CRAN / 100, behavior: "instant" });
+    return () => {
+      if (attente.current !== null) clearTimeout(attente.current);
+    };
+  }, [index, liste]);
+
+  function choisir(position: number) {
+    if (attente.current !== null) clearTimeout(attente.current);
+    const choix = modeles[position];
+    if (choix && position !== index) onChoisir(position === 0 ? null : choix.id);
+  }
+
+  return (
+    <div id="reglages-site" role="tabpanel" aria-label="Modèles" className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[61] mx-auto grid max-h-[60dvh] max-w-md grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 overflow-y-auto overscroll-contain rounded-[1.65rem] border border-white/75 bg-surface p-1.5 shadow-float supports-backdrop-filter:bg-surface/85 supports-backdrop-filter:backdrop-blur-xl">
+      <h2 className="sr-only">{modeles.length} modèles</h2>
+      <button type="button" aria-expanded={liste} aria-controls="choix-modeles-site" aria-label={liste ? "Revenir à la roue" : `Voir les ${modeles.length} modèles`} onClick={() => setListe(!liste)} className="pressable flex min-h-11 w-fit items-center gap-2 rounded-full px-3 text-ink">
+        <LayoutTemplate size={16} aria-hidden="true" />
+        <span className="text-[13px] font-extrabold">{liste ? "Retour au carrousel" : "Modèles"}</span>
+        <span className="rounded-full bg-ink/8 px-2 py-0.5 text-[11px] font-bold text-ink tabular-nums">{index + 1}/{modeles.length}</span>
+      </button>
+      <div
+        key={liste ? "liste" : "roue"}
+        ref={liste ? undefined : piste}
+        id="choix-modeles-site"
+        data-testid={liste ? undefined : "roue-modeles"}
+        role="radiogroup"
+        aria-label="Modèle du site"
+        aria-description={liste ? undefined : "Glisse vers la gauche ou la droite pour changer de modèle"}
+        style={liste ? undefined : { "--cran": `${LARGEUR_CRAN}%` } as React.CSSProperties}
+        className={liste ? "col-span-2 row-start-2 grid grid-cols-3 gap-1.5 min-[500px]:grid-cols-5" : "col-span-2 row-start-2 flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[1.25rem] bg-ink/5 py-0.5 before:shrink-0 before:basis-[calc((100%-var(--cran))/2)] after:shrink-0 after:basis-[calc((100%-var(--cran))/2)] [scrollbar-width:none]"}
+        onScroll={liste ? undefined : (event) => {
+          const element = event.currentTarget;
+          if (attente.current !== null) clearTimeout(attente.current);
+          attente.current = setTimeout(() => choisir(Math.round(element.scrollLeft / (element.clientWidth * LARGEUR_CRAN / 100))), 130);
+        }}
+        onKeyDown={(event) => {
+          const directions: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
+          const pas = directions[event.key];
+          const suivant = event.key === "Home" ? 0 : event.key === "End" ? modeles.length - 1 : pas === undefined ? undefined : Math.max(0, Math.min(modeles.length - 1, index + pas));
+          if (suivant === undefined) return;
+          event.preventDefault();
+          choisir(suivant);
+          event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus({ preventScroll: true });
+        }}
+      >
+        {modeles.map((m, i) => (
+          <button key={m.id} type="button" role="radio" aria-checked={i === index} tabIndex={i === index ? 0 : -1} onClick={() => choisir(i)}
+            className={`pressable min-h-11 min-w-0 rounded-xl px-1 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:-outline-offset-2 ${liste ? "border" : "flex shrink-0 basis-(--cran) snap-center items-center justify-center gap-1.5 motion-safe:transition-colors"} ${i === index ? "border-accent bg-accent text-on-accent shadow-sm" : liste ? "border-line text-ink" : "text-muted"}`}>
+            {m.nom}
+            {!liste && i === index ? <ChevronsLeftRight size={14} aria-hidden="true" className="shrink-0" /> : null}
+          </button>
+        ))}
+      </div>
+      <button type="button" onClick={onOk} className="pressable col-start-2 row-start-1 min-h-11 min-w-11 rounded-full bg-ink px-3 text-[14px] font-extrabold text-ground">OK</button>
+      <div className={afficherStatut ? "col-span-2 bg-surface/90 px-2 py-1" : "sr-only"}>{statut}</div>
+    </div>
   );
 }
 
@@ -1493,30 +1861,121 @@ export function EditeurMaPage() {
  * boutons. Le choix actif est entouré de jaune ; un toucher change l'aperçu tout de suite et le ramène en haut du site.
  * « OK » referme le bandeau et rend la barre de navigation.
  */
-function BandeauChoix({ titre, children, onOk }: { titre: string; children: React.ReactNode; onOk: () => void }) {
+function BandeauChoix({ titre, children, onOk, statut }: { titre: string; children: React.ReactNode; onOk: () => void; statut: React.ReactNode }) {
+  const ok = (
+    <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
+      OK
+    </button>
+  );
   return (
     // Le bandeau EST le panneau de la rubrique ouverte (les onglets de gauche le pilotent : `aria-controls`).
-    <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-line bg-surface px-3 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto overscroll-contain py-1 pl-0.5 [scrollbar-width:none]">{children}</div>
-      <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
-        OK
-      </button>
+    <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] flex flex-col gap-1 border-t border-line bg-surface px-3 pt-1.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
+      {/* L'état de l'enregistrement, discret, au-dessus des choix. */}
+      <div className="min-h-5 pl-0.5">{statut}</div>
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto overscroll-contain py-1 pl-0.5 [scrollbar-width:none]">{children}</div>
+        {ok}
+      </div>
     </div>
   );
 }
 
 /** L'aperçu du téléphone revient en haut du site après un choix du bandeau. */
-const remonterApercu = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="apercu-page"]')?.scrollTo({ top: 0, behavior: "smooth" }));
+const remonterApercu = () => requestAnimationFrame(() => document.querySelectorAll<HTMLElement>('[data-testid="apercu-page"]').forEach((el) => el.scrollTo({ top: 0, behavior: "smooth" })));
+
+/**
+ * UNE RUBRIQUE EN PLEIN ÉCRAN, SUR TÉLÉPHONE (Greg, 29 novembre 2026, version finale) : la colonne des rubriques, l'en-tête
+ * de l'app et la barre du bas disparaissent ; en haut, seulement « Retour », le nom de la rubrique et « Voir mon site ».
+ * « Retour » (ou Échap) ramène à l'écran d'entrée ; ce qui a été saisi part d'abord au brouillon.
+ */
+function RubriquePleinEcran({ titre, onRetour, onVoir, statut, children }: { titre: string; onRetour: () => void; onVoir: () => void; statut: React.ReactNode; children: React.ReactNode }) {
+  useEffect(() => {
+    const html = document.documentElement;
+    const avant = html.style.overflow;
+    html.style.overflow = "hidden";
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector('[aria-label="Aperçu de mon site"][role="dialog"], [aria-label="Fiche du chantier"]')) onRetour();
+    };
+    window.addEventListener("keydown", echap);
+    return () => {
+      html.style.overflow = avant;
+      window.removeEventListener("keydown", echap);
+    };
+  }, [onRetour]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Rubrique ${titre}`} className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-2 pt-[max(8px,env(safe-area-inset-top))] pb-2">
+        <button type="button" onClick={onRetour} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold">
+          <ArrowLeft size={19} aria-hidden="true" /> Retour
+        </button>
+        <h2 className="min-w-0 flex-1 truncate text-center text-[17px] font-extrabold">{titre}</h2>
+        <button type="button" onClick={onVoir} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 px-3 text-[13px] font-extrabold">
+          <Eye size={14} aria-hidden="true" /> Voir mon site
+        </button>
+      </div>
+      {/* L'état de l'enregistrement reste lisible pendant la saisie (« Enregistré dans ton brouillon. »). */}
+      <div className="shrink-0 border-b border-line px-4 py-1.5">{statut}</div>
+      <div id="reglages-site" role="tabpanel" aria-label={titre} className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-6 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(28px,env(safe-area-inset-bottom))]">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /**
  * Le dessin d'un modèle, en blocs, aux couleurs choisies : de quoi reconnaître l'habillage avant de le toucher (le vrai
- * site, à côté, change aussitôt). « Original » : accueil sombre sur photo ; « Horizon » : blanc, la photo coupée en biais.
+ * site, à côté, change aussitôt). « Original » : accueil sombre sur photo ; « Horizon » : blanc, la photo coupée en biais ;
+ * « Héritage » : ivoire, titre à empattements, photo dans un cadre bronze.
  */
-function Miniature({ modele, teinte, boutons }: { modele: string; teinte: string; boutons: string }) {
+const MINIATURES: Record<string, { fond: string; encre: string; grille: string; photo: string; texte: string }> = {
+  ancrage: { fond: "#ede5d7", encre: "#32271f", grille: "grid-cols-2 gap-1", photo: "", texte: "" },
+  impact: { fond: "#161a1c", encre: "#fff", grille: "", photo: "absolute inset-0 brightness-50", texte: "self-end" },
+  matiere: { fond: "#e8eee8", encre: "#23322a", grille: "grid-cols-2 gap-1", photo: "order-2 rounded-t-full", texte: "" },
+  ligne: { fond: "#fff", encre: "#15191e", grille: "grid-rows-2", photo: "order-2", texte: "items-center" },
+  trame: { fond: "#e8eff4", encre: "#193247", grille: "grid-cols-[3fr_2fr] gap-1", photo: "", texte: "" },
+  relief: { fond: "#ded8ce", encre: "#2e2a24", grille: "", photo: "absolute inset-y-2 left-2 w-3/4", texte: "ml-[42%] self-center bg-[#fffdf8]" },
+  perspective: { fond: "#f3efe6", encre: "#30283b", grille: "grid-cols-[3fr_2fr] gap-2", photo: "order-2 m-1 outline outline-offset-2", texte: "" },
+};
+
+function Miniature({ modele, teinte, boutons, photo }: { modele: string; teinte: string; boutons: string; photo?: string }) {
+  const image = photo ? `url(${JSON.stringify(photo)})` : undefined;
+  const fondPhoto = (couleur: string) => ({ backgroundColor: couleur, backgroundImage: image, backgroundSize: "cover", backgroundPosition: "center" });
   const trait = (w: string, h = 4, c = "rgba(255,255,255,.85)") => <span className="block rounded-full" style={{ width: w, height: h, background: c }} />;
+  const styles = MINIATURES[modele];
+  if (styles) {
+    return (
+      <span aria-hidden="true" className={`relative grid h-28 overflow-hidden rounded-lg border border-line p-2 ${styles.grille}`} style={{ background: styles.fond }}>
+        <span className={`min-h-4 ${styles.photo}`} style={fondPhoto(teinte)} />
+        <span className={`z-10 flex min-w-0 flex-col justify-center gap-1 p-1 ${styles.texte}`}>
+          {trait("85%", 6, styles.encre)}
+          {trait("58%", 6, styles.encre)}
+          {trait("38%", 5, boutons)}
+        </span>
+      </span>
+    );
+  }
+  if (modele === "heritage")
+    return (
+      <span aria-hidden="true" className="flex h-28 flex-col gap-1.5 overflow-hidden rounded-[3px] border border-[#95774f]/50 bg-[#f4f0e7] p-2">
+        <span className="flex items-center justify-between">{trait("30%", 4, "#252522")}{trait("14%", 6, boutons)}</span>
+        <span className="grid flex-1 grid-cols-2 gap-2">
+          <span className="flex flex-col justify-center gap-1">
+            {trait("80%", 8, "#252522")}
+            {trait("55%", 8, teinte)}
+            <span className="block h-px w-1/4 bg-[#95774f]" />
+            {trait("40%", 6, boutons)}
+          </span>
+          <span className="relative mr-1 mb-1">
+            <span className="absolute inset-0 translate-x-1 translate-y-1 border border-[#95774f]" />
+            <span className="absolute inset-0" style={fondPhoto(`color-mix(in srgb, ${teinte} 40%, #d9d2c3)`)} />
+          </span>
+        </span>
+        <span className="h-2" style={{ background: teinte }} />
+      </span>
+    );
   if (modele === "horizon")
     return (
-      <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-white p-2">
+      <span aria-hidden="true" className="flex h-28 flex-col gap-1.5 overflow-hidden rounded-xl border border-line bg-white p-2">
         <span className="flex items-center justify-between">{trait("30%", 4, "#152839")}{trait("14%", 6, boutons)}</span>
         <span className="relative grid flex-1 grid-cols-2 gap-2">
           <span className="flex flex-col justify-center gap-1">
@@ -1526,14 +1985,14 @@ function Miniature({ modele, teinte, boutons }: { modele: string; teinte: string
           </span>
           <span className="relative">
             <span className="absolute inset-0" style={{ background: teinte, clipPath: "polygon(18% 0, 100% 0, 100% 100%, 0 100%)", transform: "translateX(-6px)" }} />
-            <span className="absolute inset-0" style={{ background: `color-mix(in srgb, ${teinte} 35%, #c9d0d6)`, clipPath: "polygon(22% 0, 100% 0, 100% 100%, 6% 100%)" }} />
+            <span className="absolute inset-0" style={{ ...fondPhoto(`color-mix(in srgb, ${teinte} 35%, #c9d0d6)`), clipPath: "polygon(22% 0, 100% 0, 100% 100%, 6% 100%)" }} />
           </span>
         </span>
         <span className="h-2 rounded-sm bg-[#e9edf0]" />
       </span>
     );
   return (
-    <span aria-hidden="true" className="flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl p-2" style={{ background: `linear-gradient(160deg, ${teinte}, color-mix(in srgb, ${teinte} 60%, #000))` }}>
+    <span aria-hidden="true" className="flex h-28 flex-col gap-1.5 overflow-hidden rounded-xl p-2" style={{ ...fondPhoto(teinte), backgroundImage: image ? `linear-gradient(#10182088, #101820dd), ${image}` : undefined }}>
       <span className="flex items-center justify-between">{trait("30%")}{trait("14%", 6, boutons)}</span>
       <span className="flex flex-1 flex-col items-start justify-center gap-1">
         {trait("60%", 7)}

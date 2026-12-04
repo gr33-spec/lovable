@@ -4,11 +4,9 @@ import { Bell, Briefcase, CreditCard, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type NextAction } from "@/lib/api";
-import type { MesAchats } from "@/lib/achat-groupe";
 import type { AlerteVue } from "@/lib/missions";
-import { cleAFaire, prevenirLaCloche, type AFaire } from "@/lib/notifications";
+import { cleAFaire, EVENEMENT_CLOCHE, prevenirLaCloche, type AFaire } from "@/lib/notifications";
 import { useResource } from "@/lib/use-resource";
-import { actionsEnAttente } from "./achat-groupe";
 import { CARTE, EcranTitre, EtatEcran, GrandTitre, Puces } from "./ux-kit";
 
 /**
@@ -107,14 +105,13 @@ export function CentreNotifications() {
       Promise.all([
         api<{ items: AlerteVue[]; nonLues: number }>("/v1/alertes", { signal }),
         api<{ vues: string[]; masquees: string[] }>("/v1/alertes/a-faire", { signal }),
-        api<MesAchats>("/v1/achats-groupes", { signal }).catch(() => null),
         api<{ items: NextAction[] }>("/v1/next-actions", { signal }).catch(() => null),
-        api<{ items: AFaire[] }>("/v1/rapprochements/actions", { signal }).catch(() => null),
-      ]).then(([alertes, etats, mes, next, rap]) => ({
+        api<{ items: AFaire[] }>("/v1/questions-des-negoces", { signal }).catch(() => null),
+      ]).then(([alertes, etats, next, questions]) => ({
         alertes: alertes.items,
         etats,
         // Ce qui attend l'artisan existe ici même si un e-mail ou un push n'est jamais parti (« À faire » fait foi).
-        aFaire: [...actionsEnAttente(mes?.achats ?? [], next?.items ?? []), ...(rap?.items ?? [])] as AFaire[],
+        aFaire: [...actionsEnAttente(next?.items ?? []), ...(questions?.items ?? [])],
       })),
     [],
   );
@@ -222,5 +219,48 @@ export function CentreNotifications() {
         </div>
       ) : null}
     </>
+  );
+}
+
+/** Les actions qui attendent l'artisan : la prochaine action de chaque liste (cinq au plus). */
+export function actionsEnAttente(next: NextAction[]): AFaire[] {
+  return next.slice(0, 5).map((n) => ({ cle: `n-${n.projectId}`, texte: `${n.projectName} : ${n.label}`, href: `/chantiers/${n.projectId}#${n.target}` }));
+}
+
+/**
+ * La cloche en haut à droite : les mêmes actions que l'accueil, sur chaque écran ; un point jaune quand il y a du nouveau
+ * pas encore vu (Greg, 12 novembre 2026 : une action déjà vue ou retirée, une alerte lue, ne la rallument pas ; le serveur
+ * retient l'état, il tient après actualisation et sur un autre appareil).
+ */
+export function Cloche() {
+  const fetcher = useCallback(
+    (signal: AbortSignal) =>
+      Promise.all([
+        api<{ items: NextAction[] }>("/v1/next-actions", { signal }).catch(() => null),
+        api<{ nonLues: number }>("/v1/alertes", { signal }).catch(() => null),
+        api<{ vues: string[]; masquees: string[] }>("/v1/alertes/a-faire", { signal }).catch(() => null),
+        api<{ items: AFaire[] }>("/v1/questions-des-negoces", { signal }).catch(() => null),
+      ]),
+    [],
+  );
+  const { data, reload } = useResource(fetcher);
+  // L'écran « Notifications » prévient quand tout a été vu ou qu'une ligne est retirée ; au retour sur l'onglet aussi.
+  useEffect(() => {
+    const voir = () => document.visibilityState === "visible" && reload();
+    window.addEventListener(EVENEMENT_CLOCHE, reload);
+    document.addEventListener("visibilitychange", voir);
+    return () => {
+      window.removeEventListener(EVENEMENT_CLOCHE, reload);
+      document.removeEventListener("visibilitychange", voir);
+    };
+  }, [reload]);
+  const [next, alertes, etats, questions] = data ?? [null, null, null, null];
+  const connues = new Set([...(etats?.vues ?? []), ...(etats?.masquees ?? [])]);
+  const n = [...actionsEnAttente(next?.items ?? []), ...(questions?.items ?? [])].filter((a) => !connues.has(cleAFaire(a))).length + (alertes?.nonLues ?? 0);
+  return (
+    <Link href="/notifications" aria-label={n ? `Notifications : ${n} ${n > 1 ? "nouvelles" : "nouvelle"}` : "Notifications"} className="pressable bouton-nuit relative flex size-11 items-center justify-center rounded-full">
+      <Bell size={20} aria-hidden="true" />
+      {n ? <span aria-hidden="true" data-pastille="cloche" className="absolute top-1.5 right-1.5 size-3 rounded-full bg-accent ring-2 ring-surface" /> : null}
+    </Link>
   );
 }

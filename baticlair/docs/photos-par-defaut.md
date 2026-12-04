@@ -20,7 +20,7 @@ Greg, 17 novembre 2026. Chaque métier a une vraie photo de couverture, libre de
 
 | Photo | Ce qu'elle montre | Auteur | Licence | Source |
 |---|---|---|---|---|
-| `roofing` | Couverture en tuiles en cours : liteaux, tuiles en piles et pans déjà couverts | Hauserphoton | CC BY-SA 3.0 | [source](https://commons.wikimedia.org/wiki/File:Dachdeckerarbeiten.jpg) |
+| `roofing` | Longère bretonne en pierre, toit d'ardoise et lucarnes (29 novembre 2026 ; avant : un toit de tuiles en cours, Hauserphoton, CC BY-SA 3.0, Wikimedia Commons) | Pascal Bernardon | Licence Unsplash (usage commercial permis, crédit non exigé) | [source](https://unsplash.com/photos/Qv-JS6ROxno) |
 | `masonry` | Murs en parpaings montés sur soubassement en briques, extension en chantier | Kolforn | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:-2021-01-22_Cavity_wall_construction,_Trimingham,_Norfolk_(4).JPG) |
 | `drywall` | Cloisons en plaques de plâtre sur ossature métallique, joints enduits | Asurnipal | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:Dornbirn-Krankenhaus-Neubau-Operation-OP4-01.jpg) |
 | `painting` | Bac et rouleau de peinture sur bâche de protection, mur fraîchement peint | James Lee from Chester, NH, USA | CC BY 2.0 | [source](https://commons.wikimedia.org/wiki/File:Finish_Line_(4477301427).jpg) |
@@ -47,3 +47,46 @@ Greg, 17 novembre 2026. Chaque métier a une vraie photo de couverture, libre de
 | `neutre-4` | Maisons neuves terminées, enduit clair et toit en ardoise | Retired electrician | CC0 | [source](https://commons.wikimedia.org/wiki/File:Borovsky_district_-_Oct.2023_new_house_construction_(DXO).jpg) |
 
 Les candidates écartées et leurs raisons (visages, marques, pose douteuse) : gardées hors du dépôt, dans le rapport de recherche.
+
+
+## Réalisations d'exemple (Greg, 29 novembre 2026)
+
+Tant qu'un artisan n'a mis aucun chantier, l'aperçu de son site (éditeur, « Voir mon site ») montre deux ou trois chantiers de son métier, marqués « Exemple ». Ils ne sont JAMAIS publiés : à la publication, l'éditeur dit ce qui reste à remplacer, et le site en ligne ne montre que ce que l'artisan a rempli. Même chose pour la présentation « À propos » (texte d'exemple par métier, `PRESENTATIONS_EXEMPLE`).
+
+- Photos : Unsplash seulement (licence Unsplash : usage commercial permis, sans crédit obligatoire ; aucune photo « Unsplash+ »), aucune photo de Wikimedia, aucune photo générée par IA. Couvreurs : ardoise de style breton ; plus tard, selon la région.
+- Fichiers : `apps/web/public/site/exemples/<id>[-800].webp|avif` (1920 × 1440 au plus, 800 px). Code : `packages/domain/src/page-entreprise/realisations-exemple.ts`.
+- Métiers couverts pour l'instant : couverture, peinture, charpente, maçonnerie, carrelage, sols, plomberie, électricité, menuiserie, terrasse bois, cuisine. Les autres suivront.
+
+| Photo | Ce qu'elle montre | Auteur | Licence | Source |
+|---|---|---|---|---|
+| `roofing-1` | Réfection de la couverture en ardoise naturelle d'un manoir | Pascal Bernardon | Licence Unsplash | [source](https://unsplash.com/photos/I4blUoFvgMQ) · `images.unsplash.com/photo-1542321204-23959c19158b` |
+| `roofing-2` | Lucarnes et couverture en ardoise | Mark Stuckey | Licence Unsplash | [source](https://unsplash.com/photos/u7F0MrTkjSI) · `images.unsplash.com/photo-1789265176945-f8eda3e598a6` |
+| `roofing-3` | Toiture en ardoise d'une maison de maître | Pascal Bernardon | Licence Unsplash | [source](https://unsplash.com/photos/qu7WRIg2qdw) · `images.unsplash.com/photo-1542321204-2dba0ee7c39f` |
+| `painting-1` | Mur de séjour peint en bleu gris | Virender Singh | Licence Unsplash | [source](https://unsplash.com/s/photos/painted-living-room) · `images.unsplash.com/photo-1634638415860-cef1aafb60c4` |
+| `painting-2` | Séjour repeint en blanc, plafond et boiseries | Bailey Alexander | Licence Unsplash | [source](https://unsplash.com/s/photos/painted-living-room) · `images.unsplash.com/photo-1649083048269-8bfb755e7b87` |
+| `painting-3` | Pièce de vie, murs et plafonds en blanc mat | Point3D Commercial Imaging Ltd. | Licence Unsplash | [source](https://unsplash.com/s/photos/painted-living-room) · `images.unsplash.com/photo-1668911491756-efb778ca35a6` |
+| `carpentry-1` | Charpente neuve en bois | Nate Johnston | Licence Unsplash | [source](https://unsplash.com/s/photos/timber-roof-frame) · `images.unsplash.com/photo-1634255970497-78ffb2b08ae8` |
+| `carpentry-2` | Fermettes posées sur une maison neuve | Troy Mortier | Licence Unsplash | [source](https://unsplash.com/s/photos/timber-roof-frame) · `images.unsplash.com/photo-1676802037786-3697d60497ae` |
+| `carpentry-3` | Ossature et charpente bois | Salvador Rios | Licence Unsplash | [source](https://unsplash.com/s/photos/timber-roof-frame) · `images.unsplash.com/photo-1741916540147-9be1d2b20d32` |
+| `masonry-1` | Maison en pierre restaurée | Patrik Bloudek | Licence Unsplash | [source](https://unsplash.com/s/photos/stone-wall-house) · `images.unsplash.com/photo-1690450659154-241a8892d26d` |
+| `masonry-2` | Mur en pierres sèches | Bernd Dittrich | Licence Unsplash | [source](https://unsplash.com/s/photos/stone-wall-house) · `images.unsplash.com/photo-1648100897661-169908c085e3` |
+| `tiling-1` | Salle de bains en grands carreaux gris | Bilal Mansuri | Licence Unsplash | [source](https://unsplash.com/s/photos/modern-bathroom-tiles) · `images.unsplash.com/photo-1643949719317-4342d8d4031e` |
+| `tiling-2` | Salle de bains, faïence grand format | Ela De Pure | Licence Unsplash | [source](https://unsplash.com/s/photos/modern-bathroom-tiles) · `images.unsplash.com/photo-1753605788101-04d1e653e74a` |
+| `tiling-3` | Douche à l'italienne en carrelage effet marbre | Puscas Adryan | Licence Unsplash | [source](https://unsplash.com/s/photos/modern-bathroom-tiles) · `images.unsplash.com/photo-1744025098626-66c0b9cb1ba8` |
+| `flooring-1` | Parquet à bâtons rompus | Alex Cooper | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-floor-interior) · `images.unsplash.com/photo-1761053130711-2515ef532bb5` |
+| `flooring-2` | Séjour en parquet chêne | Julia | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-floor-interior) · `images.unsplash.com/photo-1598718544285-7180f670198b` |
+| `flooring-3` | Séjour en parquet clair | Sayless studios | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-floor-interior) · `images.unsplash.com/photo-1769736436809-eab3de70b175` |
+| `plumbing-1` | Salle d'eau refaite, meuble vasque et WC suspendu | serjan midili | Licence Unsplash | [source](https://unsplash.com/s/photos/plumber-bathroom) · `images.unsplash.com/photo-1661107259637-4e1c55462428` |
+| `plumbing-2` | Douche à l'italienne et WC | 99.films | Licence Unsplash | [source](https://unsplash.com/s/photos/plumber-bathroom) · `images.unsplash.com/photo-1587527901949-ab0341697c1e` |
+| `plumbing-3` | Salle de bains complète, douche et vasque | POOJAN THANEKAR | Licence Unsplash | [source](https://unsplash.com/s/photos/plumber-bathroom) · `images.unsplash.com/photo-1742134131017-44d377a611b1` |
+| `electrical-1` | Contrôle d'un tableau électrique | Toolmash Expo | Licence Unsplash | [source](https://unsplash.com/s/photos/electrician) · `images.unsplash.com/photo-1758101755915-462eddc23f57` |
+| `electrical-2` | Armoire électrique câblée | Raymond Sime | Licence Unsplash | [source](https://unsplash.com/s/photos/electrician) · `images.unsplash.com/photo-1780034766312-73825064806c` |
+| `electrical-3` | Tableau électrique : disjoncteurs et câblage | mostafa mahmoudi | Licence Unsplash | [source](https://unsplash.com/s/photos/electrician) · `images.unsplash.com/photo-1635335874521-7987db781153` |
+| `joinery-1` | Fenêtre et volets en bois | Waldemar Brandt | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-window-house) · `images.unsplash.com/photo-1565633114821-7448ef07c2c7` |
+| `joinery-2` | Fenêtre bois à petits carreaux et volets | Waldemar Brandt | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-window-house) · `images.unsplash.com/photo-1596916355321-0ba9de8bb6e9` |
+| `decking-1` | Terrasse bois en bordure de maison | Eli Chamoun | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-deck) · `images.unsplash.com/photo-1787491581050-46697aa48ab6` |
+| `decking-2` | Terrasse en lames de bois | Eli Chamoun | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-deck) · `images.unsplash.com/photo-1787491581115-1d9a0e9f11ec` |
+| `decking-3` | Terrasse bois avec garde-corps | Clay Banks | Licence Unsplash | [source](https://unsplash.com/s/photos/wooden-deck) · `images.unsplash.com/photo-1716904519810-349244919824` |
+| `kitchen-1` | Cuisine avec îlot en bois | Sosey Interiors | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1628797285815-453c1d0d21e3` |
+| `kitchen-2` | Cuisine blanche avec îlot central | Aaron Huber | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1507089947368-19c1da9775ae` |
+| `kitchen-3` | Cuisine rénovée, îlot et plan de travail | Smart Renovations | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1772016127953-19bb88908950` |

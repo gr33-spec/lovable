@@ -5,8 +5,8 @@ import { api, ApiError } from "./api";
 import { useResource } from "./use-resource";
 
 /**
- * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026, V5.2 validée) : les contrats de `/v1/ag`. Le réglage ACHATS_GROUPES_V1 coupé,
- * `/v1/ag/etat` répond 404 : l'ancien écran reste affiché, rien ne change.
+ * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026, V5.2 validée) : les contrats de `/v1/ag`. Le seul achat groupé depuis le
+ * 30 novembre 2026 (les anciens écrans sont supprimés).
  */
 export interface OptionV1 {
   valeur: string;
@@ -70,29 +70,6 @@ export interface AchatV1 {
   /** Mon besoin dans cet achat, si j'y suis déjà (onglet « Groupés » : « Voir » au lieu de « Rejoindre »). */
   monBesoinId?: string | null;
 }
-export interface OffreVueV1 {
-  fournisseur: string | null;
-  prixUnitaireHt: number | null;
-  livraisonHt: number | null;
-  tvaPct: number;
-  delai: string | null;
-  lieu: string | null;
-  paiement: string | null;
-  validite: string | null;
-  annulation: string | null;
-  complete: boolean;
-  manques: string[];
-  calcul: { produits: number; ht: number; tva: number; ttc: number; lignes: string[] } | null;
-  /** Greg, 14 novembre 2026 : « Commander à ce prix » est ouvert (offre complète, à examiner, adresse du fournisseur connue). */
-  acceptable: boolean;
-  /**
-   * Greg, 15 novembre 2026 : voir le négoce retenu et commander demande Pro, après la première commande groupée (offerte).
-   * Une phrase : le nom du négoce et le lieu sont masqués, « Commander » renvoie vers l'abonnement. Null : rien n'est bloqué.
-   */
-  paywall?: string | null;
-  /** Compte gratuit qui n'a encore rien commandé en achat groupé : cette commande est offerte. */
-  premiereOfferte?: boolean;
-}
 /** Une offre de session figée sur le besoin (Greg, 29 novembre 2026) : SES quantités seulement. */
 export interface OffrePersoV1 {
   lignes: { referenceId: string; libelle: string; quantite: number; uniteComparaison: string; prixUnitaireHt: number; totalHt: number; conditionnement: string; disponibilite: string }[];
@@ -143,13 +120,8 @@ export interface BesoinV1 {
   achat: AchatV1;
   /** Ce que les autres entreprises ont confirmé après ce besoin : « +750 pièces ». */
   depuisPublication?: { entreprises: number; quantite: string | null };
-  reconfirmerAvant: string | null;
-  offreAvant: string | null;
-  actions: { modifier: boolean; retirer: boolean; reconfirmer: boolean; confirmer: boolean; commander?: boolean; refuser?: boolean };
-  /** La décision de l'artisan sur l'offre : commandée (bon parti au fournisseur) ou refusée. */
-  decision?: { choix: "commandee" | "refusee"; le: string | null } | null;
+  actions: { modifier: boolean; retirer: boolean };
   avertissements: { modification: string; retrait: string } | null;
-  offre: OffreVueV1 | null;
   retrait: { le: string; motif: string; precision: string | null } | null;
   historique: { type: string; le: string; transmis: boolean }[];
 }
@@ -178,6 +150,8 @@ export interface LigneQuantitatifV1 {
   selectionnable: boolean;
   /** Déjà envoyé aux négoces : la question à laquelle répondre « oui » avant de cocher (16 novembre 2026). */
   confirmation?: string;
+  /** « À préciser » (29 novembre 2026) : les références du catalogue actif que la ligne peut devenir, à choisir d'abord. */
+  references?: { libelle: string; attributs: Record<string, string> }[];
 }
 
 /**
@@ -212,6 +186,8 @@ export const libelleLot = (id: string) => {
 
 export const CASE_UNE_LIGNE = (date: string) =>
   `Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Je la maintiendrai à jour jusqu'au ${date}. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale.`;
+/** Sessions (29 novembre 2026) : plus de date de besoin choisie, donc plus de date dans la case. */
+export const CASE_UNE_LIGNE_SESSION = "Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale.";
 export const CASE_PLUSIEURS_LIGNES = "Je confirme qu'il s'agit de besoins réels de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser séparément chaque offre finale.";
 export const PHRASE_ADRESSE_PRIVEE = "Ton adresse exacte n'est jamais montrée aux autres entreprises. Elles voient seulement la zone de regroupement.";
 export const SIGNATURE = "Mobiiz. Plus on est, moins on paie.";
@@ -238,6 +214,6 @@ export function useAgV1(): { etat: EtatV1 | null | undefined; recharger: () => v
     [],
   );
   const { data, error, reload, setData } = useResource<{ etat: EtatV1 | null }>(fetcher);
-  // Une panne de l'API n'allume jamais le nouveau parcours par erreur : l'ancien écran reste.
+  // Une panne de l'API : `null` (l'écran le dit et propose de réessayer).
   return { etat: error ? null : data === null ? undefined : data.etat, recharger: reload, setEtat: (e) => setData({ etat: e }) };
 }

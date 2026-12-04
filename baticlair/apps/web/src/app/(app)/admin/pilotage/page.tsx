@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CodeAdmin } from "@/components/code-admin";
-import { CoutIaGratuitsCarte, HypothesesCarte, InscriptionsCarte, ModeRegroupementCarte, NegocesAVerifierCarte } from "@/components/admin-hypotheses";
+import { CoutIaGratuitsCarte, HypothesesCarte, InscriptionsCarte, NegocesAVerifierCarte } from "@/components/admin-hypotheses";
 import { useCallback, useEffect, useState } from "react";
 import { BackButton, Button, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -24,10 +24,10 @@ interface Tableau {
   modeTexte?: string | null;
   demo?: boolean;
   chiffres: { cle: string; titre: string; valeur: string; detail: string; fleche: Fleche }[];
-  croissance: { visites: number; inscriptions: number; inscriptionsAvant: number; installations: number; essais: number; conversion: number | null };
+  croissance: { visites: number; inscriptions: number; inscriptionsAvant: number; installations: number };
   abonnes: { mensuels: number; annuels: number; partAnnuels: number | null; revenuMensuelRecurrent: number; encaisseCeMois: number };
-  fidelite: { desabonnements: number; tauxDesabonnement: number | null; aRisque: number; essaisCetteSemaine: number; paiementsEchoues: number };
-  activite: { listes: number; negoces: number; tauxReponse: number | null; commandes: number; economiesTotales: string };
+  fidelite: { desabonnements: number; tauxDesabonnement: number | null; aRisque: number; paiementsEchoues: number };
+  activite: { listes: number; negoces: number; tauxReponse: number | null; commandes: number };
   ia: { parJour: { jour: string; jetons: number; euros: number }[]; coutMoyenParDevis: number | null; seuilJour: number };
   rentabilite: { revenu: number; coutIa: number; services: number; resultat: number };
   apprentissage: { aValider: number; tauxDeCorrection: number | null };
@@ -39,7 +39,7 @@ interface Reglages {
   coutServicesMensuelEur: number;
   abonnement: { prixHtCentimes: number; prixAnnuelHtCentimes: number; tauxTva: number; joursEssaiApresResultats: number; joursEssaiSansDepot: number; joursGrace: number; joursRappelAnnuel: number };
 }
-type Detail = "a_risque" | "essais_semaine" | "paiements_echoues";
+type Detail = "a_risque" | "paiements_echoues";
 type Onglet = "faire" | "chiffres" | "reglages" | "test";
 
 const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError("internal_error", 500));
@@ -178,22 +178,10 @@ function Contenu() {
 
 /** Ce qui attend un geste de l'admin, avec son nombre ; « Rien à faire » quand tout est à jour. */
 function AFaire({ t }: { t: Tableau }) {
-  const chasseur = useCallback((signal: AbortSignal) => api<{ chasseur: boolean; aTraiter: number }>("/v1/chasseur/statut", { signal }), []);
-  const { data: ch } = useResource(chasseur);
   const [detail, setDetail] = useState<{ quoi: Detail; lignes: { entreprise: string; info: string }[] } | null>(null);
   const ouvrir = async (quoi: Detail) => setDetail(await api<{ quoi: Detail; lignes: { entreprise: string; info: string }[] }>(`/v1/admin/pilotage/detail/${quoi}`));
-  const aNegocier = ch?.aTraiter ?? 0;
   return (
     <div className="flex flex-col gap-6">
-      <Bloc titre="Regroupements à négocier" aide="Des artisans veulent acheter la même chose : appelle les négoces pour obtenir un prix de groupe.">
-        <Card className="flex items-center justify-between gap-3 p-4">
-          <span className="text-[16px] font-semibold">{aNegocier === 0 ? "Rien en attente." : `${aNegocier} en attente d'une offre`}</span>
-          <Link href="/admin/chasseur" className="pressable inline-flex min-h-12 items-center rounded-full bg-accent px-5 text-[15px] font-bold text-on-accent">
-            Y aller
-          </Link>
-        </Card>
-      </Bloc>
-
       <NegocesAVerifierCarte />
 
       <Apprentissage taux={t.apprentissage.tauxDeCorrection} />
@@ -201,7 +189,6 @@ function AFaire({ t }: { t: Tableau }) {
       <Bloc titre="Artisans à relancer" aide="Touche une ligne pour voir les noms et les appeler. L'ouverture est notée au journal.">
         <Liste>
           <Ligne titre="Cartes bancaires refusées" valeur={String(t.fidelite.paiementsEchoues)} onDetail={() => void ouvrir("paiements_echoues")} />
-          <Ligne titre="Essais qui finissent cette semaine" valeur={String(t.fidelite.essaisCetteSemaine)} onDetail={() => void ouvrir("essais_semaine")} />
           <Ligne titre="Pas venus depuis 30 jours" valeur={String(t.fidelite.aRisque)} onDetail={() => void ouvrir("a_risque")} />
         </Liste>
         {detail ? (
@@ -223,19 +210,13 @@ function AFaire({ t }: { t: Tableau }) {
         ) : null}
       </Bloc>
 
-      <Bloc titre="Les autres écrans" aide="Pour les commandes communes du mois et les négoces.">
+      <Bloc titre="Les autres écrans" aide="Supervision, achats groupés, signalements, e-mails.">
         <Card className="flex flex-col gap-1 p-2">
           <Link href="/admin/supervision" className="flex min-h-12 items-center justify-between rounded-xl px-3 text-[16px] font-semibold hover:bg-ground">
             Supervision : exceptions, familles, négoces <span aria-hidden="true">→</span>
           </Link>
-          <Link href="/admin/groupe" className="flex min-h-12 items-center justify-between rounded-xl px-3 text-[16px] font-semibold hover:bg-ground">
-            Commandes communes et négoces <span aria-hidden="true">→</span>
-          </Link>
-          <Link href="/admin/chasseur" className="flex min-h-12 items-center justify-between rounded-xl px-3 text-[16px] font-semibold hover:bg-ground">
-            Écran du chasseur d&apos;opportunités <span aria-hidden="true">→</span>
-          </Link>
-          <Link href="/admin/achats-groupes" className="flex min-h-12 items-center justify-between rounded-xl px-3 text-[16px] font-semibold hover:bg-ground">
-            Achats groupés <span aria-hidden="true">→</span>
+          <Link href="/admin/sessions-groupees" className="flex min-h-12 items-center justify-between rounded-xl px-3 text-[16px] font-semibold hover:bg-ground">
+            Achats groupés : catalogue et sessions <span aria-hidden="true">→</span>
           </Link>
           <Link href="/admin/signalements" className="flex min-h-12 items-center justify-between rounded-xl px-3 text-[16px] font-semibold hover:bg-ground">
             Signalements <span aria-hidden="true">→</span>
@@ -261,8 +242,6 @@ function Chiffres({ t }: { t: Tableau }) {
           <Ligne titre="Visites du site" valeur={String(t.croissance.visites)} />
           <Ligne titre={`Comptes créés (mois dernier : ${t.croissance.inscriptionsAvant})`} valeur={String(t.croissance.inscriptions)} />
           <Ligne titre="Ajoutés sur l'écran du téléphone" valeur={String(t.croissance.installations)} />
-          <Ligne titre="En période d'essai" valeur={String(t.croissance.essais)} />
-          <Ligne titre="Essais qui finissent par payer" valeur={pct(t.croissance.conversion)} />
         </Liste>
       </Bloc>
 
@@ -288,7 +267,6 @@ function Chiffres({ t }: { t: Tableau }) {
           <Ligne titre="Négoces inscrits" valeur={String(t.activite.negoces)} />
           <Ligne titre="Négoces qui répondent" valeur={pct(t.activite.tauxReponse)} />
           <Ligne titre="Commandes passées" valeur={String(t.activite.commandes)} />
-          <Ligne titre="Argent économisé par les artisans" valeur={t.activite.economiesTotales} />
         </Liste>
       </Bloc>
 
@@ -331,7 +309,6 @@ function Chiffres({ t }: { t: Tableau }) {
 function ReglagesOnglet({ t }: { t: Tableau }) {
   return (
     <div className="flex flex-col gap-6">
-      <ModeRegroupementCarte />
       <InscriptionsCarte />
       <ReglagesCarte />
       <Bloc titre="Qui est venu ici" aide="Les 10 dernières visites de l'espace admin, pour la sécurité.">
@@ -400,8 +377,6 @@ function ReglagesCarte() {
         {champ("Prix au mois", "en € hors taxes", a.prixHtCentimes / 100, (n) => majA({ prixHtCentimes: Math.round(n * 100) }), 0.5)}
         {champ("Prix à l'année", "en € hors taxes", a.prixAnnuelHtCentimes / 100, (n) => majA({ prixAnnuelHtCentimes: Math.round(n * 100) }), 1)}
         {champ("Rappel avant de renouveler l'année", "en jours", a.joursRappelAnnuel, (n) => majA({ joursRappelAnnuel: n }))}
-        {champ("Essai gratuit après les premiers prix", "en jours", a.joursEssaiApresResultats, (n) => majA({ joursEssaiApresResultats: n }))}
-        {champ("Essai gratuit au plus, sans liste", "en jours", a.joursEssaiSansDepot, (n) => majA({ joursEssaiSansDepot: n }))}
         {champ("Délai après une carte refusée", "en jours, avant de couper", a.joursGrace, (n) => majA({ joursGrace: n }))}
         {champ("Alerte si l'IA coûte plus de", "en € par jour", data.seuilIaJourEur, (n) => setData({ ...data, seuilIaJourEur: n }), 0.5)}
         {champ("Coût de l'hébergement", "en € par mois", data.coutServicesMensuelEur, (n) => setData({ ...data, coutServicesMensuelEur: n }))}
@@ -428,11 +403,6 @@ function ReglagesCarte() {
  * comptes (`@demo.mobiiz.fr`) sont exclus des chiffres ; chaque geste est journalisé ; « Tout effacer » les retire.
  */
 const GESTES = [
-  { geste: "jeu", label: "Créer un jeu de test", aide: "Ajoute de faux artisans et de faux négoces pour essayer.", fait: (r: Record<string, number>) => `${r.artisans} faux artisans et ${r.negoces} faux négoces dans le 22 (un généraliste, deux spécialistes), ${r.lignes} lignes déposées.${r.pourToi ? " Ta liste de démonstration (couverture et placo) est dans la commande." : ""}${r.negocies ? " Deux regroupements négociés (ardoise avec offre, zinc en collecte) sont dans Regroupements et sur l'écran du chasseur." : ""}` },
-  { geste: "cloturer", label: "Clôturer maintenant", aide: "Fait comme si la date de la commande du mois était passée.", fait: (r: Record<string, number>) => `${r.clos} commande close, ${r.grillesEnvoyees} grilles envoyées aux négoces.` },
-  { geste: "repondre", label: "Faire répondre les négoces", aide: "Les faux négoces donnent des prix inventés.", fait: (r: Record<string, number>) => `${r.reponses} négoces ont répondu (prix fictifs).` },
-  { geste: "publier", label: "Publier les résultats", aide: "Les artisans voient les prix.", fait: (r: Record<string, number>) => `${r.resultats} résultat publié : les artisans sont prévenus.` },
-  { geste: "finir-essai", label: "Finir l'essai", aide: "Pour voir l'écran de fin d'essai sur ton compte.", fait: () => "Ton essai est terminé : l'écran de fin d'essai s'affiche." },
   { geste: "echec-paiement", label: "Simuler un échec de paiement", aide: "Pour voir ce qui se passe quand une carte est refusée.", fait: () => "Le prochain paiement de ton compte échoue : 7 jours de grâce." },
   { geste: "purger-recettes", label: "Purger les recettes", aide: "Retire les faux négoces laissés par les tests automatiques.", fait: (r: Record<string, number>) => `${r.negoces} faux négoces des recettes retirés (ceux de la démo restent).` },
 ] as const;
@@ -454,23 +424,20 @@ function DemoCarte() {
     }
   }
   return (
-    <Bloc titre="Essayer sans attendre" aide="Seulement sur le site de test. Les faux comptes ne comptent dans aucun chiffre. Fais les étapes dans l'ordre." label="Démo">
+    <Bloc titre="Essayer sans attendre" aide="Seulement sur le site de test. Ton abonnement de test et les faux négoces des recettes." label="Démo">
       <Card className="flex flex-col gap-3 p-4">
         {message ? <p role="status" className="rounded-xl bg-ok-bg p-3 text-[14px] font-semibold text-ok">{message}</p> : null}
         {error ? <ErrorNotice error={error} /> : null}
         <ol className="flex flex-col gap-3">
-          {GESTES.map((g, i) => (
+          {GESTES.map((g) => (
             <li key={g.geste} className="flex flex-col gap-1">
               <Button variant="secondary" pending={pending === g.geste} disabled={pending !== null} onClick={() => void faire(g.geste, () => api(`/v1/admin/pilotage/demo/${g.geste}`, { method: "POST" }), g.fait)}>
-                {`${i + 1}. ${g.label}`}
+                {g.label}
               </Button>
               <span className="px-1 text-[13px] text-muted">{g.aide}</span>
             </li>
           ))}
         </ol>
-        <Button variant="secondary" pending={pending === "effacer"} disabled={pending !== null} onClick={() => void faire("effacer", () => api("/v1/admin/pilotage/demo", { method: "DELETE" }), (r) => `Effacé : ${r.artisans} faux artisans, ${r.negoces} faux négoces.`)}>
-          Tout effacer
-        </Button>
       </Card>
     </Bloc>
   );

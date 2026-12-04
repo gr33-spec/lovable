@@ -12,6 +12,18 @@ Chaque discussion écrit ici ce qu'elle touche, et lit ce que les autres touchen
 > « Couleurs ». Limites : pas d'initiative sur les prix, les tarifs, les règles de calcul du quantitatif, la sécurité, la prod
 > ou les dépenses. Là, tu proposes et Greg arbitre. (Aussi en tête de CLAUDE.md.)
 
+> **RÈGLE PERMANENTE (Greg, 4 décembre 2026, après le passage de Codex) : SEUL CLAUDE CODE POUSSE SUR LA BRANCHE DE TEST.**
+> Aucun commit signé par un autre outil (Codex ou autre) sur `claude/saas-achat-artisans-prompt-1lyihx` ; chaque commit a
+> pour auteur le compte GitHub de Greg (`gr33-spec`), comme le pose le hook de démarrage. Un autre outil travaille sur sa
+> propre branche, et c'est une discussion Claude Code qui vérifie, passe la chaîne complète et intègre. Aucun autre outil
+> n'a d'accès à Vercel ni à Neon. (Les 12 commits de Codex du 2 et 3 décembre, signés « Codex », sont repris tels quels.)
+
+> **RÈGLE PERMANENTE POUR TOUTES LES DISCUSSIONS (Greg, 29 novembre 2026) : À CHAQUE CHANGEMENT DE RÈGLE, L'ANCIEN
+> DISPARAÎT.** Quand une règle change, chercher et supprimer TOUS les anciens chemins (écrans, boutons, liens, e-mails, routes
+> de l'API, tâches planifiées, admin), et le prouver dans le compte rendu par une liste « Ancien supprimé ». Un test vérifie
+> que l'ancien n'est plus accessible. Premier audit : `baticlair/docs/anciens-chemins-2026-11-29.md`. (Aussi en tête de
+> CLAUDE.md.)
+
 ## Discussion « messagerie / Mon site » (session_0188g8PcmvctNcTq82VPRdt3), 22 novembre 2026
 - Écran de la liste de matériaux (`apps/web/src/components/supply-list.tsx`, écran « Fournitures ») : JE N'Y TOUCHE PAS.
   L'apparence (maquette « Fournitures » de Greg, `maquettes/fournitures-greg-2026-11-22.png`), la flèche du calcul et
@@ -256,3 +268,28 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
   cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
 - **LIBRE** (29 novembre 2026, banc du calcul, session_01Pqq8eTHwaxSuJqVpH5b8Ut) : fiche chantier (un seul chemin, une
   info donnée jamais redemandée, contrôle final) en ligne, site et API au commit 17c41c911. La branche de test est libre.
+- **JE POUSSE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : Mon site téléphone (plein écran, chantiers en fiche), carte « Mon site » de l'accueil, sites d'exemple, relance et purge des sessions groupées, catalogue de lancement et « Articles les plus fréquents ». Chaîne complète en cours.
+- **LIBRE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : 0ce8e662 poussé, chaîne complète verte, site et API servent 0ce8e662. À toi, « parrainage » (tes deux commits de COORDINATION sont fusionnés). Je reprendrai la main ensuite pour le groupé « catalogue seulement » et l'audit des anciens chemins.
+- **JE POUSSE** (29 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : structure du parrainage (programme
+  fermé), code gardé 30 jours, registre Stripe et remboursements, correctif de session ; fusionné avec 0e1aa193, chaîne
+  complète verte. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (29 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : b900546d poussé, chaîne complète verte,
+  site et API servent b900546d. La branche de test est libre.
+- **JE POUSSE** (29 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : groupé « catalogue seulement » (seul le catalogue actif se groupe, « Préciser » avant de cocher, message quand rien n'est éligible) et audit des anciens chemins (`baticlair/docs/anciens-chemins-2026-11-29.md`). Règle permanente « l'ancien disparaît » ajoutée en tête. Chaîne complète en cours.
+- **LIBRE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : 68c9ae95 poussé (groupé « catalogue seulement », audit des anciens chemins, parrainage fusionné), chaîne complète verte, site et API servent 68c9ae95.
+- **JE POUSSE** (30 novembre 2026, « quantitatif / cerveau », session_01Pqq8eTHwaxSuJqVpH5b8Ut) : contrôle avant envoi sur tous les chemins (« Envoyer une partie », envoi et renvoi à un négoce, PDF), carte « À régler avant l'envoi » sur la liste, choix d'un doute en vrais boutons ; fusionné avec 8a2f3850, chaîne complète verte. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (30 novembre 2026, « quantitatif / cerveau », session_01Pqq8eTHwaxSuJqVpH5b8Ut) : bf175ea3 poussé (contrôle avant envoi sur tous les chemins, carte « À régler avant l'envoi », doutes en boutons), chaîne complète verte, site et API servent bf175ea3. La branche de test est libre.
+- **JE POUSSE** (30 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : MISE-EN-PROD, étape 13, les six
+  événements du webhook Stripe de production en clair (dont `charge.refunded`). Texte seul. « LIBRE » après /version.
+- **LIBRE** (30 novembre 2026, « parrainage », session_01Pqq8eRsWNdQEBSRxcKPpzH) : 1c6c0c6c poussé (texte seul), site et API
+  servent 1c6c0c6c. La branche de test est libre.
+- **Retouche hors de mon périmètre, signalée** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : suppression des anciens groupés (accord de Greg). Dans `baticlair/apps/web/src/components/supply-list.tsx`, seuls les blocs de l'ancien groupé sont retirés (`groupe`, `groupeFerme`, `pourGroupe`, `mois`, le lien `/groupe`) ; dans `project-takeoff.tsx`, le code du groupé, de « Ton quantitatif est prêt » et du rapprochement est retiré, la section « Achats groupés » (« Ajouter aux achats groupés ») reste toujours là. Rien du calcul, des questions, des suggestions ni de la conversation du quantitatif n'est touché.
+- **JE POUSSE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : anciens groupés supprimés pour de bon (code, écrans, routes, tâches planifiées, tests, données du site de test), groupé par sessions toujours allumé ; « Mon site » : boutons premium et modèle Héritage. Chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : 2f3ce18e poussé (anciens groupés supprimés pour de bon, groupé par sessions toujours allumé, essai de l'ancien mode retiré de l'écran ; « Mon site » : boutons premium et modèle Héritage), chaîne complète verte, site et API servent 2f3ce18e. La branche de test est libre.
+- **JE POUSSE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : case « J'accepte les conditions » sur la page de chiffrage du négoce (redemandée à chaque version majeure), admin sans les lignes d'essai. Chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : b8c09ced poussé (case « J'accepte les conditions » sur la page de chiffrage du négoce ; admin sans les lignes d'essai ; groupé sans conditionnement écrit par Mobiiz, l'ardoise en ardoises), chaîne complète verte, site et API servent b8c09ced. La branche de test est libre. Pour le banc : inventaire des conditionnements en dur du catalogue et des tiroirs dans `baticlair/docs/conditionnements-inventaire-2026-11-30.md` (rien du moteur touché).
+- **JE POUSSE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : décors sans conditionnement chiffré (dessin de l'accueil, chantier d'exemple). Chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (30 novembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : 43ba7c90 poussé (décors sans conditionnement chiffré), chaîne complète verte, site et API servent 43ba7c90. La branche de test est libre.
+- **JE POUSSE** (4 décembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : reprise après Codex (7d3b86f vérifié, chaîne complète verte) et deux notes (seul Claude Code pousse ; auteur des commits avant le dépôt privé). « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.
+- **LIBRE** (4 décembre 2026, « messagerie / Mon site », session_0188g8PcmvctNcTq82VPRdt3) : 18fe387f poussé (reprise de 7d3b86f de Codex, chaîne complète verte : 318 parcours, 107 groupés), site et API servent 18fe387f. Retour arrière possible sur 509a5a6f. La branche de test est libre.
+- **JE POUSSE** (4 décembre 2026, « reprise du quantitatif », session_01Pqq8eTTYn5JndM5gS15GiQ) : faux couvreur G1 8,5, G2 8, D46 8 (taille des crochets écrite jamais demandée, un seul faîtage pour deux pans, gouttière jamais comptée deux fois, « fond » = talon). Fusion de la branche de test et chaîne complète en cours. « LIBRE » écrit ici après /version. Ne poussez pas d'ici là.

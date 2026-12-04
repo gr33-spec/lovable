@@ -1,4 +1,4 @@
-import { coutIaTropHaut, indicateursDuMois, referenceStricte, uniteRepere, zoneDuCodePostal, ALERTE_COUT_IA_GRATUIT_USD, type ComptesDuMois, type IndicateursDuMois } from "@baticlair/domain";
+import { coutIaTropHaut, indicateursDuMois, zoneDuCodePostal, ALERTE_COUT_IA_GRATUIT_USD, type ComptesDuMois, type IndicateursDuMois } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { emailsDemo } from "../../../platform/demo-domaine.js";
 import { CLE_INSCRIPTIONS_FERMEES } from "../../identity/index.js";
@@ -59,7 +59,7 @@ export class HypothesesService {
       };
       for (const z of new Set(zones.values())) compte(z);
 
-      // 1. Les réponses des négoces : perso (lien de chiffrage) et groupe (grilles).
+      // 1. Les réponses des négoces aux demandes de prix (lien de chiffrage).
       const envois = await this.prisma.priceRequestRecipient.findMany({ where: { sentAt: { gte: de, lt: a }, priceRequest: { but: { not: null } } }, select: { sentAt: true, reponduLe: true, priceRequest: { select: { companyId: true } } } });
       for (const e of envois) {
         const z = zones.get(e.priceRequest.companyId);
@@ -69,15 +69,6 @@ export class HypothesesService {
         if (e.reponduLe) {
           c.reponsesPerso++;
           (c.delaisPersoHeures as number[]).push((e.reponduLe.getTime() - e.sentAt!.getTime()) / HEURE);
-        }
-      }
-      const grilles = await this.prisma.grilleNegoce.findMany({ where: { createdAt: { gte: de, lt: a } }, select: { createdAt: true, deposeLe: true, cycle: { select: { zone: true } } } });
-      for (const g of grilles) {
-        const c = compte(g.cycle.zone);
-        c.consultationsGroupe++;
-        if (g.deposeLe) {
-          c.reponsesGroupe++;
-          (c.delaisGroupeHeures as number[]).push((g.deposeLe.getTime() - g.createdAt.getTime()) / HEURE);
         }
       }
 
@@ -104,29 +95,6 @@ export class HypothesesService {
         for (const [companyId, z] of zones) if ((await this.droits.droits(companyId)).formule === "gratuit") compte(z).artisansGratuits++;
       }
 
-      // 4. Les regroupements et l'écart prix groupe / dernier prix perso.
-      const cycles = await this.prisma.cycleCommande.findMany({
-        where: { famille: { not: "toutes" }, createdAt: { gte: de, lt: a } },
-        select: { id: true, zone: true, statutVolume: true, closLe: true, retenuId: true, besoins: { select: { id: true }, take: 1 }, grilles: { select: { negoceId: true, prix: true } }, choix: { where: { commandeLe: { not: null } }, select: { companyId: true, negoceId: true } } },
-      });
-      for (const cy of cycles) {
-        const c = compte(cy.zone);
-        if (cy.besoins.length) c.regroupementsFormes++;
-        if (cy.closLe && cy.statutVolume !== "non_consulte" && cy.grilles.length) c.regroupementsConsultes++;
-        if (cy.choix.length) c.regroupementsCommandes++;
-        for (const ch of cy.choix) {
-          const grille = cy.grilles.find((g) => g.negoceId === ch.negoceId);
-          const prix = (grille?.prix as Record<string, number> | null) ?? {};
-          const dernier = await this.demandes.dernierPrixPour(ch.companyId);
-          const besoins = await this.prisma.besoin.findMany({ where: { cycleId: cy.id, companyId: ch.companyId }, select: { designation: true, cle: true, unite: true } });
-          for (const b of besoins) {
-            const pu = Object.entries(prix).find(([k]) => k.startsWith(`${b.cle}#`))?.[1];
-            const r = referenceStricte(b.designation);
-            const perso = r.ok ? dernier(r.reference.cle, uniteRepere(b.unite)) : null;
-            if (pu !== undefined && perso) (c.ecartsPrixGroupe as number[]).push((pu - perso) / perso);
-          }
-        }
-      }
       sorties.push(...[...parZone.values()].map(indicateursDuMois));
     }
     return { mois: sorties };

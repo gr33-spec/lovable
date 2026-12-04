@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import { filtreVisiteurs } from "../../../platform/demo-domaine.js";
-import { gardeCommandeSeule } from "../../../platform/cycle/lignes.js";
 import {
   ACCORD_IDENTITE,
   BUTS_DEMANDE,
@@ -36,6 +35,8 @@ import {
   type LigneDemandee,
   type PrixRecu,
   type ReponseNegocePerso,
+  CONDITIONS_NEGOCE_VERSION,
+  conditionsNegoceAJour,
 } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -109,7 +110,8 @@ export class DemandePersoService {
     private readonly droits: Pick<DroitsService, "exiger" | "droits">,
     private readonly inviter: (negoce: { id: string; email: string; siret: string | null; nom: string; compteId: string | null }, o?: { sansEmail?: boolean }) => Promise<string>,
     private readonly mailer: TransactionalEmailSender,
-    private readonly cfg: { webAppUrl: string },
+    /** `lienStop` : le lien « Ne plus recevoir ces e-mails » (RGPD, en bas de chaque e-mail ; absent en test unitaire). */
+    private readonly cfg: { webAppUrl: string; lienStop?: (companyId: string) => string },
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -316,6 +318,19 @@ export class DemandePersoService {
    * Les négoces de cette demande qui n'ont jamais répondu sur Mobiiz et que l'artisan n'a pas déjà prévenus : l'écran
    * « Préviens ton négoce » (appeler, SMS prérempli, « Je l'ai déjà prévenu »). Il disparaît dès que le négoce a répondu.
    */
+  /**
+   * LES QUESTIONS DES NÉGOCES EN ATTENTE (parcours du négoce, 6 novembre 2026) : un négoce demande une précision, l'artisan
+   * n'a pas encore répondu ; l'accueil et les notifications le disent, avec le lien vers le suivi du chantier.
+   */
+  async questionsEnAttente(tenant: TenantContext): Promise<{ items: { cle: string; texte: string; href: string }[] }> {
+    const questions = await this.prisma.priceRequestRecipient.findMany({
+      where: { precisionQuestion: { not: null }, precisionReponse: null, priceRequest: { companyId: tenant.companyId } },
+      select: { id: true, supplier: { select: { name: true } }, priceRequest: { select: { projectId: true } } },
+      take: 10,
+    });
+    return { items: questions.map((q) => ({ cle: `precision:${q.id}`, texte: `${q.supplier.name} a besoin d'une précision`, href: `/chantiers/${q.priceRequest.projectId}?onglet=suivi` })) };
+  }
+
   async aPrevenir(tenant: TenantContext, requestId: string) {
     const d = await this.demandeDe(tenant, requestId);
     const sms = previensSms(await this.adresseEnvoi(tenant.companyId).catch(() => null));
@@ -341,7 +356,7 @@ export class DemandePersoService {
 
   /* ---------------------------------------------------------------------------------------------- la commande (artisan) */
 
-  async commander(tenant: TenantContext, requestId: string, recipientId: string, options: { retirerDesGroupes?: boolean; /** La date de livraison souhaitée (AAAA-MM-JJ), choisie par l'artisan (16 novembre 2026). */ livraisonSouhaitee?: string | null } = {}) {
+  async commander(tenant: TenantContext, requestId: string, recipientId: string, options: { /** La date de livraison souhaitée (AAAA-MM-JJ), choisie par l'artisan (16 novembre 2026). */ livraisonSouhaitee?: string | null } = {}) {
     assertCanWrite(tenant);
     const d = await this.demandeDe(tenant, requestId);
     // Une date de livraison souhaitée ne peut pas être passée (jour de Paris).
@@ -357,9 +372,6 @@ export class DemandePersoService {
     if (!r || (!chiffre && r.status !== "received")) throw validationFailed("No offer from this supplier", { reason: "sans_offre" });
     const maintenant = this.now();
     if (chiffre && !offreValide(r.reponduLe!, r.validiteJours ?? VALIDITE_MIN_JOURS, maintenant)) throw new DomainError("conflict", "Offer expired", { reason: "offre_expiree" });
-    // Le cycle de vie (§19) : pas de double commande avec un achat groupé ; une ligne tenue par un achat groupé ouvert
-    // n'en sort que sur le geste explicite de l'artisan.
-    await gardeCommandeSeule(this.prisma, tenant.companyId, d.projectId, d.itemKeys.length ? d.itemKeys : null, { retirerDesGroupes: options.retirerDesGroupes }, maintenant);
     const prix = (chiffre ? r.prix : {}) as Record<string, number>;
     const toutes = this.lignes(d.lines).filter((l) => l.quantite > 0);
     const lignes = chiffre ? toutes.filter((l) => prix[l.cle] !== undefined) : toutes;
@@ -505,6 +517,20 @@ export class DemandePersoService {
     return r;
   }
 
+  /**
+   * LES CONDITIONS SUR LA PAGE DE CHIFFRAGE (Greg, 30 novembre 2026) : une case obligatoire « J'accepte les conditions »,
+   * redemandée à chaque version majeure (`CONDITIONS_NEGOCE_MAJEURE`). Avant : vérifiées seulement au dépôt d'une grille
+   * de l'ancien groupé (supprimé), donc plus nulle part. Une acceptation à jour, sur cette page ou dans l'espace négoce,
+   * vaut pour toutes les demandes de cette adresse ; l'e-mail n'est gardé que par son empreinte.
+   */
+  private async conditionsAJour(email: string): Promise<boolean> {
+    const e = email.trim().toLowerCase();
+    const faites = await this.prisma.acceptationConditionsNegoce.findMany({ where: { emailHash: createHash("sha256").update(e).digest("hex") }, select: { version: true } });
+    if (faites.some((a) => conditionsNegoceAJour(a.version))) return true;
+    const compte = await this.prisma.compteNegoce.findFirst({ where: { email: { equals: e, mode: "insensitive" } }, select: { conditionsVersion: true } });
+    return conditionsNegoceAJour(compte?.conditionsVersion);
+  }
+
   /** Ce que voit le négoce : le nom de l'artisan (il a donné son accord), la liste, la ville de livraison ; jamais un prix d'un autre. */
   async page(jeton: string) {
     const r = await this.parJeton(jeton);
@@ -527,6 +553,7 @@ export class DemandePersoService {
       vaRepondre: r.intention === "repondra" && !r.reponduLe && !r.refuseLe,
       refusMotif: r.refuseLe ? r.refusMotif : null,
       precision: r.precisionQuestion ? { question: r.precisionQuestion, reponse: r.precisionReponse, repondueLe: r.precisionRepondueLe } : null,
+      conditions: { version: CONDITIONS_NEGOCE_VERSION, aAccepter: !(await this.conditionsAJour(r.supplier.email)) },
     };
   }
 
@@ -612,7 +639,7 @@ export class DemandePersoService {
       await signalerException(this.prisma, { type: "prix_incoherent", cle: recipientId, titre: `Prix très éloignés des autres offres chez ${nom}`, detail: ecarts.map((l) => `${l.designation} : ${prix[l.cle]} € HT`).slice(0, 10).join(" ; "), companyId });
   }
 
-  async chiffrer(jeton: string, body: { prix: Record<string, number>; livraisonHt: number; delaiJours: number | null; validiteJours: number; livraisons?: "unique" | "plusieurs" | null; minimumCommandeHt?: number | null; dechargement?: string | null }) {
+  async chiffrer(jeton: string, body: { prix: Record<string, number>; livraisonHt: number; delaiJours: number | null; validiteJours: number; livraisons?: "unique" | "plusieurs" | null; minimumCommandeHt?: number | null; dechargement?: string | null; conditionsAcceptees?: boolean }) {
     const r = await this.parJeton(jeton);
     const d = r.priceRequest;
     const maintenant = this.now();
@@ -623,6 +650,11 @@ export class DemandePersoService {
     const prix = Object.fromEntries(Object.entries(body.prix).filter(([k, v]) => cles.has(k) && Number.isFinite(v) && v >= 0));
     // Une grille partielle est acceptée ; une réponse vide, non.
     if (Object.keys(prix).length === 0) throw validationFailed("At least one price", { reason: "aucun_prix" });
+    // La case des conditions : obligatoire tant que la version majeure n'est pas acceptée par cette adresse.
+    if (!(await this.conditionsAJour(r.supplier.email))) {
+      if (body.conditionsAcceptees !== true) throw validationFailed("Conditions must be accepted", { reason: "conditions_a_accepter", version: CONDITIONS_NEGOCE_VERSION });
+      await this.prisma.acceptationConditionsNegoce.create({ data: { emailHash: createHash("sha256").update(r.supplier.email.trim().toLowerCase()).digest("hex"), version: CONDITIONS_NEGOCE_VERSION, accepteLe: maintenant, source: "chiffrage" } });
+    }
     const premiere = !r.reponduLe;
     await this.prisma.priceRequestRecipient.update({
       where: { id: r.id },
@@ -653,7 +685,7 @@ export class DemandePersoService {
       await this.mailer.send({
         to: emailArtisan,
         subject: `${r.supplier.name} a chiffré ta demande`,
-        text: ["Bonjour,", "", `${r.supplier.name} vient de chiffrer ta demande. Compare les offres livraison comprise et commande d'un clic :`, `${this.cfg.webAppUrl}/chantiers/${d.projectId}`, "", NOM_APP].join("\n"),
+        text: ["Bonjour,", "", `${r.supplier.name} vient de chiffrer ta demande. Compare les offres livraison comprise et commande d'un clic :`, `${this.cfg.webAppUrl}/chantiers/${d.projectId}`, "", NOM_APP, ...(this.cfg.lienStop ? ["", `Ne plus recevoir ces e-mails : ${this.cfg.lienStop(d.company.id)}`] : [])].join("\n"),
       }).catch(() => undefined);
     return { fait: true, compte: premiere ? await this.invitationCompte(r.supplier, d.company.address, d.project.address).catch(() => null) : null };
   }
@@ -827,16 +859,6 @@ export class DemandePersoService {
         if (l) prix.push({ designation: l.designation, unite: l.unite, prixHt: pu, negoce: r.supplier.name, date: r.commandeLe ?? r.reponduLe!, source: r.commandeLe ? "paye" : "recu" });
       }
     }
-    // Achat groupé par métier (27 octobre 2026, point 20) : le prix de chaque ligne commandée va dans « Mes prix ».
-    const groupes = await this.prisma.besoinNegocie.findMany({ where: { companyId, statut: "accepte", consultationCommandeId: { not: null } }, select: { accepteLe: true, consultationCommandeId: true, lignes: { select: { cle: true, libelle: true, unite: true } } } });
-    for (const g of groupes) {
-      const c = await this.prisma.consultationAchatGroupe.findUnique({ where: { id: g.consultationCommandeId! }, select: { nom: true, prixLignes: true, prixCorriges: true } });
-      const effectifs = { ...((c?.prixLignes as Record<string, number | null> | null) ?? {}), ...((c?.prixCorriges as Record<string, number | null> | null) ?? {}) };
-      for (const l of g.lignes) {
-        const p = effectifs[l.cle];
-        if (typeof p === "number") prix.push({ designation: l.libelle, unite: l.unite, prixHt: p, negoce: c?.nom ?? "", date: g.accepteLe ?? new Date(0), source: "paye" });
-      }
-    }
     return prix;
   }
 
@@ -864,14 +886,10 @@ export class DemandePersoService {
     if (!compte) throw notFound("Account");
     const negoces = await this.prisma.negoce.findMany({ where: { compteId }, select: { id: true } });
     const ids = negoces.map((n) => n.id);
-    const [perso, grilles, choix] = await Promise.all([
-      this.prisma.priceRequestRecipient.findMany({
-        where: { OR: [{ negoceId: { in: ids } }, { supplier: { email: { equals: compte.email, mode: "insensitive" } } }], status: { not: "to_send" } },
-        select: { reponduLe: true, commandeLe: true, prix: true, livraisonHt: true, priceRequest: { select: { lines: true } } },
-      }),
-      this.prisma.grilleNegoce.findMany({ where: { negoceId: { in: ids } }, select: { deposeLe: true } }),
-      this.prisma.choixArtisan.findMany({ where: { commandeLe: { not: null } }, select: { negoceId: true, totalHt: true, parts: true } }),
-    ]);
+    const perso = await this.prisma.priceRequestRecipient.findMany({
+      where: { OR: [{ negoceId: { in: ids } }, { supplier: { email: { equals: compte.email, mode: "insensitive" } } }], status: { not: "to_send" } },
+      select: { reponduLe: true, commandeLe: true, prix: true, livraisonHt: true, priceRequest: { select: { lines: true } } },
+    });
     let ca = 0;
     let gagnees = 0;
     for (const r of perso.filter((p) => p.commandeLe)) {
@@ -879,12 +897,6 @@ export class DemandePersoService {
       const prix = (r.prix as Record<string, number> | null) ?? {};
       ca += this.lignes(r.priceRequest.lines).reduce((s, l) => s + (prix[l.cle] ?? 0) * l.quantite, 0) + Number(r.livraisonHt ?? 0);
     }
-    for (const c of choix) {
-      const parts = (c.parts as { negoceId: string; totalHt: number }[] | null) ?? null;
-      const miennes: number[] = parts ? parts.filter((p) => ids.includes(p.negoceId)).map((p) => Number(p.totalHt)) : ids.includes(c.negoceId) ? [Number(c.totalHt)] : [];
-      if (miennes.length) gagnees++;
-      ca += miennes.reduce((s, n) => s + n, 0);
-    }
-    return resultatsNegoce({ demandesRecues: perso.length + grilles.length, reponses: perso.filter((p) => p.reponduLe).length + grilles.filter((g) => g.deposeLe).length, commandesGagnees: gagnees, caHt: ca });
+    return resultatsNegoce({ demandesRecues: perso.length, reponses: perso.filter((p) => p.reponduLe).length, commandesGagnees: gagnees, caHt: ca });
   }
 }

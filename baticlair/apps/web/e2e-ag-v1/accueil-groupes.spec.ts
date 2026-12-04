@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
 
 /**
@@ -53,6 +54,7 @@ async function artisan(browser: Browser, prenom: string, avecAdresse = true) {
   expect((await apiJson(page, "POST", "/v1/me/guide/vu")).status).toBeLessThan(300);
   if (avecAdresse) {
     expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: `3 rue des Ajoncs, ${zone().cp} ${zone().ville}`, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
+    await ouvrirCatalogueDeTest(page, zone().cp);
     expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   }
   await confirmerEmail(page, email);

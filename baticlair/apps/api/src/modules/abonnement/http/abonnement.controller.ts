@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Headers, HttpCode, Inject, Param, Post, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import { z } from "zod";
+import { appliquerOffre, argumentTarif, eurosDeCentimes, offresAbonnement, prixDes, reponseAnnee } from "@baticlair/domain";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { forbidden, notFound } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
@@ -102,6 +103,27 @@ export class AbonnementPublicController {
     @Inject(CONFIG) private readonly config: AppConfig,
     @Inject(PrismaService) private readonly prisma: PrismaService,
   ) {}
+
+  /**
+   * LES TARIFS PUBLICS (landing, /tarifs) : les formules proposées (Pro ; Pro Max masqué au lancement) et le prix d'un NOUVEL
+   * abonnement Pro selon l'offre en cours. L'interrupteur de l'offre de lancement doit se voir vite : une minute de cache.
+   */
+  @Public()
+  @Throttle({ default: HOURLY(600) })
+  @Header("Cache-Control", "public, max-age=60")
+  @Get("public/tarif")
+  async tarif() {
+    const r = await this.abonnement.reglages();
+    return {
+      argument: argumentTarif(r),
+      prixHt: eurosDeCentimes(appliquerOffre(r).prixMensuelProHtCentimes),
+      prixProMaxHt: eurosDeCentimes(r.prixMensuelProMaxHtCentimes),
+      prixDes: prixDes(r),
+      offres: offresAbonnement(r, { proMax: this.config.abonnement.proMaxPropose }),
+      offreLancement: r.offreLancement,
+      reponseAnnee: reponseAnnee(r.offreLancement),
+    };
+  }
 
   @Public()
   @Throttle({ default: HOURLY(3600) })

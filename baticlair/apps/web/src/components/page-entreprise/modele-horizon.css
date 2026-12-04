@@ -48,7 +48,7 @@
 
 /* ------------------------------------------------------------------------------------------------ Accueil */
 .pe.pe-m-horizon .ph-accueil {
-  background: #fff;
+  background: linear-gradient(145deg, #fff 30%, #eef3f6);
   /* L'ouverture de la photo (glissement de 28 px) ne fait jamais défiler la page de côté. */
   overflow-x: clip;
 }
@@ -59,7 +59,7 @@
 .pe.pe-m-horizon .ph-accueil-photo {
   order: -1;
   position: relative;
-  height: clamp(240px, 62cqi, 420px);
+  height: clamp(250px, 66cqi, 460px);
 }
 .pe.pe-m-horizon .ph-horizon,
 .pe.pe-m-horizon .ph-accueil-image {
@@ -88,9 +88,11 @@
   padding: 18px 0 44px;
 }
 .pe.pe-m-horizon .ph-nom {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
   color: var(--ph-doux);
+  overflow-wrap: anywhere;
 }
 .pe.pe-m-horizon .ph-accueil h1 {
   margin-top: 10px;
@@ -100,9 +102,13 @@
   letter-spacing: -0.04em;
   color: var(--ph-encre);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .pe.pe-m-horizon .ph-titre-ligne {
   display: block;
+}
+.pe.pe-m-horizon .ph-titre-ligne + .ph-titre-ligne {
+  color: color-mix(in srgb, var(--pe-teinte) 55%, var(--ph-encre));
 }
 .pe.pe-m-horizon .ph-accroche {
   margin-top: 18px;
@@ -113,6 +119,9 @@
 }
 .pe.pe-m-horizon .ph-actions {
   margin-top: 28px;
+}
+.pe.pe-m-horizon .ph-actions .pe-btn-appel {
+  box-shadow: 0 10px 24px -14px rgba(21, 40, 57, 0.55);
 }
 .pe.pe-m-horizon .ph-btn-contour {
   border-color: var(--ph-encre);
@@ -341,7 +350,7 @@
 @container pe (min-width: 960px) {
   /* Le texte à gauche dans la colonne du site, la photo jusqu'au bord droit de l'écran, coupée en biais. */
   .pe.pe-m-horizon.ph-avec-photo .ph-accueil-grille {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.16fr);
     min-height: min(720px, calc(100svh - var(--entete)));
   }
   .pe.pe-m-horizon .ph-accueil-photo {

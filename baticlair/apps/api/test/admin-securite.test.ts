@@ -31,19 +31,19 @@ beforeEach(async () => {
 describe("l'admin, réservé à Greg", () => {
   it("toutes les routes d'admin demandent le code de la session, pas seulement le pilotage", async () => {
     const greg = await signUpWithCompany(ctx.app, "greg@example.fr", "Bati Invest", ["roofing"]);
-    for (const route of ["/v1/admin/pilotage", "/v1/admin/groupe", "/v1/admin/commande-du-mois/config", "/v1/admin/commande-du-mois/negoces"]) {
+    for (const route of ["/v1/admin/pilotage", "/v1/admin/ag/sessions", "/v1/admin/signalements", "/v1/admin/sauvegarde"]) {
       const r = await greg.agent.get(route).expect(403);
       expect(r.body.error.details, route).toMatchObject({ reason: "deux_facteurs_requis" });
     }
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
-    for (const route of ["/v1/admin/pilotage", "/v1/admin/groupe", "/v1/admin/commande-du-mois/config", "/v1/admin/commande-du-mois/negoces"]) await greg.agent.get(route).expect(200);
+    for (const route of ["/v1/admin/pilotage", "/v1/admin/ag/sessions", "/v1/admin/signalements", "/v1/admin/sauvegarde"]) await greg.agent.get(route).expect(200);
   });
 
   it("la liste blanche est GROUPE_ADMINS seule : un valideur du référentiel n'est pas admin", async () => {
     const v = await signUpWithCompany(ctx.app, "valideur@example.fr", "Valideur", ["roofing"]);
     expect((await v.agent.get("/v1/admin/pilotage/statut").expect(200)).body).toEqual({ admin: false, deuxFacteurs: false });
     await v.agent.post("/v1/admin/pilotage/code").expect(403);
-    await v.agent.get("/v1/admin/groupe").expect(403);
+    await v.agent.get("/v1/admin/ag/sessions").expect(403);
   });
 
   it("chaque entrée réussie envoie un e-mail ; le journal note l'adresse IP", async () => {
@@ -74,10 +74,10 @@ describe("l'admin, réservé à Greg", () => {
   it("la session admin : fermée après 30 minutes sans action, et au plus 2 heures", async () => {
     const greg = await signUpWithCompany(ctx.app, "greg@example.fr", "Bati Invest", ["roofing"]);
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
-    await greg.agent.get("/v1/admin/groupe").expect(200);
+    await greg.agent.get("/v1/admin/ag/sessions").expect(200);
     // 31 minutes sans action : il faut un nouveau code.
     await ctx.prisma.codeAdmin.updateMany({ data: { derniereActiviteLe: new Date(Date.now() - 31 * 60_000) } });
-    expect((await greg.agent.get("/v1/admin/groupe").expect(403)).body.error.details).toMatchObject({ reason: "deux_facteurs_requis" });
+    expect((await greg.agent.get("/v1/admin/ag/sessions").expect(403)).body.error.details).toMatchObject({ reason: "deux_facteurs_requis" });
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
     await greg.agent.get("/v1/admin/pilotage").expect(200);
     // Actif sans arrêt mais entré il y a plus de 2 heures : fermé aussi.

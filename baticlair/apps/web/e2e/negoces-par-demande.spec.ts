@@ -8,14 +8,12 @@ import { confirmerEmail } from "./confirmer-email";
  * définitive (annuler, confirmer, double clic, refus motivé, sélection multiple sans suppression partielle silencieuse).
  * Rien n'est envoyé à un négoce depuis l'accueil. Données de test seulement.
  */
-const SECRET = "Bearer e2e-secret-de-la-tache";
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-test.beforeEach(async ({ page, request }) => {
+test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
     await page.getByRole("button", { name: "Passer le guide" }).click();
   });
-  expect((await request.post("/v1/internal/test/mode-regroupement", { headers: { authorization: SECRET }, data: { mode: "automatique" } })).status()).toBe(200);
 });
 
 async function apiJson<T = unknown>(page: Page, method: string, url: string, body?: unknown): Promise<{ status: number; body: T }> {

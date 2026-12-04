@@ -1,4 +1,4 @@
-import { suiviDuChantier, prixAuVolume, type Suivi } from "@baticlair/domain";
+import { suiviDuChantier, type Suivi } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { notFound } from "../../../platform/errors/domain-error.js";
 import { isUuid } from "../../../platform/validation/ids.js";
@@ -10,8 +10,7 @@ const euros = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigit
 /**
  * LE SUIVI FAÇON COLIS (nouveau cap du 22 octobre 2026) : « sur chaque chantier : Liste prête → Prix demandés → Prix
  * reçus → Commandé, avec une phrase sur ce qui se passe et quoi faire ». Lu dans la base, sans IA : la liste du chantier,
- * ses demandes de prix (envoi seul) et ses lignes au groupé (demande commune), les devis reçus, la commande. Ouvert que le
- * groupé soit allumé ou non : l'envoi seul suffit à suivre un chantier.
+ * ses demandes de prix aux négoces, les devis reçus, la commande.
  */
 export class SuiviService {
   constructor(
@@ -46,29 +45,8 @@ export class SuiviService {
       ? await this.prisma.supplierOffer.findMany({ where: { companyId: tenant.companyId, documentId: { in: recus.map((x) => x.documentId).filter((id): id is string => !!id) } }, select: { totalHT: true } })
       : [];
     const totaux = offres.map((o) => Number((o.totalHT ?? "").replace(",", "."))).filter((n) => Number.isFinite(n) && n > 0);
-    // Le groupé : la demande commune partie aux négoces du lot, leurs devis, le meilleur prix unitaire lu.
-    const besoins = await this.prisma.besoin.findMany({
-      where: { projectId, companyId: tenant.companyId, statut: { not: "retire" } },
-      select: { statut: true, lot: { select: { statut: true, besoins: { where: { statut: { not: "retire" } }, select: { quantite: true, statut: true } }, reponses: { select: { deposeLe: true, statutExtraction: true, prix: true } } } }, offre: { select: { bon: { select: { id: true } } } } },
-    });
-    let demandesGroupe = 0;
-    let devisGroupe = 0;
-    let meilleurUnitaire: number | null = null;
-    for (const b of besoins) {
-      if (!b.lot || b.lot.statut === "ouvert") continue;
-      demandesGroupe = Math.max(demandesGroupe, b.lot.reponses.length);
-      devisGroupe = Math.max(devisGroupe, b.lot.reponses.filter((x) => x.deposeLe).length);
-      const volume = b.lot.besoins.filter((x) => x.statut !== "en_attente").reduce((s, x) => s + Number(x.quantite), 0);
-      for (const x of b.lot.reponses) {
-        if (!x.deposeLe || x.statutExtraction !== "lue") continue;
-        const p = prixAuVolume(Array.isArray(x.prix) ? (x.prix as { palier: string | null; prixUnitaire: string | null; totalHt: string | null }[]) : [], volume);
-        if (p !== null) meilleurUnitaire = meilleurUnitaire === null ? p : Math.min(meilleurUnitaire, p);
-      }
-    }
-    const commande =
-      demandesSeul.some((d) => d.orderFeedback !== null || (d.classifiedAt !== null && d.retainedSupplierIds.length > 0)) ||
-      besoins.some((b) => b.statut === "commande" || b.statut === "livre" || !!b.offre?.bon);
-    const meilleur = totaux.length ? `${euros(Math.min(...totaux))} HT` : meilleurUnitaire !== null ? `${euros(meilleurUnitaire)} HT l'unité` : null;
-    return suiviDuChantier({ liste, questions, lignesARegler, demandes: envoyes.length + demandesGroupe, devis: recus.length + devisGroupe, commande, meilleur });
+    const commande = demandesSeul.some((d) => d.orderFeedback !== null || (d.classifiedAt !== null && d.retainedSupplierIds.length > 0));
+    const meilleur = totaux.length ? `${euros(Math.min(...totaux))} HT` : null;
+    return suiviDuChantier({ liste, questions, lignesARegler, demandes: envoyes.length, devis: recus.length, commande, meilleur });
   }
 }

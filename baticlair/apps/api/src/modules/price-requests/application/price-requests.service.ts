@@ -773,12 +773,7 @@ export class PriceRequestsService {
     this.controleAvantEnvoi = f;
   }
 
-  private gardeCommande: (tenant: TenantContext, projectId: string, keys: string[] | null, retirerDesGroupes: boolean) => Promise<void> = async () => undefined;
-  brancherGardeCommande(f: (tenant: TenantContext, projectId: string, keys: string[] | null, retirerDesGroupes: boolean) => Promise<void>): void {
-    this.gardeCommande = f;
-  }
-
-  async classify(tenant: TenantContext, requestId: string, classified: boolean, retainedSupplierIds: string[], options: { retirerDesGroupes?: boolean } = {}): Promise<PriceRequestView> {
+  async classify(tenant: TenantContext, requestId: string, classified: boolean, retainedSupplierIds: string[]): Promise<PriceRequestView> {
     assertCanWrite(tenant);
     const request = await this.requests.findById(tenant, requestId);
     if (!request) throw notFound("PriceRequest");
@@ -786,9 +781,6 @@ export class PriceRequestsService {
     if (request.recipients.some((r) => r.commandeLe)) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
     const known = new Set(request.recipients.map((r) => r.supplier.id));
     if (retainedSupplierIds.some((id) => !known.has(id))) throw validationFailed("Unknown supplier", { reason: "not_a_recipient" });
-    // Retenir un négoce = commander seul ces lignes : jamais une ligne déjà commandée ou tenue par un achat groupé.
-    if (classified && retainedSupplierIds.length > 0 && request.retainedSupplierIds.length === 0)
-      await this.gardeCommande(tenant, request.projectId, request.itemKeys.length ? request.itemKeys : null, options.retirerDesGroupes === true);
     await this.requests.classify(tenant, request.id, classified ? [...new Set(retainedSupplierIds)] : null);
     return this.reload(tenant, request.id);
   }

@@ -90,7 +90,8 @@ async function admin(browser: Browser) {
   return { ctx, page };
 }
 
-const ARDOISE = (quantite: number) => ({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "5" }, quantite, unite: "palette", parUnite: 480, conversionConfirmee: true, reception: "livraison", lieu: zone().adresse, dateBesoin: jourDans(30) });
+// L'ardoise se compte en ardoises (30 novembre 2026) : plus aucun conditionnement écrit par Mobiiz.
+const ARDOISE = (quantite: number) => ({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "5" }, quantite, unite: "piece", reception: "livraison", lieu: zone().adresse, dateBesoin: jourDans(30) });
 
 test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invité chiffre, l'admin valide, chaque artisan lit SON offre", async ({ browser }) => {
   test.setTimeout(300_000);
@@ -115,9 +116,9 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   // Deux artisans du département ; A invite son négoce depuis son carnet.
   const a = await artisan(browser, "Alain");
   const b = await artisan(browser, "Bruno");
-  const ba = (await apiJson<{ besoins: { id: string; session: { famille: string; statut: string } }[] }>(a.page, "POST", "/v1/ag/besoins", { besoins: [ARDOISE(10)], confirmation: true, cleIdempotence: `sess-a-${unique()}` })).body.besoins[0]!;
+  const ba = (await apiJson<{ besoins: { id: string; session: { famille: string; statut: string } }[] }>(a.page, "POST", "/v1/ag/besoins", { besoins: [ARDOISE(4800)], confirmation: true, cleIdempotence: `sess-a-${unique()}` })).body.besoins[0]!;
   expect(ba.session).toMatchObject({ statut: "ouverte" });
-  const bb = (await apiJson<{ besoins: { id: string }[] }>(b.page, "POST", "/v1/ag/besoins", { besoins: [ARDOISE(4)], confirmation: true, cleIdempotence: `sess-b-${unique()}` })).body.besoins[0]!;
+  const bb = (await apiJson<{ besoins: { id: string }[] }>(b.page, "POST", "/v1/ag/besoins", { besoins: [ARDOISE(1920)], confirmation: true, cleIdempotence: `sess-b-${unique()}` })).body.besoins[0]!;
   const emailNegoce = `devis-${unique()}@negoce-exemple.test`;
   expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce du Limousin", email: emailNegoce, specialites: [] })).status).toBe(201);
 
@@ -139,7 +140,7 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   const session = g.page.getByRole("tabpanel", { name: "Sessions" }).getByRole("button", { name: new RegExp(`Ardoise ${dep} · ${dep}`) }).first();
   await session.click();
   g.page.once("dialog", (d) => void d.accept());
-  await g.page.getByRole("button", { name: "Clôturer maintenant (essai)" }).click();
+  await g.page.getByRole("button", { name: "Clôturer la session maintenant (essai)" }).click();
   await expect(g.page.getByText(/Négoce du Limousin .* invité par 1 artisan · envoyé/)).toBeVisible();
 
   // Le négoce : son lien (boîte de test), le formulaire, le PDF obligatoire, la case de conformité.
@@ -150,7 +151,7 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   const np = await n.newPage();
   await np.goto(lien);
   await expect(np.getByRole("heading", { name: "Demande de prix groupée" })).toBeVisible();
-  // 14 palettes de 480 = 6,72 mille ; jamais le nom d'un artisan.
+  // 4 800 + 1 920 ardoises = 6,72 mille ; jamais le nom d'un artisan. Le conditionnement, c'est le négoce qui le donne.
   await expect(np.getByText(/6,72 · prix demandé au mille/)).toBeVisible();
   await expect(np.getByText(/Alain|Bruno|Toitures/)).toHaveCount(0);
   await np.getByLabel("SIRET de votre établissement").fill("12345678900011");
@@ -179,7 +180,7 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await g.page.getByRole("button", { name: "Valider et transmettre : Négoce du Limousin" }).click();
   await expect(g.page.getByText(/^Transmise le /)).toBeVisible();
 
-  // A lit SON offre (10 palettes = 4,8 mille × 900 + 50 de livraison), dit qu'il a commandé ; B a la sienne.
+  // A lit SON offre (4 800 ardoises = 4,8 mille × 900 + 50 de livraison), dit qu'il a commandé ; B a la sienne.
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
   await expect(a.page.getByRole("heading", { name: "Ton offre groupée" })).toBeVisible();
   await expect(a.page.getByText("Mobiiz a obtenu une offre pour tes matériaux.", { exact: false })).toBeVisible();
@@ -198,4 +199,18 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await expect(b.page.getByRole("heading", { name: "Ton offre groupée" })).toBeVisible();
   await expect(b.page.getByText(/1\s778/).first()).toBeVisible();
   await Promise.all([a.ctx.close(), b.ctx.close(), g.ctx.close()]);
+});
+
+test("Admin › « Articles les plus fréquents » : on y va depuis le catalogue, des comptes seulement (Greg, 29 novembre 2026)", async ({ browser }) => {
+  const g = await admin(browser);
+  await g.page.goto("/admin/sessions-groupees");
+  await g.page.getByRole("tabpanel", { name: "Catalogue" }).getByRole("link", { name: /Voir les articles les plus fréquents/ }).click();
+  await expect(g.page.getByRole("heading", { name: "Articles les plus fréquents" })).toBeVisible();
+  await expect(g.page.getByText(/Tirés des listes envoyées aux négoces depuis le/)).toBeVisible();
+  await expect(g.page.getByRole("list", { name: "Articles les plus fréquents" }).getByRole("listitem").first().or(g.page.getByText("Aucune liste envoyée pour le moment."))).toBeVisible();
+  await g.page.getByLabel("Chercher un article").fill("zzz-introuvable");
+  await expect(g.page.getByText("Aucun article ne correspond.").or(g.page.getByText("Aucune liste envoyée pour le moment."))).toBeVisible();
+  await g.page.getByLabel("Chercher un article").fill("");
+  await capture(g.page, "admin-articles");
+  await g.ctx.close();
 });

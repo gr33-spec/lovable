@@ -1,16 +1,10 @@
 import {
-  actionsAFaireV1,
-  apresCloture,
-  BESOIN_ACTIF_V1,
-  calculOffreV1,
-  euros,
   CASE_PLUSIEURS_LIGNES,
   CASE_UNE_LIGNE,
   classerLigneV1,
   cleProduitV1,
   departement as departementConnu,
   identiteAConfirmer,
-  differencesV1,
   estLotV1,
   lotsComprisV1,
   HABILITATIONS_V1,
@@ -26,10 +20,8 @@ import {
   aPreciserPlusTardV1,
   besoinUrgentV1,
   PHRASE_BESOIN_URGENT,
-  manquesOffreV1,
   MOTIFS_V1,
   nomProduitV1,
-  ouvertureV1,
   peutBesoinV1,
   peutCircuit,
   phraseAPreciser,
@@ -37,15 +29,12 @@ import {
   PHRASE_MODIFICATION_TRANSMISE,
   PHRASE_RETRAIT_TRANSMIS,
   phrasesVolumesV1,
-  preparationV1,
   produitV1,
   PRODUITS_V1,
   quantiteAvecConversion,
   quantiteLisible,
-  quantiteReference,
   RAISONS_NE_CONVIENT_PAS,
   statutAfficheV1,
-  suiviRetraitsTardifs,
   transitionV1,
   volumesV1,
   SEUIL_ENTREPRISES_VOLUMES,
@@ -55,13 +44,12 @@ import {
   type EtatBesoinV1,
   type LotV1,
   type MotifV1,
-  type OffreV1,
   type ProduitV1,
-  droitCommandeGroupee,
+  referenceDuBesoin,
+  referencesPossibles,
 } from "@baticlair/domain";
 import { cleVerrouCircuit, faitsDesLignes } from "../../../platform/cycle/lignes.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
-import { bonDeCommandePdf } from "../../../platform/pdf/bon-de-commande.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -105,15 +93,11 @@ type BesoinRow = Awaited<ReturnType<PrismaService["besoinGroupeV1"]["findFirstOr
 
 const n = (d: { toString(): string } | number | null | undefined) => (d === null || d === undefined ? null : Number(d));
 const jourIso = (d: Date) => d.toISOString().slice(0, 10);
-const dateLisible = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
-const heureLisible = (d: Date) => `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).replace(":", " h ").replace(/ h 00$/, " h")}`;
 const conflit = (reason: string, message: string, extra: Record<string, unknown> = {}) => new DomainError("conflict", message, { reason, message, ...extra });
 
 /** Un produit hors du catalogue des sessions de son département (Greg, 29 novembre 2026 : catalogue réglé dans l'admin). */
 const PHRASE_HORS_CATALOGUE = "Ce produit n'est pas encore au catalogue des achats groupés de ton département : il reste dans ton quantitatif.";
 
-/** Ce qui manque à une offre sans adresse où envoyer le bon de commande (Greg, 14 novembre 2026). */
-const MANQUE_EMAIL_FOURNISSEUR = "adresse e-mail du fournisseur";
 
 /**
  * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026, V5.2 validée). Un achat = un produit précis (clé stricte), le département de
@@ -129,11 +113,11 @@ export class AchatsGroupesV1Service {
     private readonly email: TransactionalEmailSender,
     private readonly options: { actif: boolean; webAppUrl: string; env: string; /** Lot C : les métiers utilisables. */ metiersOuverts?: MetiersOuverts },
     private readonly now: () => Date = () => new Date(),
-    /** Les sessions (29 novembre 2026) : un département avec une famille active passe par elles ; sinon le parcours d'avant. */
+    /** Les sessions (29 novembre 2026) : seul le catalogue actif de l'admin se groupe (l'ancien parcours libre est supprimé). */
     private readonly sessions: SessionsGroupeesService | null = null,
   ) {}
 
-  /** Le nouveau parcours est coupé tant que le réglage ACHATS_GROUPES_V1 n'est pas allumé : les routes répondent 404. */
+  /** Toujours allumé depuis le 30 novembre 2026 (le réglage ACHATS_GROUPES_V1 n'est plus lu) ; gardé pour les tests. */
   exigerActif(): void {
     if (!this.options.actif) throw notFound("Route");
   }
@@ -178,10 +162,13 @@ export class AchatsGroupesV1Service {
       actif: true,
       zone,
       // Sessions (29 novembre 2026) : le département a son catalogue ; plus de date de besoin qui fixe une clôture.
-      sessions: !!zone && !!this.sessions && (await this.sessions.actif(zone.code)),
+      // Greg, 29 novembre 2026 : le groupé se fait TOUJOURS par sessions (plus de date de besoin à choisir, nulle part).
+      sessions: true,
       verification: await this.verification(tenant),
       habilitations: HABILITATIONS_V1,
-      raisons: RAISONS_NE_CONVIENT_PAS,
+      // Sessions : un seul regroupement par référence, département et session ; une autre date ou une autre réception ne
+      // font plus un autre achat (Greg, 29 novembre 2026). Seule une caractéristique différente change de référence.
+      raisons: RAISONS_NE_CONVIENT_PAS.filter((r) => r.id === "produit"),
       motifs: MOTIFS_V1,
       // Lot C : seuls les produits d'un métier ouvert se publient ; les filtres disent « Bientôt » pour les autres.
       produits: PRODUITS_V1.filter((p) => this.lotOuvert(p.lot)).map((p) => ({ type: p.type, libelle: p.libelle, lot: p.lot, unite: p.unite, conditionnements: p.conditionnements, caracteristiques: p.caracteristiques.map((c) => ({ attribut: c.attribut, libelle: c.libelle, options: c.options, importance: c.importance ?? "obligatoire" })) })),
@@ -241,7 +228,8 @@ export class AchatsGroupesV1Service {
       ouvertJusquau: a.ouvertJusquau.toISOString(),
       statut: a.statut,
       conditionnement: a.conditionnementUnite && a.conditionnementParUnite ? { unite: a.conditionnementUnite, parUnite: Number(a.conditionnementParUnite), libelle: `1 ${p.conditionnements.find((c) => c.unite.code === a.conditionnementUnite)?.unite.singulier ?? a.conditionnementUnite} = ${quantiteLisible(Number(a.conditionnementParUnite), p.unite)}` } : null,
-      volumes: phrasesVolumesV1(v, { statut: a.statut as EtatAchatV1 }, this.affichage(a)),
+      // Sessions : pas de reconfirmation, donc jamais « À reconfirmer avant consultation » (Greg, 29 novembre 2026).
+      volumes: ((x) => (a.sessionId && x.sous && /reconfirm/i.test(x.sous) ? { ...x, sous: null } : x))(phrasesVolumesV1(v, { statut: a.statut as EtatAchatV1 }, this.affichage(a))),
       resume: {
         entreprises: v.entreprises,
         // Sous 3 entreprises : aucun volume (« En cours de regroupement »).
@@ -273,7 +261,8 @@ export class AchatsGroupesV1Service {
     this.exigerActif();
     const zone = await this.zone(tenant.companyId);
     if (!zone) return { zone: null, achats: [], sessions: [] };
-    const achats = await this.prisma.achatGroupeV1.findMany({ where: { departement: zone.code, statut: "ouvert", ouvertJusquau: { gt: this.now() }, ...(lot && estLotV1(lot) ? { lot: { in: lotsComprisV1(lot) } } : {}) }, orderBy: { ouvertJusquau: "asc" }, take: 50 });
+    // Greg, 29 novembre 2026 : seuls les regroupements des SESSIONS se rejoignent ; un ancien achat libre n'est plus proposé.
+    const achats = await this.prisma.achatGroupeV1.findMany({ where: { departement: zone.code, statut: "ouvert", sessionId: { not: null }, ouvertJusquau: { gt: this.now() }, ...(lot && estLotV1(lot) ? { lot: { in: lotsComprisV1(lot) } } : {}) }, orderBy: { ouvertJusquau: "asc" }, take: 50 });
     // « Tous » ne montre que les achats des métiers ouverts ; un métier « Bientôt » n'a pas de contenu à l'écran.
     const visibles = achats.filter((a) => this.lotOuvert(a.lot));
     // Onglet « Groupés » (Greg, 18 novembre 2026) : un seul bouton par carte, « Rejoindre » ou « Voir » ; « Voir » mène à
@@ -299,12 +288,6 @@ export class AchatsGroupesV1Service {
     return { p, cle: cleProduitV1(type, propres)!, nom: nomProduitV1(type, propres) };
   }
 
-  private async compatibles(db: Db, cle: string, departement: string, reception: string, dateBesoin: Date) {
-    const maintenant = this.now();
-    const candidats = await db.achatGroupeV1.findMany({ where: { cle, departement, reception, statut: "ouvert", ouvertJusquau: { gt: maintenant } }, orderBy: { createdAt: "asc" } });
-    return candidats.filter((a) => differencesV1({ ...a, statut: a.statut as EtatAchatV1 }, { cle, departement, reception, dateBesoin }, maintenant).length === 0);
-  }
-
   /** « Un achat groupé correspond » ou « Aucun achat groupé compatible pour le moment » : rien n'est créé ici. */
   async compatibilite(tenant: TenantContext, b: { type: string; attributs: Record<string, string>; reception: "livraison" | "retrait"; dateBesoin: Date }) {
     this.exigerActif();
@@ -313,9 +296,11 @@ export class AchatsGroupesV1Service {
     const { cle, nom } = this.produitValide(b.type, b.attributs);
     // SESSIONS (29 novembre 2026) : un seul groupement par référence, département et session ; la clôture est celle de la
     // session (plus de date choisie par l'artisan), et un produit hors catalogue reste dans le quantitatif.
+    // RÈGLE CHANGÉE (Greg, 29 novembre 2026, « l'ancien écran est encore actif ») : plus jamais d'achat groupé libre (date
+    // choisie, groupe par article) ; seul le catalogue ACTIF de l'admin se groupe, partout.
     const ou = this.sessions ? await this.sessions.ouVaLeBesoin(this.prisma, zone.code, { type: b.type, attributs: b.attributs }) : null;
-    if (ou && !ou.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
-    if (ou?.reference) {
+    if (!ou?.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
+    {
       const maintenant = this.now();
       const s = await this.prisma.agSession.findFirst({ where: { familleId: ou.famille.id, departement: zone.code, statut: "ouverte", clotureLe: { gt: maintenant } }, orderBy: { clotureLe: "asc" } });
       const g = s ? await this.prisma.achatGroupeV1.findFirst({ where: { sessionId: s.id, referenceId: ou.reference.id } }) : null;
@@ -330,17 +315,6 @@ export class AchatsGroupesV1Service {
         session: { famille: ou.famille.nom, reference: ou.reference.libelle, clotureLe: typeof cloture === "string" ? cloture : (cloture?.toISOString() ?? null) },
       };
     }
-    const [compatible] = await this.compatibles(this.prisma, cle, zone.code, b.reception, b.dateBesoin);
-    const ouverture = ouvertureV1(b.dateBesoin, this.now());
-    return {
-      produit: { cle, nom },
-      zone,
-      compatible: compatible ? await this.vuePublique(this.prisma, compatible) : null,
-      // Lot E : une date proche s'ouvre quand même ; elle est dite urgente, sans promesse.
-      urgent: besoinUrgentV1(b.dateBesoin, this.now()) ? PHRASE_BESOIN_URGENT : null,
-      ouverture: ouverture.ok ? { possible: true, ouvertJusquau: ouverture.ouvertJusquau.toISOString() } : { possible: false, message: (ouverture as { message: string }).message },
-      phraseIdentique: PHRASE_BESOIN_IDENTIQUE,
-    };
   }
 
   /* -------------------------------------------------------------------- la confirmation des besoins */
@@ -364,14 +338,11 @@ export class AchatsGroupesV1Service {
     const maintenant = this.now();
     const prepares = input.besoins.map((b) => {
       const { p, cle, nom } = this.produitValide(b.type, b.attributs);
-      const code = b.unite;
-      const enReference = code === p.unite.code;
-      const cond = p.conditionnements.find((c) => c.unite.code === code);
-      if (!enReference && !cond) throw validationFailed("Unit not allowed", { reason: "unite", message: `La quantité de « ${nom} » doit être en ${p.unite.pluriel}${p.conditionnements.length ? ` ou en ${p.conditionnements.map((c) => c.unite.pluriel).join(", ")}` : ""}.` });
-      if (cond && (!b.parUnite || b.parUnite <= 0)) throw validationFailed("Packaging required", { reason: "conditionnement", message: `Indique combien de ${p.unite.pluriel} contient 1 ${cond.unite.singulier}.` });
-      if (cond && !b.conversionConfirmee) throw validationFailed("Packaging must be confirmed", { reason: "conversion_non_confirmee", message: `Confirme ${b.parUnite} ${p.unite.pluriel} par ${cond.unite.singulier} (ou corrige-le) : une conversion n'est jamais supposée.` });
+      // RÈGLE CHANGÉE (Greg, 30 novembre 2026 : « palettes de 480 » était faux) : la quantité se dit dans l'unité de base
+      // du produit (ardoises, mètres, m², litres), jamais dans un conditionnement écrit par Mobiiz ; le négoce dit le sien.
+      if (b.unite !== p.unite.code) throw validationFailed("Unit not allowed", { reason: "unite", message: `La quantité de « ${nom} » doit être en ${p.unite.pluriel}.` });
       if (!b.lieu.trim()) throw validationFailed("Delivery place required", { reason: "lieu_requis", message: "Indique le lieu de livraison ou de retrait." });
-      return { b, p, cle, nom, parUnite: cond ? b.parUnite : null, quantiteRef: quantiteReference(b.quantite, cond ? b.parUnite : null) };
+      return { b, p, cle, nom, quantiteRef: b.quantite };
     });
     // Deux lignes identiques dans la même confirmation ne divisent pas les volumes : refus, la quantité se met sur une seule.
     const vues = new Set<string>();
@@ -388,9 +359,8 @@ export class AchatsGroupesV1Service {
         for (const projectId of [...new Set(prepares.map((x) => x.b.projectId).filter((p): p is string => !!p && isUuid(p)))].sort())
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${cleVerrouCircuit(projectId)}))`;
         for (const [i, x] of prepares.entries()) {
-          const { b, p, cle, nom } = x;
+          const { b, p, nom } = x;
           // Une ligne de quantitatif : elle doit appartenir à l'entreprise et être libre.
-          let arreterSurveillance = false;
           if (b.projectId || b.articleKey) {
             if (!b.projectId || !b.articleKey || !isUuid(b.projectId)) throw validationFailed("Line reference incomplete", { reason: "ligne_invalide" });
             const projet = await tx.project.findFirst({ where: { id: b.projectId, companyId: tenant.companyId }, select: { id: true } });
@@ -398,37 +368,18 @@ export class AchatsGroupesV1Service {
             // Le verrou de la ligne : deux confirmations simultanées ne la font jamais entrer deux fois.
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-ligne:${b.projectId}:${b.articleKey}`}))`;
             const f = (await faitsDesLignes(tx as unknown as PrismaService, tenant.companyId, b.projectId, maintenant))(b.articleKey);
-            const v = peutCircuit({ demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: f.enRecherche, dansUnAchatGroupe: !!f.groupe }, "rejoindre_achat_groupe", nom, { dejaEnvoyeConfirme: b.dejaEnvoyeConfirme === true });
+            const v = peutCircuit({ demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: false, dansUnAchatGroupe: !!f.groupe }, "rejoindre_achat_groupe", nom, { dejaEnvoyeConfirme: b.dejaEnvoyeConfirme === true });
             if (!v.permis) {
               const r = v as { raison: string; message: string; aConfirmer?: boolean };
               throw conflit(`circuit_${r.raison}`, r.message, { articleKey: b.articleKey, ...(r.aConfirmer ? { aConfirmer: true } : {}) });
             }
-            arreterSurveillance = !!v.arreterSurveillance;
           }
           // SESSIONS (29 novembre 2026) : la référence du catalogue, la session ouverte, son groupement (un seul).
           const ou = this.sessions ? await this.sessions.ouVaLeBesoin(tx, zone.code, { type: p.type, attributs: b.attributs }) : null;
-          if (ou && !ou.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
-          // Le verrou du produit dans la zone : deux ouvertures simultanées n'ouvrent jamais deux achats identiques.
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-achat:${cle}:${zone.code}:${b.reception}`}))`;
-          const compatibles = ou?.reference ? [] : await this.compatibles(tx, cle, zone.code, b.reception, b.dateBesoin);
-          let achat: AchatRow;
-          if (ou?.reference) {
-            const session = await this.sessions!.sessionOuverte(tx, ou.famille, zone.code);
-            achat = await this.sessions!.groupement(tx, session, ou.reference);
-          } else if (b.achatId) {
-            const cible = compatibles.find((a) => a.id === b.achatId);
-            if (!cible) throw conflit("achat_incompatible", `Cet achat groupé ne correspond plus à « ${nom} » (produit, zone, réception, date ou clôture) : vérifie ton besoin.`);
-            achat = cible;
-            if (achat.conditionnementUnite && x.parUnite && (achat.conditionnementUnite !== b.unite || Number(achat.conditionnementParUnite) !== x.parUnite))
-              throw conflit("conditionnement_different", `Cet achat groupé compte ${Number(achat.conditionnementParUnite)} ${p.unite.pluriel} par ${achat.conditionnementUnite} : confirme ce conditionnement, ou choisis « Une caractéristique du produit est différente ».`);
-          } else {
-            if (compatibles[0]) throw conflit("besoin_identique", PHRASE_BESOIN_IDENTIQUE, { achatId: compatibles[0].id });
-            const o = ouvertureV1(b.dateBesoin, maintenant);
-            if (!o.ok) throw validationFailed("Need date too close", { reason: "date_trop_proche", message: (o as { message: string }).message });
-            achat = await tx.achatGroupeV1.create({
-              data: { type: p.type, cle, nom, lot: p.lot, departement: zone.code, reception: b.reception, dateBesoin: b.dateBesoin, ouvertJusquau: o.ouvertJusquau, conditionnementUnite: x.parUnite ? b.unite : null, conditionnementParUnite: x.parUnite ?? null },
-            });
-          }
+          // RÈGLE CHANGÉE (Greg, 29 novembre 2026) : seul le catalogue actif se groupe ; plus jamais d'achat libre ouvert ici.
+          if (!ou?.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
+          const session = await this.sessions!.sessionOuverte(tx, ou.famille, zone.code);
+          const achat: AchatRow = await this.sessions!.groupement(tx, session, ou.reference);
           const besoin = await tx.besoinGroupeV1.create({
             data: {
               achatId: achat.id,
@@ -441,8 +392,8 @@ export class AchatsGroupesV1Service {
               quantite: x.quantiteRef,
               quantiteSaisie: b.quantite,
               uniteSaisie: b.unite,
-              parUnite: x.parUnite,
-              conversionConfirmeeLe: x.parUnite ? maintenant : null,
+              parUnite: null,
+              conversionConfirmeeLe: null,
               reception: b.reception,
               lieu: b.lieu.trim(),
               contraintes: b.contraintes?.trim() || null,
@@ -453,10 +404,6 @@ export class AchatsGroupesV1Service {
             },
           });
           await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: besoin.id, companyId: tenant.companyId, type: achat.sessionId ? "session" : b.achatId ? "rejoint" : "ouvert", detail: { achat: achat.numero, quantite: x.quantiteRef } } });
-          if (arreterSurveillance) {
-            await tx.ligneRapprochement.updateMany({ where: { companyId: tenant.companyId, projectId: b.projectId!, articleKey: b.articleKey!, statut: { in: ["disponible", "proposee"] } }, data: { statut: "retiree", retraitMotif: "achat_groupe", retireLe: maintenant } });
-            await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: besoin.id, companyId: tenant.companyId, type: "surveillance_arretee" } });
-          }
           ids.push(besoin.id);
         }
       });
@@ -470,7 +417,7 @@ export class AchatsGroupesV1Service {
       throw e;
     }
     // Le récapitulatif par e-mail (complémentaire : un échec ne change rien au besoin, ni à « À faire »).
-    await this.envoyer(tenant.companyId, `Ton besoin est confirmé dans un achat groupé`, [`${ids.length > 1 ? `${ids.length} besoins confirmés` : "Besoin confirmé"}.`, "Ce n'est pas encore une commande : tu décideras après réception d'une offre complète.", "", `Suivi : ${this.options.webAppUrl}/achats-groupes/mes-besoins`]).catch(() => undefined);
+    await this.envoyer(tenant.companyId, `Ton besoin est confirmé dans un achat groupé`, [`${ids.length > 1 ? `${ids.length} besoins confirmés` : "Besoin confirmé"}.`, "Ce n'est pas encore une commande : tu décideras après réception d'une offre complète.", "", `Suivi : ${this.options.webAppUrl}/demandes?type=groupees`]).catch(() => undefined);
     await this.prevenirLesParticipants(tenant.companyId, ids).catch(() => undefined);
     return { besoins: await Promise.all(ids.map((id) => this.vueBesoin(tenant, id))) };
   }
@@ -496,12 +443,7 @@ export class AchatsGroupesV1Service {
     const peut = (action: Parameters<typeof peutBesoinV1>[2]) => !figeeParLaSession(a, action) && peutBesoinV1({ statut: etatA, reconfirmerAvant: a.reconfirmerAvant }, { statut: etatB }, action, maintenant).permis;
     const quantite = n(b.quantite)!;
     const historique = await this.prisma.historiqueBesoinGroupeV1.findMany({ where: { besoinId: b.id, companyId: tenant.companyId }, orderBy: { le: "asc" } });
-    const offreRow = ["offre_verification", "offre_a_examiner", "renegociation"].includes(a.statut) ? await this.prisma.offreAchatGroupeV1.findUnique({ where: { achatId: a.id } }) : null;
-    const offreComplete = offreRow ? this.vueOffre(offreRow, quantite, etatA) : null;
-    // Une offre déjà commandée reste visible en entier ; sinon, sans droit, le nom du négoce est masqué et rien ne se commande.
-    const droit = offreComplete && b.offreDecision !== "commandee" ? await this.droitCommande(tenant.companyId) : null;
-    const offre = offreComplete ? (droit && !droit.ok ? { ...offreComplete, fournisseur: null, lieu: null, acceptable: false, paywall: droit.phrase, premiereOfferte: false } : { ...offreComplete, paywall: null, premiereOfferte: !!droit?.offerte }) : null;
-    const transmis = ["consultation", "offre_verification", "offre_a_examiner", "renegociation"].includes(a.statut) && etatB === "reconfirme";
+    const transmis = ["consultation", "offre_a_examiner"].includes(a.statut) && etatB !== "retire";
     const session = this.sessions ? await this.sessions.vuePourBesoin(tenant, b) : null;
     return {
       id: b.id,
@@ -515,173 +457,26 @@ export class AchatsGroupesV1Service {
       reception: b.reception,
       lieu: b.lieu,
       contraintes: b.contraintes,
-      dateBesoin: jourIso(b.dateBesoin),
       projectId: b.projectId,
       articleKey: b.articleKey,
       achat: await this.vuePublique(this.prisma, a),
       depuisPublication: await this.depuisMaPublication(b, p),
-      reconfirmerAvant: a.reconfirmerAvant?.toISOString() ?? null,
-      offreAvant: a.offreAvant?.toISOString() ?? null,
-      actions: {
-        modifier: peut("modifier_quantite"),
-        retirer: peut("retirer"),
-        reconfirmer: etatB !== "reconfirme" && peut("reconfirmer"),
-        confirmer: peut("confirmer"),
-        // Greg, 14 novembre 2026 : « Commander à ce prix » et « Non merci », tant que l'artisan n'a pas décidé.
-        commander: !b.offreDecision && etatB === "reconfirme" && !!offre?.acceptable && !(a.offreAvant && a.offreAvant <= maintenant),
-        refuser: !b.offreDecision && etatB === "reconfirme" && etatA === "offre_a_examiner" && !!offre?.complete && !(a.offreAvant && a.offreAvant <= maintenant),
-      },
-      decision: b.offreDecision ? { choix: b.offreDecision as "commandee" | "refusee", le: b.offreDecideeLe?.toISOString() ?? null } : null,
+      actions: { modifier: peut("modifier_quantite"), retirer: peut("retirer") },
       avertissements: transmis ? { modification: PHRASE_MODIFICATION_TRANSMISE, retrait: PHRASE_RETRAIT_TRANSMIS } : null,
-      offre,
       retrait: b.retireLe ? { le: b.retireLe.toISOString(), motif: MOTIFS_V1.find((m) => m.id === b.motifRetrait)?.libelle ?? b.motifRetrait, precision: b.precisionRetrait } : null,
       historique: historique.map((h) => ({ type: h.type, le: h.le.toISOString(), transmis: h.transmis, detail: h.detail })),
     };
-  }
-
-  /**
-   * VOIR LE NÉGOCE RETENU ET COMMANDER (Greg, 15 novembre 2026) : inclus dans Pro et Pro Max ; pour un compte gratuit, la
-   * PREMIÈRE commande groupée est offerte. Ensuite, le prix reste visible, mais le nom du négoce est masqué et « Commander
-   * à ce prix » demande Pro. Publier et rejoindre un achat groupé restent gratuits. Avant : tout était gratuit.
-   */
-  private async droitCommande(companyId: string) {
-    const abonne = this.ports.abonne ? await this.ports.abonne(companyId) : true;
-    const commandesPassees = abonne ? 0 : await this.prisma.besoinGroupeV1.count({ where: { companyId, offreDecision: "commandee" } });
-    return droitCommandeGroupee({ abonne, commandesPassees });
-  }
-
-  private vueOffre(o: NonNullable<Awaited<ReturnType<PrismaService["offreAchatGroupeV1"]["findUnique"]>>>, quantite: number, etat: EtatAchatV1) {
-    const offre: OffreV1 = { fournisseur: o.fournisseur, prixUnitaireHt: n(o.prixUnitaireHt), livraisonHt: n(o.livraisonHt), tvaPct: Number(o.tvaPct), delai: o.delai, lieu: o.lieu, paiement: o.paiement, validite: o.validite, annulation: o.annulation };
-    const manquesDuPrix = manquesOffreV1(offre);
-    // Greg, 14 novembre 2026 : l'adresse e-mail du fournisseur est OBLIGATOIRE au dépôt de l'offre, pour que « Commander à
-    // ce prix » marche toujours. Sans elle, l'offre reste « en vérification ». (Avant : facultative.)
-    const manques = o.fournisseurEmail ? manquesDuPrix : [...manquesDuPrix, MANQUE_EMAIL_FOURNISSEUR];
-    return {
-      ...offre,
-      complete: manques.length === 0,
-      manques,
-      calcul: manquesDuPrix.length === 0 ? calculOffreV1(quantite, offre) : null,
-      // Greg, 14 novembre 2026 : l'artisan décide à la réception de l'offre. « Commander à ce prix » s'ouvre sur une offre
-      // complète, à examiner, dont on sait où envoyer le bon de commande. (Avant : jamais ouvert en V1.)
-      acceptable: manques.length === 0 && etat === "offre_a_examiner" && !!o.fournisseurEmail,
-      etat,
-    };
-  }
-
-  /* --------------------------------------------------------------------- la décision sur l'offre */
-
-  /** Le besoin dont l'offre attend la décision de l'artisan, avec son offre ; sinon un refus clair. */
-  private async offreADecider(tenant: TenantContext, id: string) {
-    const b = await this.besoinDe(this.prisma, tenant, id);
-    if (b.offreDecision) throw conflit("offre_deja_decidee", b.offreDecision === "commandee" ? "Tu as déjà commandé sur cette offre." : "Tu as déjà refusé cette offre.");
-    if (b.achat.statut !== "offre_a_examiner" || b.statut !== "reconfirme") throw conflit("sans_offre", "Il n'y a pas d'offre à examiner sur ce besoin.");
-    const maintenant = this.now();
-    if (b.achat.offreAvant && b.achat.offreAvant <= maintenant) throw conflit("offre_expiree", "Le délai pour répondre à cette offre est passé.");
-    const o = await this.prisma.offreAchatGroupeV1.findUnique({ where: { achatId: b.achatId } });
-    if (!o) throw conflit("sans_offre", "Il n'y a pas d'offre à examiner sur ce besoin.");
-    return { b, o, maintenant };
-  }
-
-  /**
-   * « Commander à ce prix » (Greg, 14 novembre 2026) : le bon de commande part au fournisseur, et la commande n'est notée
-   * qu'une fois le mail parti (jamais « commandé » sans envoi réel). Mobiiz ne vend ni n'achète rien : la vente se fait
-   * entre l'entreprise et le fournisseur.
-   */
-  async commanderOffre(tenant: TenantContext, id: string) {
-    this.exigerActif();
-    assertCanWrite(tenant);
-    const { b, o, maintenant } = await this.offreADecider(tenant, id);
-    const droit = await this.droitCommande(tenant.companyId);
-    if (!droit.ok) throw new DomainError("abonnement_requis", "Group order needs a paid plan", { action: "commande_groupee", refus: "commande_groupee", phrase: droit.phrase });
-    const vue = this.vueOffre(o, n(b.quantite)!, b.achat.statut as EtatAchatV1);
-    if (!vue.complete || !vue.calcul) throw conflit("offre_incomplete", "L'offre n'est pas complète : elle ne peut pas être acceptée en l'état.");
-    if (!o.fournisseurEmail) throw conflit("fournisseur_sans_email", "Mobiiz complète l'offre : l'adresse du fournisseur manque encore. Tu pourras commander dès qu'elle est là.");
-    const company = await this.prisma.company.findUniqueOrThrow({ where: { id: tenant.companyId }, select: { name: true, address: true, phone: true, contactEmail: true, memberships: { take: 1, orderBy: { createdAt: "asc" }, select: { user: { select: { email: true } } } } } });
-    const emailArtisan = company.contactEmail ?? company.memberships[0]?.user.email ?? null;
-    const p = produitV1(b.achat.type)!;
-    const quantite = n(b.quantite)!;
-    const unite = Math.abs(quantite) >= 2 ? p.unite.pluriel : p.unite.singulier;
-    // Dans un e-mail en texte, les espaces fines des nombres deviennent des espaces simples (lisibles partout).
-    const nombre = quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
-    const numero = `AG${b.achat.numero}-${b.id.slice(-6).toUpperCase()}`;
-    const prix = n(o.prixUnitaireHt)!;
-    const prixUnitaire = `${prix.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).replace(/\u202f|\u00a0/g, " ")} €`;
-    const pdf = await bonDeCommandePdf({
-      numero,
-      date: maintenant.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" }),
-      acheteur: { nom: company.name, adresse: company.address, telephone: company.phone, email: emailArtisan },
-      vendeur: { nom: o.fournisseur ?? "", email: o.fournisseurEmail },
-      livraison: b.lieu ?? o.lieu ?? null,
-      lignes: [{ designation: b.designation, quantite: nombre, unite, prixHt: prixUnitaire, totalHt: euros(vue.calcul.produits) }],
-      livraisonHt: (n(o.livraisonHt) ?? 0) > 0 ? euros(n(o.livraisonHt)!) : "offerte",
-      totalHt: euros(vue.calcul.ht),
-      mentions: [`Achat groupé Mobiiz n° ${b.achat.numero}. Délai : ${o.delai}. Paiement : ${o.paiement}.`, "Vente conclue directement entre l'acheteur et le vendeur. Mobiiz met en relation, ne vend ni n'achète rien et n'encaisse aucun paiement."],
-    });
-    const piece = { filename: `bon-de-commande-${numero}.pdf`, contentType: "application/pdf", contentBase64: Buffer.from(pdf).toString("base64") };
-    await this.email.send({
-      to: o.fournisseurEmail,
-      subject: `Bon de commande de ${company.name} (achat groupé Mobiiz n° ${b.achat.numero}, ${euros(vue.calcul.ht)} HT)`,
-      text: [
-        "Bonjour,",
-        "",
-        `${company.name} commande sur votre offre de l'achat groupé Mobiiz n° ${b.achat.numero} :`,
-        "",
-        `- ${b.designation} : ${nombre} ${unite} × ${prixUnitaire} HT`,
-        `- Livraison : ${(n(o.livraisonHt) ?? 0) > 0 ? `${euros(n(o.livraisonHt)!)} HT` : "offerte"}`,
-        "",
-        `Total : ${euros(vue.calcul.ht)} HT.`,
-        b.lieu ? `Livraison ou retrait : ${b.lieu}.` : "",
-        company.phone ? `Contact : ${company.phone}${emailArtisan ? `, ${emailArtisan}` : ""}.` : emailArtisan ? `Contact : ${emailArtisan}.` : "",
-        "",
-        "Le bon de commande est joint. La facturation et le paiement se font directement entre vous.",
-        "",
-        "Mobiiz",
-      ]
-        .filter((l, i, t) => !(l === "" && (i === 0 || t[i - 1] === "")))
-        .join("\n"),
-      attachments: [piece],
-      ...(emailArtisan ? { replyTo: emailArtisan } : {}),
-      mustDeliver: true,
-    });
-    // Le mail est parti : la commande est notée (une seule fois, même sur deux appuis).
-    const fait = await this.prisma.besoinGroupeV1.updateMany({ where: { id: b.id, companyId: tenant.companyId, offreDecision: null }, data: { offreDecision: "commandee", offreDecideeLe: maintenant } });
-    if (fait.count > 0) await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: "offre_commandee", detail: { fournisseur: o.fournisseur, totalHt: vue.calcul.ht } } });
-    // L'observatoire : le prix de l'offre devient un prix commandé (sans nom d'entreprise ni de fournisseur). Jamais bloquant.
-    if (fait.count > 0) await this.ports.observatoire?.enregistrer({ type: "groupe", sourceId: `v1:${b.achat.id}`, departement: b.achat.departement, statut: "commande", lignes: [{ designation: b.achat.nom, unite: p.unite.singulier, quantite: null, prixHt: prix }] }).catch(() => undefined);
-    // La copie pour l'artisan : complémentaire, jamais bloquante.
-    await this.alerter(tenant.companyId, { titre: "Commande envoyée au négoce", detail: `${b.designation} · ${o.fournisseur}`, action: "Voir ma commande", href: `/achats-groupes/besoins/${b.id}`, cle: `ag-commande:${b.id}` });
-    await this.envoyer(tenant.companyId, `Ta commande groupée : ${b.designation}`, [`C'est commandé chez ${o.fournisseur} : ${nombre} ${unite}, ${euros(vue.calcul.ht)} HT.`, `Le bon de commande est parti à ${o.fournisseurEmail}.`, "La facturation et le paiement se font directement entre vous."]);
-    return this.vueBesoin(tenant, id);
-  }
-
-  /** « Non merci » : l'artisan refuse l'offre ; rien ne part chez le fournisseur, et ne pas commander n'a aucune conséquence. */
-  async refuserOffre(tenant: TenantContext, id: string) {
-    this.exigerActif();
-    assertCanWrite(tenant);
-    const { b, maintenant } = await this.offreADecider(tenant, id);
-    const fait = await this.prisma.besoinGroupeV1.updateMany({ where: { id: b.id, companyId: tenant.companyId, offreDecision: null }, data: { offreDecision: "refusee", offreDecideeLe: maintenant } });
-    if (fait.count > 0) await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: "offre_refusee" } });
-    return this.vueBesoin(tenant, id);
   }
 
   async mesBesoins(tenant: TenantContext) {
     this.exigerActif();
     const rows = await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId }, orderBy: { createdAt: "desc" }, select: { id: true }, take: 200 });
     const besoins = await Promise.all(rows.map((r) => this.vueBesoin(tenant, r.id)));
-    const aFaire = besoins.filter((b) => b.actions.reconfirmer || b.statut.code === "offre_a_examiner" || b.actions.confirmer);
+    // À faire : une offre de session à regarder.
+    const aFaire = besoins.filter((b) => b.statut.code === "offre_a_examiner" && b.etat !== "retire");
     const enCours = besoins.filter((b) => !aFaire.includes(b) && b.etat !== "retire" && b.statut.code !== "achat_annule");
     const termines = besoins.filter((b) => !aFaire.includes(b) && !enCours.includes(b));
     return { aFaire, enCours, termines };
-  }
-
-  /** « À faire » : la source de référence des actions (l'e-mail ne fait que rappeler). */
-  async actions(tenant: TenantContext) {
-    if (!this.options.actif) return [];
-    const rows = await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, statut: { in: [...BESOIN_ACTIF_V1] } }, include: { achat: true } });
-    return actionsAFaireV1(
-      rows.map((b) => ({ id: b.id, nom: b.designation, quantite: quantiteAvecConversion(produitV1(b.achat.type)!, Number(b.quantiteSaisie), b.parUnite ? { unite: b.uniteSaisie, parUnite: Number(b.parUnite) } : null), statut: b.statut as EtatBesoinV1, achat: { statut: b.achat.statut as EtatAchatV1, reconfirmerAvant: b.achat.reconfirmerAvant, offreAvant: b.achat.offreAvant } })),
-      this.now(),
-    ).map((a) => ({ cle: a.cle, genre: "achat_groupe" as const, texte: a.avant ? `${a.texte} — avant le ${heureLisible(a.avant)}` : a.texte, href: a.href }));
   }
 
   /* ------------------------------------------------------------------------- modifier, retirer */
@@ -706,25 +501,12 @@ export class AchatsGroupesV1Service {
   /** « Mettre à jour ma quantité » : ne retire jamais le besoin ; après la consultation, transmis aux négoces concernés. */
   modifierQuantite(tenant: TenantContext, id: string, q: { quantite: number; parUnite: number | null; conversionConfirmee: boolean }) {
     return this.geste(tenant, id, "modifier_quantite", async (tx, b, transmis) => {
-      const conditionne = !!b.parUnite;
-      const parUnite = conditionne ? (q.parUnite ?? Number(b.parUnite)) : null;
-      if (conditionne && parUnite !== Number(b.parUnite) && !q.conversionConfirmee) throw validationFailed("Packaging must be confirmed", { reason: "conversion_non_confirmee", message: "Confirme le nouveau conditionnement : une conversion n'est jamais supposée." });
-      const quantite = quantiteReference(q.quantite, parUnite);
+      // Unité de base seulement (30 novembre 2026) : la quantité saisie est la quantité.
+      const quantite = q.quantite;
       const avant = { quantite: Number(b.quantite), saisie: Number(b.quantiteSaisie) };
-      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { quantite, quantiteSaisie: q.quantite, parUnite, ...(conditionne && parUnite !== Number(b.parUnite) ? { conversionConfirmeeLe: this.now() } : {}) } });
+      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { quantite, quantiteSaisie: q.quantite, parUnite: null } });
       if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { increment: quantite - avant.quantite } } });
       await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "quantite_modifiee", transmis, detail: { avant: avant.saisie, apres: q.quantite, motif: "quantite" } } });
-    });
-  }
-
-  /** « Mettre à jour la date » (chantier reporté) : le besoin reste dans son achat tant que la date reste dans sa période. */
-  modifierDate(tenant: TenantContext, id: string, dateBesoin: Date) {
-    return this.geste(tenant, id, "modifier_date", async (tx, b, transmis) => {
-      const d = differencesV1({ ...b.achat, statut: "ouvert", ouvertJusquau: new Date(8.64e15) }, { cle: b.achat.cle, departement: b.achat.departement, reception: b.achat.reception, dateBesoin }, this.now());
-      if (d.includes("date"))
-        throw conflit("date_hors_achat", `Cette date sort de la période de cet achat groupé (besoin autour du ${dateLisible(b.achat.dateBesoin)}). Garde ton besoin à cette période, ou retire-le pour en ouvrir un autre à la nouvelle date.`);
-      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { dateBesoin } });
-      await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "date_modifiee", transmis, detail: { avant: jourIso(b.dateBesoin), apres: jourIso(dateBesoin), motif: "report" } } });
     });
   }
 
@@ -738,24 +520,6 @@ export class AchatsGroupesV1Service {
     });
   }
 
-  /** « Reconfirmer ma quantité » pendant la préparation de la consultation. */
-  reconfirmer(tenant: TenantContext, id: string) {
-    return this.geste(tenant, id, "reconfirmer", async (tx, b) => {
-      if (b.statut === "reconfirme") return;
-      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { statut: "reconfirme", reconfirmeLe: this.now() } });
-      await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "reconfirme", detail: { quantite: Number(b.quantite) } } });
-    });
-  }
-
-  /** « Confirmer » un besoin indicatif (pendant l'ouverture ; pendant la préparation, cela vaut reconfirmation). */
-  confirmerIndicatif(tenant: TenantContext, id: string) {
-    return this.geste(tenant, id, "confirmer", async (tx, b) => {
-      const vers = b.achat.statut === "preparation" ? "reconfirme" : "confirme";
-      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { statut: vers, ...(vers === "reconfirme" ? { reconfirmeLe: this.now() } : { confirmeLe: this.now() }) } });
-      await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: vers } });
-    });
-  }
-
   /* --------------------------------------------------------------------- depuis un quantitatif */
 
   /** Les lignes d'un quantitatif classées par lot, avec leur mention et sa raison ; rien n'est coché d'office. */
@@ -766,28 +530,29 @@ export class AchatsGroupesV1Service {
     const faits = await faitsDesLignes(this.prisma, tenant.companyId, projectId, this.now());
     const lots = await this.prisma.lotLigneV1.findMany({ where: { projectId, companyId: tenant.companyId } });
     const lotDe = new Map(lots.map((l) => [l.articleKey, l.lot as LotV1]));
-    // SESSIONS (29 novembre 2026) : dans un département qui a ses sessions, seul le catalogue se groupe.
+    // RÈGLE CHANGÉE (Greg, 29 novembre 2026, capture iPhone : « c'est l'ancien groupé ») : avant, toute ligne d'un produit
+    // connu était proposée (tuiles, gouttières…), avec « À préciser » ; maintenant SEULES les lignes qui peuvent entrer dans
+    // le catalogue ACTIF du département (familles activées dans l'admin) apparaissent. Une ligne dont il manque une valeur
+    // de la référence est « À préciser » : elle ne se coche qu'après « Préciser » (le choix d'une référence du catalogue).
+    // Tout le reste n'apparaît pas : il reste dans le quantitatif, pour les négoces. Rien n'est écrit en dur.
     const zone = await this.zone(tenant.companyId);
-    const horsCatalogue = new Set<string>();
-    if (this.sessions && zone && (await this.sessions.actif(zone.code)))
-      for (const l of lignes) {
-        const c = classerLigneV1({ designation: l.designation, quantite: l.quantite ?? 0, unite: l.unite, faits: { demandeEnvoyee: false, commandee: false, enRecherche: false, dansUnAchatGroupe: false } });
-        if (c.produit && !(await this.sessions.ouVaLeBesoin(this.prisma, zone.code, { type: c.produit.type, attributs: c.produit.attributs ?? {} }))?.reference) horsCatalogue.add(l.key);
-      }
-    return {
-      projectId,
-      nom,
-      lignes: lignes.map((l) => {
-        const f = faits(l.key);
-        const c = classerLigneV1({ designation: l.designation, quantite: l.quantite ?? 0, unite: l.unite, lotChoisi: lotDe.get(l.key) ?? null, faits: { demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: f.enRecherche, dansUnAchatGroupe: !!f.groupe } });
-        // Une ligne encore à régler dans la liste (question, quantité à vérifier) : à préciser d'abord, jamais cachée.
-        const aRegler = l.aRegler && c.selectionnable ? { mention: "a_preciser" as const, texte: "À préciser : ligne à régler dans ta liste", pourquoi: "Réponds d'abord à la question de cette ligne dans ta liste.", selectionnable: false } : {};
-        // Lot C : le produit d'un métier « Bientôt » reste dans le quantitatif, avec sa raison.
-        const bientot = c.produit && !this.lotOuvert(produitV1(c.produit.type)?.lot ?? "divers") ? { mention: "non_ouvert" as const, texte: "Bientôt en achat groupé", pourquoi: `${this.libelleDuLot(produitV1(c.produit.type)?.lot ?? "divers")} n'est pas encore ouvert aux achats groupés : la ligne reste dans ton quantitatif.`, selectionnable: false } : {};
-        const hors = horsCatalogue.has(l.key) && c.mention !== "demande_individuelle" && c.mention !== "deja_groupe" && c.mention !== "commandee" ? { mention: "non_ouvert" as const, texte: "Pas encore au catalogue des achats groupés", pourquoi: PHRASE_HORS_CATALOGUE, selectionnable: false } : {};
-        return { key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...bientot, ...hors };
-      }),
-    };
+    const catalogue = this.sessions && zone ? await this.sessions.catalogueActif(zone.code) : { familles: [], references: [] };
+    const sorties = [];
+    for (const l of lignes) {
+      const f = faits(l.key);
+      const c = classerLigneV1({ designation: l.designation, quantite: l.quantite ?? 0, unite: l.unite, lotChoisi: lotDe.get(l.key) ?? null, faits: { demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: false, dansUnAchatGroupe: !!f.groupe } });
+      if (!c.produit) continue;
+      const attributs = (c.produit.attributs ?? {}) as Record<string, string>;
+      const ref = referenceDuBesoin(catalogue.references, { type: c.produit.type, attributs });
+      // Les références que cette ligne peut encore devenir : même produit, aucune valeur écrite qui la contredit.
+      const possibles = ref ? [] : referencesPossibles(catalogue.references, { type: c.produit.type, attributs });
+      if (!ref && !possibles.length) continue;
+      // Une ligne encore à régler dans la liste (question, quantité à vérifier) : à préciser d'abord.
+      const aRegler = l.aRegler && c.selectionnable ? { mention: "a_preciser" as const, texte: "À préciser : ligne à régler dans ta liste", pourquoi: "Réponds d'abord à la question de cette ligne dans ta liste.", selectionnable: false } : {};
+      const aChoisir = !ref && c.mention !== "demande_individuelle" && c.mention !== "deja_groupe" && c.mention !== "commandee" ? { mention: "a_preciser" as const, texte: "À préciser", pourquoi: "Précise l'article : choisis la référence du prochain achat groupé.", selectionnable: false } : {};
+      sorties.push({ key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...aChoisir, references: possibles.map((r) => ({ libelle: r.libelle, attributs: r.attributs })) });
+    }
+    return { projectId, nom, familles: catalogue.familles, lignes: sorties };
   }
 
   /** « Lot : Couverture ▾ » : la correction d'UNE ligne, sans déplacer les autres. */
@@ -801,141 +566,6 @@ export class AchatsGroupesV1Service {
   }
 
   /* ---------------------------------------------------------------------------------- l'admin */
-
-  async adminListe() {
-    this.exigerActif();
-    const achats = await this.prisma.achatGroupeV1.findMany({ orderBy: { createdAt: "desc" }, take: 200, include: { besoins: { select: { companyId: true, statut: true, quantite: true, retraitTardif: true } }, offre: true } });
-    const tardifs = await this.prisma.besoinGroupeV1.groupBy({ by: ["companyId"], where: { retraitTardif: true }, _count: { _all: true } });
-    return {
-      achats: achats.map((a) => ({
-        id: a.id,
-        numero: a.numero,
-        nom: a.nom,
-        zone: a.departement,
-        reception: a.reception,
-        statut: a.statut,
-        dateBesoin: jourIso(a.dateBesoin),
-        ouvertJusquau: a.ouvertJusquau.toISOString(),
-        reconfirmerAvant: a.reconfirmerAvant?.toISOString() ?? null,
-        volumes: volumesV1(a.besoins.map((b) => ({ companyId: b.companyId, statut: b.statut as EtatBesoinV1, quantite: Number(b.quantite) })), { statut: a.statut as EtatAchatV1 }),
-        volumeTransmis: n(a.volumeTransmis),
-        offre: a.offre ? { complete: manquesOffreV1({ fournisseur: a.offre.fournisseur, prixUnitaireHt: n(a.offre.prixUnitaireHt), livraisonHt: n(a.offre.livraisonHt), tvaPct: Number(a.offre.tvaPct), delai: a.offre.delai, lieu: a.offre.lieu, paiement: a.offre.paiement, validite: a.offre.validite, annulation: a.offre.annulation }).length === 0 && !!a.offre.fournisseurEmail } : null,
-      })),
-      // Bêta : 3 retraits tardifs → rappel ; au-delà → vérification manuelle ; jamais de suspension.
-      retraitsTardifs: tardifs.map((t) => ({ companyId: t.companyId, nombre: t._count._all, suivi: suiviRetraitsTardifs(t._count._all) })).filter((t) => t.suivi !== "aucun"),
-    };
-  }
-
-  private async transition(db: Db, id: string, vers: EtatAchatV1): Promise<AchatRow> {
-    if (!isUuid(id)) throw notFound("AchatGroupeV1");
-    const a = await db.achatGroupeV1.findUnique({ where: { id } });
-    if (!a) throw notFound("AchatGroupeV1");
-    if (!transitionV1("achat", a.statut, vers)) throw conflit("transition_refusee", `Impossible de passer de « ${a.statut} » à « ${vers} ».`);
-    return a;
-  }
-
-  /** « Préparation de la consultation » : 72 h par défaut (24 h à 5 jours), rappel 24 h avant ; l'action entre dans « À faire ». */
-  async preparer(id: string, heures?: number) {
-    this.exigerActif();
-    const a = await this.transition(this.prisma, id, "preparation");
-    const p = preparationV1(this.now(), heures);
-    if (!p.ok) throw validationFailed("Invalid preparation duration", { reason: "duree", message: (p as { message: string }).message });
-    await this.prisma.achatGroupeV1.update({ where: { id: a.id }, data: { statut: "preparation", reconfirmerAvant: p.reconfirmerAvant, rappelLe: p.rappelLe } });
-    // Prévenir chaque entreprise (e-mail complémentaire ; l'action est déjà dans « À faire »).
-    const besoins = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: a.id, statut: { in: ["confirme", "indicatif"] } }, select: { companyId: true } });
-    for (const companyId of new Set(besoins.map((b) => b.companyId))) {
-      await this.alerter(companyId, { genre: "action", titre: "Reconfirme ta quantité", detail: `${a.nom} · avant le ${heureLisible(p.reconfirmerAvant)}`, action: "Reconfirmer", href: "/achats-groupes/mes-besoins", cle: `ag-preparer:${a.id}` });
-      await this.envoyer(companyId, `Reconfirme ta quantité : ${a.nom}`, [`Mobiiz est prêt à consulter les négoces pour « ${a.nom} ».`, `Reconfirme ta quantité avant le ${heureLisible(p.reconfirmerAvant)}. Sans reconfirmation, ton besoin reste indicatif et n'est pas transmis.`, "", `${this.options.webAppUrl}/achats-groupes/mes-besoins`]).catch(() => undefined);
-    }
-    return { id: a.id, statut: "preparation", reconfirmerAvant: p.reconfirmerAvant.toISOString() };
-  }
-
-  /**
-   * La clôture des reconfirmations, seulement après l'heure : les confirmés non reconfirmés deviennent indicatifs ; le
-   * volume RECONFIRMÉ seul est figé comme transmis. V1 locale : aucun envoi réel aux négoces.
-   */
-  async cloturer(id: string, options: { avantLHeure?: boolean } = {}) {
-    this.exigerActif();
-    const maintenant = this.now();
-    const prevenir: { companyId: string; besoinId: string; transmis: boolean; nom: string }[] = [];
-    const r = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-achat-id:${id}`}))`;
-      const a = await this.transition(tx, id, "consultation");
-      const avant = options.avantLHeure === true && this.options.env !== "production";
-      if (!avant && a.reconfirmerAvant && a.reconfirmerAvant > maintenant) throw conflit("trop_tot", `La consultation ne part qu'après la clôture des reconfirmations (${heureLisible(a.reconfirmerAvant)}).`);
-      const besoins = await tx.besoinGroupeV1.findMany({ where: { achatId: a.id } });
-      for (const b of besoins) {
-        const vers = apresCloture(b.statut as EtatBesoinV1);
-        if (vers !== b.statut) {
-          await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { statut: vers } });
-          await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "indicatif", detail: { raison: "non_reconfirme" } } });
-        }
-      }
-      const transmis = besoins.filter((b) => b.statut === "reconfirme").reduce((t, b) => t + Number(b.quantite), 0);
-      await tx.achatGroupeV1.update({ where: { id: a.id }, data: { statut: "consultation", consultationLe: maintenant, volumeTransmis: transmis } });
-      for (const b of besoins.filter((x) => x.statut === "reconfirme")) await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "transmis", transmis: true, detail: { quantite: Number(b.quantite) } } });
-      for (const b of besoins) if (b.statut === "reconfirme" || apresCloture(b.statut as EtatBesoinV1) === "indicatif") prevenir.push({ companyId: b.companyId, besoinId: b.id, transmis: b.statut === "reconfirme", nom: a.nom });
-      return { id: a.id, statut: "consultation", volumeTransmis: transmis };
-    });
-    // Après la transaction : la clôture est faite, chaque participant le lit dans sa cloche.
-    for (const x of prevenir)
-      await this.alerter(x.companyId, x.transmis ? { titre: "Regroupement clos : Mobiiz consulte les négoces", detail: x.nom, action: "Voir mon besoin", href: `/achats-groupes/besoins/${x.besoinId}`, cle: `ag-clos:${x.besoinId}` } : { titre: "Regroupement clos sans ta reconfirmation", detail: `${x.nom} · ton besoin reste indicatif`, action: "Voir mon besoin", href: `/achats-groupes/besoins/${x.besoinId}`, cle: `ag-clos:${x.besoinId}` });
-    return r;
-  }
-
-  /** L'offre saisie par Mobiiz : complète → « Offre à examiner » (72 h) ; incomplète → « Offre reçue — vérification en cours ». */
-  async saisirOffre(id: string, o: Omit<OffreV1, "tvaPct"> & { tvaPct?: number; fournisseurEmail?: string | null }) {
-    this.exigerActif();
-    if (!isUuid(id)) throw notFound("AchatGroupeV1");
-    const a = await this.prisma.achatGroupeV1.findUnique({ where: { id } });
-    if (!a) throw notFound("AchatGroupeV1");
-    const offre: OffreV1 = { fournisseur: o.fournisseur, prixUnitaireHt: o.prixUnitaireHt, livraisonHt: o.livraisonHt, delai: o.delai, lieu: o.lieu, paiement: o.paiement, validite: o.validite, annulation: o.annulation, tvaPct: o.tvaPct ?? 20 };
-    const complete = manquesOffreV1(offre).length === 0 && !!o.fournisseurEmail;
-    const vers: EtatAchatV1 = complete ? "offre_a_examiner" : "offre_verification";
-    // consultation → vérification → à examiner ; une offre complète saisie d'un coup passe par la vérification.
-    const chemin: EtatAchatV1[] = a.statut === "offre_verification" ? [vers] : [ "offre_verification", ...(complete ? (["offre_a_examiner"] as EtatAchatV1[]) : []) ];
-    let de = a.statut;
-    for (const etape of chemin) {
-      if (etape === de) continue;
-      if (!transitionV1("achat", de, etape)) throw conflit("transition_refusee", `Impossible de saisir une offre dans l'état « ${a.statut} ».`);
-      de = etape;
-    }
-    const data = { fournisseurEmail: o.fournisseurEmail ?? null, fournisseur: offre.fournisseur, prixUnitaireHt: offre.prixUnitaireHt, livraisonHt: offre.livraisonHt, tvaPct: offre.tvaPct, delai: offre.delai, lieu: offre.lieu, paiement: offre.paiement, validite: offre.validite, annulation: offre.annulation };
-    await this.prisma.$transaction([
-      this.prisma.offreAchatGroupeV1.upsert({ where: { achatId: a.id }, create: { achatId: a.id, ...data }, update: data }),
-      this.prisma.achatGroupeV1.update({ where: { id: a.id }, data: { statut: de, offreAvant: complete ? new Date(this.now().getTime() + 72 * 3_600_000) : null } }),
-    ]);
-    // Greg, 14 novembre 2026 : l'e-mail d'offre part à l'artisan DÈS qu'elle arrive (avant : au passage de la tâche horaire).
-    if (complete) await this.signalerLesOffres().catch(() => undefined);
-    // L'observatoire : le prix proposé de l'offre complète, sans le fournisseur ni les entreprises. Jamais bloquant.
-    const produit = produitV1(a.type);
-    if (complete && produit && offre.prixUnitaireHt !== null)
-      await this.ports.observatoire?.enregistrer({ type: "groupe", sourceId: `v1:${a.id}`, departement: a.departement, statut: "propose", lignes: [{ designation: a.nom, unite: produit.unite.singulier, quantite: null, prixHt: Number(offre.prixUnitaireHt) }] }).catch(() => undefined);
-    return { id: a.id, statut: de, complete };
-  }
-
-  async renegocier(id: string) {
-    this.exigerActif();
-    const a = await this.transition(this.prisma, id, "renegociation");
-    await this.prisma.achatGroupeV1.update({ where: { id: a.id }, data: { statut: "renegociation", offreAvant: null } });
-    return { id: a.id, statut: "renegociation" };
-  }
-
-  async annuler(id: string) {
-    this.exigerActif();
-    const a = await this.transition(this.prisma, id, "annule");
-    await this.prisma.achatGroupeV1.update({ where: { id: a.id }, data: { statut: "annule", annuleLe: this.now() } });
-    // Greg, 18 novembre 2026 : un regroupement annulé se dit à chaque participant (avant : personne n'était prévenu).
-    const besoins = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: a.id }, select: { id: true, companyId: true } });
-    const vus = new Set<string>();
-    for (const b of besoins) {
-      if (vus.has(b.companyId)) continue;
-      vus.add(b.companyId);
-      await this.alerter(b.companyId, { titre: "Regroupement annulé", detail: a.nom, action: "Voir mon besoin", href: `/achats-groupes/besoins/${b.id}`, cle: `ag-annule:${a.id}` });
-      await this.envoyer(b.companyId, `Regroupement annulé : ${a.nom}`, [`Le regroupement « ${a.nom} » est annulé. Rien n'est commandé.`, "Ton article reste dans ton quantitatif : tu peux le demander à tes négoces.", "", `${this.options.webAppUrl}/achats-groupes/besoins/${b.id}`]).catch(() => undefined);
-    }
-    return { id: a.id, statut: "annule" };
-  }
 
   /* ------------------------------------------------------------------- les alertes des participants */
 
@@ -998,52 +628,14 @@ export class AchatsGroupesV1Service {
    * Les e-mails de rappel : 24 h avant la fin de la reconfirmation, et une offre à examiner. Complémentaires : un e-mail
    * qui échoue n'est pas marqué envoyé (il repartira) et l'action reste dans « À faire ».
    */
+  /** La tâche planifiée : les alertes « plus que N jours avant la clôture », puis les sessions (clôture, relance, analyse). */
   async rappels() {
-    if (!this.options.actif) return { rappels: 0, offres: 0, echecs: 0, sessions: null };
-    const maintenant = this.now();
-    let rappels = 0;
-    let offres = 0;
-    let echecs = 0;
-    const aRappeler = await this.prisma.besoinGroupeV1.findMany({ where: { statut: { in: ["confirme", "indicatif"] }, rappelEnvoyeLe: null, achat: { statut: "preparation", rappelLe: { lte: maintenant }, reconfirmerAvant: { gt: maintenant } } }, include: { achat: true } });
-    for (const b of aRappeler) {
-      const ok = await this.envoyer(b.companyId, `Rappel : reconfirme ta quantité avant le ${heureLisible(b.achat.reconfirmerAvant!)}`, [`« ${b.designation} » : reconfirme ta quantité avant le ${heureLisible(b.achat.reconfirmerAvant!)}.`, "Sans reconfirmation, ton besoin reste indicatif et n'est pas transmis aux négoces.", "", `${this.options.webAppUrl}/achats-groupes/besoins/${b.id}`]);
-      if (ok) {
-        await this.prisma.besoinGroupeV1.update({ where: { id: b.id }, data: { rappelEnvoyeLe: maintenant } });
-        rappels++;
-      } else echecs++;
-    }
-    await this.alertesDeCloture(maintenant).catch(() => 0);
-    const signalees = await this.signalerLesOffres();
-    offres += signalees.offres;
-    echecs += signalees.echecs;
+    if (!this.options.actif) return { alertes: 0, sessions: null };
+    const alertes = await this.alertesDeCloture(this.now()).catch(() => 0);
     const sessions = this.sessions ? await this.sessions.traiter() : null;
-    return { rappels, offres, echecs, sessions };
+    return { alertes, sessions };
   }
 
-  /**
-   * L'e-mail « Offre à examiner » à chaque entreprise concernée, une seule fois : à l'arrivée de l'offre (Greg,
-   * 14 novembre 2026), et repris par la tâche pour un e-mail qui n'était pas parti.
-   */
-  private async signalerLesOffres(): Promise<{ offres: number; echecs: number }> {
-    const maintenant = this.now();
-    let offres = 0;
-    let echecs = 0;
-    const aSignaler = await this.prisma.besoinGroupeV1.findMany({ where: { statut: "reconfirme", offreSignaleeLe: null, achat: { statut: "offre_a_examiner" } }, include: { achat: true } });
-    for (const b of aSignaler) {
-      await this.alerter(b.companyId, { genre: "action", titre: "Offre reçue : commander ?", detail: b.designation, action: "Voir l'offre", href: `/achats-groupes/besoins/${b.id}`, cle: `ag-offre:${b.id}` });
-      const ok = await this.envoyer(b.companyId, `Offre à examiner : ${b.designation}`, [
-        `Une offre complète est arrivée pour « ${b.designation} ».`,
-        b.achat.offreAvant ? `Tu as jusqu'au ${heureLisible(b.achat.offreAvant)} pour commander à ce prix, ou dire non merci. Tu n'es jamais obligé de commander.` : "",
-        "",
-        `${this.options.webAppUrl}/achats-groupes/besoins/${b.id}`,
-      ]);
-      if (ok) {
-        await this.prisma.besoinGroupeV1.update({ where: { id: b.id }, data: { offreSignaleeLe: maintenant } });
-        offres++;
-      } else echecs++;
-    }
-    return { offres, echecs };
-  }
 
   /** Un e-mail à l'entreprise ; false s'il n'est pas parti (jamais une exception qui casserait le parcours). */
   /**
@@ -1077,6 +669,9 @@ export class AchatsGroupesV1Service {
  * calcule sur elles : ensuite on ne les modifie plus (le retrait reste toujours possible, l'artisan n'est jamais engagé).
  */
 function figeeParLaSession(a: { sessionId: string | null; statut: string }, action: string): { permis: false; raison: string; message: string } | null {
-  if (!a.sessionId || a.statut === "ouvert" || !action.startsWith("modifier")) return null;
+  if (!a.sessionId) return null;
+  // Pas de date dans une session (Greg, 29 novembre 2026) : « modifier la date » n'existe plus.
+  if (action === "modifier_date") return { permis: false, raison: "session", message: "Pas de date à choisir dans une session : la clôture est la même pour tous." };
+  if (a.statut === "ouvert" || !action.startsWith("modifier")) return null;
   return { permis: false, raison: "session_close", message: "La session est close : ta quantité est partie aux négoces. Tu peux encore retirer ton besoin." };
 }

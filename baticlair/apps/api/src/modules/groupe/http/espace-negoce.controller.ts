@@ -12,7 +12,6 @@ import { ZodPipe } from "../../../platform/http/zod.js";
 import { currentRequestContext } from "../../../platform/logging/request-context.js";
 import { CONFIG } from "../../../platform/tokens.js";
 import { Public } from "../../identity/index.js";
-import { CommandeDuMoisService } from "../application/commande-du-mois.service.js";
 import { EspaceNegoceService } from "../application/espace-negoce.service.js";
 import { cookieNegoce, enTeteCookieNegoce } from "../application/jetons-negoce.js";
 import { pdfDesDonnees } from "../../privacy/index.js";
@@ -53,7 +52,6 @@ function instant(config: AppConfig, demande?: string): Date {
 export class EspaceNegoceController {
   constructor(
     @Inject(EspaceNegoceService) private readonly espace: EspaceNegoceService,
-    @Inject(CommandeDuMoisService) private readonly commande: CommandeDuMoisService,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -134,7 +132,7 @@ export class EspaceNegoceController {
   async compte(@Headers("cookie") cookie: string | undefined, @Query("maintenant") m?: string) {
     this.actif();
     const compteId = await this.compteConnecte(cookie, m);
-    return this.espace.compte(compteId, instant(this.config, m), (id) => this.commande.jetonDeGrille(id));
+    return this.espace.compte(compteId);
   }
 
   @Public()
@@ -144,7 +142,7 @@ export class EspaceNegoceController {
     this.actif();
     const compteId = await this.compteConnecte(cookie, m);
     await this.espace.modifier(compteId, body, instant(this.config, m));
-    return this.espace.compte(compteId, instant(this.config, m), (id) => this.commande.jetonDeGrille(id));
+    return this.espace.compte(compteId);
   }
 
   @Public()

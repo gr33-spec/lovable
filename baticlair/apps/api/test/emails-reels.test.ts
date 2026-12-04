@@ -6,8 +6,7 @@ import { CapturingEmailSender } from "../src/platform/email/capturing-email.send
 import { magicLinkEmail, resetPasswordEmail, verificationEmail } from "../src/modules/identity/infrastructure/emails.js";
 import { garder, lienDesabonnement, miseEnPage, PHRASE_REPONSES, PIED_LEGAL } from "../src/platform/email/mise-en-page.js";
 import type { AppLogger } from "../src/platform/logging/logger.js";
-import { ARDOISE, couvreurAvecListe, tacheDuMois } from "./support/cycle.js";
-import { inscrireNegoce } from "./support/negoce.js";
+import { ARDOISE, couvreurAvecListe, mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, WEB_ORIGIN, type TestContext } from "./support/test-app.js";
 
 /**
@@ -124,29 +123,25 @@ describe("chaque e-mail d'un cycle, tel qu'il part", () => {
     ctx.emails.sent.length = 0;
   });
 
-  it("inscription, négoce, clôture, rappels d'essai : logo et pied partout, et un vrai lien de désabonnement sur chaque relance", { timeout: 120_000 }, async () => {
-    const AVANT = "2026-10-10T08:00:00.000Z";
+  it("demande de prix au négoce, notification à l'artisan : logo et pied partout, et un vrai lien de désabonnement sur la notification", { timeout: 120_000 }, async () => {
     const A = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", [{ libelle: ARDOISE, quantite: "2400", unite: "pièces" }]);
-    await A.agent.post(`/v1/groupe/negoces?maintenant=${encodeURIComponent(AVANT)}`).send({ nom: "Négoce Alpha", email: "alpha@negoce.fr", familles: ["couverture"] }).expect(201);
-    await inscrireNegoce(ctx, "alpha@negoce.fr", { depot: "ZA de Kerverzot, 22300 Lannion", enseigne: "Négoce Alpha", departements: ["22"], maintenant: AVANT });
-    await A.agent.post(`/v1/projects/${A.projectId}/commande-du-mois?maintenant=${encodeURIComponent(AVANT)}`).send({ articles: A.articles, nature: "chantier" }).expect(201);
-    await tacheDuMois(ctx, "2026-10-26T09:00:00.000Z");
-    // Rappels de fin d'essai : une entreprise sans dépôt, inscrite il y a 53 jours (7 jours avant la fin).
-    const B = await couvreurAvecListe(ctx, "b@toitures.fr", "Toitures B", "4 rue des Ajoncs, 22300 Lannion", [{ libelle: ARDOISE, quantite: "100", unite: "pièces" }]);
-    await ctx.prisma.company.update({ where: { id: B.companyId }, data: { createdAt: new Date("2026-08-01T10:00:00.000Z") } });
-    await request(ctx.app.getHttpServer()).get(`/v1/internal/abonnement?maintenant=${encodeURIComponent("2026-09-23T10:00:00.000Z")}`).set("authorization", "Bearer secret-de-la-tache").expect(200);
+    await A.agent.post(`/v1/projects/${A.projectId}/demandes-perso`).send({ but: "chiffrer", accord: true, articles: A.articles, negoces: [{ nom: "Négoce Alpha", email: "alpha@negoce.fr" }] }).expect(201);
+    const jeton = /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(mailsVers(ctx, "alpha@negoce.fr").at(-1)!.text)![1]!;
+    const srv = () => request(ctx.app.getHttpServer());
+    const cles = ((await srv().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle);
+    await srv().post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: Object.fromEntries(cles.map((c) => [c, 0.9])), livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
 
     const sujets = ctx.emails.sent.map((e) => e.subject);
-    expect(sujets.length).toBeGreaterThanOrEqual(4);
+    expect(sujets.length).toBeGreaterThanOrEqual(2);
     for (const e of ctx.emails.sent) {
       const m = miseEnPage(e, WEB_ORIGIN);
       expect(m.html, e.subject).toContain('alt="Mobiiz"');
       expect(m.html, e.subject).toContain(PIED_LEGAL.replace(/'/g, "&#39;"));
       expect(m.headers["List-Unsubscribe"], e.subject).toMatch(/^<https?:\/\//);
     }
-    // Les relances (grille au négoce, rappel d'essai) portent leur propre lien, jamais seulement les réglages.
-    const relances = ctx.emails.sent.filter((e) => /grille|essai/i.test(e.subject));
-    expect(relances.length, sujets.join(" | ")).toBeGreaterThanOrEqual(2);
-    for (const e of relances) expect(lienDesabonnement(e, WEB_ORIGIN).propre, e.subject).toBe(true);
+    // La notification à l'artisan porte son propre lien, jamais seulement les réglages.
+    const notifications = ctx.emails.sent.filter((e) => /a chiffré ta demande/.test(e.subject));
+    expect(notifications.length, sujets.join(" | ")).toBe(1);
+    for (const e of notifications) expect(lienDesabonnement(e, WEB_ORIGIN).propre, e.subject).toBe(true);
   });
 });

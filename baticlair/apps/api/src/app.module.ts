@@ -15,7 +15,6 @@ import { PartnersModule } from "./modules/partners/partners.module.js";
 import { PilotageModule } from "./modules/pilotage/pilotage.module.js";
 import { AdminVueModule } from "./modules/admin-vue/admin-vue.module.js";
 import { RecentrageModule } from "./modules/recentrage/index.js";
-import { AchatGroupeModule } from "./modules/achat-groupe/index.js";
 import { AchatsGroupesV1Module } from "./modules/achats-groupes-v1/index.js";
 import { MissionsModule } from "./modules/missions/missions.module.js";
 import { SignalementsModule } from "./modules/signalements/index.js";
@@ -74,7 +73,6 @@ import { CommunauteModule } from "./modules/communaute/communaute.module.js";
     PilotageModule,
     AdminVueModule,
     RecentrageModule,
-    AchatGroupeModule,
     AchatsGroupesV1Module,
     MissionsModule,
     SignalementsModule,

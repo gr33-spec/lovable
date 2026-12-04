@@ -25,7 +25,6 @@ const BLOCAGE_MS = 30 * 60_000;
 export interface SourcesPilotage {
   etatAbonnement(companyId: string, maintenant: Date): Promise<{ acces: string; essaiFinLe: Date | null }>;
   apprentissage(): Promise<{ aValider: unknown[]; tauxParMois: { mois: string; taux: number | null }[] }>;
-  economies(): Promise<{ total: number; parCommande: number | null; cycles: number }>;
   /** Les prix réglés des deux formules, HT en centimes (repli quand un abonné n'a pas encore de facture de sa formule). */
   prixFormules(): Promise<Record<Formule, number> & { annuel: number }>;
   paiementSimule: boolean;
@@ -80,18 +79,6 @@ export class PilotageService {
     return !!user.email && this.config.groupe.admins.includes(user.email.toLowerCase());
   }
 
-  /** Business model final (25 octobre 2026) : le chasseur d'opportunités, un rôle à part (CHASSEURS), ou un admin. */
-  estChasseur(user: AuthenticatedUser): boolean {
-    return this.estAdmin(user) || (!!user.email && this.config.groupe.negocie.chasseurs.includes(user.email.toLowerCase()));
-  }
-
-  /** Les routes du chasseur : chasseur ou admin, et double authentification faite (même code que le pilotage). */
-  async exigerChasseur(user: AuthenticatedUser): Promise<string> {
-    if (!this.estChasseur(user)) throw forbidden("Reserved to opportunity hunters");
-    if (!(await this.deuxFacteurs(user))) throw new DomainError("forbidden", "Two-factor authentication required", { reason: "deux_facteurs_requis" });
-    return user.email.toLowerCase();
-  }
-
   private empreinte(code: string, sessionId: string): string {
     return createHash("sha256").update(`${code}:${sessionId}:${this.config.authSecret}`).digest("hex");
   }
@@ -125,7 +112,7 @@ export class PilotageService {
 
   /** Le code à 6 chiffres, par e-mail, pour cette session. */
   async envoyerCode(user: AuthenticatedUser): Promise<{ envoye: true }> {
-    if (!this.estChasseur(user) || !user.sessionId) throw forbidden("Reserved to admins");
+    if (!this.estAdmin(user) || !user.sessionId) throw forbidden("Reserved to admins");
     if ((await this.echecsRecents(user)) >= ECHECS_MAX) throw validationFailed("Too many wrong codes, locked for 30 minutes", { reason: "code_bloque" });
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const data = { userId: user.userId, codeHash: this.empreinte(code, user.sessionId), expireLe: new Date(this.now().getTime() + VALIDITE_CODE_MS), tentatives: 0, valideLe: null };
@@ -136,7 +123,7 @@ export class PilotageService {
   }
 
   async verifierCode(user: AuthenticatedUser, code: string): Promise<{ ok: true }> {
-    if (!this.estChasseur(user) || !user.sessionId) throw forbidden("Reserved to admins");
+    if (!this.estAdmin(user) || !user.sessionId) throw forbidden("Reserved to admins");
     if ((await this.echecsRecents(user)) >= ECHECS_MAX) throw validationFailed("Too many wrong codes, locked for 30 minutes", { reason: "code_bloque" });
     const c = await this.prisma.codeAdmin.findUnique({ where: { sessionId: user.sessionId } });
     const bon = !!c && c.userId === user.userId && c.tentatives < 5 && c.expireLe > this.now() && c.codeHash === this.empreinte(code.trim(), user.sessionId);
@@ -248,24 +235,19 @@ export class PilotageService {
     const inscriptions = async (de: Date, a: Date) => this.prisma.company.count({ where: { createdAt: { gte: de, lt: a }, id: pasFactice } });
     const entreprises = await this.prisma.company.findMany({ where: { id: pasFactice }, select: { id: true, name: true, abonnement: { select: { statut: true } }, memberships: { select: { user: { select: { lastSeenAt: true } } } } } });
     const etats = await Promise.all(entreprises.map(async (e) => ({ e, etat: await this.sources.etatAbonnement(e.id, maintenant).catch(() => ({ acces: "essai", essaiFinLe: null })) })));
-    const enEssai = etats.filter((x) => x.etat.acces === "essai").length;
-    const dejaPaye = new Set((await this.prisma.factureAbonnement.findMany({ where: { serie, companyId: pasFactice }, distinct: ["companyId"], select: { companyId: true } })).map((f) => f.companyId));
-    const essaiFini = etats.filter((x) => x.etat.acces !== "essai" || dejaPaye.has(x.e.id)).length;
 
     // Fidélité.
     const resilies = await this.prisma.evenementAbonnement.count({ where: { type: "resilie", createdAt: { gte: mois }, companyId: pasFactice } });
     const derniereVisite = (e: (typeof entreprises)[number]) => Math.max(0, ...e.memberships.map((m) => m.user.lastSeenAt?.getTime() ?? 0));
     const aRisque = etats.filter((x) => (x.etat.acces === "essai" || x.etat.acces === "abonne") && derniereVisite(x.e) < trenteJours.getTime());
-    const semaine = new Date(maintenant.getTime() + 7 * JOUR);
-    const essaisSemaine = etats.filter((x) => x.etat.acces === "essai" && x.etat.essaiFinLe && x.etat.essaiFinLe <= semaine);
     const echecs = entreprises.filter((e) => e.abonnement?.statut === "echec").length;
 
     // Activité.
     const listes = await this.prisma.takeoff.count({ where: { createdAt: { gte: mois }, companyId: pasFactice } });
     const negoces = await this.prisma.compteNegoce.count();
-    const grilles = await this.prisma.grilleNegoce.findMany({ where: { createdAt: { gte: soixanteJours } }, select: { deposeLe: true } });
-    const commandes = (await this.prisma.choixArtisan.count({ where: { commandeLe: { gte: mois }, companyId: pasFactice } })) + (await this.prisma.commandeGarantie.count({ where: { createdAt: { gte: mois }, companyId: pasFactice } }));
-    const economies = await this.sources.economies().catch(() => ({ total: 0, parCommande: null, cycles: 0 }));
+    // Les demandes de prix aux négoces (l'ancienne commande du mois et ses grilles sont supprimées, 30 novembre 2026).
+    const envois = await this.prisma.priceRequestRecipient.findMany({ where: { sentAt: { gte: soixanteJours } }, select: { reponduLe: true } });
+    const commandes = await this.prisma.priceRequestRecipient.count({ where: { commandeLe: { gte: mois } } });
 
     // IA, jour par jour (14 jours).
     const debut14 = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth(), maintenant.getUTCDate() - 13));
@@ -292,10 +274,10 @@ export class PilotageService {
         { cle: "revenu", titre: "Revenu mensuel récurrent", valeur: eurosEntiers(mrr.centimes / 100), detail: mrr.annuels > 0 ? `HT, annuel ÷ 12 · ${mrr.partAnnuels} % en annuel` : "HT, Pro et Pro Max", fleche: flecheDe(mrr.centimes, mrrAvant.centimes) },
         { cle: "ia", titre: "Coût IA du mois", valeur: eurosEntiers(ia), detail: "", fleche: flecheDe(Math.round(ia), Math.round(iaP), "bas") },
       ],
-      croissance: { visites: await this.compteur("visite", mois, new Date(maintenant.getTime() + JOUR)), inscriptions: await inscriptions(mois, maintenant), inscriptionsAvant: await inscriptions(moisPrec, mois), installations: await this.compteur("installation", mois, new Date(maintenant.getTime() + JOUR)), essais: enEssai, conversion: taux(dejaPaye.size, essaiFini) },
+      croissance: { visites: await this.compteur("visite", mois, new Date(maintenant.getTime() + JOUR)), inscriptions: await inscriptions(mois, maintenant), inscriptionsAvant: await inscriptions(moisPrec, mois), installations: await this.compteur("installation", mois, new Date(maintenant.getTime() + JOUR)) },
       abonnes: { mensuels: mrr.mensuels, annuels: mrr.annuels, partAnnuels: mrr.partAnnuels, revenuMensuelRecurrent: mrr.centimes / 100, encaisseCeMois: rev },
-      fidelite: { desabonnements: resilies, tauxDesabonnement: taux(resilies, payP || pay), aRisque: aRisque.length, essaisCetteSemaine: essaisSemaine.length, paiementsEchoues: echecs },
-      activite: { listes, negoces, tauxReponse: taux(grilles.filter((g) => g.deposeLe).length, grilles.length), commandes, economiesTotales: eurosEntiers(economies.total) },
+      fidelite: { desabonnements: resilies, tauxDesabonnement: taux(resilies, payP || pay), aRisque: aRisque.length, paiementsEchoues: echecs },
+      activite: { listes, negoces, tauxReponse: taux(envois.filter((e) => e.reponduLe).length, envois.length), commandes },
       ia: { parJour, coutMoyenParDevis: devisDuMois ? Math.round((ia / devisDuMois) * 100) / 100 : null, seuilJour: reglages.seuilIaJourEur },
       // La rentabilité du mois sur le revenu récurrent : un annuel encaissé d'un coup ne gonfle pas un seul mois.
       rentabilite: { revenu: mrr.centimes / 100, coutIa: Math.round(ia * 100) / 100, services: reglages.coutServicesMensuelEur, resultat: rentabilite(mrr.centimes / 100, ia, reglages.coutServicesMensuelEur) },
@@ -306,7 +288,7 @@ export class PilotageService {
   }
 
   /** Le détail nominatif d'un chiffre, sur un clic volontaire : journalisé ; à l'écran seulement, jamais exporté. */
-  async detail(user: AuthenticatedUser, quoi: "a_risque" | "essais_semaine" | "paiements_echoues") {
+  async detail(user: AuthenticatedUser, quoi: "a_risque" | "paiements_echoues") {
     await this.exiger(user);
     await this.journal(user, `detail:${quoi}`);
     const maintenant = this.now();
@@ -319,9 +301,6 @@ export class PilotageService {
         continue;
       }
       const etat = await this.sources.etatAbonnement(e.id, maintenant);
-      if (quoi === "essais_semaine" && etat.acces === "essai" && etat.essaiFinLe && etat.essaiFinLe.getTime() <= maintenant.getTime() + 7 * JOUR) {
-        lignes.push({ entreprise: e.name, info: `essai fini le ${etat.essaiFinLe.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}` });
-      }
       if (quoi === "a_risque" && (etat.acces === "essai" || etat.acces === "abonne")) {
         const vu = Math.max(0, ...e.memberships.map((m) => m.user.lastSeenAt?.getTime() ?? 0));
         if (vu < maintenant.getTime() - 30 * JOUR) lignes.push({ entreprise: e.name, info: vu ? `vu le ${new Date(vu).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}` : "jamais revenu" });

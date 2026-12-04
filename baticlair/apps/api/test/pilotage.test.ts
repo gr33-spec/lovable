@@ -99,9 +99,14 @@ describe("le tableau de bord admin", () => {
     // Agrégé : aucun nom d'entreprise dans le tableau.
     expect(JSON.stringify(t)).not.toMatch(/Toitures A|Toitures B|Faux artisan/);
     // Le détail nominatif, sur un clic, journalisé.
-    await greg.agent.get("/v1/admin/pilotage/detail/essais_semaine").expect(200);
+    await greg.agent.get("/v1/admin/pilotage/detail/a_risque").expect(200);
     const journal = await ctx.prisma.journalAdmin.findMany({ orderBy: { createdAt: "asc" }, select: { action: true } });
-    expect(journal.map((j) => j.action)).toEqual(["code_envoye", "code_valide", "acces", "detail:essais_semaine"]);
+    expect(journal.map((j) => j.action)).toEqual(["code_envoye", "code_valide", "acces", "detail:a_risque"]);
+    // L'essai de l'ancien mode est supprimé (30 novembre 2026) : ni ses chiffres, ni son détail.
+    expect(t.croissance).not.toHaveProperty("essais");
+    expect(t.croissance).not.toHaveProperty("conversion");
+    expect(t.fidelite).not.toHaveProperty("essaisCetteSemaine");
+    expect((await greg.agent.get("/v1/admin/pilotage/detail/essais_semaine")).status).toBe(403);
   });
 
   it("les réglages (seuil IA, services, prix de l'abonnement) et l'alerte de coût IA une fois par jour", async () => {
@@ -111,7 +116,7 @@ describe("le tableau de bord admin", () => {
     expect(r).toMatchObject({ seuilIaJourEur: 0, coutServicesMensuelEur: 40, abonnement: { prixMensuelProHtCentimes: 2500, prixMensuelProMaxHtCentimes: 3500, joursEssaiSansDepot: 45 } });
     const a = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     // RÈGLE CHANGÉE (28 novembre 2026) : le prix de Pro suit l'offre de lancement (celui de Stripe), plus un réglage à la main.
-    expect((await a.agent.get("/v1/abonnement").expect(200)).body).toMatchObject({ prixHt: "19,90 €", joursEssai: 45 });
+    expect((await a.agent.get("/v1/abonnement").expect(200)).body).toMatchObject({ prixHt: "19,90 €" });
     expect((await a.agent.get("/v1/abonnement").expect(200)).body.offres.map((o: { prix: string }) => o.prix)).toEqual(["19,90 € HT par mois", "35 € HT par mois"]);
     // Un coût IA aujourd'hui au-dessus du seuil : un e-mail, une seule fois.
     await ctx.prisma.aiExecution.create({ data: { companyId: a.companyId, task: "lecture_devis", route: "text", provider: "anthropic", model: "m", promptId: "p", promptVersion: 1, costMicroUsd: 2_000_000n, priceTableVersion: "v", status: "success", durationMs: 1 } });

@@ -183,7 +183,7 @@ export default function PageNegoceSession() {
                 </label>
                 <label className="flex flex-col gap-1 text-[15px] font-semibold">
                   Unité de vente et conditionnement
-                  <input className={INPUT} value={l.conditionnement} onChange={(e) => majLigne(r.referenceId, { conditionnement: e.target.value })} placeholder="Palette de 480, botte de 10 × 4 m…" />
+                  <input className={INPUT} value={l.conditionnement} onChange={(e) => majLigne(r.referenceId, { conditionnement: e.target.value })} placeholder="Comme sur votre devis (palette, botte, paquet…)" />
                 </label>
                 <label className="flex flex-col gap-1 text-[15px] font-semibold">
                   Disponibilité

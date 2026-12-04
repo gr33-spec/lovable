@@ -10,16 +10,8 @@
       "schedule": "17 3 * * *"
     },
     {
-      "path": "/v1/internal/groupe/regrouper",
-      "schedule": "0 6 * * *"
-    },
-    {
       "path": "/v1/internal/groupe/sirene",
       "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/v1/internal/commande-du-mois",
-      "schedule": "5 11 * * *"
     },
     {
       "path": "/v1/internal/pilotage",
@@ -34,19 +26,11 @@
       "schedule": "35 9 * * *"
     },
     {
-      "path": "/v1/internal/negocie",
-      "schedule": "3 17 * * *"
-    },
-    {
-      "path": "/v1/internal/rapport-mensuel",
-      "schedule": "0 7 1 * *"
-    },
-    {
       "path": "/v1/internal/reprises",
       "schedule": "23 4 * * *"
     },
     {
-      "path": "/v1/internal/achats-groupes",
+      "path": "/v1/internal/achats-groupes-v1/rappels",
       "schedule": "23 10 * * *"
     },
     {

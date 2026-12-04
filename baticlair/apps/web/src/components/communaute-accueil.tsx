@@ -167,7 +167,7 @@ function EncartInviter({ invitation, fermable }: { invitation: Communaute["invit
   const partageNatif = useSyncExternalStore(sansAbonnement, () => typeof navigator !== "undefined" && typeof navigator.share === "function", () => false);
   if (fermable && (ferme || fermeIci)) return null;
   const texte = encodeURIComponent(invitation.message);
-  const lien = "pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[15px] font-semibold";
+  const lien = "pressable inline-flex min-h-12 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[15px] font-semibold";
 
   async function copier() {
     try {

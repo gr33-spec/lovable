@@ -45,6 +45,8 @@ export default function ChiffrerPage() {
   const [dechargement, setDechargement] = useState("");
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Greg, 30 novembre 2026 : la case des conditions, obligatoire à chaque version majeure.
+  const [conditions, setConditions] = useState(false);
   const [compte, setCompte] = useState<{ phrase: string; lien: string } | null>(
     null,
   );
@@ -122,6 +124,8 @@ export default function ChiffrerPage() {
     );
     if (Object.keys(corps).length === 0)
       return setErreur("Indiquez au moins un prix.");
+    if (page.conditions?.aAccepter && !conditions)
+      return setErreur("Cochez « J'accepte les conditions » pour envoyer votre offre.");
     setPending(true);
     setErreur(null);
     try {
@@ -138,6 +142,7 @@ export default function ChiffrerPage() {
           livraisons,
           minimumCommandeHt: lireNombre(minimum),
           dechargement: dechargement.trim() || null,
+          ...(page.conditions?.aAccepter ? { conditionsAcceptees: conditions } : {}),
         },
       });
       if (r.compte) setCompte(r.compte);
@@ -150,6 +155,7 @@ export default function ChiffrerPage() {
           deja_commande: "La commande est déjà passée.",
           validite_trop_courte: `Validité de ${page.validiteMin} jours au moins.`,
           aucun_prix: "Indiquez au moins un prix.",
+          conditions_a_accepter: "Cochez « J'accepte les conditions » pour envoyer votre offre.",
         }),
       );
     } finally {
@@ -546,6 +552,18 @@ export default function ChiffrerPage() {
               <p role="alert" className="text-[15px] font-semibold text-danger">
                 {erreur}
               </p>
+            ) : null}
+            {page.conditions?.aAccepter ? (
+              <label className="flex min-h-11 items-start gap-3 text-[15px]">
+                <input type="checkbox" className="mt-1 size-5 shrink-0" checked={conditions} onChange={(e) => setConditions(e.target.checked)} required />
+                <span>
+                  J&apos;accepte les{" "}
+                  <a href="/conditions-negoce" target="_blank" rel="noopener" className="font-bold underline underline-offset-4">
+                    conditions
+                  </a>{" "}
+                  (version du {page.conditions.version.split("-").reverse().join("/")}).
+                </span>
+              </label>
             ) : null}
             <Button type="submit" pending={pending} className="w-full">
               Envoyer mon offre

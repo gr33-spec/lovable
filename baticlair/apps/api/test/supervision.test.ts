@@ -60,41 +60,21 @@ describe("la supervision (admin)", () => {
   it("réservée à l'admin : un artisan n'y lit rien, ne change rien", async () => {
     const a = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
     for (const [m, url] of [
-      ["get", "/v1/admin/pilotage/familles"],
       ["get", "/v1/admin/pilotage/exceptions"],
       ["get", "/v1/admin/pilotage/negoces/fiabilite"],
     ] as const)
       expect((await a.agent[m](url)).status).toBe(403);
-    expect((await a.agent.put("/v1/admin/pilotage/familles/couverture").send({ libelle: "Piraté" })).status).toBe(403);
-    expect(await ctx.prisma.familleMateriau.count()).toBe(0);
-  });
-
-  it("les familles : la configuration recopiée à la première ouverture, puis l'admin règle libellé et activité ; Découvrir suit", async () => {
-    const greg = await admin();
-    const f = (await greg.agent.get("/v1/admin/pilotage/familles").expect(200)).body.familles as { code: string; active: boolean }[];
-    expect(f.filter((x) => x.active).map((x) => x.code).sort()).toEqual(["charpente", "couverture", "etancheite", "second_oeuvre", "zinguerie"]);
-    expect(f.length).toBeGreaterThanOrEqual(11);
-    await greg.agent.put("/v1/admin/pilotage/familles/couverture").send({ libelle: "Couverture et zinguerie" }).expect(200);
-    await greg.agent.put("/v1/admin/pilotage/familles/charpente").send({ active: false }).expect(200);
-    const a = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
-    const d = (await a.agent.get("/v1/achats-groupes/decouvrir").expect(200)).body;
-    // Greg, 13 novembre 2026 : zinguerie et étanchéité sont des familles à part, actives par défaut.
-    expect(d.familles).toEqual(["couverture", "zinguerie", "etancheite", "second_oeuvre"]);
-    expect(d.libellesFamilles.couverture).toBe("Couverture et zinguerie");
-    // Une famille ajoutée naît inactive ; un code mal formé est refusé ; on ne désactive pas la dernière.
-    await greg.agent.post("/v1/admin/pilotage/familles").send({ code: "isolation", libelle: "Isolation" }).expect(201);
-    expect((await greg.agent.post("/v1/admin/pilotage/familles").send({ code: "Isolation thermique", libelle: "Isolation" })).status).toBe(400);
-    for (const code of ["couverture", "zinguerie", "etancheite"]) await greg.agent.put(`/v1/admin/pilotage/familles/${code}`).send({ active: false }).expect(200);
-    expect((await greg.agent.put("/v1/admin/pilotage/familles/second_oeuvre").send({ active: false })).status).toBe(409);
+    // Les anciennes familles de l'achat groupé d'octobre 2026 n'existent plus (30 novembre 2026).
+    expect((await a.agent.get("/v1/admin/pilotage/familles")).status).toBe(404);
   });
 
   it("la file d'exceptions : une offre incomplète et un prix incohérent remontent une fois, puis l'admin les résout", async () => {
     const { cles } = await demandeATroisNegoces();
-    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ prix: { [cles[0]!]: 1.1, [cles[1]!]: 0.9 }, livraisonHt: 60, delaiJours: 3, validiteJours: 14 }).expect(200);
-    await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}`).send({ prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.95 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.1, [cles[1]!]: 0.9 }, livraisonHt: 60, delaiJours: 3, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.95 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
     // D : une seule ligne, et un prix dix fois au-dessus des deux autres ; deux fois la même réponse.
     const jetonD = jetonPour("d@negoce.fr");
-    for (let i = 0; i < 2; i++) await publique().post(`/v1/public/chiffrer/${jetonD}`).send({ prix: { [cles[0]!]: 12 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
+    for (let i = 0; i < 2; i++) await publique().post(`/v1/public/chiffrer/${jetonD}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 12 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
     const greg = await admin();
     const file = (await greg.agent.get("/v1/admin/pilotage/exceptions").expect(200)).body;
     expect(file.types).toHaveLength(11);
@@ -136,7 +116,7 @@ describe("la supervision (admin)", () => {
         await a.agent.post(`/v1/projects/${a.projectId}/demandes-perso`).send({ but: "chiffrer", accord: true, articles: a.articles, negoces: [{ nom: "Négoce B", email: "b@negoce.fr" }, { nom: "Négoce C", email: "c@negoce.fr" }] }).expect(201);
         return { cles: ((await publique().get(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle) };
       })();
-      await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ prix: { [cles[0]!]: 1.1, [cles[1]!]: 0.9 }, livraisonHt: 60, delaiJours: 3, validiteJours: 14 }).expect(200);
+      await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.1, [cles[1]!]: 0.9 }, livraisonHt: 60, delaiJours: 3, validiteJours: 14 }).expect(200);
       if (i === 0) await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}/refuser`).send({ motif: "Pas en stock" }).expect(200);
     }
     const greg = await admin();

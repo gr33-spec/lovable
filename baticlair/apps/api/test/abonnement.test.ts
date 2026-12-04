@@ -1,8 +1,7 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { signerCommeStripe } from "../src/modules/abonnement/index.js";
-import { ARDOISE, couvreurAvecListe, deposerGrille, jetonDeGrille, mailsVers, tacheDuMois } from "./support/cycle.js";
-import { inscrireNegoce } from "./support/negoce.js";
+import { mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 import { horlogeAu } from "./support/horloge-decalee.js";
 
@@ -21,8 +20,6 @@ beforeAll(async () => {
   process.env.PRO_MAX = "on";
   process.env.GROUPE = "on";
   process.env.CRON_SECRET = "secret-de-la-tache";
-  // L'essai et le gratuit d'avant (25 octobre 2026) ne valent plus qu'hors du mode automatique (achat groupé par métier, 27 octobre 2026).
-  process.env.MODE_REGROUPEMENT = "mois";
   ctx = await createTestApp();
 });
 afterAll(async () => {
@@ -44,72 +41,6 @@ const srv = () => request(ctx.app.getHttpServer());
 const q = (m: string) => `maintenant=${encodeURIComponent(m)}`;
 const tacheAbonnement = (m: string) => srv().get(`/v1/internal/abonnement?${q(m)}`).set("authorization", `Bearer ${process.env.CRON_SECRET}`).expect(200);
 const inscritLe = (companyId: string, le: string) => ctx.prisma.company.update({ where: { id: companyId }, data: { createdAt: new Date(le) } });
-
-describe("l'essai et le paywall", () => {
-  it("sans dépôt : 60 jours, le bandeau compte les jours, puis déposer répond 402", async () => {
-    const A = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", [{ libelle: ARDOISE, quantite: "2400", unite: "pièces" }]);
-    await inscritLe(A.companyId, "2026-08-01T10:00:00.000Z");
-    const pendant = (await A.agent.get(`/v1/abonnement?${q("2026-09-18T10:00:00.000Z")}`).expect(200)).body;
-    expect(pendant).toMatchObject({ acces: "essai", joursEssai: 12, bandeau: "Essai gratuit : encore 12 jours", prixHt: "19,90 €", modeTest: "Mode test : aucun paiement réel" });
-    const fini = (await A.agent.get(`/v1/abonnement?${q("2026-10-10T08:00:00.000Z")}`).expect(200)).body;
-    expect(fini.acces).toBe("bloque");
-    expect(fini.paywall.phrase).toBe("Ton essai est terminé. Continue dès 19,90 € HT par mois.");
-    const refus = await A.agent.post(`/v1/projects/${A.projectId}/commande-du-mois?${q("2026-10-10T08:00:00.000Z")}`).send({ articles: A.articles, nature: "chantier" });
-    expect(refus.status).toBe(402);
-    expect(refus.body.error.code).toBe("abonnement_requis");
-    // Ce qui reste ouvert : l'historique, le compte, les données.
-    await A.agent.get("/v1/projects").expect(200);
-    await A.agent.get("/v1/me/export").expect(200);
-  });
-
-  it("un dépôt prolonge l'essai jusqu'aux résultats + 30 jours ; la liste reste dans son cycle, commander attend l'abonnement ; l'écran dit l'économie réelle", { timeout: 120_000 }, async () => {
-    const A = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", [{ libelle: ARDOISE, quantite: "2400", unite: "pièces" }]);
-    const AVANT = "2026-10-10T08:00:00.000Z";
-    for (const n of [{ email: "alpha@negoce.fr", enseigne: "Négoce Alpha" }, { email: "beta@negoce.fr", enseigne: "Négoce Beta" }]) {
-      await A.agent.post(`/v1/groupe/negoces?${q(AVANT)}`).send({ nom: n.enseigne, email: n.email, familles: ["couverture"] }).expect(201);
-      await inscrireNegoce(ctx, n.email, { depot: "ZA de Kerverzot, 22300 Lannion", enseigne: n.enseigne, departements: ["22"], maintenant: AVANT });
-    }
-    await A.agent.post(`/v1/projects/${A.projectId}/commande-du-mois?${q(AVANT)}`).send({ articles: A.articles, nature: "chantier" }).expect(201);
-    await inscritLe(A.companyId, "2026-08-01T10:00:00.000Z");
-    await ctx.prisma.besoin.updateMany({ where: { companyId: A.companyId }, data: { createdAt: new Date(AVANT) } });
-    // 70 jours après l'inscription, l'essai court encore : la liste attend ses résultats.
-    expect((await A.agent.get(`/v1/abonnement?${q("2026-10-12T08:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "essai", joursEssai: null });
-    await tacheDuMois(ctx, "2026-10-15T10:01:00.000Z");
-    expect((await deposerGrille(ctx, jetonDeGrille(ctx, "alpha@negoce.fr"), [["A", ARDOISE, "2400 pièces", "0,8731", "2 095,44"]], "2026-10-16T09:00:00.000Z")).status).toBe(201);
-    expect((await deposerGrille(ctx, jetonDeGrille(ctx, "beta@negoce.fr"), [["A", ARDOISE, "2400 pièces", "0,95", "2 280,00"]], "2026-10-16T10:00:00.000Z")).status).toBe(201);
-    await tacheDuMois(ctx, "2026-10-22T16:01:00.000Z");
-    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-11T16:30:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "essai", joursEssai: 10 });
-
-    // Rappels : 7 jours avant, la veille, le jour même, une fois chacun, avec l'économie réelle.
-    await tacheAbonnement("2026-11-14T17:00:00.000Z");
-    await tacheAbonnement("2026-11-14T18:00:00.000Z");
-    const rappels = mailsVers(ctx, "a@toitures.fr").filter((m) => /Ton essai Mobiiz se termine/.test(m.subject));
-    expect(rappels.map((m) => m.subject)).toEqual(["Ton essai Mobiiz se termine dans 7 jours"]);
-    expect(rappels[0]!.text).toContain("Sur ton premier cycle : 185 € d'écart avec le prix le plus cher reçu.");
-    await tacheAbonnement("2026-11-20T17:00:00.000Z");
-    await tacheAbonnement("2026-11-21T17:00:00.000Z");
-    expect(mailsVers(ctx, "a@toitures.fr").filter((m) => /Ton essai Mobiiz se termine/.test(m.subject)).map((m) => m.subject)).toEqual(["Ton essai Mobiiz se termine dans 7 jours", "Ton essai Mobiiz se termine demain", "Ton essai Mobiiz se termine aujourd'hui"]);
-
-    // Après l'essai : les résultats de la liste déposée pendant l'essai restent visibles ; commander attend « Je continue ».
-    const APRES = "2026-11-25T08:00:00.000Z";
-    const vue = (await A.agent.get(`/v1/abonnement?${q(APRES)}`).expect(200)).body;
-    expect(vue.acces).toBe("bloque");
-    expect(vue.paywall.economie).toBe("Sur ton premier cycle : 185 € d'écart avec le prix le plus cher reçu");
-    const commande = (await A.agent.get(`/v1/commande-du-mois?${q(APRES)}`).expect(200)).body.commandes[0];
-    expect(commande.resultatsBloques).toBe(false);
-    expect(commande.resultats.negoces).toHaveLength(2);
-    const refus = await A.agent.post(`/v1/commande-du-mois/${commande.cycleId}/commander?${q(APRES)}`).send({ negoceId: commande.resultats.negoces[0].negoceId });
-    expect(refus.status).toBe(402);
-    // « Recommander à ce prix » aussi.
-    expect((await A.agent.post(`/v1/commande-du-mois/${commande.cycleId}/recommander?${q(APRES)}`).send({ lignes: [{ cle: "x", quantite: 1 }], adresseLivraison: "3 rue des Ajoncs, 22300 Lannion" })).status).toBe(402);
-
-    // Je continue (paiement simulé) : commander repart.
-    const { url } = (await A.agent.post("/v1/abonnement/payer").expect(200)).body;
-    const session = new URL(url).searchParams.get("session")!;
-    await A.agent.post(`/v1/abonnement/simulation/${session}?${q(APRES)}`).send({ issue: "payer" }).expect(200);
-    await A.agent.post(`/v1/commande-du-mois/${commande.cycleId}/commander?${q(APRES)}`).send({ negoceId: commande.resultats.negoces[0].negoceId }).expect(200);
-  });
-});
 
 describe("le paiement simulé", () => {
   const T = "2026-10-24T08:00:00.000Z";
@@ -147,14 +78,15 @@ describe("le paiement simulé", () => {
     expect(rangs[0]).toMatchObject({ montantHtCentimes: 1990, tvaCentimes: 398, ttcCentimes: 2388, raisonSociale: "Toitures A" });
   });
 
-  it("échec : 7 jours de grâce avec bandeau et e-mail, puis le paywall ; la session ne se rejoue pas", async () => {
+  it("échec : 7 jours de grâce avec bandeau et e-mail, puis le compte gratuit ; la session ne se rejoue pas", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     await inscritLe(A.companyId, "2026-07-01T10:00:00.000Z");
     const grace = await payer(A.agent, "echec");
     expect(grace).toMatchObject({ acces: "grace", bandeauRouge: true });
     expect(grace.bandeau).toBe("Ton paiement n'est pas passé. Mets à jour ta carte avant le 31/10 pour garder l'accès.");
     expect(mailsVers(ctx, "a@toitures.fr").map((m) => m.subject)).toContain("Ton paiement Mobiiz n'est pas passé");
-    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-01T09:00:00.000Z")}`).expect(200)).body.acces).toBe("bloque");
+    // Il n'y a plus d'essai ni de blocage (formule Gratuite, 15 novembre 2026) : après la grâce, le compte repasse en Gratuit.
+    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-01T09:00:00.000Z")}`).expect(200)).body.acces).toBe("gratuit");
     expect(await ctx.prisma.factureAbonnement.count()).toBe(0);
   });
 
@@ -209,7 +141,7 @@ describe("le paiement simulé", () => {
     expect(await payer(B.agent, "echec")).toMatchObject({ acces: "grace", bandeauRouge: true, renouvellementEnCours: false });
   });
 
-  it("résiliation : effet en fin de période, e-mail de confirmation, puis le paywall", async () => {
+  it("résiliation : effet en fin de période, e-mail de confirmation, puis le compte gratuit", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     await inscritLe(A.companyId, "2026-07-01T10:00:00.000Z");
     await payer(A.agent, "payer");
@@ -221,7 +153,7 @@ describe("le paiement simulé", () => {
     expect(mailsVers(ctx, "a@toitures.fr").filter((m) => m.subject === "Ta résiliation Mobiiz est enregistrée")).toHaveLength(1);
     await tacheAbonnement("2026-11-24T09:00:00.000Z");
     expect(await ctx.prisma.factureAbonnement.count()).toBe(1);
-    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-24T10:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "bloque", statut: "resilie" });
+    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-24T10:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "gratuit", statut: "resilie" });
     // Les factures restent consultables.
     expect((await A.agent.get("/v1/abonnement/factures").expect(200)).body.factures).toHaveLength(1);
   });

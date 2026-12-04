@@ -109,15 +109,6 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
             <ChoixFormule abonnement={a} />
           </>
         ) : null}
-        {a.acces === "essai" ? (
-          <>
-            <p className="text-[20px] font-extrabold">Essai gratuit</p>
-            <p className="text-[16px]">
-              {a.essaiFinLe ? `Jusqu'au ${date(a.essaiFinLe)}.` : "Jusqu'à 30 jours après les résultats de ton premier regroupement."} Ensuite, dès {a.prixDes} HT par mois.
-            </p>
-            <ChoixFormule abonnement={a} />
-          </>
-        ) : null}
         {a.acces === "grace" ? (
           <>
             {/* Recette n° 2 du 14 novembre 2026 (G4) : une fois résilié, l'écran ne dit plus « Paiement refusé » en rouge. */}

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, TexteMobiiz, useChampDicte, useFil, useZoneVisible, type EtapeIa } from "@/components/chat-mobiiz";
 import { BackButton, PageTitle } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";

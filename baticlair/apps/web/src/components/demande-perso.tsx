@@ -1,15 +1,13 @@
 "use client";
 
 import { articlesPour, phraseLotSansNegoce, quiRecoitQuoi, type LotAEnvoyer, type QuiRecoitQuoi } from "../../../../packages/domain/src/groupe/specialites";
-import { Check, Send, ShoppingCart, Truck, Users } from "lucide-react";
-import { ConflitGroupe, conflitGroupe } from "@/components/conflit-groupe";
+import { Check, Send, ShoppingCart, Truck } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Button, Card, Field, SectionTitle } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
-import { euros, jourFr, type DemandePerso, type LignesGroupables, type NegocesProposes } from "@/lib/recentrage";
-import { DeclarerBesoins, PrevenirNegoce, useModeRegroupement } from "@/components/negocie";
+import { euros, jourFr, type DemandePerso, type NegocesProposes } from "@/lib/recentrage";
+import { PrevenirNegoce } from "@/components/prevenir-negoce";
 import { useResource } from "@/lib/use-resource";
-import { AcheterEnGroupe } from "@/components/achat-groupe";
 import { useActionChantier } from "@/lib/actions-chantier";
 
 /**
@@ -26,11 +24,9 @@ export function DemandesPerso({ projectId, articles, lots, canCreate, archived, 
   const { data: demandes, reload } = useResource(fetchDemandes);
   const [ouvert, setOuvert] = useState(false);
   const [aPrevenir, setAPrevenir] = useState<string | null>(null);
-  const mode = useModeRegroupement();
   // Point 8 (Greg, 28 octobre 2026) : « Demander les prix à mes négoces » disparaît une fois la demande envoyée ;
   // « Ajouter un négoce » passe dans le menu « ··· » du chantier. Sur le chantier, le bouton de l'étape est celui, figé, de
-  // la liste (`bouton={false}`) : un seul « Demander les prix à mes négoces », jamais deux. Les anciens modes (humain,
-  // mois) gardent « Envoyer à mes négoces », leur circuit propre (but, date de besoin, paywall).
+  // la liste (`bouton={false}`) : un seul « Demander les prix à mes négoces », jamais deux.
   const envoye = dejaEnvoye || (demandes?.length ?? 0) > 0;
   useActionChantier("ajouter-negoce", "Ajouter un négoce", () => setOuvert(true), !archived && canCreate && !dejaEnvoye && (demandes?.length ?? 0) > 0);
 
@@ -43,9 +39,9 @@ export function DemandesPerso({ projectId, articles, lots, canCreate, archived, 
       {!archived && canCreate && proposes ? (
         ouvert ? (
           <EnvoiDemande projectId={projectId} articles={articles} lots={lots ?? null} proposes={proposes} onEnvoye={(id) => (setOuvert(false), setAPrevenir(id), reload())} onFermer={() => setOuvert(false)} />
-        ) : !envoye && (bouton || (mode !== null && mode !== "automatique")) ? (
-          <Button variant={mode !== "automatique" || principal ? "primary" : "secondary"} onClick={() => setOuvert(true)} className="w-full">
-            <Send size={18} aria-hidden="true" /> {mode === "automatique" ? "Demander les prix à mes négoces" : "Envoyer à mes négoces"}
+        ) : !envoye && bouton ? (
+          <Button variant={principal ? "primary" : "secondary"} onClick={() => setOuvert(true)} className="w-full">
+            <Send size={18} aria-hidden="true" /> Demander les prix à mes négoces
           </Button>
         ) : null
       ) : null}
@@ -182,20 +178,15 @@ const SUIVI: Record<string, string> = { recue: "Commande reçue", confirmee: "Co
 function Demande({ d, onChange }: { d: DemandePerso; onChange: () => void }) {
   const [pending, setPending] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [conflit, setConflit] = useState<{ phrase: string; recipientId: string } | null>(null);
   const meilleure = d.offres.find((o) => o.complete && o.valide);
-  async function poster(chemin: string, recipientId: string, retirerDesGroupes = false) {
+  async function poster(chemin: string, recipientId: string) {
     setPending(recipientId);
     setErreur(null);
-    setConflit(null);
     try {
-      await api(`/v1/demandes-perso/${d.id}/${chemin}`, { method: "POST", body: { recipientId, ...(retirerDesGroupes ? { retirerDesGroupes: true } : {}) } });
+      await api(`/v1/demandes-perso/${d.id}/${chemin}`, { method: "POST", body: { recipientId } });
       onChange();
     } catch (e) {
-      // §19 : une ligne tenue par un achat groupé ouvert attend le geste explicite de l'artisan.
-      const phrase = chemin === "commander" ? conflitGroupe(e) : null;
-      if (phrase) setConflit({ phrase, recipientId });
-      else setErreur(messageErreur(e, { offre_expiree: "Cette offre n'est plus valable : demande au négoce de la renouveler.", deja_commande: "Cette demande est déjà commandée." }));
+      setErreur(messageErreur(e, { offre_expiree: "Cette offre n'est plus valable : demande au négoce de la renouveler.", deja_commande: "Cette demande est déjà commandée." }));
     } finally {
       setPending(null);
     }
@@ -263,7 +254,6 @@ function Demande({ d, onChange }: { d: DemandePerso; onChange: () => void }) {
       ) : (
         <p className="text-[14px] text-muted">Les réponses arrivent ici, comparées livraison comprise. Relance automatique à 48 h ouvrées.</p>
       )}
-      {conflit ? <ConflitGroupe phrase={conflit.phrase} pending={pending === conflit.recipientId} onAnnuler={() => setConflit(null)} onRetirer={() => void poster("commander", conflit.recipientId, true)} /> : null}
       {erreur ? (
         <p role="alert" className="text-[15px] font-semibold text-danger">
           {erreur}
@@ -273,98 +263,6 @@ function Demande({ d, onChange }: { d: DemandePerso; onChange: () => void }) {
   );
 }
 
-/**
- * « Tenter un prix de groupe » (Greg, 25 octobre 2026) : sur les lignes groupables du chantier (gros articles identiques,
- * 1 000 € HT estimés), pour « ce cycle » ou « le suivant ». Le reste reste en demande perso, sans fractionner par obligation.
- */
-export function TenterPrixDeGroupe({ projectId }: { projectId: string }) {
-  const mode = useModeRegroupement();
-  if (mode === null) return null;
-  // Achat groupé (Greg, 27 octobre 2026) : en automatique (défaut), « Acheter en groupe » (jaune), ligne par ligne.
-  if (mode === "automatique") return <AcheterEnGroupe projectId={projectId} />;
-  return mode === "humain" ? <DeclarerBesoins projectId={projectId} /> : <TenterAutomatique projectId={projectId} />;
-}
-
-/** Le regroupement automatique (consultation des négoces par cycle), derrière `MODE_REGROUPEMENT=automatique`. */
-function TenterAutomatique({ projectId }: { projectId: string }) {
-  const fetcher = useCallback((signal: AbortSignal) => api<LignesGroupables>(`/v1/projects/${projectId}/regroupements/lignes`, { signal }), [projectId]);
-  const { data, reload } = useResource(fetcher);
-  const [ouvert, setOuvert] = useState(false);
-  const [cles, setCles] = useState<string[]>([]);
-  const [mois, setMois] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-  if (!data || !data.zoneActive) return null;
-  const groupables = data.lignes.filter((l) => l.groupable);
-  if (groupables.length === 0) return null;
-  async function tenter() {
-    setPending(true);
-    setErreur(null);
-    try {
-      const r = await api<{ ajoutees: unknown[]; refusees: { designation: string; raison: string }[] }>(`/v1/projects/${projectId}/regroupements`, { method: "POST", body: { articles: cles.length ? cles : groupables.map((l) => l.key), mois: mois ?? data!.cycles[0]!.cle } });
-      setMessage(`${r.ajoutees.length} ligne${r.ajoutees.length > 1 ? "s" : ""} dans le regroupement. Tu commanderas seulement si le prix te plaît.`);
-      setOuvert(false);
-      reload();
-    } catch (e) {
-      setErreur(messageErreur(e, { commande_close: "Ce cycle vient de partir : choisis le suivant." }));
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <section aria-label="Tenter un prix de groupe" className="flex flex-col gap-3">
-      {message ? (
-        <p role="status" className="rounded-xl bg-ok-bg p-4 text-[15px] font-semibold text-ok">
-          {message}
-        </p>
-      ) : null}
-      {!ouvert ? (
-        <Button variant="secondary" onClick={() => setOuvert(true)} className="w-full">
-          <Users size={18} aria-hidden="true" /> Tenter un prix de groupe ({groupables.length} gros article{groupables.length > 1 ? "s" : ""})
-        </Button>
-      ) : (
-        <Card className="flex flex-col gap-3 p-4">
-          <SectionTitle>Tenter un prix de groupe</SectionTitle>
-          <p className="text-[14px] text-muted">Seuls les gros articles identiques se regroupent. Le reste part en demande perso.</p>
-          <ul className="flex flex-col gap-2">
-            {data.lignes.map((l) => (
-              <li key={l.key}>
-                <label className={`flex items-start gap-3 rounded-xl border border-line px-3 py-2 ${l.groupable ? "bg-surface" : "bg-ground"}`}>
-                  <input type="checkbox" disabled={!l.groupable} checked={l.groupable && (cles.length === 0 || cles.includes(l.key))} onChange={() => setCles((c) => (c.length === 0 ? groupables.map((g) => g.key).filter((k) => k !== l.key) : c.includes(l.key) ? c.filter((k) => k !== l.key) : [...c, l.key]))} className="mt-1 size-5 accent-accent" />
-                  <span className="flex flex-col">
-                    <span className="text-[15px] font-semibold">{l.designation}</span>
-                    <span className="text-[13px] text-muted">{l.groupable ? `${l.quantite.toLocaleString("fr-FR")} ${l.unite}` : l.raison}</span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div role="radiogroup" aria-label="Quel cycle" className="grid grid-cols-2 gap-2">
-            {data.cycles.map((c, i) => (
-              <button key={c.cle} type="button" role="radio" aria-checked={(mois ?? data.cycles[0]!.cle) === c.cle} onClick={() => setMois(c.cle)} className={`min-h-12 rounded-xl border-2 px-2 text-[14px] font-semibold ${(mois ?? data.cycles[0]!.cle) === c.cle ? "border-ink bg-accent-soft" : "border-line bg-surface text-muted"}`}>
-                {i === 0 ? "Ce cycle" : "Le suivant"} · {c.de.replace(/^du /, "")}
-              </button>
-            ))}
-          </div>
-          {erreur ? (
-            <p role="alert" className="text-[15px] font-semibold text-danger">
-              {erreur}
-            </p>
-          ) : null}
-          <Button onClick={() => void tenter()} pending={pending}>
-            Rejoindre le regroupement
-          </Button>
-        </Card>
-      )}
-    </section>
-  );
-}
-
-/**
- * « QUI REÇOIT QUOI » AVANT L'ENVOI (Greg, 1er novembre 2026) : chaque lot et ses négoces (spécialisé, généraliste, à
- * préciser), les lots sans destinataire avec la phrase de Greg, et « Envoyer quand même » après l'avertissement.
- */
 function QuiRecoitQuoiPanneau({ qrq, lots, forcer }: { qrq: QuiRecoitQuoi; lots: LotAEnvoyer[]; forcer: (cle: string) => void }) {
   const marque: Record<string, string> = { specialiste: "spécialisé", generaliste: "généraliste", a_preciser: "spécialités à préciser", non: "hors spécialité, confirmé" };
   return (

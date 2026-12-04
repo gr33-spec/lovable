@@ -40,6 +40,12 @@ L'ancien texte reste dans l'historique de git.
 
 ### La veille
 
+**0. Les commits déployés sont signés par le compte de Greg (Greg, 4 décembre 2026).** Avant de passer le dépôt en privé,
+vérifier que chaque commit déployé sur Vercel a pour auteur le compte GitHub `gr33-spec`
+(`git log --format='%h %an <%ae>' <commit de prod>` ; aucun « Codex » ni autre outil). Sinon Vercel bloque la mise en
+ligne (« commit author is not a member of the team ») : refaire ces commits avec le bon auteur avant de passer en privé.
+Note : la branche de test contient 12 commits signés « Codex » (2 et 3 décembre 2026, 7d3b86f et ses parents).
+
 **1. Décisions prises et codées.**
 - **Greg** confirme :
   - les prix : offre de lancement à 19,90 € HT par mois ou 199 € HT par an ; prix normal à 29,90 € HT par mois ou 299 € HT
@@ -157,8 +163,18 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
 - **Claude Code** pose `CONTACT_RENVOI_VERS`, `EMAIL_EXPEDITEUR=contact` et `EMAIL_DOMAINE=mobiiz.fr`. Il vérifie
   ensuite qu'un e-mail écrit à contact@mobiiz.fr arrive dans la boîte d'alerte.
 
-**13. Webhook Stripe.** **Greg** crée, dans Stripe live, le webhook vers l'API de production et pose
-`STRIPE_WEBHOOK_SECRET`. **Claude Code** vérifie qu'un événement de test est reçu.
+**13. Webhook Stripe.** **Greg** crée, dans Stripe **live** (Développeurs › Webhooks), le point de terminaison
+`https://<API de production>/v1/abonnement/stripe/webhook` et coche ces **six** événements, pas un de moins :
+- `checkout.session.completed` : l'abonnement démarre après le paiement ;
+- `invoice.paid` : chaque paiement confirmé (facture, et registre du parrainage) ;
+- `invoice.payment_failed` : paiement refusé (alerte, abonnement en défaut) ;
+- `customer.subscription.updated` : changement de formule, résiliation programmée ;
+- `customer.subscription.deleted` : fin de l'abonnement ;
+- `charge.refunded` : **obligatoire**, le registre des parrainages note les remboursements (sans lui, un filleul
+  remboursé compterait encore comme payé).
+
+Il pose ensuite `STRIPE_WEBHOOK_SECRET` (`whsec_…` du point de terminaison live). **Claude Code** vérifie qu'un
+événement de test est reçu en 200 (un 403 = mauvais secret). Détail : `docs/groupe/STRIPE.md`, étape 8.
 
 **14. Sauvegarde rebranchée sur la production.**
 - **Greg** :
@@ -174,6 +190,19 @@ discrétion des infos société (pied des sites et des e-mails) est déjà en li
   - lance le workflow à la main et lit « Test de restauration » ;
   - vérifie le rapport dans Admin (`GET /v1/admin/sauvegarde`).
 - Garder ou arrêter la sauvegarde du site de test : décision de Greg.
+- **Sauvegarde à heure fixe** (Greg, 30 novembre 2026). Constat : GitHub retarde ses horaires (la nuit du 28, rien ;
+  celle du 29, partie à 11 h 27 au lieu de 3 h 17). Au jour J, une tâche planifiée Vercel de PRODUCTION (elle part à
+  l'heure) déclenche la sauvegarde ; l'horaire GitHub (`17 2 * * *`) reste en secours, et la veille du matin reste.
+  - **Greg** crée sur GitHub un jeton « fine-grained » : dépôt `gr33-spec/lovable` seulement, droit « Actions : Read and
+    write » et rien d'autre, durée 1 an (noter la date de fin dans son agenda ; un jeton expiré se voit par l'alerte de
+    la veille). Il le pose dans Vercel, projet de l'API, environnement **Production** seulement, variable sensible
+    `GITHUB_SAUVEGARDE_JETON`. Il ne l'écrit nulle part ailleurs.
+  - **Claude Code** ajoute alors (code, tests, chaîne verte) : une route `GET /v1/internal/sauvegarde/declencher`
+    (secret de la tâche, `CRON_SECRET`, comme les autres tâches) qui lance `sauvegarde-base.yml` sur `main` par l'API
+    GitHub (`workflow_dispatch`) avec ce jeton, sauf si une exécution a déjà démarré depuis 2 h UTC (pas de double
+    sauvegarde) ; une ligne dans `apps/api/vercel.json` : `{ "path": "/v1/internal/sauvegarde/declencher",
+    "schedule": "17 2 * * *" }` ; puis vérifie la première nuit (exécution « workflow_dispatch » à 2 h 17 UTC,
+    « Prévenir Mobiiz » vert).
 
 **15. Contrôles en ligne.**
 - **Claude Code** :
@@ -242,7 +271,7 @@ Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont po
 | `GROUPE` | `on` | Allume les achats groupés |
 | `GROUPE_DEPARTEMENTS` | `22` au lancement, puis élargir (`22,29,35,56`) | Départements ouverts |
 | `GROUPE_ADMINS` | l'adresse de Greg seulement | L'admin |
-| `ACHATS_GROUPES_V1` | décision de Greg | Les achats groupés « V1 » |
+| `ACHATS_GROUPES_V1` | plus lu (30 novembre 2026) | Le groupé par sessions est toujours allumé ; les anciens groupés sont supprimés (`docs/anciens-chemins-2026-11-29.md`). Rien à poser. |
 | `METIERS_OUVERTS` | absent (Couverture et Peinture) ou la liste de Greg | Métiers ouverts à l'inscription |
 | `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production |
 | `LECTURES_IA_GRATUIT_TOTAL` | absent (3) | Analyses offertes ; le site de test en a 60 |

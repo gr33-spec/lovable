@@ -1,0 +1,115 @@
+# Anciens chemins : l'audit du 29 novembre 2026
+
+Demande de Greg (capture iPhone du 29 novembre, 17 h) : l'écran « Coche les articles à acheter avec d'autres artisans »
+proposait des tuiles HP10 et une gouttière dév. 25 « À préciser ». C'était l'ancien groupé, contraire aux décisions.
+
+Cause : le groupé par sessions ne s'appliquait que dans un département où une famille était déjà activée. Ailleurs (donc
+partout aujourd'hui, toutes les familles étant en pause), l'ancien groupé libre reprenait la main.
+
+## Ancien supprimé (prouvé par un test)
+
+| Ancien chemin | Où | Ce qu'il contredisait | Ce qui est fait | Test |
+|---|---|---|---|---|
+| Achat groupé libre : ouvert par l'artisan, date choisie, un groupe par article | `achats-groupes-v1.service.ts` (compatibilité, confirmation) | Sessions par famille et département (29 novembre) | Supprimé : hors catalogue actif, refus `non_ouvert` | API « catalogue seulement » |
+| « Quels articles grouper ? » propose tout produit connu (tuiles, gouttières…) | `lignesDuQuantitatif`, `ag-v1-quantitatif.tsx` | « Ne proposer QUE le catalogue actif » | Seules les lignes du catalogue actif apparaissent | API + parcours |
+| Un article « À préciser » se coche, puis se complète | `ag-v1-quantitatif.tsx` | « Préciser d'abord, puis cochable » | Case grisée ; « Préciser » propose les références du catalogue ; cochable ensuite | API (« ardoise sans qualité ») |
+| Liste à cocher vide quand rien n'est éligible | idem | Un message clair et un retour | « Aucun article de ta liste n'est dans le prochain achat groupé (ardoise, bois de couverture). » et « Retour » | API (« sans famille active ») |
+| Date de besoin choisie, « avant le … », « Date proche » | écran du groupé, entrée directe | Pas de date dans une session | Retirées ; la case de confirmation ne cite plus de date | API |
+| Ancien cycle sur un regroupement de session : préparer, clôturer, renégocier, annuler, saisir l'offre à la main (admin), reconfirmer, changer la date, « Commander à ce prix » (artisan) | `achats-groupes-v1.service.ts` | Une session a son calendrier, ses négoces, son offre et « J'ai commandé » | Refus `session` (409) | API |
+| « À reconfirmer avant consultation » sur la carte d'une session | `vuePublique` | Pas de reconfirmation | Retiré | API (« plusieurs entreprises ») |
+| Un ancien achat libre resté en base proposé à « Rejoindre » | `achatsOuverts` | Seules les sessions se rejoignent | Plus listé | API |
+| Ancien achat groupé d'octobre (`POST /v1/achats-groupes`, `POST /v1/projects/:id/achat-groupe`) | `achat-groupe.controller.ts` | Idem | Refus `ancien_groupe` quand le groupé par sessions est allumé | — (route fermée par réglage) |
+| Pages `/groupe` (commande du mois) et `/achats-groupes/lancer` (ancien formulaire) | pages web | Idem | Renvoient à Achats groupés quand le groupé par sessions est allumé | parcours |
+| `/achats-groupes/mes-besoins` : doublon de Demandes › Groupées | page web, e-mails | Doublon d'écran | Redirection vers Demandes › Groupées ; e-mails et « Retour » pointent là | parcours (navigation) |
+| Admin › Réglages : « l'artisan lit « Passe au Pro Max » » | `admin/reglages` | Pro Max masqué au lancement | Texte corrigé | — |
+
+## Vérifié : déjà conforme
+
+- Noms des participants d'un achat groupé : anonymes (28 novembre), test existant.
+- Tarifs : 19,90 € (29,90 € barré) et 199 € (299 € barré) ; Pro Max ni proposé ni payable (réglage `PRO_MAX` coupé) ;
+  FONDATEUR seulement dans l'admin et par le lien que Greg donne.
+- Modèle « Sobre » : retiré (une page en Sobre s'affiche en Original).
+- Infos société : le test permanent `discretion.test.mjs` est vert (adresse, SIRET, RCS, capital seulement dans les
+  mentions légales).
+- « Couvreurs de Bretagne » : non liée, non indexée, « Page introuvable » en production (décision du 19 novembre).
+- Mission : « Bientôt » tant que l'admin ne l'ouvre pas.
+- « Mon site » sur téléphone : aperçu seulement dans Modèles et Couleurs.
+
+## Réponses de Greg (30 novembre 2026)
+
+1. Groupé par sessions allumé au lancement, et les anciens groupés supprimés pour de bon : fait (section suivante).
+2. Anciens achats libres du site de test : supprimés (migration `20261130090000_anciens_groupes_effaces`, DELETE seulement).
+3. Peinture : pas maintenant, à l'ouverture des peintres (noté dans `banc-quantitatif/A-INTEGRER.md`).
+4. `/cgu` : la discussion « Sécurité » s'en charge.
+5. Dictée des questions : c'est la discussion du banc d'essai, rien n'est touché ici.
+6. « Mon site » sur ordinateur : l'aperçu reste dans toutes les rubriques.
+
+## Ancien supprimé (30 novembre 2026)
+
+Règle changée : avant, quatre achats groupés vivaient côte à côte (achat groupé d'octobre, commande du mois et ses grilles,
+regroupement par lots, regroupement négocié avec le chasseur), plus le groupé libre de novembre et le rapprochement
+continu, derrière les réglages `ACHATS_GROUPES_V1`, `COMMANDE_COMMUNE` et `MODE_REGROUPEMENT` → un seul achat groupé, par
+sessions sur le catalogue actif de l'admin, toujours allumé. Preuve : `apps/api/test/anciens-groupes-supprimes.test.ts`
+(chaque ancien chemin répond 404, connecté ou non, tâches planifiées comprises) et les parcours qui vérifient que les
+anciennes pages renvoient à Achats groupés (`e2e-ag-v1/navigation-telephone.spec.ts`).
+
+| Ancien | Où | Ce qui le remplace |
+|---|---|---|
+| Achat groupé d'octobre (`/v1/achats-groupes…`, `/v1/projects/:id/achat-groupe`) | module `achat-groupe` entier | Sessions (`/v1/ag`) |
+| Commande du mois, grilles des négoces (`/v1/commande-du-mois`, `/v1/grille/:jeton`, admin `commande-du-mois`) | `groupe` : commande-du-mois, choix, commande, demande, notifications, jeu de démonstration | Sessions |
+| Regroupement par lots, page de réponse des lots (`/v1/reponse/:jeton`), admin des lots et des factures de commission (`/v1/admin/groupe`) | `groupe` : regroupement, admin-groupe, reponse, extracteur IA des réponses de négoce | Sessions (offre PDF par lien sécurisé) |
+| Rapport mensuel (`/v1/internal/rapport-mensuel`) | `groupe` : rapport-mensuel | — |
+| Regroupement négocié et chasseur (`/v1/negocie…`, `/v1/chasseur…`, `/v1/regroupement/mode`, `/v1/regroupements…`) | `recentrage` : negocie, regroupements | Sessions |
+| Rapprochement continu (`/v1/projects/:id/rapprochement`, `/v1/rapprochements/actions`) | `recentrage`, `lib/rapprochement` | — |
+| « Mets ton négoce dans la boucle » (`/v1/groupe/negoces/boucle`) | `groupe/negoces` | « Mes négoces » (invités avec la première demande de prix) |
+| Groupé libre de novembre : date à choisir, reconfirmation, offre saisie à la main, « Commander à ce prix », « Non merci », admin `/v1/admin/ag/achats` | `achats-groupes-v1` | Sessions (validation de l'admin, « J'ai commandé ✓ ») |
+| Familles de la supervision (`/v1/admin/pilotage/familles`), onglet « Familles » | `pilotage/supervision` | Catalogue des sessions (Admin › Achats groupés) |
+| Alertes de l'ancien groupé (`/v1/me/alertes-achats-groupes`), carte du profil | `groupe`, `compte/[rubrique]` | Réglages « Achats groupés » de la cloche |
+| Mode d'essai / zone offerte des droits, « Passer la fin de l'essai », pastille « N j » de l'essai, bloc « Essai gratuit » de l'abonnement, réglages des jours d'essai dans l'admin ; puis (Greg, 30 novembre 2026) dans Admin › pilotage « Essais qui finissent cette semaine », « En période d'essai », « Essais qui finissent par payer » et le détail `essais_semaine` (403) | `droits.service`, en-tête, `/abonnement`, admin › pilotage | Droits toujours au mode réel ; un compte sans abonnement est « Gratuit » |
+| Ancien accueil des modes « humain » et « mois » (recherche de chantier, « Ma liste de matériaux », encart des regroupements, « dans la boucle ») | `(app)/page.tsx` | L'accueil premium du 20 novembre (« Nouveau quantitatif », « Mon activité », « Achats groupés ») ; la recherche est dans Demandes |
+| Tâches planifiées `regrouper`, `commande-du-mois`, `negocie`, `rapport-mensuel`, `internal/achats-groupes` | `vercel.json` | `/v1/internal/achats-groupes-v1/rappels` (sessions) |
+| Route de test `/v1/internal/test/mode-regroupement` | API | — |
+| Pages `/groupe`, `/achats-groupes/lancer`, `/achats-groupes/[id]`, `/regroupements`, `/regroupements/[id]` | site | Redirection vers `/achats-groupes` |
+| Pages `/grille/…`, `/reponse/…`, `/achat-groupe/…` (négoce), admin `/admin/groupe`, `/admin/chasseur`, `/admin/achats-groupes`, `/admin/achats-groupes-v1` | site | Supprimées (« Page introuvable ») |
+| Bandeau « commande du mois », « Ton quantitatif est prêt », carte du regroupement, « Autres options de regroupement », conflit de groupe, économies du groupe, argument du tarif d'après les économies | composants du site | La carte « Achats groupés » de la fiche (« Ajouter aux achats groupés ») |
+| Guide : « Prochaine clôture » | guide du premier lancement | « Mets tes articles dans le prochain achat groupé de ton métier, dans ton département. » |
+| Espace négoce : clôture, grilles, commandes | `/negoce` | « Vous recevez par e-mail les demandes de prix des artisans de vos départements » |
+| Réglages `ACHATS_GROUPES_V1`, `COMMANDE_COMMUNE`, `MODE_REGROUPEMENT`, `CHASSEURS`, `EMAIL_CHASSEUR` | `config.ts` | Plus lus |
+| Code du moteur : rapprochement, opportunités, regroupement, choix, commande, rapport mensuel, alertes du chasseur | `packages/domain/src/groupe` | — |
+| Données du site de test : lots, besoins, grilles, choix, commandes garanties, cycles, offres négociées, appels du chasseur, rapprochements, achats libres V1 sans session | base (migration `20261130090000_anciens_groupes_effaces`, DELETE seulement, aucune table supprimée) | — |
+| Tests : une quarantaine de fichiers de l'API, sept du moteur, quatre parcours et la passe « lots » des parcours | `apps/api/test`, `packages/domain/test`, `apps/web/e2e` | `anciens-groupes-supprimes.test.ts`, tests des sessions |
+
+Gardé (servait aussi ailleurs) : la vérification du SIRET, « Mes négoces », l'espace négoce, « Prévenir les autres
+négoces », les prix observés du secteur, la vérification des négoces par l'admin, l'export de l'observatoire, le tarif
+public (`/v1/public/tarif`, recréé dans le module abonnement), les archives de bons de commande (`archive_commande`).
+
+Reste, sans chemin ouvert : quelques règles du moteur encore lues par des modules gardés (`commande-du-mois`,
+`regroupements`, `cap-22-octobre`, `negocie`, `achat-groupe`, `multimetier`), à démêler plus tard sans risque.
+
+Trouvé en route : l'e-mail « X a chiffré ta demande » n'avait pas « Ne plus recevoir ces e-mails » (obligation RGPD) :
+ajouté. La réacceptation des conditions négoces à une version majeure ne se vérifiait qu'au dépôt d'une grille : elle
+n'est plus vérifiée nulle part. Tranché par Greg (30 novembre 2026) : case obligatoire « J'accepte les conditions » sur la
+page de chiffrage, redemandée à chaque version majeure (test `apps/api/test/conditions-negoce-chiffrage.test.ts`).
+
+## Conditionnements du groupé (Greg, 30 novembre 2026 : « Combien de palettes de 480 pièces ? » est faux)
+
+Règle changée : avant, Mobiiz écrivait un conditionnement par produit du groupé (sans source) ; maintenant, l'unité de
+base du métier, et le négoce donne son conditionnement dans son offre. Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| « Je compte en palettes / pièces » (et longueurs, bottes, paquets, couronnes, pots) | `ag-v1-direct.tsx` | e2e `achats-groupes-v1.spec.ts` (aucun groupe « Je compte en »), `ce-qui-apparait-se-voit.spec.ts` |
+| « Combien de palettes de 480 pièces ? », « Pas 480 pièces par palette chez toi ? Corriger » | `ag-v1-direct.tsx` (`CombienEn`) | e2e : « Combien d’ardoises ? », aucun texte « palette » ni « 480 » |
+| Bloc « Conditionnement » à confirmer (« Confirmer 480 pièces par palette », « Conditionnement confirmé ») | `ConfirmerConditionnement`, `ag-v1-quantitatif.tsx` | e2e « depuis un quantitatif tapé » (aucun bouton « Confirmer … par ») |
+| « = N pièces » sous « Nouvelle quantité » | `ag-v1-besoins.tsx` | e2e « Nouvelle quantité (ardoises) » |
+| Les 10 conditionnements du catalogue du groupé (ardoise 480, tuile, gouttière 4 m, liteau et contre-liteau en bottes, volige en paquets, ardoise fibres-ciment en palettes, câble en couronnes de 100 m, peinture en pots de 15 L) | `PRODUITS_V1` (domaine) | domaine `achats-groupes-v1.test.ts` (« ANCIEN SUPPRIMÉ » : aucun conditionnement, ni « 480 » ni « palette ») |
+| Refus « conversion non confirmée » ; un besoin en palettes | serveur `achats-groupes-v1.service.ts` | API `achats-groupes-v1.test.ts` : une ardoise en palettes est refusée (400 `unite`) |
+| Besoins et achats déjà enregistrés en conditionnement | base (migration `20261130140000_groupe_sans_conditionnement`, UPDATE seulement) | quantité saisie = quantité de base, conditionnement vidé |
+| Décors chiffrés sans source : « 3 couronnes de 100 m » (dessin de l'accueil), « couronne de 50 m », « boîte de 100 », « boîtes de 1 000 » (chantier d'exemple) | `landing-illustrations.tsx`, `lib/exemple.ts` | `apps/web/scripts/decors-sans-conditionnement.test.mjs` |
+| Phrase « 10 palettes d'ardoise… » prise pour une quantité dans la conversation | `conversation-ag-v1.ts` | domaine `conversation-ag-v1.test.ts` (« Combien d'ardoises ? ») |
+
+## Règle permanente (COORDINATION.md)
+
+À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,
+tâches planifiées, admin), le prouver dans le compte rendu par une liste « Ancien supprimé », et un test vérifie que
+l'ancien n'est plus accessible.

@@ -3,9 +3,8 @@
  * entre chefs-lieux, dite approximative ; deux secteurs voisins se rapprochent seulement si les deux artisans l'acceptent.
  */
 import { describe, expect, it } from "vitest";
-import { DEPARTEMENTS, REGIONS, comparerBesoins, departementsAutour, departementsDeLaRegion, distanceDepartements, memeSecteur, pointSurLaCarte, regionDe } from "../src/index.js";
+import { DEPARTEMENTS, REGIONS, departementsAutour, departementsDeLaRegion, distanceDepartements, memeSecteur, pointSurLaCarte, regionDe } from "../src/index.js";
 
-const ARDOISE = "Ardoise naturelle 32×22 Espagne 1er choix";
 
 describe("la géographie des secteurs", () => {
   it("chaque département a un nom, une région et des coordonnées plausibles ; les codes sont uniques", () => {
@@ -37,14 +36,6 @@ describe("la géographie des secteurs", () => {
   it("un secteur voisin ne se rapproche que si les deux artisans acceptent ce rayon, et l'écart se dit", () => {
     expect(memeSecteur("22", "35", 0).ok).toBe(false);
     expect(memeSecteur("22", "35", 100).ok).toBe(true);
-    const a = { designation: ARDOISE, unite: "pièces", departement: "22", dateMax: null, modeLivraison: "livraison" as const };
-    const b = { ...a, departement: "35" };
-    expect(comparerBesoins(a, b).niveau).toBe("incompatible");
-    expect(comparerBesoins({ ...a, rayonKm: 100 }, b).niveau).toBe("incompatible");
-    const r = comparerBesoins({ ...a, rayonKm: 100 }, { ...b, rayonKm: 150 });
-    expect(r.niveau).toBe("alternative");
-    expect(r.differences[0]).toMatch(/^Secteur voisin : Ille-et-Vilaine \(35\), ≈ \d+ km$/);
-    // Le même département reste une correspondance exacte, rayon ou pas.
-    expect(comparerBesoins({ ...a, rayonKm: 100 }, a).niveau).toBe("exacte");
+    // (Le rapprochement continu des besoins, `comparerBesoins`, est supprimé avec l'ancien groupé le 30 novembre 2026.)
   });
 });

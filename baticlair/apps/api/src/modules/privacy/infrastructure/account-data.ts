@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { empreinteEmail } from "../application/exclusion.js";
 
@@ -59,13 +58,8 @@ export class AccountData {
         }),
         preferences: await this.prisma.companyPreference.findMany({ where: { companyId }, select: { kind: true, key: true, value: true, status: true, createdAt: true } }),
         corrections: await this.prisma.correctionEvent.findMany({ where: { companyId }, select: { action: true, cause: true, reason: true, before: true, after: true, createdAt: true } }),
-        // Le regroupement (RGPD, 24 octobre 2026) : tes lignes déposées, tes négoces, tes commandes.
-        commandeCommune: {
-          lignes: await this.prisma.besoin.findMany({ where: { companyId }, select: { designation: true, quantite: true, unite: true, statut: true, nature: true, adresseLivraison: true, createdAt: true, cycle: { select: { mois: true, zone: true } } }, orderBy: { createdAt: "asc" } }),
-          negoces: (await this.prisma.negoceArtisan.findMany({ where: { companyId }, include: { negoce: { select: { nom: true, email: true, departement: true, familles: true } } }, orderBy: { rang: "asc" } })).map((l) => ({ ...l.negoce, rang: l.rang, numeroCompte: l.numeroCompte })),
-          commandes: (await this.prisma.choixArtisan.findMany({ where: { companyId, commandeLe: { not: null } }, include: { negoce: { select: { nom: true } }, cycle: { select: { mois: true } } } })).map((c) => ({ commande: c.cycle.mois, negoce: c.negoce.nom, totalHt: Number(c.totalHt), livraisonHt: Number(c.livraisonHt), commandeLe: c.commandeLe })),
-          commandesSurGrilleGarantie: (await this.prisma.commandeGarantie.findMany({ where: { companyId }, include: { negoce: { select: { nom: true } }, cycle: { select: { mois: true } } } })).map((c) => ({ commande: c.cycle.mois, negoce: c.negoce.nom, adresseLivraison: c.adresseLivraison, lignes: c.lignes, totalHt: Number(c.totalHt), commandeLe: c.commandeLe })),
-        },
+        // Mes négoces (RGPD, 24 octobre 2026). L'ancienne commande commune (lignes, commandes) est supprimée depuis le 30 novembre 2026.
+        negoces: (await this.prisma.negoceArtisan.findMany({ where: { companyId }, include: { negoce: { select: { nom: true, email: true, departement: true, familles: true } } }, orderBy: { rang: "asc" } })).map((l) => ({ ...l.negoce, rang: l.rang, numeroCompte: l.numeroCompte })),
       });
     }
     return { exportedAt: new Date().toISOString(), user, companies };
@@ -97,14 +91,6 @@ export class AccountData {
       for (const { companyId } of memberships) {
         const others = await tx.membership.count({ where: { companyId, userId: { not: userId } } });
         if (others === 0) {
-          const artisan = createHash("sha256").update(`entreprise:${companyId}`).digest("hex");
-          const commandes = await tx.choixArtisan.findMany({ where: { companyId, commandeLe: { not: null } }, include: { negoce: { select: { nom: true } }, cycle: { select: { mois: true } } } });
-          const garanties = await tx.commandeGarantie.findMany({ where: { companyId }, include: { negoce: { select: { nom: true } }, cycle: { select: { mois: true } } } });
-          const archives = [
-            ...commandes.map((c) => ({ sorte: "cycle", mois: c.cycle.mois, negoceNom: c.negoce.nom, totalHt: c.totalHt, commandeLe: c.commandeLe!, artisan })),
-            ...garanties.map((c) => ({ sorte: "garantie", mois: c.cycle.mois, negoceNom: c.negoce.nom, totalHt: c.totalHt, commandeLe: c.commandeLe, artisan })),
-          ];
-          if (archives.length > 0) await tx.archiveCommande.createMany({ data: archives });
           // Les destinataires d'une demande retiennent leur fournisseur : les demandes partent d'abord.
           await tx.priceRequest.deleteMany({ where: { companyId } });
           await tx.company.delete({ where: { id: companyId } });

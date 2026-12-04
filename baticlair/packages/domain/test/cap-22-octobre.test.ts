@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choisirLeNegoce, distanceRouteKm, fraisDeLivraison, lireRegleDeLivraison, livraisonComplete, messageNouveauDevis, phraseCompteur, prixLivre, suiviDuChantier, totalLivraison, zoneDeLivraison, zonesDuLot } from "../src/index.js";
+import { distanceRouteKm, fraisDeLivraison, lireRegleDeLivraison, livraisonComplete, messageNouveauDevis, phraseCompteur, prixLivre, suiviDuChantier, totalLivraison, zoneDeLivraison, zonesDuLot } from "../src/index.js";
 
 /** Nouveau cap (Greg, 22 octobre 2026, section 0 du doc « BatiClair Groupé »), points 5 à 8. */
 describe("le compteur du groupe", () => {
@@ -37,14 +37,7 @@ describe("la livraison par zone", () => {
     expect(livraisonComplete(["22500 Paimpol"], [{ zone: "22500 Paimpol", prixHt: "0" }])).toEqual({ ok: true, prix: [{ zone: "22500 Paimpol", prixHt: 0 }] });
     expect(livraisonComplete(["22500 Paimpol"], [{ zone: "22500 Paimpol", prixHt: "abc" }]).ok).toBe(false);
   });
-  it("le moins cher se juge livraison comprise", () => {
-    const fenetre = { tot: new Date("2026-11-02"), tard: new Date("2026-11-30") };
-    const commun = { statutExtraction: "lue", delaiJours: 5, deposeLe: new Date("2026-10-25"), pasConcerneLe: null };
-    const choix = choisirLeNegoce({ volumeFerme: 100, fenetre }, [
-      { ...commun, negoceId: "a", prix: [{ palier: null, prixUnitaire: "1,10", totalHt: null }], livraisonHt: 60 },
-      { ...commun, negoceId: "b", prix: [{ palier: null, prixUnitaire: "1,15", totalHt: null }], livraisonHt: 0 },
-    ]);
-    expect(choix.retenu?.negoceId).toBe("b");
+  it("le total des livraisons par zone", () => {
     expect(totalLivraison([{ zone: "a", prixHt: 45 }, { zone: "b", prixHt: 30 }], ["a", "b"])).toBe(75);
   });
   it("le prix livré chez l'artisan, comparé à son prix habituel", () => {

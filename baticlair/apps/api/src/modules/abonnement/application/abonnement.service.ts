@@ -55,6 +55,7 @@ import { pdfDeTexte } from "../../../platform/pdf/pdf-texte.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { lienEmailsCoupes } from "../../privacy/index.js";
 import type { StripeClient } from "./stripe.port.js";
+import type { RegistreParrainage } from "../../../platform/reglages/registre-parrainage.js";
 
 /** La transaction Prisma (le client de `$transaction`), sans dépendre du client généré. */
 type Tx = Parameters<Extract<Parameters<PrismaService["$transaction"]>[0], (tx: never) => unknown>>[0];
@@ -110,6 +111,48 @@ export class AbonnementService {
   private alerte: (message: string) => void = () => undefined;
   brancherAlerte(f: (message: string) => void): void {
     this.alerte = f;
+  }
+
+  /**
+   * LE REGISTRE DU PARRAINAGE (Greg, 29 novembre 2026) : chaque paiement Stripe confirmé (facture « F ») et chaque
+   * remboursement d'un filleul y est noté, APRÈS la facture et à côté d'elle : une panne du registre ne touche jamais
+   * l'abonnement ni la facture, elle est signalée (alerte « Registre du parrainage »). Rien n'y est calculé ni versé.
+   */
+  private parrainage: RegistreParrainage | null = null;
+  private alerteParrainage: (message: string) => void = () => undefined;
+  brancherParrainage(r: RegistreParrainage, alerte: (message: string) => void): void {
+    this.parrainage = r;
+    this.alerteParrainage = alerte;
+  }
+
+  private async noterPaiementParrainage(companyId: string, refFacture: string): Promise<void> {
+    if (!this.parrainage) return;
+    try {
+      const f = await this.prisma.factureAbonnement.findUnique({ where: { refExterne: refFacture }, select: { serie: true, formule: true, montantHtCentimes: true, ttcCentimes: true, emiseLe: true, companyId: true } });
+      if (!f || f.serie !== "F" || f.companyId !== companyId) return;
+      const tarif = (await this.prisma.abonnement.findUnique({ where: { companyId }, select: { tarif: true } }))?.tarif ?? null;
+      await this.parrainage.noterPaiement({
+        companyId,
+        ref: refFacture,
+        formule: f.formule.replace(/_annuel$/, ""),
+        periodicite: f.formule.endsWith("_annuel") ? "annuel" : "mensuel",
+        tarif,
+        htCentimes: f.montantHtCentimes,
+        ttcCentimes: f.ttcCentimes,
+        le: f.emiseLe,
+      });
+    } catch {
+      this.alerteParrainage("un paiement d'un filleul n'a pas pu être noté au registre du parrainage. L'abonnement et la facture, eux, sont bien enregistrés.");
+    }
+  }
+
+  private async noterRemboursementParrainage(r: Parameters<RegistreParrainage["noterRemboursement"]>[0]): Promise<void> {
+    if (!this.parrainage) return;
+    try {
+      await this.parrainage.noterRemboursement(r);
+    } catch {
+      this.alerteParrainage("un remboursement d'un filleul n'a pas pu être noté au registre du parrainage.");
+    }
   }
 
   brancherEcart(f: (companyId: string) => Promise<number | null>): void {
@@ -170,17 +213,16 @@ export class AbonnementService {
     return this.etatOffreLancement();
   }
 
-  /** Les dates de l'essai : l'inscription, le premier dépôt dans un regroupement et les résultats de ce cycle. */
+  /** Les dates de l'essai : l'inscription (l'ancien regroupement du mois, qui la prolongeait, est supprimé). */
   async datesEssai(companyId: string): Promise<DatesEssai> {
     const c = await this.prisma.company.findUniqueOrThrow({ where: { id: companyId }, select: { createdAt: true } });
-    const premier = await this.prisma.besoin.findFirst({ where: { companyId, cycleId: { not: null } }, orderBy: { createdAt: "asc" }, select: { createdAt: true, cycle: { select: { resultatsLe: true } } } });
     const force = await this.prisma.parametreGroupe.findUnique({ where: { cle: `abonnement:essai-fini:${companyId}` } });
     // « Finir l'essai » du mode démo (admin) : l'essai se termine comme le calendrier l'aurait fait, à cet instant.
     if (force) {
       const le = new Date(String((force.valeur as { le?: string }).le));
       return { inscritLe: new Date(le.getTime() - 60 * JOUR), premierDepotLe: null, premiersResultatsLe: null };
     }
-    return { inscritLe: c.createdAt, premierDepotLe: premier?.createdAt ?? null, premiersResultatsLe: premier?.cycle?.resultatsLe ?? null };
+    return { inscritLe: c.createdAt, premierDepotLe: null, premiersResultatsLe: null };
   }
 
   private async paiement(companyId: string): Promise<EtatPaiement & { ligne: Awaited<ReturnType<PrismaService["abonnement"]["findUnique"]>> }> {
@@ -593,6 +635,7 @@ export class AbonnementService {
           stripe,
         });
         await this.suivrePromo(companyId, stripe.subscriptionId).catch(() => undefined);
+        await this.noterPaiementParrainage(companyId, str(o.id) ?? evt.id);
         return { traite: true };
       }
       case "invoice.payment_failed": {
@@ -615,6 +658,15 @@ export class AbonnementService {
           await this.prisma.abonnement.update({ where: { companyId }, data: { statut: "actif", periodeFin: fin, resiliationDemandeeLe: null, echecLe: null, ...(formule ? { formule } : {}), ...(periodicite ? { periodicite } : {}) } }).catch(() => undefined);
           await this.prisma.evenementAbonnement.create({ data: { companyId, type: "mise_a_jour", source: "stripe", refExterne: evt.id } }).catch(() => undefined);
         }
+        return { traite: true };
+      }
+      // Un paiement rendu (en tout ou en partie) : noté au registre du parrainage, rien d'autre ne change (Greg, 29 novembre
+      // 2026). `amount_refunded` est le total rendu sur ce paiement : un second remboursement partiel met la ligne à jour.
+      case "charge.refunded": {
+        const companyId = await parClient(stripe.customerId);
+        if (!companyId) return { traite: false };
+        const rendu = typeof o.amount_refunded === "number" ? o.amount_refunded : 0;
+        await this.noterRemboursementParrainage({ companyId, ref: str(o.id) ?? evt.id, refFacture: str(o.invoice), totalRenduCentimes: rendu, le: this.now() });
         return { traite: true };
       }
       case "customer.subscription.deleted": {

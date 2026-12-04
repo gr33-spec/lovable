@@ -39,7 +39,27 @@ async function toucher(l: Locator) {
   await l.click();
 }
 
+/**
+ * Sur téléphone (Greg, 29 novembre 2026, version finale), une rubrique s'ouvre en plein écran (« Retour ») et Modèles /
+ * Couleurs en aperçu plein écran avec leur bandeau (« OK ») : on revient d'abord à l'écran d'entrée.
+ */
+async function revenirALEntree(page: Page) {
+  const rubrique = page.getByRole("dialog", { name: /^Rubrique / });
+  if (await rubrique.isVisible()) {
+    await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
+    await expect(rubrique).toHaveCount(0);
+  }
+  const ok = page.locator("#reglages-site").getByRole("button", { name: "OK", exact: true });
+  if (await ok.isVisible()) {
+    await ok.click();
+    await expect(ok).toHaveCount(0);
+  }
+}
+
 async function onglet(page: Page, nom: string) {
+  // Déjà ouverte en plein écran (téléphone) : rien à faire ; une autre : « Retour » d'abord.
+  if (await page.getByRole("tabpanel", { name: nom }).isVisible()) return;
+  await revenirALEntree(page);
   const t = page.getByRole("tab", { name: nom, exact: true });
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(t).toBeVisible();
@@ -48,11 +68,11 @@ async function onglet(page: Page, nom: string) {
 }
 
 /** Enregistré : la phrase, ou, sur téléphone quand il reste des changements à mettre en ligne, le bouton « Publier » qui la remplace. */
-const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").or(page.getByRole("button", { name: "Publier", exact: true })).first()).toBeVisible();
+const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").or(page.getByRole("button", { name: "Publier", exact: true })).filter({ visible: true }).first()).toBeVisible();
 const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible, [data-apercu-cache] [data-testid=apercu-page]").first();
 
 async function visiteur(browser: Browser, page: Page, telephone: boolean) {
-  const ctx = await browser.newContext({ viewport: page.viewportSize()!, isMobile: telephone, hasTouch: telephone, baseURL: "http://localhost:3000" });
+  const ctx = await browser.newContext({ viewport: page.viewportSize()!, isMobile: telephone, hasTouch: telephone, baseURL: new URL(page.url()).origin });
   return ctx.newPage();
 }
 
@@ -61,7 +81,7 @@ async function sansDefilementHorizontal(page: Page, quoi: string) {
   expect(deborde, quoi).toBeLessThanOrEqual(1);
 }
 
-test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) → Original → Horizon sans rien perdre ; rien n'est en ligne avant « Publier »", async ({ page, browser }, info) => {
+test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages) → Original → Héritage → Horizon sans rien perdre ; rien n'est en ligne avant « Publier »", async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const telephone = info.project.name === "telephone";
   const nom = `Toits Martin ${unique()}`;
@@ -113,15 +133,33 @@ test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) 
   // Original : le modèle change dans le brouillon ; le visiteur voit toujours Horizon. Les modèles ont leur onglet (Greg,
   // 28 novembre 2026 : avant, le choix était caché dans « Couleurs ») ; sur téléphone, un bandeau de noms à la place du menu.
   await onglet(page, "Modèles");
-  await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Horizon/ })).toHaveAttribute("aria-checked", "true");
-  await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Original/ }));
+  const modeles = page.getByRole("radiogroup", { name: "Modèle du site" });
+  await expect(modeles.getByRole("radio")).toHaveCount(10);
+  const horizon = modeles.getByRole("radio", { name: /Horizon/ });
+  const original = modeles.getByRole("radio", { name: /Original/ });
+  await expect(horizon).toHaveAttribute("aria-checked", "true");
+  if (info.project.name === "ordinateur") {
+    await horizon.press("ArrowLeft");
+    await expect(original).toBeFocused();
+  } else {
+    await toucher(original);
+  }
   await enregistre(page);
   await expect(apercu(page).locator("[data-modele=atelier]")).toHaveCount(1);
   await v.reload();
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
   // « Publier » met le nouveau modèle en ligne.
+  // Sur téléphone, la publication se fait dans l’éditeur direct.
+  await revenirALEntree(page);
+  if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("Les exemples ne sont jamais publiés");
+    void d.accept();
+  });
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
+  if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
   await expect(v.locator("[data-modele=atelier]")).toBeVisible();
   // Mêmes données : chaque texte de l'artisan est là.
@@ -130,12 +168,44 @@ test("deux modèles, mêmes données : Horizon (le modèle des nouvelles pages) 
   await sansDefilementHorizontal(v, "Original");
   if (CAPTURES) await v.screenshot({ path: `${CAPTURES}/${info.project.name}-original.png`, fullPage: true });
 
+  // Héritage (Greg, 30 novembre 2026) : ivoire, titres à empattements, boutons rectangulaires ; mêmes données. Boutons
+  // premium : le modèle choisi est en jaune, « Publier » est jaune, « Voir mon site » est un vrai bouton blanc.
+  await onglet(page, "Modèles");
+  await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Héritage/ }));
+  await enregistre(page);
+  await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Héritage/ })).toHaveCSS("background-color", "rgb(254, 210, 6)");
+  await expect(apercu(page).locator("[data-modele=heritage]")).toHaveCount(1);
+  await revenirALEntree(page);
+  if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCSS("background-color", "rgb(254, 210, 6)");
+  if (info.project.name === "ordinateur") await expect(page.getByRole("button", { name: "Voir mon site" }).first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  page.once("dialog", (d) => void d.accept());
+  await toucher(page.getByRole("button", { name: "Publier", exact: true }));
+  await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
+  if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
+  await v.reload();
+  await expect(v.locator("[data-modele=heritage]")).toBeVisible();
+  for (const t of ["Ardoise, zinc et tuile autour de Lannion", "Du lundi au vendredi", "02 96 11 22 33", "Assurance décennale", "Couvreur depuis 15 ans"]) await expect(v.locator("main").getByText(t, { exact: false }).first()).toBeVisible();
+  await expect(v.locator("main .pe-btn-appel").first()).toHaveCSS("border-radius", "2px");
+  await expect(v.locator("main .pe-btn-appel").first()).toHaveCSS("background-color", "rgb(247, 147, 30)");
+  await sansDefilementHorizontal(v, "Héritage");
+  if (CAPTURES) await v.screenshot({ path: `${CAPTURES}/${info.project.name}-heritage.png`, fullPage: true });
+
   // Retour au modèle précédent, publié : le site est le même qu'avant, mot pour mot.
   await onglet(page, "Modèles");
   await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Horizon/ }));
   await enregistre(page);
+  // Sur téléphone, la publication se fait dans l’éditeur direct.
+  await revenirALEntree(page);
+  if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("Les exemples ne sont jamais publiés");
+    void d.accept();
+  });
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
+  if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
   expect(await v.locator("main").innerText()).toBe(texteHorizon);

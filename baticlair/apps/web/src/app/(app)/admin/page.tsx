@@ -3,7 +3,7 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { RaccourcisAdmin } from "@/components/admin-vue";
 import { BackButton, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -107,8 +107,10 @@ function Accueil() {
             { href: "/admin/liste-attente", texte: "Métiers et départements des inscrits" },
             { href: "/admin/prevenir", texte: "Prévenir les inscrits" },
             { href: "/admin/invitations", texte: "Invitations" },
+            { href: "/admin/parrainage", texte: "Parrainage" },
             { href: "/admin/supervision", texte: "Supervision" },
             { href: "/admin/promos", texte: "Codes promo" },
+            { href: "/admin/articles", texte: "Articles les plus fréquents" },
             { href: "/admin/corrections", texte: "Corrections les plus fréquentes" },
             { href: "/admin/catalogue", texte: "Catalogue" },
             { href: "/admin/emails", texte: "E-mails mis de côté" },

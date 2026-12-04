@@ -339,7 +339,7 @@ test("compte : le menu, « Profil et paramètres », notifications par catégori
   // Réservé : ni l'administration ni les opportunités commerciales pour un compte qui n'y a pas droit.
   await expect(menu.getByRole("menuitem", { name: /Espace administration/ })).toHaveCount(0);
   await expect(menu.getByRole("menuitem", { name: /Opportunités commerciales/ })).toHaveCount(0);
-  for (const url of ["/v1/admin/ag/achats", "/v1/admin/missions/signalements"]) expect((await apiJson(page, "GET", url)).status).toBe(403);
+  expect((await apiJson(page, "GET", "/v1/admin/missions/signalements")).status).toBe(403);
   await capture(page, "17-menu-compte");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
@@ -473,7 +473,7 @@ test("guide d'accueil, missions ouvertes : quatre écrans, un par usage (négoce
   const guide = page.getByRole("dialog", { name: "Guide" });
   const ecrans: [string, RegExp][] = [
     ["Compare tes négoces", /Donne ton devis, une photo ou dicte ta liste de matériaux, puis envoie-la jusqu'à 5 négoces\./],
-    ["Achète en collectif", /Rejoins les achats groupés de ton métier dans ton département, ou lance le tien\./],
+    ["Achète en collectif", /Mets tes articles dans le prochain achat groupé de ton métier, dans ton département\./],
     ["Crée ton site", /Avec « Mon site », la page de ton entreprise se prépare en quelques touches\./],
     ["Publie ou trouve une mission", /Recherche une entreprise ou indique tes disponibilités et ton tarif indicatif\./],
   ];

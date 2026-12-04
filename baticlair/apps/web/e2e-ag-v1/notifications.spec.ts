@@ -67,7 +67,7 @@ test("notifications : la pastille s'éteint une fois vue et le reste ; une notif
   await expect(page.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
 
   // Un quantitatif validé : il reste à envoyer les demandes. C'est nouveau : la pastille s'allume.
-  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { saisie: "lignes", lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "10", unite: "palettes" }] });
+  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { saisie: "lignes", lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" }] });
   expect(q.status).toBe(201);
   let courant = (await apiJson<{ questions: { id: string; boutons: { valeur: string }[] }[] }>(page, "GET", `/v1/quantitatifs/${q.body.id}`)).body;
   for (let i = 0; i < 15 && courant.questions.length > 0; i++) {

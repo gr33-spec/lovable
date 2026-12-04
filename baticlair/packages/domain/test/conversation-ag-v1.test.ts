@@ -8,12 +8,18 @@ const P = PRODUITS_V1 as unknown as ProduitConv[];
 const AUJ = new Date(2026, 10, 8);
 
 describe("une phrase de comptoir donne le besoin entier", () => {
-  it("« 10 palettes d'ardoise 32 22 Espagne 1er choix 5 mm, livrées sur chantier, pour le 1er juin » : complet d'un coup", () => {
-    const t = tourAchatGroupe(P, BESOIN_VIDE, "10 palettes d'ardoise 32 22 Espagne 1er choix 5 mm, livrées sur chantier, pour le 1er juin", AUJ);
-    expect(t.besoin).toEqual({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "5" }, quantite: 10, unite: "palette", reception: "livraison", dateBesoin: "2027-06-01" });
+  it("« 4800 ardoises 32 22 Espagne 1er choix 5 mm, livrées sur chantier, pour le 1er juin » : complet d'un coup", () => {
+    const t = tourAchatGroupe(P, BESOIN_VIDE, "4800 ardoises 32 22 Espagne 1er choix 5 mm, livrées sur chantier, pour le 1er juin", AUJ);
+    expect(t.besoin).toEqual({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "5" }, quantite: 4800, unite: "piece", reception: "livraison", dateBesoin: "2027-06-01" });
     expect(t.complet).toBe(true);
-    expect(t.reponse).toContain("C'est complet : Ardoise naturelle · 32 × 22 · Espagne · 1er choix · 5 mm, 10 palettes, livraison sur chantier, avant le 1er juin 2027.");
-    expect(lienDuBesoin(t.besoin)).toBe("/achats-groupes/nouveau?type=ardoise&format=32x22&origine=espagne&qualite=1&epaisseur=5&quantite=10&unite=palette&reception=livraison&date=2027-06-01");
+    expect(t.reponse).toContain("C'est complet : Ardoise naturelle · 32 × 22 · Espagne · 1er choix · 5 mm, 4\u202f800 ardoises, livraison sur chantier, avant le 1er juin 2027.");
+    expect(lienDuBesoin(t.besoin)).toBe("/achats-groupes/nouveau?type=ardoise&format=32x22&origine=espagne&qualite=1&epaisseur=5&quantite=4800&unite=piece&reception=livraison&date=2027-06-01");
+  });
+  it("ANCIEN SUPPRIMÉ (30 novembre 2026) : « 10 palettes d'ardoise » n'est plus une quantité ; Mobiiz demande le nombre d'ardoises", () => {
+    const t = tourAchatGroupe(P, BESOIN_VIDE, "10 palettes d'ardoise 32 22 Espagne 1er choix 5 mm", AUJ);
+    expect(t.besoin.quantite).toBeNull();
+    expect(t.reponse).toContain("Combien d'ardoises ?");
+    expect(t.reponse).not.toMatch(/palette/);
   });
 });
 
@@ -27,11 +33,12 @@ describe("une question à la fois, avec les choix du produit", () => {
     t = tourAchatGroupe(P, t.besoin, "Espagne", AUJ);
     t = tourAchatGroupe(P, t.besoin, "1er choix", AUJ);
     t = tourAchatGroupe(P, t.besoin, "5 mm", AUJ);
-    expect(t.reponse).toBe("Ardoise naturelle · 32 × 22 · Espagne · 1er choix · 5 mm. Combien de palettes ?");
+    expect(t.reponse).toBe("Ardoise naturelle · 32 × 22 · Espagne · 1er choix · 5 mm. Combien d'ardoises ?");
     expect(t.besoin.quantite).toBeNull();
     const u = uniteDeLaQuestion(P.find((p) => p.type === "ardoise"));
     t = tourAchatGroupe(P, t.besoin, "12", AUJ, u);
-    expect(t.besoin).toMatchObject({ quantite: 12, unite: "palette" });
+    expect(u).toBe("piece");
+    expect(t.besoin).toMatchObject({ quantite: 12, unite: "piece" });
     expect(t.suggestions).toEqual(["Livraison sur chantier", "Retrait au dépôt"]);
     t = tourAchatGroupe(P, t.besoin, "Retrait au dépôt", AUJ);
     expect(t.suggestions).toEqual(["Dans 3 semaines", "Dans 1 mois", "Dans 2 mois"]);

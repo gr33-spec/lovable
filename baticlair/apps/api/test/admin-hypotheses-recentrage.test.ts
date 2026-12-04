@@ -35,7 +35,7 @@ describe("admin du recentrage", () => {
     const a = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", [{ libelle: ARDOISE, quantite: "1000", unite: "pièces" }]);
     const d = (await a.agent.post(`/v1/projects/${a.projectId}/demandes-perso`).send({ but: "commander", accord: true, articles: a.articles, negoces: [{ nom: "Négoce X", email: "x@negoce.fr" }, { nom: "Négoce Y", email: "y@negoce.fr" }] }).expect(201)).body;
     const jeton = /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(mailsVers(ctx, "x@negoce.fr").at(-1)!.text)![1]!;
-    await request(ctx.app.getHttpServer()).post(`/v1/public/chiffrer/${jeton}`).send({ prix: { "0": 1.1 }, livraisonHt: 0, delaiJours: 2, validiteJours: 7 }).expect(200);
+    await request(ctx.app.getHttpServer()).post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: { "0": 1.1 }, livraisonHt: 0, delaiJours: 2, validiteJours: 7 }).expect(200);
     await a.agent.post(`/v1/demandes-perso/${d.id}/commander`).send({ recipientId: d.destinataires.find((x: { nom: string }) => x.nom === "Négoce X").id }).expect(200);
 
     await greg.agent.get("/v1/admin/pilotage/hypotheses").expect(403);

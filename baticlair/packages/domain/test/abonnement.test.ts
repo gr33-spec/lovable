@@ -147,8 +147,7 @@ describe("Pro ou Pro Max", () => {
     expect(normal).toMatchObject({ badge: null, prix: "29,90 € HT par mois", prixBarre: null, garantie: null, annuel: { prix: "299 € HT par an", prixBarre: null } });
   });
   it("l'argument de la landing : ce qui est gratuit, « Dès 29 € par mois » pour les analyses et la commande groupée", () => {
-    expect(argumentTarif({ cycles: 0, parCommande: null })).toBe("Gratuit pour tes listes, tes négoces et les achats groupés. Dès 19,90 € HT par mois pour l'analyse de tes devis, photos et listes.");
-    expect(argumentTarif({ cycles: 3, parCommande: 412 })).toBe("Gratuit pour publier et rejoindre un achat groupé : en moyenne, nos artisans ont économisé 412 € par regroupement.");
+    expect(argumentTarif()).toBe("Gratuit pour tes listes, tes négoces et les achats groupés. Dès 19,90 € HT par mois pour l'analyse de tes devis, photos et listes.");
   });
   it("une période : un mois (un ancien annuel : un an)", () => {
     expect(finDePeriode(d("2027-01-31"), "annuel").toISOString().slice(0, 10)).toBe("2028-01-31");

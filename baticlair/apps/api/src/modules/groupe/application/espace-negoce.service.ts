@@ -1,18 +1,13 @@
 import { estExclu } from "../../privacy/index.js";
 import { supprimerCompteNegoce } from "../../privacy/index.js";
 import {
-  chrono,
-  clesDeCommande,
   CONDITIONS_NEGOCE_VERSION,
-  datesDuCycle,
-  deMois,
   lirePaliers,
   mailLienDeConnexion,
   PALIERS_DEFAUT,
-  phraseApresInscription,
+  PHRASE_APRES_INSCRIPTION_NEGOCE,
   zoneDuCodePostal,
-  type ConfigCycle,
-  type PaliersLivraison, compteurAdmin, consultationPourLeNegoce, FAMILLES_GROUPE } from "@baticlair/domain";
+  type PaliersLivraison, FAMILLES_GROUPE } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -74,7 +69,6 @@ export class EspaceNegoceService {
     private readonly geocodeur: Geocodeur | null,
     private readonly siretVerifier: SiretVerifier | null,
     private readonly reglages: { authSecret: string; webAppUrl: string },
-    private readonly config: () => Promise<ConfigCycle>,
   ) {}
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -199,8 +193,7 @@ export class EspaceNegoceService {
     });
     // Greg, 14 novembre 2026 : un négoce inscrit qui attend sa vérification prévient l'admin.
     if (verification === "a_verifier") this.alerte("un négoce vient de s'inscrire et attend sa vérification. À valider dans l'espace admin, Négoces.");
-    const prochaine = await this.prochaineCloture(departements, maintenant);
-    return { compteId: compte.id, phrase: phraseApresInscription(prochaine.clotureLe), departements };
+    return { compteId: compte.id, phrase: PHRASE_APRES_INSCRIPTION_NEGOCE, departements };
   }
 
   private async siretVerifie(saisi: string | null | undefined): Promise<string | null> {
@@ -252,16 +245,6 @@ export class EspaceNegoceService {
     }
   }
 
-  /** La prochaine clôture d'un négoce : la plus proche parmi ses départements (un cycle ouvert en base, sinon la règle). */
-  async prochaineCloture(departements: readonly string[], maintenant = new Date()): Promise<{ mois: string; de: string; clotureLe: Date; clotureDans: string }> {
-    const config = await this.config();
-    const ouvert = await this.prisma.cycleCommande.findFirst({ where: { zone: { in: [...departements] }, phase: "inscriptions", clotureLe: { gt: maintenant } }, orderBy: { clotureLe: "asc" } });
-    if (ouvert) return { mois: ouvert.mois, de: deMois(ouvert.mois), clotureLe: ouvert.clotureLe, clotureDans: chrono(maintenant, ouvert.clotureLe) };
-    const mois = clesDeCommande(maintenant, config).find((m) => maintenant < datesDuCycle(m, config).clotureLe)!;
-    const d = datesDuCycle(mois, config);
-    return { mois, de: deMois(mois), clotureLe: d.clotureLe, clotureDans: chrono(maintenant, d.clotureLe) };
-  }
-
   // ---------------------------------------------------------------------------------------------------------------
   // La connexion (lien magique) et la session
   // ---------------------------------------------------------------------------------------------------------------
@@ -301,25 +284,10 @@ export class EspaceNegoceService {
   // Le compte (point 3) : ce que le négoce voit, et rien d'autre (point 4)
   // ---------------------------------------------------------------------------------------------------------------
 
-  async compte(compteId: string, maintenant = new Date(), jetonDeGrille: (grilleId: string) => string) {
+  async compte(compteId: string) {
     const c = await this.prisma.compteNegoce.findUnique({ where: { id: compteId }, include: { depots: { orderBy: { createdAt: "asc" } }, abonnements: { where: { stopLe: null }, select: { id: true, departement: true } } } });
     if (!c) throw notFound("Compte");
     const departements = [...new Set(c.abonnements.map((a) => a.departement))].sort();
-    const negoceIds = c.abonnements.map((a) => a.id);
-    const prochaine = departements.length ? await this.prochaineCloture(departements, maintenant) : null;
-    // Les grilles en cours : phase « négoces », avant la limite ; pendant les inscriptions, rien que le chrono.
-    const grilles = await this.prisma.grilleNegoce.findMany({ where: { negoceId: { in: negoceIds }, cycle: { phase: "negoces", reponseAvant: { gt: maintenant } } }, include: { cycle: { select: { mois: true, zone: true, reponseAvant: true, _count: { select: { grilles: true } } } } }, orderBy: { createdAt: "desc" } });
-    // Les commandes passées chez lui : là, et seulement là, il voit l'artisan (point 4).
-    // Multimétier (25 octobre 2026) : une commande en plusieurs parts compte chez chaque négoce retenu, pour SA part seulement.
-    type Part = { negoceId: string; totalHt: number };
-    const choix = (await this.prisma.choixArtisan.findMany({ where: { commandeLe: { not: null }, OR: [{ negoceId: { in: negoceIds } }, { cycle: { zone: { in: departements } } }] }, include: { company: { select: { name: true } }, cycle: { select: { mois: true } } }, orderBy: { commandeLe: "desc" } }))
-      .map((x) => {
-        const parts = (x.parts as Part[] | null) ?? null;
-        const sienne = parts ? parts.find((p) => negoceIds.includes(p.negoceId)) : negoceIds.includes(x.negoceId) ? { negoceId: x.negoceId, totalHt: Number(x.totalHt) } : null;
-        return sienne ? { ...x, totalHt: sienne.totalHt } : null;
-      })
-      .filter((x): x is NonNullable<typeof x> => !!x);
-    const garanties = await this.prisma.commandeGarantie.findMany({ where: { negoceId: { in: negoceIds } }, include: { company: { select: { name: true } }, cycle: { select: { mois: true } } }, orderBy: { commandeLe: "desc" } });
     return {
       email: c.email,
       siret: c.siret,
@@ -330,12 +298,6 @@ export class EspaceNegoceService {
       departements,
       offre: c.generaliste ? ("generaliste" as const) : c.familles.length ? ("specialiste" as const) : null,
       familles: c.familles,
-      prochaine: prochaine ? { mois: prochaine.mois, de: prochaine.de, clotureLe: prochaine.clotureLe.toISOString(), clotureDans: prochaine.clotureDans } : null,
-      grilles: grilles.map((g) => ({ mois: g.cycle.mois, de: deMois(g.cycle.mois), departement: g.cycle.zone, reponseAvant: g.cycle.reponseAvant.toISOString(), reponseDans: chrono(maintenant, g.cycle.reponseAvant), deposee: !!g.deposeLe, lien: `/grille/${jetonDeGrille(g.id)}`, consultation: consultationPourLeNegoce(g.cycle._count.grilles, g.cycle.reponseAvant) })),
-      commandes: [
-        ...choix.map((x) => ({ type: "cycle" as const, mois: x.cycle.mois, de: deMois(x.cycle.mois), artisan: x.company.name, totalHt: Number(x.totalHt), le: x.commandeLe!.toISOString() })),
-        ...garanties.map((x) => ({ type: "garantie" as const, mois: x.cycle.mois, de: deMois(x.cycle.mois), artisan: x.company.name, totalHt: Number(x.totalHt), le: x.commandeLe.toISOString() })),
-      ].sort((a, b) => b.le.localeCompare(a.le)),
       conditionsVersion: c.conditionsVersion,
     };
   }
@@ -419,63 +381,11 @@ export class EspaceNegoceService {
   async export(compteId: string) {
     const c = await this.prisma.compteNegoce.findUnique({ where: { id: compteId }, include: { depots: true, abonnements: true } });
     if (!c) throw notFound("Compte");
-    const ids = c.abonnements.map((a) => a.id);
-    const grilles = await this.prisma.grilleNegoce.findMany({ where: { negoceId: { in: ids } }, include: { cycle: { select: { mois: true, zone: true, lignes: true } } }, orderBy: { createdAt: "asc" } });
-    const choix = await this.prisma.choixArtisan.findMany({ where: { negoceId: { in: ids }, commandeLe: { not: null } }, include: { company: { select: { name: true } }, cycle: { select: { mois: true } } } });
-    const garanties = await this.prisma.commandeGarantie.findMany({ where: { negoceId: { in: ids } }, include: { company: { select: { name: true } }, cycle: { select: { mois: true } } } });
     return {
       exporteLe: new Date().toISOString(),
       compte: { email: c.email, siret: c.siret, enseigne: c.enseigne, telephone: c.telephone, livraison: c.livraison, departements: c.departements, inscritLe: c.inscritLe, conditionsAccepteesLe: c.conditionsAccepteesLe, conditionsVersion: c.conditionsVersion, derniereConnexionLe: c.derniereConnexionLe, desabonneLe: c.desabonneLe, createdAt: c.createdAt },
       depots: c.depots.map((d) => ({ adresse: d.adresse, codePostal: d.codePostal, commune: d.commune, departement: d.departement })),
       abonnements: c.abonnements.map((a) => ({ departement: a.departement, familles: a.familles, stopLe: a.stopLe, createdAt: a.createdAt })),
-      grilles: grilles.map((g) => {
-        const designations = new Map(((g.cycle.lignes as { cle: string; designation: string }[] | null) ?? []).map((l) => [l.cle, l.designation]));
-        return { commande: g.cycle.mois, departement: g.cycle.zone, deposeLe: g.deposeLe, prix: Object.entries((g.prix as Record<string, number> | null) ?? {}).map(([cle, prixUnitaireHt]) => ({ article: designations.get(cle) ?? cle, prixUnitaireHt })), nonGarantis: g.nonGarantis };
-      }),
-      commandesRecues: [
-        ...choix.map((x) => ({ commande: x.cycle.mois, artisan: x.company.name, totalHt: Number(x.totalHt), le: x.commandeLe })),
-        ...garanties.map((x) => ({ commande: x.cycle.mois, artisan: x.company.name, totalHt: Number(x.totalHt), le: x.commandeLe, grilleGarantie: true })),
-      ],
-    };
-  }
-
-  // ---------------------------------------------------------------------------------------------------------------
-  // L'admin (point 8)
-  // ---------------------------------------------------------------------------------------------------------------
-
-  async tableau() {
-    const comptes = await this.prisma.compteNegoce.findMany({ include: { abonnements: { select: { id: true, departement: true, stopLe: true } } }, orderBy: { createdAt: "desc" } });
-    const cycles = await this.prisma.cycleCommande.findMany({ where: { phase: { in: ["negoces", "resultats"] } }, include: { grilles: { select: { negoceId: true, deposeLe: true } }, choix: { select: { negoceId: true, commandeLe: true } }, commandesGaranties: { select: { negoceId: true } } }, orderBy: { clotureLe: "desc" }, take: 24 });
-    const parCycle = cycles.map((c) => ({ mois: c.mois, de: deMois(c.mois), zone: c.zone, phase: c.phase, attendues: c.grilles.length, deposees: c.grilles.filter((g) => g.deposeLe).length, tauxReponse: c.grilles.length ? Math.round((100 * c.grilles.filter((g) => g.deposeLe).length) / c.grilles.length) : null, retenuId: c.retenuId, compteur: compteurAdmin({ zone: c.zone, mois: c.mois, consultes: c.grilles.length, repondus: c.grilles.filter((g) => g.deposeLe).length }) }));
-    const parRetenu = new Map<string, { retenu: number; commandes: number }>();
-    for (const c of cycles) {
-      if (!c.retenuId) continue;
-      const v = parRetenu.get(c.retenuId) ?? { retenu: 0, commandes: 0 };
-      v.retenu++;
-      v.commandes += c.choix.filter((x) => x.negoceId === c.retenuId && x.commandeLe).length + c.commandesGaranties.filter((x) => x.negoceId === c.retenuId).length;
-      parRetenu.set(c.retenuId, v);
-    }
-    return {
-      negoces: comptes.map((c) => {
-        const ids = c.abonnements.map((a) => a.id);
-        const stats = ids.map((id) => parRetenu.get(id)).filter((v): v is { retenu: number; commandes: number } => !!v);
-        const retenu = stats.reduce((s, v) => s + v.retenu, 0);
-        const commandes = stats.reduce((s, v) => s + v.commandes, 0);
-        return {
-          id: c.id,
-          enseigne: c.enseigne,
-          email: c.email,
-          siret: c.siret,
-          etat: c.desabonneLe ? "desabonne" : c.inscritLe ? "inscrit" : "invite",
-          inviteLe: c.invitationLe?.toISOString() ?? null,
-          inscritLe: c.inscritLe?.toISOString() ?? null,
-          rappels: c.rappels,
-          departements: c.abonnements.filter((a) => !a.stopLe).map((a) => a.departement).sort(),
-          grillesRetenues: retenu,
-          commandesRecues: commandes,
-        };
-      }),
-      cycles: parCycle,
     };
   }
 }

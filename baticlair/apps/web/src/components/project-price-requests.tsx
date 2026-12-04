@@ -1,6 +1,5 @@
 "use client";
 
-import { ConflitGroupe, conflitGroupe } from "@/components/conflit-groupe";
 import { FileUp, Loader2, Mail, MoreHorizontal, Plus, Send, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -17,10 +16,8 @@ import { api, ApiError, getActiveCompanyId, MAX_DOCUMENT_BYTES, newActionKey, ty
 import { openDocument, openFile } from "@/lib/open-document";
 import { isPhoto, MAX_QUOTE_PHOTOS, preparePhotos } from "@/lib/photos";
 import { useProgressRefresh } from "@/components/project-progress";
-import { useSession } from "@/lib/session";
 import { useResource } from "@/lib/use-resource";
 import { useBrouillon } from "@/lib/brouillon";
-import { useAncienMode } from "@/components/negocie";
 import { useActionChantier } from "@/lib/actions-chantier";
 import { EtapeApercu, EtapeIdentite, FORMULAIRE_IDENTITE, useIdentite } from "@/components/envoi-negoces";
 import { NEGOCES_PAR_DEMANDE } from "../../../../packages/domain/src/groupe/offre-artisan";
@@ -184,10 +181,6 @@ function SuiviDemande({
   titre?: string;
 }) {
   const refreshProgress = useProgressRefresh();
-  // Commande du mois (Greg, 23 octobre) : plus de « X offres reçues / Comparer les offres » par chantier ; le prix vient de
-  // le regroupement, le chantier garde seulement l'envoi aux négoces.
-  const { features } = useSession();
-  const modeMois = useAncienMode() && features.commandeCommune !== "lots";
   // Des e-mails partent-ils du serveur (§43) ? Sinon, l'artisan envoie depuis sa messagerie.
   const fetchSettings = useCallback((signal: AbortSignal) => api<PriceRequestSettings & { deliversEmail: boolean }>("/v1/price-requests/settings", { signal }), []);
   const deliversEmail = useResource(fetchSettings).data?.deliversEmail ?? false;
@@ -242,8 +235,6 @@ function SuiviDemande({
   const [renvoi, setRenvoi] = useState(false);
   const [suppression, setSuppression] = useState(false);
   const [actionError, setActionError] = useState<ApiError | null>(null);
-  const [conflit, setConflit] = useState<{ phrase: string; retenus: string[]; recipientId?: string; livraisonSouhaitee?: string | null } | null>(null);
-  const [retrait, setRetrait] = useState(false);
   const whole = focus ? [focus] : [];
   // Les sélections envoyées à part (§48.5) : tout ce qui n'est pas une demande principale, montré une fois.
   const parts = premier ? data.items.filter((r) => (r.articles?.length ?? 0) > 0 && !principales.some((p) => p.id === r.id)) : [];
@@ -253,48 +244,31 @@ function SuiviDemande({
   const commandee = Boolean(enCours?.recipients.some((r) => r.commandeLe));
   const actif = Boolean(enCours) && !archived && seul;
   const montrer = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  async function classer(retenus: string[], retirerDesGroupes = false) {
+  async function classer(retenus: string[]) {
     if (!enCours) return;
     setActionError(null);
-    setConflit(null);
     try {
-      const r = await api<PriceRequest>(`/v1/price-requests/${enCours.id}/classification`, { method: "PATCH", body: retenus.length ? { classified: true, retainedSupplierIds: retenus, ...(retirerDesGroupes ? { retirerDesGroupes: true } : {}) } : { classified: false } });
+      const r = await api<PriceRequest>(`/v1/price-requests/${enCours.id}/classification`, { method: "PATCH", body: retenus.length ? { classified: true, retainedSupplierIds: retenus } : { classified: false } });
       setData({ items: [r, ...data.items.filter((x) => x.id !== r.id)] });
       setFeuille(false);
       refreshProgress();
     } catch (e) {
-      // §19 : une ligne tenue par un achat groupé ouvert attend le geste explicite de l'artisan.
-      const phrase = conflitGroupe(e);
-      if (phrase) {
-        // La feuille plein écran se ferme : la question se pose sur le chantier, bien visible.
-        setFeuille(false);
-        setConflit({ phrase, retenus });
-        montrer("conflit-groupe");
-      } else setActionError(toError(e));
+      setActionError(toError(e));
     }
   }
   /**
    * Greg, 14 novembre 2026 (recette n° 2) : « Commander » est une vraie commande. Le serveur envoie le bon de commande au
    * négoce, et ne note la commande qu'une fois le mail parti. Rend la phrase d'erreur à montrer, ou null si c'est fait.
    */
-  async function commander(recipientId: string, livraisonSouhaitee: string | null, retirerDesGroupes = false): Promise<ApiError | null> {
+  async function commander(recipientId: string, livraisonSouhaitee: string | null): Promise<ApiError | null> {
     if (!enCours) return null;
-    setConflit(null);
     try {
-      await api(`/v1/demandes-perso/${encodeURIComponent(enCours.id)}/commander`, { method: "POST", body: { recipientId, ...(livraisonSouhaitee ? { livraisonSouhaitee } : {}), ...(retirerDesGroupes ? { retirerDesGroupes: true } : {}) } });
+      await api(`/v1/demandes-perso/${encodeURIComponent(enCours.id)}/commander`, { method: "POST", body: { recipientId, ...(livraisonSouhaitee ? { livraisonSouhaitee } : {}) } });
       setFeuille(false);
       reload();
       refreshProgress();
       return null;
     } catch (e) {
-      // §19 : une ligne tenue par un achat groupé ouvert attend le geste explicite de l'artisan.
-      const phrase = conflitGroupe(e);
-      if (phrase) {
-        setFeuille(false);
-        setConflit({ phrase, retenus: [], recipientId, livraisonSouhaitee });
-        montrer("conflit-groupe");
-        return null;
-      }
       return toError(e);
     }
   }
@@ -473,24 +447,6 @@ function SuiviDemande({
             ))
         : null}
       {actionError ? <ErrorNotice error={actionError} /> : null}
-      {conflit ? (
-        <div id="conflit-groupe" className="scroll-mt-4">
-        <ConflitGroupe
-          phrase={conflit.phrase}
-          pending={retrait}
-          onAnnuler={() => setConflit(null)}
-          onRetirer={() => {
-            setRetrait(true);
-            const suite = conflit.recipientId
-              ? commander(conflit.recipientId, conflit.livraisonSouhaitee ?? null, true).then((e) => {
-                  if (e) setActionError(e);
-                })
-              : classer(conflit.retenus, true);
-            void suite.finally(() => setRetrait(false));
-          }}
-        />
-        </div>
-      ) : null}
       {suppression ? (
         <div id="supprimer-demande" role="group" aria-label="Supprimer la demande" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
           <p className="text-[15px] font-semibold">Supprimer cette demande ? Les négoces ne sont pas prévenus ; ta liste reste.</p>
@@ -521,7 +477,7 @@ function SuiviDemande({
         </div>
       ) : null}
       <div id="ajouter-negoce">{!archived ? <AddRecipients request={request} open={ajout} onClose={() => setAjout(false)} onChange={replace} /> : null}</div>
-      {hasOffers && !modeMois && retenus.length === 0 ? <ProjectComparison request={request} version={version} archived={archived} onRequestChange={replace} /> : null}
+      {hasOffers && retenus.length === 0 ? <ProjectComparison request={request} version={version} archived={archived} onRequestChange={replace} /> : null}
       <NotificationsPrompt trigger={sentCount} />
       <ul className="flex flex-col gap-2" aria-label="Tes fournisseurs">
         {request.recipients.map((r) => (
@@ -550,13 +506,19 @@ function SuiviDemande({
           initial={direct ? (repondus.find((r) => r.id === direct) ?? null) : null}
           onCommander={(id, date) =>
             commander(id, date).then((e) => {
-              if (!e && direct) (setDirect(null), oublierCommander(null));
+              if (!e && direct) {
+                setDirect(null);
+                oublierCommander(null);
+              }
               return e;
             })
           }
           onFermer={() => {
             setFeuille(false);
-            if (direct) (setDirect(null), oublierCommander("offres"));
+            if (direct) {
+              setDirect(null);
+              oublierCommander("offres");
+            }
           }}
         />
       ) : null}

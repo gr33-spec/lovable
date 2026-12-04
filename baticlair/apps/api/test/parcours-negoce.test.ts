@@ -89,7 +89,7 @@ describe("le parcours du négoce", () => {
     const b = await destinataire(a, demandeId, "Négoce B");
     expect(b.negoce.precision).toMatchObject({ question: "Les liteaux : traités classe 2 ou classe 4 ?", reponse: null });
     // « À faire » : la question attend l'artisan, puis disparaît une fois répondue.
-    const aFaire = async () => (await a.agent.get("/v1/rapprochements/actions").expect(200)).body.items.filter((i: { cle: string }) => i.cle.startsWith("precision:"));
+    const aFaire = async () => (await a.agent.get("/v1/questions-des-negoces").expect(200)).body.items.filter((i: { cle: string }) => i.cle.startsWith("precision:"));
     expect(await aFaire()).toEqual([expect.objectContaining({ texte: "Négoce B a besoin d'une précision", href: `/chantiers/${a.projectId}?onglet=suivi` })]);
     await a.agent.post(`/v1/price-request-recipients/${b.id}/precision`).send({ reponse: "Classe 4, autoclave vert." }).expect(200);
     expect(await aFaire()).toEqual([]);
@@ -120,11 +120,11 @@ describe("le coût réellement livré (Greg, 7 novembre 2026)", () => {
     const jeton = jetonPour("b@negoce.fr");
     const jetonC = jetonPour("c@negoce.fr");
     const cles = ((await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.lignes as { cle: string }[]).map((l) => l.cle);
-    await publique().post(`/v1/public/chiffrer/${jeton}`).send({ prix: { [cles[0]!]: 1.1 }, livraisonHt: 60, delaiJours: 5, validiteJours: 14, livraisons: "plusieurs", minimumCommandeHt: 500, dechargement: "Hayon, pas de grue" }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.1 }, livraisonHt: 60, delaiJours: 5, validiteJours: 14, livraisons: "plusieurs", minimumCommandeHt: 500, dechargement: "Hayon, pas de grue" }).expect(200);
     const page = (await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body;
     expect(page.reponse).toMatchObject({ disponibilite: "partielle", lignesChiffrees: 1, lignesDemandees: 2, livraisons: "plusieurs", minimumCommandeHt: 500, dechargement: "Hayon, pas de grue" });
     // Tout est facultatif : la réponse d'avant passe encore telle quelle.
-    await publique().post(`/v1/public/chiffrer/${jetonC}`).send({ prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.9 }, livraisonHt: 0, delaiJours: null, validiteJours: 14 }).expect(200);
+    await publique().post(`/v1/public/chiffrer/${jetonC}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.9 }, livraisonHt: 0, delaiJours: null, validiteJours: 14 }).expect(200);
     expect((await publique().get(`/v1/public/chiffrer/${jetonC}`).expect(200)).body.reponse).toMatchObject({ disponibilite: "complete", livraisons: null, minimumCommandeHt: null });
     const b = await destinataire(a, demandeId, "Négoce B");
     expect(b.negoce.conditions).toEqual({ livraisons: "plusieurs", minimumCommandeHt: 500, dechargement: "Hayon, pas de grue" });

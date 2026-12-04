@@ -109,13 +109,15 @@ describe("Mes listes : suppression définitive", () => {
     const avecOffre = await listeSaisie(agent, "Avec offre");
     const enGroupe = await listeSaisie(agent, "En achat groupé");
     await agent.post(`/v1/projects/${avecOffre}/documents`).field("purpose", "supplier_quote").attach("file", Buffer.from(await makePdf(["devis"])), { filename: "offre.pdf", contentType: "application/pdf" }).expect(201);
-    await ctx.prisma.besoinNegocie.create({ data: { companyId, projectId: enGroupe, designation: "Ardoise", cle: "ardoise", famille: "ardoise", quantite: 900, unite: "pièces", departement: "22", livraison: "Paimpol", dateBesoin: new Date("2026-12-01"), statut: "declare" } });
+    // L'achat groupé des sessions (le seul depuis le 30 novembre 2026 ; avant : l'ancien regroupement négocié).
+    const achat = await ctx.prisma.achatGroupeV1.create({ data: { type: "ardoise", cle: "v1:ardoise|format=32x22", nom: "Ardoise naturelle 32 × 22", lot: "couverture", departement: "22", reception: "livraison", dateBesoin: new Date("2099-12-01"), ouvertJusquau: new Date("2099-11-01") } });
+    await ctx.prisma.besoinGroupeV1.create({ data: { achatId: achat.id, companyId, projectId: enGroupe, designation: "Ardoise", attributs: {}, quantite: 900, quantiteSaisie: 900, uniteSaisie: "pièces", reception: "livraison", lieu: "Paimpol", dateBesoin: new Date("2099-12-01"), statut: "confirme" } });
     const v = (await verifier(agent, [avecOffre, enGroupe]).expect(200)).body.listes as { id: string; raison: string; phrase: string }[];
     expect(v.find((x) => x.id === avecOffre)).toMatchObject({ raison: "offre", phrase: "Cette liste a une offre de négoce. Elle ne peut pas être supprimée." });
     expect(v.find((x) => x.id === enGroupe)).toMatchObject({ raison: "achat_groupe", phrase: "Cette liste est liée à un achat groupé. Elle ne peut pas être supprimée." });
     expect((await supprimer(agent, [enGroupe])).status).toBe(409);
     // Jamais un retrait de l'achat groupé à la place : la participation est intacte.
-    expect(await ctx.prisma.besoinNegocie.count({ where: { projectId: enGroupe, statut: "declare" } })).toBe(1);
+    expect(await ctx.prisma.besoinGroupeV1.count({ where: { projectId: enGroupe, statut: "confirme" } })).toBe(1);
   });
 
   it("le résumé des cartes : lignes, origine, statut, supprimable", async () => {

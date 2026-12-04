@@ -70,6 +70,8 @@ export interface UniteV1 {
 }
 const U = {
   piece: { code: "piece", singulier: "pièce", pluriel: "pièces", feminin: true },
+  // L'ardoise se compte en ARDOISES (Greg, 30 novembre 2026) : même code que la pièce (les données ne changent pas).
+  ardoise: { code: "piece", singulier: "ardoise", pluriel: "ardoises", feminin: true },
   metre: { code: "m", singulier: "m", pluriel: "m", feminin: false },
   m2: { code: "m2", singulier: "m²", pluriel: "m²", feminin: false },
   rouleau: { code: "rouleau", singulier: "rouleau", pluriel: "rouleaux", feminin: false },
@@ -112,9 +114,15 @@ const VALEURS_OUVERTES: readonly OptionV1[] = [
   { valeur: VALEUR_A_PRECISER, libelle: "À préciser" },
 ];
 export const estValeurOuverte = (v: string | undefined | null) => v === VALEUR_STANDARD || v === VALEUR_A_PRECISER;
+/**
+ * AUCUN CONDITIONNEMENT ÉCRIT PAR MOBIIZ (Greg, 30 novembre 2026, capture iPhone « Combien de palettes de 480 pièces ? ») :
+ * une palette d'ardoises, une botte de liteaux, un paquet de voliges n'ont pas de taille fixe (carrière, format, négoce).
+ * RÈGLE CHANGÉE : avant, des conversions proposées d'office (palette de 480 ardoises, longueur de 4 m, couronne de 100 m,
+ * pot de 15 L), sans source → chaque produit se compte dans son unité de base (pièces, m, m², rouleaux, panneaux, L), et
+ * c'est le négoce qui indique son conditionnement dans son offre. La liste des produits n'en porte plus aucun.
+ */
 export interface ConditionnementV1 {
   unite: UniteV1;
-  /** Une valeur proposée, jamais garantie : l'artisan la confirme ou la corrige (« Confirmer 480 pièces par palette »). */
   parDefaut: number | null;
 }
 export interface ProduitV1 {
@@ -151,8 +159,8 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     type: "ardoise",
     libelle: "Ardoise naturelle",
     lot: "couverture",
-    unite: U.piece,
-    conditionnements: [{ unite: U.palette, parDefaut: 480 }],
+    unite: U.ardoise,
+    conditionnements: [],
     caracteristiques: [
       { attribut: "format", libelle: "Format", feminin: false, options: opt([["32x22", "32 × 22"], ["35x25", "35 × 25"], ["40x25", "40 × 25"], ["30x20", "30 × 20"], ["30x22", "30 × 22"], ["50x25", "50 × 25"]]), ecrire: fois },
       { attribut: "origine", libelle: "Origine", feminin: true, options: opt([["espagne", "Espagne"], ["france", "France"], ["galles", "Pays de Galles"], ["bresil", "Brésil"], ["portugal", "Portugal"]]) },
@@ -167,7 +175,7 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     libelle: "Tuile",
     lot: "couverture",
     unite: U.piece,
-    conditionnements: [{ unite: U.palette, parDefaut: null }],
+    conditionnements: [],
     caracteristiques: [
       { attribut: "marque", libelle: "Marque", feminin: true, options: opt([["terreal", "Terreal"], ["edilians", "Edilians"], ["monier", "Monier"], ["koramic", "Koramic"], ["wienerberger", "Wienerberger"]]) },
       { attribut: "modele", libelle: "Modèle", feminin: false, options: opt([["romane", "Romane"], ["canal", "Canal"], ["omega", "Oméga"], ["huguenot", "Huguenot"], ["plate", "Plate"], ["marseille", "Marseille"]]) },
@@ -204,7 +212,7 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     libelle: "Gouttière",
     lot: "zinguerie",
     unite: U.metre,
-    conditionnements: [{ unite: U.longueur, parDefaut: 4 }],
+    conditionnements: [],
     caracteristiques: [
       { attribut: "matiere", libelle: "Matière", feminin: true, options: opt([["zinc", "zinc"], ["alu", "alu"], ["pvc", "PVC"], ["cuivre", "cuivre"]]) },
       { attribut: "developpe", libelle: "Développé", feminin: false, options: opt([["25", "dév. 25"], ["33", "dév. 33"], ["40", "dév. 40"], ["50", "dév. 50"]]) },
@@ -230,7 +238,7 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     libelle: "Liteaux",
     lot: "couverture",
     unite: U.metre,
-    conditionnements: [{ unite: U.botte, parDefaut: null }],
+    conditionnements: [],
     caracteristiques: [
       { attribut: "format", libelle: "Section", feminin: true, options: opt([["27x40", "27 × 40"], ["18x40", "18 × 40"], ["25x38", "25 × 38"], ["30x40", "30 × 40"], ["38x38", "38 × 38"]]), ecrire: fois },
       { attribut: "essence", libelle: "Essence", feminin: true, options: optRecommandee([["sapin", "sapin"], ["epicea", "épicéa"], ["douglas", "douglas"], ["pin", "pin"]]), importance: "recommandee" },
@@ -245,8 +253,8 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     type: "ardoise-fibres-ciment",
     libelle: "Ardoise fibres-ciment",
     lot: "couverture",
-    unite: U.piece,
-    conditionnements: [{ unite: U.palette, parDefaut: null }],
+    unite: U.ardoise,
+    conditionnements: [],
     caracteristiques: [
       { attribut: "format", libelle: "Format", feminin: false, options: opt([["40x24", "40 × 24"], ["60x30", "60 × 30"]]), ecrire: fois },
       { attribut: "teinte", libelle: "Teinte", feminin: true, options: optRecommandee([["noir", "noire"], ["bleu-noir", "bleu-noir"]]), importance: "recommandee" },
@@ -259,7 +267,7 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     libelle: "Contre-liteaux",
     lot: "couverture",
     unite: U.metre,
-    conditionnements: [{ unite: U.botte, parDefaut: null }],
+    conditionnements: [],
     caracteristiques: [
       { attribut: "format", libelle: "Section", feminin: true, options: opt([["27x40", "27 × 40"], ["18x40", "18 × 40"], ["38x38", "38 × 38"]]), ecrire: fois },
       { attribut: "essence", libelle: "Essence", feminin: true, options: optRecommandee([["sapin", "sapin"], ["epicea", "épicéa"], ["douglas", "douglas"], ["pin", "pin"]]), importance: "recommandee" },
@@ -272,7 +280,7 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     libelle: "Voliges",
     lot: "couverture",
     unite: U.m2,
-    conditionnements: [{ unite: U.paquet, parDefaut: null }],
+    conditionnements: [],
     caracteristiques: [
       { attribut: "format", libelle: "Section", feminin: true, options: opt([["18x200", "18 × 200"], ["18x150", "18 × 150"], ["22x200", "22 × 200"]]), ecrire: fois },
       { attribut: "essence", libelle: "Essence", feminin: true, options: optRecommandee([["sapin", "sapin"], ["epicea", "épicéa"], ["douglas", "douglas"], ["pin", "pin"]]), importance: "recommandee" },
@@ -298,7 +306,7 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     libelle: "Câble R2V",
     lot: "electricite",
     unite: U.metre,
-    conditionnements: [{ unite: U.couronne, parDefaut: 100 }],
+    conditionnements: [],
     caracteristiques: [{ attribut: "section", libelle: "Section", feminin: true, options: opt([["3g1.5", "3G1,5"], ["3g2.5", "3G2,5"], ["3g6", "3G6"], ["5g1.5", "5G1,5"], ["5g2.5", "5G2,5"], ["5g6", "5G6"]]), ecrire: (v) => v.toUpperCase().replace(".", ",") }],
     seuilRecommande: 1000,
     nom: (v) => `Câble R2V ${v("section")}`,
@@ -312,7 +320,7 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     libelle: "Peinture murs et plafonds",
     lot: "peinture",
     unite: U.litre,
-    conditionnements: [{ unite: U.pot, parDefaut: 15 }],
+    conditionnements: [],
     caracteristiques: [
       { attribut: "liant", libelle: "Liant", feminin: false, options: opt([["acrylique", "acrylique"], ["alkyde", "alkyde en phase aqueuse"]]) },
       { attribut: "finition", libelle: "Finition", feminin: true, options: opt([["mat", "mat"], ["mat-profond", "mat profond"], ["velours", "velours"], ["satin", "satin"]]) },
@@ -326,7 +334,7 @@ export const PRODUITS_V1: readonly ProduitV1[] = [
     libelle: "Peinture façade",
     lot: "peinture",
     unite: U.litre,
-    conditionnements: [{ unite: U.pot, parDefaut: 15 }],
+    conditionnements: [],
     caracteristiques: [
       { attribut: "liant", libelle: "Liant", feminin: false, options: opt([["acrylique", "acrylique"], ["pliolite", "pliolite"], ["siloxane", "siloxane"]]) },
       { attribut: "teinte", libelle: "Teinte", feminin: true, options: opt([["blanc", "blanc"], ["ton-pierre", "ton pierre"], ["a-teinter", "à teinter"]]) },
@@ -513,6 +521,19 @@ export function lireUnite(unite: string): { code: string; contenu: number | null
   return code ? { code, contenu: null } : null;
 }
 
+/**
+ * Une unité qui dit elle-même son contenu dans l'unité du produit (« longueurs de 4 m » pour une gouttière en mètres,
+ * « pots de 15 L » pour une peinture en litres) : le contenu ÉCRIT, jamais une taille supposée par Mobiiz (Greg,
+ * 30 novembre 2026). « palettes » seul, ou un contenu dans une autre unité, ne se convertit pas : null.
+ */
+export function contenuEcritDansLUnite(p: ProduitV1, unite: string): number | null {
+  const u = normalizeText(unite.replace(/m²/g, "m2")).replace(/\.$/, "").trim();
+  const avec = /^[a-z]+ de (\d+(?:[.,]\d+)?) ?([a-z0-9]+)$/.exec(u);
+  if (!avec) return null;
+  const contenu = Number(avec[1]!.replace(",", "."));
+  return contenu > 0 && codeUnite(avec[2]!) === p.unite.code ? contenu : null;
+}
+
 /** L'unité écrite est-elle l'unité de référence du produit, un de ses conditionnements, ou aucune des deux ? */
 export function uniteDuProduit(p: ProduitV1, unite: string): { sorte: "reference" } | { sorte: "conditionnement"; conditionnement: ConditionnementV1 } | null {
   const code = codeUnite(unite);
@@ -522,7 +543,7 @@ export function uniteDuProduit(p: ProduitV1, unite: string): { sorte: "reference
   return c ? { sorte: "conditionnement", conditionnement: c } : null;
 }
 
-/** La quantité dans l'unité de référence du produit (10 palettes × 480 = 4 800 pièces). */
+/** La quantité dans l'unité de référence du produit (un ancien besoin saisi en conditionnement : quantité × contenu). */
 export const quantiteReference = (quantite: number, parUnite: number | null) => Math.round(quantite * (parUnite ?? 1) * 1000) / 1000;
 
 const nf = (n: number, decimales = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: decimales, maximumFractionDigits: Math.max(decimales, 3) }).replace(/ | /g, " ");
@@ -631,7 +652,13 @@ export function classerLigneV1(l: { designation: string; quantite: number; unite
   const produit = p && lu ? { type: p.type, nom: nomProduitV1(p.type, attributs), cle: cleProduitV1(p.type, attributs), attributs, manquantes: manquantes.map((m) => ({ attribut: m.attribut, libelle: m.libelle })), aPreciser: aPreciserPlusTardV1(p.type, attributs) } : null;
   const u = p ? uniteDuProduit(p, l.unite) : null;
   const contenu = lireUnite(l.unite)?.contenu ?? null;
-  const quantite = p && u && l.quantite > 0 ? { valeur: l.quantite, unite: codeUnite(l.unite)!, conditionnement: u.sorte === "conditionnement" ? { unite: u.conditionnement.unite.code, parDefaut: contenu ?? u.conditionnement.parDefaut } : null } : null;
+  const ecrit = p && !u ? contenuEcritDansLUnite(p, l.unite) : null;
+  const quantite =
+    p && u && l.quantite > 0
+      ? { valeur: l.quantite, unite: codeUnite(l.unite)!, conditionnement: u.sorte === "conditionnement" ? { unite: u.conditionnement.unite.code, parDefaut: contenu ?? u.conditionnement.parDefaut } : null }
+      : p && ecrit && l.quantite > 0
+        ? { valeur: quantiteReference(l.quantite, ecrit), unite: p.unite.code, conditionnement: null }
+        : null;
   const non = (mention: MentionLigneV1, pourquoi: string, texte = TEXTES_MENTION[mention]): LigneClasseeV1 => ({ ...base, produit, quantite, mention, texte, pourquoi, selectionnable: false });
   if (circuit === "commandee") return non("commandee", "Cette ligne est déjà commandée.");
   if (circuit === "achat_groupe") return non("deja_groupe", "Une ligne ne rejoint qu'un seul achat groupé.");
@@ -912,7 +939,6 @@ export function preparationV1(maintenant: Date, heures: number = PREPARATION_HEU
 
 export const MOTIFS_V1 = [
   { id: "quantite", libelle: "Quantité modifiée", geste: "modifier" },
-  { id: "report", libelle: "Chantier reporté", geste: "modifier" },
   { id: "annule", libelle: "Besoin annulé", geste: "retirer" },
   { id: "autrement", libelle: "Achat réalisé autrement", geste: "retirer" },
   { id: "autre", libelle: "Autre", geste: "retirer" },

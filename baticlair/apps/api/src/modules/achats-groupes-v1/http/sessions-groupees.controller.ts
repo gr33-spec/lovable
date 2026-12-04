@@ -1,10 +1,10 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Patch, Post, Put, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import { memoryStorage } from "multer";
 import { z } from "zod";
 import type { AppConfig } from "../../../platform/config/config.js";
-import { validationFailed } from "../../../platform/errors/domain-error.js";
+import { forbidden, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { CONFIG } from "../../../platform/tokens.js";
@@ -129,6 +129,14 @@ export class SessionsAdminController {
     return this.sessions.cloturerMaintenant(id, this.production);
   }
 
+  @Post(":id/relance")
+  @HttpCode(200)
+  async relance(@CurrentUser() u: AuthenticatedUser, @Param("id") id: string) {
+    await this.pilotage.exiger(u);
+    await this.pilotage.journal(u, "ags_relance_maintenant", id);
+    return this.sessions.relancerMaintenant(id, this.production);
+  }
+
   @Post(":id/fin-du-delai")
   @HttpCode(200)
   async finDuDelai(@CurrentUser() u: AuthenticatedUser, @Param("id") id: string) {
@@ -200,5 +208,28 @@ export class SessionsNegoceController {
   @HttpCode(200)
   refuser(@Param("jeton") jeton: string) {
     return this.sessions.refuserConsultation(jeton);
+  }
+}
+
+/**
+ * PARCOURS DE TEST SEULEMENT (Greg, 29 novembre 2026 : seul le catalogue actif se groupe). Les parcours e2e ouvrent un
+ * catalogue de test dans LEUR département (une référence ouverte par produit). N'existe qu'en `NODE_ENV=test`, derrière le
+ * secret de la tâche ; en ligne, la route répond 404.
+ */
+@Controller("v1/internal/test")
+export class CatalogueDeTestController {
+  constructor(
+    @Inject(SessionsGroupeesService) private readonly sessions: SessionsGroupeesService,
+    @Inject(CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  @Public()
+  @Post("catalogue-groupe")
+  @HttpCode(200)
+  async catalogue(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(z.object({ departement: dep }))) b: { departement: string }) {
+    if (this.config.env !== "test") throw notFound("Route");
+    const secret = this.config.cronSecret;
+    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test catalogue");
+    return this.sessions.catalogueDeTest(b.departement);
   }
 }

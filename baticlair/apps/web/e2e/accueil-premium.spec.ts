@@ -10,15 +10,13 @@ import { confirmerEmail } from "./confirmer-email";
  * (trois étapes, se ferme et ne revient pas) ; ni Missions ni « Messages et réponses » ; rien sous la barre du bas ; la
  * grande carte se voit sans défiler sur un petit iPhone ; clair et sombre. Données de test seulement.
  */
-const SECRET = "Bearer e2e-secret-de-la-tache";
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const CAPTURES = process.env.ACCUEIL_CAPTURES ?? "test-results/accueil-premium";
 
-test.beforeEach(async ({ page, request }) => {
+test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
     await page.getByRole("button", { name: "Passer le guide" }).click();
   });
-  expect((await request.post("/v1/internal/test/mode-regroupement", { headers: { authorization: SECRET }, data: { mode: "automatique" } })).status()).toBe(200);
 });
 
 async function apiJson<T = unknown>(page: Page, method: string, url: string, body?: unknown): Promise<{ status: number; body: T }> {

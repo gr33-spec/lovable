@@ -319,7 +319,7 @@ export const FOURNITURES_EXEMPLE = [
   { photo: "gouttiere", nom: "Gouttière zinc dév. 33", quantite: "4 longueurs de 4 m", metier: "Zinguerie", Dessin: Gouttiere, fond: "bg-[#F2F1EE]" },
   { photo: "liteau", nom: "Liteau sapin traité 27×38", quantite: "480 m", metier: "Charpente", Dessin: Liteaux, fond: "bg-[#F2F1EE]" },
   { photo: "ba13", nom: "Plaque de plâtre BA13", quantite: "84 plaques", metier: "Plâtrerie", Dessin: Plaques, fond: "bg-[#F2F1EE]" },
-  { photo: "cable", nom: "Câble R2V 3G2,5", quantite: "3 couronnes de 100 m", metier: "Électricité", Dessin: Cable, fond: "bg-[#F2F1EE]" },
+  { photo: "cable", nom: "Câble R2V 3G2,5", quantite: "300 m", metier: "Électricité", Dessin: Cable, fond: "bg-[#F2F1EE]" },
   { photo: "carrelage", nom: "Carrelage grès 60×60", quantite: "23 cartons", metier: "Carrelage", Dessin: Carrelage, fond: "bg-[#F2F1EE]" },
   { photo: "parpaing", nom: "Parpaing creux 20×20×50", quantite: "2 palettes", metier: "Maçonnerie", Dessin: Parpaings, fond: "bg-[#F2F1EE]" },
 ] as const;

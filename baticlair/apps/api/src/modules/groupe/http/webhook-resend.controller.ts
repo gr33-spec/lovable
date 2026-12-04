@@ -2,7 +2,6 @@ import { AdresseAlerte } from "../../../platform/alerts/adresse-alerte.js";
 import { Controller, Headers, HttpCode, Inject, Post, Req } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { numeroDuLotDansAdresse } from "@baticlair/domain";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { forbidden, notFound } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
@@ -12,7 +11,6 @@ import { JournalEntrants } from "../../../platform/email/journal-entrants.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import type { AppLogger } from "../../../platform/logging/logger.js";
 import { Public } from "../../identity/index.js";
-import { DemandeService } from "../application/demande.service.js";
 import { PrismaService } from "../../../platform/database/prisma.service.js";
 import { unSeulTraitement } from "../../../platform/reprise/evenements.js";
 import { ReponsesRecuesService } from "../../adresse-mobiiz/index.js";
@@ -42,7 +40,6 @@ export function signatureValide(secret: string, id: string | undefined, timestam
 @Controller("v1/webhooks")
 export class WebhookResendController {
   constructor(
-    @Inject(DemandeService) private readonly demande: DemandeService,
     @Inject(CONFIG) private readonly config: AppConfig,
     @Inject(EMAIL_RECU) private readonly lecteur: LecteurEmailRecu,
     @Inject(EMAIL_SENDER) private readonly envoi: TransactionalEmailSender,
@@ -85,12 +82,6 @@ export class WebhookResendController {
     // R7 : un e-mail à l'adresse Mobiiz d'un artisan (réponse d'un négoce) arrive dans Mobiiz.
     const artisan = await this.reponses.recevoir(evenement.data, this.lecteur);
     if (artisan) return artisan;
-    if (!this.config.groupe.enabled) return { traite: false, raison: "adresse_inconnue" };
-    const domaine = this.config.groupe.reponsesDomaine;
-    if (!domaine) return { traite: false, raison: "domaine_absent" };
-    const to = Array.isArray(evenement.data.to) ? evenement.data.to : evenement.data.to ? [evenement.data.to] : [];
-    const numero = numeroDuLotDansAdresse(to, domaine);
-    if (numero === null) return { traite: false, raison: "adresse_inconnue" };
-    return this.demande.reponseParEmail(numero, evenement.data.from);
+    return { traite: false, raison: "adresse_inconnue" };
   }
 }

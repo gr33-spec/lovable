@@ -13,7 +13,7 @@ describe("les tarifs, dits clairement", () => {
   });
 
   it("chaque phrase qui dit « gratuit » dit aussi ce qui est payant (15 novembre 2026 : publier et rejoindre un achat groupé restent gratuits, Pro pour commander)", () => {
-    for (const p of [TARIFS.enUneLigne, `${TARIFS.question.q} ${TARIFS.question.r}`, argumentTarif({ cycles: 0, parCommande: null })]) {
+    for (const p of [TARIFS.enUneLigne, `${TARIFS.question.q} ${TARIFS.question.r}`, argumentTarif()]) {
       expect(p).toMatch(/gratuit/i);
       expect(p).toMatch(/achats groupés/);
       expect(p).toMatch(/abonnement|Pro|HT par mois/);

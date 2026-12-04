@@ -129,6 +129,26 @@ export class SessionsGroupeesService {
     return db.agFamille.findMany({ where: { actif: true, departements: { has: departement } }, include: { references: { where: { actif: true }, orderBy: { ordre: "asc" } } }, orderBy: { ordre: "asc" } });
   }
 
+  /** Le catalogue ACTIF d'un département, à plat : les familles actives et leurs références actives (Greg, 29 novembre 2026 :
+   * « ne proposer QUE les articles du catalogue groupé actif ; ce tri se fait d'après le catalogue de l'admin »). */
+  async catalogueActif(departement: string): Promise<{ familles: string[]; references: { id: string; libelle: string; type: string; attributs: Record<string, string>; famille: string }[] }> {
+    const familles = await this.famillesActives(this.prisma, departement);
+    return {
+      familles: familles.filter((f) => f.references.length).map((f) => f.nom),
+      references: familles.flatMap((f) => f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, attributs: r.attributs as Record<string, string>, famille: f.nom }))),
+    };
+  }
+
+  /** Parcours de test : une famille ACTIVE « Catalogue de test » dans ce département, une référence ouverte par produit. */
+  async catalogueDeTest(departement: string) {
+    const nom = `Catalogue de test ${departement}`;
+    const deja = await this.prisma.agFamille.findFirst({ where: { nom } });
+    if (deja) return { id: deja.id, cree: false };
+    const f = await this.prisma.agFamille.create({ data: { metier: "roofing", nom, departements: [departement], actif: true } });
+    await this.prisma.agReference.createMany({ data: PRODUITS_V1.filter((p) => comparaisonsPossibles(p.type).length).map((p, i) => ({ familleId: f.id, libelle: p.libelle, type: p.type, attributs: {}, uniteComparaison: comparaisonsPossibles(p.type)[0]!.code, ordre: i })) });
+    return { id: f.id, cree: true };
+  }
+
   /** Le mode « sessions » est-il allumé dans ce département (au moins une famille active) ? */
   async actif(departement: string): Promise<boolean> {
     return (await this.prisma.agFamille.count({ where: { actif: true, departements: { has: departement } } })) > 0;
@@ -693,6 +713,7 @@ export class SessionsGroupeesService {
       clotureLe: s.clotureLe.toISOString(),
       reponsesAvant: s.reponsesAvant?.toISOString() ?? null,
       relanceLe: s.relanceLe?.toISOString() ?? null,
+      relanceFaiteLe: s.relanceFaiteLe?.toISOString() ?? null,
       minimum: s.minimumArtisans,
       // L'admin voit qui participe ; les artisans entre eux, jamais.
       groupements: groupements.map((g) => ({ id: g.id, reference: g.reference?.libelle ?? g.nom, artisans: new Set(g.besoins.map((b) => b.companyId)).size, quantite: g.reference ? quantiteComparee(g.besoins.reduce((t, b) => t + Number(b.quantite), 0), g.reference.uniteComparaison) : null, unite: g.reference ? (uniteComparaison(g.reference.uniteComparaison)?.libelle ?? g.reference.uniteComparaison) : null })),
@@ -740,6 +761,21 @@ export class SessionsGroupeesService {
     const r = await this.cloturer(id);
     await this.envoyerLesConsultations();
     return { etat: r };
+  }
+
+  /**
+   * « Relancer les négoces maintenant » (admin, site de test : les tâches planifiées ne tournent pas sur la prévisualisation).
+   * La même relance que celle de mi-délai, une seule fois par session, aux seuls négoces qui n'ont ni répondu ni refusé.
+   */
+  async relancerMaintenant(id: string, production: boolean) {
+    if (production) throw new DomainError("forbidden", "Not in production", { reason: "production" });
+    if (!isUuid(id)) throw notFound("Session");
+    const s = await this.prisma.agSession.findUnique({ where: { id }, select: { statut: true, relanceFaiteLe: true } });
+    if (!s) throw notFound("Session");
+    if (s.statut !== "consultation") throw conflit("pas_en_consultation", "La relance ne se fait que pendant la consultation des négoces.");
+    if (s.relanceFaiteLe) throw conflit("deja_relance", "Les négoces de cette session ont déjà été relancés.");
+    const relances = await this.relancer(id);
+    return { relances, session: await this.adminSession(id) };
   }
 
   /** « Fin du délai maintenant » (admin, site de test) : la session passe à la comparaison sans attendre l'échéance. */

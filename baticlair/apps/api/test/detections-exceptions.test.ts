@@ -3,7 +3,6 @@
  * exception à examiner et ne corrige jamais rien (aucune fusion, aucun produit modifié, l'accès reste refusé).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ARDOISE, couvreurAvecListe } from "./support/cycle.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
 let ctx: TestContext;
@@ -30,7 +29,6 @@ beforeEach(async () => {
 });
 
 const exceptions = (type: string) => ctx.prisma.exceptionSupervision.findMany({ where: { type } });
-const jour = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 describe("les détections automatiques", () => {
   it("accès croisé : l'entreprise d'un autre est refusée (404) et une alerte minimale est créée ; une entreprise inexistante, non", async () => {
@@ -53,18 +51,6 @@ describe("les détections automatiques", () => {
     const e = await exceptions("doublon_incertain");
     expect(e).toHaveLength(1);
     expect(e[0]!.titre).toBe("Négoce peut-être en double : « Kerbrat » et « Point P Lannion »");
-  });
-
-  it("adresse incertaine et produit ambigu : refusés comme avant, et signalés", async () => {
-    const a = await couvreurAvecListe(ctx, "a@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", [{ libelle: ARDOISE, quantite: "900", unite: "pièces" }]);
-    const engager = (o: Record<string, unknown>) =>
-      a.agent.post("/v1/achats-groupes").send({ lignes: [{ designation: ARDOISE, quantite: 900, unite: "pièces" }], livraison: "22300 Lannion", dateBesoin: jour(30), negoces: [{ nom: "Négoce X", email: "x@negoce.fr" }], engagement: true, ...o });
-    expect((await engager({ livraison: "Lannion, près du port" })).status).toBe(400);
-    expect((await exceptions("adresse_incertaine")).length).toBe(1);
-    expect((await engager({ lignes: [{ designation: "Ardoise", quantite: 900, unite: "pièces" }] })).status).toBe(400);
-    const p = await exceptions("produit_ambigu");
-    expect(p).toHaveLength(1);
-    expect(p[0]!.detail).toContain("« Ardoise »");
   });
 
   it("résultat IA incohérent : une valeur du modèle refusée par la validation du serveur", async () => {

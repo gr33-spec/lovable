@@ -142,6 +142,31 @@ describe("l'espace admin, vue globale", { timeout: 120_000 }, () => {
     expect(await ctx.prisma.journalAdmin.count({ where: { action: "vue_corrections_frequentes" } })).toBe(1);
   });
 
+  it("les articles les plus fréquents (Greg, 29 novembre 2026) : tirés des listes envoyées, une fois par chantier, avec l'état au catalogue ; jamais un nom", async () => {
+    const g = await admin();
+    const a = await couvreurAvecListe(ctx, "artisan@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
+    await a.agent.get("/v1/admin/vue/articles").expect(403);
+    const demande = (companyId: string, projectId: string, designations: string[], createdAt = new Date()) =>
+      ctx.prisma.priceRequest.create({ data: { companyId, projectId, takeoffId: projectId, lines: designations.map((designation) => ({ designation, quantity: "10", unit: "u", reference: null })), createdAt } });
+    // Deux demandes du même chantier (tri par métier) comptent une fois ; une demande d'il y a 2 ans ne compte plus.
+    await demande(a.companyId, a.projectId, ["Ardoise naturelle 32x22 Espagne 1er choix", "Gouttière zinc dév. 33"]);
+    await demande(a.companyId, a.projectId, ["Gouttière zinc dév. 33", "Crochets inox 100"]);
+    await demande(g.companyId, g.projectId, ["Ardoises naturelles 32 × 22 Espagne 1er choix", "Gouttière zinc dév. 33"]);
+    await demande(g.companyId, g.projectId, ["Voliges 18x200"], new Date(Date.now() - 730 * 86_400_000));
+    // Le catalogue : l'ardoise au catalogue, famille en pause.
+    const f = await ctx.prisma.agFamille.create({ data: { metier: "roofing", nom: "Ardoise", departements: ["22"], actif: false } });
+    await ctx.prisma.agReference.create({ data: { familleId: f.id, libelle: "Ardoise naturelle 32 × 22 · Espagne · 1er choix", type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } });
+    const r = (await g.agent.get("/v1/admin/vue/articles").expect(200)).body;
+    expect(r.listes).toBe(2);
+    const article = (re: RegExp) => r.articles.find((x: { article: string }) => re.test(x.article));
+    expect(article(/^Gouttière/)).toMatchObject({ chantiers: 2, entreprises: 2, catalogue: null });
+    expect(article(/^Ardoise naturelle/)).toMatchObject({ article: "Ardoise naturelle · 32 × 22 · Espagne · 1er choix", chantiers: 2, entreprises: 2, produit: "ardoise", catalogue: "pause" });
+    expect(article(/^Crochets/)).toMatchObject({ chantiers: 1, entreprises: 1, produit: null });
+    expect(article(/^Voliges/)).toBeUndefined();
+    expect(JSON.stringify(r)).not.toMatch(/Toitures A|Bati Invest|Lannion|Ajoncs|companyId|projectId|artisan@/);
+    expect(await ctx.prisma.journalAdmin.count({ where: { action: "vue_articles_frequents" } })).toBe(1);
+  });
+
   it("« Pose ta question » : des chiffres, en lecture seule ; hors sujet, il le dit ; la question est au journal", async () => {
     const g = await admin();
     await couvreurAvecListe(ctx, "artisan@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);

@@ -4,7 +4,6 @@ import { useCallback, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
-import Link from "next/link";
 
 /**
  * LES HYPOTHÈSES DE LANCEMENT (Greg, 25 octobre 2026), par zone et par mois : taux de réponse perso et groupe et délai
@@ -16,29 +15,14 @@ interface Indicateurs {
   zone: string;
   mois: string;
   tauxReponsePerso: number | null;
-  tauxReponseGroupe: number | null;
   delaiMoyenPersoHeures: number | null;
-  delaiMoyenGroupeHeures: number | null;
   tauxCommande: number | null;
   tauxPassagePayant: number | null;
   tauxResiliation: number | null;
-  regroupements: { formes: number; consultes: number; commandes: number };
-  ecartMoyenPrixGroupe: number | null;
-}
-
-/** Business model final (25 octobre 2026) : les regroupements négociés par un chasseur, le mois en cours. */
-interface IndicateursNegocie {
-  formes: number;
-  prisEnCharge: number;
-  avecOffre: number;
-  commandes: number;
-  tauxAcceptation: number | null;
-  commissionHt: number;
 }
 
 const pc = (t: number | null) => (t == null ? "—" : `${Math.round(t * 100)} %`);
 const h = (n: number | null) => (n == null ? "—" : `${n.toLocaleString("fr-FR")} h`);
-const ecart = (t: number | null) => (t == null ? "—" : `${t > 0 ? "+" : ""}${(t * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`);
 const moisFr = (m: string) => new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m.slice(0, 7)}-01T00:00:00Z`));
 
 /** Le titre d'un bloc de l'espace admin et la phrase qui dit à quoi il sert (Greg, 25 octobre 2026 : « ultra intuitif »). */
@@ -52,32 +36,12 @@ function Titre({ children, aide }: { children: React.ReactNode; aide?: string })
 }
 
 export function HypothesesCarte() {
-  const charger = useCallback((signal: AbortSignal) => api<{ mois: Indicateurs[]; negocie?: IndicateursNegocie }>("/v1/admin/pilotage/hypotheses", { signal }), []);
+  const charger = useCallback((signal: AbortSignal) => api<{ mois: Indicateurs[] }>("/v1/admin/pilotage/hypotheses", { signal }), []);
   const { data } = useResource(charger);
   if (!data) return null;
-  const n = data.negocie;
   return (
     <section aria-label="Hypothèses de lancement" className="flex flex-col gap-1.5">
-      <Titre aide="Pour savoir si l'idée marche : les négoces répondent-ils, les artisans commandent-ils, le prix de groupe est-il moins cher ?">Est-ce que ça marche ? (par zone)</Titre>
-      {n ? (
-        <Card className="flex flex-col gap-2 p-4">
-          <p className="text-[16px] font-extrabold">Regroupements négociés au téléphone · ce mois</p>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[14px]">
-            <dt className="text-muted">Formés / qu&apos;on a pris en main</dt>
-            <dd className="text-right font-semibold tabular-nums">
-              {n.formes} / {n.prisEnCharge}
-            </dd>
-            <dt className="text-muted">Avec un prix / commandés</dt>
-            <dd className="text-right font-semibold tabular-nums">
-              {n.avecOffre} / {n.commandes}
-            </dd>
-            <dt className="text-muted">Prix acceptés par les artisans</dt>
-            <dd className="text-right font-semibold tabular-nums">{pc(n.tauxAcceptation)}</dd>
-            <dt className="text-muted">Ce que Mobiiz gagne (commission)</dt>
-            <dd className="text-right font-semibold tabular-nums">{n.commissionHt.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € HT</dd>
-          </dl>
-        </Card>
-      ) : null}
+      <Titre aide="Pour savoir si l'idée marche : les négoces répondent-ils, les artisans commandent-ils, passent-ils au payant ?">Est-ce que ça marche ? (par zone)</Titre>
       {data.mois.length === 0 ? (
         <Card className="p-4">
           <p className="text-[15px] text-muted">Pas encore de chiffres : il faut d&apos;abord des demandes de prix.</p>
@@ -93,22 +57,12 @@ export function HypothesesCarte() {
               <dd className="text-right font-semibold tabular-nums">
                 {pc(i.tauxReponsePerso)} · {h(i.delaiMoyenPersoHeures)}
               </dd>
-              <dt className="text-muted">Négoces qui répondent à un groupe · en combien de temps</dt>
-              <dd className="text-right font-semibold tabular-nums">
-                {pc(i.tauxReponseGroupe)} · {h(i.delaiMoyenGroupeHeures)}
-              </dd>
               <dt className="text-muted">Demandes de prix qui finissent en commande</dt>
               <dd className="text-right font-semibold tabular-nums">{pc(i.tauxCommande)}</dd>
               <dt className="text-muted">Gratuits devenus payants</dt>
               <dd className="text-right font-semibold tabular-nums">{pc(i.tauxPassagePayant)}</dd>
               <dt className="text-muted">Abonnés qui ont arrêté</dt>
               <dd className="text-right font-semibold tabular-nums">{pc(i.tauxResiliation)}</dd>
-              <dt className="text-muted">Regroupements formés / consultés / commandés</dt>
-              <dd className="text-right font-semibold tabular-nums">
-                {i.regroupements.formes} / {i.regroupements.consultes} / {i.regroupements.commandes}
-              </dd>
-              <dt className="text-muted">Prix de groupe comparé au dernier prix seul (moins = mieux)</dt>
-              <dd className="text-right font-semibold tabular-nums">{ecart(i.ecartMoyenPrixGroupe)}</dd>
             </dl>
           </Card>
         ))
@@ -163,46 +117,6 @@ export function InscriptionsCarte() {
         <Button variant="secondary" onClick={() => void basculer()} pending={pending} className="self-start">
           {data.gratuitesOuvertes ? "Couper les inscriptions" : "Rouvrir les inscriptions"}
         </Button>
-      </Card>
-    </section>
-  );
-}
-
-/** L'interrupteur du mode des regroupements : « humain » (défaut, un chasseur négocie) ou « automatique » (consultation par cycle). */
-export function ModeRegroupementCarte() {
-  const charger = useCallback((signal: AbortSignal) => api<{ mode: "humain" | "automatique" }>("/v1/admin/pilotage/mode-regroupement", { signal }), []);
-  const { data, reload } = useResource(charger);
-  const [pending, setPending] = useState(false);
-  if (!data) return null;
-  async function changer(mode: "humain" | "automatique") {
-    setPending(true);
-    try {
-      await api("/v1/admin/pilotage/mode-regroupement", { method: "PUT", body: { mode } });
-      reload();
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <section aria-label="Mode des regroupements" className="flex flex-col gap-1.5">
-      <Titre aide="Quand plusieurs artisans veulent la même chose, qui va chercher le prix de groupe ?">Qui négocie les regroupements ?</Titre>
-      <Card className="flex flex-col gap-3 p-4">
-        <div role="radiogroup" aria-label="Mode des regroupements" className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ["humain", "Une personne (au téléphone)"],
-              ["automatique", "L'app, toute seule"],
-            ] as const
-          ).map(([v, l]) => (
-            <button key={v} type="button" role="radio" aria-checked={data.mode === v} disabled={pending} onClick={() => void changer(v)} className={`min-h-12 rounded-xl border-2 px-3 text-[15px] font-semibold ${data.mode === v ? "border-ink bg-accent-soft" : "border-line bg-surface text-muted"}`}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <p className="text-[14px] text-muted">Une personne : un chasseur d&apos;opportunités appelle les négoces. L&apos;app : elle envoie la demande à tous les négoces de la zone à chaque cycle.</p>
-        <Link href="/admin/chasseur" className="min-h-11 self-start py-2 text-[14px] font-semibold text-accent-text underline">
-          Ouvrir l&apos;écran du chasseur
-        </Link>
       </Card>
     </section>
   );

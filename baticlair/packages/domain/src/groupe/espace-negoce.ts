@@ -157,8 +157,8 @@ export function mailClotureSansCompte(m: { mois: Mois; departement: string; lien
 }
 
 /** Après l'inscription : la seule chose que le négoce voit. */
-export const phraseApresInscription = (clotureLe: Date) =>
-  `Vous recevrez la prochaine grille de votre secteur à la clôture du ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "numeric" }).format(clotureLe).replace(/^1 /, "1er ").replace(/\s?h$/, " h")}.`;
+/** Après l'inscription d'un négoce : ce qui arrive ensuite (les demandes de prix et les consultations d'achat groupé). */
+export const PHRASE_APRES_INSCRIPTION_NEGOCE = "C'est fait. Vous recevrez par e-mail les demandes de prix des artisans de votre secteur.";
 
 /** L'écran de réponse (point 5) : rappel au-dessus du bouton. */
 export const PHRASE_PRIX_FERMES_VOLUME = "Prix fermes, quel que soit le volume final.";

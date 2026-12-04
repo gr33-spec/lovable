@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { formule, jour, jourEtHeure, metier, PUCE, RaccourcisAdmin } from "@/components/admin-vue";
 import { BackButton, Card, ErrorNotice, INPUT, PageTitle, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";

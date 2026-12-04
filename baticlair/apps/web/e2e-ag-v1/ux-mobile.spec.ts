@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
 
 /**
@@ -35,6 +36,7 @@ async function inscrire(page: Page) {
   await expect(page.getByRole("heading", { name: /^Bonjour Lise/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
   expect((await apiJson(page, "POST", "/v1/me/guide/vu")).status).toBeLessThan(300);
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: "3 rue des Ajoncs, 35000 Rennes", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
+  await ouvrirCatalogueDeTest(page, "35000");
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   await confirmerEmail(page, email);
 }
@@ -94,7 +96,7 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   await page.goto("/");
   await expect(page.getByRole("main").getByText("Toiture de la passe mobile").first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Mon activité" }).getByText("Toiture de la passe mobile")).toHaveCount(1);
-  for (const lien of await page.getByRole("main").getByRole("link").all()) expect((await lien.boundingBox())!.height, "cible de 44 px sur l'accueil").toBeGreaterThanOrEqual(44);
+  for (const lien of await page.getByRole("main").getByRole("link").all()) expect((await lien.boundingBox())!.height, `cible de 44 px sur l'accueil : « ${(await lien.textContent())?.trim()} »`).toBeGreaterThanOrEqual(44);
   await tientSurLEcran(page, "Accueil");
 
   // 2. « Publier un besoin » : sur téléphone, le ＋ de la barre du bas (Greg, 18 novembre 2026 ; RÈGLE CHANGÉE : avant, un

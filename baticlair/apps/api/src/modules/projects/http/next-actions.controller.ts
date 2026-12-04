@@ -16,9 +16,8 @@ export class NextActionsController {
   @Get()
   async list(@Tenant() tenant: TenantContext) {
     const items = await this.query.list(tenant);
-    // Commande du mois (Greg, 23 octobre) : l'ancienne logique « devis client → offres → comparer » ne se propose plus ;
-    // restent la liste à préparer ou à valider, et les demandes à envoyer.
-    const mois = this.config.groupe.enabled && this.config.groupe.mode === "mois";
-    return { items: mois ? items.filter((a) => !["add_quote", "compare", "view_offer", "choose_supplier"].includes(a.kind)) : items };
+    // Greg, 23 octobre 2026 : l'ancienne logique « devis client → offres → comparer » ne se propose plus ; restent la liste
+    // à préparer ou à valider, et les demandes à envoyer.
+    return { items: this.config.groupe.enabled ? items.filter((a) => !["add_quote", "compare", "view_offer", "choose_supplier"].includes(a.kind)) : items };
   }
 }

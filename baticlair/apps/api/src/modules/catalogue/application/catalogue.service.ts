@@ -418,12 +418,7 @@ export class CatalogueService {
     const articles = await this.prisma.catalogueArticle.findMany({ select: { designation: true, famille: true, produit: true, variante: true, synonymes: true } });
     const auCatalogue = new Set(articles.map((a) => cleDeLibelle(a.designation)));
     const ecrits = await this.prisma.libelleEcrit.findMany({ select: { cle: true, libelle: true, unite: true, companyId: true }, orderBy: { createdAt: "asc" }, take: 50_000 });
-    const libres = await this.prisma.ligneAchatGroupe.findMany({ where: { libre: true }, select: { libelle: true, unite: true, companyId: true }, orderBy: { createdAt: "asc" }, take: 20_000 });
-    const commandes = libres.flatMap((l) => {
-      const libelle = libelleAPartager(l.libelle);
-      return libelle ? [{ cle: cleDeLibelle(libelle), libelle, unite: l.unite, companyId: l.companyId }] : [];
-    });
-    const tous = [...ecrits, ...commandes].filter((l) => !auCatalogue.has(l.cle));
+    const tous = ecrits.filter((l) => !auCatalogue.has(l.cle));
     // Les intitulés voisins se rapprochent (catalogue métier, Greg, 31 octobre 2026) ; les seuils se règlent sans code.
     const seuilAdmin = Math.max(2, Number(process.env.CATALOGUE_SEUIL_PROPOSITION) || SEUIL_PROPOSITION);
     const seuilCommunaute = Math.max(2, Number(process.env.CATALOGUE_SEUIL_COMMUNAUTE) || 2);
@@ -526,32 +521,6 @@ export class CatalogueService {
       data: { cle: `${a.metier}/ajout/${randomUUID()}`, metier: a.metier, famille: a.famille.trim(), produit: a.produit.trim(), variante: a.variante?.trim() || null, designation, unite: a.unite.trim(), synonymes: a.synonymes, ordre: (dernier._max.ordre ?? 0) + 1, ajoute: true },
     });
     return vue(cree);
-  }
-
-  /** Les lignes libres des achats groupés encore ouverts : l'admin peut les rattacher à un article (elles se cumulent alors). */
-  async lignesLibres() {
-    const lignes = await this.prisma.ligneAchatGroupe.findMany({ where: { libre: true }, orderBy: { createdAt: "desc" }, take: 200 });
-    const achats = new Map((await this.prisma.regroupementNegocie.findMany({ where: { id: { in: [...new Set(lignes.map((l) => l.regroupementId))] } }, select: { id: true, libelle: true, statut: true } })).map((a) => [a.id, a]));
-    return lignes
-      .filter((l) => achats.get(l.regroupementId)?.statut === "en_collecte")
-      .map((l) => ({ id: l.id, libelle: l.libelle, quantite: Number(l.quantite), unite: l.unite, famille: l.famille, achat: achats.get(l.regroupementId)?.libelle ?? "" }));
-  }
-
-  /** Rattacher une ligne libre à un article : elle prend sa clé et sa désignation, et se cumule avec les autres. */
-  async rattacherLigneLibre(id: string, cle: string) {
-    const l = await this.prisma.ligneAchatGroupe.findFirst({ where: { id, libre: true } });
-    if (!l) throw notFound("Ligne");
-    const a = await this.article(cle);
-    if (!a) throw validationFailed("Unknown catalogue article", { reason: "article_inconnu", phrase: "Cet article n'est pas au catalogue." });
-    const achat = await this.prisma.regroupementNegocie.findUnique({ where: { id: l.regroupementId }, select: { statut: true } });
-    if (achat?.statut !== "en_collecte") throw validationFailed("Purchase closed", { reason: "achat_clos", phrase: "L'achat groupé est déjà parti aux négoces." });
-    const deja = await this.prisma.ligneAchatGroupe.findFirst({ where: { besoinId: l.besoinId, cle: a.cleRegroupement, unite: a.unite } });
-    if (deja) {
-      await this.prisma.$transaction([this.prisma.ligneAchatGroupe.update({ where: { id: deja.id }, data: { quantite: Number(deja.quantite) + Number(l.quantite) } }), this.prisma.ligneAchatGroupe.delete({ where: { id: l.id } })]);
-      return { id: deja.id, cle: a.cle, designation: a.designation };
-    }
-    await this.prisma.ligneAchatGroupe.update({ where: { id: l.id }, data: { cle: a.cleRegroupement, libelle: a.libelleRegroupement, unite: a.unite, libre: false } });
-    return { id: l.id, cle: a.cle, designation: a.designation };
   }
 
   /** Renommer (désignation, famille, produit, variante, unité, mots) ou masquer : la clé ne change jamais. */

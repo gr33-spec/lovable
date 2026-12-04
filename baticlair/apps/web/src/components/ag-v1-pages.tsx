@@ -2,7 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
-import { BesoinV1Detail, MesBesoinsV1 } from "@/components/ag-v1-besoins";
+import { BesoinV1Detail } from "@/components/ag-v1-besoins";
 import { ParcoursDirectV1 } from "@/components/ag-v1-direct";
 import { ChoixDuQuantitatif, DepuisQuantitatifV1 } from "@/components/ag-v1-quantitatif";
 import { BackButton, EmptyState, Skeleton } from "@/components/ui";
@@ -41,15 +41,6 @@ function NouveauV1({ etat }: { etat: EtatV1 }) {
   return type ? <ParcoursDirectV1 etat={etat} /> : null;
 }
 
-export function PageMesBesoinsV1() {
-  return (
-    <>
-      <BackButton fallback="/achats-groupes" compact />
-      <AvecV1>{() => <MesBesoinsV1 />}</AvecV1>
-    </>
-  );
-}
-
 export function PageChoixQuantitatifV1() {
   return (
     <>
@@ -73,7 +64,7 @@ export function PageBesoinV1() {
   const { id } = useParams<{ id: string }>();
   return (
     <>
-      <BackButton fallback="/achats-groupes/mes-besoins" compact />
+      <BackButton fallback="/demandes?type=groupees" compact />
       <AvecV1>{(etat) => <BesoinV1Detail id={id} etat={etat} />}</AvecV1>
     </>
   );

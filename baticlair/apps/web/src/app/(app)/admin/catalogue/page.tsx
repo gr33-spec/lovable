@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { BackButton, Button, Card, ErrorNotice, Field, PageTitle, SectionTitle, Spinner } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
@@ -52,7 +52,6 @@ export default function AdminCataloguePage() {
       <PorteAdmin>
         <Synchronisation />
         <Propositions />
-        <LignesLibres />
         <Articles />
       </PorteAdmin>
     </div>
@@ -224,41 +223,6 @@ function Propositions() {
           </Card>
         );
       })}
-    </section>
-  );
-}
-
-function LignesLibres() {
-  const charger = useCallback((signal: AbortSignal) => api<{ items: { id: string; libelle: string; quantite: number; unite: string; achat: string }[] }>("/v1/admin/catalogue/lignes-libres", { signal }), []);
-  const { data, reload } = useResource(charger);
-  const [cles, setCles] = useState<Record<string, string>>({});
-  const [erreur, setErreur] = useState<string | null>(null);
-  if (!data?.items.length) return null;
-  return (
-    <section aria-label="Lignes libres à rattacher" className="flex flex-col gap-2">
-      <SectionTitle>Lignes libres à rattacher</SectionTitle>
-      {erreur ? <p role="alert" className="text-[14px] font-semibold text-danger">{erreur}</p> : null}
-      {data.items.map((l) => (
-        <Card key={l.id} className="flex flex-col gap-2 p-3">
-          <p className="text-[15px] font-semibold">
-            {l.libelle} · {l.quantite} {l.unite}
-          </p>
-          <p className="text-[13px] text-muted">{l.achat}</p>
-          <Field id={`cle-${l.id}`} label="Clé de l'article du catalogue" value={cles[l.id] ?? ""} onChange={(e) => setCles((c) => ({ ...c, [l.id]: e.target.value }))} />
-          <Button
-            variant="secondary"
-            disabled={!cles[l.id]?.trim()}
-            onClick={() =>
-              void api("/v1/admin/catalogue/lignes-libres/rattacher", { method: "POST", body: { ligneId: l.id, cle: cles[l.id]!.trim() } }).then(
-                () => reload(),
-                (e: unknown) => setErreur(messageErreur(e)),
-              )
-            }
-          >
-            Rattacher
-          </Button>
-        </Card>
-      ))}
     </section>
   );
 }

@@ -124,21 +124,18 @@ export class ListesService {
   }
 
   /** Les raisons de refus, une par liste (la plus forte d'abord), calculées en six requêtes pour toutes les listes. */
-  async raisons(companyId: string, ids: readonly string[], db: Pick<PrismaService, "besoinNegocie" | "ligneAchatGroupe" | "priceRequest" | "document" | "emailRecuArtisan" | "besoin"> = this.prisma): Promise<Map<string, RaisonRefus>> {
+  async raisons(companyId: string, ids: readonly string[], db: Pick<PrismaService, "besoinGroupeV1" | "priceRequest" | "document" | "emailRecuArtisan"> = this.prisma): Promise<Map<string, RaisonRefus>> {
     const out = new Map<string, RaisonRefus>();
     if (ids.length === 0) return out;
-    const [achats, achatsAnciens, demandes, offres, emails, besoins] = await Promise.all([
-      db.besoinNegocie.findMany({ where: { companyId, projectId: { in: [...ids] } }, select: { projectId: true } }),
-      db.ligneAchatGroupe.findMany({ where: { companyId, projectId: { in: [...ids] } }, select: { projectId: true } }),
+    const [achats, demandes, offres, emails] = await Promise.all([
+      // Un besoin du groupé par sessions (l'ancien achat groupé et la commande du mois sont supprimés, 30 novembre 2026).
+      db.besoinGroupeV1.findMany({ where: { companyId, projectId: { in: [...ids] }, statut: { not: "retire" } }, select: { projectId: true } }),
       db.priceRequest.findMany({ where: { companyId, projectId: { in: [...ids] } }, select: { projectId: true } }),
       db.document.findMany({ where: { companyId, projectId: { in: [...ids] }, purpose: "supplier_quote" }, select: { projectId: true } }),
       db.emailRecuArtisan.findMany({ where: { companyId, projectId: { in: [...ids] } }, select: { projectId: true } }),
-      db.besoin.findMany({ where: { companyId, projectId: { in: [...ids] } }, select: { projectId: true } }),
     ]);
     const poser = (rows: { projectId: string | null }[], r: RaisonRefus) => rows.forEach((x) => x.projectId && !out.has(x.projectId) && out.set(x.projectId, r));
     poser(achats, "achat_groupe");
-    poser(achatsAnciens, "achat_groupe");
-    poser(besoins, "achat_groupe");
     poser(demandes, "demande");
     poser(emails, "reponse");
     poser(offres, "offre");

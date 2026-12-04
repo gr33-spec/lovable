@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { PorteAdmin } from "@/components/admin-achat-groupe";
+import { PorteAdmin } from "@/components/porte-admin";
 import { jourEtHeure, RaccourcisAdmin } from "@/components/admin-vue";
 import { BackButton, Button, Card, ErrorNotice, INPUT, PageTitle, SectionTitle, Spinner } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
@@ -260,7 +260,7 @@ function ReglagePlafonds() {
       {error ? <ErrorNotice error={error} onRetry={reload} /> : !valeurs ? <Spinner /> : (
         <form onSubmit={(e) => void enregistrer(e)} className="flex flex-col gap-3">
           <p className="text-[15px] text-muted">
-            Ce que les analyses d&apos;un abonné peuvent coûter par mois d&apos;abonnement, en euros. L&apos;artisan ne voit jamais ce chiffre : au plafond, il lit seulement « Passe au Pro Max ou attends le renouvellement ».
+            Ce que les analyses d&apos;un abonné peuvent coûter par mois d&apos;abonnement, en euros. L&apos;artisan ne voit jamais ce chiffre : au plafond, il lit seulement « Attends le renouvellement » (« Passe au Pro Max » seulement quand Pro Max est proposé, coupé au lancement).
             {data?.source === "defaut" ? " Ce sont les valeurs de départ." : ""}
           </p>
           <div className="grid grid-cols-2 gap-3">

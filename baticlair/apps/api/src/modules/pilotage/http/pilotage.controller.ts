@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, Param, Post, Put } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { reglagesAbonnementSchema } from "@baticlair/domain";
 import { z } from "zod";
@@ -68,7 +68,8 @@ export class PilotageController {
 
   @Get("detail/:quoi")
   detail(@CurrentUser() user: AuthenticatedUser, @Param("quoi") quoi: string) {
-    if (quoi !== "a_risque" && quoi !== "essais_semaine" && quoi !== "paiements_echoues") throw forbidden("Unknown detail");
+    // L'essai de l'ancien mode est supprimé (30 novembre 2026) : plus de détail « essais_semaine ».
+    if (quoi !== "a_risque" && quoi !== "paiements_echoues") throw forbidden("Unknown detail");
     return this.pilotage.detail(user, quoi);
   }
 
@@ -100,23 +101,13 @@ export class PilotageController {
     return this.habitudes.decider(id, body.decision, user.email);
   }
 
-  // La démo (24 octobre 2026) : jouer un cycle sans attendre le calendrier. Jamais en production ; chaque geste est journalisé.
+  // Les gestes de test (abonnement de l'admin, purge des recettes). Jamais en production ; chaque geste est journalisé.
   @Throttle({ default: HOURLY(60) })
   @Post("demo/:geste")
   @HttpCode(200)
   async demoGeste(@CurrentUser() user: AuthenticatedUser, @Param("geste") geste: string) {
     await this.gardeDemo(user, geste);
     switch (geste) {
-      case "jeu":
-        return this.demo.creer(new Date(), user.userId);
-      case "cloturer":
-        return this.demo.cloturer();
-      case "repondre":
-        return this.demo.repondre();
-      case "publier":
-        return this.demo.publier();
-      case "finir-essai":
-        return this.demo.finirEssai(user.userId);
       case "echec-paiement":
         return this.demo.simulerEchec(user.userId);
       case "purger-recettes":
@@ -125,15 +116,9 @@ export class PilotageController {
     throw forbidden("Unknown demo action");
   }
 
-  @Delete("demo")
-  async demoEffacer(@CurrentUser() user: AuthenticatedUser) {
-    await this.gardeDemo(user, "effacer");
-    return this.demo.effacer();
-  }
-
   private async gardeDemo(user: AuthenticatedUser, geste: string) {
     if (this.config.env === "production" && !this.config.previewOriginPattern) throw forbidden("Never in production");
-    if (!["jeu", "cloturer", "repondre", "publier", "finir-essai", "echec-paiement", "effacer", "purger-recettes"].includes(geste)) throw forbidden("Unknown demo action");
+    if (!["echec-paiement", "purger-recettes"].includes(geste)) throw forbidden("Unknown demo action");
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, "demo", geste);
   }

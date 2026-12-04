@@ -1,13 +1,11 @@
 "use client";
 
-import { Briefcase, CalendarClock, ClipboardList, Globe, Users } from "lucide-react";
+import { Briefcase, ClipboardList, Globe, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { useProchaineCommande } from "./commande-du-mois";
-import { useAncienMode } from "@/components/negocie";
 
 /** Le menu (« Revoir le guide ») rouvre le guide par cet événement, sans rien changer au compte. */
 export const EVENEMENT_REVOIR_GUIDE = "mobiiz:revoir-guide";
@@ -30,22 +28,14 @@ const dejaVuIci = (userId: string) => {
 const etapesDuGuide = (missions: boolean) => [
   // Textes à jour (Greg, 23 novembre 2026) : le devis, la photo ou la dictée, Messages, « Mon site ».
   { titre: "Compare tes négoces", texte: "Donne ton devis, une photo ou dicte ta liste de matériaux, puis envoie-la jusqu'à 5 négoces. Leurs réponses arrivent dans Messages, rangées par chantier.", Icone: ClipboardList },
-  { titre: "Achète en collectif", texte: "Rejoins les achats groupés de ton métier dans ton département, ou lance le tien. Plus on est, moins on paie.", Icone: Users },
+  { titre: "Achète en collectif", texte: "Mets tes articles dans le prochain achat groupé de ton métier, dans ton département. Plus on est, moins on paie.", Icone: Users },
   { titre: "Crée ton site", texte: "Avec « Mon site », la page de ton entreprise se prépare en quelques touches. Tu la partages ensuite à tes clients.", Icone: Globe },
   ...(missions ? [{ titre: "Publie ou trouve une mission", texte: "Recherche une entreprise ou indique tes disponibilités et ton tarif indicatif.", Icone: Briefcase }] : []),
 ];
 
-/** « jeudi 31 octobre à 18 h », heure de Paris. */
-export function dateDeCloture(iso: string): string {
-  const d = new Date(iso);
-  const jour = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" }).format(d);
-  const [h, m] = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d).split(":");
-  return `${jour} à ${Number(h)} h${m && m !== "00" ? ` ${m}` : ""}`;
-}
-
 /**
  * LE GUIDE DU PREMIER LANCEMENT (Greg, 24 octobre 2026) : une fois inscrit, trois écrans plein écran, sautables à chaque
- * étape (« Passer le guide »), avec la date de la prochaine clôture, et pour finir « Accéder à Mobiiz ». Vu ou
+ * étape (« Passer le guide »), et pour finir « Accéder à Mobiiz ». Vu ou
  * passé, il est noté sur le compte (`POST /v1/me/guide/vu`) et ne revient plus d'office ; « Revoir le guide », dans le
  * menu, le rouvre. Rien d'autre ne s'ouvre par-dessus tant qu'il est là.
  */
@@ -54,8 +44,6 @@ export function GuidePremierLancement() {
   const userId = me.user.id;
   const [ouvert, setOuvert] = useState(false);
   const [etape, setEtape] = useState(0);
-  const moisActif = useAncienMode() && features.commandeCommune !== "lots";
-  const { prochaine } = useProchaineCommande(moisActif && ouvert);
 
   useEffect(() => {
     const controle = new AbortController();
@@ -90,10 +78,10 @@ export function GuidePremierLancement() {
   }, [userId]);
 
   if (!ouvert) return null;
-  return <Fenetre etape={etape} setEtape={setEtape} fermer={fermer} cloture={prochaine?.clotureLe ?? null} missions={features.missions === true} />;
+  return <Fenetre etape={etape} setEtape={setEtape} fermer={fermer} missions={features.missions === true} />;
 }
 
-function Fenetre({ etape, setEtape, fermer, cloture, missions }: { etape: number; setEtape: (n: number) => void; fermer: () => void; cloture: string | null; missions: boolean }) {
+function Fenetre({ etape, setEtape, fermer, missions }: { etape: number; setEtape: (n: number) => void; fermer: () => void; missions: boolean }) {
   const ETAPES = etapesDuGuide(missions);
   const cadre = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -142,14 +130,6 @@ function Fenetre({ etape, setEtape, fermer, cloture, missions }: { etape: number
           </h2>
           <p className="text-[16px] leading-relaxed text-muted lg:max-w-[46ch] lg:text-[18px]">{e.texte}</p>
         </div>
-        {cloture ? (
-          <p className="flex items-center gap-3 rounded-[16px] bg-ground px-4 py-3 text-[15px] font-semibold">
-            <CalendarClock size={20} aria-hidden="true" className="shrink-0 text-accent-text" />
-            <span>
-              Prochaine clôture : <span className="font-extrabold">{dateDeCloture(cloture)}</span>
-            </span>
-          </p>
-        ) : null}
         <div className="mt-auto flex flex-col gap-4 pt-2 lg:gap-5">
           <ol aria-label="Étapes du guide" className="flex justify-center gap-1.5">
             {ETAPES.map((x, i) => (

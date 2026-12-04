@@ -49,8 +49,28 @@ async function toucher(l: Locator) {
   await l.click();
 }
 
+/**
+ * Sur téléphone (Greg, 29 novembre 2026, version finale), une rubrique s'ouvre en plein écran (« Retour ») et Modèles /
+ * Couleurs en aperçu plein écran avec leur bandeau (« OK ») : on revient d'abord à l'écran d'entrée.
+ */
+async function revenirALEntree(page: Page) {
+  const rubrique = page.getByRole("dialog", { name: /^Rubrique / });
+  if (await rubrique.isVisible()) {
+    await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
+    await expect(rubrique).toHaveCount(0);
+  }
+  const ok = page.locator("#reglages-site").getByRole("button", { name: "OK", exact: true });
+  if (await ok.isVisible()) {
+    await ok.click();
+    await expect(ok).toHaveCount(0);
+  }
+}
+
 /** Ouvre un onglet des réglages de « Mon site » (Greg, 17 novembre 2026) ; déjà ouvert, on n'y touche pas. */
 async function onglet(page: Page, nom: string) {
+  // Déjà ouverte en plein écran (téléphone) : rien à faire ; une autre : « Retour » d'abord.
+  if (await page.getByRole("tabpanel", { name: nom }).isVisible()) return;
+  await revenirALEntree(page);
   const t = page.getByRole("tab", { name: nom, exact: true });
   // Le clavier se referme d'abord (la barre des onglets se cache pendant la saisie, comme le menu de l'app).
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -60,7 +80,7 @@ async function onglet(page: Page, nom: string) {
   await expect(page.getByRole("tabpanel", { name: nom })).toBeVisible();
 }
 
-const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.")).toBeVisible();
+const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").filter({ visible: true }).first()).toBeVisible();
 // Sur téléphone, l'aperçu est caché (pas retiré) pendant qu'on remplit une rubrique (Greg, 28 novembre 2026) : on le lit quand même.
 const apercu = (page: Page) => page.locator("[data-testid=apercu-page]:visible, [data-apercu-cache] [data-testid=apercu-page]").first();
 
@@ -75,8 +95,7 @@ const appelsVisibles = (page: Page) =>
 
 /** Sur téléphone, une rubrique à remplir cache l'aperçu (Greg, 28 novembre 2026) : on la referme pour regarder le site. */
 async function voirApercu(page: Page) {
-  if (await page.locator("[data-apercu-cache]").count()) await page.getByRole("tab", { selected: true }).click();
-  await expect(page.locator("[data-apercu-cache]")).toHaveCount(0);
+  await revenirALEntree(page);
 }
 
 async function sansDefilementHorizontal(page: Page) {
@@ -89,13 +108,152 @@ async function visiteur(browser: Browser, appareil: { viewport: { width: number;
   return ctx.newPage();
 }
 
+test("Mon site : ajouter un chantier et modifier sa photo ou son titre depuis la vitrine", async ({ page }) => {
+  await inscrire(page, `Toitures Chantier ${unique()}`);
+  await page.goto("/mon-site");
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  const editeur = page.getByRole("dialog", { name: "Édition du site" });
+  await editeur.getByRole("button", { name: "Chantiers", exact: true }).click();
+  await editeur.getByRole("button", { name: "Nouveau chantier" }).click();
+  const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
+  const titre = fiche.getByRole("textbox", { name: "Titre du chantier" });
+  await titre.fill("Chantier Paris");
+  await fiche.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
+  await expect(fiche.locator('input[type="file"]')).toBeEnabled();
+  await fiche.locator('input[type="file"]').setInputFiles(PHOTO);
+  await expect(fiche.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+  await fiche.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(fiche).toHaveCount(0);
+  await editeur.getByRole("button", { name: "Terminé" }).click();
+  const carte = editeur.getByTestId("apercu-edition").locator("button[data-chantier]").filter({ hasText: "Chantier Paris" });
+  await carte.locator("img").click();
+  await expect(titre).toHaveValue("Chantier Paris");
+  await titre.fill("Chantier Paris rénové");
+  await fiche.getByRole("textbox", { name: "Légende de la photo 1" }).fill("Photo de la rénovation");
+  await fiche.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(fiche).toHaveCount(0);
+  await expect(carte).toContainText("Chantier Paris rénové");
+  await editeur.getByRole("button", { name: "Aperçu", exact: true }).click();
+  await carte.click();
+  await expect(editeur.getByRole("dialog", { name: "Chantier Paris rénové" })).toBeVisible();
+  await expect(fiche).toHaveCount(0);
+});
+
+test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperçu", async ({ page }) => {
+  await inscrire(page, `Toitures Direct ${unique()}`);
+  await page.route("**/v1/ma-page", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const corps = await response.json();
+    corps.choix.stockagePhotos = true;
+    corps.reglages.photosAccord = true;
+    await route.fulfill({ response, json: corps });
+  });
+  let envois = 0;
+  await page.route("**/v1/ma-page/photos", async (route) => {
+    expect(route.request().method()).toBe("POST");
+    envois++;
+    await route.fulfill({ json: {} });
+  });
+  await page.goto("/mon-site");
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  const editeur = page.getByRole("dialog", { name: "Édition du site" });
+  const vitrine = editeur.getByTestId("apercu-edition");
+  await editeur.getByRole("button", { name: "Photo d’accueil", exact: true }).click();
+  const couverture = editeur.getByRole("region", { name: "Photo d’accueil" });
+  await couverture.locator('input[type="file"]').setInputFiles(PHOTO);
+  const cadrage = couverture.getByRole("region", { name: "Cadrer la nouvelle photo" });
+  await expect(cadrage.getByRole("img", { name: "Aperçu du cadrage" })).toBeVisible();
+  expect(envois).toBe(0);
+  await cadrage.getByRole("slider", { name: "Zoom" }).press("End");
+  await expect(cadrage.getByRole("slider", { name: "Gauche / droite" })).toBeVisible();
+  await cadrage.getByRole("button", { name: "Utiliser cette photo" }).click();
+  await expect(cadrage).toHaveCount(0);
+  expect(envois).toBe(1);
+  await couverture.getByRole("button", { name: "Terminé" }).click();
+  await vitrine.locator("#accueil h1").click();
+  const textes = editeur.getByRole("region", { name: "Titre et accroche" });
+  await textes.getByLabel("Zone d'intervention").fill("Lannion");
+  await textes.getByLabel(/^Accroche/).fill("Couverture et zinguerie dans le Trégor");
+  await expect(vitrine.locator("#accueil h1")).toHaveText("Couvreur à Lannion");
+  await expect(vitrine.getByText("Couverture et zinguerie dans le Trégor")).toBeVisible();
+  await textes.getByRole("button", { name: "Terminé" }).click();
+  await vitrine.locator('#accueil [data-site="photo-accueil"]').click();
+  const photo = editeur.getByRole("region", { name: "Photo d’accueil" });
+  await photo.getByRole("button", { name: "Choisir dans la galerie" }).click();
+  await expect(photo.getByRole("button", { name: "Choisir dans la galerie" })).toHaveAttribute("aria-expanded", "true");
+  const image = vitrine.locator('#accueil [data-site="photo-accueil"] img');
+  const sourceAvant = await image.getAttribute("src");
+  const autrePhoto = photo.getByRole("radio", { checked: false }).first();
+  const choixPhoto = await autrePhoto.getAttribute("aria-label");
+  await autrePhoto.click();
+  await expect(photo.getByRole("radio", { name: choixPhoto! })).toBeChecked();
+  await expect(image).not.toHaveAttribute("src", sourceAvant!);
+  const sourceApres = await image.getAttribute("src");
+  await photo.getByRole("button", { name: "Terminé" }).click();
+  await editeur.getByRole("button", { name: "Téléphone", exact: true }).click();
+  const contact = editeur.getByRole("region", { name: "Téléphone" });
+  await contact.getByLabel(/^Téléphone/).fill("02 96 11 22 33");
+  await expect(vitrine.locator('#accueil a[href^="tel:"]')).toHaveText("02 96 11 22 33");
+  await expect(editeur.getByRole("status")).toHaveText("Enregistré dans ton brouillon.");
+  await editeur.getByRole("button", { name: "Aperçu", exact: true }).click();
+  await expect(editeur.getByRole("group", { name: "Éléments à modifier" })).toHaveCount(0);
+  await vitrine.locator("#accueil h1").click();
+  await expect(textes).toHaveCount(0);
+  await editeur.getByRole("button", { name: "Retour" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  await expect(vitrine.locator("#accueil h1")).toHaveText("Couvreur à Lannion");
+  await expect(vitrine.locator('#accueil a[href^="tel:"]')).toHaveText("02 96 11 22 33");
+  await expect(image).toHaveAttribute("src", sourceApres!);
+  await editeur.getByRole("button", { name: "Autres réglages", exact: true }).click();
+  await editeur.getByRole("button", { name: "À propos", exact: true }).click();
+  const apropos = editeur.getByRole("region", { name: "À propos", exact: true });
+  await expect(apropos.getByLabel(/^Présentation/)).toBeVisible();
+  await apropos.getByRole("button", { name: "Terminé" }).click();
+  await expect(editeur.getByRole("button", { name: "À propos", exact: true })).toBeFocused();
+  await editeur.getByRole("button", { name: "Moins", exact: true }).click();
+  await editeur.getByRole("button", { name: "Prestations", exact: true }).click();
+  const prestations = editeur.getByRole("region", { name: "Prestations", exact: true });
+  await prestations.getByLabel("Titre de la prestation 1").fill("Réfection de toiture");
+  await expect(vitrine.locator("#prestations").getByText("Réfection de toiture", { exact: true })).toBeVisible();
+  await prestations.getByRole("button", { name: "Terminé" }).click();
+  await editeur.getByRole("button", { name: "Apparence", exact: true }).click();
+  const apparence = editeur.getByRole("region", { name: "Apparence" });
+  await apparence.getByRole("radio", { name: /Héritage/ }).click();
+  await expect(vitrine.locator("[data-modele=heritage]")).toHaveCount(1);
+  await apparence.getByRole("button", { name: "Couleurs", exact: true }).click();
+  await expect(apparence.getByRole("radiogroup", { name: "Palettes" })).toBeVisible();
+  await expect(editeur.getByRole("status")).toHaveText("Enregistré dans ton brouillon.");
+  await expect(editeur.getByText("Site privé", { exact: true })).toBeVisible();
+  await editeur.getByRole("button", { name: "Publier", exact: true }).click();
+  await expect(editeur).toHaveCount(0);
+  const visibilite = page.getByRole("switch", { name: /Page visible/ });
+  await expect(visibilite).toHaveAttribute("aria-checked", "false");
+  const visibleEnregistre = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/v1/ma-page" && response.request().method() === "PATCH" && response.ok(),
+  );
+  await visibilite.click();
+  await visibleEnregistre;
+  await expect(visibilite).toHaveAttribute("aria-checked", "true");
+  await page.goto("/mon-site");
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  await editeur.getByRole("button", { name: "Téléphone", exact: true }).click();
+  await editeur.getByRole("region", { name: "Téléphone" }).getByLabel(/^Téléphone/).fill("02 96 11 22 44");
+  await expect(editeur.getByText("Modifications à publier")).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await editeur.getByRole("button", { name: "Publier", exact: true }).click();
+  await expect(editeur.getByText("Site en ligne", { exact: true })).toBeVisible();
+
+});
+
 test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue par un visiteur, contact et signalement", async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const nom = `Toits Martin ${unique()}`;
   await inscrire(page, nom);
   // « Mon site » : la colonne sur ordinateur, le globe de l'en-tête sur téléphone (Greg, 18 novembre 2026) ; plus
   // d'entrée « Ma page » dans le Profil.
-  await (info.project.name === "telephone" ? page.getByRole("main").getByRole("link", { name: "Mon site" }) : page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Mon site" })).click();
+  await (info.project.name === "telephone" ? page.getByRole("main").getByRole("link", { name: "Mon site", exact: true }) : page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Mon site" })).click();
   await expect(page).toHaveURL(/\/mon-site$/);
   await expect(page.getByRole("heading", { name: "Mon site", level: 1 })).toBeVisible();
   await onglet(page, "Publier");
@@ -163,12 +321,26 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await expect(page.getByRole("textbox", { name: /^Accroche/ })).toHaveValue("Ardoise, zinc et tuile autour de Lannion");
   // Un chantier et sa photo : envoyée telle quelle, préparée par Mobiiz en arrière-plan.
   await onglet(page, "Chantiers");
-  await page.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
-  await page.getByRole("textbox", { name: "Titre du nouveau chantier" }).fill("Toiture ardoise · Paimpol");
-  await page.getByRole("button", { name: "Nouveau chantier" }).click();
-  await expect(page.getByRole("textbox", { name: "Titre du chantier" })).toHaveValue("Toiture ardoise · Paimpol");
-  await page.locator('input[type=file][multiple]').first().setInputFiles(PHOTO);
-  await expect(page.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+  if (info.project.name === "telephone") {
+    // Téléphone (Greg, 29 novembre 2026) : la liste des chantiers en cartes, « Nouveau chantier » ouvre une fiche à part.
+    await page.getByRole("button", { name: "Nouveau chantier" }).click();
+    const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
+    await expect(fiche.getByText(/Avant de publier une photo prise chez un client/)).toBeVisible();
+    await fiche.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
+    await fiche.getByRole("textbox", { name: "Titre du chantier" }).fill("Toiture ardoise · Paimpol");
+    await fiche.locator("input[type=file][multiple]").first().setInputFiles(PHOTO);
+    await expect(fiche.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+    await fiche.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(fiche).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Modifier le chantier « Toiture ardoise · Paimpol »" })).toContainText("1 photo");
+  } else {
+    await page.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
+    await page.getByRole("textbox", { name: "Titre du nouveau chantier" }).fill("Toiture ardoise · Paimpol");
+    await page.getByRole("button", { name: "Nouveau chantier" }).click();
+    await expect(page.getByRole("textbox", { name: "Titre du chantier" })).toHaveValue("Toiture ardoise · Paimpol");
+    await page.locator('input[type=file][multiple]').first().setInputFiles(PHOTO);
+    await expect(page.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+  }
   // Publier.
   await onglet(page, "Publier");
   await toucher(page.getByRole("switch", { name: /Page visible/ }));
@@ -312,6 +484,7 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   await toucher(galerie.getByRole("radio", { name: "Maisons neuves terminées" }));
   await enregistre(page);
   await expect(galerie.getByRole("radio", { name: "Maisons neuves terminées" })).toHaveAttribute("aria-checked", "true");
+  await voirApercu(page);
   await expect(couverture).toHaveAttribute("src", /\/site\/photos\/neutre-4/);
   // CC0 : pas de crédit.
   await expect(apercu(page).locator(".pe-credit-photo")).toHaveCount(0);
@@ -322,6 +495,7 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   await toucher(page.getByRole("button", { name: /Choisir dans la galerie/ }));
   await toucher(page.getByRole("radiogroup", { name: "Galerie de photos" }).getByRole("radio", { name: "Selon mon métier" }));
   await enregistre(page);
+  await voirApercu(page);
   await expect(couverture).toHaveAttribute("src", /\/site\/photos\/drywall/);
   await sansDefilementHorizontal(page);
 });
@@ -351,7 +525,7 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   await onglet(page, "Contact");
   const champ = page.getByRole("textbox", { name: /^Lien de ma fiche Google/ });
   await champ.fill("https://avis-pas-chers.fr/x");
-  await expect(page.getByText(/Colle le lien de ta fiche Google/)).toBeVisible();
+  await expect(page.getByText(/Colle le lien de ta fiche Google/).filter({ visible: true }).first()).toBeVisible();
   await champ.fill("https://maps.app.goo.gl/AbCd123");
   await enregistre(page);
   await voirApercu(page);
@@ -376,7 +550,7 @@ test("Mon site : dans l'aperçu Téléphone, la barre « Appeler » reste collé
   await onglet(page, "Contact");
   await page.getByRole("textbox", { name: /^Téléphone/ }).fill("06 47 10 04 99");
   await enregistre(page);
-  await page.getByRole("button", { name: /^Fermer les réglages/ }).click();
+  await voirApercu(page);
   const tel = apercu(page);
   const barre = tel.locator(".pe-barre-appel");
   // En haut (l'onglet Contact avait fait défiler l'aperçu jusqu'au formulaire) : la barre est cachée sous le bas du téléphone.
@@ -527,10 +701,10 @@ test.describe("captures du rapport", () => {
   });
 });
 
-test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Messages) et le globe dans l'en-tête tiennent sur un petit iPhone, sans texte coupé ; un seul chemin vers l'éditeur", async ({ browser }) => {
+test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Messages) et le globe dans l'en-tête tiennent sur un petit iPhone, sans texte coupé ; un seul chemin vers l'éditeur", async ({ browser, baseURL }) => {
   test.setTimeout(120_000);
   for (const largeur of [375, 320]) {
-    const ctx = await browser.newContext({ baseURL: "http://localhost:3000", viewport: { width: largeur, height: 667 }, isMobile: true, hasTouch: true });
+    const ctx = await browser.newContext({ baseURL, viewport: { width: largeur, height: 667 }, isMobile: true, hasTouch: true });
     const p = await ctx.newPage();
     await p.addLocatorHandler(p.getByRole("dialog", { name: "Guide" }), async () => {
       await p.getByRole("button", { name: "Passer le guide" }).click();
@@ -541,7 +715,7 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     // globe de l'en-tête.
     await expect(nav.getByRole("link")).toHaveText(["Accueil", "Demandes", "Groupés", "Messages"]);
     // L'en-tête tient sur la largeur : nom (coupé proprement), globe, jour/nuit, cloche, profil, sans déborder.
-    const globe = p.getByRole("main").getByRole("link", { name: "Mon site" });
+    const globe = p.getByRole("main").getByRole("link", { name: "Mon site", exact: true });
     const enTete = await p.evaluate(() => {
       const nom = document.querySelector("main span.truncate.uppercase") as HTMLElement;
       const boutons = [...document.querySelectorAll<HTMLElement>('main a[aria-label="Mon site"], main button[aria-label^="Apparence"], main [aria-label="Mon menu"]')];
@@ -605,8 +779,46 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await bandeau.getByRole("button", { name: "OK" }).click();
     await expect(p.getByRole("tabpanel", { name: "Couleurs" })).toHaveCount(0);
     await onglet(p, "Modèles");
-    await expect(p.getByRole("tabpanel", { name: "Modèles" }).getByRole("radio")).toHaveText(["Original", "Horizon"]);
-    await p.getByRole("tabpanel", { name: "Modèles" }).getByRole("button", { name: "OK" }).click();
+    const modeles = p.getByRole("tabpanel", { name: "Modèles" });
+    await expect(modeles.getByRole("heading", { name: "10 modèles" })).toBeAttached();
+    expect((await modeles.boundingBox())!.height).toBeLessThanOrEqual(125);
+    const roue = modeles.getByTestId("roue-modeles");
+    await roue.evaluate((element) => {
+      const carte = element.querySelector<HTMLElement>('[role="radio"]')!;
+      element.scrollLeft = 4 * carte.getBoundingClientRect().width;
+    });
+    await expect(roue.getByRole("radio", { name: "Impact" })).toHaveAttribute("aria-checked", "true");
+    await expect(modeles.getByText("5/10", { exact: true })).toBeVisible();
+    await expect(apercu(p).locator("[data-modele=impact]")).toHaveCount(1);
+    await roue.getByRole("radio", { name: "Impact" }).press("ArrowRight");
+    await expect(roue.getByRole("radio", { name: "Matière" })).toHaveAttribute("aria-checked", "true");
+    await modeles.getByRole("button", { name: "Voir les 10 modèles" }).click();
+    const choix = modeles.getByRole("radio");
+    await expect(choix).toHaveText([
+      "Original", "Horizon", "Héritage", "Ancrage", "Impact", "Matière", "Ligne", "Trame", "Relief", "Perspective",
+    ]);
+    const panneau = (await modeles.boundingBox())!;
+    for (const bouton of await choix.all()) {
+      const cadre = (await bouton.boundingBox())!;
+      expect(cadre.x).toBeGreaterThanOrEqual(0);
+      expect(cadre.x + cadre.width).toBeLessThanOrEqual(largeur + 1);
+      expect(cadre.y + cadre.height).toBeLessThanOrEqual(panneau.y + panneau.height + 1);
+    }
+    const titreVitrine = await apercu(p).locator("h1").innerText();
+    for (const [i, id] of ["atelier", "horizon", "heritage", "ancrage", "impact", "matiere", "ligne", "trame", "relief", "perspective"].entries()) {
+      await choix.nth(i).click();
+      const vitrine = apercu(p).locator(`[data-modele=${id}]`);
+      await expect(vitrine).toHaveCount(1);
+      await expect(vitrine.locator("h1")).toHaveText(titreVitrine.replace(/\s+/g, " ").trim());
+      const boutonDevis = vitrine.locator('#accueil a[href="#contact"]');
+      await expect(boutonDevis).toBeVisible();
+      const cadreDevis = (await boutonDevis.boundingBox())!;
+      expect(cadreDevis.x, id).toBeGreaterThanOrEqual(0);
+      expect(cadreDevis.x + cadreDevis.width, id).toBeLessThanOrEqual(largeur + 1);
+    }
+    await modeles.getByRole("button", { name: "Revenir à la roue" }).click();
+    await expect(roue.getByRole("radio", { name: "Perspective" })).toHaveAttribute("aria-checked", "true");
+    await modeles.getByRole("button", { name: "OK" }).click();
     // Les autres rubriques : plus d'aperçu, le contenu prend toute la hauteur ; « Voir mon site » reste en haut.
     await onglet(p, "À propos");
     await expect(p.locator("[data-testid=apercu-page]:visible")).toHaveCount(0);
@@ -644,4 +856,135 @@ test("Mon site sur tablette (768 px) : la disposition de l'ordinateur, sur toute
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: "/tmp/claude-0/-home-user-lovable/10a62de8-1d08-5abd-a98e-c3824ee0a600/scratchpad/tablette-768.png" });
   await ctx.close();
+});
+
+/** Un appel de l'API avec l'entreprise de la session (comme l'app). */
+const api = (page: Page, method: string, url: string, body?: unknown) =>
+  page.evaluate(
+    async ({ method, url, body }) => {
+      const c = localStorage.getItem("baticlair.companyId");
+      const r = await fetch(url, { method, headers: { "content-type": "application/json", ...(c ? { "x-company-id": c } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      return { status: r.status, body: (await r.json().catch(() => null)) as unknown };
+    },
+    { method, url, body },
+  );
+
+test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriques en plein écran, chantiers en cartes et fiche ; la carte « Mon site » de l'accueil suit l'avancement", async ({ page }, info) => {
+  test.skip(info.project.name !== "telephone", "le téléphone seulement");
+  test.setTimeout(180_000);
+  const dossier = process.env.CAPTURES_MON_SITE;
+  const capture = async (nom: string) => (dossier ? page.screenshot({ path: `${dossier}/${nom}.png` }) : undefined);
+  await inscrire(page, `Toits Martin ${unique()}`);
+  // L'accueil, rien de commencé : « Fais ton site en 5 minutes », « Faire mon site ».
+  await page.goto("/");
+  const carte = page.getByRole("region", { name: /Fais ton site en 5 minutes|Ton site est presque prêt|Ton site est en ligne/ });
+  await expect(carte.getByRole("heading", { name: "Fais ton site en 5 minutes" })).toBeVisible();
+  await carte.scrollIntoViewIfNeeded();
+  await capture("accueil-1-rien");
+  await carte.getByRole("link", { name: "Faire mon site" }).click();
+  await expect(page).toHaveURL(/\/mon-site$/);
+
+  // SITE D'EXEMPLE (Greg, 29 novembre 2026) : le site est déjà rempli ; les chantiers et la présentation d'exemple sont
+  // marqués « Exemple », et le Publier dit qu'ils ne partiront pas.
+  await page.getByRole("button", { name: "Voir mon site" }).filter({ visible: true }).first().click();
+  const plein = page.getByRole("dialog", { name: "Aperçu de mon site" });
+  const site = plein.getByTestId("apercu-page");
+  await expect(site.locator(".pe-chantier-exemple")).toHaveCount(3);
+  await expect(site.getByText(/^Couvreur, nous refaisons et entretenons les toitures/).or(site.getByText(/nous refaisons et entretenons les toitures/)).first()).toBeAttached();
+  await expect(site.locator(".pe-exemple").first()).toBeAttached();
+  if (dossier) {
+    await site.evaluate((d) => d.scrollTo(0, 0));
+    await page.screenshot({ path: `${dossier}/site-exemple-1-accueil.png` });
+    await site.evaluate((d) => d.querySelector("#realisations")?.scrollIntoView({ block: "start" }));
+    await expect.poll(() => site.locator(".pe-chantier img").first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.screenshot({ path: `${dossier}/site-exemple-2-realisations.png` });
+    await site.evaluate((d) => d.querySelector("#a-propos")?.scrollIntoView({ block: "start" }));
+    await page.screenshot({ path: `${dossier}/site-exemple-3-a-propos.png` });
+  }
+  await plein.getByRole("button", { name: "Retour" }).click();
+  await onglet(page, "Publier");
+  await expect(page.getByTestId("exemples-non-publies")).toHaveText(/3 chantiers d'exemple et la présentation d'exemple.*jamais publiés/);
+
+  // PLEIN ÉCRAN : une rubrique cache la colonne, l'en-tête et la barre du bas ; en haut, Retour, son nom et Voir mon site.
+  await onglet(page, "Contact");
+  const rubrique = page.getByRole("dialog", { name: "Rubrique Contact" });
+  await expect(rubrique.getByRole("heading", { name: "Contact" })).toBeVisible();
+  await expect(rubrique.getByRole("button", { name: "Voir mon site" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Couleurs", exact: true })).toBeHidden();
+  const haut = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 4)?.closest("[role=dialog]")?.getAttribute("aria-label"));
+  expect(haut).toBe("Rubrique Contact");
+  // « Retour » tout de suite après la saisie : rien n'est perdu (le brouillon part avant).
+  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
+  await capture("rubrique-plein-ecran");
+  await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(rubrique).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Couleurs", exact: true })).toBeVisible();
+  await expect.poll(() => api(page, "GET", "/v1/ma-page").then((r) => (r.body as { reglages: { telephone: string | null } }).reglages.telephone)).toBe("02 96 11 22 33");
+  await onglet(page, "Contact");
+  await expect(page.getByRole("textbox", { name: /^Téléphone/ })).toHaveValue("02 96 11 22 33");
+
+  // Couleurs : l'aperçu prend tout l'écran, le bandeau de pastilles en bas, « OK » pour revenir.
+  await onglet(page, "Couleurs");
+  await expect(page.getByRole("tab", { name: "Contact", exact: true })).toBeHidden();
+  const ap = page.locator("[data-testid=apercu-page]:visible");
+  await expect(ap).toHaveCount(1);
+  expect((await ap.boundingBox())!.y).toBeLessThanOrEqual(60);
+  await capture("couleurs-plein-ecran");
+  await page.locator("#reglages-site").getByRole("button", { name: "OK" }).click();
+
+  // CHANTIERS : la liste en cartes, « Nouveau chantier » en haut, une fiche à part.
+  await onglet(page, "Chantiers");
+  const panneau = page.getByRole("tabpanel", { name: "Chantiers" });
+  await expect(panneau.getByRole("button", { name: "Nouveau chantier" })).toBeVisible();
+  await expect(panneau.getByRole("textbox")).toHaveCount(0);
+  await panneau.getByRole("button", { name: "Nouveau chantier" }).click();
+  const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
+  await expect(fiche.getByRole("heading", { name: "Nouveau chantier" })).toBeVisible();
+  await fiche.getByRole("checkbox", { name: /J'ai pris ces photos ou j'ai le droit de les utiliser/ }).check();
+  // « Annuler » après une photo : rien n'est gardé.
+  await fiche.getByRole("textbox", { name: "Titre du chantier" }).fill("Essai annulé");
+  await fiche.locator("input[type=file][multiple]").first().setInputFiles(PHOTO);
+  await expect(fiche.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(1, { timeout: 30_000 });
+  await fiche.getByRole("button", { name: "Annuler" }).last().click();
+  await expect(fiche).toHaveCount(0);
+  await expect(panneau.getByRole("button", { name: /Essai annulé/ })).toHaveCount(0);
+  // Un vrai chantier, deux photos ; légende facultative.
+  await panneau.getByRole("button", { name: "Nouveau chantier" }).click();
+  await fiche.getByRole("textbox", { name: "Titre du chantier" }).fill("Toiture ardoise · Paimpol");
+  await fiche.locator("input[type=file][multiple]").first().setInputFiles([PHOTO, PHOTO]);
+  await expect(fiche.getByRole("list", { name: "Photos du chantier" }).locator("img")).toHaveCount(2, { timeout: 30_000 });
+  await fiche.getByRole("textbox", { name: "Légende de la photo 1" }).fill("Avant");
+  await fiche.getByRole("textbox", { name: "Légende de la photo 1" }).blur();
+  await capture("chantier-fiche");
+  await fiche.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(fiche).toHaveCount(0);
+  const carteChantier = panneau.getByRole("button", { name: "Modifier le chantier « Toiture ardoise · Paimpol »" });
+  await expect(carteChantier).toContainText("2 photos");
+  await expect(carteChantier.locator("img")).toHaveCount(1);
+  await capture("chantiers-liste");
+  // Modifier : le titre, puis Enregistrer.
+  await carteChantier.click();
+  await expect(fiche.getByRole("heading", { name: "Modifier le chantier" })).toBeVisible();
+  await fiche.getByRole("textbox", { name: "Titre du chantier" }).fill("Toiture ardoise · Ploubazlanec");
+  await fiche.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(panneau.getByRole("button", { name: "Modifier le chantier « Toiture ardoise · Ploubazlanec »" })).toBeVisible();
+  // Supprimer, avec confirmation.
+  await panneau.getByRole("button", { name: /Ploubazlanec/ }).click();
+  page.once("dialog", (d) => void d.accept());
+  await fiche.getByRole("button", { name: "Supprimer ce chantier" }).click();
+  await expect(fiche).toHaveCount(0);
+  await expect(panneau.getByRole("button", { name: /Modifier le chantier/ })).toHaveCount(0);
+
+  // L'accueil : un brouillon, puis le site en ligne (« Voir mon site » et « Modifier »).
+  await page.goto("/");
+  await expect(carte.getByRole("heading", { name: "Ton site est presque prêt" })).toBeVisible();
+  await expect(carte.getByRole("link", { name: "Continuer mon site" })).toHaveAttribute("href", "/mon-site");
+  await carte.scrollIntoViewIfNeeded();
+  await capture("accueil-2-brouillon");
+  expect((await api(page, "PATCH", "/v1/ma-page", { visible: true })).status).toBe(200);
+  await page.reload();
+  await expect(carte.getByRole("link", { name: "Voir mon site" })).toHaveAttribute("href", /^\/e\/toits-martin-.*\?depuis=mon-site$/);
+  await expect(carte.getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/mon-site");
+  await carte.scrollIntoViewIfNeeded();
+  await capture("accueil-3-publie");
 });
