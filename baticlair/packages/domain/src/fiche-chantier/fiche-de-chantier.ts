@@ -254,6 +254,9 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       if (!mots || mots.length > 120 || estUnePhrase(mots) || !/\p{L}{3,}/u.test(mots)) return null;
       const quantite = m.quantite?.trim() ? m.quantite.trim() : null;
       if (quantite !== null && (!/^\d+(?:[.,]\d+)?$/.test(quantite) || Number(num(quantite)) <= 0)) return null;
+      // Faux couvreur G2 (4 décembre 2026, « crochets de rive · 11 ml ») : des pièces ne se commandent jamais au mètre ni au
+      // m² (§40) ; le modèle demande le nombre de pièces.
+      if (quantite !== null && m.unite && /^(?:ml|m²)$/.test(uniteNette(m.unite)) && PIECES_SEULES.test(n(mots))) return null;
       return { type: "element", mots, quantite: quantite === null ? null : num(quantite), unite: quantite === null ? (m.unite ? uniteNette(m.unite) : null) : m.unite ? uniteNette(m.unite) : "u" };
     }
     case "propose": {
@@ -282,6 +285,9 @@ export function estUnePhrase(texte: string): boolean {
   if (t.split(" ").filter(Boolean).length > 12) return true;
   return /\b(?:je|j|tu|il me faut|il faut|finalement|en fait|enleve|enlever|ajoute|ajouter|retire|retirer|mets|mettre|pas besoin|svp|merci|comme d habitude|est a|c est|ca fait|on a|j ai|euh|heu|pardon|voila|bon ben|coup|chantier a faire|environ au total)\b/.test(t);
 }
+
+/** Ce qui ne se commande qu'en pièces (§40) : jamais un élément au mètre ni au m². */
+export const PIECES_SEULES = /^(?:crochets?|chatieres?|velux|fenetres? de toit|naissances?|talons?)\b/;
 
 function uniteNette(u: string): string {
   const x = n(u);
@@ -369,7 +375,21 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
 /** Ce que Mobiiz a compris, en une phrase, écrite par le code d'après les modifications validées (jamais le texte du modèle). */
 export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]): string {
   if (mods.length === 0) return "";
-  const morceaux = mods.map((m) => {
+  // Faux couvreur G2 (4 décembre 2026, « « faîtage » au lieu de «  » ») : un élément ajouté puis renommé dans le même tour se
+  // dit une fois, sous son nom final ; jamais l'ancien texte, jamais des guillemets vides.
+  const renommesNeufs = mods.flatMap((m) => (m.type === "mots" && !vue.elements.some((x) => x.id === m.element) ? [m.mots] : []));
+  let ajoutDit = false;
+  const morceaux = mods.flatMap((m): string[] => {
+    if (renommesNeufs.length > 0 && (m.type === "ajouter" || (m.type === "mots" && renommesNeufs.includes(m.mots) && !vue.elements.some((x) => x.id === m.element)))) {
+      if (ajoutDit) return [];
+      ajoutDit = true;
+      return [`j'ajoute ${renommesNeufs.map((x) => `« ${x} »`).join(", ")}`];
+    }
+    return [morceau(m)];
+  });
+  return `Compris : ${morceaux.join(", ")}. Je recalcule.`;
+
+  function morceau(m: Modification): string {
     switch (m.type) {
       case "donnee": {
         const d = vue.donnees.find((x) => x.cle === m.cle || scopedParam(m.cle)?.name === x.nom || `param:${x.nom}` === m.cle);
@@ -393,7 +413,7 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
       }
       case "mots": {
         const e = vue.elements.find((x) => x.id === m.element);
-        return `« ${m.mots} » au lieu de « ${e?.mots ?? ""} »`;
+        return e?.mots ? `« ${m.mots} » au lieu de « ${e.mots} »` : `« ${m.mots} »`;
       }
       case "ajouter":
         return `j'ajoute « ${m.texte} »`;
@@ -412,8 +432,7 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
       case "propose":
         return `je propose ${m.quantite.replace(".", ",")} ${m.unite} de « ${m.libelle} » (à vérifier)`;
     }
-  });
-  return `Compris : ${morceaux.join(", ")}. Je recalcule.`;
+  }
 }
 
 const minuscule = (t: string) => (t && !/^[A-Z0-9]{2,}/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);

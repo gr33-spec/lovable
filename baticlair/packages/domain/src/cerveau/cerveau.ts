@@ -10,6 +10,7 @@ import {
   appliquerALaFiche,
   DOUTE_EN_ATTENTE,
   phraseDeCompris,
+  PIECES_SEULES,
   validerModifications,
   vueDeLaFiche,
   type DouteDeFiche,
@@ -271,7 +272,8 @@ export const CERVEAU_SYSTEME = [
   "- N'invente rien : ni quantité, ni dimension, ni qualité, ni marque. Ce qu'il ne dit pas et que le moteur demande, l'écran le demandera. En cas de vrai doute : une question, jamais une invention silencieuse.",
   "- Ce qu'un devis écrit (dimensions, références) ne se change jamais sans le dire.",
   "- Une pente se dit en degrés ; un pourcentage n'en est pas un. Des m² de toiture ne sont jamais des ardoises ni des tuiles : c'est la mesure de la couverture.",
-  "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair.",
+  "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair, avec les nombres exacts que rend `expliquer` (jamais un nombre arrondi par toi : « 40,22 au m² », pas « environ 40 »).",
+  "- Un article qui se compte en pièces (crochets, chatières, naissances) dit en mètres : demande le nombre de pièces, ou rattache-le à l'ouvrage qui le calcule ; jamais un élément en mètres.",
   "- Une valeur que le métier impose (la bobine de 500 en bord de mer, d'après VMZINC ; un format que la pente refuse) ne se change pas par tes outils : explique la règle en une phrase (après `expliquer`), et ce qu'il peut faire (changer la zone si le chantier n'est pas exposé, ou ajuster la ligne d'un toucher). Ne tourne jamais en rond, ne dis jamais « c'est noté » si rien n'a changé.",
   "- Ne parle jamais du « moteur », du « code », de « la fiche » ni de « tes outils » à l'artisan : dis « je ».",
   "- Tant qu'une question du moteur reste ouverte, n'annonce AUCUN nombre d'articles (ardoises, crochets, boîtes, longueurs…) : ses réponses le changent encore. Dis seulement ce que tu as compris ; la liste montrera les chiffres une fois tout répondu.",
@@ -425,7 +427,9 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
 function raisonDuRefus(vue: VueDeFiche, m: Modification): string {
   switch (m.type) {
     case "element":
-      return "des mots de comptoir, pas une phrase (et une mesure en chiffres)";
+      return m.quantite && m.unite && /^(?:ml|m|m²|m2|metres?)$/i.test(m.unite.trim()) && PIECES_SEULES.test(normalizeText(m.mots))
+        ? "ça se commande en pièces, jamais au mètre ni au m² : pose une question à l'artisan pour le nombre de pièces (ou rattache-le à l'ouvrage qui le calcule)"
+        : "des mots de comptoir, pas une phrase (et une mesure en chiffres)";
     case "donnee":
       return vue.donnees.some((d) => d.cle === m.cle || d.nom === m.cle) ? "valeur hors des boutons ou hors des limites" : "clé inconnue : prends une clé du dossier";
     case "mesure":
@@ -514,6 +518,18 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   const pairesConnues = [...textesConnus.flatMap(paires), ...purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "").map((n) => ({ n, u: radical(b.label.split(/\s+/)[0] ?? "") })))];
   const dits = new Set(nombres(phrase));
   const juste = (a: { n: string; u: string }) => dits.has(a.n) || pairesConnues.some((x) => x.n === a.n && x.u === a.u) || (!/^(?:piec|boit|roul|longu|feuil|bobin|croch|ardoi|patte|faiti)/.test(a.u) && connus.has(a.n));
+  // Faux couvreur G2 (4 décembre 2026, « 54 m² × 40 = 2 172 ») : un calcul écrit dans la réponse doit tomber juste ; sinon
+  // c'est l'explication du code qui répond.
+  const calculFaux = [...texte.matchAll(/(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:m²|m2|ml|m|pièces?|ardoises?)?\s*[×x*]\s*(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:[^\d=]{0,12})?=\s*(\d[\d\s ]*(?:[.,]\d+)?)/giu)].some((m) => {
+    const a = Number(chiffre(m[1]!));
+    const b = Number(chiffre(m[2]!));
+    const c = Number(chiffre(m[3]!));
+    return Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && c > 0 && Math.abs(a * b - c) / c > 0.005;
+  });
+  if (calculFaux) {
+    const detail = explicationDuCode(purchase, phrase);
+    if (detail) return [detail, tour.question?.question ?? ""].filter(Boolean).join(" ");
+  }
   const inconnu = paires(texte).some((a) => !juste(a)) && !(explication && retombeSurLaListe);
   const pasBouge = tour.modifications.length > 0 && /(?:affiche|montre|indique) (?:encore|toujours)|n'(?:a|ont) pas (?:bougé|changé|été recalcul)|je n'arrive (?:pas|toujours pas)|toujours pas/i.test(texte);
   const rienChangeAUneQuestion = tour.modifications.length === 0 && conteste && /je n'ai rien changé/i.test(texte);
@@ -550,7 +566,13 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   if (!avant || tour.modifications.length === 0) return texte;
   const compris = phraseDeCompris(avant.vue, tour.modifications).replace(/\s*Je recalcule\.$/, "").trim();
   if (!compris) return texte;
-  const reste = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^(?:Compris|C'est noté|C'est fait|J'ai (?:recalculé|mis à jour|pris en compte))\b/i.test(x.trim())).join(" ").trim();
+  // Faux couvreur G2 (4 décembre 2026, « Compris : pente 45° au lieu de 30°. C'est corrigé : la pente passe à 45° au lieu de
+  // 30° ») : ce que la phrase du code dit déjà ne se redit pas.
+  const reste = texte
+    .split(/(?<=[.!?])\s+/)
+    .filter((x) => !/^(?:Compris|C'est noté|C'est fait|C'est corrigé|Corrigé|D'accord|Ok|J'ai (?:recalculé|mis à jour|pris en compte|corrigé))\b/i.test(x.trim()) && !/\bau lieu de\b|\brecalcul/i.test(x))
+    .join(" ")
+    .trim();
   const changes: string[] = [];
   if (avant.purchase && !purchase.questions.some((q) => q.question)) {
     const anciens = new Map(avant.purchase.toBuy.map((b) => [b.key, b]));
@@ -562,6 +584,9 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
     const nouveaux = new Set(purchase.toBuy.map((b) => b.key));
     for (const a of avant.purchase.toBuy) if (!nouveaux.has(a.key)) changes.push(`${a.label} : retiré`);
   }
+  // Une ligne que la phrase du code nomme déjà (« « Gouttière dév. 25 » : 3 longueurs au lieu de 4 ») ne se redit pas.
+  const dejaDit = (c: string) => compris.includes(`« ${c.split(" : ")[0]} »`);
+  changes.splice(0, changes.length, ...changes.filter((c) => !dejaDit(c)));
   const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${changes.length > 3 ? ` (et ${changes.length - 3} autre${changes.length > 4 ? "s" : ""})` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.

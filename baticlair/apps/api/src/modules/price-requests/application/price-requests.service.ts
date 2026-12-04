@@ -98,7 +98,9 @@ export function buildPacket(
       const item = purchase.toBuy.find((b) => b.kind === "direct" && takeoff.lines.some((t) => b.lineIds.includes(t.id) && t.designation === l.designation));
       return {
         at: item ? Math.min(...item.lineIds.map((id) => takeoff.lines.findIndex((t) => t.id === id)).filter((x) => x >= 0), Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER,
-        designation: net(`${supplierLineLabel(l.designation)}${l.reference ? ` (réf. ${l.reference})` : ""}`),
+        // Faux couvreur G2 (4 décembre 2026) : une ligne renommée dans la conversation (« chatières pour ardoise ») part sous
+        // le nom de la liste, jamais sous l'ancien nom du devis ; le PDF dit ce que dit l'app.
+        designation: net(`${supplierLineLabel(item && memes(l.designation) === 1 ? item.label : l.designation)}${l.reference ? ` (réf. ${l.reference})` : ""}`),
         // La même unité que dans l'app (« 2 tubes de 3 m », pas « 6 m ») : celle de la ligne de la liste, sinon celle du devis.
         // Des lignes identiques réunies (« Prise 2P+T » 3 + 2) gardent leur total : la quantité d'UNE ligne de la liste ne vaut pas pour elles.
         quantite: (memes(l.designation) === 1 ? item?.quantity : null) ?? requestedQuantityText(l),

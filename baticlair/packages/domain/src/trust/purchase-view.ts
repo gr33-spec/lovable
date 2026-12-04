@@ -904,6 +904,14 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
     if (quantity && typeof quantity === "object") {
       const unit = quantity.unit.trim();
       out = { ...out, quantity: `${fr(new Decimal(quantity.value))} ${unit}`.trim(), order: { count: quantity.value, unit }, approx: null };
+      // Faux couvreur G2 (4 décembre 2026) : la quantité fixée par l'artisan (« mets 3 longueurs ») est tranchée : le
+      // « À vérifier » du calcul tombe (il visait la quantité calculée).
+      const rules = (out.rules ?? []).filter((r) => !r.key.startsWith("averifier:"));
+      if (rules.length !== (out.rules ?? []).length) {
+        const { rules: _r, ...sans } = out;
+        void _r;
+        out = rules.length ? { ...sans, rules } : sans;
+      }
       edited.push("quantity");
     }
     return edited.length > 0 ? { ...out, edited } : item;
