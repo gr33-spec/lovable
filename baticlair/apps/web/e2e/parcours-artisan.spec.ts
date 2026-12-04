@@ -3308,9 +3308,23 @@ test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le t
 test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et Annuler ; la coupure de Safari garde tout sans rien envoyer ; le texte dans une bulle à corriger, puis « Envoyer à l'analyse »", async ({ page }) => {
   await fausseDicteeContinue(page, ["il me faut 12 m de gouttière zinc", "et 2 descentes de 3 m"], true);
   await signUp(page);
+  await page.goto("/chantiers");
   await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^À la voix/ }).click();
+  const entreeVoix = page.getByRole("link", { name: /^À la voix/ });
+  await entreeVoix.click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  const fermer = ecran.getByRole("button", { name: "Fermer l'assistant" });
+  await fermer.click();
+  await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/chantiers$/);
+  await page.goto("/chantiers/nouveau");
+  await entreeVoix.click();
+  await fermer.click();
+  await page.getByRole("link", { name: "Retour aux demandes" }).click();
+  await expect(page).toHaveURL(/\/chantiers$/);
+  await page.goto("/chantiers/nouveau");
+  await entreeVoix.click();
   const voix = ecran.getByRole("region", { name: "À la voix" });
   await expect(voix).toBeVisible();
   // « Annuler » : rien ne reste, rien ne part.
