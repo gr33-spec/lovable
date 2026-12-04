@@ -4739,7 +4739,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Pattes classiques (VMZINC 36.2) ; les pattes monovis demandent moins.",
-          precision: "pour bobine {largeur_bobine|mm}",
+          precision: "{surface|m2} × {coulissantes_m2|u/m2#} au m² (tableau VMZINC : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m})",
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
           // Seulement le rampant connu (il se demande pour les bacs) : en attente, elles bloqueraient les questions des autres ouvrages.
@@ -4755,7 +4755,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Pattes classiques (VMZINC 36.2) ; les pattes monovis demandent moins.",
-          precision: "pour bobine {largeur_bobine|mm}, zone fixe de chaque bac",
+          precision: "{surface|m2} × {fixes_m2|u/m2#} au m² (tableau VMZINC : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m}), zone fixe de chaque bac",
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
           // Seulement le rampant connu (il se demande pour les bacs) : en attente, elles bloqueraient les questions des autres ouvrages.

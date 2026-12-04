@@ -165,4 +165,17 @@ describe("faux couvreur G2, passage 8", () => {
     const bacs = p.toBuy.find((b) => /bacs?\b/i.test(b.quantity ?? ""));
     expect(bacs?.quantity, JSON.stringify(p.toBuy.map((b) => [b.label, b.quantity]))).toBe("60 bacs");
   });
+
+  it("G1-r10 : « 1163 pattes, pourquoi autant ? » pendant que la gouttière attend ses réponses : le calcul du code, jamais les chiffres d'un autre article", () => {
+    const { tour: t0 } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "204", unite: "m²" }] }]]);
+    const { tour: t1 } = jouer(t0, [["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }, { type: "donnee", cle: "param:largeur_bobine", valeur: "500" }, { type: "donnee", cle: "param:epaisseur_zinc", valeur: "0.65" }] }]]);
+    const { tour, resultats } = jouer({ ...t1, modifications: [] }, [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "gouttière zinc" }] }]]);
+    const p = calc(tour.fiche).purchase;
+    expect(p.questions.some((q) => q.question), resultats.join(" / ") + JSON.stringify(p.questions) + JSON.stringify(p.toBuy.map((b) => b.label))).toBe(true);
+    const r = reponseConforme("Les 1 163 pattes coulissantes viennent du tableau VMZINC, plus 388 pattes fixes. J'ai ajouté la gouttière. Tes rives font combien de mètres au total ?", { ...tour, explique: true }, p, "euh dis donc 1163 pattes ca fait beaucoup non pourquoi autant et tu mas pas mis la gouttiere");
+    expect(r).not.toMatch(/388/);
+    expect(r).toMatch(/Pattes coulissantes joint debout : 1 163 pièces\. Le calcul : 204 m² × 5,7 au m² \(tableau VMZINC : bobine 500 mm, rampant 6 m\)\./);
+    expect(r).toMatch(/Les questions qui restent ne changent pas ce compte\./);
+    expect(r).toMatch(/Tes rives font combien de mètres au total \?$/);
+  });
 });

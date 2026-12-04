@@ -87,6 +87,7 @@ function juge(s) {
     `- la zone du NF DTU 40.11 ne se demande QUE si l'artisan répond « Je ne sais pas » à un de ces choix (sinon elle ne sert pas : ne pas la demander est voulu) ; « bord de mer » au PDF est voulu quand l'artisan a répondu Zone 3 ;`,
     `- crochets d'ardoise à agrafe : Mobiiz ajoute 1 crochet à pointe sur 5 (règle de Greg du 22 novembre), et l'explique si l'artisan le conteste : c'est voulu ;`,
     `- une case « Suggestions » cochée par l'artisan vaut sa demande (l'article qu'il a coché n'est pas une invention) ;`,
+    `- une case « Suggestions » proposée et laissée DÉCOCHÉE (crochets, talons, angles de gouttière, pattes de bande…) est le choix de l'artisan (règle de Greg : le couvreur choisit son matériel) : son absence dans la liste n'est pas un oubli de Mobiiz ;`,
     `- la commune du chantier se demande en DERNIER (après les questions ET les suggestions), pour la livraison seulement, sauf si elle est déjà connue ; le PDF dit « Livraison sur chantier à [commune]. Merci d'indiquer le prix de la livraison sur une ligne séparée. » (cette phrase est voulue) ;`,
     `- joint debout : les pattes (tableau VMZINC) sont marquées « À vérifier » : c'est voulu ; les conditionnements (liteaux en ml…) sont un chantier à part, pas un défaut ici ;`,
     `- une case « Suggestions » cochée par l'artisan est SON choix, pas un article proposé par Mobiiz : pas de « À vérifier » exigé ; les pattes d'une bande zinc (faîtage, rive) suivent la règle écrite de Greg, 3 au mètre : pas « À vérifier » ;`,

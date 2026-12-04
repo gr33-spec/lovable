@@ -469,6 +469,11 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   return avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant);
 }
 
+/** L'artisan conteste un chiffre (« pourquoi autant ? », « ça fait 16, non ? »), phrase déjà normalisée. */
+function contesteUnChiffreDe(p: string): boolean {
+  return /\bpourquoi\b|ca fait|\bautant\b|\btrop\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/.test(p);
+}
+
 function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView, phrase: string): string {
   const chiffre = (x: string) => x.replace(/[\s ]/g, "").replace(",", ".");
   const UNITE = "(?:ml|m²|m2|pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)";
@@ -512,12 +517,26 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
     const ouvertes = purchase.questions.filter((q) => q.question);
     const calculDe = article ? normalizeText([article.label, article.precision ?? "", ...(article.postes ?? []).map((x) => x.texte)].join(" ")) : "";
     const depend = article !== undefined && (!article.quantity || ouvertes.some((q) => (article.waitsOn ?? []).includes(q.key) || (q.question?.key ?? q.key).replace(/^.*?param:/, "").replace(/@.*$/, "").split(/[_:]/).filter((m) => m.length >= 4 && !GENERIQUES.has(m)).some((m) => calculDe.includes(normalizeText(m)))));
+    // Faux couvreur G1-r10 (4 décembre 2026, juge : « 1 163 pattes… plus 388 pattes fixes » annoncés pendant que la gouttière
+    // attendait ses réponses) : pendant une question ouverte, toute explication demandée dit la MÉTHODE du code, sans total ;
+    // la règle de Greg (aucune quantité annoncée tant qu'une question est ouverte) vaut aussi pour un article qui n'en dépend pas.
+    // Un article que les questions ouvertes ne changent pas : son compte est stable, l'explication du code le dit (jamais
+    // les chiffres d'un autre article, « plus 388 pattes fixes », écrits par le modèle).
+    if (article && !depend && contesteUnChiffreDe(p)) {
+      const detail = explicationDuCode(purchase, phrase);
+      const compris = texte.split(/(?<=[.!?])\s+/).filter((x) => /^Compris\b/.test(x.trim()) && !/\d/.test(x));
+      const questionEcrite = tour.question ? "" : (texte.split(/(?<=[.!?])\s+/).filter((x) => /\?\s*$/.test(x) && !/\d/.test(x)).pop() ?? "");
+      if (detail) return [...compris, detail, "Les questions qui restent ne changent pas ce compte.", tour.question?.question ?? questionEcrite].filter(Boolean).join(" ");
+    }
     if (article && depend) {
       const postes = (article.postes ?? []).filter((x) => !x.info && !x.perte).map((x) => x.texte).filter(Boolean);
-      const methode = postes.length ? ` : le calcul part de ${postes.join(", ")}, plus la perte` : " : pas encore de compte";
+      const perte = (article.postes ?? []).some((x) => x.perte);
+      const methode = postes.length ? ` : le calcul part de ${postes.join(", ")}${perte ? ", plus la perte" : ""}` : " : pas encore de compte";
       const compris = texte.split(/(?<=[.!?])\s+/).filter((x) => /^Compris\b/.test(x.trim())).map((x) => x.replace(/\.\s*Pour les?\b.*$/i, ".").replace(/[,;]\s*(?:et )?pour les?\b.*$/i, ".").trim());
       const fin = "Le compte exact arrive dans ta liste dès que tu as répondu : ta réponse peut encore le changer.";
-      return [...compris, `${article.label.split(/\s+/).slice(0, 2).join(" ")}${methode}.`, fin, tour.question?.question ?? ""].filter(Boolean).join(" ");
+      // Une question que le modèle a écrite sans l'outil (« Tes rives font combien de mètres ? ») n'est pas perdue.
+      const questionEcrite = tour.question ? "" : (texte.split(/(?<=[.!?])\s+/).filter((x) => /\?\s*$/.test(x) && !/\d/.test(x)).pop() ?? "");
+      return [...compris, `${article.label.split(/\s+/).slice(0, 2).join(" ")}${methode}.`, fin, tour.question?.question ?? questionEcrite].filter(Boolean).join(" ");
     }
   }
   // Faux couvreur G2-r10 (4 décembre 2026, juge : « une de plus pour les recouvrements et les coupes », motif inventé ; la règle
@@ -525,7 +544,7 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   // est celle du code, les postes de la flèche de la ligne, jamais une raison écrite par le modèle.
   // Faux couvreur D46-r10 (4 décembre 2026) : seulement quand l'artisan conteste un chiffre ET nomme l'article ; « je vois pas
   // les faîtières ? » n'est pas une contestation : la réponse du modèle reste, jamais le calcul d'un autre article.
-  const contesteUnChiffre = /\bpourquoi\b|ca fait|\bautant\b|\btrop\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/.test(p);
+  const contesteUnChiffre = contesteUnChiffreDe(p);
   if (explication && contesteUnChiffre && tour.modifications.length === 0 && articleNomme(purchase, phrase, true, 2)) {
     const detail = explicationDuCode(purchase, phrase);
     if (detail) return [detail, "Si tu en veux un autre nombre, dis-le-moi.", tour.question?.question ?? ""].filter(Boolean).join(" ");
