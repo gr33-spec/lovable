@@ -12,6 +12,12 @@ Chaque discussion écrit ici ce qu'elle touche, et lit ce que les autres touchen
 > « Couleurs ». Limites : pas d'initiative sur les prix, les tarifs, les règles de calcul du quantitatif, la sécurité, la prod
 > ou les dépenses. Là, tu proposes et Greg arbitre. (Aussi en tête de CLAUDE.md.)
 
+> **RÈGLE PERMANENTE (Greg, 4 décembre 2026, après le passage de Codex) : SEUL CLAUDE CODE POUSSE SUR LA BRANCHE DE TEST.**
+> Aucun commit signé par un autre outil (Codex ou autre) sur `claude/saas-achat-artisans-prompt-1lyihx` ; chaque commit a
+> pour auteur le compte GitHub de Greg (`gr33-spec`), comme le pose le hook de démarrage. Un autre outil travaille sur sa
+> propre branche, et c'est une discussion Claude Code qui vérifie, passe la chaîne complète et intègre. Aucun autre outil
+> n'a d'accès à Vercel ni à Neon. (Les 12 commits de Codex du 2 et 3 décembre, signés « Codex », sont repris tels quels.)
+
 > **RÈGLE PERMANENTE POUR TOUTES LES DISCUSSIONS (Greg, 29 novembre 2026) : À CHAQUE CHANGEMENT DE RÈGLE, L'ANCIEN
 > DISPARAÎT.** Quand une règle change, chercher et supprimer TOUS les anciens chemins (écrans, boutons, liens, e-mails, routes
 > de l'API, tâches planifiées, admin), et le prouver dans le compte rendu par une liste « Ancien supprimé ». Un test vérifie

@@ -40,6 +40,12 @@ L'ancien texte reste dans l'historique de git.
 
 ### La veille
 
+**0. Les commits déployés sont signés par le compte de Greg (Greg, 4 décembre 2026).** Avant de passer le dépôt en privé,
+vérifier que chaque commit déployé sur Vercel a pour auteur le compte GitHub `gr33-spec`
+(`git log --format='%h %an <%ae>' <commit de prod>` ; aucun « Codex » ni autre outil). Sinon Vercel bloque la mise en
+ligne (« commit author is not a member of the team ») : refaire ces commits avec le bon auteur avant de passer en privé.
+Note : la branche de test contient 12 commits signés « Codex » (2 et 3 décembre 2026, 7d3b86f et ses parents).
+
 **1. Décisions prises et codées.**
 - **Greg** confirme :
   - les prix : offre de lancement à 19,90 € HT par mois ou 199 € HT par an ; prix normal à 29,90 € HT par mois ou 299 € HT
