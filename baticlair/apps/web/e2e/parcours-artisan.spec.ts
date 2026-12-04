@@ -3638,6 +3638,7 @@ test("un couvreur demande les prix à ses fournisseurs et range leurs devis", as
 });
 
 test("mode démo : tout le parcours avec un chantier et des fournisseurs fictifs", async ({ page }) => {
+  test.slow();
   await signUp(page);
   await menuArtisan(page, "Essayer avec un chantier fictif");
   await expect(page.getByRole("heading", { name: "Démo – Toiture Martin" })).toBeVisible();
@@ -3646,9 +3647,15 @@ test("mode démo : tout le parcours avec un chantier et des fournisseurs fictifs
   await expect(page.getByRole("region", { name: "Page des fournitures" })).toBeVisible();
   // §50.4 : le titre du chantier rouvre le devis de la démo.
   await expect(page.getByRole("button", { name: "Ouvrir le devis : Démo – Toiture Martin" })).toBeVisible();
-  // Un exemple « potable » (retour du fondateur, 2026-10-04) : la liste est prête dès la lecture, rien à régler.
+  // Un exemple « potable » (retour du fondateur, 2026-10-04) : rien à régler. Depuis le 4 décembre 2026 (réponses de Greg),
+  // les crochets d'ardoise (agrafe et 1 sur 5 à pointe) et la gouttière arrondie restent « À vérifier » : on les valide.
   const demoList = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(demoList.getByText(/lignes? à régler/)).toHaveCount(0);
+  const valider = demoList.getByRole("button", { name: /^Valider : / }).and(page.locator(":enabled"));
+  for (let n = await demoList.getByRole("img", { name: "à vérifier" }).count(); n > 0; n = await demoList.getByRole("img", { name: "à vérifier" }).count()) {
+    await valider.first().click();
+    await expect.poll(() => demoList.getByRole("img", { name: "à vérifier" }).count()).toBeLessThan(n);
+  }
   await expect(demoList.getByRole("img", { name: "à vérifier" })).toHaveCount(0);
   await expect(demoList.getByText("Embase plomb de sortie de toit")).toBeVisible();
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
