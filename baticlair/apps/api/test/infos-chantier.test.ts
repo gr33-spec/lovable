@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
-import { QUESTION_EXPOSITION, attendreLaQuestionDeLExposition, expositionDuQuantitatif } from "./support/exposition.js";
+import { expositionDuQuantitatif } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris, QUESTION_EGOUT } from "./support/egout.js";
 import { makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";

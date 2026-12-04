@@ -18,12 +18,22 @@ type Takeoff = { id: string; purchase?: { canValidate?: boolean }; view?: { deci
  * de gouttière se demandent. Les tests écrits avant répondent « Je ne sais pas » : la règle de secours calcule, comme avant.
  */
 export const CHOIX = ["param:longueur_crochet", "param:largeur_bobine", "param:epaisseur_zinc", "param:espacement_crochets"];
+/**
+ * Crochets d'ardoise d'office (Greg, 4 décembre 2026) : « agrafe ou pointe ? » se pose aussi sur les devis qui n'écrivent
+ * pas les crochets. Les tests d'avant répondent « À agrafe » quand la question est là.
+ */
+const TYPE_CROCHET = "param:type_crochet@crochets-ardoise";
 
 /** Les choix encore ouverts : « Je ne sais pas » (la règle de secours), par la route des réponses du quantitatif lu. */
 export async function choixParDefaut(agent: Agent, takeoffId: string): Promise<void> {
   for (const cle of CHOIX) {
     const res = await agent.post(`/v1/takeoffs/${takeoffId}/answers`).send({ key: cle, value: null });
     if (res.status !== 200) throw new Error(`Choix ${cle} : ${res.status} ${JSON.stringify(res.body).slice(0, 200)}`);
+    const t = (res.body.takeoff ?? res.body) as Takeoff;
+    if (cle === CHOIX[CHOIX.length - 1] && (t.view?.decisions ?? []).some((d) => d.key === `engine:${TYPE_CROCHET}`)) {
+      const r = await agent.post(`/v1/takeoffs/${takeoffId}/answers`).send({ key: "param:type_crochet", value: "1" });
+      if (r.status !== 200) throw new Error(`Type de crochet : ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`);
+    }
   }
 }
 

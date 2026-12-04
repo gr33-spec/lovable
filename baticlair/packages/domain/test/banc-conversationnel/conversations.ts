@@ -146,6 +146,9 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { devis: [{ designation: "Fourniture et pose ardoises naturelles 32x22", quantite: "100", unite: "m²" }, { designation: "Faîtage en zinc", quantite: "10", unite: "ml" }] }, donnees: { "param:pente": { value: "40", unit: "°" } } },
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 4 269 pièces",
+      // Greg, 4 décembre 2026 : crochets d'office sur une ardoise naturelle (pas au clou), même non écrits au devis.
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 700",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
     ],
   },
@@ -223,6 +226,9 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { devis: [{ designation: "Couverture en ardoises naturelles 32x22", quantite: "100", unite: "m²" }, { designation: "Noue en zinc", quantite: "6", unite: "ml" }, { designation: "Chatières", quantite: "2", unite: "u" }] } },
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 4 197 pièces",
+      // Greg, 4 décembre 2026 : crochets d'office sur une ardoise naturelle (pas au clou), même non écrits au devis.
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 700",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
       "Chatières = 2 pièces",
     ],

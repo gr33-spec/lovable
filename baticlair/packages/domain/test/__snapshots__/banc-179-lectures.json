@@ -976,6 +976,13 @@
     "raison": "Qualité à préciser"
    },
    {
+    "designation": "Crochets d'ardoise inox standard, longueur 10 cm",
+    "quantite": "5 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
+   },
+   {
     "designation": "Gouttière zinc demi-ronde",
     "quantite": "4 longueurs de 4 m",
     "unite": "longueurs de 4 m",
@@ -984,6 +991,7 @@
    }
   ],
   "questions": [
+   "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise",
    "param:developpe_gouttiere"
   ],
@@ -2147,6 +2155,7 @@
   ],
   "questions": [
    "param:egout_compris",
+   "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise",
    "fiche:epaisseur_des_crochets"
   ],
@@ -2590,6 +2599,7 @@
   ],
   "questions": [
    "param:egout_compris",
+   "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
   ],
   "aChiffrer": []
@@ -3252,6 +3262,13 @@
     "raison": "Qualité à préciser"
    },
    {
+    "designation": "Crochets d'ardoise inox standard, longueur 10 cm",
+    "quantite": "19 boîtes de 500",
+    "unite": "boîtes de 500",
+    "etat": "check",
+    "raison": "Crochet à préciser"
+   },
+   {
     "designation": "Gouttière zinc dév. 25",
     "quantite": "5 longueurs de 4 m",
     "unite": "longueurs de 4 m",
@@ -3291,6 +3308,7 @@
    "param:perimetre_cheminee",
    "param:developpe",
    "param:feuilles_cheminee",
+   "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise"
   ],

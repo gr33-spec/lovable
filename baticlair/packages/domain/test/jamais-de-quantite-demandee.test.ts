@@ -42,7 +42,9 @@ describe("jamais de quantité demandée à l'artisan", () => {
     // Règle changée (Greg, 21 novembre 2026) : avant, aucune question → l'égout se demande quand aucune gouttière n'est écrite.
     const ouverture = one(designation, quantity, unit);
     // Les crochets écrits (« crochets compris ») sans leur type : la question des crochets en plus.
-    const avecCrochets = /crochet/i.test(designation);
+    // Règle changée (Greg, 4 décembre 2026) : une ardoise naturelle non posée au clou a ses crochets d'office (avant : seulement
+    // quand la ligne les écrivait).
+    const avecCrochets = true;
     expect(ouverture.questions.map((q) => [q.question?.key, q.text])).toEqual([["param:egout_compris", "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?"], ...(avecCrochets ? [QUESTION_CROCHETS] : [])]);
     expect(ouverture.questions[0]!.question?.options).toEqual([{ label: "Oui", value: "1" }, { label: "Non", value: "2" }]);
     if (avecCrochets) expect(ouverture.questions[1]!.question?.options).toEqual([{ label: "À agrafe", value: "1" }, { label: "À pointe", value: "2" }]);
@@ -51,8 +53,8 @@ describe("jamais de quantité demandée à l'artisan", () => {
     // « Oui » (et « À agrafe ») : plus aucune question, tout est calculé.
     const v = one(designation, quantity, unit, { ...EGOUT_COMPRIS_OUI, ...CROCHETS_A_AGRAFE });
     expect(v.questions).toEqual([]);
-    // « Fourniture et pose ardoises » n'écrit pas de crochets : des ardoises, rien d'autre.
-    expect(bought(v)).toEqual(/crochet/i.test(designation) ? COMPLETE : { "Ardoises naturelles Espagne 1er choix 30×22": "8 925 pièces" });
+    // « Fourniture et pose ardoises » n'écrit pas de crochets : ils viennent quand même (Greg, 4 décembre 2026).
+    expect(bought(v)).toEqual(COMPLETE);
     // Hypothèses dites, en tête la pente (45°) et la zone (3).
     // Greg, 21 novembre 2026 : avant elles, les ouvrages au mètre que le devis n'écrit pas (arêtier, noue : zéro, dit).
     expect(v.assumptions.slice(0, 2).map((a) => [a.key, a.value, a.unit])).toEqual([

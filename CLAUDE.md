@@ -504,6 +504,14 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : un envoi bloqué montre, en haut de la liste, la carte « À régler avant l'envoi » avec la question précise et ses boutons (avant : « Une chose ne va pas dans ta liste… » en rouge) ; l'artisan reste sur sa liste. Les choix d'un doute de la fiche (« En plus (70 m² en tout) », « À la place (20 m²) ») sont de vrais boutons dans les trois discussions (questions, récapitulatif, assistant de la liste) ; avant, ils étaient écrits dans la phrase. Parcours « le contrôle avant l'envoi » et « un doute de la fiche ».
 - La dictée exacte de Greg du 29 novembre n'est pas dans le dépôt : le banc rejoue sa phrase du 28 novembre avec « la pente est à 30° », puis « finalement la pente est à 45° ». À remplacer par le texte exact quand Greg l'envoie.
 
+## Décisions du 4 décembre 2026 : reprise du quantitatif (réponses de Greg)
+
+- RÈGLE CHANGÉE : gouttière zinc en longueurs de 4 m, avant longueur + croisures de 3 cm → arrondi au-dessus, une longueur de plus si le compte tombe juste (12 m → 4, 13 m → 4, 20 m → 6), « À vérifier ».
+- RÈGLE CHANGÉE : « Je ne sais pas » à « agrafe ou pointe ? », avant la question restait ouverte → à agrafe avec 1 crochet à pointe sur 5, « À vérifier », jamais reposée.
+- RÈGLE CHANGÉE : crochets d'ardoise non écrits au devis, avant en case « Suggestions » → d'office (sauf pose au clou), avec leurs questions.
+- Quand l'artisan conteste un chiffre, Mobiiz explique le calcul de la ligne (code), jamais « Je n'ai rien changé » ; aucune quantité annoncée tant qu'une question est ouverte (cerveau v9). Détail : `baticlair/docs/REPRISE-QUANTITATIF.md`, § 8.
+- À trancher par Greg : le pureau toujours tiré de la taille du crochet (cause des chiffres d'ardoises qui bougeaient).
+
 ## Idées à venir, notées sans être codées (Greg, 20 novembre 2026)
 
 - Les derniers prix négociés affichés anonymement : jamais le nom du négoce, seulement après la clôture ; à prévoir dans les conditions des négoces.

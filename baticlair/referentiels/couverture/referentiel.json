@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.11.30-91",
+  "version": "roofing-2026.12.04-92",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -8124,7 +8124,7 @@
         },
         {
           "key": "diametre_crochet",
-          "label": "Diamètre du crochet",
+          "label": "Crochets",
           "unit": "mm",
           "kind": "site_data",
           "question": "Quel crochet ?",
@@ -8372,6 +8372,10 @@
           "display": {
             "1": "à agrafe",
             "2": "à pointe"
+          },
+          "inconnu": {
+            "valeur": "1",
+            "aVerifier": true
           }
         },
         {
@@ -21804,10 +21808,11 @@
         {
           "id": "profil",
           "slot": "profil",
-          "formula": "longueur_gouttiere + regle.recouvrement_jonction * (arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1)",
+          "formula": "(arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere",
           "unit": "ml",
           "core": true,
-          "exclusions": "Recouvrement des jonctions soudées compris (30 mm par jonction).",
+          "exclusions": "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
+          "aVerifier": "Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier",
           "covers": "longueur_gouttiere",
           "postes": [
             {
@@ -21817,15 +21822,9 @@
               "cle": "longueur_gouttiere"
             },
             {
-              "id": "croisures",
-              "libelle": "Croisures : {= arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1} jonctions × 3 cm",
-              "formule": "regle.recouvrement_jonction * (arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1)"
-            },
-            {
-              "id": "une-de-moins",
-              "libelle": "{= arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1} longueurs couvriraient",
-              "formule": "(arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1) * (regle.longueur_barre_gouttiere - regle.recouvrement_jonction) + regle.recouvrement_jonction",
-              "info": true
+              "id": "arrondi",
+              "libelle": "{= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs de 4 m : arrondi au-dessus, une de plus si le compte tombe juste",
+              "formule": "(arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere"
             }
           ],
           "designation": "Gouttière {devis} dév. {developpe_gouttiere|cm#}",

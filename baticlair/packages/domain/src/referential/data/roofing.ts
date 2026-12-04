@@ -417,7 +417,9 @@ const CUPA_ARDOISES_M2 = {
 /** Diamètre du crochet dans la formule Cupa (§34) : 1 mm, inox 2,7 mm sur un département littoral (posé d'office). */
 const DIAMETRE_CROCHET_PARAM: ParamDef = {
   key: "diametre_crochet",
-  label: "Diamètre du crochet",
+  // Juge du faux couvreur (G2, 30 novembre 2026) : « Valeur par défaut à confirmer : diamètre du crochet standard » est du
+  // jargon → « crochets standard ».
+  label: "Crochets",
   unit: "mm",
   kind: "site_data",
   question: "Quel crochet ?",
@@ -1026,6 +1028,9 @@ const TYPE_CROCHET_PARAM: ParamDef = {
     { value: "2", keywords: ["a pointe", "crochet pointe", "crochets pointe", "crochet a pointe", "crochets a pointe", "a piquer", "a pic", "passe chevron", "pour volige", "crochet double"] },
   ],
   display: { "1": "à agrafe", "2": "à pointe" },
+  // Greg, 4 décembre 2026 : « Je ne sais pas » → à agrafe, avec 1 crochet à pointe sur 5, « À vérifier » ; la question
+  // n'est JAMAIS reposée après « Je ne sais pas ».
+  inconnu: { valeur: "1", aVerifier: true },
 };
 const ARETIER_PARAM: ParamDef = {
   key: "aretier_matiere",
@@ -1660,7 +1665,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.11.30-91",
+  version: "roofing-2026.12.04-92",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -5023,17 +5028,19 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "profil",
           slot: "profil",
-          // Les jonctions : une de moins que de longueurs ; chaque jonction soudée mange 30 mm (base couverture).
-          formula: "longueur_gouttiere + regle.recouvrement_jonction * (arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1)",
+          // RÈGLE CHANGÉE (Greg, 4 décembre 2026) : avant, ml + 3 cm par jonction soudée (12 m → 4 longueurs, sans que
+          // l'artisan comprenne pourquoi) → les longueurs de 4 m arrondies au-dessus, plus une si le total tombe juste
+          // (12 m → 4 longueurs ; 13 m → 4), marqué « À vérifier ».
+          formula: "(arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere",
           unit: "ml",
           core: true,
-          exclusions: "Recouvrement des jonctions soudées compris (30 mm par jonction).",
+          exclusions: "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
+          aVerifier: "Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier",
           covers: "longueur_gouttiere",
           // Greg, 22 novembre 2026 : sous la flèche, en clair, « 5 longueurs couvrent 19,88 m » (pour repasser à 5 d'un toucher).
           postes: [
             { id: "longueur", libelle: "Gouttière {longueur_gouttiere|ml}", formule: "longueur_gouttiere", cle: "longueur_gouttiere" },
-            { id: "croisures", libelle: "Croisures : {= arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1} jonctions × 3 cm", formule: "regle.recouvrement_jonction * (arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1)" },
-            { id: "une-de-moins", libelle: "{= arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1} longueurs couvriraient", formule: "(arrondi_sup((longueur_gouttiere - regle.recouvrement_jonction) / (regle.longueur_barre_gouttiere - regle.recouvrement_jonction)) - 1) * (regle.longueur_barre_gouttiere - regle.recouvrement_jonction) + regle.recouvrement_jonction", info: true },
+            { id: "arrondi", libelle: "{= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs de 4 m : arrondi au-dessus, une de plus si le compte tombe juste", formule: "(arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere" },
           ],
           // Comme au comptoir : « Gouttière zinc demi-ronde dév. 33 » ; le développé, il ne le devine pas.
           designation: "Gouttière {devis} dév. {developpe_gouttiere|cm#}",

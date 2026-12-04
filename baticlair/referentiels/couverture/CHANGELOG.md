@@ -1,5 +1,15 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.04-92 — Réponses de Greg (2026-12-04)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Gouttière zinc en longueurs de 4 m | longueur + croisures de 3 cm par jonction, arrondi au-dessus (« 5 longueurs couvriraient 19,88 m ») | arrondi au-dessus, une longueur de plus quand le compte tombe juste (12 m → 4, 13 m → 4, 20 m → 6), ligne « À vérifier » | Greg, 4 décembre 2026 |
+| « Je ne sais pas » à « agrafe ou pointe ? » | la question restait ouverte | à agrafe, avec 1 crochet à pointe sur 5, « À vérifier » ; jamais reposée | Greg, 4 décembre 2026 |
+| Crochets d'ardoise non écrits au devis | proposés en case « Suggestions » | ajoutés d'office (ardoise naturelle, sauf pose au clou), avec leurs questions habituelles | Greg, 4 décembre 2026 |
+| Nom de la donnée « diamètre du crochet » | « Diamètre du crochet » | « Crochets » (le juge : jargon) | faux couvreur, juge |
+| Clous d'ardoise nommés avec l'ardoise (« avec les clous ») | aucune ligne (seulement par la case « Suggestions ») | leur ligne, comme la case cochée ; jamais un mot pris dans une description | faux couvreur G2 |
+
 ## roofing-2026.11.30-91 — Faux couvreur r4 (2026-11-30)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

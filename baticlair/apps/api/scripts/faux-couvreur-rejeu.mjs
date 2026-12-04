@@ -93,6 +93,8 @@ async function rejouer(dossier, api, relais, fichier) {
       // Le message est reparti quand la réponse est écrite (le fichier « envoi » disparaît).
       for (let i = 0; i < 1200 && existsSync(join(dossier, `${nom(conv)}.envoi`)); i++) await attendre(250);
     }
+    // FAUX_COUVREUR_TRACE=1 : l'écran après chaque geste (pour suivre un chiffre qui bouge), sans rien changer au rejeu.
+    if (process.env.FAUX_COUVREUR_TRACE) process.stdout.write(`\n##### ${g.type} ${g.texte ?? g.question ?? ""} ${g.valeur ?? ""}\n${cli(dossier, api, "ecran", conv)}\n`);
   }
   const fin = cli(dossier, api, "fin", conv);
   writeFileSync(join(dossier, `${nom(conv)}.fin.txt`), fin);

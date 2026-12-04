@@ -188,3 +188,28 @@ Reste à faire, dans l'ordre :
 6. Puis rejouer G2 et D46 seulement (G1 est à 8,5). À 8/10 sur les trois : chaîne complète (site et e2e compris), JE POUSSE
    dans COORDINATION.md, branche de test, `/version`, LIBRE, prévenir Greg (son test iPhone). Ensuite, l'inventaire des
    conditionnements.
+
+## 8. Discussion du 4 décembre 2026 (reprise), avant le rejeu
+
+Réponses de Greg, codées (fiche `roofing-2026.12.04-92`, CHANGELOG) :
+- **Gouttière** : arrondi au-dessus, une longueur de plus si le compte tombe juste (12 m → 4, 13 m → 4, 20 m → 6),
+  « À vérifier ». Plus de croisures.
+- **« Je ne sais pas » à agrafe ou pointe** : à agrafe, 1 crochet à pointe sur 5, « À vérifier » ; jamais reposée
+  (`inconnu` sur `TYPE_CROCHET_PARAM`).
+- **Crochets d'ardoise non écrits** (devis « au crochet » ou dictée) : d'office, avec leurs questions, plus en suggestion
+  (`articlesQuiSuivent`, `lecture/par-le-code.ts`), sauf pose au clou.
+
+Défauts du juge, corrigés :
+- Contestation (« pourquoi 4 longueurs ? ») : jamais « Je n'ai rien changé » ; le code explique la ligne nommée avec ses
+  postes (`explicationDuCode`, `reponseConforme`).
+- Chiffres qui bougent (2 380 / 2 444 / 2 490) : tant qu'une question du moteur est ouverte, aucune quantité n'est
+  annoncée (cerveau v9 et `reponseConforme` coupe l'annonce). Cause dans le moteur : toucher la taille du crochet déjà
+  déduite change le pureau (recouvrement du DTU → crochet − 5 mm). **Règle de calcul à trancher par Greg** : pureau
+  toujours tiré du crochet (crochet de secours = recouvrement DTU + 3 mm, arrondi au cm) ; cela change le tableau de Brest
+  et l'exemple du §3.
+- « Diamètre du crochet » (jargon) → « Crochets ».
+- Clous d'ardoise nommés avec l'ardoise (« avec les clous », « , clous d'ardoise ») : leur ligne sort, comme la case
+  cochée ; jamais un mot pris dans une description (« y compris retour d'angle »).
+- « Ardoise 32x22, clous d'ardoise » perdait le format (la virgule collait au 32x22) : corrigé (`produitDansLeNom`).
+
+Tests : `packages/domain/test/reprise-4-decembre.test.ts`.

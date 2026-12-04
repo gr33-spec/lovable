@@ -308,7 +308,9 @@ function produitDe(ref: Referential, slot: Slot, named: string): { id: string } 
 function produitDansLeNom(ref: Referential, slot: Slot, nom: string, references = false): { id: string } | undefined {
   // Un emplacement qui a déjà son article courant (les liteaux 18×40) garde son hypothèse, dite et modifiable.
   if (slot.usual) return undefined;
-  const texte = ` ${normalizeText(nom)} `;
+  // La ponctuation ne colle pas au format (« Ardoise 32x22, clous d'ardoise » : le 32x22 était perdu, faux couvreur G2,
+  // 4 décembre 2026) ; « 0,65 » garde sa virgule.
+  const texte = ` ${normalizeText(nom).replace(/(?<!\d)[,;:()]|[,;:()](?!\d)/g, " ")} `;
   // Un format (« 32 x 22 ») ; dans la désignation du devis seulement (`references`), aussi une référence de modèle qui porte un
   // chiffre (« HP 10 », banc du calcul C02, 21 novembre 2026). Jamais un mot courant, qui nommerait un produit par hasard, ni
   // le nom d'un article proposé par l'appli (« Tuiles HP10 » tant que l'artisan n'a pas choisi).

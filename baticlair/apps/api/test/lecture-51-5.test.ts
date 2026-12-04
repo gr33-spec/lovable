@@ -109,7 +109,10 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
     await agent.post(`/v1/quantitatifs/${id}/reponses`).send({ reponses: [{ question: developpe.id, valeur: "25" }, { question: raccord.id, valeur: "ZWC" }] }).expect(201);
     const after = await ecran(agent, projetId);
     const gouttiere = after.lignes.find((l) => /^Gouttière/.test(l.libelle))!;
-    expect(gouttiere.couleur).toBe("vert");
+    // Greg, 4 décembre 2026 : la gouttière reste « À vérifier » (longueurs arrondies au-dessus, une de plus si le compte tombe
+    // juste) ; la question du développé, elle, est réglée.
+    expect(gouttiere.couleur).toBe("orange");
+    expect(gouttiere.raison).not.toMatch(/développé/i);
     expect(gouttiere.texte).toBe("5 longueurs de 4 m");
     const raccords = after.lignes.filter((l) => /^Raccords? /.test(l.libelle));
     expect(raccords.map((l) => l.couleur)).toEqual(["vert", "vert"]);

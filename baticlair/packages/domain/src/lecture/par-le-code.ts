@@ -24,7 +24,46 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
-  return { ...lecture, lignes };
+  return { ...lecture, lignes: articlesQuiSuivent(ref, lignes) };
+}
+
+/**
+ * CROCHETS D'ARDOISE D'OFFICE (Greg, 4 décembre 2026 : « crochets d'ardoise non écrits dans un devis au crochet : ajoutés
+ * d'office, pas en suggestion, avec les questions habituelles »). Règle changée : avant, seulement dans une dictée ; un devis
+ * les proposait en case « Suggestions ». L'article qui suit toujours son ouvrage (`dicteAvec` : 1 crochet par ardoise) est
+ * cité sur la ligne de l'article principal, sauf une pose au clou ou un devis qui l'écrit déjà sur une ligne.
+ */
+const POSE_AU_CLOU = /\bau clou|\bclou(?:e|ee|es|ees)\b/;
+
+function articlesQuiSuivent(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const out = [...lignes];
+  for (const w of ref.workItems) {
+    const principal = w.slots[0];
+    if (!principal) continue;
+    for (const s of w.slots.filter((x) => x.dicteAvec === true && x.key !== principal.key)) {
+      if (out.some((l) => l.fournitures.some((f) => f.ouvrage === w.id && f.emplacement === s.key))) continue;
+      const i = out.findIndex((l) => l.fournitures.some((f) => f.ouvrage === w.id && f.emplacement === principal.key));
+      if (i < 0 || POSE_AU_CLOU.test(motsDeLaFiche(out[i]!.designation))) continue;
+      const l = out[i]!;
+      out[i] = { ...l, fournitures: [...l.fournitures, { nom: s.label, quantite: null, unite: null, ouvrage: w.id, emplacement: s.key, donnees: {}, attend: [], aPreciser: [], precision: null }] };
+    }
+    // FAUX COUVREUR G2 (4 décembre 2026, « et les clous ? ») : un article de la case « Suggestions » que la ligne de l'ouvrage
+    // NOMME (« ardoise 32x22 avec les clous ») vaut la case cochée, donc un article écrit ; jamais la façon de poser
+    // (« pose au clou »).
+    for (const s of w.slots.filter((x) => x.suggested && x.key !== principal.key && !x.dicteAvec)) {
+      if (out.some((l) => l.fournitures.some((f) => f.ouvrage === w.id && f.emplacement === s.key))) continue;
+      const mot = motsDeLaFiche(s.label).split(" ")[0]!.replace(/[sx]$/, "");
+      if (mot.length < 4) continue;
+      // Nommé comme un article de plus : en tête d'un morceau de la ligne, ou après « avec », « et », « plus » (« , clous
+      // d'ardoise », « avec les clous ») ; jamais un mot pris dans une description (« y compris retour d'angle »).
+      const nomme = new RegExp(`(?:^|[,;+]|\\b(?:avec|et|plus))\\s*(?:(?:les|des|ses|mes|leurs?)\\s+)?${mot}[sx]?\\b`);
+      const i = out.findIndex((l) => l.fournitures.some((f) => f.ouvrage === w.id && f.emplacement === principal.key) && nomme.test(normalizeText(l.designation)));
+      if (i < 0) continue;
+      const l = out[i]!;
+      out[i] = { ...l, fournitures: [...l.fournitures, { nom: s.label, quantite: null, unite: null, ouvrage: w.id, emplacement: s.key, donnees: {}, attend: [], aPreciser: [], precision: null }] };
+    }
+  }
+  return out;
 }
 
 /**

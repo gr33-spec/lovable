@@ -26,7 +26,7 @@ describe("« À vérifier » seulement sur une vraie hypothèse", () => {
   });
   it("une vraie hypothèse se dit : bac acier simple peau faute de « sandwich » au devis (C07) ; diamètre du crochet par défaut (C01)", () => {
     expect(de(lignes("C07"), /^Plaques bac acier/)).toEqual(expect.objectContaining({ etat: "a_verifier", raisons: ["Bac acier simple peau : valeur par défaut"] }));
-    expect(de(lignes("C01"), /^Ardoises/).raisons).toEqual(["Diamètre du crochet standard : valeur par défaut"]);
+    expect(de(lignes("C01"), /^Ardoises/).raisons).toEqual(["Crochets standard : valeur par défaut"]);
   });
   it("une ligne qui attend une réponse est à vérifier ; une ligne dite telle quelle reste « dite »", () => {
     const l = lignes("C01");

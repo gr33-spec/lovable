@@ -90,7 +90,7 @@ describe("formule Cupa (§34) : le diamètre du crochet compte", () => {
     expect(pieces(r, "crochets-ardoise")).toBe(7360);
     expect(pieces(r, "crochets-ardoise-pointe")).toBe(1840);
     expect(order(r, "crochets-ardoise")).toBe(9200);
-    expect(need(r, "ardoises").trace).toContainEqual(expect.objectContaining({ label: "Diamètre du crochet", value: "2,7", unit: "mm", origin: "devis" }));
+    expect(need(r, "ardoises").trace).toContainEqual(expect.objectContaining({ label: "Crochets", value: "2,7", unit: "mm", origin: "devis" }));
   });
 
   it("la région ardoise se dit en chiffres romains : « région ardoise III », jamais « zone climatique 3 »", () => {
@@ -129,7 +129,7 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
     const fin = atR(100, "1");
     const inox = atR(100, "2.7");
     expect(order(fin, "ardoises")).toBe(order(inox, "ardoises"));
-    expect(need(inox, "ardoises").trace).toContainEqual(expect.objectContaining({ label: "Diamètre du crochet", value: "2,7" }));
+    expect(need(inox, "ardoises").trace).toContainEqual(expect.objectContaining({ label: "Crochets", value: "2,7" }));
   });
 
   it("32×22 à R 100 : 40,7/m² (et non plus 41,3 de l'ancien §3)", () => {

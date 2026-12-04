@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
-import { QUESTION_EXPOSITION, attendreLaQuestionDeLExposition, expositionDuQuantitatif, CHOIX } from "./support/exposition.js";
+import { expositionDuQuantitatif, CHOIX } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris, QUESTION_EGOUT } from "./support/egout.js";
 import { cocherLesNaissances } from "./support/suggestions.js";
 import { LECTURE_READER, type LectureReader, type LectureRequest } from "../src/modules/takeoff/application/lecture-reader.js";
@@ -103,13 +103,13 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
 
     // §39 : une phrase, chaque hypothèse modifiable porte sa clé.
     expect(ardoises.explication.phrase).toBe(
-      "9 498 pièces = surface de toiture 200 m² · pente du toit 45° · région ardoise III (estimation) · longueur du rampant 5,5 m · situation du chantier exposée · recouvrement 99 mm · pureau 10,05 cm · diamètre du crochet Ø 2,7 mm · ardoises au m² (formule Cupa Pizarras, hors table) 44,68 /m² · longueur de gouttière 24 m · marge recommandée 5 % · qualité de l'ardoise Espagne 1er choix",
+      "9 498 pièces = surface de toiture 200 m² · pente du toit 45° · région ardoise III (estimation) · longueur du rampant 5,5 m · situation du chantier exposée · recouvrement 99 mm · pureau 10,05 cm · crochets Ø 2,7 mm · ardoises au m² (formule Cupa Pizarras, hors table) 44,68 /m² · longueur de gouttière 24 m · marge recommandée 5 % · qualité de l'ardoise Espagne 1er choix",
     );
     // Règle changée (Greg, 21 novembre 2026) : la phrase dit la longueur de gouttière, qui fait le rang d'égout (avant : absente).
     expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "longueur de gouttière 24 m", confiance: "devis" }));
     expect(ardoises.explication.phrase).not.toMatch(/zone climatique/);
     expect(ardoises.explication.morceaux).toContainEqual({ texte: "région ardoise III (estimation)", cle: "param:zone", valeur: "3", confiance: "estimation" });
-    expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "diamètre du crochet Ø 2,7 mm", cle: "param:diametre_crochet", valeur: "2,7" }));
+    expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "crochets Ø 2,7 mm", cle: "param:diametre_crochet", valeur: "2,7" }));
     expect(ardoises.explication.morceaux).toContainEqual({ texte: "pente du toit 45°", cle: "param:pente", valeur: "45", unite: "°", confiance: "hypothese" });
     expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "surface de toiture 200 m²", confiance: "devis" }));
     expect(res.body.hypotheses).toContainEqual(expect.objectContaining({ cle: "param:pente", valeur: "45" }));
@@ -221,7 +221,7 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     const res = { body: await expositionDuQuantitatif<{ lignes: Ligne[] }>(agent, cree.body.id, "2") };
     const ardoises = ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22");
     expect(ardoises.quantite).toBe(8662);
-    expect(ardoises.explication.phrase).toMatch(/diamètre du crochet standard/);
+    expect(ardoises.explication.phrase).toMatch(/crochets standard/);
     expect(ligne(res.body, "Crochets d'ardoise inox standard, longueur 9 cm").quantite).toBe(18);
   });
 

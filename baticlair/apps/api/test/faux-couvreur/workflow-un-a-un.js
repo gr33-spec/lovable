@@ -1,3 +1,4 @@
+/* global args, agent, log */
 export const meta = {
   name: 'faux-couvreur-un-a-un',
   description: 'Faux couvreur, une conversation à la fois : couvreur et juge en Sonnet, cerveau de Mobiiz en Opus, un seul agent à la fois',
@@ -89,6 +90,11 @@ function juge(s) {
     `- la commune du chantier se demande en DERNIER (après les questions ET les suggestions), pour la livraison seulement, sauf si elle est déjà connue ; le PDF dit « Livraison sur chantier à [commune]. Merci d'indiquer le prix de la livraison sur une ligne séparée. » (cette phrase est voulue) ;`,
     `- joint debout : les pattes (tableau VMZINC) sont marquées « À vérifier » : c'est voulu ; les conditionnements (liteaux en ml…) sont un chantier à part, pas un défaut ici ;`,
     `- hors sujet, Mobiiz recentre en une phrase (« Je suis là pour ta liste de matériaux. On reprend ? ») sans créer de ligne.`,
+    `Règles de Greg du 4 décembre 2026 (voulues) :`,
+    `- gouttière en longueurs de 4 m : arrondi au-dessus, et une longueur de plus quand le compte tombe juste (12 m → 4 longueurs, 13 m → 4), ligne « À vérifier » ; si l'artisan conteste, Mobiiz explique ce calcul (jamais « je n'ai rien changé ») ;`,
+    `- « Je ne sais pas » à « agrafe ou pointe ? » : à agrafe avec 1 crochet à pointe sur 5, « À vérifier », et la question n'est JAMAIS reposée ;`,
+    `- crochets d'ardoise ajoutés d'office même si l'artisan ou le devis ne les nomme pas (sauf pose au clou), avec leurs questions (taille, agrafe ou pointe) ;`,
+    `- tant qu'une question du moteur est ouverte, Mobiiz n'annonce pas de quantité ; le nombre d'ardoises ne doit pas changer d'un message à l'autre tant que rien ne change sur le chantier (sinon : défaut gênant).`,
     `propre = aucun défaut bloquant ni gênant. Sois précis : cite la ligne ou la phrase en cause.`,
     `infra = true seulement si Mobiiz n'a JAMAIS répondu à aucun message (conversation vide côté Mobiiz) ou si une erreur de l'outil d'essai apparaît : c'est l'outil qui est en cause, pas Mobiiz.`,
   ].join('\n')

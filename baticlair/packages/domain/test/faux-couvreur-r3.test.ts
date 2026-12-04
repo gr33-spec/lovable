@@ -38,7 +38,8 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(new Set(avant.map((b) => b.toConfirm!.map((r) => r.text).join("|"))).size).toBe(1);
     // La zone dite (Greg, 30 novembre 2026 : tant qu'elle ne l'est pas, les lignes qui en dépendent restent « À vérifier »).
     const apres = calc({ ...tour.fiche, donnees: { ...tour.fiche.donnees, [EXPOSITION_KEY]: "3", [`${RATIO}${avant[0]!.key}`]: "ok" } }).purchase;
-    expect(apres.toBuy.filter((b) => (b.toConfirm ?? []).length > 0).map((b) => b.label)).toEqual([]);
+    // La gouttière reste « À vérifier » : ses longueurs suivent la règle de Greg du 4 décembre 2026 (une de plus si le compte tombe juste).
+    expect(apres.toBuy.filter((b) => (b.toConfirm ?? []).length > 0).map((b) => b.label)).toEqual(["Gouttière dév. 25"]);
   });
 
   /** La dictée zinc de Greg (r3-G1) : deux pans de 17 m sur 6 m de rampant, il façonne lui-même. */

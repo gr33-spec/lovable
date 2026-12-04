@@ -57,7 +57,7 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
       // NF DTU 40.11 (fiche couverture) : 45°, région III → recouvrement 89 mm → pureau (300 − 89) / 2.
       ["Pureau", "10,55", "cm"],
       // Formule Cupa (§34) : crochet courant 1 mm sans département littoral connu.
-      ["Diamètre du crochet", "1", "mm"],
+      ["Crochets", "1", "mm"],
     ]);
     expect(ardoises.trace.find((t) => t.label === "Région ardoise")).toMatchObject({ value: "3", shown: "III" });
     expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:pente", "param:zone", "param:longueur_rampant", "param:situation", "derived:recouvrement", "param:pureau", "param:diametre_crochet"]);

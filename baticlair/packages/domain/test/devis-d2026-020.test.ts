@@ -274,7 +274,9 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     expect(v.toBuy[6]!.asks?.[0]?.options.map((o) => o.label)).toEqual(["Je façonne (feuilles ou bobineau)", "Je commande façonné"]);
     // Un tap : la gouttière se recalcule et passe au vert.
     const tap = read({ "param:developpe_gouttiere": u("330", "mm") });
-    expect(row(tap.toBuy[2]!.key, tap)?.status).toBe("ok");
+    // Greg, 4 décembre 2026 : la gouttière reste « À vérifier » (longueurs arrondies au-dessus) ; plus aucune question de calcul.
+    expect(row(tap.toBuy[2]!.key, tap)?.status).toBe("check");
+    expect(tap.toBuy[2]!.asks ?? []).toEqual([]);
   });
 
   it("répondu et confirmé : rien ne reste orange, la liste peut partir", () => {

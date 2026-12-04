@@ -31,7 +31,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 8 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 9 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -274,6 +274,9 @@ export const CERVEAU_SYSTEME = [
   "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair.",
   "- Une valeur que le métier impose (la bobine de 500 en bord de mer, d'après VMZINC ; un format que la pente refuse) ne se change pas par tes outils : explique la règle en une phrase (après `expliquer`), et ce qu'il peut faire (changer la zone si le chantier n'est pas exposé, ou ajuster la ligne d'un toucher). Ne tourne jamais en rond, ne dis jamais « c'est noté » si rien n'a changé.",
   "- Ne parle jamais du « moteur », du « code », de « la fiche » ni de « tes outils » à l'artisan : dis « je ».",
+  "- Tant qu'une question du moteur reste ouverte, n'annonce AUCUN nombre d'articles (ardoises, crochets, boîtes, longueurs…) : ses réponses le changent encore. Dis seulement ce que tu as compris ; la liste montrera les chiffres une fois tout répondu.",
+  "- Si l'artisan pose une question ou conteste un chiffre, ne réponds JAMAIS « je n'ai rien changé » : `expliquer` l'article, puis redis son calcul en une phrase, avec les chiffres de la liste.",
+  "- Les ardoises comptent un rang de plus à l'égout (et au faîtage quand il y en a un) : la première fois que tu cites leur nombre, dis-le une fois (« dont le rang d'égout »).",
   "- Ne dis que ce que la liste montre après `calculer` : jamais un nombre qui n'y est pas encore. « Ta liste est prête » seulement si plus rien n'attend : aucune ligne « à chiffrer », aucune question ouverte.",
   `- Tu ne parles QUE du quantitatif en cours. Hors sujet, insulte, demande sans rapport (la météo, une blague, « ajoute un café »), texte absurde : n'appelle aucun outil qui change la fiche, ne crée aucune ligne, et réponds exactement : « ${RECENTRAGE} »`,
   "- Le couvreur choisit, Mobiiz calcule : ne déduis JAMAIS un produit (taille des crochets, choix de l'ardoise, largeur de bobine, épaisseur du zinc, espacement des crochets de gouttière) de la pente, de la zone ou du secteur. S'il l'a dit, réponds à la question du moteur avec son bouton ; sinon, c'est l'écran qui la pose. Ne propose jamais de valeur « standard » à sa place.",
@@ -451,31 +454,90 @@ export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
  */
 export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string): string {
   if (!purchase) return texte;
-  const chiffre = (x: string) => x.replace(/[\s ]/g, "").replace(",", ".");
-  const UNITE = "(?:ml|m²|m2|pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?)";
-  const annonces = [...texte.matchAll(new RegExp(`(\\d[\\d\\s ]*(?:[.,]\\d+)?)\\s*${UNITE}\\b`, "giu"))].map((m) => chiffre(m[1]!));
+  const chiffre = (x: string) => x.replace(/[\s ]/g, "").replace(",", ".");
+  const UNITE = "(?:ml|m²|m2|pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)";
+  // Une annonce : un nombre ET son unité (« 5 longueurs ») ; elle est juste quand la liste dit ce nombre dans cette unité.
+  const radical = (u: string) => normalizeText(u).replace(/²/g, "2").replace(/s$/, "").replace(/x$/, "").slice(0, 5);
+  const paires = (t: string) => [...t.matchAll(new RegExp(`(\\d[\\d\\s ]*(?:[.,]\\d+)?)\\s*(${UNITE})\\b`, "giu"))].map((m) => ({ n: chiffre(m[1]!), u: radical(m[2]!) }));
+  const annoncesDe = (t: string) => paires(t).map((x) => x.n);
+  const nombres = (t: string) => [...t.matchAll(/\d[\d\s ]*(?:[.,]\d+)?/g)].map((m) => chiffre(m[0]));
   const connus = new Set(
     [
       ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
       ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
       ...tour.fiche.lecture.lignes.flatMap((l) => [l.quantite ?? "", l.designation]),
       phrase,
-    ].flatMap((t) => [...t.matchAll(/\d[\d\s ]*(?:[.,]\d+)?/g)].map((m) => chiffre(m[0]))),
+    ].flatMap(nombres),
   );
+  // L'artisan pose une question ou conteste un chiffre (« pourquoi 4 longueurs ? », « ça fait 16, non ? », « c'est quoi la
+  // différence ») : Mobiiz explique, jamais « Je n'ai rien changé » (Greg, 4 décembre 2026).
+  const p = normalizeText(phrase);
+  const conteste = /\?|\bpourquoi\b|\bcomment\b|c est quoi|\bdifference\b|t es sur|\bnon\s*$|ca fait|\btrop\b|\bautant\b|\bexplique/.test(p);
   // Une explication (« pourquoi quatre longueurs ? », outil « expliquer ») cite les étapes du calcul (« 3 longueurs plus une
   // pour les recouvrements ») : ses chiffres ne sont pas des quantités de la liste.
-  const explication = tour.explique === true || /\bpourquoi\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/i.test(normalizeText(phrase));
+  const explication = tour.explique === true || /\bpourquoi\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/i.test(p);
   // Une explication garde ses étapes de calcul seulement si elle retombe sur une quantité de la liste (« d'où 4 longueurs ») :
   // un total qui n'est pas celui de la liste (« 2 380 ardoises » quand elle en dit 2 492) est remplacé (faux couvreur G2).
-  const quantitesDeLaListe = new Set(purchase.toBuy.flatMap((b) => [...(b.quantity ?? "").matchAll(/\d[\d\s ]*(?:[.,]\d+)?/g)].map((m) => chiffre(m[0]))));
-  const retombeSurLaListe = annonces.some((n) => quantitesDeLaListe.has(n));
-  const inconnu = annonces.some((n) => !connus.has(n)) && !(explication && retombeSurLaListe);
+  const quantitesDeLaListe = new Set(purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "")));
+  // UNE SEULE SOURCE, LE MOTEUR (Greg, 4 décembre 2026 : « 2 380 / 2 444 / 2 490 = interdit »). Tant qu'une question du
+  // quantitatif est ouverte, ses réponses changent encore les quantités : Mobiiz n'annonce aucun nombre d'articles (la liste
+  // le dira, une fois tout répondu) ; il dit seulement ce qu'il a compris. Une explication demandée garde ses chiffres.
+  const questionsOuvertes = purchase.questions.some((q) => q.question);
+  if (questionsOuvertes && !explication) {
+    const ARTICLE = /(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)\b/iu;
+    const dits = new Set(nombres(phrase));
+    // La phrase est coupée avant l'annonce (« Compris : faîtage de 9,50 m, j'ai ajouté 29 faîtières » → « Compris : faîtage
+    // de 9,50 m. »), jamais une phrase entière perdue quand elle dit aussi ce qui est compris.
+    const sansAnnonce = (x: string): string => {
+      const m = ARTICLE.exec(x);
+      if (!m || dits.has(chiffre(m[1]!))) return x;
+      const avant = x.slice(0, m.index).replace(/,[^,]*$/, "").replace(/[\s,;:]+$/, "").trim();
+      return /^Compris\b/.test(avant) && avant.length >= 12 && avant !== x.slice(0, m.index).trim() ? `${avant}.` : "";
+    };
+    const phrases = texte.split(/(?<=[.!?])\s+/);
+    const gardees = phrases.map(sansAnnonce).filter(Boolean);
+    if (gardees.join(" ") !== phrases.join(" ")) texte = gardees.join(" ").trim() || "C'est noté.";
+  }
+  const annonces = annoncesDe(texte);
+  const pairesDeLaListe = purchase.toBuy.flatMap((b) => paires(`${b.quantity ?? ""} ${b.label}`));
+  const retombeSurLaListe = paires(texte).some((a) => pairesDeLaListe.some((x) => x.n === a.n && x.u === a.u)) || (annonces.some((n) => quantitesDeLaListe.has(n)) && paires(texte).every((a) => a.u === ""));
+  const textesConnus = [
+    ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
+    ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
+    ...tour.fiche.lecture.lignes.flatMap((l) => [`${l.quantite ?? ""} ${l.unite ?? ""}`, l.designation]),
+  ];
+  const pairesConnues = textesConnus.flatMap(paires);
+  const dits = new Set(nombres(phrase));
+  const juste = (a: { n: string; u: string }) => dits.has(a.n) || pairesConnues.some((x) => x.n === a.n && x.u === a.u) || (!/^(?:piec|boit|roul|longu|feuil|bobin|croch|ardoi|patte|faiti)/.test(a.u) && connus.has(a.n));
+  const inconnu = paires(texte).some((a) => !juste(a)) && !(explication && retombeSurLaListe);
   const pasBouge = tour.modifications.length > 0 && /(?:affiche|montre|indique) (?:encore|toujours)|n'(?:a|ont) pas (?:bougé|changé|été recalcul)|je n'arrive (?:pas|toujours pas)|toujours pas/i.test(texte);
+  const rienChangeAUneQuestion = tour.modifications.length === 0 && conteste && /je n'ai rien changé/i.test(texte);
   // « Il me manque quelques infos pour ta commande » seulement quand une question reste ouverte (jamais une promesse vide).
-  const ouvertes = purchase.questions.some((q) => q.question) || purchase.livraison !== undefined;
+  const ouvertes = questionsOuvertes || purchase.livraison !== undefined;
   if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande\.?/g, "").trim();
-  if (!inconnu && !pasBouge) return texte;
-  return [tour.modifications.length ? "C'est fait, ta liste est à jour." : "Je n'ai rien changé : ta liste est celle-ci.", tour.question?.question ?? ""].filter(Boolean).join(" ");
+  if (!inconnu && !pasBouge && !rienChangeAUneQuestion) return texte;
+  const question = tour.question?.question ?? "";
+  if (tour.modifications.length) return ["C'est fait, ta liste est à jour.", question].filter(Boolean).join(" ");
+  // Rien n'a changé et l'artisan demande ou conteste : le détail du calcul de l'article qu'il nomme, écrit par le code.
+  const detail = explicationDuCode(purchase, phrase);
+  return [detail ?? "Ta liste n'a pas bougé : touche la flèche d'une ligne pour voir son calcul.", question].filter(Boolean).join(" ");
+}
+
+/**
+ * L'EXPLICATION ÉCRITE PAR LE CODE (Greg, 4 décembre 2026 : « quand l'artisan conteste un chiffre, Mobiiz explique le calcul,
+ * jamais "Je n'ai rien changé" ») : l'article de la liste que la phrase nomme, sa quantité et les postes de son calcul (ceux de
+ * la flèche de la ligne). Aucun article nommé : rien.
+ */
+export function explicationDuCode(purchase: PurchaseView, phrase: string): string | null {
+  const p = ` ${normalizeText(phrase)} `;
+  const mots = (t: string) => normalizeText(t).split(/[^a-z0-9]+/).filter((m) => m.length >= 4).map((m) => m.replace(/s$/, ""));
+  // Le premier mot du libellé est l'article (« Gouttière », « Crochets ») : il compte plus qu'une caractéristique (« longueur »).
+  const nomme = (b: PurchaseView["toBuy"][number]) => mots(b.label).reduce((n, m, i) => n + (p.includes(` ${m}`) ? (i === 0 ? 3 : 1) : 0), 0);
+  const article = [...purchase.toBuy].filter((b) => nomme(b) > 0 && b.quantity).sort((a, b) => nomme(b) - nomme(a))[0];
+  if (!article) return null;
+  const postes = (article.postes ?? []).map((x) => x.texte).filter(Boolean);
+  const calcul = postes.length ? ` Le calcul : ${postes.join(" ; ")}.` : article.approx ? ` Le calcul : ${article.approx}.` : "";
+  return `${article.label} : ${article.quantity}.${calcul}`;
 }
 
 export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string {

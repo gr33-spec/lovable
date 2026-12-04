@@ -24,15 +24,16 @@ describe("les postes du calcul", () => {
     expect(total).toBeCloseTo(Number(ardoises.quantity!.value), 1);
   });
 
-  it("gouttière zinc de 20 m : 20 m + 5 croisures de 3 cm ; « 5 longueurs couvriraient 19,88 m », pour repasser à 5 d'un toucher", () => {
+  // Règle changée (Greg, 4 décembre 2026) : avant, 20 m + croisures de 3 cm, « 5 longueurs couvriraient 19,88 m » → arrondi au-dessus,
+  // une longueur de plus quand le compte tombe juste (20 / 4 = 5 → 6 longueurs), « À vérifier ».
+  it("gouttière zinc de 20 m : le compte tombe juste, 6 longueurs de 4 m, et le poste le dit", () => {
     const brut = lectureDepuisLignes([{ id: "1", designation: "Fourniture et pose gouttière zinc demi-ronde de 33", quantity: "20", unit: "ml" }]);
     const lecture = lectureParLeCode(ref, { ...brut, lignes: brut.lignes.map((l) => ({ ...l, role: "fourniture_et_pose" as const })) });
     const profil = besoins(lecture, { "param:developpe_gouttiere": { value: "330", unit: "mm" } }).find((n) => n.needId === "profil")!;
     expect(profil.purchase?.order.count).toBe("6");
     expect(profil.postes?.map((p) => [p.texte, p.valeur, p.info ?? false])).toEqual([
       ["Gouttière 20 ml", "20", false],
-      ["Croisures : 5 jonctions × 3 cm", "0.15", false],
-      ["5 longueurs couvriraient", "19.88", true],
+      ["6 longueurs de 4 m : arrondi au-dessus, une de plus si le compte tombe juste", "4", false],
     ]);
   });
 
