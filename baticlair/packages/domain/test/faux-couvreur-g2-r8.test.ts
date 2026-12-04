@@ -84,4 +84,24 @@ describe("faux couvreur G2, passage 8", () => {
     expect(r).not.toMatch(/recouvrements et les coupes/);
     expect(r).toMatch(/une de plus si le compte tombe juste/);
   });
+
+  it("D46-r9 : 30x22 changé en 32x22 se dit en mots simples, avec le nouveau nombre d'ardoises (avant → après)", () => {
+    const { tour: avant } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "Ardoises naturelles 30x22", quantite: "54", unite: "m²" }] }]]);
+    const vue = vueDeLaFiche(ref, avant.fiche);
+    const id = vue.elements[0]!.id;
+    const { tour } = jouer({ ...avant, modifications: [] }, [["modifier_fiche", { modifications: [{ type: "mots", element: id, mots: "ardoises naturelles 32x22" }] }]]);
+    const p = calc(tour.fiche).purchase;
+    const r = reponseConforme("Compris : ardoises en 32x22 au lieu de 30x22.", tour, p, "change les ardoises je prends du 32x22", { vue, purchase: calc(avant.fiche).purchase });
+    expect(r).toMatch(/^Compris : ardoises naturelles 32x22 au lieu de 30x22\./);
+    expect(r).not.toMatch(/30×22 : retiré/);
+    // La liste une fois tout répondu (comme au tour de D46-r9) : l'ardoise changée de format se dit avant → après.
+    const article = (key: string, label: string, quantity: string) => ({ key, label, quantity, approx: null, kind: "computed", needIds: [], lineIds: [], state: "ready", assumptionKeys: [], order: null });
+    const liste = (items: ReturnType<typeof article>[]) => ({ ...p, toBuy: items, toQuote: [], questions: [] }) as unknown as typeof p;
+    const avantListe = liste([article("a30", "Ardoises naturelles Espagne 1er choix 30×22", "9 175 pièces"), article("ct", "Crochets d'ardoise inox à pointe", "4 boîtes de 100")]);
+    const apresListe = liste([article("a32", "Ardoises naturelles Espagne 1er choix 32×22", "8 609 pièces"), article("ct", "Crochets d'ardoise inox à pointe", "3 boîtes de 100")]);
+    const r2 = reponseConforme("Compris : 32x22 au lieu de 30x22.", tour, apresListe, "change les ardoises je prends du 32x22", { vue, purchase: avantListe });
+    expect(r2).toContain("Ardoises naturelles Espagne 1er choix : 30×22, 9 175 pièces → 32×22, 8 609 pièces");
+    expect(r2).toContain("Crochets d'ardoise inox à pointe : 4 boîtes de 100 → 3 boîtes de 100");
+    expect(r2).not.toMatch(/retiré/);
+  });
 });

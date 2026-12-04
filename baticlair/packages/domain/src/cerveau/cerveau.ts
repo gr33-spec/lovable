@@ -606,24 +606,36 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   const changes: string[] = [];
   if (avant.purchase && !purchase.questions.some((q) => q.question)) {
     const anciens = new Map(avant.purchase.toBuy.map((b) => [b.key, b]));
+    // Faux couvreur D46-r9 (4 décembre 2026) : un article dont seule une dimension change (« 30×22 » → « 32×22 ») est le même
+    // article, dit avant → après avec sa nouvelle quantité, jamais « 30×22 : retiré » sans le nombre de 32×22.
+    const sansDimension = (l: string) => normalizeText(l).replace(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/g, "#").trim();
+    const nouveaux = new Set(purchase.toBuy.map((b) => b.key));
+    const retires = avant.purchase.toBuy.filter((a) => !nouveaux.has(a.key));
+    const remplaces = new Set<string>();
     for (const b of purchase.toBuy) {
       const a = anciens.get(b.key);
-      if (a && a.quantity && b.quantity && a.quantity !== b.quantity) changes.push(`${b.label} : ${a.quantity} → ${b.quantity}`);
+      const jumeau = a ? undefined : retires.find((r) => !remplaces.has(r.key) && sansDimension(r.label) === sansDimension(b.label) && r.label !== b.label);
+      if (jumeau && b.quantity) {
+        remplaces.add(jumeau.key);
+        const dim = (l: string) => l.match(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/)?.[0] ?? "";
+        changes.push(`${b.label.replace(dim(b.label), "").replace(/\s+/g, " ").trim()} : ${dim(jumeau.label)}${jumeau.quantity ? `, ${jumeau.quantity}` : ""} → ${dim(b.label)}, ${b.quantity}`);
+      } else if (a && a.quantity && b.quantity && a.quantity !== b.quantity) changes.push(`${b.label} : ${a.quantity} → ${b.quantity}`);
       else if (!a && b.quantity) changes.push(`${b.label} : ${b.quantity} en plus`);
     }
-    const nouveaux = new Set(purchase.toBuy.map((b) => b.key));
-    for (const a of avant.purchase.toBuy) if (!nouveaux.has(a.key)) changes.push(`${a.label} : retiré`);
+    for (const a of retires) if (!remplaces.has(a.key)) changes.push(`${a.label} : retiré`);
   }
   // Une ligne que la phrase du code nomme déjà (« « Gouttière dév. 25 » : 3 longueurs au lieu de 4 ») ne se redit pas.
   // Faux couvreur G2-r10 : ni ce que la réponse du modèle dit déjà (« les ardoises passent à 2 492 », « 553 ml de liteaux »).
+  // Seulement le texte qui reste dit (pas une phrase écartée), et un nombre entier, jamais le « 3 » de « 30x22 ».
+  const garde = /au lieu de|\(et non /.test(compris) ? reste : texte;
   const dansLeTexte = (c: string) => {
     const apres = c.split(" : ").slice(1).join(" : ").split("→").pop() ?? "";
-    const n = apres.match(/\d[\d\s ]*(?:[.,]\d+)?/)?.[0]?.trim();
-    return n !== undefined && texte.replace(/[\s ]/g, "").includes(n.replace(/[\s ]/g, ""));
+    const n = apres.match(/\d[\d\s ]*(?:[.,]\d+)?/)?.[0]?.replace(/[\s ]/g, "");
+    return n !== undefined && new RegExp(`(?<![\\d.,x×])${n.replace(/[.,]/g, "[.,]")}(?![\\d.,x×])`).test(garde.replace(/(?<=\d)[\s ](?=\d{3}\b)/g, ""));
   };
   const dejaDit = (c: string) => compris.includes(`« ${c.split(" : ")[0]} »`) || dansLeTexte(c);
   changes.splice(0, changes.length, ...changes.filter((c) => !dejaDit(c)));
-  const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${changes.length > 3 ? ` (et ${changes.length - 3} autre${changes.length > 4 ? "s" : ""})` : ""}.` : "";
+  const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 4).join(" ; ")}${changes.length > 4 ? ` (et ${changes.length - 4} autre${changes.length > 5 ? "s" : ""})` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;

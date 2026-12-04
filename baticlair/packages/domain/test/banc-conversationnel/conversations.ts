@@ -113,7 +113,7 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C06",
     titre: "Changement de format : « finalement du 40x22 »",
     entree: { texte: "50 m² d'ardoise 32x22, 10 m de faîtage zinc" },
-    tours: [{ dit: "finalement du 40x22", ia: { modifications: [{ type: "mots", element: "voix:1", mots: "Ardoise 40x22" }], doute: null }, compris: "Compris : « Ardoise 40x22 » au lieu de « Ardoise 32x22 »." }],
+    tours: [{ dit: "finalement du 40x22", ia: { modifications: [{ type: "mots", element: "voix:1", mots: "Ardoise 40x22" }], doute: null }, compris: "Compris : ardoise 40x22 au lieu de 32x22." }],
     direct: { entree: { texte: "50 m² d'ardoise 40x22, 10 m de faîtage zinc" } },
     attendu: [
       "Ardoises naturelles Espagne 1er choix 40×22 = 1 576 pièces",

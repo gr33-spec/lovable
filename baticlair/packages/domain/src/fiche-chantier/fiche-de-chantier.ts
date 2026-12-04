@@ -413,7 +413,14 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
       }
       case "mots": {
         const e = vue.elements.find((x) => x.id === m.element);
-        return e?.mots ? `« ${m.mots} » au lieu de « ${e.mots} »` : `« ${m.mots} »`;
+        if (!e?.mots) return `« ${m.mots} »`;
+        // Faux couvreur D46-r9 (4 décembre 2026, juge : « reprend le texte interne de la fiche ») : les mots communs ne se
+        // redisent pas : « ardoises naturelles 32x22 au lieu de 30x22 », sans guillemets.
+        const neufs = m.mots.trim().split(/\s+/);
+        const vieux = e.mots.trim().split(/\s+/);
+        let k = 0;
+        while (k < neufs.length - 1 && k < vieux.length - 1 && n(neufs[k]!) === n(vieux[k]!)) k++;
+        return k > 0 ? `${m.mots.trim().replace(/^./, (c) => c.toLowerCase())} au lieu de ${vieux.slice(k).join(" ")}` : `« ${m.mots} » au lieu de « ${e.mots} »`;
       }
       case "ajouter":
         return `j'ajoute « ${m.texte} »`;
