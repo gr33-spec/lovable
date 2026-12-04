@@ -75,7 +75,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   // Toutes les questions dans un seul message, jamais une quantité.
   // Les questions DU DOCUMENT d'abord (l'ardoise ne dit ni son origine ni son choix ; les crochets disent inox et 90 mm, rien
   // à demander), puis le chantier.
-  await expect(assistant.getByText("J'ai préparé ta liste : 3 lignes. Il me manque 4 précisions. Tu peux répondre à plusieurs d'un coup, ou passer.")).toBeVisible();
+  await expect(assistant.getByText("J'ai préparé ta liste : 3 lignes. Il me manque 3 précisions. Tu peux répondre à plusieurs d'un coup, ou passer.")).toBeVisible();
   // La question active, dans sa bulle, avec ses réponses d'un tap et « Passer » ; une seule à la fois.
   const active = assistant.getByRole("group", { name: "Ardoise naturelle 32×22 : origine ?" });
   await expect(active).toBeVisible();
@@ -205,7 +205,7 @@ test("Contrôle de conformité : après la photo d'une liste, l'assistant s'ouvr
   await expect(assistant).toBeVisible({ timeout: 60_000 });
   const projetId = /\/chantiers\/([0-9a-f-]{36})/.exec(page.url())![1]!;
   // Des questions tirées des lignes lues (pas une liste générique) : la première, la marque de la tuile, est active.
-  await expect(assistant.getByText("J'ai préparé ta liste : 5 lignes. Il me manque 6 précisions. Tu peux répondre à plusieurs d'un coup, ou passer.")).toBeVisible();
+  await expect(assistant.getByText("J'ai préparé ta liste : 5 lignes. Il me manque 5 précisions. Tu peux répondre à plusieurs d'un coup, ou passer.")).toBeVisible();
   await expect(assistant.getByRole("group", { name: "Tuile romane canal rouge : marque ?" })).toBeVisible();
   // Une ligne déjà précise n'a pas de question (le liteau dit sa section).
   await expect(assistant.getByRole("group", { name: /^Liteau sapin 27x38/ })).toHaveCount(0);

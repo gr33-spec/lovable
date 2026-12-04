@@ -109,7 +109,9 @@ function donneesDe(ref: Referential, ouvrage: string, designation: string): Reco
     const labels = [...(p.textLabels ?? []), ...(/^developpe/.test(p.key) ? ["dev", "dev.", "developpe"] : []), ...(/^diametre/.test(p.key) ? ["ø", "diam", "diam.", "diametre"] : [])];
     for (const label of labels) {
       const l = normalizeText(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const m = new RegExp(`(?:^|[^a-z])${l}\\.?\\s*(?:de |: |:|= )?\\s*(\\d+(?:[.,]\\d+)?)\\s*(mm|cm|ml|m²|m2|m|%|°)?(?![a-z0-9])`).exec(text);
+      // « Crochet ardoise inox 90 mm » : des mots permis entre le mot et sa valeur (`labelGap`), jamais un nombre.
+      const ecart = p.labelGap ? `(?:\\s+[a-z]+){0,${p.labelGap}}` : "";
+      const m = new RegExp(`(?:^|[^a-z])${l}${ecart}\\.?\\s*(?:de |: |:|= )?\\s*(\\d+(?:[.,]\\d+)?)\\s*(mm|cm|ml|m²|m2|m|%|°)?(?![a-z0-9])`).exec(text);
       if (m && !out[p.key]) {
         const unit = m[2] ? UNITS[m[2]]! : p.unit;
         out[p.key] = `${m[1]!.replace(",", ".")} ${unit}`.trim();

@@ -42,6 +42,9 @@ function articlesQuiSuivent(ref: Referential, lignes: readonly LectureLigne[]): 
     if (!principal) continue;
     for (const s of w.slots.filter((x) => x.dicteAvec === true && x.key !== principal.key)) {
       if (out.some((l) => l.fournitures.some((f) => f.ouvrage === w.id && f.emplacement === s.key))) continue;
+      // Écrits sur une ligne gardée telle quelle (« Crochet ardoise inox 90 mm, 1250 pièces ») : déjà là, jamais deux fois.
+      const singulier = (t: string) => t.split(" ").map((m) => m.replace(/[sx]$/, "")).join(" ");
+      if (out.some((l) => l.fournitures.every((f) => f.ouvrage === null || f.ouvrage === w.id) && motsDeFamille(ref, s.family).some((k) => contient(singulier(motsDeLaFiche(l.designation)), singulier(k))))) continue;
       const i = out.findIndex((l) => l.fournitures.some((f) => f.ouvrage === w.id && f.emplacement === principal.key));
       if (i < 0 || POSE_AU_CLOU.test(motsDeLaFiche(out[i]!.designation))) continue;
       const l = out[i]!;
@@ -282,12 +285,14 @@ export function donneesEcrites(params: readonly ParamDef[], texte: string): Reco
     if (!/^(?:m|cm|mm)$/.test(p.unit) || !p.textLabels?.length) continue;
     const labels = p.textLabels.map(motsDeLaFiche).filter((x) => x.length > 1); // « ht 4,00 m » : deux lettres suffisent à un couvreur (banc du calcul, C07)
     const lus = new Set<string>();
+    // « Crochet ardoise inox 90 mm » : des mots permis entre le mot et sa valeur (`labelGap`), jamais un nombre.
+    const ecart = p.labelGap ? `(?: [a-z]+){0,${p.labelGap}}` : "";
     for (const label of labels) {
-      const re = new RegExp(`(?:^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} (?:de |d |: |= )?(\\d+(?:[.,]\\d+)?) ?(ml|m|cm|mm)(?= |$|[,.;)])`, "g");
+      const re = new RegExp(`(?:^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${ecart} (?:de |d |: |= )?(\\d+(?:[.,]\\d+)?) ?(ml|m|cm|mm)(?= |$|[,.;)])`, "g");
       for (const m of t.matchAll(re)) lus.add(`${m[1]!.replace(",", ".")} ${m[2] === "ml" ? "m" : m[2]}`);
       // « crochets de 11 » : une donnée qui se dit sans son unité au comptoir (`bareNumber`), dans ses bornes (`textRange`).
       if (p.bareNumber && p.textRange) {
-        const nu = new RegExp(`(?:^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} (?:de |d )(\\d+(?:[.,]\\d+)?)(?= |$|[,.;)])`, "g");
+        const nu = new RegExp(`(?:^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${ecart} (?:de |d )(\\d+(?:[.,]\\d+)?)(?= |$|[,.;)])`, "g");
         for (const m of t.matchAll(nu)) {
           const n = Number(m[1]!.replace(",", "."));
           if (n >= Number(p.textRange.min) && n <= Number(p.textRange.max)) lus.add(`${m[1]!.replace(",", ".")} ${p.unit}`);

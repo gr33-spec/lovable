@@ -86,6 +86,7 @@ async function shoot(page: Page, size: string, name: string) {
 for (const size of WIDTHS) {
   test(`responsive ${size.name} (${size.width} px) : du compte à la comparaison, rien ne déborde`, async ({ page }, info) => {
     test.skip(info.project.name !== "ordinateur", "Une passe par largeur suffit (les largeurs sont fixées ici).");
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: size.width, height: size.height });
 
     await page.goto("/connexion");
@@ -135,6 +136,14 @@ for (const size of WIDTHS) {
     // Plan « finition », bloc 5 (capture iPhone SE) : le suivi suit la liste tout de suite, jamais « Ta liste se prépare » au-dessus d'elle.
     await expect(page.getByRole("region", { name: "Suivi du chantier" })).toContainText(/Ta liste est (là|prête)/, { timeout: 5_000 });
     await shoot(page, size.name, "05-liste-des-fournitures");
+    // Reprise du 4 décembre 2026 (Greg) : crochets d'office et gouttière arrondie sont « à vérifier » ; l'envoi attend leur « Valider ».
+    const valider = list.getByRole("button", { name: /^Valider : / });
+    for (let i = 0; i < 20 && (await valider.count()) > 0; i++) {
+      const avant = await valider.count();
+      await valider.and(page.locator(":enabled")).first().click();
+      await expect.poll(() => valider.count(), { timeout: 15_000 }).toBeLessThan(avant);
+    }
+    await expect(valider).toHaveCount(0);
 
     await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
     const apercu = page.getByRole("dialog", { name: "À qui j'envoie ?" });

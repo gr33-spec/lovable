@@ -28,6 +28,16 @@ const jetonDe = async (page: Page, to: string) => {
 };
 
 /** Une liste validée, partie chez deux négoces qui ont chiffré par le lien (Cyan, le moins cher, et Bleu). */
+/** Greg, 4 décembre 2026 : des ardoises sans crochets écrits reçoivent leurs crochets d'office, avec leurs questions ; on y répond (premier bouton). */
+async function repondreATout(page: Page, id: string): Promise<void> {
+  type Q = { questions: { id: string; boutons: { valeur: string }[] }[] };
+  let current = (await apiJson<Q>(page, "GET", `/v1/quantitatifs/${id}`)).body;
+  for (let i = 0; i < 15 && current.questions.length > 0; i++) {
+    const question = current.questions[0]!;
+    current = (await apiJson<Q>(page, "POST", `/v1/quantitatifs/${id}/reponses`, { reponses: [{ question: question.id, valeur: question.boutons[0]?.valeur ?? "ok" }] })).body;
+  }
+}
+
 async function deuxReponses(page: Page): Promise<string> {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
     await page.getByRole("button", { name: "Passer le guide" }).click();
@@ -46,7 +56,8 @@ async function deuxReponses(page: Page): Promise<string> {
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { name: entreprise, address: "3 rue de la Gare, 22300 Lannion", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
 
   // La liste, validée, part chez deux négoces (le chemin de « Demander les prix à mes négoces »).
-  const q = await apiJson<{ projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32×22 Espagne 1er choix", quantite: "1000", unite: "pièces" }, { libelle: "Liteau sapin traité 27×38", quantite: "100", unite: "m" }] });
+  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32×22 Espagne 1er choix", quantite: "1000", unite: "pièces" }, { libelle: "Liteau sapin traité 27×38", quantite: "100", unite: "m" }] });
+  await repondreATout(page, q.body.id);
   const projectId = q.body.projetId;
   const { takeoff } = (await apiJson<{ takeoff: { id: string } }>(page, "GET", `/v1/projects/${projectId}/takeoff`)).body;
   expect((await apiJson(page, "POST", `/v1/takeoffs/${takeoff.id}/validate`)).status).toBe(200);
@@ -225,7 +236,8 @@ test("rappel de suivi à 7 jours : « Où en es-tu avec cette demande ? » sur l
   await page.getByRole("button", { name: "C'est compris" }).click();
   await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { name: entreprise, address: "3 rue de la Gare, 22300 Lannion", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
-  const q = await apiJson<{ projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32×22 Espagne 1er choix", quantite: "1000", unite: "pièces" }] });
+  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32×22 Espagne 1er choix", quantite: "1000", unite: "pièces" }] });
+  await repondreATout(page, q.body.id);
   const projectId = q.body.projetId;
   const { takeoff } = (await apiJson<{ takeoff: { id: string } }>(page, "GET", `/v1/projects/${projectId}/takeoff`)).body;
   expect((await apiJson(page, "POST", `/v1/takeoffs/${takeoff.id}/validate`)).status).toBe(200);

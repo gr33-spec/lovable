@@ -1109,7 +1109,7 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(calculerMaListe(page)).toHaveCount(0);
   // RÈGLE CHANGÉE (Greg, 18 novembre 2026) : plus de question oui / non sur les consommables ; ils se cochent à l'étape
   // « Suggestions » (jamais d'office). Avant : UNE question oui / non.
-  const posees = await repondreAuxQuestions(page, (q) => (/ardoise/i.test(q) ? "Espagne 1er choix" : /façonn/i.test(q) ? /Je commande façonné/ : null));
+  const posees = await repondreAuxQuestions(page, (q) => (/ardoise/i.test(q) && !/crochet/i.test(q) ? "Espagne 1er choix" : /façonn/i.test(q) ? /Je commande façonné/ : null));
   expect(posees.filter((q) => /^Consommables de pose/.test(q))).toHaveLength(0);
   // Jamais deux fois la même question.
   expect(new Set(posees).size).toBe(posees.length);
@@ -1994,7 +1994,7 @@ test("Autre : quand la bonne réponse n'est pas dans les boutons, elle s'écrit 
       return /^Je commande façonné/;
     }
     // Une qualité qui se nomme (l'ardoise) : la sienne s'écrit, et part telle quelle dans la désignation.
-    if (/^Quelle ardoise/.test(q)) {
+    if (/^(?:Quelle|Ton) ardoise/.test(q)) {
       await ecrireDansLaDiscussion(page, "Ardoise d'Angers");
       await expect(questions.getByText("Noté : Ardoise d'Angers.")).toBeVisible();
       return true;
@@ -2058,12 +2058,12 @@ test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poub
       await expect(boutons.getByRole("button", { name: "Je ne sais pas" })).toHaveCount(0);
       return /^Je commande façonné/;
     }
-    if (/^Quelle ardoise/.test(q) && !reprise) {
+    if (/^(?:Quelle|Ton) ardoise/.test(q) && !reprise) {
       // Toucher sa réponse la rouvre : la même question revient, telle quelle.
       reprise = true;
       await boutons.getByRole("button", { name: "Je ne sais pas", exact: true }).click();
       await questions.getByRole("button", { name: "Modifier ma réponse : Je ne sais pas" }).last().click();
-      await expect(boutons).toHaveAttribute("aria-label", /^Quelle ardoise/);
+      await expect(boutons).toHaveAttribute("aria-label", /^(?:Quelle|Ton) ardoise/);
       return "Je ne sais pas";
     }
     return null;
@@ -3421,7 +3421,7 @@ test("Rapport mensuel : le 1er du mois, l'artisan reçoit « ce mois : X chantie
   expect(r.body.envoyes).toBeGreaterThanOrEqual(1);
   await expect.poll(async () => (await emailsVers(page, email)).length).toBeGreaterThan(dejaRecus);
   const rapport = (await emailsVers(page, email)).at(-1)!;
-  expect(rapport.subject).toMatch(/^Ton mois d[e'’ ]+[a-zû]+ \d{4} avec Mobiiz : 1 chantier lu, 0 € économisés, 0 lot$/);
+  expect(rapport.subject).toMatch(/^Ton mois d[e'’ ]+[a-zéû]+ \d{4} avec Mobiiz : 1 chantier lu, 0 € économisés, 0 lot$/);
   expect(rapport.text).toContain("Ce mois : 1 chantier lu, 0 € économisés grâce au regroupement, 0 lot.");
   expect(rapport.text).toContain("Pas de lot ce mois-ci");
   expect(rapport.text).not.toMatch(/\bvous\b|\bvotre\b/i);
@@ -4418,7 +4418,7 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   // À faire : ce qui attend un geste, chaque bloc avec sa phrase.
   for (const bloc of ["Regroupements à négocier", "Artisans à relancer", "Les autres écrans"]) await expect(page.getByRole("heading", { name: bloc })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Négoces à vérifier/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Corrections proposées par les artisans/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Corrections et réponses proposées par les artisans/ })).toBeVisible();
   await page.getByRole("button", { name: /Essais qui finissent cette semaine/ }).click();
   await expect(page.getByText("Détail ouvert et noté au journal. Rien ne s'exporte.")).toBeVisible();
   // Chiffres : des titres de tous les jours.
@@ -4706,7 +4706,7 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
       return true;
     }
     // La qualité de l'ardoise n'a pas été dite : « Je ne sais pas » ne fait rien inventer.
-    if (/Quelle ardoise/.test(q)) return "Je ne sais pas";
+    if (/(?:Quelle|Ton) ardoise/.test(q)) return "Je ne sais pas";
     return null;
   });
   expect(posees.join(" | ")).toMatch(/agrafe ou à pointe/);
@@ -4738,7 +4738,7 @@ async function quantitatifALaVoix(page: Page, dictee: string) {
 
 test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'écran de la liste, avec de vrais boutons ; un toucher règle tout", async ({ page }) => {
   await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 avec une pente de 20°");
-  await repondreAuxQuestions(page, async (q) => (/Quelle ardoise/.test(q) ? "Je ne sais pas" : null));
+  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise/.test(q) ? "Je ne sais pas" : null));
   await calculerEtVoirMaListe(page);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 60_000 });
@@ -4766,7 +4766,7 @@ test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'é
 
 test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons dans la discussion, le bouton touché vaut sa modification", async ({ page }) => {
   await quantitatifALaVoix(page, "50 m² d'ardoise 32x22");
-  await repondreAuxQuestions(page, async (q) => (/Quelle ardoise/.test(q) ? "Je ne sais pas" : null));
+  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise/.test(q) ? "Je ne sais pas" : null));
   await lancerLeCalcul(page);
   const recap = page.getByRole("region", { name: "Récapitulatif" });
   await expect(recap).toBeVisible({ timeout: 60_000 });
