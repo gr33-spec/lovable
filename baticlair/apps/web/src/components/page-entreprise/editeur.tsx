@@ -35,7 +35,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
+import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
@@ -66,6 +66,7 @@ interface Reglages {
   photoDefaut: string | null;
   modele?: string | null;
   prestations: Prestation[];
+  titrePersonnalise?: string | null;
   accroche: string | null;
   presentation: string | null;
   telephone: string | null;
@@ -77,6 +78,7 @@ interface Reglages {
   creeeEn: number | null;
   certifications: string[];
   afficherAdresse: boolean;
+  masquerBadgeVerifie?: boolean;
   photosAccord: boolean;
   couvertureId: string | null;
   /** Le modèle d'avant le dernier changement (« Revenir au modèle précédent »). */
@@ -112,7 +114,7 @@ interface MaPage {
 }
 
 type Etat = "pret" | "enregistrement" | "enregistre" | "erreur";
-const CHAMPS_TEXTE = new Set<keyof Reglages>(["accroche", "presentation", "telephone", "zone", "horaires", "siteWeb", "lienGoogle", "prestations"]);
+const CHAMPS_TEXTE = new Set<keyof Reglages>(["titrePersonnalise", "accroche", "presentation", "telephone", "zone", "horaires", "siteWeb", "lienGoogle", "prestations"]);
 
 type Onglet = "modeles" | "couleurs" | "photos" | "prestations" | "chantiers" | "apropos" | "contact" | "publier";
 const ONGLETS: { id: Onglet; libelle: string; Icone: LucideIcon }[] = [
@@ -258,6 +260,8 @@ const ACTIONS_EDITION = [
   { id: "prestations", libelle: "Prestations", court: "Prestations", Icone: Wrench, cible: "#prestations h2" },
   { id: "apparence", libelle: "Apparence", court: "Apparence", Icone: Palette, cible: "" },
   { id: "chantiers", libelle: "Chantiers", court: "Chantiers", Icone: Hammer, cible: "#realisations h2" },
+  { id: "entete", libelle: "En-tête et logo", court: "En-tête", Icone: ImageIcon, cible: ".pe-entete .pe-marque" },
+  { id: "garanties", libelle: "Garanties", court: "Garanties", Icone: Check, cible: '[data-site="garanties"]' },
   { id: "apropos", libelle: "À propos", court: "À propos", Icone: UserRound, cible: "#a-propos h2" },
   { id: "contact", libelle: "Coordonnées", court: "Coordonnées", Icone: Phone, cible: "#contact h2" },
 ] as const;
@@ -360,7 +364,7 @@ function ApercuEditable({ contenu, champs, chantiers, statut, etatPublic, public
         <div
           ref={vitrine}
           data-testid="apercu-edition"
-          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white [transform:translateZ(0)] ${modifier ? "[&_#accueil_h1]:cursor-pointer [&_#accueil_[data-site=photo-accueil]]:cursor-pointer [&_#accueil_a[href^='tel:']]:cursor-pointer [&_#prestations_h2]:cursor-pointer [&_#realisations_h2]:cursor-pointer [&_#a-propos_h2]:cursor-pointer [&_#contact_h2]:cursor-pointer" : ""}`}
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white [transform:translateZ(0)] ${modifier ? "[&_#accueil_h1]:cursor-pointer [&_#accueil_[data-site=photo-accueil]]:cursor-pointer [&_#accueil_a[href^='tel:']]:cursor-pointer [&_#prestations_h2]:cursor-pointer [&_[data-site=garanties]]:cursor-pointer [&_#realisations_h2]:cursor-pointer [&_#a-propos_h2]:cursor-pointer [&_#contact_h2]:cursor-pointer" : ""}`}
           onClickCapture={(e) => {
             if (!(e.target instanceof Element)) return;
             const lien = e.target.closest("a");
@@ -995,6 +999,7 @@ export function EditeurMaPage() {
       // Greg, 29 novembre 2026 : sans chantier à lui, l'aperçu montre deux ou trois exemples de son métier, marqués
       // « Exemple » ; ils ne sont jamais publiés (le serveur ne les connaît pas).
       realisations: data.contenu.realisations.length ? data.contenu.realisations : realisationsExemple(data.contenu.metiers),
+      titrePersonnalise: vide(r.titrePersonnalise ?? null),
       accroche: vide(r.accroche),
       // Greg, 29 novembre 2026 : sans présentation à lui, l'aperçu montre un texte d'exemple de son métier, marqué « Exemple ».
       presentation: vide(r.presentation) ?? presentationExemple(data.contenu.metiers, vide(r.zone) ?? data.profil.zone),
@@ -1008,6 +1013,7 @@ export function EditeurMaPage() {
       engagements: r.engagements,
       creeeEn: r.creeeEn,
       certifications: r.certifications,
+      verifiee: data.profil.verifiee && !r.masquerBadgeVerifie,
       adressePostale: r.afficherAdresse ? data.profil.adressePostale : null,
       // La page privée n'a pas de logo public : l'aperçu lit celui du compte.
       logo: data.profil.logo ? `/v1/company/logo?v=${versionLogo}` : null,
@@ -1073,6 +1079,7 @@ export function EditeurMaPage() {
 
   const photoMiniature = contenu ? photoAccueil(contenu)?.variantes[0]?.webp : undefined;
 
+  const champTitre = <Champ label="Titre du site" valeur={r.titrePersonnalise ?? ""} onChange={(v) => changer("titrePersonnalise", v || null)} max={90} placeholder={titreAccueil({ ...contenu, titrePersonnalise: null })} aide="Laisse vide pour afficher automatiquement ton métier et ta ville." />;
   const champAccroche = <Champ label="Accroche" valeur={r.accroche ?? ""} onChange={(v) => changer("accroche", v || null)} max={data.choix.limites.accroche} placeholder={theme.accroche.replace("{zone}", contenu.zone ? ` à ${contenu.zone}` : "")} aide="Une phrase sous ton nom. Vide : ton métier et ta ville." />;
   const champTelephone = <Champ label="Téléphone" type="tel" inputMode="tel" valeur={r.telephone ?? ""} onChange={(v) => changer("telephone", v || null)} max={25} placeholder={data.profil.telephone ?? "06 12 34 56 78"} aide={data.profil.telephone ? "Vide : celui de ton profil, mis à jour tout seul." : "Le bouton « Appeler » apparaît avec un numéro."} />;
   const champZone = <Champ label="Zone d'intervention" valeur={r.zone ?? ""} onChange={(v) => changer("zone", v || null)} max={120} placeholder={data.profil.zone ?? "Lannion, Perros-Guirec, Trégor"} aide={data.profil.zone ? `Vide : ${data.profil.zone}, d'après ton profil.` : undefined} />;
@@ -1127,6 +1134,105 @@ export function EditeurMaPage() {
           <Trash2 size={14} aria-hidden="true" /> Retirer ma photo (la galerie reprend sa place)
         </button>
       ) : null}
+    </Bloc>
+  );
+
+  const blocGaranties = (
+    <Bloc titre="Tes garanties">
+      <span className="text-[14px] font-bold">Tes engagements</span>
+      <div className="flex flex-wrap gap-2">
+        {data.choix.engagements.map((c) => {
+          const coche = r.engagements.includes(c);
+          return (
+            <button key={c} type="button" aria-pressed={coche} onClick={() => changer("engagements", coche ? r.engagements.filter((x) => x !== c) : [...r.engagements, c])} className={`pressable min-h-11 rounded-full border-2 px-3 text-[14px] font-bold ${coche ? "border-accent bg-accent/20" : "border-line"}`}>
+              {coche ? "✓ " : ""}
+              {c}
+            </button>
+          );
+        })}
+      </div>
+      <span className="text-[14px] text-muted">Coche seulement ce que tu fais vraiment : ils s&apos;affichent en haut de ton site.</span>
+      <AnneeChamp valeur={r.creeeEn} onChange={(n) => changer("creeeEn", n)} />
+      <span className="text-[14px] font-bold">Certifications et assurances</span>
+      <div className="flex flex-wrap gap-2">
+        {[...new Set([...data.choix.certifications, ...r.certifications])].map((c) => {
+          const coche = r.certifications.includes(c);
+          return (
+            <button key={c} type="button" aria-pressed={coche} onClick={() => changer("certifications", coche ? r.certifications.filter((x) => x !== c) : [...r.certifications, c].slice(0, 10))} className={`pressable min-h-11 rounded-full border-2 px-3 text-[14px] font-bold ${coche ? "border-accent bg-accent/20" : "border-line"}`}>
+              {coche ? "✓ " : ""}
+              {c}
+            </button>
+          );
+        })}
+      </div>
+      {r.certifications.length < 10 ? (
+        <form className="flex flex-wrap gap-2" onSubmit={(event) => {
+          event.preventDefault();
+          const formulaire = event.currentTarget;
+          const valeur = String(new FormData(formulaire).get("certification") ?? "").trim();
+          if (!valeur || r.certifications.some((c) => c.toLowerCase() === valeur.toLowerCase())) return;
+          changer("certifications", [...r.certifications, valeur]);
+          formulaire.reset();
+        }}>
+          <input name="certification" placeholder="Ex. : Handibat" aria-label="Autre certification" maxLength={60} required className="min-h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[16px]" />
+          <button type="submit" className="pressable min-h-11 rounded-full border border-line px-3 text-[14px] font-bold">Ajouter</button>
+        </form>
+      ) : <p className="text-[14px] text-muted">Dix certifications et assurances au maximum.</p>}
+      <p className="text-[14px] text-muted">Indique uniquement les certifications et assurances que tu détiens et qui sont à jour.</p>
+      {data.profil.verifiee ? (
+        <Interrupteur actif={!r.masquerBadgeVerifie} onChange={(v) => changer("masquerBadgeVerifie", !v)} label="Afficher le badge Entreprise vérifiée" aide="Ce réglage concerne uniquement la vitrine." />
+      ) : (
+        <p className="text-[14px] text-muted">Le badge « Entreprise vérifiée » est réservé aux entreprises dont le SIRET a été vérifié.</p>
+      )}
+    </Bloc>
+  );
+
+  const blocLogo = (
+    <Bloc titre="Logo" aide="Le même que sur tes demandes de prix. Sans logo, tes initiales s'affichent.">
+      <div className="flex flex-wrap items-center gap-3">
+        {data.profil.logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/v1/company/logo?v=${versionLogo}`} alt="Logo actuel" className="size-16 rounded-xl border border-line bg-white object-contain" />
+        ) : (
+          <span className="flex size-16 items-center justify-center rounded-xl bg-[#1b2229] text-[18px] font-extrabold text-accent" aria-label="Sans logo : tes initiales">
+            {initiales(data.profil.nom)}
+          </span>
+        )}
+        <BoutonFichier
+          libelle={data.profil.logo ? "Changer le logo" : "Ajouter un logo"}
+          actif
+          onFichier={async (f) => {
+            try {
+              const { reduireImage } = await import("@/lib/reduire-image");
+              const blob = await reduireImage(f, 512, 0.9);
+              if (blob.size > 500_000) throw new Error("Logo trop lourd (500 Ko au plus).");
+              const form = new FormData();
+              form.append("file", blob, "logo.jpg");
+              await api("/v1/company/logo", { method: "PUT", body: form });
+              setVersionLogo((v) => v + 1);
+              setErreur(null);
+              await charger();
+              void rafraichirPagePublique();
+            } catch (err) {
+              setErreur((err as ApiError).phrase ?? (err as Error).message ?? "Le logo n'a pas été enregistré.");
+            }
+          }}
+        />
+        {data.profil.logo ? (
+          <button
+            type="button"
+            className="min-h-11 text-[14px] font-bold text-muted underline"
+            onClick={async () => {
+              if (!window.confirm("Retirer le logo ? Il disparaît aussi de tes demandes de prix.")) return;
+              await api("/v1/company/logo", { method: "DELETE" }).catch(() => undefined);
+              await charger();
+              void rafraichirPagePublique();
+            }}
+          >
+            Retirer le logo
+          </button>
+        ) : null}
+      </div>
     </Bloc>
   );
 
@@ -1242,52 +1348,7 @@ export function EditeurMaPage() {
     photos: (
       <>
         {blocCouverture()}
-        <Bloc titre="Logo" aide="Le même que sur tes demandes de prix. Sans logo, tes initiales s'affichent.">
-          <div className="flex flex-wrap items-center gap-3">
-            {data.profil.logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/v1/company/logo?v=${versionLogo}`} alt="Logo actuel" className="size-16 rounded-xl border border-line bg-white object-contain" />
-            ) : (
-              <span className="flex size-16 items-center justify-center rounded-xl bg-[#1b2229] text-[18px] font-extrabold text-accent" aria-label="Sans logo : tes initiales">
-                {initiales(data.profil.nom)}
-              </span>
-            )}
-            <BoutonFichier
-              libelle={data.profil.logo ? "Changer le logo" : "Ajouter un logo"}
-              actif
-              onFichier={async (f) => {
-                try {
-                  const { reduireImage } = await import("@/lib/reduire-image");
-                  const blob = await reduireImage(f, 512, 0.9);
-                  if (blob.size > 500_000) throw new Error("Logo trop lourd (500 Ko au plus).");
-                  const form = new FormData();
-                  form.append("file", blob, "logo.jpg");
-                  await api("/v1/company/logo", { method: "PUT", body: form });
-                  setVersionLogo((v) => v + 1);
-                  setErreur(null);
-                  await charger();
-                  void rafraichirPagePublique();
-                } catch (err) {
-                  setErreur((err as ApiError).phrase ?? (err as Error).message ?? "Le logo n'a pas été enregistré.");
-                }
-              }}
-            />
-            {data.profil.logo ? (
-              <button
-                type="button"
-                className="min-h-11 text-[14px] font-bold text-muted underline"
-                onClick={async () => {
-                  if (!window.confirm("Retirer le logo ? Il disparaît aussi de tes demandes de prix.")) return;
-                  await api("/v1/company/logo", { method: "DELETE" }).catch(() => undefined);
-                  await charger();
-                  void rafraichirPagePublique();
-                }}
-              >
-                Retirer le logo
-              </button>
-            ) : null}
-          </div>
-        </Bloc>
+        {blocLogo}
       </>
     ),
     prestations: (
@@ -1353,6 +1414,7 @@ export function EditeurMaPage() {
     apropos: (
       <>
         <Bloc titre="Tes textes">
+          {champTitre}
           {champAccroche}
           <Champ label="Présentation" multi valeur={r.presentation ?? ""} onChange={(v) => changer("presentation", v || null)} max={data.choix.limites.presentation} placeholder={theme.presentation} aide="Ta première phrase s'affiche dans une carte sous tes prestations, la suite dans « À propos »." />
           <Button
@@ -1395,48 +1457,7 @@ export function EditeurMaPage() {
           ) : null}
         </Bloc>
         <PhotoEquipe data={data} actif={photosOk} onErreur={setErreur} recharger={charger} />
-        <Bloc titre="Tes garanties">
-          <span className="text-[14px] font-bold">Tes engagements</span>
-          <div className="flex flex-wrap gap-2">
-            {data.choix.engagements.map((c) => {
-              const coche = r.engagements.includes(c);
-              return (
-                <button key={c} type="button" aria-pressed={coche} onClick={() => changer("engagements", coche ? r.engagements.filter((x) => x !== c) : [...r.engagements, c])} className={`pressable min-h-11 rounded-full border-2 px-3 text-[14px] font-bold ${coche ? "border-accent bg-accent/20" : "border-line"}`}>
-                  {coche ? "✓ " : ""}
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-          <span className="text-[14px] text-muted">Coche seulement ce que tu fais vraiment : ils s&apos;affichent en haut de ton site.</span>
-          <AnneeChamp valeur={r.creeeEn} onChange={(n) => changer("creeeEn", n)} />
-          <span className="text-[14px] font-bold">Certifications et assurances</span>
-          <div className="flex flex-wrap gap-2">
-            {[...new Set([...data.choix.certifications, ...r.certifications])].map((c) => {
-              const coche = r.certifications.includes(c);
-              return (
-                <button key={c} type="button" aria-pressed={coche} onClick={() => changer("certifications", coche ? r.certifications.filter((x) => x !== c) : [...r.certifications, c].slice(0, 10))} className={`pressable min-h-11 rounded-full border-2 px-3 text-[14px] font-bold ${coche ? "border-accent bg-accent/20" : "border-line"}`}>
-                  {coche ? "✓ " : ""}
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-          <input
-            placeholder="Autre (ex. : Handibat), puis Entrée"
-            aria-label="Autre certification"
-            maxLength={60}
-            className="min-h-12 rounded-xl border border-line bg-surface px-4 text-[16px]"
-            onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
-              e.preventDefault();
-              const v = e.currentTarget.value.trim();
-              if (v && !r.certifications.includes(v)) changer("certifications", [...r.certifications, v].slice(0, 10));
-              e.currentTarget.value = "";
-            }}
-          />
-          <span className="text-[14px] text-muted">Seulement ce que tu as vraiment, à jour : tu en es responsable. « Entreprise vérifiée » s&apos;ajoute tout seul quand ton SIRET est vérifié{data.profil.verifiee ? " (c'est le cas)" : ""}.</span>
-        </Bloc>
+        {blocGaranties}
       </>
     ),
     contact: (
@@ -1742,10 +1763,12 @@ export function EditeurMaPage() {
         <ApercuEditable
           contenu={contenu}
           champs={{
-            textes: <>{champZone}{champAccroche}</>,
+            textes: <>{champTitre}{champAccroche}{champZone}</>,
+            entete: <>{blocLogo}<Link href="/compte/entreprise" className="font-bold underline">Modifier le nom ou le métier dans Mon entreprise</Link></>,
             photo: blocCouverture(true),
             telephone: champTelephone,
             prestations: panneaux.prestations,
+            garanties: blocGaranties,
             apropos: panneaux.apropos,
             contact: panneaux.contact,
             apparence: <ApparenceEditable modeles={panneaux.modeles} couleurs={panneaux.couleurs} />,

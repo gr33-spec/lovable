@@ -82,6 +82,8 @@ export interface ModificationPage {
   creeeEn?: number | null;
   certifications?: string[];
   afficherAdresse?: boolean;
+  masquerBadgeVerifie?: boolean;
+  titrePersonnalise?: string | null;
 }
 
 export interface MessageContact {
@@ -209,6 +211,7 @@ export class PageEntrepriseService {
       nom: e.name,
       metierPrincipal: metiers[0] ?? "other",
       metiers,
+      titrePersonnalise: publie ? typeof publie.champs.titrePersonnalise === "string" ? publie.champs.titrePersonnalise : null : page.titrePersonnalise,
       accroche: page.accroche,
       presentation: page.presentation,
       zone: page.zone ?? e.profilPublic?.ville ?? villeDeLAdresse(e.address),
@@ -220,7 +223,7 @@ export class PageEntrepriseService {
       adressePostale: page.afficherAdresse ? (e.address?.trim() || null) : null,
       creeeEn: page.creeeEn,
       certifications: page.certifications,
-      verifiee: !!e.siretVerifieLe,
+      verifiee: !!e.siretVerifieLe && !(publie ? publie.champs.masquerBadgeVerifie === true : page.masquerBadgeVerifie),
       siret: e.siret?.replace(/\s/g, "") || null,
       couleur: page.couleur,
       couleurBoutons: page.couleurBoutons,
@@ -275,6 +278,7 @@ export class PageEntrepriseService {
         modele: modeleDe(page.modele).id,
         photoDefaut: page.photoDefaut,
         prestations: prestationsDe(page.prestations),
+        titrePersonnalise: page.titrePersonnalise,
         accroche: page.accroche,
         presentation: page.presentation,
         telephone: page.telephone,
@@ -286,6 +290,7 @@ export class PageEntrepriseService {
         creeeEn: page.creeeEn,
         certifications: page.certifications,
         afficherAdresse: page.afficherAdresse,
+        masquerBadgeVerifie: page.masquerBadgeVerifie === true,
         photosAccord: !!page.photosAccordLe,
         couvertureId: page.couvertureId,
         modelePrecedent: page.modelePrecedent,
@@ -429,6 +434,7 @@ export class PageEntrepriseService {
         .filter((x): x is Prestation => !!x.titre)
         .slice(0, LIMITES_PAGE.prestations);
     }
+    if (m.titrePersonnalise !== undefined) d.titrePersonnalise = nettoyer(m.titrePersonnalise?.replace(/\n/g, " "), 90);
     if (m.accroche !== undefined) d.accroche = nettoyer(m.accroche?.replace(/\n/g, " "), LIMITES_PAGE.accroche);
     if (m.presentation !== undefined) d.presentation = nettoyer(m.presentation, LIMITES_PAGE.presentation);
     if (m.telephone !== undefined) {
@@ -459,6 +465,7 @@ export class PageEntrepriseService {
         .slice(0, LIMITES_PAGE.certifications);
     }
     if (m.afficherAdresse !== undefined) d.afficherAdresse = m.afficherAdresse;
+    if (m.masquerBadgeVerifie !== undefined) d.masquerBadgeVerifie = m.masquerBadgeVerifie ? true : null;
     if (Object.keys(d).length) await this.prisma.pageEntreprise.update({ where: { companyId: page.companyId }, data: d });
     if (m.visible === true) return this.publier(t);
     return this.maPage(t);

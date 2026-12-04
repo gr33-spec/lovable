@@ -93,7 +93,7 @@ export function preparerSite(c: ContenuPage, apercu: boolean, annee: number) {
   const preuves = preuvesCourtes(c, annee);
   const titre = titreAccueil(c);
   // « Couvreur à Lannion » : le métier en blanc, « à Lannion » en jaune dessous (maquette de Greg, 17 novembre 2026).
-  const coupure = titre.indexOf(" à ");
+  const coupure = c.titrePersonnalise ? -1 : titre.indexOf(" à ");
   const titreHaut = coupure > 0 ? titre.slice(0, coupure) : titre;
   // « à » jamais seul sur sa ligne : il reste collé à la ville.
   const titreBas = coupure > 0 ? titre.slice(coupure + 1).replace(" ", "\u00a0") : null;

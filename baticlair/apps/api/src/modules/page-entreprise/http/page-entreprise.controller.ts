@@ -30,6 +30,7 @@ const corpsReglages = z.object({
   modele: z.string().max(30).nullable().optional(),
   photoDefaut: z.string().max(40).nullable().optional(),
   prestations: z.array(z.object({ titre: z.string().max(200), texte: z.string().max(600).nullish() })).max(12).optional(),
+  titrePersonnalise: texte(90),
   accroche: texte(90),
   presentation: texte(900),
   telephone: texte(25),
@@ -41,6 +42,7 @@ const corpsReglages = z.object({
   creeeEn: z.number().int().nullable().optional(),
   certifications: z.array(z.string().max(120)).max(20).optional(),
   afficherAdresse: z.boolean().optional(),
+  masquerBadgeVerifie: z.boolean().optional(),
 });
 const corpsAdresse = z.object({ adresse: z.string().trim().min(1).max(80) });
 const corpsTitre = z.object({ titre: z.string().max(200) });
@@ -99,6 +101,8 @@ export class MaPageController {
       ...(b.creeeEn !== undefined ? { creeeEn: b.creeeEn } : {}),
       ...(b.certifications !== undefined ? { certifications: b.certifications } : {}),
       ...(b.afficherAdresse !== undefined ? { afficherAdresse: b.afficherAdresse } : {}),
+      ...(b.titrePersonnalise !== undefined ? { titrePersonnalise: b.titrePersonnalise } : {}),
+      ...(b.masquerBadgeVerifie !== undefined ? { masquerBadgeVerifie: b.masquerBadgeVerifie } : {}),
     });
   }
 

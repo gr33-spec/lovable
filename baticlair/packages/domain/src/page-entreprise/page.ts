@@ -109,6 +109,7 @@ export interface ContenuPage {
   nom: string;
   metierPrincipal: string;
   metiers: string[];
+  titrePersonnalise?: string | null;
   accroche: string | null;
   presentation: string | null;
   zone: string | null;
@@ -198,7 +199,8 @@ export function decouperPresentation(presentation: string | null | undefined): {
 }
 
 /** Le GRAND TITRE de l'accueil : le métier et la ville (« Couvreur à Lannion ») ; le nom de l'entreprise vient dessous. */
-export function titreAccueil(c: Pick<ContenuPage, "metierPrincipal" | "zone">): string {
+export function titreAccueil(c: Pick<ContenuPage, "metierPrincipal" | "zone" | "titrePersonnalise">): string {
+  if (c.titrePersonnalise) return c.titrePersonnalise;
   const theme = themeDuMetier(c.metierPrincipal);
   const ville = villeDeLaZone(c.zone);
   return ville ? `${theme.nom} à ${ville}` : theme.nom;
@@ -436,7 +438,7 @@ export type { ThemeMetier, Prestation };
  * de l'éditeur, même ceux qu'un modèle n'affiche pas (rien ne se perd en changeant de modèle).
  */
 export const CHAMPS_PUBLIES = [
-  "couleur", "couleurBoutons", "modele", "photoDefaut", "prestations", "accroche", "presentation", "telephone", "zone", "horaires", "siteWeb", "lienGoogle", "engagements", "creeeEn", "certifications", "afficherAdresse", "couvertureId",
+  "couleur", "couleurBoutons", "modele", "photoDefaut", "prestations", "accroche", "presentation", "telephone", "zone", "horaires", "siteWeb", "lienGoogle", "engagements", "creeeEn", "certifications", "afficherAdresse", "couvertureId", "masquerBadgeVerifie", "titrePersonnalise",
 ] as const;
 export type ChampPublie = (typeof CHAMPS_PUBLIES)[number];
 
