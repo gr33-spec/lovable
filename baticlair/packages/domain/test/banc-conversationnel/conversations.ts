@@ -126,7 +126,7 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C07",
     titre: "Fautes de dictée, puis « la gouttière fait 18 m »",
     entree: { voix: "60 m² de tuiles, une goutière de 33 sur 15 mètres avec crocher sur chevrons, deux descentes de 5 mètres" },
-    tours: [{ dit: "la goutière fait 18 mètres", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "18", unite: "ml" }], doute: null }, compris: "Compris : « Gouttière de 33 avec crochet sur chevrons » : 18 m au lieu de 15 m." }],
+    tours: [{ dit: "la goutière fait 18 mètres", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "18", unite: "ml" }], doute: null }, compris: "Compris : gouttière de 33 avec crochet sur chevrons : 18 m au lieu de 15 m." }],
     direct: { entree: { voix: "60 m² de tuiles, une gouttière de 33 sur 18 mètres avec crochet sur chevrons, deux descentes de 5 mètres" } },
     attendu: [
       "Tuiles HP10 = 642 pièces",
@@ -171,7 +171,7 @@ export const CONVERSATIONS: Conversation[] = [
         },
         compris: "Tu as déjà 50 m² pour « Ardoise 32x22 » : c'est 20 m² en plus, ou à la place ?",
       },
-      { dit: "En plus (70 m² en tout)", ia: { modifications: [], doute: null }, compris: "Compris : « Ardoise 32x22 » : 70 m² au lieu de 50 m²." },
+      { dit: "En plus (70 m² en tout)", ia: { modifications: [], doute: null }, compris: "Compris : ardoise 32x22 : 70 m² au lieu de 50 m²." },
     ],
     direct: { entree: { texte: "70 m² d'ardoise 32x22" } },
     attendu: [
@@ -221,7 +221,7 @@ export const CONVERSATIONS: Conversation[] = [
     entree: { devis: [{ designation: "Couverture en ardoises naturelles 32x22", quantite: "90", unite: "m²" }, { designation: "Noue en zinc", quantite: "6", unite: "ml" }] },
     tours: [
       { dit: "ajoute 2 chatières", ia: { modifications: [{ type: "ajouter", texte: "2 chatières" }], doute: null }, compris: "Compris : j'ajoute « 2 chatières »." },
-      { dit: "je me suis trompé c'est 100 m² pas 90", ia: { modifications: [{ type: "mesure", element: "1", quantite: "100", unite: "m²" }], doute: null }, compris: "Compris : « Couverture en ardoises naturelles 32x22 » : 100 m² au lieu de 90 m²." },
+      { dit: "je me suis trompé c'est 100 m² pas 90", ia: { modifications: [{ type: "mesure", element: "1", quantite: "100", unite: "m²" }], doute: null }, compris: "Compris : couverture en ardoises naturelles 32x22 : 100 m² au lieu de 90 m²." },
     ],
     direct: { entree: { devis: [{ designation: "Couverture en ardoises naturelles 32x22", quantite: "100", unite: "m²" }, { designation: "Noue en zinc", quantite: "6", unite: "ml" }, { designation: "Chatières", quantite: "2", unite: "u" }] } },
     attendu: [
@@ -314,7 +314,7 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C20",
     titre: "« 54 m² d'ardoise avec une gouttière de 25 sur 10 mètres » : deux ouvrages, chacun sa mesure",
     entree: { voix: "54 m² d'ardoise 32x22 avec une gouttière de 25 sur 10 mètres" },
-    tours: [{ dit: "en fait la gouttière fait 12 mètres", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "12", unite: "ml" }], doute: null }, compris: "Compris : « Gouttière de 25 » : 12 m au lieu de 10 m." }],
+    tours: [{ dit: "en fait la gouttière fait 12 mètres", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "12", unite: "ml" }], doute: null }, compris: "Compris : gouttière de 25 : 12 m au lieu de 10 m." }],
     direct: { entree: { voix: "54 m² d'ardoise 32x22, une gouttière de 25 sur 12 mètres" } },
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 258 pièces",
@@ -327,7 +327,7 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C21",
     titre: "« En fait c'est 54 m² pas 50 » : la surface corrigée, jamais redemandée",
     entree: { texte: "50 m² d'ardoise 32x22" },
-    tours: [{ dit: "en fait c'est 54 m² pas 50", ia: { modifications: [{ type: "mesure", element: "voix:1", quantite: "54", unite: "m²" }], doute: null }, compris: "Compris : « Ardoise 32x22 » : 54 m² au lieu de 50 m²." }],
+    tours: [{ dit: "en fait c'est 54 m² pas 50", ia: { modifications: [{ type: "mesure", element: "voix:1", quantite: "54", unite: "m²" }], doute: null }, compris: "Compris : ardoise 32x22 : 54 m² au lieu de 50 m²." }],
     direct: { entree: { texte: "54 m² d'ardoise 32x22" } },
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 200 pièces",
@@ -352,7 +352,7 @@ export const CONVERSATIONS: Conversation[] = [
     id: "C23",
     titre: "« Mets 3 chatières » : la mesure de l'élément dit, le moteur recalcule",
     entree: { voix: "50 m² d'ardoise 32x22 et deux chatières" },
-    tours: [{ dit: "mets 3 chatières", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "3", unite: "u" }], doute: null }, compris: "Compris : « Chatières » : 3 u au lieu de 2 u." }],
+    tours: [{ dit: "mets 3 chatières", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "3", unite: "u" }], doute: null }, compris: "Compris : chatières : 3 au lieu de 2." }],
     direct: { entree: { voix: "50 m² d'ardoise 32x22 et trois chatières" } },
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 037 pièces",

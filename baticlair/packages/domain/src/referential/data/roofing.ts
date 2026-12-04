@@ -1665,7 +1665,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.04-96",
+  version: "roofing-2026.12.04-97",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -4662,7 +4662,10 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "poids_zinc", label: "Poids du zinc posé", unit: "kg/m2", formula: "si(epaisseur_zinc >= regle.seuil_080, regle.poids_080, si(epaisseur_zinc >= regle.seuil_070, regle.poids_070, regle.poids_065))", shown: true, source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
         { key: "largeur_pan", label: "Largeur du pan", unit: "m", formula: "surface / longueur_rampant", shown: true, source: F, verification: FOUNDER_DOC, version: 1 },
         { key: "longueur_faitage_jd", label: "Longueur du faîtage", unit: "m", formula: "largeur_pan / nb_pans", source: F, verification: FOUNDER_DOC, version: 1 },
-        { key: "nb_bacs", label: "Nombre de bacs", unit: "u", formula: "arrondi_sup(largeur_pan / entraxe_joints)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
+        // Faux couvreur G1-r9 (4 décembre 2026) : un bac va de l'égout au faîtage d'UN pan, il ne passe jamais sur l'autre ;
+        // les bacs se comptent donc pan par pan, arrondis au-dessus sur chaque pan (comme les plaques du bac acier, même
+        // fiche). Avant : sur la largeur des deux pans additionnés (2 × 17 m → 59 bacs au lieu de 2 × 30).
+        { key: "nb_bacs", label: "Nombre de bacs", unit: "u", formula: "nb_pans * arrondi_sup(largeur_pan / nb_pans / entraxe_joints)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 2 },
         { key: "longueur_bac", label: "Longueur de bobine par bac", unit: "m", formula: "longueur_rampant + regle.surlongueur_bac", source: F, verification: FOUNDER_REPLY, version: 1 },
         // Un bac commandé façonné : le rampant (partagé en longueurs de 10 m au plus au-delà) + la surlongueur (§50.7).
         { key: "longueur_bac_commande", label: "Longueur d'un bac commandé", unit: "m", formula: "si(longueur_rampant > regle.rampant_max_bac, longueur_rampant / arrondi_sup(longueur_rampant / regle.rampant_max_bac), longueur_rampant) + regle.surlongueur_bac", source: F, verification: FOUNDER_REPLY, version: 1 },
@@ -4719,7 +4722,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "bac",
           // Commandé façonné ; au-delà de 10 m de rampant, seulement si l'artisan veut des bacs en plusieurs longueurs.
           when: "si(faconnage >= 2, si(longueur_rampant > regle.rampant_max_bac, si(bacs_longs >= 2, 1, 0), 1), 0)",
-          formula: "arrondi_sup(largeur_pan / entraxe_joints) * si(longueur_rampant > regle.rampant_max_bac, arrondi_sup(longueur_rampant / regle.rampant_max_bac), 1)",
+          formula: "nb_bacs * si(longueur_rampant > regle.rampant_max_bac, arrondi_sup(longueur_rampant / regle.rampant_max_bac), 1)",
           unit: "u",
           core: true,
           exclusions: "Un pan rectangulaire ; chaque bac fait la longueur du rampant, ou 10 m au plus avec jonction transversale au-delà. Hors bandes d'égout, de rive, de faîtage et de noue.",

@@ -252,7 +252,7 @@ export class QuantitatifsService {
     // La même vue que l'écran (Greg, 30 novembre 2026) : le lieu du chantier, et la commune demandée quand il manque.
     const lieu = await this.takeoffs.faitsDuLieu(tenant, row.projectId);
     const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { extraFacts: lieu, demanderLaCommune: true });
-    let tour = nouveauTour(fiche);
+    let tour = nouveauTour(fiche, texte);
     const appels: { outil: string; entree: unknown; resultat: string }[] = [];
     const fil = filDeLaConversation(enregistree.donnees);
     const e = calc(fiche);

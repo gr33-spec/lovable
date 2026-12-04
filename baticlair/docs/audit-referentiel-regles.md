@@ -1,6 +1,6 @@
 # Audit du référentiel couverture : une règle, une section, un test
 
-Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.04-96`.
+Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.04-97`.
 
 251 règles de calcul : 102 constantes, 8 tables, 30 valeurs intermédiaires, 111 besoins. Règles sans test qui les cite : 4.
 
@@ -172,7 +172,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Valeur intermédiaire | `ml_zinc` | `nb_cheminees * perimetre_cheminee * regle.coef_abergement` | §7 | abergement-cheminee | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
 | Valeur intermédiaire | `ml_zinc` | `longueur_cheneau * regle.marge_zinc_lineaire` | §7, §36 | cheneau-encaisse | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
 | Valeur intermédiaire | `nb_bacs` | `arrondi_sup(largeur_pan / entraxe_tasseaux)` | §7 | couverture-zinc-tasseaux | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
-| Valeur intermédiaire | `nb_bacs` | `arrondi_sup(largeur_pan / entraxe_joints)` | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
+| Valeur intermédiaire | `nb_bacs` | `nb_pans * arrondi_sup(largeur_pan / nb_pans / entraxe_joints)` | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
 | Valeur intermédiaire | `nb_rangs` | `nb_bacs - 1 + nb_rives_tasseau` | §7 | couverture-zinc-tasseaux | zinc-a-tasseaux.test.ts |
 | Valeur intermédiaire | `poids_zinc` | `si(epaisseur_zinc >= regle.seuil_080, regle.poids_080, si(epaisseur_zinc >= regle.seuil_070, regle.poids_070, regle.poids_065))` | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
 | Valeur intermédiaire | `poids_zinc_plat` | `si(epaisseur_zinc >= regle.seuil_080, regle.poids_plat_080, si(epaisseur_zinc >= regle.seuil_070, regle.poids_plat_070, regle.poids_plat_065))` | §7, §25 | bandes-zinc, abergement-cheminee | dernier-recours.test.ts (par §7, §25), joint-debout.test.ts (par §7, §25), lecture-de00000071.test.ts (par §7, §25) |
@@ -286,7 +286,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Besoin | `volet-fenetre-toit` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
 | Besoin | `voliges` | `surface` | §7 | voligeage | ce-que-voit-l-artisan.test.ts, couverture-regions.test.ts, joint-debout.test.ts, pliage-une-reponse-pour-le-devis.test.ts, rampant-long-panneaux-habitudes.test.ts, sessions-groupees.test.ts, six-reponses-sur-six.test.ts, voligeage.test.ts, demande-de-devis-45.test.ts |
 | Besoin | `voliges-joint-debout` | `surface` | §36.4 | couverture-zinc-joint-debout | rampant-long-panneaux-habitudes.test.ts |
-| Besoin | `zinc-bacs` | `arrondi_sup(largeur_pan / entraxe_joints) * si(longueur_rampant > regle.rampant_max_bac, arrondi_sup(longueur_rampant / regle.rampant_max_bac), 1)` | §7, §36 | couverture-zinc-joint-debout | rampant-long-panneaux-habitudes.test.ts |
+| Besoin | `zinc-bacs` | `nb_bacs * si(longueur_rampant > regle.rampant_max_bac, arrondi_sup(longueur_rampant / regle.rampant_max_bac), 1)` | §7, §36 | couverture-zinc-joint-debout | rampant-long-panneaux-habitudes.test.ts |
 | Besoin | `zinc-bobine-tasseaux` | `nb_bacs * longueur_bac * si(epaisseur_zinc >= regle.seuil_070, 1, 1)` | §7 | couverture-zinc-tasseaux | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
 | Besoin | `zinc-bobines` | `nb_bacs * longueur_bac * si(epaisseur_zinc >= regle.seuil_070, 1, 1)` | §7, §36 | couverture-zinc-joint-debout | rampant-long-panneaux-habitudes.test.ts, surlongueur-et-bache.test.ts, test-du-fournisseur.test.ts |
 | Besoin | `zinc-bobines-littoral` | `nb_bacs * longueur_bac * si(epaisseur_zinc >= regle.seuil_070, 1, 1)` | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |

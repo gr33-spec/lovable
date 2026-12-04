@@ -159,10 +159,12 @@ export interface TourDuCerveau {
   recalcul: boolean;
   /** Le tour a expliqué un article (outil « expliquer ») : sa réponse peut citer les étapes du calcul. */
   explique?: boolean;
+  /** La phrase de l'artisan de ce tour : un chiffre qu'elle dit et qu'une question de Mobiiz départage. */
+  phrase?: string;
 }
 
-export function nouveauTour(fiche: FicheDeChantier): TourDuCerveau {
-  return { fiche, modifications: [], refus: [], question: null, recalcul: false };
+export function nouveauTour(fiche: FicheDeChantier, phrase?: string): TourDuCerveau {
+  return { fiche, modifications: [], refus: [], question: null, recalcul: false, ...(phrase ? { phrase } : {}) };
 }
 
 const n = (t: string) => normalizeText(t);
@@ -397,7 +399,13 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       if (deja) return refuser(`« ${deja.libelle} » est déjà dit : ${deja.valeur}. Ne la redemande pas.`);
       const mesure = cible ? vue.elements.find((x) => x.id === cible.replace(/^\[|\]$/g, "") && x.quantite) : undefined;
       if (mesure) return refuser(`la mesure de « ${mesure.mots} » est déjà donnée : ${mesure.quantite} ${u(mesure.unite)}.`);
-      const duMoteur = questionsDuMoteur(ec.purchase).find((q) => q.id === cible || `engine:${q.id}` === cible || n(q.texte) === n(e.data.question));
+      // Faux couvreur G1-r9 (4 décembre 2026) : « Tes 17 m, c'est le rampant ou la largeur du toit ? » était refusée parce que
+      // le moteur demande le rampant ; le modèle l'écrivait alors dans sa réponse, sans boutons, et l'écran posait ses
+      // questions en même temps. Une question à boutons qui départage un chiffre dit par l'artisan est un vrai doute : elle
+      // passe, et l'écran attend sa réponse.
+      const chiffresDits = new Set((tour.phrase ?? "").match(/\d+(?:[.,]\d+)?/g)?.map((x) => x.replace(",", ".")) ?? []);
+      const departage = e.data.boutons.length >= 2 && (e.data.question.match(/\d+(?:[.,]\d+)?/g) ?? []).some((x) => chiffresDits.has(x.replace(",", ".")));
+      const duMoteur = departage ? undefined : questionsDuMoteur(ec.purchase).find((q) => q.id === cible || `engine:${q.id}` === cible || n(q.texte) === n(e.data.question));
       if (duMoteur) return refuser(`c'est une question du moteur (« ${duMoteur.texte} ») : l'écran la pose avec ses boutons, ne la pose pas.`);
       // Une question qui redemande une surface ou une longueur déjà dite, même sans le dire.
       if (/\b(?:surface|combien de m2|combien de metres? carres?)\b/.test(n(e.data.question)) && vue.elements.some((x) => x.unite === "m²" && x.quantite)) return refuser("une surface est déjà donnée dans la fiche : ne la redemande pas.");

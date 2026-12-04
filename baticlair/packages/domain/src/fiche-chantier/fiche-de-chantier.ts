@@ -385,6 +385,8 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
       ajoutDit = true;
       return [`j'ajoute ${renommesNeufs.map((x) => `« ${x} »`).join(", ")}`];
     }
+    // Faux couvreur G1-r9 : une surface dite en même temps que la mesure de la couverture, à la même valeur, ne se redit pas.
+    if (m.type === "donnee" && /(?:^|:)surface$/.test(m.cle) && mods.some((x) => x.type === "mesure" && /^m(?:²|2)$/.test(x.unite ?? "") && Number(x.quantite.replace(",", ".")) === Number(m.valeur.replace(",", ".")))) return [];
     return [morceau(m)];
   });
   return `Compris : ${morceaux.join(", ")}. Je recalcule.`;
@@ -403,13 +405,18 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
         const avant = d?.brute && Number.isNaN(Number(d.brute)) ? (n(d.brute) !== n(m.valeur) ? ` au lieu de ${dire(d.brute)}` : "") : d?.brute && Number(d.brute) !== Number(m.valeur) ? ` au lieu de ${dire(d.brute)}` : "";
         if (d && d.choix.length === 0 && d.def.textValues?.some((t) => t.value === m.valeur)) return minuscule(d.libelle);
         if (d?.nom === "zone") return `chantier ${dire(m.valeur)}${avant ? ` (et non ${dire(d.brute!)})` : ""}`;
-        return `${minuscule(nomCourt(d?.libelle ?? m.cle))} ${valeur}${avant}`;
+        // « pans Deux pans » (faux couvreur G1-r9) : un bouton qui nomme déjà sa donnée se dit seul, « deux pans ».
+        const nom = minuscule(nomCourt(d?.libelle ?? m.cle));
+        if (n(valeur).includes(n(nom))) return `${minuscule(valeur)}${avant}`;
+        return `${nom} ${valeur}${avant}`;
       }
       case "mesure": {
         const e = vue.elements.find((x) => x.id === m.element);
-        const u = (x: string | null) => (x === "ml" ? "m" : (x ?? ""));
-        const avant = e?.quantite ? ` au lieu de ${e.quantite.replace(".", ",")} ${u(e.unite)}` : "";
-        return `« ${e?.mots ?? "l'article"} » : ${m.quantite.replace(".", ",")} ${u(m.unite)}${avant}`.replace(/\s+/g, " ");
+        const u = (x: string | null) => (x === "ml" ? "m" : x === "u" ? "" : (x ?? ""));
+        // La surface donnée à l'écran (« 200 m² ») que la mesure remplace se dit ici, une fois : « 204 m² au lieu de 200 m² ».
+        const surfaceAvant = !e?.quantite && /^m(?:²|2)$/.test(m.unite ?? "") ? vue.donnees.find((d) => d.nom === "surface" && d.brute && Number(d.brute) !== Number(m.quantite.replace(",", "."))) : undefined;
+        const avant = e?.quantite ? ` au lieu de ${e.quantite.replace(".", ",")} ${u(e.unite)}` : surfaceAvant ? ` au lieu de ${surfaceAvant.brute!.replace(".", ",")} m²` : "";
+        return `${minuscule(e?.mots ?? "l'article")} : ${m.quantite.replace(".", ",")} ${u(m.unite)}${avant}`.replace(/\s+/g, " ").trim();
       }
       case "mots": {
         const e = vue.elements.find((x) => x.id === m.element);

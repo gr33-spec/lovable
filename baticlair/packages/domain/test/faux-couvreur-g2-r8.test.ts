@@ -124,4 +124,45 @@ describe("faux couvreur G2, passage 8", () => {
     const texte = "Ton faîtage est en bande zinc sur 17 m, donc pas de faîtières : tu le plies dans tes 5 feuilles de zinc, avec 51 pattes. Si tu veux des faîtières à la place, dis-le-moi.";
     expect(reponseConforme(texte, { ...tour, modifications: [], explique: true }, p, "Ok pour le 32x22. Et les faîtières, je les vois pas dans la liste ?")).toBe(texte);
   });
+
+  it("G1-r9 : « Tes 17 m, c'est le rampant ou la largeur ? » départage un chiffre dit : la question passe, même si le moteur demande le rampant", () => {
+    const { tour: t0 } = jouer(nouveauTour(vide(), "un chantier en zingue naturel joint debout environ 17 m"), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "204", unite: "m²" }] }]]);
+    const { tour, resultats } = jouer(t0, [["poser_question", { question: "Tes 17 m, c'est la longueur du rampant ou la largeur du toit ?", boutons: ["Longueur du rampant", "Largeur du toit"], donnee: "param:longueur_rampant" }]]);
+    expect(resultats[0]).toMatch(/^FAIT/);
+    expect(tour.question?.boutons.map((b) => b.label)).toEqual(["Longueur du rampant", "Largeur du toit"]);
+    // Sans chiffre dit, la question du moteur reste à l'écran.
+    const q = calc(t0.fiche).purchase.questions.find((x) => x.question)!.question!;
+    const { resultats: r2 } = jouer(nouveauTour(t0.fiche, "un chantier en zinc joint debout"), [["poser_question", { question: q.text, boutons: ["A", "B"], donnee: q.key }]]);
+    expect(r2[0]).toMatch(/REFUSÉ/);
+  });
+
+  it("G1-r9 : « deux pans », jamais « pans Deux pans » ; la mesure sans guillemets, la surface de l'écran dite une fois (204 m² au lieu de 200 m²)", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout" }] }]]);
+    // La surface répondue à l'écran (« Surface du toit ? → 200 m² ») est une donnée de la vue, comme dans le serveur.
+    const base = vueDeLaFiche(ref, tour.fiche, calc(tour.fiche));
+    const vue = { ...base, donnees: [...base.donnees.filter((d) => d.nom !== "surface"), { cle: "param:surface", nom: "surface", libelle: "Surface de toiture", brute: "200", valeur: "200 m²", unite: "m2", choix: [], origine: "dite", def: {} }] } as unknown as VueDeFiche;
+    const id = vue.elements[0]!.id;
+    const p = phraseDeCompris(vue, [
+      { type: "donnee", cle: "param:nb_pans", valeur: "2" },
+      { type: "donnee", cle: "param:longueur_rampant", valeur: "6" },
+      { type: "mesure", element: id, quantite: "204", unite: "m²" },
+      { type: "donnee", cle: "param:surface", valeur: "204" },
+    ]);
+    expect(p).not.toMatch(/pans Deux pans|«/);
+    expect(p).toMatch(/deux pans/);
+    expect(p, p).toMatch(/couverture zinc naturel joint debout : 204 m² au lieu de 200 m²/);
+    expect(p.match(/204 m²/g)).toHaveLength(1);
+  });
+
+  it("G1-r9 : les bacs d'un joint debout se comptent pan par pan (2 pans de 17 m : 2 × 30, jamais 59)", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "204", unite: "m²" }] }], ["modifier_fiche", { modifications: [
+      { type: "donnee", cle: "param:nb_pans", valeur: "2" },
+      { type: "donnee", cle: "param:longueur_rampant", valeur: "6" },
+      { type: "donnee", cle: "param:faconnage", valeur: "2" },
+      { type: "donnee", cle: "param:largeur_bobine", valeur: "650" },
+    ] }]]);
+    const p = calc(tour.fiche).purchase;
+    const bacs = p.toBuy.find((b) => /bacs?\b/i.test(b.quantity ?? ""));
+    expect(bacs?.quantity, JSON.stringify(p.toBuy.map((b) => [b.label, b.quantity]))).toBe("60 bacs");
+  });
 });
