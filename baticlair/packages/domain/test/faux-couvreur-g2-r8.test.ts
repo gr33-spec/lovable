@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { referentialFor } from "../src/index.js";
-import { calculerLaFiche, ficheDe, phraseDeCompris, type FicheDeChantier, type VueDeFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
+import { calculerLaFiche, ficheDe, phraseDeCompris, vueDeLaFiche, type FicheDeChantier, type VueDeFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
 import { executerOutil, nouveauTour, reponseConforme, type TourDuCerveau } from "../src/cerveau/cerveau.js";
 import { applyPurchaseOverrides } from "../src/trust/purchase-view.js";
 
@@ -65,5 +65,23 @@ describe("faux couvreur G2, passage 8", () => {
     expect(r).not.toMatch(/2272|116,38/);
     expect(r).toMatch(/^Compris : j'ajoute les faîtières\. Ardoise/);
     expect(r).toMatch(/Le compte exact arrive dans ta liste/);
+  });
+
+  it("G2-r10 : ce que la réponse dit déjà (« 4 longueurs ») ne se redit pas dans « Dans ta liste »", () => {
+    const avant = nouveauTour(vide());
+    const vue = vueDeLaFiche(ref, avant.fiche);
+    const { tour } = jouer(avant, [["modifier_fiche", { modifications: [{ type: "element", mots: "gouttière zinc dév. 25", quantite: "12", unite: "ml" }] }]]);
+    const p = calc(tour.fiche).purchase;
+    const g = p.toBuy.find((b) => /^Gouttière/.test(b.label))!;
+    const r = reponseConforme(`Bien vu, j'ajoute ta gouttière : ${g.quantity}.`, tour, p, "ajoute la gouttière de 12 m", { vue, purchase: calc(avant.fiche).purchase });
+    expect(r).not.toMatch(/Dans ta liste/);
+  });
+
+  it("G2-r10 : « pourquoi quatre longueurs ? » s'explique par la règle du code, jamais par un motif du modèle", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "gouttière zinc dév. 25", quantite: "12", unite: "ml" }] }]]);
+    const p = calc(tour.fiche).purchase;
+    const r = reponseConforme("J'en prévois une de plus pour les recouvrements et les coupes : 4 longueurs de 4 m.", { ...tour, modifications: [], explique: true }, p, "pourquoi quatre longueurs de quatre ça fait seize non");
+    expect(r).not.toMatch(/recouvrements et les coupes/);
+    expect(r).toMatch(/une de plus si le compte tombe juste/);
   });
 });

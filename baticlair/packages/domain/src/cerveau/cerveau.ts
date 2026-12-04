@@ -512,6 +512,13 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
       return [...compris, `${article.label.split(/\s+/).slice(0, 2).join(" ")}${methode}.`, fin, tour.question?.question ?? ""].filter(Boolean).join(" ");
     }
   }
+  // Faux couvreur G2-r10 (4 décembre 2026, juge : « une de plus pour les recouvrements et les coupes », motif inventé ; la règle
+  // de Greg est « arrondi au-dessus, une de plus si le compte tombe juste ») : une explication demandée, sans rien changer,
+  // est celle du code, les postes de la flèche de la ligne, jamais une raison écrite par le modèle.
+  if (explication && tour.modifications.length === 0) {
+    const detail = explicationDuCode(purchase, phrase);
+    if (detail) return [detail, "Si tu en veux un autre nombre, dis-le-moi.", tour.question?.question ?? ""].filter(Boolean).join(" ");
+  }
   if (questionsOuvertes && !explication) {
     const ARTICLE = /(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)\b/iu;
     const dits = new Set(nombres(phrase));
@@ -608,7 +615,13 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
     for (const a of avant.purchase.toBuy) if (!nouveaux.has(a.key)) changes.push(`${a.label} : retiré`);
   }
   // Une ligne que la phrase du code nomme déjà (« « Gouttière dév. 25 » : 3 longueurs au lieu de 4 ») ne se redit pas.
-  const dejaDit = (c: string) => compris.includes(`« ${c.split(" : ")[0]} »`);
+  // Faux couvreur G2-r10 : ni ce que la réponse du modèle dit déjà (« les ardoises passent à 2 492 », « 553 ml de liteaux »).
+  const dansLeTexte = (c: string) => {
+    const apres = c.split(" : ").slice(1).join(" : ").split("→").pop() ?? "";
+    const n = apres.match(/\d[\d\s ]*(?:[.,]\d+)?/)?.[0]?.trim();
+    return n !== undefined && texte.replace(/[\s ]/g, "").includes(n.replace(/[\s ]/g, ""));
+  };
+  const dejaDit = (c: string) => compris.includes(`« ${c.split(" : ")[0]} »`) || dansLeTexte(c);
   changes.splice(0, changes.length, ...changes.filter((c) => !dejaDit(c)));
   const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${changes.length > 3 ? ` (et ${changes.length - 3} autre${changes.length > 4 ? "s" : ""})` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
