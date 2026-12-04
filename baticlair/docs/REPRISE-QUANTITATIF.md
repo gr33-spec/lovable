@@ -138,3 +138,53 @@ Déjà corrigé après ce rejeu (non rejoué) :
 - Rejeu 2 (avant ces dernières corrections) : G1 8/10, G2 4/10, D46 5/10 ; 1,78 million de jetons.
 - Question ouverte pour Greg : un devis d'ardoises « au crochet » qui n'écrit pas les crochets → crochets d'office (règle
   « 1 crochet par ardoise ») ou seulement en suggestion (règle numéro un) ?
+
+## 7. État exact à la fin de cette discussion (4 décembre 2026)
+
+Branche `claude/quantitatif-benchmark-methodes-pymtqy`. Chaîne verte au dernier commit de code (`d9cd8fd28`) : moteur
+1 588 sur 1 588, serveur 1 113 sur 1 113 (site et parcours e2e pas relancés). Rien sur le site de test.
+
+Fait dans cette discussion (en plus du § 6) :
+- commune seulement après l'étape « Suggestions » ;
+- crochets d'ardoise proposés en case « Suggestions » quand le devis ne les écrit pas ;
+- la question des rives dit qu'elle sert aux clous ;
+- « Je ne sais pas » sur une confirmation garde les valeurs ;
+- cerveau v8 : une mesure dite n'est jamais redemandée ;
+- fiche `roofing-2026.11.30-91`.
+
+ATTENTION, serveur d'essai : `pkill -f "tsx src/main.ts"` ne tue pas toujours l'ancien serveur. Le nouveau échoue alors sur
+EADDRINUSE et l'ancien continue de répondre avec l'ancien code (c'est ce qui a faussé le rejeu 4). Toujours tuer avec
+`pgrep -fa main.ts` puis `kill <pid>`, vérifier que `/version` est DOWN, puis que `serveur.log` n'a pas EADDRINUSE.
+
+Notes du juge au dernier rejeu valide (code `d9cd8fd28`) :
+
+| Conversation | Note | Défauts restants |
+|---|---|---|
+| G1 zinc | 8,5 | « Il me manque quelques infos » sans question dans le même message ; « Le chantier en bref » répète la commune au PDF (mineurs) |
+| G2 ardoise | 5 | Gouttière 12 m → 4 longueurs de 4 m (16 m) : à l'objection de l'artisan, Mobiiz répond « Je n'ai rien changé » (`reponseConforme` écrase encore la réponse, explication ou correction) ; chiffres d'ardoises et de crochets qui bougent d'un message à l'autre (2 380, 2 444, 2 490) ; rangs d'égout et de faîtage ajoutés sans le dire (règle de Greg du 21 novembre) ; « Valeur par défaut à confirmer : diamètre du crochet » (jargon) |
+| D46 devis | 6,5 | « Agrafe ou pointe ? » posée 3 fois (Je ne sais pas, Je ne sais pas, À agrafe) : la règle de secours n'est pas prise sur « Je ne sais pas » à `type_crochet` ; « Pattes de fixation · 51 pièces » vague (suggestion faîtage-zinc/patte) |
+
+Coût des rejeux de cette discussion :
+- rejeu 2 : 1,78 M de jetons ;
+- rejeu 3 : 2,03 M ;
+- rejeu 4 : 1,17 M, sur l'ancien code, à ne pas compter ;
+- rejeu 5 : 1,37 M, coupé par la limite de la semaine ;
+- rejeu 5 bis (G2 + D46) : 1,27 M.
+
+La limite hebdomadaire du forfait a été atteinte une fois. Prévoir l'estimation du coût avant chaque rejeu.
+
+Reste à faire, dans l'ordre :
+1. `reponseConforme` : à « pourquoi 4 longueurs ? », ne jamais répondre « Je n'ai rien changé ». Si le tour n'a rien changé et
+   que l'artisan pose une question, garder l'explication du cerveau quand elle retombe sur la liste. Sinon, `expliquer`
+   l'article côté code (ses postes) plutôt qu'une phrase vide.
+2. « Je ne sais pas » à `type_crochet` (agrafe ou pointe) : prendre une valeur de secours « À vérifier », sans reposer la
+   question. La règle de secours est à faire valider par Greg : agrafe + 1 sur 5 à pointe, comme sa règle du 22 novembre ?
+3. Les annonces de quantités du cerveau : citer seulement la liste à jour. Les rangs d'égout et de faîtage existent par
+   règle de Greg : les dire une fois (« dont le rang d'égout »).
+4. Gouttière : 12 m donne 4 longueurs de 4 m à cause des croisures (3 longueurs couvrent 11,94 m). C'est une règle de
+   calcul : à faire trancher par Greg (arrondi de vente sans croisure, comme ses règles métier : « l'arrondi suffit »).
+5. Question ouverte pour Greg (§ 6) : des crochets d'ardoise d'office quand le devis dit « au crochet » ? (Pour l'instant :
+   proposés en suggestion.)
+6. Puis rejouer G2 et D46 seulement (G1 est à 8,5). À 8/10 sur les trois : chaîne complète (site et e2e compris), JE POUSSE
+   dans COORDINATION.md, branche de test, `/version`, LIBRE, prévenir Greg (son test iPhone). Ensuite, l'inventaire des
+   conditionnements.

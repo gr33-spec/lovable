@@ -20,7 +20,7 @@
        "modifications": [
         {
          "type": "ajouter",
-         "texte": "couverture zinc naturel joint debout, longueur 17 m"
+         "texte": "couverture zinc naturel joint debout, environ 17 m"
         },
         {
          "type": "donnee",
@@ -35,41 +35,24 @@
       "entree": {}
      },
      {
-      "nom": "modifier_fiche",
-      "entree": {
-       "modifications": [
-        {
-         "type": "retirer",
-         "element": "dit1:2"
-        }
-       ]
-      }
-     },
-     {
       "nom": "poser_question",
       "entree": {
-       "question": "Tes 17 m, c est la longueur du toit (le long de la gouttière) ou la longueur des bacs, de l égout au faîtage ?",
+       "question": "Tes 17 m, c'est la longueur du rampant (égout au faîtage) ou la largeur du toit ?",
        "boutons": [
-        "Longueur du toit",
-        "Longueur des bacs"
+        "Longueur du rampant",
+        "Largeur du toit"
        ],
-       "donnee": "param:longueur_rampant"
-      }
-     },
-     {
-      "nom": "poser_question",
-      "entree": {
-       "question": "Tes 17 m, c est la longueur du toit le long de la gouttière, ou la longueur des bacs ?",
-       "boutons": [
-        "Le long de la gouttière",
-        "La longueur des bacs"
-       ],
-       "donnee": ""
+       "donnee": "dit1:1"
       }
      }
     ],
-    "reponse": "Compris : couverture en zinc naturel à joint debout, environ 17 m. Tes 17 m, c'est la longueur du toit le long de la gouttière, ou la longueur des bacs ?"
+    "reponse": "Compris : couverture en zinc naturel à joint debout, environ 17 m. Tes 17 m, c'est la longueur du rampant ou la largeur du toit ?"
    }
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:surface",
+   "valeur": "200"
   },
   {
    "type": "toucher",
@@ -77,8 +60,27 @@
    "valeur": "650"
   },
   {
+   "type": "toucher",
+   "question": "engine:param:epaisseur_zinc",
+   "valeur": "0.65"
+  },
+  {
+   "type": "toucher",
+   "question": "engine:param:longueur_rampant",
+   "valeur": "6"
+  },
+  {
+   "type": "toucher",
+   "question": "ratio:product:Pattes coulissantes joint debout",
+   "valeur": "ok"
+  },
+  {
+   "type": "calculer",
+   "suggestions": "couverture-zinc-joint-debout/fixation_patte"
+  },
+  {
    "type": "dire",
-   "texte": "euh non les dix sept c'est le long de la gouttière en fait la largeur du toit et mes rampants ils font six mètres deux pans",
+   "texte": "euh les dix sept mètres c'est la largeur du toit hein pas le rampant le rampant il fait six mètres deux pans",
    "cerveau": {
     "appels": [
      {
@@ -86,16 +88,9 @@
       "entree": {
        "modifications": [
         {
-         "type": "mesure",
-         "element": "[dit1:1]",
-         "quantite": "204",
-         "unite": "m²"
-        },
-        {
          "type": "donnee",
-         "cle": "param:surface",
-         "valeur": "204",
-         "unite": "m2"
+         "cle": "param:nb_pans",
+         "valeur": "2"
         },
         {
          "type": "donnee",
@@ -104,9 +99,10 @@
          "unite": "m"
         },
         {
-         "type": "donnee",
-         "cle": "param:nb_pans",
-         "valeur": "2"
+         "type": "mesure",
+         "element": "dit1:1",
+         "quantite": "204",
+         "unite": "m²"
         }
        ]
       }
@@ -116,31 +112,46 @@
       "entree": {}
      }
     ],
-    "reponse": "Noté : 17 m le long de la gouttière, rampants de 6 m sur deux pans, donc 204 m² de zinc. Il me manque quelques infos pour ta commande."
+    "reponse": "Compris : toit de 17 m de large, 2 pans de 6 m de rampant, soit 204 m² de zinc naturel à joint debout. Il me manque quelques infos pour ta commande."
    }
   },
   {
    "type": "toucher",
-   "question": "ratio:product:Pattes coulissantes joint debout",
-   "valeur": "ok"
-  },
-  {
-   "type": "toucher",
-   "question": "ratio:product:Pattes fixes joint debout",
-   "valeur": "ok"
-  },
-  {
-   "type": "calculer",
-   "suggestions": "couverture-zinc-joint-debout/fixation_patte"
-  },
-  {
-   "type": "toucher",
    "question": "engine:chantier:commune",
-   "valeur": "Vannes"
+   "valeur": "Lorient"
+  },
+  {
+   "type": "dire",
+   "texte": "euh ok et pour le dessous du zinc la natte de désolidarisation tu me la mets pas il me faut aussi pour les 204 mètres",
+   "cerveau": {
+    "appels": [
+     {
+      "nom": "modifier_fiche",
+      "entree": {
+       "modifications": [
+        {
+         "type": "ajouter",
+         "texte": "204 m² de natte de désolidarisation sous le zinc"
+        }
+       ]
+      }
+     },
+     {
+      "nom": "calculer",
+      "entree": {}
+     }
+    ],
+    "reponse": "Compris : j'ajoute la natte de désolidarisation sous le zinc pour tes 204 m². Elle est encore à chiffrer : il me faut la taille de ses rouleaux pour te donner le nombre."
+   }
+  },
+  {
+   "type": "toucher",
+   "question": "engine:rouleau:01a22e7f-0d4a-753c-8f5c-ce7d90974c4f",
+   "valeur": "20"
   }
  ],
  "attendu": {
-  "liste": "- Bobine zinc naturel 0,65 mm, largeur 650 mm · 363 ml\n- Pattes coulissantes joint debout · 857 pièces\n- Pattes fixes joint debout · 286 pièces\n- Pointes annelées 2,5 × 28 mm · 2 286 pièces\nQuestions encore ouvertes : aucune",
-  "pdf": "Demande de prix — Matériaux\nVannes\nChantier\nLivraison sur chantier à Vannes. Merci d'indiquer le prix de la livraison sur une ligne séparée.\nLe chantier en bref\nAspect du zinc : zinc naturel, pans : Deux pans, longueur du rampant 6 m.\nChantier à Vannes.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nBobine zinc naturel 0,65 mm, largeur 650 mm 363 m\nPattes coulissantes joint debout 857 pièces\nPattes fixes joint debout 286 pièces\nConsommables\nPointes annelées 2,5 × 28 mm 2 286 pièces\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
+  "liste": "- Bobine zinc naturel 0,65 mm, largeur 650 mm · 357 ml · calculé\n- Pattes coulissantes joint debout · 840 pièces · calculé · À vérifier\n- Pattes fixes joint debout · 280 pièces · calculé · À vérifier\n- Pointes annelées 2,5 × 28 mm · 2 240 pièces · calculé\n- Natte de désolidarisation sous le zinc · 11 rouleaux de 20 m² · calculé\nQuestions encore ouvertes : aucune\nHabitudes appliquées sans question (modifiables d'un toucher) : Façonnage : Je façonne (bobines), comme d'habitude",
+  "pdf": "Demande de prix — Matériaux\nLorient\nChantier\nLivraison sur chantier à Lorient. Merci d'indiquer le prix de la livraison sur une ligne séparée.\nLe chantier en bref\nAspect du zinc : zinc naturel, pans : Deux pans, épaisseur du zinc 0,65 mm, longueur du rampant 6 m.\nChantier à Lorient.\n1. Fournitures à chiffrer\nDésignation Quantité Unité\nBobine zinc naturel 0,65 mm, largeur 650 mm 357 m\nPattes coulissantes joint debout 840 pièces\nPattes fixes joint debout 280 pièces\nNatte de désolidarisation sous le zinc 11 rouleaux de 20 m²\nConsommables\nPointes annelées 2,5 × 28 mm 2 240 pièces\nMerci d'envoyer votre proposition commerciale à l'adresse suivante :\nMerci de nous transmettre vos meilleurs prix, les disponibilités des matériaux et les délais de livraison. Merci de préciser\nséparément les éventuels frais de livraison. Vous pouvez proposer des références équivalentes en indiquant leurs différences\ntechniques.\nGénéré avec Mobiiz"
  }
 }
