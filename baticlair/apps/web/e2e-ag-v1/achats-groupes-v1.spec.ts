@@ -307,7 +307,8 @@ test("« Saisir un nouveau besoin » (Greg, 16 novembre 2026) : le même outil q
   }
   await expect(page.getByRole("main").getByRole("link", { name: /^Mobiiz m'aide/ })).toHaveAttribute("href", "/achats-groupes/publier?mode=assistant");
   // Le bouton précédent du navigateur garde le contexte : on revient aux achats groupés, jamais aux quantitatifs.
-  await page.getByRole("button", { name: /Retour/ }).first().click();
+  // Le « Retour » de la création est un lien qui remplace l’historique (repris de Codex, 4 décembre 2026).
+  await page.getByRole("link", { name: "Retour aux achats groupés" }).click();
   await expect(page).toHaveURL(/\/achats-groupes(\/|$|\?)/);
   await expect(page.getByRole("dialog", { name: "Ajouter un matériau en achat groupé" })).toHaveCount(0);
 });
