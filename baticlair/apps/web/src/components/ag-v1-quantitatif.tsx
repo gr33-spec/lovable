@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CARTE, LigneZone, Note, VerificationEntreprise } from "@/components/ag-v1-commun";
+import { AgLieuPrive } from "@/components/ag-lieu-prive";
 import { ChoixCaracteristiques } from "@/components/ag-v1-direct";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
@@ -230,7 +231,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
           cleIdempotence,
           besoins: choisies.map((c) => {
             const k = compat[c.ligne.key] as CompatibiliteV1;
-            return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: Number(c.quantite.replace(",", ".")), unite: c.unite, parUnite: null, conversionConfirmee: false, ...(c.ligne.confirmation && ouiDejaEnvoye.has(c.ligne.key) ? { dejaEnvoyeConfirme: true } : {}), reception, lieu, dateBesoin, achatId: k.compatible?.id ?? null, projectId, articleKey: c.ligne.key };
+            return { type: c.ligne.produit!.type, attributs: c.attributs, quantite: Number(c.quantite.replace(",", ".")), unite: c.unite, parUnite: null, conversionConfirmee: false, ...(c.ligne.confirmation && ouiDejaEnvoye.has(c.ligne.key) ? { dejaEnvoyeConfirme: true } : {}), reception, lieu, dateBesoin, achatId: k.compatible?.id ?? null, clotureAttendue: k.session?.clotureLe, projectId, articleKey: c.ligne.key };
           }),
         },
       });
@@ -458,12 +459,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
             </label>
           ))}
         </fieldset>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="agq-lieu" className="text-[14px] font-semibold">
-            {reception === "retrait" ? "Lieu de retrait (privé)" : "Lieu de livraison (privé)"}
-          </label>
-          <input id="agq-lieu" value={lieu} onChange={(e) => setLieu(e.target.value)} placeholder="Adresse ou commune exacte" className={INPUT} />
-        </div>
+        <AgLieuPrive id="agq-lieu" valeur={lieu} onChange={setLieu} retrait={reception === "retrait"} />
         <LigneZone zone={etat.zone} />
         <Note>{PHRASE_ADRESSE_PRIVEE}</Note>
         <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>

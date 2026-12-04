@@ -45,7 +45,7 @@ import {
   type LotV1,
   type MotifV1,
   type ProduitV1,
-  referenceDuBesoin,
+  referencesDuBesoin,
   referencesPossibles,
 } from "@baticlair/domain";
 import { cleVerrouCircuit, faitsDesLignes } from "../../../platform/cycle/lignes.js";
@@ -79,6 +79,7 @@ export interface BesoinSaisi {
   dateBesoin: Date;
   /** Rejoindre cet achat (compatible) ; absent : en ouvrir un, seulement s'il n'y en a aucun de compatible. */
   achatId: string | null;
+  clotureAttendue?: string | null;
   projectId: string | null;
   articleKey: string | null;
   /** La ligne est déjà partie en demande de prix et l'artisan a répondu « oui » à la question (16 novembre 2026). */
@@ -158,6 +159,9 @@ export class AchatsGroupesV1Service {
   async etat(tenant: TenantContext) {
     this.exigerActif();
     const zone = await this.zone(tenant.companyId);
+    const catalogue = zone && this.sessions ? await this.sessions.catalogueActif(zone.code) : null;
+    const typesActifs = new Set(catalogue?.references.map((r) => r.type));
+    const lotsActifs = new Set(PRODUITS_V1.filter((p) => typesActifs.has(p.type)).map((p) => p.lot));
     return {
       actif: true,
       zone,
@@ -171,8 +175,8 @@ export class AchatsGroupesV1Service {
       raisons: RAISONS_NE_CONVIENT_PAS.filter((r) => r.id === "produit"),
       motifs: MOTIFS_V1,
       // Lot C : seuls les produits d'un métier ouvert se publient ; les filtres disent « Bientôt » pour les autres.
-      produits: PRODUITS_V1.filter((p) => this.lotOuvert(p.lot)).map((p) => ({ type: p.type, libelle: p.libelle, lot: p.lot, unite: p.unite, conditionnements: p.conditionnements, caracteristiques: p.caracteristiques.map((c) => ({ attribut: c.attribut, libelle: c.libelle, options: c.options, importance: c.importance ?? "obligatoire" })) })),
-      filtres: ouvertsDAbord([...new Set(PRODUITS_V1.map((p) => p.lot))].map((lot) => ({ id: lot, libelle: this.libelleDuLot(lot), ouvert: this.lotOuvert(lot) }))),
+      produits: PRODUITS_V1.filter((p) => typesActifs.has(p.type) || this.lotOuvert(p.lot)).map((p) => ({ type: p.type, libelle: p.libelle, lot: p.lot, unite: p.unite, conditionnements: p.conditionnements, caracteristiques: p.caracteristiques.map((c) => ({ attribut: c.attribut, libelle: c.libelle, options: c.options, importance: c.importance ?? "obligatoire" })) })),
+      filtres: ouvertsDAbord([...new Set(PRODUITS_V1.map((p) => p.lot))].map((lot) => ({ id: lot, libelle: this.libelleDuLot(lot), ouvert: lotsActifs.has(lot) || this.lotOuvert(lot) }))),
     };
   }
 
@@ -262,9 +266,19 @@ export class AchatsGroupesV1Service {
     const zone = await this.zone(tenant.companyId);
     if (!zone) return { zone: null, achats: [], sessions: [] };
     // Greg, 29 novembre 2026 : seuls les regroupements des SESSIONS se rejoignent ; un ancien achat libre n'est plus proposé.
-    const achats = await this.prisma.achatGroupeV1.findMany({ where: { departement: zone.code, statut: "ouvert", sessionId: { not: null }, ouvertJusquau: { gt: this.now() }, ...(lot && estLotV1(lot) ? { lot: { in: lotsComprisV1(lot) } } : {}) }, orderBy: { ouvertJusquau: "asc" }, take: 50 });
-    // « Tous » ne montre que les achats des métiers ouverts ; un métier « Bientôt » n'a pas de contenu à l'écran.
-    const visibles = achats.filter((a) => this.lotOuvert(a.lot));
+    const visibles = await this.prisma.achatGroupeV1.findMany({
+      where: {
+        departement: zone.code, statut: "ouvert", sessionId: { not: null }, ouvertJusquau: { gt: this.now() },
+        ...(lot && estLotV1(lot) ? { lot: { in: lotsComprisV1(lot) } } : {}),
+        // Un groupe en pause reste accessible à ses participants. Le catalogue décide des nouvelles inscriptions.
+        OR: [
+          { reference: { actif: true, famille: { actif: true, departements: { has: zone.code } } } },
+          { besoins: { some: { companyId: tenant.companyId } } },
+        ],
+      },
+      orderBy: { ouvertJusquau: "asc" },
+      take: 50,
+    });
     // Onglet « Groupés » (Greg, 18 novembre 2026) : un seul bouton par carte, « Rejoindre » ou « Voir » ; « Voir » mène à
     // MON besoin dans cet achat. Seulement l'identifiant de mon propre besoin, jamais celui d'une autre entreprise.
     const miens = visibles.length
@@ -280,7 +294,6 @@ export class AchatsGroupesV1Service {
   private produitValide(type: string, attributs: Record<string, string>): { p: ProduitV1; cle: string; nom: string } {
     const p = produitV1(type);
     if (!p) throw validationFailed("Product not open to group purchases", { reason: "non_ouvert", message: "Ce produit n'est pas encore ouvert aux achats groupés : il reste dans ton quantitatif." });
-    if (!this.lotOuvert(p.lot)) throw validationFailed("Trade not open yet", { reason: "metier_bientot", message: `${this.libelleDuLot(p.lot)} : bientôt en achat groupé. Ce produit reste dans ton quantitatif.` });
     // Lot D (15 novembre 2026) : une caractéristique recommandée non dite vaut « à préciser », elle ne bloque jamais.
     const propres = completerV1(type, Object.fromEntries(p.caracteristiques.map((c) => [c.attribut, (attributs[c.attribut] ?? "").trim()]).filter(([, v]) => v)));
     const manquantes = manquantesV1(type, propres);
@@ -304,15 +317,15 @@ export class AchatsGroupesV1Service {
       const maintenant = this.now();
       const s = await this.prisma.agSession.findFirst({ where: { familleId: ou.famille.id, departement: zone.code, statut: "ouverte", clotureLe: { gt: maintenant } }, orderBy: { clotureLe: "asc" } });
       const g = s ? await this.prisma.achatGroupeV1.findFirst({ where: { sessionId: s.id, referenceId: ou.reference.id } }) : null;
-      const cloture = s?.clotureLe ?? (await this.sessions!.catalogueArtisan(zone.code)).find((f) => f.id === ou.famille.id)?.prochaineCloture;
+      const cloture = (s?.clotureLe ?? await this.sessions!.prochaineClotureDisponible(this.prisma, ou.famille, zone.code, maintenant)).toISOString();
       return {
         produit: { cle, nom },
         zone,
         compatible: g ? await this.vuePublique(this.prisma, g) : null,
         urgent: null,
-        ouverture: { possible: true, ouvertJusquau: typeof cloture === "string" ? cloture : (cloture?.toISOString() ?? null) },
+        ouverture: { possible: true, ouvertJusquau: cloture },
         phraseIdentique: PHRASE_BESOIN_IDENTIQUE,
-        session: { famille: ou.famille.nom, reference: ou.reference.libelle, clotureLe: typeof cloture === "string" ? cloture : (cloture?.toISOString() ?? null) },
+        session: { famille: ou.famille.nom, reference: ou.reference.libelle, clotureLe: cloture },
       };
     }
   }
@@ -358,8 +371,17 @@ export class AchatsGroupesV1Service {
         // (jamais d'interblocage) : un envoi de demande individuelle en cours sur ce chantier se termine avant.
         for (const projectId of [...new Set(prepares.map((x) => x.b.projectId).filter((p): p is string => !!p && isUuid(p)))].sort())
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${cleVerrouCircuit(projectId)}))`;
-        for (const [i, x] of prepares.entries()) {
-          const { b, p, nom } = x;
+        // Catalogue stable jusqu'à la confirmation, sans bloquer les confirmations d'autres artisans.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('ag-catalogue'))`;
+        const routes = await Promise.all(prepares.map(async (x, i) => {
+          const ou = this.sessions ? await this.sessions.ouVaLeBesoin(tx, zone.code, { type: x.p.type, attributs: x.b.attributs }) : null;
+          if (!ou?.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
+          return { x, i, famille: ou.famille, reference: ou.reference };
+        }));
+        // Les verrous de session sont toujours pris dans le même ordre pour les confirmations multi-matériaux.
+        routes.sort((a, b) => a.famille.id.localeCompare(b.famille.id));
+        for (const { i, x, famille, reference } of routes) {
+          const { b, nom } = x;
           // Une ligne de quantitatif : elle doit appartenir à l'entreprise et être libre.
           if (b.projectId || b.articleKey) {
             if (!b.projectId || !b.articleKey || !isUuid(b.projectId)) throw validationFailed("Line reference incomplete", { reason: "ligne_invalide" });
@@ -374,12 +396,10 @@ export class AchatsGroupesV1Service {
               throw conflit(`circuit_${r.raison}`, r.message, { articleKey: b.articleKey, ...(r.aConfirmer ? { aConfirmer: true } : {}) });
             }
           }
-          // SESSIONS (29 novembre 2026) : la référence du catalogue, la session ouverte, son groupement (un seul).
-          const ou = this.sessions ? await this.sessions.ouVaLeBesoin(tx, zone.code, { type: p.type, attributs: b.attributs }) : null;
-          // RÈGLE CHANGÉE (Greg, 29 novembre 2026) : seul le catalogue actif se groupe ; plus jamais d'achat libre ouvert ici.
-          if (!ou?.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
-          const session = await this.sessions!.sessionOuverte(tx, ou.famille, zone.code);
-          const achat: AchatRow = await this.sessions!.groupement(tx, session, ou.reference);
+          const session = await this.sessions!.sessionOuverte(tx, famille, zone.code);
+          const achat: AchatRow = await this.sessions!.groupement(tx, session, reference);
+          if ((b.achatId && b.achatId !== achat.id) || (b.clotureAttendue && b.clotureAttendue !== session.clotureLe.toISOString()))
+            throw conflit("regroupement_modifie", "Ce regroupement a changé ou a clôturé. Vérifie le nouvel aperçu avant de confirmer.");
           const besoin = await tx.besoinGroupeV1.create({
             data: {
               achatId: achat.id,
@@ -404,7 +424,7 @@ export class AchatsGroupesV1Service {
             },
           });
           await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: besoin.id, companyId: tenant.companyId, type: achat.sessionId ? "session" : b.achatId ? "rejoint" : "ouvert", detail: { achat: achat.numero, quantite: x.quantiteRef } } });
-          ids.push(besoin.id);
+          ids[i] = besoin.id;
         }
       });
     } catch (e) {
@@ -486,7 +506,13 @@ export class AchatsGroupesV1Service {
     assertCanWrite(tenant);
     await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-besoin:${id}`}))`;
-      const b = await this.besoinDe(tx, tenant, id);
+      const initial = await this.besoinDe(tx, tenant, id);
+      if (initial.achat.sessionId) {
+        const session = await tx.agSession.findUniqueOrThrow({ where: { id: initial.achat.sessionId }, select: { familleId: true, departement: true } });
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-session:${session.familleId}:${session.departement}`}))`;
+      }
+      // La clôture peut avoir figé ou reporté le besoin pendant l'attente du verrou.
+      const b = initial.achat.sessionId ? await this.besoinDe(tx, tenant, id) : initial;
       const v = figeeParLaSession(b.achat, action) ?? peutBesoinV1({ statut: b.achat.statut as EtatAchatV1, reconfirmerAvant: b.achat.reconfirmerAvant }, { statut: b.statut as EtatBesoinV1 }, action, this.now());
       if (!v.permis) {
         const r = v as { raison: string; message: string };
@@ -537,20 +563,33 @@ export class AchatsGroupesV1Service {
     // Tout le reste n'apparaît pas : il reste dans le quantitatif, pour les négoces. Rien n'est écrit en dur.
     const zone = await this.zone(tenant.companyId);
     const catalogue = this.sessions && zone ? await this.sessions.catalogueActif(zone.code) : { familles: [], references: [] };
+    const maintenant = this.now();
+    const referencesActives = catalogue.references.map((r) => r.id);
+    const achats = zone && referencesActives.length ? await this.prisma.achatGroupeV1.findMany({
+      where: { departement: zone.code, statut: "ouvert", ouvertJusquau: { gt: maintenant }, referenceId: { in: referencesActives }, session: { statut: "ouverte", clotureLe: { gt: maintenant } } },
+      select: { referenceId: true },
+    }) : [];
+    const groupesOuverts = new Set(achats.map((g) => g.referenceId));
     const sorties = [];
     for (const l of lignes) {
       const f = faits(l.key);
       const c = classerLigneV1({ designation: l.designation, quantite: l.quantite ?? 0, unite: l.unite, lotChoisi: lotDe.get(l.key) ?? null, faits: { demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: false, dansUnAchatGroupe: !!f.groupe } });
       if (!c.produit) continue;
       const attributs = (c.produit.attributs ?? {}) as Record<string, string>;
-      const ref = referenceDuBesoin(catalogue.references, { type: c.produit.type, attributs });
+      const correspondances = referencesDuBesoin(catalogue.references, { type: c.produit.type, attributs });
+      if (correspondances.length > 1) continue;
+      const ref = correspondances[0];
       // Les références que cette ligne peut encore devenir : même produit, aucune valeur écrite qui la contredit.
       const possibles = ref ? [] : referencesPossibles(catalogue.references, { type: c.produit.type, attributs });
       if (!ref && !possibles.length) continue;
       // Une ligne encore à régler dans la liste (question, quantité à vérifier) : à préciser d'abord.
       const aRegler = l.aRegler && c.selectionnable ? { mention: "a_preciser" as const, texte: "À préciser : ligne à régler dans ta liste", pourquoi: "Réponds d'abord à la question de cette ligne dans ta liste.", selectionnable: false } : {};
       const aChoisir = !ref && c.mention !== "demande_individuelle" && c.mention !== "deja_groupe" && c.mention !== "commandee" ? { mention: "a_preciser" as const, texte: "À préciser", pourquoi: "Précise l'article : choisis la référence du prochain achat groupé.", selectionnable: false } : {};
-      sorties.push({ key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...aChoisir, references: possibles.map((r) => ({ libelle: r.libelle, attributs: r.attributs })) });
+      const libre = !f.demandeEnvoyee && !f.commandeeSeule && !f.groupe;
+      const opportunite = !libre ? null : aRegler.mention || aChoisir.mention || c.mention === "a_preciser"
+        ? "preciser"
+        : ref && c.selectionnable ? (groupesOuverts.has(ref.id) ? "rejoindre" : "proposer") : null;
+      sorties.push({ key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...aChoisir, opportunite, references: possibles.map((r) => ({ libelle: r.libelle, attributs: r.attributs })) });
     }
     return { projectId, nom, familles: catalogue.familles, lignes: sorties };
   }

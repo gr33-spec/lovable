@@ -12,7 +12,7 @@ import { useResource } from "@/lib/use-resource";
 
 interface Reference { id: string; libelle: string; type: string; attributs: Record<string, string>; uniteComparaison: string; actif: boolean }
 interface Apercu { nom: string; prochaineCloture: string; rythme: string; minimum: number; references: { id: string; libelle: string; unite: string }[] }
-interface Famille { id: string; metier: string; nom: string; departements: string[]; rythmeJours: number; minimumArtisans: number; actif: boolean; prochaineCloture: string | null; references: Reference[]; apercu: Apercu }
+interface Famille { id: string; metier: string; nom: string; departements: string[]; rythmeJours: number; minimumArtisans: number; actif: boolean; misEnAvant?: boolean; prochaineCloture: string | null; references: Reference[]; apercu: Apercu }
 interface Produit { type: string; libelle: string; unite: string; caracteristiques: { attribut: string; libelle: string; options: { valeur: string; libelle: string }[] }[]; comparaisons: { code: string; libelle: string }[] }
 interface Reglages { acces: "gratuit" | "pro"; delaiNegocesJoursOuvres: number; maxNegoces: number }
 interface Catalogue { familles: Famille[]; produits: Produit[]; unites: { code: string; libelle: string }[]; rythmes: readonly { jours: number; libelle: string }[]; reglages: Reglages }
@@ -72,7 +72,16 @@ function OngletCatalogue({ data, reload }: { data: Catalogue; reload: () => void
   const familles = data.familles.filter((f) => f.metier === metier);
   return (
     <div role="tabpanel" aria-label="Catalogue" className="flex flex-col gap-4">
-      <p className="text-[15px] text-muted">Choisis un métier, puis règle ses familles : départements, rythme, minimum d&apos;artisans et références. Une famille en pause n&apos;ouvre plus de session ; une session en cours va toujours jusqu&apos;au bout.</p>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <h2 className="text-[17px] font-extrabold">Matériaux visibles par les artisans</h2>
+          <p className="mt-1 text-[15px] text-muted">Publie une famille pour rendre ses références disponibles dans les départements choisis.</p>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <h2 className="text-[17px] font-extrabold">Du premier besoin à l’offre</h2>
+          <p className="mt-1 text-[15px] text-muted">Ouvre un regroupement depuis une famille publiée ou laisse le premier besoin confirmé l’ouvrir. Retrouve son suivi dans Sessions.</p>
+        </div>
+      </div>
       <Link href="/admin/articles" className="flex min-h-11 items-center self-start text-[15px] font-semibold underline underline-offset-4">
         Quel article ajouter ? Voir les articles les plus fréquents
       </Link>
@@ -86,6 +95,7 @@ function OngletCatalogue({ data, reload }: { data: Catalogue; reload: () => void
           ))}
         </select>
       </label>
+      <NouvelleFamille metier={metier} rythmes={data.rythmes} reload={reload} />
       {familles.length === 0 ? <p className="text-[15px] text-muted">Aucune famille pour ce métier.</p> : null}
       <ul className="flex flex-col gap-4">
         {familles.map((f) => (
@@ -94,17 +104,22 @@ function OngletCatalogue({ data, reload }: { data: Catalogue; reload: () => void
           </li>
         ))}
       </ul>
-      <NouvelleFamille metier={metier} rythmes={data.rythmes} reload={reload} />
     </div>
   );
 }
 
 function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload: () => void }) {
+  const [nom, setNom] = useState(f.nom);
   const [departements, setDepartements] = useState(f.departements.join(", "));
   const [rythme, setRythme] = useState(f.rythmeJours);
   const [minimum, setMinimum] = useState(String(f.minimumArtisans));
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, setPending] = useState(false);
+  const codes = [...new Set(departements.toUpperCase().split(/[,\s]+/).filter(Boolean))];
+  const parametres = { nom: nom.trim(), departements: codes, rythmeJours: rythme, minimumArtisans: Number(minimum) };
+  const champsValides = nom.trim().length >= 2 && codes.length > 0 && codes.length <= 30 && Number.isInteger(parametres.minimumArtisans) && parametres.minimumArtisans > 0 && parametres.minimumArtisans <= 50;
+  const referencesActives = f.references.filter((reference) => reference.actif).length;
+
   async function patch(body: Record<string, unknown>, ok: string) {
     setPending(true);
     setMsg(null);
@@ -122,9 +137,13 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
     <Card className="flex flex-col gap-4 p-5" aria-label={`Famille ${f.nom}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-[22px] font-extrabold">{f.nom}</h2>
-        <span className={`rounded-full px-3 py-1 text-[14px] font-bold ${f.actif ? "bg-ok-bg text-ok" : "bg-ground text-muted"}`}>{f.actif ? `Active · prochaine clôture le ${date(f.prochaineCloture)}` : "En pause"}</span>
+        <span className={`rounded-full px-3 py-1 text-[14px] font-bold ${f.actif ? "bg-ok-bg text-ok" : "bg-ground text-muted"}`}>{f.actif ? `Active · prochaine clôture le ${date(f.prochaineCloture)}` : "Brouillon ou en pause"}</span>
       </div>
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Nom de la famille
+          <input className={INPUT} value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
+        </label>
         <label className="flex flex-col gap-1 text-[15px] font-semibold">
           Départements
           <input className={INPUT} value={departements} onChange={(e) => setDepartements(e.target.value)} placeholder="22, 29" />
@@ -145,7 +164,7 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
         </label>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" pending={pending} onClick={() => patch({ departements: departements.split(/[,\s]+/).filter(Boolean), rythmeJours: rythme, minimumArtisans: Number(minimum) || 1 }, "Enregistré. Effet à la prochaine session.")}>
+        <Button variant="secondary" pending={pending} disabled={!champsValides} onClick={() => patch(parametres, f.actif ? "Enregistré. Effet à la prochaine session." : "Brouillon enregistré.")}>
           Enregistrer
         </Button>
         {f.actif ? (
@@ -153,11 +172,21 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
             Mettre en pause
           </Button>
         ) : (
-          <Button pending={pending} onClick={() => window.confirm(`Activer « ${f.nom} » ? Les artisans de ${f.departements.join(", ")} pourront la rejoindre.`) && patch({ actif: true }, "Famille active.")}>
-            Activer
+          <Button pending={pending} disabled={!champsValides || !referencesActives} onClick={() => window.confirm(`Publier « ${nom.trim()} » dans les départements ${codes.join(", ")} ? Rythme : ${rythme} jours. Minimum : ${minimum} artisans.`) && patch({ ...parametres, actif: true }, "Famille active.")}>
+            Publier la famille
           </Button>
         )}
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3">
+        <div>
+          <p className="text-[15px] font-bold">Mise en avant</p>
+          <p className="text-[14px] text-muted">Une fois publiée, la famille apparaît en tête des matériaux disponibles.</p>
+        </div>
+        <Button variant="secondary" pending={pending} onClick={() => patch({ misEnAvant: !f.misEnAvant }, f.misEnAvant ? "Mise en avant retirée." : "Mise en avant enregistrée.")}>
+          {f.misEnAvant ? "Retirer la mise en avant" : "Mettre en avant"}
+        </Button>
+      </div>
+      {!f.actif && !referencesActives ? <p className="text-[14px] text-muted">Ajoute au moins une référence active pour publier cette famille.</p> : null}
       {msg ? (
         <p role={msg.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${msg.ok ? "text-ok" : "text-danger"}`}>
           {msg.texte}
@@ -173,18 +202,69 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
         </ul>
         <NouvelleReference familleId={f.id} produits={data.produits} reload={reload} />
       </div>
+      {f.actif && referencesActives > 0 ? <OuvrirRegroupement key={f.departements.join(",")} famille={f} /> : null}
       <ApercuArtisan apercu={f.apercu} actif={f.actif} />
     </Card>
   );
 }
 
+function OuvrirRegroupement({ famille }: { famille: Famille }) {
+  const references = famille.references.filter((r) => r.actif);
+  const [referenceId, setReferenceId] = useState("");
+  const [departement, setDepartement] = useState(famille.departements[0] ?? "");
+  const [pending, setPending] = useState(false);
+  const [resultat, setResultat] = useState<{ ok: boolean; texte: string } | null>(null);
+  const reference = references.find((r) => r.id === referenceId);
+  async function ouvrir() {
+    if (!reference || !window.confirm(`Ouvrir « ${reference.libelle} » dans le département ${departement} ? Les artisans pourront y participer.`)) return;
+    setPending(true);
+    setResultat(null);
+    try {
+      const achat = await api<{ clotureLe: string }>("/v1/admin/ag/sessions/regroupements", { method: "POST", body: { referenceId, departement } });
+      setResultat({ ok: true, texte: `Regroupement visible côté artisan. Clôture le ${date(achat.clotureLe)}. Retrouve-le dans Sessions.` });
+    } catch (e) {
+      setResultat({ ok: false, texte: messageErreur(e) });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <details className="rounded-2xl border border-line p-4">
+      <summary className="cursor-pointer text-[16px] font-bold">Ouvrir un regroupement</summary>
+      <div className="mt-3 flex flex-col gap-3">
+        <p className="text-[14px] text-muted">Le calendrier de la famille fixe la clôture. L’ouverture n’inscrit aucun artisan.</p>
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Référence à ouvrir
+          <select className={INPUT} value={referenceId} onChange={(e) => setReferenceId(e.target.value)}>
+            <option value="">Choisir une référence</option>
+            {references.map((r) => <option key={r.id} value={r.id}>{r.libelle}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-[15px] font-semibold">
+          Département d’ouverture
+          <select className={INPUT} value={departement} onChange={(e) => setDepartement(e.target.value)}>
+            {famille.departements.map((d) => <option key={d}>{d}</option>)}
+          </select>
+        </label>
+        <Button className="self-start" pending={pending} disabled={!reference || !departement} onClick={ouvrir}>Publier le regroupement</Button>
+        {resultat ? <p role={resultat.ok ? "status" : "alert"} className={resultat.ok ? "text-ok" : "text-danger"}>{resultat.texte}</p> : null}
+      </div>
+    </details>
+  );
+}
+
 function LigneReference({ r, reload }: { r: Reference; reload: () => void }) {
   const [pending, setPending] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
   async function basculer() {
     setPending(true);
+    setErreur(null);
     try {
       await api(`/v1/admin/ag/sessions/references/${r.id}`, { method: "PATCH", body: { actif: !r.actif } });
       reload();
+    } catch (e) {
+      setErreur(messageErreur(e));
     } finally {
       setPending(false);
     }
@@ -197,6 +277,7 @@ function LigneReference({ r, reload }: { r: Reference; reload: () => void }) {
       <Button variant="secondary" pending={pending} onClick={basculer} aria-label={`${r.actif ? "Mettre en pause" : "Réactiver"} ${r.libelle}`}>
         {r.actif ? "Mettre en pause" : "Réactiver"}
       </Button>
+      {erreur ? <p role="alert" className="w-full text-[14px] font-semibold text-danger">{erreur}</p> : null}
     </li>
   );
 }
@@ -375,14 +456,17 @@ function OngletSessions() {
   if (error) return <p role="alert" className="text-[16px] font-semibold text-danger">{messageErreur(error)}</p>;
   if (!data) return <Skeleton card="h-40" label="Chargement…" />;
   const st = data.statistiques;
+  const aExaminer = data.sessions.filter((s) => s.statut === "analyse");
+  const sessions = [...aExaminer, ...data.sessions.filter((s) => s.statut !== "analyse")];
   return (
     <div role="tabpanel" aria-label="Sessions" className="flex flex-col gap-4">
       <p className="text-[15px] text-muted">
         {st.sessions} session{st.sessions > 1 ? "s" : ""} close{st.sessions > 1 ? "s" : ""} · {st.transmises} transmise{st.transmises > 1 ? "s" : ""} · {st.offres} offre{st.offres > 1 ? "s" : ""} de négoces · {st.besoinsAvecOffre} offre{st.besoinsAvecOffre > 1 ? "s" : ""} reçue{st.besoinsAvecOffre > 1 ? "s" : ""} par les artisans · {st.commandesDeclarees} « J&apos;ai commandé »
       </p>
+      {aExaminer.length ? <p className="rounded-xl border border-line bg-surface p-3 text-[15px] font-bold">{aExaminer.length} session{aExaminer.length > 1 ? "s" : ""} avec une offre à examiner</p> : null}
       {data.sessions.length === 0 ? <p className="text-[15px] text-muted">Aucune session pour l&apos;instant : la première s&apos;ouvre au premier besoin d&apos;une famille active.</p> : null}
       <ul className="flex flex-col gap-3">
-        {data.sessions.map((s) => (
+        {sessions.map((s) => (
           <li key={s.id}>
             <Card className="flex flex-col gap-2 p-4">
               <button type="button" className="pressable flex flex-wrap items-center justify-between gap-2 text-left" aria-expanded={ouverte === s.id} onClick={() => setOuverte(ouverte === s.id ? null : s.id)}>

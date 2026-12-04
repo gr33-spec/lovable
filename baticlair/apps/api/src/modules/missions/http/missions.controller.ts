@@ -443,8 +443,8 @@ export class CommunesController {
   constructor(@Inject(ANNUAIRE_COMMUNES) private readonly annuaire: AnnuaireCommunes) {}
 
   @Get()
-  async chercher(@Query("codePostal") codePostal?: string, @Query("nom") nom?: string) {
+  async chercher(@Query("codePostal") codePostal?: string, @Query("nom") nom?: string, @Query("complet") complet?: string) {
     if (codePostal !== undefined) return { items: /^\d{5}$/.test(codePostal) ? await this.annuaire.parCodePostal(codePostal) : [] };
-    return { items: await this.annuaire.parNom(String(nom ?? "").slice(0, 60)) };
+    return { items: await this.annuaire.parNom(String(nom ?? "").slice(0, 60), complet === "1") };
   }
 }

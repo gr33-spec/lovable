@@ -7,7 +7,7 @@ import type { Decoupeur, PhotoAssistant } from "../application/assistant-ia.serv
  * sans ponctuation (« … j'ai besoin d'une gouttière … »), corrige « à braise » en « havraise », demande la matière de la
  * gouttière tant qu'elle n'est pas dite, et, pour prouver la validation, AJOUTE des crochets jamais dits quand la phrase
  * contient « invente » : le code doit les écarter.
- * UNE PHOTO : il ne voit rien ; le NOM du fichier joue l'image (« liste… » → liste, « devis… » → devis, « chat… » → autre,
+ * UNE PHOTO : il ne voit rien ; le NOM du fichier joue l'image (« liste… » ou « bon-negoce… » → liste, « devis… » → devis, « chat… » → autre,
  * sinon un chantier : ardoises et gouttière zinc, avec une quantité et un format inventés que le code doit retirer).
  */
 export class FakeDecoupeur implements Decoupeur {
@@ -16,7 +16,7 @@ export class FakeDecoupeur implements Decoupeur {
     const rendre = (output: AssistantIaWire): ReadAttempt<AssistantIaWire> => ({ provider: "fake", model: "claude-sonnet-5-5", usage: { inputTokens: photos.length ? 2600 : 1100, outputTokens: 180 }, status: "success", output, errorCode: null, durationMs: 1 });
     if (photos.length) {
       const nom = photos[0]!.nom.toLowerCase();
-      if (/liste/.test(nom)) return rendre({ nature: "liste", lignes: [{ designation: "Ardoise", quantite: "1000", unite: "pièces" }], questions: [], message: "C'est une liste de matériaux écrite." });
+      if (/liste|bon-negoce/.test(nom)) return rendre({ nature: "liste", lignes: [{ designation: "Ardoise", quantite: "1000", unite: "pièces" }], questions: [], message: "C'est une liste de matériaux écrite." });
       if (/devis/.test(nom)) return rendre({ nature: "devis", lignes: [], questions: [], message: "C'est un devis." });
       if (/chat/.test(nom)) return rendre({ nature: "autre", lignes: [], questions: [], message: "Je ne vois ni chantier ni liste sur cette photo." });
       return rendre({

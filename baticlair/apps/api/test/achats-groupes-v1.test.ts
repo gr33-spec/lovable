@@ -392,6 +392,41 @@ describe("catalogue seulement : l'ancien groupé libre n'existe plus", () => {
     expect(tuile.body.error.details.reason).toBe("non_ouvert");
   });
 
+  it("l’admin ouvre puis met en pause la zinguerie et l’isolation ; le même quantitatif suit le catalogue et les besoins restent", async () => {
+    await catalogueDeLancement();
+    const g = await admin();
+    const a = await entreprise("a@toitures.fr");
+    const b = await entreprise("b@toitures.fr");
+    const { projectId } = await liste(a.agent, [
+      { libelle: "Gouttière zinc dév. 25", quantite: "30", unite: "m" },
+      { libelle: "Isolant laine de roche 140 mm", quantite: "42", unite: "m²" },
+    ]);
+    const lignes = async () => (await a.agent.get(`/v1/ag/projects/${projectId}/lignes`).expect(200)).body.lignes;
+    expect(await lignes()).toEqual([]);
+    const famille = async (nom: string, metier: string, type: string, attributs: Record<string, string>, uniteComparaison: string) => {
+      const { id } = (await g.post("/v1/admin/ag/sessions/familles").send({ metier, nom, departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+      await g.post(`/v1/admin/ag/sessions/familles/${id}/references`).send({ type, attributs, uniteComparaison }).expect(201);
+      await g.patch(`/v1/admin/ag/sessions/familles/${id}`).send({ actif: true }).expect(200);
+      return id;
+    };
+    const zinc = { type: "gouttiere", attributs: { matiere: "zinc", developpe: "25" }, quantite: 30, unite: "m" };
+    const id = await famille("Gouttières", "roofing", zinc.type, zinc.attributs, "m");
+    await famille("Isolation", "drywall", "isolant", { matiere: "laine-de-roche", epaisseur: "140" }, "m2");
+    expect(await lignes()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ produit: expect.objectContaining({ type: "gouttiere" }), quantite: expect.objectContaining({ valeur: 32, unite: "m" }), opportunite: "proposer" }),
+      expect.objectContaining({ produit: expect.objectContaining({ type: "isolant" }), quantiteListe: 42, opportunite: "proposer" }),
+    ]));
+    const r = await confirmer(b.agent, [besoin(zinc)]).expect(201);
+    const besoinId = r.body.besoins[0].id;
+    expect(await lignes()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ produit: expect.objectContaining({ type: "gouttiere" }), opportunite: "rejoindre" }),
+    ]));
+    await g.patch(`/v1/admin/ag/sessions/familles/${id}`).send({ actif: false }).expect(200);
+    expect((await lignes()).map((l: { produit: { type: string } }) => l.produit.type)).not.toContain("gouttiere");
+    await b.agent.get(`/v1/ag/besoins/${besoinId}`).expect(200);
+    await a.agent.get(`/v1/ag/besoins/${besoinId}`).expect(404);
+  });
+
   it("une ardoise sans qualité est « À préciser » : pas cochable, et seules les références de son format sont proposées", async () => {
     await catalogueDeLancement();
     const a = await entreprise("a@toitures.fr");

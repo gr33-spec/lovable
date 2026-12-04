@@ -25,6 +25,7 @@ const besoinBody = z.object({
   contraintes: z.string().trim().max(300).nullable().optional(),
   dateBesoin: jour,
   achatId: z.uuid().nullable().optional(),
+  clotureAttendue: z.iso.datetime().nullable().optional(),
   projectId: z.uuid().nullable().optional(),
   articleKey: z.string().min(1).max(200).nullable().optional(),
   dejaEnvoyeConfirme: z.boolean().optional(),

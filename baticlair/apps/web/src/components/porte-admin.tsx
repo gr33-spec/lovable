@@ -20,7 +20,14 @@ export function PorteAdmin({ children }: { children: React.ReactNode }) {
     api<{ admin: boolean; deuxFacteurs: boolean }>(
       "/v1/admin/pilotage/statut",
       { signal: c.signal },
-    ).then(setStatut, (e: unknown) => setErreur(asError(e)));
+    ).then(
+      (valeur) => {
+        if (!c.signal.aborted) setStatut(valeur);
+      },
+      (e: unknown) => {
+        if (!c.signal.aborted) setErreur(asError(e));
+      },
+    );
     return () => c.abort();
   }, []);
   if (erreur) return <ErrorNotice error={erreur} />;

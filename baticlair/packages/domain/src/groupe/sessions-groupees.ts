@@ -81,10 +81,27 @@ export function referenceCorrespond(ref: Pick<ReferenceCatalogue, "type" | "attr
   return Object.entries(ref.attributs).every(([k, v]) => !!besoin.attributs[k] && norm(besoin.attributs[k]!) === norm(v));
 }
 
-/** La référence d'un besoin parmi celles d'une famille active (la plus précise d'abord), ou rien. */
-export function referenceDuBesoin<R extends Pick<ReferenceCatalogue, "type" | "attributs">>(refs: readonly R[], besoin: { type: string; attributs: Readonly<Record<string, string | undefined>> }): R | null {
-  const ok = refs.filter((r) => referenceCorrespond(r, besoin));
-  return ok.sort((a, b) => Object.keys(b.attributs).length - Object.keys(a.attributs).length)[0] ?? null;
+type CriteresReference = Pick<ReferenceCatalogue, "type" | "attributs">;
+
+const specialise = (a: CriteresReference, b: CriteresReference) =>
+  Object.keys(a.attributs).length > Object.keys(b.attributs).length && referenceCorrespond(b, a);
+
+/** Deux périmètres se recoupent sans priorité technique démontrable. L'unité de comparaison ne sépare pas les besoins. */
+export function referencesAmbigues(a: CriteresReference, b: CriteresReference): boolean {
+  return a.type === b.type
+    && Object.entries(a.attributs).every(([k, v]) => b.attributs[k] === undefined || norm(v) === norm(b.attributs[k]!))
+    && !specialise(a, b) && !specialise(b, a);
+}
+
+/** Les correspondances maximales. Un catalogue ancien peut encore contenir des cas ambigus. */
+export function referencesDuBesoin<R extends CriteresReference>(refs: readonly R[], besoin: { type: string; attributs: Readonly<Record<string, string | undefined>> }): R[] {
+  const correspondances = refs.filter((r) => referenceCorrespond(r, besoin));
+  return correspondances.filter((r) => !correspondances.some((autre) => specialise(autre, r)));
+}
+
+export function referenceDuBesoin<R extends CriteresReference>(refs: readonly R[], besoin: { type: string; attributs: Readonly<Record<string, string | undefined>> }): R | null {
+  const correspondances = referencesDuBesoin(refs, besoin);
+  return correspondances.length === 1 ? correspondances[0]! : null;
 }
 
 /**
