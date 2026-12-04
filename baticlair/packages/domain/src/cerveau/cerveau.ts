@@ -491,6 +491,27 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   // quantitatif est ouverte, ses réponses changent encore les quantités : Mobiiz n'annonce aucun nombre d'articles (la liste
   // le dira, une fois tout répondu) ; il dit seulement ce qu'il a compris. Une explication demandée garde ses chiffres.
   const questionsOuvertes = purchase.questions.some((q) => q.question);
+  // Faux couvreur G2-r9 (4 décembre 2026) : « pourquoi autant d'ardoises ? » pendant que la longueur du faîtage attend ;
+  // l'explication donnait 2 444 ardoises, la liste en dit 2 502 une fois le faîtage connu (un rang de plus). Une question
+  // ouverte peut encore changer le compte : Mobiiz explique la MÉTHODE (les postes du calcul, écrits par le code), sans total,
+  // et dit que le compte final arrive avec la liste. Ce qu'il a compris (« Compris : j'ajoute les faîtières ») reste.
+  if (questionsOuvertes && explication) {
+    const article = articleNomme(purchase, phrase) ?? articleNomme(purchase, phrase, false);
+    // Seulement quand une question ouverte peut changer CET article : il l'attend (`waitsOn`), ou la donnée qu'elle demande
+    // est nommée dans son calcul (« faîtage » dans « arêtiers, noues, faîtage et égout du devis compris »). Une question sur
+    // l'ardoise ne retient pas l'explication des longueurs de gouttière.
+    const GENERIQUES = new Set(["longueur", "largeur", "nombre", "surface", "hauteur", "type", "qualite", "taille", "param", "engine"]);
+    const ouvertes = purchase.questions.filter((q) => q.question);
+    const calculDe = article ? normalizeText([article.label, article.precision ?? "", ...(article.postes ?? []).map((x) => x.texte)].join(" ")) : "";
+    const depend = article !== undefined && (!article.quantity || ouvertes.some((q) => (article.waitsOn ?? []).includes(q.key) || (q.question?.key ?? q.key).replace(/^.*?param:/, "").replace(/@.*$/, "").split(/[_:]/).filter((m) => m.length >= 4 && !GENERIQUES.has(m)).some((m) => calculDe.includes(normalizeText(m)))));
+    if (article && depend) {
+      const postes = (article.postes ?? []).filter((x) => !x.info && !x.perte).map((x) => x.texte).filter(Boolean);
+      const methode = postes.length ? ` : le calcul part de ${postes.join(", ")}, plus la perte` : " : pas encore de compte";
+      const compris = texte.split(/(?<=[.!?])\s+/).filter((x) => /^Compris\b/.test(x.trim())).map((x) => x.replace(/\.\s*Pour les?\b.*$/i, ".").replace(/[,;]\s*(?:et )?pour les?\b.*$/i, ".").trim());
+      const fin = "Le compte exact arrive dans ta liste dès que tu as répondu : ta réponse peut encore le changer.";
+      return [...compris, `${article.label.split(/\s+/).slice(0, 2).join(" ")}${methode}.`, fin, tour.question?.question ?? ""].filter(Boolean).join(" ");
+    }
+  }
   if (questionsOuvertes && !explication) {
     const ARTICLE = /(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)\b/iu;
     const dits = new Set(nombres(phrase));
@@ -538,8 +559,10 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande\.?/g, "").trim();
   // Faux couvreur G1 (4 décembre 2026, juge : « quelques infos » reste vague) : le code dit combien, et où elles arrivent.
   else {
+    // Faux couvreur G2-r9 (4 décembre 2026, juge : « il me manque 4 infos », puis dix écrans) : les réponses en ouvrent
+    // d'autres (descentes, angles…), un nombre serait une promesse fausse ; le code dit où elles arrivent, pas combien.
     const combien = questionsDuMoteur(purchase).length;
-    const precis = combien > 1 ? `Il me manque ${combien} infos pour ta commande : je te les pose une à une, juste en dessous.` : "Il me manque une info pour ta commande : je te la pose juste en dessous.";
+    const precis = combien > 1 ? "Il me manque quelques infos pour ta commande : je te les pose une à une, juste en dessous." : "Il me manque une info pour ta commande : je te la pose juste en dessous.";
     texte = texte.replace(/Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*:[^.]*)?\.?/g, precis).trim();
   }
   if (!inconnu && !pasBouge && !rienChangeAUneQuestion) return texte;
@@ -599,12 +622,17 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
  * jamais "Je n'ai rien changé" ») : l'article de la liste que la phrase nomme, sa quantité et les postes de son calcul (ceux de
  * la flèche de la ligne). Aucun article nommé : rien.
  */
-export function explicationDuCode(purchase: PurchaseView, phrase: string): string | null {
+function articleNomme(purchase: PurchaseView, phrase: string, avecQuantite = true): PurchaseView["toBuy"][number] | undefined {
   const p = ` ${normalizeText(phrase)} `;
   const mots = (t: string) => normalizeText(t).split(/[^a-z0-9]+/).filter((m) => m.length >= 4).map((m) => m.replace(/s$/, ""));
   // Le premier mot du libellé est l'article (« Gouttière », « Crochets ») : il compte plus qu'une caractéristique (« longueur »).
-  const nomme = (b: PurchaseView["toBuy"][number]) => mots(b.label).reduce((n, m, i) => n + (p.includes(` ${m}`) ? (i === 0 ? 3 : 1) : 0), 0);
-  const article = [...purchase.toBuy].filter((b) => nomme(b) > 0 && b.quantity).sort((a, b) => nomme(b) - nomme(a))[0];
+  // L'unité de la quantité nomme aussi l'article (« pourquoi autant de longueurs ? » : la ligne en « 4 longueurs de 4 m »).
+  const nomme = (b: PurchaseView["toBuy"][number]) => mots(b.label).reduce((n, m, i) => n + (p.includes(` ${m}`) ? (i === 0 ? 3 : 1) : 0), 0) + (mots(b.quantity ?? "").some((m) => p.includes(` ${m}`)) ? 2 : 0);
+  return [...purchase.toBuy].filter((b) => nomme(b) > 0 && (b.quantity || !avecQuantite)).sort((a, b) => nomme(b) - nomme(a))[0];
+}
+
+export function explicationDuCode(purchase: PurchaseView, phrase: string): string | null {
+  const article = articleNomme(purchase, phrase);
   if (!article) return null;
   const postes = (article.postes ?? []).map((x) => x.texte).filter(Boolean);
   const calcul = postes.length ? ` Le calcul : ${postes.join(" ; ")}.` : article.approx ? ` Le calcul : ${article.approx}.` : "";

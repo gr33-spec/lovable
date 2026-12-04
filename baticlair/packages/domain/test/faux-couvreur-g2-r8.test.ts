@@ -55,4 +55,15 @@ describe("faux couvreur G2, passage 8", () => {
     expect(r).not.toMatch(/12 m × 3 = 40/);
     expect(r).toMatch(/^Gouttière/);
   });
+
+  it("G2-r9 : « pourquoi autant d'ardoises ? » pendant qu'une question attend : la méthode, jamais un total qui bougera", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "ardoise 32x22", quantite: "54", unite: "m²" }] }]]);
+    const p = calc(tour.fiche).purchase;
+    expect(p.questions.some((q) => q.question)).toBe(true);
+    const sansModif = { ...tour, modifications: [], explique: true };
+    const r = reponseConforme("Compris : j'ajoute les faîtières. Pour les ardoises : 54 m² × 42,09 = 2272,97, plus 54,55 pour l'égout et 5 % de perte (116,38).", sansModif, p, "pourquoi autant d'ardoises pour 54 mètres");
+    expect(r).not.toMatch(/2272|116,38/);
+    expect(r).toMatch(/^Compris : j'ajoute les faîtières\. Ardoise/);
+    expect(r).toMatch(/Le compte exact arrive dans ta liste/);
+  });
 });
