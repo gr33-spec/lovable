@@ -133,6 +133,10 @@ export function quantitatifView(
     };
   });
   const etat: Etat = questions.length > 0 ? "questions" : "pret";
+  // UNE QUESTION À LA FOIS (faux couvreur G1-r8, 4 décembre 2026) : tant que Mobiiz attend la réponse à sa question (« tes
+  // 17 m, c'est la longueur du toit ou des bacs ? »), les questions de l'écran attendent : sa réponse les règle souvent
+  // (« Surface du toit ? », « Longueur des bacs ? »). Rien ne part pendant ce temps.
+  const enAttente = douteDeLaVue(takeoff.answers[DOUTE_EN_ATTENTE]);
   return {
     ...base,
     etat,
@@ -143,9 +147,9 @@ export function quantitatifView(
     compris: purchase.understood,
     /** Les lignes du devis telles que reçues (prix compris), pour que le partenaire retrouve les siennes. */
     devis: takeoff.lines.map((l) => ({ id: l.id, libelle: l.designation, quantite: l.quantityRaw, unite: l.unitRaw, ...(l.priceRaw ? { prix: l.priceRaw } : {}) })),
-    questions,
+    questions: enAttente ? [] : questions,
     /** Livraison (Greg, 30 novembre 2026) : la commune du chantier, demandée en dernier, après les questions ; jamais bloquante. */
-    livraison: purchase.livraison?.question ? { id: purchase.livraison.key, texte: purchase.livraison.question.text, saisie_libre: true } : null,
+    livraison: !enAttente && purchase.livraison?.question ? { id: purchase.livraison.key, texte: purchase.livraison.question.text, saisie_libre: true } : null,
     /** §51 : la fiche de chantier, chaque donnée avec son origine (devis, deduite, reponse, manquante) et sa preuve ou sa règle. */
     /** Les habitudes appliquées sans question (« Épaisseur du zinc : 0,65 mm, comme d'habitude »), modifiables d'un toucher. */
     habitudes: (reviewed.habits ?? []).map((h) => ({ id: h.key, texte: `${h.nom} : ${h.options.find((o) => o.value === h.value)?.label ?? h.value}, comme d'habitude` })),
@@ -153,14 +157,14 @@ export function quantitatifView(
     lignes,
     a_chiffrer: purchase.toQuote.map((q) => ({ id: q.key, libelle: q.label, mesure: q.measure, raison: q.reason })),
     hypotheses: purchase.assumptions.map((a) => ({ cle: a.key, libelle: a.label, valeur: a.value, unite: a.unit, choix: a.choices ?? [] })),
-    peut_partir: purchase.canValidate,
+    peut_partir: purchase.canValidate && !enAttente,
     /** L'artisan a validé la liste : elle peut partir en demande de prix. */
     valide: takeoff.status === "validated",
     /**
      * Le doute de la fiche chantier en attente (Greg, 29 novembre 2026) : la question du contrôle avant l'envoi, ou « en plus,
      * ou à la place ? ». Ses boutons se touchent comme les autres questions ; chacun repart par `dire` (son libellé).
      */
-    doute: douteDeLaVue(takeoff.answers[DOUTE_EN_ATTENTE]),
+    doute: enAttente,
     /** La dernière réponse du cerveau de Mobiiz (Greg, 29 novembre 2026), pour l'écran qui s'ouvre après une dictée. */
     message_mobiiz: dernierMessageDeMobiiz(takeoff.answers[FIL_DE_LA_CONVERSATION]),
   };

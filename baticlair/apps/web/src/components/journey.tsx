@@ -729,7 +729,11 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // s'écrit dans la case pendant qu'on parle, et rien ne part avant « Envoyer ». L'onde vit au départ d'un quantitatif.
   const dictee = useDictee(champ.surVoix);
   const numeroMessage = useRef(0);
-  const restantes = ordonnees.filter((q) => !given[q.key] && !retired.has(q.key));
+  // UNE QUESTION À LA FOIS (faux couvreur G1-r8, 4 décembre 2026) : tant que la question de Mobiiz (ses boutons, en tête du
+  // fil) attend sa réponse, aucune question de l'écran ne se pose et rien ne se calcule. Avant : « Surface du toit ? »
+  // arrivait sous « 17 m, c'est la longueur ou les bacs ? ».
+  const enAttente = Boolean(ouverture?.boutons.length);
+  const restantes = enAttente ? [] : ordonnees.filter((q) => !given[q.key] && !retired.has(q.key));
   const courante = restantes[0] ?? null;
   // Catalogue métier (Greg, 31 octobre 2026) : sur une question de modèle, ce qui se tape propose ses références.
   const references = useReferencesCatalogue(champ.saisie, Boolean(courante && QUESTION_DE_MODELE.test(courante.text)));
@@ -890,7 +894,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   useEffect(() => {
     const avait = suggereAvant.current;
     suggereAvant.current = Boolean(aSuggerer);
-    if (avait && !aSuggerer && restantes.length === 0 && !pending && !reflexion && !error) calculer();
+    if (avait && !aSuggerer && !enAttente && restantes.length === 0 && !pending && !reflexion && !error) calculer();
   });
   // « Quand tout est répondu, elle réfléchit, pose d'éventuelles dernières questions de la même façon, puis propose
   // "Calculer ma liste" » (Greg, 16 novembre 2026). Recette en ligne du même jour : une réponse peut faire naître une
@@ -906,7 +910,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     dernierEnvoi.current = [];
   }, [error]);
   const [verification, setVerification] = useState(false);
-  const toutRepondu = restantes.length === 0;
+  const toutRepondu = !enAttente && restantes.length === 0;
   useEffect(() => {
     if (!onReponses || !toutRepondu || pending || reflexion) return;
     const nouvelles = counterAnswers(questions, given, retired).reponses.filter((r) => r.valeur !== null && !parties.current.has(`${r.question}=${r.valeur}`));
@@ -994,7 +998,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             <p role="status" className="self-start pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/75">
               {verification ? "Vérification de tes réponses…" : "Je réfléchis…"}
             </p>
-          ) : courante ? (
+          ) : enAttente ? null : courante ? (
             <>
               <Bulle de="mobiiz" label="Question de MOBIIZ">
                 <TexteMobiiz>{courante.simple.texte}</TexteMobiiz>
@@ -1333,9 +1337,11 @@ export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, o
   // Décidé à l'ouverture : une discussion commencée reste ouverte quand ses réponses, enregistrées, ne laissent plus de
   // question (« Calculer ma liste » y est proposé, jamais lancé tout seul). Elle n'est jamais démontée en route : ses
   // réponses écrites et ses « Je ne sais pas » vivent en elle jusqu'au calcul.
-  const [commencee, setCommencee] = useState(() => counterQuestions(takeoff).length > 0);
+  // La question de Mobiiz qui attend sa réponse ouvre aussi la discussion : rien ne se calcule avant.
+  const douteOuvert = Boolean(ouverture?.boutons.length);
+  const [commencee, setCommencee] = useState(() => douteOuvert || counterQuestions(takeoff).length > 0);
   // Une question née après coup (une case cochée dans les suggestions qui demande une précision) ouvre la discussion.
-  if (!commencee && counterQuestions(takeoff).length > 0) setCommencee(true);
+  if (!commencee && (douteOuvert || counterQuestions(takeoff).length > 0)) setCommencee(true);
   // Sans aucune question : les suggestions d'abord (Greg, 18 novembre 2026 : à la fin, avant le quantitatif), puis le calcul.
   const aSuggerer = onReponses ? suggestionsAProposer(takeoff) : null;
   const started = useRef(false);
