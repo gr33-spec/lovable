@@ -103,5 +103,25 @@ describe("faux couvreur G2, passage 8", () => {
     expect(r2).toContain("Ardoises naturelles Espagne 1er choix : 30×22, 9 175 pièces → 32×22, 8 609 pièces");
     expect(r2).toContain("Crochets d'ardoise inox à pointe : 4 boîtes de 100 → 3 boîtes de 100");
     expect(r2).not.toMatch(/retiré/);
+    // D46-r10 : « C'est corrigé : … » redit la correction (le « \\b » après « é » ne coupait pas) ; jamais deux fois.
+    const r3 = reponseConforme("C'est corrigé : ardoises en 32x22, soit 8 609 ardoises. Ta liste est prête.", tour, apresListe, "change les ardoises je prends du 32x22", { vue, purchase: avantListe });
+    expect(r3).not.toMatch(/C'est corrigé/);
+    expect(r3.match(/8 609/g)).toHaveLength(1);
+  });
+
+  it("D46-r10 : « je vois pas les faîtières ? » n'est pas une contestation de chiffre : la réponse du modèle reste", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "gouttière zinc dév. 25", quantite: "12", unite: "ml" }] }]]);
+    const p = calc(tour.fiche).purchase;
+    const texte = "Ton faîtage est en bande zinc de 330 mm, il est dans tes feuilles de zinc et tes pattes : pas de faîtières à part.";
+    expect(reponseConforme(texte, { ...tour, modifications: [], explique: true }, p, "Et les faîtières, je les vois pas dans la liste ?")).toBe(texte);
+  });
+
+  it("D46-r10 : la vraie réponse du modèle sur le faîtage en bande zinc reste, même quand l'artisan a dit « 32x22 » avant", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "gouttière zinc dév. 25", quantite: "12", unite: "ml" }] }]]);
+    const p0 = calc(tour.fiche).purchase;
+    const article = (key: string, label: string, quantity: string) => ({ key, label, quantity, approx: null, kind: "computed", needIds: [], lineIds: [], state: "ready", assumptionKeys: [], order: null });
+    const p = { ...p0, questions: [], toQuote: [], toBuy: [article("a", "Ardoises naturelles Espagne 1er choix 32×22", "8 609 pièces"), article("f", "Feuilles zinc naturel 2 × 1 m, 0,65 mm", "5 pièces"), article("pt", "Pattes de fixation pour bande zinc", "51 pièces")] } as unknown as typeof p0;
+    const texte = "Ton faîtage est en bande zinc sur 17 m, donc pas de faîtières : tu le plies dans tes 5 feuilles de zinc, avec 51 pattes. Si tu veux des faîtières à la place, dis-le-moi.";
+    expect(reponseConforme(texte, { ...tour, modifications: [], explique: true }, p, "Ok pour le 32x22. Et les faîtières, je les vois pas dans la liste ?")).toBe(texte);
   });
 });

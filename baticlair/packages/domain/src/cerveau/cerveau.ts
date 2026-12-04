@@ -515,7 +515,10 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   // Faux couvreur G2-r10 (4 décembre 2026, juge : « une de plus pour les recouvrements et les coupes », motif inventé ; la règle
   // de Greg est « arrondi au-dessus, une de plus si le compte tombe juste ») : une explication demandée, sans rien changer,
   // est celle du code, les postes de la flèche de la ligne, jamais une raison écrite par le modèle.
-  if (explication && tour.modifications.length === 0) {
+  // Faux couvreur D46-r10 (4 décembre 2026) : seulement quand l'artisan conteste un chiffre ET nomme l'article ; « je vois pas
+  // les faîtières ? » n'est pas une contestation : la réponse du modèle reste, jamais le calcul d'un autre article.
+  const contesteUnChiffre = /\bpourquoi\b|ca fait|\bautant\b|\btrop\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/.test(p);
+  if (explication && contesteUnChiffre && tour.modifications.length === 0 && articleNomme(purchase, phrase, true, 2)) {
     const detail = explicationDuCode(purchase, phrase);
     if (detail) return [detail, "Si tu en veux un autre nombre, dis-le-moi.", tour.question?.question ?? ""].filter(Boolean).join(" ");
   }
@@ -536,7 +539,9 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   }
   const annonces = annoncesDe(texte);
   const pairesDeLaListe = purchase.toBuy.flatMap((b) => paires(`${b.quantity ?? ""} ${b.label}`));
-  const retombeSurLaListe = paires(texte).some((a) => pairesDeLaListe.some((x) => x.n === a.n && x.u === a.u)) || (annonces.some((n) => quantitesDeLaListe.has(n)) && paires(texte).every((a) => a.u === ""));
+  // « 51 pattes » quand la liste dit « Pattes de fixation · 51 pièces » : le nom de l'article vaut pour son unité (D46-r10).
+  const pairesDesNoms = purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "").map((n) => ({ n, u: radical(b.label.split(/\s+/)[0] ?? "") })));
+  const retombeSurLaListe = paires(texte).some((a) => [...pairesDeLaListe, ...pairesDesNoms].some((x) => x.n === a.n && x.u === a.u)) || (annonces.some((n) => quantitesDeLaListe.has(n)) && paires(texte).every((a) => a.u === ""));
   const textesConnus = [
     ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
     ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
@@ -600,7 +605,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // 30° ») : ce que la phrase du code dit déjà ne se redit pas.
   const reste = texte
     .split(/(?<=[.!?])\s+/)
-    .filter((x) => !/^(?:Compris|C'est noté|C'est fait|C'est corrigé|Corrigé|D'accord|Ok|J'ai (?:recalculé|mis à jour|pris en compte|corrigé))\b/i.test(x.trim()) && !/\bau lieu de\b|\brecalcul/i.test(x))
+    .filter((x) => !/^(?:Compris|C['’]est noté|C['’]est fait|C['’]est corrigé|Corrigé|D['’]accord|Ok|J['’]ai (?:recalculé|mis à jour|pris en compte|corrigé))(?![\p{L}\d])/iu.test(x.trim()) && !/\bau lieu de\b|\brecalcul/i.test(x))
     .join(" ")
     .trim();
   const changes: string[] = [];
@@ -639,7 +644,15 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;
-  return [compris.replace(/\.?$/, "."), bouge, reste].filter(Boolean).join(" ");
+  // Faux couvreur D46-r10 : une phrase du modèle dont tous les nombres sont déjà dans « Dans ta liste » ne se redit pas.
+  const nombresDe = (x: string) => [...x.replace(/(?<=\d)[\s ](?=\d{3}\b)/g, "").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(",", "."));
+  const dansBouge = new Set(nombresDe(bouge));
+  const resteCourt = reste
+    .split(/(?<=[.!?])\s+/)
+    .filter((x) => { const ns = nombresDe(x); return !(bouge && ns.length > 0 && ns.every((nb) => dansBouge.has(nb))); })
+    .join(" ")
+    .trim();
+  return [compris.replace(/\.?$/, "."), bouge, resteCourt].filter(Boolean).join(" ");
 }
 
 /**
@@ -647,17 +660,19 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
  * jamais "Je n'ai rien changé" ») : l'article de la liste que la phrase nomme, sa quantité et les postes de son calcul (ceux de
  * la flèche de la ligne). Aucun article nommé : rien.
  */
-function articleNomme(purchase: PurchaseView, phrase: string, avecQuantite = true): PurchaseView["toBuy"][number] | undefined {
+function articleNomme(purchase: PurchaseView, phrase: string, avecQuantite = true, scoreMin = 1): PurchaseView["toBuy"][number] | undefined {
   const p = ` ${normalizeText(phrase)} `;
   const mots = (t: string) => normalizeText(t).split(/[^a-z0-9]+/).filter((m) => m.length >= 4).map((m) => m.replace(/s$/, ""));
   // Le premier mot du libellé est l'article (« Gouttière », « Crochets ») : il compte plus qu'une caractéristique (« longueur »).
   // L'unité de la quantité nomme aussi l'article (« pourquoi autant de longueurs ? » : la ligne en « 4 longueurs de 4 m »).
   const nomme = (b: PurchaseView["toBuy"][number]) => mots(b.label).reduce((n, m, i) => n + (p.includes(` ${m}`) ? (i === 0 ? 3 : 1) : 0), 0) + (mots(b.quantity ?? "").some((m) => p.includes(` ${m}`)) ? 2 : 0);
-  return [...purchase.toBuy].filter((b) => nomme(b) > 0 && (b.quantity || !avecQuantite)).sort((a, b) => nomme(b) - nomme(a))[0];
+  return [...purchase.toBuy].filter((b) => nomme(b) >= scoreMin && (b.quantity || !avecQuantite)).sort((a, b) => nomme(b) - nomme(a))[0];
 }
 
 export function explicationDuCode(purchase: PurchaseView, phrase: string): string | null {
-  const article = articleNomme(purchase, phrase);
+  // Un article se nomme par son nom ou par l'unité de sa quantité, jamais par un seul mot de côté (« 32x22 », « pour ») :
+  // « Ok pour le 32x22. Et les faîtières ? » ne désigne pas les ardoises (faux couvreur D46-r10).
+  const article = articleNomme(purchase, phrase, true, 2);
   if (!article) return null;
   const postes = (article.postes ?? []).map((x) => x.texte).filter(Boolean);
   const calcul = postes.length ? ` Le calcul : ${postes.join(" ; ")}.` : article.approx ? ` Le calcul : ${article.approx}.` : "";
