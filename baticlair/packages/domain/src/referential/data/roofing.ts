@@ -1665,7 +1665,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.04-95",
+  version: "roofing-2026.12.04-96",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3410,6 +3410,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Hors abouts (comptés à part) et rencontres d'arêtiers.",
+          // Faux couvreur G2 (4 décembre 2026) : la ligne dit sur quoi elle est comptée (3 au mètre sans modèle, Edilians,
+          // Terreal, Monier ; CHANGELOG « Faîtières et arêtiers sans modèle »).
+          precision: "pour {longueur_faitage|ml} de faîtage, au nombre de pièces au mètre du fabricant",
           source: "definition",
           verification: { status: "verified", verifiedAt: "2026-10-01", verifiedBy: "BatiClair (définition d'un ratio au mètre)" },
           version: 1,
@@ -4768,6 +4771,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "2 par patte, sur volige 18 mm",
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
+          // Faux couvreur G1 (4 décembre 2026) : comptées sur les pattes, qui sont « À vérifier » : elles le sont aussi.
+          aVerifier: "Pointes comptées sur tes pattes, 2 par patte (VMZINC 36.2) : à vérifier avec les pattes",
           version: 1,
         },
         {

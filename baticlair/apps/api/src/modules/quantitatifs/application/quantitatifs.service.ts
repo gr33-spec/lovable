@@ -265,7 +265,7 @@ export class QuantitatifsService {
     });
     if (!r) return null;
     // Greg, 30 novembre 2026 : la phrase de Mobiiz correspond toujours à la liste recalculée (relue par le code).
-    const reponse = reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte);
+    const reponse = reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });
     const fin = finDuTour(tour);
     const suite: FicheDeChantier = {
       ...fin,

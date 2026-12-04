@@ -293,7 +293,7 @@ export const CERVEAU_SYSTEME = [
   "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
   "- Un élément à remplacer à l'identique (faîtières, tuiles, ardoises de réparation) : si le modèle ou la teinte ne sont pas dits, demande-les (une question).",
   "",
-  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris (« Compris : couverture en zinc naturel à joint debout, environ 17 m. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande ». Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
+  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris (« Compris : couverture en zinc naturel à joint debout, environ 17 m. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande » (le code y met leur nombre). Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
   "",
   "Vocabulaire du métier :",
   ...[BLOC_COUVERTURE, BLOC_ZINGUERIE].flatMap((b) => [`${b.nom} :`, ...b.vocabulaire.map((v) => `- ${v}`)]),
@@ -452,8 +452,12 @@ export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
  * (« 984 ml », « 22 boîtes ») qui n'est ni dans la liste ni dans ce qu'a dit l'artisan, ou « ça n'a pas bougé » alors que
  * la fiche a changé, et la réponse est remplacée par une phrase du code, juste.
  */
-export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string): string {
+export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string, avant?: { vue: VueDeFiche; purchase: PurchaseView | null }): string {
   if (!purchase) return texte;
+  return avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant);
+}
+
+function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView, phrase: string): string {
   const chiffre = (x: string) => x.replace(/[\s ]/g, "").replace(",", ".");
   const UNITE = "(?:ml|m²|m2|pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)";
   // Une annonce : un nombre ET son unité (« 5 longueurs ») ; elle est juste quand la liste dit ce nombre dans cette unité.
@@ -516,6 +520,12 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   // « Il me manque quelques infos pour ta commande » seulement quand une question reste ouverte (jamais une promesse vide).
   const ouvertes = questionsOuvertes || purchase.livraison !== undefined;
   if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande\.?/g, "").trim();
+  // Faux couvreur G1 (4 décembre 2026, juge : « quelques infos » reste vague) : le code dit combien, et où elles arrivent.
+  else {
+    const combien = questionsDuMoteur(purchase).length;
+    const precis = combien > 1 ? `Il me manque ${combien} infos pour ta commande : je te les pose une à une, juste en dessous.` : "Il me manque une info pour ta commande : je te la pose juste en dessous.";
+    texte = texte.replace(/Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*:[^.]*)?\.?/g, precis).trim();
+  }
   if (!inconnu && !pasBouge && !rienChangeAUneQuestion) return texte;
   const question = tour.question?.question ?? "";
   if (tour.modifications.length) return ["C'est fait, ta liste est à jour.", question].filter(Boolean).join(" ");
@@ -528,6 +538,35 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   // Rien n'a changé et l'artisan demande ou conteste : le détail du calcul de l'article qu'il nomme, écrit par le code.
   const detail = explicationDuCode(purchase, phrase);
   return [detail ?? "Ta liste n'a pas bougé : touche la flèche d'une ligne pour voir son calcul.", question].filter(Boolean).join(" ");
+}
+
+/**
+ * UNE CORRECTION SE REDIT PAR LE CODE (faux couvreur G2 et D46, 4 décembre 2026 : « j'ai recalculé ta couverture » est
+ * vague, et le juge ne peut pas vérifier « 9 002 ardoises » sans l'avant). Quand la fiche a changé, la réponse s'ouvre sur
+ * la phrase du code (« Compris : pente 45° au lieu de 30°. », celle de `phraseDeCompris`), et, si aucune question n'attend,
+ * dit ce qui a bougé dans la liste, avant → après (trois lignes au plus). Le reste de la réponse du modèle suit.
+ */
+function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: PurchaseView, avant?: { vue: VueDeFiche; purchase: PurchaseView | null }): string {
+  if (!avant || tour.modifications.length === 0) return texte;
+  const compris = phraseDeCompris(avant.vue, tour.modifications).replace(/\s*Je recalcule\.$/, "").trim();
+  if (!compris) return texte;
+  const reste = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^(?:Compris|C'est noté|C'est fait|J'ai (?:recalculé|mis à jour|pris en compte))\b/i.test(x.trim())).join(" ").trim();
+  const changes: string[] = [];
+  if (avant.purchase && !purchase.questions.some((q) => q.question)) {
+    const anciens = new Map(avant.purchase.toBuy.map((b) => [b.key, b]));
+    for (const b of purchase.toBuy) {
+      const a = anciens.get(b.key);
+      if (a && a.quantity && b.quantity && a.quantity !== b.quantity) changes.push(`${b.label} : ${a.quantity} → ${b.quantity}`);
+      else if (!a && b.quantity) changes.push(`${b.label} : ${b.quantity} en plus`);
+    }
+    const nouveaux = new Set(purchase.toBuy.map((b) => b.key));
+    for (const a of avant.purchase.toBuy) if (!nouveaux.has(a.key)) changes.push(`${a.label} : retiré`);
+  }
+  const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${changes.length > 3 ? ` (et ${changes.length - 3} autre${changes.length > 4 ? "s" : ""})` : ""}.` : "";
+  // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
+  // par le code.
+  if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;
+  return [compris.replace(/\.?$/, "."), bouge, reste].filter(Boolean).join(" ");
 }
 
 /**

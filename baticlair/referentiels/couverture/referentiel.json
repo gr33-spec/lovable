@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.04-95",
+  "version": "roofing-2026.12.04-96",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -11430,6 +11430,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Hors abouts (comptés à part) et rencontres d'arêtiers.",
+          "precision": "pour {longueur_faitage|ml} de faîtage, au nombre de pièces au mètre du fabricant",
           "source": "definition",
           "verification": {
             "status": "verified",
@@ -20045,6 +20046,7 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
+          "aVerifier": "Pointes comptées sur tes pattes, 2 par patte (VMZINC 36.2) : à vérifier avec les pattes",
           "version": 1
         },
         {
