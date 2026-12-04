@@ -108,7 +108,7 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
     g.page.once("dialog", (d) => void d.accept());
     // L'activation se fait sur la carte de la famille de ce département (les autres appareils ont la leur).
     const saCarte = carte.locator("li").filter({ has: g.page.getByRole("heading", { name: `Ardoise ${dep}`, exact: true }) });
-    await saCarte.getByRole("button", { name: "Activer" }).click();
+    await saCarte.getByRole("button", { name: "Publier la famille" }).click();
     await expect(saCarte.getByText("Famille active.")).toBeVisible();
     await capture(g.page, "admin-catalogue");
   }
