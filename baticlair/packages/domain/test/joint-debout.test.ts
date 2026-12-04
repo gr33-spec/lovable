@@ -54,12 +54,12 @@ describe("joint debout : la question de façonnage, puis des lignes que le fourn
 
   it("« je commande façonné » : des bacs à la longueur du rampant (91 m² / 5,5 m = 16,5 m de pan ÷ 0,43 = 39 bacs)", () => {
     const v = readQuote(DEVIS, { ...RAMPANT, "param:faconnage": { value: "2", unit: "u" } });
-    expect(bought(v)["Bacs joint debout zinc naturel 0,65 mm, longueur 5,65 m"]).toBe("39 bacs");
+    expect(bought(v)["Bacs joint debout zinc naturel 0,65 mm, largeur 500 mm, longueur 5,65 m"]).toBe("39 bacs");
     expect(bought(v)["Bobine zinc naturel 0,65 mm, largeur 500 mm"]).toBeUndefined();
     expect(v.assumptions.map((a) => `${a.key}=${a.value}`)).toEqual(expect.arrayContaining(["derived:entraxe_joints=430"]));
     // Intérieur des terres : bobine 650, entraxe 580 → 16,5 / 0,58 = 29 bacs ; les pattes au tableau VMZINC (Greg, 30 novembre 2026).
     const inland = readQuote(DEVIS, { ...RAMPANT, "param:faconnage": { value: "2", unit: "u" }, "param:zone": { value: "1", unit: "u" } });
-    expect(bought(inland)).toEqual({ "Bacs joint debout zinc naturel 0,65 mm, longueur 5,65 m": "29 bacs", "Pattes coulissantes joint debout": "383 pièces", "Pattes fixes joint debout": "128 pièces", "Voliges sapin 18×200 mm traité": "96 m²" });
+    expect(bought(inland)).toEqual({ "Bacs joint debout zinc naturel 0,65 mm, largeur 650 mm, longueur 5,65 m": "29 bacs", "Pattes coulissantes joint debout": "383 pièces", "Pattes fixes joint debout": "128 pièces", "Voliges sapin 18×200 mm traité": "96 m²" });
   });
 
   it("chaque ligne commandée passe le test du fournisseur", () => {

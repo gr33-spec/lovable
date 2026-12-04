@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.04-92",
+  "version": "roofing-2026.12.04-93",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -15270,7 +15270,7 @@
           "core": true,
           "exclusions": "Longueurs de 2 m, ml ÷ 2 arrondi sup. (§1) ; fixations à part.",
           "precision": "{longueur_bande|ml} à couvrir, développé {developpe|cm}. Longueur du devis reprise telle quelle, sans recouvrement.",
-          "designation": "{piece}, {aspect_zinc} {epaisseur_zinc} mm",
+          "designation": "{piece}, {aspect_zinc} {epaisseur_zinc} mm, dév. {developpe|cm}",
           "precisionRequires": [
             "developpe",
             "aspect_zinc"
@@ -19174,6 +19174,57 @@
               "value": "3"
             }
           ]
+        },
+        {
+          "key": "nb_pans",
+          "label": "Pans",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Toit à un pan ou à deux pans ?",
+          "default": {
+            "value": "1",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "un pan tant que l'artisan ne dit pas deux pans"
+          },
+          "choices": [
+            {
+              "label": "Un pan (monopente)",
+              "value": "1"
+            },
+            {
+              "label": "Deux pans",
+              "value": "2"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "monopente",
+                "mono pente",
+                "1 pan",
+                "un pan",
+                "appentis"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "2 pans",
+                "deux pans",
+                "double pente",
+                "bipente"
+              ]
+            }
+          ],
+          "neverAsk": true
         }
       ],
       "slots": [
@@ -19786,6 +19837,20 @@
           "version": 1
         },
         {
+          "key": "longueur_faitage_jd",
+          "label": "Longueur du faîtage",
+          "unit": "m",
+          "formula": "largeur_pan / nb_pans",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        {
           "key": "nb_bacs",
           "label": "Nombre de bacs",
           "unit": "u",
@@ -19909,7 +19974,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Un pan rectangulaire ; chaque bac fait la longueur du rampant, ou 10 m au plus avec jonction transversale au-delà. Hors bandes d'égout, de rive, de faîtage et de noue.",
-          "designation": "Bacs joint debout {aspect_zinc} {epaisseur_zinc} mm, longueur {longueur_bac_commande|m}",
+          "designation": "Bacs joint debout {aspect_zinc} {epaisseur_zinc} mm, largeur {largeur_bobine|mm}, longueur {longueur_bac_commande|m}",
           "precisionRequires": [
             "aspect_zinc",
             "epaisseur_zinc"
@@ -20015,10 +20080,10 @@
             ]
           },
           "designation": "Faîtage {aspect_zinc} {epaisseur_zinc} mm, bande dév. 33 cm",
-          "formula": "largeur_pan * regle.marge_zinc_lineaire",
+          "formula": "largeur_pan / nb_pans * regle.marge_zinc_lineaire",
           "unit": "ml",
-          "exclusions": "Un faîtage de la largeur du pan (monopente, ou un seul pan) ; deux pans qui se rejoignent n'en font qu'un : corrige la quantité d'un tap.",
-          "precision": "{largeur_pan|ml} de faîtage à couvrir",
+          "exclusions": "Un seul faîtage, de la largeur d'un pan : deux pans qui se rejoignent n'en font qu'un.",
+          "precision": "{longueur_faitage_jd|ml} de faîtage à couvrir",
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {
             "status": "verified",

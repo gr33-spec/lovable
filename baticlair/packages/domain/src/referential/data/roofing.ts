@@ -1665,7 +1665,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.04-92",
+  version: "roofing-2026.12.04-93",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3898,7 +3898,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Greg, 21 novembre 2026 : ml du devis ÷ 2, arrondi au-dessus, rien pour les jonctions ; la ligne le dit.
           precision: "{longueur_bande|ml} à couvrir, développé {developpe|cm}. Longueur du devis reprise telle quelle, sans recouvrement.",
           // §50.7 : la pièce porte son nom d'ouvrage, tel que le devis l'écrit (« Bande de ventilation en Z… »).
-          designation: "{piece}, {aspect_zinc} {epaisseur_zinc} mm",
+          // G1 (4 décembre 2026) : le développé fait l'article au comptoir ; il est écrit sur la ligne, jamais en double
+          // quand le devis le dit déjà dans le nom de la pièce.
+          designation: "{piece}, {aspect_zinc} {epaisseur_zinc} mm, dév. {developpe|cm}",
           // Une bande commandée façonnée se fabrique à son développé : le fournisseur ne peut pas le deviner.
           precisionRequires: ["developpe", "aspect_zinc"],
           source: F,
@@ -4570,7 +4572,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       section: "principal",
       label: "Couverture zinc à joint debout",
       triggers: ["standing_seam"],
-      params: [SURFACE_PARAM, FACONNAGE_PARAM, LARGEUR_BOBINE_PARAM, EPAISSEUR_JOINT_DEBOUT_PARAM, ASPECT_ZINC_PARAM, RAMPANT_BACS_PARAM, BACS_LONGS_PARAM, ZONE_PARAM],
+      params: [
+        SURFACE_PARAM, FACONNAGE_PARAM, LARGEUR_BOBINE_PARAM, EPAISSEUR_JOINT_DEBOUT_PARAM, ASPECT_ZINC_PARAM, RAMPANT_BACS_PARAM, BACS_LONGS_PARAM, ZONE_PARAM,
+        // G1 (4 décembre 2026) : « deux pans, un seul faîtage ». La surface couvre tous les pans ; le faîtage, lui, ne court
+        // qu'une fois. Jamais demandé : un seul pan tant que l'artisan ne dit pas « deux pans » (comme avant).
+        { ...PANS_BAC_PARAM, question: "Toit à un pan ou à deux pans ?", neverAsk: true, default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "un pan tant que l'artisan ne dit pas deux pans" } },
+      ],
       slots: [
         { key: "couverture", family: "standing_seam", label: "Couverture zinc joint debout", measureOnly: true },
         { key: "bobine", family: "zinc_coil", label: "Zinc en bobine", keywords: ["bobine"], usual: { text: "Zinc en bobine largeur 650 mm (naturel ou prépatiné selon le devis), commandé au mètre linéaire.", source: "vmzinc-joint-debout", productId: "bobine-zinc-standard" }, formOf: "couverture" },
@@ -4651,6 +4658,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "entraxe_joints", label: "Largeur utile du bac (entraxe des joints)", unit: "mm", formula: "si(largeur_bobine <= regle.largeur_littoral, regle.entraxe_littoral, regle.entraxe_courant)", shown: true, source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
         { key: "poids_zinc", label: "Poids du zinc posé", unit: "kg/m2", formula: "si(epaisseur_zinc >= regle.seuil_080, regle.poids_080, si(epaisseur_zinc >= regle.seuil_070, regle.poids_070, regle.poids_065))", shown: true, source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
         { key: "largeur_pan", label: "Largeur du pan", unit: "m", formula: "surface / longueur_rampant", shown: true, source: F, verification: FOUNDER_DOC, version: 1 },
+        { key: "longueur_faitage_jd", label: "Longueur du faîtage", unit: "m", formula: "largeur_pan / nb_pans", source: F, verification: FOUNDER_DOC, version: 1 },
         { key: "nb_bacs", label: "Nombre de bacs", unit: "u", formula: "arrondi_sup(largeur_pan / entraxe_joints)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1 },
         { key: "longueur_bac", label: "Longueur de bobine par bac", unit: "m", formula: "longueur_rampant + regle.surlongueur_bac", source: F, verification: FOUNDER_REPLY, version: 1 },
         // Un bac commandé façonné : le rampant (partagé en longueurs de 10 m au plus au-delà) + la surlongueur (§50.7).
@@ -4712,7 +4720,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Un pan rectangulaire ; chaque bac fait la longueur du rampant, ou 10 m au plus avec jonction transversale au-delà. Hors bandes d'égout, de rive, de faîtage et de noue.",
-          designation: "Bacs joint debout {aspect_zinc} {epaisseur_zinc} mm, longueur {longueur_bac_commande|m}",
+          designation: "Bacs joint debout {aspect_zinc} {epaisseur_zinc} mm, largeur {largeur_bobine|mm}, longueur {longueur_bac_commande|m}",
           precisionRequires: ["aspect_zinc", "epaisseur_zinc"],
           source: F,
           verification: FOUNDER_DOC,
@@ -4786,10 +4794,10 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: false,
           offer: { unlessQuoteSays: ["faitage"] },
           designation: "Faîtage {aspect_zinc} {epaisseur_zinc} mm, bande dév. 33 cm",
-          formula: "largeur_pan * regle.marge_zinc_lineaire",
+          formula: "largeur_pan / nb_pans * regle.marge_zinc_lineaire",
           unit: "ml",
-          exclusions: "Un faîtage de la largeur du pan (monopente, ou un seul pan) ; deux pans qui se rejoignent n'en font qu'un : corrige la quantité d'un tap.",
-          precision: "{largeur_pan|ml} de faîtage à couvrir",
+          exclusions: "Un seul faîtage, de la largeur d'un pan : deux pans qui se rejoignent n'en font qu'un.",
+          precision: "{longueur_faitage_jd|ml} de faîtage à couvrir",
           source: F,
           verification: FOUNDER_DOC,
           version: 1,

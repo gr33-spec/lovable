@@ -62,7 +62,7 @@ describe("la longueur des bacs laissée sans réponse", () => {
   it("répondue (5 m) : les bacs sont comptés à cette longueur, les ardoises aussi", async () => {
     const b = await chantier("5");
     expect(b.ecran.purchase.toBuy.map((x) => [x.label, x.quantity])).toEqual([
-      ["Bacs joint debout zinc naturel 0,65 mm, longueur 5,15 m", "19 bacs"],
+      ["Bacs joint debout zinc naturel 0,65 mm, largeur 500 mm, longueur 5,15 m", "19 bacs"],
       // Greg, 30 novembre 2026 : les pattes du joint debout, d'office, dès que le rampant est connu.
       ["Pattes coulissantes joint debout", "208 pièces"],
       ["Pattes fixes joint debout", "116 pièces"],

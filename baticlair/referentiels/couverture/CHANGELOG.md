@@ -1,5 +1,13 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.04-93 — Faux couvreur G1 (2026-12-04)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| Faîtage d'une couverture zinc à joint debout, deux pans dits | la largeur de toit entière (204 m² ÷ 6 m = 34 m, « corrige d'un tap ») | la largeur d'un pan (34 m ÷ 2 pans = 17 m) ; sans « deux pans » dit, un seul pan, comme avant ; jamais demandé | faux couvreur G1 (« un seul faîtage, deux pans ») |
+| Nom des bacs de joint debout commandés façonnés | « Bacs joint debout zinc naturel 0,80 mm, longueur 6,15 m » | « …, largeur 650 mm, longueur 6,15 m » (la largeur choisie, que le comptoir doit savoir) | faux couvreur G1 |
+| Nom d'une bande de zinc commandée façonnée (rive, égout, solin…) | « Bande de rive zinc, zinc naturel 0,80 mm » (développé seulement dans la précision) | « …, dév. 25 cm » ; jamais deux fois quand la pièce écrite le dit déjà | faux couvreur G1 |
+
 ## roofing-2026.12.04-92 — Réponses de Greg (2026-12-04)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

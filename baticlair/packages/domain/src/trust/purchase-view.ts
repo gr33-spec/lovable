@@ -715,7 +715,7 @@ export function purchaseView(
     // bande nommée, ni « Couverture zinc… » pour des voliges.
     const piece = link.plan.inputs.find((i) => i.workItemId === planned.workItemId)?.label;
     const base = piece ?? (slot.key === work!.slots[0]?.key ? shortWork(work!.label) : slot.label);
-    const name = [base, ...writtenData.filter((d) => !norm(base).includes(norm(d).split(" ")[0]!))].join(", ");
+    const name = [base, ...writtenData.filter((d) => !norm(base).includes(norm(d).split(" ")[0]!.replace(/\.$/, "")))].join(", ");
     const label = [name, ...chars.filter((c) => !norm(name).includes(norm(c)))].join(" ");
     // La quantité du devis telle quelle, sauf une mesure qui n'est pas une unité de commande (120 m² de tuiles) : la
     // ligne reste vide et la mesure se lit dans la précision (§49.3.3, jamais d'unité interdite).

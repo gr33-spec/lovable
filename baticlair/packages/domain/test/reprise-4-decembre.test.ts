@@ -94,4 +94,32 @@ describe("reprise du 4 décembre 2026", () => {
     expect(avecClous.toBuy[0]!.label).toMatch(/32×22/);
     expect(liste("54 m² d'ardoise 32x22").toBuy.map((b) => b.label).join(" | ")).not.toMatch(/Clous/);
   });
+
+  it("G1 : deux pans = un seul faîtage ; les bacs disent leur largeur ; une bande de zinc dit son développé", () => {
+    let f = jouer([
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout, environ 17 m" }] }],
+      ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }] }],
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "faîtage zinc joint debout" }, { type: "element", mots: "bande de rive zinc", quantite: "24", unite: "ml" }] }],
+    ]).fiche;
+    f = avec(f, {
+      "param:faconnage@couverture-zinc-joint-debout": { value: "2", unit: "u" },
+      "param:faconnage@pieces-pliees": { value: "2", unit: "u" },
+      "param:largeur_bobine": { value: "650", unit: "mm" },
+      "param:epaisseur_zinc": { value: "0.8", unit: "mm" },
+      "param:developpe": { value: "250", unit: "mm" },
+    });
+    const b = calc(f).purchase.toBuy;
+    expect(b.find((x) => /^Bacs/.test(x.label))!.label).toBe("Bacs joint debout zinc naturel 0,80 mm, largeur 650 mm, longueur 6,15 m");
+    // 204 m² ÷ 6 m = 34 m de toit, deux pans : un faîtage de 17 m (avant : 34 m, 19 longueurs).
+    expect(b.find((x) => /^Faîtage/.test(x.label))!.quantity).toBe("10 longueurs de 2 m");
+    expect(b.find((x) => /^Bande de rive/.test(x.label))!.label).toBe("Bande de rive zinc, zinc naturel 0,80 mm, dév. 25 cm");
+    // Le développé déjà écrit dans la pièce n'est jamais dit deux fois.
+    const dite = calc(avec(jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "bande de rive zinc dév 33, 24 ml" }] }]]).fiche, {
+      "param:faconnage@pieces-pliees": { value: "2", unit: "u" }, "param:aspect_zinc": { value: "1", unit: "u" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" }, "param:developpe": { value: "330", unit: "mm" },
+    })).purchase.toBuy.find((x) => /rive/i.test(x.label))!;
+    expect(dite.label.match(/d[ée]v/gi)).toHaveLength(1);
+    // Sans « deux pans » : un seul pan, comme avant.
+    const unPan = calc(avec(f, { "param:nb_pans": null })).purchase.toBuy;
+    expect(unPan.find((x) => /^Faîtage/.test(x.label))!.quantity).toBe("19 longueurs de 2 m");
+  });
 });

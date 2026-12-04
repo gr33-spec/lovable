@@ -511,6 +511,8 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : crochets d'ardoise non écrits au devis, avant en case « Suggestions » → d'office (sauf pose au clou), avec leurs questions.
 - Quand l'artisan conteste un chiffre, Mobiiz explique le calcul de la ligne (code), jamais « Je n'ai rien changé » ; aucune quantité annoncée tant qu'une question est ouverte (cerveau v9). Détail : `baticlair/docs/REPRISE-QUANTITATIF.md`, § 8.
 - À trancher par Greg : le pureau toujours tiré de la taille du crochet (cause des chiffres d'ardoises qui bougeaient).
+- RÈGLE CHANGÉE (G1, fiche `roofing-2026.12.04-93`) : faîtage d'un joint debout, avant la largeur de toit entière (34 m pour deux pans de 17 m) → la largeur d'un pan quand « deux pans » est dit (17 m) ; sans pans dits, un seul, comme avant. Les bacs commandés façonnés disent leur largeur (« largeur 650 mm ») ; une bande de zinc façonnée dit son développé (« dév. 25 cm »), jamais deux fois.
+- À trancher par Greg : le faîtage calculé du joint debout prend deux fois 5 % (17 m → 10 longueurs) ; dit « 17 m », une seule fois (9 longueurs). Faîtage, rives et égout d'un joint debout dicté sans eux : rien, ou en « Suggestions » ?
 
 ## Idées à venir, notées sans être codées (Greg, 20 novembre 2026)
 

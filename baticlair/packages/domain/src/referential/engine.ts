@@ -1272,7 +1272,9 @@ function computeNeed(
     })();
     // Une désignation calculée (« Bobineau 500 × 17 m, 0,65 ») remplace le nom du produit générique.
     // Elle s'écrit dès que SES données sont connues (le développé inconnu ne change pas un bobineau de 500 mm).
-    const designation = rule.designation ? render(rule.designation, options.blankUnknown === true && options.quantityOnly === true) : undefined;
+    // Le développé dit deux fois (« Bande de rive dév. 25, …, dév. 25 cm ») : celui que le devis écrit dans la pièce reste seul.
+    const unDev = (d: string | undefined) => (d && (d.match(/\bd[ée]v(?:\.|elopp[ée]|\s*\d)/gi) ?? []).length > 1 ? d.replace(/,\s*dév\. [^,]*$/, "") : d);
+    const designation = rule.designation ? unDev(render(rule.designation, options.blankUnknown === true && options.quantityOnly === true)) : undefined;
     const withQuote = designation?.includes(DEVIS_MARK) ? designation : undefined;
     // Retour du fondateur (2026-10-12) : un article dont la désignation garde un « ? » n'est jamais vert ; il attend la même
     // question que l'ouvrage (le développé de la gouttière pour ses crochets), et une réponse règle toutes ses lignes.

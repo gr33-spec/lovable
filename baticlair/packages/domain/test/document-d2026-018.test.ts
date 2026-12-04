@@ -23,7 +23,7 @@ const line = (v: ReturnType<typeof list>, re: RegExp) => v.toBuy.find((b) => re.
 describe("D-2026-018 : le document dit les longueurs et le nom des pièces (§50.7)", () => {
   it("bacs commandés façonnés : « 31 bacs », longueur 7,15 m dans le nom (zone 3, bobine 500)", () => {
     const bacs = line(list(ordered), /^Bacs joint debout/);
-    expect(bacs?.label).toBe("Bacs joint debout Quartz-Zinc 0,65 mm, longueur 7,15 m");
+    expect(bacs?.label).toBe("Bacs joint debout Quartz-Zinc 0,65 mm, largeur 500 mm, longueur 7,15 m");
     expect(bacs?.quantity).toBe("31 bacs");
   });
 
