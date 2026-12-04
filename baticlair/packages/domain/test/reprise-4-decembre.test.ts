@@ -122,4 +122,25 @@ describe("reprise du 4 décembre 2026", () => {
     const unPan = calc(avec(f, { "param:nb_pans": null })).purchase.toBuy;
     expect(unPan.find((x) => /^Faîtage/.test(x.label))!.quantity).toBe("19 longueurs de 2 m");
   });
+
+  it("G1 : « ajoute les crochets de gouttière, les fonds et les naissances » précise la gouttière déjà dite, jamais une seconde gouttière", () => {
+    const f = jouer([
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "faîtage zinc, rives zinc, gouttières zinc" }] }],
+      ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:3", quantite: "34", unite: "ml" }] }],
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "crochets de gouttière, fonds de gouttière, naissances et descentes zinc" }] }],
+    ]).fiche;
+    const b = calc(f).purchase.toBuy;
+    // Une seule gouttière, à 34 m (avant : une seconde gouttière sans longueur, puis 18 longueurs une fois mesurée).
+    expect(b.filter((x) => /^Gouttière/.test(x.label)).map((x) => x.quantity)).toEqual(["9 longueurs de 4 m"]);
+    expect(b.some((x) => /^Crochets de gouttière/.test(x.label) && /\d/.test(x.quantity ?? ""))).toBe(true);
+    // « Fond » de gouttière = talon (le catalogue : « Talon (fond) de gouttière »).
+    expect(b.some((x) => /^Talons de gouttière/.test(x.label))).toBe(true);
+  });
+
+  it("G1 : une réponse qui ne conteste rien garde ce qui est compris ; seule l'annonce fausse part, jamais « Ta liste n'a pas bougé »", () => {
+    const f = g2();
+    const p = calc(f).purchase;
+    const r = reponseConforme("Compris : livraison à Lannion. Ta liste est prête : 9999 ardoises.", nouveauTour(f), { ...p, questions: [] }, "la commune c'est Lannion");
+    expect(r).toBe("Compris : livraison à Lannion.");
+  });
 });

@@ -1,5 +1,12 @@
 # Référentiel couverture — CHANGELOG
 
+## roofing-2026.12.04-94 — Faux couvreur G1, deuxième passe (2026-12-04)
+
+| Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |
+|---|---|---|---|
+| « Fonds de gouttière » dits | aucun article (le mot n'était pas reconnu) | les talons de gouttière (le catalogue : « Talon (fond) de gouttière »), même règle de 2 par ligne droite | faux couvreur G1 |
+| « Ajoute les crochets de gouttière, les fonds, les naissances » quand la gouttière est déjà dite | une seconde gouttière sans longueur (comptée deux fois une fois mesurée) | la gouttière déjà dite est précisée (ses crochets, talons, naissances) ; jamais une seconde | faux couvreur G1 |
+
 ## roofing-2026.12.04-93 — Faux couvreur G1 (2026-12-04)
 
 | Quantité ou question | Ancienne valeur | Nouvelle valeur | Source |

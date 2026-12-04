@@ -272,6 +272,22 @@ export function dicteeVaAuMoteur(ref: Referential, texte: string): boolean {
  */
 export function ajouterALaLecture(ref: Referential, lecture: LectureDevis, texte: string): { lecture: LectureDevis; nouvelles: LectureLigne[] } {
   const numero = new Set(lecture.lignes.filter((l) => /^dit\d+:/.test(l.ref)).map((l) => l.ref.split(":")[0])).size + 1;
-  const nouvelles = lectureDeLaDictee(ref, dicteeAuPropre(ref, texte).texte).lignes.map((l, i) => ({ ...l, ref: `dit${numero}:${i + 1}` }));
-  return { lecture: { ...lecture, lignes: [...lecture.lignes, ...nouvelles] }, nouvelles };
+  const dites = lectureDeLaDictee(ref, dicteeAuPropre(ref, texte).texte).lignes.map((l, i) => ({ ...l, ref: `dit${numero}:${i + 1}` }));
+  // Faux couvreur G1 (4 décembre 2026) : « ajoute les crochets de gouttière, les fonds et les naissances », la gouttière déjà
+  // dite : une ligne SANS MESURE qui retombe sur un ouvrage déjà dit le précise (« Gouttières zinc avec crochets… »), jamais
+  // un second ouvrage (avant : une seconde gouttière, comptée deux fois, puis retirée avec ses crochets).
+  let lignes = lecture.lignes;
+  const nouvelles: LectureLigne[] = [];
+  for (const l of dites) {
+    const w = l.quantite === null ? ouvrageNomme(ref, l.designation) : null;
+    const cibles = w ? lignes.filter((x) => (x.dite || /^dit\d+:/.test(x.ref)) && ouvrageNomme(ref, x.designation)?.id === w.id) : [];
+    if (cibles.length !== 1) {
+      nouvelles.push(l);
+      continue;
+    }
+    const cible = cibles[0]!;
+    const mots = `${cible.designation} avec ${l.designation.charAt(0).toLowerCase()}${l.designation.slice(1)}`;
+    lignes = lignes.map((x) => (x !== cible ? x : { ...x, designation: mots, fournitures: x.fournitures.map((f) => (f.nom === x.designation ? { ...f, nom: mots } : f)) }));
+  }
+  return { lecture: { ...lecture, lignes: [...lignes, ...nouvelles] }, nouvelles };
 }

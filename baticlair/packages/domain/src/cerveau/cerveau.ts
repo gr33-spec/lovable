@@ -506,7 +506,8 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
     ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
     ...tour.fiche.lecture.lignes.flatMap((l) => [`${l.quantite ?? ""} ${l.unite ?? ""}`, l.designation]),
   ];
-  const pairesConnues = textesConnus.flatMap(paires);
+  // « 840 pattes » quand la liste dit « Pattes coulissantes · 840 pièces » : le nom de l'article vaut pour son unité.
+  const pairesConnues = [...textesConnus.flatMap(paires), ...purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "").map((n) => ({ n, u: radical(b.label.split(/\s+/)[0] ?? "") })))];
   const dits = new Set(nombres(phrase));
   const juste = (a: { n: string; u: string }) => dits.has(a.n) || pairesConnues.some((x) => x.n === a.n && x.u === a.u) || (!/^(?:piec|boit|roul|longu|feuil|bobin|croch|ardoi|patte|faiti)/.test(a.u) && connus.has(a.n));
   const inconnu = paires(texte).some((a) => !juste(a)) && !(explication && retombeSurLaListe);
@@ -518,6 +519,12 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   if (!inconnu && !pasBouge && !rienChangeAUneQuestion) return texte;
   const question = tour.question?.question ?? "";
   if (tour.modifications.length) return ["C'est fait, ta liste est à jour.", question].filter(Boolean).join(" ");
+  // Faux couvreur G1 (4 décembre 2026) : « la commune c'est Ploudalmézeau » ne conteste rien ; seule la phrase qui annonce un
+  // chiffre faux part (« Compris : livraison à Ploudalmézeau. » reste), jamais « Ta liste n'a pas bougé » hors de propos.
+  if (inconnu && !conteste && !pasBouge) {
+    const gardees = texte.split(/(?<=[.!?])\s+/).filter((x) => !paires(x).some((a) => !juste(a)));
+    return [gardees.join(" ").trim() || "C'est noté.", question].filter(Boolean).join(" ");
+  }
   // Rien n'a changé et l'artisan demande ou conteste : le détail du calcul de l'article qu'il nomme, écrit par le code.
   const detail = explicationDuCode(purchase, phrase);
   return [detail ?? "Ta liste n'a pas bougé : touche la flèche d'une ligne pour voir son calcul.", question].filter(Boolean).join(" ");

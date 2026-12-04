@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.04-93",
+  "version": "roofing-2026.12.04-94",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -21705,7 +21705,8 @@
           "family": "gutter_end",
           "label": "Talons",
           "keywords": [
-            "talon"
+            "talon",
+            "fond"
           ],
           "usual": {
             "text": "Deux talons par ligne droite (§15).",
