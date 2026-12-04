@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { CARTE, LigneZone, Note, VerificationEntreprise, Volumes } from "@/components/ag-v1-commun";
 import { Button, INPUT, PageTitle } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
+import { AgLieuPrive } from "@/components/ag-lieu-prive";
 import { useTyping } from "@/lib/typing";
 import { CASE_UNE_LIGNE_SESSION, dateCourte, jourDans, libelleLot, PHRASE_ADRESSE_PRIVEE, zoneLisible, type BesoinV1, type CompatibiliteV1, type EtatV1, type ProduitV1 } from "@/lib/ag-v1";
 
@@ -177,7 +178,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
       const r = await api<{ besoins: BesoinV1[] }>("/v1/ag/besoins", {
         method: "POST",
         idempotencyKey: cleIdempotence,
-        body: { confirmation: true, cleIdempotence, besoins: [{ type: produit.type, attributs, quantite: q, unite, parUnite: null, conversionConfirmee: false, reception, lieu, contraintes: contraintes || null, dateBesoin, achatId: rejoindre }] },
+        body: { confirmation: true, cleIdempotence, besoins: [{ type: produit.type, attributs, quantite: q, unite, parUnite: null, conversionConfirmee: false, reception, lieu, contraintes: contraintes || null, dateBesoin, achatId: rejoindre, clotureAttendue: compat?.session?.clotureLe }] },
       });
       router.push(`/achats-groupes/besoins/${r.besoins[0]!.id}?nouveau=1`);
     } catch (e) {
@@ -260,12 +261,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
                 </label>
               ))}
             </fieldset>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="ag-lieu" className="text-[14px] font-semibold">
-                {reception === "retrait" ? "Lieu de retrait (privé)" : "Lieu de livraison (privé)"}
-              </label>
-              <input id="ag-lieu" value={lieu} onChange={(e) => setLieu(e.target.value)} placeholder="Adresse ou commune exacte" className={INPUT} />
-            </div>
+            <AgLieuPrive id="ag-lieu" valeur={lieu} onChange={setLieu} retrait={reception === "retrait"} />
             <LigneZone zone={etat.zone} />
             <Note>{PHRASE_ADRESSE_PRIVEE}</Note>
             <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>

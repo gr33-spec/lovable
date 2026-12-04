@@ -4,7 +4,7 @@
  * réglage (`ACCES_DEMO`) ; l'isolation stricte avec les comptes normaux est gardée.
  */
 import request from "supertest";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "../src/platform/config/config.js";
 import { routeInterditeEnDemo, estVisiteurDemo } from "../src/platform/demo-domaine.js";
 import { runWithRequestContext } from "../src/platform/logging/request-context.js";
@@ -12,9 +12,22 @@ import { createTestApp, resetDatabase, signUpWithCompany, WEB_ORIGIN, type TestC
 
 let ctx: TestContext | null = null;
 const avant = { ACCES_DEMO: process.env.ACCES_DEMO, DEMO_PUBLIQUE: process.env.DEMO_PUBLIQUE, INTERPRETE_IA: process.env.INTERPRETE_IA, MOTS_DE_PASSE_FUITES: process.env.MOTS_DE_PASSE_FUITES };
+const fetchReel = globalThis.fetch;
+beforeEach(() => {
+  // Le contrôle reste actif. La réponse du service externe est simulée pour le mot de passe fictif.
+  vi.stubGlobal("fetch", (url: string | URL | Request, init?: RequestInit) => {
+    const adresse = url instanceof Request ? url.url : String(url);
+    if (!adresse.startsWith("https://api.pwnedpasswords.com/range/")) return fetchReel(url, init);
+    return Promise.resolve(new Response("0018A45C4D1DEF81644B54AB7F969B88D65:0\r\n", {
+      status: 200,
+      headers: { "content-type": "text/plain" },
+    }));
+  });
+});
 afterEach(async () => {
   await ctx?.app.close();
   ctx = null;
+  vi.unstubAllGlobals();
   for (const [k, v] of Object.entries(avant)) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;

@@ -1,11 +1,11 @@
 "use client";
 
-import { ClipboardList, Mic, PencilLine, Sparkles } from "lucide-react";
+import { ChevronLeft, ClipboardList, Mic, PencilLine, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useCallback } from "react";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { CarteLien } from "./ux-kit";
-import { BackButton } from "./ui";
 
 /**
  * Direction A (Greg, 12 novembre 2026 : « Le quantitatif doit redevenir le cœur du parcours. L'IA doit être une assistance
@@ -23,7 +23,14 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
   const enCours = data?.brouillon?.donnees.lignes?.length ?? 0;
   return (
     <div className="flex flex-col gap-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:w-full lg:max-w-[68rem] lg:gap-6 lg:pb-0">
-      <BackButton fallback={pour ? "/achats-groupes" : "/chantiers"} />
+      <Link
+        href={pour ? "/achats-groupes" : "/chantiers"}
+        replace
+        className="pressable bouton-nuit inline-flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-3 text-[14px] font-semibold"
+      >
+        <ChevronLeft size={18} aria-hidden="true" />
+        {pour ? "Retour aux achats groupés" : "Retour aux demandes"}
+      </Link>
       <div className="flex flex-col gap-1">
         {/* Sur petit téléphone, le titre tient sur une ligne : les deux choix restent entiers au-dessus du menu. */}
         <h1 className="font-display text-[28px] leading-[1.05] font-extrabold tracking-[-0.03em] min-[400px]:text-[36px]">{pour ? "Publier un besoin groupé" : "Nouveau quantitatif"}</h1>

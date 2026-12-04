@@ -26,7 +26,8 @@ import {
   produitV1,
   PRODUITS_V1,
   quantiteComparee,
-  referenceDuBesoin,
+  referencesAmbigues,
+  referencesDuBesoin,
   referenceMobiiz,
   reglagesSessionsSchema,
   relanceAMiDelai,
@@ -55,6 +56,7 @@ type ReferenceRow = Awaited<ReturnType<PrismaService["agReference"]["findFirstOr
 type OffreRow = Awaited<ReturnType<PrismaService["agOffre"]["findFirstOrThrow"]>>;
 
 const CLE_REGLAGES = "ag_sessions_reglages";
+const cleMiseEnAvant = (id: string) => `ag_famille_mise_en_avant:${id}`;
 const BESOIN_ACTIF = ["indicatif", "confirme", "reconfirme"];
 const PDF_MAX = 8 * 1024 * 1024;
 const hacher = (jeton: string) => createHash("sha256").update(jeton).digest("hex");
@@ -133,6 +135,8 @@ export class SessionsGroupeesService {
    * « ne proposer QUE les articles du catalogue groupé actif ; ce tri se fait d'après le catalogue de l'admin »). */
   async catalogueActif(departement: string): Promise<{ familles: string[]; references: { id: string; libelle: string; type: string; attributs: Record<string, string>; famille: string }[] }> {
     const familles = await this.famillesActives(this.prisma, departement);
+    const misesEnAvant = await this.famillesMisesEnAvant(familles);
+    familles.sort((a, b) => Number(misesEnAvant.has(cleMiseEnAvant(b.id))) - Number(misesEnAvant.has(cleMiseEnAvant(a.id))));
     return {
       familles: familles.filter((f) => f.references.length).map((f) => f.nom),
       references: familles.flatMap((f) => f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, attributs: r.attributs as Record<string, string>, famille: f.nom }))),
@@ -162,25 +166,19 @@ export class SessionsGroupeesService {
     const familles = await this.famillesActives(db, departement);
     if (!familles.length) return null;
     const toutes = familles.flatMap((f) => f.references.map((r) => ({ ...r, attributs: r.attributs as Record<string, string>, famille: f })));
-    const ref = referenceDuBesoin(toutes, besoin);
+    const correspondances = referencesDuBesoin(toutes, besoin);
+    if (correspondances.length > 1) throw conflit("catalogue_ambigu", "Plusieurs regroupements correspondent à ce matériau. Ton besoin reste disponible pour une demande individuelle.");
+    const ref = correspondances[0];
     return ref ? { famille: ref.famille, reference: ref } : { famille: familles[0]!, reference: null };
   }
 
   /** La session ouverte d'une famille dans un département, créée au premier besoin (une seule, garantie par la base). */
   async sessionOuverte(db: Db, famille: FamilleRow, departement: string): Promise<SessionRow> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-session:${famille.id}:${departement}`}))`;
     const maintenant = this.now();
-    const ancre = famille.ancre ?? premiereCloture(maintenant, famille.rythmeJours);
-    const clotureCalendrier = clotureEnCours(ancre, famille.rythmeJours, maintenant);
-    await (db as Tx).$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-session:${famille.id}:${departement}`}))`.catch(() => undefined);
     const deja = await db.agSession.findFirst({ where: { familleId: famille.id, departement, statut: "ouverte", clotureLe: { gt: maintenant } }, orderBy: { clotureLe: "asc" } });
     if (deja) return deja;
-    // Une date déjà traitée (clôture avancée par l'admin, session reportée ou sans offre) : la date suivante du calendrier.
-    let cloture = clotureCalendrier;
-    for (let i = 0; i < 24; i++) {
-      const prise = await db.agSession.findUnique({ where: { familleId_departement_clotureLe: { familleId: famille.id, departement, clotureLe: cloture } }, select: { statut: true } });
-      if (!prise || prise.statut === "ouverte") break;
-      cloture = clotureSuivante(cloture, famille.rythmeJours);
-    }
+    const cloture = await this.prochaineClotureDisponible(db, famille, departement, maintenant);
     return db.agSession.upsert({
       where: { familleId_departement_clotureLe: { familleId: famille.id, departement, clotureLe: cloture } },
       create: { familleId: famille.id, departement, clotureLe: cloture, minimumArtisans: famille.minimumArtisans },
@@ -188,9 +186,20 @@ export class SessionsGroupeesService {
     });
   }
 
+  async prochaineClotureDisponible(db: Db, famille: FamilleRow, departement: string, maintenant: Date): Promise<Date> {
+    const ancre = famille.ancre ?? premiereCloture(maintenant, famille.rythmeJours);
+    let cloture = clotureEnCours(ancre, famille.rythmeJours, maintenant);
+    for (let i = 0; i < 24; i++) {
+      const prise = await db.agSession.findUnique({ where: { familleId_departement_clotureLe: { familleId: famille.id, departement, clotureLe: cloture } }, select: { statut: true } });
+      if (!prise || prise.statut === "ouverte") return cloture;
+      cloture = clotureSuivante(cloture, famille.rythmeJours);
+    }
+    throw conflit("calendrier_indisponible", "Le calendrier de ce regroupement est indisponible. Réessaie plus tard.");
+  }
+
   /** Le groupement d'une référence dans une session (un seul : index unique partiel), créé au premier besoin. */
   async groupement(db: Db, session: SessionRow, reference: ReferenceRow) {
-    await (db as Tx).$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-groupement:${session.id}:${reference.id}`}))`.catch(() => undefined);
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-groupement:${session.id}:${reference.id}`}))`;
     const deja = await db.achatGroupeV1.findFirst({ where: { sessionId: session.id, referenceId: reference.id } });
     if (deja) return deja;
     const p = produitV1(reference.type)!;
@@ -205,7 +214,10 @@ export class SessionsGroupeesService {
   async catalogueArtisan(departement: string) {
     const familles = await this.famillesActives(this.prisma, departement);
     const maintenant = this.now();
-    return familles.map((f) => this.vueFamillePourArtisan(f, maintenant));
+    const misesEnAvant = await this.famillesMisesEnAvant(familles);
+    return familles.filter((f) => f.references.length > 0)
+      .map((f) => ({ ...this.vueFamillePourArtisan(f, maintenant), misEnAvant: misesEnAvant.has(cleMiseEnAvant(f.id)) }))
+      .sort((a, b) => Number(b.misEnAvant) - Number(a.misEnAvant));
   }
 
   private vueFamillePourArtisan(f: FamilleRow & { references: ReferenceRow[] }, maintenant: Date) {
@@ -216,14 +228,23 @@ export class SessionsGroupeesService {
       prochaineCloture: clotureEnCours(ancre, f.rythmeJours, maintenant).toISOString(),
       rythme: RYTHMES_SESSION.find((r) => r.jours === f.rythmeJours)?.libelle ?? `Tous les ${f.rythmeJours} jours`,
       minimum: f.minimumArtisans,
-      references: f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, attributs: r.attributs as Record<string, string>, unite: uniteComparaison(r.uniteComparaison)?.libelle ?? r.uniteComparaison })),
+      references: f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, lot: produitV1(r.type)?.lot ?? null, attributs: r.attributs as Record<string, string>, unite: uniteComparaison(r.uniteComparaison)?.libelle ?? r.uniteComparaison })),
     };
   }
 
   /* ------------------------------------------------------------------------- l'admin : le catalogue */
 
+  private async famillesMisesEnAvant(familles: readonly Pick<FamilleRow, "id">[]) {
+    const parametres = await this.prisma.parametreGroupe.findMany({
+      where: { cle: { in: familles.map((f) => cleMiseEnAvant(f.id)) } },
+      select: { cle: true, valeur: true },
+    });
+    return new Set(parametres.filter((p) => p.valeur === true).map((p) => p.cle));
+  }
+
   async adminCatalogue() {
     const familles = await this.prisma.agFamille.findMany({ include: { references: { orderBy: { ordre: "asc" } } }, orderBy: [{ metier: "asc" }, { ordre: "asc" }] });
+    const misesEnAvant = await this.famillesMisesEnAvant(familles);
     const maintenant = this.now();
     return {
       familles: familles.map((f) => ({
@@ -234,6 +255,7 @@ export class SessionsGroupeesService {
         rythmeJours: f.rythmeJours,
         minimumArtisans: f.minimumArtisans,
         actif: f.actif,
+        misEnAvant: misesEnAvant.has(cleMiseEnAvant(f.id)),
         prochaineCloture: f.actif ? clotureEnCours(f.ancre ?? premiereCloture(maintenant, f.rythmeJours), f.rythmeJours, maintenant).toISOString() : null,
         references: f.references.map((r) => ({ id: r.id, libelle: r.libelle, type: r.type, attributs: r.attributs, uniteComparaison: r.uniteComparaison, actif: r.actif, ordre: r.ordre })),
         apercu: this.vueFamillePourArtisan({ ...f, references: f.references.filter((r) => r.actif) }, maintenant),
@@ -246,9 +268,16 @@ export class SessionsGroupeesService {
     };
   }
 
+  private departementsDeFamille(valeurs: readonly string[]): string[] {
+    const codes = [...new Set(valeurs.map((d) => d.trim().toUpperCase()).filter(Boolean))];
+    if (!codes.length) throw validationFailed("At least one department", { reason: "departement_requis", message: "Choisis au moins un département." });
+    const inconnus = codes.filter((d) => !departementConnu(d));
+    if (inconnus.length) throw validationFailed("Unknown department", { reason: "departement_inconnu", message: `Vérifie les codes de département : ${inconnus.join(", ")}.` });
+    return codes;
+  }
+
   async creerFamille(f: { metier: string; nom: string; departements: string[]; rythmeJours: number; minimumArtisans: number }) {
-    const departements = [...new Set(f.departements.map((d) => d.trim()).filter((d) => departementConnu(d)))];
-    if (!departements.length) throw validationFailed("At least one department", { reason: "departement_requis", message: "Choisis au moins un département." });
+    const departements = this.departementsDeFamille(f.departements);
     const ordre = (await this.prisma.agFamille.count({ where: { metier: f.metier } })) + 1;
     return this.prisma.agFamille.create({ data: { metier: f.metier, nom: f.nom.trim(), departements, rythmeJours: f.rythmeJours, minimumArtisans: Math.max(1, f.minimumArtisans || MINIMUM_ARTISANS_DEFAUT), ordre } });
   }
@@ -257,57 +286,120 @@ export class SessionsGroupeesService {
    * Modifier une famille. Effet sur la PROCHAINE session seulement (Greg) : une session ouverte garde sa clôture et son
    * minimum ; mettre en pause n'arrête pas une session en cours (elle va jusqu'au bout), elle empêche la suivante de s'ouvrir.
    */
-  async modifierFamille(id: string, m: { nom?: string; departements?: string[]; rythmeJours?: number; minimumArtisans?: number; actif?: boolean }) {
+  private async verifierReferences(
+    tx: Tx,
+    famille: Pick<FamilleRow, "id" | "departements">,
+    refs: readonly Pick<ReferenceRow, "type" | "attributs" | "libelle">[],
+  ) {
+    const types = [...new Set(refs.map((r) => r.type))];
+    if (!types.length) return;
+    const voisines = await tx.agReference.findMany({
+      where: { actif: true, type: { in: types }, famille: { id: { not: famille.id }, actif: true, departements: { hasSome: famille.departements } } },
+      include: { famille: { select: { nom: true, departements: true } } },
+    });
+    const criteres = (r: (typeof refs)[number]) => ({ type: r.type, attributs: r.attributs as Record<string, string> });
+    for (const [i, ref] of refs.entries()) {
+      if (refs.slice(0, i).some((autre) => referencesAmbigues(criteres(ref), criteres(autre))))
+        throw conflit("reference_en_double", `« ${ref.libelle} » recoupe une autre référence de la famille.`);
+      const voisine = voisines.find((autre) => referencesAmbigues(criteres(ref), criteres(autre)));
+      if (voisine) {
+        const zones = voisine.famille.departements.filter((d) => famille.departements.includes(d));
+        throw conflit("catalogue_chevauchement", `« ${ref.libelle} » recoupe « ${voisine.libelle} » dans « ${voisine.famille.nom} » (départements ${zones.join(", ")}). Précise les références ou sépare les départements.`);
+      }
+    }
+  }
+
+  async modifierFamille(id: string, m: { nom?: string; departements?: string[]; rythmeJours?: number; minimumArtisans?: number; actif?: boolean; misEnAvant?: boolean }) {
     if (!isUuid(id)) throw notFound("Famille");
-    const f = await this.prisma.agFamille.findUnique({ where: { id } });
-    if (!f) throw notFound("Famille");
-    const maintenant = this.now();
-    const data: Record<string, unknown> = {};
-    if (m.nom !== undefined) data.nom = m.nom.trim();
-    if (m.departements !== undefined) {
-      const d = [...new Set(m.departements.map((x) => x.trim()).filter((x) => departementConnu(x)))];
-      if (!d.length) throw validationFailed("At least one department", { reason: "departement_requis", message: "Choisis au moins un département." });
-      data.departements = d;
-    }
-    if (m.minimumArtisans !== undefined) data.minimumArtisans = Math.max(1, m.minimumArtisans);
-    const rythme = m.rythmeJours ?? f.rythmeJours;
-    if (m.rythmeJours !== undefined && m.rythmeJours !== f.rythmeJours) {
-      data.rythmeJours = m.rythmeJours;
-      // Le nouveau rythme part de la dernière session ouverte : jamais une clôture avancée sous les pieds des participants.
-      const ouverte = await this.prisma.agSession.findFirst({ where: { familleId: id, statut: "ouverte" }, orderBy: { clotureLe: "desc" } });
-      data.ancre = ouverte?.clotureLe ?? (f.ancre ? clotureEnCours(f.ancre, f.rythmeJours, maintenant) : null);
-    }
-    if (m.actif === true && !f.actif) {
-      data.actif = true;
-      if (!f.ancre) data.ancre = premiereCloture(maintenant, rythme);
-      const refs = await this.prisma.agReference.count({ where: { familleId: id, actif: true } });
-      if (!refs) throw validationFailed("No reference", { reason: "references_requises", message: "Ajoute au moins une référence avant d'activer la famille." });
-    }
-    if (m.actif === false) data.actif = false;
-    return this.prisma.agFamille.update({ where: { id }, data });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('ag-catalogue'))`;
+      const f = await tx.agFamille.findUnique({ where: { id } });
+      if (!f) throw notFound("Famille");
+      const maintenant = this.now();
+      const data: Record<string, unknown> = {};
+      if (m.nom !== undefined) data.nom = m.nom.trim();
+      if (m.departements !== undefined) data.departements = this.departementsDeFamille(m.departements);
+      if (m.minimumArtisans !== undefined) data.minimumArtisans = Math.max(1, m.minimumArtisans);
+      const rythme = m.rythmeJours ?? f.rythmeJours;
+      if (m.rythmeJours !== undefined && m.rythmeJours !== f.rythmeJours) {
+        data.rythmeJours = m.rythmeJours;
+        // Le nouveau rythme part de la dernière session ouverte : jamais une clôture avancée sous les pieds des participants.
+        const ouverte = await tx.agSession.findFirst({ where: { familleId: id, statut: "ouverte" }, orderBy: { clotureLe: "desc" } });
+        data.ancre = ouverte?.clotureLe ?? (f.ancre ? clotureEnCours(f.ancre, f.rythmeJours, maintenant) : null);
+      }
+      if (m.actif === true && !f.actif) {
+        data.actif = true;
+        if (!f.ancre) data.ancre = premiereCloture(maintenant, rythme);
+        const refs = await tx.agReference.count({ where: { familleId: id, actif: true } });
+        if (!refs) throw validationFailed("No reference", { reason: "references_requises", message: "Ajoute au moins une référence avant d'activer la famille." });
+      }
+      if (m.actif === false) data.actif = false;
+      if (m.actif === true || (f.actif && m.actif !== false && m.departements !== undefined)) {
+        const departements = (data.departements as string[] | undefined) ?? f.departements;
+        const refs = await tx.agReference.findMany({ where: { familleId: id, actif: true } });
+        await this.verifierReferences(tx, { ...f, departements }, refs);
+      }
+      if (m.misEnAvant !== undefined) {
+        const cle = cleMiseEnAvant(id);
+        await tx.parametreGroupe.upsert({ where: { cle }, create: { cle, valeur: m.misEnAvant }, update: { valeur: m.misEnAvant } });
+      }
+      return tx.agFamille.update({ where: { id }, data });
+    });
   }
 
   async ajouterReference(familleId: string, r: { type: string; attributs: Record<string, string>; uniteComparaison: string; libelle?: string | null }) {
     if (!isUuid(familleId)) throw notFound("Famille");
-    const f = await this.prisma.agFamille.findUnique({ where: { id: familleId } });
-    if (!f) throw notFound("Famille");
-    const attributs = Object.fromEntries(Object.entries(r.attributs).filter(([, v]) => v && v.trim()).map(([k, v]) => [k, v.trim()]));
-    const libelle = r.libelle?.trim() || nomDeReference(r.type, attributs);
-    const fautes = fautesDeReference({ type: r.type, attributs, uniteComparaison: r.uniteComparaison, libelle });
-    if (fautes.length) throw validationFailed("Invalid reference", { reason: "reference_invalide", message: fautes.join(" ") });
-    const memes = await this.prisma.agReference.findMany({ where: { familleId, type: r.type, actif: true } });
-    if (memes.some((x) => JSON.stringify(Object.entries(x.attributs as Record<string, string>).sort()) === JSON.stringify(Object.entries(attributs).sort())))
-      throw conflit("reference_en_double", "Cette référence est déjà dans la famille.");
-    const ordre = (await this.prisma.agReference.count({ where: { familleId } })) + 1;
-    return this.prisma.agReference.create({ data: { familleId, libelle, type: r.type, attributs, uniteComparaison: r.uniteComparaison, ordre } });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('ag-catalogue'))`;
+      const f = await tx.agFamille.findUnique({ where: { id: familleId } });
+      if (!f) throw notFound("Famille");
+      const attributs = Object.fromEntries(Object.entries(r.attributs).filter(([, v]) => v && v.trim()).map(([k, v]) => [k, v.trim()]));
+      const libelle = r.libelle?.trim() || nomDeReference(r.type, attributs);
+      const fautes = fautesDeReference({ type: r.type, attributs, uniteComparaison: r.uniteComparaison, libelle });
+      if (fautes.length) throw validationFailed("Invalid reference", { reason: "reference_invalide", message: fautes.join(" ") });
+      const memes = await tx.agReference.findMany({ where: { familleId, type: r.type, actif: true } });
+      if (memes.some((x) => referencesAmbigues({ type: r.type, attributs }, { type: x.type, attributs: x.attributs as Record<string, string> })))
+        throw conflit("reference_en_double", "Cette référence recoupe déjà une référence de la famille.");
+      if (f.actif) await this.verifierReferences(tx, f, [{ type: r.type, attributs, libelle }]);
+      const ordre = (await tx.agReference.count({ where: { familleId } })) + 1;
+      return tx.agReference.create({ data: { familleId, libelle, type: r.type, attributs, uniteComparaison: r.uniteComparaison, ordre } });
+    });
   }
 
   /** Renommer, mettre en pause ou réactiver une référence ; jamais supprimée (les sessions passées la gardent). */
   async modifierReference(id: string, m: { libelle?: string; actif?: boolean; ordre?: number }) {
     if (!isUuid(id)) throw notFound("Reference");
-    const r = await this.prisma.agReference.findUnique({ where: { id } });
-    if (!r) throw notFound("Reference");
-    return this.prisma.agReference.update({ where: { id }, data: { ...(m.libelle?.trim() ? { libelle: m.libelle.trim() } : {}), ...(m.actif !== undefined ? { actif: m.actif } : {}), ...(m.ordre !== undefined ? { ordre: m.ordre } : {}) } });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('ag-catalogue'))`;
+      const r = await tx.agReference.findUnique({ where: { id } });
+      if (!r) throw notFound("Reference");
+      if (m.actif === true) {
+        const famille = await tx.agFamille.findUniqueOrThrow({ where: { id: r.familleId } });
+        const autres = await tx.agReference.findMany({ where: { familleId: r.familleId, type: r.type, actif: true, id: { not: id } } });
+        if (autres.some((autre) => referencesAmbigues(
+          { ...r, attributs: r.attributs as Record<string, string> },
+          { ...autre, attributs: autre.attributs as Record<string, string> },
+        ))) throw conflit("reference_en_double", "Cette référence recoupe déjà une référence de la famille.");
+        if (famille.actif) await this.verifierReferences(tx, famille, [r]);
+      }
+      return tx.agReference.update({ where: { id }, data: { ...(m.libelle?.trim() ? { libelle: m.libelle.trim() } : {}), ...(m.actif !== undefined ? { actif: m.actif } : {}), ...(m.ordre !== undefined ? { ordre: m.ordre } : {}) } });
+    });
+  }
+
+  /** Une ouverture initiée par le pilotage suit le même calendrier que le premier besoin et ne crée aucun participant. */
+  async ouvrirRegroupement(referenceId: string, departement: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('ag-catalogue'))`;
+      const ref = await tx.agReference.findUnique({ where: { id: referenceId } });
+      if (!ref) throw notFound("Reference");
+      const choix = await this.ouVaLeBesoin(tx, departement, { type: ref.type, attributs: ref.attributs as Record<string, string> });
+      if (choix?.reference?.id !== ref.id) {
+        throw conflit("reference_indisponible", "Cette référence n’est pas disponible pour ce département. Vérifie la publication de la famille et de la référence.");
+      }
+      const session = await this.sessionOuverte(tx, choix.famille, departement);
+      const achat = await this.groupement(tx, session, choix.reference);
+      return { id: achat.id, clotureLe: session.clotureLe, reference: ref.libelle };
+    });
   }
 
   /* --------------------------------------------------------------------- l'artisan : sa session */
@@ -432,7 +524,10 @@ export class SessionsGroupeesService {
     const maintenant = this.now();
     const reglages = await this.reglages();
     const resultat = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-cloture-session:${sessionId}`}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('ag-catalogue'))`;
+      const identite = await tx.agSession.findUnique({ where: { id: sessionId }, select: { familleId: true, departement: true } });
+      if (!identite) return { etat: "deja" as const, companies: [] as string[], session: null };
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-session:${identite.familleId}:${identite.departement}`}))`;
       const s = await tx.agSession.findUnique({ where: { id: sessionId }, include: { famille: true } });
       if (!s || s.statut !== "ouverte") return { etat: "deja" as const, companies: [] as string[], session: s };
       const achats = await tx.achatGroupeV1.findMany({ where: { sessionId }, include: { besoins: { where: { statut: { in: BESOIN_ACTIF } } }, reference: true } });
@@ -628,8 +723,13 @@ export class SessionsGroupeesService {
       if (b.reception === "livraison") livres.set(`${b.companyId}|${b.lieu.trim().toLowerCase()}`, b.lieu);
       else retraits.add(b.companyId);
     }
-    const commune = (lieu: string) => /\b\d{5}\s+([\p{L}' -]+)/u.exec(lieu)?.[1]?.trim() ?? lieu.split(",").pop()?.trim() ?? lieu;
-    return { livraisons: livres.size, retraits: retraits.size, communes: [...new Set([...livres.values()].map(commune))].sort() };
+    const communes = [...livres.values()].flatMap((lieu) => {
+      // Ne jamais reprendre le texte libre du chantier dans le formulaire du négoce.
+      const nom = /^([\p{L}\p{M}’' -]+) \(\d{5}\)$/u.exec(lieu.trim())?.[1]
+        ?? /(?:^|,\s*)\d{5}\s+([\p{L}\p{M}’' -]+)$/u.exec(lieu.trim())?.[1];
+      return nom ? [nom.trim()] : [];
+    });
+    return { livraisons: livres.size, retraits: retraits.size, communes: [...new Set(communes)].sort() };
   }
 
   /**

@@ -108,7 +108,7 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
     g.page.once("dialog", (d) => void d.accept());
     // L'activation se fait sur la carte de la famille de ce département (les autres appareils ont la leur).
     const saCarte = carte.locator("li").filter({ has: g.page.getByRole("heading", { name: `Ardoise ${dep}`, exact: true }) });
-    await saCarte.getByRole("button", { name: "Activer" }).click();
+    await saCarte.getByRole("button", { name: "Publier la famille" }).click();
     await expect(saCarte.getByText("Famille active.")).toBeVisible();
     await capture(g.page, "admin-catalogue");
   }
@@ -213,4 +213,59 @@ test("Admin › « Articles les plus fréquents » : on y va depuis le catalogue
   await g.page.getByLabel("Chercher un article").fill("");
   await capture(g.page, "admin-articles");
   await g.ctx.close();
+});
+
+/**
+ * PAIMPOL : 7 000 ARDOISES (recette de Codex, 3 décembre 2026, reprise sur nos écrans le 4 décembre 2026). Le lieu de
+ * livraison se choisit dans les communes proposées (ou se garde tel quel si l'annuaire ne répond pas), la quantité se dit
+ * en ardoises, et la participation enregistrée garde la quantité, le lieu et le département de l'entreprise.
+ * Cause de l'ancien échec (409) : le test créait une référence « 32 × 22 Espagne 1er choix » dans un département où le
+ * parcours précédent en avait déjà activé une identique ; la protection « catalogue_chevauchement » la refusait, à raison.
+ * Il prend donc une référence à lui (40 × 25).
+ */
+test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participation enregistrée", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const g = await admin(browser);
+  const a = await artisan(browser, "Luc");
+  const { dep } = zone();
+  const f = await g.page.request.post("/v1/admin/ag/sessions/familles", { data: { metier: "roofing", nom: `Ardoises · Paimpol ${unique()}`, departements: [dep], rythmeJours: 15, minimumArtisans: 2 } });
+  expect(f.status()).toBe(201);
+  const { id } = (await f.json()) as { id: string };
+  expect((await g.page.request.post(`/v1/admin/ag/sessions/familles/${id}/references`, { data: { type: "ardoise", attributs: { format: "40x25", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } })).status()).toBe(201);
+  expect((await g.page.request.patch(`/v1/admin/ag/sessions/familles/${id}`, { data: { actif: true } })).status()).toBe(200);
+  // Une seconde famille identique dans le même département : refusée (409), jamais deux groupements pour une ardoise.
+  const doublon = (await (await g.page.request.post("/v1/admin/ag/sessions/familles", { data: { metier: "roofing", nom: `Doublon ${unique()}`, departements: [dep], rythmeJours: 15, minimumArtisans: 2 } })).json()) as { id: string };
+  await g.page.request.post(`/v1/admin/ag/sessions/familles/${doublon.id}/references`, { data: { type: "ardoise", attributs: { format: "40x25", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } });
+  expect((await g.page.request.patch(`/v1/admin/ag/sessions/familles/${doublon.id}`, { data: { actif: true } })).status()).toBe(409);
+
+  await a.page.goto("/achats-groupes/nouveau?type=ardoise&format=40x25&origine=espagne&qualite=1&epaisseur=5");
+  const combien = a.page.getByLabel("Combien d’ardoises ?");
+  await combien.fill("7000");
+  await combien.blur();
+  await a.page.getByRole("button", { name: "Continuer" }).click();
+  await a.page.getByText("Livraison sur chantier").click();
+  const lieu = a.page.getByLabel("Lieu de livraison (privé)");
+  const communes = a.page.getByRole("list", { name: "Communes proposées" });
+  await lieu.fill("22500");
+  await expect(communes.getByRole("button", { name: "Paimpol (22500)" })).toBeVisible();
+  await expect(communes.getByRole("button", { name: "Kerfot (22500)" })).toBeVisible();
+  // L'annuaire en panne : la saisie reste, rien ne bloque.
+  await a.page.route("**/v1/communes?nom=Indisponible&complet=1", (route) => route.abort());
+  await lieu.fill("Indisponible");
+  await expect(a.page.getByText(/Tu peux conserver ta saisie/)).toBeVisible();
+  await lieu.fill("Paimpol");
+  await communes.getByRole("button", { name: "Paimpol (22500)" }).click();
+  await expect(lieu).toHaveValue("Paimpol (22500)");
+  await lieu.blur();
+  await capture(a.page, "paimpol-communes");
+  await a.page.getByRole("button", { name: "Continuer" }).click();
+  await a.page.getByRole("button", { name: /^(Ouvrir|Rejoindre) cet achat groupé$/ }).click();
+  await a.page.getByRole("checkbox", { name: /Je confirme que cette quantité/ }).check();
+  await a.page.getByRole("button", { name: "Confirmer mon besoin" }).click();
+  await expect(a.page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
+  const idBesoin = new URL(a.page.url()).pathname.split("/").at(-1)!;
+  const besoin = await apiJson<{ quantite: { valeur: number }; lieu: string; reception: string; achat: { zone: { code: string } } }>(a.page, "GET", `/v1/ag/besoins/${idBesoin}`);
+  expect(besoin.status).toBe(200);
+  expect(besoin.body).toMatchObject({ quantite: { valeur: 7000 }, lieu: "Paimpol (22500)", reception: "livraison", achat: { zone: { code: dep } } });
+  await Promise.all([a.ctx.close(), g.ctx.close()]);
 });

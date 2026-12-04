@@ -504,11 +504,20 @@ function ZoneQuantitatif({
         </p>
       </div>
       <div className="flex flex-col gap-3 p-4 lg:flex-1 lg:justify-end lg:p-6">
+        {/* Greg, 4 décembre 2026 : le gros bouton reste « Nouveau quantitatif », avec en sous-titre les quatre façons de
+            commencer (avant : le mot seul). */}
         <Link
           href="/chantiers/nouveau"
-          className="pressable flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-[17px] font-extrabold text-on-accent"
+          aria-label="Nouveau quantitatif"
+          aria-describedby="nouveau-quantitatif-sous-titre"
+          className="pressable flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-2 text-on-accent"
         >
-          Nouveau quantitatif
+          <span className="flex flex-col items-center leading-tight">
+            <span className="text-[17px] font-extrabold">Nouveau quantitatif</span>
+            <span id="nouveau-quantitatif-sous-titre" className="text-[13px] font-semibold opacity-80">
+              Devis, photo, voix ou à la main
+            </span>
+          </span>
           <ChevronRight size={20} aria-hidden="true" />
         </Link>
         {acces.length > 0 ? (

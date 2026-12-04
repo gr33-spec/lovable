@@ -32,7 +32,8 @@ export function PorteCreation({ pour = null }: { pour?: "achat-groupe" | null })
   const retour = pour ? PUBLIER_BESOIN : "/chantiers/nouveau";
   // Greg, 19 novembre 2026 : `nouvelle=1` fait marquer la liste « achat-groupe » (elle vit dans Demandes › Groupées).
   const versListe = pour ? (id: string) => `/achats-groupes/quantitatif/${id}?nouvelle=1` : undefined;
-  if (mode === "manuel") return <SaisirMaListe onFermer={() => router.push(retour)} versListe={versListe} pourGroupe={pour === "achat-groupe"} />;
-  if (mode === "assistant") return <NouveauQuantitatif onFermer={() => router.push(retour)} versListe={versListe} />;
+  const fermer = () => router.replace(retour);
+  if (mode === "manuel") return <SaisirMaListe onFermer={fermer} versListe={versListe} pourGroupe={pour === "achat-groupe"} />;
+  if (mode === "assistant") return <NouveauQuantitatif onFermer={fermer} versListe={versListe} />;
   return <ChoixCreation pour={pour} />;
 }

@@ -10,7 +10,7 @@
  * - « J'ai commandé ✓ » facultatif, compté dans l'admin ; la relance à mi-délai une seule fois.
  */
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { purgerSelonLeRegistre } from "../src/modules/privacy/application/purges.js";
 import { doubleAuthentification } from "./support/admin.js";
 import { SIRET_ARTISAN } from "./support/cycle.js";
@@ -160,7 +160,7 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     const { ref } = await catalogue(g);
     const a = await entreprise("a@toitures.fr", "Toitures A");
     const b = await entreprise("b@couvreur.fr", "Couvreur B");
-    const ba = (await confirmer(a.agent, [ARDOISE()]).expect(201)).body.besoins[0];
+    const ba = (await confirmer(a.agent, [ARDOISE({ lieu: "Lannion (22300)" })]).expect(201)).body.besoins[0];
     const bb = (await confirmer(b.agent, [ARDOISE({ quantite: 2000, reception: "retrait" })]).expect(201)).body.besoins[0];
     // Les deux invitent le même négoce (chacun depuis son carnet) ; A invite aussi un second.
     const sa1 = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
@@ -315,4 +315,93 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await a.agent.get("/v1/admin/ag/sessions/catalogue")).status).toBe(403);
     expect((await a.agent.post("/v1/admin/ag/sessions/familles").send({ metier: "roofing", nom: "Essai", departements: ["22"], rythmeJours: 15, minimumArtisans: 2 })).status).toBe(403);
   });
+});
+
+it("publie une seule de deux familles concurrentes et conserve la participation quand le catalogue change", async () => {
+  const g = await admin();
+  const chemin = "/v1/admin/ag/sessions/familles";
+  const attributs = { format: "32x22", origine: "espagne", qualite: "1" };
+  const preparer = async (nom: string, uniteComparaison: string) => {
+    const { id } = (await g.post(chemin).send({ metier: "roofing", nom, departements: ["22"], rythmeJours: 15, minimumArtisans: 2 }).expect(201)).body;
+    await g.post(`${chemin}/${id}/references`).send({ type: "ardoise", attributs, uniteComparaison }).expect(201);
+    return id as string;
+  };
+  const premiere = await preparer("Ardoise au mille", "mille");
+  const seconde = await preparer("Ardoise à la pièce", "piece");
+  const activations = await Promise.all([premiere, seconde].map((id) => g.patch(`${chemin}/${id}`).send({ actif: true })));
+  expect(activations.map((r) => r.status).sort()).toEqual([200, 409]);
+  const [active, refusee] = activations[0]!.status === 200 ? [premiere, seconde] : [seconde, premiere];
+  expect(activations.find((r) => r.status === 409)?.body.error.details.reason).toBe("catalogue_chevauchement");
+
+  const a = await entreprise("a@toitures.fr", "Toitures A");
+  const b = await entreprise("b@toitures.fr", "Toitures B");
+  const demande = await confirmer(a.agent, [ARDOISE()]).expect(201);
+  const id = demande.body.besoins[0].id;
+  const avant = await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id }, include: { achat: true } });
+  const ancienneCloture = new Date(avant.achat.ouvertJusquau.getTime() - 86_400_000).toISOString();
+  await confirmer(b.agent, [ARDOISE({ achatId: avant.achatId, clotureAttendue: ancienneCloture })]).expect(409);
+  expect(await ctx.prisma.besoinGroupeV1.count()).toBe(1);
+  await g.patch(`${chemin}/${refusee}`).send({ departements: ["29"], actif: true }).expect(200);
+  await g.patch(`${chemin}/${refusee}`).send({ departements: ["29", "22"] }).expect(409);
+  await g.patch(`${chemin}/${active}`).send({ actif: false, rythmeJours: 7 }).expect(200);
+  await g.patch(`${chemin}/${refusee}`).send({ departements: ["22", "29"] }).expect(200);
+  const stale = await confirmer(b.agent, [ARDOISE({ achatId: avant.achatId })]).expect(409);
+  expect(stale.body.error.details.reason).toBe("regroupement_modifie");
+  const apres = await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id }, include: { achat: true } });
+  expect(apres.achatId).toBe(avant.achatId);
+  expect(apres.achat.ouvertJusquau).toEqual(avant.achat.ouvertJusquau);
+  expect(await ctx.prisma.achatGroupeV1.count()).toBe(1);
+});
+
+it("ouvre le regroupement annoncé par le pilotage, sans créer de participant", async () => {
+  const g = await admin();
+  const { ardoise, ref } = await catalogue(g);
+  const a = await entreprise("a@toitures.fr", "Toitures A");
+  const route = "/v1/admin/ag/sessions/regroupements";
+  const ouvrir = () => g.post(route).send({ referenceId: ref.id, departement: "22" });
+  expect((await a.agent.get("/v1/ag/achats").expect(200)).body.achats).toEqual([]);
+  await a.agent.post(route).send({ referenceId: ref.id, departement: "22" }).expect(403);
+  await g.post(route).send({ referenceId: ref.id, departement: "29" }).expect(409);
+  await g.patch(`/v1/admin/ag/sessions/familles/${ardoise.id}`).send({ misEnAvant: true }).expect(200);
+  const premier = (await ouvrir().expect(200)).body;
+  expect((await ouvrir().expect(200)).body).toEqual(premier);
+  expect(await ctx.prisma.besoinGroupeV1.count()).toBe(0);
+  const visibles = (await a.agent.get("/v1/ag/achats").expect(200)).body;
+  expect(visibles.sessions[0]).toMatchObject({ id: ardoise.id, misEnAvant: true });
+  expect(visibles.achats[0]).toMatchObject({ id: premier.id, ouvertJusquau: premier.clotureLe });
+  await confirmer(a.agent, [ARDOISE({ achatId: premier.id, clotureAttendue: premier.clotureLe })]).expect(201);
+  expect(await ctx.prisma.besoinGroupeV1.count({ where: { achatId: premier.id } })).toBe(1);
+});
+
+it("une modification en attente de la clôture relit la quantité désormais figée", async () => {
+  const g = await admin();
+  await catalogue(g);
+  const a = await entreprise("a@toitures.fr", "Toitures A");
+  const b = await entreprise("b@toitures.fr", "Toitures B");
+  const demande = await confirmer(a.agent, [ARDOISE()]).expect(201);
+  await confirmer(b.agent, [ARDOISE()]).expect(201);
+  const id = demande.body.besoins[0].id;
+  const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { departement: "22" } });
+  const attente = async (minimum: number) => {
+    await vi.waitFor(async () => {
+      const [row] = await ctx.prisma.$queryRaw<{ total: number }[]>`
+        SELECT count(*)::int AS total FROM pg_locks
+        WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+      `;
+      expect(row?.total).toBeGreaterThanOrEqual(minimum);
+    }, { timeout: 5000 });
+  };
+  const { close, edition } = await ctx.prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-session:${session.familleId}:${session.departement}`}))`;
+    const close = g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).then((r) => r);
+    await attente(1);
+    const edition = a.agent.post(`/v1/ag/besoins/${id}/quantite`).send({ quantite: 5100 }).then((r) => r);
+    await attente(2);
+    return { close, edition };
+  }, { timeout: 15000 });
+  expect((await close).body.etat).toBe("consultation");
+  const refus = await edition;
+  expect(refus.status).toBe(409);
+  expect(refus.body.error.details.reason).toBe("session_close");
+  expect(Number((await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id } })).quantite)).toBe(4800);
 });

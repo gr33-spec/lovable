@@ -526,16 +526,7 @@ export function ProjectTakeoff({
   const persoEtGroupe = quantitatif ? (
     <div className="flex flex-col gap-4">
       <DemandesPerso projectId={projectId} articles={aAcheter} lots={lotsEnvoi} canCreate archived={archived} dejaEnvoye={sent} principal={!listShown} bouton={false} />
-      {/* Le groupé par sessions (Greg, 29 novembre 2026) : UN bouton, « Ajouter aux achats groupés » ; seuls les articles du
-          catalogue actif s'y cochent. L'ancien « prix de groupe » et l'ancienne recherche de regroupement sont supprimés. */}
-      <section aria-label="Achats groupés" className="flex flex-col gap-3 rounded-2xl bg-surface p-4 shadow-card">
-        <p className="text-[17px] font-extrabold">Achats groupés</p>
-        <p className="text-[15px] text-muted">Achète certains articles avec d&apos;autres artisans pour payer moins cher. Tu choisis lesquels.</p>
-        <CircuitsDeLaListe projectId={projectId} />
-        <ButtonLink href={`/achats-groupes/quantitatif/${projectId}`} variant="secondary" className="w-full text-center">
-          Ajouter aux achats groupés
-        </ButtonLink>
-      </section>
+      {!archived ? <CircuitsDeLaListe projectId={projectId} revision={takeoff} /> : null}
     </div>
   ) : null;
   return (
@@ -813,16 +804,33 @@ function GrosDevis({ phrase, pending, disabled, onLancer, onAnnuler }: { phrase:
  * groupés (ils ne partent pas chez les négoces) et combien sont déjà partis chez les négoces. RÈGLE CHANGÉE (Greg, 16 novembre
  * 2026) : ces derniers peuvent quand même être groupés, après confirmation.
  */
-function CircuitsDeLaListe({ projectId }: { projectId: string }) {
-  const { data } = useResource(useCallback((s: AbortSignal) => api<{ lignes: { mention: string; confirmation?: string }[] }>(`/v1/ag/projects/${projectId}/lignes`, { signal: s }).catch(() => null), [projectId]));
-  const groupes = data?.lignes.filter((l) => l.mention === "deja_groupe").length ?? 0;
-  const envoyes = data?.lignes.filter((l) => !!l.confirmation).length ?? 0;
-  if (!groupes && !envoyes) return null;
+function CircuitsDeLaListe({ projectId, revision }: { projectId: string; revision: Takeoff }) {
+  const { data } = useResource(useCallback((s: AbortSignal) => {
+    if (!revision.purchase.toBuy.length) return Promise.resolve(null);
+    return api<{ lignes: { mention: string; confirmation?: string; opportunite?: "rejoindre" | "proposer" | "preciser" | null }[] }>(`/v1/ag/projects/${projectId}/lignes`, { signal: s }).catch(() => null);
+  }, [projectId, revision]));
+  const lignes = data?.lignes ?? [];
+  if (!lignes.length) return null;
+  const groupes = lignes.filter((l) => l.mention === "deja_groupe").length;
+  const envoyes = lignes.filter((l) => !!l.confirmation).length;
+  const joindre = lignes.filter((l) => l.opportunite === "rejoindre").length;
+  const proposer = lignes.filter((l) => l.opportunite === "proposer").length;
+  const preciser = lignes.filter((l) => l.opportunite === "preciser").length;
+  if (!groupes && !envoyes && !joindre && !proposer && !preciser) return null;
   const s = (n: number) => (n > 1 ? "s" : "");
   return (
-    <ul aria-label="Articles déjà engagés" className="flex flex-col gap-1 rounded-xl bg-ground p-3 text-[14px]">
-      {groupes ? <li>{`${groupes} article${s(groupes)} dans les achats groupés : il${s(groupes)} ne part${groupes > 1 ? "ent" : ""} pas chez tes négoces.`}</li> : null}
-      {envoyes ? <li>{`${envoyes} article${s(envoyes)} déjà envoyé${s(envoyes)} à tes négoces : tu peux quand même le${s(envoyes)} mettre en achat groupé.`}</li> : null}
-    </ul>
+    <section aria-label="Achats groupés" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+      <p className="text-[17px] font-extrabold">Achats groupés</p>
+      {joindre ? <p className="text-[14px] text-muted">{joindre} article{s(joindre)} de ta liste {joindre === 1 ? "peut" : "peuvent"} rejoindre un achat ouvert dans ton département.</p> : null}
+      {proposer ? <p className="text-[14px] text-muted">Tu peux proposer {proposer} article{s(proposer)} dans une prochaine session.</p> : null}
+      {preciser ? <p className="text-[14px] text-muted">{preciser} article{s(preciser)} à préciser avant de pouvoir les grouper.</p> : null}
+      {groupes || envoyes ? (
+        <ul aria-label="Articles déjà engagés" className="text-[14px] text-muted">
+          {groupes ? <li>{`${groupes} article${s(groupes)} dans les achats groupés : il${s(groupes)} ne part${groupes > 1 ? "ent" : ""} pas chez tes négoces.`}</li> : null}
+          {envoyes ? <li>{`${envoyes} article${s(envoyes)} déjà envoyé${s(envoyes)} à tes négoces : tu peux quand même le${s(envoyes)} mettre en achat groupé.`}</li> : null}
+        </ul>
+      ) : null}
+      {joindre || proposer || preciser || envoyes ? <ButtonLink href={`/achats-groupes/quantitatif/${projectId}`} variant="secondary" className="self-start">Ajouter aux achats groupés</ButtonLink> : null}
+    </section>
   );
 }

@@ -16,7 +16,7 @@ import { SessionsGroupeesService } from "../application/sessions-groupees.servic
 
 const dep = z.string().trim().regex(/^(\d{2}|2A|2B|97\d)$/);
 const familleBody = z.object({ metier: z.string().min(2).max(40), nom: z.string().trim().min(2).max(60), departements: z.array(dep).min(1).max(30), rythmeJours: z.number().int().min(7).max(90), minimumArtisans: z.number().int().min(1).max(50) });
-const familleModif = z.object({ nom: z.string().trim().min(2).max(60).optional(), departements: z.array(dep).min(1).max(30).optional(), rythmeJours: z.number().int().min(7).max(90).optional(), minimumArtisans: z.number().int().min(1).max(50).optional(), actif: z.boolean().optional() });
+const familleModif = z.object({ nom: z.string().trim().min(2).max(60).optional(), departements: z.array(dep).min(1).max(30).optional(), rythmeJours: z.number().int().min(7).max(90).optional(), minimumArtisans: z.number().int().min(1).max(50).optional(), actif: z.boolean().optional(), misEnAvant: z.boolean().optional() });
 const referenceBody = z.object({ type: z.string().min(1).max(40), attributs: z.record(z.string().max(40), z.string().trim().max(60)), uniteComparaison: z.string().min(1).max(10), libelle: z.string().trim().max(120).nullish() });
 const referenceModif = z.object({ libelle: z.string().trim().min(2).max(120).optional(), actif: z.boolean().optional(), ordre: z.number().int().min(0).max(999).optional() });
 const reglagesBody = z.object({ acces: z.enum(["gratuit", "pro"]), delaiNegocesJoursOuvres: z.number().int().min(1).max(15), maxNegoces: z.number().int().min(1).max(20) });
@@ -100,6 +100,18 @@ export class SessionsAdminController {
     await this.pilotage.exiger(u);
     await this.pilotage.journal(u, "ags_reference_modifiee", id);
     return this.sessions.modifierReference(id, b);
+  }
+
+  @Post("regroupements")
+  @HttpCode(200)
+  async ouvrirRegroupement(
+    @CurrentUser() u: AuthenticatedUser,
+    @Body(new ZodPipe(z.object({ referenceId: z.uuid(), departement: dep }))) b: { referenceId: string; departement: string },
+  ) {
+    await this.pilotage.exiger(u);
+    const achat = await this.sessions.ouvrirRegroupement(b.referenceId, b.departement);
+    await this.pilotage.journal(u, "ags_regroupement_ouvert", achat.id);
+    return achat;
   }
 
   @Put("reglages")

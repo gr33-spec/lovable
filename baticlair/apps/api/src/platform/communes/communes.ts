@@ -14,7 +14,7 @@ export interface AnnuaireCommunes {
   /** Toutes les communes d'un code postal (plusieurs possibles : aucun choix arbitraire, l'artisan choisit). */
   parCodePostal(codePostal: string): Promise<Commune[]>;
   /** Les communes dont le nom commence par la saisie, une ligne par code postal. */
-  parNom(debut: string): Promise<Commune[]>;
+  parNom(debut: string, complet?: boolean): Promise<Commune[]>;
 }
 
 export const ANNUAIRE_COMMUNES = Symbol("ANNUAIRE_COMMUNES");
@@ -35,10 +35,10 @@ export class GeoApiCommunes implements AnnuaireCommunes {
     return this.lire(`cp:${codePostal}`, `codePostal=${codePostal}`, (c) => [codePostal].filter((cp) => c.codesPostaux.includes(cp)));
   }
 
-  parNom(debut: string): Promise<Commune[]> {
+  parNom(debut: string, complet = false): Promise<Commune[]> {
     const q = debut.trim();
     if (sansAccent(q).length < 2) return Promise.resolve([]);
-    return this.lire(`nom:${sansAccent(q)}`, `nom=${encodeURIComponent(q)}&boost=population&limit=8`, (c) => c.codesPostaux);
+    return this.lire(`nom:${complet ? "complet:" : ""}${sansAccent(q)}`, `nom=${encodeURIComponent(q)}&boost=population&limit=${complet ? 1000 : 8}`, (c) => c.codesPostaux);
   }
 
   private async lire(cle: string, requete: string, codes: (c: { codesPostaux: string[] }) => string[]): Promise<Commune[]> {
@@ -54,7 +54,7 @@ export class GeoApiCommunes implements AnnuaireCommunes {
         const cps = c.codesPostaux.filter((x): x is string => typeof x === "string" && /^\d{5}$/.test(x));
         for (const cp of codes({ codesPostaux: cps })) communes.push({ nom: c.nom, codePostal: cp });
       }
-      const resultat = cle.startsWith("cp:") ? tri(communes) : communes.slice(0, 12);
+      const resultat = cle.startsWith("cp:") ? tri(communes) : cle.startsWith("nom:complet:") ? communes : communes.slice(0, 12);
       if (this.cache.size > 2000) this.cache.clear();
       this.cache.set(cle, { le: this.now(), communes: resultat });
       return resultat;
@@ -73,6 +73,7 @@ const TABLE: Commune[] = [
   { nom: "Rospez", codePostal: "22300" },
   { nom: "Saint-Brieuc", codePostal: "22000" },
   { nom: "Paimpol", codePostal: "22500" },
+  { nom: "Kerfot", codePostal: "22500" },
   { nom: "Guingamp", codePostal: "22200" },
   { nom: "Brest", codePostal: "29200" },
   { nom: "Rennes", codePostal: "35000" },

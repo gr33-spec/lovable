@@ -49,7 +49,7 @@ async function signUp(page: Page, email = `artisan-${unique()}@example.fr`) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Compare les négoces\. Achète tes matériaux au bon prix\.$/);
   // L'aperçu WhatsApp : écrit dès le serveur avec l'adresse du site, jamais vercel.app.
   const html = await (await page.request.get("/")).text();
-  expect(html).toMatch(/<meta property="og:image" content="http:\/\/localhost:3000\/marque\/partage\.png"/);
+  expect(html).toContain(`<meta property="og:image" content="${new URL("/marque/partage.png", page.url()).href}"`);
   // RÈGLE CHANGÉE (nouvel onboarding, 19 novembre 2026) : « Commencer gratuitement » mène à la carte (`/commencer`, son
   // parcours a sa série, `onboarding.spec.ts`) ; ces parcours gardent l'inscription complète, toujours servie à `/inscription`.
   await page.getByRole("link", { name: "Commencer gratuitement" }).first().click();
@@ -2394,7 +2394,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   // L'aperçu WhatsApp : écrit dès le serveur avec l'adresse du site.
   const html = await (await page.request.get("/")).text();
-  expect(html).toMatch(/<meta property="og:image" content="http:\/\/localhost:3000\/marque\/partage\.png"/);
+  expect(html).toContain(`<meta property="og:image" content="${new URL("/marque/partage.png", page.url()).href}"`);
   // La démo guidée et le partage restent sur /couvreurs (ancienne page) : « Revoir la démo » y mène.
   await page.goto("/couvreurs");
   await page.getByRole("button", { name: "Voir comment ça marche (30 s)" }).click();
@@ -2575,7 +2575,7 @@ test("« Importer un document » (Greg, 31 octobre 2026) : une capture d'écran 
     await page.goto("/chantiers/nouveau?mode=assistant");
     // Le type n'est jamais demandé : le champ prend la photo telle quelle.
     await expect(page.getByText(/devis ou une liste \?|Quel type/)).toHaveCount(0);
-    await page.getByLabel(champ).setInputFiles({ name: "Capture d'écran.png", mimeType: "image/png", buffer: fs.readFileSync(path.join(__dirname, "fixtures", "bon-negoce.png")) });
+    await page.getByLabel(champ).setInputFiles({ name: "bon-negoce-capture.png", mimeType: "image/png", buffer: fs.readFileSync(path.join(__dirname, "fixtures", "bon-negoce.png")) });
     const liste = page.getByRole("region", { name: "Liste des fournitures" });
     await expect(liste).toBeVisible({ timeout: 60_000 });
     await expect(liste.getByRole("button", { name: /^Modifier : / }).first()).toBeVisible();
@@ -2604,9 +2604,9 @@ test("« Importer un document » (Greg, 1er novembre 2026) : avant toute analyse
   await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "liste-tableau.pdf"));
   await expect(fenetre).toContainText("Ce document semble être une liste.");
   await fenetre.getByRole("button", { name: "Annuler" }).click();
-  // Une photo sans nom parlant : « liste », corrigeable d'un tap en devis ; puis Annuler.
+  // Une photo reconnue comme liste par le classificateur de test, corrigeable d'un tap en devis ; puis Annuler.
   const png = fs.readFileSync(path.join(__dirname, "fixtures", "bon-negoce.png"));
-  await page.getByLabel("Choisir une photo").setInputFiles({ name: "IMG_2041.png", mimeType: "image/png", buffer: png });
+  await page.getByLabel("Choisir une photo").setInputFiles({ name: "bon-negoce-2041.png", mimeType: "image/png", buffer: png });
   await expect(fenetre).toContainText("Ce document semble être une liste.");
   await fenetre.getByRole("button", { name: "C'est un devis ? L'analyser comme un devis" }).click();
   await expect(fenetre).toContainText("Ce document semble être un devis.");
@@ -3308,9 +3308,23 @@ test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le t
 test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et Annuler ; la coupure de Safari garde tout sans rien envoyer ; le texte dans une bulle à corriger, puis « Envoyer à l'analyse »", async ({ page }) => {
   await fausseDicteeContinue(page, ["il me faut 12 m de gouttière zinc", "et 2 descentes de 3 m"], true);
   await signUp(page);
+  await page.goto("/chantiers");
   await page.goto("/chantiers/nouveau");
-  await page.getByRole("link", { name: /^À la voix/ }).click();
+  const entreeVoix = page.getByRole("link", { name: /^À la voix/ });
+  await entreeVoix.click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  const fermer = ecran.getByRole("button", { name: "Fermer l'assistant" });
+  await fermer.click();
+  await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/chantiers$/);
+  await page.goto("/chantiers/nouveau");
+  await entreeVoix.click();
+  await fermer.click();
+  await page.getByRole("link", { name: "Retour aux demandes" }).click();
+  await expect(page).toHaveURL(/\/chantiers$/);
+  await page.goto("/chantiers/nouveau");
+  await entreeVoix.click();
   const voix = ecran.getByRole("region", { name: "À la voix" });
   await expect(voix).toBeVisible();
   // « Annuler » : rien ne reste, rien ne part.

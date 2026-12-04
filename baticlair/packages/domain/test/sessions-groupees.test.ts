@@ -17,6 +17,7 @@ import {
   premiereCloture,
   quantiteComparee,
   referenceDuBesoin,
+  referencesAmbigues,
   referenceMobiiz,
   relanceAMiDelai,
   REGLAGES_SESSIONS_DEFAUT,
@@ -173,4 +174,16 @@ describe("l'offre personnelle : seulement les quantités de l'artisan", () => {
   it("la référence Mobiiz ne dit aucun nom", () => {
     expect(referenceMobiiz("22", 14, "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f7f3a")).toBe("MZ-22-S14-7F3A");
   });
+});
+
+
+it("ne départage un recouvrement que si une référence spécialise l'autre", () => {
+  const format = { type: "ardoise", attributs: { format: "32x22" } };
+  const origine = { type: "ardoise", attributs: { origine: "espagne", qualite: "1" } };
+  const forte = { type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" } };
+  expect(referencesAmbigues(format, origine)).toBe(true);
+  expect(referencesAmbigues(forte, format)).toBe(false);
+  expect(referencesAmbigues(format, { ...format, attributs: { format: "35x25" } })).toBe(false);
+  expect(referenceDuBesoin([format, origine], forte)).toBeNull();
+  expect(referenceDuBesoin([format, forte, origine], forte)).toBe(forte);
 });

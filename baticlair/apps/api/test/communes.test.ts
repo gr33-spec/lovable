@@ -58,4 +58,12 @@ describe("annuaire des communes", () => {
     expect(await annuaire.parCodePostal("29200")).toEqual([]);
     expect(await annuaire.parNom("Brest")).toEqual([]);
   });
+
+  it("la recherche complète restitue tous les codes de la ville sans tronquer la liste", async () => {
+    const codesPostaux = Array.from({ length: 16 }, (_, i) => String(13001 + i));
+    const annuaire = new GeoApiCommunes(async () => ({ ok: true, json: async () => [{ nom: "Marseille", codesPostaux }] }));
+    expect(await annuaire.parNom("Marseille")).toHaveLength(12);
+    expect(await annuaire.parNom("Marseille", true)).toEqual(codesPostaux.map((codePostal) => ({ nom: "Marseille", codePostal })));
+  });
+
 });

@@ -67,6 +67,44 @@ describe("Brouillon et site publié", () => {
     expect((await lire()).accroche).toBe("Texte pas encore publié");
   });
 
+  it("un titre personnalisé est indépendant de l’activité et attend sa publication", async () => {
+    const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect((await lire()).titrePersonnalise).toBeNull();
+    const brouillon = (await a.agent.patch("/v1/ma-page").send({ titrePersonnalise: "  Toitures du Trégor  " }).expect(200)).body;
+    expect(brouillon.contenu.titrePersonnalise).toBe("Toitures du Trégor");
+    expect(brouillon.publication.changementsAPublier).toBe(true);
+    expect((await lire()).titrePersonnalise).toBeNull();
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect(await lire()).toMatchObject({ titrePersonnalise: "Toitures du Trégor", metierPrincipal: "roofing" });
+    await a.agent.patch("/v1/ma-page").send({ titrePersonnalise: null }).expect(200);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect((await lire()).titrePersonnalise).toBeNull();
+  });
+
+  it("masquer le badge sur la vitrine passe par le brouillon et ne modifie pas la vérification", async () => {
+    const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
+    await ctx.prisma.company.update({ where: { id: a.companyId }, data: { siretVerifieLe: new Date() } });
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect((await lire()).verifiee).toBe(true);
+    // Les instantanés plus anciens ne possèdent pas ce champ et gardent le badge.
+    const page = await ctx.prisma.pageEntreprise.findUniqueOrThrow({ where: { companyId: a.companyId } });
+    const instantane = JSON.parse(JSON.stringify(page.publie));
+    delete instantane.champs.masquerBadgeVerifie;
+    await ctx.prisma.pageEntreprise.update({ where: { companyId: a.companyId }, data: { publie: instantane } });
+    const brouillon = (await a.agent.patch("/v1/ma-page").send({ masquerBadgeVerifie: true }).expect(200)).body;
+    expect((await ctx.prisma.company.findUniqueOrThrow({ where: { id: a.companyId } })).siretVerifieLe).toBeInstanceOf(Date);
+    expect(brouillon.contenu.verifiee).toBe(false);
+    expect(brouillon.publication.changementsAPublier).toBe(true);
+    expect((await lire()).verifiee).toBe(true);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect((await lire()).verifiee).toBe(false);
+    await a.agent.patch("/v1/ma-page").send({ masquerBadgeVerifie: false }).expect(200);
+    expect((await lire()).verifiee).toBe(false);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect((await lire()).verifiee).toBe(true);
+  });
+
   it("une page en ligne d'avant le brouillon (sans instantané) reste telle quelle jusqu'à la prochaine publication", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]);
     await a.agent.get("/v1/ma-page").expect(200);
