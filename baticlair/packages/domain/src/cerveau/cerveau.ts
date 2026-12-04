@@ -649,7 +649,9 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   const dansBouge = new Set(nombresDe(bouge));
   const resteCourt = reste
     .split(/(?<=[.!?])\s+/)
-    .filter((x) => { const ns = nombresDe(x); return !(bouge && ns.length > 0 && ns.every((nb) => dansBouge.has(nb))); })
+    // Faux couvreur D46-r11 : quand le code dit ce qui a bougé, une phrase chiffrée du modèle est de trop (« Les crochets passent
+    // à 15 boîtes » quand ils n'ont pas bougé) : seules ses phrases sans chiffre restent (« Ta liste est prête »).
+    .filter((x) => { const ns = nombresDe(x); return !(bouge && ns.length > 0) && !(ns.length > 0 && ns.every((nb) => dansBouge.has(nb))); })
     .join(" ")
     .trim();
   return [compris.replace(/\.?$/, "."), bouge, resteCourt].filter(Boolean).join(" ");

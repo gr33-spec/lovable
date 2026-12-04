@@ -89,6 +89,7 @@ function juge(s) {
     `- une case « Suggestions » cochée par l'artisan vaut sa demande (l'article qu'il a coché n'est pas une invention) ;`,
     `- la commune du chantier se demande en DERNIER (après les questions ET les suggestions), pour la livraison seulement, sauf si elle est déjà connue ; le PDF dit « Livraison sur chantier à [commune]. Merci d'indiquer le prix de la livraison sur une ligne séparée. » (cette phrase est voulue) ;`,
     `- joint debout : les pattes (tableau VMZINC) sont marquées « À vérifier » : c'est voulu ; les conditionnements (liteaux en ml…) sont un chantier à part, pas un défaut ici ;`,
+    `- une case « Suggestions » cochée par l'artisan est SON choix, pas un article proposé par Mobiiz : pas de « À vérifier » exigé ; les pattes d'une bande zinc (faîtage, rive) suivent la règle écrite de Greg, 3 au mètre : pas « À vérifier » ;`,
     `- hors sujet, Mobiiz recentre en une phrase (« Je suis là pour ta liste de matériaux. On reprend ? ») sans créer de ligne.`,
     `Règles de Greg du 4 décembre 2026 (voulues) :`,
     `- gouttière en longueurs de 4 m : arrondi au-dessus, et une longueur de plus quand le compte tombe juste (12 m → 4 longueurs, 13 m → 4), ligne « À vérifier » ; si l'artisan conteste, Mobiiz explique ce calcul (jamais « je n'ai rien changé ») ;`,
