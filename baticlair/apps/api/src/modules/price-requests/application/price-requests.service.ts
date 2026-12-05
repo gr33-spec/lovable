@@ -65,8 +65,12 @@ export function buildPacket(
   // servent les articles. » La précision ne porte que ce que l'ARTISAN a écrit lui-même sur la ligne, et « croquis joint ».
   // L'usage (« pour 8 ml de faîtage »), le calcul (« 4 ml × 2 kg/ml ») et les notes pour l'artisan restent dans l'app.
   // Avant (§45.3) : la précision du calcul et celle du modèle partaient dans la colonne « Précision ».
-  const precision = (label: string, item?: { precision?: string; edited?: readonly string[] } | null) =>
-    [item?.edited?.includes("precision") ? item.precision : null, withSketch.has(label) ? "croquis joint" : null].filter(Boolean).join(" ; ") || null;
+  // RÈGLE CHANGÉE (Greg, 5 décembre 2026, « hypothèses visibles ») : avant, jamais d'hypothèse dans le document envoyé → la
+  // dimension retenue part sous l'article (« Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin »), sans « Modifier ».
+  // Seule une dimension SUPPOSÉE part chez le négoce (« Compté pour 2 cheminées de 1 m × 1 m ») ; l'explication d'un calcul
+  // fait sur des mesures connues (la gouttière lue au devis) reste dans l'app (faux couvreur D46-r20).
+  const precision = (label: string, item?: { precision?: string; edited?: readonly string[]; hypothesesNegoce?: readonly string[] } | null) =>
+    [item?.edited?.includes("precision") ? item.precision : null, item?.hypothesesNegoce?.join(" ; ") || null, withSketch.has(label) ? "croquis joint" : null].filter(Boolean).join(" ; ") || null;
   // Jamais un « ? » ni un mot d'hypothèse dans une désignation envoyée : la donnée inconnue tombe du nom.
   // Jamais deux fois la même chose : « Ø 80 (Ø80) » → « Ø 80 » (la parenthèse qui redit un mot du nom tombe).
   const serre = (t: string) => t.toLowerCase().replace(/[\s.]/g, "");
@@ -98,7 +102,9 @@ export function buildPacket(
       const item = purchase.toBuy.find((b) => b.kind === "direct" && takeoff.lines.some((t) => b.lineIds.includes(t.id) && t.designation === l.designation));
       return {
         at: item ? Math.min(...item.lineIds.map((id) => takeoff.lines.findIndex((t) => t.id === id)).filter((x) => x >= 0), Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER,
-        designation: net(`${supplierLineLabel(l.designation)}${l.reference ? ` (réf. ${l.reference})` : ""}`),
+        // Faux couvreur G2 (4 décembre 2026) : une ligne renommée dans la conversation (« chatières pour ardoise ») part sous
+        // le nom de la liste, jamais sous l'ancien nom du devis ; le PDF dit ce que dit l'app.
+        designation: net(`${supplierLineLabel(item && memes(l.designation) === 1 ? item.label : l.designation)}${l.reference ? ` (réf. ${l.reference})` : ""}`),
         // La même unité que dans l'app (« 2 tubes de 3 m », pas « 6 m ») : celle de la ligne de la liste, sinon celle du devis.
         // Des lignes identiques réunies (« Prise 2P+T » 3 + 2) gardent leur total : la quantité d'UNE ligne de la liste ne vaut pas pour elles.
         quantite: (memes(l.designation) === 1 ? item?.quantity : null) ?? requestedQuantityText(l),

@@ -32,6 +32,7 @@ const MEME_VALEUR_AUTRE_REGLE: Record<string, string> = {
   "4 m": "Barre de gouttière zinc (§25.2) et profil PVC ou alu (§15).",
   // Greg, 22 novembre 2026 : l'arêtier en bande zinc est « compté comme la noue » (0,50 m²/m), mais ce sont deux ouvrages :
   // l'un peut changer sans l'autre (l'arêtier fermé en ardoises garde 0,66).
+  "0.05 m": "Recouvrement de 50 mm entre deux bandes d'égout ou de rive (VMZINC G3) et débord de la couverture au-delà du rampant (§8) : deux règles sans lien.",
   "0.5 m2/m": "Ardoise de l'arêtier en bande zinc et ardoise de la noue (0,50 m² par mètre, Greg, 22 novembre 2026) : deux ouvrages.",
 };
 /** Noms retirés par l'audit : une seule règle reste (le nom de droite). */

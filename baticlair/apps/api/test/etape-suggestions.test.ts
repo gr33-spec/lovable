@@ -38,10 +38,16 @@ describe("l'étape « Suggestions » : proposée par la fiche, répondue une foi
     // vingtaine au plus (avant : l'ordre de la fiche). « Pointes pour liteaux » : seulement s'il y a des liteaux (ce devis
     // n'en écrit pas). Les clous d'ardoise en case (A-INTEGRER §3, 22 novembre 2026).
     expect(e.suggestions).toEqual([
+      // Couverture (réponse B de Greg, 5 décembre 2026) : liteaux, contre-liteaux et écran en cases décochées quand le devis n'en
+      // écrit pas ; le faîtage, écrit dans ce devis, n'est pas proposé.
+      { key: "couverture-ardoises-crochet/liteau", label: "Liteaux", categorie: "Couverture" },
+      { key: "couverture-ardoises-crochet/contre_liteau", label: "Contre-liteaux (sous l'écran)", categorie: "Couverture" },
+      { key: "couverture-ardoises-crochet/ecran", label: "Écran sous-toiture", categorie: "Couverture" },
       // Zinguerie ; skill du fondateur : dauphin en Suggestion ; Greg, 18 novembre 2026 : les consommables en cases.
       { key: "gouttiere/naissance", label: "Naissances de gouttière", categorie: "Zinguerie" },
       { key: "gouttiere/talon", label: "Talons de gouttière (si tu ne les fabriques pas)", categorie: "Zinguerie" },
       { key: "gouttiere/angle", label: "Angles de gouttière (si tu ne les fabriques pas)", categorie: "Zinguerie" },
+      { key: "descente/collier", label: "Colliers de descente", categorie: "Zinguerie" },
       { key: "descente/dauphin", label: "Dauphins (pied de descente)", categorie: "Zinguerie" },
       { key: "bandes-zinc/mastic+bande-porte-solin/mastic", label: "Cartouches de silicone zinc", categorie: "Zinguerie" },
       // Fixations
@@ -62,8 +68,23 @@ describe("l'étape « Suggestions » : proposée par la fiche, répondue une foi
     const { id, projetId } = await chantier(agent);
     expect((await repondre(agent, id, "gouttiere/etain")).status).toBe(400);
     expect((await repondre(agent, id, "couverture-ardoise/liteau")).status).toBe(400);
-    expect((await ecran(agent, projetId)).suggestions).toHaveLength(9); // Greg, 22 novembre 2026 : les clous d'ardoise en plus (avant 8) ; Greg, 21 novembre 2026 : la sortie de ventilation en plus (avant 8) ; Greg, 22 novembre 2026 : « Pointes pour liteaux » seulement s'il y a des liteaux dans la liste (avant 9).
+    expect((await ecran(agent, projetId)).suggestions).toHaveLength(13); // Greg, 5 décembre 2026 (D46-r16) : les colliers de descente en plus (avant 12) ; Réponse B de Greg (5 décembre 2026) : liteaux, contre-liteaux, écran en plus (avant 9) ; Greg, 22 novembre 2026 : les clous d'ardoise en plus (avant 8) ; Greg, 21 novembre 2026 : la sortie de ventilation en plus (avant 8) ; Greg, 22 novembre 2026 : « Pointes pour liteaux » seulement s'il y a des liteaux dans la liste (avant 9).
   }, 60000); // Lecture du PDF D-2026-020 : plus de 5 s quand la machine est chargée (même limite que commande-claire-negoce).
+
+  it("G2-r14 (5 décembre 2026) : toutes les cases cochées d'un coup sont prises, sans limite de nombre ni de longueur (avant : plus de 5 cases ou 300 caractères, refusé)", async () => {
+    const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "BATI INVEST");
+    const { id, projetId } = await chantier(agent);
+    const toutes = (await ecran(agent, projetId)).suggestions.map((s) => s.key);
+    expect(toutes.length).toBeGreaterThan(5);
+    expect(toutes.join(",").length).toBeGreaterThan(300);
+    const r = await repondre(agent, id, toutes.join(","));
+    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
+    const e = await ecran(agent, projetId);
+    expect(e.suggestions).toEqual([]);
+    expect(e.purchase.toBuy.map((b) => b.label).join(" | ")).toMatch(/Naissances[\s\S]*/);
+    // Une réponse écrite garde ses 300 caractères.
+    expect((await agent.post(`/v1/quantitatifs/${id}/reponses`).send({ reponses: [{ question: "engine:param:qualite_ardoise", valeur: "x".repeat(301) }] })).status).toBe(400);
+  }, 60000);
 
   it("naissances cochées : elles entrent dans la liste, l'étape est close ; talons et angles n'existent pas", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "BATI INVEST");

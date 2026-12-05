@@ -28,6 +28,8 @@ export interface ParamValue {
   evidence?: string;
   /** Une qualité écrite par l'artisan sous « Autre » (« Ardoise d'Angers ») : dite telle quelle dans la désignation. */
   text?: string;
+  /** Lue dans une dictée (ou une ligne dite) : ses mots ne passent pas par « {devis} », la désignation les dit. */
+  dit?: true;
 }
 
 export interface SlotChoice {
@@ -108,6 +110,8 @@ export interface WorkItemInput {
   declined?: string[];
   /** Données dont l'hypothèse ne vaut pas : le devis les nomme sans les préciser (« zinc prépatiné »), on demande. */
   askInstead?: string[];
+  /** Données répondues « Je ne sais pas » (réponse vide) : une hypothèse `aVerifierSiInconnu` y est alors dite sur la ligne. */
+  jeNeSaisPas?: string[];
   /**
    * Emplacements qu'une ligne de POSE cite sans les chiffrer (« fixation » des descentes : les colliers), avec le mot
    * qui les cite : l'article sort, calculé, orange (§49.6).
@@ -170,6 +174,8 @@ export interface Question {
   options?: { label: string; value: string; dit?: string[] }[];
   /** Une qualité qui se nomme : « Autre » laisse l'écrire en texte. */
   named?: boolean;
+  /** Le libellé de la saisie libre à la place de « Autre » (« Non, je donne les dimensions », `ParamDef.autre`). */
+  autre?: string;
   /** Pourquoi elle compte : « De 1 191 à 1 445 pièces selon la réponse ». */
   impact?: string;
 }
@@ -306,6 +312,12 @@ export interface NeedResult {
   consumable?: true;
   /** La règle n'est pas encore validée par le fondateur (`NeedRule.aVerifier`) : la ligne sort « À vérifier ». */
   aVerifier?: string;
+  /** La dimension retenue, dite sous l'article (`NeedRule.hypothese`, Greg, 5 décembre 2026). */
+  hypothese?: string;
+  /** La question que « Modifier » rouvre (`param:<clé>`). */
+  hypotheseCle?: string;
+  /** La dimension est supposée (`NeedRule.hypotheseSupposee`) : l'hypothèse part aussi chez le négoce. */
+  hypotheseSupposee?: true;
   /** Données encore inconnues, sans effet sur la commande (le développé des feuilles) : la ligne attend leur réponse. */
   unknownParams?: string[];
   trace: TraceLine[];
@@ -500,7 +512,8 @@ export function computeWorkItem(ref: Referential, input: WorkItemInput, options:
       // Cité par la pose ou consommable accepté : il sort dans la liste (orange), jamais en simple suggestion.
       const listed = (cited && !everything) || consumable ? { origin: result.origin === "suggested" ? ("deduced" as const) : result.origin } : {};
       return { ...result, ...listed, ...(cited && !everything ? { citedAs: cited.word } : {}), ...(consumable ? { consumable: true as const } : {}), ...(rule.aVerifier && !everything ? { aVerifier: rule.aVerifier } : {}) };
-    });
+    })
+    .filter((n) => !(work.needs.find((r) => r.id === n.needId)?.absentSiNul && n.status === "calculated" && n.quantity && Number(n.quantity.value) === 0));
   // La question qui débloque le plus de besoins demandés par le devis (à égalité : la première).
   const asked = needs.filter((n) => n.question && n.origin !== "suggested").map((n) => n.question!);
   const count = (key: string) => asked.filter((q) => q.key === key).length;
@@ -822,7 +835,7 @@ function computeNeed(
           missing.push({
             key: name,
             label: def.label,
-            question: { key: `param:${name}`, kind: "param", text: (def.questionSelon && input.params[def.questionSelon.param] ? def.questionSelon.textes[input.params[def.questionSelon.param]!.value] : undefined) ?? def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) },
+            question: { key: `param:${name}`, kind: "param", text: (def.questionSelon && input.params[def.questionSelon.param] ? def.questionSelon.textes[input.params[def.questionSelon.param]!.value] : undefined) ?? def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}), ...(def.autre ? { autre: def.autre } : {}) },
           });
         }
         if (bounds) return { lo: bounds.min.lo, hi: bounds.max.hi, dim: expected.dim };
@@ -897,6 +910,17 @@ function computeNeed(
       const value = isPoint(v) ? shown(v.lo) : `${shown(v.lo)} à ${shown(v.hi)}`;
       const prov = provenanceLine(d, sources);
       const note = from?.note ?? d.note;
+      // Hypothèse à vérifier quelle que soit sa valeur (`aVerifier` : la bobine prise sur « Je ne sais pas »).
+      if (d.aVerifier && !from) {
+        provisional = true;
+        const full = `${ref.id}/${work.id}/defaut:${def.key}`;
+        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: `${def.label} : ${value} ${def.unit}${note ? `, ${note}` : ""} : à vérifier` });
+      } else if (d.aVerifierSiInconnu && !from && input.jeNeSaisPas?.includes(def.key)) {
+        // « Je ne sais pas » à un choix de l'artisan : la règle de secours est une hypothèse, dite sur la ligne (faux couvreur G2-r20).
+        provisional = true;
+        const full = `${ref.id}/${work.id}/inconnu:${def.key}`;
+        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: `${def.label} : ${value} ${def.unit}, pris par défaut (tu ne savais pas)` });
+      }
       // Une valeur par défaut qui ne dit rien (« le devis n'en parle pas » : 0 m d'arêtier) n'est ni tracée ni dite en hypothèse.
       if (!def.silentDefault) {
         trace.push({ label: def.label, value, unit: def.unit, ...displayed(def, d.value), ...(def.estimate ? { estimation: true } : {}), from: `Hypothèse${note ? ` : ${note}` : ""} (${prov.from})`, verified: prov.verified, ...(prov.url ? { url: prov.url } : {}), origin: "assumption" });
@@ -1169,6 +1193,7 @@ function computeNeed(
       // Écrire une phrase (précision) ne crée pas d'hypothèse ; la désignation, elle, dit les siennes (l'aspect du zinc).
       const assumedLen = sentence ? assumptions.length : Number.POSITIVE_INFINITY;
       try {
+        // Une donnée qui ne s'écrit pas (« modèle laissé au négoce » : vide) ne laisse pas deux espaces.
         return template.replace(/\{([\w.]+)(?:\|([^}]+))?\}/g, (_, name: string, unitSpec?: string) => {
           // « {devis} » : la place des caractéristiques lues au devis (« zinc demi-ronde »), remplie à la liste d'achats.
           if (name === "devis") return DEVIS_MARK;
@@ -1181,6 +1206,10 @@ function computeNeed(
             const piece = (input.label ?? work.label.replace(/\s*\(.*$/, "")).replace(/^(?:fourniture\s+(?:et\s+pose\s+)?(?:de\s+|d['’])|pose\s+(?:de\s+|d['’]))/i, "").replace(/\s*\([^)]*$/, "").trim();
             return name === "piece" ? piece.charAt(0).toUpperCase() + piece.slice(1) : piece.charAt(0).toLowerCase() + piece.slice(1);
           }
+          // Une donnée lue dans les mots d'un devis écrit (`luDansLesMots`) garde les mots du devis ; la désignation la dit
+          // répondue par l'artisan ou dite à la voix (faux couvreur G2-r21 : « Gouttière zinc demi-ronde dév. 25 »).
+          // Dite à la voix (`dit`), elle s'écrit comme si elle était au devis (Greg, 5 décembre 2026).
+          if (input.params[name]?.origin === "devis" && !input.params[name]?.dit && work.params.find((x) => x.key === name)?.luDansLesMots) return "";
           // Une qualité écrite sous « Autre » (« Ardoise d'Angers ») : telle quelle.
           const written = input.params[name]?.text;
           if (written) return written;
@@ -1208,7 +1237,7 @@ function computeNeed(
           const u = unitText ? parseRefUnit(unitText) : null;
           // « 30° » collé, comme on l'écrit ; les autres unités après une espace (« 25 cm »).
           return `${fr(u ? v.lo.dividedBy(u.factor) : v.lo)}${unitText && !bare ? `${unitText === "°" ? "" : " "}${unitText.replace("m2", "m²")}` : ""}`;
-        });
+        }).replace(/ {2,}/g, " ").replace(/ +$/, "");
       } catch {
         return undefined;
       } finally {
@@ -1270,6 +1299,30 @@ function computeNeed(
       if (!factor.equals(1)) out.push({ id: "perte", texte: `Perte ${fr(factor.minus(1).times(100))} %`, valeur: raw.lo.dividedBy(needUnit.factor).times(factor.minus(1)).toDecimalPlaces(2).toFixed(), unite: rule.unit, perte: true });
       return out;
     })();
+    // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin ».
+    const hypothese = (() => {
+      if (!rule.hypothese || !exact) return undefined;
+      for (const modele of Array.isArray(rule.hypothese) ? rule.hypothese : [rule.hypothese]) {
+        const [tl, ml, al] = [trace.length, missing.length, assumptions.length];
+        try {
+          let inconnu = false;
+          const texte = modele.replace(/\{=\s*([^}]+)\}/g, (_m, f: string) => {
+            const x = evaluateInterval(parseFormula(f), valueOf);
+            if (!isPoint(x)) inconnu = true;
+            return isPoint(x) ? fr(x.lo) : "?";
+          });
+          const rendu = render(texte, true, true) ?? texte;
+          if (!inconnu && !/\?/.test(rendu) && !/(?<![\d,])0 m\b/.test(rendu)) return rendu;
+        } catch {
+          /* la phrase suivante */
+        } finally {
+          trace.splice(tl);
+          missing.splice(ml);
+          assumptions.splice(al);
+        }
+      }
+      return undefined;
+    })();
     // Une désignation calculée (« Bobineau 500 × 17 m, 0,65 ») remplace le nom du produit générique.
     // Elle s'écrit dès que SES données sont connues (le développé inconnu ne change pas un bobineau de 500 mm).
     // Le développé dit deux fois (« Bande de rive dév. 25, …, dév. 25 cm ») : celui que le devis écrit dans la pièce reste seul.
@@ -1290,6 +1343,7 @@ function computeNeed(
       ...(precision !== undefined ? { precision } : {}),
       ...(basis !== undefined ? { basis } : {}),
       ...(postes ? { postes } : {}),
+      ...(hypothese ? { hypothese, ...(rule.hypotheseCle ? { hypotheseCle: `param:${rule.hypotheseCle}` } : {}), ...(rule.hypotheseSupposee ? { hypotheseSupposee: true as const } : {}) } : {}),
       ...(rule.partage && exact ? { partage: need.lo.toDecimalPlaces(6).toFixed() } : {}),
       ...(unknownParams.length > 0 ? { unknownParams } : {}),
       status: "calculated",

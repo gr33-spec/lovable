@@ -3,7 +3,7 @@ import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
-import { ecranDeLecture, SUGGESTIONS_KEY, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
+import { ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 
@@ -73,7 +73,7 @@ export interface VueDeFiche {
   elements: { id: string; mots: string; quantite: string | null; unite: string | null; ouvrage: string | null; nomOuvrage: string | null }[];
   donnees: DonneeDeFiche[];
   /** `element` : l'élément que l'article reprend tel quel (une ligne dite ou écrite sans calcul), quand il y en a un. */
-  articles: { cle: string; libelle: string; quantite: string | null; unite: string | null; element?: string }[];
+  articles: { cle: string; libelle: string; quantite: string | null; unite: string | null; element?: string; besoins?: string[] }[];
 }
 
 /** Ce que la vue lit d'un écran calculé : la liste, et le plan quand il est là (sinon les ouvrages des éléments). */
@@ -178,7 +178,7 @@ export function vueDeLaFiche(ref: Referential, fiche: FicheDeChantier, ecran: Ec
     const e = b.lineIds.length === 1 ? repere(b.lineIds[0]!) : undefined;
     const direct = e && (("kind" in b && (b as PurchaseItem).kind === "direct") || (!("kind" in b) && !elements.find((x) => x.id === e)?.ouvrage)) ? e : undefined;
     const commande = "order" in b ? (b as PurchaseItem).order : null;
-    return { cle: b.key, libelle: b.label, quantite: "quantity" in b ? (b as PurchaseItem).quantity : null, unite: commande?.unit ?? null, ...(direct ? { element: direct } : {}) };
+    return { cle: b.key, libelle: b.label, quantite: "quantity" in b ? (b as PurchaseItem).quantity : null, unite: commande?.unit ?? null, ...(direct ? { element: direct } : {}), ...("needIds" in b && b.needIds.length ? { besoins: [...b.needIds] } : {}) };
   });
   return { elements, donnees, articles };
 }
@@ -197,6 +197,11 @@ export function validerModifications(ref: Referential, vue: VueDeFiche, mods: re
     const v = validerUne(ref, vue, m);
     if (v) valides.push(v);
     else refusees.push(m);
+    // L'article retiré dit un choix de l'artisan (`parRetrait`) : la donnée suit, et le calcul avec elle.
+    if (v?.type === "retirer_article") {
+      const besoins = vue.articles.find((a) => a.cle === v.article)?.besoins ?? [];
+      for (const d of vue.donnees) if (d.def.parRetrait && besoins.includes(d.def.parRetrait.besoin)) valides.push({ type: "donnee", cle: d.cle, valeur: d.def.parRetrait.valeur, unite: d.unite });
+    }
   }
   return { valides, refusees };
 }
@@ -235,8 +240,14 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       const unite = m.unite ? uniteNette(m.unite) : (vue.elements.find((e) => e.id === m.element)!.unite ?? null);
       return { type: "mesure", element: m.element, quantite: num(m.quantite), unite };
     }
-    case "mots":
-      return element(m.element) && m.mots.trim().length > 0 && m.mots.length <= 200 ? { type: "mots", element: m.element, mots: m.mots.trim() } : null;
+    case "mots": {
+      // Faux couvreur G2-r13 (5 décembre 2026, « Clous à liteaux au kg » envoyé au négoce) : l'unité de vente dite (« au kg »,
+      // « en kilos ») est l'unité de la ligne, jamais ses mots. Sans autre changement, rien n'est modifié.
+      const mots = m.mots.trim().replace(/\s+(?:au|en|par)\s+(?:kg|kilos?|kilogrammes?|m[eè]tres?|ml|m²|m2|pi[eè]ces?|unit[eé]s?|bo[iî]tes?|rouleaux?|sacs?)\s*$/iu, "").trim();
+      const e = vue.elements.find((x) => x.id === m.element);
+      if (!element(m.element) || !mots || mots.length > 200 || (e?.mots && normalizeText(e.mots) === normalizeText(mots))) return null;
+      return { type: "mots", element: m.element, mots };
+    }
     case "ajouter":
       return m.texte.trim().length > 0 && m.texte.length <= 300 ? { type: "ajouter", texte: m.texte.trim() } : null;
     case "retirer":
@@ -254,6 +265,9 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       if (!mots || mots.length > 120 || estUnePhrase(mots) || !/\p{L}{3,}/u.test(mots)) return null;
       const quantite = m.quantite?.trim() ? m.quantite.trim() : null;
       if (quantite !== null && (!/^\d+(?:[.,]\d+)?$/.test(quantite) || Number(num(quantite)) <= 0)) return null;
+      // Faux couvreur G2 (4 décembre 2026, « crochets de rive · 11 ml ») : des pièces ne se commandent jamais au mètre ni au
+      // m² (§40) ; le modèle demande le nombre de pièces.
+      if (quantite !== null && m.unite && /^(?:ml|m²)$/.test(uniteNette(m.unite)) && PIECES_SEULES.test(n(mots))) return null;
       return { type: "element", mots, quantite: quantite === null ? null : num(quantite), unite: quantite === null ? (m.unite ? uniteNette(m.unite) : null) : m.unite ? uniteNette(m.unite) : "u" };
     }
     case "propose": {
@@ -283,12 +297,48 @@ export function estUnePhrase(texte: string): boolean {
   return /\b(?:je|j|tu|il me faut|il faut|finalement|en fait|enleve|enlever|ajoute|ajouter|retire|retirer|mets|mettre|pas besoin|svp|merci|comme d habitude|est a|c est|ca fait|on a|j ai|euh|heu|pardon|voila|bon ben|coup|chantier a faire|environ au total)\b/.test(t);
 }
 
+/** Ce qui ne se commande qu'en pièces (§40) : jamais un élément au mètre ni au m². */
+export const PIECES_SEULES = /^(?:crochets?|chatieres?|velux|fenetres? de toit|naissances?|talons?)\b/;
+
 function uniteNette(u: string): string {
   const x = n(u);
   if (/^(?:m2|m²|metres? carres?)$/.test(x) || u === "m²") return "m²";
   if (/^(?:m|ml|metres?( lineaires?)?)$/.test(x)) return "ml";
   if (/^(?:u|pieces?|unites?)$/.test(x)) return "u";
   return u;
+}
+
+/**
+ * Faux couvreur G2-r14 (5 décembre 2026, « rajoute moi les liteaux, les contre-liteaux, l'écran sous toiture, le faîtage et les
+ * clous » devenu « Liteaux contre-liteaux écran sous toiture » sur une seule ligne) : un morceau de la phrase, sans chiffre, qui
+ * nomme une case « Suggestions » de la fiche (la même que l'écran, cochée ou non) vaut la case cochée, avec ses questions.
+ * Rend ce qui reste de la phrase (les morceaux qui ne nomment aucune case), pour la lecture habituelle.
+ */
+function cocherLesSuggestionsDites(ref: Referential, fiche: FicheDeChantier, texte: string, donnees: Record<string, EngineAnswer>): string {
+  const sans = { ...fiche.donnees };
+  delete sans[SUGGESTIONS_KEY];
+  delete sans[SUGGESTIONS_DITES];
+  let cases: { key: string; label: string }[];
+  try {
+    cases = calculerLaFiche(ref, { lecture: fiche.lecture, donnees: sans }).suggestions ?? [];
+  } catch {
+    return texte;
+  }
+  if (cases.length === 0) return texte;
+  const mots = (t: string) => n(t.replace(/\(.*$/, "")).replace(/-/g, " ").split(/\s+/).filter((m) => m && !/^(?:les?|la|l|des?|du|d|mes?|moi|aussi)$/.test(m)).map((m) => m.replace(/(?:x|s)$/, ""));
+  const debut = (a: string[], b: string[]) => a.length > 0 && a.length <= b.length && a.every((m, i) => m === b[i]);
+  const ancien = donnees[SUGGESTIONS_DITES];
+  const choisies = new Set(typeof ancien === "string" && ancien !== SUGGESTIONS_AUCUNE ? ancien.split(",") : []);
+  const reste: string[] = [];
+  for (const morceau of texte.split(/\s*(?:,|;|\bet\b|\bplus\b)\s*/i).map((x) => x.trim()).filter(Boolean)) {
+    // « clous pour la couverture ardoise », « l'écran sous les liteaux » : le complément ne nomme pas la case.
+    const m = mots(morceau.replace(/\s+(?:pour|sur|sous|avec|de la|du|des)\s.*$/i, ""));
+    const c = /\d/.test(morceau) || m.length === 0 || m.length > 4 ? undefined : cases.find((x) => debut(m, mots(x.label)) || debut(mots(x.label), m));
+    if (c) choisies.add(c.key);
+    else reste.push(morceau);
+  }
+  if (choisies.size > 0) donnees[SUGGESTIONS_DITES] = [...choisies].join(",");
+  return reste.join(", ");
 }
 
 /** Les modifications appliquées à la fiche (déjà validées) : une NOUVELLE fiche, l'ancienne ne bouge pas. */
@@ -314,7 +364,8 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
       case "ajouter": {
         const { texte, donnees: dites } = donneesDuChantierDites(ref, dicteeAuPropre(ref, m.texte).texte);
         Object.assign(donnees, dites);
-        if (texte.trim()) lecture = ajouterALaLecture(ref, lecture, texte).lecture;
+        const reste = cocherLesSuggestionsDites(ref, { lecture, donnees }, texte, donnees);
+        if (reste.trim()) lecture = ajouterALaLecture(ref, lecture, reste).lecture;
         break;
       }
       case "retirer":
@@ -330,6 +381,9 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         delete donnees[`retire:${m.article}`];
         break;
       case "element": {
+        // « clous d'ardoise », sans quantité : une case « Suggestions » de la fiche (la même que l'écran), cochée, avec ses
+        // questions ; jamais une ligne « à chiffrer » rangée sur la couverture (faux couvreur D46-r12, 5 décembre 2026).
+        if (!m.quantite && !cocherLesSuggestionsDites(ref, { lecture, donnees }, m.mots, donnees).trim()) break;
         const numero = new Set(lecture.lignes.filter((l) => /^ia\d+:/.test(l.ref)).map((l) => l.ref.split(":")[0])).size + 1;
         const ligne: LectureLigne = {
           ref: `ia${numero}:1`,
@@ -369,7 +423,23 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
 /** Ce que Mobiiz a compris, en une phrase, écrite par le code d'après les modifications validées (jamais le texte du modèle). */
 export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]): string {
   if (mods.length === 0) return "";
-  const morceaux = mods.map((m) => {
+  // Faux couvreur G2 (4 décembre 2026, « « faîtage » au lieu de «  » ») : un élément ajouté puis renommé dans le même tour se
+  // dit une fois, sous son nom final ; jamais l'ancien texte, jamais des guillemets vides.
+  const renommesNeufs = mods.flatMap((m) => (m.type === "mots" && !vue.elements.some((x) => x.id === m.element) ? [m.mots] : []));
+  let ajoutDit = false;
+  const morceaux = mods.flatMap((m): string[] => {
+    if (renommesNeufs.length > 0 && (m.type === "ajouter" || (m.type === "mots" && renommesNeufs.includes(m.mots) && !vue.elements.some((x) => x.id === m.element)))) {
+      if (ajoutDit) return [];
+      ajoutDit = true;
+      return [`j'ajoute ${renommesNeufs.map((x) => `« ${x} »`).join(", ")}`];
+    }
+    // Faux couvreur G1-r9 : une surface dite en même temps que la mesure de la couverture, à la même valeur, ne se redit pas.
+    if (m.type === "donnee" && /(?:^|:)surface$/.test(m.cle) && mods.some((x) => x.type === "mesure" && /^m(?:²|2)$/.test(x.unite ?? "") && Number(x.quantite.replace(",", ".")) === Number(m.valeur.replace(",", ".")))) return [];
+    return [morceau(m)];
+  });
+  return `Compris : ${morceaux.join(", ")}. Je recalcule.`;
+
+  function morceau(m: Modification): string {
     switch (m.type) {
       case "donnee": {
         const d = vue.donnees.find((x) => x.cle === m.cle || scopedParam(m.cle)?.name === x.nom || `param:${x.nom}` === m.cle);
@@ -382,18 +452,40 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
         const valeur = dire(m.valeur);
         const avant = d?.brute && Number.isNaN(Number(d.brute)) ? (n(d.brute) !== n(m.valeur) ? ` au lieu de ${dire(d.brute)}` : "") : d?.brute && Number(d.brute) !== Number(m.valeur) ? ` au lieu de ${dire(d.brute)}` : "";
         if (d && d.choix.length === 0 && d.def.textValues?.some((t) => t.value === m.valeur)) return minuscule(d.libelle);
+        // Faux couvreur G2-r15 (5 décembre 2026, « type de crochet 1,5 au lieu de à agrafe ») : le choix qui suit un article
+        // retiré (`parRetrait`) se dit en mots, comme la suite du retrait.
+        if (d?.def.parRetrait && m.valeur === d.def.parRetrait.valeur && mods.some((x) => x.type === "retirer_article")) return `donc ${d.def.parRetrait.dire ?? valeur}`;
         if (d?.nom === "zone") return `chantier ${dire(m.valeur)}${avant ? ` (et non ${dire(d.brute!)})` : ""}`;
-        return `${minuscule(nomCourt(d?.libelle ?? m.cle))} ${valeur}${avant}`;
+        // « pans Deux pans » (faux couvreur G1-r9) : un bouton qui nomme déjà sa donnée se dit seul, « deux pans ».
+        const nom = minuscule(nomCourt(d?.libelle ?? m.cle));
+        // G1-r12 : « deux pans au lieu de Un pan (monopente) » → « deux pans au lieu d'un pan ».
+        if (n(valeur).includes(n(nom))) {
+          const ancien = d?.brute && avant ? minuscule(dire(d.brute).replace(/\s*\([^)]*\)/g, "").trim()) : "";
+          const lieu = ancien ? (/^[aeiouyhéèêàâîôû]/i.test(ancien) ? ` au lieu d'${ancien}` : ` au lieu de ${ancien}`) : "";
+          return `${minuscule(valeur).replace(/\s*\([^)]*\)/g, "").trim()}${lieu}`;
+        }
+        return `${nom} ${valeur}${avant}`;
       }
       case "mesure": {
         const e = vue.elements.find((x) => x.id === m.element);
-        const u = (x: string | null) => (x === "ml" ? "m" : (x ?? ""));
-        const avant = e?.quantite ? ` au lieu de ${e.quantite.replace(".", ",")} ${u(e.unite)}` : "";
-        return `« ${e?.mots ?? "l'article"} » : ${m.quantite.replace(".", ",")} ${u(m.unite)}${avant}`.replace(/\s+/g, " ");
+        const u = (x: string | null) => (x === "ml" ? "m" : x === "u" ? "" : (x ?? ""));
+        // La surface donnée à l'écran (« 200 m² ») que la mesure remplace se dit ici, une fois : « 204 m² au lieu de 200 m² ».
+        const surfaceAvant = !e?.quantite && /^m(?:²|2)$/.test(m.unite ?? "") ? vue.donnees.find((d) => d.nom === "surface" && d.brute && Number(d.brute) !== Number(m.quantite.replace(",", "."))) : undefined;
+        const avant = e?.quantite ? ` au lieu de ${e.quantite.replace(".", ",")} ${u(e.unite)}` : surfaceAvant ? ` au lieu de ${surfaceAvant.brute!.replace(".", ",")} m²` : "";
+        return `${minuscule(e?.mots ?? "l'article")} : ${m.quantite.replace(".", ",")} ${u(m.unite)}${avant}`.replace(/\s+/g, " ").trim();
       }
       case "mots": {
         const e = vue.elements.find((x) => x.id === m.element);
-        return `« ${m.mots} » au lieu de « ${e?.mots ?? ""} »`;
+        if (!e?.mots) return `« ${m.mots} »`;
+        // Faux couvreur D46-r9 (4 décembre 2026, juge : « reprend le texte interne de la fiche ») : les mots communs ne se
+        // redisent pas : « ardoises naturelles 32x22 au lieu de 30x22 », sans guillemets.
+        const neufs = m.mots.trim().split(/\s+/);
+        const vieux = e.mots.trim().split(/\s+/);
+        // « clous à liteaux » → « clous à liteaux galva » : ce qui s'ajoute se dit, jamais « galva au lieu de liteaux ».
+        if (neufs.length > vieux.length && vieux.every((v, i) => n(v) === n(neufs[i]!))) return `${e.mots.trim()} ${neufs.slice(vieux.length).join(" ")}`;
+        let k = 0;
+        while (k < neufs.length - 1 && k < vieux.length - 1 && n(neufs[k]!) === n(vieux[k]!)) k++;
+        return k > 0 ? `${m.mots.trim().replace(/^./, (c) => c.toLowerCase())} au lieu de ${vieux.slice(k).join(" ")}` : `« ${m.mots} » au lieu de « ${e.mots} »`;
       }
       case "ajouter":
         return `j'ajoute « ${m.texte} »`;
@@ -412,8 +504,7 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
       case "propose":
         return `je propose ${m.quantite.replace(".", ",")} ${m.unite} de « ${m.libelle} » (à vérifier)`;
     }
-  });
-  return `Compris : ${morceaux.join(", ")}. Je recalcule.`;
+  }
 }
 
 const minuscule = (t: string) => (t && !/^[A-Z0-9]{2,}/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
@@ -475,7 +566,7 @@ export function douteEnAttente(fiche: FicheDeChantier): DouteDeFiche | null {
 /** Une valeur du moteur dite avec les mots de l'artisan (« 3 » de la zone : « en bord de mer »). */
 function enMots(d: DonneeDeFiche, v: string): string {
   if (d.nom === "zone") return v === "1" ? "à l'intérieur des terres" : v === "2" ? "entre la mer et l'intérieur" : "en bord de mer (ou en montagne)";
-  return d.choix.find((c) => c.value === v)?.label.replace(/^À /, "à ") ?? v.replace(".", ",");
+  return d.choix.find((c) => c.value === v)?.label.replace(/^À /, "à ") ?? d.def.display?.[v] ?? v.replace(".", ",");
 }
 
 const nomCourt = (libelle: string) => libelle.replace(/^Pente du toit$/, "pente").replace(/^Longueur du rampant$/, "rampant");

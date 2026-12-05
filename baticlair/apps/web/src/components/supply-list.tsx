@@ -2,7 +2,7 @@
 
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import { AideBouton } from "@/components/aide";
-import { Check, ChevronDown, Eye, ListChecks, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Eye, Info, ListChecks, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { openDocument } from "@/lib/open-document";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -729,7 +729,17 @@ function Row({
   // seule une ligne qui repose sur une valeur par défaut ou une hypothèse incertaine dit « À vérifier » (son origine).
   const aVerifier =
     editable && !sentTo && takeoff.status === "draft" && row.status !== "check" && lines.some((l) => (l.origin === "ai" || l.origin === "liste") && !l.confirmed && !l.edited) && !item?.verification;
-  const sub = sentTo ? `Envoyé · ${sentTo}` : row.status === "check" ? (row.reason ?? "À vérifier") : vague ? (takeoff.phrasePrecision ?? "Précise pour trouver d'autres couvreurs") : aVerifier ? "à vérifier" : null;
+  // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : le badge « À vérifier » est remplacé par une ligne discrète sous l'article,
+  // « ⓘ Estimé sur une cheminée de 1 × 1 m · Modifier » : la dimension retenue, sinon la raison de la ligne.
+  const sub = sentTo ? `Envoyé · ${sentTo}` : vague && row.status !== "check" ? (takeoff.phrasePrecision ?? "Précise pour trouver d'autres couvreurs") : null;
+  const hypothese =
+    sentTo || vague
+      ? null
+      : // e2e §49.8 (5 décembre 2026) : « Une réponse est attendue » ne dit pas laquelle ; la raison courte de la ligne la nomme
+        // (« Traitement à préciser »).
+        (item?.hypothese ? (item.hypothese.texte === "Une réponse est attendue" && row.reason ? { ...item.hypothese, texte: row.reason } : item.hypothese) : null) ??
+        (row.status === "check" ? { texte: row.reason ?? "Une précision manque", cle: null } : aVerifier ? { texte: "Lu sur ton devis, à relire", cle: null } : null);
+  const [modifierHypothese, setModifierHypothese] = useState(false);
   const dot = sentTo ? DOT.supplier : vague ? { ok: false, label: "à préciser" } : DOT[row.status];
   const parsed = item?.quantity ? parseQuantity(item.quantity) : null;
   const stepper = editable && !sentTo && item && parsed && Number.isFinite(toNumber(parsed.quantity)) ? { value: toNumber(parsed.quantity), unit: parsed.unit } : null;
@@ -737,7 +747,7 @@ function Row({
   const postes = !sentTo && item?.kind === "computed" ? (item.postes ?? []) : [];
   const origine = item ? origineDeLaLigne(item) : null;
   const modifiee = item?.verification?.etat === "modifie" || (item?.postes?.some((x) => x.modifie) ?? false);
-  const point = !dot.ok || origine === "À vérifier" ? "bg-mark-warn" : modifiee ? "bg-accent" : "bg-mark-ok";
+  const point = !dot.ok || origine === "Estimé" ? "bg-mark-warn" : modifiee ? "bg-accent" : "bg-mark-ok";
   const raisons = item?.verification?.etat === "a_verifier" ? item.verification.raisons : [];
   const voirLeCalcul = () => {
     setCalcul(!calcul);
@@ -828,14 +838,14 @@ function Row({
         {/* L'ORIGINE DE LA LIGNE (Greg, 16 novembre 2026 : « dit par toi », « calculé » (avec la règle) ou « à vérifier ») :
             dite seulement quand la liste mêle des lignes écrites et des lignes calculées ; la règle du calcul est la
             précision au-dessus ; « À vérifier » reste l'étiquette orange de la ligne. */}
-        {item && !sentTo && (dot.ok || modifiee) && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? (
+        {item && !sentTo && (dot.ok || modifiee) && origine !== "Estimé" && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? (
           <span className={`text-[12px] leading-snug ${modifiee ? "font-bold text-accent-text" : "text-muted"}`}>{origine}</span>
         ) : null}
         {/* Greg, 7 novembre 2026 : la famille est le titre de la section ; un badge seulement quand elle est incertaine. */}
         {row.familleIncertaine ? <span className="self-start rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-bold text-warn">Famille à vérifier</span> : null}
-        {sub || !dot.ok ? (
+        {sub ? (
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px] leading-snug">
-            {sub ? <span className={`min-w-0 ${sentTo ? "font-bold text-muted" : "font-bold text-warn"}`}>{sub}</span> : <span className="min-w-0 font-bold text-warn">À vérifier</span>}
+            <span className={`min-w-0 ${sentTo ? "font-bold text-muted" : "font-bold text-warn"}`}>{sub}</span>
           </span>
         ) : null}
       </span>
@@ -957,6 +967,31 @@ function Row({
         ) : (
           <div className="flex min-h-11 w-full min-w-0 items-start gap-2.5">{body}</div>
         )}
+        {hypothese && !open ? (
+          <LigneHypothese
+            label={label}
+            texte={hypothese.texte}
+            modifiable={editable}
+            onModifier={() => {
+              if (hypothese.cle) setModifierHypothese(!modifierHypothese);
+              else {
+                setNaming(false);
+                setOpen(true);
+              }
+            }}
+          />
+        ) : null}
+        {hypothese?.cle && modifierHypothese && !open ? (
+          <ModifierHypothese
+            label={label}
+            pending={pending}
+            onValider={async (v) => {
+              await handlers.onAnswer(hypothese.cle!, v);
+              setModifierHypothese(false);
+            }}
+            onAnnuler={() => setModifierHypothese(false)}
+          />
+        ) : null}
         {/* Maquette de Greg (22 novembre 2026) : la ligne garde le nom, la quantité et le crayon ; dessous, en petit, « Voir le
             calcul » (la flèche) et, sur une ligne à vérifier, « Valider » ou « Préciser ». */}
         {opens && !open && (postes.length > 0 || !dot.ok) ? (
@@ -1462,4 +1497,66 @@ function PrecisionActions({ label, questions, pending, onAnswer }: { label: stri
 function ReponseDuCatalogue({ question, actif, texte, onChoisir }: { question: string; actif: boolean; texte: string; onChoisir: (r: string) => void }) {
   const references = useReferencesCatalogue(texte, actif && QUESTION_DE_MODELE.test(question));
   return <ReferencesCatalogue question={question} references={references} onChoisir={onChoisir} />;
+}
+
+/**
+ * HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : sous l'article, une ligne discrète et élégante, l'icône ⓘ en gris, la phrase
+ * de l'hypothèse et « Modifier » (« ⓘ Estimé sur une cheminée de 1 × 1 m · Modifier »). Remplace le badge « À vérifier ».
+ */
+function LigneHypothese({ label, texte, modifiable, onModifier }: { label: string; texte: string; modifiable: boolean; onModifier: () => void }) {
+  return (
+    <p className="flex min-w-0 items-start gap-1.5 pl-0.5 text-[13px] leading-snug text-muted" data-hypothese>
+      <Info size={14} aria-hidden="true" className="mt-[2px] shrink-0 text-muted" />
+      <span className="min-w-0">
+        {texte}
+        {modifiable ? (
+          <>
+            {" · "}
+            <button type="button" onClick={onModifier} aria-label={`Modifier l'hypothèse : ${label}`} className="inline min-h-0 font-semibold text-ink underline underline-offset-2">
+              Modifier
+            </button>
+          </>
+        ) : null}
+      </span>
+    </p>
+  );
+}
+
+/** « Modifier » d'une dimension supposée : « 1 × 1 m » d'un toucher, ou les dimensions tapées (« 1,2 × 0,8 ») ; tout est recalculé. */
+function ModifierHypothese({ label, pending, onValider, onAnnuler }: { label: string; pending: boolean; onValider: (v: string) => Promise<void>; onAnnuler: () => void }) {
+  const [texte, setTexte] = useState("");
+  const id = useId();
+  return (
+    <form
+      className="mt-1 flex flex-col gap-2 rounded-xl border border-line bg-surface p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (texte.trim()) void onValider(texte.trim());
+      }}
+    >
+      <label htmlFor={id} className="text-[14px] font-semibold">
+        Les dimensions (largeur × profondeur)
+      </label>
+      <input
+        id={id}
+        value={texte}
+        onChange={(e) => setTexte(e.target.value)}
+        inputMode="decimal"
+        placeholder="par exemple 1,2 × 0,8"
+        aria-label={`Dimensions : ${label}`}
+        className="min-h-11 rounded-xl border border-line bg-ground px-3 text-[15px]"
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button pending={pending} type="submit" disabled={!texte.trim()}>
+          Recalculer
+        </Button>
+        <Button variant="secondary" pending={pending} type="button" onClick={() => void onValider("4")}>
+          1 × 1 m
+        </Button>
+        <button type="button" onClick={onAnnuler} className="min-h-11 px-2 text-[14px] font-semibold text-muted underline">
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
 }

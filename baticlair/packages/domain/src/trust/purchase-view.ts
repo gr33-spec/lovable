@@ -60,6 +60,12 @@ export interface PurchaseItem {
   toConfirm?: RuleToConfirm[];
   /** Le détail du calcul sous la flèche, poste par poste (`NeedResult.postes`) ; jamais dans le PDF ni l'e-mail. */
   postes?: NonNullable<OwnedNeed["postes"]>;
+  /** La dimension retenue (« Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin ») : à l'écran, dans le PDF et l'e-mail. */
+  hypotheses?: string[];
+  /** Les seules dimensions SUPPOSÉES (`hypotheseSupposee`) : elles partent chez le négoce ; les autres restent à l'écran. */
+  hypothesesNegoce?: string[];
+  /** La question que « Modifier » rouvre sous l'hypothèse (`param:perimetre_cheminee`). */
+  hypotheseCle?: string;
   /** §49.2.5 « Info manquante » : les questions dont la réponse manque à cette ligne (elle est orange, un tap ouvre la question). */
   waitsOn?: string[];
   /**
@@ -539,6 +545,11 @@ function aggregate(
       state: "ready",
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
+      // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
+      ...(group.some((n) => n.hypothese) ? { hypotheses: [...new Set(group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])))] } : {}),
+      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) ? { hypothesesNegoce: [...new Set(group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [n.hypothese] : [])))] } : {}),
+      // « Modifier » rouvre la dimension supposée (« Compté pour… ») d'abord, avant celle d'une autre pièce de la ligne.
+      ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); return n ? { hypotheseCle: n.hypotheseCle! } : {}; })()),
       ...(() => {
         const rules = [...group.flatMap((n) => n.toConfirm ?? []), ...lineRules(key, group)].filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
         return rules.length > 0 ? { rules } : {};
@@ -904,6 +915,14 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
     if (quantity && typeof quantity === "object") {
       const unit = quantity.unit.trim();
       out = { ...out, quantity: `${fr(new Decimal(quantity.value))} ${unit}`.trim(), order: { count: quantity.value, unit }, approx: null };
+      // Faux couvreur G2 (4 décembre 2026) : la quantité fixée par l'artisan (« mets 3 longueurs ») est tranchée : le
+      // « À vérifier » du calcul tombe (il visait la quantité calculée).
+      const rules = (out.rules ?? []).filter((r) => !r.key.startsWith("averifier:"));
+      if (rules.length !== (out.rules ?? []).length) {
+        const { rules: _r, ...sans } = out;
+        void _r;
+        out = rules.length ? { ...sans, rules } : sans;
+      }
       edited.push("quantity");
     }
     return edited.length > 0 ? { ...out, edited } : item;

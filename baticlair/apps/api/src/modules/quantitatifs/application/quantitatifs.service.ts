@@ -1,4 +1,4 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
 import { calculerLaFiche, CERVEAU_SYSTEME, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
@@ -252,7 +252,7 @@ export class QuantitatifsService {
     // La même vue que l'écran (Greg, 30 novembre 2026) : le lieu du chantier, et la commune demandée quand il manque.
     const lieu = await this.takeoffs.faitsDuLieu(tenant, row.projectId);
     const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { extraFacts: lieu, demanderLaCommune: true });
-    let tour = nouveauTour(fiche);
+    let tour = nouveauTour(fiche, texte);
     const appels: { outil: string; entree: unknown; resultat: string }[] = [];
     const fil = filDeLaConversation(enregistree.donnees);
     const e = calc(fiche);
@@ -265,7 +265,7 @@ export class QuantitatifsService {
     });
     if (!r) return null;
     // Greg, 30 novembre 2026 : la phrase de Mobiiz correspond toujours à la liste recalculée (relue par le code).
-    const reponse = reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte);
+    const reponse = reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });
     const fin = finDuTour(tour);
     const suite: FicheDeChantier = {
       ...fin,
@@ -468,6 +468,13 @@ export class QuantitatifsService {
       const option = r.valeur === null ? undefined : (q?.options ?? []).find((o) => o.value !== r.valeur && (normalizeText(o.label) === normalizeText(r.valeur!) || normalizeText(o.label).split(" ").includes(normalizeText(r.valeur!))));
       if (option) r = { ...r, valeur: option.value };
       if (!/^(?:product:[a-z0-9_]{1,40}|param:[a-z0-9_]{1,40}(?:@[a-z0-9_-]{1,60})?|(?:role|precise):[0-9a-f-]{36}|comptoir:[0-9a-f-]{36}:\d{1,2}|fiche:[a-z0-9_]{1,60}|chantier:commune|chantier:exposition|rouleau:[\w:#.-]{1,120})$/.test(key)) throw validationFailed("Unknown question", [{ path: `reponses.${i}.question`, message: r.question }]);
+      // HYPOTHÈSE = QUESTION (Greg, 5 décembre 2026) : « Oui, 1 × 1 m » ou « 1,2 × 0,8 » écrit sous « Non, je donne les
+      // dimensions » : le périmètre, la largeur et la profondeur, d'un coup (jamais une relecture par l'IA pour un rectangle).
+      const rectangle = key.startsWith("param:") ? reponsesDuRectangle(donneeDeLaFiche(reviewed.takeoff.trade, key), r.valeur) : null;
+      if (rectangle) {
+        for (const [cle, v] of Object.entries(rectangle)) reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, cle === key.replace(/^param:/, "").split("@")[0] ? key : `param:${cle}`, { value: v, unit: "m" });
+        continue;
+      }
       // §51.2 : une réponse écrite sous « Autre » (ni un bouton, ni un nombre) n'est jamais rangée dans une case sans être
       // relue : l'IA met la fiche à jour, règle la ou les questions qu'elle tranche, et peut en ouvrir une de plus.
       const written = r.valeur !== null && r.valeur.trim() !== "" && !/^\d+(?:[.,]\d+)?$/.test(r.valeur.trim()) && !(q?.options ?? []).some((o) => o.value === r.valeur);

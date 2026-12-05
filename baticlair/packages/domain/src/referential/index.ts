@@ -39,3 +39,4 @@ export * from "./fiche.js";
 export * from "./fiches/index.js";
 export { metiersCouverts, type MetierCouvert } from "./metiers-couverts.js";
 export * from "./base/index.js";
+export * from "./rectangle.js";

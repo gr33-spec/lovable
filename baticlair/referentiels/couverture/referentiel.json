@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.04-95",
+  "version": "roofing-2026.12.05-103",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -218,6 +218,42 @@
       "note": "§1.6.4 : entraxe 620 mm (feuille 650, tasseau 50), 470 mm (500, 50). §1.6.5 : relevé du bac 45 mm contre un tasseau de 50, 90 mm contre un mur. §1.12.4 : couvre-joints de partie courante en éléments de 1 m au plus ; 1,50 m de tasseau au m² (650 / 50). §1.15 « Habillage de rive » : « rive droite avec tasseau de rive […] On pose ensuite un couvre-joint pour recouvrir le bac et l'habillage de la rive »."
     },
     {
+      "id": "vmzinc-joint-debout-descriptif",
+      "kind": "manufacturer",
+      "title": "VMZINC, « Couverture à joint debout VMZINC® – Descriptif type » (14/03/2022)",
+      "publisher": "VMZINC",
+      "url": "https://vmzinc.com/getmedia/a54eb294-b172-4436-a195-fcf7dd0a7806/Couv-joint-debout-14-03-2022.doc",
+      "retrievedAt": "2026-12-05",
+      "note": "§ Support : sur voligeage bois compatible (sapin, épicéa, pin sylvestre, peuplier), pas de natte ; sur un support non compatible, « interposer une membrane Delta VMZINC® ». § Ventilation : toiture froide ventilée seulement ; entrée d'air par la bande d'égout ventilée, sortie au faîtage (faîtages ventilés VM 941 / 942 ou G3)."
+    },
+    {
+      "id": "vmzinc-delta-dit-520p23",
+      "kind": "manufacturer",
+      "title": "IETcc, « DIT 520p23 VM Delta » (évaluation technique de la natte structurée VMZINC)",
+      "publisher": "IETcc / VMZINC",
+      "url": "https://memoria.ietcc.csic.es/memoria2023/wp-content/uploads/2024/05/DIT-520p23-VM-Delta.pdf",
+      "retrievedAt": "2026-12-05",
+      "note": "§ 3.2 (p. 6) : rouleau de 2 × 20 m (40 m²) ; § 7.2.2 (p. 8) : recouvrement entre lés de 12 à 14 cm. Tableau 3 (p. 5) : bande d'égout et faîtages ventilés VM 941 / 942 / 943 en longueurs de 2 000 mm au plus."
+    },
+    {
+      "id": "vmzinc-g3-pose",
+      "kind": "manufacturer",
+      "title": "VMZINC, « Standing seam G3 – Installation guide » (édition 2012)",
+      "publisher": "VMZINC",
+      "url": "https://camdocs.camden.gov.uk/CMWebDrawer/Record/9739986/file/document",
+      "retrievedAt": "2026-12-05",
+      "note": "p. 4 : bandes d'égout sur pattes tous les 500 mm, recouvrement de 50 mm entre bandes ; p. 5 : rive (« verge ») sur pattes, recouvrement de 50 mm entre éléments."
+    },
+    {
+      "id": "rheinzink-joint-debout-guide",
+      "kind": "manufacturer",
+      "title": "RHEINZINK, « Standing Seam Technology – Installation Guideline » (2e édition, 2010)",
+      "publisher": "RHEINZINK",
+      "url": "https://www.urbanrealm.com/images/brochures/brochure_933.pdf",
+      "retrievedAt": "2026-12-05",
+      "note": "§ 3.1.3 (p. 30) : sur volige bois, pas de sous-couche ; sur contreplaqué ou panneaux, et en toiture non ventilée, natte structurée obligatoire. § 3.4.2 (p. 54-56) : profil de rive ; § 3.4.6.3 (p. 63) : bandes de 3 m au plus, recouvrement 3 à 5 cm."
+    },
+    {
       "id": "vmzinc-delta-guide",
       "kind": "manufacturer",
       "title": "VMZINC, « Toiture Delta VMZINC, guide de prescription et de pose », traitement des finitions",
@@ -366,6 +402,20 @@
         "bande d'egout",
         "bande egout"
       ]
+    },
+    {
+      "code": "verge_strip",
+      "label": "Bande de rive zinc",
+      "needUnit": "u",
+      "attributes": [],
+      "keyAttributes": []
+    },
+    {
+      "code": "seam_underlay",
+      "label": "Natte structurée sous zinc",
+      "needUnit": "m2",
+      "attributes": [],
+      "keyAttributes": []
     },
     {
       "code": "sealant",
@@ -5253,7 +5303,7 @@
       "id": "clou-ardoise-galva-27x30",
       "family": "slate_nail",
       "label": "Clous galvanisés 2,7 × 30 pour ardoise, boîte de 1 kg",
-      "shortLabel": "Clous galva 2,7 × 30",
+      "shortLabel": "Clous d'ardoise galva 2,7 × 30",
       "aliases": [],
       "generic": true,
       "attributes": {},
@@ -6057,6 +6107,68 @@
             "verification": {
               "status": "verified",
               "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "bande-rive-zinc-jd",
+      "family": "verge_strip",
+      "label": "Bande de rive zinc, longueurs de 2 m (développé et épaisseur du chantier)",
+      "shortLabel": "Bandes de rive zinc",
+      "aliases": [],
+      "generic": true,
+      "attributes": {},
+      "sellingUnits": [
+        {
+          "id": "longueur",
+          "label": {
+            "one": "longueur de 2 m",
+            "many": "longueurs de 2 m"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "natte-structuree-zinc",
+      "family": "seam_underlay",
+      "label": "Natte structurée sous zinc, au m² (modèle à préciser)",
+      "shortLabel": "Natte structurée sous zinc",
+      "aliases": [],
+      "generic": true,
+      "attributes": {},
+      "sellingUnits": [
+        {
+          "id": "m2",
+          "label": {
+            "one": "m²",
+            "many": "m²"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "m2",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-12-05",
               "verifiedBy": "BatiClair (définition)"
             },
             "version": 1
@@ -6972,7 +7084,7 @@
           "usual": {
             "text": "Contre-liteaux 27×40 sur chevrons (section courante).",
             "source": "fondateur-referentiel-2026-10-03",
-            "productShort": "Liteaux 27×40",
+            "productShort": "Contre-liteaux 27×40",
             "productId": "liteau-sapin-27x40"
           }
         },
@@ -7976,7 +8088,8 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "recouvrement + 3 mm, arrondi au cm (Cupa, Frénéhard, NF DTU 40.11)"
+            "note": "recouvrement + 3 mm, arrondi au cm (Cupa, Frénéhard, NF DTU 40.11)",
+            "aVerifierSiInconnu": true
           }
         },
         {
@@ -8215,7 +8328,12 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "le devis n'en parle pas"
+            "note": "le devis n'en parle pas",
+            "whenGiven": {
+              "param": "longueur_faitiere",
+              "formula": "longueur_faitiere",
+              "note": "la longueur de ton faîtage"
+            }
           }
         },
         {
@@ -8341,6 +8459,19 @@
           ],
           "textValues": [
             {
+              "value": "1.5",
+              "keywords": [
+                "que a agrafe",
+                "qu a agrafe",
+                "tout a agrafe",
+                "uniquement a agrafe",
+                "seulement a agrafe",
+                "sans pointe",
+                "pas de pointe",
+                "aucun a pointe"
+              ]
+            },
+            {
               "value": "1",
               "keywords": [
                 "agrafe",
@@ -8371,7 +8502,14 @@
           ],
           "display": {
             "1": "à agrafe",
-            "2": "à pointe"
+            "2": "à pointe",
+            "1.5": "tout à agrafe"
+          },
+          "parRetrait": {
+            "besoin": "crochets-ardoise-pointe",
+            "valeur": "1.5",
+            "dire": "tout à agrafe (plus de 1 sur 5 à pointe) : un crochet à agrafe par ardoise",
+            "pourquoi": "Je les avais mis pour les ardoises qui tombent au droit des chevrons, 1 sur 5 en pose à agrafe."
           },
           "inconnu": {
             "valeur": "1",
@@ -8419,6 +8557,20 @@
           "textLabels": [
             "rive",
             "rives"
+          ],
+          "ownOnly": true
+        },
+        {
+          "key": "longueur_faitiere",
+          "label": "Longueur du faîtage",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Ton faîtage fait combien de mètres ?",
+          "textLabels": [
+            "faitage"
+          ],
+          "forSlots": [
+            "faitiere"
           ],
           "ownOnly": true
         },
@@ -8513,6 +8665,9 @@
             "productShort": "Liteaux 18×40",
             "productId": "liteau-sapin-18x40",
             "sur": true
+          },
+          "suggested": {
+            "label": "Liteaux"
           }
         },
         {
@@ -8527,8 +8682,11 @@
           "usual": {
             "text": "Contre-liteaux 27×40 sur chevrons (section courante).",
             "source": "fondateur-referentiel-2026-10-03",
-            "productShort": "Liteaux 27×40",
+            "productShort": "Contre-liteaux 27×40",
             "productId": "liteau-sapin-27x40"
+          },
+          "suggested": {
+            "label": "Contre-liteaux (sous l'écran)"
           }
         },
         {
@@ -8539,6 +8697,26 @@
             "text": "Écran HPV courant en rouleau de 1,5 × 50 m (75 m²).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "ecran-hpv-standard"
+          },
+          "suggested": {
+            "label": "Écran sous-toiture"
+          }
+        },
+        {
+          "key": "faitiere",
+          "family": "ridge_tile",
+          "label": "Faîtières",
+          "usual": {
+            "text": "Faîtière courante (40 à 42 cm) : le modèle suit l'ardoise posée.",
+            "source": "fondateur-referentiel-2026-10-03",
+            "productId": "faitiere-standard"
+          },
+          "suggested": {
+            "label": "Faîtage en faîtières",
+            "unlessWorks": [
+              "faitage",
+              "faitage-zinc"
+            ]
           }
         },
         {
@@ -10508,7 +10686,7 @@
           "id": "crochets-ardoise",
           "slot": "crochet",
           "when": "type_crochet < 2",
-          "formula": "arrondi_sup(commande.ardoises * (1 - regle.part_crochets_pointe))",
+          "formula": "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * (1 - regle.part_crochets_pointe)), commande.ardoises)",
           "unit": "u",
           "core": true,
           "exclusions": "Un crochet par ardoise commandée (règle du fondateur) ; en pose à agrafe, 1 sur 5 à pointe au droit des chevrons.",
@@ -10549,10 +10727,23 @@
         {
           "id": "crochets-ardoise-pointe",
           "slot": "crochet_pointe",
-          "formula": "si(type_crochet < 2, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), commande.ardoises)",
+          "absentSiNul": true,
+          "formula": "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), si(type_crochet < 2, 0, commande.ardoises))",
           "unit": "u",
           "core": true,
           "exclusions": "Pose à agrafe : 1 ardoise sur 5, au droit des chevrons ; pose à pointe : une par ardoise commandée.",
+          "postes": [
+            {
+              "id": "agrafe",
+              "libelle": "1 ardoise sur 5, au droit des chevrons (les 4 autres sont à agrafe)",
+              "formule": "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), 0)"
+            },
+            {
+              "id": "pointe",
+              "libelle": "un crochet à pointe par ardoise",
+              "formule": "si(type_crochet < 2, 0, commande.ardoises)"
+            }
+          ],
           "designation": "Crochets d'ardoise inox à pointe {diametre_crochet}, longueur {longueur_crochet|cm}",
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {
@@ -10634,6 +10825,7 @@
         {
           "id": "contre-liteaux-ardoise",
           "slot": "contre_liteau",
+          "designation": "Contre-liteaux 27×40",
           "formula": "surface / entraxe_supports",
           "unit": "ml",
           "precision": "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
@@ -10645,6 +10837,22 @@
             "verifiedAt": "2026-10-02",
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Validée sur présentation de la formule et d'un exemple chiffré (D-2026-015)."
+          },
+          "version": 1
+        },
+        {
+          "id": "faitieres-ardoise",
+          "slot": "faitiere",
+          "formula": "longueur_faitiere * faitiere.pieces_par_ml",
+          "unit": "u",
+          "core": false,
+          "exclusions": "Hors abouts et rencontres d'arêtiers.",
+          "precision": "pour {longueur_faitiere|ml} de faîtage, au nombre de pièces au mètre du fabricant",
+          "source": "definition",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (définition d'un ratio au mètre)"
           },
           "version": 1
         },
@@ -10936,7 +11144,7 @@
           "usual": {
             "text": "Contre-liteaux 27×40 sur chevrons (section courante).",
             "source": "fondateur-referentiel-2026-10-03",
-            "productShort": "Liteaux 27×40",
+            "productShort": "Contre-liteaux 27×40",
             "productId": "liteau-sapin-27x40"
           }
         },
@@ -11430,6 +11638,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Hors abouts (comptés à part) et rencontres d'arêtiers.",
+          "precision": "pour {longueur_faitage|ml} de faîtage, au nombre de pièces au mètre du fabricant",
           "source": "definition",
           "verification": {
             "status": "verified",
@@ -11770,8 +11979,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -12228,7 +12437,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_faitage / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_faitage|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
+              "libelle": "Faîtage : {= arrondi_sup(longueur_faitage / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_faitage|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
               "formule": "si(developpe / regle.largeur_feuille > 1, 0, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_faitage / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), 0))",
               "cle": "longueur_faitage"
             },
@@ -12245,6 +12454,8 @@
           "precision": "pour {longueur_faitage|ml} de faîtage, développé {developpe|cm}",
           "estimate": "Estimation d'après le développé : ajuste selon ton façonnage",
           "designation": "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
+          "hypothese": "Faîtage : {longueur_faitage|m} en bande de {developpe|cm}",
+          "hypotheseCle": "developpe",
           "precisionRequires": [
             "aspect_zinc"
           ],
@@ -12509,8 +12720,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -13021,7 +13232,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_noue / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_noue|ml}), développé {developpe_noue|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_noue))} par feuille",
+              "libelle": "Noue : {= arrondi_sup(longueur_noue / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_noue|ml}), développé {developpe_noue|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_noue))} par feuille",
               "formule": "si(developpe_noue / regle.largeur_feuille > 1, 0, si(developpe_noue / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_noue / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_noue)), 0))",
               "cle": "longueur_noue"
             },
@@ -13403,8 +13614,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -13954,7 +14165,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_aretier / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_aretier|ml}), développé {developpe_aretier|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_aretier))} par feuille",
+              "libelle": "Arêtier : {= arrondi_sup(longueur_aretier / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_aretier|ml}), développé {developpe_aretier|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_aretier))} par feuille",
               "formule": "si(developpe_aretier / regle.largeur_feuille > 1, 0, si(developpe_aretier / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_aretier / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_aretier)), 0))",
               "cle": "longueur_aretier"
             },
@@ -14732,8 +14943,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -15293,7 +15504,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
+              "libelle": "Bandes : {= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
               "formule": "si(developpe / regle.largeur_feuille > 1, 0, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_bande / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), 0))",
               "cle": "longueur_bande"
             },
@@ -15616,8 +15827,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -16101,7 +16312,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
+              "libelle": "Porte-solin : {= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
               "formule": "si(developpe / regle.largeur_feuille > 1, 0, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_bande / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), 0))",
               "cle": "longueur_bande"
             },
@@ -16639,8 +16850,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -16931,7 +17142,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(ml_cuivre / longueur_pieces)} pièces de {longueur_pieces|m} ({ml_cuivre|ml}), développé {developpe_cuivre|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_cuivre))} par feuille",
+              "libelle": "Cuivre : {= arrondi_sup(ml_cuivre / longueur_pieces)} pièces de {longueur_pieces|m} ({ml_cuivre|ml}), développé {developpe_cuivre|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_cuivre))} par feuille",
               "formule": "si(developpe_cuivre / regle.largeur_feuille > 1, 0, si(developpe_cuivre / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(ml_cuivre / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_cuivre)), 0))",
               "cle": "ml_cuivre"
             },
@@ -16985,6 +17196,56 @@
         "chimney_flashing"
       ],
       "params": [
+        {
+          "key": "perimetre_cheminee",
+          "label": "Périmètre d'une cheminée",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ?",
+          "questionSelon": {
+            "param": "nb_cheminees",
+            "textes": {
+              "2": "J'ai vu 2 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "3": "J'ai vu 3 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "4": "J'ai vu 4 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "5": "J'ai vu 5 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "6": "J'ai vu 6 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "7": "J'ai vu 7 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "8": "J'ai vu 8 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "9": "J'ai vu 9 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?"
+            }
+          },
+          "textLabels": [
+            "perimetre",
+            "perimetre de cheminee"
+          ],
+          "choices": [
+            {
+              "label": "Oui, 1 × 1 m",
+              "value": "4",
+              "dit": [
+                "oui",
+                "ok",
+                "ca me va",
+                "ça me va",
+                "1 x 1",
+                "1 × 1"
+              ]
+            }
+          ],
+          "autre": "Non, je donne les dimensions",
+          "rectangle": {
+            "largeur": "largeur_cheminee",
+            "profondeur": "profondeur_cheminee",
+            "oui": {
+              "perimetre": "4",
+              "largeur": "1",
+              "profondeur": "1"
+            }
+          },
+          "toujoursDemandee": true,
+          "hint": "Largeur × profondeur de la souche, par exemple 1,2 × 0,8."
+        },
         {
           "key": "longueur_pieces",
           "label": "Longueur des pièces pliées",
@@ -17119,35 +17380,6 @@
           ]
         },
         {
-          "key": "perimetre_cheminee",
-          "label": "Périmètre d'une cheminée",
-          "unit": "m",
-          "kind": "site_data",
-          "question": "Périmètre d'une cheminée (les 4 côtés) ?",
-          "textLabels": [
-            "perimetre",
-            "perimetre de cheminee"
-          ],
-          "choices": [
-            {
-              "label": "2 m",
-              "value": "2"
-            },
-            {
-              "label": "3 m",
-              "value": "3"
-            },
-            {
-              "label": "4 m",
-              "value": "4"
-            },
-            {
-              "label": "5 m",
-              "value": "5"
-            }
-          ]
-        },
-        {
           "key": "faconnage",
           "ownOnly": true,
           "label": "Façonnage",
@@ -17206,8 +17438,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -17824,6 +18056,19 @@
           "slot": "bande",
           "when": "faconnage >= 2",
           "formula": "arrondi_sup(ml_zinc / regle.longueur_bande_2m)",
+          "postes": [
+            {
+              "id": "abergement",
+              "libelle": "{= ml_zinc} m de zinc (tour des cheminées × 1,3 pour les retours, §7) ÷ 2 m : {= arrondi_sup(ml_zinc / regle.longueur_bande_2m)} bandes",
+              "formule": "arrondi_sup(ml_zinc / regle.longueur_bande_2m)"
+            }
+          ],
+          "hypothese": [
+            "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}, tour × 1,3 pour les retours",
+            "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {perimetre_cheminee|m} de tour, × 1,3 pour les retours"
+          ],
+          "hypotheseCle": "perimetre_cheminee",
+          "hypotheseSupposee": true,
           "unit": "u",
           "core": true,
           "exclusions": "Quatre côtés, développé 33 cm ; longueurs de 2 m, ml ÷ 2 arrondi sup. (§1).",
@@ -17849,18 +18094,18 @@
           "postes": [
             {
               "id": "devant",
-              "libelle": "Devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm",
+              "libelle": "Cheminée, devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm",
               "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_devant) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_devant)), 0), 0)",
               "cle": "largeur_cheminee"
             },
             {
               "id": "derriere",
-              "libelle": "Derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm",
+              "libelle": "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm",
               "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere)), 0), 0)"
             },
             {
               "id": "cotes",
-              "libelle": "Côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm",
+              "libelle": "Cheminée, côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm",
               "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * 2 * arrondi_sup((profondeur_cheminee + regle.allonge_cote) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_cote)), 0), 0)",
               "cle": "profondeur_cheminee"
             },
@@ -17877,6 +18122,9 @@
           "precision": "pour façonner l'entourage de la cheminée (devant, derrière, côtés)",
           "estimate": "Estimation d'après les minimums des règles de l'art : ajuste selon ton façonnage",
           "designation": "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
+          "hypothese": "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}",
+          "hypotheseCle": "perimetre_cheminee",
+          "hypotheseSupposee": true,
           "precisionRequires": [
             "aspect_zinc"
           ],
@@ -17893,6 +18141,19 @@
           "id": "porte-solin-abergement",
           "slot": "porte_solin",
           "formula": "arrondi_sup(ml_solin / regle.longueur_bande_2m)",
+          "postes": [
+            {
+              "id": "solin",
+              "libelle": "{= ml_solin} m de solin (périmètre × nombre de cheminées) ÷ 2 m : {= arrondi_sup(ml_solin / regle.longueur_bande_2m)} bandes",
+              "formule": "arrondi_sup(ml_solin / regle.longueur_bande_2m)"
+            }
+          ],
+          "hypothese": [
+            "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}, soit {= ml_solin} m de solin",
+            "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {perimetre_cheminee|m} de tour, soit {= ml_solin} m de solin"
+          ],
+          "hypotheseCle": "perimetre_cheminee",
+          "hypotheseSupposee": true,
           "unit": "u",
           "core": true,
           "exclusions": "Bande porte-solin au périmètre ; vis et chevilles à part (3 par ml, §7).",
@@ -18939,8 +19200,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en bobines",
+            "2": "bacs commandés façonnés"
           }
         },
         {
@@ -18986,7 +19247,8 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "VMZINC : 500 dès la zone 3 du NF DTU 40.11, 650 ailleurs (seulement sur « Je ne sais pas »)"
+            "aVerifier": true,
+            "note": "prise faute de réponse (500 en zone 3, en site exposé ou sans exposition dite ; 650 ailleurs)"
           }
         },
         {
@@ -19225,6 +19487,53 @@
             }
           ],
           "neverAsk": true
+        },
+        {
+          "key": "nb_rives_jd",
+          "label": "Rives par pan",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Tes pans finissent comment, de chaque côté ?",
+          "hint": "Une rive de chaque côté (pignon) : deux bandes de rive par pan ; contre un mur, le bac se relève, sans bande de rive.",
+          "textLabels": [
+            "rives",
+            "rive"
+          ],
+          "textValues": [
+            {
+              "value": "2",
+              "keywords": [
+                "2 cotes",
+                "deux cotes",
+                "2 rives",
+                "deux rives",
+                "chaque cote"
+              ]
+            },
+            {
+              "value": "1",
+              "keywords": [
+                "1 cote",
+                "un cote",
+                "une rive",
+                "1 rive"
+              ]
+            }
+          ],
+          "choices": [
+            {
+              "label": "Une rive de chaque côté",
+              "value": "2"
+            },
+            {
+              "label": "Une rive et un mur",
+              "value": "1"
+            },
+            {
+              "label": "Un mur de chaque côté",
+              "value": "0"
+            }
+          ]
         }
       ],
       "slots": [
@@ -19251,13 +19560,13 @@
         {
           "key": "bobine_littoral",
           "family": "zinc_coil",
-          "label": "Zinc en bobine (bord de mer)",
+          "label": "Zinc en bobine 500 mm",
           "keywords": [
             "bord de mer",
             "littoral"
           ],
           "usual": {
-            "text": "Bord de mer : zinc en bobine largeur 500 mm, commandé au mètre linéaire (VMZINC).",
+            "text": "Zinc en bobine largeur 500 mm, commandé au mètre linéaire (VMZINC).",
             "source": "vmzinc-joint-debout",
             "productId": "bobine-zinc-500"
           },
@@ -19330,6 +19639,9 @@
             "text": "Bande d'égout à ourlet, développé 33 cm, longueurs de 2 m (§7).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "bande-egout-zinc-330"
+          },
+          "suggested": {
+            "label": "Bandes d'égout zinc"
           }
         },
         {
@@ -19340,6 +19652,35 @@
             "text": "Bande de faîtage zinc en longueurs de 2 m (fiche couverture).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "bande-faitage-zinc-standard"
+          },
+          "suggested": {
+            "label": "Faîtage zinc"
+          }
+        },
+        {
+          "key": "rive",
+          "family": "verge_strip",
+          "label": "Bandes de rive",
+          "usual": {
+            "text": "Bande de rive zinc sur pattes, recouvrement de 50 mm, longueurs de 2 m (VMZINC G3).",
+            "source": "vmzinc-g3-pose",
+            "productId": "bande-rive-zinc-jd"
+          },
+          "suggested": {
+            "label": "Bandes de rive zinc"
+          }
+        },
+        {
+          "key": "natte",
+          "family": "seam_underlay",
+          "label": "Natte structurée",
+          "usual": {
+            "text": "Natte structurée entre le support et le zinc, lés recouverts de 12 à 14 cm (VMZINC Delta).",
+            "source": "vmzinc-delta-dit-520p23",
+            "productId": "natte-structuree-zinc"
+          },
+          "suggested": {
+            "label": "Natte structurée sous le zinc (sur panneaux ou toiture non ventilée)"
           }
         },
         {
@@ -19414,7 +19755,7 @@
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
           "version": 1,
-          "note": "Bobine 500 → entraxe 430 mm (VMZINC : zone de vent 3 exposée et 4) ; prise dès la zone 3 du NF DTU 40.11 (décision de Greg, 30 novembre 2026)."
+          "note": "Bobine 500 → entraxe 430 mm (VMZINC). Sur « Je ne sais pas » seulement : prise en zone 3, en site exposé ou sans exposition dite, au sens de la question d'exposition du NF DTU 40.11 (choix prudent de Greg, 5 décembre 2026, à vérifier). VMZINC raisonne en régions de vent NV65 / Eurocode 1 : une autre carte, jamais confondue avec celle du NF DTU 40.11."
         },
         "entraxe_courant": {
           "kind": "installation_condition",
@@ -19574,6 +19915,45 @@
           },
           "version": 1,
           "note": "« bande de 2 m = ml / 2 arrondi sup. » (§1)."
+        },
+        "recouvrement_bandes": {
+          "kind": "installation_condition",
+          "value": "0.05",
+          "unit": "m",
+          "source": "vmzinc-g3-pose",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (guide de pose VMZINC G3, p. 4-5)"
+          },
+          "version": 1,
+          "note": "Recouvrement de 50 mm entre deux bandes d'égout ou de rive (VMZINC G3) ; RHEINZINK : 3 à 5 cm."
+        },
+        "largeur_le_natte": {
+          "kind": "installation_condition",
+          "value": "2",
+          "unit": "m",
+          "source": "vmzinc-delta-dit-520p23",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (DIT 520p23, § 3.2)"
+          },
+          "version": 1,
+          "note": "Rouleau VMZINC Delta de 2 × 20 m."
+        },
+        "recouvrement_natte": {
+          "kind": "installation_condition",
+          "value": "0.13",
+          "unit": "m",
+          "source": "vmzinc-delta-dit-520p23",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (VMZINC Delta, DIT 520p23 § 7.2.2 : 12 à 14 cm ; milieu retenu, la ligne reste « à vérifier »)"
+          },
+          "version": 1,
+          "note": "Recouvrement entre lés de 12 à 14 cm (VMZINC Delta) : 13 cm retenu."
         }
       },
       "tables": {
@@ -19854,7 +20234,7 @@
           "key": "nb_bacs",
           "label": "Nombre de bacs",
           "unit": "u",
-          "formula": "arrondi_sup(largeur_pan / entraxe_joints)",
+          "formula": "nb_pans * arrondi_sup(largeur_pan / nb_pans / entraxe_joints)",
           "source": "vmzinc-joint-debout",
           "verification": {
             "status": "verified",
@@ -19862,7 +20242,7 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
-          "version": 1
+          "version": 2
         },
         {
           "key": "longueur_bac",
@@ -19970,7 +20350,7 @@
           "id": "zinc-bacs",
           "slot": "bac",
           "when": "si(faconnage >= 2, si(longueur_rampant > regle.rampant_max_bac, si(bacs_longs >= 2, 1, 0), 1), 0)",
-          "formula": "arrondi_sup(largeur_pan / entraxe_joints) * si(longueur_rampant > regle.rampant_max_bac, arrondi_sup(longueur_rampant / regle.rampant_max_bac), 1)",
+          "formula": "nb_bacs * si(longueur_rampant > regle.rampant_max_bac, arrondi_sup(longueur_rampant / regle.rampant_max_bac), 1)",
           "unit": "u",
           "core": true,
           "exclusions": "Un pan rectangulaire ; chaque bac fait la longueur du rampant, ou 10 m au plus avec jonction transversale au-delà. Hors bandes d'égout, de rive, de faîtage et de noue.",
@@ -19995,7 +20375,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Pattes classiques (VMZINC 36.2) ; les pattes monovis demandent moins.",
-          "precision": "pour bobine {largeur_bobine|mm}",
+          "precision": "{surface|m2} × {coulissantes_m2|u/m2#} au m² (tableau VMZINC : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m})",
           "source": "vmzinc-joint-debout",
           "verification": {
             "status": "verified",
@@ -20006,7 +20386,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "aVerifier": "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
+          "hypothese": "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m} ; à vérifier sur un vrai chantier",
           "version": 1
         },
         {
@@ -20016,7 +20396,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Pattes classiques (VMZINC 36.2) ; les pattes monovis demandent moins.",
-          "precision": "pour bobine {largeur_bobine|mm}, zone fixe de chaque bac",
+          "precision": "{surface|m2} × {fixes_m2|u/m2#} au m² (tableau VMZINC : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m}), zone fixe de chaque bac",
           "source": "vmzinc-joint-debout",
           "verification": {
             "status": "verified",
@@ -20027,7 +20407,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "aVerifier": "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
+          "hypothese": "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m} ; à vérifier sur un vrai chantier",
           "version": 1
         },
         {
@@ -20038,6 +20418,7 @@
           "core": true,
           "exclusions": "Deux fixations par patte, à vérifier sur le modèle de patte (VMZINC 36.2) ; volige 18 mm.",
           "precision": "2 par patte, sur volige 18 mm",
+          "hypothese": "2 pointes par patte, pour {= commande.pattes_coulissantes + commande.pattes_fixes} pattes",
           "source": "vmzinc-joint-debout",
           "verification": {
             "status": "verified",
@@ -20050,7 +20431,7 @@
         {
           "id": "egout-joint-debout",
           "slot": "egout",
-          "formula": "arrondi_sup(largeur_pan * regle.marge_zinc_lineaire / regle.longueur_bande_2m)",
+          "formula": "arrondi_sup(largeur_pan / (regle.longueur_bande_2m - regle.recouvrement_bandes))",
           "unit": "u",
           "core": false,
           "offer": {
@@ -20059,15 +20440,15 @@
             ]
           },
           "designation": "Bandes d'égout {aspect_zinc} {epaisseur_zinc} mm, dév. 33 cm",
-          "exclusions": "Égout sur toute la largeur du pan, ml × 1,05 ; longueurs de 2 m, ml ÷ 2 arrondi sup. (§1).",
+          "exclusions": "Égout sur toute la largeur du pan ; longueurs de 2 m recouvertes de 5 cm, arrondi au-dessus (VMZINC G3).",
           "precision": "{largeur_pan|ml} d'égout à couvrir",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "vmzinc-g3-pose",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (VMZINC G3, p. 4-5 : recouvrement de 50 mm entre deux bandes)"
           },
+          "aVerifier": "Développé 33 cm retenu : à vérifier sur ton pliage",
           "version": 1
         },
         {
@@ -20080,9 +20461,9 @@
             ]
           },
           "designation": "Faîtage {aspect_zinc} {epaisseur_zinc} mm, bande dév. 33 cm",
-          "formula": "largeur_pan / nb_pans * regle.marge_zinc_lineaire",
+          "formula": "largeur_pan / nb_pans",
           "unit": "ml",
-          "exclusions": "Un seul faîtage, de la largeur d'un pan : deux pans qui se rejoignent n'en font qu'un.",
+          "exclusions": "Un seul faîtage, de la largeur d'un pan : deux pans qui se rejoignent n'en font qu'un ; + 5 % pour les recouvrements.",
           "precision": "{longueur_faitage_jd|ml} de faîtage à couvrir",
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {
@@ -20091,6 +20472,47 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
+          "aVerifier": "Développé 33 cm retenu : à vérifier sur ton pliage",
+          "version": 1
+        },
+        {
+          "id": "rives-joint-debout",
+          "slot": "rive",
+          "core": false,
+          "formula": "arrondi_sup(nb_pans * nb_rives_jd * longueur_rampant / (regle.longueur_bande_2m - regle.recouvrement_bandes))",
+          "unit": "u",
+          "when": "si(nb_rives_jd > 0, 1, 0)",
+          "designation": "Bandes de rive {aspect_zinc} {epaisseur_zinc} mm, dév. 33 cm",
+          "precisionRequires": [
+            "aspect_zinc",
+            "epaisseur_zinc"
+          ],
+          "precision": "{nb_pans} pan(s) × {nb_rives_jd} rive(s) × {longueur_rampant|m}, longueurs de 2 m recouvertes de 5 cm",
+          "exclusions": "Une bande de rive par rive, au rampant ; contre un mur, le bac se relève, sans bande de rive (RHEINZINK § 3.4.2).",
+          "source": "vmzinc-g3-pose",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (VMZINC G3, RHEINZINK 2010)"
+          },
+          "aVerifier": "Développé 33 cm retenu : à vérifier sur ton pliage",
+          "version": 1
+        },
+        {
+          "id": "natte-joint-debout",
+          "slot": "natte",
+          "core": false,
+          "formula": "surface * regle.largeur_le_natte / (regle.largeur_le_natte - regle.recouvrement_natte)",
+          "unit": "m2",
+          "precision": "{surface|m2} de toiture, lés de 2 m recouverts de 13 cm",
+          "exclusions": "Inutile sur volige bois compatible (sapin, épicéa, pin, peuplier) ; prescrite sur panneaux ou en toiture non ventilée (VMZINC, RHEINZINK § 3.1.3).",
+          "source": "vmzinc-delta-dit-520p23",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (VMZINC Delta, DIT 520p23 ; RHEINZINK 2010, § 3.1.3)"
+          },
+          "hypothese": "Compté avec 13 cm de recouvrement entre lés (fabricant)",
           "version": 1
         },
         {
@@ -21241,6 +21663,88 @@
           ]
         },
         {
+          "key": "modele_gouttiere",
+          "label": "Modèle de la gouttière",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Ta gouttière : zinc demi-ronde, zinc nantaise, zinc havraise ou PVC ?",
+          "demandee": true,
+          "luDansLesMots": true,
+          "choices": [
+            {
+              "label": "Zinc demi-ronde",
+              "value": "1"
+            },
+            {
+              "label": "Zinc nantaise",
+              "value": "2"
+            },
+            {
+              "label": "Zinc havraise",
+              "value": "3"
+            },
+            {
+              "label": "PVC",
+              "value": "4"
+            }
+          ],
+          "named": true,
+          "autre": "Autre (je précise)",
+          "basculeVers": {
+            "valeur": "4",
+            "ouvrage": "gouttiere-pvc-alu",
+            "donnees": {
+              "matiere_gouttiere": "1"
+            }
+          },
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "demi-ronde",
+                "demi ronde",
+                "1/2 ronde",
+                "demi-rondes",
+                "demi rondes"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "nantaise",
+                "nantaises"
+              ]
+            },
+            {
+              "value": "3",
+              "keywords": [
+                "havraise",
+                "havraises"
+              ]
+            }
+          ],
+          "display": {
+            "0": "",
+            "1": "zinc demi-ronde",
+            "2": "zinc nantaise",
+            "3": "zinc havraise",
+            "4": "PVC"
+          },
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "modèle laissé au négoce",
+            "sur": true
+          }
+        },
+        {
           "key": "nb_descentes",
           "label": "Nombre de descentes",
           "unit": "u",
@@ -21879,6 +22383,8 @@
           "core": true,
           "exclusions": "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
           "aVerifier": "Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier",
+          "hypothese": "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
+          "hypotheseCle": "longueur_gouttiere",
           "covers": "longueur_gouttiere",
           "postes": [
             {
@@ -21888,12 +22394,17 @@
               "cle": "longueur_gouttiere"
             },
             {
+              "id": "pile",
+              "libelle": "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs pile : le compte tombe juste, donc une longueur de plus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs (à vérifier ; dis « mets {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere)} » si tu n'en veux pas)",
+              "formule": "si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere, 0)"
+            },
+            {
               "id": "arrondi",
-              "libelle": "{= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs de 4 m : arrondi au-dessus, une de plus si le compte tombe juste",
-              "formule": "(arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere"
+              "libelle": "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs : arrondi au-dessus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs",
+              "formule": "si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, 0, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere)"
             }
           ],
-          "designation": "Gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          "designation": "Gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           "precisionRequires": [
             "developpe_gouttiere"
           ],
@@ -21935,7 +22446,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Une naissance par descente.",
-          "designation": "Naissances {devis} dév. {developpe_gouttiere|cm#} Ø{diametre_descente|mm#}",
+          "designation": "Naissances {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#} Ø{diametre_descente|mm#}",
           "precisionRequires": [
             "developpe_gouttiere",
             "diametre_descente"
@@ -21956,7 +22467,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Deux talons pour une ligne droite (une ligne finissant en angle n'en a qu'un : à corriger d'un toucher).",
-          "designation": "Talons de gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          "designation": "Talons de gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           "precisionRequires": [
             "developpe_gouttiere"
           ],
@@ -21977,7 +22488,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Angles extérieurs à 90° ; un angle intérieur se corrige d'un toucher.",
-          "designation": "Angles de gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          "designation": "Angles de gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           "precisionRequires": [
             "developpe_gouttiere"
           ],
@@ -23047,6 +23558,69 @@
           ]
         },
         {
+          "key": "matiere_descente",
+          "label": "Matière de la descente",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Tes descentes : en zinc, en PVC ou en alu ?",
+          "demandee": true,
+          "luDansLesMots": true,
+          "choices": [
+            {
+              "label": "Zinc",
+              "value": "1"
+            },
+            {
+              "label": "PVC",
+              "value": "2"
+            },
+            {
+              "label": "Alu",
+              "value": "3"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "zinc"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "pvc"
+              ]
+            },
+            {
+              "value": "3",
+              "keywords": [
+                "alu",
+                "aluminium"
+              ]
+            }
+          ],
+          "display": {
+            "0": "",
+            "1": "zinc",
+            "2": "PVC",
+            "3": "alu"
+          },
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "matière laissée au négoce",
+            "sur": true
+          }
+        },
+        {
           "key": "hauteur_descente",
           "label": "Hauteur d'une descente",
           "unit": "m",
@@ -23213,6 +23787,13 @@
               "one": "tube",
               "many": "tubes"
             }
+          },
+          "suggested": {
+            "label": "Tuyaux de descente",
+            "avecOuvrage": [
+              "gouttiere",
+              "gouttiere-pvc-alu"
+            ]
           }
         },
         {
@@ -23238,6 +23819,13 @@
             "text": "Un collier tous les 2 m, plus un.",
             "source": "fondateur-reponses-2026-10-05",
             "productId": "collier-descente-standard"
+          },
+          "suggested": {
+            "label": "Colliers de descente",
+            "avecOuvrage": [
+              "gouttiere",
+              "gouttiere-pvc-alu"
+            ]
           }
         },
         {
@@ -23283,7 +23871,7 @@
             "one": "tube de {longueur_tube|m}",
             "many": "tubes de {longueur_tube|m}"
           },
-          "designation": "Tubes de descente {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
+          "designation": "Tubes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
           "precisionRequires": [
             "diametre_descente"
           ],
@@ -23304,7 +23892,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Hors dauphin ou bague de pied.",
-          "designation": "Coudes de descente {devis} Ø{diametre_descente|mm#}",
+          "designation": "Coudes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}",
           "precisionRequires": [
             "diametre_descente"
           ],
@@ -23324,7 +23912,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Un collier tous les 2 m plus un par descente.",
-          "designation": "Colliers de descente Ø{diametre_descente|mm#}",
+          "designation": "Colliers de descente {matiere_descente} Ø{diametre_descente|mm#}",
           "precisionRequires": [
             "diametre_descente"
           ],

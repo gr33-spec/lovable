@@ -54,7 +54,9 @@ describe("« Décris ton chantier » passe par le moteur", () => {
     const texte = liste.join(" | ");
     expect(texte).toMatch(/Ardoises naturelles .*32×22 = [\d  ]+ pièces/);
     expect(texte).toMatch(/Crochets d'ardoise inox à agrafe standard, longueur 11 cm/);
-    expect(texte).toMatch(/Gouttière dév\. 25 = 4 longueurs de 4 m/);
+    // Faux couvreur G2-r21 : le modèle de la gouttière se demande (la dictée ne le dit pas), et le négoce le lit.
+    expect(posees.join(" | ")).toMatch(/Ta gouttière : zinc demi-ronde, zinc nantaise, zinc havraise ou PVC \?/);
+    expect(texte).toMatch(/Gouttière zinc demi-ronde dév\. 25 = 4 longueurs de 4 m/);
     expect(texte).toMatch(/Crochets de gouttière bandeau dév\. 25 = 31 pièces/);
     expect(texte).toMatch(/Chatières = 2 pièces/);
     expect(texte).not.toMatch(/m²/);

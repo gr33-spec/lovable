@@ -38,16 +38,26 @@ describe("le cerveau de Mobiiz, par l'API", () => {
     expect(tout.join(" | ")).toMatch(/joint debout/i);
     expect(v.message_mobiiz).toMatch(/^Compris : couverture en zinc naturel à joint debout/);
     expect(v.doute).toEqual({ question: "17 m, c'est la longueur de tes rampants, ou la largeur totale du toit ?", boutons: ["Longueur des rampants", "Largeur du toit"], cerveau: true });
+    // UNE QUESTION À LA FOIS (faux couvreur G1-r8) : tant que la question de Mobiiz attend, l'écran n'en pose aucune autre
+    // (« Surface du toit ? », « Longueur des bacs ? ») et rien ne part.
+    const enAttente = (await agent.get(`/v1/quantitatifs/${v.id}`).expect(200)).body as { questions: unknown[]; peut_partir: boolean; livraison: unknown };
+    expect(enAttente.questions).toEqual([]);
+    expect(enAttente.peut_partir).toBe(false);
+    expect(enAttente.livraison).toBeNull();
     const r1 = (await agent.post(`/v1/quantitatifs/${v.id}/dire?ecran=1`).send({ texte: "Largeur du toit" }).expect(200)).body as Vue;
     expect(r1.message).toMatch(/rampants font combien/);
     const r2 = (await agent.post(`/v1/quantitatifs/${v.id}/dire?ecran=1`).send({ texte: "6 m, deux pans" }).expect(200)).body as Vue;
     expect(r2.message).toMatch(/204 m²/);
+    // Une correction se redit par le code, avant → après (faux couvreur G2, 4 décembre 2026), jamais « j'ai recalculé » seul.
+    const r3 = (await agent.post(`/v1/quantitatifs/${v.id}/dire?ecran=1`).send({ texte: "Finalement c'est 216 m2" }).expect(200)).body as Vue;
+    expect(r3.message_mobiiz ?? r3.message).toMatch(/^Compris : .*216 m² au lieu de 204 m²\./);
+    expect(r3.message_mobiiz ?? r3.message).not.toMatch(/recalculé ta couverture/);
     // Le moteur calcule maintenant le joint debout : ses questions (le façonnage des bacs) sont posées par l'écran.
     const vue = (await agent.get(`/v1/quantitatifs/${v.id}`).expect(200)).body as { questions: { texte: string }[] };
     expect(vue.questions.map((q) => q.texte).join(" | ")).toMatch(/façonnes tes bacs/);
     // Chaque tour est gardé, avec ses appels d'outils (refus compris), pour le journal de débogage.
     const tours = await ctx!.prisma.tourCerveau.findMany({ orderBy: { createdAt: "asc" } });
-    expect(tours.map((t) => t.phrase)).toEqual([GREG, "Largeur du toit", "6 m, deux pans"]);
+    expect(tours.map((t) => t.phrase)).toEqual([GREG, "Largeur du toit", "6 m, deux pans", "Finalement c'est 216 m2"]);
     expect(JSON.stringify(tours[0]!.appels)).toMatch(/poser_question/);
   }, 120_000);
 

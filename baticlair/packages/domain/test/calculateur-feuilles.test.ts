@@ -20,11 +20,11 @@ describe("le calculateur de feuilles", () => {
   it("chaque pièce dit son calcul sous la flèche, sa longueur se corrige ; la part de feuille n'est pas encore arrondie", () => {
     const { needs } = lire(PLIE);
     const aretier = needs.find((n) => n.needId === "feuilles-aretier-zinc")!;
-    expect(aretier.postes?.map((x) => x.texte)).toEqual(["15 pièces de 2 m (30 ml), développé 33 cm, 3 par feuille"]);
+    expect(aretier.postes?.map((x) => x.texte)).toEqual(["Arêtier : 15 pièces de 2 m (30 ml), développé 33 cm, 3 par feuille"]);
     expect(aretier.postes?.[0]?.cle).toBe("param:longueur_aretier@aretier");
     expect(aretier.partage).toBe("5");
     const noue = needs.find((n) => n.needId === "feuilles-noue")!;
-    expect(noue.postes?.map((x) => x.texte)).toEqual(["2 pièces de 2 m (3 ml), développé 50 cm, 2 par feuille"]);
+    expect(noue.postes?.map((x) => x.texte)).toEqual(["Noue : 2 pièces de 2 m (3 ml), développé 50 cm, 2 par feuille"]);
   });
 
   it("les pièces de plusieurs ouvrages partagent les feuilles : UNE ligne, un seul arrondi", () => {
@@ -39,7 +39,7 @@ describe("le calculateur de feuilles", () => {
     const { needs } = lire({ ...PLIE, "param:longueur_pieces@longueur-pieces-pliees": { value: "1", unit: "m" } });
     const noue = needs.find((n) => n.needId === "feuilles-noue")!;
     // 3 ml → 3 pièces de 1 m → 2 bandes de 2 m, 2 par feuille → 1 feuille.
-    expect(noue.postes?.map((x) => x.texte)).toEqual(["3 pièces de 1 m (3 ml), développé 50 cm, 2 par feuille"]);
+    expect(noue.postes?.map((x) => x.texte)).toEqual(["Noue : 3 pièces de 1 m (3 ml), développé 50 cm, 2 par feuille"]);
     expect(noue.partage).toBe("1");
   });
 });

@@ -33,7 +33,7 @@ describe("les postes du calcul", () => {
     expect(profil.purchase?.order.count).toBe("6");
     expect(profil.postes?.map((p) => [p.texte, p.valeur, p.info ?? false])).toEqual([
       ["Gouttière 20 ml", "20", false],
-      ["6 longueurs de 4 m : arrondi au-dessus, une de plus si le compte tombe juste", "4", false],
+      ["20 ml ÷ 4 m = 5 longueurs pile : le compte tombe juste, donc une longueur de plus : 6 longueurs (à vérifier ; dis « mets 5 » si tu n'en veux pas)", "4", false],
     ]);
   });
 

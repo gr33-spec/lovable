@@ -54,13 +54,14 @@ describe("reprise du 4 décembre 2026", () => {
   });
 
   it("G2 : « ma gouttière fait 12 m, pourquoi 4 longueurs ? » : jamais « Je n'ai rien changé », le calcul expliqué", () => {
-    const f = g2();
+    const f = avec(g2(), { "param:modele_gouttiere": { value: "1", unit: "u" } });
     const p = calc(f).purchase;
     const phrase = "ma gouttière elle fait douze mètres pourquoi tu me mets quatre longueurs de quatre ça fait seize non";
     for (const texte of ["Je n'ai rien changé : ta liste est celle-ci.", "Il faut 5 longueurs de 4 m."]) {
       const r = reponseConforme(texte, nouveauTour(f), p, phrase);
       expect(r).not.toMatch(/rien changé/);
-      expect(r).toMatch(/^Gouttière dév\. 25 : 4 longueurs de 4 m\. Le calcul : .*arrondi au-dessus, une de plus si le compte tombe juste/);
+      expect(r).toMatch(/^Gouttière zinc demi-ronde dév\. 25 : 4 longueurs de 4 m\. 12 m ÷ 4 m = 3 longueurs pile : le compte tombe juste, donc une longueur de plus/);
+      expect(r).not.toMatch(/\bml\b|Le calcul :|Gouttière 12/);
     }
     expect(explicationDuCode(p, "et la météo ?")).toBeNull();
   });
@@ -110,8 +111,8 @@ describe("reprise du 4 décembre 2026", () => {
     });
     const b = calc(f).purchase.toBuy;
     expect(b.find((x) => /^Bacs/.test(x.label))!.label).toBe("Bacs joint debout zinc naturel 0,80 mm, largeur 650 mm, longueur 6,15 m");
-    // 204 m² ÷ 6 m = 34 m de toit, deux pans : un faîtage de 17 m (avant : 34 m, 19 longueurs).
-    expect(b.find((x) => /^Faîtage/.test(x.label))!.quantity).toBe("10 longueurs de 2 m");
+    // 204 m² ÷ 6 m = 34 m de toit, deux pans : un faîtage de 17 m (avant : 34 m, 19 longueurs) ; + 5 % une seule fois, 9 longueurs (avant le 5 décembre : deux fois, 10).
+    expect(b.find((x) => /^Faîtage/.test(x.label))!.quantity).toBe("9 longueurs de 2 m");
     expect(b.find((x) => /^Bande de rive/.test(x.label))!.label).toBe("Bande de rive zinc, zinc naturel 0,80 mm, dév. 25 cm");
     // Le développé déjà écrit dans la pièce n'est jamais dit deux fois.
     const dite = calc(avec(jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "bande de rive zinc dév 33, 24 ml" }] }]]).fiche, {
@@ -120,7 +121,7 @@ describe("reprise du 4 décembre 2026", () => {
     expect(dite.label.match(/d[ée]v/gi)).toHaveLength(1);
     // Sans « deux pans » : un seul pan, comme avant.
     const unPan = calc(avec(f, { "param:nb_pans": null })).purchase.toBuy;
-    expect(unPan.find((x) => /^Faîtage/.test(x.label))!.quantity).toBe("19 longueurs de 2 m");
+    expect(unPan.find((x) => /^Faîtage/.test(x.label))!.quantity).toBe("18 longueurs de 2 m");
   });
 
   it("G1 : « ajoute les crochets de gouttière, les fonds et les naissances » précise la gouttière déjà dite, jamais une seconde gouttière", () => {

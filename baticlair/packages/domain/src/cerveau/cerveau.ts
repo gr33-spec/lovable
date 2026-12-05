@@ -10,6 +10,7 @@ import {
   appliquerALaFiche,
   DOUTE_EN_ATTENTE,
   phraseDeCompris,
+  PIECES_SEULES,
   validerModifications,
   vueDeLaFiche,
   type DouteDeFiche,
@@ -31,7 +32,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 9 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 15 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -158,20 +159,22 @@ export interface TourDuCerveau {
   recalcul: boolean;
   /** Le tour a expliqué un article (outil « expliquer ») : sa réponse peut citer les étapes du calcul. */
   explique?: boolean;
+  /** La phrase de l'artisan de ce tour : un chiffre qu'elle dit et qu'une question de Mobiiz départage. */
+  phrase?: string;
 }
 
-export function nouveauTour(fiche: FicheDeChantier): TourDuCerveau {
-  return { fiche, modifications: [], refus: [], question: null, recalcul: false };
+export function nouveauTour(fiche: FicheDeChantier, phrase?: string): TourDuCerveau {
+  return { fiche, modifications: [], refus: [], question: null, recalcul: false, ...(phrase ? { phrase } : {}) };
 }
 
 const n = (t: string) => normalizeText(t);
 const u = (x: string | null) => (x === "ml" ? "m" : x === "m2" ? "m²" : (x ?? ""));
 
 /** Les questions du moteur encore ouvertes, avec leurs boutons (l'écran les pose une à une). */
-export function questionsDuMoteur(purchase: PurchaseView): { id: string; texte: string; boutons: { label: string; valeur: string }[]; unite: string | null }[] {
+export function questionsDuMoteur(purchase: PurchaseView): { id: string; texte: string; boutons: { label: string; valeur: string }[]; unite: string | null; nommee: boolean }[] {
   return [...purchase.questions, ...(purchase.livraison ? [purchase.livraison] : [])]
     .filter((q) => q.question)
-    .map((q) => ({ id: q.question!.key, texte: q.question!.text, boutons: (q.question!.options ?? []).map((o) => ({ label: o.label, valeur: o.value })), unite: q.question!.unit && q.question!.unit !== "u" ? q.question!.unit : null }));
+    .map((q) => ({ id: q.question!.key, texte: q.question!.text, boutons: (q.question!.options ?? []).map((o) => ({ label: o.label, valeur: o.value })), unite: q.question!.unit && q.question!.unit !== "u" ? q.question!.unit : null, nommee: q.question!.named === true }));
 }
 
 /** La liste, lisible par le cerveau : chaque article avec sa clé, sa quantité, son état et ce qui lui manque. */
@@ -271,7 +274,8 @@ export const CERVEAU_SYSTEME = [
   "- N'invente rien : ni quantité, ni dimension, ni qualité, ni marque. Ce qu'il ne dit pas et que le moteur demande, l'écran le demandera. En cas de vrai doute : une question, jamais une invention silencieuse.",
   "- Ce qu'un devis écrit (dimensions, références) ne se change jamais sans le dire.",
   "- Une pente se dit en degrés ; un pourcentage n'en est pas un. Des m² de toiture ne sont jamais des ardoises ni des tuiles : c'est la mesure de la couverture.",
-  "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair.",
+  "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair, avec les nombres exacts que rend `expliquer` (jamais un nombre arrondi par toi : « 40,22 au m² », pas « environ 40 »).",
+  "- Un article qui se compte en pièces (crochets, chatières, naissances) dit en mètres : demande le nombre de pièces, ou rattache-le à l'ouvrage qui le calcule ; jamais un élément en mètres.",
   "- Une valeur que le métier impose (la bobine de 500 en bord de mer, d'après VMZINC ; un format que la pente refuse) ne se change pas par tes outils : explique la règle en une phrase (après `expliquer`), et ce qu'il peut faire (changer la zone si le chantier n'est pas exposé, ou ajuster la ligne d'un toucher). Ne tourne jamais en rond, ne dis jamais « c'est noté » si rien n'a changé.",
   "- Ne parle jamais du « moteur », du « code », de « la fiche » ni de « tes outils » à l'artisan : dis « je ».",
   "- Tant qu'une question du moteur reste ouverte, n'annonce AUCUN nombre d'articles (ardoises, crochets, boîtes, longueurs…) : ses réponses le changent encore. Dis seulement ce que tu as compris ; la liste montrera les chiffres une fois tout répondu.",
@@ -287,13 +291,17 @@ export const CERVEAU_SYSTEME = [
   "- N'ajoute jamais un ouvrage que l'artisan n'a pas nommé (une gouttière, des crochets de gouttière) : s'il demande « il me faut tout ça non ? », ajoute ce qu'il a nommé, rien d'autre.",
   "- Si l'artisan conteste une quantité (« pourquoi autant ? », « moi je suis vers 500 m »), `expliquer` l'article, puis redis le calcul en une phrase avec les chiffres de la liste.",
   "- Une mesure que l'artisan vient de dire (« c'est pour 20 mètres ») s'applique tout de suite avec `modifier_fiche` : ne la lui redemande jamais, ni en boutons, ni en texte.",
-  "- Si l'artisan conteste un article que la règle ajoute (« pourquoi des crochets à pointe ? j'ai dit agrafe »), ne le retire PAS : `expliquer` l'article et dis la règle en une phrase (« À agrafe, on prévoit 1 crochet à pointe sur 5, pour ceux qui tombent sur les chevrons. ») ; ne le retire que s'il le redemande après ton explication.",
+  "- Si l'artisan DEMANDE POURQUOI un article que la règle ajoute (« pourquoi des crochets à pointe ? j'ai dit agrafe »), ne le retire pas : `expliquer` l'article et dis la règle en une phrase (« À agrafe, on prévoit 1 crochet à pointe sur 5, pour ceux qui tombent sur les chevrons. »). S'il DIT DE L'ENLEVER (« enlève ceux à pointe », « j'en veux qu'à agrafe »), c'est son choix de matériel : retire-le tout de suite (`retirer_article`), puis dis la règle en une phrase, sans lui redemander.",
   "- Ce que l'artisan retire, tu le retires (`retirer` ou `retirer_article`) : ne lui dis jamais de le faire lui-même.",
   "- Ce qui est dit dans la conversation (« joint debout », « 2 pans ») ne se redemande jamais, même sous une autre forme.",
+  "- Une largeur et un rampant ne donnent la surface que d'UN pan : tant que l'artisan n'a dit ni ses m² ni son nombre de pans, ne calcule et n'annonce AUCUNE surface (« 102 m² pour un pan ») ; pose `poser_question` « Ton toit, c'est un pan ou deux pans ? » (boutons « Un pan », « Deux pans »), puis écris la surface quand il a répondu.",
+  "- Ne commence jamais par « Tu as raison » ni « Tu as bien fait » : dis directement ce que tu as fait (« C'est ajouté : … »).",
+  "- N'écris dans ton message AUCUN chiffre que tu as calculé toi-même (pas de « soit 204 m² ») : redis seulement les mesures que l'artisan a dites (« deux pans de 17 m de large, rampants de 6 m »). La surface que tu en tires va dans la fiche avec `modifier_fiche` ; la liste, c'est le calcul qui la donne, après les questions.",
   "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
   "- Un élément à remplacer à l'identique (faîtières, tuiles, ardoises de réparation) : si le modèle ou la teinte ne sont pas dits, demande-les (une question).",
   "",
-  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris (« Compris : couverture en zinc naturel à joint debout, environ 17 m. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande ». Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
+  "Une mesure sur laquelle l'artisan hésite lui-même (« de largeur, de longueur pardon, 17 m ») n'entre pas dans la fiche : écris l'ouvrage sans elle, jamais un mot de dimension seul (« longueur environ 17 m »), et pose ta question (largeur du toit ou rampant ?) ; la réponse l'écrit.",
+  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris DANS CETTE PHRASE seulement, jamais ce que tu as déjà dit avant (« Compris : couverture en zinc naturel à joint debout, environ 17 m. », puis au tour suivant « Compris : 17 m de large, rampants de 6 m, deux pans. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande » (le code y met leur nombre). Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
   "",
   "Vocabulaire du métier :",
   ...[BLOC_COUVERTURE, BLOC_ZINGUERIE].flatMap((b) => [`${b.nom} :`, ...b.vocabulaire.map((v) => `- ${v}`)]),
@@ -345,6 +353,12 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       });
       const { valides, refusees } = validerModifications(ref, vue, mods);
       const fiche = appliquerALaFiche(ref, tour.fiche, valides);
+      // Faux couvreur G1-r12 (5 décembre 2026, « 17 m de large, rampant de 6 m, donc 102 m² pour un pan ») : une surface que
+      // l'artisan n'a pas dite en m² est la largeur × le rampant d'UN pan ; tant que le nombre de pans n'est pas dit, elle ne
+      // s'écrit pas : le nombre de pans double la commande, il se demande (un pan / deux pans).
+      if (surfaceSansLesPans(ref, tour, valides, fiche, calculer)) {
+        return refuser("l'artisan n'a pas dit de m² : largeur × rampant ne donne que la surface d'UN pan, et le nombre de pans n'est pas dit. N'écris aucune surface et n'en annonce aucune : pose d'abord la question avec `poser_question` (« Ton toit, c'est un pan ou deux pans ? », boutons « Un pan », « Deux pans »).");
+      }
       const raisons = refusees.map((m) => `${JSON.stringify(m)} refusée (${raisonDuRefus(vue, m)})`);
       const suite: TourDuCerveau = { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `modifier_fiche : ${r}`)], recalcul: tour.recalcul || valides.length > 0 };
       const fait = valides.length ? phraseDeCompris(vue, valides).replace(/^Compris : /, "").replace(/ Je recalcule\.$/, "") : "rien";
@@ -363,7 +377,7 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const v = e.data.valeur.trim();
       const bouton = q.boutons.find((b) => b.valeur === v) ?? q.boutons.find((b) => n(b.label) === n(v));
       const nombre = /^\d+(?:[.,]\d+)?$/.test(v) ? v.replace(",", ".") : null;
-      if (!bouton && !(nombre && (q.unite || q.boutons.length === 0)) && !(q.boutons.length === 0 && v.length <= 80)) return refuser(`« ${v} » n'est pas une réponse de « ${q.texte} » : ${q.boutons.map((b) => b.valeur).join(", ") || "un nombre"}.`);
+      if (!bouton && !(nombre && (q.unite || q.boutons.length === 0)) && !((q.boutons.length === 0 || q.nommee) && v.length <= 80)) return refuser(`« ${v} » n'est pas une réponse de « ${q.texte} » : ${q.boutons.map((b) => b.valeur).join(", ") || "un nombre"}.`);
       // Un bouton s'enregistre comme à l'écran (valeur et unité pour une donnée « param: »), jamais comme un texte écrit : sinon « 1 » devient le nom (« Ardoises naturelles 1 »).
       const reponse: EngineAnswer = bouton ? (q.id.startsWith("param:") ? { value: bouton.valeur, unit: q.unite || "u" } : bouton.valeur) : nombre && q.unite ? { value: nombre, unit: q.unite } : v;
       const fiche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, [q.id]: reponse } };
@@ -376,6 +390,12 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const mods: Modification[] = e.data.articles.map((a) => ({ type: "propose", libelle: a.libelle, quantite: a.quantite, unite: a.unite, calcul: a.calcul }));
       const { valides, refusees } = validerModifications(ref, vue, mods);
       const fiche = appliquerALaFiche(ref, tour.fiche, valides);
+      // Faux couvreur G1-r12 (5 décembre 2026, « 17 m de large, rampant de 6 m, donc 102 m² pour un pan ») : une surface que
+      // l'artisan n'a pas dite en m² est la largeur × le rampant d'UN pan ; tant que le nombre de pans n'est pas dit, elle ne
+      // s'écrit pas : le nombre de pans double la commande, il se demande (un pan / deux pans).
+      if (surfaceSansLesPans(ref, tour, valides, fiche, calculer)) {
+        return refuser("l'artisan n'a pas dit de m² : largeur × rampant ne donne que la surface d'UN pan, et le nombre de pans n'est pas dit. N'écris aucune surface et n'en annonce aucune : pose d'abord la question avec `poser_question` (« Ton toit, c'est un pan ou deux pans ? », boutons « Un pan », « Deux pans »).");
+      }
       const raisons = refusees.map((m) => `${(m as { libelle: string }).libelle} refusé (un article de comptoir, une quantité, une unité de vente : jamais « lot », jamais des pièces en m²)`);
       return {
         tour: { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `ouvrage_inconnu : ${r}`)], recalcul: true },
@@ -395,7 +415,13 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       if (deja) return refuser(`« ${deja.libelle} » est déjà dit : ${deja.valeur}. Ne la redemande pas.`);
       const mesure = cible ? vue.elements.find((x) => x.id === cible.replace(/^\[|\]$/g, "") && x.quantite) : undefined;
       if (mesure) return refuser(`la mesure de « ${mesure.mots} » est déjà donnée : ${mesure.quantite} ${u(mesure.unite)}.`);
-      const duMoteur = questionsDuMoteur(ec.purchase).find((q) => q.id === cible || `engine:${q.id}` === cible || n(q.texte) === n(e.data.question));
+      // Faux couvreur G1-r9 (4 décembre 2026) : « Tes 17 m, c'est le rampant ou la largeur du toit ? » était refusée parce que
+      // le moteur demande le rampant ; le modèle l'écrivait alors dans sa réponse, sans boutons, et l'écran posait ses
+      // questions en même temps. Une question à boutons qui départage un chiffre dit par l'artisan est un vrai doute : elle
+      // passe, et l'écran attend sa réponse.
+      const chiffresDits = new Set((tour.phrase ?? "").match(/\d+(?:[.,]\d+)?/g)?.map((x) => x.replace(",", ".")) ?? []);
+      const departage = e.data.boutons.length >= 2 && (e.data.question.match(/\d+(?:[.,]\d+)?/g) ?? []).some((x) => chiffresDits.has(x.replace(",", ".")));
+      const duMoteur = departage ? undefined : questionsDuMoteur(ec.purchase).find((q) => q.id === cible || `engine:${q.id}` === cible || n(q.texte) === n(e.data.question));
       if (duMoteur) return refuser(`c'est une question du moteur (« ${duMoteur.texte} ») : l'écran la pose avec ses boutons, ne la pose pas.`);
       // Une question qui redemande une surface ou une longueur déjà dite, même sans le dire.
       if (/\b(?:surface|combien de m2|combien de metres? carres?)\b/.test(n(e.data.question)) && vue.elements.some((x) => x.unite === "m²" && x.quantite)) return refuser("une surface est déjà donnée dans la fiche : ne la redemande pas.");
@@ -422,10 +448,26 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
   }
 }
 
+/** Une surface en m² écrite par le modèle alors que l'artisan n'a dit ni m² ni pans, sur un ouvrage qui compte ses pans. */
+function surfaceSansLesPans(ref: Referential, tour: TourDuCerveau, valides: Modification[], fiche: FicheDeChantier, calculer: CalculDeLaFiche): boolean {
+  if (!tour.phrase) return false;
+  const p = n(tour.phrase);
+  if (/\bm\s*(?:2|²)|\bcarres?\b|\bpans?\b|monopente|appentis|double pente/.test(p) || /m²/.test(tour.phrase)) return false;
+  const enM2 = (x: string | null | undefined) => x === "m2" || x === "m²";
+  const ecrit = valides.some((m) =>
+    (m.type === "mesure" && enM2(m.unite)) || (m.type === "element" && enM2(m.unite)) || (m.type === "ajouter" && /\bm\s*(?:2|²)|m²|carres?\b/.test(n(m.texte) + m.texte)),
+  );
+  if (!ecrit) return false;
+  const apres = vueDeLaFiche(ref, fiche, calculer(fiche));
+  return apres.donnees.some((d) => d.nom === "nb_pans" && d.origine !== "dite");
+}
+
 function raisonDuRefus(vue: VueDeFiche, m: Modification): string {
   switch (m.type) {
     case "element":
-      return "des mots de comptoir, pas une phrase (et une mesure en chiffres)";
+      return m.quantite && m.unite && /^(?:ml|m|m²|m2|metres?)$/i.test(m.unite.trim()) && PIECES_SEULES.test(normalizeText(m.mots))
+        ? "ça se commande en pièces, jamais au mètre ni au m² : pose une question à l'artisan pour le nombre de pièces (ou rattache-le à l'ouvrage qui le calcule)"
+        : "des mots de comptoir, pas une phrase (et une mesure en chiffres)";
     case "donnee":
       return vue.donnees.some((d) => d.cle === m.cle || d.nom === m.cle) ? "valeur hors des boutons ou hors des limites" : "clé inconnue : prends une clé du dossier";
     case "mesure":
@@ -452,8 +494,17 @@ export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
  * (« 984 ml », « 22 boîtes ») qui n'est ni dans la liste ni dans ce qu'a dit l'artisan, ou « ça n'a pas bougé » alors que
  * la fiche a changé, et la réponse est remplacée par une phrase du code, juste.
  */
-export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string): string {
+export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string, avant?: { vue: VueDeFiche; purchase: PurchaseView | null }): string {
   if (!purchase) return texte;
+  return avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant);
+}
+
+/** L'artisan conteste un chiffre (« pourquoi autant ? », « ça fait 16, non ? »), phrase déjà normalisée. */
+function contesteUnChiffreDe(p: string): boolean {
+  return /\bpourquoi\b|ca fait|\bautant\b|\btrop\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/.test(p);
+}
+
+function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView, phrase: string): string {
   const chiffre = (x: string) => x.replace(/[\s ]/g, "").replace(",", ".");
   const UNITE = "(?:ml|m²|m2|pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)";
   // Une annonce : un nombre ET son unité (« 5 longueurs ») ; elle est juste quand la liste dit ce nombre dans cette unité.
@@ -463,7 +514,10 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   const nombres = (t: string) => [...t.matchAll(/\d[\d\s ]*(?:[.,]\d+)?/g)].map((m) => chiffre(m[0]));
   const connus = new Set(
     [
-      ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
+      ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text), ...(b.hypotheses ?? [])]),
+    // Faux couvreur D46-r19 (5 décembre 2026) : « ton faîtage est en bande zinc, 9 pièces de 2 m pour tes 17 ml, 3 par feuille »
+    // vient du détail du calcul (la flèche de la ligne, l'outil « expliquer ») : ces chiffres sont justes, la réponse reste.
+    ...purchase.toBuy.flatMap((b) => (b.postes ?? []).flatMap((x) => [x.texte, `${x.valeur} ${x.unite}`, ...(x.mesure ? [`${x.mesure.valeur} ${x.mesure.unite}`] : [])])),
       ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
       ...tour.fiche.lecture.lignes.flatMap((l) => [l.quantite ?? "", l.designation]),
       phrase,
@@ -482,7 +536,55 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   // UNE SEULE SOURCE, LE MOTEUR (Greg, 4 décembre 2026 : « 2 380 / 2 444 / 2 490 = interdit »). Tant qu'une question du
   // quantitatif est ouverte, ses réponses changent encore les quantités : Mobiiz n'annonce aucun nombre d'articles (la liste
   // le dira, une fois tout répondu) ; il dit seulement ce qu'il a compris. Une explication demandée garde ses chiffres.
-  const questionsOuvertes = purchase.questions.some((q) => q.question);
+  // Faux couvreur D46-r12 (5 décembre 2026) : une ligne qui attend sa réponse après le calcul (« manque: ») compte aussi.
+  const questionsOuvertes = purchase.questions.some((q) => q.question) || [...purchase.toBuy, ...purchase.toQuote].some((b) => b.key.startsWith("manque:"));
+  // « Ta liste est prête » pendant qu'une ligne reste « à chiffrer » : faux (D46-r12, les clous sans quantité).
+  if (purchase.toQuote.length > 0) texte = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim())).join(" ").trim() || "C'est noté.";
+  // Faux couvreur G2-r9 (4 décembre 2026) : « pourquoi autant d'ardoises ? » pendant que la longueur du faîtage attend ;
+  // l'explication donnait 2 444 ardoises, la liste en dit 2 502 une fois le faîtage connu (un rang de plus). Une question
+  // ouverte peut encore changer le compte : Mobiiz explique la MÉTHODE (les postes du calcul, écrits par le code), sans total,
+  // et dit que le compte final arrive avec la liste. Ce qu'il a compris (« Compris : j'ajoute les faîtières ») reste.
+  if (questionsOuvertes && explication) {
+    const article = articleNomme(purchase, phrase) ?? articleNomme(purchase, phrase, false);
+    // Seulement quand une question ouverte peut changer CET article : il l'attend (`waitsOn`), ou la donnée qu'elle demande
+    // est nommée dans son calcul (« faîtage » dans « arêtiers, noues, faîtage et égout du devis compris »). Une question sur
+    // l'ardoise ne retient pas l'explication des longueurs de gouttière.
+    const GENERIQUES = new Set(["longueur", "largeur", "nombre", "surface", "hauteur", "type", "qualite", "taille", "param", "engine"]);
+    const ouvertes = purchase.questions.filter((q) => q.question);
+    const calculDe = article ? normalizeText([article.label, article.precision ?? "", ...(article.postes ?? []).map((x) => x.texte)].join(" ")) : "";
+    const depend = article !== undefined && (!article.quantity || ouvertes.some((q) => (article.waitsOn ?? []).includes(q.key) || (q.question?.key ?? q.key).replace(/^.*?param:/, "").replace(/@.*$/, "").split(/[_:]/).filter((m) => m.length >= 4 && !GENERIQUES.has(m)).some((m) => calculDe.includes(normalizeText(m)))));
+    // Faux couvreur G1-r10 (4 décembre 2026, juge : « 1 163 pattes… plus 388 pattes fixes » annoncés pendant que la gouttière
+    // attendait ses réponses) : pendant une question ouverte, toute explication demandée dit la MÉTHODE du code, sans total ;
+    // la règle de Greg (aucune quantité annoncée tant qu'une question est ouverte) vaut aussi pour un article qui n'en dépend pas.
+    // Un article que les questions ouvertes ne changent pas : son compte est stable, l'explication du code le dit (jamais
+    // les chiffres d'un autre article, « plus 388 pattes fixes », écrits par le modèle).
+    if (article && !depend && contesteUnChiffreDe(p)) {
+      const detail = explicationDuCode(purchase, phrase);
+      const compris = texte.split(/(?<=[.!?])\s+/).filter((x) => /^Compris\b/.test(x.trim()) && !/\d/.test(x));
+      const questionEcrite = tour.question ? "" : (texte.split(/(?<=[.!?])\s+/).filter((x) => /\?\s*$/.test(x) && !/\d/.test(x)).pop() ?? "");
+      if (detail) return [...compris, detail, "Les questions qui restent ne changent pas ce compte.", tour.question?.question ?? questionEcrite].filter(Boolean).join(" ");
+    }
+    if (article && depend) {
+      const postes = (article.postes ?? []).filter((x) => !x.info && !x.perte).map((x) => x.texte).filter(Boolean);
+      const perte = (article.postes ?? []).some((x) => x.perte);
+      const methode = postes.length ? ` : le calcul part de ${postes.join(", ")}${perte ? ", plus la perte" : ""}` : " : pas encore de compte";
+      const compris = texte.split(/(?<=[.!?])\s+/).filter((x) => /^Compris\b/.test(x.trim())).map((x) => x.replace(/\.\s*Pour les?\b.*$/i, ".").replace(/[,;]\s*(?:et )?pour les?\b.*$/i, ".").trim());
+      const fin = "Le compte exact arrive dans ta liste dès que tu as répondu : ta réponse peut encore le changer.";
+      // Une question que le modèle a écrite sans l'outil (« Tes rives font combien de mètres ? ») n'est pas perdue.
+      const questionEcrite = tour.question ? "" : (texte.split(/(?<=[.!?])\s+/).filter((x) => /\?\s*$/.test(x) && !/\d/.test(x)).pop() ?? "");
+      return [...compris, `${article.label.split(/\s+/).slice(0, 2).join(" ")}${methode}.`, fin, tour.question?.question ?? questionEcrite].filter(Boolean).join(" ");
+    }
+  }
+  // Faux couvreur G2-r10 (4 décembre 2026, juge : « une de plus pour les recouvrements et les coupes », motif inventé ; la règle
+  // de Greg est « arrondi au-dessus, une de plus si le compte tombe juste ») : une explication demandée, sans rien changer,
+  // est celle du code, les postes de la flèche de la ligne, jamais une raison écrite par le modèle.
+  // Faux couvreur D46-r10 (4 décembre 2026) : seulement quand l'artisan conteste un chiffre ET nomme l'article ; « je vois pas
+  // les faîtières ? » n'est pas une contestation : la réponse du modèle reste, jamais le calcul d'un autre article.
+  const contesteUnChiffre = contesteUnChiffreDe(p);
+  if (explication && contesteUnChiffre && tour.modifications.length === 0 && articleNomme(purchase, phrase, true, 2)) {
+    const detail = explicationDuCode(purchase, phrase);
+    if (detail) return [detail, /\bdis « /.test(detail) ? "" : "Si tu en veux un autre nombre, dis-le-moi.", tour.question?.question ?? ""].filter(Boolean).join(" ");
+  }
   if (questionsOuvertes && !explication) {
     const ARTICLE = /(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)\b/iu;
     const dits = new Set(nombres(phrase));
@@ -494,15 +596,21 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
       const avant = x.slice(0, m.index).replace(/,[^,]*$/, "").replace(/[\s,;:]+$/, "").trim();
       return /^Compris\b/.test(avant) && avant.length >= 12 && avant !== x.slice(0, m.index).trim() ? `${avant}.` : "";
     };
-    const phrases = texte.split(/(?<=[.!?])\s+/);
+    // « Ta liste est prête » pendant qu'une question attend : faux (G2-r12) ; l'écran pose la question.
+    const phrases = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim()));
     const gardees = phrases.map(sansAnnonce).filter(Boolean);
     if (gardees.join(" ") !== phrases.join(" ")) texte = gardees.join(" ").trim() || "C'est noté.";
   }
   const annonces = annoncesDe(texte);
   const pairesDeLaListe = purchase.toBuy.flatMap((b) => paires(`${b.quantity ?? ""} ${b.label}`));
-  const retombeSurLaListe = paires(texte).some((a) => pairesDeLaListe.some((x) => x.n === a.n && x.u === a.u)) || (annonces.some((n) => quantitesDeLaListe.has(n)) && paires(texte).every((a) => a.u === ""));
+  // « 51 pattes » quand la liste dit « Pattes de fixation · 51 pièces » : le nom de l'article vaut pour son unité (D46-r10).
+  const pairesDesNoms = purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "").map((n) => ({ n, u: radical(b.label.split(/\s+/)[0] ?? "") })));
+  const retombeSurLaListe = paires(texte).some((a) => [...pairesDeLaListe, ...pairesDesNoms].some((x) => x.n === a.n && x.u === a.u)) || (annonces.some((n) => quantitesDeLaListe.has(n)) && paires(texte).every((a) => a.u === ""));
   const textesConnus = [
-    ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
+    ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text), ...(b.hypotheses ?? [])]),
+    // Faux couvreur D46-r19 (5 décembre 2026) : « ton faîtage est en bande zinc, 9 pièces de 2 m pour tes 17 ml, 3 par feuille »
+    // vient du détail du calcul (la flèche de la ligne, l'outil « expliquer ») : ces chiffres sont justes, la réponse reste.
+    ...purchase.toBuy.flatMap((b) => (b.postes ?? []).flatMap((x) => [x.texte, `${x.valeur} ${x.unite}`, ...(x.mesure ? [`${x.mesure.valeur} ${x.mesure.unite}`] : [])])),
     ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
     ...tour.fiche.lecture.lignes.flatMap((l) => [`${l.quantite ?? ""} ${l.unite ?? ""}`, l.designation]),
   ];
@@ -510,12 +618,34 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
   const pairesConnues = [...textesConnus.flatMap(paires), ...purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "").map((n) => ({ n, u: radical(b.label.split(/\s+/)[0] ?? "") })))];
   const dits = new Set(nombres(phrase));
   const juste = (a: { n: string; u: string }) => dits.has(a.n) || pairesConnues.some((x) => x.n === a.n && x.u === a.u) || (!/^(?:piec|boit|roul|longu|feuil|bobin|croch|ardoi|patte|faiti)/.test(a.u) && connus.has(a.n));
+  // Faux couvreur G2 (4 décembre 2026, « 54 m² × 40 = 2 172 ») : un calcul écrit dans la réponse doit tomber juste ; sinon
+  // c'est l'explication du code qui répond.
+  const calculFaux = [...texte.matchAll(/(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:m²|m2|ml|m|pièces?|ardoises?)?\s*[×x*]\s*(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:[^\d=]{0,12})?=\s*(\d[\d\s ]*(?:[.,]\d+)?)/giu)].some((m) => {
+    const a = Number(chiffre(m[1]!));
+    const b = Number(chiffre(m[2]!));
+    const c = Number(chiffre(m[3]!));
+    return Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && c > 0 && Math.abs(a * b - c) / c > 0.005;
+  });
+  if (calculFaux) {
+    const detail = explicationDuCode(purchase, phrase);
+    if (detail) return [detail, tour.question?.question ?? ""].filter(Boolean).join(" ");
+  }
   const inconnu = paires(texte).some((a) => !juste(a)) && !(explication && retombeSurLaListe);
   const pasBouge = tour.modifications.length > 0 && /(?:affiche|montre|indique) (?:encore|toujours)|n'(?:a|ont) pas (?:bougé|changé|été recalcul)|je n'arrive (?:pas|toujours pas)|toujours pas/i.test(texte);
   const rienChangeAUneQuestion = tour.modifications.length === 0 && conteste && /je n'ai rien changé/i.test(texte);
   // « Il me manque quelques infos pour ta commande » seulement quand une question reste ouverte (jamais une promesse vide).
   const ouvertes = questionsOuvertes || purchase.livraison !== undefined;
   if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande\.?/g, "").trim();
+  // Faux couvreur G1 (4 décembre 2026, juge : « quelques infos » reste vague) : le code dit combien, et où elles arrivent.
+  else {
+    // Faux couvreur G2-r9 (4 décembre 2026, juge : « il me manque 4 infos », puis dix écrans) : les réponses en ouvrent
+    // d'autres (descentes, angles…), un nombre serait une promesse fausse ; le code dit où elles arrivent, pas combien.
+    // Faux couvreur G1-r20 (5 décembre 2026, juge : « je te les pose juste en dessous » est du remplissage, la question est
+    // déjà à l'écran) : la phrase tombe.
+    texte = texte.replace(/\s*Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*:[^.]*)?\.?/g, "").trim();
+    // Faux couvreur G2-r16 (5 décembre 2026, juge : « Il me reste deux réponses à avoir, juste en dessous » redit ce que la question montre).
+    texte = texte.replace(/\s*Il me (?:reste|faut encore) (?:une|deux|trois|quatre|cinq|quelques|\d+) (?:réponses?|infos?|questions?|précisions?)[^.!?]*[.!?]?/gi, "").trim();
+  }
   if (!inconnu && !pasBouge && !rienChangeAUneQuestion) return texte;
   const question = tour.question?.question ?? "";
   if (tour.modifications.length) return ["C'est fait, ta liste est à jour.", question].filter(Boolean).join(" ");
@@ -531,20 +661,213 @@ export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: Pu
 }
 
 /**
+ * UNE CORRECTION SE REDIT PAR LE CODE (faux couvreur G2 et D46, 4 décembre 2026 : « j'ai recalculé ta couverture » est
+ * vague, et le juge ne peut pas vérifier « 9 002 ardoises » sans l'avant). Quand la fiche a changé, la réponse s'ouvre sur
+ * la phrase du code (« Compris : pente 45° au lieu de 30°. », celle de `phraseDeCompris`), et, si aucune question n'attend,
+ * dit ce qui a bougé dans la liste, avant → après (trois lignes au plus). Le reste de la réponse du modèle suit.
+ */
+function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: PurchaseView, avant?: { vue: VueDeFiche; purchase: PurchaseView | null }): string {
+  // Faux couvreur D46-r15 (5 décembre 2026) : les contre-liteaux et l'écran ajoutés arrivaient avec « entraxe 60 cm » et
+  // « pente 45° » à confirmer, et Mobiiz récapitulait déjà leurs quantités : une valeur NOUVELLE à confirmer attend aussi.
+  const regles = (b: { toConfirm?: readonly { key: string }[]; rules?: readonly { key: string }[] }) => [...(b.toConfirm ?? []), ...(b.rules ?? []).filter((r) => r.key.startsWith("defaut:"))].map((r) => r.key);
+  // Comparées sur toute la liste : un article qui change de nom (30x22 → 32x22) garde ses valeurs déjà confirmées.
+  const confirmeesAvant = new Set((avant?.purchase?.toBuy ?? []).flatMap(regles));
+  const aConfirmerDeNouveau = !!avant?.purchase && purchase.toBuy.some((b) => regles(b).some((k) => !confirmeesAvant.has(k)));
+  // « Ta liste est prête » juste avant que l'écran demande ces confirmations : faux.
+  if (aConfirmerDeNouveau) texte = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim())).join(" ").trim();
+  // Faux couvreur D46-r19 (5 décembre 2026, juge : « D'habitude, on en prévoit 1 sur 5 à pointe » juste après « enlève-les ») :
+  // le couvreur choisit son matériel ; après un retrait qu'il a demandé, Mobiiz ne le reconseille pas.
+  if (tour.modifications.some((m) => m.type === "retirer" || m.type === "retirer_article")) {
+    texte = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^(?:D['’]habitude|En général|Normalement)\b|\bon (?:en )?prévoit\b|\bje te (?:conseille|recommande)\b/i.test(x.trim())).join(" ").trim();
+  }
+  if (!avant || tour.modifications.length === 0) return texte;
+  const compris = phraseDeCompris(avant.vue, tour.modifications).replace(/\s*Je recalcule\.$/, "").trim();
+  if (!compris) return texte;
+  // Faux couvreur G2 (4 décembre 2026, « Compris : pente 45° au lieu de 30°. C'est corrigé : la pente passe à 45° au lieu de
+  // 30° ») : ce que la phrase du code dit déjà ne se redit pas.
+  const reste = texte
+    .split(/(?<=[.!?])\s+/)
+    .filter((x) => !/^(?:Compris|C['’]est noté|C['’]est fait|C['’]est corrigé|C['’]est changé|Corrigé|D['’]accord|Ok|J['’]ai (?:recalculé|mis à jour|pris en compte|corrigé))(?![\p{L}\d])/iu.test(x.trim()) && !/\bau lieu de\b|\brecalcul/i.test(x))
+    .join(" ")
+    .trim();
+  const changes: string[] = [];
+  // Faux couvreur G1-r12 (5 décembre 2026) : quatre lignes « avant → après » pendant qu'une ligne attendait encore son
+  // « C'est bon » (les pointes) : tant que quelque chose attend à l'écran, la liste n'est pas finie, rien ne se récapitule.
+  // Faux couvreur D46-r12 (5 décembre 2026) : une ligne qui attend sa réponse (« manque: », la longueur des rives des clous)
+  // est une question ouverte aussi, même après le calcul.
+  const attend = [...purchase.toBuy, ...purchase.toQuote].some((b) => b.key.startsWith("manque:")) || aConfirmerDeNouveau;
+  if (avant.purchase && purchase.questions.length === 0 && !attend) {
+    const anciens = new Map(avant.purchase.toBuy.map((b) => [b.key, b]));
+    // Faux couvreur D46-r9 (4 décembre 2026) : un article dont seule une dimension change (« 30×22 » → « 32×22 ») est le même
+    // article, dit avant → après avec sa nouvelle quantité, jamais « 30×22 : retiré » sans le nombre de 32×22.
+    const sansDimension = (l: string) => normalizeText(l).replace(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/g, "#").trim();
+    const nouveaux = new Set(purchase.toBuy.map((b) => b.key));
+    const retires = avant.purchase.toBuy.filter((a) => !nouveaux.has(a.key));
+    const remplaces = new Set<string>();
+    for (const b of purchase.toBuy) {
+      const a = anciens.get(b.key);
+      const jumeau = a ? undefined : retires.find((r) => !remplaces.has(r.key) && sansDimension(r.label) === sansDimension(b.label) && r.label !== b.label);
+      if (jumeau && b.quantity) {
+        remplaces.add(jumeau.key);
+        const dim = (l: string) => l.match(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/)?.[0] ?? "";
+        changes.push(`${b.label.replace(dim(b.label), "").replace(/\s+/g, " ").trim()} : ${dim(jumeau.label)}${jumeau.quantity ? `, ${jumeau.quantity}` : ""} → ${dim(b.label)}, ${b.quantity} (le format change le nombre au m²)`);
+      } else if (a && a.quantity && b.quantity && a.quantity !== b.quantity) changes.push(`${b.label} : ${a.quantity} → ${b.quantity}`);
+      else if (!a && b.quantity) changes.push(`${b.label} : ${b.quantity} en plus`);
+    }
+    for (const a of retires) if (!remplaces.has(a.key)) changes.push(`${a.label} : retiré`);
+  }
+  // Une ligne que la phrase du code nomme déjà (« « Gouttière dév. 25 » : 3 longueurs au lieu de 4 ») ne se redit pas.
+  // Faux couvreur G2-r10 : ni ce que la réponse du modèle dit déjà (« les ardoises passent à 2 492 », « 553 ml de liteaux »).
+  // Seulement le texte qui reste dit (pas une phrase écartée), et un nombre entier, jamais le « 3 » de « 30x22 ».
+  const garde = /au lieu de|\(et non /.test(compris) ? reste : texte;
+  const dansLeTexte = (c: string) => {
+    const apres = c.split(" : ").slice(1).join(" : ").split("→").pop() ?? "";
+    const n = apres.match(/\d[\d\s ]*(?:[.,]\d+)?/)?.[0]?.replace(/[\s ]/g, "");
+    return n !== undefined && new RegExp(`(?<![\\d.,x×])${n.replace(/[.,]/g, "[.,]")}(?![\\d.,x×])`).test(garde.replace(/(?<=\d)[\s ](?=\d{3}\b)/g, ""));
+  };
+  const dejaDit = (c: string) => compris.includes(`« ${c.split(" : ")[0]} »`) || dansLeTexte(c);
+  changes.splice(0, changes.length, ...changes.filter((c) => !dejaDit(c)));
+  // Faux couvreur D46-r13 (5 décembre 2026, juge : « (et 1 autre) » ne dit pas quelle ligne a bougé) : au-delà de cinq, les
+  // autres lignes sont nommées, sans leurs chiffres. D46-r17 (juge : « change aussi : Crochets… » sans avant ni après) :
+  // jusqu'à cinq lignes, chacune avec ses chiffres.
+  const autres = changes.slice(5).map((c) => c.split(" : ")[0]);
+  // Faux couvreur D46-r19 (5 décembre 2026, juge : quatre lignes « avant → après » pour un changement de format, trop long) :
+  // l'article qui change de format se dit en entier ; les lignes qui le suivent sont seulement nommées (D46-r21, juge :
+  // « Pris : 32x22, 9 002 pièces » suffisait ; leur nouveau chiffre se lit sur la ligne).
+  const format = changes.find((c) => c.includes("(le format change le nombre au m²)"));
+  // D46-r23 (juge : « il suffisait de donner le nouveau nombre ») : « Ardoises : 9 002 pièces au lieu de 9 909. » ; le format
+  // est déjà dit par « Compris : … au lieu de … ».
+  const majuscule1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  // D46-r24 (juge : « les ardoises des jouées suivent-elles ? ») : une ligne du devis du même article, que le format ne touche
+  // pas, se dit telle qu'écrite. D46-r25 (juge : « liteaux et crochets suivent » est vague) : leur nouvelle quantité, sans l'avant.
+  const teteDe = (c: string) => normalizeText(c.split(/\s+/)[0] ?? "");
+  const gardees = format
+    ? purchase.toBuy.filter((b) => b.kind === "direct" && b.quantity && teteDe(b.label) === teteDe(format) && !changes.some((c) => c.startsWith(`${b.label} :`))).map((b) => ` ${b.label} : ${b.quantity}, comme écrit au devis.`).join("")
+    : "";
+  const enUnMot = (c: string) => {
+    const m = /^(\S+).*?: \S+?, ([^→]+?) → \S+?, (.+?) \(le format change le nombre au m²\)$/.exec(c);
+    if (!m) return `Dans ta liste : ${c}.`;
+    const avant = m[2]!.match(/^[\d\s\u00a0\u202f]+/)?.[0]?.trim() ?? m[2]!;
+    return `${m[1]} : ${m[3]} au lieu de ${avant}.`;
+  };
+  const court = (c: string) => {
+    const mot = (c.split(" : ")[0] ?? "").split(/\s+/)[0]!.toLowerCase();
+    const [av, ap] = c.split(" : ").slice(1).join(" : ").split("→").map((x) => x.trim());
+    if (!ap) return `${mot} : ${av}`;
+    // « 16 boîtes de 500 → 15 boîtes de 500 » : l'unité commune ne se dit qu'une fois (« 16 → 15 boîtes de 500 »).
+    const nb = (x: string) => x.match(/^[\d\s  ]+(?:[.,]\d+)?/)?.[0] ?? "";
+    const unite = (x: string) => x.slice(nb(x).length).trim();
+    return nb(av!) && unite(av!) === unite(ap) ? `${mot} : ${nb(av!).trim()} → ${ap}` : `${mot} : ${av} → ${ap}`;
+  };
+  // D46-r27 (juge : « Suivent : liteaux 2 047 ml » ne dit pas si les liteaux ont bougé) : la cause (le pureau) et l'avant → après.
+  const suivent = format ? changes.filter((c) => c !== format).map(court) : [];
+  // Faux couvreur G1-r23 (5 décembre 2026, juge : « 18 longueurs de 2 m → 9 longueurs de 2 m », des flèches et des désignations
+  // entières, illisibles ; trois lignes citées sur sept) : le nom court de l'article et « N au lieu de M », puis « le reste ne
+  // bouge pas ».
+  const nomCourt = (libelle: string) => {
+    const mots = (libelle.split(",")[0] ?? libelle).split(/\s+/);
+    const pris: string[] = [];
+    for (const m of mots) {
+      if (pris.length > 0 && (/\d/.test(m) || /^(zinc|inox|acier|cuivre|alu|pvc|joint|naturel|prépatiné|galva|sapin|dév\.?|en|à|pour|sous)$/i.test(m) || pris.length >= 3)) break;
+      pris.push(m);
+    }
+    return pris.join(" ");
+  };
+  const auLieuDe = (c: string) => {
+    const [libelle, av, ap] = [c.split(" : ")[0]!, ...c.split(" : ").slice(1).join(" : ").split("→").map((x) => x.trim())];
+    if (!ap) return `${nomCourt(libelle)} : ${av}`;
+    const nb = (x: string) => x.match(/^[\d\s\u00a0\u202f]+(?:[.,]\d+)?/)?.[0]?.trim() ?? "";
+    const memeUnite = nb(av!) && av!.slice(nb(av!).length).trim() === ap.slice(nb(ap).length).trim();
+    return `${nomCourt(libelle)} : ${ap} au lieu de ${memeUnite ? nb(av!) : av}`;
+  };
+  const resteFixe = changes.length > 0 && changes.length < purchase.toBuy.filter((b) => b.quantity).length ? " Le reste de ta liste ne bouge pas." : "";
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` Le nouveau pureau fait suivre : ${suivent.slice(0, 3).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).map(auLieuDe).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.map((a) => nomCourt(a ?? "")).join(", ")}` : ""}.${resteFixe}` : "";
+  // Faux couvreur G2-r21 (5 décembre 2026, juge : « pourquoi des crochets à pointe ? enlève-les » → « C'est fait », sans un mot
+  // du pourquoi, et « 5 boîtes → 6 boîtes » obscur) : un article retiré se redit par le code (« je retire …, donc tout à
+  // agrafe ») ; si l'artisan a demandé pourquoi, le code dit pourquoi il était là (`parRetrait.pourquoi`), au passé, sans
+  // conseil ; et la ligne qui prend sa place dit sa nouvelle quantité « au lieu de ».
+  const retire = tour.modifications.find((m): m is Extract<Modification, { type: "retirer_article" }> => m.type === "retirer_article");
+  if (retire && avant && !aConfirmerDeNouveau) {
+    const besoins = avant.vue.articles.find((a) => a.cle === retire.article)?.besoins ?? [];
+    const pourquoi = /\bpourquoi\b/i.test(tour.phrase ?? "") ? avant.vue.donnees.find((d) => d.def.parRetrait?.pourquoi && besoins.includes(d.def.parRetrait.besoin))?.def.parRetrait?.pourquoi : undefined;
+    const suite = changes.filter((c) => !/ : retiré$/.test(c)).slice(0, 5).map((c) => {
+      const [libelle, av, ap] = [c.split(" : ")[0]!, ...c.split(" : ").slice(1).join(" : ").split("→").map((x) => x.trim())];
+      if (!ap) return `${libelle} : ${av}.`;
+      const nb = (x: string) => x.match(/^[\d\s\u00a0\u202f]+(?:[.,]\d+)?/)?.[0]?.trim() ?? "";
+      return `${libelle} : ${ap} au lieu de ${nb(av!) && av!.slice(nb(av!).length).trim() === ap.slice(nb(ap).length).trim() ? nb(av!) : av}.`;
+    });
+    return [compris.replace(/\s*Je recalcule\.$/, "").replace(/([^.])$/, "$1."), pourquoi, ...suite].filter(Boolean).join(" ");
+  }
+  // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
+  // par le code.
+  if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;
+  // Faux couvreur D46-r10 : une phrase du modèle dont tous les nombres sont déjà dans « Dans ta liste » ne se redit pas.
+  const nombresDe = (x: string) => [...x.replace(/(?<=\d)[\s ](?=\d{3}\b)/g, "").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(",", "."));
+  const dansBouge = new Set(nombresDe(bouge));
+  const resteCourt = reste
+    .split(/(?<=[.!?])\s+/)
+    // Faux couvreur D46-r11 : quand le code dit ce qui a bougé, une phrase chiffrée du modèle est de trop (« Les crochets passent
+    // à 15 boîtes » quand ils n'ont pas bougé) : seules ses phrases sans chiffre restent (« Ta liste est prête »).
+    .filter((x) => { const ns = nombresDe(x); return !(bouge && ns.length > 0) && !(ns.length > 0 && ns.every((nb) => dansBouge.has(nb))); })
+    .join(" ")
+    .trim();
+  return [compris.replace(/\.?$/, "."), bouge, resteCourt].filter(Boolean).join(" ");
+}
+
+/**
  * L'EXPLICATION ÉCRITE PAR LE CODE (Greg, 4 décembre 2026 : « quand l'artisan conteste un chiffre, Mobiiz explique le calcul,
  * jamais "Je n'ai rien changé" ») : l'article de la liste que la phrase nomme, sa quantité et les postes de son calcul (ceux de
  * la flèche de la ligne). Aucun article nommé : rien.
  */
-export function explicationDuCode(purchase: PurchaseView, phrase: string): string | null {
+function articleNomme(purchase: PurchaseView, phrase: string, avecQuantite = true, scoreMin = 1): PurchaseView["toBuy"][number] | undefined {
   const p = ` ${normalizeText(phrase)} `;
   const mots = (t: string) => normalizeText(t).split(/[^a-z0-9]+/).filter((m) => m.length >= 4).map((m) => m.replace(/s$/, ""));
   // Le premier mot du libellé est l'article (« Gouttière », « Crochets ») : il compte plus qu'une caractéristique (« longueur »).
-  const nomme = (b: PurchaseView["toBuy"][number]) => mots(b.label).reduce((n, m, i) => n + (p.includes(` ${m}`) ? (i === 0 ? 3 : 1) : 0), 0);
-  const article = [...purchase.toBuy].filter((b) => nomme(b) > 0 && b.quantity).sort((a, b) => nomme(b) - nomme(a))[0];
+  // L'unité de la quantité nomme aussi l'article (« pourquoi autant de longueurs ? » : la ligne en « 4 longueurs de 4 m »).
+  const nomme = (b: PurchaseView["toBuy"][number]) => mots(b.label).reduce((n, m, i) => n + (p.includes(` ${m}`) ? (i === 0 ? 3 : 1) : 0), 0) + (mots(b.quantity ?? "").some((m) => p.includes(` ${m}`)) ? 2 : 0);
+  return [...purchase.toBuy].filter((b) => nomme(b) >= scoreMin && (b.quantity || !avecQuantite)).sort((a, b) => nomme(b) - nomme(a))[0];
+}
+
+export function explicationDuCode(purchase: PurchaseView, phrase: string): string | null {
+  // Un article se nomme par son nom ou par l'unité de sa quantité, jamais par un seul mot de côté (« 32x22 », « pour ») :
+  // « Ok pour le 32x22. Et les faîtières ? » ne désigne pas les ardoises (faux couvreur D46-r10).
+  const article = articleNomme(purchase, phrase, true, 2);
   if (!article) return null;
-  const postes = (article.postes ?? []).map((x) => x.texte).filter(Boolean);
-  const calcul = postes.length ? ` Le calcul : ${postes.join(" ; ")}.` : article.approx ? ` Le calcul : ${article.approx}.` : "";
-  return `${article.label} : ${article.quantity}.${calcul}`;
+  const enMetres = (t: string) => t.replace(/(\d)\s*ml\b/g, "$1 m");
+  const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const milliers = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  // Faux couvreur D46-r22 (juge : « Surface 200 m² × 42,09 au m² ; Faîtage 17 m, 1 rang… » sans les pièces de chaque terme,
+  // l'artisan refait le calcul) : chaque poste dit ce qu'il donne (« = 8 418 pièces »), puis le total et le conditionnement.
+  const expliquer = (a: typeof article) => {
+    // Faux couvreur G2-r17 (juge : « Le calcul : Gouttière 12 ml ; 12 ml ÷ 4 m… », sec et redit) : un poste qui ne fait que
+    // redire la mesure (« Gouttière 12 ml ») tombe quand un autre poste la reprend ; « ml » se dit « m », comme au comptoir.
+    const tous = (a.postes ?? []).filter((x) => x.texte);
+    const utiles = tous.length > 1 ? tous.filter((x) => !(x.cle && tous.some((y) => y !== x && y.texte.includes(x.valeur)))) : tous;
+    const piece = /^\d[\d\s\u00a0\u202f]*pi[eè]ces?$/.test(a.quantity ?? "") || !!a.approx;
+    const postes = utiles.map((x) => {
+      const n = Math.round(Number(x.valeur));
+      const ditDeja = new RegExp(`(?<![\\d,])${n}(?![\\d,])`).test(x.texte.replace(/[\s\u00a0\u202f](?=\d{3}\b)/g, ""));
+      // Un seul poste qui donne la quantité de la ligne : le « = 1 163 » redirait le total.
+      const egal = x.unite === "u" && piece && Number.isFinite(n) && n > 0 && !ditDeja && utiles.length > 1 ? ` = ${milliers(n)}` : "";
+      return `${enMetres(x.texte)}${egal}`;
+    });
+    // « 16 boîtes de 500 » : le nombre exact d'abord, puis l'arrondi à la boîte (« 7 928 pièces, soit 16 boîtes de 500 »).
+    const total = a.approx && a.quantity && a.approx !== a.quantity ? `${enMetres(a.approx)}, soit ${a.quantity} (arrondi à la boîte entière)` : a.quantity;
+    const calcul = postes.length ? ` ${majuscule(postes.join(" ; ").replace(/[.\s]+$/, ""))}${postes.length > 1 || a.approx ? `. Total : ${total}` : ""}.` : a.approx ? ` ${majuscule(enMetres(a.approx).replace(/[.\s]+$/, ""))}.` : "";
+    return `${a.label} : ${a.quantity}.${calcul}`;
+  };
+  // « Pourquoi autant de crochets, 15 boîtes et 3 boîtes en plus ? » : les lignes du même article (à agrafe, à pointe) se disent
+  // ensemble.
+  const tete = (l: string) => normalizeText(l).split(/\s+/).slice(0, 2).join(" ");
+  const freres = purchase.toBuy.filter((b) => b !== article && b.quantity && tete(b.label) === tete(article.label) && (b.postes ?? []).length > 0);
+  const p = normalizeText(phrase);
+  // « C'est bien calculé en 32x22 ? » : une question fermée a son « Oui » (le calcul vient du code et des règles écrites).
+  const fermee = /\b(c ?est bien|bien calcul|c ?est juste|c ?est bon|est ce que)\b/.test(p.replace(/['’]/g, " "));
+  const dimDite = phrase.match(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/)?.[0];
+  const dimLigne = article.label.match(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/)?.[0];
+  const memeDim = dimDite && dimLigne && dimDite.replace(/\s|×/g, "x").toLowerCase() === dimLigne.replace(/\s|×/g, "x").toLowerCase();
+  const oui = fermee && (!dimDite || memeDim) ? (memeDim ? `Oui, c'est bien en ${dimLigne}. ` : "Oui. ") : "";
+  return `${oui}${[article, ...freres].map(expliquer).join(" ")}`;
 }
 
 export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string {

@@ -178,6 +178,10 @@ export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis
     }
     if (!mots) continue;
     const w = ouvrageNomme(ref, mots);
+    // Faux couvreur G1-r19 (5 décembre 2026) : « longueur environ 17 m » seul (l'artisan hésitait : « de largeur, de longueur
+    // pardon ») devenait une ligne « Longueur ». Une dimension sans ouvrage ni donnée connue n'est ni une ligne ni une mesure
+    // devinée : Mobiiz demande ce qu'elle mesure (largeur du toit ou rampant).
+    if (!w && lu.quantite !== null && /^(?:longueur|largeur|hauteur|long|large)s?(?:\s+(?:environ|totale?|au total))?$/i.test(mots.trim())) continue;
     // « rampant 6 m », « rives sur tasseau des deux côtés » : une donnée d'un ouvrage déjà dit, jamais une fourniture
     // (couvreur testeur, chantier 4 : « Rampant 6 m » envoyé au négoce, puis le rampant redemandé).
     const porteuse = !w ? [...lignes].reverse().find((l) => l.ouvrage && Object.keys(donneesEcrites(ref.workItems.find((x) => x.id === l.ouvrage)!.params, parle)).length > 0) : undefined;

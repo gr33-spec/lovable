@@ -62,11 +62,22 @@ const rendu = z.object({ ecran: z.enum(["0", "1"]).optional(), projetId: z.strin
  * 2026-10-12, « Un champ n'est pas correctement rempli » sur une réponse écrite de plus de 120). `null` : la question est
  * retirée par l'artisan (la poubelle), sans réponse.
  */
-const reponseValeur = z.string().trim().max(300).nullable();
+const reponseValeur = z.string().trim().max(8000).nullable();
+
+/**
+ * Faux couvreur G2-r14 (5 décembre 2026) : sept cases « Suggestions » cochées dépassaient les 300 caractères d'une réponse
+ * écrite, et rien n'était pris (règle du 22 novembre : pas de limite de nombre). Les cases cochées ont leur propre plafond ;
+ * toute autre réponse garde ses 300 caractères.
+ */
+const uneReponse = z
+  .object({ question: z.string().min(1).max(200), valeur: reponseValeur, unite: z.string().max(20).optional() })
+  .superRefine((r, ctx) => {
+    if (r.question !== "suggestions:choisies" && r.valeur !== null && r.valeur.length > 300) ctx.addIssue({ code: "too_big", maximum: 300, origin: "string", inclusive: true, path: ["valeur"], message: "Too big" });
+  });
 
 const reponses = z.object({
   reponses: z
-    .array(z.object({ question: z.string().min(1).max(200), valeur: reponseValeur, unite: z.string().max(20).optional() }))
+    .array(uneReponse)
     .min(1)
     // « Tout est bon » : toutes les lignes qui n'attendent qu'une confirmation, en un envoi (gros devis : 180 lignes).
     .max(500),
@@ -74,7 +85,7 @@ const reponses = z.object({
 
 const calculBody = z.object({
   reponses: z
-    .array(z.object({ question: z.string().min(1).max(200), valeur: reponseValeur, unite: z.string().max(20).optional() }))
+    .array(uneReponse)
     .max(200)
     .optional(),
   // « On ajoute ? » (quincaillerie, consommables) répondu sur le même écran : oui / non par article proposé.

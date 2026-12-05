@@ -516,6 +516,15 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (G1, fiche `roofing-2026.12.04-93`) : faîtage d'un joint debout, avant la largeur de toit entière (34 m pour deux pans de 17 m) → la largeur d'un pan quand « deux pans » est dit (17 m) ; sans pans dits, un seul, comme avant. Les bacs commandés façonnés disent leur largeur (« largeur 650 mm ») ; une bande de zinc façonnée dit son développé (« dév. 25 cm »), jamais deux fois.
 - À trancher par Greg : le faîtage calculé du joint debout prend deux fois 5 % (17 m → 10 longueurs) ; dit « 17 m », une seule fois (9 longueurs). Faîtage, rives et égout d'un joint debout dicté sans eux : rien, ou en « Suggestions » ?
 
+## Décisions du 5 décembre 2026 : quantitatif, objectif 9/10 (Greg)
+
+- Objectif ramené à 9/10 sur G1, G2 et D46 ; l'intelligence plutôt que la perfection ; plus de rejeu pour un détail sans effet sur la liste du négoce. Mis en ligne par Greg (« Go ») à G1 8,5, G2 9, D46 8,5 : les défauts restants sont de style.
+- RÈGLE CHANGÉE : modèle de gouttière, avant zinc demi-ronde / nantaise / havraise → plus « PVC » (la ligne bascule sur la gouttière PVC, `basculeVers`) et « Autre (je précise) » (écrit tel quel) ; un modèle dit à la voix s'écrit sur la ligne comme s'il était au devis.
+- NOUVEAU : « Tes descentes : en zinc, en PVC ou en alu ? » (`matiere_descente`), écrit sur les tubes, coudes et colliers.
+- RÈGLE CHANGÉE : pattes et natte du joint debout, avant un « C'est bon » chacune → une phrase sur la ligne (ⓘ) ; pattes « à vérifier sur un vrai chantier ». Le développé 33 cm garde sa confirmation (c'est son pliage).
+- RÈGLE CHANGÉE : après une correction, avant « X : 18 longueurs → 9 longueurs » → « Faîtage : 9 longueurs de 2 m au lieu de 18 » et « Le reste de ta liste ne bouge pas » ; pointes du joint debout : « 2 pointes par patte, pour N pattes » ; format d'ardoise changé : « Le nouveau pureau fait suivre : … ».
+- Abergement de cheminée : le calcul des bandes (tour × 1,3, §7) et la dimension retenue sur la ligne.
+
 ## Idées à venir, notées sans être codées (Greg, 20 novembre 2026)
 
 - Les derniers prix négociés affichés anonymement : jamais le nom du négoce, seulement après la clôture ; à prévoir dans les conditions des négoces.

@@ -96,7 +96,7 @@ describe("la fiche chantier, par l'API", () => {
     const deux = await dire(agent, un, "ajoute un Velux 78x98");
     expect(deux.message).toBe("Compris : j'ajoute « un Velux 78x98 ». Je recalcule.");
     const trois = await dire(agent, deux, "je me suis trompé, 16 m pas 14 m");
-    expect(trois.message).toMatch(/^Compris : « Faîtage en zinc » : 16 m au lieu de 14 m\./);
+    expect(trois.message).toMatch(/^Compris : faîtage en zinc : 16 m au lieu de 14 m\./);
     const direct = await dicter(agent, "80 m² d'ardoise 30x20, 16 mètres de faîtage en zinc, un Velux 78x98");
     expect(liste(trois)).toEqual(liste(direct));
     await pdf(agent, trois, "conversation-2-retrait-ajout-correction.pdf");
@@ -117,7 +117,7 @@ describe("la fiche chantier, par l'API", () => {
     expect(q.boutons).toEqual(["En plus (70 m² en tout)", "À la place (20 m²)"]);
     expect(liste(q)).toEqual(liste(e));
     const r = await dire(agent, q, "En plus (70 m² en tout)");
-    expect(r.message).toBe("Compris : « Ardoise 32x22 » : 70 m² au lieu de 50 m². Je recalcule.");
+    expect(r.message).toBe("Compris : ardoise 32x22 : 70 m² au lieu de 50 m². Je recalcule.");
     expect(liste(r)).toEqual(liste(await dicter(agent, "70 m² d'ardoise 32x22")));
   }, 180_000);
 
@@ -180,7 +180,7 @@ describe("un seul chemin : une liste saisie à la main passe aussi par la fiche"
     expect(res.status).toBe(201);
     const e = res.body as Ecran;
     const un = await dire(agent, e, "mets 6 sacs de colle");
-    expect(un.message).toMatch(/^Compris : « Sac de colle C2 » : 6/);
+    expect(un.message).toMatch(/^Compris : sac de colle C2 : 6/);
     expect(liste(un).join(" | ")).toMatch(/Sac de colle C2 = 6/);
     const deux = await dire(agent, un, "ajoute 2 chatières");
     expect(liste(deux).join(" | ")).toMatch(/Rouleau de bande = 2/);

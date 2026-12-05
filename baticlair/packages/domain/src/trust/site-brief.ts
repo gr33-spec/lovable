@@ -1,4 +1,5 @@
 import { baseOf } from "../referential/model.js";
+import { normalizeText } from "../trades/trade-profile.js";
 import { ficheDocument, type FicheChantier } from "../referential/fiche.js";
 import { Decimal } from "../shared/decimal.js";
 import { evaluateInterval, formulaVariables, parseFormula, type IntervalValue } from "../referential/expression.js";
@@ -391,6 +392,8 @@ export function briefTexte(
     if (/^oui\s*[,:]\s*/i.test(p.value)) return `${capitalize(label)} : ${p.value.replace(/^oui\s*[,:]\s*/i, "")}`;
     const many = /^nombre (?:de |d['’])(.+)$/i.exec(label);
     if (many) return `${p.value} ${many[1]}`;
+    // « pans : Deux pans » (faux couvreur G1-r10, PDF) : une valeur qui nomme déjà sa donnée se dit seule, « deux pans ».
+    if (normalizeText(p.value).includes(normalizeText(label))) return p.value.charAt(0).toLowerCase() + p.value.slice(1);
     return /^\d/.test(p.value) ? `${label} ${p.value}` : `${label} : ${p.value}`;
   };
   const facts = parts.map(phrase).filter(Boolean);

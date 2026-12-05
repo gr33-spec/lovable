@@ -321,15 +321,15 @@ export function RecapScreen({ takeoff, onVoir, onChoix, pending = false, onDire 
     await parler(texte);
   };
   const compte = (o: ReturnType<typeof origineDeLaLigne>) => articles.filter((a) => origineDeLaLigne(a) === o).length;
-  const [dits, calcules, aVerifier] = [compte("Dit par toi"), compte("Calculé"), compte("À vérifier")];
-  const detail = [dits ? `${dits} dit${dits > 1 ? "s" : ""} par toi` : null, calcules ? `${calcules} calculé${calcules > 1 ? "s" : ""}` : null, aVerifier ? `${aVerifier} à vérifier` : null].filter(Boolean).join(", ");
+  const [dits, calcules, aVerifier] = [compte("Dit par toi"), compte("Calculé"), compte("Estimé")];
+  const detail = [dits ? `${dits} dit${dits > 1 ? "s" : ""} par toi` : null, calcules ? `${calcules} calculé${calcules > 1 ? "s" : ""}` : null, aVerifier ? `${aVerifier} estimé${aVerifier > 1 ? "s" : ""}` : null].filter(Boolean).join(", ");
   return (
     <section aria-label="Récapitulatif" className="fixed top-0 left-0 z-[45] flex h-dvh w-full flex-col overflow-hidden text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
       <EnTeteChat onFermer={() => router.push("/chantiers?vue=suivi")} libelleFermer="Revenir à mes listes" titreEnTexte />
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto px-3 py-4">
         <Bulle de="mobiiz" label="Message de MOBIIZ">
           <TexteMobiiz>
-            {`Ta liste est prête : ${articles.length} article${articles.length > 1 ? "s" : ""}${detail ? ` (${detail})` : ""}.${feuillesDeZinc(articles)}\n${aVerifier ? "Les lignes à vérifier sont en haut de ta liste." : "Vérifie-la, corrige ce que tu veux, puis envoie-la à tes négoces."}`}
+            {`Ta liste est prête : ${articles.length} article${articles.length > 1 ? "s" : ""}${detail ? ` (${detail})` : ""}.${feuillesDeZinc(articles)}\n${aVerifier ? "Les lignes estimées sont en haut de ta liste, avec leur hypothèse sous l'article." : "Vérifie-la, corrige ce que tu veux, puis envoie-la à tes négoces."}`}
           </TexteMobiiz>
         </Bulle>
         {/* Greg, 17 novembre 2026 : « une seule réponse pour tout le devis ; il peut modifier ce choix pour une pièce dans le
@@ -442,6 +442,8 @@ interface CounterQuestion {
   free?: "number" | "text" | "written";
   /** Le nom de la donnée d'une habitude (« Épaisseur du zinc ») : l'habitude dit toujours ce qu'elle concerne. */
   nom?: string;
+  /** Hypothèse = question (Greg, 5 décembre 2026) : le bouton de la saisie libre dit « Non, je donne les dimensions ». */
+  autre?: string;
   /** La valeur prise sans réponse (hypothèse dite, habitude) : marquée sur son bouton. */
   usual: string | null;
 }
@@ -497,7 +499,7 @@ export function counterQuestions(takeoff: Takeoff): CounterQuestion[] {
         numeric: q.kind === "param" && q.options.length === 0,
         // L'apprentissage validé (Greg, 30 novembre 2026) : la réponse validée par l'admin, marquée « le plus courant ».
         usual: takeoff.courants?.[d.key] ?? null,
-        ...(freeOf(q.key, q.kind, q.unit, q.options, q.named) ? { free: freeOf(q.key, q.kind, q.unit, q.options, q.named)! } : {}),
+        ...(q.autre ? { free: "text" as const, autre: q.autre } : freeOf(q.key, q.kind, q.unit, q.options, q.named) ? { free: freeOf(q.key, q.kind, q.unit, q.options, q.named)! } : {}),
         group: q.key === CONSUMABLES_KEY ? CONSUMABLES_GROUP : groupOf({ key: q.key, lineIds: d.lineIds }),
       };
     });
@@ -729,7 +731,11 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // s'écrit dans la case pendant qu'on parle, et rien ne part avant « Envoyer ». L'onde vit au départ d'un quantitatif.
   const dictee = useDictee(champ.surVoix);
   const numeroMessage = useRef(0);
-  const restantes = ordonnees.filter((q) => !given[q.key] && !retired.has(q.key));
+  // UNE QUESTION À LA FOIS (faux couvreur G1-r8, 4 décembre 2026) : tant que la question de Mobiiz (ses boutons, en tête du
+  // fil) attend sa réponse, aucune question de l'écran ne se pose et rien ne se calcule. Avant : « Surface du toit ? »
+  // arrivait sous « 17 m, c'est la longueur ou les bacs ? ».
+  const enAttente = Boolean(ouverture?.boutons.length);
+  const restantes = enAttente ? [] : ordonnees.filter((q) => !given[q.key] && !retired.has(q.key));
   const courante = restantes[0] ?? null;
   // Catalogue métier (Greg, 31 octobre 2026) : sur une question de modèle, ce qui se tape propose ses références.
   const references = useReferencesCatalogue(champ.saisie, Boolean(courante && QUESTION_DE_MODELE.test(courante.text)));
@@ -759,7 +765,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const sansReponse = (q: (typeof ordonnees)[number]) => {
     setAutre(false);
     setRetired((prev) => new Set(prev).add(q.key));
-    setMessages((m) => [...m, { de: "moi", texte: "Je ne sais pas", cle: q.key }, { de: "mobiiz", texte: "Pas de souci : la ligne restera à vérifier dans ta liste." }]);
+    setMessages((m) => [...m, { de: "moi", texte: "Je ne sais pas", cle: q.key }, { de: "mobiiz", texte: "Pas de souci : la ligne gardera son hypothèse, écrite sous l'article dans ta liste." }]);
   };
   /** Toucher un message libre (écrit ou dicté) : ses questions se rouvrent et son texte revient dans la case, à corriger. */
   const corriger = (m: MessageQuestions) => {
@@ -890,7 +896,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   useEffect(() => {
     const avait = suggereAvant.current;
     suggereAvant.current = Boolean(aSuggerer);
-    if (avait && !aSuggerer && restantes.length === 0 && !pending && !reflexion && !error) calculer();
+    if (avait && !aSuggerer && !enAttente && restantes.length === 0 && !pending && !reflexion && !error) calculer();
   });
   // « Quand tout est répondu, elle réfléchit, pose d'éventuelles dernières questions de la même façon, puis propose
   // "Calculer ma liste" » (Greg, 16 novembre 2026). Recette en ligne du même jour : une réponse peut faire naître une
@@ -906,7 +912,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     dernierEnvoi.current = [];
   }, [error]);
   const [verification, setVerification] = useState(false);
-  const toutRepondu = restantes.length === 0;
+  const toutRepondu = !enAttente && restantes.length === 0;
   useEffect(() => {
     if (!onReponses || !toutRepondu || pending || reflexion) return;
     const nouvelles = counterAnswers(questions, given, retired).reponses.filter((r) => r.valeur !== null && !parties.current.has(`${r.question}=${r.valeur}`));
@@ -994,7 +1000,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             <p role="status" className="self-start pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/75">
               {verification ? "Vérification de tes réponses…" : "Je réfléchis…"}
             </p>
-          ) : courante ? (
+          ) : enAttente ? null : courante ? (
             <>
               <Bulle de="mobiiz" label="Question de MOBIIZ">
                 <TexteMobiiz>{courante.simple.texte}</TexteMobiiz>
@@ -1013,7 +1019,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                       document.querySelector<HTMLTextAreaElement>("[data-barre-questions] textarea")?.focus();
                     }}
                   >
-                    Autre
+                    {courante.autre ?? "Autre"}
                   </Puce>
                 ) : null}
                 {mandatory(courante) ? null : (
@@ -1333,9 +1339,11 @@ export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, o
   // Décidé à l'ouverture : une discussion commencée reste ouverte quand ses réponses, enregistrées, ne laissent plus de
   // question (« Calculer ma liste » y est proposé, jamais lancé tout seul). Elle n'est jamais démontée en route : ses
   // réponses écrites et ses « Je ne sais pas » vivent en elle jusqu'au calcul.
-  const [commencee, setCommencee] = useState(() => counterQuestions(takeoff).length > 0);
+  // La question de Mobiiz qui attend sa réponse ouvre aussi la discussion : rien ne se calcule avant.
+  const douteOuvert = Boolean(ouverture?.boutons.length);
+  const [commencee, setCommencee] = useState(() => douteOuvert || counterQuestions(takeoff).length > 0);
   // Une question née après coup (une case cochée dans les suggestions qui demande une précision) ouvre la discussion.
-  if (!commencee && counterQuestions(takeoff).length > 0) setCommencee(true);
+  if (!commencee && (douteOuvert || counterQuestions(takeoff).length > 0)) setCommencee(true);
   // Sans aucune question : les suggestions d'abord (Greg, 18 novembre 2026 : à la fin, avant le quantitatif), puis le calcul.
   const aSuggerer = onReponses ? suggestionsAProposer(takeoff) : null;
   const started = useRef(false);

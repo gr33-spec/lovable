@@ -242,11 +242,31 @@ export function ficheChantier(input: {
       break;
     }
   }
+  // Faux couvreur G1-r13 (5 décembre 2026) : une liste dictée n'a pas de fiche lue par l'IA, et le bref du PDF disait
+  // « zinc naturel, deux pans… » sans l'ouvrage ni sa surface : le négoce ne voyait ni le joint debout ni les 204 m². Sans
+  // fiche de l'IA, l'ouvrage mesuré en m² (un seul) et sa surface ouvrent le bref, tels que le calcul les prend.
+  if ((input.ai?.donnees ?? []).length === 0 && !has("ouvrage") && !has("surface")) {
+    const mesures = plan.inputs.flatMap((w) => {
+      const p = w.params.surface;
+      const work = ref.workItems.find((x) => x.id === baseOf(w.workItemId));
+      return p && work && (p.unit === "m2" || p.unit === "m²") && Number(p.value) > 0 ? [{ work, p }] : [];
+    });
+    if (mesures.length === 1) {
+      const { work, p } = mesures[0]!;
+      donnees.unshift(
+        { cle: "ouvrage", libelle: "Ouvrage", valeur: work.label.replace(/\s*\(.*$/, "").trim(), origine: "devis", preuve: null },
+        { cle: "surface", libelle: "Surface", valeur: shown(p.value, p.unit), origine: "devis", preuve: null },
+      );
+    }
+  }
   // Les réponses de l'artisan : la donnée prend sa valeur, origine « ta réponse ».
   for (const [key, value] of Object.entries(input.answers)) {
     const m = /^param:([a-z0-9_]+)(?:@(.+))?$/.exec(key);
     if (!m || value === null) continue;
-    const work: WorkItemType | undefined = m[2] ? ref.workItems.find((w) => w.id === baseOf(m[2])) : ref.workItems.find((w) => w.params.some((p) => p.key === m[1]));
+    // Faux couvreur G1-r16 : une réponse sans ouvrage (« param:faconnage ») se lit avec l'ouvrage du chantier qui la porte
+    // (le joint debout : « en bobines »), jamais avec le premier ouvrage de la fiche (les pièces pliées : « en feuilles »).
+    const duPlan = plan.inputs.map((i) => ref.workItems.find((w) => w.id === baseOf(i.workItemId))).find((w) => w?.params.some((p) => p.key === m[1]));
+    const work: WorkItemType | undefined = m[2] ? ref.workItems.find((w) => w.id === baseOf(m[2])) : (duPlan ?? ref.workItems.find((w) => w.params.some((p) => p.key === m[1])));
     const def = work?.params.find((p) => p.key === m[1]);
     // La fiche dit le chantier : les données du toit et le façonnage ; un réglage de pièce (diamètre de crochet) reste à sa ligne.
     if (!def || !([...FICHE_PARAMS_CHANTIER, "faconnage"] as string[]).includes(def.key)) continue;

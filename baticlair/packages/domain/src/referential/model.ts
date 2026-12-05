@@ -193,6 +193,13 @@ export interface ParamDefault extends Provenance {
    */
   sur?: true;
   /**
+   * Hypothèse prise faute de choix de l'artisan, toujours « À vérifier » sur sa ligne jusqu'à son « C'est bon », quelle que soit
+   * la valeur (la bobine de 500 ou de 650 sur « Je ne sais pas », Greg, 5 décembre 2026).
+   */
+  aVerifier?: true;
+  /** Comme `aVerifier`, mais seulement quand l'artisan a répondu « Je ne sais pas » (la taille des crochets tirée du DTU). */
+  aVerifierSiInconnu?: true;
+  /**
    * Le devis nomme la chose sans la préciser (« zinc prépatiné » : quartz ou anthra ?) : l'hypothèse ne vaut plus,
    * on demande (règle du comptoir, §47.8). Mots cherchés dans les lignes de l'ouvrage.
    */
@@ -293,12 +300,29 @@ export interface ParamDef {
    */
   toujoursDemandee?: true;
   /**
+   * HYPOTHÈSE = QUESTION (Greg, 5 décembre 2026) : le libellé du bouton qui ouvre la saisie libre, à la place de « Autre »
+   * (« Non, je donne les dimensions »), quand la question propose une valeur moyenne (« Oui, 1 × 1 m »).
+   */
+  autre?: string;
+  /**
+   * Une réponse qui change d'ouvrage (Greg, 5 décembre 2026 : « PVC » au modèle de la gouttière zinc) : la ligne passe à
+   * `ouvrage`, qui la calcule avec ses propres règles, et `donnees` y sont posées comme des réponses (la matière).
+   */
+  basculeVers?: { valeur: string; ouvrage: string; donnees?: Record<string, string> };
+  /**
+   * Une réponse « 1,2 × 0,8 » (un rectangle, en mètres ou en centimètres) vaut le périmètre (4 m) et règle aussi la largeur et
+   * la profondeur ; le bouton dont la valeur est `oui.perimetre` vaut `oui.largeur` × `oui.profondeur`.
+   */
+  rectangle?: { largeur: string; profondeur: string; oui: { perimetre: string; largeur: string; profondeur: string } };
+  /**
    * LE COUVREUR CHOISIT, MOBIIZ CALCULE (Greg, 30 novembre 2026) : ce que l'artisan choisit en achetant (taille des crochets,
    * largeur de bobine, épaisseur) se DEMANDE, avec ses boutons et « Je ne sais pas », même quand une règle sait le déduire ;
    * la valeur par défaut (la règle du DTU) ne sert qu'en secours, sur « Je ne sais pas ». Lue au devis ou dite : jamais
    * redemandée.
    */
   demandee?: true;
+  /** Lu dans les mots de toute ligne de son ouvrage (« Gouttière havraise »), comme une donnée jamais demandée . */
+  luDansLesMots?: true;
   /** Demandée seulement quand l'un de ces emplacements est dans la liste (l'espacement des crochets : s'il y a des crochets). */
   siEmplacement?: string[];
   /** Le texte de la question selon la réponse à une autre donnée (« Bobine de 500 ou de 650 ? » si l'artisan façonne). */
@@ -314,6 +338,11 @@ export interface ParamDef {
     /** La valeur est une hypothèse : la ligne sort « À vérifier » (Greg, 29 novembre 2026, égout et coupes). */
     aVerifier?: true;
   };
+  /**
+   * L'artisan retire l'article de ce besoin (« enlève les crochets à pointe ») : la donnée prend cette valeur, et le calcul suit
+   * (tout à agrafe, aucun à pointe). Le couvreur choisit son matériel (faux couvreur G2-r14, 5 décembre 2026).
+   */
+  parRetrait?: { besoin: string; valeur: string; /** Ce que Mobiiz redit après le retrait. */ dire?: string; /** Pourquoi l'article était là, dit si l'artisan le demande. */ pourquoi?: string };
   /** La valeur par défaut ne dit rien à l'artisan (0 m d'arêtier quand le devis n'en a pas) : jamais listée en hypothèse. */
   silentDefault?: true;
   /** Lue sur un autre ouvrage seulement si c'est un ouvrage principal (l'aspect du zinc de la couverture, pas d'une bande). */
@@ -436,7 +465,7 @@ export interface Slot {
    * `unlessWorks` : pas proposée quand le devis a déjà l'un de ces ouvrages (une sortie de toit écrite).
    * `onlyOnMeasuredWork` : seulement quand l'article principal de l'ouvrage est écrit avec sa surface (une couverture en m²).
    */
-  suggested?: { label: string; vaut?: Record<string, string>; unlessWorks?: string[]; onlyOnMeasuredWork?: true; /** Seulement quand l'un de ces emplacements de l'ouvrage est écrit (les pointes de liteaux : avec les liteaux). */ onlyWith?: string[] };
+  suggested?: { label: string; vaut?: Record<string, string>; unlessWorks?: string[]; onlyOnMeasuredWork?: true; /** Seulement quand l'un de ces emplacements de l'ouvrage est écrit (les pointes de liteaux : avec les liteaux). */ onlyWith?: string[]; /** Proposé aussi quand l'ouvrage n'est pas au devis mais que l'un de ceux-ci y est (les tuyaux de descente d'une gouttière écrite) : cochée, la case ajoute l'ouvrage. */ avecOuvrage?: string[] };
   /**
    * La ligne écrite en mètres se commande en pièces : « 2 descentes de 3 m » = 2 tubes de 3 m (D-2026-020, §49.2.3).
    * `piece` : le nom de la pièce au comptoir (« tube »), « longueur » sinon.
@@ -527,6 +556,8 @@ export interface NeedRule extends Provenance {
    * se calcule, et la ligne sort « À vérifier » avec cette phrase, jusqu'à son « C'est bon ».
    */
   aVerifier?: string;
+  /** Un calcul qui donne zéro (tout à agrafe : aucun crochet à pointe) : pas de ligne « 0 ». */
+  absentSiNul?: true;
   /**
    * Besoin qui n'existe que si ces données sont connues (« tuiles de rive »
    * seulement si le devis donne une longueur de rives) : sinon il est omis,
@@ -555,6 +586,20 @@ export interface NeedRule extends Provenance {
    * phrase (« ajuste selon ton façonnage », §49.6), jusqu'au « C'est bon » de l'artisan.
    */
   estimate?: string;
+  /**
+   * HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, écrite sous l'article (« Compté pour 2 cheminées de
+   * 1 m × 1 m, soit 8 m de solin »), à l'écran, dans le PDF et l'e-mail. Mêmes marques que les postes : « {= formule} » et
+   * « {donnée|m} » ; « {donnée|pluriel:cheminée:cheminées} » accorde au nombre. Plusieurs phrases : la première qui s'écrit
+   * sans donnée inconnue ni mesure nulle (« de 0 m »). Aucune : rien n'est écrit.
+   */
+  hypothese?: string | string[];
+  /** La donnée que « Modifier » rouvre sous l'hypothèse (« perimetre_cheminee ») ; tout est recalculé à la réponse. */
+  hypotheseCle?: string;
+  /**
+   * La dimension est SUPPOSÉE (la cheminée de 1 × 1 m) : l'hypothèse part aussi chez le négoce (PDF). Sans ce drapeau, elle
+   * n'explique qu'un calcul fait sur des mesures connues (la gouttière lue au devis) : à l'écran seulement.
+   */
+  hypotheseSupposee?: true;
   /**
    * Calculateur de feuilles (Greg, 22 novembre 2026) : le besoin est une PART de feuille (bandes ÷ bandes par feuille), pas
    * encore arrondie. La liste additionne les parts de toutes les pièces du même article et n'arrondit qu'une fois : les

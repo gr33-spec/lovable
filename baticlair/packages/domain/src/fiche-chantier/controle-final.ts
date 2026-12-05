@@ -78,11 +78,14 @@ export function controleFinal(
   // 2. Des pièces comptées en m² (un article calculé, ou un article à chiffrer dont on n'a que la surface).
   for (const b of p.toBuy) {
     const unite = b.order?.unit ?? "";
-    if (EN_PIECES.test(n(b.label)) && /^(?:m2|m²)$/.test(unite) && !garde(`unite:${b.key}`)) {
+    // Faux couvreur G2 (4 décembre 2026) : « crochets de rive · 11 ml » ; au mètre non plus.
+    const enMetres = /^(?:ml|m)$/.test(unite) && !/^closoir/.test(n(b.label));
+    if (EN_PIECES.test(n(b.label)) && (/^(?:m2|m²)$/.test(unite) || enMetres) && !garde(`unite:${b.key}`)) {
+      const dit = enMetres ? "en mètres" : "en m²";
       problemes.push({
         code: "unite",
-        texte: `« ${b.label} » est compté en m² : le négoce attend un nombre de pièces.`,
-        doute: { question: `« ${b.label} » est compté en m². Ça se commande en pièces : je le retire, et tu me dis le nombre ?`, boutons: [{ label: "Oui, retire-le", modifications: [retirerLigne(b.key, b.lineIds)] }] },
+        texte: `« ${b.label} » est compté ${dit} : le négoce attend un nombre de pièces.`,
+        doute: { question: `« ${b.label} » est compté ${dit}. Ça se commande en pièces : je le retire, et tu me dis le nombre ?`, boutons: [{ label: "Oui, retire-le", modifications: [retirerLigne(b.key, b.lineIds)] }] },
       });
     }
   }

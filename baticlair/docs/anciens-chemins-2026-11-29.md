@@ -108,6 +108,20 @@ base du métier, et le négoce donne son conditionnement dans son offre. Ancien 
 | Décors chiffrés sans source : « 3 couronnes de 100 m » (dessin de l'accueil), « couronne de 50 m », « boîte de 100 », « boîtes de 1 000 » (chantier d'exemple) | `landing-illustrations.tsx`, `lib/exemple.ts` | `apps/web/scripts/decors-sans-conditionnement.test.mjs` |
 | Phrase « 10 palettes d'ardoise… » prise pour une quantité dans la conversation | `conversation-ag-v1.ts` | domaine `conversation-ag-v1.test.ts` (« Combien d'ardoises ? ») |
 
+## 5 décembre 2026 : hypothèses visibles (trois finitions de Greg)
+
+Règles changées : avant, une cheminée se demandait en boutons de périmètre (2, 3, 4, 5 m), puis « combien de feuilles ? » →
+« J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ? » (« Oui, 1 × 1 m » / « Non, je donne les dimensions ») ;
+avant, une ligne estimée portait le badge orange « À vérifier » → « ⓘ phrase · Modifier » sous l'article ; avant, jamais
+d'hypothèse dans le PDF du négoce → la dimension retenue y est écrite sous l'article, sans « Modifier ». Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Badge « À vérifier » sur une ligne de la liste | `supply-list.tsx` | e2e « §50.7 : les deux boutons du bas » (aucun texte « À vérifier », la ligne ⓘ et « Modifier l'hypothèse ») |
+| Étiquette d'origine « À vérifier » (récapitulatif « N à vérifier ») | `lib/origine-ligne.ts`, `journey.tsx` | devient « Estimé » ; `tsc` refuse l'ancien libellé (type `Origine`) |
+| Boutons de périmètre de cheminée 2 / 3 / 4 / 5 m | fiche couverture (`perimetre_cheminee`) | domaine `hypotheses-visibles.test.ts` (un seul bouton « Oui, 1 × 1 m »), API `hypotheses-visibles.test.ts` |
+| « Combien de feuilles ? » pour l'entourage quand les dimensions sont données | fiche couverture (abergement) | domaine `hypotheses-visibles.test.ts` (plus de `feuilles_cheminee`) |
+
 ## Écrans du groupé simplifiés (Greg, 5 décembre 2026, captures iPhone)
 
 Règle changée : avant, la fiche d'un besoin empilait un grand titre, la carte du besoin, une carte « Session », une carte
@@ -139,6 +153,20 @@ seul : ni serveur, ni règle. Ancien supprimé :
 | L'illustration toit-terrasse de Wikimedia (Luanr36, CC BY-SA 4.0) et son crédit en pied de page | `photos-defaut.ts` (`waterproofing`), `public/site/photos/waterproofing*` | fichiers remplacés ; plus aucun « Luanr36 » dans le code (`grep`) |
 | Le toit-terrasse sous la neige (Unsplash, `waterproofing`), qui ne montrait pas le métier | `photos-defaut.ts`, `public/site/photos/waterproofing*` | entrée et fichiers supprimés ; test « photos par défaut » : l'étancheur prend la neutre, plus aucun `waterproofing` dans la galerie |
 | « Fais ton site en 5 minutes » sur l'accueil, et « Faire mon site » qui menait seulement à l'écran d'entrée | `carte-mon-site.tsx` | e2e `ma-page.spec.ts` (« Fais ton site en 7 étapes », le parcours s'ouvre) |
+
+## 5 décembre 2026 : quantitatif, faux couvreur G1, G2, D46 (objectif 9/10)
+
+Règles changées : avant, les pattes et la natte du joint debout demandaient chacune un « C'est bon » → la valeur du fabricant
+se dit sur la ligne (ⓘ, « à vérifier sur un vrai chantier » pour les pattes). Avant, ce qui bouge après une correction se
+disait par des flèches avec la désignation entière → « Faîtage : 9 longueurs de 2 m au lieu de 18 », puis « Le reste de ta
+liste ne bouge pas ». Avant, le modèle de gouttière n'avait que le zinc → « PVC » et « Autre (je précise) » en plus.
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| « C'est bon » des pattes coulissantes et fixes du joint debout | fiche couverture (`aVerifier` retiré) | domaine `decisions-greg-5-decembre`, `faux-couvreur-r3` |
+| « C'est bon » de la natte (13 cm de recouvrement) | fiche couverture (`natte-joint-debout`) | domaine `faux-couvreur-r3` |
+| Flèches « avant → après » dans « Dans ta liste » | `cerveau.ts` (`auLieuDe`) | domaine `faux-couvreur-g2-r8` (« G1-r23 ») |
+| Gouttière seulement zinc dans la question du modèle | fiche couverture (`modele_gouttiere`) | domaine `gouttiere-pvc-autre`, API `quantitatif-a-la-voix` |
 
 ## Règle permanente (COORDINATION.md)
 

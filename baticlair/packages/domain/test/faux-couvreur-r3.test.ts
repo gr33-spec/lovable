@@ -54,7 +54,10 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(calc(f).suggestions.map((x) => x.key).filter((k) => k.includes("fixation_patte"))).toHaveLength(1);
     const coche = calc({ ...f, donnees: { ...f.donnees, [SUGGESTIONS_KEY]: "couverture-zinc-joint-debout/fixation_patte" } }).purchase;
     expect(coche.toQuote.filter((q) => /Pointes annelées/.test(q.label))).toEqual([]);
-    expect(coche.toBuy.find((b) => /Pointes annelées/.test(b.label))?.quantity).toMatch(/\d/);
+    const pointes = coche.toBuy.find((b) => /Pointes annelées/.test(b.label))!;
+    expect(pointes.quantity).toMatch(/\d/);
+    // G1-r21 : la phrase dit d'où vient le nombre.
+    expect(pointes.hypotheses?.[0]).toMatch(/^2 pointes par patte, pour [\d ]+ pattes$/);
   });
 
   it("r3-G1 : « enlève-la » sur une ligne « à chiffrer » la retire vraiment de la liste", () => {
@@ -108,12 +111,12 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     return { ...t.fiche, donnees: { ...t.fiche.donnees, ...(donnees as FicheDeChantier["donnees"]) } };
   };
 
-  it("Greg, 30 novembre : joint debout, les pattes fixes et coulissantes sortent d'office (tableau VMZINC), « À vérifier »", () => {
+  it("Greg, 30 novembre : joint debout, les pattes fixes et coulissantes sortent d'office (tableau VMZINC), dit sur la ligne (G1-r22 : plus de « C'est bon »)", () => {
     const p = calc(zincComplet({ [COMMUNE_KEY]: "Rostrenen" })).purchase;
     for (const nom of ["Pattes coulissantes", "Pattes fixes"]) {
       const b = p.toBuy.find((x) => x.label.startsWith(nom))!;
       expect(b.quantity).toMatch(/pièces$/);
-      expect(b.rules?.map((r) => r.text).join(" ")).toMatch(/à vérifier/);
+      expect(b.hypotheses?.join(" ")).toMatch(/^Compté d'après le tableau du fabricant : bobine/);
     }
   });
 
@@ -255,7 +258,7 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     // Les pattes suivent la bobine choisie (tableau VMZINC), « À vérifier ».
     const pattes = (l: string) => calc(base("1", { "param:largeur_bobine": { value: l, unit: "mm" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } })).purchase.toBuy.find((b) => /^Pattes coulissantes/.test(b.label))!;
     expect(pattes("500").quantity).not.toBe(pattes("650").quantity);
-    expect(pattes("650").rules?.map((r) => r.text).join(" ")).toMatch(/à vérifier/);
+    expect(pattes("650").hypotheses?.join(" ")).toMatch(/bobine 650 mm/);
     // Choisie : jamais l'exposition ; « Je ne sais pas » : l'exposition, puis la règle (500 dès la zone 3).
     expect(calc(base("1", { "param:largeur_bobine": { value: "650", unit: "mm" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } })).purchase.questions.map((q) => q.question?.key)).not.toContain(EXPOSITION_KEY);
     const nsp = base("1", { "param:largeur_bobine": null, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } });
@@ -277,12 +280,16 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
 
 describe("faux couvreur r4 (30 novembre 2026)", () => {
   it("G2 : une explication qui annonce un total absent de la liste (« 2 380 ardoises ») est remplacée ; celle qui retombe sur la liste (« d'où 4 longueurs ») reste", () => {
-    const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°, gouttière de 25 sur 12 m" }] }]]);
+    const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°, gouttière zinc demi-ronde de 25 sur 12 m" }] }]]);
     const p = calculerLaFiche(ref, t.fiche, { validated: new Set(), demanderLaCommune: true }).purchase;
+    // « zinc demi-ronde » dit dans la dictée : le modèle de la gouttière ne se demande pas, et la ligne du négoce le dit,
+    // comme s'il était écrit au devis (Greg, 5 décembre 2026).
+    expect(p.questions.map((q) => q.key)).not.toContain("engine:param:modele_gouttiere");
     const gouttiere = p.toBuy.find((b) => /^Gouttière/.test(b.label))!.quantity!;
     const n = gouttiere.match(/\d+/)![0];
     const bonne = `Je compte 12 m à couvrir en longueurs de 4 m, soit 3 longueurs plus une pour les recouvrements, d'où ${n} longueurs.`;
-    expect(reponseConforme(bonne, { ...t, explique: true }, p, "pourquoi autant de longueurs ?")).toBe(bonne);
+    // Règle changée (faux couvreur G2-r10, 4 décembre 2026) : même juste, l'explication est celle du code (la règle écrite).
+    expect(reponseConforme(bonne, { ...t, explique: true, modifications: [] }, p, "pourquoi autant de longueurs ?")).toMatch(new RegExp(`^Gouttière zinc demi-ronde dév\\. 25 : ${n} longueurs de 4 m\\. .*le compte tombe juste, donc une longueur de plus`));
     expect(reponseConforme("Ça fait 2 111 ardoises 32x22 à 45°.", { ...t, explique: true }, p, "pourquoi autant d'ardoises ?")).not.toMatch(/2 111/);
   });
 });

@@ -232,7 +232,15 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
   const blocs: PacketDocument["blocs"] = [];
   let n = 0;
   // Deux lignes de description, pas plus : le bref de l'écran, coupé en phrases.
-  const phrases = p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => t.trim()).filter(Boolean);
+  // Faux couvreur G2 (4 décembre 2026, juge : la commune dite trois fois) : l'en-tête et « Livraison sur chantier à … » la
+  // donnent déjà ; « Chantier à <commune>. » ne se redit pas dans le bref (« , bord de mer » reste, seul).
+  const commune = p.commune?.trim();
+  const sansRedite = (t: string): string | null => {
+    const m = commune ? /^Chantier à (.+?)(?:, (.+?))?\.$/.exec(t) : null;
+    if (!m || m[1]!.trim().toLowerCase() !== commune!.toLowerCase()) return t;
+    return m[2] ? `${m[2].charAt(0).toUpperCase()}${m[2].slice(1)}.` : null;
+  };
+  const phrases = p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => sansRedite(t.trim())).filter((t): t is string => !!t);
   if (phrases.length > 0) blocs.push({ numero: 0, titre: BREF, kind: "list", lignes: phrases.slice(0, 2) });
   // Du gros au petit, matériau principal en premier, consommables en dernier (§45.3).
   // Retour du fondateur (2026-10-12) : « 222 ml : écris 222 m » ; un mètre linéaire se dit « m » dans le document.

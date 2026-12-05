@@ -38,3 +38,27 @@ export function verificationDeLaLigne(item: Pick<PurchaseItem, "kind" | "state" 
   if (raisons.length > 0) return { etat: "a_verifier", raisons };
   return { etat: item.kind === "computed" ? "calcule" : "dit", raisons: [] };
 }
+
+/**
+ * HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la phrase discrète sous l'article, à la place du badge « À vérifier »
+ * (« ⓘ Estimé sur une cheminée de 1 × 1 m · Modifier »). La dimension retenue d'abord (`hypotheses`), sinon la première
+ * raison de la vérification, dite comme une hypothèse (« Pris par défaut : épaisseur du zinc 0,65 mm »). `cle` : la question
+ * que « Modifier » rouvre, quand il y en a une.
+ */
+export function phraseDHypothese(item: Pick<PurchaseItem, "hypotheses" | "hypotheseCle">, raisons: readonly string[]): { texte: string; cle: string | null } | null {
+  // Une ligne qui sert à plusieurs pièces (les feuilles : cheminée et faîtage) dit chaque part, « Compté pour… » d'abord.
+  const dites = [...(item.hypotheses ?? [])].sort((a, b) => Number(!a.startsWith("Compté")) - Number(!b.startsWith("Compté")));
+  if (dites.length) return { texte: dites.map((d, i) => (i === 0 ? d : d.charAt(0).toLocaleLowerCase("fr-FR") + d.slice(1))).join(" ; "), cle: item.hypotheseCle ?? null };
+  const r = raisons[0];
+  if (!r) return null;
+  const minuscule = (s: string) => s.charAt(0).toLocaleLowerCase("fr-FR") + s.slice(1);
+  const defaut = /^(.+?) : valeur par défaut$/.exec(r);
+  if (defaut) return { texte: `Pris par défaut : ${minuscule(defaut[1]!)}`, cle: null };
+  const modele = /^(.+?) : modèle par défaut$/.exec(r);
+  if (modele) return { texte: `Modèle pris par défaut : ${modele[1]}`, cle: null };
+  const aConfirmer = /^Valeur par défaut à confirmer : (.+)$/.exec(r);
+  if (aConfirmer) return { texte: `Pris par défaut : ${minuscule(aConfirmer[1]!)}`, cle: null };
+  // « Développé 33 cm retenu : à vérifier sur ton pliage » : l'hypothèse se dit seule, « ⓘ » et « Modifier » disent le reste
+  // (faux couvreur G1-r20).
+  return { texte: r.replace(/\s*:\s*à vérifier\b.*$/i, "").trim() || r, cle: null };
+}

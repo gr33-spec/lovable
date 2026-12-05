@@ -32,6 +32,11 @@ export const TOURS_JOUES: Readonly<Record<string, TourJoue>> = {
     ],
     texte: "Compris : 2 pans de 17 m sur 6 m, soit 204 m² de zinc à joint debout. Il me manque quelques infos pour ta commande.",
   },
+  // Une correction (faux couvreur G2, 4 décembre 2026) : le modèle dit vague, le code redit « au lieu de ».
+  "finalement c est 216 m2": {
+    appels: [["modifier_fiche", { modifications: [{ type: "mesure", element: "ia1:1", quantite: "216", unite: "m²" }] }], ["calculer", {}]],
+    texte: "Compris, j'ai recalculé ta couverture.",
+  },
   // Une phrase dite telle quelle : le modèle essaie d'en faire une ligne, le code refuse, il se reprend.
   "il me faut aussi euh un truc pour la cheminee en pierre la couronne": {
     appels: [
