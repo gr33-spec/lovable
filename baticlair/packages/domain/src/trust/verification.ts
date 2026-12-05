@@ -46,8 +46,9 @@ export function verificationDeLaLigne(item: Pick<PurchaseItem, "kind" | "state" 
  * que « Modifier » rouvre, quand il y en a une.
  */
 export function phraseDHypothese(item: Pick<PurchaseItem, "hypotheses" | "hypotheseCle">, raisons: readonly string[]): { texte: string; cle: string | null } | null {
-  const dite = item.hypotheses?.[0];
-  if (dite) return { texte: dite, cle: item.hypotheseCle ?? null };
+  // Une ligne qui sert à plusieurs pièces (les feuilles : cheminée et faîtage) dit chaque part, « Compté pour… » d'abord.
+  const dites = [...(item.hypotheses ?? [])].sort((a, b) => Number(!a.startsWith("Compté")) - Number(!b.startsWith("Compté")));
+  if (dites.length) return { texte: dites.map((d, i) => (i === 0 ? d : d.charAt(0).toLocaleLowerCase("fr-FR") + d.slice(1))).join(" ; "), cle: item.hypotheseCle ?? null };
   const r = raisons[0];
   if (!r) return null;
   const minuscule = (s: string) => s.charAt(0).toLocaleLowerCase("fr-FR") + s.slice(1);

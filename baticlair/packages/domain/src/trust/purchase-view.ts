@@ -545,7 +545,8 @@ function aggregate(
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
       ...(group.some((n) => n.hypothese) ? { hypotheses: [...new Set(group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])))] } : {}),
-      ...(group.find((n) => n.hypotheseCle) ? { hypotheseCle: group.find((n) => n.hypotheseCle)!.hypotheseCle! } : {}),
+      // « Modifier » rouvre la dimension supposée (« Compté pour… ») d'abord, avant celle d'une autre pièce de la ligne.
+      ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); return n ? { hypotheseCle: n.hypotheseCle! } : {}; })()),
       ...(() => {
         const rules = [...group.flatMap((n) => n.toConfirm ?? []), ...lineRules(key, group)].filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
         return rules.length > 0 ? { rules } : {};

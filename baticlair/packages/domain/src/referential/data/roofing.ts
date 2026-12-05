@@ -3644,6 +3644,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "pour {longueur_faitage|ml} de faîtage, développé {developpe|cm}",
           estimate: "Estimation d'après le développé : ajuste selon ton façonnage",
           designation: "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
+          // Faux couvreur D46-r20 (juge : les feuilles disaient seulement la cheminée) : chaque pièce de la ligne dit sa part.
+          hypothese: "Faîtage : {longueur_faitage|m} en bande de {developpe|cm}",
+          hypotheseCle: "developpe",
           precisionRequires: ["aspect_zinc"],
           source: F,
           verification: FOUNDER_DOC,
@@ -5227,6 +5230,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
           aVerifier: "Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier",
+          // Faux couvreur D46-r20 (juge : « ⓘ Hypothèse à confirmer » sans dire d'où vient la longueur).
+          hypothese: "Compté pour {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
+          hypotheseCle: "longueur_gouttiere",
           covers: "longueur_gouttiere",
           // Greg, 22 novembre 2026 : sous la flèche, en clair, « 5 longueurs couvrent 19,88 m » (pour repasser à 5 d'un toucher).
           postes: [

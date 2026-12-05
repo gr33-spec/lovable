@@ -48,6 +48,16 @@ describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", (
     expect(e2.purchase.questions.map((q) => q.question?.key)).not.toContain("param:feuilles_cheminee");
   });
 
+  it("D46-r20 : les feuilles disent chaque pièce (cheminée, puis faîtage) ; la gouttière dit sa longueur", () => {
+    const e = calc(devis({ ...enM(reponsesDuRectangle(def, "4")!), "param:developpe": { value: "330", unit: "mm" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } }));
+    const feuilles = e.purchase.toBuy.find((b) => /^Feuilles zinc/.test(b.label))!;
+    const phrase = phraseDHypothese(feuilles, [])!;
+    expect(phrase.texte, phrase.texte).toMatch(/^Compté pour 2 cheminées de 1 m × 1 m ; faîtage : [\d,]+ m en bande de 33 cm$/);
+    expect(phrase.cle).toBe("param:perimetre_cheminee");
+    const gouttiere = e.purchase.toBuy.find((b) => /^Gouttière/.test(b.label))!;
+    expect(phraseDHypothese(gouttiere, [])?.texte).toMatch(/^Compté pour [\d,]+ m de gouttière, en longueurs de 4 m arrondies au-dessus$/);
+  });
+
   it("le badge « À vérifier » devient une phrase : la dimension retenue d'abord, sinon la raison dite comme une hypothèse", () => {
     expect(phraseDHypothese({ hypotheses: ["Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin"], hypotheseCle: "param:perimetre_cheminee" }, ["Une réponse est attendue"])).toEqual({ texte: "Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin", cle: "param:perimetre_cheminee" });
     expect(phraseDHypothese({}, ["Épaisseur du zinc 0,65 mm : valeur par défaut"])).toEqual({ texte: "Pris par défaut : épaisseur du zinc 0,65 mm", cle: null });
