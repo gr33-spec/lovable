@@ -739,10 +739,10 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // est déjà dit par « Compris : … au lieu de … ».
   const majuscule1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   // D46-r24 (juge : « les ardoises des jouées suivent-elles ? ») : une ligne du devis du même article, que le format ne touche
-  // pas, se dit inchangée.
+  // pas, se dit telle qu'écrite. D46-r25 (juge : « liteaux et crochets suivent » est vague) : leur nouvelle quantité, sans l'avant.
   const teteDe = (c: string) => normalizeText(c.split(/\s+/)[0] ?? "");
   const gardees = format
-    ? purchase.toBuy.filter((b) => b.kind === "direct" && b.quantity && teteDe(b.label) === teteDe(format) && !changes.some((c) => c.startsWith(`${b.label} :`))).map((b) => ` ${b.label} : ${b.quantity} du devis, inchangées.`).join("")
+    ? purchase.toBuy.filter((b) => b.kind === "direct" && b.quantity && teteDe(b.label) === teteDe(format) && !changes.some((c) => c.startsWith(`${b.label} :`))).map((b) => ` ${b.label} : ${b.quantity}, comme écrit au devis.`).join("")
     : "";
   const enUnMot = (c: string) => {
     const m = /^(\S+).*?: \S+?, ([^→]+?) → \S+?, (.+?) \(le format change le nombre au m²\)$/.exec(c);
@@ -760,7 +760,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
     return nb(av!) && unite(av!) === unite(ap) ? `${mot} : ${nb(av!).trim()} → ${ap}` : `${mot} : ${av} → ${ap}`;
   };
   const suivent = format ? changes.filter((c) => c !== format).map(court) : [];
-  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` ${majuscule1(suivent.length > 1 ? `${suivent.slice(0, -1).map((x) => x.split(" : ")[0]).join(", ")} et ${suivent[suivent.length - 1]!.split(" : ")[0]}` : suivent[0]!.split(" : ")[0]!)} suivent.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` Suivent : ${suivent.map((x) => `${x.split(" : ")[0]} ${(x.split("→").pop() ?? "").trim()}`).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;
