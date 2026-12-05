@@ -898,6 +898,12 @@ function computeNeed(
       const value = isPoint(v) ? shown(v.lo) : `${shown(v.lo)} à ${shown(v.hi)}`;
       const prov = provenanceLine(d, sources);
       const note = from?.note ?? d.note;
+      // Hypothèse à vérifier quelle que soit sa valeur (`aVerifier` : la bobine prise sur « Je ne sais pas »).
+      if (d.aVerifier && !from) {
+        provisional = true;
+        const full = `${ref.id}/${work.id}/defaut:${def.key}`;
+        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: `${def.label} : ${value} ${def.unit}${note ? `, ${note}` : ""} : à vérifier` });
+      }
       // Une valeur par défaut qui ne dit rien (« le devis n'en parle pas » : 0 m d'arêtier) n'est ni tracée ni dite en hypothèse.
       if (!def.silentDefault) {
         trace.push({ label: def.label, value, unit: def.unit, ...displayed(def, d.value), ...(def.estimate ? { estimation: true } : {}), from: `Hypothèse${note ? ` : ${note}` : ""} (${prov.from})`, verified: prov.verified, ...(prov.url ? { url: prov.url } : {}), origin: "assumption" });

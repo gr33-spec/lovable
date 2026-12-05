@@ -18100,6 +18100,13 @@
           "id": "porte-solin-abergement",
           "slot": "porte_solin",
           "formula": "arrondi_sup(ml_solin / regle.longueur_bande_2m)",
+          "postes": [
+            {
+              "id": "solin",
+              "libelle": "{= ml_solin} m de solin (périmètre × nombre de cheminées) ÷ 2 m : {= arrondi_sup(ml_solin / regle.longueur_bande_2m)} bandes",
+              "formule": "arrondi_sup(ml_solin / regle.longueur_bande_2m)"
+            }
+          ],
           "unit": "u",
           "core": true,
           "exclusions": "Bande porte-solin au périmètre ; vis et chevilles à part (3 par ml, §7).",
@@ -19193,7 +19200,8 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "VMZINC : 500 dès la zone 3 du NF DTU 40.11, 650 ailleurs (seulement sur « Je ne sais pas »)"
+            "aVerifier": true,
+            "note": "prise faute de réponse (500 en zone 3, en site exposé ou sans exposition dite ; 650 ailleurs)"
           }
         },
         {
@@ -19505,13 +19513,13 @@
         {
           "key": "bobine_littoral",
           "family": "zinc_coil",
-          "label": "Zinc en bobine (bord de mer)",
+          "label": "Zinc en bobine 500 mm",
           "keywords": [
             "bord de mer",
             "littoral"
           ],
           "usual": {
-            "text": "Bord de mer : zinc en bobine largeur 500 mm, commandé au mètre linéaire (VMZINC).",
+            "text": "Zinc en bobine largeur 500 mm, commandé au mètre linéaire (VMZINC).",
             "source": "vmzinc-joint-debout",
             "productId": "bobine-zinc-500"
           },
@@ -19700,7 +19708,7 @@
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
           "version": 1,
-          "note": "Bobine 500 → entraxe 430 mm (VMZINC : zone de vent 3 exposée et 4) ; prise dès la zone 3 du NF DTU 40.11 (décision de Greg, 30 novembre 2026)."
+          "note": "Bobine 500 → entraxe 430 mm (VMZINC). Sur « Je ne sais pas » seulement : prise en zone 3, en site exposé ou sans exposition dite, au sens de la question d'exposition du NF DTU 40.11 (choix prudent de Greg, 5 décembre 2026, à vérifier). VMZINC raisonne en régions de vent NV65 / Eurocode 1 : une autre carte, jamais confondue avec celle du NF DTU 40.11."
         },
         "entraxe_courant": {
           "kind": "installation_condition",
@@ -20331,7 +20339,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "aVerifier": "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
+          "aVerifier": "Pattes comptées au tableau VMZINC 36.2 selon ton rampant et ta largeur de bobine : à vérifier sur un vrai chantier",
           "version": 1
         },
         {
@@ -20352,7 +20360,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "aVerifier": "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
+          "aVerifier": "Pattes comptées au tableau VMZINC 36.2 selon ton rampant et ta largeur de bobine : à vérifier sur un vrai chantier",
           "version": 1
         },
         {

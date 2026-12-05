@@ -654,7 +654,7 @@ const LARGEUR_BOBINE_PARAM: ParamDef = {
   textLabels: ["bobine"],
   textRange: { min: "400", max: "700" },
   bareNumber: true,
-  default: { formula: "si(zone >= regle.zone_littorale, regle.largeur_littoral, regle.largeur_courante)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1, note: "VMZINC : 500 dès la zone 3 du NF DTU 40.11, 650 ailleurs (seulement sur « Je ne sais pas »)" },
+  default: { formula: "si(zone >= regle.zone_littorale, regle.largeur_littoral, regle.largeur_courante)", source: "vmzinc-joint-debout", verification: FOUNDER_DOC, version: 1, aVerifier: true, note: "prise faute de réponse (500 en zone 3, en site exposé ou sans exposition dite ; 650 ailleurs)" },
 };
 /** L'épaisseur du joint debout (Greg, 30 novembre 2026 : « Épaisseur 0,65 ou 0,80 ? ») : demandée ; 0,65 sur « Je ne sais pas ». */
 const EPAISSEUR_JOINT_DEBOUT_PARAM: ParamDef = {
@@ -4698,7 +4698,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       slots: [
         { key: "couverture", family: "standing_seam", label: "Couverture zinc joint debout", measureOnly: true },
         { key: "bobine", family: "zinc_coil", label: "Zinc en bobine", keywords: ["bobine"], usual: { text: "Zinc en bobine largeur 650 mm (naturel ou prépatiné selon le devis), commandé au mètre linéaire.", source: "vmzinc-joint-debout", productId: "bobine-zinc-standard" }, formOf: "couverture" },
-        { key: "bobine_littoral", family: "zinc_coil", label: "Zinc en bobine (bord de mer)", keywords: ["bord de mer", "littoral"], usual: { text: "Bord de mer : zinc en bobine largeur 500 mm, commandé au mètre linéaire (VMZINC).", source: "vmzinc-joint-debout", productId: "bobine-zinc-500" }, formOf: "couverture" },
+        { key: "bobine_littoral", family: "zinc_coil", label: "Zinc en bobine 500 mm", keywords: ["bord de mer", "littoral"], usual: { text: "Zinc en bobine largeur 500 mm, commandé au mètre linéaire (VMZINC).", source: "vmzinc-joint-debout", productId: "bobine-zinc-500" }, formOf: "couverture" },
         { key: "bac", family: "zinc_panel", label: "Bacs joint debout", usual: { text: "Bacs façonnés par le fournisseur à la longueur du rampant.", source: F, productId: "bac-joint-debout-standard" }, formOf: "couverture" },
         // §45.5 : pattes coulissantes, pattes fixes et pointes sont trois lignes (le fournisseur les sert séparément).
         // « pattes en inox fixes et coulissantes » (D-2026-018) : deux articles écrits, deux lignes (§49.1).
@@ -4722,7 +4722,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // (NV65 / Eurocode 1, « zone de vent 3 exposée et 4 »), qui ne sont pas les ZONES ARDOISE du NF DTU 40.11 (annexe B,
         // distance à la côte), celles de la question d'exposition. Décision de Greg : 500 dès la zone 3 du DTU 40.11, en site
         // exposé et si l'exposition n'est pas dite (le plus prudent), 650 ailleurs ; « à vérifier » sur la ligne.
-        largeur_littoral: condition("500", "mm", "vmzinc-joint-debout", FOUNDER_DOC, "Bobine 500 → entraxe 430 mm (VMZINC : zone de vent 3 exposée et 4) ; prise dès la zone 3 du NF DTU 40.11 (décision de Greg, 30 novembre 2026)."),
+        largeur_littoral: condition("500", "mm", "vmzinc-joint-debout", FOUNDER_DOC, "Bobine 500 → entraxe 430 mm (VMZINC). Sur « Je ne sais pas » seulement : prise en zone 3, en site exposé ou sans exposition dite, au sens de la question d'exposition du NF DTU 40.11 (choix prudent de Greg, 5 décembre 2026, à vérifier). VMZINC raisonne en régions de vent NV65 / Eurocode 1 : une autre carte, jamais confondue avec celle du NF DTU 40.11."),
         entraxe_courant: condition("580", "mm", "vmzinc-joint-debout", FOUNDER_DOC),
         entraxe_littoral: condition("430", "mm", "vmzinc-joint-debout", FOUNDER_DOC),
         poids_065: condition("5.5", "kg/m2", "vmzinc-joint-debout", FOUNDER_DOC, "Zinc posé, joints compris, 0,65 mm."),
@@ -4865,7 +4865,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_DOC,
           // Seulement le rampant connu (il se demande pour les bacs) : en attente, elles bloqueraient les questions des autres ouvrages.
           requires: ["longueur_rampant"],
-          aVerifier: "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
+          aVerifier: "Pattes comptées au tableau VMZINC 36.2 selon ton rampant et ta largeur de bobine : à vérifier sur un vrai chantier",
           // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
         },
@@ -4881,7 +4881,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_DOC,
           // Seulement le rampant connu (il se demande pour les bacs) : en attente, elles bloqueraient les questions des autres ouvrages.
           requires: ["longueur_rampant"],
-          aVerifier: "Pattes comptées au tableau VMZINC selon ton rampant et ta largeur de bobine : à vérifier",
+          aVerifier: "Pattes comptées au tableau VMZINC 36.2 selon ton rampant et ta largeur de bobine : à vérifier sur un vrai chantier",
           // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
         },

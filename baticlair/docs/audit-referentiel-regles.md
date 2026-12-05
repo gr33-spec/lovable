@@ -87,7 +87,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Constante | `largeur_etroite` | 500 mm | §7 | couverture-zinc-tasseaux | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
 | Constante | `largeur_feuille` | 1 m | §48.6 | faitage-zinc, noue, aretier, bandes-zinc, bande-porte-solin, bandes-cuivre, abergement-cheminee, cheneau-encaisse | bobineau.test.ts (par §48.6), chantier-test-45-5.test.ts (par §48.6), dernier-recours.test.ts (par §48.6) |
 | Constante | `largeur_le_natte` | 2 m | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
-| Constante | `largeur_littoral` | 500 mm | §7, §36 | couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
+| Constante | `largeur_littoral` | 500 mm | §7, §36 | couverture-zinc-joint-debout | decisions-greg-5-decembre.test.ts |
 | Constante | `largeur_utile` | 1 m | §8 | couverture-bac-acier | referential.test.ts |
 | Constante | `liteau_vendu` | 4 m | §5, §35, §3, §34 | couverture-tuiles-emboitement, couverture-ardoises-crochet | ardoise-cupa.test.ts (par §5, §35, §3, §34), clous-ardoise.test.ts (par §5, §35, §3, §34), couvreur-ardoises-ouvrages-comptes.test.ts (par §5, §35, §3, §34) |
 | Constante | `longueur_bande_2m` | 2 m | §1 | faitage-zinc, noue, aretier, bandes-zinc, bande-porte-solin, bandes-cuivre, abergement-cheminee, couverture-zinc-joint-debout, cheneau-encaisse | chantier-test-45-5.test.ts (par §1), chatieres.test.ts (par §1), dernier-recours.test.ts (par §1) |

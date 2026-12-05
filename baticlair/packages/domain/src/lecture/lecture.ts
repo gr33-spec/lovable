@@ -1425,7 +1425,11 @@ export function ecranDeLecture(input: {
   const avecDoutes = doutesDeLaListe.length === 0 ? complet : { ...complet, questions: [...doutesDeLaListe, ...complet.questions], canValidate: false };
   // La commune vient après l'étape « Suggestions » (Greg, 30 novembre 2026 ; faux couvreur G2) : tant qu'elle attend, pas de commune.
   const sansCommuneAvant = suggestions.length > 0 ? (({ livraison: _l, ...reste }) => reste)(avecDoutes) : avecDoutes;
-  return { plan, validation, roles, view, purchase: parRouleaux(sansCommuneAvant, answers), questions, lignes, sansFourniture, suggestions };
+  // La commune vient TOUJOURS en dernier, tous métiers (Greg, 5 décembre 2026) : une question encore ouverte (le rouleau d'un
+  // article au m²) la fait attendre. Elle ne bloque jamais rien (hors des questions).
+  const avecRouleaux = parRouleaux(sansCommuneAvant, answers);
+  const vue = avecRouleaux.livraison && avecRouleaux.questions.some((q) => q.question) ? (({ livraison: _l, ...reste }) => reste)(avecRouleaux) : avecRouleaux;
+  return { plan, validation, roles, view, purchase: vue, questions, lignes, sansFourniture, suggestions };
 }
 
 /**

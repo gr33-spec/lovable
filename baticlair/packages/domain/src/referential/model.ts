@@ -193,6 +193,11 @@ export interface ParamDefault extends Provenance {
    */
   sur?: true;
   /**
+   * Hypothèse prise faute de choix de l'artisan, toujours « À vérifier » sur sa ligne jusqu'à son « C'est bon », quelle que soit
+   * la valeur (la bobine de 500 ou de 650 sur « Je ne sais pas », Greg, 5 décembre 2026).
+   */
+  aVerifier?: true;
+  /**
    * Le devis nomme la chose sans la préciser (« zinc prépatiné » : quartz ou anthra ?) : l'hypothèse ne vaut plus,
    * on demande (règle du comptoir, §47.8). Mots cherchés dans les lignes de l'ouvrage.
    */
