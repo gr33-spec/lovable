@@ -4417,6 +4417,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "porte-solin-abergement",
           slot: "porte_solin",
           formula: "arrondi_sup(ml_solin / regle.longueur_bande_2m)",
+          // Faux couvreur D46-r13 (5 décembre 2026, juge : « 4 bandes pour 4 m de périmètre ? ») : le calcul se dit sur la ligne.
+          postes: [{ id: "solin", libelle: "{= ml_solin} m de solin (périmètre × nombre de cheminées) ÷ 2 m : {= arrondi_sup(ml_solin / regle.longueur_bande_2m)} bandes", formule: "arrondi_sup(ml_solin / regle.longueur_bande_2m)" }],
           unit: "u",
           core: true,
           exclusions: "Bande porte-solin au périmètre ; vis et chevilles à part (3 par ml, §7).",

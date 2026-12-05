@@ -707,7 +707,10 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   };
   const dejaDit = (c: string) => compris.includes(`« ${c.split(" : ")[0]} »`) || dansLeTexte(c);
   changes.splice(0, changes.length, ...changes.filter((c) => !dejaDit(c)));
-  const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${changes.length > 3 ? ` (et ${changes.length - 3} autre${changes.length > 4 ? "s" : ""})` : ""}.` : "";
+  // Faux couvreur D46-r13 (5 décembre 2026, juge : « (et 1 autre) » ne dit pas quelle ligne a bougé) : au-delà de trois, les
+  // autres lignes sont nommées, sans leurs chiffres.
+  const autres = changes.slice(3).map((c) => c.split(" : ")[0]);
+  const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;
