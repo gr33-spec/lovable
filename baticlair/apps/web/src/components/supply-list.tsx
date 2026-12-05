@@ -44,7 +44,10 @@ export function SupplyList({
   onBrief,
   actionFlottante = null,
   error = null,
+  groupePreciser,
 }: {
+  /** Les lignes du catalogue ACTIF du groupé qui attendent leur référence (Greg, 5 décembre 2026) : seules elles disent « Précise pour l'ajouter au regroupement ». */
+  groupePreciser?: ReadonlySet<string>;
   /** « Modifier avec Mobiiz » (Greg, 5 décembre 2026) : posé dans la barre d'envoi collée en bas, au-dessus des deux boutons ;
    *  toujours visible, il ne recouvre jamais une ligne ni « Ajouter un article ». */
   actionFlottante?: ReactNode;
@@ -157,11 +160,10 @@ export function SupplyList({
   // Les lignes qu'on peut cocher : prêtes (pas orange), avec un article, pas encore parties à part.
   const cochable = (r: ScreenRow) => r.status !== "check" && !nonRegle(r) && Boolean(articleOf(r)) && !selection?.sent.has(articleOf(r)!);
   const selectable = rows.filter(cochable).map((r) => articleOf(r)!);
-  // La bulle de première utilisation : sur la première ligne qui a le détail de son calcul.
-  const bulleSur = rows.find((r) => r.itemKey && items.get(r.itemKey)?.kind === "computed" && (items.get(r.itemKey)?.postes?.length ?? 0) > 0)?.key;
   const rangee = (r: ScreenRow) => (
           <Row
             key={r.key}
+            pourLeGroupe={Boolean(r.itemKey && groupePreciser?.has(r.itemKey))}
             {...(selection && articleOf(r) && selection.sent.has(articleOf(r)!) ? { sentTo: selection.sent.get(articleOf(r)!)! } : {})}
             {...(selecting
               ? {
@@ -182,7 +184,6 @@ export function SupplyList({
                 }
               : {})}
             row={r}
-            bulle={r.key === bulleSur}
             takeoff={takeoff}
             label={labelOf(r)}
             editable={editable}
@@ -721,6 +722,7 @@ function BriefLine({ text, editable, pending, onSave }: { text: string; editable
  */
 function Row({
   row,
+  pourLeGroupe = false,
   takeoff,
   label,
   editable,
@@ -733,16 +735,15 @@ function Row({
   sketchHandlers,
   selectMode,
   sentTo,
-  bulle = false,
   error = null,
 }: {
   error?: ApiError | null;
-  /** La bulle de première utilisation (« Touche la flèche pour voir le calcul »), sur une seule ligne. */
-  bulle?: boolean;
   /** §48.5 : mode sélection, une case à cocher à la place du point ; toucher la ligne la coche. */
   selectMode?: { checked: boolean; disabled: boolean; onToggle: () => void; /** Ce que la case fait (« Proposer au groupé »), « Envoyer à part » sinon. */ label?: string; /** Pourquoi la case est grisée. */ note?: string };
   /** §48.5 : déjà envoyée à part (« Envoyé · fournisseur »), toujours visible dans la liste. */
   sentTo?: string;
+  /** La ligne est du catalogue actif du groupé et attend sa référence. */
+  pourLeGroupe?: boolean;
   row: ScreenRow;
   takeoff: Takeoff;
   label: string;
@@ -762,17 +763,8 @@ function Row({
   /** Le glissement en cours sur le voile d'une ligne ouverte (voir plus bas). */
   const voile = useRef<{ y: number; glisse: boolean } | null>(null);
   // Greg, 22 novembre 2026 : le crayon ouvre une feuille qui monte du bas (la ligne reste à sa place, la page ne défile plus).
-  // La flèche déroule le détail du calcul sous la ligne ; dans la feuille, chaque poste se corrige.
-  const [calcul, setCalcul] = useState(false);
   const [brouillon, setBrouillon] = useState<Record<string, string>>({});
   const [enregistre, setEnregistre] = useState(false);
-  const [bulleVue, setBulleVue] = useState(() => {
-    try {
-      return typeof window === "undefined" || window.localStorage.getItem(BULLE_CALCUL) === "vue";
-    } catch {
-      return true;
-    }
-  });
   const [precising, setPrecising] = useState(false);
   const [dx, setDx] = useState(0);
   // Une ligne orange réglée (« C'est bon », un choix) se referme d'elle-même : le flou derrière elle s'en va avec elle.
@@ -796,7 +788,8 @@ function Row({
   const quantity = raw ? enMetres(raw) : null;
   // Nouveau cap (22 octobre) : une ligne prête mais vague (sans format, origine, choix ou marque) a sa pastille orange et
   // « Précise pour trouver d'autres couvreurs » ; ses questions en boutons. Elle part quand même chez le négoce.
-  const vague = !sentTo && editable && row.status !== "check" && (item?.aPreciserPourGroupe?.length ?? 0) > 0;
+  // Test réel de Greg (5 décembre 2026) : seulement sur une ligne du catalogue ACTIF du département (jamais une naissance).
+  const vague = !sentTo && editable && row.status !== "check" && pourLeGroupe && (item?.aPreciserPourGroupe?.length ?? 0) > 0;
   // Achat groupé par métier (Greg, 27 octobre 2026, point 31) : une ligne préparée depuis le devis ou la photo reste « à
   // vérifier » tant que l'artisan ne l'a ni confirmée ni corrigée et que la liste n'est pas validée.
   // Règle changée (Greg, 22 novembre 2026) : une ligne qui dit « Calculé » ou « Dit par toi » n'est plus « à vérifier » en plus ;
@@ -823,17 +816,6 @@ function Row({
   const modifiee = item?.verification?.etat === "modifie" || (item?.postes?.some((x) => x.modifie) ?? false);
   const point = !dot.ok || origine === "Estimé" ? "bg-mark-warn" : modifiee ? "bg-accent" : "bg-mark-ok";
   const raisons = item?.verification?.etat === "a_verifier" ? item.verification.raisons : [];
-  const voirLeCalcul = () => {
-    setCalcul(!calcul);
-    if (!bulleVue) {
-      setBulleVue(true);
-      try {
-        window.localStorage.setItem(BULLE_CALCUL, "vue");
-      } catch {
-        /* rien : la bulle reviendra */
-      }
-    }
-  };
   const fermer = () => {
     setNaming(false);
     setBrouillon({});
@@ -899,27 +881,14 @@ function Row({
         {/* Le nom entier : c'est ce que le comptoir lit (jamais coupé, il passe à la ligne). Maquette de Greg (22 novembre
             2026) : le nom en gras, la précision dessous, le point et la quantité à droite. */}
         <span className="text-[15px] leading-snug font-bold">{label}</span>
-        {/* La précision (Greg, 1er novembre 2026 : « Rouge vieilli » sous la désignation) : une ligne discrète, coupée
-            proprement sur téléphone, en entier au survol ; c'est celle qui part dans le PDF. */}
-        {item?.precision ? (
-          <span title={item.precision} className="truncate text-[13px] leading-snug text-muted sm:whitespace-normal">
-            {item.precision}
-          </span>
-        ) : null}
-        {/* AUCUNE LIGNE NE DISPARAÎT TOUTE SEULE (Greg, 28 novembre 2026 : « ma liste est passée de 11 à 9 articles ») : une ligne
-            qui réunit plusieurs lignes du devis (les pièces pliées, toutes en feuilles de zinc) le dit, avec leurs noms. */}
-        {item && reunies(item).length > 1 ? <span className="text-[13px] leading-snug text-muted">Réunit : {reunies(item).join(" ; ")}</span> : null}
-        {/* L'ORIGINE DE LA LIGNE (Greg, 16 novembre 2026 : « dit par toi », « calculé » (avec la règle) ou « à vérifier ») :
-            dite seulement quand la liste mêle des lignes écrites et des lignes calculées ; la règle du calcul est la
-            précision au-dessus ; « À vérifier » reste l'étiquette orange de la ligne. */}
-        {item && !sentTo && (dot.ok || modifiee) && origine !== "Estimé" && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? (
-          <span className={`text-[12px] leading-snug ${modifiee ? "font-bold text-accent-text" : "text-muted"}`}>{origine}</span>
-        ) : null}
+        {/* LA LIGNE COMPACTE (Greg, 5 décembre 2026 : « laisse uniquement l'essentiel », « Contre-liteaux 27×40 · 24 m ») : le
+            nom, le point et la quantité ; la précision, l'origine (« Calculé », « Dit par toi »), les lignes réunies, l'hypothèse,
+            le calcul et le − / + sont dans la ligne ouverte (le crayon). Avant : jusqu'à cinq lignes sous chaque article. */}
         {/* Greg, 7 novembre 2026 : la famille est le titre de la section ; un badge seulement quand elle est incertaine. */}
         {row.familleIncertaine ? <span className="self-start rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-bold text-warn">Famille à vérifier</span> : null}
         {sub ? (
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px] leading-snug">
-            <span className={`min-w-0 ${sentTo ? "font-bold text-muted" : "font-bold text-warn"}`}>{sub}</span>
+            <span className={`min-w-0 truncate ${sentTo ? "font-bold text-muted" : "font-bold text-warn"}`}>{sub}</span>
           </span>
         ) : null}
       </span>
@@ -1041,8 +1010,9 @@ function Row({
         ) : (
           <div className="flex min-h-11 w-full min-w-0 items-start gap-2.5">{body}</div>
         )}
-        {hypothese && !open ? (
+        {hypothese && !open && !dot.ok ? (
           <LigneHypothese
+            compacte
             label={label}
             texte={hypothese.texte}
             modifiable={editable}
@@ -1055,7 +1025,7 @@ function Row({
             }}
           />
         ) : null}
-        {hypothese?.cle && modifierHypothese && !open ? (
+        {hypothese?.cle && modifierHypothese && !open && !dot.ok ? (
           <ModifierHypothese
             label={label}
             pending={pending}
@@ -1068,28 +1038,9 @@ function Row({
         ) : null}
         {/* Maquette de Greg (22 novembre 2026) : la ligne garde le nom, la quantité et le crayon ; dessous, en petit, « Voir le
             calcul » (la flèche) et, sur une ligne à vérifier, « Valider » ou « Préciser ». */}
-        {opens && !open && (postes.length > 0 || !dot.ok) ? (
+        {opens && !open && !dot.ok ? (
           <div className="flex flex-wrap items-center gap-2">
             {/* Greg, 22 novembre 2026 : une petite flèche discrète déroule le détail du calcul juste en dessous. */}
-            {postes.length > 0 && !open ? (
-              <span className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={voirLeCalcul}
-                  aria-expanded={calcul}
-                  aria-label={`${calcul ? "Masquer le calcul" : "Voir le calcul"} : ${label}`}
-                  className="pressable inline-flex min-h-11 items-center gap-1 rounded-full pr-2 text-[13px] font-bold text-muted active:bg-ground"
-                >
-                  Voir le calcul
-                  <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${calcul ? "rotate-180" : ""}`} />
-                </button>
-                {bulle && !bulleVue ? (
-                  <span role="note" className="pointer-events-none absolute left-0 bottom-full z-10 mb-1 w-max max-w-[220px] rounded-xl bg-ink px-3 py-2 text-[13px] leading-snug font-semibold text-white shadow-card">
-                    Touche la flèche pour voir le calcul
-                  </span>
-                ) : null}
-              </span>
-            ) : null}
             {/* Greg, 28 octobre 2026 (point 2) : à droite d'une ligne à vérifier, « Valider » (la garde telle quelle) ou
                 « Préciser » (ouvre la question qui reste). Toucher la ligne ouvre la correction. */}
             {!dot.ok && !open ? (
@@ -1112,17 +1063,13 @@ function Row({
           </div>
         ) : null}
       </div>
-      {calcul && !open && postes.length > 0 ? <DetailDuCalcul label={label} postes={postes} raisons={raisons} /> : null}
+
       {/* Greg, 17 novembre 2026 : le nombre de feuilles de zinc est une estimation, il s'ajuste d'un toucher dans la liste,
           sans ouvrir la ligne. Vaut pour toute quantité que la fiche du métier marque comme une estimation. */}
       {/* AJUSTER D'UN TOUCHER (Greg, 28 novembre 2026, tous métiers) : sur CHAQUE ligne, − et + avancent du plus petit
           conditionnement vendu (la boîte, la longueur, la pièce : l'unité de commande de la fiche) ; toucher le nombre permet
           de le taper. Avant : seulement sur les quantités marquées « estimation » (les feuilles de zinc). */}
-      {!open && stepper && item ? (
-        <div className="pb-2 pl-5">
-          <Stepper label={label} value={stepper.value} unit={stepper.unit} pending={pending} onChange={(n) => onEdit(item, { libelle: item.label, quantite: String(n), unite: stepper.unit || null })} />
-        </div>
-      ) : null}
+
       {open ? (
         // Greg, 22 novembre 2026 : la feuille qui monte du bas. « Modifier la quantité », le nom, la quantité et son unité,
         // « Calcul proposé » (chaque poste corrigeable), puis tout ce que la ligne ouverte faisait déjà, et « Enregistrer ».
@@ -1134,6 +1081,26 @@ function Row({
           <span aria-hidden="true" className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full bg-line" />
           <h3 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">{item ? "Modifier la quantité" : "Modifier la ligne"}</h3>
           <p className="-mt-1 text-[16px] leading-snug font-semibold text-muted">{label}</p>
+          {/* Le détail de la ligne compacte (Greg, 5 décembre 2026) : ce qui ne tient plus sur la ligne fermée. */}
+          {item?.precision ? <p className="text-[14px] leading-snug text-muted">{item.precision}</p> : null}
+          {item && reunies(item).length > 1 ? <p className="text-[13px] leading-snug text-muted">Réunit : {reunies(item).join(" ; ")}</p> : null}
+          {item && !sentTo && (dot.ok || modifiee) && origine !== "Estimé" && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? (
+            <p className={`text-[13px] leading-snug ${modifiee ? "font-bold text-accent-text" : "text-muted"}`}>{origine}</p>
+          ) : null}
+          {hypothese ? (
+            <LigneHypothese label={label} texte={hypothese.texte} modifiable={editable && !!hypothese.cle} onModifier={() => setModifierHypothese(!modifierHypothese)} />
+          ) : null}
+          {hypothese?.cle && modifierHypothese ? (
+            <ModifierHypothese
+              label={label}
+              pending={pending}
+              onValider={async (v) => {
+                await handlers.onAnswer(hypothese.cle!, v);
+                setModifierHypothese(false);
+              }}
+              onAnnuler={() => setModifierHypothese(false)}
+            />
+          ) : null}
           {/* Retour du fondateur (2026-10-10) : « quand je clique sur un bouton, rien ne se passe ». Un geste refusé se dit ici. */}
           {error ? <ErrorNotice error={error} /> : null}
           {stepper ? (
@@ -1245,7 +1212,6 @@ function Row({
 /** Ajout proposé par l'appel IA n° 2 : jamais vert d'office, il attend un oui ou un non. */
 const AI_ADDITION = "ia-ajout:";
 /** La bulle « Touche la flèche pour voir le calcul » : vue une fois sur l'appareil, elle ne revient plus. */
-const BULLE_CALCUL = "mobiiz.bulle-calcul";
 
 type Poste = NonNullable<PurchaseItem["postes"]>[number];
 
@@ -1263,33 +1229,6 @@ const uniteLisible = (u: string) => enMetres(u).replace(/^m2$/, "m²").replace(/
 /**
  * Le détail du calcul sous la ligne (Greg, 21 et 22 novembre 2026) : un poste par ligne, en mots simples (« Surface 96 m²
  * × 39,6 au m² », « Perte 5 % »), sa part à droite ; une donnée prise par défaut est dite. Jamais dans le PDF ni l'e-mail.
- */
-function DetailDuCalcul({ label, postes, raisons }: { label: string; postes: readonly Poste[]; raisons: readonly string[] }) {
-  return (
-    <div role="region" aria-label={`Calcul : ${label}`} className="-mt-1 mb-1 ml-4 flex flex-col gap-1 border-l-2 border-line pl-3 text-[13px] leading-snug">
-      <ul className="flex flex-col gap-1">
-        {postes.map((x) => (
-          <li key={x.id} className={`flex items-baseline justify-between gap-3 ${x.info ? "text-muted italic" : ""}`}>
-            <span className="min-w-0">
-              {x.texte}
-              {x.modifie ? <span className="ml-1.5 font-bold text-accent-text">modifié par toi</span> : null}
-            </span>
-            {x.info ? null : <span className="shrink-0 font-bold tabular-nums">{valeurDuPoste(x)}</span>}
-          </li>
-        ))}
-      </ul>
-      {raisons.map((r) => (
-        <p key={r} className="font-semibold text-warn">
-          {r}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-/**
- * « Calcul proposé » dans la feuille (Greg, 22 novembre 2026) : chaque poste qui vient d'une donnée (surface, longueur,
- * nombre) se corrige dans sa case, avec son unité ; « Enregistrer » envoie la donnée corrigée et le total se recalcule.
  */
 function CalculPropose({
   label,
@@ -1577,11 +1516,11 @@ function ReponseDuCatalogue({ question, actif, texte, onChoisir }: { question: s
  * HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : sous l'article, une ligne discrète et élégante, l'icône ⓘ en gris, la phrase
  * de l'hypothèse et « Modifier » (« ⓘ Estimé sur une cheminée de 1 × 1 m · Modifier »). Remplace le badge « À vérifier ».
  */
-function LigneHypothese({ label, texte, modifiable, onModifier }: { label: string; texte: string; modifiable: boolean; onModifier: () => void }) {
+function LigneHypothese({ label, texte, modifiable, onModifier, compacte = false }: { label: string; texte: string; modifiable: boolean; onModifier: () => void; compacte?: boolean }) {
   return (
     <p className="flex min-w-0 items-start gap-1.5 pl-0.5 text-[13px] leading-snug text-muted" data-hypothese>
       <Info size={14} aria-hidden="true" className="mt-[2px] shrink-0 text-muted" />
-      <span className="min-w-0">
+      <span className={`min-w-0 ${compacte ? "line-clamp-1" : ""}`}>
         {texte}
         {modifiable ? (
           <>

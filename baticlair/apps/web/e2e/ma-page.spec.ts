@@ -1054,3 +1054,48 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-3-publie");
 });
+
+test("PARCOURS EN 7 ÉTAPES (retour de Greg sur iPhone, 5 décembre 2026) : « Précédent » revient d'une étape sans rien défaire ; les numéros des étapes déjà vues se touchent ; « Annuler » dit qu'il annule un essai", async ({ page }, info) => {
+  await inscrire(page, `Toits Précédent ${unique()}`);
+  await page.goto("/");
+  const carte = page.getByRole("region", { name: /Fais ton site en 7 étapes/ });
+  await carte.scrollIntoViewIfNeeded();
+  await carte.getByRole("link", { name: "Faire mon site" }).click();
+  const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
+  await expect(guide.getByText("Choisis ton modèle")).toBeVisible();
+  // Étape 1 : pas de « Précédent » ; les étapes pas encore vues sont grisées.
+  await expect(guide.getByRole("button", { name: "Étape 1 : Modèles" })).toHaveAttribute("aria-current", "step");
+  await expect(guide.getByRole("button", { name: "Étape 3 : Photos" })).toBeDisabled();
+  await guide.getByRole("button", { name: "Choisir ce modèle" }).click();
+  // Étape 2 : une palette choisie, puis « Annuler l'essai de couleur » (un essai, pas une étape).
+  const etape = (n: number, nom: string) => expect(guide.getByRole("button", { name: `Étape ${n} : ${nom}` })).toHaveAttribute("aria-current", "step");
+  const reglages = guide.locator("#reglages-parcours-vitrine");
+  await etape(2, "Couleurs");
+  await reglages.getByRole("radiogroup", { name: "Palettes" }).getByRole("radio").nth(2).click();
+  await expect(guide.getByRole("button", { name: "Annuler l'essai de couleur" })).toBeVisible();
+  await expect(guide.getByRole("button", { name: "Annuler", exact: true })).toHaveCount(0);
+  const couleur = async () => ((await api(page, "GET", "/v1/ma-page")).body as { reglages: { couleur: string | null } }).reglages.couleur;
+  await expect.poll(couleur).not.toBeNull();
+  const choisie = await couleur();
+  await guide.getByRole("button", { name: /^Suivant/ }).click();
+  await etape(3, "Photos");
+  await guide.getByRole("button", { name: /^Suivant/ }).click();
+  await etape(4, "Prestations");
+  await page.screenshot({ path: `test-results/${info.project.name}-parcours-precedent.png` });
+  // « Précédent » : l'étape d'avant, rien de défait (le brouillon garde la couleur).
+  await guide.getByRole("button", { name: "Précédent" }).click();
+  await etape(3, "Photos");
+  await guide.getByRole("button", { name: "Précédent" }).click();
+  await etape(2, "Couleurs");
+  expect(await couleur()).toBe(choisie);
+  await expect(guide.getByRole("radiogroup", { name: "Palettes" }).getByRole("radio").nth(2)).toHaveAttribute("aria-checked", "true");
+  // Les numéros : une étape déjà vue se touche (4 : Prestations), une étape pas encore vue reste grisée (5 : Chantiers).
+  await expect(guide.getByRole("button", { name: "Étape 5 : Chantiers" })).toBeDisabled();
+  await guide.getByRole("button", { name: "Étape 4 : Prestations" }).click();
+  await etape(4, "Prestations");
+  await guide.getByRole("button", { name: "Étape 1 : Modèles" }).click();
+  await expect(guide.getByText("Choisis ton modèle")).toBeVisible();
+  await guide.getByRole("button", { name: "Étape 3 : Photos" }).click();
+  await etape(3, "Photos");
+  expect(await couleur()).toBe(choisie);
+});

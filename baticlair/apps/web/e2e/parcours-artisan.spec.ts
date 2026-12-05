@@ -884,7 +884,11 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(list.getByRole("region", { name: "Suggestions" })).toHaveCount(0);
   // Règle changée (Greg, 21 novembre 2026) : la précision des ardoises dit « …, arêtiers, noues, faîtage et égout du devis
   // compris, + 5 % de marge » ; ce n'est pas un article. Avant : la précision ne nommait ni faîtage ni égout.
-  await expect(list.getByText("arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge")).toHaveCount(1);
+  // RÈGLE CHANGÉE (Greg, 5 décembre 2026, la ligne compacte) : cette précision se lit dans la ligne ouverte, plus sous la ligne.
+  await expect(list.getByText("arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge")).toHaveCount(0);
+  await list.getByRole("button", { name: /^Modifier la ligne : Ardoises naturelles/ }).first().click();
+  await expect(page.getByRole("group", { name: /^Ligne ouverte : Ardoises naturelles/ }).getByText(/arêtiers, noues, faîtage et égout du devis compris, \+ 5 % de marge/)).toBeVisible();
+  await page.getByRole("button", { name: /^Fermer la ligne : Ardoises naturelles/ }).first().click();
   await expect(list.getByText(/Écran|Liteaux|Pattes|Faîtage|égout/i).filter({ hasNotText: "arêtiers, noues, faîtage et égout du devis compris" })).toHaveCount(0);
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ }).first()).toBeVisible();
   // §52 : la couverture est relue (référentiel du fondateur) : pas de « Ratios en cours de validation ».
@@ -970,6 +974,14 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   await expect(bar.getByText(`${count} lignes cochées`)).toBeVisible();
   // Retour du fondateur (2026-10-10) : « les fournisseurs cochés par défaut » : on décoche ceux qui ne reçoivent pas.
   const fournisseur = (name: string) => bar.getByRole("checkbox", { name: `Fournisseur : ${name}` });
+  // Test réel de Greg (5 décembre 2026) : le panneau reste petit (la liste se coche au-dessus) ; les négoces se déplient.
+  await expect(bar.getByRole("checkbox")).toHaveCount(0);
+  const ouvrirNegoces = async () => {
+    const b = bar.getByRole("button", { name: /^\d+ négoces?$/ });
+    if ((await b.getAttribute("aria-expanded")) !== "true") await b.click();
+  };
+  await ouvrirNegoces();
+  await expect(bar.getByText("Jusqu'à 5 négoces par demande.")).toBeVisible();
   await expect(fournisseur("Point.P")).toBeChecked();
   await expect(fournisseur("Tuiles & Co")).toBeChecked();
   // Deux lignes, vers Point.P.
@@ -988,6 +1000,7 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   // « Envoyer le reste » : seules les lignes pas encore envoyées sont cochées ; Point.P, qui a déjà sa part, ne l'est plus.
   await reparti.getByRole("button", { name: /^Envoyer le reste/ }).click();
   await expect(bar.getByText(`${count - 2} ligne${count - 2 > 1 ? "s" : ""} cochée${count - 2 > 1 ? "s" : ""}`)).toBeVisible();
+  await ouvrirNegoces();
   await expect(fournisseur("Point.P")).not.toBeChecked();
   await expect(fournisseur("Tuiles & Co")).toBeChecked();
   for (let i = 0; i < count; i++) if (i !== 2) await ready.nth(i).uncheck();
@@ -998,6 +1011,7 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
 
   // « Je dois aussi pouvoir en ajouter » : un fournisseur qui n'est pas au carnet s'ajoute ici, sans quitter la liste.
   await list.getByRole("button", { name: "Envoyer une partie" }).click();
+  await ouvrirNegoces();
   await bar.getByRole("button", { name: "Ajouter un fournisseur" }).click();
   await bar.getByLabel("Nom du fournisseur").fill("Négoce Test");
   await bar.getByLabel("E-mail du fournisseur").fill("devis@example.com");
@@ -1014,7 +1028,7 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   await expect(list.getByRole("button", { name: "Voir la demande envoyée" })).toHaveCount(0);
 });
 
-test("la flèche du calcul (Greg, 21 et 22 novembre 2026) : elle déroule les postes sous la ligne ; le crayon ouvre « Modifier la quantité », un poste corrigé recalcule la ligne", async ({ page }) => {
+test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quantité ; le calcul, l'origine et le − / + dans la ligne ouverte, un poste corrigé recalcule la ligne", async ({ page }) => {
   await continuerQuandLesSuggestionsSOuvrent(page);
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
@@ -1022,24 +1036,22 @@ test("la flèche du calcul (Greg, 21 et 22 novembre 2026) : elle déroule les po
   await passQuestions(page);
   await openList(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
-  const fleche = list.getByRole("button", { name: /^Voir le calcul : Ardoise/ }).first();
-  await expect(fleche).toBeVisible();
-  const nom = (await fleche.getAttribute("aria-label"))!.replace(/^Voir le calcul : /, "");
-  // La bulle de première utilisation, une seule fois.
-  await expect(list.getByText("Touche la flèche pour voir le calcul")).toHaveCount(1);
-  await fleche.click();
-  const detail = list.getByRole("region", { name: `Calcul : ${nom}` });
-  await expect(detail.getByText(/^Surface /)).toBeVisible();
-  await expect(detail.getByText(/^Perte \d+ %/)).toBeVisible();
+  // ANCIEN SUPPRIMÉ : sous la ligne fermée, plus de « Voir le calcul », de bulle, de « Calculé » ni de − / +.
+  await expect(list.getByRole("button", { name: /^Voir le calcul : / })).toHaveCount(0);
   await expect(list.getByText("Touche la flèche pour voir le calcul")).toHaveCount(0);
-  await list.getByRole("button", { name: `Masquer le calcul : ${nom}` }).click();
-  await expect(detail).toHaveCount(0);
-  // Le crayon : la feuille du bas, le nom, la quantité, « Calcul proposé », « Enregistrer ».
+  await expect(list.getByText("Calculé", { exact: true })).toHaveCount(0);
+  const crayon = list.getByRole("button", { name: /^Modifier la ligne : Ardoise/ }).first();
+  const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
   const ligne = list.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Modifier la ligne : ${nom}` }) });
+  // Compacte : une ligne verte tient en peu de hauteur (nom, quantité, crayon).
+  expect((await ligne.boundingBox())!.height).toBeLessThan(120);
   const avant = await ligne.innerText();
-  await page.getByRole("button", { name: `Modifier la ligne : ${nom}` }).click();
+  // Le crayon : la feuille du bas, le nom, l'origine, la quantité (− / +), « Calcul proposé », « Enregistrer ».
+  await crayon.click();
   const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
   await expect(feuille.getByRole("heading", { name: "Modifier la quantité" })).toBeVisible();
+  // La précision du calcul, sous le nom, dans la ligne ouverte.
+  await expect(feuille.getByText(/ardoises\/m²/).first()).toBeVisible();
   await expect(feuille.getByRole("heading", { name: "Calcul proposé" })).toBeVisible();
   const surface = feuille.getByRole("textbox", { name: /^Corriger : Surface/ });
   await surface.fill("50");
@@ -1047,11 +1059,10 @@ test("la flèche du calcul (Greg, 21 et 22 novembre 2026) : elle déroule les po
   await expect(feuille).toHaveCount(0);
   await settle(page);
   await expect.poll(() => ligne.innerText()).not.toBe(avant);
-  // Règle changée (Greg, 28 novembre 2026) : une ligne modifiée par l'artisan dit « Dit par toi » (avant : « Modifié par toi »).
-  await expect(ligne.getByText("Dit par toi")).toBeVisible();
-  await list.getByRole("button", { name: `Voir le calcul : ${nom}` }).click();
-  await expect(detail.getByText(/^Surface 50 m²/)).toBeVisible();
-  await expect(detail.getByText("modifié par toi")).toBeVisible();
+  // Règle changée (Greg, 28 novembre 2026) : une ligne modifiée par l'artisan dit « Dit par toi », dans la ligne ouverte.
+  await page.getByRole("button", { name: `Modifier la ligne : ${nom}` }).click();
+  await expect(feuille.getByText("Dit par toi")).toBeVisible();
+  await expect(feuille.getByRole("textbox", { name: /^Corriger : Surface/ })).toHaveValue(/^50/);
 });
 
 test("§49.8 : sur chaque ligne, un ✓ pour valider sans l'ouvrir, et un crayon pour la modifier", async ({ page }) => {
@@ -1408,21 +1419,22 @@ test("zinguerie : une seule question de pliage pour le devis, une pièce se chan
   expect((await bar.boundingBox())!.height).toBeLessThan(64);
 });
 
-test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans la liste, sans ouvrir la ligne", async ({ page }) => {
-  // Greg, 17 novembre 2026 : « feuille de 2 × 1 m, chutes non réutilisées : c'est une estimation, le nombre de feuilles doit
-  // s'ajuster d'un toucher dans la liste ». Avant : il fallait ouvrir la ligne pour trouver « − / + ».
+test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans la ligne ouverte", async ({ page }) => {
+  // Greg, 17 novembre 2026 : « c'est une estimation, le nombre de feuilles doit s'ajuster d'un toucher ». RÈGLE CHANGÉE (Greg,
+  // 5 décembre 2026, la ligne compacte) : le « − / + » est dans la ligne ouverte (le crayon) ; avant, sous chaque ligne fermée.
   await signUp(page);
   await createProject(page, "Toiture Le Goff", "M. Le Goff", "4 rue du Port, Paimpol");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-zinguerie.pdf"));
   await passQuestions(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(list).toBeVisible({ timeout: 60_000 });
-  // Sur la ligne fermée des feuilles : « − », le nombre, « + ». Règle changée (Greg, 28 novembre 2026) : toutes les lignes ont
-  // leur « − / + » (le pas : le plus petit conditionnement vendu) ; avant, seulement les quantités « estimation ».
-  const reglage = list.getByRole("group", { name: /^Quantité : Feuilles/ }).first();
+  // Ligne fermée : plus de « − / + ».
+  await expect(list.getByRole("group", { name: /^Quantité : / })).toHaveCount(0);
+  const crayon = list.getByRole("button", { name: /^Modifier la ligne : Feuilles/ }).first();
+  const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
+  await crayon.click();
+  const reglage = page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByRole("group", { name: /^Quantité : Feuilles/ });
   await expect(reglage).toBeVisible();
-  await expect(list.getByRole("group", { name: /^Ligne ouverte/ })).toHaveCount(0);
-  expect(await list.getByRole("group", { name: /^Quantité : / }).count()).toBeGreaterThan(await list.getByRole("group", { name: /^Quantité : Feuilles/ }).count());
   const nombre = reglage.locator("[aria-live]");
   const avant = Number((await nombre.innerText()).trim());
   expect(avant).toBeGreaterThan(0);
@@ -1432,7 +1444,8 @@ test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans l
   await expect(nombre).toHaveText(String(avant + 1));
   expect((await garde).status()).toBeLessThan(300);
   await page.reload();
-  await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("group", { name: /^Quantité : Feuilles/ }).first().locator("[aria-live]")).toHaveText(String(avant + 1), { timeout: 30_000 });
+  await page.getByRole("region", { name: "Liste des fournitures" }).getByRole("button", { name: `Modifier la ligne : ${nom}` }).click();
+  await expect(page.getByRole("group", { name: `Ligne ouverte : ${nom}` }).getByRole("group", { name: /^Quantité : Feuilles/ }).locator("[aria-live]")).toHaveText(String(avant + 1), { timeout: 30_000 });
 });
 
 test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cases APRÈS les questions, juste avant le quantitatif ; coché, l'article entre dans la liste ; le reste n'existe pas", async ({ page }) => {
@@ -2502,16 +2515,10 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await expect(liste.getByRole("button", { name: /^Modifier : / })).toHaveCount(5);
   await expect(liste.getByText(/1[\s\u00a0\u202f]?250/).filter({ visible: true }).first()).toBeVisible();
 
-  // Nouveau cap (22 octobre) : une ligne vague a sa pastille orange, « Précise pour l'ajouter au regroupement », et sa
-  // question en boutons ; la réponse s'écrit dans la désignation et la pastille passe au vert. Le liteau est déjà précis.
-  await expect(liste.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(4);
-  await liste.getByRole("button", { name: "Modifier : Tuile romane canal rouge" }).click();
-  const tuile = page.getByRole("group", { name: "Préciser : Tuile romane canal rouge" });
-  await expect(tuile.getByRole("group", { name: "Marque ?" })).toBeVisible();
-  await tuile.getByRole("button", { name: "Edilians", exact: true }).click();
-  await expect(liste.getByRole("button", { name: /^(Modifier|Fermer) : Tuile romane canal rouge Edilians/ })).toBeVisible();
-  await closeOpenLine(page);
-  await expect(liste.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(3);
+  // RÈGLE CHANGÉE (test réel de Greg, 5 décembre 2026) : avant, toute ligne vague portait « Précise pour l'ajouter au
+  // regroupement » ; maintenant seulement une ligne du catalogue ACTIF du groupé dans le département (aucun ici).
+  await expect(liste.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Préciser : Tuile romane canal rouge" })).toHaveCount(0);
   await expect(liste.getByRole("button", { name: /Liteau sapin 27x38/ }).first()).toBeVisible();
   // Nouveau cap (22 octobre) : le suivi façon colis, en haut du chantier.
   const suivi = page.getByRole("region", { name: "Suivi du chantier" });
@@ -3170,10 +3177,10 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   await expect(page.getByText(/Ardoise naturelle 32×22/).first()).toBeVisible();
   await expect(page.getByText(/Faîtière ventilée terre cuite, modèle ancien/).first()).toBeVisible();
   expect(precisions.some((b) => b.includes('"preciser"') && b.includes("Rouge vieilli"))).toBe(true);
-  // La précision se lit sous la désignation (Greg, 1er novembre 2026) et se modifie depuis la ligne ouverte.
-  const carte = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^(Modifier|Fermer) : Faîtière ventilée terre cuite, modèle ancien$/ }) });
-  await expect(carte.getByText("Rouge vieilli", { exact: true })).toBeVisible();
+  // La précision se lit et se modifie dans la ligne ouverte (liste compacte, Greg, 5 décembre 2026 : la ligne fermée n'a que l'essentiel).
   await page.getByRole("button", { name: "Modifier la ligne : Faîtière ventilée terre cuite, modèle ancien" }).click();
+  const carte = page.getByRole("group", { name: "Ligne ouverte : Faîtière ventilée terre cuite, modèle ancien" });
+  await expect(carte.getByText("Rouge vieilli", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Modifier la précision : Faîtière ventilée terre cuite, modèle ancien" }).click();
   await page.getByLabel("Précision : Faîtière ventilée terre cuite, modèle ancien").fill("Rouge vieilli, modèle Beauvoise");
   await page.getByLabel("Précision : Faîtière ventilée terre cuite, modèle ancien").press("Enter");

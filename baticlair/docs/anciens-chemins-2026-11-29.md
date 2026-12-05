@@ -189,3 +189,17 @@ le toit en « compliqué » → jamais seul.
 À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,
 tâches planifiées, admin), le prouver dans le compte rendu par une liste « Ancien supprimé », et un test vérifie que
 l'ancien n'est plus accessible.
+
+## Groupé depuis la liste (5 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Précise pour l'ajouter au regroupement » et ses questions sur toute ligne vague (naissances, tuiles, écran…) | `supply-list.tsx` (`vague`) | seulement si `groupePreciser` contient la ligne ; e2e « groupé depuis la liste » (0 sur l'écran) et `parcours-artisan` (0 sans catalogue actif) |
+
+## La liste compacte (5 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Sous la ligne fermée : précision, « Calculé » / « Dit par toi », « Réunit », hypothèse d'une ligne verte, « Voir le calcul » et sa bulle, le « − / + » | `supply-list.tsx` (`DetailDuCalcul`, `BULLE_CALCUL`, stepper de la ligne fermée supprimés) | e2e « la ligne compacte » (0 « Voir le calcul », 0 « Calculé », 0 « − / + » sur la ligne fermée) |
+| Tout le carnet coché d'office dans « Envoyer une partie », panneau des négoces toujours déplié | `selection-send.tsx` | e2e « Envoyer une partie (test réel de Greg…) » |
+| Le bouton « Annuler » seul du parcours en 7 étapes (confondu avec un retour), et « Étape N sur 7 » en texte seul | `parcours-vitrine.tsx` | libellés « Annuler l'essai de couleur » / « Revenir au modèle d'avant » ; e2e « PARCOURS EN 7 ÉTAPES » (0 bouton « Annuler » seul) |

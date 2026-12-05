@@ -15,7 +15,7 @@ export type EtapeVitrine = (typeof ETAPES_VITRINE)[number][0];
 const bouton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold sm:px-3 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2";
 const primaire = `${bouton} bg-[#FED206] text-[#17150F]`;
 
-export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onEtape, onModele, onAnnuler, onPublier, onRetour }: {
+export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onEtape, onModele, onAnnuler, libelleAnnuler = "Annuler l'essai", onPublier, onRetour }: {
   etape: EtapeVitrine;
   contenu: ContenuPage;
   modeles: readonly { id: string; nom: string }[];
@@ -24,6 +24,8 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
   onEtape: (etape: EtapeVitrine) => void;
   onModele: (id: string) => void;
   onAnnuler: (() => void) | null;
+  /** « Annuler » défait le dernier essai (modèle, couleur), jamais une étape : son libellé le dit. */
+  libelleAnnuler?: string;
   onPublier: () => void;
   onRetour: () => void;
 }) {
@@ -39,6 +41,10 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
   const position = Math.max(0, ETAPES_VITRINE.findIndex(([id]) => id === etape));
   const rubrique = ETAPES_VITRINE[position]![1];
   const suivante = ETAPES_VITRINE[position + 1];
+  const precedente = position > 0 ? ETAPES_VITRINE[position - 1] : undefined;
+  // Les étapes déjà vues (retour de Greg sur iPhone, 5 décembre 2026) : leurs numéros se touchent pour y revenir.
+  const [plusLoin, setPlusLoin] = useState(position);
+  if (position > plusLoin) setPlusLoin(position);
   const [largeur, setLargeur] = useState(0);
   const modele = modeles[index];
   const choix = etape === "modeles" && !!modele;
@@ -85,6 +91,26 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
     if (cible) cible.scrollIntoView({ block: "start" });
     else cadre.current?.scrollTo({ top: 0 });
   }
+
+  // Les numéros 1 à 7 : l'étape en cours marquée, une étape déjà vue se touche, une étape pas encore vue est grisée.
+  const numeros = (
+    <ol aria-label="Étapes" className="flex items-center gap-1">
+      {ETAPES_VITRINE.map(([id, label], i) => (
+        <li key={id}>
+          <button
+            type="button"
+            aria-label={`Étape ${i + 1} : ${label}`}
+            aria-current={i === position ? "step" : undefined}
+            disabled={i > plusLoin || i === position}
+            onClick={() => changerEtape(id)}
+            className={`grid size-8 place-items-center rounded-full text-[13px] font-extrabold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 ${i === position ? "bg-[#FED206] text-[#17150F]" : i <= plusLoin ? "border border-line bg-surface text-ink" : "text-muted opacity-50"}`}
+          >
+            {i + 1}
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
 
   const selecteur = (
     <label className="text-sm font-bold">
@@ -172,10 +198,21 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
             <div id="reglages-parcours-vitrine" hidden={replie} className="min-h-0 overflow-y-auto overscroll-contain px-3 py-2">
               <div key={etape} className="grid gap-3 motion-safe:animate-rise">{panneaux[etape as Exclude<EtapeVitrine, "modeles">]}</div>
             </div>
-            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-t border-line px-3 py-1.5">
-              <span className="text-xs font-semibold text-muted">Étape {position + 1} sur 7</span>
-              {onAnnuler ? <button type="button" className={bouton} onClick={onAnnuler}>Annuler</button> : null}
-              {suivante ? <button type="button" className={primaire} onClick={() => changerEtape(suivante[0])}>Suivant <ArrowRight size={16} aria-hidden="true" /></button> : <button type="button" className={primaire} onClick={onPublier}>Publier</button>}
+            <footer className="flex shrink-0 flex-col gap-1.5 border-t border-line px-3 py-1.5">
+              <div className="flex items-center justify-between gap-2">
+                {numeros}
+                <span className="sr-only">Étape {position + 1} sur 7</span>
+              </div>
+              <div className="flex items-center justify-between gap-1">
+                {/* « Précédent » revient à l'étape d'avant sans rien défaire : le brouillon reste tel quel. */}
+                {precedente ? (
+                  <button type="button" className={`${bouton} border border-line`} onClick={() => changerEtape(precedente[0])}>
+                    <ArrowLeft size={16} aria-hidden="true" /> Précédent
+                  </button>
+                ) : <span />}
+                {onAnnuler ? <button type="button" className={`${bouton} text-muted underline underline-offset-2`} onClick={onAnnuler}>{libelleAnnuler}</button> : null}
+                {suivante ? <button type="button" className={primaire} onClick={() => changerEtape(suivante[0])}>Suivant <ArrowRight size={16} aria-hidden="true" /></button> : <button type="button" className={primaire} onClick={onPublier}>Publier</button>}
+              </div>
             </footer>
             <div className="px-3">{statut}</div>
           </section>
@@ -189,7 +226,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
             <p className="text-xs text-muted">{modele.nom} · Modèle {index + 1} sur {modeles.length} · Étape 1 sur 7</p>
           </div>
           <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle suivant" onClick={() => defiler(1)} disabled={index === modeles.length - 1}><ArrowRight size={18} aria-hidden="true" /></button>
-          <div className="col-span-3 flex justify-center">{selecteur}</div>
+          <div className="col-span-3 flex flex-wrap items-center justify-center gap-2">{numeros}{selecteur}</div>
           <button type="button" className={`${primaire} col-span-3 mx-auto w-full max-w-lg`} onClick={() => { onModele(modele.id); changerEtape("couleurs"); }}>Choisir ce modèle</button>
         </footer>
       ) : null}

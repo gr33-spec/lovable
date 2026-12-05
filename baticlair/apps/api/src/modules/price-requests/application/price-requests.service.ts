@@ -538,7 +538,9 @@ export class PriceRequestsService {
     const takeoff = await this.requests.validatedTakeoff(tenant, projectId, { anyStatus: true });
     if (!takeoff) throw validationFailed("Validate the materials list first", { reason: "takeoff_not_validated" });
     const purchase = (await this.reviewedTakeoff(tenant, takeoff.id)).purchase;
-    const aTrier = purchase.toBuy.filter((b) => !selection || selection.has(b.key));
+    // Greg, 5 décembre 2026 : une ligne déjà mise au groupé ne part pas chez les négoces ; le reste, oui.
+    const tenues = await this.lignesTenues(tenant, projectId);
+    const aTrier = purchase.toBuy.filter((b) => (!selection || selection.has(b.key)) && !tenues.has(b.key));
     // Un article pris au catalogue prend le métier de son catalogue (jamais deviné) ; sinon, ses mots, puis le métier de la liste.
     const duCatalogue = await this.metiersDuCatalogue(aTrier.map((b) => b.label)).catch(() => new Map<string, string>());
     const lignes = aTrier.map((b) => ({ cle: b.key, libelle: b.label, specialite: specialiteDeLaLigne(b.label, takeoff.trade, duCatalogue.get(b.label) ?? null) }));
@@ -765,6 +767,12 @@ export class PriceRequestsService {
   private verrouCircuit: <T>(tenant: TenantContext, projectId: string, keys: string[] | null, engager: () => Promise<T>) => Promise<T> = (_t, _p, _k, engager) => engager();
   brancherVerrouCircuit(f: <T>(tenant: TenantContext, projectId: string, keys: string[] | null, engager: () => Promise<T>) => Promise<T>): void {
     this.verrouCircuit = f;
+  }
+
+  /** Les lignes déjà dans un achat groupé : « Qui reçoit quoi » ne les trie pas (branché par le module ; sans lui, aucune). */
+  private lignesTenues: (tenant: TenantContext, projectId: string) => Promise<Set<string>> = async () => new Set();
+  brancherLignesTenues(f: (tenant: TenantContext, projectId: string) => Promise<Set<string>>): void {
+    this.lignesTenues = f;
   }
 
   /** Achats groupés V1 : une ligne tenue par un achat groupé ne part pas en demande individuelle (branché par le module). */

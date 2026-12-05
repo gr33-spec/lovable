@@ -50,6 +50,18 @@ export async function faitsDesLignes(prisma: Prisma, companyId: string, projectI
  * de ses lignes n'est tenue par un besoin d'achat groupé actif ; sinon un refus qui nomme les lignes (jamais en silence).
  * `keys` null = toute la liste.
  */
+/**
+ * Les lignes d'un chantier tenues par un achat groupé (Greg, 5 décembre 2026) : « Oui, les ajouter » au clic sur
+ * « Demander les prix » met ces lignes au groupé ; le reste part chez les négoces, sans elles.
+ */
+export async function lignesTenuesParUnGroupe(prisma: Pick<PrismaService, "besoinGroupeV1">, companyId: string, projectId: string): Promise<Set<string>> {
+  const tenues = await prisma.besoinGroupeV1.findMany({
+    where: { companyId, projectId, articleKey: { not: null }, statut: { not: "retire" }, achat: { statut: { not: "annule" } } },
+    select: { articleKey: true },
+  });
+  return new Set(tenues.map((t) => t.articleKey!).filter(Boolean));
+}
+
 export async function gardeDemandeIndividuelle(prisma: Pick<PrismaService, "besoinGroupeV1">, companyId: string, projectId: string, keys: string[] | null): Promise<void> {
   const tenues = await prisma.besoinGroupeV1.findMany({
     where: { companyId, projectId, articleKey: keys ? { in: keys } : { not: null }, statut: { not: "retire" }, achat: { statut: { not: "annule" } } },

@@ -478,6 +478,87 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   expect(lignes.body.lignes.filter((l) => l.texte === "Déjà dans un achat groupé")).toHaveLength(2);
 });
 
+test("groupé depuis la liste (test réel de Greg, 5 décembre 2026) : « Précise… » seulement sur le catalogue actif ; « Demander les prix » propose le groupé ; « Oui » groupe, le reste part aux négoces ; « Non » envoie tout", async ({ page }) => {
+  test.setTimeout(300_000);
+  await inscrire(page);
+  for (const n of [1, 2]) expect((await apiJson(page, "POST", "/v1/suppliers", { name: `Négoce ${n}`, email: `negoce-${n}-${unique()}@example.fr`, specialites: [] })).status).toBe(201);
+  /** Une liste tapée (ardoises et volige du catalogue, une ardoise à préciser, un écran que le groupé ne prend pas), ouverte. */
+  const ouvrirListe = async () => {
+    const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
+      lignes: [
+        { libelle: "Ardoise naturelle 32x22 Espagne 1er choix", quantite: "2624", unite: "pièces" },
+        { libelle: "Volige 18x200", quantite: "40", unite: "m²" },
+        { libelle: "Ardoise naturelle 35x25 Espagne", quantite: "300", unite: "pièces" },
+        { libelle: "Écran sous-toiture", quantite: "2", unite: "rouleaux" },
+        { libelle: "Crochets inox 100 mm", quantite: "950", unite: "u" },
+      ],
+    });
+    expect(q.status).toBe(201);
+    let courant = (await apiJson<{ questions: { id: string; boutons: { valeur: string }[] }[] }>(page, "GET", `/v1/quantitatifs/${q.body.id}`)).body;
+    for (let i = 0; i < 15 && courant.questions.length > 0; i++) {
+      const question = courant.questions[0]!;
+      courant = (await apiJson<typeof courant>(page, "POST", `/v1/quantitatifs/${q.body.id}/reponses`, { reponses: [{ question: question.id, valeur: question.boutons[0]?.valeur ?? "ok" }] })).body;
+    }
+    await page.goto(`/chantiers/${q.body.projetId}`);
+    // L'étape « Suggestions » : rien de coché (la liste reste celle tapée).
+    const suggestions = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+    await expect(suggestions.or(page.getByRole("button", { name: "Demander les prix à mes négoces" })).first()).toBeVisible();
+    if (await suggestions.isVisible()) await suggestions.getByRole("button", { name: "Continuer", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeVisible();
+    return q.body;
+  };
+
+  // Liste 1 : « Non, tout demander à mes négoces » : la demande de prix s'ouvre, rien n'est groupé.
+  await ouvrirListe();
+  // Défaut 1 : « Précise pour l'ajouter au regroupement » seulement sur l'ardoise du catalogue actif qui attend son choix ;
+  // jamais sur l'écran sous-toiture, que le groupé ne prend pas.
+  await expect(page.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(1);
+  await expect(page.locator('[id^="ligne-"]').filter({ hasText: /Écran sous-toiture/ }).getByText("Précise pour l'ajouter au regroupement")).toHaveCount(0);
+  await capture(page, "30-liste-precise-catalogue-actif");
+  // Défaut 2 : « Demander les prix » propose d'abord le groupé (ardoises et volige), avec la date de la session.
+  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  const proposition = page.getByRole("dialog", { name: "Achat groupé" });
+  await expect(proposition.getByText(/^Tes ardoises et ta volige peuvent partir dans l'achat groupé du \d{1,2} \S+\. Tu les ajoutes \?$/)).toBeVisible();
+  await capture(page, "31-proposition-groupe");
+  await proposition.getByRole("button", { name: "Non, tout demander à mes négoces" }).click();
+  await expect(proposition).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "À qui j'envoie la liste ?" })).toBeVisible();
+  expect((await apiJson<{ enCours: unknown[] }>(page, "GET", "/v1/ag/besoins")).body.enCours).toHaveLength(0);
+
+  // Liste 2 : « Oui, les ajouter » : les deux lignes arrivent cochées, à « Vérifie et valide ».
+  const q = await ouvrirListe();
+  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  await page.getByRole("dialog", { name: "Achat groupé" }).getByRole("button", { name: "Oui, les ajouter" }).click();
+  await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Besoins à confirmer" }).getByRole("listitem")).toHaveCount(2);
+  await page.getByText("Livraison sur chantier").click();
+  await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
+  await page.getByLabel("Lieu de livraison (privé)").blur();
+  await expect(page.getByText(/^(Rejoint un achat groupé ouvert|Entre dans la session de ton département)$/)).toHaveCount(2);
+  await page.getByText("Ton entreprise").waitFor();
+  await page.getByText("Dirigeant", { exact: true }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("checkbox", { name: /Je confirme qu'il s'agit de besoins réels de mon entreprise/ }).check();
+  await page.getByRole("button", { name: "Publier mes 2 articles" }).click();
+  // Retour au chantier : la demande de prix du reste s'ouvre d'elle-même ; le groupé tient les deux lignes.
+  await expect(page).toHaveURL(new RegExp(`/chantiers/${q.projetId}$`));
+  await expect(page.getByRole("heading", { name: "À qui j'envoie la liste ?" })).toBeVisible();
+  await capture(page, "32-reste-aux-negoces");
+  expect((await apiJson<{ enCours: unknown[] }>(page, "GET", "/v1/ag/besoins")).body.enCours).toHaveLength(2);
+  // Le tri « Qui reçoit quoi » ne prend que le reste : jamais les ardoises ni la volige déjà au groupé.
+  const negoces = (await apiJson<{ items?: { id: string }[] } | { id: string }[]>(page, "GET", "/v1/suppliers")).body;
+  const ids = (Array.isArray(negoces) ? negoces : (negoces.items ?? [])).map((n) => n.id);
+  const tri = await apiJson<{ groupes: { lignes: string[] }[] }>(page, "POST", `/v1/projects/${q.projetId}/price-requests/repartition`, { supplierIds: ids });
+  expect(tri.status).toBe(200);
+  const lignes = tri.body.groupes.flatMap((g) => g.lignes).join(" | ");
+  expect(lignes).not.toMatch(/32 ?[x×] ?22|Volige/);
+  expect(lignes).toMatch(/Crochets/);
+  // Plus rien à proposer : les deux lignes sont déjà au groupé.
+  const apres = await apiJson<{ lignes: { opportunite?: string | null; mention: string }[] }>(page, "GET", `/v1/ag/projects/${q.projetId}/lignes`);
+  expect(apres.body.lignes.filter((l) => l.mention === "deja_groupe")).toHaveLength(2);
+  expect(apres.body.lignes.filter((l) => l.opportunite === "rejoindre" || l.opportunite === "proposer")).toHaveLength(0);
+});
+
 test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste cochable, la question est posée, « Non » ne change rien, « Oui » l'ajoute au besoin groupé", async ({ page }) => {
   test.setTimeout(180_000);
   await inscrire(page);
