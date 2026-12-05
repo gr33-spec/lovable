@@ -20371,7 +20371,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "aVerifier": "Pattes comptées au tableau VMZINC 36.2 selon ton rampant et ta largeur de bobine : à vérifier sur un vrai chantier",
+          "aVerifier": "Pattes comptées selon ton rampant et ta largeur de bobine, d'après le fabricant : à vérifier sur un vrai chantier",
           "version": 1
         },
         {
@@ -20392,7 +20392,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "aVerifier": "Pattes comptées au tableau VMZINC 36.2 selon ton rampant et ta largeur de bobine : à vérifier sur un vrai chantier",
+          "aVerifier": "Pattes comptées selon ton rampant et ta largeur de bobine, d'après le fabricant : à vérifier sur un vrai chantier",
           "version": 1
         },
         {
@@ -20432,7 +20432,7 @@
             "verifiedAt": "2026-12-05",
             "verifiedBy": "BatiClair (VMZINC G3, p. 4-5 : recouvrement de 50 mm entre deux bandes)"
           },
-          "aVerifier": "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
+          "aVerifier": "Développé 33 cm retenu : à vérifier sur ton pliage",
           "version": 1
         },
         {
@@ -20456,7 +20456,7 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
-          "aVerifier": "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
+          "aVerifier": "Développé 33 cm retenu : à vérifier sur ton pliage",
           "version": 1
         },
         {
@@ -20479,7 +20479,7 @@
             "verifiedAt": "2026-12-05",
             "verifiedBy": "BatiClair (VMZINC G3, RHEINZINK 2010)"
           },
-          "aVerifier": "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
+          "aVerifier": "Développé 33 cm retenu : à vérifier sur ton pliage",
           "version": 1
         },
         {

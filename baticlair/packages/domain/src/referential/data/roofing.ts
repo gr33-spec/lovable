@@ -4882,7 +4882,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_DOC,
           // Seulement le rampant connu (il se demande pour les bacs) : en attente, elles bloqueraient les questions des autres ouvrages.
           requires: ["longueur_rampant"],
-          aVerifier: "Pattes comptées au tableau VMZINC 36.2 selon ton rampant et ta largeur de bobine : à vérifier sur un vrai chantier",
+          aVerifier: "Pattes comptées selon ton rampant et ta largeur de bobine, d'après le fabricant : à vérifier sur un vrai chantier",
           // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
         },
@@ -4898,7 +4898,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           verification: FOUNDER_DOC,
           // Seulement le rampant connu (il se demande pour les bacs) : en attente, elles bloqueraient les questions des autres ouvrages.
           requires: ["longueur_rampant"],
-          aVerifier: "Pattes comptées au tableau VMZINC 36.2 selon ton rampant et ta largeur de bobine : à vérifier sur un vrai chantier",
+          aVerifier: "Pattes comptées selon ton rampant et ta largeur de bobine, d'après le fabricant : à vérifier sur un vrai chantier",
           // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
         },
@@ -4932,7 +4932,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "{largeur_pan|ml} d'égout à couvrir",
           source: "vmzinc-g3-pose",
           verification: { status: "verified", verifiedAt: "2026-12-05", verifiedBy: "BatiClair (VMZINC G3, p. 4-5 : recouvrement de 50 mm entre deux bandes)" },
-          aVerifier: "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
+          aVerifier: "Développé 33 cm retenu : à vérifier sur ton pliage",
           version: 1,
         },
         {
@@ -4951,7 +4951,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "{longueur_faitage_jd|ml} de faîtage à couvrir",
           source: F,
           verification: FOUNDER_DOC,
-          aVerifier: "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
+          aVerifier: "Développé 33 cm retenu : à vérifier sur ton pliage",
           version: 1,
         },
         {
@@ -4970,7 +4970,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           exclusions: "Une bande de rive par rive, au rampant ; contre un mur, le bac se relève, sans bande de rive (RHEINZINK § 3.4.2).",
           source: "vmzinc-g3-pose",
           verification: { status: "verified", verifiedAt: "2026-12-05", verifiedBy: "BatiClair (VMZINC G3, RHEINZINK 2010)" },
-          aVerifier: "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
+          aVerifier: "Développé 33 cm retenu : à vérifier sur ton pliage",
           version: 1,
         },
         {

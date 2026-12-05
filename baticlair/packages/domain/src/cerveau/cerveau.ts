@@ -640,9 +640,9 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   else {
     // Faux couvreur G2-r9 (4 décembre 2026, juge : « il me manque 4 infos », puis dix écrans) : les réponses en ouvrent
     // d'autres (descentes, angles…), un nombre serait une promesse fausse ; le code dit où elles arrivent, pas combien.
-    const combien = questionsDuMoteur(purchase).length;
-    const precis = combien > 1 ? "Il me manque quelques infos : je te les pose juste en dessous." : "Il me manque une info : je te la pose juste en dessous.";
-    texte = texte.replace(/Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*:[^.]*)?\.?/g, precis).trim();
+    // Faux couvreur G1-r20 (5 décembre 2026, juge : « je te les pose juste en dessous » est du remplissage, la question est
+    // déjà à l'écran) : la phrase tombe.
+    texte = texte.replace(/\s*Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*:[^.]*)?\.?/g, "").trim();
     // Faux couvreur G2-r16 (5 décembre 2026, juge : « Il me reste deux réponses à avoir, juste en dessous » redit ce que la question montre).
     texte = texte.replace(/\s*Il me (?:reste|faut encore) (?:une|deux|trois|quatre|cinq|quelques|\d+) (?:réponses?|infos?|questions?|précisions?)[^.!?]*[.!?]?/gi, "").trim();
   }

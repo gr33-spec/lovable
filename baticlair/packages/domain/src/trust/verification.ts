@@ -58,5 +58,7 @@ export function phraseDHypothese(item: Pick<PurchaseItem, "hypotheses" | "hypoth
   if (modele) return { texte: `Modèle pris par défaut : ${modele[1]}`, cle: null };
   const aConfirmer = /^Valeur par défaut à confirmer : (.+)$/.exec(r);
   if (aConfirmer) return { texte: `Pris par défaut : ${minuscule(aConfirmer[1]!)}`, cle: null };
-  return { texte: r, cle: null };
+  // « Développé 33 cm retenu : à vérifier sur ton pliage » : l'hypothèse se dit seule, « ⓘ » et « Modifier » disent le reste
+  // (faux couvreur G1-r20).
+  return { texte: r.replace(/\s*:\s*à vérifier\b.*$/i, "").trim() || r, cle: null };
 }

@@ -44,7 +44,8 @@ describe("Décisions de Greg du 5 décembre 2026", () => {
   it("2. pattes du joint debout : tableau VMZINC 36.2, « à vérifier sur un vrai chantier »", () => {
     const { fiche: f, calc } = zinc();
     const p = calc({ ...f, donnees: { ...f.donnees, "param:largeur_bobine": { value: "650", unit: "mm" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } } }).purchase.toBuy.find((b) => /^Pattes coulissantes/.test(b.label))!;
-    expect((p.rules ?? []).map((r) => r.text).join(" ")).toMatch(/VMZINC 36\.2.*à vérifier sur un vrai chantier/);
+    // G1-r20 : le texte de l'écran ne cite plus le tableau (jargon) ; la source reste dans le tiroir (exclusions, commentaire).
+    expect((p.rules ?? []).map((r) => r.text).join(" ")).toMatch(/d'après le fabricant : à vérifier sur un vrai chantier/);
   });
 
   it("3. exposition : seulement en couverture ; la commune vaut pour tous les métiers, en dernier, jamais bloquante", () => {

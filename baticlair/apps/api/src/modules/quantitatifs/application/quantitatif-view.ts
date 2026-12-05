@@ -101,7 +101,13 @@ export function quantitatifView(
       ...(b.kind !== "computed" && line?.priceRaw ? { prix: line.priceRaw } : {}),
       hypotheses: b.assumptionKeys,
       /** HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin », sous l'article. */
-      ...(b.hypotheses?.length ? { hypothese: phraseDHypothese(b, [])!.texte, ...(b.hypotheseCle ? { hypothese_question: b.hypotheseCle } : {}) } : {}),
+      ...(b.hypotheses?.length ? { hypothese: phraseDHypothese(b, [])!.texte, ...(b.hypotheseCle ? { hypothese_question: b.hypotheseCle } : {}) } : (() => {
+        // Faux couvreur G1-r20 : une ligne « à vérifier » sans dimension supposée dit sa raison (« Développé 33 cm retenu »),
+        // jamais un « Hypothèse à confirmer » vide.
+        const raisons = [...(b.toConfirm ?? []).map((t) => t.text), ...(b.rules ?? []).filter((r) => /à vérifier|tu ne savais pas/i.test(r.text)).map((r) => r.text)];
+        const h = raisons.length ? phraseDHypothese(b, raisons) : null;
+        return h ? { hypothese: h.texte } : {};
+      })()),
       /** Ce que l'artisan a réécrit lui-même (§41.4) : « libelle », « quantite ». */
       modifie: (b.edited ?? []).map((e) => (e === "label" ? "libelle" : "quantite")),
       /** Chiffre approché (recouvrement hors table du fabricant…) : pourquoi, en une phrase ; sinon absent. */
