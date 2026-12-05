@@ -65,8 +65,10 @@ export function buildPacket(
   // servent les articles. » La précision ne porte que ce que l'ARTISAN a écrit lui-même sur la ligne, et « croquis joint ».
   // L'usage (« pour 8 ml de faîtage »), le calcul (« 4 ml × 2 kg/ml ») et les notes pour l'artisan restent dans l'app.
   // Avant (§45.3) : la précision du calcul et celle du modèle partaient dans la colonne « Précision ».
-  const precision = (label: string, item?: { precision?: string; edited?: readonly string[] } | null) =>
-    [item?.edited?.includes("precision") ? item.precision : null, withSketch.has(label) ? "croquis joint" : null].filter(Boolean).join(" ; ") || null;
+  // RÈGLE CHANGÉE (Greg, 5 décembre 2026, « hypothèses visibles ») : avant, jamais d'hypothèse dans le document envoyé → la
+  // dimension retenue part sous l'article (« Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin »), sans « Modifier ».
+  const precision = (label: string, item?: { precision?: string; edited?: readonly string[]; hypotheses?: readonly string[] } | null) =>
+    [item?.edited?.includes("precision") ? item.precision : null, item?.hypotheses?.[0] ?? null, withSketch.has(label) ? "croquis joint" : null].filter(Boolean).join(" ; ") || null;
   // Jamais un « ? » ni un mot d'hypothèse dans une désignation envoyée : la donnée inconnue tombe du nom.
   // Jamais deux fois la même chose : « Ø 80 (Ø80) » → « Ø 80 » (la parenthèse qui redit un mot du nom tombe).
   const serre = (t: string) => t.toLowerCase().replace(/[\s.]/g, "");

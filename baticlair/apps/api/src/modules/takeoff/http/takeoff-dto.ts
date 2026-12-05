@@ -1,5 +1,5 @@
 import { briefResume, briefTexte, libelleDuMetier, LOTS_KEY, lotsRetenus, phraseLotNonLu, phrasePrecision, precisionDeLigne, ratiosEnValidationDuDevis, REFERENTIALS, siteUnits, withoutLabour, writtenNumber } from "@baticlair/domain";
-import { verificationDeLaLigne, type ArtisanView, type Assumption, type PurchaseView } from "@baticlair/domain";
+import { phraseDHypothese, verificationDeLaLigne, type ArtisanView, type Assumption, type PurchaseView } from "@baticlair/domain";
 import { artisanNotes } from "../../../platform/ai/artisan-notes.js";
 import type { ReviewedTakeoff } from "../application/takeoff.service.js";
 
@@ -40,6 +40,15 @@ function item(b: PurchaseView["toBuy"][number], assumptions: readonly Assumption
      * détail du calcul poste par poste sous la flèche. Ni l'un ni l'autre ne part dans le PDF ni l'e-mail.
      */
     verification: verificationDeLaLigne(b, assumptions),
+    /**
+     * HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « ⓘ Estimé sur une cheminée de 1 × 1 m · Modifier », la phrase discrète
+     * sous l'article (à la place du badge « À vérifier ») ; `cle` : la question que « Modifier » rouvre.
+     */
+    hypothese: (() => {
+      const v = verificationDeLaLigne(b, assumptions);
+      return phraseDHypothese(b, v.etat === "a_verifier" ? v.raisons : []);
+    })(),
+    hypotheses: b.hypotheses ?? [],
     postes: (b.postes ?? []).map((x) => ({ id: x.id, texte: x.texte, valeur: x.valeur, unite: x.unite, cle: x.cle ?? null, perte: x.perte ?? false, info: x.info ?? false, mesure: x.mesure ?? null, modifie: x.modifie ?? false })),
   };
 }
@@ -77,7 +86,7 @@ function viewDto(view: ArtisanView) {
       secondary: d.secondary,
       suggestion: d.suggestion ?? null,
       question: d.question
-        ? { key: d.question.key, kind: d.question.kind, unit: d.question.unit ?? null, hint: d.question.hint ?? null, options: d.question.options ?? [], impact: d.question.impact ?? null, named: d.question.named ?? false }
+        ? { key: d.question.key, kind: d.question.kind, unit: d.question.unit ?? null, hint: d.question.hint ?? null, options: d.question.options ?? [], impact: d.question.impact ?? null, named: d.question.named ?? false, ...(d.question.autre ? { autre: d.question.autre } : {}) }
         : null,
     })),
     measures: view.measures,

@@ -298,6 +298,16 @@ export interface ParamDef {
    */
   toujoursDemandee?: true;
   /**
+   * HYPOTHÈSE = QUESTION (Greg, 5 décembre 2026) : le libellé du bouton qui ouvre la saisie libre, à la place de « Autre »
+   * (« Non, je donne les dimensions »), quand la question propose une valeur moyenne (« Oui, 1 × 1 m »).
+   */
+  autre?: string;
+  /**
+   * Une réponse « 1,2 × 0,8 » (un rectangle, en mètres ou en centimètres) vaut le périmètre (4 m) et règle aussi la largeur et
+   * la profondeur ; le bouton dont la valeur est `oui.perimetre` vaut `oui.largeur` × `oui.profondeur`.
+   */
+  rectangle?: { largeur: string; profondeur: string; oui: { perimetre: string; largeur: string; profondeur: string } };
+  /**
    * LE COUVREUR CHOISIT, MOBIIZ CALCULE (Greg, 30 novembre 2026) : ce que l'artisan choisit en achetant (taille des crochets,
    * largeur de bobine, épaisseur) se DEMANDE, avec ses boutons et « Je ne sais pas », même quand une règle sait le déduire ;
    * la valeur par défaut (la règle du DTU) ne sert qu'en secours, sur « Je ne sais pas ». Lue au devis ou dite : jamais
@@ -567,6 +577,15 @@ export interface NeedRule extends Provenance {
    * phrase (« ajuste selon ton façonnage », §49.6), jusqu'au « C'est bon » de l'artisan.
    */
   estimate?: string;
+  /**
+   * HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, écrite sous l'article (« Compté pour 2 cheminées de
+   * 1 m × 1 m, soit 8 m de solin »), à l'écran, dans le PDF et l'e-mail. Mêmes marques que les postes : « {= formule} » et
+   * « {donnée|m} » ; « {donnée|pluriel:cheminée:cheminées} » accorde au nombre. Plusieurs phrases : la première qui s'écrit
+   * sans donnée inconnue ni mesure nulle (« de 0 m »). Aucune : rien n'est écrit.
+   */
+  hypothese?: string | string[];
+  /** La donnée que « Modifier » rouvre sous l'hypothèse (« perimetre_cheminee ») ; tout est recalculé à la réponse. */
+  hypotheseCle?: string;
   /**
    * Calculateur de feuilles (Greg, 22 novembre 2026) : le besoin est une PART de feuille (bandes ÷ bandes par feuille), pas
    * encore arrondie. La liste additionne les parts de toutes les pièces du même article et n'arrondit qu'une fois : les

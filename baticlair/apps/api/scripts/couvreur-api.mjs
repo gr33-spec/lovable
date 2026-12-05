@@ -72,13 +72,13 @@ async function ecran() {
   out.push(`ÉTAPE : ${v.phase ?? v.etat}`);
   if (qs.length) {
     const q = qs[0];
-    out.push(`QUESTION À L'ÉCRAN (${qs.length} en tout) : [${q.id}] ${q.texte}`, `  boutons : ${(q.boutons ?? []).map((b) => `${b.valeur}=« ${b.label} »`).join("  ") || `(réponse en chiffres${q.unite ? `, en ${q.unite}` : ""})`}${q.je_ne_sais_pas ? "  · null = « Je ne sais pas »" : ""}`);
+    out.push(`QUESTION À L'ÉCRAN (${qs.length} en tout) : [${q.id}] ${q.texte}`, `  boutons : ${(q.boutons ?? []).map((b) => `${b.valeur}=« ${b.label} »`).join("  ") || `(réponse en chiffres${q.unite ? `, en ${q.unite}` : ""})`}${q.autre ? `  · ou « ${q.autre} » : réponds en texte « largeur × profondeur » (ex. 1,2 × 0,8)` : ""}${q.je_ne_sais_pas ? "  · null = « Je ne sais pas »" : ""}`);
   } else if (v.livraison) {
     out.push(`DERNIÈRE QUESTION À L'ÉCRAN (livraison) : [${v.livraison.id}] ${v.livraison.texte}`, `  réponse en texte (le nom de la commune) · null = « Je ne sais pas »`);
-  } else if (v.phase === "questions") out.push(`Plus de question : « calculer » pour avoir ta liste${sugg.length ? " (avec tes suggestions cochées)" : ""}.`);
+  } else if (v.phase === "questions" || sugg.length) out.push(`Plus de question : « calculer » pour avoir ta liste${sugg.length ? " (avec tes suggestions cochées)" : ""}.`);
   if (sugg.length && v.phase !== "liste") out.push(`SUGGESTIONS (à cocher au moment de « calculer ») : ${sugg.map((s) => `${s.cle ?? s.key ?? s.id}=« ${s.libelle ?? s.label} »`).join("  ")}`);
   if ((v.habitudes ?? []).length) out.push(`HABITUDES APPLIQUÉES (sans question, tu peux les changer en le disant) : ${v.habitudes.map((h) => h.texte).join(" | ")}`);
-  out.push("TA LISTE :", ...(v.lignes ?? []).map((l) => `  - ${l.libelle} · ${l.texte ?? "?"} · ${l.origine === "devis" ? "du devis / dit par toi" : "calculé"}${l.a_confirmer || l.a_verifier ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`), ...(v.a_chiffrer ?? []).map((q) => `  - ${q.libelle} · ${q.mesure} · à chiffrer`));
+  out.push("TA LISTE :", ...(v.lignes ?? []).map((l) => `  - ${l.libelle} · ${l.texte ?? "?"} · ${l.origine === "devis" ? "du devis / dit par toi" : "calculé"}${l.hypothese ? ` · ⓘ ${l.hypothese} · Modifier` : l.a_confirmer || l.a_verifier ? ` · ⓘ ${l.raison ?? "Hypothèse à confirmer"} · Modifier` : ""}`), ...(v.a_chiffrer ?? []).map((q) => `  - ${q.libelle} · ${q.mesure} · à chiffrer`));
   sortir(out.join("\n"));
 }
 
@@ -191,7 +191,7 @@ switch (commande) {
       ...journal.map((j) => `${j.outil} ${JSON.stringify(j.entree)} → ${String(j.resultat).split("\n")[0]}`),
       "",
       "LISTE DANS L'APPLI :",
-      ...(v.lignes ?? []).map((l) => `- ${l.libelle} · ${l.texte ?? "sans quantité"} · ${l.origine === "devis" ? "du devis / dit par toi" : "calculé"}${l.a_confirmer || l.a_verifier ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`),
+      ...(v.lignes ?? []).map((l) => `- ${l.libelle} · ${l.texte ?? "sans quantité"} · ${l.origine === "devis" ? "du devis / dit par toi" : "calculé"}${l.hypothese ? ` · ⓘ ${l.hypothese} · Modifier` : l.a_confirmer || l.a_verifier ? ` · ⓘ ${l.raison ?? "Hypothèse à confirmer"} · Modifier` : ""}`),
       ...(v.a_chiffrer ?? []).map((q) => `- ${q.libelle} · ${q.mesure} · à chiffrer (${q.raison})`),
       `Questions encore ouvertes : ${[...(v.questions ?? []).map((q) => q.texte), ...(v.livraison ? [`${v.livraison.texte} (livraison, sans réponse)`] : [])].join(" | ") || "aucune"}`,
       `Habitudes appliquées sans question (modifiables d'un toucher) : ${(v.habitudes ?? []).map((h) => h.texte).join(" | ") || "aucune"}`,

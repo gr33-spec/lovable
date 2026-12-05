@@ -4323,26 +4323,28 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       label: "Abergement de cheminée (zinc + porte-solin)",
       triggers: ["chimney_flashing"],
       params: [
+        {
+          key: "perimetre_cheminee",
+          label: "Périmètre d'une cheminée",
+          unit: "m",
+          kind: "site_data",
+          // HYPOTHÈSE = QUESTION (Greg, 5 décembre 2026) : « J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ? »,
+          // « Oui, 1 × 1 m » ou « Non, je donne les dimensions ». La cheminée moyenne de 1 × 1 m est la valeur de Greg. Avant : le
+          // périmètre en boutons (2, 3, 4, 5 m), puis le nombre de feuilles de l'entourage.
+          question: "J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ?",
+          textLabels: ["perimetre", "perimetre de cheminee"],
+          choices: [{ label: "Oui, 1 × 1 m", value: "4", dit: ["oui", "ok", "ca me va", "ça me va", "1 x 1", "1 × 1"] }],
+          autre: "Non, je donne les dimensions",
+          rectangle: { largeur: "largeur_cheminee", profondeur: "profondeur_cheminee", oui: { perimetre: "4", largeur: "1", profondeur: "1" } },
+          toujoursDemandee: true,
+          hint: "Largeur × profondeur de la souche, par exemple 1,2 × 0,8.",
+        },
         LONGUEUR_PIECES_PARAM, feuillesDites("l'entourage de ta cheminée", "feuilles_cheminee"),
         // Greg, 23 novembre 2026 : « c'est du sur-mesure (un devant, un derrière, des noquets) ». La taille de la souche se lit
         // au devis ; sans elle, ni calcul ni question de taille : « combien de feuilles de zinc te faut-il ? ».
         longueurLue("largeur_cheminee", "Largeur de la cheminée"),
         longueurLue("profondeur_cheminee", "Profondeur de la cheminée"),
         { key: "nb_cheminees", label: "Nombre de cheminées", unit: "u", kind: "site_data", question: "Combien de cheminées ?", fromLineQuantity: true, textLabels: ["cheminee"] },
-        {
-          key: "perimetre_cheminee",
-          label: "Périmètre d'une cheminée",
-          unit: "m",
-          kind: "site_data",
-          question: "Périmètre d'une cheminée (les 4 côtés) ?",
-          textLabels: ["perimetre", "perimetre de cheminee"],
-          choices: [
-            { label: "2 m", value: "2" },
-            { label: "3 m", value: "3" },
-            { label: "4 m", value: "4" },
-            { label: "5 m", value: "5" },
-          ],
-        },
         FACONNAGE_BANDES_PARAM,
         EPAISSEUR_ZINC_PARAM,
         ASPECT_ZINC_PARAM,
@@ -4408,6 +4410,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "pour façonner l'entourage de la cheminée (devant, derrière, côtés)",
           estimate: "Estimation d'après les minimums des règles de l'art : ajuste selon ton façonnage",
           designation: "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
+          hypothese: "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}",
+          hypotheseCle: "perimetre_cheminee",
           precisionRequires: ["aspect_zinc"],
           source: F,
           verification: FOUNDER_DOC,
@@ -4419,6 +4423,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: "arrondi_sup(ml_solin / regle.longueur_bande_2m)",
           // Faux couvreur D46-r13 (5 décembre 2026, juge : « 4 bandes pour 4 m de périmètre ? ») : le calcul se dit sur la ligne.
           postes: [{ id: "solin", libelle: "{= ml_solin} m de solin (périmètre × nombre de cheminées) ÷ 2 m : {= arrondi_sup(ml_solin / regle.longueur_bande_2m)} bandes", formule: "arrondi_sup(ml_solin / regle.longueur_bande_2m)" }],
+          // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, sous l'article.
+          hypothese: ["Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}, soit {= ml_solin} m de solin", "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {perimetre_cheminee|m} de tour, soit {= ml_solin} m de solin"],
+          hypotheseCle: "perimetre_cheminee",
           unit: "u",
           core: true,
           exclusions: "Bande porte-solin au périmètre ; vis et chevilles à part (3 par ml, §7).",

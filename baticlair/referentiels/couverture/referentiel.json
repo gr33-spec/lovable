@@ -17193,6 +17193,43 @@
       ],
       "params": [
         {
+          "key": "perimetre_cheminee",
+          "label": "Périmètre d'une cheminée",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ?",
+          "textLabels": [
+            "perimetre",
+            "perimetre de cheminee"
+          ],
+          "choices": [
+            {
+              "label": "Oui, 1 × 1 m",
+              "value": "4",
+              "dit": [
+                "oui",
+                "ok",
+                "ca me va",
+                "ça me va",
+                "1 x 1",
+                "1 × 1"
+              ]
+            }
+          ],
+          "autre": "Non, je donne les dimensions",
+          "rectangle": {
+            "largeur": "largeur_cheminee",
+            "profondeur": "profondeur_cheminee",
+            "oui": {
+              "perimetre": "4",
+              "largeur": "1",
+              "profondeur": "1"
+            }
+          },
+          "toujoursDemandee": true,
+          "hint": "Largeur × profondeur de la souche, par exemple 1,2 × 0,8."
+        },
+        {
           "key": "longueur_pieces",
           "label": "Longueur des pièces pliées",
           "unit": "m",
@@ -17323,35 +17360,6 @@
           "fromLineQuantity": true,
           "textLabels": [
             "cheminee"
-          ]
-        },
-        {
-          "key": "perimetre_cheminee",
-          "label": "Périmètre d'une cheminée",
-          "unit": "m",
-          "kind": "site_data",
-          "question": "Périmètre d'une cheminée (les 4 côtés) ?",
-          "textLabels": [
-            "perimetre",
-            "perimetre de cheminee"
-          ],
-          "choices": [
-            {
-              "label": "2 m",
-              "value": "2"
-            },
-            {
-              "label": "3 m",
-              "value": "3"
-            },
-            {
-              "label": "4 m",
-              "value": "4"
-            },
-            {
-              "label": "5 m",
-              "value": "5"
-            }
           ]
         },
         {
@@ -18084,6 +18092,8 @@
           "precision": "pour façonner l'entourage de la cheminée (devant, derrière, côtés)",
           "estimate": "Estimation d'après les minimums des règles de l'art : ajuste selon ton façonnage",
           "designation": "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
+          "hypothese": "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}",
+          "hypotheseCle": "perimetre_cheminee",
           "precisionRequires": [
             "aspect_zinc"
           ],
@@ -18107,6 +18117,11 @@
               "formule": "arrondi_sup(ml_solin / regle.longueur_bande_2m)"
             }
           ],
+          "hypothese": [
+            "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}, soit {= ml_solin} m de solin",
+            "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {perimetre_cheminee|m} de tour, soit {= ml_solin} m de solin"
+          ],
+          "hypotheseCle": "perimetre_cheminee",
           "unit": "u",
           "core": true,
           "exclusions": "Bande porte-solin au périmètre ; vis et chevilles à part (3 par ml, §7).",

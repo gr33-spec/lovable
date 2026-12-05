@@ -1164,7 +1164,7 @@ export function ecranDeLecture(input: {
       if (fallback.some((q) => q.key === k || (!parPiece && scopedParam(q.key)?.name === key))) continue;
       const piece = plan.inputs.find((i) => i.workItemId === n.workItemId)?.label ?? work.label.replace(/\s*\(.*\)$/, "");
       const text = parPiece ? `${piece} : ${def.question.charAt(0).toLowerCase()}${def.question.slice(1)}` : def.question;
-      fallback.push({ key: k, kind: "param", text, unit: def.unit, ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) });
+      fallback.push({ key: k, kind: "param", text, unit: def.unit, ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}), ...(def.autre ? { autre: def.autre } : {}) });
     }
   }
   // Point 16 : un article coché à l'étape « Suggestions » vaut un article écrit ; ce que son calcul demande (le nombre de
@@ -1185,7 +1185,7 @@ export function ecranDeLecture(input: {
     const key = `param:${cle}`;
     const def = ref.workItems.find((w) => w.id === wid)?.params.find((p) => p.key === cle);
     if (answers[key] !== null || !def || fallback.some((q) => q.key === key)) continue;
-    fallback.push({ key, kind: "param", text: def.question, unit: def.unit, ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) });
+    fallback.push({ key, kind: "param", text: def.question, unit: def.unit, ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}), ...(def.autre ? { autre: def.autre } : {}) });
   }
   // Un ouvrage dont les lignes n'ont pas d'unité (« tôles bac acier, 10 », D-2022-071) ne lance aucune question de l'ouvrage
   // (« Surface du toit ? ») : c'est l'unité qui se demande, sur la ligne (§49.2, §51.6).
@@ -1212,7 +1212,7 @@ export function ecranDeLecture(input: {
     // Seulement pour une donnée qu'un ouvrage du devis ne sait pas supposer (la longueur des bacs) ; la zone, qui a sa
     // valeur courante partout, reprend cette valeur, dite et modifiable.
     const def = defs.find((p) => !p.default);
-    if (def) fallback.push({ key: k, kind: "param", text: def.question, unit: def.unit, ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) });
+    if (def) fallback.push({ key: k, kind: "param", text: def.question, unit: def.unit, ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}), ...(def.autre ? { autre: def.autre } : {}) });
   }
   for (const q of fallback) {
     if (deCesOuvragesSeulement(q)) continue;
@@ -1351,7 +1351,7 @@ export function ecranDeLecture(input: {
         vus.add(d.key);
         const selon = d.questionSelon ? (i.params[d.questionSelon.param]?.value ?? (answers[`param:${d.questionSelon.param}`] as { value?: string } | undefined)?.value) : undefined;
         const text = (selon !== undefined ? d.questionSelon!.textes[selon] : undefined) ?? d.question;
-        choixAPoser.push({ key: `engine:param:${d.key}`, state: "missing", title: d.label, text, lineIds: [], primary: null, secondary: [], question: { key: `param:${d.key}`, kind: "param", text, unit: d.unit, options: (d.choices ?? []).map((c) => ({ label: c.label, value: c.value })) } });
+        choixAPoser.push({ key: `engine:param:${d.key}`, state: "missing", title: d.label, text, lineIds: [], primary: null, secondary: [], question: { key: `param:${d.key}`, kind: "param", text, unit: d.unit, options: (d.choices ?? []).map((c) => ({ label: c.label, value: c.value })), ...(d.hint ? { hint: d.hint } : {}), ...(d.autre ? { autre: d.autre } : {}) } });
       }
     }
   }

@@ -456,6 +456,9 @@ export interface PurchaseItem {
    * ancien serveur : l'écran retombe sur l'état de la ligne.
    */
   verification?: { etat: "calcule" | "a_verifier" | "dit" | "modifie"; raisons: string[] };
+  /** HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Estimé sur une cheminée de 1 × 1 m », et la question que « Modifier » rouvre. */
+  hypothese?: { texte: string; cle: string | null } | null;
+  hypotheses?: string[];
   /** Le détail du calcul sous la flèche, poste par poste ; jamais dans le PDF ni l'e-mail. */
   postes?: { id: string; texte: string; valeur: string; unite: string; cle: string | null; perte: boolean; info: boolean; mesure: { valeur: string; unite: string } | null; modifie: boolean }[];
   /** « 1 488 pièces », « 547 ml », « 2 rouleaux » ; null si la quantité n'est pas établie. */
@@ -580,6 +583,8 @@ export interface TakeoffDecision {
     impact: string | null;
     /** Une qualité qui se nomme (l'ardoise, une teinte) : « Autre » laisse l'écrire. */
     named?: boolean;
+    /** Hypothèse = question (Greg, 5 décembre 2026) : le libellé à la place de « Autre » (« Non, je donne les dimensions »). */
+    autre?: string;
   } | null;
 }
 

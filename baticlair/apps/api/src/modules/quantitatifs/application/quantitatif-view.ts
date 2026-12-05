@@ -100,6 +100,8 @@ export function quantitatifView(
       // Le prix d'une ligne de devis est celui de l'ouvrage (85 €/m² de couverture), pas d'un article calculé.
       ...(b.kind !== "computed" && line?.priceRaw ? { prix: line.priceRaw } : {}),
       hypotheses: b.assumptionKeys,
+      /** HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin », sous l'article. */
+      ...(b.hypotheses?.length ? { hypothese: b.hypotheses[0], ...(b.hypotheseCle ? { hypothese_question: b.hypotheseCle } : {}) } : {}),
       /** Ce que l'artisan a réécrit lui-même (§41.4) : « libelle », « quantite ». */
       modifie: (b.edited ?? []).map((e) => (e === "label" ? "libelle" : "quantite")),
       /** Chiffre approché (recouvrement hors table du fabricant…) : pourquoi, en une phrase ; sinon absent. */
@@ -128,6 +130,8 @@ export function quantitatifView(
       boutons,
       // « Je ne sais pas » : toujours possible pour une question du calcul (valeur par défaut gardée).
       je_ne_sais_pas: Boolean(q && q.kind === "param"),
+      // HYPOTHÈSE = QUESTION (Greg, 5 décembre 2026) : le libellé de la saisie libre (« Non, je donne les dimensions »).
+      ...(q?.autre ? { autre: q.autre } : {}),
       ...(q?.unit ? { unite: q.unit } : {}),
       saisie_libre: Boolean(q && ((q.kind === "param" && !q.options?.length) || q.key.startsWith("fiche:"))),
     };

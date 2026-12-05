@@ -108,6 +108,20 @@ base du métier, et le négoce donne son conditionnement dans son offre. Ancien 
 | Décors chiffrés sans source : « 3 couronnes de 100 m » (dessin de l'accueil), « couronne de 50 m », « boîte de 100 », « boîtes de 1 000 » (chantier d'exemple) | `landing-illustrations.tsx`, `lib/exemple.ts` | `apps/web/scripts/decors-sans-conditionnement.test.mjs` |
 | Phrase « 10 palettes d'ardoise… » prise pour une quantité dans la conversation | `conversation-ag-v1.ts` | domaine `conversation-ag-v1.test.ts` (« Combien d'ardoises ? ») |
 
+## 5 décembre 2026 : hypothèses visibles (trois finitions de Greg)
+
+Règles changées : avant, une cheminée se demandait en boutons de périmètre (2, 3, 4, 5 m), puis « combien de feuilles ? » →
+« J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ? » (« Oui, 1 × 1 m » / « Non, je donne les dimensions ») ;
+avant, une ligne estimée portait le badge orange « À vérifier » → « ⓘ phrase · Modifier » sous l'article ; avant, jamais
+d'hypothèse dans le PDF du négoce → la dimension retenue y est écrite sous l'article, sans « Modifier ». Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Badge « À vérifier » sur une ligne de la liste | `supply-list.tsx` | e2e « §50.7 : les deux boutons du bas » (aucun texte « À vérifier », la ligne ⓘ et « Modifier l'hypothèse ») |
+| Étiquette d'origine « À vérifier » (récapitulatif « N à vérifier ») | `lib/origine-ligne.ts`, `journey.tsx` | devient « Estimé » ; `tsc` refuse l'ancien libellé (type `Origine`) |
+| Boutons de périmètre de cheminée 2 / 3 / 4 / 5 m | fiche couverture (`perimetre_cheminee`) | domaine `hypotheses-visibles.test.ts` (un seul bouton « Oui, 1 × 1 m »), API `hypotheses-visibles.test.ts` |
+| « Combien de feuilles ? » pour l'entourage quand les dimensions sont données | fiche couverture (abergement) | domaine `hypotheses-visibles.test.ts` (plus de `feuilles_cheminee`) |
+
 ## Règle permanente (COORDINATION.md)
 
 À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,

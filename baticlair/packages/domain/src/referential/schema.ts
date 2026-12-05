@@ -74,6 +74,8 @@ const param = z.object({
   fromWorks: z.array(z.object({ value: str, workItems: z.array(str).min(1) })).optional(),
   askOnlyAfter: z.object({ param: str, value: str }).optional(),
   toujoursDemandee: z.literal(true).optional(),
+  autre: str.optional(),
+  rectangle: z.object({ largeur: str, profondeur: str, oui: z.object({ perimetre: str, largeur: str, profondeur: str }) }).optional(),
   demandee: z.literal(true).optional(),
   siEmplacement: z.array(z.string()).optional(),
   questionSelon: z.object({ param: str, textes: z.record(z.string(), z.string()) }).optional(),
@@ -105,7 +107,7 @@ const slot = z.object({
   piecesFrom: z.object({ count: str, length: str, piece: z.object({ one: str, many: str }).optional() }).optional(),
   citedBy: z.array(str).optional(),
 });
-const need = z.object({ ...provenance, id: str, slot: str, ligneEnAttente: z.literal(true).optional(), postes: z.array(z.object({ id: str, libelle: str, formule: str, cle: z.string().optional(), info: z.literal(true).optional() }).strict()).optional(), short: z.string().optional(), formula: str, unit: str, core: z.boolean(), exclusions: z.string().optional(), covers: z.string().optional(), precision: z.string().optional(), pieceUnit: z.object({ one: str, many: str }).strict().optional(), basis: z.string().optional(), precisionRequires: z.array(str).optional(), designation: z.string().optional(), offer: z.object({ unlessQuoteSays: z.array(str).optional() }).optional(), aVerifier: z.string().optional(), absentSiNul: z.literal(true).optional(), requires: z.array(str).optional(), when: z.string().optional(), consumable: z.literal(true).optional(), consumableFor: z.string().optional(), estimate: z.string().optional(), partage: z.literal(true).optional() });
+const need = z.object({ ...provenance, id: str, slot: str, ligneEnAttente: z.literal(true).optional(), postes: z.array(z.object({ id: str, libelle: str, formule: str, cle: z.string().optional(), info: z.literal(true).optional() }).strict()).optional(), short: z.string().optional(), formula: str, unit: str, core: z.boolean(), exclusions: z.string().optional(), covers: z.string().optional(), precision: z.string().optional(), pieceUnit: z.object({ one: str, many: str }).strict().optional(), basis: z.string().optional(), precisionRequires: z.array(str).optional(), designation: z.string().optional(), offer: z.object({ unlessQuoteSays: z.array(str).optional() }).optional(), aVerifier: z.string().optional(), absentSiNul: z.literal(true).optional(), requires: z.array(str).optional(), when: z.string().optional(), consumable: z.literal(true).optional(), consumableFor: z.string().optional(), estimate: z.string().optional(), hypothese: z.union([z.string(), z.array(z.string())]).optional(), hypotheseCle: z.string().optional(), partage: z.literal(true).optional() });
 const workItem = z.object({
   id: str,
   trade: str,

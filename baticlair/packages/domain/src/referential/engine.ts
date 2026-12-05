@@ -170,6 +170,8 @@ export interface Question {
   options?: { label: string; value: string; dit?: string[] }[];
   /** Une qualité qui se nomme : « Autre » laisse l'écrire en texte. */
   named?: boolean;
+  /** Le libellé de la saisie libre à la place de « Autre » (« Non, je donne les dimensions », `ParamDef.autre`). */
+  autre?: string;
   /** Pourquoi elle compte : « De 1 191 à 1 445 pièces selon la réponse ». */
   impact?: string;
 }
@@ -306,6 +308,10 @@ export interface NeedResult {
   consumable?: true;
   /** La règle n'est pas encore validée par le fondateur (`NeedRule.aVerifier`) : la ligne sort « À vérifier ». */
   aVerifier?: string;
+  /** La dimension retenue, dite sous l'article (`NeedRule.hypothese`, Greg, 5 décembre 2026). */
+  hypothese?: string;
+  /** La question que « Modifier » rouvre (`param:<clé>`). */
+  hypotheseCle?: string;
   /** Données encore inconnues, sans effet sur la commande (le développé des feuilles) : la ligne attend leur réponse. */
   unknownParams?: string[];
   trace: TraceLine[];
@@ -823,7 +829,7 @@ function computeNeed(
           missing.push({
             key: name,
             label: def.label,
-            question: { key: `param:${name}`, kind: "param", text: (def.questionSelon && input.params[def.questionSelon.param] ? def.questionSelon.textes[input.params[def.questionSelon.param]!.value] : undefined) ?? def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) },
+            question: { key: `param:${name}`, kind: "param", text: (def.questionSelon && input.params[def.questionSelon.param] ? def.questionSelon.textes[input.params[def.questionSelon.param]!.value] : undefined) ?? def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}), ...(def.autre ? { autre: def.autre } : {}) },
           });
         }
         if (bounds) return { lo: bounds.min.lo, hi: bounds.max.hi, dim: expected.dim };
@@ -1277,6 +1283,30 @@ function computeNeed(
       if (!factor.equals(1)) out.push({ id: "perte", texte: `Perte ${fr(factor.minus(1).times(100))} %`, valeur: raw.lo.dividedBy(needUnit.factor).times(factor.minus(1)).toDecimalPlaces(2).toFixed(), unite: rule.unit, perte: true });
       return out;
     })();
+    // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin ».
+    const hypothese = (() => {
+      if (!rule.hypothese || !exact) return undefined;
+      for (const modele of Array.isArray(rule.hypothese) ? rule.hypothese : [rule.hypothese]) {
+        const [tl, ml, al] = [trace.length, missing.length, assumptions.length];
+        try {
+          let inconnu = false;
+          const texte = modele.replace(/\{=\s*([^}]+)\}/g, (_m, f: string) => {
+            const x = evaluateInterval(parseFormula(f), valueOf);
+            if (!isPoint(x)) inconnu = true;
+            return isPoint(x) ? fr(x.lo) : "?";
+          });
+          const rendu = render(texte, true, true) ?? texte;
+          if (!inconnu && !/\?/.test(rendu) && !/(?<![\d,])0 m\b/.test(rendu)) return rendu;
+        } catch {
+          /* la phrase suivante */
+        } finally {
+          trace.splice(tl);
+          missing.splice(ml);
+          assumptions.splice(al);
+        }
+      }
+      return undefined;
+    })();
     // Une désignation calculée (« Bobineau 500 × 17 m, 0,65 ») remplace le nom du produit générique.
     // Elle s'écrit dès que SES données sont connues (le développé inconnu ne change pas un bobineau de 500 mm).
     // Le développé dit deux fois (« Bande de rive dév. 25, …, dév. 25 cm ») : celui que le devis écrit dans la pièce reste seul.
@@ -1297,6 +1327,7 @@ function computeNeed(
       ...(precision !== undefined ? { precision } : {}),
       ...(basis !== undefined ? { basis } : {}),
       ...(postes ? { postes } : {}),
+      ...(hypothese ? { hypothese, ...(rule.hypotheseCle ? { hypotheseCle: `param:${rule.hypotheseCle}` } : {}) } : {}),
       ...(rule.partage && exact ? { partage: need.lo.toDecimalPlaces(6).toFixed() } : {}),
       ...(unknownParams.length > 0 ? { unknownParams } : {}),
       status: "calculated",

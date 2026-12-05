@@ -60,6 +60,10 @@ export interface PurchaseItem {
   toConfirm?: RuleToConfirm[];
   /** Le détail du calcul sous la flèche, poste par poste (`NeedResult.postes`) ; jamais dans le PDF ni l'e-mail. */
   postes?: NonNullable<OwnedNeed["postes"]>;
+  /** La dimension retenue (« Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin ») : à l'écran, dans le PDF et l'e-mail. */
+  hypotheses?: string[];
+  /** La question que « Modifier » rouvre sous l'hypothèse (`param:perimetre_cheminee`). */
+  hypotheseCle?: string;
   /** §49.2.5 « Info manquante » : les questions dont la réponse manque à cette ligne (elle est orange, un tap ouvre la question). */
   waitsOn?: string[];
   /**
@@ -539,6 +543,9 @@ function aggregate(
       state: "ready",
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
+      // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
+      ...(group.some((n) => n.hypothese) ? { hypotheses: [...new Set(group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])))] } : {}),
+      ...(group.find((n) => n.hypotheseCle) ? { hypotheseCle: group.find((n) => n.hypotheseCle)!.hypotheseCle! } : {}),
       ...(() => {
         const rules = [...group.flatMap((n) => n.toConfirm ?? []), ...lineRules(key, group)].filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
         return rules.length > 0 ? { rules } : {};

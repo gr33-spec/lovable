@@ -1137,6 +1137,10 @@ test("§50.7 : les deux boutons du bas sont là même s'il reste des lignes oran
   await openList(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(list.getByRole("img", { name: "à vérifier" }).first()).toBeVisible();
+  // ANCIEN SUPPRIMÉ (Greg, 5 décembre 2026) : plus aucun badge « À vérifier » sur une ligne ; à la place, « ⓘ phrase · Modifier ».
+  await expect(list.getByText(/^À vérifier$/)).toHaveCount(0);
+  await expect(list.locator("[data-hypothese]").first()).toBeVisible();
+  await expect(list.locator("[data-hypothese]").first().getByRole("button", { name: /^Modifier l'hypothèse/ })).toBeVisible();
   const actions = page.getByRole("group", { name: "Envoyer la liste" });
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(actions.getByRole("button", { name: "Aperçu" })).toBeInViewport();
