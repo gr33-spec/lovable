@@ -4392,6 +4392,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "bande",
           when: "faconnage >= 2",
           formula: "arrondi_sup(ml_zinc / regle.longueur_bande_2m)",
+          // Faux couvreur D46-r28 (5 décembre 2026, juge : « 12 m d'abergement pour 8 m de solin, d'où ? ») : le calcul se dit
+          // sur la ligne (périmètre × 1,3 du §7, pour les recouvrements et retours).
+          postes: [{ id: "abergement", libelle: "{= ml_zinc} m de zinc (tour des cheminées × 1,3 pour les retours, §7) ÷ 2 m : {= arrondi_sup(ml_zinc / regle.longueur_bande_2m)} bandes", formule: "arrondi_sup(ml_zinc / regle.longueur_bande_2m)" }],
+          hypothese: ["Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}, tour × 1,3 pour les retours", "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {perimetre_cheminee|m} de tour, × 1,3 pour les retours"],
+          hypotheseCle: "perimetre_cheminee",
+          hypotheseSupposee: true,
           unit: "u",
           core: true,
           exclusions: "Quatre côtés, développé 33 cm ; longueurs de 2 m, ml ÷ 2 arrondi sup. (§1).",
