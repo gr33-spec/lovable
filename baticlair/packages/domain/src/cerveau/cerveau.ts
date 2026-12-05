@@ -514,7 +514,10 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   const nombres = (t: string) => [...t.matchAll(/\d[\d\s ]*(?:[.,]\d+)?/g)].map((m) => chiffre(m[0]));
   const connus = new Set(
     [
-      ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
+      ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text), ...(b.hypotheses ?? [])]),
+    // Faux couvreur D46-r19 (5 décembre 2026) : « ton faîtage est en bande zinc, 9 pièces de 2 m pour tes 17 ml, 3 par feuille »
+    // vient du détail du calcul (la flèche de la ligne, l'outil « expliquer ») : ces chiffres sont justes, la réponse reste.
+    ...purchase.toBuy.flatMap((b) => (b.postes ?? []).flatMap((x) => [x.texte, `${x.valeur} ${x.unite}`, ...(x.mesure ? [`${x.mesure.valeur} ${x.mesure.unite}`] : [])])),
       ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
       ...tour.fiche.lecture.lignes.flatMap((l) => [l.quantite ?? "", l.designation]),
       phrase,
@@ -604,7 +607,10 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   const pairesDesNoms = purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "").map((n) => ({ n, u: radical(b.label.split(/\s+/)[0] ?? "") })));
   const retombeSurLaListe = paires(texte).some((a) => [...pairesDeLaListe, ...pairesDesNoms].some((x) => x.n === a.n && x.u === a.u)) || (annonces.some((n) => quantitesDeLaListe.has(n)) && paires(texte).every((a) => a.u === ""));
   const textesConnus = [
-    ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
+    ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text), ...(b.hypotheses ?? [])]),
+    // Faux couvreur D46-r19 (5 décembre 2026) : « ton faîtage est en bande zinc, 9 pièces de 2 m pour tes 17 ml, 3 par feuille »
+    // vient du détail du calcul (la flèche de la ligne, l'outil « expliquer ») : ces chiffres sont justes, la réponse reste.
+    ...purchase.toBuy.flatMap((b) => (b.postes ?? []).flatMap((x) => [x.texte, `${x.valeur} ${x.unite}`, ...(x.mesure ? [`${x.mesure.valeur} ${x.mesure.unite}`] : [])])),
     ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
     ...tour.fiche.lecture.lignes.flatMap((l) => [`${l.quantite ?? ""} ${l.unite ?? ""}`, l.designation]),
   ];

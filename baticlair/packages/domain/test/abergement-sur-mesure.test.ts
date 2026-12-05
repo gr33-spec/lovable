@@ -33,9 +33,9 @@ describe("l'abergement de cheminée", () => {
     // une bande de 50 cm, 2 par feuille (0,5) ; côtés 2 × (0,60 + 0,20) : deux bandes de 25 cm, 4 par feuille (0,5). 1,33 → 2.
     expect(Number(n.partage)).toBeCloseTo(1.3333, 3);
     expect(n.postes?.map((x) => x.texte)).toEqual([
-      "Devant : 0,9 m + 2 retours de 11 cm, bande de 30 cm",
-      "Derrière : 0,9 m + 2 retours de 13,5 cm, bande de 50 cm",
-      "Côtés : 2 × (0,6 m + 20 cm), bandes de 25 cm",
+      "Cheminée, devant : 0,9 m + 2 retours de 11 cm, bande de 30 cm",
+      "Cheminée, derrière : 0,9 m + 2 retours de 13,5 cm, bande de 50 cm",
+      "Cheminée, côtés : 2 × (0,6 m + 20 cm), bandes de 25 cm",
     ]);
     expect((n.toConfirm ?? []).length).toBeGreaterThan(0);
   });

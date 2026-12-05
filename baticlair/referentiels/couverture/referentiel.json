@@ -12435,7 +12435,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_faitage / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_faitage|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
+              "libelle": "Faîtage : {= arrondi_sup(longueur_faitage / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_faitage|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
               "formule": "si(developpe / regle.largeur_feuille > 1, 0, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_faitage / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), 0))",
               "cle": "longueur_faitage"
             },
@@ -13228,7 +13228,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_noue / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_noue|ml}), développé {developpe_noue|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_noue))} par feuille",
+              "libelle": "Noue : {= arrondi_sup(longueur_noue / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_noue|ml}), développé {developpe_noue|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_noue))} par feuille",
               "formule": "si(developpe_noue / regle.largeur_feuille > 1, 0, si(developpe_noue / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_noue / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_noue)), 0))",
               "cle": "longueur_noue"
             },
@@ -14161,7 +14161,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_aretier / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_aretier|ml}), développé {developpe_aretier|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_aretier))} par feuille",
+              "libelle": "Arêtier : {= arrondi_sup(longueur_aretier / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_aretier|ml}), développé {developpe_aretier|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_aretier))} par feuille",
               "formule": "si(developpe_aretier / regle.largeur_feuille > 1, 0, si(developpe_aretier / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_aretier / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_aretier)), 0))",
               "cle": "longueur_aretier"
             },
@@ -15500,7 +15500,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
+              "libelle": "Bandes : {= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
               "formule": "si(developpe / regle.largeur_feuille > 1, 0, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_bande / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), 0))",
               "cle": "longueur_bande"
             },
@@ -16308,7 +16308,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
+              "libelle": "Porte-solin : {= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
               "formule": "si(developpe / regle.largeur_feuille > 1, 0, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_bande / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), 0))",
               "cle": "longueur_bande"
             },
@@ -17138,7 +17138,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "{= arrondi_sup(ml_cuivre / longueur_pieces)} pièces de {longueur_pieces|m} ({ml_cuivre|ml}), développé {developpe_cuivre|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_cuivre))} par feuille",
+              "libelle": "Cuivre : {= arrondi_sup(ml_cuivre / longueur_pieces)} pièces de {longueur_pieces|m} ({ml_cuivre|ml}), développé {developpe_cuivre|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe_cuivre))} par feuille",
               "formule": "si(developpe_cuivre / regle.largeur_feuille > 1, 0, si(developpe_cuivre / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(ml_cuivre / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_cuivre)), 0))",
               "cle": "ml_cuivre"
             },
@@ -17198,6 +17198,19 @@
           "unit": "m",
           "kind": "site_data",
           "question": "J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ?",
+          "questionSelon": {
+            "param": "nb_cheminees",
+            "textes": {
+              "2": "J'ai vu 2 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "3": "J'ai vu 3 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "4": "J'ai vu 4 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "5": "J'ai vu 5 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "6": "J'ai vu 6 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "7": "J'ai vu 7 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "8": "J'ai vu 8 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?",
+              "9": "J'ai vu 9 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?"
+            }
+          },
           "textLabels": [
             "perimetre",
             "perimetre de cheminee"
@@ -18064,18 +18077,18 @@
           "postes": [
             {
               "id": "devant",
-              "libelle": "Devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm",
+              "libelle": "Cheminée, devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm",
               "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_devant) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_devant)), 0), 0)",
               "cle": "largeur_cheminee"
             },
             {
               "id": "derriere",
-              "libelle": "Derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm",
+              "libelle": "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm",
               "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * arrondi_sup((largeur_cheminee + 2 * regle.retour_derriere) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_derriere)), 0), 0)"
             },
             {
               "id": "cotes",
-              "libelle": "Côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm",
+              "libelle": "Cheminée, côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm",
               "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, nb_cheminees * 2 * arrondi_sup((profondeur_cheminee + regle.allonge_cote) / regle.longueur_feuille) / max(1, arrondi_inf(regle.largeur_feuille / regle.developpe_cote)), 0), 0)",
               "cle": "profondeur_cheminee"
             },

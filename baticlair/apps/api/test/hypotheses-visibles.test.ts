@@ -27,7 +27,7 @@ describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", (
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Couverture Le Goff");
     const q = (await agent.post("/v1/quantitatifs").send(CHEMINEES)).body as Q;
     const question = q.questions.find((x) => /perimetre_cheminee/.test(x.id));
-    expect(question?.texte).toBe("J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ?");
+    expect(question?.texte).toBe("J'ai vu 2 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?");
     expect(question?.autre).toBe("Non, je donne les dimensions");
     let r = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question!.id, valeur: "1,2 × 0,8" }] })).body as Q;
     const avecSolin = (x: Q) => x.lignes.find((l) => /solin/i.test(l.libelle) && l.hypothese);

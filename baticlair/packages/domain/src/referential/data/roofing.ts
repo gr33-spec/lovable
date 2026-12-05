@@ -1135,10 +1135,12 @@ const DEVELOPPE_ABERGEMENT_PARAM: ParamDef = {
   ],
 };
 /** Le détail sous la flèche : « 4 pièces de 2 m, 8 ml, développé 25 cm, 4 par feuille » ; la longueur se corrige. */
-const postesDeFeuille = (ml: string, dev: string, dites: string) => [
+const postesDeFeuille = (ml: string, dev: string, dites: string, piece: string) => [
   {
     id: "pieces",
-    libelle: `{= arrondi_sup(${ml} / longueur_pieces)} pièces de {longueur_pieces|m} ({${ml}|ml}), développé {${dev}|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / ${dev}))} par feuille`,
+    // Faux couvreur D46-r19 (5 décembre 2026) : la pièce se nomme (« Faîtage : 9 pièces de 2 m… ») ; sans son nom, l'artisan ne
+    // retrouvait pas son faîtage dans les feuilles de zinc.
+    libelle: `${piece} : {= arrondi_sup(${ml} / longueur_pieces)} pièces de {longueur_pieces|m} ({${ml}|ml}), développé {${dev}|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / ${dev}))} par feuille`,
     formule: siFeuillesDites(dev, calculDeFeuille(ml, dev), "0"),
     cle: ml,
   },
@@ -3635,7 +3637,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           when: "faconnage < 2",
           formula: partDeFeuille("longueur_faitage", "developpe", "feuilles_faitage"),
           partage: true,
-          postes: postesDeFeuille("longueur_faitage", "developpe", "feuilles_faitage"),
+          postes: postesDeFeuille("longueur_faitage", "developpe", "feuilles_faitage", "Faîtage"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat découpé dans des feuilles de 2 × 1 m (§48.6) ; chutes non réemployées.",
@@ -3713,7 +3715,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // §48.6 : feuilles 2 × 1 m (jamais de bobineau hors joint debout, terrasse, chéneaux), estimées d'après le développé.
           formula: partDeFeuille("longueur_noue", "developpe_noue", "feuilles_noue"),
           partage: true,
-          postes: postesDeFeuille("longueur_noue", "developpe_noue", "feuilles_noue"),
+          postes: postesDeFeuille("longueur_noue", "developpe_noue", "feuilles_noue", "Noue"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat, développé × longueur, découpé dans des feuilles de 2 × 1 m (§25.2).",
@@ -3812,7 +3814,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           when: "si(aretier_matiere < 2, 9, faconnage) < 2",
           formula: partDeFeuille("longueur_aretier", "developpe_aretier", "feuilles_aretier"),
           partage: true,
-          postes: postesDeFeuille("longueur_aretier", "developpe_aretier", "feuilles_aretier"),
+          postes: postesDeFeuille("longueur_aretier", "developpe_aretier", "feuilles_aretier", "Arêtier"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat découpé dans des feuilles de 2 × 1 m (§48.6) ; chutes non réemployées.",
@@ -4028,7 +4030,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // §48.6 : « 1 feuille 2 × 1 m, développé 25 cm → 4 bandes de 2 m = 8 m par feuille ; 8 m de porte-solin ⇒ 1 feuille ».
           formula: partDeFeuille("longueur_bande", "developpe", "feuilles_bande"),
           partage: true,
-          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_bande"),
+          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_bande", "Bandes"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat, développé × longueur, découpé dans des feuilles de 2 × 1 m (§25.2) ; chutes non réemployées.",
@@ -4132,7 +4134,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           when: "faconnage < 2",
           formula: partDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin"),
           partage: true,
-          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin"),
+          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin", "Porte-solin"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat découpé dans des feuilles de 2 × 1 m (§48.6) ; chutes non réemployées.",
@@ -4291,7 +4293,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           when: "si(faconnage < 2, si(longueur_bande > regle.seuil_bobineau, 0, 1), 0)",
           formula: partDeFeuille("ml_cuivre", "developpe_cuivre", "feuilles_cuivre"),
           partage: true,
-          postes: postesDeFeuille("ml_cuivre", "developpe_cuivre", "feuilles_cuivre"),
+          postes: postesDeFeuille("ml_cuivre", "developpe_cuivre", "feuilles_cuivre", "Cuivre"),
           unit: "u",
           core: true,
           exclusions: "Cuivre plat, développé × longueur, découpé dans des feuilles de 2 × 1 m.",
@@ -4332,6 +4334,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // « Oui, 1 × 1 m » ou « Non, je donne les dimensions ». La cheminée moyenne de 1 × 1 m est la valeur de Greg. Avant : le
           // périmètre en boutons (2, 3, 4, 5 m), puis le nombre de feuilles de l'entourage.
           question: "J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ?",
+          // Faux couvreur D46-r19 (5 décembre 2026, juge : « une cheminée » à la question, « 2 cheminées » sur la ligne) : la question dit
+          // le nombre que le devis écrit.
+          questionSelon: { param: "nb_cheminees", textes: Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9].map((n) => [String(n), `J'ai vu ${n} cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?`])) },
           textLabels: ["perimetre", "perimetre de cheminee"],
           choices: [{ label: "Oui, 1 × 1 m", value: "4", dit: ["oui", "ok", "ca me va", "ça me va", "1 x 1", "1 × 1"] }],
           autre: "Non, je donne les dimensions",
@@ -4399,9 +4404,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERGEMENT_CALCULE}, feuilles_cheminee), feuilles_cheminee)`,
           partage: true,
           postes: [
-            { id: "devant", libelle: "Devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DEVANT}, 0), 0)`, cle: "largeur_cheminee" },
-            { id: "derriere", libelle: "Derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DERRIERE}, 0), 0)` },
-            { id: "cotes", libelle: "Côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_COTES}, 0), 0)`, cle: "profondeur_cheminee" },
+            { id: "devant", libelle: "Cheminée, devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DEVANT}, 0), 0)`, cle: "largeur_cheminee" },
+            { id: "derriere", libelle: "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DERRIERE}, 0), 0)` },
+            { id: "cotes", libelle: "Cheminée, côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_COTES}, 0), 0)`, cle: "profondeur_cheminee" },
             { id: "dites", libelle: "Ta réponse : {= feuilles_cheminee} feuilles", formule: "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)", cle: "feuilles_cheminee" },
           ],
           unit: "u",

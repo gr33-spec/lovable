@@ -108,4 +108,18 @@ describe("faux couvreur D46, passage 12", () => {
     }
     expect(p.questions.length, JSON.stringify(p.questions.map((q) => q.question?.key))).toBe(0);
   });
+
+  it("D46-r19 : « tu as oublié les faîtières ? » : la réponse qui dit le faîtage en bande zinc, avec les chiffres du détail du calcul, reste", { timeout: 60000 }, () => {
+    const reponses = { "param:qualite_ardoise": { value: "1", unit: "u" }, "param:perimetre_cheminee": { value: "4", unit: "m" }, "param:largeur_cheminee": { value: "1", unit: "m" }, "param:profondeur_cheminee": { value: "1", unit: "m" }, "param:developpe": { value: "330", unit: "mm" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
+    const base = nouveauTour(devis(reponses), "Je vois pas de faîtières dans ma liste, tu les as oubliées ?");
+    const p = calc(base.fiche).purchase;
+    const feuilles = p.toBuy.find((b) => /^Feuilles zinc/.test(b.label))!;
+    const t = executerOutil(ref, base, "expliquer", { article: feuilles.key }, calc);
+    const postes = (feuilles.postes ?? []).map((x) => `${x.texte} = ${x.valeur} ${x.unite}`).join(" ; ");
+    const faitage = (feuilles.postes ?? []).find((x) => /fa[iî]tage/i.test(x.texte));
+    expect(faitage, postes).toBeDefined();
+    const texte = `Non, je ne les ai pas oubliées : ton faîtage est en bande zinc, donc pas de faîtières. Il est compté dans les feuilles zinc : ${faitage!.valeur} ${faitage!.unite}.`;
+    const r = reponseConforme(texte, t.tour, p, "Je vois pas de faîtières dans ma liste, tu les as oubliées ?");
+    expect(r, postes).toContain("ton faîtage est en bande zinc");
+  });
 });
