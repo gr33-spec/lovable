@@ -121,7 +121,8 @@ export interface BesoinV1 {
   contraintes: string | null;
   /** Le quantitatif d'où vient ce besoin (aucun quand il a été saisi à la main). */
   projectId?: string | null;
-  dateBesoin: string;
+  /** Absente d'un besoin de session (la date est la clôture de la session). */
+  dateBesoin?: string;
   achat: AchatV1;
   /** Ce que les autres entreprises ont confirmé après ce besoin : « +750 pièces ». */
   depuisPublication?: { entreprises: number; quantite: string | null };

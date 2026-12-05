@@ -152,7 +152,11 @@ export function MesBesoinsEnCours({ besoins, onChange }: { besoins: BesoinV1[]; 
   const [message, setMessage] = useState<{ achatId: string; texte: string } | null>(null);
   const lignes = lignesMesBesoins(locales);
   if (!lignes.length) return null;
-  const maj = (b: BesoinV1) => setLocales((x) => x.map((y) => (y.id === b.id ? b : y)));
+  // Une quantité enregistrée : la ligne suit tout de suite, puis tout l'onglet se relit (« Déjà ajouté » compris).
+  const maj = (b: BesoinV1) => {
+    setLocales((x) => x.map((y) => (y.id === b.id ? b : y)));
+    onChange();
+  };
   return (
     <section aria-label="Mes besoins en cours" className="flex flex-col gap-1.5">
       <h2 className="text-[17px] font-extrabold">Mes besoins en cours</h2>
@@ -246,7 +250,7 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
         body: {
           confirmation: true,
           cleIdempotence: `ajout-${newActionKey()}`.slice(0, 80),
-          besoins: [{ type: l.produit!.type, attributs: l.produit!.attributs, quantite: l.quantite!.valeur, unite: l.quantite!.unite, parUnite: null, reception: ref.reception, lieu: ref.lieu, contraintes: ref.contraintes, dateBesoin: ref.dateBesoin.slice(0, 10), projectId: p.id, articleKey: l.key, ...(l.confirmation && dejaEnvoye ? { dejaEnvoyeConfirme: true } : {}) }],
+          besoins: [{ type: l.produit!.type, attributs: l.produit!.attributs, quantite: l.quantite!.valeur, unite: l.quantite!.unite, parUnite: null, reception: ref.reception, lieu: ref.lieu, contraintes: ref.contraintes, dateBesoin: (ref.dateBesoin ?? ref.achat.dateBesoin).slice(0, 10), projectId: p.id, articleKey: l.key, ...(l.confirmation && dejaEnvoye ? { dejaEnvoyeConfirme: true } : {}) }],
         },
       });
       // « + 1 200 ardoises ajoutées (chantier Lannion). Total : 3 700. » ; l'accord suit l'unité (ardoises, mètres…).

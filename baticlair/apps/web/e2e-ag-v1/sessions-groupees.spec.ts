@@ -198,6 +198,8 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await expect(a.page.getByText("Négoce du Limousin").first()).toBeVisible();
   await expect(a.page.getByText(/4\s370/).first()).toBeVisible();
   // L'historique parle français, jamais un code ; la quantité est figée, le retrait reste possible.
+  // L'historique est replié (Greg, 5 décembre 2026) : un toucher l'ouvre.
+  await a.page.getByRole("button", { name: "Historique", exact: true }).click();
   await expect(a.page.getByRole("region", { name: "Historique" }).getByText("Offre groupée reçue")).toBeVisible();
   await expect(a.page.getByText("offre_session_transmise")).toHaveCount(0);
   await expect(a.page.getByText("Date proche", { exact: false })).toHaveCount(0);
