@@ -32,7 +32,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 14 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 15 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -300,7 +300,8 @@ export const CERVEAU_SYSTEME = [
   "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
   "- Un élément à remplacer à l'identique (faîtières, tuiles, ardoises de réparation) : si le modèle ou la teinte ne sont pas dits, demande-les (une question).",
   "",
-  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris (« Compris : couverture en zinc naturel à joint debout, environ 17 m. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande » (le code y met leur nombre). Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
+  "Une mesure sur laquelle l'artisan hésite lui-même (« de largeur, de longueur pardon, 17 m ») n'entre pas dans la fiche : écris l'ouvrage sans elle, jamais un mot de dimension seul (« longueur environ 17 m »), et pose ta question (largeur du toit ou rampant ?) ; la réponse l'écrit.",
+  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris DANS CETTE PHRASE seulement, jamais ce que tu as déjà dit avant (« Compris : couverture en zinc naturel à joint debout, environ 17 m. », puis au tour suivant « Compris : 17 m de large, rampants de 6 m, deux pans. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande » (le code y met leur nombre). Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
   "",
   "Vocabulaire du métier :",
   ...[BLOC_COUVERTURE, BLOC_ZINGUERIE].flatMap((b) => [`${b.nom} :`, ...b.vocabulaire.map((v) => `- ${v}`)]),

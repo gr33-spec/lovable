@@ -226,6 +226,12 @@ describe("faux couvreur G2, passage 8", () => {
     expect(r).toMatch(/deux pans au lieu d'un pan/);
   });
 
+  it("G1-r19 : « longueur environ 17 m » sur lequel l'artisan hésite n'est jamais une ligne « Longueur »", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout, longueur environ 17 m" }] }]]);
+    const els = vueDeLaFiche(ref, tour.fiche, calc(tour.fiche)).elements;
+    expect(els.map((e) => e.mots)).toEqual(["Couverture zinc naturel joint debout"]);
+  });
+
   it("G1-r13 : le bref d'une liste dictée dit l'ouvrage et sa surface (« Couverture … joint debout, 204 m² »)", () => {
     const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "204", unite: "m²" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }] }]]);
     const e = calc(tour.fiche);
