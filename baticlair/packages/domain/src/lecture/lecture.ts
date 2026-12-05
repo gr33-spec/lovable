@@ -787,7 +787,7 @@ export const SUGGESTIONS_AU_PLUS = 20;
 export function categorieDeSuggestion(family: string): (typeof CATEGORIES_DE_SUGGESTIONS)[number] {
   if (/^roof_window/.test(family)) return "Fenêtres de toit";
   if (/nail|screw|clip|fixing|staple|^slate_hook/.test(family)) return "Fixations";
-  if (/gutter|downpipe|solin|solder|flux|sealant|zinc|flashing|copper|lead/.test(family)) return "Zinguerie";
+  if (/gutter|downpipe|solin|solder|flux|sealant|zinc|flashing|copper|lead|eaves|verge_strip/.test(family)) return "Zinguerie";
   if (/vent|outlet/.test(family)) return "Ventilation";
   if (/tile|slate|ridge|verge|hip|underlay|batten|closure/.test(family)) return "Couverture";
   return "Autres";

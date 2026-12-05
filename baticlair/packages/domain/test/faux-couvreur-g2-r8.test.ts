@@ -230,4 +230,30 @@ describe("faux couvreur G2, passage 8", () => {
     const t = briefTexte(ficheDocument(f), false);
     expect(t, t).toMatch(/^Couverture[^.]*joint debout[^.]*, 204 m²\./i);
   });
+
+  it("Greg, réponse B : un joint debout dicté sans eux propose faîtage, rives, égout et natte, décochés ; cochés, ils se calculent", () => {
+    const base = [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "204", unite: "m²" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }, { type: "donnee", cle: "param:largeur_bobine", valeur: "650" }, { type: "donnee", cle: "param:epaisseur_zinc", valeur: "0.65" }] }]] as [string, unknown][];
+    const { tour } = jouer(nouveauTour(vide()), base);
+    const e = calc(tour.fiche);
+    const cles = e.suggestions.map((x) => x.key);
+    for (const k of ["egout", "faitage", "rive", "natte"]) expect(cles, JSON.stringify(e.suggestions)).toContain(`couverture-zinc-joint-debout/${k}`);
+    expect(e.suggestions.find((x) => x.key.endsWith("/rive"))?.categorie).toBe("Zinguerie");
+    expect(e.suggestions.find((x) => x.key.endsWith("/egout"))?.categorie).toBe("Zinguerie");
+    // Rien coché : rien de plus dans la liste.
+    expect(e.purchase.toBuy.some((b) => /égout|faîtage|rive|natte/i.test(b.label))).toBe(false);
+    // Tout coché : chaque article se calcule ; la rive demande d'abord ses côtés, puis son développé.
+    const coche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, "suggestions:choisies": ["egout", "faitage", "rive", "natte"].map((k) => `couverture-zinc-joint-debout/${k}`).join(",") } } as FicheDeChantier;
+    const e2 = calc(coche);
+    const textes = e2.purchase.questions.flatMap((q) => (q.question ? [q.question.text] : []));
+    expect(textes, JSON.stringify(textes)).toContain("Tes pans finissent comment, de chaque côté ?");
+    const fin = { ...coche, donnees: { ...coche.donnees, "param:nb_rives_jd": { value: "2", unit: "u" }, "param:developpe_rive_jd": { value: "330", unit: "mm" } } } as FicheDeChantier;
+    const p = calc(fin).purchase;
+    const ligne = (re: RegExp) => p.toBuy.find((b) => re.test(b.label));
+    expect(ligne(/rive/i)?.quantity, JSON.stringify(p.toBuy.map((b) => [b.label, b.quantity]))).toBe("13 longueurs de 2 m"); // 2 pans × 2 rives × 6 m = 24 m ÷ 1,95 m
+    expect(ligne(/rive/i)?.label).toMatch(/dév\. 33 cm/);
+    expect(ligne(/natte/i)?.quantity).toMatch(/^219 m²/); // 204 × 2 / 1,87
+    expect(ligne(/égout/i)?.quantity).toBeTruthy();
+    expect(ligne(/faîtage/i)?.quantity).toBeTruthy();
+    expect(p.questions.filter((q) => q.question)).toEqual([]);
+  });
 });

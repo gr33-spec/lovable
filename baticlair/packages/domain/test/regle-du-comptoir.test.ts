@@ -31,6 +31,8 @@ const COMPTOIR: Record<string, string> = {
   developpe_gouttiere: "« gouttière de 25 ou de 33 ? »",
   // Greg, 20 novembre 2026 (D-2026-024).
   nb_rives_tasseau: "« ton pan finit comment : une rive de chaque côté, une rive et un mur ? » (tasseau de rive ou relevé)",
+  nb_rives_jd: "« tes pans finissent comment, de chaque côté ? » (rives en bande zinc, si l'artisan coche la case)",
+  developpe_rive_jd: "« ta bande de rive fait quel développé ? » (25, 33 ou 40 cm)",
   longueur_cheneau: "les mètres de chéneau, quand le devis ne les donne pas",
   developpe_cheneau: "« ton chéneau fait quel développé ? » : la largeur du bobineau",
   fixation_crochet: "« crochets à queue ou bandeau ? »",

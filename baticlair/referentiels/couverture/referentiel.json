@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.04-97",
+  "version": "roofing-2026.12.05-98",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -218,6 +218,42 @@
       "note": "§1.6.4 : entraxe 620 mm (feuille 650, tasseau 50), 470 mm (500, 50). §1.6.5 : relevé du bac 45 mm contre un tasseau de 50, 90 mm contre un mur. §1.12.4 : couvre-joints de partie courante en éléments de 1 m au plus ; 1,50 m de tasseau au m² (650 / 50). §1.15 « Habillage de rive » : « rive droite avec tasseau de rive […] On pose ensuite un couvre-joint pour recouvrir le bac et l'habillage de la rive »."
     },
     {
+      "id": "vmzinc-joint-debout-descriptif",
+      "kind": "manufacturer",
+      "title": "VMZINC, « Couverture à joint debout VMZINC® – Descriptif type » (14/03/2022)",
+      "publisher": "VMZINC",
+      "url": "https://vmzinc.com/getmedia/a54eb294-b172-4436-a195-fcf7dd0a7806/Couv-joint-debout-14-03-2022.doc",
+      "retrievedAt": "2026-12-05",
+      "note": "§ Support : sur voligeage bois compatible (sapin, épicéa, pin sylvestre, peuplier), pas de natte ; sur un support non compatible, « interposer une membrane Delta VMZINC® ». § Ventilation : toiture froide ventilée seulement ; entrée d'air par la bande d'égout ventilée, sortie au faîtage (faîtages ventilés VM 941 / 942 ou G3)."
+    },
+    {
+      "id": "vmzinc-delta-dit-520p23",
+      "kind": "manufacturer",
+      "title": "IETcc, « DIT 520p23 VM Delta » (évaluation technique de la natte structurée VMZINC)",
+      "publisher": "IETcc / VMZINC",
+      "url": "https://memoria.ietcc.csic.es/memoria2023/wp-content/uploads/2024/05/DIT-520p23-VM-Delta.pdf",
+      "retrievedAt": "2026-12-05",
+      "note": "§ 3.2 (p. 6) : rouleau de 2 × 20 m (40 m²) ; § 7.2.2 (p. 8) : recouvrement entre lés de 12 à 14 cm. Tableau 3 (p. 5) : bande d'égout et faîtages ventilés VM 941 / 942 / 943 en longueurs de 2 000 mm au plus."
+    },
+    {
+      "id": "vmzinc-g3-pose",
+      "kind": "manufacturer",
+      "title": "VMZINC, « Standing seam G3 – Installation guide » (édition 2012)",
+      "publisher": "VMZINC",
+      "url": "https://camdocs.camden.gov.uk/CMWebDrawer/Record/9739986/file/document",
+      "retrievedAt": "2026-12-05",
+      "note": "p. 4 : bandes d'égout sur pattes tous les 500 mm, recouvrement de 50 mm entre bandes ; p. 5 : rive (« verge ») sur pattes, recouvrement de 50 mm entre éléments."
+    },
+    {
+      "id": "rheinzink-joint-debout-guide",
+      "kind": "manufacturer",
+      "title": "RHEINZINK, « Standing Seam Technology – Installation Guideline » (2e édition, 2010)",
+      "publisher": "RHEINZINK",
+      "url": "https://www.urbanrealm.com/images/brochures/brochure_933.pdf",
+      "retrievedAt": "2026-12-05",
+      "note": "§ 3.1.3 (p. 30) : sur volige bois, pas de sous-couche ; sur contreplaqué ou panneaux, et en toiture non ventilée, natte structurée obligatoire. § 3.4.2 (p. 54-56) : profil de rive ; § 3.4.6.3 (p. 63) : bandes de 3 m au plus, recouvrement 3 à 5 cm."
+    },
+    {
       "id": "vmzinc-delta-guide",
       "kind": "manufacturer",
       "title": "VMZINC, « Toiture Delta VMZINC, guide de prescription et de pose », traitement des finitions",
@@ -366,6 +402,20 @@
         "bande d'egout",
         "bande egout"
       ]
+    },
+    {
+      "code": "verge_strip",
+      "label": "Bande de rive zinc",
+      "needUnit": "u",
+      "attributes": [],
+      "keyAttributes": []
+    },
+    {
+      "code": "seam_underlay",
+      "label": "Natte structurée sous zinc",
+      "needUnit": "m2",
+      "attributes": [],
+      "keyAttributes": []
     },
     {
       "code": "sealant",
@@ -6057,6 +6107,68 @@
             "verification": {
               "status": "verified",
               "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "bande-rive-zinc-jd",
+      "family": "verge_strip",
+      "label": "Bande de rive zinc, longueurs de 2 m (développé et épaisseur du chantier)",
+      "shortLabel": "Bandes de rive zinc",
+      "aliases": [],
+      "generic": true,
+      "attributes": {},
+      "sellingUnits": [
+        {
+          "id": "longueur",
+          "label": {
+            "one": "longueur de 2 m",
+            "many": "longueurs de 2 m"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "natte-structuree-zinc",
+      "family": "seam_underlay",
+      "label": "Natte structurée sous zinc, au m² (modèle à préciser)",
+      "shortLabel": "Natte structurée sous zinc",
+      "aliases": [],
+      "generic": true,
+      "attributes": {},
+      "sellingUnits": [
+        {
+          "id": "m2",
+          "label": {
+            "one": "m²",
+            "many": "m²"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "m2",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-12-05",
               "verifiedBy": "BatiClair (définition)"
             },
             "version": 1
@@ -19226,6 +19338,79 @@
             }
           ],
           "neverAsk": true
+        },
+        {
+          "key": "nb_rives_jd",
+          "label": "Rives par pan",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Tes pans finissent comment, de chaque côté ?",
+          "hint": "Une rive de chaque côté (pignon) : deux bandes de rive par pan ; contre un mur, le bac se relève, sans bande de rive.",
+          "textLabels": [
+            "rives",
+            "rive"
+          ],
+          "textValues": [
+            {
+              "value": "2",
+              "keywords": [
+                "2 cotes",
+                "deux cotes",
+                "2 rives",
+                "deux rives",
+                "chaque cote"
+              ]
+            },
+            {
+              "value": "1",
+              "keywords": [
+                "1 cote",
+                "un cote",
+                "une rive",
+                "1 rive"
+              ]
+            }
+          ],
+          "choices": [
+            {
+              "label": "Une rive de chaque côté",
+              "value": "2"
+            },
+            {
+              "label": "Une rive et un mur",
+              "value": "1"
+            },
+            {
+              "label": "Un mur de chaque côté",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "key": "developpe_rive_jd",
+          "label": "Développé de la bande de rive",
+          "unit": "mm",
+          "kind": "site_data",
+          "question": "Ta bande de rive fait quel développé ?",
+          "textLabels": [
+            "developpe de la rive",
+            "dev de la rive"
+          ],
+          "withinChoices": true,
+          "choices": [
+            {
+              "label": "250 mm",
+              "value": "250"
+            },
+            {
+              "label": "330 mm",
+              "value": "330"
+            },
+            {
+              "label": "400 mm",
+              "value": "400"
+            }
+          ]
         }
       ],
       "slots": [
@@ -19331,6 +19516,9 @@
             "text": "Bande d'égout à ourlet, développé 33 cm, longueurs de 2 m (§7).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "bande-egout-zinc-330"
+          },
+          "suggested": {
+            "label": "Bandes d'égout zinc"
           }
         },
         {
@@ -19341,6 +19529,35 @@
             "text": "Bande de faîtage zinc en longueurs de 2 m (fiche couverture).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "bande-faitage-zinc-standard"
+          },
+          "suggested": {
+            "label": "Faîtage zinc"
+          }
+        },
+        {
+          "key": "rive",
+          "family": "verge_strip",
+          "label": "Bandes de rive",
+          "usual": {
+            "text": "Bande de rive zinc sur pattes, recouvrement de 50 mm, longueurs de 2 m (VMZINC G3).",
+            "source": "vmzinc-g3-pose",
+            "productId": "bande-rive-zinc-jd"
+          },
+          "suggested": {
+            "label": "Bandes de rive zinc"
+          }
+        },
+        {
+          "key": "natte",
+          "family": "seam_underlay",
+          "label": "Natte structurée",
+          "usual": {
+            "text": "Natte structurée entre le support et le zinc, lés recouverts de 12 à 14 cm (VMZINC Delta).",
+            "source": "vmzinc-delta-dit-520p23",
+            "productId": "natte-structuree-zinc"
+          },
+          "suggested": {
+            "label": "Natte structurée sous le zinc (sur panneaux ou toiture non ventilée)"
           }
         },
         {
@@ -19575,6 +19792,45 @@
           },
           "version": 1,
           "note": "« bande de 2 m = ml / 2 arrondi sup. » (§1)."
+        },
+        "recouvrement_bandes": {
+          "kind": "installation_condition",
+          "value": "0.05",
+          "unit": "m",
+          "source": "vmzinc-g3-pose",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (guide de pose VMZINC G3, p. 4-5)"
+          },
+          "version": 1,
+          "note": "Recouvrement de 50 mm entre deux bandes d'égout ou de rive (VMZINC G3) ; RHEINZINK : 3 à 5 cm."
+        },
+        "largeur_le_natte": {
+          "kind": "installation_condition",
+          "value": "2",
+          "unit": "m",
+          "source": "vmzinc-delta-dit-520p23",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (DIT 520p23, § 3.2)"
+          },
+          "version": 1,
+          "note": "Rouleau VMZINC Delta de 2 × 20 m."
+        },
+        "recouvrement_natte": {
+          "kind": "installation_condition",
+          "value": "0.13",
+          "unit": "m",
+          "source": "vmzinc-delta-dit-520p23",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (VMZINC Delta, DIT 520p23 § 7.2.2 : 12 à 14 cm ; milieu retenu, la ligne reste « à vérifier »)"
+          },
+          "version": 1,
+          "note": "Recouvrement entre lés de 12 à 14 cm (VMZINC Delta) : 13 cm retenu."
         }
       },
       "tables": {
@@ -20093,6 +20349,45 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
+          "version": 1
+        },
+        {
+          "id": "rives-joint-debout",
+          "slot": "rive",
+          "core": false,
+          "formula": "arrondi_sup(nb_pans * nb_rives_jd * longueur_rampant / (regle.longueur_bande_2m - regle.recouvrement_bandes))",
+          "unit": "u",
+          "when": "si(nb_rives_jd > 0, 1, 0)",
+          "designation": "Bandes de rive {aspect_zinc} {epaisseur_zinc} mm, dév. {developpe_rive_jd|cm}",
+          "precisionRequires": [
+            "aspect_zinc",
+            "epaisseur_zinc"
+          ],
+          "precision": "{nb_pans} pan(s) × {nb_rives_jd} rive(s) × {longueur_rampant|m}, longueurs de 2 m recouvertes de 5 cm",
+          "exclusions": "Une bande de rive par rive, au rampant ; contre un mur, le bac se relève, sans bande de rive (RHEINZINK § 3.4.2).",
+          "source": "vmzinc-g3-pose",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (VMZINC G3, RHEINZINK 2010)"
+          },
+          "version": 1
+        },
+        {
+          "id": "natte-joint-debout",
+          "slot": "natte",
+          "core": false,
+          "formula": "surface * regle.largeur_le_natte / (regle.largeur_le_natte - regle.recouvrement_natte)",
+          "unit": "m2",
+          "precision": "{surface|m2} de toiture, lés de 2 m recouverts de 13 cm",
+          "exclusions": "Inutile sur volige bois compatible (sapin, épicéa, pin, peuplier) ; prescrite sur panneaux ou en toiture non ventilée (VMZINC, RHEINZINK § 3.1.3).",
+          "source": "vmzinc-delta-dit-520p23",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (VMZINC Delta, DIT 520p23 ; RHEINZINK 2010, § 3.1.3)"
+          },
+          "aVerifier": "Natte comptée avec 13 cm de recouvrement entre lés (VMZINC Delta) : à vérifier",
           "version": 1
         },
         {
