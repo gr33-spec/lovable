@@ -264,4 +264,18 @@ describe("faux couvreur G2, passage 8", () => {
     expect(ligne(/faîtage/i)?.quantity).toBeTruthy();
     expect(p.questions.filter((q) => q.question)).toEqual([]);
   });
+
+  it("G2-r11, réponse B : une ardoise dictée sans écran ni faîtage les propose en cases ; cochées, le faîtage demande sa longueur", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "ardoise 32x22", quantite: "54", unite: "m²" }, { type: "donnee", cle: "param:pente", valeur: "45" }] }]]);
+    const e = calc(tour.fiche);
+    const cles = e.suggestions.map((x) => x.key);
+    expect(cles).toContain("couverture-ardoises-crochet/ecran");
+    expect(cles).toContain("couverture-ardoises-crochet/faitiere");
+    expect(e.purchase.toBuy.some((b) => /écran|faîtière/i.test(b.label))).toBe(false);
+    const coche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, "suggestions:choisies": "couverture-ardoises-crochet/ecran,couverture-ardoises-crochet/faitiere" } } as FicheDeChantier;
+    expect(calc(coche).purchase.questions.flatMap((q) => (q.question ? [q.question.text] : []))).toContain("Ton faîtage fait combien de mètres ?");
+    const fin = calc({ ...coche, donnees: { ...coche.donnees, "param:longueur_faitiere": { value: "12", unit: "m" } } } as FicheDeChantier).purchase.toBuy;
+    expect(fin.find((b) => /^Faîtières/.test(b.label))?.quantity).toBe("36 pièces"); // 12 m × 3 au mètre
+    expect(fin.some((b) => /^Écran/.test(b.label))).toBe(true);
+  });
 });

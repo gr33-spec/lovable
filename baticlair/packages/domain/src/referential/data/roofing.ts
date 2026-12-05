@@ -948,7 +948,8 @@ const TOIT_COMPLIQUE_PARAM: ParamDef = {
 const OUVRAGES_AU_METRE_ARDOISE: ParamDef[] = [
   longueurLue("longueur_aretier", "Longueur d'arêtier"),
   longueurLue("longueur_noue", "Longueur de noue"),
-  longueurLue("longueur_faitage", "Longueur du faîtage"),
+  // La case « Faîtage en faîtières » cochée : sa longueur fait aussi le rang d'ardoises du faîtage.
+  { ...longueurLue("longueur_faitage", "Longueur du faîtage"), default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "le devis n'en parle pas", whenGiven: { param: "longueur_faitiere", formula: "longueur_faitiere", note: "la longueur de ton faîtage" } } },
   longueurLue("longueur_gouttiere", "Longueur de gouttière"),
   {
     // Greg, 21 novembre 2026 (soir) : l'égout fait la longueur de la gouttière si elle est écrite ; sinon une seule question.
@@ -1691,7 +1692,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.05-101",
+  version: "roofing-2026.12.05-102",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3119,6 +3120,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         TOIT_COMPLIQUE_PARAM,
         // Les rives (clous d'ardoise) : lues au devis ; demandées seulement si la case des clous est cochée.
         { key: "longueur_rives", label: "Longueur des rives", unit: "m", kind: "site_data", question: "Pour les clous : longueur totale de tes rives (en mètres) ?", textLabels: ["rive", "rives"], ownOnly: true },
+        // La case « Faîtage en faîtières » cochée : la longueur du faîtage se demande (lue au devis ou dans la dictée sinon).
+        { key: "longueur_faitiere", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Ton faîtage fait combien de mètres ?", textLabels: ["faitage"], forSlots: ["faitiere"], ownOnly: true },
         {
           key: "longueur_rampant",
           label: "Longueur du rampant",
@@ -3149,7 +3152,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           usual: { text: "Section 18×40 par défaut : le devis ne la précise pas (règle validée par le fondateur).", source: "fondateur-pratique-2026-10-02", productShort: "Liteaux 18×40", productId: "liteau-sapin-18x40", sur: true },
         },
         { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
-        { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN },
+        // Greg, réponse B (5 décembre 2026) : « même logique pour les autres couvertures quand c'est pertinent » : l'écran et
+        // le faîtage d'une ardoise dictée sans eux sont proposés en cases décochées (faux couvreur G2-r11 : l'artisan devait
+        // les réclamer). Le skill du fondateur dit « écran : jamais en Suggestion » : la réponse B de Greg l'emporte.
+        { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN, suggested: { label: "Écran sous-toiture" } },
+        { key: "faitiere", family: "ridge_tile", label: "Faîtières", usual: { text: "Faîtière courante (40 à 42 cm) : le modèle suit l'ardoise posée.", source: F, productId: "faitiere-standard" }, suggested: { label: "Faîtage en faîtières", unlessWorks: ["faitage", "faitage-zinc"] } },
         { key: "pointe", family: "batten_nail", label: "Pointes de liteaux", usual: { text: "Une pointe par croisement liteau / chevron (NF DTU 40.11).", source: RECH_FIXATIONS, productId: "pointes-liteau-28x60" }, suggested: { label: "Pointes pour liteaux", onlyWith: ["liteau"] } },
         // A-INTEGRER §3 (Greg, 22 novembre 2026) : clous d'ardoise naturelle en Suggestion ; cochée, 2 clous par ardoise au
         // doublis et au 1er rang d'égout, aux rives et au dernier rang sous le faîtage (NF DTU 40.11 P1-1 2020 §5.1.3).
@@ -3356,6 +3363,19 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           exclusions: "Une file par chevron ; suppose un entraxe régulier.",
           source: "baticlair-geometrie-couverture",
           verification: FOUNDER_VALIDATED,
+          version: 1,
+        },
+        {
+          // La case cochée : les faîtières de l'ardoise, au nombre de pièces au mètre du fabricant (3 au mètre sans modèle).
+          id: "faitieres-ardoise",
+          slot: "faitiere",
+          formula: "longueur_faitiere * faitiere.pieces_par_ml",
+          unit: "u",
+          core: false,
+          exclusions: "Hors abouts et rencontres d'arêtiers.",
+          precision: "pour {longueur_faitiere|ml} de faîtage, au nombre de pièces au mètre du fabricant",
+          source: "definition",
+          verification: { status: "verified", verifiedAt: "2026-12-05", verifiedBy: "BatiClair (définition d'un ratio au mètre)" },
           version: 1,
         },
         {
