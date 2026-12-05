@@ -594,7 +594,8 @@ const FACONNAGE_PARAM: ParamDef = {
     { label: "Je façonne (bobines)", value: "1", dit: DIT_JE_FACONNE },
     { label: "Je commande façonné (bacs)", value: "2", dit: DIT_JE_COMMANDE },
   ],
-  display: { "1": "je façonne", "2": "commandé façonné" },
+  // Faux couvreur G1-r15 : le bref du PDF se lit par le négoce, jamais à la première personne (avant : « je façonne »).
+  display: { "1": "sur place, en bobines", "2": "bacs commandés façonnés" },
 };
 /**
  * Rampant de plus de 10 m en bacs (§7 : « bacs profilés à longueur (max 10 à 15 m) ») : soit la bobine est
@@ -817,6 +818,7 @@ const FACONNAGE_BANDES_PARAM: ParamDef = {
     { label: "Je façonne (feuilles ou bobineau)", value: "1", dit: DIT_JE_FACONNE },
     { label: "Je commande façonné", value: "2", dit: DIT_JE_COMMANDE },
   ],
+  display: { "1": "sur place, en feuilles", "2": "pièces commandées façonnées" },
   // « Façonnage et pose des bandes de rive » (D-2026-020), « comprend le pliage » (D-2026-018) : l'artisan les façonne
   // lui-même. « Bandes de ventilation perforées pliées en Z » (D-2026-018) : la pièce s'achète déjà pliée. §48.6 : une
   // pièce dont le devis dit le façonnage n'a pas de question.

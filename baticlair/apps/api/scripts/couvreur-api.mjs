@@ -162,8 +162,11 @@ switch (commande) {
     const id = lire("id");
     const choix = reste[0];
     etape({ type: "calculer", suggestions: choix ?? null });
+    // Le fil dit le nom des cases cochées, comme l'écran (le juge lisait « …/fixation_patte » et y voyait des pattes de bande).
+    const avant = choix && choix !== "aucune" ? (await appel("GET", `/v1/quantitatifs/${id}?ecran=1`)).json?.ecran?.suggestions ?? [] : [];
+    const noms = choix && choix !== "aucune" ? choix.split(",").map((k) => avant.find((x) => (x.cle ?? x.key ?? x.id) === k.trim())?.libelle ?? avant.find((x) => (x.cle ?? x.key ?? x.id) === k.trim())?.label ?? k.trim()).map((n) => `« ${n} »`).join(", ") : choix;
     const r = await appel("POST", `/v1/quantitatifs/${id}/calcul?ecran=1`, choix ? { reponses: [{ question: "suggestions:choisies", valeur: choix }] } : {});
-    fil("ecran", `Calculer ma liste${choix ? ` (suggestions : ${choix})` : ""}`);
+    fil("ecran", `Calculer ma liste${choix ? ` (cases cochées : ${noms})` : ""}`);
     if (r.status >= 300) sortir(`REFUSÉ : ${JSON.stringify(r.json).slice(0, 300)}`);
     await ecran();
     break;

@@ -11883,8 +11883,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -12622,8 +12622,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -13516,8 +13516,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -14845,8 +14845,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -15729,8 +15729,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -16752,8 +16752,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -17319,8 +17319,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en feuilles",
+            "2": "pièces commandées façonnées"
           },
           "groupe": {
             "id": "pieces-pliees",
@@ -19052,8 +19052,8 @@
             }
           ],
           "display": {
-            "1": "je façonne",
-            "2": "commandé façonné"
+            "1": "sur place, en bobines",
+            "2": "bacs commandés façonnés"
           }
         },
         {
