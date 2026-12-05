@@ -675,6 +675,11 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   const aConfirmerDeNouveau = !!avant?.purchase && purchase.toBuy.some((b) => regles(b).some((k) => !confirmeesAvant.has(k)));
   // « Ta liste est prête » juste avant que l'écran demande ces confirmations : faux.
   if (aConfirmerDeNouveau) texte = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim())).join(" ").trim();
+  // Faux couvreur D46-r19 (5 décembre 2026, juge : « D'habitude, on en prévoit 1 sur 5 à pointe » juste après « enlève-les ») :
+  // le couvreur choisit son matériel ; après un retrait qu'il a demandé, Mobiiz ne le reconseille pas.
+  if (tour.modifications.some((m) => m.type === "retirer" || m.type === "retirer_article")) {
+    texte = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^(?:D['’]habitude|En général|Normalement)\b|\bon (?:en )?prévoit\b|\bje te (?:conseille|recommande)\b/i.test(x.trim())).join(" ").trim();
+  }
   if (!avant || tour.modifications.length === 0) return texte;
   const compris = phraseDeCompris(avant.vue, tour.modifications).replace(/\s*Je recalcule\.$/, "").trim();
   if (!compris) return texte;
@@ -726,7 +731,20 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // autres lignes sont nommées, sans leurs chiffres. D46-r17 (juge : « change aussi : Crochets… » sans avant ni après) :
   // jusqu'à cinq lignes, chacune avec ses chiffres.
   const autres = changes.slice(5).map((c) => c.split(" : ")[0]);
-  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
+  // Faux couvreur D46-r19 (5 décembre 2026, juge : quatre lignes « avant → après » pour un changement de format, trop long) :
+  // l'article qui change de format se dit en entier ; les lignes qui le suivent, en deux mots et leur nouvelle quantité.
+  const format = changes.find((c) => c.includes("(le format change le nombre au m²)"));
+  const court = (c: string) => {
+    const mot = (c.split(" : ")[0] ?? "").split(/\s+/)[0]!.toLowerCase();
+    const [av, ap] = c.split(" : ").slice(1).join(" : ").split("→").map((x) => x.trim());
+    if (!ap) return `${mot} : ${av}`;
+    // « 16 boîtes de 500 → 15 boîtes de 500 » : l'unité commune ne se dit qu'une fois (« 16 → 15 boîtes de 500 »).
+    const nb = (x: string) => x.match(/^[\d\s  ]+(?:[.,]\d+)?/)?.[0] ?? "";
+    const unite = (x: string) => x.slice(nb(x).length).trim();
+    return nb(av!) && unite(av!) === unite(ap) ? `${mot} : ${nb(av!).trim()} → ${ap}` : `${mot} : ${av} → ${ap}`;
+  };
+  const suivent = format ? changes.filter((c) => c !== format).map(court) : [];
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `Dans ta liste : ${format}${suivent.length ? `. Suivent : ${suivent.join(", ")}` : ""}.` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;

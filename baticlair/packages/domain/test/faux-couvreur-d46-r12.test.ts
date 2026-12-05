@@ -103,10 +103,23 @@ describe("faux couvreur D46, passage 12", () => {
     const r = reponseConforme("Compris.", t, p, "mes ardoises c'est du 32x22 finalement", avant);
     if (p.questions.length === 0) {
       expect(r, r).toMatch(/30×22, [\d\s ]+pièces → 32×22, [\d\s ]+pièces \(le format change le nombre au m²\)/);
-      expect(r, r).toMatch(/Crochets d'ardoise[^;]*: [^;]*→/);
+      // D46-r19 : les lignes qui suivent le format se disent court, avec avant → après.
+      expect(r, r).toMatch(/crochets : \d+ → \d+ boîtes/);
       expect(r, r).not.toMatch(/changes? aussi/);
     }
     expect(p.questions.length, JSON.stringify(p.questions.map((q) => q.question?.key))).toBe(0);
+  });
+
+  it("D46-r19 : « enlève les crochets à pointe » : Mobiiz ne reconseille pas ce que l'artisan vient de retirer", { timeout: 60000 }, () => {
+    const reponses = { "param:qualite_ardoise": { value: "1", unit: "u" }, "param:perimetre_cheminee": { value: "4", unit: "m" }, "param:developpe": { value: "330", unit: "mm" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
+    const base = nouveauTour(devis(reponses));
+    const e0 = calc(base.fiche);
+    const avant = { vue: vueDeLaFiche(ref, base.fiche, e0), purchase: e0.purchase };
+    const pointe = e0.purchase!.toBuy.find((b) => /pointe/i.test(b.label) && /crochet/i.test(b.label));
+    const t = jouer(nouveauTour(base.fiche, "enlève les crochets à pointe"), [{ modifications: [pointe ? { type: "retirer_article", article: pointe.key } : { type: "retirer", element: "ligne 2" }] }]);
+    const p = calc(t.fiche).purchase;
+    const r = reponseConforme("C'est fait : j'ai retiré les crochets à pointe. D'habitude, on en prévoit 1 sur 5 à pointe pour les chevrons. Ta liste est prête.", t, p, "enlève les crochets à pointe", avant);
+    expect(r, r).not.toMatch(/D'habitude|on en prévoit/);
   });
 
   it("D46-r19 : « tu as oublié les faîtières ? » : la réponse qui dit le faîtage en bande zinc, avec les chiffres du détail du calcul, reste", { timeout: 60000 }, () => {
