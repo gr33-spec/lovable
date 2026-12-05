@@ -58,11 +58,11 @@ describe("§50.7 et §51 : en haut de « Ton chantier », la fiche", () => {
   it("le bref est la fiche, ligne par ligne, puis la ville ; le fournisseur reçoit le même", async () => {
     const { agent, id, supplierId, vue } = await chantier();
     const v = await vue();
-    expect(v.ecran.bref.map((l) => l.texte)).toEqual(["Ouvrage : couverture zinc à joint debout", "Surface : 91 m²", "Rampant : 7 m", "Largeur : 13 m", "Nombre de descentes : 2", "Aspect du zinc : Quartz-Zinc", "Façonnage : commandé façonné", "Brest, bord de mer"]);
+    expect(v.ecran.bref.map((l) => l.texte)).toEqual(["Ouvrage : couverture zinc à joint debout", "Surface : 91 m²", "Rampant : 7 m", "Largeur : 13 m", "Nombre de descentes : 2", "Aspect du zinc : Quartz-Zinc", "Façonnage : bacs commandés façonnés", "Brest, bord de mer"]);
     expect((await agent.post(`/v1/quantitatifs/${id}/validation`)).status).toBe(200);
     const created = (await agent.post(`/v1/projects/${v.projetId}/price-requests`).send({ supplierIds: [supplierId] }).expect(201)).body;
     // Retour du fondateur (2026-10-11) : le bref est UN texte descriptif, le même à l'écran et chez le fournisseur.
-    expect(v.ecran.brefTexte).toBe("Couverture zinc à joint debout, 91 m². Rampant 7 m, largeur 13 m, 2 descentes, aspect du zinc : Quartz-Zinc, façonnage : commandé façonné. Chantier à Brest, bord de mer.");
+    expect(v.ecran.brefTexte).toBe("Couverture zinc à joint debout, 91 m². Rampant 7 m, largeur 13 m, 2 descentes, aspect du zinc : Quartz-Zinc, façonnage : bacs commandés façonnés. Chantier à Brest, bord de mer.");
     expect(created.packet.resume).toEqual([v.ecran.brefTexte]);
   });
 
