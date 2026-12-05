@@ -1872,6 +1872,7 @@ export function EditeurMaPage() {
           onAnnuler={etapeGuidee === "couleurs" && couleursAvant && (couleursAvant.couleur !== r.couleur || couleursAvant.couleurBoutons !== r.couleurBoutons)
             ? () => { changer("couleur", couleursAvant.couleur); changer("couleurBoutons", couleursAvant.couleurBoutons); }
             : modeleAvant ? () => { changer("modele", modeleAvant.valeur); setModeleAvant(null); } : null}
+          libelleAnnuler={etapeGuidee === "couleurs" && couleursAvant && (couleursAvant.couleur !== r.couleur || couleursAvant.couleurBoutons !== r.couleurBoutons) ? "Annuler l'essai de couleur" : "Revenir au modèle d'avant"}
           onPublier={() => setConfirmerPublication(true)}
           onRetour={() => {
             setEtapeGuidee(null); setGalerie(false); setPhotoEssayee(null); setPhotoACadrer(null);
