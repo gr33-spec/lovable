@@ -197,6 +197,8 @@ export interface ParamDefault extends Provenance {
    * la valeur (la bobine de 500 ou de 650 sur « Je ne sais pas », Greg, 5 décembre 2026).
    */
   aVerifier?: true;
+  /** Comme `aVerifier`, mais seulement quand l'artisan a répondu « Je ne sais pas » (la taille des crochets tirée du DTU). */
+  aVerifierSiInconnu?: true;
   /**
    * Le devis nomme la chose sans la préciser (« zinc prépatiné » : quartz ou anthra ?) : l'hypothèse ne vaut plus,
    * on demande (règle du comptoir, §47.8). Mots cherchés dans les lignes de l'ouvrage.

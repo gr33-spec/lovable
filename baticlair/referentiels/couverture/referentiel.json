@@ -8088,7 +8088,8 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "recouvrement + 3 mm, arrondi au cm (Cupa, Frénéhard, NF DTU 40.11)"
+            "note": "recouvrement + 3 mm, arrondi au cm (Cupa, Frénéhard, NF DTU 40.11)",
+            "aVerifierSiInconnu": true
           }
         },
         {

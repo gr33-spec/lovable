@@ -64,4 +64,14 @@ describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", (
     expect(phraseDHypothese({}, ["Ardoise Espagne 1er choix : modèle par défaut"])).toEqual({ texte: "Modèle pris par défaut : Ardoise Espagne 1er choix", cle: null });
     expect(phraseDHypothese({}, [])).toBeNull();
   });
+
+  it("G2-r20 : « Je ne sais pas » à la taille des crochets, la taille retenue est dite sur les ardoises et les crochets", () => {
+    const e = calc(devis({ "param:longueur_crochet": null as never }));
+    for (const b of e.purchase.toBuy.filter((x) => /^(Ardoises naturelles|Crochets d'ardoise)/.test(x.label))) {
+      expect(phraseDHypothese(b, (b.toConfirm ?? []).map((t) => t.text))?.texte, b.label).toBe("Taille des crochets : 10 cm, pris par défaut (tu ne savais pas)");
+    }
+    // Taille donnée : rien à dire.
+    const e2 = calc(devis());
+    expect(e2.purchase.toBuy.filter((x) => /^Crochets d'ardoise/.test(x.label)).flatMap((b) => b.toConfirm ?? []).map((t) => t.text).join()).not.toMatch(/Taille des crochets/);
+  });
 });

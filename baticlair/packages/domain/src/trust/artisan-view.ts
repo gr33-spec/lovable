@@ -632,6 +632,8 @@ export function computeWithAnswers(
       const cles = [`param:${def.key}`, scopedKey(def.key, input.workItemId), ...(def.groupe ? [scopedKey(def.key, def.groupe.id)] : [])];
       if (cles.some((k) => k in answers && answers[k] === null) && !cles.some((k) => answers[k])) params[def.key] = { value: def.inconnu.valeur, unit: def.unit, origin: "artisan", evidence: "Je ne sais pas" };
     }
+    // « Je ne sais pas » à un choix de l'artisan dont la règle de secours est une hypothèse (`aVerifierSiInconnu`) : la ligne la dit.
+    const jeNeSaisPas = work.params.filter((def) => def.default?.aVerifierSiInconnu && !params[def.key] && [`param:${def.key}`, scopedKey(def.key, input.workItemId)].some((k) => k in answers && answers[k] === null)).map((def) => def.key);
     // §49.1 point 4 : la question consommables vaut pour tout le chantier ; l'habitude de l'artisan (« comme d'habitude ? »)
     // vaut réponse tant que ce chantier n'en a pas donné d'autre.
     const consumables = answers[`param:${CONSUMABLES_KEY}`];
@@ -640,7 +642,7 @@ export function computeWithAnswers(
     else if (typeof consumables === "string" && consumables !== "") params[CONSUMABLES_KEY] = { value: consumables, unit: "u", origin: "artisan" };
     // Avec l'étape « Suggestions » (Greg, 18 novembre 2026), les consommables se cochent : l'habitude ne les ajoute plus.
     else if (consumables === undefined && usualConsumables !== undefined && !input.suggestions) params[CONSUMABLES_KEY] = { value: usualConsumables, unit: "u", origin: "artisan", evidence: "Habitude de votre entreprise" };
-    return { ...input, products, params, preferences: prefs, ...(declinedSlots.length > 0 ? { declined: declinedSlots } : {}) };
+    return { ...input, products, params, preferences: prefs, ...(declinedSlots.length > 0 ? { declined: declinedSlots } : {}), ...(jeNeSaisPas.length > 0 ? { jeNeSaisPas } : {}) };
   });
   // Les données demandées pièce par pièce : seulement quand plusieurs ouvrages du devis en dépendent (sinon une question).
   const piecewise = piecewiseParams(ref, plan);

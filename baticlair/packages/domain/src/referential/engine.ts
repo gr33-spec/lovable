@@ -108,6 +108,8 @@ export interface WorkItemInput {
   declined?: string[];
   /** Données dont l'hypothèse ne vaut pas : le devis les nomme sans les préciser (« zinc prépatiné »), on demande. */
   askInstead?: string[];
+  /** Données répondues « Je ne sais pas » (réponse vide) : une hypothèse `aVerifierSiInconnu` y est alors dite sur la ligne. */
+  jeNeSaisPas?: string[];
   /**
    * Emplacements qu'une ligne de POSE cite sans les chiffrer (« fixation » des descentes : les colliers), avec le mot
    * qui les cite : l'article sort, calculé, orange (§49.6).
@@ -911,6 +913,11 @@ function computeNeed(
         provisional = true;
         const full = `${ref.id}/${work.id}/defaut:${def.key}`;
         if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: `${def.label} : ${value} ${def.unit}${note ? `, ${note}` : ""} : à vérifier` });
+      } else if (d.aVerifierSiInconnu && !from && input.jeNeSaisPas?.includes(def.key)) {
+        // « Je ne sais pas » à un choix de l'artisan : la règle de secours est une hypothèse, dite sur la ligne (faux couvreur G2-r20).
+        provisional = true;
+        const full = `${ref.id}/${work.id}/inconnu:${def.key}`;
+        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: `${def.label} : ${value} ${def.unit}, pris par défaut (tu ne savais pas)` });
       }
       // Une valeur par défaut qui ne dit rien (« le devis n'en parle pas » : 0 m d'arêtier) n'est ni tracée ni dite en hypothèse.
       if (!def.silentDefault) {

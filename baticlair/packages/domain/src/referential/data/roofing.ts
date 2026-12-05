@@ -3114,6 +3114,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             verification: FOUNDER_DOC,
             version: 1,
             note: "recouvrement + 3 mm, arrondi au cm (Cupa, Frénéhard, NF DTU 40.11)",
+            // Faux couvreur G2-r20 (5 décembre 2026, juge : « Je ne sais pas » à la taille, et la ligne restait « calculé ») :
+            // la taille tirée de la règle, prise sur « Je ne sais pas », est une hypothèse : la ligne la dit.
+            aVerifierSiInconnu: true,
           },
         },
         ENTRAXE_PARAM,
