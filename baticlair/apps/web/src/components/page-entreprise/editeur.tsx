@@ -34,6 +34,7 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
@@ -842,7 +843,9 @@ export function EditeurMaPage() {
   const [editionDirecte, setEditionDirecte] = useState(false);
   const [etapeGuidee, setEtapeGuidee] = useState<EtapeVitrine | null>(null);
   // Depuis la carte de l'accueil (« Fais ton site en 7 étapes », « Continuer mon site ») : le parcours s'ouvre tout seul.
-  const [guideDemande, setGuideDemande] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("guide") === "1");
+  // (Le paramètre se lit par le routeur : juste après une navigation, l'adresse du navigateur n'est pas encore à jour.)
+  const parametres = useSearchParams();
+  const [guideTraite, setGuideTraite] = useState(false);
   const [couleursAvant, setCouleursAvant] = useState<Pick<Reglages, "couleur" | "couleurBoutons"> | null>(null);
   const [modeleAvant, setModeleAvant] = useState<{ valeur: Reglages["modele"] } | null>(null);
   const [confirmerPublication, setConfirmerPublication] = useState(false);
@@ -1082,8 +1085,8 @@ export function EditeurMaPage() {
     try { ancienne = localStorage.getItem(cleEtape); } catch { /* Le parcours peut repartir de Modèles. */ }
     allerEtape(ETAPES_VITRINE.find(([id]) => id === ancienne)?.[0] ?? "modeles");
   }
-  if (guideDemande) {
-    setGuideDemande(false);
+  if (!guideTraite && parametres.get("guide") === "1") {
+    setGuideTraite(true);
     reprendre();
   }
   const dejaCommence = !!(data.publication?.publieLe || r.modelePrecedent || r.accroche || r.presentation || r.titrePersonnalise || r.couleur || r.couleurBoutons || r.photoDefaut || r.telephone || data.photos.length || data.realisations.length);

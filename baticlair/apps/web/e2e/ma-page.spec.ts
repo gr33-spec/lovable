@@ -188,7 +188,8 @@ test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperç
   await expect(photo.getByRole("button", { name: "Choisir dans la galerie" })).toHaveAttribute("aria-expanded", "true");
   const image = vitrine.locator('#accueil [data-site="photo-accueil"] img');
   const sourceAvant = await image.getAttribute("src");
-  const autrePhoto = photo.getByRole("radio", { checked: false }).first();
+  // Une photo d'un autre métier (la galerie Couvreur commence par la longère, la même image que « Selon mon métier »).
+  const autrePhoto = photo.getByRole("radio", { checked: false }).last();
   const choixPhoto = await autrePhoto.getAttribute("aria-label");
   await autrePhoto.click();
   await expect(photo.getByRole("radio", { name: choixPhoto! })).toBeChecked();
