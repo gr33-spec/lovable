@@ -23545,6 +23545,69 @@
           ]
         },
         {
+          "key": "matiere_descente",
+          "label": "Matière de la descente",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Tes descentes : en zinc, en PVC ou en alu ?",
+          "demandee": true,
+          "luDansLesMots": true,
+          "choices": [
+            {
+              "label": "Zinc",
+              "value": "1"
+            },
+            {
+              "label": "PVC",
+              "value": "2"
+            },
+            {
+              "label": "Alu",
+              "value": "3"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "zinc"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "pvc"
+              ]
+            },
+            {
+              "value": "3",
+              "keywords": [
+                "alu",
+                "aluminium"
+              ]
+            }
+          ],
+          "display": {
+            "0": "",
+            "1": "zinc",
+            "2": "PVC",
+            "3": "alu"
+          },
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "matière laissée au négoce",
+            "sur": true
+          }
+        },
+        {
           "key": "hauteur_descente",
           "label": "Hauteur d'une descente",
           "unit": "m",
@@ -23795,7 +23858,7 @@
             "one": "tube de {longueur_tube|m}",
             "many": "tubes de {longueur_tube|m}"
           },
-          "designation": "Tubes de descente {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
+          "designation": "Tubes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
           "precisionRequires": [
             "diametre_descente"
           ],
@@ -23816,7 +23879,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Hors dauphin ou bague de pied.",
-          "designation": "Coudes de descente {devis} Ø{diametre_descente|mm#}",
+          "designation": "Coudes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}",
           "precisionRequires": [
             "diametre_descente"
           ],
@@ -23836,7 +23899,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Un collier tous les 2 m plus un par descente.",
-          "designation": "Colliers de descente Ø{diametre_descente|mm#}",
+          "designation": "Colliers de descente {matiere_descente} Ø{diametre_descente|mm#}",
           "precisionRequires": [
             "diametre_descente"
           ],

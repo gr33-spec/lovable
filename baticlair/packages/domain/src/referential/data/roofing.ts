@@ -5547,6 +5547,30 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // de 3 m » écrit dans une ligne le dit aussi.
         { key: "nb_descentes", label: "Nombre de descentes", unit: "u", kind: "site_data", question: "Combien de descentes ?", fromLineQuantity: true, forSlots: ["tube"], textCount: ["descente"] },
         DIAMETRE_DESCENTE_PARAM,
+        {
+          // Faux couvreur D46-r26 (5 décembre 2026, juge : « Tubes de descente Ø80 », le négoce devine la matière) : règles du
+          // fondateur, « si ce n'est pas au devis, on demande : matière, diamètre… ». Lue dans les mots de la ligne (devis ou
+          // dictée), sinon demandée ; « Je ne sais pas » la laisse au négoce (rien d'écrit).
+          key: "matiere_descente",
+          label: "Matière de la descente",
+          unit: "u",
+          kind: "site_data",
+          question: "Tes descentes : en zinc, en PVC ou en alu ?",
+          demandee: true,
+          luDansLesMots: true,
+          choices: [
+            { label: "Zinc", value: "1" },
+            { label: "PVC", value: "2" },
+            { label: "Alu", value: "3" },
+          ],
+          textValues: [
+            { value: "1", keywords: ["zinc"] },
+            { value: "2", keywords: ["pvc"] },
+            { value: "3", keywords: ["alu", "aluminium"] },
+          ],
+          display: { "0": "", "1": "zinc", "2": "PVC", "3": "alu" },
+          default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "matière laissée au négoce", sur: true },
+        },
         // « hauteur 4 m », et « 2 descentes de 3 m » (D-2026-020) ; « descente 100 mm » n'est pas une hauteur (textRange).
         { key: "hauteur_descente", label: "Hauteur d'une descente", unit: "m", kind: "site_data", question: "Hauteur d'une descente ?", textLabels: ["hauteur", "descente", "ht", "haut"], textRange: { min: "1", max: "30" } },
         {
@@ -5616,7 +5640,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           precision: "{nb_descentes|pluriel:descente:descentes} × {hauteur_descente|m}",
           pieceUnit: { one: "tube de {longueur_tube|m}", many: "tubes de {longueur_tube|m}" },
-          designation: "Tubes de descente {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
+          designation: "Tubes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
           precisionRequires: ["diametre_descente"],
           core: true,
           exclusions: "Par descente, la hauteur du devis en longueurs entières, sans déduire les coudes ni le dauphin.",
@@ -5631,7 +5655,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Hors dauphin ou bague de pied.",
-          designation: "Coudes de descente {devis} Ø{diametre_descente|mm#}",
+          designation: "Coudes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}",
           precisionRequires: ["diametre_descente"],
           source: F,
           verification: FOUNDER_DOC,
@@ -5644,7 +5668,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Un collier tous les 2 m plus un par descente.",
-          designation: "Colliers de descente Ø{diametre_descente|mm#}",
+          designation: "Colliers de descente {matiere_descente} Ø{diametre_descente|mm#}",
           precisionRequires: ["diametre_descente"],
           source: FR_REPLY_DESCENTES,
           verification: FOUNDER_REPLY_DESCENTES,

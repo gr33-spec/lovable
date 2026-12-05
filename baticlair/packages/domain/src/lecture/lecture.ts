@@ -1046,6 +1046,9 @@ export function ecranDeLecture(input: {
     // Sinon, la question est celle du calcul : il la pose s'il en a besoin (la donnée manque), jamais parce que le modèle
     // l'a écrite (Greg, 20 novembre 2026, D-2026-024 rejoué cinq fois : « Ton pan finit comment ? » alors que le devis dit
     // « les 2 côtés », posée une lecture sur cinq).
+    // Un choix du couvreur (`demandee`, la matière des descentes) ne se pose par le calcul que dans le parcours ; hors parcours,
+    // la question du modèle reste, avec les mots et les boutons de la fiche (sinon la donnée serait perdue pour le négoce).
+    if (def.demandee && input.demanderLaCommune !== true) return { ...q, texte: def.question, boutons: (def.choices ?? []).map((c) => ({ label: c.label, valeur: c.value })), unite: def.unit };
     return null;
   };
   const asked: Asked[] = lecture.questions.filter((q) => !interdites.has(q.cle) && !(q.cle === CONSUMABLES_KEY && !fiche)).flatMap((q00) => {
@@ -1344,7 +1347,8 @@ export function ecranDeLecture(input: {
     const vus = new Set<string>();
     for (const i of plan.inputs) {
       const w = ref.workItems.find((x) => x.id === baseOf(i.workItemId));
-      if (!w || !plan.lines.some((l) => l.status === "planned" && l.workItemId === i.workItemId)) continue;
+      // Un ouvrage écrit, ou coché dans « Suggestions » (les tubes de descente, D46-r26) : ses choix se demandent aussi.
+      if (!w || !(plan.lines.some((l) => l.status === "planned" && l.workItemId === i.workItemId) || i.mentioned.length > 0)) continue;
       for (const d of w.params) {
         if (!d.demandee || vus.has(d.key) || i.params[d.key] || answers[`param:${d.key}`] !== undefined || answers[scopedKey(d.key, i.workItemId)] !== undefined) continue;
         if (plan.context.facts.some((f) => f.key === d.key && (!f.workItemId || f.workItemId === i.workItemId))) continue;

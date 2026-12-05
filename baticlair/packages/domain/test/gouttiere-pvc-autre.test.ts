@@ -46,3 +46,19 @@ describe("modèle de la gouttière : zinc, PVC, Autre", () => {
     expect(calc(t.fiche).purchase.questions.map((x) => x.question?.key)).not.toContain("param:modele_gouttiere");
   });
 });
+
+describe("D46-r26 : la matière des descentes", () => {
+  it("des tubes cochés dans « Suggestions » : « Tes descentes : en zinc, en PVC ou en alu ? », puis la matière sur la ligne du négoce", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { SUGGESTIONS_KEY } = await import("../src/lecture/lecture.js");
+    const d = JSON.parse(readFileSync(new URL("./lectures/roofing-84ad3b9a4e3b.json", import.meta.url), "utf8"));
+    const f0 = ficheDe({ metier: null, lots: [], ...d.lecture, source: "devis" }, {});
+    const coche = { ...f0, donnees: { ...f0.donnees, [SUGGESTIONS_KEY]: "descente/tube,descente/collier", "param:nb_descentes": { value: "2", unit: "u" }, "param:hauteur_descente": { value: "3", unit: "m" } } } as FicheDeChantier;
+    const q = calc(coche).purchase.questions.find((x) => x.question?.key === "param:matiere_descente")?.question;
+    expect(q?.text).toBe("Tes descentes : en zinc, en PVC ou en alu ?");
+    expect(q?.options?.map((o) => o.label)).toEqual(["Zinc", "PVC", "Alu"]);
+    const zinc = calc({ ...coche, donnees: { ...coche.donnees, "param:matiere_descente": { value: "1", unit: "u" } } } as FicheDeChantier).purchase.toBuy.map((b) => b.label);
+    expect(zinc.filter((l) => /descente/i.test(l)).every((l) => /descente zinc/.test(l)), zinc.join(" | ")).toBe(true);
+    expect(zinc.some((l) => /^Tubes de descente zinc/.test(l)), zinc.join(" | ")).toBe(true);
+  });
+});
