@@ -173,3 +173,9 @@ liste ne bouge pas ». Avant, le modèle de gouttière n'avait que le zinc → �
 À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,
 tâches planifiées, admin), le prouver dans le compte rendu par une liste « Ancien supprimé », et un test vérifie que
 l'ancien n'est plus accessible.
+
+## Groupé depuis la liste (5 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Précise pour l'ajouter au regroupement » et ses questions sur toute ligne vague (naissances, tuiles, écran…) | `supply-list.tsx` (`vague`) | seulement si `groupePreciser` contient la ligne ; e2e « groupé depuis la liste » (0 sur l'écran) et `parcours-artisan` (0 sans catalogue actif) |

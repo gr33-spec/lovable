@@ -16,6 +16,7 @@ import { AssistantMobiiz, assistantDejaOuvert, CarteAssistant, marquerAssistantO
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
+import { cleEnvoiApresGroupe, lireGroupeDeLaListe, lignesAPreciserPourGroupe, lignesAProposer, lignesAuGroupe, PropositionGroupe, useGroupeDeLaListe } from "@/components/proposition-groupe";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
@@ -187,6 +188,29 @@ export function ProjectTakeoff({
     onHasList?.(hasList);
   }, [hasList, onHasList]);
 
+  // Groupé depuis la liste (Greg, 5 décembre 2026) : les lignes que le catalogue actif du département peut prendre.
+  const router = useRouter();
+  const groupe = useGroupeDeLaListe(projectId, data?.takeoff);
+  const [proposition, setProposition] = useState(false);
+  const [proposes, setProposes] = useState<ReturnType<typeof lignesAProposer> | null>(null);
+  // Retour de « Oui, les ajouter » : les lignes sont au groupé, le reste part en demande de prix (une seule fois).
+  useEffect(() => {
+    if (!data?.takeoff || !groupe) return;
+    let retour: string | null = null;
+    try {
+      retour = window.sessionStorage.getItem(cleEnvoiApresGroupe(projectId));
+      window.sessionStorage.removeItem(cleEnvoiApresGroupe(projectId));
+    } catch {
+      retour = null;
+    }
+    if (retour !== "1") return;
+    const ouvrir = () => {
+      setShowList(false);
+      setOverview(true);
+      setSendSignal((n) => n + 1);
+    };
+    ouvrir();
+  }, [data, groupe, projectId]);
   // Devis tout juste déposé : on lit sans attendre un appui de plus.
   useEffect(() => {
     if (!autoStart || started.current || !data || data.takeoff || !data.aiAvailable || !readable || archived) return;
@@ -385,6 +409,29 @@ export function ProjectTakeoff({
     if (draft) void call("validation").then(() => (bloqueParLeControle.current ? undefined : setSendSignal((n) => n + 1)));
     else setSendSignal((n) => n + 1);
   };
+  // GROUPÉ DEPUIS LA LISTE (test réel de Greg, 5 décembre 2026) : au clic sur « Demander les prix », si la liste a des
+  // articles du catalogue actif du département, Mobiiz propose d'abord de les mettre au groupé ; le reste part chez les négoces.
+  const aProposer = proposes ?? lignesAProposer(groupe);
+  const demanderLesPrix = async () => {
+    if (!editable || sent) return send();
+    // Un toucher rapide n'attend pas la lecture en arrière-plan : on la fait ici, au besoin (jamais de proposition oubliée).
+    const g = groupe ?? (await lireGroupeDeLaListe(projectId));
+    const l = lignesAProposer(g);
+    if (l.length > 0) {
+      setProposes(l);
+      setProposition(true);
+    } else send();
+  };
+  const ouiAuGroupe = async () => {
+    setProposition(false);
+    if (draft) {
+      bloqueParLeControle.current = false;
+      await call("validation").catch(() => undefined);
+      if (bloqueParLeControle.current) return;
+    }
+    // Le groupé confirmé, l'écran revient ici et la demande du reste s'ouvre (`cleEnvoiApresGroupe`).
+    router.push(`/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(aProposer.map((l) => l.key).join(","))}&puis=negoces`);
+  };
   // « Aperçu » : le mail et le PDF tels qu'ils partiraient, liste validée ou non (lignes orange comprises) ; rien ne part.
   const preview = () => setPreviewing(true);
   // Mettre une ligne de côté : un article de la liste sort de la liste (la liste validée le reste) ; une ligne du devis
@@ -460,8 +507,9 @@ export function ProjectTakeoff({
         handlers={handlers}
         onEditItem={editItem}
         onSetAside={setAside}
-        onSend={send}
+        onSend={() => void demanderLesPrix()}
         onPreview={preview}
+        groupePreciser={lignesAPreciserPourGroupe(groupe)}
         error={actionError}
         docked={false}
         sent={sent}
@@ -478,6 +526,23 @@ export function ProjectTakeoff({
       </>
     );
   }
+  if (proposition) {
+    body = (
+      <>
+        {body}
+        <PropositionGroupe
+          lignes={aProposer}
+          prochaine={groupe?.prochaine ?? null}
+          onOui={() => void ouiAuGroupe()}
+          onNon={() => {
+            setProposition(false);
+            send();
+          }}
+          onFermer={() => setProposition(false)}
+        />
+      </>
+    );
+  }
   if (previewing) {
     body = (
       <>
@@ -487,7 +552,7 @@ export function ProjectTakeoff({
           onClose={() => setPreviewing(false)}
           onSend={() => {
             setPreviewing(false);
-            send();
+            void demanderLesPrix();
           }}
         />
       </>
@@ -504,7 +569,9 @@ export function ProjectTakeoff({
   // une seule fois (business model final, 25 octobre 2026 : l'e2e ne les trouvait pas sous la liste).
   // « Qui reçoit quoi » (Greg, 1er novembre 2026) : les lots de la liste, chacun avec la spécialité qui le chiffre. Un devis
   // à plusieurs lots donne un lot par section ; une ligne hors section rejoint le premier lot (rien ne disparaît).
-  const aAcheter = takeoff.purchase.toBuy.map((i) => i.key);
+  // Une ligne déjà au groupé ne part pas chez les négoces (une ligne, un seul circuit).
+  const auGroupe = lignesAuGroupe(groupe);
+  const aAcheter = takeoff.purchase.toBuy.map((i) => i.key).filter((k) => !auGroupe.has(k));
   const lotsEnvoi: LotAEnvoyer[] = (() => {
     const achetables = new Set(aAcheter);
     const sections = takeoff.purchase.screen.groups.filter((g) => g.key.startsWith("lot:"));
@@ -834,3 +901,4 @@ function CircuitsDeLaListe({ projectId, revision }: { projectId: string; revisio
     </section>
   );
 }
+

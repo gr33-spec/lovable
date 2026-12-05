@@ -42,7 +42,10 @@ export function SupplyList({
   onAdd,
   onBrief,
   error = null,
+  groupePreciser,
 }: {
+  /** Les lignes du catalogue ACTIF du groupé qui attendent leur référence (Greg, 5 décembre 2026) : seules elles disent « Précise pour l'ajouter au regroupement ». */
+  groupePreciser?: ReadonlySet<string>;
   /** Le dernier geste refusé par le serveur : dit DANS la ligne ouverte, là où l'artisan vient de toucher. */
   error?: ApiError | null;
   /** §50.3 : « Ajouter un article », en petit sous le bouton d'envoi. */
@@ -144,6 +147,7 @@ export function SupplyList({
   const rangee = (r: ScreenRow) => (
           <Row
             key={r.key}
+            pourLeGroupe={Boolean(r.itemKey && groupePreciser?.has(r.itemKey))}
             {...(selection && articleOf(r) && selection.sent.has(articleOf(r)!) ? { sentTo: selection.sent.get(articleOf(r)!)! } : {})}
             {...(selecting
               ? {
@@ -647,6 +651,7 @@ function BriefLine({ text, editable, pending, onSave }: { text: string; editable
  */
 function Row({
   row,
+  pourLeGroupe = false,
   takeoff,
   label,
   editable,
@@ -669,6 +674,8 @@ function Row({
   selectMode?: { checked: boolean; disabled: boolean; onToggle: () => void; /** Ce que la case fait (« Proposer au groupé »), « Envoyer à part » sinon. */ label?: string; /** Pourquoi la case est grisée. */ note?: string };
   /** §48.5 : déjà envoyée à part (« Envoyé · fournisseur »), toujours visible dans la liste. */
   sentTo?: string;
+  /** La ligne est du catalogue actif du groupé et attend sa référence. */
+  pourLeGroupe?: boolean;
   row: ScreenRow;
   takeoff: Takeoff;
   label: string;
@@ -722,7 +729,8 @@ function Row({
   const quantity = raw ? enMetres(raw) : null;
   // Nouveau cap (22 octobre) : une ligne prête mais vague (sans format, origine, choix ou marque) a sa pastille orange et
   // « Précise pour trouver d'autres couvreurs » ; ses questions en boutons. Elle part quand même chez le négoce.
-  const vague = !sentTo && editable && row.status !== "check" && (item?.aPreciserPourGroupe?.length ?? 0) > 0;
+  // Test réel de Greg (5 décembre 2026) : seulement sur une ligne du catalogue ACTIF du département (jamais une naissance).
+  const vague = !sentTo && editable && row.status !== "check" && pourLeGroupe && (item?.aPreciserPourGroupe?.length ?? 0) > 0;
   // Achat groupé par métier (Greg, 27 octobre 2026, point 31) : une ligne préparée depuis le devis ou la photo reste « à
   // vérifier » tant que l'artisan ne l'a ni confirmée ni corrigée et que la liste n'est pas validée.
   // Règle changée (Greg, 22 novembre 2026) : une ligne qui dit « Calculé » ou « Dit par toi » n'est plus « à vérifier » en plus ;

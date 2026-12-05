@@ -2493,16 +2493,10 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await expect(liste.getByRole("button", { name: /^Modifier : / })).toHaveCount(5);
   await expect(liste.getByText(/1[\s\u00a0\u202f]?250/).filter({ visible: true }).first()).toBeVisible();
 
-  // Nouveau cap (22 octobre) : une ligne vague a sa pastille orange, « Précise pour l'ajouter au regroupement », et sa
-  // question en boutons ; la réponse s'écrit dans la désignation et la pastille passe au vert. Le liteau est déjà précis.
-  await expect(liste.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(4);
-  await liste.getByRole("button", { name: "Modifier : Tuile romane canal rouge" }).click();
-  const tuile = page.getByRole("group", { name: "Préciser : Tuile romane canal rouge" });
-  await expect(tuile.getByRole("group", { name: "Marque ?" })).toBeVisible();
-  await tuile.getByRole("button", { name: "Edilians", exact: true }).click();
-  await expect(liste.getByRole("button", { name: /^(Modifier|Fermer) : Tuile romane canal rouge Edilians/ })).toBeVisible();
-  await closeOpenLine(page);
-  await expect(liste.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(3);
+  // RÈGLE CHANGÉE (test réel de Greg, 5 décembre 2026) : avant, toute ligne vague portait « Précise pour l'ajouter au
+  // regroupement » ; maintenant seulement une ligne du catalogue ACTIF du groupé dans le département (aucun ici).
+  await expect(liste.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Préciser : Tuile romane canal rouge" })).toHaveCount(0);
   await expect(liste.getByRole("button", { name: /Liteau sapin 27x38/ }).first()).toBeVisible();
   // Nouveau cap (22 octobre) : le suivi façon colis, en haut du chantier.
   const suivi = page.getByRole("region", { name: "Suivi du chantier" });

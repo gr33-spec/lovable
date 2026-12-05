@@ -3,7 +3,8 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cleEnvoiApresGroupe } from "@/components/proposition-groupe";
 import { CARTE, LigneZone, Note, VerificationEntreprise } from "@/components/ag-v1-commun";
 import { AgLieuPrive } from "@/components/ag-lieu-prive";
 import { ChoixCaracteristiques } from "@/components/ag-v1-direct";
@@ -106,6 +107,26 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [cleIdempotence] = useState(newActionKey);
+
+  // « Oui, les ajouter » au clic sur « Demander les prix » (Greg, 5 décembre 2026) : les lignes proposées arrivent
+  // cochées, directement à « Vérifie et valide » ; le groupé confirmé, retour au chantier pour la demande du reste.
+  const [puisNegoces, setPuisNegoces] = useState(false);
+  const preCoche = useRef(false);
+  useEffect(() => {
+    if (!data || preCoche.current) return;
+    preCoche.current = true;
+    const q = new URLSearchParams(window.location.search);
+    const cles = (q.get("cles") ?? "").split(",").filter(Boolean);
+    const ok = data.lignes.filter((l) => cles.includes(l.key) && l.selectionnable && l.produit && l.quantite);
+    if (!ok.length) return;
+    const appliquer = () => {
+      setPuisNegoces(q.get("puis") === "negoces");
+      setCoches(new Set(ok.map((l) => l.key)));
+      setChoisies(ok.map((l) => ({ ligne: l, attributs: l.produit!.attributs, quantite: String(l.quantite!.valeur), unite: l.quantite!.unite })));
+      setEtape("confirmer");
+    };
+    appliquer();
+  }, [data]);
 
   /** Une ligne « À préciser » complétée ici devient sélectionnable (le serveur revérifie tout). */
   const lignes = useMemo(
@@ -237,6 +258,15 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
       });
       // UX simplifiée (Greg, 8 novembre 2026) : retour à l'onglet « Achats groupés », les besoins en tête.
       // Greg, 18 novembre 2026 : ce que j'ai lancé se retrouve dans Demandes › Groupées (avant : l'onglet des achats groupés).
+      if (puisNegoces) {
+        try {
+          window.sessionStorage.setItem(cleEnvoiApresGroupe(projectId), "1");
+        } catch {
+          // Sans stockage, l'artisan touche « Demander les prix » à son retour : rien ne part sans lui.
+        }
+        router.push(`/chantiers/${encodeURIComponent(projectId)}`);
+        return;
+      }
       router.push(`/demandes?type=groupees&ajoutes=${r.besoins.length}`);
     } catch (e) {
       setErreur(messageErreur(e, e instanceof ApiError && e.reason === "besoin_identique" ? { besoin_identique: "Un achat groupé identique vient de s'ouvrir : vérifie à nouveau, chaque ligne le rejoindra." } : {}));
