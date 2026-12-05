@@ -188,6 +188,7 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
         {r.exemple ? <span className="pe-chantier-exemple">Exemple</span> : null}
         <span className="pe-chantier-legende">
           <span className="pe-chantier-titre">{r.titre}</span>
+          <span className="pe-chantier-nombre">{r.exemple ? "Voir l’exemple" : "Voir le chantier"}</span>
           {r.photos.length > 1 ? (
             <span className="pe-chantier-nombre">
               <Images size={16} aria-hidden="true" /> {r.photos.length} photos

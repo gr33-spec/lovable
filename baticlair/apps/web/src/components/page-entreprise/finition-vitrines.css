@@ -198,3 +198,39 @@
   from { translate: var(--pe-entree-x) var(--pe-entree-y); }
   to { translate: 0 0; }
 }
+
+/* Un rythme commun, avec les contrastes propres à chaque modèle. */
+.pe[data-modele] .pe-marque-texte {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.pe[data-modele] .pe-marque-nom {
+  letter-spacing: -.025em;
+}
+
+.pe[data-modele] :is(#prestations, #realisations, #a-propos, #contact) h2 {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.pe[data-modele] :is(.pe-prestations, .ph-prestations, .ht-prestations) li p {
+  max-inline-size: 62ch;
+  text-wrap: pretty;
+}
+
+.pe[data-modele] .pe-chantier-titre {
+  text-wrap: balance;
+}
+
+.pe[data-modele] :is(button, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@container pe (min-width: 760px) {
+  .pe[data-modele] :is(.pe-accueil-accroche, .ph-accroche, .ht-accroche) {
+    max-inline-size: 52ch;
+    text-wrap: pretty;
+  }
+}
