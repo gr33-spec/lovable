@@ -104,7 +104,7 @@ describe("faux couvreur D46, passage 12", () => {
     if (p.questions.length === 0) {
       expect(r, r).toMatch(/Ardoises : [\d\s  ]+pièces au lieu de [\d\s  ]+\./);
       // D46-r19 : les lignes qui suivent le format se disent court, avec avant → après.
-      expect(r, r).toMatch(/Suivent : liteaux [\d\s  ]+ml, .*crochets \d+ boîtes/);
+      expect(r, r).toMatch(/Le nouveau pureau fait suivre : liteaux : [\d\s  ]+→ [\d\s  ]+ml, .*crochets : \d+ → \d+ boîtes/);
       // D46-r24 : les ardoises des jouées (ligne du devis) se disent inchangées.
       expect(r, r).toMatch(/Ardoises pour jouées de lucarnes : 6 pièces, comme écrit au devis\./);
       expect(r, r).not.toMatch(/changes? aussi/);

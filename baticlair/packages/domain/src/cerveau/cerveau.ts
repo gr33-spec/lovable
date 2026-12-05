@@ -759,8 +759,9 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
     const unite = (x: string) => x.slice(nb(x).length).trim();
     return nb(av!) && unite(av!) === unite(ap) ? `${mot} : ${nb(av!).trim()} → ${ap}` : `${mot} : ${av} → ${ap}`;
   };
+  // D46-r27 (juge : « Suivent : liteaux 2 047 ml » ne dit pas si les liteaux ont bougé) : la cause (le pureau) et l'avant → après.
   const suivent = format ? changes.filter((c) => c !== format).map(court) : [];
-  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` Suivent : ${suivent.map((x) => `${x.split(" : ")[0]} ${(x.split("→").pop() ?? "").trim()}`).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` Le nouveau pureau fait suivre : ${suivent.slice(0, 3).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
   // Faux couvreur G2-r21 (5 décembre 2026, juge : « pourquoi des crochets à pointe ? enlève-les » → « C'est fait », sans un mot
   // du pourquoi, et « 5 boîtes → 6 boîtes » obscur) : un article retiré se redit par le code (« je retire …, donc tout à
   // agrafe ») ; si l'artisan a demandé pourquoi, le code dit pourquoi il était là (`parRetrait.pourquoi`), au passé, sans
