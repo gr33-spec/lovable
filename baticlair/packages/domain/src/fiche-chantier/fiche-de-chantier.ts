@@ -3,7 +3,7 @@ import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
-import { ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
+import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 
@@ -104,7 +104,34 @@ const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
 export function ficheDeLaDictee(ref: Referential, brut: string): FicheDeChantier {
   const propre = dicteeAuPropre(ref, brut).texte;
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
-  return { lecture: lectureDeLaDictee(ref, texte), donnees };
+  return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees });
+}
+
+/**
+ * LA COMMUNE DITE VA À LA FICHE (Greg, 5 décembre 2026 : « Ardoise 32x22 à Paimpol » sur une ligne, puis l'adresse redemandée
+ * après une correction) : « à Paimpol » quitte les mots de la ligne et devient la commune du chantier, avec son code postal
+ * (« Paimpol (22500) », carte des communes de la fiche) ; une ligne qui ne disait que le lieu (« Chantier à Paimpol ») part.
+ * Les corrections suivantes gardent les données de la fiche : la commune n'est jamais redemandée.
+ */
+export function communeDeLaDictee(fiche: FicheDeChantier): FicheDeChantier {
+  if (typeof fiche.donnees[COMMUNE_KEY] === "string") return fiche;
+  const z = communeDansLaLecture(fiche.lecture);
+  if (!z) return fiche;
+  const sansAcc = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-’']/g, " ").replace(/\s+/g, " ").trim();
+  let nom: string | null = null;
+  const lignes = fiche.lecture.lignes.flatMap((l) => {
+    const designation = l.designation.replace(/(^|[\s,(])(?:(?:le|mon)\s+)?(?:chantier\s+)?(?:est\s+)?(?:à|a|au|sur la commune de|commune de|chantier de)\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:sur|sous|en|le|la|les|de|du|des|aux|et|\p{Lu}[\p{L}'’]+))*)/gu, (tout, avant: string, ville: string) => {
+      if (sansAcc(ville).replace(/^st\b/, "saint") !== sansAcc(z.nom)) return tout;
+      nom ??= ville.trim();
+      return avant;
+    }).replace(/\s{2,}/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
+    if (designation === l.designation) return [l];
+    if (!designation || /^(?:le |mon |un )?chantier$/i.test(designation)) return [];
+    return [{ ...l, designation, fournitures: l.fournitures.map((f) => (f.nom === l.designation ? { ...f, nom: designation } : f)) }];
+  });
+  if (!nom) return fiche;
+  const commune = `${nom}${z.codePostal ? ` (${z.codePostal})` : ""}`;
+  return { lecture: { ...fiche.lecture, lignes }, donnees: { ...fiche.donnees, [COMMUNE_KEY]: commune } };
 }
 
 /** La fiche d'un quantitatif déjà enregistré (un devis lu, une dictée) : sa lecture et ses réponses. */

@@ -15,7 +15,7 @@ import type { ProjectsService } from "../../projects/index.js";
 import { takeoffDto, type ReviewedTakeoff, type TakeoffService } from "../../takeoff/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { quantitatifView } from "./quantitatif-view.js";
-import { NOM_APP, nomDeListe } from "@baticlair/domain";
+import { COMMUNE_KEY, NOM_APP, nomDeListe } from "@baticlair/domain";
 
 export interface LigneEntree {
   libelle: string;
@@ -779,9 +779,15 @@ export class QuantitatifsService {
   private async view(row: Row, reviewed: ReviewedTakeoff, rendu: Rendu) {
     // Les infos chantier (note, croquis) voyagent avec le quantitatif : l'artisan voit ce qui a servi au calcul.
     const [project, croquis] = await Promise.all([
-      this.prisma.project.findFirst({ where: { id: row.projectId, companyId: row.companyId }, select: { siteNotes: true } }),
+      this.prisma.project.findFirst({ where: { id: row.projectId, companyId: row.companyId }, select: { siteNotes: true, name: true } }),
       this.prisma.document.findMany({ where: { projectId: row.projectId, companyId: row.companyId, purpose: "sketch" }, select: { id: true, originalName: true, itemKey: true, note: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
     ]);
+    // LA COMMUNE DANS LE TITRE (Greg, 5 décembre 2026) : « Chantier Paimpol (22500) », jamais « Liste du 5 décembre », dès que la
+    // commune est dite (dictée, réponse) ; un nom choisi par l'artisan n'est jamais touché.
+    const commune = reviewed.takeoff.answers[COMMUNE_KEY];
+    if (project && typeof commune === "string" && commune.trim() && /^Liste du /.test(project.name)) {
+      await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: `Chantier ${commune.trim()}`.slice(0, 120) } });
+    }
     return {
       ...quantitatifView(this.base(row), reviewed),
       // Parcours §48 : questions de comptoir (avant le calcul), calcul en cours (appel IA n° 2), ou liste prête.

@@ -3,6 +3,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import type { LectureDevis, LectureLigne } from "./lecture.js";
 import { cleDeSon, corrigerTexte, vocabulaireDuMetier, type Doute } from "./orthographe.js";
 import { donneesEcrites, ouvrageNomme, ouvragePorte } from "./par-le-code.js";
+import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 
 /**
  * LE QUANTITATIF À LA VOIX (Greg, 28 novembre 2026, test réel sur iPhone : « je dois environ 50 m² d'ardoise 32x22, j'ai une
@@ -17,7 +18,7 @@ import { donneesEcrites, ouvrageNomme, ouvragePorte } from "./par-le-code.js";
 
 /** Les mots courants d'une phrase dite : jamais pris pour un mot du métier mal entendu. */
 const MOTS_COURANTS = new Set(
-  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais besoin chantier maison toiture toit cote cotes chacun chacune".split(" "),
+  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon".split(" "),
 );
 
 /** Le nombre de lettres à changer pour passer d'une clé de son à l'autre (Levenshtein). */
@@ -75,7 +76,14 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
       const s = parle(c);
       return s[0] === son[0] && Math.abs(s.length - son.length) <= 2 && ecart(s, son) <= 1;
     });
-    const candidats = [...new Set(proches)].filter((f) => !MOTS_COURANTS.has(sansAccent(f))).sort();
+    // Les formes d'un même mot (« faîtage », « faitage », « faîtages ») ne font qu'un candidat : la forme accentuée.
+    const parRacine = new Map<string, string>();
+    for (const f of [...new Set(proches)].filter((x) => !MOTS_COURANTS.has(sansAccent(x))).sort()) {
+      const k = racine(sansAccent(f.toLowerCase()));
+      const deja = parRacine.get(k);
+      if (!deja || (deja === sansAccent(deja) && f !== sansAccent(f)) || (f.length < deja.length && (f !== sansAccent(f)) === (deja !== sansAccent(deja)))) parRacine.set(k, f);
+    }
+    const candidats = [...parRacine.values()].sort();
     if (candidats.length === 0) return mot;
     if (candidats.length === 1) {
       const c = candidats[0]!;
@@ -85,8 +93,45 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
     return mot;
   });
   // Après un nombre (« deux chatière »), le mot remis au propre prend le pluriel : « deux chatières ».
-  const auPluriel = texte.replace(/\b(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|vingt|cent)\s+([\p{L}]+?)(?<![sx])(?=[\s,.;]|$)/giu, (m, n: string, w: string) => (n === "1" || vocab.connus.has(sansAccent(w.toLowerCase())) === false ? m : `${n} ${w}s`));
-  return { texte: auPluriel, doutes };
+  // Le lookbehind : « 32x22 avec » n'est pas « 22 avecs » (un format n'est jamais un nombre de pièces).
+  const auPluriel = texte.replace(/(?<![\dx×.,])\b(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|vingt|cent)\s+([\p{L}]+?)(?<![sx])(?=[\s,.;]|$)/giu, (m, n: string, w: string) => (n === "1" || vocab.connus.has(sansAccent(w.toLowerCase())) === false || MOTS_COURANTS.has(sansAccent(w.toLowerCase())) ? m : `${n} ${w}s`));
+  return { texte: auPluriel, doutes: [...doutes, ...doutesDuCouvreur(auPluriel, choix)] };
+}
+
+const NOMBRE_DIT: Record<string, number> = { une: 1, un: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6 };
+
+/**
+ * LES MOTS DU COUVREUR QUI LAISSENT PLUSIEURS POSSIBILITÉS (Greg, 5 décembre 2026 : « Tu parles d'arêtiers de croupe : peux-tu
+ * préciser ? », jamais une ligne « À préciser ») : une question à boutons au moment où le mot est dit. Le bouton récrit la
+ * phrase avec ce que le moteur sait calculer (le mot entendu est remplacé par le choix, comme un mot mal entendu).
+ * - « 13 m d'arêtiers » quand il y a des croupes : par arêtier, ou pour tous ? Une croupe a le plus souvent 2 arêtiers
+ *   (OQLF, « toit à croupes » ; une demi-croupe aussi, en plus courts) : avec N croupes dites, 2 × N arêtiers.
+ * - « terrasson zinc » : à joint debout ou à tasseaux (`VOCABULAIRE_COUVREUR`, question du terrasson).
+ */
+function doutesDuCouvreur(texte: string, choix: Readonly<Record<string, string>>): Doute[] {
+  const doutes: Doute[] = [];
+  const t = normalizeText(texte);
+  const croupes = /\b(\d+|une|un|deux|trois|quatre|cinq|six)\s+(?:demi[\s-]?)?croupes?\b/.exec(t);
+  const nbCroupes = croupes ? (/^\d/.test(croupes[1]!) ? Number(croupes[1]) : NOMBRE_DIT[croupes[1]!]!) : /\b(?:demi[\s-]?)?croupes?\b/.test(t) ? 1 : 0;
+  if (nbCroupes > 0) {
+    const longueur = /(\d+(?:[.,]\d+)?)\s*(?:m|ml|mètres?|metres?)\s+d['’]\s*ar[êe]ti[èe]r(?:e?s)?(?:\s+de\s+(?:la\s+|des\s+)?(?:demi[\s-]?)?croupes?)?|ar[êe]ti[èe]r(?:e?s)?(?:\s+de\s+(?:la\s+|des\s+)?(?:demi[\s-]?)?croupes?)?\s+(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|ml|mètres?|metres?)(?![\p{L}\d²])/iu.exec(texte);
+    const deja = /\d+\s+ar[êe]tiers?\s+de\s+\d|en tout|au total|chacun/i.test(texte);
+    if (longueur && !deja && choix[longueur[0]] === undefined) {
+      const l = (longueur[1] ?? longueur[2])!;
+      const n = 2 * nbCroupes;
+      doutes.push({
+        mot: longueur[0],
+        candidats: [`${n} arêtiers de ${l} m`, `arêtiers ${l} m en tout`],
+        question: `${l} m d'arêtiers : c'est la longueur de chaque arêtier, ou pour les ${n} en tout ?`,
+      });
+    }
+  }
+  const terrasson = /terrassons?\s+(?:en\s+)?zinc(?!\s+(?:joint|[àa]\s+tasseaux|tasseaux))/iu.exec(texte);
+  const motTerrasson = VOCABULAIRE_COUVREUR.find((m) => m.mot === "terrasson")?.question;
+  if (terrasson && motTerrasson && choix[terrasson[0]] === undefined) {
+    doutes.push({ mot: terrasson[0], candidats: motTerrasson.choix.map((c) => c.ecrit), question: motTerrasson.texte });
+  }
+  return doutes;
 }
 
 const NOMBRES: Record<string, number> = { deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50, cent: 100 };
@@ -122,7 +167,7 @@ function motsDeLArticle(reste: string): string {
     .replace(DEBUT_PARLE, "")
     // « remplacement du faîtage », « réfection de la noue » : l'artisan dit son travail ; l'article est ce qui suit (couvreur
     // testeur, 28 novembre 2026 : « Remplacement du faîtage… » partait tel quel, sans faîtière). Jamais « dépose ».
-    .replace(/^(?:remplacement|r[ée]fection|changement|mise en place|fourniture et pose|pose)\s+(?:du|de la|de l['’]|des|de|d['’])\s*/i, "")
+    .replace(/^(?:remplacement|r[ée]fection|changement|mise en place|fourniture et pose|pose)\s+(?:(?:du|de la|de l['’]|des|de|d['’])\s*)?(?=\p{L})/iu, "")
     .replace(/^(?:une|un|des|les|le|la|de|du)\s+|^(?:l|d)['’]\s*/i, "")
     .replace(/\s+/g, " ")
     .trim()
@@ -227,6 +272,12 @@ export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis
     const vocab = vocabulaireDuMetier(ref);
     if (!w && quantite === null && !mots.split(/[^\p{L}]+/u).some((x) => x.length >= 4 && vocab.connus.has(sansAccent(x.toLowerCase())))) continue;
     lignes.push({ ouvrage: w?.id ?? null, mots: [mots], quantite, unite });
+  }
+  // Une croupe (ou une demi-croupe) a des arêtiers (OQLF ; `VOCABULAIRE_COUVREUR`) : dits sans leur longueur, la ligne
+  // « Arêtiers » attend sa mesure, que le moteur demande (jamais une croupe restée dans les mots de l'ardoise, sans calcul).
+  const aretier = ref.workItems.find((x) => x.id === "aretier");
+  if (aretier && /\b(?:demi[\s-]?)?croupes?\b/.test(normalizeText(texte)) && !lignes.some((l) => l.ouvrage === "aretier")) {
+    lignes.push({ ouvrage: "aretier", mots: ["Arêtiers de croupe"], quantite: null, unite: null });
   }
   return {
     source: "dictee",

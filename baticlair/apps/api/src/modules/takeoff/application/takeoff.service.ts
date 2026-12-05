@@ -61,6 +61,8 @@ import {
   lignesDeLecture,
   ajouterALaLecture,
   ficheDeLaDictee,
+  communeDeLaDictee,
+  COMMUNE_KEY,
   controleFinal,
   type FicheDeChantier,
   type ProblemeDeControle,
@@ -960,7 +962,9 @@ export class TakeoffService {
    * La fiche après une phrase de l'artisan, enregistrée : la lecture (éléments ajoutés, retirés, remesurés), les lignes
    * enregistrées qui vont avec, et les données changées. Le calcul repart de la fiche, en entier.
    */
-  async enregistrerLaFiche(tenant: TenantContext, takeoffId: string, avant: FicheDeChantier, apres: FicheDeChantier): Promise<ReviewedTakeoff> {
+  async enregistrerLaFiche(tenant: TenantContext, takeoffId: string, avant: FicheDeChantier, apresDit: FicheDeChantier): Promise<ReviewedTakeoff> {
+    // « à Paimpol » dit dans une phrase va à la commune du chantier, jamais sur une ligne (Greg, 5 décembre 2026).
+    const apres = communeDeLaDictee(apresDit);
     const takeoff = await this.editable(tenant, await this.takeoffs.findById(tenant, takeoffId));
     const refs = (f: FicheDeChantier) => new Set(f.lecture.lignes.map((l) => l.ref));
     const avantRefs = refs(avant);
@@ -992,6 +996,7 @@ export class TakeoffService {
       // « mets 5 boîtes de crochets » : l'ajustement à la main d'un article calculé (« Dit par toi »), au journal comme le + / −.
       else if (/^quantite:/.test(key)) await this.answer(tenant, takeoff.id, key, value);
       else if (/^(?:retire|controle|conversation):/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
+      else if (key === COMMUNE_KEY && typeof value === "string") await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
       // Les cases « Suggestions » dites dans la discussion (« mets-moi aussi les pointes ») : gardées pour les tours suivants.
       else if (key === SUGGESTIONS_DITES) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
     }

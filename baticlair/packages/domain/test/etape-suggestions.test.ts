@@ -144,6 +144,8 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       "gouttiere-pvc-alu/angle : Angles de gouttière",
       "gouttiere-pvc-alu/naissance : Naissances de gouttière",
       "descente/tube : Tuyaux de descente",
+      // Greg, 5 décembre 2026 (point 10) : les coudes, non dits, se proposent aussi.
+      "descente/coude : Coudes de descente",
       "descente/collier : Colliers de descente",
       "descente/dauphin : Dauphins (pied de descente)",
     ]);

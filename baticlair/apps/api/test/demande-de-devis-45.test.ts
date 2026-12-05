@@ -167,7 +167,7 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     expect(text).not.toMatch(/pour 13 m de bande|bande zinc d'égout|estimation|ajuste/);
   });
 
-  it("3. un chantier sans ligne « à préciser » n'a pas de bloc 3 ; un chantier qui en a une le montre, sans phrase ajoutée", async () => {
+  it("3. un point non réglé (une ligne à chiffrer) ne part jamais chez le négoce : plus de bloc « À préciser » (5 décembre 2026)", async () => {
     const agent = await compteBatiInvest();
     const { projectId } = await chantierTest(agent);
     const sans = (await agent.post(`/v1/projects/${projectId}/price-requests/preview`).send({}).expect(200)).body;
@@ -182,10 +182,10 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     }
     await agent.post(`/v1/quantitatifs/${q.id}/validation`).expect(200);
     const avec = (await agent.post(`/v1/projects/${q.projetId}/price-requests/preview`).send({}).expect(200)).body;
-    const bloc = avec.document.blocs.find((b: { titre: string }) => b.titre === "À préciser");
-    // Une mesure (m²) sans règle de calcul n'est jamais une quantité à commander (§40) : le fournisseur propose.
-    // Règle changée (Greg, 17 novembre 2026) : la ligne et sa mesure, sans « merci de proposer ce que vous avez ».
-    expect(bloc.lignes).toEqual(["Jouées de lucarnes en zinc · 2 m²"]);
+    // RÈGLE CHANGÉE (Greg, 5 décembre 2026) : avant, « 2. À préciser : Jouées de lucarnes en zinc · 2 m² » → le point reste
+    // dans l'app ; le document ne porte que ce qui a une quantité.
+    expect(avec.document.blocs.map((b: { titre: string }) => b.titre)).toEqual(["Le chantier en bref", "Fournitures à chiffrer"]);
+    expect(JSON.stringify(avec.document)).not.toMatch(/Jouées de lucarnes|À préciser/);
     expect(JSON.stringify(avec.document)).not.toMatch(/Pas encore de règle|BatiClair ne sait|Mobiiz ne sait|référentiel/);
   });
 

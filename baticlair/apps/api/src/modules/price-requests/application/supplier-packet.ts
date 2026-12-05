@@ -141,7 +141,8 @@ export const LIEN_ACCES_APERCU = "(son lien pour créer son accès)";
 export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | null; lien?: string | null; acces?: string | null } = {}): string {
   const tu = !!p.tutoie;
   const tel = p.expediteur?.telephone?.trim();
-  const n = (p.fournitures ?? p.articles).length;
+  // Seules les lignes chiffrées partent (un point non réglé reste dans l'app) : le compte dit ce que le PDF montre.
+  const n = enVoie(p).length;
   const metier = p.famille?.trim().toLowerCase();
   // « un chantier de couverture ardoise à Ploubazlanec » : le chantier tel que le bref le nomme, sans ses mesures ; sinon
   // le métier et la commune.
@@ -172,6 +173,9 @@ function supplies(p: SupplierPacket): PacketSupply[] {
     return i > 0 ? { designation: a.slice(0, i), quantite: a.slice(i + 3), precision: null } : { designation: a, quantite: "", precision: null };
   });
 }
+
+/** Les lignes qui partent : celles qui ont une quantité (jamais « ? » ni « à préciser »). */
+const enVoie = (p: SupplierPacket): PacketSupply[] => supplies(p).filter((r) => r.quantite.trim() && !/\?|à préciser/i.test(r.quantite));
 
 /** LE DOCUMENT (§45.3), tel que le fournisseur le reçoit : le PDF et l'aperçu (§45.9) en sont deux rendus. */
 export interface PacketDocument {
@@ -218,7 +222,7 @@ export const TITRE_COMPLEMENTS = "Informations complémentaires sur le chantier"
 /**
  * DROIT AU BUT (Greg, 17 novembre 2026) : « le négoce reçoit une commande claire, rien d'autre ». Le document allégé :
  * l'en-tête (l'entreprise, l'adresse de réponse Mobiiz, le nom du chantier, la date, la référence), deux lignes de
- * description au plus, le tableau, et « À préciser » seulement si elle n'est pas vide. RÈGLES CHANGÉES : avant, une
+ * description au plus, le tableau (la section « À préciser » est retirée le 5 décembre 2026). RÈGLES CHANGÉES : avant, une
  * section 3 « Informations complémentaires sur le chantier », l'e-mail
  * personnel de l'artisan dans l'en-tête et le pied. Maintenant : jamais l'e-mail personnel (la réponse revient à l'adresse
  * Mobiiz du chantier, dans le bloc de réponse, qui garde le texte de Greg), aucune note destinée à l'artisan, aucun
@@ -250,8 +254,9 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
   const chiffrees = rows.filter((r) => r.quantite.trim() && !/\?|à préciser/i.test(r.quantite));
   const ordered = [...chiffrees.filter((r) => !r.consommable), ...chiffrees.filter((r) => r.consommable)];
   if (ordered.length > 0) blocs.push({ numero: ++n, titre: "Fournitures à chiffrer", kind: "table", colonnes: ["Désignation", "Quantité", "Précision"], lignes: ordered });
-  const aPreciser = [...rows.filter((r) => !chiffrees.includes(r)).map((r) => r.designation), ...p.a_chiffrer.map(propre)].filter((t, i, all) => t && all.indexOf(t) === i);
-  if (aPreciser.length > 0) blocs.push({ numero: ++n, titre: "À préciser", kind: "list", lignes: aPreciser });
+  // RÈGLE CHANGÉE (Greg, 5 décembre 2026, « ce que voit l'artisan ≠ ce que reçoit le négoce ») : avant, une section
+  // « 2. À préciser » listait les lignes sans quantité et celles à chiffrer → un point non réglé ne part jamais chez le
+  // négoce : il reste dans l'app, en haut de la liste (« À valider avant l'envoi »), jusqu'à sa réponse.
   const tel = s?.telephone?.trim();
   return {
     entete: { entreprise: p.entreprise, coordonnees, titre: TITRE_PDF, chantier: chantierLabel(p.chantier), ville: p.commune, date: dateFr(p.date), reference: p.reference ?? null, mention: p.ratios_en_validation ? MENTION_RATIOS : null },

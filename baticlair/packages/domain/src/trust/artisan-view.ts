@@ -407,6 +407,17 @@ export function artisanView(
       const needs = (owned.get(item.id) ?? []).map((n) => needLevels(n, engine.needs, usualOf(n)));
       // Tout composant que la ligne cite reste visible, même sans règle de calcul (« fixations »).
       const planned0 = link.plan.lines.find((l) => l.ref === item.id);
+      // Une ligne dont la mesure entre dans le calcul d'un AUTRE ouvrage (un poste qui la nomme, avec une valeur) et qui n'a
+      // aucun article à elle : elle est comptée là-bas.
+      const absorbee = (w: { id: string; params: readonly { key: string; fromLineQuantity?: boolean }[] }) =>
+        // Sa mesure écrite, ou répondue (« Tes arêtiers font combien de mètres ? ») : le calcul de l'autre ouvrage la porte.
+        (Boolean(line.quantity) || engine.needs.some((n) => baseOf(n.workItemId) !== w.id && (n.postes ?? []).some((p) => p.cle && w.params.some((x) => x.fromLineQuantity && p.cle!.startsWith(`param:${x.key}`))))) &&
+        !engine.needs.some((n) => planned0?.status === "planned" && n.workItemId === planned0.workItemId) &&
+        engine.needs.some(
+          (n) =>
+            baseOf(n.workItemId) !== w.id &&
+            (link.ref.workItems.find((x) => x.id === baseOf(n.workItemId))?.needs ?? []).some((r) => r.slot === n.slot && (r.postes ?? []).some((p) => p.cle && w.params.some((x) => x.fromLineQuantity && x.key === p.cle))),
+        );
       if (v.basis === "work" && planned0?.status === "planned") {
         const work = link.ref.workItems.find((w) => w.id === baseOf(planned0.workItemId));
         for (const key of [planned0.slot, ...planned0.mentions]) {
@@ -419,7 +430,10 @@ export function artisanView(
           if (work!.needs.some((r) => r.slot === key && r.when) && engine.needs.some((n) => n.workItemId === planned0.workItemId)) continue;
           // Un article écrit dont les formes d'achat ont leurs règles (« tuiles de rive » : les gauches et les droites, Greg,
           // 21 novembre 2026) n'est pas « sans règle » non plus : ses formes sont les lignes de la liste.
-          if (work!.slots.some((x) => x.formOf === key && work!.needs.some((r) => r.slot === x.key))) continue;
+          if (work!.slots.some((x) => x.formOf === key && work!.needs.some((r) => r.slot === x.key)) && !absorbee(work!)) continue;
+          // La mesure de la ligne est comptée par un autre ouvrage (l'arêtier fermé en ardoises : ses ardoises sont dans la
+          // ligne des ardoises, « Arêtiers 13 ml » sous la flèche ; Greg, 5 décembre 2026) : rien à faire chiffrer.
+          if (absorbee(work!)) continue;
           needs.push({ needId: `${planned0.workItemId}/${key}`, slot: key, label: slot.label, origin: "explicit", need: null, needRange: null, order: null, missing: "Pas encore calculé : le fournisseur proposera pour la mesure du devis.", provisional: false, usual: slot.usual?.text ?? null, assumptions: [], state: "missing" });
         }
       }
@@ -442,6 +456,10 @@ export function artisanView(
             l.slot === planned.slot &&
             (owned.get(l.ref)?.length ?? 0) > 0,
         );
+      // L'arêtier fermé en ardoises : ses ardoises sont dans la ligne des ardoises (« dont … pour 13 m d'arêtiers ») ; la ligne
+      // de l'arêtier n'a rien à elle, ni à faire chiffrer (Greg, 5 décembre 2026 : jamais « À préciser » pour un arêtier).
+      const travail = planned?.status === "planned" ? link.ref.workItems.find((w) => w.id === baseOf(planned.workItemId)) : undefined;
+      if (v.basis === "work" && needs.length === 0 && !counted && travail && absorbee(travail)) continue;
       const pending =
         v.basis === "work" && needs.length === 0 && !counted
           ? planned && planned.status === "not_covered"

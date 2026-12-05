@@ -50,6 +50,14 @@ export function aideMicro(ua: string): AideMicro {
 }
 
 /**
+ * UNE SEULE ÉCOUTE DANS LA PAGE (Greg, 5 décembre 2026 : « le micro ne marche plus après la liste », iPhone, Safari). Cause :
+ * Safari n'accepte qu'une reconnaissance vocale active à la fois ; une écoute restée ouverte sur un écran précédent (les
+ * questions, « À la voix ») faisait échouer en silence celle de l'écran suivant (erreur « aborted », rien ne s'affichait).
+ * Désormais, toute nouvelle écoute ferme d'abord celle qui reste, et une écoute coupée par Safari au démarrage repart une fois.
+ */
+let ecouteActive: Reconnaissance | null = null;
+
+/**
  * `continu` (dictée du quantitatif, Greg, 22 novembre 2026) : l'écoute ne s'arrête pas à la première pause, seulement sur
  * « Arrêter » ; le texte rendu est TOUT ce qui a été dit depuis le début.
  */
@@ -62,7 +70,6 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
   useEffect(() => {
     rappel.current = surTexte;
   }, [surTexte]);
-  useEffect(() => () => rec.current?.abort(), []);
 
   /**
    * ÉCOUTE CONTINUE QUI TIENT (Greg, 27 novembre 2026 : « gère la coupure de Safari après un silence ») : Safari arrête la
@@ -73,9 +80,19 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
   const base = useRef("");
   const derniere = useRef("");
   const relances = useRef(0);
+  const recu = useRef(false);
   const [activite, setActivite] = useState(0);
   /** La relance passe par une référence (une fonction ne s'appelle pas elle-même dans un rappel de React). */
   const relancer = useRef<() => void>(() => undefined);
+  useEffect(
+    () => () => {
+      // Un écran qui se ferme ferme son écoute (jamais une écoute qui reste ouverte derrière l'écran suivant).
+      voulu.current = false;
+      if (ecouteActive === rec.current) ecouteActive = null;
+      rec.current?.abort();
+    },
+    [],
+  );
 
   const arreter = useCallback(() => {
     voulu.current = false;
@@ -90,6 +107,19 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
       return;
     }
     try {
+      // Une écoute restée ouverte ailleurs dans la page (un autre écran) est fermée d'abord : Safari n'en garde qu'une.
+      if (ecouteActive && ecouteActive !== rec.current) {
+        const ancienne = ecouteActive;
+        ecouteActive = null;
+        ancienne.onend = null;
+        ancienne.onerror = null;
+        ancienne.onresult = null;
+        try {
+          ancienne.abort();
+        } catch {
+          // déjà fermée
+        }
+      }
       const r = new F();
       r.lang = "fr-FR";
       r.interimResults = true;
@@ -114,6 +144,7 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
           texte = [base.current, texte].filter((x) => x.trim()).join(" ").trim();
           derniere.current = texte;
         }
+        recu.current = true;
         // Chaque résultat qui arrive fait bouger l'onde (la voix est là), même sans accès au son du micro.
         setActivite((n) => n + 1);
         rappel.current(texte, final);
@@ -121,12 +152,20 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
       r.onerror = (e) => {
         // En écoute continue, le silence n'est pas une fin : la reconnaissance repart (onend) avec ce qui a été dit.
         if (continu && voulu.current && (e.error === "no-speech" || e.error === "aborted")) return;
+        // Safari coupe parfois une écoute qui vient de démarrer (« aborted », « audio-capture ») : elle repart une fois, seule.
+        if (!continu && voulu.current && !recu.current && relances.current < 1 && (e.error === "aborted" || e.error === "audio-capture")) {
+          relances.current += 1;
+          r.onend = null;
+          setTimeout(() => relancer.current(), 250);
+          return;
+        }
         // Refus, silence ou panne : la dictée est finie, « Je t'écoute » ne reste jamais affiché (capture iPhone de Greg).
         voulu.current = false;
         setEcoute(false);
         setProbleme(e.error === "not-allowed" || e.error === "service-not-allowed" ? PHRASES_DICTEE.refuse : e.error === "no-speech" ? PHRASES_DICTEE.rien : e.error === "aborted" ? null : PHRASES_DICTEE.erreur);
       };
       r.onend = () => {
+        if (ecouteActive === r) ecouteActive = null;
         if (continu && voulu.current && relances.current < 60) {
           relances.current += 1;
           base.current = derniere.current;
@@ -137,6 +176,7 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
         setEcoute(false);
       };
       rec.current = r;
+      ecouteActive = r;
       r.start();
       setEcoute(true);
     } catch {
@@ -156,6 +196,7 @@ export function useDictee(surTexte: (texte: string, final: boolean) => void, opt
     base.current = "";
     derniere.current = "";
     relances.current = 0;
+    recu.current = false;
     lancer();
   }, [lancer]);
 

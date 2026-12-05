@@ -678,6 +678,10 @@ export function purchaseView(
     const plannedLine = link.plan.lines.find((l) => l.ref === o.lineId);
     const telQuEcrit = plannedLine?.status === "planned" && link.ref.workItems.find((w) => w.id === baseOf(plannedLine.workItemId))?.slots.find((x) => x.key === plannedLine.slot)?.orderedAsWritten === true;
     if (!v || v.kind === "labor" || v.basis !== "purchase" || !kept || (o.needs.length > 0 && !telQuEcrit)) continue;
+    // Sans quantité écrite, une ligne dont la mesure répondue est comptée par un autre ouvrage (« Arêtiers de croupe » : les
+    // ardoises de l'arêtier fermé, « Arêtiers 10 ml » sous la flèche ; Greg, 5 décembre 2026) n'a rien à commander.
+    const travail = plannedLine?.status === "planned" ? link.ref.workItems.find((w) => w.id === baseOf(plannedLine.workItemId)) : undefined;
+    if (!o.read.quantity && travail && engine.needs.some((n) => baseOf(n.workItemId) !== travail.id && (n.postes ?? []).some((p) => p.cle && travail.params.some((x) => x.fromLineQuantity && p.cle!.startsWith(`param:${x.key}@`))))) continue;
     const written = o.read.quantity ? writtenQuantity(o.read.quantity, o.read.unit) : null;
     // Le test du fournisseur (§40) : une mesure n'est jamais une commande.
     const refused = supplierTest(o.designation, o.read.unit);

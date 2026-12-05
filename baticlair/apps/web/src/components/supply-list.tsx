@@ -83,8 +83,21 @@ export function SupplyList({
   const [blocked, setBlocked] = useState(false);
   const articleOf = (r: ScreenRow) => r.itemKey ?? (r.quoteKey ? `quote:${r.quoteKey}` : null);
   const hidden = (r: ScreenRow) => removing.includes(r.key);
-  const rows = screen.groups.flatMap((g) => g.rows).filter((r) => !hidden(r));
+  const tout = screen.groups.flatMap((g) => g.rows).filter((r) => !hidden(r));
+  // CE QUE VOIT L'ARTISAN ≠ CE QUE REÇOIT LE NÉGOCE (Greg, 5 décembre 2026). Un POINT NON RÉGLÉ (une ligne sans quantité, qui
+  // attend sa question, ou une ligne à faire chiffrer) n'est PAS dans la liste : il est en haut, dans le bloc rouge « À valider
+  // avant l'envoi », et ne part jamais chez le négoce (ni PDF, ni e-mail). Avant : orange dans la liste, puis « 2. À préciser »
+  // dans le PDF.
+  const sansQuantite = (r: ScreenRow) => {
+    const q = (r.itemKey ? items.get(r.itemKey)?.quantity : null) ?? r.pending?.quantity ?? null;
+    return !q || /\?|à préciser/i.test(q);
+  };
+  const nonRegle = (r: ScreenRow) => !(selection?.sent.has(articleOf(r) ?? "")) && (Boolean(r.quoteKey) || (r.status === "check" && (Boolean(r.pending) || sansQuantite(r))));
+  const points = tout.filter(nonRegle);
+  const rows = tout.filter((r) => !nonRegle(r));
   const toCheck = rows.filter((r) => r.status === "check");
+  // « Demander les prix » avec un point non réglé : « 1 point n'est pas encore réglé : il ne partira pas au négoce. »
+  const [avertir, setAvertir] = useState(false);
   const baseLabel = (r: ScreenRow) =>
     r.itemKey ? (items.get(r.itemKey)?.kind === "direct" ? shortName(items.get(r.itemKey)!.label) : (items.get(r.itemKey)?.label ?? "")) : r.quoteKey ? shortName(quotes.get(r.quoteKey)?.label ?? "") : (r.pending?.label ?? "");
   // Deux cartes au même nom (« Bandes zinc » de la rive et de la ventilation) : chacune dit sa pièce, telle qu'écrite au devis.
@@ -132,12 +145,12 @@ export function SupplyList({
   const autres = replier ? ordered.filter(autre) : [];
   const sections = parLot
     ? screen.groups.map((g) => {
-        const own = g.rows.filter((r) => !hidden(r));
+        const own = g.rows.filter((r) => !hidden(r) && !nonRegle(r));
         return { key: g.key, label: g.label as string | null, rows: [...own.filter((r) => r.status === "check"), ...own.filter((r) => r.status !== "check")] };
       }).filter((x) => x.rows.length > 0)
     : [{ key: "liste", label: null as string | null, rows: ordered.filter((r) => !replier || !autre(r)) }];
   // Les lignes qu'on peut cocher : prêtes (pas orange), avec un article, pas encore parties à part.
-  const cochable = (r: ScreenRow) => r.status !== "check" && Boolean(articleOf(r)) && !selection?.sent.has(articleOf(r)!);
+  const cochable = (r: ScreenRow) => r.status !== "check" && !nonRegle(r) && Boolean(articleOf(r)) && !selection?.sent.has(articleOf(r)!);
   const selectable = rows.filter(cochable).map((r) => articleOf(r)!);
   // La bulle de première utilisation : sur la première ligne qui a le détail de son calcul.
   const bulleSur = rows.find((r) => r.itemKey && items.get(r.itemKey)?.kind === "computed" && (items.get(r.itemKey)?.postes?.length ?? 0) > 0)?.key;
@@ -196,6 +209,20 @@ export function SupplyList({
           <span className="text-[15px] leading-tight font-bold text-ink">Quantités à vérifier</span>
           <span className="ml-auto text-[13px] font-bold text-warn">{`${toCheck.length} ligne${toCheck.length > 1 ? "s" : ""}`}</span>
         </button>
+      ) : null}
+      {points.length > 0 && !selecting ? (
+        // Greg, 5 décembre 2026 : « ce qui reste à régler dans un bloc ROUGE séparé, en haut : À valider avant l'envoi (1), avec
+        // pour chaque point la question et un bouton Préciser ». La ligne garde ses gestes (Préciser ouvre sa question).
+        <section id="points-a-valider" aria-label="À valider avant l'envoi" className="mb-3 flex flex-col gap-1 rounded-[20px] border-2 border-danger bg-danger-bg/60 p-3">
+          <h3 className="flex items-center gap-2 px-1 text-[15px] font-extrabold text-danger">
+            <span className="size-2.5 shrink-0 rounded-full bg-danger" aria-hidden="true" />
+            {`À valider avant l'envoi (${points.length})`}
+          </h3>
+          <p className="px-1 text-[13px] leading-snug text-muted">Ces points ne partent pas au négoce tant qu&apos;ils ne sont pas réglés.</p>
+          <ul aria-label="Points à valider" className="flex flex-col">
+            {points.map((r) => rangee(r))}
+          </ul>
+        </section>
       ) : null}
       <header className="mb-3 flex flex-col gap-0.5">
         <div className="flex items-start justify-between gap-3">
@@ -404,9 +431,13 @@ export function SupplyList({
                   className="min-w-0 flex-[1.4] gap-1.5 px-4 py-1.5 text-center text-[15px] leading-tight font-bold! tracking-[-0.01em] text-balance shadow-card!"
                   pending={pending}
                   onClick={() => {
-                    if (toCheck.length === 0) return onSend();
-                    setBlocked(true);
-                    document.getElementById(`ligne-${ordered[0]!.key}`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+                    if (toCheck.length > 0) {
+                      setBlocked(true);
+                      document.getElementById(`ligne-${ordered[0]!.key}`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+                      return;
+                    }
+                    if (points.length > 0) return setAvertir(true);
+                    onSend();
                   }}
                 >
                   {/* Sur un iPhone étroit, l'icône cède sa place. Revue UX (8 novembre 2026) : le texte débordait du bouton
@@ -415,6 +446,40 @@ export function SupplyList({
                   Demander les prix
                 </Button>
               )}
+              {avertir && points.length > 0 && !sent ? (
+                <div role="alertdialog" aria-label="Point non réglé" className="w-full rounded-2xl border border-line bg-surface p-3 shadow-card">
+                  <p className="text-[15px] leading-snug font-bold text-ink">
+                    {points.length > 1
+                      ? `${points.length} points ne sont pas encore réglés : ils ne partiront pas au négoce.`
+                      : "1 point n'est pas encore réglé : il ne partira pas au négoce."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      className="min-w-0 flex-1"
+                      onClick={() => {
+                        setAvertir(false);
+                        document.getElementById("points-a-valider")?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+                      }}
+                    >
+                      Le régler maintenant
+                    </Button>
+                    <Button
+                      className="min-w-0 flex-1"
+                      onClick={() => {
+                        setAvertir(false);
+                        // Les points sans quantité attendent une réponse : le serveur ne valide pas la liste entière ; ce qui
+                        // est prêt part comme « une partie » (même contrôle avant l'envoi). Une ligne à chiffrer seule
+                        // n'empêche rien : l'envoi normal part sans elle.
+                        if (selection && points.some((r) => r.status === "check")) startSelecting();
+                        else onSend();
+                      }}
+                    >
+                      Envoyer sans
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
               {blocked && toCheck.length > 0 && !sent ? (
                 <p role="status" className="w-full text-center text-[13px] font-bold text-warn">
                   {`Règle d'abord ${toCheck.length} ligne${toCheck.length > 1 ? "s" : ""} orange.`}
