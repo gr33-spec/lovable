@@ -735,8 +735,10 @@ function Row({
   const hypothese =
     sentTo || vague
       ? null
-      : (item?.hypothese ??
-        (row.status === "check" ? { texte: row.reason ?? "Une précision manque", cle: null } : aVerifier ? { texte: "Lu sur ton devis, à relire", cle: null } : null));
+      : // e2e §49.8 (5 décembre 2026) : « Une réponse est attendue » ne dit pas laquelle ; la raison courte de la ligne la nomme
+        // (« Traitement à préciser »).
+        (item?.hypothese ? (item.hypothese.texte === "Une réponse est attendue" && row.reason ? { ...item.hypothese, texte: row.reason } : item.hypothese) : null) ??
+        (row.status === "check" ? { texte: row.reason ?? "Une précision manque", cle: null } : aVerifier ? { texte: "Lu sur ton devis, à relire", cle: null } : null);
   const [modifierHypothese, setModifierHypothese] = useState(false);
   const dot = sentTo ? DOT.supplier : vague ? { ok: false, label: "à préciser" } : DOT[row.status];
   const parsed = item?.quantity ? parseQuantity(item.quantity) : null;

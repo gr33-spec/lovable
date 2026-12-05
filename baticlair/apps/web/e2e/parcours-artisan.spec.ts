@@ -1447,7 +1447,9 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   // Greg, 21 novembre 2026 (soir) : la sortie de ventilation en plus. Greg, 22 novembre 2026 : « Pointes pour liteaux »
   // seulement s'il y a des liteaux (ce devis n'en a pas) : huit cases (avant : neuf). Puis (A-INTEGRER §3, 22 novembre 2026)
   // « Clous d'ardoise (égout, rives, faîtage) » : neuf cases, rangées par catégorie.
-  await expect(cases).toHaveCount(9);
+  // Greg, 5 décembre 2026 (réponse B, G2-r11 et D46-r26) : liteaux, contre-liteaux, écran sous-toiture et colliers de descente
+  // proposés aussi : treize cases.
+  await expect(cases).toHaveCount(13);
   await expect(carte.getByRole("checkbox", { name: "Clous d'ardoise (égout, rives, faîtage)" })).not.toBeChecked();
   await expect(carte.getByText("Fixations", { exact: true })).toBeVisible();
   await expect(carte.getByRole("checkbox", { name: /pointes/i })).toHaveCount(0);
@@ -3456,7 +3458,7 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   await expect(recap.getByText(/» ou «/)).toHaveCount(0);
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-doute-boutons.png` });
   await choix.getByRole("button", { name: "En plus (70 m² en tout)" }).click();
-  await expect(recap.getByText("Compris : « Ardoise 32x22 » : 70 m² au lieu de 50 m². Je recalcule.")).toBeVisible({ timeout: 30_000 });
+  await expect(recap.getByText("Compris : ardoise 32x22 : 70 m² au lieu de 50 m². Je recalcule.")).toBeVisible({ timeout: 30_000 });
   await expect(choix).toHaveCount(0);
 });
 
