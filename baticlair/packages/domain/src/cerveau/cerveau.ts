@@ -761,6 +761,22 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   };
   const suivent = format ? changes.filter((c) => c !== format).map(court) : [];
   const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` Suivent : ${suivent.map((x) => `${x.split(" : ")[0]} ${(x.split("→").pop() ?? "").trim()}`).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
+  // Faux couvreur G2-r21 (5 décembre 2026, juge : « pourquoi des crochets à pointe ? enlève-les » → « C'est fait », sans un mot
+  // du pourquoi, et « 5 boîtes → 6 boîtes » obscur) : un article retiré se redit par le code (« je retire …, donc tout à
+  // agrafe ») ; si l'artisan a demandé pourquoi, le code dit pourquoi il était là (`parRetrait.pourquoi`), au passé, sans
+  // conseil ; et la ligne qui prend sa place dit sa nouvelle quantité « au lieu de ».
+  const retire = tour.modifications.find((m): m is Extract<Modification, { type: "retirer_article" }> => m.type === "retirer_article");
+  if (retire && avant && !aConfirmerDeNouveau) {
+    const besoins = avant.vue.articles.find((a) => a.cle === retire.article)?.besoins ?? [];
+    const pourquoi = /\bpourquoi\b/i.test(tour.phrase ?? "") ? avant.vue.donnees.find((d) => d.def.parRetrait?.pourquoi && besoins.includes(d.def.parRetrait.besoin))?.def.parRetrait?.pourquoi : undefined;
+    const suite = changes.filter((c) => !/ : retiré$/.test(c)).slice(0, 5).map((c) => {
+      const [libelle, av, ap] = [c.split(" : ")[0]!, ...c.split(" : ").slice(1).join(" : ").split("→").map((x) => x.trim())];
+      if (!ap) return `${libelle} : ${av}.`;
+      const nb = (x: string) => x.match(/^[\d\s\u00a0\u202f]+(?:[.,]\d+)?/)?.[0]?.trim() ?? "";
+      return `${libelle} : ${ap} au lieu de ${nb(av!) && av!.slice(nb(av!).length).trim() === ap.slice(nb(ap).length).trim() ? nb(av!) : av}.`;
+    });
+    return [compris.replace(/\s*Je recalcule\.$/, "").replace(/([^.])$/, "$1."), pourquoi, ...suite].filter(Boolean).join(" ");
+  }
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;

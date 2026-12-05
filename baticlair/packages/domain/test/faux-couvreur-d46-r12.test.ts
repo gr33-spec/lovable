@@ -135,6 +135,25 @@ describe("faux couvreur D46, passage 12", () => {
     expect(r, r).not.toMatch(/D'habitude|on en prévoit/);
   });
 
+  it("G2-r21 : « pourquoi des crochets à pointe ? enlève-les » : retirés, le code dit pourquoi ils étaient là, et les crochets à agrafe disent leur nouvelle quantité", { timeout: 60000 }, () => {
+    const reponses = { "param:qualite_ardoise": { value: "1", unit: "u" }, "param:perimetre_cheminee": { value: "4", unit: "m" }, "param:largeur_cheminee": { value: "1", unit: "m" }, "param:profondeur_cheminee": { value: "1", unit: "m" }, "param:developpe": { value: "330", unit: "mm" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
+    const base = nouveauTour(devis(reponses));
+    const e0 = calc(base.fiche);
+    const avant = { vue: vueDeLaFiche(ref, base.fiche, e0), purchase: e0.purchase };
+    const pointe = e0.purchase!.toBuy.find((b) => /pointe/i.test(b.label) && /crochet/i.test(b.label))!;
+    const phrase = "j'ai dit crochets à agrafe pourquoi y a aussi des crochets à pointe enlève les à pointe j'en veux pas";
+    const t = jouer(nouveauTour(base.fiche, phrase), [{ modifications: [{ type: "retirer_article", article: pointe.key }] }]);
+    const p = calc(t.fiche).purchase;
+    const r = reponseConforme("C'est fait, ta liste est à jour.", t, p, phrase, avant).replace(/[\u00a0\u202f]/g, " ");
+    expect(r, r).toMatch(/^Compris : je retire « Crochets d'ardoise[^»]*à pointe[^»]*», donc tout à agrafe/);
+    expect(r, r).toContain("Je les avais mis pour les ardoises qui tombent au droit des chevrons, 1 sur 5 en pose à agrafe.");
+    expect(r, r).toMatch(/Crochets d'ardoise[^:]*à agrafe[^:]* : \d+ boîtes de 500 au lieu de \d+\./);
+    expect(r, r).not.toMatch(/→|C'est fait/);
+    // Sans « pourquoi », pas d'explication.
+    const t2 = jouer(nouveauTour(base.fiche, "enlève les crochets à pointe"), [{ modifications: [{ type: "retirer_article", article: pointe.key }] }]);
+    expect(reponseConforme("C'est fait.", t2, calc(t2.fiche).purchase, "enlève les crochets à pointe", avant)).not.toMatch(/Je les avais mis/);
+  });
+
   it("D46-r19 : « tu as oublié les faîtières ? » : la réponse qui dit le faîtage en bande zinc, avec les chiffres du détail du calcul, reste", { timeout: 60000 }, () => {
     const reponses = { "param:qualite_ardoise": { value: "1", unit: "u" }, "param:perimetre_cheminee": { value: "4", unit: "m" }, "param:largeur_cheminee": { value: "1", unit: "m" }, "param:profondeur_cheminee": { value: "1", unit: "m" }, "param:developpe": { value: "330", unit: "mm" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
     const base = nouveauTour(devis(reponses), "Je vois pas de faîtières dans ma liste, tu les as oubliées ?");

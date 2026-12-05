@@ -402,7 +402,8 @@ function motsJamaisDemandes(ref: Referential, l: LectureLigne): LectureLigne {
     if (!w) return f;
     const donnees = { ...f.donnees };
     for (const p of w.params) {
-      if (!p.neverAsk || !p.textValues?.length || donnees[p.key] !== undefined) continue;
+      // Faux couvreur G2-r21 : un choix de l'artisan écrit au devis (« Gouttière havraise », `luDansLesMots`) n'est jamais demandé.
+      if (!(p.neverAsk || p.luDansLesMots) || !p.textValues?.length || donnees[p.key] !== undefined) continue;
       const dits = p.textValues.filter((v) => v.keywords.some((k) => contient(t, motsDeLaFiche(k))));
       if (dits.length !== 1) continue;
       donnees[p.key] = dits[0]!.value;

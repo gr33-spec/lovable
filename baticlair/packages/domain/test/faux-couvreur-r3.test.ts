@@ -277,8 +277,10 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
 
 describe("faux couvreur r4 (30 novembre 2026)", () => {
   it("G2 : une explication qui annonce un total absent de la liste (« 2 380 ardoises ») est remplacée ; celle qui retombe sur la liste (« d'où 4 longueurs ») reste", () => {
-    const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°, gouttière de 25 sur 12 m" }] }]]);
+    const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°, gouttière zinc demi-ronde de 25 sur 12 m" }] }]]);
     const p = calculerLaFiche(ref, t.fiche, { validated: new Set(), demanderLaCommune: true }).purchase;
+    // « zinc demi-ronde » dit dans la dictée : le modèle de la gouttière ne se demande pas (faux couvreur G2-r21).
+    expect(p.questions.map((q) => q.key)).not.toContain("engine:param:modele_gouttiere");
     const gouttiere = p.toBuy.find((b) => /^Gouttière/.test(b.label))!.quantity!;
     const n = gouttiere.match(/\d+/)![0];
     const bonne = `Je compte 12 m à couvrir en longueurs de 4 m, soit 3 longueurs plus une pour les recouvrements, d'où ${n} longueurs.`;

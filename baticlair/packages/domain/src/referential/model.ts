@@ -316,6 +316,8 @@ export interface ParamDef {
    * redemandée.
    */
   demandee?: true;
+  /** Lu dans les mots de toute ligne de son ouvrage (« Gouttière havraise »), comme une donnée jamais demandée . */
+  luDansLesMots?: true;
   /** Demandée seulement quand l'un de ces emplacements est dans la liste (l'espacement des crochets : s'il y a des crochets). */
   siEmplacement?: string[];
   /** Le texte de la question selon la réponse à une autre donnée (« Bobine de 500 ou de 650 ? » si l'artisan façonne). */
@@ -335,7 +337,7 @@ export interface ParamDef {
    * L'artisan retire l'article de ce besoin (« enlève les crochets à pointe ») : la donnée prend cette valeur, et le calcul suit
    * (tout à agrafe, aucun à pointe). Le couvreur choisit son matériel (faux couvreur G2-r14, 5 décembre 2026).
    */
-  parRetrait?: { besoin: string; valeur: string; /** Ce que Mobiiz redit après le retrait. */ dire?: string };
+  parRetrait?: { besoin: string; valeur: string; /** Ce que Mobiiz redit après le retrait. */ dire?: string; /** Pourquoi l'article était là, dit si l'artisan le demande. */ pourquoi?: string };
   /** La valeur par défaut ne dit rien à l'artisan (0 m d'arêtier quand le devis n'en a pas) : jamais listée en hypothèse. */
   silentDefault?: true;
   /** Lue sur un autre ouvrage seulement si c'est un ouvrage principal (l'aspect du zinc de la couverture, pas d'une bande). */

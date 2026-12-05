@@ -54,13 +54,13 @@ describe("reprise du 4 décembre 2026", () => {
   });
 
   it("G2 : « ma gouttière fait 12 m, pourquoi 4 longueurs ? » : jamais « Je n'ai rien changé », le calcul expliqué", () => {
-    const f = g2();
+    const f = avec(g2(), { "param:modele_gouttiere": { value: "1", unit: "u" } });
     const p = calc(f).purchase;
     const phrase = "ma gouttière elle fait douze mètres pourquoi tu me mets quatre longueurs de quatre ça fait seize non";
     for (const texte of ["Je n'ai rien changé : ta liste est celle-ci.", "Il faut 5 longueurs de 4 m."]) {
       const r = reponseConforme(texte, nouveauTour(f), p, phrase);
       expect(r).not.toMatch(/rien changé/);
-      expect(r).toMatch(/^Gouttière dév\. 25 : 4 longueurs de 4 m\. 12 m ÷ 4 m = 3 longueurs pile : le compte tombe juste, donc une longueur de plus/);
+      expect(r).toMatch(/^Gouttière zinc demi-ronde dév\. 25 : 4 longueurs de 4 m\. 12 m ÷ 4 m = 3 longueurs pile : le compte tombe juste, donc une longueur de plus/);
       expect(r).not.toMatch(/\bml\b|Le calcul :|Gouttière 12/);
     }
     expect(explicationDuCode(p, "et la météo ?")).toBeNull();

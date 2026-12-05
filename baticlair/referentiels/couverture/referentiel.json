@@ -8508,7 +8508,8 @@
           "parRetrait": {
             "besoin": "crochets-ardoise-pointe",
             "valeur": "1.5",
-            "dire": "tout à agrafe (plus de 1 sur 5 à pointe) : un crochet à agrafe par ardoise"
+            "dire": "tout à agrafe (plus de 1 sur 5 à pointe) : un crochet à agrafe par ardoise",
+            "pourquoi": "Je les avais mis pour les ardoises qui tombent au droit des chevrons, 1 sur 5 en pose à agrafe."
           },
           "inconnu": {
             "valeur": "1",
@@ -21648,6 +21649,74 @@
           ]
         },
         {
+          "key": "modele_gouttiere",
+          "label": "Modèle de la gouttière",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Ta gouttière : zinc demi-ronde, zinc nantaise ou zinc havraise ?",
+          "demandee": true,
+          "luDansLesMots": true,
+          "choices": [
+            {
+              "label": "Zinc demi-ronde",
+              "value": "1"
+            },
+            {
+              "label": "Zinc nantaise",
+              "value": "2"
+            },
+            {
+              "label": "Zinc havraise",
+              "value": "3"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "demi-ronde",
+                "demi ronde",
+                "1/2 ronde",
+                "demi-rondes",
+                "demi rondes"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "nantaise",
+                "nantaises"
+              ]
+            },
+            {
+              "value": "3",
+              "keywords": [
+                "havraise",
+                "havraises"
+              ]
+            }
+          ],
+          "display": {
+            "0": "",
+            "1": "zinc demi-ronde",
+            "2": "zinc nantaise",
+            "3": "zinc havraise"
+          },
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "modèle laissé au négoce",
+            "sur": true
+          }
+        },
+        {
           "key": "nb_descentes",
           "label": "Nombre de descentes",
           "unit": "u",
@@ -22307,7 +22376,7 @@
               "formule": "si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, 0, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere)"
             }
           ],
-          "designation": "Gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          "designation": "Gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           "precisionRequires": [
             "developpe_gouttiere"
           ],
@@ -22349,7 +22418,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Une naissance par descente.",
-          "designation": "Naissances {devis} dév. {developpe_gouttiere|cm#} Ø{diametre_descente|mm#}",
+          "designation": "Naissances {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#} Ø{diametre_descente|mm#}",
           "precisionRequires": [
             "developpe_gouttiere",
             "diametre_descente"
@@ -22370,7 +22439,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Deux talons pour une ligne droite (une ligne finissant en angle n'en a qu'un : à corriger d'un toucher).",
-          "designation": "Talons de gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          "designation": "Talons de gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           "precisionRequires": [
             "developpe_gouttiere"
           ],
@@ -22391,7 +22460,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Angles extérieurs à 90° ; un angle intérieur se corrige d'un toucher.",
-          "designation": "Angles de gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          "designation": "Angles de gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           "precisionRequires": [
             "developpe_gouttiere"
           ],

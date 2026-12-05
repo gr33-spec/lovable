@@ -1191,6 +1191,7 @@ function computeNeed(
       // Écrire une phrase (précision) ne crée pas d'hypothèse ; la désignation, elle, dit les siennes (l'aspect du zinc).
       const assumedLen = sentence ? assumptions.length : Number.POSITIVE_INFINITY;
       try {
+        // Une donnée qui ne s'écrit pas (« modèle laissé au négoce » : vide) ne laisse pas deux espaces.
         return template.replace(/\{([\w.]+)(?:\|([^}]+))?\}/g, (_, name: string, unitSpec?: string) => {
           // « {devis} » : la place des caractéristiques lues au devis (« zinc demi-ronde »), remplie à la liste d'achats.
           if (name === "devis") return DEVIS_MARK;
@@ -1203,6 +1204,9 @@ function computeNeed(
             const piece = (input.label ?? work.label.replace(/\s*\(.*$/, "")).replace(/^(?:fourniture\s+(?:et\s+pose\s+)?(?:de\s+|d['’])|pose\s+(?:de\s+|d['’]))/i, "").replace(/\s*\([^)]*$/, "").trim();
             return name === "piece" ? piece.charAt(0).toUpperCase() + piece.slice(1) : piece.charAt(0).toLowerCase() + piece.slice(1);
           }
+          // Une donnée lue dans les mots du devis (`luDansLesMots`) garde les mots du devis ; la désignation ne la dit que
+          // répondue par l'artisan (faux couvreur G2-r21 : « Gouttière zinc demi-ronde dév. 25 »).
+          if (input.params[name]?.origin === "devis" && work.params.find((x) => x.key === name)?.luDansLesMots) return "";
           // Une qualité écrite sous « Autre » (« Ardoise d'Angers ») : telle quelle.
           const written = input.params[name]?.text;
           if (written) return written;
@@ -1230,7 +1234,7 @@ function computeNeed(
           const u = unitText ? parseRefUnit(unitText) : null;
           // « 30° » collé, comme on l'écrit ; les autres unités après une espace (« 25 cm »).
           return `${fr(u ? v.lo.dividedBy(u.factor) : v.lo)}${unitText && !bare ? `${unitText === "°" ? "" : " "}${unitText.replace("m2", "m²")}` : ""}`;
-        });
+        }).replace(/ {2,}/g, " ").replace(/ +$/, "");
       } catch {
         return undefined;
       } finally {

@@ -1058,7 +1058,7 @@ const TYPE_CROCHET_PARAM: ParamDef = {
   display: { "1": "à agrafe", "1.5": "tout à agrafe", "2": "à pointe" },
   // Faux couvreur G2-r14 (5 décembre 2026) : « enlève ceux à pointe, j'en veux qu'à agrafe » : le couvreur choisit son matériel.
   // Tout à agrafe : un crochet à agrafe par ardoise, aucune ligne à pointe (la règle du 1 sur 5 reste la valeur courante).
-  parRetrait: { besoin: "crochets-ardoise-pointe", valeur: "1.5", dire: "tout à agrafe (plus de 1 sur 5 à pointe) : un crochet à agrafe par ardoise" },
+  parRetrait: { besoin: "crochets-ardoise-pointe", valeur: "1.5", dire: "tout à agrafe (plus de 1 sur 5 à pointe) : un crochet à agrafe par ardoise", pourquoi: "Je les avais mis pour les ardoises qui tombent au droit des chevrons, 1 sur 5 en pose à agrafe." },
   // Greg, 4 décembre 2026 : « Je ne sais pas » → à agrafe, avec 1 crochet à pointe sur 5, « À vérifier » ; la question
   // n'est JAMAIS reposée après « Je ne sais pas ».
   inconnu: { valeur: "1", aVerifier: true },
@@ -5173,6 +5173,31 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       params: [
         { key: "longueur_gouttiere", label: "Longueur de gouttière", unit: "m", kind: "site_data", question: "Longueur de gouttière ?", fromLineQuantity: true, textLabels: ["gouttiere", "egout"] },
         {
+          // Faux couvreur G2-r21 (5 décembre 2026, juge : « Gouttière dév. 25 » au négoce, sans matière ni modèle) : le comptoir
+          // sert une gouttière à sa matière et à son modèle (règles du fondateur : « si ce n'est pas au devis, on demande :
+          // matière, modèle, développé »). Cet ouvrage est la gouttière zinc (PVC et alu ont le leur) : lu au devis ou dans la
+          // dictée, sinon demandé ; « Je ne sais pas » laisse le modèle au négoce (rien d'écrit).
+          key: "modele_gouttiere",
+          label: "Modèle de la gouttière",
+          unit: "u",
+          kind: "site_data",
+          question: "Ta gouttière : zinc demi-ronde, zinc nantaise ou zinc havraise ?",
+          demandee: true,
+          luDansLesMots: true,
+          choices: [
+            { label: "Zinc demi-ronde", value: "1" },
+            { label: "Zinc nantaise", value: "2" },
+            { label: "Zinc havraise", value: "3" },
+          ],
+          textValues: [
+            { value: "1", keywords: ["demi-ronde", "demi ronde", "1/2 ronde", "demi-rondes", "demi rondes"] },
+            { value: "2", keywords: ["nantaise", "nantaises"] },
+            { value: "3", keywords: ["havraise", "havraises"] },
+          ],
+          display: { "0": "", "1": "zinc demi-ronde", "2": "zinc nantaise", "3": "zinc havraise" },
+          default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "modèle laissé au négoce", sur: true },
+        },
+        {
           key: "nb_descentes",
           label: "Nombre de descentes",
           unit: "u",
@@ -5246,7 +5271,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             { id: "arrondi", libelle: "{longueur_gouttiere|ml} ÷ 4 m = {= longueur_gouttiere / regle.longueur_barre_gouttiere} longueurs : arrondi au-dessus : {= arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1} longueurs", formule: "si(longueur_gouttiere / regle.longueur_barre_gouttiere - arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) < 0.001, 0, (arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere - longueur_gouttiere)" },
           ],
           // Comme au comptoir : « Gouttière zinc demi-ronde dév. 33 » ; le développé, il ne le devine pas.
-          designation: "Gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          designation: "Gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           precisionRequires: ["developpe_gouttiere"],
           source: "baticlair-pratique-accessoires",
           verification: FOUNDER_VALIDATED,
@@ -5275,7 +5300,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Une naissance par descente.",
-          designation: "Naissances {devis} dév. {developpe_gouttiere|cm#} Ø{diametre_descente|mm#}",
+          designation: "Naissances {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#} Ø{diametre_descente|mm#}",
           precisionRequires: ["developpe_gouttiere", "diametre_descente"],
           source: "baticlair-pratique-accessoires",
           verification: FOUNDER_VALIDATED,
@@ -5288,7 +5313,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Deux talons pour une ligne droite (une ligne finissant en angle n'en a qu'un : à corriger d'un toucher).",
-          designation: "Talons de gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          designation: "Talons de gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           precisionRequires: ["developpe_gouttiere"],
           source: F,
           verification: FOUNDER_DOC,
@@ -5302,7 +5327,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Angles extérieurs à 90° ; un angle intérieur se corrige d'un toucher.",
-          designation: "Angles de gouttière {devis} dév. {developpe_gouttiere|cm#}",
+          designation: "Angles de gouttière {modele_gouttiere} {devis} dév. {developpe_gouttiere|cm#}",
           precisionRequires: ["developpe_gouttiere"],
           source: F,
           verification: FOUNDER_DOC,
