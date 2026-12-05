@@ -113,10 +113,13 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
     expect(texte).not.toMatch(/\?|au choix du fournisseur|ajuste|a@example\.fr/i);
     // Point 6 : l'épaisseur du zinc reste sur le zinc.
     expect(document).not.toMatch(/Ardoises[^\n]*0,65/);
-    // Point 10 : l'en-tête, deux lignes de description au plus, le tableau ; les initiales de l'entreprise, jamais le logo Mobiiz.
+    // Point 10 : l'en-tête, la description, le tableau ; les initiales de l'entreprise, jamais le logo Mobiiz. Règle changée
+    // (Greg, 5 décembre 2026) : avant, deux lignes de description au plus → deux ou trois petites lignes, sans quantité,
+    // dimension ni référence (`descriptionCompacte`).
     const d = packetDocument(packet, { reponse: "extension-ardoise@reponse.mobiiz.fr" });
     expect(d.blocs.map((b) => b.titre)).toEqual(["Le chantier en bref", "Fournitures à chiffrer"]);
-    expect(d.blocs[0]!.kind === "list" ? d.blocs[0]!.lignes.length : 99).toBeLessThanOrEqual(2);
+    expect(d.blocs[0]!.kind === "list" ? d.blocs[0]!.lignes.length : 99).toBeLessThanOrEqual(3);
+    if (d.blocs[0]!.kind === "list") for (const l of d.blocs[0]!.lignes) expect(l).not.toMatch(/\d/);
     expect(initiales(d.entete.entreprise)).toBe("BI");
     expect(texte).toMatch(/\bBI\b/);
     expect(texte).toContain("BATI INVEST");

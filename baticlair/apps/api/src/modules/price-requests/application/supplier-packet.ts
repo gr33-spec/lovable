@@ -231,18 +231,21 @@ export function descriptionCompacte(phrase: string): string | null {
     return !(v !== undefined ? /\d/.test(v) : /^Ø\s*\d/.test(m.trim()));
   });
   const t = morceaux
-    .map((m) =>
-      m
+    .map((avant) => {
+      const m = avant
         .replace(/\s*\([^)]*\d[^)]*\)/g, "")
         .replace(/\b(?:format|dév\.?|développé|Ø|diam\.?|largeur|longueur|épaisseur|section|pente|rampant|réf\.?|référence)\s*:?\s*\d(?:[\d\s,.x×/]*\d)?(?:\s*(?:m²|m2|ml|mm|cm|m|°|%))?/giu, "")
         .replace(/\b\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?(?:\s*(?:cm|mm|m))?/gu, "")
         .replace(/\b\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|mm|cm|m|°|%|kg|pièces?|u)(?![\p{L}])/giu, "")
         .replace(/\b[A-Z]{1,3}\d{2,}\b/g, "")
         .replace(/^\s*\d+(?:[.,]\d+)?\s+/, "")
-        .replace(/\s+(?:de|d'|à|sur|en)\s*$/giu, "")
+        .replace(/\s*(?:\b(?:de|d'|à|en)\s*)?\b\d+(?:[.,]\d+)?\b/giu, "")
+        .replace(/(?:\s+(?:de|du|des|d'|à|sur|en))+\s*$/giu, "")
         .replace(/\s{2,}/g, " ")
-        .trim(),
-    )
+        .trim();
+      // Une mesure dont le chiffre est parti (« Longueur du rampant 7 m ») ne laisse que son nom : rien à décrire.
+      return /\d/.test(avant) && /^(?:longueur|largeur|hauteur|surface|épaisseur|diamètre|pente|rampant|développé)$/iu.test(m) ? "" : m;
+    })
     .filter((m) => /\p{L}{3,}/u.test(m))
     .join(", ");
   if (!t) return null;
