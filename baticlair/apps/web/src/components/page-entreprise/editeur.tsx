@@ -667,7 +667,9 @@ function AccordPhotos({ onAccord }: { onAccord: () => void }) {
  */
 function GalerieDefaut({ photos, choisie, onChoisir, metierPhoto }: { photos: readonly PhotoGalerie[]; choisie: string | null; onChoisir: (id: string | null) => void; metierPhoto: PhotoGalerie | null }) {
   const neutres = photos.filter((p) => p.metier === null);
-  const couverture = photos.filter((p) => p.metier === "roofing" || p.metier === "waterproofing");
+  // Galerie Couvreur au premier plan (dossier vitrines, 5 décembre 2026) : seulement pour un couvreur.
+  const couvreur = metierPhoto?.metier === "roofing" || metierPhoto?.metier === "waterproofing";
+  const couverture = couvreur ? photos.filter((p) => p.metier === "roofing" || p.metier === "waterproofing") : [];
   const metiers = photos.filter((p) => p.metier !== null && !couverture.includes(p));
   const vignette = (p: PhotoGalerie | null, id: string | null, libelle: string) => {
     const actif = choisie === id;
@@ -838,6 +840,8 @@ export function EditeurMaPage() {
   const [etat, setEtat] = useState<Etat>("pret");
   const [editionDirecte, setEditionDirecte] = useState(false);
   const [etapeGuidee, setEtapeGuidee] = useState<EtapeVitrine | null>(null);
+  // Depuis la carte de l'accueil (« Fais ton site en 7 étapes », « Continuer mon site ») : le parcours s'ouvre tout seul.
+  const [guideDemande, setGuideDemande] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("guide") === "1");
   const [couleursAvant, setCouleursAvant] = useState<Pick<Reglages, "couleur" | "couleurBoutons"> | null>(null);
   const [modeleAvant, setModeleAvant] = useState<{ valeur: Reglages["modele"] } | null>(null);
   const [confirmerPublication, setConfirmerPublication] = useState(false);
@@ -1076,6 +1080,10 @@ export function EditeurMaPage() {
     let ancienne: string | null = null;
     try { ancienne = localStorage.getItem(cleEtape); } catch { /* Le parcours peut repartir de Modèles. */ }
     allerEtape(ETAPES_VITRINE.find(([id]) => id === ancienne)?.[0] ?? "modeles");
+  }
+  if (guideDemande) {
+    setGuideDemande(false);
+    reprendre();
   }
   const dejaCommence = !!(data.publication?.publieLe || r.modelePrecedent || r.accroche || r.presentation || r.titrePersonnalise || r.couleur || r.couleurBoutons || r.photoDefaut || r.telephone || data.photos.length || data.realisations.length);
   const boutonGuide = (
@@ -1861,7 +1869,10 @@ export function EditeurMaPage() {
             ? () => { changer("couleur", couleursAvant.couleur); changer("couleurBoutons", couleursAvant.couleurBoutons); }
             : modeleAvant ? () => { changer("modele", modeleAvant.valeur); setModeleAvant(null); } : null}
           onPublier={() => setConfirmerPublication(true)}
-          onRetour={() => { setEtapeGuidee(null); setGalerie(false); setPhotoEssayee(null); setPhotoACadrer(null); }}
+          onRetour={() => {
+            setEtapeGuidee(null); setGalerie(false); setPhotoEssayee(null); setPhotoACadrer(null);
+            if (window.location.search.includes("guide=1")) window.history.replaceState(null, "", "/mon-site");
+          }}
         />
       ) : null}
       {confirmerPublication ? (

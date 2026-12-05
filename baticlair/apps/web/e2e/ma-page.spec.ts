@@ -897,13 +897,17 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   const dossier = process.env.CAPTURES_MON_SITE;
   const capture = async (nom: string) => (dossier ? page.screenshot({ path: `${dossier}/${nom}.png` }) : undefined);
   await inscrire(page, `Toits Martin ${unique()}`);
-  // L'accueil, rien de commencé : « Fais ton site en 5 minutes », « Faire mon site ».
+  // L'accueil, rien de commencé : « Fais ton site en 7 étapes », « Faire mon site » ouvre le parcours guidé.
   await page.goto("/");
-  const carte = page.getByRole("region", { name: /Fais ton site en 5 minutes|Ton site est presque prêt|Ton site est en ligne/ });
-  await expect(carte.getByRole("heading", { name: "Fais ton site en 5 minutes" })).toBeVisible();
+  const carte = page.getByRole("region", { name: /Fais ton site en 7 étapes|Ton site est presque prêt|Ton site est en ligne/ });
+  await expect(carte.getByRole("heading", { name: "Fais ton site en 7 étapes" })).toBeVisible();
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-1-rien");
   await carte.getByRole("link", { name: "Faire mon site" }).click();
+  const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
+  await expect(guide.getByText("Choisis ton modèle")).toBeVisible();
+  await guide.getByRole("button", { name: "Retour" }).click();
+  await expect(guide).toHaveCount(0);
   await expect(page).toHaveURL(/\/mon-site$/);
 
   // SITE D'EXEMPLE (Greg, 29 novembre 2026) : le site est déjà rempli ; les chantiers et la présentation d'exemple sont
