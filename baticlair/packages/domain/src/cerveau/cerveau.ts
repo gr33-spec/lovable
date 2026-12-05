@@ -660,6 +660,13 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
  * dit ce qui a bougé dans la liste, avant → après (trois lignes au plus). Le reste de la réponse du modèle suit.
  */
 function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: PurchaseView, avant?: { vue: VueDeFiche; purchase: PurchaseView | null }): string {
+  // Faux couvreur D46-r15 (5 décembre 2026) : les contre-liteaux et l'écran ajoutés arrivaient avec « entraxe 60 cm » et
+  // « pente 45° » à confirmer, et Mobiiz récapitulait déjà leurs quantités : une valeur NOUVELLE à confirmer attend aussi.
+  const regles = (b: { toConfirm?: readonly { key: string }[]; rules?: readonly { key: string }[] }) => [...(b.toConfirm ?? []), ...(b.rules ?? []).filter((r) => r.key.startsWith("defaut:"))].map((r) => r.key);
+  const confirmeesAvant = new Map((avant?.purchase?.toBuy ?? []).map((b) => [b.key, new Set(regles(b))]));
+  const aConfirmerDeNouveau = !!avant?.purchase && purchase.toBuy.some((b) => regles(b).some((k) => !confirmeesAvant.get(b.key)?.has(k)));
+  // « Ta liste est prête » juste avant que l'écran demande ces confirmations : faux.
+  if (aConfirmerDeNouveau) texte = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim())).join(" ").trim();
   if (!avant || tour.modifications.length === 0) return texte;
   const compris = phraseDeCompris(avant.vue, tour.modifications).replace(/\s*Je recalcule\.$/, "").trim();
   if (!compris) return texte;
@@ -675,7 +682,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // « C'est bon » (les pointes) : tant que quelque chose attend à l'écran, la liste n'est pas finie, rien ne se récapitule.
   // Faux couvreur D46-r12 (5 décembre 2026) : une ligne qui attend sa réponse (« manque: », la longueur des rives des clous)
   // est une question ouverte aussi, même après le calcul.
-  const attend = [...purchase.toBuy, ...purchase.toQuote].some((b) => b.key.startsWith("manque:"));
+  const attend = [...purchase.toBuy, ...purchase.toQuote].some((b) => b.key.startsWith("manque:")) || aConfirmerDeNouveau;
   if (avant.purchase && purchase.questions.length === 0 && !attend) {
     const anciens = new Map(avant.purchase.toBuy.map((b) => [b.key, b]));
     // Faux couvreur D46-r9 (4 décembre 2026) : un article dont seule une dimension change (« 30×22 » → « 32×22 ») est le même
@@ -710,7 +717,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // Faux couvreur D46-r13 (5 décembre 2026, juge : « (et 1 autre) » ne dit pas quelle ligne a bougé) : au-delà de trois, les
   // autres lignes sont nommées, sans leurs chiffres.
   const autres = changes.slice(3).map((c) => c.split(" : ")[0]);
-  const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;

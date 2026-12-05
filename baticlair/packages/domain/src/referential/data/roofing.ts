@@ -2617,7 +2617,7 @@ export const ROOFING_REFERENTIAL: Referential = {
       sellingUnits: [{ id: "boite", label: { one: "boîte de 1 kg", many: "boîtes de 1 kg" }, contains: packaging("335", "u", RECH_FIXATIONS, FIXATIONS_VERIFIE, "2,8 × 60 : ≈ 335 pointes au kg (Alsafix, ArcelorMittal)."), primary: true }],
     }),
     // A-INTEGRER §3 : clous d'ardoise apparents en cuivre (ou inox), 3 × 30 : ≈ 418 au kg (Alsafix, ArcelorMittal), cartons de 1 kg.
-    generic("clou-ardoise-galva-27x30", "slate_nail", "Clous galvanisés 2,7 × 30 pour ardoise, boîte de 1 kg", "Clous galva 2,7 × 30", {
+    generic("clou-ardoise-galva-27x30", "slate_nail", "Clous galvanisés 2,7 × 30 pour ardoise, boîte de 1 kg", "Clous d'ardoise galva 2,7 × 30", {
       sellingUnits: [{ id: "boite", label: { one: "boîte de 1 kg", many: "boîtes de 1 kg" }, contains: packaging("653", "u", RECH_FIXATIONS, FIXATIONS_VERIFIE, "Galva 2,7 × 30 : ≈ 653 clous au kg (Alsafix, ArcelorMittal)."), primary: true }],
     }),
     generic("clou-ardoise-cuivre-3x30", "slate_nail", "Clous cuivre 3 × 30 pour ardoise, boîte de 1 kg", "Clous cuivre 3 × 30", {

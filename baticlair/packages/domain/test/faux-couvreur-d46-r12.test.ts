@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { referentialFor, SUGGESTIONS_DITES, SUGGESTIONS_KEY, type EngineAnswer } from "../src/index.js";
 import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-chantier/fiche-de-chantier.js";
-import { executerOutil, nouveauTour, type TourDuCerveau } from "../src/cerveau/cerveau.js";
+import { executerOutil, nouveauTour, reponseConforme, type TourDuCerveau } from "../src/cerveau/cerveau.js";
+import { vueDeLaFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
 
 /**
  * Faux couvreur D46, passage 12 (5 décembre 2026) : « mets-moi aussi les contre-liteaux, l'écran, les pointes et les clous ».
@@ -44,12 +45,24 @@ describe("faux couvreur D46, passage 12", () => {
   it("répondre à la carte « Suggestions » n'efface jamais les cases dites ; les 3 kg de clous dits restent sur la liste", { timeout: 60000 }, () => {
     const t = jouer(nouveauTour(devis()), [PHRASE]);
     const fiche = { ...t.fiche, donnees: { ...t.fiche.donnees, "param:longueur_rives": { value: "28", unit: "m" }, [SUGGESTIONS_KEY]: "gouttiere/crochet" } };
-    const clous = calc(fiche).purchase.toBuy.find((b) => /^Clous galva/.test(b.label))!;
+    const clous = calc(fiche).purchase.toBuy.find((b) => /^Clous d'ardoise galva/.test(b.label))!;
     expect(clous).toBeDefined();
     const t2 = jouer({ ...t, fiche }, [{ modifications: [{ type: "quantite_article", article: clous.key, quantite: "3", unite: "kg" }] }]);
     const liste = calc(t2.fiche).purchase.toBuy;
     expect(liste.some((b) => /^Pointes/.test(b.label))).toBe(true);
     expect(liste.some((b) => /^Crochets de gouttière/.test(b.label))).toBe(true);
     expect(liste.find((b) => b.key === clous.key)?.quantity).toMatch(/^3 kg/);
+  });
+
+  it("D46-r15 : contre-liteaux et écran ajoutés avec des valeurs à confirmer : ni quantités récapitulées, ni « Ta liste est prête »", { timeout: 60000 }, () => {
+    const base = nouveauTour(devis({ "param:qualite_ardoise": { value: "1", unit: "u" } }));
+    const avant = { vue: vueDeLaFiche(ref, base.fiche, calc(base.fiche)), purchase: calc(base.fiche).purchase };
+    const t = jouer(nouveauTour(base.fiche, "mets aussi les contre-liteaux et l'écran sous-toiture"), [{ modifications: [{ type: "ajouter", texte: "contre-liteaux et écran sous-toiture" }] }]);
+    const p = calc(t.fiche).purchase;
+    const anciennes = (k: string) => new Set((avant.purchase.toBuy.find((a) => a.key === k)?.rules ?? []).map((r) => r.key));
+    expect(p.toBuy.some((b) => [...(b.toConfirm ?? []), ...(b.rules ?? []).filter((r) => r.key.startsWith("defaut:"))].some((r) => !anciennes(b.key).has(r.key)))).toBe(true);
+    const r = reponseConforme("C'est noté. Ta liste est prête.", t, p, "mets aussi les contre-liteaux et l'écran sous-toiture", avant);
+    expect(r, r).not.toMatch(/Dans ta liste|Ta liste est prête/);
+    if (p.questions.length === 0) expect(r, r).toMatch(/Confirme juste en dessous les valeurs prises par défaut/);
   });
 });
