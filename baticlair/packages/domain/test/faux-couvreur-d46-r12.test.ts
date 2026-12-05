@@ -59,10 +59,37 @@ describe("faux couvreur D46, passage 12", () => {
     const avant = { vue: vueDeLaFiche(ref, base.fiche, calc(base.fiche)), purchase: calc(base.fiche).purchase };
     const t = jouer(nouveauTour(base.fiche, "mets aussi les contre-liteaux et l'écran sous-toiture"), [{ modifications: [{ type: "ajouter", texte: "contre-liteaux et écran sous-toiture" }] }]);
     const p = calc(t.fiche).purchase;
-    const anciennes = (k: string) => new Set((avant.purchase.toBuy.find((a) => a.key === k)?.rules ?? []).map((r) => r.key));
-    expect(p.toBuy.some((b) => [...(b.toConfirm ?? []), ...(b.rules ?? []).filter((r) => r.key.startsWith("defaut:"))].some((r) => !anciennes(b.key).has(r.key)))).toBe(true);
+    const regles = (b: { toConfirm?: { key: string }[]; rules?: { key: string }[] }) => [...(b.toConfirm ?? []), ...(b.rules ?? []).filter((r) => r.key.startsWith("defaut:"))].map((r) => r.key);
+    const anciennes = new Set(avant.purchase.toBuy.flatMap(regles));
+    expect(p.toBuy.some((b) => regles(b).some((k) => !anciennes.has(k)))).toBe(true);
     const r = reponseConforme("C'est noté. Ta liste est prête.", t, p, "mets aussi les contre-liteaux et l'écran sous-toiture", avant);
     expect(r, r).not.toMatch(/Dans ta liste|Ta liste est prête/);
     if (p.questions.length === 0) expect(r, r).toMatch(/Confirme juste en dessous les valeurs prises par défaut/);
+  });
+
+  it("D46-r16 : passer de 30x22 à 32x22 ne redemande pas les valeurs déjà confirmées", { timeout: 60000 }, () => {
+    const base = nouveauTour(devis({ "param:qualite_ardoise": { value: "1", unit: "u" } }));
+    const avant = { vue: vueDeLaFiche(ref, base.fiche, calc(base.fiche)), purchase: calc(base.fiche).purchase };
+    const t = jouer(nouveauTour(base.fiche, "finalement c'est du 32x22"), [{ modifications: [{ type: "mots", element: "ligne 2", mots: "Ardoises naturelles 32x22" }] }]);
+    const p = calc(t.fiche).purchase;
+    expect(p.toBuy.some((b) => /32×22|32x22/.test(b.label))).toBe(true);
+    const r = reponseConforme("C'est noté.", t, p, "finalement c'est du 32x22", avant);
+    expect(r, r).not.toMatch(/Confirme juste en dessous/);
+  });
+
+  it("D46-r16 : le devis dit 2 descentes sans tuyau : « Tuyaux de descente » et « Colliers » se proposent ; cochés, hauteur et Ø se demandent, puis tubes et colliers", { timeout: 60000 }, () => {
+    const f = devis();
+    const e = calc(f);
+    const cles = (e.suggestions ?? []).map((s) => s.key);
+    expect(cles).toContain("descente/tube");
+    expect(cles).toContain("descente/collier");
+    expect(e.purchase.toBuy.some((b) => /^Tubes de descente/.test(b.label))).toBe(false);
+    const f2 = { ...f, donnees: { ...f.donnees, [SUGGESTIONS_KEY]: "descente/tube,descente/collier", "param:nb_descentes": { value: "2", unit: "u" } } };
+    const q = calc(f2).purchase.questions.filter((x) => x.question).map((x) => x.question!.key);
+    expect(q).toContain("param:hauteur_descente");
+    const f3 = { ...f2, donnees: { ...f2.donnees, "param:hauteur_descente": { value: "4", unit: "m" }, "param:diametre_descente": { value: "100", unit: "mm" }, "param:nb_descentes": { value: "2", unit: "u" } } };
+    const liste = calc(f3).purchase.toBuy;
+    expect(liste.find((b) => /^Tubes de descente Ø100/.test(b.label))?.quantity).toMatch(/^4 /);
+    expect(liste.find((b) => /^Colliers de descente/.test(b.label))?.quantity).toMatch(/^6 /);
   });
 });

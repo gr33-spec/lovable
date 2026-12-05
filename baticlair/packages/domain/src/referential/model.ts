@@ -446,7 +446,7 @@ export interface Slot {
    * `unlessWorks` : pas proposée quand le devis a déjà l'un de ces ouvrages (une sortie de toit écrite).
    * `onlyOnMeasuredWork` : seulement quand l'article principal de l'ouvrage est écrit avec sa surface (une couverture en m²).
    */
-  suggested?: { label: string; vaut?: Record<string, string>; unlessWorks?: string[]; onlyOnMeasuredWork?: true; /** Seulement quand l'un de ces emplacements de l'ouvrage est écrit (les pointes de liteaux : avec les liteaux). */ onlyWith?: string[] };
+  suggested?: { label: string; vaut?: Record<string, string>; unlessWorks?: string[]; onlyOnMeasuredWork?: true; /** Seulement quand l'un de ces emplacements de l'ouvrage est écrit (les pointes de liteaux : avec les liteaux). */ onlyWith?: string[]; /** Proposé aussi quand l'ouvrage n'est pas au devis mais que l'un de ceux-ci y est (les tuyaux de descente d'une gouttière écrite) : cochée, la case ajoute l'ouvrage. */ avecOuvrage?: string[] };
   /**
    * La ligne écrite en mètres se commande en pièces : « 2 descentes de 3 m » = 2 tubes de 3 m (D-2026-020, §49.2.3).
    * `piece` : le nom de la pièce au comptoir (« tube »), « longueur » sinon.

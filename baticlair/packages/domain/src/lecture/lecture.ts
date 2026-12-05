@@ -460,6 +460,19 @@ export function planDeLecture(
       }
     }
   }
+  // Une case qui ajoute son ouvrage (`avecOuvrage` : les tuyaux de descente d'une gouttière écrite) : l'ouvrage entre au chantier.
+  const ajoutesParUneCase = new Set<string>();
+  for (const cle of choisies) {
+    const [wid, sk] = cle.split("/");
+    const work = ref.workItems.find((w) => w.id === wid);
+    const slot = work?.slots.find((x) => x.key === sk);
+    const avec = slot?.suggested?.avecOuvrage;
+    if (!work || !slot || !avec) continue;
+    if (ajoutesParUneCase.has(work.id)) { inputs.get(work.id)!.mentioned!.push(slot.key); continue; }
+    if (inputs.has(work.id) || ![...inputs.values()].some((i) => avec.includes(baseOf(i.workItemId)))) continue;
+    inputs.set(work.id, { workItemId: work.id, params: {}, products: {}, mentioned: [slot.key], suggestions: true });
+    ajoutesParUneCase.add(work.id);
+  }
   // Les faits du chantier (fiche, réponses, code postal) et ce que les autres ouvrages du devis ont lu (« 2 descentes de 3 m »
   // sur le tuyau sert à la naissance de la gouttière ; l'aspect du zinc d'une bande ne fait pas celui de la couverture)
   // complètent chaque ouvrage, par la règle de prêt du contexte, sans écraser ce que sa ligne écrit.
@@ -829,6 +842,17 @@ export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: str
       // Le devis en parle déjà ailleurs (une sortie de toit écrite) : rien à proposer.
       if (slot.suggested.unlessWorks?.some((id) => plan.inputs.some((i) => baseOf(i.workItemId) === id))) continue;
       out.push({ key, label: slot.suggested.label, categorie: categorieDeSuggestion(slot.family) });
+    }
+  }
+  // Faux couvreur D46-r16 (5 décembre 2026, réponse B de Greg) : une gouttière écrite sans descente propose les tuyaux de
+  // descente en case décochée ; cochée, la descente entre au chantier avec ses questions (nombre, hauteur, Ø).
+  for (const work of ref.workItems) {
+    if (plan.inputs.some((i) => baseOf(i.workItemId) === work.id)) continue;
+    for (const slot of work.slots) {
+      const avec = slot.suggested?.avecOuvrage;
+      if (!avec || !plan.inputs.some((i) => avec.includes(baseOf(i.workItemId)) && i.mentioned.length > 0)) continue;
+      const key = `${work.id}/${slot.key}`;
+      if (!out.some((o) => o.key === key || o.label === slot.suggested!.label)) out.push({ key, label: slot.suggested!.label, categorie: categorieDeSuggestion(slot.family) });
     }
   }
   return out;

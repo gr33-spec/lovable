@@ -664,8 +664,9 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // Faux couvreur D46-r15 (5 décembre 2026) : les contre-liteaux et l'écran ajoutés arrivaient avec « entraxe 60 cm » et
   // « pente 45° » à confirmer, et Mobiiz récapitulait déjà leurs quantités : une valeur NOUVELLE à confirmer attend aussi.
   const regles = (b: { toConfirm?: readonly { key: string }[]; rules?: readonly { key: string }[] }) => [...(b.toConfirm ?? []), ...(b.rules ?? []).filter((r) => r.key.startsWith("defaut:"))].map((r) => r.key);
-  const confirmeesAvant = new Map((avant?.purchase?.toBuy ?? []).map((b) => [b.key, new Set(regles(b))]));
-  const aConfirmerDeNouveau = !!avant?.purchase && purchase.toBuy.some((b) => regles(b).some((k) => !confirmeesAvant.get(b.key)?.has(k)));
+  // Comparées sur toute la liste : un article qui change de nom (30x22 → 32x22) garde ses valeurs déjà confirmées.
+  const confirmeesAvant = new Set((avant?.purchase?.toBuy ?? []).flatMap(regles));
+  const aConfirmerDeNouveau = !!avant?.purchase && purchase.toBuy.some((b) => regles(b).some((k) => !confirmeesAvant.has(k)));
   // « Ta liste est prête » juste avant que l'écran demande ces confirmations : faux.
   if (aConfirmerDeNouveau) texte = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim())).join(" ").trim();
   if (!avant || tour.modifications.length === 0) return texte;

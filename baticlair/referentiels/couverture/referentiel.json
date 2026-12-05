@@ -23592,6 +23592,13 @@
               "one": "tube",
               "many": "tubes"
             }
+          },
+          "suggested": {
+            "label": "Tuyaux de descente",
+            "avecOuvrage": [
+              "gouttiere",
+              "gouttiere-pvc-alu"
+            ]
           }
         },
         {
@@ -23617,6 +23624,13 @@
             "text": "Un collier tous les 2 m, plus un.",
             "source": "fondateur-reponses-2026-10-05",
             "productId": "collier-descente-standard"
+          },
+          "suggested": {
+            "label": "Colliers de descente",
+            "avecOuvrage": [
+              "gouttiere",
+              "gouttiere-pvc-alu"
+            ]
           }
         },
         {
