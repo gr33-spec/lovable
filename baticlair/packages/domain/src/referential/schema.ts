@@ -79,7 +79,7 @@ const param = z.object({
   questionSelon: z.object({ param: str, textes: z.record(z.string(), z.string()) }).optional(),
   remplaceExposition: z.literal(true).optional(),
   inconnu: z.object({ valeur: str, si: z.object({ param: str, value: str }).optional(), aVerifier: z.literal(true).optional() }).optional(),
-  parRetrait: z.object({ besoin: str, valeur: str }).optional(),
+  parRetrait: z.object({ besoin: str, valeur: str, dire: z.string().optional() }).optional(),
   silentDefault: z.literal(true).optional(),
   onlyFromPrincipal: z.literal(true).optional(),
   ownOnly: z.literal(true).optional(),

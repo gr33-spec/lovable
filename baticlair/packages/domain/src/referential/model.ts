@@ -318,7 +318,7 @@ export interface ParamDef {
    * L'artisan retire l'article de ce besoin (« enlève les crochets à pointe ») : la donnée prend cette valeur, et le calcul suit
    * (tout à agrafe, aucun à pointe). Le couvreur choisit son matériel (faux couvreur G2-r14, 5 décembre 2026).
    */
-  parRetrait?: { besoin: string; valeur: string };
+  parRetrait?: { besoin: string; valeur: string; /** Ce que Mobiiz redit après le retrait. */ dire?: string };
   /** La valeur par défaut ne dit rien à l'artisan (0 m d'arêtier quand le devis n'en a pas) : jamais listée en hypothèse. */
   silentDefault?: true;
   /** Lue sur un autre ouvrage seulement si c'est un ouvrage principal (l'aspect du zinc de la couverture, pas d'une bande). */

@@ -1055,10 +1055,10 @@ const TYPE_CROCHET_PARAM: ParamDef = {
     { value: "1", keywords: ["agrafe", "a agrafe", "a agrafer", "tige agrafe", "crochet agrafe", "crochets agrafe", "pression", "ressort"] },
     { value: "2", keywords: ["a pointe", "crochet pointe", "crochets pointe", "crochet a pointe", "crochets a pointe", "a piquer", "a pic", "passe chevron", "pour volige", "crochet double"] },
   ],
-  display: { "1": "à agrafe", "1.5": "tout à agrafe, aucun à pointe", "2": "à pointe" },
+  display: { "1": "à agrafe", "1.5": "tout à agrafe", "2": "à pointe" },
   // Faux couvreur G2-r14 (5 décembre 2026) : « enlève ceux à pointe, j'en veux qu'à agrafe » : le couvreur choisit son matériel.
   // Tout à agrafe : un crochet à agrafe par ardoise, aucune ligne à pointe (la règle du 1 sur 5 reste la valeur courante).
-  parRetrait: { besoin: "crochets-ardoise-pointe", valeur: "1.5" },
+  parRetrait: { besoin: "crochets-ardoise-pointe", valeur: "1.5", dire: "tout à agrafe (plus de 1 sur 5 à pointe) : un crochet à agrafe par ardoise" },
   // Greg, 4 décembre 2026 : « Je ne sais pas » → à agrafe, avec 1 crochet à pointe sur 5, « À vérifier » ; la question
   // n'est JAMAIS reposée après « Je ne sais pas ».
   inconnu: { valeur: "1", aVerifier: true },

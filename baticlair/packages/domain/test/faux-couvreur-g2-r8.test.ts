@@ -321,3 +321,16 @@ describe("faux couvreur G2, passage 8", () => {
     expect(calc(dit.fiche).purchase.toBuy.some((b) => /à pointe/.test(b.label))).toBe(false);
   });
 });
+
+describe("faux couvreur G2-r15", () => {
+  it("le retrait des pointes se dit en mots : jamais « type de crochet 1,5 »", () => {
+    const t0 = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:type_crochet", valeur: "1" }] }]]).tour;
+    const tour = { ...t0, fiche: { ...t0.fiche, donnees: { ...t0.fiche.donnees, "param:egout_compris": { value: "1", unit: "u" }, "param:qualite_ardoise": "Espagne 1er choix", "param:longueur_crochet": { value: "11", unit: "cm" } } } } as TourDuCerveau;
+    const vue = vueDeLaFiche(ref, tour.fiche);
+    const pointe = vue.articles.find((a) => /à pointe/.test(a.libelle))!;
+    const { valides } = validerModifications(ref, vue, [{ type: "retirer_article", article: pointe.cle }]);
+    const p = phraseDeCompris(vue, valides);
+    expect(p).not.toMatch(/1,5/);
+    expect(p).toMatch(/donc tout à agrafe \(plus de 1 sur 5 à pointe\) : un crochet à agrafe par ardoise/);
+  });
+});

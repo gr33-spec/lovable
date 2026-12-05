@@ -8502,11 +8502,12 @@
           "display": {
             "1": "à agrafe",
             "2": "à pointe",
-            "1.5": "tout à agrafe, aucun à pointe"
+            "1.5": "tout à agrafe"
           },
           "parRetrait": {
             "besoin": "crochets-ardoise-pointe",
-            "valeur": "1.5"
+            "valeur": "1.5",
+            "dire": "tout à agrafe (plus de 1 sur 5 à pointe) : un crochet à agrafe par ardoise"
           },
           "inconnu": {
             "valeur": "1",

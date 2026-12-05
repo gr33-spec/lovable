@@ -447,6 +447,9 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
         const valeur = dire(m.valeur);
         const avant = d?.brute && Number.isNaN(Number(d.brute)) ? (n(d.brute) !== n(m.valeur) ? ` au lieu de ${dire(d.brute)}` : "") : d?.brute && Number(d.brute) !== Number(m.valeur) ? ` au lieu de ${dire(d.brute)}` : "";
         if (d && d.choix.length === 0 && d.def.textValues?.some((t) => t.value === m.valeur)) return minuscule(d.libelle);
+        // Faux couvreur G2-r15 (5 décembre 2026, « type de crochet 1,5 au lieu de à agrafe ») : le choix qui suit un article
+        // retiré (`parRetrait`) se dit en mots, comme la suite du retrait.
+        if (d?.def.parRetrait && m.valeur === d.def.parRetrait.valeur && mods.some((x) => x.type === "retirer_article")) return `donc ${d.def.parRetrait.dire ?? valeur}`;
         if (d?.nom === "zone") return `chantier ${dire(m.valeur)}${avant ? ` (et non ${dire(d.brute!)})` : ""}`;
         // « pans Deux pans » (faux couvreur G1-r9) : un bouton qui nomme déjà sa donnée se dit seul, « deux pans ».
         const nom = minuscule(nomCourt(d?.libelle ?? m.cle));
@@ -558,7 +561,7 @@ export function douteEnAttente(fiche: FicheDeChantier): DouteDeFiche | null {
 /** Une valeur du moteur dite avec les mots de l'artisan (« 3 » de la zone : « en bord de mer »). */
 function enMots(d: DonneeDeFiche, v: string): string {
   if (d.nom === "zone") return v === "1" ? "à l'intérieur des terres" : v === "2" ? "entre la mer et l'intérieur" : "en bord de mer (ou en montagne)";
-  return d.choix.find((c) => c.value === v)?.label.replace(/^À /, "à ") ?? v.replace(".", ",");
+  return d.choix.find((c) => c.value === v)?.label.replace(/^À /, "à ") ?? d.def.display?.[v] ?? v.replace(".", ",");
 }
 
 const nomCourt = (libelle: string) => libelle.replace(/^Pente du toit$/, "pente").replace(/^Longueur du rampant$/, "rampant");
