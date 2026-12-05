@@ -54,7 +54,10 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(calc(f).suggestions.map((x) => x.key).filter((k) => k.includes("fixation_patte"))).toHaveLength(1);
     const coche = calc({ ...f, donnees: { ...f.donnees, [SUGGESTIONS_KEY]: "couverture-zinc-joint-debout/fixation_patte" } }).purchase;
     expect(coche.toQuote.filter((q) => /Pointes annelées/.test(q.label))).toEqual([]);
-    expect(coche.toBuy.find((b) => /Pointes annelées/.test(b.label))?.quantity).toMatch(/\d/);
+    const pointes = coche.toBuy.find((b) => /Pointes annelées/.test(b.label))!;
+    expect(pointes.quantity).toMatch(/\d/);
+    // G1-r21 : la phrase dit d'où vient le nombre.
+    expect(pointes.hypotheses?.[0]).toMatch(/^2 pointes par patte, pour [\d ]+ pattes$/);
   });
 
   it("r3-G1 : « enlève-la » sur une ligne « à chiffrer » la retire vraiment de la liste", () => {

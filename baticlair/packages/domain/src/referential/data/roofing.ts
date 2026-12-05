@@ -4913,6 +4913,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Deux fixations par patte, à vérifier sur le modèle de patte (VMZINC 36.2) ; volige 18 mm.",
           precision: "2 par patte, sur volige 18 mm",
+          // Faux couvreur G1-r21 (5 décembre 2026) : le nombre de pointes se dit sur la ligne (VMZINC 36.2 : 2 par patte).
+          hypothese: "2 pointes par patte, pour {= commande.pattes_coulissantes + commande.pattes_fixes} pattes",
           source: "vmzinc-joint-debout",
           verification: FOUNDER_DOC,
           // Faux couvreur G1-r18 (5 décembre 2026) : 2 par patte est la règle VMZINC 36.2 ; le seul doute est le nombre de pattes,

@@ -20405,6 +20405,7 @@
           "core": true,
           "exclusions": "Deux fixations par patte, à vérifier sur le modèle de patte (VMZINC 36.2) ; volige 18 mm.",
           "precision": "2 par patte, sur volige 18 mm",
+          "hypothese": "2 pointes par patte, pour {= commande.pattes_coulissantes + commande.pattes_fixes} pattes",
           "source": "vmzinc-joint-debout",
           "verification": {
             "status": "verified",
