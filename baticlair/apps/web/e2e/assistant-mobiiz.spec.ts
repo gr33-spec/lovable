@@ -390,3 +390,45 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   expect(fermer.width).toBeGreaterThanOrEqual(44);
   expect(fermer.height).toBeGreaterThanOrEqual(44);
 });
+
+test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc rouge « À valider avant l'envoi (1) », puis à l'envoi « 1 point n'est pas encore réglé », « Le régler maintenant » ou « Envoyer sans »", async ({ page }) => {
+  test.setTimeout(120_000);
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
+    await page.getByRole("button", { name: "Passer le guide" }).click();
+  });
+  await page.goto("/inscription");
+  await page.getByLabel("Prénom et nom").fill("Alex Martin");
+  await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
+  await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
+  await page.getByLabel("E-mail professionnel").fill(`point-${unique()}@example.fr`);
+  await page.getByLabel("Mot de passe").fill("motdepasse-solide");
+  await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.getByRole("button", { name: "C'est compris" }).click();
+  await expect(page.getByRole("heading", { name: /^Bonjour Alex/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
+    lignes: [
+      { libelle: "Crochet ardoise inox 90 mm", quantite: "1250", unite: "pièces" },
+      { libelle: "Mortier bâtard", quantite: null, unite: null },
+    ],
+  });
+  expect(q.status).toBe(201);
+  await continuerSansSuggestionParApi(page, q.body.id);
+  await page.goto(`/chantiers/${q.body.projetId}`);
+  const bloc = page.getByRole("region", { name: "À valider avant l'envoi" });
+  await expect(bloc.getByRole("heading", { name: "À valider avant l'envoi (1)" })).toBeVisible();
+  await expect(bloc.getByRole("list", { name: "Points à valider" }).getByRole("listitem").filter({ hasText: /Mortier/ })).toHaveCount(1);
+  // Le point n'est pas dans la liste du négoce.
+  await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("listitem").filter({ hasText: /^Mortier/ })).toHaveCount(0);
+  const envoyer = page.getByRole("button", { name: "Demander les prix à mes négoces" });
+  await envoyer.click();
+  const avertir = page.getByRole("alertdialog", { name: "Point non réglé" });
+  await expect(avertir.getByText("1 point n'est pas encore réglé : il ne partira pas au négoce.")).toBeVisible();
+  await avertir.getByRole("button", { name: "Le régler maintenant" }).click();
+  await expect(avertir).toHaveCount(0);
+  await expect(bloc).toBeInViewport();
+  await envoyer.click();
+  await avertir.getByRole("button", { name: "Envoyer sans" }).click();
+  await expect(avertir).toHaveCount(0);
+});
