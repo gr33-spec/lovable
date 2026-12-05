@@ -3305,6 +3305,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Surface, plus les ouvrages au mètre écrits au devis (arêtier, noue, un rang au faîtage et à l'égout), puis la perte. Hors rives.",
+          // Greg, 5 décembre 2026 (point 1) : la part des arêtiers se dit sous l'article, « dont 260 ardoises pour 10 m
+          // d'arêtiers » (le poste « aretiers » ci-dessous, arrondi au-dessus) ; sans arêtier, rien.
+          hypothese: "dont {= arrondi_sup(si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2)} ardoises pour {longueur_aretier|m} d'arêtiers",
           // Le détail sous la flèche (Greg, 22 novembre 2026) : les mêmes termes que la formule, un par ligne.
           postes: [
             { id: "surface", libelle: "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m²", formule: "surface * points.ardoises_m2", cle: "surface" },

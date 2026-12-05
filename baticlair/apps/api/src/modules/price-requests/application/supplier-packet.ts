@@ -220,6 +220,37 @@ export function phraseLivraison(commune: string | null | undefined): string {
 /** Le titre de la section de contexte (elle s'appelait « Détail du devis » et répétait le tableau). */
 export const TITRE_COMPLEMENTS = "Informations complémentaires sur le chantier";
 /**
+ * LA DESCRIPTION COMPACTE (Greg, 5 décembre 2026, point 5) : en tête du PDF, deux ou trois petites lignes qui disent le
+ * chantier ; jamais une référence, une dimension ni une quantité (elles sont dans le tableau). « Couverture en ardoises
+ * (50 m²), format 32×22. » devient « Couverture en ardoises. ».
+ */
+export function descriptionCompacte(phrase: string): string | null {
+  // Un fait « donnée : valeur » dont la valeur est un nombre (« Longueur du rampant : 7 m », « Ø 80 ») part en entier.
+  const morceaux = phrase.replace(/[.!?]$/, "").split(/,\s+|;\s+/).filter((m) => {
+    const v = /\s:\s(.+)$/.exec(m)?.[1];
+    return !(v !== undefined ? /\d/.test(v) : /^Ø\s*\d/.test(m.trim()));
+  });
+  const t = morceaux
+    .map((m) =>
+      m
+        .replace(/\s*\([^)]*\d[^)]*\)/g, "")
+        .replace(/\b(?:format|dév\.?|développé|Ø|diam\.?|largeur|longueur|épaisseur|section|pente|rampant|réf\.?|référence)\s*:?\s*\d(?:[\d\s,.x×/]*\d)?(?:\s*(?:m²|m2|ml|mm|cm|m|°|%))?/giu, "")
+        .replace(/\b\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?(?:\s*(?:cm|mm|m))?/gu, "")
+        .replace(/\b\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|mm|cm|m|°|%|kg|pièces?|u)(?![\p{L}])/giu, "")
+        .replace(/\b[A-Z]{1,3}\d{2,}\b/g, "")
+        .replace(/^\s*\d+(?:[.,]\d+)?\s+/, "")
+        .replace(/\s+(?:de|d'|à|sur|en)\s*$/giu, "")
+        .replace(/\s{2,}/g, " ")
+        .trim(),
+    )
+    .filter((m) => /\p{L}{3,}/u.test(m))
+    .join(", ");
+  if (!t) return null;
+  const phraseFinie = t.charAt(0).toUpperCase() + t.slice(1);
+  return `${phraseFinie}.`;
+}
+
+/**
  * DROIT AU BUT (Greg, 17 novembre 2026) : « le négoce reçoit une commande claire, rien d'autre ». Le document allégé :
  * l'en-tête (l'entreprise, l'adresse de réponse Mobiiz, le nom du chantier, la date, la référence), deux lignes de
  * description au plus, le tableau (la section « À préciser » est retirée le 5 décembre 2026). RÈGLES CHANGÉES : avant, une
@@ -244,8 +275,8 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
     if (!m || m[1]!.trim().toLowerCase() !== commune!.toLowerCase()) return t;
     return m[2] ? `${m[2].charAt(0).toUpperCase()}${m[2].slice(1)}.` : null;
   };
-  const phrases = p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => sansRedite(t.trim())).filter((t): t is string => !!t);
-  if (phrases.length > 0) blocs.push({ numero: 0, titre: BREF, kind: "list", lignes: phrases.slice(0, 2) });
+  const phrases = p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => sansRedite(t.trim())).map((t) => (t ? descriptionCompacte(t) : null)).filter((t): t is string => !!t);
+  if (phrases.length > 0) blocs.push({ numero: 0, titre: BREF, kind: "list", lignes: phrases.slice(0, 3) });
   // Du gros au petit, matériau principal en premier, consommables en dernier (§45.3).
   // Retour du fondateur (2026-10-12) : « 222 ml : écris 222 m » ; un mètre linéaire se dit « m » dans le document.
   const metres = (t: string) => t.replace(/(\d)\s*ml\b/g, "$1 m");

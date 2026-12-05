@@ -10734,6 +10734,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Surface, plus les ouvrages au mètre écrits au devis (arêtier, noue, un rang au faîtage et à l'égout), puis la perte. Hors rives.",
+          "hypothese": "dont {= arrondi_sup(si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2)} ardoises pour {longueur_aretier|m} d'arêtiers",
           "postes": [
             {
               "id": "surface",

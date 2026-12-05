@@ -48,6 +48,10 @@ describe("la commune dite à la voix", () => {
     expect(apercu.mail).toContain("Paimpol (22500)");
     expect(JSON.stringify(apercu.document)).toContain("Livraison sur chantier à Paimpol (22500)");
     expect(`${apercu.subject} ${apercu.mail} ${JSON.stringify(apercu.document)}`).not.toMatch(/Liste du /);
+    // La description du haut (point 5) : deux ou trois petites lignes, sans quantité, dimension ni référence.
+    const bref = (apercu.document as { blocs: { numero: number; lignes: unknown[] }[] }).blocs.find((b) => b.numero === 0);
+    expect(bref?.lignes.length ?? 0).toBeLessThanOrEqual(3);
+    for (const l of (bref?.lignes ?? []) as string[]) expect(l.replace(/\(\d{5}\)/g, "")).not.toMatch(/\d/);
     // La phrase de l'artisan n'est jamais une ligne.
     expect(JSON.stringify(apercu.document)).not.toMatch(/le chantier est à/i);
   }, 120_000);

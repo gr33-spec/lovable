@@ -215,13 +215,16 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     const preview = (await agent.post(`/v1/projects/${projectId}/price-requests/preview`).send({}).expect(200)).body;
     // Greg a répondu « 2 descentes » : c'est un fait. (Sans réponse, la liste ne se valide pas ; le domaine le teste aussi.)
     // Règle changée (Greg, 17 novembre 2026) : deux lignes de description au plus (avant : un seul texte, plus long).
+    // Règle changée (Greg, 5 décembre 2026, point 5) : la description ne dit plus aucune quantité (avant : « 91 m² »,
+    // « 2 descentes ») ; elles sont dans le tableau. La réponse « descentes » y reste, sans son nombre.
     expect(preview.document.blocs[0].lignes).toHaveLength(2);
-    expect(preview.document.blocs[0].lignes[1]).toMatch(/\b2 descentes\b/);
+    expect(preview.document.blocs[0].lignes[1]).toMatch(/descentes/i);
+    expect(preview.document.blocs[0].lignes.join(" ")).not.toMatch(/\d/);
     // La pente n'est ni dans le devis ni répondue : jamais dans le bloc 1, ni dans le mail.
     expect(preview.document.blocs[0].lignes.join(" ")).not.toMatch(/\bpente \d/);
     expect(preview.mail).not.toMatch(/\bpente \d|45°/);
     // §51.5 : le bref est la fiche lue (ouvrage, surface, données, réponses), puis la ville.
-    expect(preview.document.blocs[0].lignes[0]).toBe("Couverture zinc à joint debout, 91 m².");
+    expect(preview.document.blocs[0].lignes[0]).toBe("Couverture zinc à joint debout.");
   });
 });
 
