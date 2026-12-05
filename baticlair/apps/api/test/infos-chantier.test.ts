@@ -56,7 +56,9 @@ describe("la note de l'artisan entre dans le calcul", () => {
     expect(ardoises(q).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:longueur_rampant", valeur: "6", confiance: "artisan" }));
     expect(q.hypotheses.map((h) => h.cle)).not.toContain("param:pente");
     expect(q.hypotheses.map((h) => h.cle)).not.toContain("param:longueur_rampant");
-    expect(q.questions).toEqual([]);
+    // Faux couvreur G2-r20 (Greg, 29 novembre 2026 : « Je ne sais pas » laisse la ligne à vérifier jusqu'à son « C'est bon ») :
+    // la taille de crochet prise par défaut est la seule chose qui reste à confirmer ; ni pente ni rampant.
+    expect(q.questions.map((x) => x.texte)).toEqual(["Quantité à confirmer : Taille des crochets : 13 cm, pris par défaut (tu ne savais pas)"]);
   });
 
   it("la note se change après coup (chat) : elle est gardée et montrée ; le calcul ne bouge pas sans relecture (aucune règle de lecture en code, §51.5)", async () => {
