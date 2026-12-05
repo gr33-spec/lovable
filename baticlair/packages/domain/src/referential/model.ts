@@ -587,6 +587,11 @@ export interface NeedRule extends Provenance {
   /** La donnée que « Modifier » rouvre sous l'hypothèse (« perimetre_cheminee ») ; tout est recalculé à la réponse. */
   hypotheseCle?: string;
   /**
+   * La dimension est SUPPOSÉE (la cheminée de 1 × 1 m) : l'hypothèse part aussi chez le négoce (PDF). Sans ce drapeau, elle
+   * n'explique qu'un calcul fait sur des mesures connues (la gouttière lue au devis) : à l'écran seulement.
+   */
+  hypotheseSupposee?: true;
+  /**
    * Calculateur de feuilles (Greg, 22 novembre 2026) : le besoin est une PART de feuille (bandes ÷ bandes par feuille), pas
    * encore arrondie. La liste additionne les parts de toutes les pièces du même article et n'arrondit qu'une fois : les
    * pièces de plusieurs ouvrages partagent les mêmes feuilles.

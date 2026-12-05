@@ -62,6 +62,8 @@ export interface PurchaseItem {
   postes?: NonNullable<OwnedNeed["postes"]>;
   /** La dimension retenue (« Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin ») : à l'écran, dans le PDF et l'e-mail. */
   hypotheses?: string[];
+  /** Les seules dimensions SUPPOSÉES (`hypotheseSupposee`) : elles partent chez le négoce ; les autres restent à l'écran. */
+  hypothesesNegoce?: string[];
   /** La question que « Modifier » rouvre sous l'hypothèse (`param:perimetre_cheminee`). */
   hypotheseCle?: string;
   /** §49.2.5 « Info manquante » : les questions dont la réponse manque à cette ligne (elle est orange, un tap ouvre la question). */
@@ -545,6 +547,7 @@ function aggregate(
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
       ...(group.some((n) => n.hypothese) ? { hypotheses: [...new Set(group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])))] } : {}),
+      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) ? { hypothesesNegoce: [...new Set(group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [n.hypothese] : [])))] } : {}),
       // « Modifier » rouvre la dimension supposée (« Compté pour… ») d'abord, avant celle d'une autre pièce de la ligne.
       ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); return n ? { hypotheseCle: n.hypotheseCle! } : {}; })()),
       ...(() => {

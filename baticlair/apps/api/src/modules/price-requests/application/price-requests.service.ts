@@ -67,8 +67,10 @@ export function buildPacket(
   // Avant (§45.3) : la précision du calcul et celle du modèle partaient dans la colonne « Précision ».
   // RÈGLE CHANGÉE (Greg, 5 décembre 2026, « hypothèses visibles ») : avant, jamais d'hypothèse dans le document envoyé → la
   // dimension retenue part sous l'article (« Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin »), sans « Modifier ».
-  const precision = (label: string, item?: { precision?: string; edited?: readonly string[]; hypotheses?: readonly string[] } | null) =>
-    [item?.edited?.includes("precision") ? item.precision : null, item?.hypotheses?.[0] ?? null, withSketch.has(label) ? "croquis joint" : null].filter(Boolean).join(" ; ") || null;
+  // Seule une dimension SUPPOSÉE part chez le négoce (« Compté pour 2 cheminées de 1 m × 1 m ») ; l'explication d'un calcul
+  // fait sur des mesures connues (la gouttière lue au devis) reste dans l'app (faux couvreur D46-r20).
+  const precision = (label: string, item?: { precision?: string; edited?: readonly string[]; hypothesesNegoce?: readonly string[] } | null) =>
+    [item?.edited?.includes("precision") ? item.precision : null, item?.hypothesesNegoce?.join(" ; ") || null, withSketch.has(label) ? "croquis joint" : null].filter(Boolean).join(" ; ") || null;
   // Jamais un « ? » ni un mot d'hypothèse dans une désignation envoyée : la donnée inconnue tombe du nom.
   // Jamais deux fois la même chose : « Ø 80 (Ø80) » → « Ø 80 » (la parenthèse qui redit un mot du nom tombe).
   const serre = (t: string) => t.toLowerCase().replace(/[\s.]/g, "");

@@ -1,4 +1,4 @@
-import { DOUTE_EN_ATTENTE, FIL_DE_LA_CONVERSATION, LOTS_KEY, lotsRetenus, METIER_NAMES, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
+import { DOUTE_EN_ATTENTE, FIL_DE_LA_CONVERSATION, LOTS_KEY, lotsRetenus, METIER_NAMES, phraseDHypothese, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
 import type { ReviewedTakeoff } from "../../takeoff/index.js";
 
 /**
@@ -101,7 +101,7 @@ export function quantitatifView(
       ...(b.kind !== "computed" && line?.priceRaw ? { prix: line.priceRaw } : {}),
       hypotheses: b.assumptionKeys,
       /** HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin », sous l'article. */
-      ...(b.hypotheses?.length ? { hypothese: b.hypotheses[0], ...(b.hypotheseCle ? { hypothese_question: b.hypotheseCle } : {}) } : {}),
+      ...(b.hypotheses?.length ? { hypothese: phraseDHypothese(b, [])!.texte, ...(b.hypotheseCle ? { hypothese_question: b.hypotheseCle } : {}) } : {}),
       /** Ce que l'artisan a réécrit lui-même (§41.4) : « libelle », « quantite ». */
       modifie: (b.edited ?? []).map((e) => (e === "label" ? "libelle" : "quantite")),
       /** Chiffre approché (recouvrement hors table du fabricant…) : pourquoi, en une phrase ; sinon absent. */

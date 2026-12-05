@@ -4420,6 +4420,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           designation: "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
           hypothese: "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}",
           hypotheseCle: "perimetre_cheminee",
+          hypotheseSupposee: true,
           precisionRequires: ["aspect_zinc"],
           source: F,
           verification: FOUNDER_DOC,
@@ -4434,6 +4435,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, sous l'article.
           hypothese: ["Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {largeur_cheminee|m} × {profondeur_cheminee|m}, soit {= ml_solin} m de solin", "Compté pour {nb_cheminees|pluriel:cheminée:cheminées} de {perimetre_cheminee|m} de tour, soit {= ml_solin} m de solin"],
           hypotheseCle: "perimetre_cheminee",
+          hypotheseSupposee: true,
           unit: "u",
           core: true,
           exclusions: "Bande porte-solin au périmètre ; vis et chevilles à part (3 par ml, §7).",
@@ -5231,7 +5233,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           exclusions: "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
           aVerifier: "Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier",
           // Faux couvreur D46-r20 (juge : « ⓘ Hypothèse à confirmer » sans dire d'où vient la longueur).
-          hypothese: "Compté pour {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
+          hypothese: "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
           hypotheseCle: "longueur_gouttiere",
           covers: "longueur_gouttiere",
           // Greg, 22 novembre 2026 : sous la flèche, en clair, « 5 longueurs couvrent 19,88 m » (pour repasser à 5 d'un toucher).

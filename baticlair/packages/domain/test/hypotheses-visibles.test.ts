@@ -55,7 +55,7 @@ describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", (
     expect(phrase.texte, phrase.texte).toMatch(/^Compté pour 2 cheminées de 1 m × 1 m ; faîtage : [\d,]+ m en bande de 33 cm$/);
     expect(phrase.cle).toBe("param:perimetre_cheminee");
     const gouttiere = e.purchase.toBuy.find((b) => /^Gouttière/.test(b.label))!;
-    expect(phraseDHypothese(gouttiere, [])?.texte).toMatch(/^Compté pour [\d,]+ m de gouttière, en longueurs de 4 m arrondies au-dessus$/);
+    expect(phraseDHypothese(gouttiere, [])?.texte).toMatch(/^Calculé sur [\d,]+ m de gouttière, en longueurs de 4 m arrondies au-dessus$/);
   });
 
   it("le badge « À vérifier » devient une phrase : la dimension retenue d'abord, sinon la raison dite comme une hypothèse", () => {
