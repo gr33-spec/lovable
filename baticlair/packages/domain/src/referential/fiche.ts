@@ -263,7 +263,10 @@ export function ficheChantier(input: {
   for (const [key, value] of Object.entries(input.answers)) {
     const m = /^param:([a-z0-9_]+)(?:@(.+))?$/.exec(key);
     if (!m || value === null) continue;
-    const work: WorkItemType | undefined = m[2] ? ref.workItems.find((w) => w.id === baseOf(m[2])) : ref.workItems.find((w) => w.params.some((p) => p.key === m[1]));
+    // Faux couvreur G1-r16 : une réponse sans ouvrage (« param:faconnage ») se lit avec l'ouvrage du chantier qui la porte
+    // (le joint debout : « en bobines »), jamais avec le premier ouvrage de la fiche (les pièces pliées : « en feuilles »).
+    const duPlan = plan.inputs.map((i) => ref.workItems.find((w) => w.id === baseOf(i.workItemId))).find((w) => w?.params.some((p) => p.key === m[1]));
+    const work: WorkItemType | undefined = m[2] ? ref.workItems.find((w) => w.id === baseOf(m[2])) : (duPlan ?? ref.workItems.find((w) => w.params.some((p) => p.key === m[1])));
     const def = work?.params.find((p) => p.key === m[1]);
     // La fiche dit le chantier : les données du toit et le façonnage ; un réglage de pièce (diamètre de crochet) reste à sa ligne.
     if (!def || !([...FICHE_PARAMS_CHANTIER, "faconnage"] as string[]).includes(def.key)) continue;

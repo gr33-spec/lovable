@@ -231,6 +231,14 @@ describe("faux couvreur G2, passage 8", () => {
     expect(t, t).toMatch(/^Couverture[^.]*joint debout[^.]*, 204 m²\./i);
   });
 
+  it("G1-r16 : le façonnage du bref est celui du joint debout (« en bobines »), jamais celui des pièces pliées (« en feuilles »)", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "204", unite: "m²" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }] }]]);
+    const e = calc(tour.fiche);
+    const t = briefTexte(ficheDocument(ficheChantier({ ref, ai: { donnees: [] }, plan: e.plan, answers: tour.fiche.donnees as never, questions: [] })), false);
+    expect(t, t).toMatch(/sur place, en bobines/);
+    expect(t).not.toMatch(/feuilles|je façonne/i);
+  });
+
   it("Greg, réponse B : un joint debout dicté sans eux propose faîtage, rives, égout et natte, décochés ; cochés, ils se calculent", () => {
     const base = [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "204", unite: "m²" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }, { type: "donnee", cle: "param:largeur_bobine", valeur: "650" }, { type: "donnee", cle: "param:epaisseur_zinc", valeur: "0.65" }] }]] as [string, unknown][];
     const { tour } = jouer(nouveauTour(vide()), base);
