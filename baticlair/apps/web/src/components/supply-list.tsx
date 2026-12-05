@@ -408,7 +408,9 @@ export function SupplyList({
       ) : (
         <>
           {/* RIEN NE PART VIDE : sans aucune fourniture (un devis de main-d'œuvre seule), pas de bouton d'envoi. */}
-          {editable && rows.length > 0 ? (
+          {/* Greg, 5 décembre 2026 : même quand tout est dans le bloc rouge, le bouton reste ; il lance le contrôle avant l'envoi,
+              qui dit précisément quoi régler (une pente trop faible pour l'ardoise, …). Rien ne part vide (le serveur refuse). */}
+          {editable && (rows.length > 0 || points.length > 0) ? (
             // Retour du fondateur (2026-10-10) : « deux boutons flottants d'actions en bas (figé), un pour l'envoi et l'autre pour
             // prévisualiser le PDF et le mail envoyé », TOUJOURS là (« je ne vois toujours pas les deux boutons ») : avec des lignes
             // orange, l'aperçu s'ouvre quand même et « Envoyer » mène à la première ligne à régler (rien ne part avant).
@@ -442,7 +444,8 @@ export function SupplyList({
                       document.getElementById(`ligne-${ordered[0]!.key}`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
                       return;
                     }
-                    if (points.length > 0) return setAvertir(true);
+                    // Rien de prêt : pas d'« Envoyer sans » (rien ne partirait) ; le contrôle du serveur dit ce qui bloque.
+                    if (points.length > 0 && rows.length > 0) return setAvertir(true);
                     onSend();
                   }}
                 >
