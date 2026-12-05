@@ -105,6 +105,8 @@ describe("faux couvreur D46, passage 12", () => {
       expect(r, r).toMatch(/Ardoises : [\d\s  ]+pièces au lieu de [\d\s  ]+\./);
       // D46-r19 : les lignes qui suivent le format se disent court, avec avant → après.
       expect(r, r).toMatch(/[Cc]rochets suivent\./);
+      // D46-r24 : les ardoises des jouées (ligne du devis) se disent inchangées.
+      expect(r, r).toMatch(/Ardoises pour jouées de lucarnes : 6 pièces du devis, inchangées\./);
       expect(r, r).not.toMatch(/changes? aussi/);
     }
     expect(p.questions.length, JSON.stringify(p.questions.map((q) => q.question?.key))).toBe(0);
