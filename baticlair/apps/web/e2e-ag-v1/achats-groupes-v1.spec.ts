@@ -303,6 +303,16 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(mesEnCours.getByRole("listitem")).toHaveCount(1);
   await expect(mesEnCours.getByLabel("Quantité (ardoises)")).toHaveValue("6 960");
   await capture(page, "11c-mes-besoins-en-cours");
+  // Greg, 5 décembre 2026 : UNE ligne au total (pas un besoin de plus) ; la quantité dite est le total ; la fiche détaille
+  // les chantiers (vus par l'artisan seul).
+  await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().click();
+  await expect(mesEnCours.getByText("Enregistré : 7 060 ardoises.")).toBeVisible();
+  await mesEnCours.getByRole("link", { name: "Voir" }).first().click();
+  const fiche = page.getByRole("region", { name: "Mon besoin" });
+  await expect(fiche.getByLabel("Quantité (ardoises)")).toHaveValue("7 060");
+  await expect(fiche.getByText(/^Tes 2 chantiers · visible par toi seul$/)).toBeVisible();
+  await expect(fiche.getByRole("list", { name: "Mes chantiers" }).getByRole("listitem")).toHaveCount(2);
+  await expect(fiche.getByRole("list", { name: "Mes chantiers" })).toContainText("1 200 ardoises · Chantier Lannion");
   // Sessions (Greg, 29 novembre 2026) : plus de date à changer, plus de reconfirmation ni d'offre saisie à la main ;
   // la suite (clôture, négoces, offre de session) est le parcours « sessions » (sessions-groupees.spec.ts).
   await b.ctx.close();

@@ -452,8 +452,23 @@ export class AchatsGroupesV1Service {
     return b;
   }
 
+  /**
+   * UNE LIGNE PAR ARTICLE ET PAR SESSION (Greg, 5 décembre 2026) : les besoins actifs d'une entreprise dans un même
+   * groupement sont UNE ligne pour l'artisan (un total, une offre). Chaque chantier garde sa rangée en interne : son lieu
+   * de livraison (vu du négoce par commune) et le verrou « une ligne, un seul circuit » de sa ligne de quantitatif.
+   */
+  private groupeActif(db: Db, companyId: string, achatId: string) {
+    return db.besoinGroupeV1.findMany({ where: { companyId, achatId, statut: { in: ["indicatif", "confirme", "reconfirme"] } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  }
+
   async vueBesoin(tenant: TenantContext, id: string) {
-    const b = await this.besoinDe(this.prisma, tenant, id);
+    const lu = await this.besoinDe(this.prisma, tenant, id);
+    const actifs = await this.groupeActif(this.prisma, tenant.companyId, lu.achatId);
+    // Une ligne retirée en entier reste UNE ligne (tous ses chantiers) ; un chantier retiré d'une ligne active n'en est pas une.
+    const groupe = lu.statut !== "retire" ? actifs : actifs.length ? [] : await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, achatId: lu.achatId, statut: "retire" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+    // La ligne se lit toujours depuis sa première rangée (celle que suivent les liens et les gestes).
+    const b = groupe.length && groupe[0]!.id !== lu.id ? await this.besoinDe(this.prisma, tenant, groupe[0]!.id) : lu;
+    const rangees = groupe.length ? groupe : [lu];
     const a = b.achat;
     const p = produitV1(a.type)!;
     const maintenant = this.now();
@@ -461,8 +476,11 @@ export class AchatsGroupesV1Service {
     const etatB = b.statut as EtatBesoinV1;
     const code = statutAfficheV1({ statut: etatA }, { statut: etatB });
     const peut = (action: Parameters<typeof peutBesoinV1>[2]) => !figeeParLaSession(a, action) && peutBesoinV1({ statut: etatA, reconfirmerAvant: a.reconfirmerAvant }, { statut: etatB }, action, maintenant).permis;
-    const quantite = n(b.quantite)!;
-    const historique = await this.prisma.historiqueBesoinGroupeV1.findMany({ where: { besoinId: b.id, companyId: tenant.companyId }, orderBy: { le: "asc" } });
+    const quantite = Math.round(rangees.reduce((t, r) => t + Number(r.quantite), 0) * 1000) / 1000;
+    const historique = await this.prisma.historiqueBesoinGroupeV1.findMany({ where: { besoinId: { in: rangees.map((r) => r.id) }, companyId: tenant.companyId }, orderBy: { le: "asc" } });
+    const projets = new Map(
+      (await this.prisma.project.findMany({ where: { id: { in: rangees.map((r) => r.projectId).filter((x): x is string => !!x) }, companyId: tenant.companyId }, select: { id: true, name: true } })).map((x) => [x.id, x.name]),
+    );
     const transmis = ["consultation", "offre_a_examiner"].includes(a.statut) && etatB !== "retire";
     const session = this.sessions ? await this.sessions.vuePourBesoin(tenant, b) : null;
     return {
@@ -473,7 +491,9 @@ export class AchatsGroupesV1Service {
       statut: { code, libelle: session && etatB !== "retire" ? session.libelle : LIBELLES_STATUT_V1[code] },
       session,
       etat: etatB,
-      quantite: { valeur: quantite, saisie: n(b.quantiteSaisie), unite: b.uniteSaisie, parUnite: n(b.parUnite), lisible: quantiteAvecConversion(p, n(b.quantiteSaisie)!, b.parUnite ? { unite: b.uniteSaisie, parUnite: n(b.parUnite)! } : null), reference: p.unite },
+      quantite: { valeur: quantite, saisie: rangees.length > 1 ? quantite : n(b.quantiteSaisie), unite: b.uniteSaisie, parUnite: rangees.length > 1 ? null : n(b.parUnite), lisible: rangees.length > 1 ? quantiteAvecConversion(p, quantite, null) : quantiteAvecConversion(p, n(b.quantiteSaisie)!, b.parUnite ? { unite: b.uniteSaisie, parUnite: n(b.parUnite)! } : null), reference: p.unite },
+      // Le détail par chantier (visible par l'artisan seul) : où livrer quoi.
+      chantiers: rangees.map((r) => ({ besoinId: r.id, projectId: r.projectId, nom: r.projectId ? (projets.get(r.projectId) ?? null) : null, quantite: Number(r.quantite), reception: r.reception, lieu: r.lieu })),
       reception: b.reception,
       lieu: b.lieu,
       contraintes: b.contraintes,
@@ -491,7 +511,16 @@ export class AchatsGroupesV1Service {
   async mesBesoins(tenant: TenantContext) {
     this.exigerActif();
     const rows = await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId }, orderBy: { createdAt: "desc" }, select: { id: true }, take: 200 });
-    const besoins = await Promise.all(rows.map((r) => this.vueBesoin(tenant, r.id)));
+    const vues = await Promise.all(rows.map((r) => this.vueBesoin(tenant, r.id)));
+    // Une ligne par article et par session : les chantiers d'un même groupement n'en font qu'une ; une rangée retirée
+    // d'un groupement encore actif n'est pas une ligne de plus.
+    const actifs = new Set(vues.filter((v) => v.etat !== "retire").map((v) => v.achat.id));
+    const vus = new Set<string>();
+    const besoins = vues.filter((v) => {
+      if (vus.has(v.id) || (v.etat === "retire" && actifs.has(v.achat.id))) return false;
+      vus.add(v.id);
+      return true;
+    });
     // À faire : une offre de session à regarder.
     const aFaire = besoins.filter((b) => b.statut.code === "offre_a_examiner" && b.etat !== "retire");
     const enCours = besoins.filter((b) => !aFaire.includes(b) && b.etat !== "retire" && b.statut.code !== "achat_annule");
@@ -528,9 +557,13 @@ export class AchatsGroupesV1Service {
   modifierQuantite(tenant: TenantContext, id: string, q: { quantite: number; parUnite: number | null; conversionConfirmee: boolean }) {
     return this.geste(tenant, id, "modifier_quantite", async (tx, b, transmis) => {
       // Unité de base seulement (30 novembre 2026) : la quantité saisie est la quantité.
-      const quantite = q.quantite;
+      // Greg, 5 décembre 2026 : la quantité dite est le TOTAL de la ligne ; les autres chantiers gardent la leur.
+      const autres = (await this.groupeActif(tx, b.companyId, b.achatId)).filter((r) => r.id !== b.id).reduce((t, r) => t + Number(r.quantite), 0);
+      const quantite = Math.round((q.quantite - autres) * 1000) / 1000;
+      if (quantite <= 0)
+        throw validationFailed("Below other sites", { reason: "autres_chantiers", message: `Tes autres chantiers en comptent déjà ${quantiteLisible(autres, produitV1(b.achat.type)!.unite)} : la ligne ne descend pas en dessous.` });
       const avant = { quantite: Number(b.quantite), saisie: Number(b.quantiteSaisie) };
-      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { quantite, quantiteSaisie: q.quantite, parUnite: null } });
+      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { quantite, quantiteSaisie: quantite, parUnite: null } });
       if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { increment: quantite - avant.quantite } } });
       await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "quantite_modifiee", transmis, detail: { avant: avant.saisie, apres: q.quantite, motif: "quantite" } } });
     });
@@ -540,9 +573,12 @@ export class AchatsGroupesV1Service {
   retirer(tenant: TenantContext, id: string, motif: MotifV1, precision: string | null) {
     if (!MOTIFS_V1.some((m) => m.id === motif && m.geste === "retirer")) throw validationFailed("Unknown withdrawal reason", { reason: "motif_inconnu" });
     return this.geste(tenant, id, "retirer", async (tx, b, transmis) => {
-      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { statut: "retire", retireLe: this.now(), motifRetrait: motif, precisionRetrait: precision?.trim() || null, retraitTardif: transmis } });
-      if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { decrement: Number(b.quantite) } } });
-      await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "retire", transmis, detail: { motif, precision: precision?.trim() || null, quantite: Number(b.quantite) } } });
+      // La ligne entière (tous ses chantiers) sort des totaux.
+      for (const r of await this.groupeActif(tx, b.companyId, b.achatId)) {
+        await tx.besoinGroupeV1.update({ where: { id: r.id }, data: { statut: "retire", retireLe: this.now(), motifRetrait: motif, precisionRetrait: precision?.trim() || null, retraitTardif: transmis } });
+        if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { decrement: Number(r.quantite) } } });
+        await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: r.id, companyId: b.companyId, type: "retire", transmis, detail: { motif, precision: precision?.trim() || null, quantite: Number(r.quantite) } } });
+      }
     });
   }
 
@@ -619,6 +655,8 @@ export class AchatsGroupesV1Service {
     const maintenant = this.now();
     for (const nv of nouveaux) {
       const tous = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: nv.achatId, statut: { in: ["confirme", "reconfirme"] } }, select: { id: true, companyId: true, statut: true, quantite: true } });
+      // Un autre chantier de la même entreprise n'est pas « une entreprise qui rejoint » (une ligne par article).
+      if (tous.some((b) => b.companyId === nv.companyId && !besoinIds.includes(b.id))) continue;
       const v = volumesV1(tous.map((b) => ({ companyId: b.companyId, statut: b.statut as EtatBesoinV1, quantite: Number(b.quantite) })), { statut: nv.achat.statut as EtatAchatV1 });
       const p = produitV1(nv.achat.type)!;
       const tranche = Math.floor(maintenant.getTime() / (6 * 3_600_000));

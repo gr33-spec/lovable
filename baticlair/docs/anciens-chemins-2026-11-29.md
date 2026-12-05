@@ -126,6 +126,8 @@ seul : ni serveur, ni règle. Ancien supprimé :
 | « Prochaines sessions » et « Regroupements ouverts » (deux listes du même contenu) | `ag-v1-accueil.tsx` (`SessionsDuDepartement`, liste « Achats groupés ouverts ») | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (heading absent) |
 | Filtre « Métier » ; recherche sous 15 articles ; « Secteur : … Pour en changer, change l'adresse de ton entreprise dans Profil. » | `ag-v1-accueil.tsx` | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (combobox et searchbox absents, phrase absente) |
 | `finDans`, `clotureDans`, `ACHATS_VISIBLES` (« Voir les N autres regroupements ») | `ag-v1-accueil.tsx` | plus aucun appel (vérification de types) |
+| Un chantier ajouté = un besoin de plus : deux lignes dans Demandes › Groupées, deux offres (une ligne d'article par chantier), « Une entreprise vient de rejoindre » envoyé aux autres pour son propre second chantier | `achats-groupes-v1.service.ts` (`vueBesoin`, `mesBesoins`, `prevenirLesParticipants`), `sessions-groupees.ts` (`offrePersonnelle`) | API `sessions-achats-groupes.test.ts` (« deux chantiers, un article ») : une ligne, un total, un e-mail d'offre, une ligne d'article |
+| « Avec ton autre chantier : … en tout » sous la quantité de la fiche (relu par une seconde requête) ; « – / + » qui modifiait le plus grand des besoins | `ag-v1-besoins.tsx`, `ag-v1-mes-besoins.tsx` (`principal`) | e2e `achats-groupes-v1.spec.ts` (la fiche dit « Tes 2 chantiers », la quantité est le total) |
 
 ## Règle permanente (COORDINATION.md)
 

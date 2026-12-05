@@ -2,7 +2,7 @@
 
 import { Check, Mail, Phone } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { CARTE, Note } from "@/components/ag-v1-commun";
 import { Button } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
@@ -103,6 +103,8 @@ export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: Ses
   );
 }
 
+const fraisLisibles = (f: number | null) => (f === null ? "à voir avec le négoce" : f === 0 ? "offert" : `${euros(f)} HT`);
+
 function DetailOffre({ offre }: { offre: OffrePersoV1 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -118,8 +120,20 @@ function DetailOffre({ offre }: { offre: OffrePersoV1 }) {
         ))}
       </ul>
       <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[15px]">
-        <dt className="text-muted">{offre.reception === "livraison" ? "Livraison" : "Retrait au dépôt"}</dt>
-        <dd className="text-right">{offre.livraisonHt === null ? "à voir avec le négoce" : offre.livraisonHt === 0 ? "offert" : `${euros(offre.livraisonHt)} HT`}</dd>
+        {offre.livraisons && offre.livraisons.length > 1 ? (
+          // Greg, 5 décembre 2026 : deux chantiers, deux lieux : une ligne de livraison par lieu (même prix unitaire au-dessus).
+          offre.livraisons.map((l) => (
+            <Fragment key={l.lieu}>
+              <dt className="text-muted">Livraison · {l.lieu}</dt>
+              <dd className="text-right">{fraisLisibles(l.fraisHt)}</dd>
+            </Fragment>
+          ))
+        ) : (
+          <>
+            <dt className="text-muted">{offre.reception === "livraison" ? "Livraison" : "Retrait au dépôt"}</dt>
+            <dd className="text-right">{fraisLisibles(offre.livraisonHt)}</dd>
+          </>
+        )}
         <dt className="text-muted">Total HT</dt>
         <dd className="text-right font-bold">{euros(offre.totalHt)}</dd>
         <dt className="text-muted">Total TTC</dt>
