@@ -60,7 +60,8 @@ describe("reprise du 4 décembre 2026", () => {
     for (const texte of ["Je n'ai rien changé : ta liste est celle-ci.", "Il faut 5 longueurs de 4 m."]) {
       const r = reponseConforme(texte, nouveauTour(f), p, phrase);
       expect(r).not.toMatch(/rien changé/);
-      expect(r).toMatch(/^Gouttière dév\. 25 : 4 longueurs de 4 m\. Le calcul : .*12 ml ÷ 4 m = 3 longueurs pile : le compte tombe juste, donc une longueur de plus/);
+      expect(r).toMatch(/^Gouttière dév\. 25 : 4 longueurs de 4 m\. 12 m ÷ 4 m = 3 longueurs pile : le compte tombe juste, donc une longueur de plus/);
+      expect(r).not.toMatch(/\bml\b|Le calcul :|Gouttière 12/);
     }
     expect(explicationDuCode(p, "et la météo ?")).toBeNull();
   });

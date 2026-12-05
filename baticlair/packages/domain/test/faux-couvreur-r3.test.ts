@@ -283,7 +283,7 @@ describe("faux couvreur r4 (30 novembre 2026)", () => {
     const n = gouttiere.match(/\d+/)![0];
     const bonne = `Je compte 12 m à couvrir en longueurs de 4 m, soit 3 longueurs plus une pour les recouvrements, d'où ${n} longueurs.`;
     // Règle changée (faux couvreur G2-r10, 4 décembre 2026) : même juste, l'explication est celle du code (la règle écrite).
-    expect(reponseConforme(bonne, { ...t, explique: true, modifications: [] }, p, "pourquoi autant de longueurs ?")).toMatch(new RegExp(`^Gouttière dév\\. 25 : ${n} longueurs de 4 m\\. Le calcul : .*le compte tombe juste, donc une longueur de plus`));
+    expect(reponseConforme(bonne, { ...t, explique: true, modifications: [] }, p, "pourquoi autant de longueurs ?")).toMatch(new RegExp(`^Gouttière dév\\. 25 : ${n} longueurs de 4 m\\. .*le compte tombe juste, donc une longueur de plus`));
     expect(reponseConforme("Ça fait 2 111 ardoises 32x22 à 45°.", { ...t, explique: true }, p, "pourquoi autant d'ardoises ?")).not.toMatch(/2 111/);
   });
 });

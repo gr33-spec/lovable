@@ -675,7 +675,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // 30° ») : ce que la phrase du code dit déjà ne se redit pas.
   const reste = texte
     .split(/(?<=[.!?])\s+/)
-    .filter((x) => !/^(?:Compris|C['’]est noté|C['’]est fait|C['’]est corrigé|Corrigé|D['’]accord|Ok|J['’]ai (?:recalculé|mis à jour|pris en compte|corrigé))(?![\p{L}\d])/iu.test(x.trim()) && !/\bau lieu de\b|\brecalcul/i.test(x))
+    .filter((x) => !/^(?:Compris|C['’]est noté|C['’]est fait|C['’]est corrigé|C['’]est changé|Corrigé|D['’]accord|Ok|J['’]ai (?:recalculé|mis à jour|pris en compte|corrigé))(?![\p{L}\d])/iu.test(x.trim()) && !/\bau lieu de\b|\brecalcul/i.test(x))
     .join(" ")
     .trim();
   const changes: string[] = [];
@@ -754,8 +754,14 @@ export function explicationDuCode(purchase: PurchaseView, phrase: string): strin
   // « Ok pour le 32x22. Et les faîtières ? » ne désigne pas les ardoises (faux couvreur D46-r10).
   const article = articleNomme(purchase, phrase, true, 2);
   if (!article) return null;
-  const postes = (article.postes ?? []).map((x) => x.texte).filter(Boolean);
-  const calcul = postes.length ? ` Le calcul : ${postes.join(" ; ").replace(/[.\s]+$/, "")}.` : article.approx ? ` Le calcul : ${article.approx.replace(/[.\s]+$/, "")}.` : "";
+  // Faux couvreur G2-r17 (5 décembre 2026, juge : « Le calcul : Gouttière 12 ml ; 12 ml ÷ 4 m… », sec et redit) : un poste qui
+  // ne fait que redire la mesure (« Gouttière 12 ml ») tombe quand un autre poste la reprend ; « ml » se dit « m », comme au comptoir.
+  const tous = (article.postes ?? []).filter((x) => x.texte);
+  const utiles = tous.length > 1 ? tous.filter((x) => !(x.cle && tous.some((y) => y !== x && y.texte.includes(x.valeur)))) : tous;
+  const enMetres = (t: string) => t.replace(/(\d)\s*ml\b/g, "$1 m");
+  const postes = utiles.map((x) => enMetres(x.texte));
+  const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const calcul = postes.length ? ` ${majuscule(postes.join(" ; ").replace(/[.\s]+$/, ""))}.` : article.approx ? ` ${majuscule(enMetres(article.approx).replace(/[.\s]+$/, ""))}.` : "";
   return `${article.label} : ${article.quantity}.${calcul}`;
 }
 

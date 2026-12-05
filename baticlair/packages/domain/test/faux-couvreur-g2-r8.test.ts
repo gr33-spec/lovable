@@ -84,7 +84,7 @@ describe("faux couvreur G2, passage 8", () => {
     const p = calc(tour.fiche).purchase;
     const r = reponseConforme("J'en prévois une de plus pour les recouvrements et les coupes : 4 longueurs de 4 m.", { ...tour, modifications: [], explique: true }, p, "pourquoi quatre longueurs de quatre ça fait seize non");
     expect(r).not.toMatch(/recouvrements et les coupes/);
-    expect(r).toMatch(/12 ml ÷ 4 m = 3 longueurs pile : le compte tombe juste, donc une longueur de plus : 4 longueurs/);
+    expect(r).toMatch(/12 m ÷ 4 m = 3 longueurs pile : le compte tombe juste, donc une longueur de plus : 4 longueurs/);
     // G2-r13 (5 décembre 2026) : l'explication propose le geste, jamais deux fois la même invitation.
     expect(r).toMatch(/dis « mets 3 »/);
     expect(r).not.toMatch(/Si tu en veux un autre nombre/);
@@ -179,7 +179,7 @@ describe("faux couvreur G2, passage 8", () => {
     expect(p.questions.some((q) => q.question), resultats.join(" / ") + JSON.stringify(p.questions) + JSON.stringify(p.toBuy.map((b) => b.label))).toBe(true);
     const r = reponseConforme("Les 1 163 pattes coulissantes viennent du tableau VMZINC, plus 388 pattes fixes. J'ai ajouté la gouttière. Tes rives font combien de mètres au total ?", { ...tour, explique: true }, p, "euh dis donc 1163 pattes ca fait beaucoup non pourquoi autant et tu mas pas mis la gouttiere");
     expect(r).not.toMatch(/388/);
-    expect(r).toMatch(/Pattes coulissantes joint debout : 1 163 pièces\. Le calcul : 204 m² × 5,7 au m² \(tableau VMZINC : bobine 500 mm, rampant 6 m\)\./);
+    expect(r).toMatch(/Pattes coulissantes joint debout : 1 163 pièces\. 204 m² × 5,7 au m² \(tableau VMZINC : bobine 500 mm, rampant 6 m\)\./);
     expect(r).toMatch(/Les questions qui restent ne changent pas ce compte\./);
     expect(r).toMatch(/Tes rives font combien de mètres au total \?$/);
   });
@@ -230,6 +230,17 @@ describe("faux couvreur G2, passage 8", () => {
     const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout, longueur environ 17 m" }] }]]);
     const els = vueDeLaFiche(ref, tour.fiche, calc(tour.fiche)).elements;
     expect(els.map((e) => e.mots)).toEqual(["Couverture zinc naturel joint debout"]);
+  });
+
+  it("G2-r17 : « mets trois » : la phrase du code dit le changement, « C'est changé : 3 longueurs… » ne le redit pas", () => {
+    const { tour: t0 } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "gouttière zinc dév. 25", quantite: "12", unite: "ml" }] }]]);
+    const p0 = calc(t0.fiche).purchase;
+    const g = p0.toBuy.find((b) => /^Gouttière/.test(b.label))!;
+    const avant = { vue: vueDeLaFiche(ref, t0.fiche, calc(t0.fiche)), purchase: p0 };
+    const { tour } = jouer(nouveauTour(t0.fiche, "mets trois"), [["modifier_fiche", { modifications: [{ type: "quantite_article", article: g.key, quantite: "3", unite: "longueurs" }] }]]);
+    const r = reponseConforme("C'est changé : 3 longueurs de 4 m pour tes 12 m de gouttière. Ta liste est prête.", tour, calc(tour.fiche).purchase, "mets trois", avant);
+    expect(r, r).toMatch(/au lieu de/);
+    expect(r, r).not.toMatch(/C'est changé/);
   });
 
   it("G1-r13 : le bref d'une liste dictée dit l'ouvrage et sa surface (« Couverture … joint debout, 204 m² »)", () => {
