@@ -92,4 +92,20 @@ describe("faux couvreur D46, passage 12", () => {
     expect(liste.find((b) => /^Tubes de descente Ø100/.test(b.label))?.quantity).toMatch(/^4 /);
     expect(liste.find((b) => /^Colliers de descente/.test(b.label))?.quantity).toMatch(/^6 /);
   });
+
+  it("D46-r17 : 30x22 → 32x22 : chaque ligne qui bouge a ses chiffres avant → après (crochets compris), et la raison du nouveau nombre d'ardoises", { timeout: 60000 }, () => {
+    const reponses = { "param:qualite_ardoise": { value: "1", unit: "u" }, "param:perimetre_cheminee": { value: "4", unit: "m" }, "param:developpe": { value: "330", unit: "mm" }, "param:feuilles_cheminee": { value: "2", unit: "u" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
+    const base = nouveauTour(devis(reponses));
+    const e0 = calc(base.fiche);
+    const avant = { vue: vueDeLaFiche(ref, base.fiche, e0), purchase: e0.purchase };
+    const t = jouer(nouveauTour(base.fiche, "mes ardoises c'est du 32x22 finalement"), [{ modifications: [{ type: "mots", element: "ligne 2", mots: "Ardoises naturelles 32x22" }] }]);
+    const p = calc(t.fiche).purchase;
+    const r = reponseConforme("Compris.", t, p, "mes ardoises c'est du 32x22 finalement", avant);
+    if (p.questions.length === 0) {
+      expect(r, r).toMatch(/30×22, [\d\s ]+pièces → 32×22, [\d\s ]+pièces \(le format change le nombre au m²\)/);
+      expect(r, r).toMatch(/Crochets d'ardoise[^;]*: [^;]*→/);
+      expect(r, r).not.toMatch(/changes? aussi/);
+    }
+    expect(p.questions.length, JSON.stringify(p.questions.map((q) => q.question?.key))).toBe(0);
+  });
 });

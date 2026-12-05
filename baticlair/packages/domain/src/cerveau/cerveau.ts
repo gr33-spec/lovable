@@ -699,7 +699,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
       if (jumeau && b.quantity) {
         remplaces.add(jumeau.key);
         const dim = (l: string) => l.match(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/)?.[0] ?? "";
-        changes.push(`${b.label.replace(dim(b.label), "").replace(/\s+/g, " ").trim()} : ${dim(jumeau.label)}${jumeau.quantity ? `, ${jumeau.quantity}` : ""} → ${dim(b.label)}, ${b.quantity}`);
+        changes.push(`${b.label.replace(dim(b.label), "").replace(/\s+/g, " ").trim()} : ${dim(jumeau.label)}${jumeau.quantity ? `, ${jumeau.quantity}` : ""} → ${dim(b.label)}, ${b.quantity} (le format change le nombre au m²)`);
       } else if (a && a.quantity && b.quantity && a.quantity !== b.quantity) changes.push(`${b.label} : ${a.quantity} → ${b.quantity}`);
       else if (!a && b.quantity) changes.push(`${b.label} : ${b.quantity} en plus`);
     }
@@ -716,10 +716,11 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   };
   const dejaDit = (c: string) => compris.includes(`« ${c.split(" : ")[0]} »`) || dansLeTexte(c);
   changes.splice(0, changes.length, ...changes.filter((c) => !dejaDit(c)));
-  // Faux couvreur D46-r13 (5 décembre 2026, juge : « (et 1 autre) » ne dit pas quelle ligne a bougé) : au-delà de trois, les
-  // autres lignes sont nommées, sans leurs chiffres.
-  const autres = changes.slice(3).map((c) => c.split(" : ")[0]);
-  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
+  // Faux couvreur D46-r13 (5 décembre 2026, juge : « (et 1 autre) » ne dit pas quelle ligne a bougé) : au-delà de cinq, les
+  // autres lignes sont nommées, sans leurs chiffres. D46-r17 (juge : « change aussi : Crochets… » sans avant ni après) :
+  // jusqu'à cinq lignes, chacune avec ses chiffres.
+  const autres = changes.slice(5).map((c) => c.split(" : ")[0]);
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;
