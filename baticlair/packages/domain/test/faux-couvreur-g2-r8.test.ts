@@ -3,6 +3,8 @@ import { referentialFor } from "../src/index.js";
 import { calculerLaFiche, ficheDe, phraseDeCompris, vueDeLaFiche, type FicheDeChantier, type VueDeFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
 import { executerOutil, nouveauTour, reponseConforme, type TourDuCerveau } from "../src/cerveau/cerveau.js";
 import { applyPurchaseOverrides } from "../src/trust/purchase-view.js";
+import { ficheChantier, ficheDocument } from "../src/referential/fiche.js";
+import { briefTexte } from "../src/trust/site-brief.js";
 
 /**
  * Faux couvreur G2, passage 8 (4 décembre 2026) : les défauts relevés par le juge, chacun tenu par le code.
@@ -219,5 +221,13 @@ describe("faux couvreur G2, passage 8", () => {
     if (p.questions.length > 0) expect(r, r).not.toMatch(/Dans ta liste/);
     else expect((r.match(/ ; /g) ?? []).length, r).toBeLessThanOrEqual(2);
     expect(r).toMatch(/deux pans au lieu d'un pan/);
+  });
+
+  it("G1-r13 : le bref d'une liste dictée dit l'ouvrage et sa surface (« Couverture … joint debout, 204 m² »)", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "204", unite: "m²" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }] }]]);
+    const e = calc(tour.fiche);
+    const f = ficheChantier({ ref, ai: { donnees: [] }, plan: e.plan, answers: tour.fiche.donnees as never, questions: [] });
+    const t = briefTexte(ficheDocument(f), false);
+    expect(t, t).toMatch(/^Couverture[^.]*joint debout[^.]*, 204 m²\./i);
   });
 });
