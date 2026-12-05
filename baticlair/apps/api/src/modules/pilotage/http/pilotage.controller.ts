@@ -9,7 +9,7 @@ import { ZodPipe } from "../../../platform/http/zod.js";
 import { CONFIG } from "../../../platform/tokens.js";
 import { AbonnementService } from "../../abonnement/index.js";
 import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
-import { HabitudesService } from "../../learning/index.js";
+import { HabitudesService, RecapApprentissage } from "../../learning/index.js";
 import { DemoService } from "../application/demo.service.js";
 import { PilotageService } from "../application/pilotage.service.js";
 
@@ -130,6 +130,7 @@ export class PilotagePublicController {
   constructor(
     @Inject(PilotageService) private readonly pilotage: PilotageService,
     @Inject(CONFIG) private readonly config: AppConfig,
+    @Inject(RecapApprentissage) private readonly recap: RecapApprentissage,
   ) {}
 
   /** Une visite de la page publique, comptée par le serveur du site : aucun cookie, aucune adresse, un nombre par jour. */
@@ -155,6 +156,7 @@ export class PilotagePublicController {
   async tache(@Headers("authorization") authorization: string | undefined) {
     const secret = this.config.cronSecret;
     if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
-    return { alerteIa: await this.pilotage.alerteIa(), stockage: await this.pilotage.alerteStockage().catch(() => null) };
+    // Le récapitulatif de l'apprentissage (Greg, 5 décembre 2026) : les règles proposées depuis le dernier e-mail.
+    return { alerteIa: await this.pilotage.alerteIa(), stockage: await this.pilotage.alerteStockage().catch(() => null), apprentissage: await this.recap.envoyerSiDu() };
   }
 }

@@ -37,6 +37,17 @@ export interface Ajustement {
 
 const occurrencesDe = (v: unknown): Occurrence[] => (Array.isArray(v) ? (v as Occurrence[]) : []);
 
+/** Une règle globale proposée, en une phrase, comme l'admin la lit (et comme le récapitulatif l'envoie). */
+export function phraseAdmin(r: { id: string; metier: string; cle: string; champ: string; valeur: string; occurrences: unknown }) {
+  return {
+    id: r.id,
+    metier: r.metier,
+    // Une réponse à une question de choix (Greg, 30 novembre 2026) : « Taille des crochets : 11 cm ».
+    phrase: r.champ === "reponse" ? `Réponse la plus donnée : ${phraseDeReponse(r)}` : phraseDeRegle({ cle: r.cle, champ: r.champ as ChampAppris, valeur: r.valeur }),
+    artisans: new Set(occurrencesDe(r.occurrences).map((o) => o.companyId)).size,
+  };
+}
+
 /**
  * L'APPRENTISSAGE DES CORRECTIONS (Greg, 24 octobre 2026) : les règles personnelles (2 chantiers) et globales (3 artisans,
  * validées par l'admin) ; leur application sur une liste, par le code ; l'annulation ; le taux de correction par mois.
@@ -45,6 +56,8 @@ export class HabitudesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly now: () => Date = () => new Date(),
+    /** Une règle globale vient d'être proposée (Greg, 5 décembre 2026) : le récapitulatif quotidien regarde s'il est dû. */
+    private readonly apresProposition: () => void = () => {},
   ) {}
 
   /** Une correction de l'artisan : compte pour SA règle, et pour la règle globale proposée à l'admin au 3e artisan. */
@@ -75,6 +88,7 @@ export class HabitudesService {
         create: { portee: "global", proprietaire: "global", metier: c.metier, cle, champ: c.champ, valeur: c.valeur, statut: "proposee", occurrences: toutes as object[] },
         update: { occurrences: toutes as object[] },
       });
+      this.apresProposition();
     }
   }
 
@@ -106,6 +120,7 @@ export class HabitudesService {
       create: { portee: "global", proprietaire: "global", metier: r.metier, cle, champ: "reponse", valeur, statut: "proposee", occurrences: toutes as object[] },
       update: { occurrences: toutes as object[] },
     });
+    this.apresProposition();
   }
 
   /** Les réponses validées par l'admin pour un métier : proposées sur leur bouton (« le plus courant »). */
@@ -149,13 +164,7 @@ export class HabitudesService {
     const proposees = await this.prisma.regleApprise.findMany({ where: { portee: "global", statut: "proposee" }, orderBy: { createdAt: "asc" } });
     const validees = await this.prisma.regleApprise.count({ where: { portee: "global", statut: "validee" } });
     return {
-      aValider: proposees.map((r) => ({
-        id: r.id,
-        metier: r.metier,
-        // Une réponse à une question de choix (Greg, 30 novembre 2026) : « Taille des crochets : 11 cm ».
-        phrase: r.champ === "reponse" ? `Réponse la plus donnée : ${phraseDeReponse(r)}` : phraseDeRegle({ cle: r.cle, champ: r.champ as ChampAppris, valeur: r.valeur }),
-        artisans: new Set(occurrencesDe(r.occurrences).map((o) => o.companyId)).size,
-      })),
+      aValider: proposees.map(phraseAdmin),
       validees,
       tauxParMois: await this.tauxParMois(6),
     };
