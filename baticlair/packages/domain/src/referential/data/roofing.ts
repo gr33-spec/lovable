@@ -1691,7 +1691,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.05-99",
+  version: "roofing-2026.12.05-100",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -4876,6 +4876,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "{largeur_pan|ml} d'égout à couvrir",
           source: "vmzinc-g3-pose",
           verification: { status: "verified", verifiedAt: "2026-12-05", verifiedBy: "BatiClair (VMZINC G3, p. 4-5 : recouvrement de 50 mm entre deux bandes)" },
+          aVerifier: "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
           version: 1,
         },
         {
@@ -4894,6 +4895,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precision: "{longueur_faitage_jd|ml} de faîtage à couvrir",
           source: F,
           verification: FOUNDER_DOC,
+          aVerifier: "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
           version: 1,
         },
         {
@@ -4912,6 +4914,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           exclusions: "Une bande de rive par rive, au rampant ; contre un mur, le bac se relève, sans bande de rive (RHEINZINK § 3.4.2).",
           source: "vmzinc-g3-pose",
           verification: { status: "verified", verifiedAt: "2026-12-05", verifiedBy: "BatiClair (VMZINC G3, RHEINZINK 2010)" },
+          aVerifier: "Développé 33 cm retenu (bandes de 25 à 33 cm, §7) : à vérifier sur ton pliage",
           version: 1,
         },
         {
