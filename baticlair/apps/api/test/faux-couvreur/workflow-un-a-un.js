@@ -23,7 +23,7 @@ function couvreur(s, t) {
     `La commande : ${CLI} <action> ${s.id} …`,
     t === 0 ? `C'est ton premier passage : commence par « ${ouvrir} ».` : `Ce n'est pas ton premier passage (étape ${t + 1}) : la conversation existe déjà.`,
     `1. « ${CLI} ecran ${s.id} » : lis ce que Mobiiz t'a répondu, ses boutons, la question à l'écran et ta liste.`,
-    `2. Les QUESTIONS À L'ÉCRAN (celles du moteur) se règlent d'un toucher : « ${CLI} toucher ${s.id} <id de la question> <valeur du bouton> » (ou un nombre ; « null » = Je ne sais pas). Réponds-y une à une, comme ton personnage le ferait, jusqu'à ce qu'il n'y en ait plus, ou que tu préfères parler.`,
+    `2. Les QUESTIONS À L'ÉCRAN (celles du moteur) se règlent d'un toucher : « ${CLI} toucher ${s.id} <id de la question> <valeur du bouton> » (ou un nombre ; « null » = Je ne sais pas). Réponds-y une à une, comme ton personnage le ferait, jusqu'à ce qu'il n'y en ait plus, ou que tu préfères parler. La « DERNIÈRE QUESTION À L'ÉCRAN (livraison) » en est une aussi : relis l'écran après chaque toucher, et ne finis jamais sans y avoir répondu.`,
     `3. Si Mobiiz t'a posé SA question (« BOUTONS DE MOBIIZ »), réponds en parlant (le libellé d'un bouton, ou tes mots) : c'est ta phrase de l'étape 4.`,
     `   Quand il n'y a plus de question à l'écran et que l'étape est « questions », « ${CLI} calculer ${s.id} [<suggestions cochées séparées par des virgules, ou aucune>] » donne ta liste (coche les suggestions qu'un vrai couvreur cocherait).`,
     `4. Puis UNE seule de ces deux fins :`,

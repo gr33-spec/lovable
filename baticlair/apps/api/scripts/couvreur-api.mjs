@@ -190,7 +190,7 @@ switch (commande) {
       "LISTE DANS L'APPLI :",
       ...(v.lignes ?? []).map((l) => `- ${l.libelle} · ${l.texte ?? "sans quantité"} · ${l.origine === "devis" ? "du devis / dit par toi" : "calculé"}${l.a_confirmer || l.a_verifier ? " · À vérifier" : ""}${l.raison ? ` (${l.raison})` : ""}`),
       ...(v.a_chiffrer ?? []).map((q) => `- ${q.libelle} · ${q.mesure} · à chiffrer (${q.raison})`),
-      `Questions encore ouvertes : ${(v.questions ?? []).map((q) => q.texte).join(" | ") || "aucune"}`,
+      `Questions encore ouvertes : ${[...(v.questions ?? []).map((q) => q.texte), ...(v.livraison ? [`${v.livraison.texte} (livraison, sans réponse)`] : [])].join(" | ") || "aucune"}`,
       `Habitudes appliquées sans question (modifiables d'un toucher) : ${(v.habitudes ?? []).map((h) => h.texte).join(" | ") || "aucune"}`,
       "",
       "LE PDF QUE REÇOIT LE NÉGOCE (aperçu) :",
