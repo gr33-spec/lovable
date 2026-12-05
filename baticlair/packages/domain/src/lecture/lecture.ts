@@ -709,6 +709,16 @@ const unitWord = (unit: string | null) => (unit === "u" ? "pièces" : unit === "
 export const LIGNE_NON_CHIFFREE = "Je n'ai pas su en tirer les articles : ajoute ce qu'il te faut, ou retire la ligne.";
 export const SUGGESTIONS_KEY = "suggestions:choisies";
 /**
+ * Faux couvreur D46-r12 (5 décembre 2026 : « mets-moi aussi les contre-liteaux, l'écran, les pointes et les clous », puis
+ * pointes et clous absents de la liste finale) : les cases que l'artisan a DITES dans la discussion, gardées à part. Elles
+ * valent des cases cochées ; la carte « Suggestions » ne propose plus que les autres, et la répondre ne les efface jamais.
+ */
+export const SUGGESTIONS_DITES = "suggestions:dites";
+/** Les cases cochées : celles de la carte et celles dites dans la discussion. */
+export function suggestionsDeLaFiche(answers: Readonly<Record<string, unknown>>): ReadonlySet<string> {
+  return new Set([...suggestionsChoisies(answers[SUGGESTIONS_KEY]), ...suggestionsChoisies(answers[SUGGESTIONS_DITES])]);
+}
+/**
  * LA COMMUNE DU CHANTIER (Greg, 30 novembre 2026) : « "Bord de mer" : jamais posé comme un fait. Mobiiz demande la commune
  * du chantier (une seule fois, sauf si elle est déjà dans le devis ou la dictée), et en déduit l'exposition selon mes
  * règles. Sans réponse : hypothèse affichée À vérifier, jamais écrite comme un fait dans le PDF. » La réponse s'écrit
@@ -920,11 +930,11 @@ export function ecranDeLecture(input: {
   const EXPO = ["zone", "situation", "region_ardoise"];
   const dejaDite = faitsDeLExposition(answers[EXPOSITION_KEY]);
   const parcours = input.demanderLaCommune === true;
-  let plan = planDeLecture(ref, lecture, generiques(), avecFaits(dejaDite), suggestionsChoisies(answers[SUGGESTIONS_KEY]), parcours);
+  let plan = planDeLecture(ref, lecture, generiques(), avecFaits(dejaDite), suggestionsDeLaFiche(answers), parcours);
   // Un devis qui écrit la zone ou la situation la donne : la valeur prudente ne s'y substitue jamais.
   const devisDitLExposition = plan.inputs.some((i) => EXPO.some((k) => i.params[k]?.origin === "devis"));
   const prudenceEnAttente = expositionEnAttente && !devisDitLExposition;
-  if (prudenceEnAttente) plan = planDeLecture(ref, lecture, generiques(), avecFaits(faitsDeLExposition(null)), suggestionsChoisies(answers[SUGGESTIONS_KEY]), parcours);
+  if (prudenceEnAttente) plan = planDeLecture(ref, lecture, generiques(), avecFaits(faitsDeLExposition(null)), suggestionsDeLaFiche(answers), parcours);
   // « JE NE SAIS PAS » À UNE DONNÉE DU TOIT (18 novembre 2026) : l'ouvrage qui a une valeur courante pour elle la reprend (le
   // rampant d'une couverture en ardoises, qui ne règle que son recouvrement) ; celui qui n'en a pas reste à préciser (la
   // longueur des bacs d'un joint debout). Avant : la question, posée pour les bacs, bloquait aussi les ardoises.
@@ -1087,7 +1097,7 @@ export function ecranDeLecture(input: {
   // Filet de sécurité : une donnée que le calcul réclame et que le modèle n'a pas demandée (une question que révèle une
   // réponse : les bacs d'un rampant de 12 m) se pose quand même, avec les mots du référentiel ; jamais une donnée écrite.
   // Avoir répondu à l'étape « Suggestions » n'est pas avoir répondu à une question de précision.
-  const hasAnswers = Object.keys(answers).some((k) => k !== SUGGESTIONS_KEY);
+  const hasAnswers = Object.keys(answers).some((k) => k !== SUGGESTIONS_KEY && k !== SUGGESTIONS_DITES);
   // Le calcul strict dit aussi la donnée d'ARTICLE qu'il attend encore (le développé d'une bande commandée façonnée, le
   // diamètre d'une sortie de toit) : la ligne l'attend, orange, tant que le modèle ou l'artisan ne l'a pas donnée.
   const strict = plan.inputs.length > 0 ? computeWithAnswers(ref, plan, answers, input.preferences ?? {}, input.options ?? {}, given) : { needs: [], questions: [] };
@@ -1135,7 +1145,7 @@ export function ecranDeLecture(input: {
   }
   // Point 16 : un article coché à l'étape « Suggestions » vaut un article écrit ; ce que son calcul demande (le nombre de
   // descentes d'une naissance, le nombre d'angles) se pose avec les premières questions, sans attendre une autre réponse.
-  const choisies = suggestionsChoisies(answers[SUGGESTIONS_KEY]);
+  const choisies = suggestionsDeLaFiche(answers);
   const pourCochees = new Map<string, string>();
   for (const work of ref.workItems) {
     for (const rule of work.needs) {
@@ -1361,7 +1371,9 @@ export function ecranDeLecture(input: {
       : avecExposition;
   // La commune vient EN DERNIER (Greg, 30 novembre 2026) : après les questions, ET après l'étape « Suggestions » (une case
   // cochée pose encore ses questions : la longueur des rives, le nombre de descentes).
-  const suggestionsReglees = answers[SUGGESTIONS_KEY] !== undefined || suggestionsDuPlan(ref, plan).length === 0;
+  const casesDites = suggestionsChoisies(answers[SUGGESTIONS_DITES]);
+  const pasDite = (o: { key: string }) => !o.key.split("+").every((k) => casesDites.has(k));
+  const suggestionsReglees = answers[SUGGESTIONS_KEY] !== undefined || suggestionsDuPlan(ref, plan).filter(pasDite).length === 0;
   const plusRienADemander = sansCommuneAvecExposition.questions.every((q) => !q.question) && suggestionsReglees;
   const final =
     input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommuneAvecExposition.toBuy.length + sansCommuneAvecExposition.toQuote.length > 0
@@ -1392,7 +1404,7 @@ export function ecranDeLecture(input: {
     }
     return [...parNom].map(([label, cles]) => ({ key: cles.join("+"), label, categorie: categorieDeSuggestion(familleDe.get(label) ?? "") }));
   };
-  const suggestions = answers[SUGGESTIONS_KEY] === undefined ? rangerLesSuggestions([...suggestionsDuPlan(ref, plan), ...consommables()]) : [];
+  const suggestions = answers[SUGGESTIONS_KEY] === undefined ? rangerLesSuggestions([...suggestionsDuPlan(ref, plan), ...consommables()].filter(pasDite)) : [];
   // UN ARTICLE ÉCRIT NE DISPARAÎT JAMAIS (§49.1 ; retour de Greg du 18 novembre 2026, D-2026-024 : « tout ce qui fait partie
   // du devis doit être pris en considération, l'analyse doit être complète »). Une ligne que le devis dit « fourniture »
   // (ou « fourniture et pose ») et dont la lecture n'a tiré aucun article n'est pas une ligne « sans fourniture » : elle

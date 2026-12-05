@@ -532,7 +532,10 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   // UNE SEULE SOURCE, LE MOTEUR (Greg, 4 décembre 2026 : « 2 380 / 2 444 / 2 490 = interdit »). Tant qu'une question du
   // quantitatif est ouverte, ses réponses changent encore les quantités : Mobiiz n'annonce aucun nombre d'articles (la liste
   // le dira, une fois tout répondu) ; il dit seulement ce qu'il a compris. Une explication demandée garde ses chiffres.
-  const questionsOuvertes = purchase.questions.some((q) => q.question);
+  // Faux couvreur D46-r12 (5 décembre 2026) : une ligne qui attend sa réponse après le calcul (« manque: ») compte aussi.
+  const questionsOuvertes = purchase.questions.some((q) => q.question) || [...purchase.toBuy, ...purchase.toQuote].some((b) => b.key.startsWith("manque:"));
+  // « Ta liste est prête » pendant qu'une ligne reste « à chiffrer » : faux (D46-r12, les clous sans quantité).
+  if (purchase.toQuote.length > 0) texte = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim())).join(" ").trim() || "C'est noté.";
   // Faux couvreur G2-r9 (4 décembre 2026) : « pourquoi autant d'ardoises ? » pendant que la longueur du faîtage attend ;
   // l'explication donnait 2 444 ardoises, la liste en dit 2 502 une fois le faîtage connu (un rang de plus). Une question
   // ouverte peut encore changer le compte : Mobiiz explique la MÉTHODE (les postes du calcul, écrits par le code), sans total,
@@ -670,7 +673,10 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   const changes: string[] = [];
   // Faux couvreur G1-r12 (5 décembre 2026) : quatre lignes « avant → après » pendant qu'une ligne attendait encore son
   // « C'est bon » (les pointes) : tant que quelque chose attend à l'écran, la liste n'est pas finie, rien ne se récapitule.
-  if (avant.purchase && purchase.questions.length === 0) {
+  // Faux couvreur D46-r12 (5 décembre 2026) : une ligne qui attend sa réponse (« manque: », la longueur des rives des clous)
+  // est une question ouverte aussi, même après le calcul.
+  const attend = [...purchase.toBuy, ...purchase.toQuote].some((b) => b.key.startsWith("manque:"));
+  if (avant.purchase && purchase.questions.length === 0 && !attend) {
     const anciens = new Map(avant.purchase.toBuy.map((b) => [b.key, b]));
     // Faux couvreur D46-r9 (4 décembre 2026) : un article dont seule une dimension change (« 30×22 » → « 32×22 ») est le même
     // article, dit avant → après avec sa nouvelle quantité, jamais « 30×22 : retiré » sans le nombre de 32×22.

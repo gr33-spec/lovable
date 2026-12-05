@@ -3,7 +3,7 @@ import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
-import { ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
+import { ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 
@@ -317,6 +317,7 @@ function uniteNette(u: string): string {
 function cocherLesSuggestionsDites(ref: Referential, fiche: FicheDeChantier, texte: string, donnees: Record<string, EngineAnswer>): string {
   const sans = { ...fiche.donnees };
   delete sans[SUGGESTIONS_KEY];
+  delete sans[SUGGESTIONS_DITES];
   let cases: { key: string; label: string }[];
   try {
     cases = calculerLaFiche(ref, { lecture: fiche.lecture, donnees: sans }).suggestions ?? [];
@@ -326,16 +327,17 @@ function cocherLesSuggestionsDites(ref: Referential, fiche: FicheDeChantier, tex
   if (cases.length === 0) return texte;
   const mots = (t: string) => n(t.replace(/\(.*$/, "")).replace(/-/g, " ").split(/\s+/).filter((m) => m && !/^(?:les?|la|l|des?|du|d|mes?|moi|aussi)$/.test(m)).map((m) => m.replace(/(?:x|s)$/, ""));
   const debut = (a: string[], b: string[]) => a.length > 0 && a.length <= b.length && a.every((m, i) => m === b[i]);
-  const ancien = donnees[SUGGESTIONS_KEY];
+  const ancien = donnees[SUGGESTIONS_DITES];
   const choisies = new Set(typeof ancien === "string" && ancien !== SUGGESTIONS_AUCUNE ? ancien.split(",") : []);
   const reste: string[] = [];
   for (const morceau of texte.split(/\s*(?:,|;|\bet\b|\bplus\b)\s*/i).map((x) => x.trim()).filter(Boolean)) {
-    const m = mots(morceau);
+    // « clous pour la couverture ardoise », « l'écran sous les liteaux » : le complément ne nomme pas la case.
+    const m = mots(morceau.replace(/\s+(?:pour|sur|sous|avec|de la|du|des)\s.*$/i, ""));
     const c = /\d/.test(morceau) || m.length === 0 || m.length > 4 ? undefined : cases.find((x) => debut(m, mots(x.label)) || debut(mots(x.label), m));
     if (c) choisies.add(c.key);
     else reste.push(morceau);
   }
-  if (choisies.size > 0) donnees[SUGGESTIONS_KEY] = [...choisies].join(",");
+  if (choisies.size > 0) donnees[SUGGESTIONS_DITES] = [...choisies].join(",");
   return reste.join(", ");
 }
 
@@ -379,6 +381,9 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         delete donnees[`retire:${m.article}`];
         break;
       case "element": {
+        // « clous d'ardoise », sans quantité : une case « Suggestions » de la fiche (la même que l'écran), cochée, avec ses
+        // questions ; jamais une ligne « à chiffrer » rangée sur la couverture (faux couvreur D46-r12, 5 décembre 2026).
+        if (!m.quantite && !cocherLesSuggestionsDites(ref, { lecture, donnees }, m.mots, donnees).trim()) break;
         const numero = new Set(lecture.lignes.filter((l) => /^ia\d+:/.test(l.ref)).map((l) => l.ref.split(":")[0])).size + 1;
         const ligne: LectureLigne = {
           ref: `ia${numero}:1`,

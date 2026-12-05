@@ -54,6 +54,7 @@ import {
   LOTS_KEY,
   SUGGESTIONS_AUCUNE,
   SUGGESTIONS_KEY,
+  SUGGESTIONS_DITES,
   exportPourLecture,
   ficheAvecBref,
   lectureDepuisLignes,
@@ -991,9 +992,11 @@ export class TakeoffService {
       // « mets 5 boîtes de crochets » : l'ajustement à la main d'un article calculé (« Dit par toi »), au journal comme le + / −.
       else if (/^quantite:/.test(key)) await this.answer(tenant, takeoff.id, key, value);
       else if (/^(?:retire|controle|conversation):/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
+      // Les cases « Suggestions » dites dans la discussion (« mets-moi aussi les pointes ») : gardées pour les tours suivants.
+      else if (key === SUGGESTIONS_DITES) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
     }
     // Une donnée qui n'est plus dans la fiche (« Annuler » une modification) : retirée, jamais mise à « Je ne sais pas ».
-    await this.takeoffs.removeAnswers(tenant, takeoff.id, Object.keys(avant.donnees).filter((key) => !(key in apres.donnees) && /^(?:param|product|quantite|retire|controle|conversation|propose):/.test(key)));
+    await this.takeoffs.removeAnswers(tenant, takeoff.id, Object.keys(avant.donnees).filter((key) => !(key in apres.donnees) && (key === SUGGESTIONS_DITES || /^(?:param|product|quantite|retire|controle|conversation|propose):/.test(key))));
     const apresEnregistre = await this.reload(tenant, takeoff.id);
     // Une modification qui ouvre une question (la bonne pente : l'ardoise se calcule, sa qualité se demande) rouvre la
     // discussion : la question se pose avant la liste, jamais une ligne qui l'attend en silence.

@@ -298,7 +298,7 @@ describe("faux couvreur G2, passage 8", () => {
       ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "liteaux, contre-liteaux, écran sous toiture, faîtage et clous" }] }],
     ]);
     expect(vueDeLaFiche(ref, tour.fiche).elements.map((e) => e.mots).join(" | ")).not.toMatch(/liteaux|écran|clous/i);
-    const coches = String(tour.fiche.donnees["suggestions:choisies"]).split(",");
+    const coches = String(tour.fiche.donnees["suggestions:dites"]).split(",");
     expect(coches).toEqual(expect.arrayContaining(["couverture-ardoises-crochet/liteau", "couverture-ardoises-crochet/contre_liteau", "couverture-ardoises-crochet/ecran", "couverture-ardoises-crochet/faitiere", "couverture-ardoises-crochet/clou"]));
     const noms = calc(tour.fiche).purchase.toBuy.map((b) => b.label);
     expect(noms).toEqual(expect.arrayContaining([expect.stringMatching(/^Liteaux 18×40/), "Contre-liteaux 27×40", expect.stringMatching(/^Écran/)]));
