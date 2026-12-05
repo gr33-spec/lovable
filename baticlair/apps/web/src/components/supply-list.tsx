@@ -218,7 +218,7 @@ export function SupplyList({
       {points.length > 0 && !selecting ? (
         // Greg, 5 décembre 2026 : « ce qui reste à régler dans un bloc ROUGE séparé, en haut : À valider avant l'envoi (1), avec
         // pour chaque point la question et un bouton Préciser ». La ligne garde ses gestes (Préciser ouvre sa question).
-        <section id="points-a-valider" aria-label="À valider avant l'envoi" className="mb-3 flex flex-col gap-1 rounded-[20px] border-2 border-danger bg-danger-bg/60 p-3">
+        <section id="points-a-valider" aria-label="À valider avant l'envoi" className="mb-3 flex flex-col gap-1 rounded-[20px] border-2 border-danger bg-surface p-3">
           <h3 className="flex items-center gap-2 px-1 text-[15px] font-extrabold text-danger">
             <span className="size-2.5 shrink-0 rounded-full bg-danger" aria-hidden="true" />
             {`À valider avant l'envoi (${points.length})`}
