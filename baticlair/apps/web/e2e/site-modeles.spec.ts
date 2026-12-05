@@ -104,7 +104,9 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   // Publier une première fois.
   await onglet(page, "Publier");
   await toucher(page.getByRole("switch", { name: /Page visible/ }));
-  await enregistre(page);
+  const confirmation = page.getByRole("dialog", { name: "Mettre ton site en ligne" });
+  await confirmation.getByRole("button", { name: "Publier mon site" }).click();
+  await expect(confirmation).toHaveCount(0);
   const adresse = ((await page.getByText(/\/e\/[a-z0-9-]+$/).first().textContent()) ?? "").split("/e/")[1]!.trim();
   const v = await visiteur(browser, page, telephone);
   await v.goto(`/e/${adresse}`);
@@ -153,11 +155,10 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await revenirALEntree(page);
   if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
   // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
-  page.once("dialog", (d) => {
-    expect(d.message()).toContain("Les exemples ne sont jamais publiés");
-    void d.accept();
-  });
+  const miseAJour = page.getByRole("dialog", { name: "Mettre à jour ton site" });
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
+  await expect(miseAJour).toContainText("Les exemples ne sont jamais publiés");
+  await miseAJour.getByRole("button", { name: "Publier mon site" }).click();
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
   if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
@@ -179,8 +180,8 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCSS("background-color", "rgb(254, 210, 6)");
   if (info.project.name === "ordinateur") await expect(page.getByRole("button", { name: "Voir mon site" }).first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  page.once("dialog", (d) => void d.accept());
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
+  await miseAJour.getByRole("button", { name: "Publier mon site" }).click();
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
   if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
@@ -199,11 +200,9 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await revenirALEntree(page);
   if (info.project.name === "telephone") await page.getByRole("button", { name: "Modifier", exact: true }).click();
   // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
-  page.once("dialog", (d) => {
-    expect(d.message()).toContain("Les exemples ne sont jamais publiés");
-    void d.accept();
-  });
   await toucher(page.getByRole("button", { name: "Publier", exact: true }));
+  await expect(miseAJour).toContainText("Les exemples ne sont jamais publiés");
+  await miseAJour.getByRole("button", { name: "Publier mon site" }).click();
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCount(0);
   if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();

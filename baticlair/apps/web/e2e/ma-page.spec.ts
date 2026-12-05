@@ -246,22 +246,21 @@ test("Mon site : modifier le texte, la photo et le téléphone depuis l’aperç
   await expect(editeur.getByRole("status")).toHaveText("Enregistré dans ton brouillon.");
   await expect(editeur.getByText("Site privé", { exact: true })).toBeVisible();
   await editeur.getByRole("button", { name: "Publier", exact: true }).click();
-  await expect(editeur).toHaveCount(0);
-  const visibilite = page.getByRole("switch", { name: /Page visible/ });
-  await expect(visibilite).toHaveAttribute("aria-checked", "false");
-  const visibleEnregistre = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/v1/ma-page" && response.request().method() === "PATCH" && response.ok(),
-  );
-  await visibilite.click();
-  await visibleEnregistre;
-  await expect(visibilite).toHaveAttribute("aria-checked", "true");
+  const confirmation = page.getByRole("dialog", { name: "Mettre ton site en ligne" });
+  await expect(confirmation.getByText(/\/e\//)).toBeVisible();
+  await confirmation.getByRole("button", { name: "Annuler" }).click();
+  await expect(editeur.getByText("Site privé", { exact: true })).toBeVisible();
+  await editeur.getByRole("button", { name: "Publier", exact: true }).click();
+  await confirmation.getByRole("button", { name: "Publier mon site" }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(editeur.getByText("Site en ligne", { exact: true })).toBeVisible();
   await page.goto("/mon-site");
   await page.getByRole("button", { name: "Modifier", exact: true }).click();
   await editeur.getByRole("button", { name: "Téléphone", exact: true }).click();
   await editeur.getByRole("region", { name: "Téléphone" }).getByLabel(/^Téléphone/).fill("02 96 11 22 44");
   await expect(editeur.getByText("Modifications à publier")).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
   await editeur.getByRole("button", { name: "Publier", exact: true }).click();
+  await page.getByRole("dialog", { name: "Mettre à jour ton site" }).getByRole("button", { name: "Publier mon site" }).click();
   await expect(editeur.getByText("Site en ligne", { exact: true })).toBeVisible();
 
 });
@@ -363,7 +362,9 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   // Publier.
   await onglet(page, "Publier");
   await toucher(page.getByRole("switch", { name: /Page visible/ }));
-  await enregistre(page);
+  const confirmation = page.getByRole("dialog", { name: "Mettre ton site en ligne" });
+  await confirmation.getByRole("button", { name: "Publier mon site" }).click();
+  await expect(confirmation).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ouvrir en ligne" })).toHaveAttribute("href", `/e/${adresse}?depuis=mon-site`);
   // « Voir mon site » flottant (Greg, 17 novembre 2026) : le site en plein écran, qui défile, et « Retour » en haut.
   await toucher(page.getByRole("button", { name: "Voir mon site" }));
@@ -552,7 +553,9 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   // En ligne : le bouton mène à la fiche, dans un autre onglet.
   await onglet(page, "Publier");
   await page.getByRole("switch", { name: /Page visible/ }).click();
-  await enregistre(page);
+  const confirmation = page.getByRole("dialog", { name: "Mettre ton site en ligne" });
+  await confirmation.getByRole("button", { name: "Publier mon site" }).click();
+  await expect(confirmation).toHaveCount(0);
   const adresse = ((await page.getByText(/\/e\/[a-z0-9-]+$/).first().textContent()) ?? "").split("/e/")[1]!.trim();
   const v = await visiteur(browser, { viewport: page.viewportSize()!, isMobile: info.project.name === "telephone", hasTouch: info.project.name === "telephone" });
   await v.goto(`/e/${adresse}`);

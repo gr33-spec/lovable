@@ -43,6 +43,7 @@ import { CadrageCouverture } from "./cadrage-couverture";
 import { AVERTISSEMENT_PHOTOS, ChantiersTelephone } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
+import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
 
 /**
@@ -666,7 +667,8 @@ function AccordPhotos({ onAccord }: { onAccord: () => void }) {
  */
 function GalerieDefaut({ photos, choisie, onChoisir, metierPhoto }: { photos: readonly PhotoGalerie[]; choisie: string | null; onChoisir: (id: string | null) => void; metierPhoto: PhotoGalerie | null }) {
   const neutres = photos.filter((p) => p.metier === null);
-  const metiers = photos.filter((p) => p.metier !== null);
+  const couverture = photos.filter((p) => p.metier === "roofing" || p.metier === "waterproofing");
+  const metiers = photos.filter((p) => p.metier !== null && !couverture.includes(p));
   const vignette = (p: PhotoGalerie | null, id: string | null, libelle: string) => {
     const actif = choisie === id;
     return (
@@ -691,6 +693,12 @@ function GalerieDefaut({ photos, choisie, onChoisir, metierPhoto }: { photos: re
   return (
     <div role="radiogroup" aria-label="Galerie de photos" className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">{vignette(metierPhoto, null, "Selon mon métier")}</ul>
+      {couverture.length ? (
+        <div className="grid gap-2">
+          <h3 className="text-sm font-extrabold">Couvreur</h3>
+          <ul className="grid grid-cols-2 gap-2">{couverture.map((p) => vignette(p, p.id, p.nom))}</ul>
+        </div>
+      ) : null}
       {neutres.length ? (
         <>
           <p className="text-[14px] font-bold text-muted">Bâtiment (tous métiers)</p>
@@ -829,6 +837,17 @@ export function EditeurMaPage() {
   const [chargement, setChargement] = useState<ApiError | null>(null);
   const [etat, setEtat] = useState<Etat>("pret");
   const [editionDirecte, setEditionDirecte] = useState(false);
+  const [etapeGuidee, setEtapeGuidee] = useState<EtapeVitrine | null>(null);
+  const [couleursAvant, setCouleursAvant] = useState<Pick<Reglages, "couleur" | "couleurBoutons"> | null>(null);
+  const [modeleAvant, setModeleAvant] = useState<{ valeur: Reglages["modele"] } | null>(null);
+  const [confirmerPublication, setConfirmerPublication] = useState(false);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!confirmerPublication) return;
+    const element = confirmation.current;
+    element?.showModal();
+    return () => element?.close();
+  }, [confirmerPublication]);
   const [apercuPlein, setApercuPlein] = useState(false);
   const fermerApercu = useCallback(() => setApercuPlein(false), []);
   const [partage, setPartage] = useState(false);
@@ -837,6 +856,7 @@ export function EditeurMaPage() {
   const [nouvelleAdresse, setNouvelleAdresse] = useState<string | null>(null);
   const [versionLogo, setVersionLogo] = useState(0);
   const [galerie, setGalerie] = useState(false);
+  const [photoEssayee, setPhotoEssayee] = useState<{ id: string | null } | null>(null);
   const [photoACadrer, setPhotoACadrer] = useState<File | null>(null);
   const [ecran, setEcran] = useState<"telephone" | "ordinateur">("ordinateur");
   // Téléphone : aucun onglet ouvert au départ (le site en grand) ; ordinateur : « Couleurs ».
@@ -851,9 +871,6 @@ export function EditeurMaPage() {
   const sauvegarde = useRef<Promise<void> | null>(null);
   const enregistrerRef = useRef<() => Promise<void>>(async () => undefined);
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Ce qui, dans l'aperçu, n'est encore qu'un exemple (chantiers, présentation) : jamais publié.
-  const exemplesRef = useRef<string[]>([]);
-
   const charger = useCallback(async () => {
     try {
       const d = await api<MaPage>("/v1/ma-page");
@@ -961,8 +978,6 @@ export function EditeurMaPage() {
    */
   const [publication, setPublication] = useState<"repos" | "en-cours">("repos");
   const publier = useCallback(async () => {
-    // Les exemples ne partent jamais en ligne (Greg, 29 novembre 2026) : on le dit avant de publier.
-    if (exemplesRef.current.length && !window.confirm(`${phraseExemples(exemplesRef.current)} Publier quand même ?`)) return;
     setPublication("en-cours");
     try {
       if (minuteur.current) clearTimeout(minuteur.current);
@@ -971,6 +986,7 @@ export function EditeurMaPage() {
       const d = await api<MaPage>("/v1/ma-page/publication", { method: "POST" });
       setData(d);
       setR(d.reglages);
+      setConfirmerPublication(false);
       await rafraichirPagePublique();
       setErreur(null);
     } catch (e) {
@@ -1027,9 +1043,6 @@ export function EditeurMaPage() {
     if (contenu.exemples?.presentation) x.push("la présentation d'exemple");
     return x;
   }, [contenu]);
-  useEffect(() => {
-    exemplesRef.current = exemples;
-  }, [exemples]);
 
   /** « Retour » ou « OK » : ce qui attend part au brouillon tout de suite, puis l'écran d'entrée revient. */
   const fermerRubrique = useCallback(() => {
@@ -1052,6 +1065,25 @@ export function EditeurMaPage() {
   if (!data || !r || !contenu) return <Skeleton lines={6} label="Chargement de ton site…" />;
 
   const url = `${window.location.origin}/e/${r.adresse}`;
+  const cleEtape = `mobiiz-vitrine-etape:${r.adresse}`;
+  function allerEtape(etape: EtapeVitrine) {
+    if (etape !== "photos") { setPhotoEssayee(null); setGalerie(false); }
+    if (etape === "couleurs" && etapeGuidee !== "couleurs") setCouleursAvant({ couleur: r!.couleur, couleurBoutons: r!.couleurBoutons });
+    try { localStorage.setItem(cleEtape, etape); } catch { /* Le brouillon reste sauvegardé par le serveur. */ }
+    setEtapeGuidee(etape);
+  }
+  function reprendre() {
+    let ancienne: string | null = null;
+    try { ancienne = localStorage.getItem(cleEtape); } catch { /* Le parcours peut repartir de Modèles. */ }
+    allerEtape(ETAPES_VITRINE.find(([id]) => id === ancienne)?.[0] ?? "modeles");
+  }
+  const dejaCommence = !!(data.publication?.publieLe || r.modelePrecedent || r.accroche || r.presentation || r.titrePersonnalise || r.couleur || r.couleurBoutons || r.photoDefaut || r.telephone || data.photos.length || data.realisations.length);
+  const boutonGuide = (
+    <button type="button" onClick={reprendre} className="pressable min-h-11 rounded-xl bg-accent px-3 text-center text-[13px] leading-tight font-extrabold text-on-accent">
+      {dejaCommence ? "Reprendre mon site" : "Fais ton site en 7 étapes"}
+    </button>
+  );
+
   const theme = data.choix.theme;
   const couleurActive = r.couleur ?? null;
   const teinteMetier = data.choix.teintes.find((x) => x.id === theme.teinte)!;
@@ -1076,6 +1108,9 @@ export function EditeurMaPage() {
     }
     changer("photoDefaut", id);
   };
+
+  const illustrationEssayee = etapeGuidee === "photos" && photoEssayee ? photoDefautDe(photoEssayee.id, contenu.metiers) : null;
+  const contenuGuide = illustrationEssayee ? { ...contenu, couverture: null, photoDefaut: photoPubliqueDefaut(illustrationEssayee), creditPhoto: illustrationEssayee.credit } : contenu;
 
   const photoMiniature = contenu ? photoAccueil(contenu)?.variantes[0]?.webp : undefined;
 
@@ -1118,7 +1153,18 @@ export function EditeurMaPage() {
         </button>
       </div>
       {!data.choix.stockagePhotos ? <p className="rounded-xl border border-accent/60 bg-surface px-3 py-2 text-[13.5px] font-semibold text-ink">{PHRASE_STOCKAGE}</p> : data.choix.stockagePhotos && !data.reglages.photosAccord ? <p className="text-[14px] text-muted">Coche la case ci-dessus pour envoyer tes photos.</p> : null}
-      {galerie ? <GalerieDefaut photos={data.choix.photosDefaut} choisie={couverture ? "__aucune__" : r.photoDefaut} metierPhoto={photoMetier} onChoisir={(id) => void choisirPhotoDefaut(id)} /> : null}
+      {galerie ? <GalerieDefaut photos={data.choix.photosDefaut} choisie={photoEssayee ? photoEssayee.id : couverture ? "__aucune__" : r.photoDefaut} metierPhoto={photoMetier}
+        onChoisir={(id) => { if (etapeGuidee) setPhotoEssayee({ id }); else void choisirPhotoDefaut(id); }} /> : null}
+      {etapeGuidee === "photos" && photoEssayee ? (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setPhotoEssayee(null)}>Annuler l’essai</Button>
+          <Button onClick={async () => {
+            if (couverture && !window.confirm("Remplacer ta photo de couverture par cette illustration ?")) return;
+            await choisirPhotoDefaut(photoEssayee.id);
+            setPhotoEssayee(null);
+          }}>Choisir cette photo</Button>
+        </div>
+      ) : null}
       {couverture ? (
         <button
           type="button"
@@ -1488,11 +1534,11 @@ export function EditeurMaPage() {
                 {phraseExemples(exemples)}
               </p>
             ) : null}
-            <Interrupteur actif={r.visible} onChange={(v) => changer("visible", v)} label="Page visible" aide={r.visible ? "En ligne : tout le monde peut voir ton site avec le lien." : "Privé : personne ne le voit pour l'instant. Le rendre visible publie ton brouillon."} />
+            <Interrupteur actif={r.visible} onChange={(v) => v ? setConfirmerPublication(true) : changer("visible", false)} label="Page visible" aide={r.visible ? "En ligne : tout le monde peut voir ton site avec le lien." : "Privé : personne ne le voit pour l'instant. Le rendre visible publie ton brouillon."} />
             {aPublier ? (
               <div role="status" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--color-accent)_14%,transparent)] p-3">
                 <p className="text-[14px] font-bold">Tu as des changements pas encore en ligne.</p>
-                <Button pending={publication === "en-cours"} onClick={() => void publier()}>
+                <Button pending={publication === "en-cours"} onClick={() => setConfirmerPublication(true)}>
                   <Send size={18} aria-hidden="true" /> Publier les changements
                 </Button>
               </div>
@@ -1641,6 +1687,7 @@ export function EditeurMaPage() {
               <h1 className="font-display text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Mon site</h1>
               <p className="text-[14px] text-muted">Un vrai site pour ton entreprise. Touche un onglet, ton site change à droite.</p>
             </div>
+            {boutonGuide}
             <BandeauRetrait retraitLe={data?.publication?.retraitLe ?? null} />
             {barreOnglets}
             {reglages}
@@ -1654,7 +1701,7 @@ export function EditeurMaPage() {
               <ChoixEcran ecran={ecran} onChange={setEcran} />
               {modifierApercu}
               {aPublier ? (
-                <button type="button" onClick={() => void publier()} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent shadow-card">
+                <button type="button" onClick={() => setConfirmerPublication(true)} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent shadow-card">
                   <Send size={16} aria-hidden="true" /> Publier
                 </button>
               ) : null}
@@ -1677,6 +1724,7 @@ export function EditeurMaPage() {
           {/* Le ＋ de la barre du bas dépasse au milieu : la colonne de droite s'arrête au-dessus de lui. */}
           <div data-colonne-apercu className="flex min-w-0 flex-1 flex-col gap-2 pb-8">
             <h1 className="sr-only">Mon site</h1>
+            {boutonGuide}
             <BandeauRetrait retraitLe={data?.publication?.retraitLe ?? null} compact />
             {/* Spécialiste UI/UX (19 novembre 2026) : tiroir ouvert sur un petit iPhone, il ne restait qu'une bande du téléphone.
                 L'aperçu garde au moins 38 % de la colonne, le tiroir défile en dessous ; sa barre « Appeler » s'efface. */}
@@ -1787,13 +1835,52 @@ export function EditeurMaPage() {
           etatPublic={!r.visible ? "Site privé" : aPublier ? "Modifications à publier" : "Site en ligne"}
           publication={aPublier || !r.visible ? (
             <button type="button" disabled={etat === "enregistrement" || publication === "en-cours"} onClick={() => {
-              if (r.visible) void publier();
-              else { setEditionDirecte(false); ouvrir("publier"); }
+              setConfirmerPublication(true);
             }} className="pressable min-h-11 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent disabled:opacity-50">Publier</button>
           ) : null}
           statut={<Statut etat={etat} erreur={erreur} compact />}
           onFermer={() => { setGalerie(false); setPhotoACadrer(null); setEditionDirecte(false); }}
         />
+      ) : null}
+      {etapeGuidee ? (
+        <ParcoursVitrine etape={etapeGuidee} contenu={contenuGuide} modeles={data.choix.modeles ?? []} statut={<><Statut etat={etat} erreur={erreur} compact />{r.visible && !aPublier && !r.masquee ? <a href={`/e/${r.adresse}`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-sm font-bold underline">Voir le site en ligne</a> : null}</>}
+          panneaux={{
+            couleurs: panneaux.couleurs, photos: blocCouverture(true), prestations: panneaux.prestations,
+            chantiers: <ChantiersTelephone page={data} actif={photosOk} accord={data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null} onErreur={setErreur} onChange={charger} />,
+            apropos: <>{champTitre}{champAccroche}{blocLogo}{panneaux.apropos}{blocGaranties}</>,
+            contact: panneaux.contact,
+          }}
+          onEtape={allerEtape}
+          onModele={(id) => {
+            const valeur = id === data.choix.modeles?.[0]?.id ? null : id;
+            if (valeur === r.modele) return;
+            setModeleAvant({ valeur: r.modele });
+            changer("modele", valeur);
+          }}
+          onAnnuler={etapeGuidee === "couleurs" && couleursAvant && (couleursAvant.couleur !== r.couleur || couleursAvant.couleurBoutons !== r.couleurBoutons)
+            ? () => { changer("couleur", couleursAvant.couleur); changer("couleurBoutons", couleursAvant.couleurBoutons); }
+            : modeleAvant ? () => { changer("modele", modeleAvant.valeur); setModeleAvant(null); } : null}
+          onPublier={() => setConfirmerPublication(true)}
+          onRetour={() => { setEtapeGuidee(null); setGalerie(false); setPhotoEssayee(null); setPhotoACadrer(null); }}
+        />
+      ) : null}
+      {confirmerPublication ? (
+        <dialog ref={confirmation} aria-labelledby="titre-confirmation-vitrine" className="m-auto w-[calc(100%-24px)] max-w-md rounded-3xl border border-line bg-surface p-5 text-ink shadow-float backdrop:bg-black/50" onCancel={(event) => {
+          event.preventDefault();
+          if (publication !== "en-cours") setConfirmerPublication(false);
+        }}>
+          <div className="grid gap-3">
+            <h2 id="titre-confirmation-vitrine" className="text-xl font-extrabold">{r.visible ? "Mettre à jour ton site" : "Mettre ton site en ligne"}</h2>
+            <p className="break-all text-sm font-bold">{url}</p>
+            {exemples.length ? <p className="text-sm text-muted">{phraseExemples(exemples)}</p> : null}
+            {data.publication?.autorisee === false ? <p className="text-sm">La publication est réservée au Pro. <Link href="/abonnement" className="font-bold underline">Voir l’abonnement</Link></p> : null}
+            {erreur ? <p role="alert" className="text-sm font-bold text-danger">{erreur}</p> : null}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" disabled={publication === "en-cours"} onClick={() => setConfirmerPublication(false)}>Annuler</Button>
+              <Button pending={publication === "en-cours"} disabled={data.publication?.autorisee === false} onClick={() => void publier()}>Publier mon site</Button>
+            </div>
+          </div>
+        </dialog>
       ) : null}
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}
