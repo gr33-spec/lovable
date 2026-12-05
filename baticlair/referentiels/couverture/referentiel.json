@@ -20373,7 +20373,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "hypothese": "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m}",
+          "hypothese": "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m} ; à vérifier sur un vrai chantier",
           "version": 1
         },
         {
@@ -20394,7 +20394,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "hypothese": "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m}",
+          "hypothese": "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m} ; à vérifier sur un vrai chantier",
           "version": 1
         },
         {

@@ -4887,7 +4887,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           requires: ["longueur_rampant"],
           // Faux couvreur G1-r22 (5 décembre 2026, juge : trois « C'est bon » à taper pour des valeurs du fabricant) : le tableau
           // VMZINC n'est pas un doute que l'artisan tranche ; le compte se dit sur la ligne (ⓘ, modifiable), sans écran de plus.
-          hypothese: "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m}",
+          // G1-r24 : la phrase garde « à vérifier sur un vrai chantier » (décision de Greg du 5 décembre, point 2).
+          hypothese: "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m} ; à vérifier sur un vrai chantier",
           // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
         },
@@ -4905,7 +4906,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           requires: ["longueur_rampant"],
           // Faux couvreur G1-r22 (5 décembre 2026, juge : trois « C'est bon » à taper pour des valeurs du fabricant) : le tableau
           // VMZINC n'est pas un doute que l'artisan tranche ; le compte se dit sur la ligne (ⓘ, modifiable), sans écran de plus.
-          hypothese: "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m}",
+          // G1-r24 : la phrase garde « à vérifier sur un vrai chantier » (décision de Greg du 5 décembre, point 2).
+          hypothese: "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m} ; à vérifier sur un vrai chantier",
           // Greg, 30 novembre 2026 : les pattes se comptent au m² (rampant, largeur de bobine), sans attendre le façonnage.
           version: 1,
         },
