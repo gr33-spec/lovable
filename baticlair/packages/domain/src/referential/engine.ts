@@ -60,6 +60,10 @@ export interface Assumption {
   fromQuote?: true;
   /** Hypothèse CALCULÉE d'autres données (le pureau d'après la pente) : elle suit ses données, elle n'est pas un défaut en soi. */
   computed?: true;
+  /** Donnée que la fiche interdit de demander (`neverAsk` : le pureau, la largeur de bobine) : un défaut affiché, jamais à confirmer. */
+  shownOnly?: true;
+  /** Valeur par défaut validée par le fondateur (`ParamDefault.sur`, `usual.sur`) : jamais « à vérifier » à elle seule. */
+  sur?: true;
 }
 
 /**
@@ -94,6 +98,11 @@ export interface WorkItemInput {
   products: Record<string, SlotChoice>;
   /** Emplacements que le devis cite explicitement (« liteaux » écrits sur le devis). */
   mentioned: string[];
+  /**
+   * Le chemin de la lecture a l'étape « Suggestions » (Greg, 17 novembre 2026) : un emplacement `suggested` n'y est jamais
+   * ajouté d'office, même indissociable (la naissance) : il est proposé, et n'existe que coché (alors écrit).
+   */
+  suggestions?: true;
   preferences?: CompanyPreferences;
   /** Emplacements où l'artisan a dit « aucun de ces modèles » : ni produit lu, ni produit par défaut. */
   declined?: string[];
@@ -158,7 +167,7 @@ export interface Question {
   text: string;
   hint?: string;
   unit?: string;
-  options?: { label: string; value: string }[];
+  options?: { label: string; value: string; dit?: string[] }[];
   /** Une qualité qui se nomme : « Autre » laisse l'écrire en texte. */
   named?: boolean;
   /** Pourquoi elle compte : « De 1 191 à 1 445 pièces selon la réponse ». */
@@ -285,12 +294,18 @@ export interface NeedResult {
   exclusions?: string;
   /** Colonne « précision » de la demande de devis (§45.3). */
   precision?: string;
+  /** Le détail du calcul, poste par poste, puis la perte (voir `NeedRule.postes`). */
+  /** Une part de feuille, à additionner avec les autres pièces du même article avant l'arrondi (`NeedRule.partage`). */
+  partage?: string;
+  postes?: { id: string; texte: string; valeur: string; unite: string; cle?: string; perte?: true; info?: true; /** La mesure que le poste utilise, à corriger d'un toucher. */ mesure?: { valeur: string; unite: string }; /** Mesure réécrite par l'artisan : « modifié par toi ». */ modifie?: true }[];
   /** Comment la quantité se compte (« pour 10 ml de gouttière, un tous les 50 cm + 1 en bout »), pour dire un écart avec le devis. */
   basis?: string;
   /** Cité par une ligne de pose sans être chiffré (le mot qui le cite : « fixation ») : la ligne sort orange (§49.6). */
   citedAs?: string;
   /** Consommable de pose sorti sur le « oui » de l'artisan (§49.1 point 4) : orange, décochable. */
   consumable?: true;
+  /** La règle n'est pas encore validée par le fondateur (`NeedRule.aVerifier`) : la ligne sort « À vérifier ». */
+  aVerifier?: string;
   /** Données encore inconnues, sans effet sur la commande (le développé des feuilles) : la ligne attend leur réponse. */
   unknownParams?: string[];
   trace: TraceLine[];
@@ -394,31 +409,52 @@ export function computeWorkItem(ref: Referential, input: WorkItemInput, options:
   const done = new Map<string, Earlier>();
   // Condition d'existence d'un besoin (« faconnage < 2 ») : jugée sur les données connues (réponse, devis,
   // hypothèse fixe) ; une donnée encore inconnue laisse le besoin exister, et il posera sa question.
+  // La valeur connue d'une variable de condition : une constante, une donnée donnée, une hypothèse fixe, ou une hypothèse
+  // CALCULÉE (« largeur de bobine » sur « Je ne sais pas » : 500 dès la zone 3) quand ses propres variables sont connues.
+  const connue = (ruleId: string, name: string, profondeur = 0): IntervalValue | null => {
+    if (name.startsWith("regle.")) {
+      const c = work.constants?.[name.slice("regle.".length)];
+      if (!c) throw new FormulaError(`Condition du besoin ${ruleId} : constante inconnue ${name}`);
+      const u = parseRefUnit(c.unit);
+      return point(new Decimal(c.value).times(u.factor), u.dim);
+    }
+    const def = work.params.find((p) => p.key === name);
+    if (!def) throw new FormulaError(`Condition du besoin ${ruleId} : variable inconnue ${name}`);
+    const factor = parseRefUnit(def.unit);
+    const given = input.params[name];
+    if (given) return point(new Decimal(given.value).times(parseRefUnit(given.unit).factor), factor.dim);
+    const d = defaultOf(def);
+    if (d?.value !== undefined) return point(new Decimal(d.value).times(factor.factor), factor.dim);
+    if (d?.formula && !d.whenGiven && profondeur < 3) {
+      const f = parseFormula(d.formula);
+      const vals = new Map<string, IntervalValue>();
+      for (const n of formulaVariables(f)) {
+        const v = connue(ruleId, n, profondeur + 1);
+        if (!v) return null;
+        vals.set(n, v);
+      }
+      try {
+        return evaluateInterval(f, (n) => vals.get(n)!);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
   const applies = (rule: NeedRule): boolean => {
     if (!rule.when) return true;
     const expr = parseFormula(rule.when);
     const values = new Map<string, IntervalValue>();
     for (const name of formulaVariables(expr)) {
-      // Une constante sourcée de l'ouvrage (« regle.rampant_max_bac ») : un seuil de la condition.
-      if (name.startsWith("regle.")) {
-        const c = work.constants?.[name.slice("regle.".length)];
-        if (!c) throw new FormulaError(`Condition du besoin ${rule.id} : constante inconnue ${name}`);
-        const u = parseRefUnit(c.unit);
-        values.set(name, point(new Decimal(c.value).times(u.factor), u.dim));
-        continue;
-      }
-      const def = work.params.find((p) => p.key === name);
-      if (!def) throw new FormulaError(`Condition du besoin ${rule.id} : variable inconnue ${name}`);
-      const factor = parseRefUnit(def.unit);
-      const given = input.params[name];
-      const raw = given ? given.value : defaultOf(def)?.value;
+      const v = connue(rule.id, name);
       // Donnée inconnue : toutes les valeurs restent possibles ; le besoin existe si la condition PEUT être vraie
       // (il posera alors sa question), et n'existe pas si elle est fausse quoi qu'il arrive.
-      if (raw === undefined) {
-        values.set(name, { lo: new Decimal(-Infinity), hi: new Decimal(Infinity), dim: factor.dim });
+      if (!v) {
+        const def = work.params.find((p) => p.key === name);
+        values.set(name, { lo: new Decimal(-Infinity), hi: new Decimal(Infinity), dim: parseRefUnit(def!.unit).dim });
         continue;
       }
-      values.set(name, point(new Decimal(raw).times(given ? parseRefUnit(given.unit).factor : factor.factor), factor.dim));
+      values.set(name, v);
     }
     const v = evaluateInterval(expr, (name) => values.get(name)!);
     return !v.hi.isZero();
@@ -428,14 +464,20 @@ export function computeWorkItem(ref: Referential, input: WorkItemInput, options:
   // §49.1 : vaut pour TOUS les tiroirs, tous les métiers ; seule la validation du référentiel voit tous les articles.
   const writtenSlot = (key: string): boolean => {
     const slot = work.slots.find((s) => s.key === key);
-    return !!slot && (input.mentioned.includes(slot.key) || slot.indissociable === true || (slot.formOf !== undefined && input.mentioned.includes(slot.formOf)));
+    return !!slot && (input.mentioned.includes(slot.key) || (slot.indissociable === true && !(input.suggestions && slot.suggested)) || (slot.formOf !== undefined && input.mentioned.includes(slot.formOf)));
   };
   const citedSlot = (key: string) => input.cited?.find((c) => c.slot === key && !input.mentioned.includes(key));
   // Consommables de pose (§49.1 point 4) : seulement sur le « oui » de l'artisan, et liés à une ligne écrite.
-  const consumables = input.params[CONSUMABLES_KEY]?.value ?? input.preferences?.params?.[CONSUMABLES_KEY];
+  // RÈGLE CHANGÉE (Greg, 18 novembre 2026) : sur le chemin de la lecture (étape « Suggestions »), plus de question
+  // oui / non et plus d'habitude : un consommable n'existe que coché (alors écrit). Seule une réponse « oui » déjà
+  // donnée sur un ancien chantier garde ses consommables. Avant : la question « je les ajoute à la liste ? ».
+  const consumables = input.suggestions ? (input.params[CONSUMABLES_KEY]?.value ?? "0") : (input.params[CONSUMABLES_KEY]?.value ?? input.preferences?.params?.[CONSUMABLES_KEY]);
   const consumableOf = (rule: NeedRule) => !writtenSlot(rule.slot) && isConsumableNeed(ref, work, rule);
   const everything = options.everyArticle === true || ref.writtenOnly === false;
   const written = (rule: NeedRule): boolean => {
+    // Un article qui n'existe que comme suggestion transversale (la sortie de ventilation, proposée sur toute couverture) ne
+    // sort que coché, même sur la fiche complète : il n'est l'accessoire d'aucun article écrit.
+    if (!writtenSlot(rule.slot) && work.slots.find((x) => x.key === rule.slot)?.suggested?.unlessWorks) return false;
     if (everything || writtenSlot(rule.slot)) return true;
     if (!isConsumableNeed(ref, work, rule)) return citedSlot(rule.slot) !== undefined;
     if (consumables !== undefined && Number(consumables) < 1) return false;
@@ -457,7 +499,7 @@ export function computeWorkItem(ref: Referential, input: WorkItemInput, options:
       const cited = consumable ? undefined : citedSlot(rule.slot);
       // Cité par la pose ou consommable accepté : il sort dans la liste (orange), jamais en simple suggestion.
       const listed = (cited && !everything) || consumable ? { origin: result.origin === "suggested" ? ("deduced" as const) : result.origin } : {};
-      return { ...result, ...listed, ...(cited && !everything ? { citedAs: cited.word } : {}), ...(consumable ? { consumable: true as const } : {}) };
+      return { ...result, ...listed, ...(cited && !everything ? { citedAs: cited.word } : {}), ...(consumable ? { consumable: true as const } : {}), ...(rule.aVerifier && !everything ? { aVerifier: rule.aVerifier } : {}) };
     });
   // La question qui débloque le plus de besoins demandés par le devis (à égalité : la première).
   const asked = needs.filter((n) => n.question && n.origin !== "suggested").map((n) => n.question!);
@@ -664,7 +706,7 @@ function computeNeed(
       if (o === "default") {
         const usual = slot.usual!;
         trace.push({ label: "Produit", value: product.shortLabel, unit: "", from: `Par défaut : ${usual.text}`, origin: "assumption", verified: true });
-        assume({ key: `product:${slot.key}`, label: slot.label, value: product.shortLabel, unit: "", note: usual.text });
+        assume({ key: `product:${slot.key}`, label: slot.label, value: product.shortLabel, unit: "", note: usual.text, ...(usual.sur ? { sur: true as const } : {}) });
       } else if (o === "declined") {
         // Pas d'hypothèse à re-poser : l'artisan a déjà dit qu'aucun modèle proposé ne convenait.
         trace.push({ label: "Produit", value: `${product.shortLabel} (modèle à préciser)`, unit: "", from: "Aucun des modèles proposés ne convient : le fournisseur propose le sien pour cette quantité", origin: "project", verified: true });
@@ -728,6 +770,19 @@ function computeNeed(
         const family = ref.families.find((f) => f.code === work.slots.find((s) => s.key === head)?.family);
         const def = family?.attributes.find((a) => a.key === attr);
         const fact = p?.attributes[attr];
+        // Banc du calcul (C08, 21 novembre 2026, « ardoises identiques à l'existant ») : le produit n'est pas dit et le calcul
+        // en a besoin par une règle dérivée (le pureau) : c'est UNE question (« quelle ardoise ? »), jamais une ligne « à
+        // chiffrer » sans la question qui la débloque.
+        if (!p) {
+          const headSlot = work.slots.find((s) => s.key === head);
+          const candidates = headSlot ? ref.products.filter((x) => x.family === headSlot.family) : [];
+          if (headSlot && candidates.length > 0 && !input.declined?.includes(headSlot.key)) {
+            throw new Stop({
+              status: "question",
+              question: { key: `product:${headSlot.key}`, kind: "choose_product", text: headSlot.ask ?? `Quel produit pour : ${headSlot.label.toLowerCase()} ?`, options: candidates.map((x) => ({ label: x.shortLabel, value: x.id })) },
+            });
+          }
+        }
         if (!p || !fact) {
           throw new Stop({
             status: "unknown",
@@ -767,7 +822,7 @@ function computeNeed(
           missing.push({
             key: name,
             label: def.label,
-            question: { key: `param:${name}`, kind: "param", text: def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) },
+            question: { key: `param:${name}`, kind: "param", text: (def.questionSelon && input.params[def.questionSelon.param] ? def.questionSelon.textes[input.params[def.questionSelon.param]!.value] : undefined) ?? def.question, unit: def.unit, ...(def.hint ? { hint: def.hint } : {}), ...(def.choices ? { options: def.choices } : {}), ...(def.named ? { named: true } : {}) },
           });
         }
         if (bounds) return { lo: bounds.min.lo, hi: bounds.max.hi, dim: expected.dim };
@@ -803,6 +858,14 @@ function computeNeed(
         origin: given.origin === "devis" ? "devis" : "project",
         verified: true,
       });
+      // « Je ne sais pas » à une donnée dont la valeur courante est une hypothèse (`inconnu.aVerifier`, Greg, 29 novembre
+      // 2026 : égout et coupes) : la ligne est calculée et reste « À vérifier » jusqu'à son « C'est bon ».
+      if (given.evidence === "Je ne sais pas" && def.inconnu?.aVerifier && read.value === def.inconnu.valeur) {
+        provisional = true;
+        const full = `${ref.id}/${work.id}/inconnu:${def.key}`;
+        const dit = displayed(def, read.value).shown ?? read.value;
+        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: `${def.label} : ${dit}, pris par défaut (tu ne savais pas)` });
+      }
       return point(value, unit.dim);
     };
     /** Hypothèse par défaut : une valeur fixe ou une formule, tracée et dite à l'artisan. */
@@ -817,7 +880,9 @@ function computeNeed(
       if (cached) return cached;
       let v: IntervalValue;
       // L'hypothèse suit une donnée du chantier quand celle-ci est donnée (les crochets du devis fixent le pureau).
-      const from = d.whenGiven && input.params[d.whenGiven.param] ? d.whenGiven : null;
+      // Une donnée que l'artisan choisit (`demandee`, Greg, 30 novembre 2026) et pas encore répondue : l'hypothèse l'attend
+      // (le pureau attend la taille des crochets), elle ne se rabat sur la règle qu'après « Je ne sais pas ».
+      const from = d.whenGiven && (input.params[d.whenGiven.param] || input.askInstead?.includes(d.whenGiven.param)) ? d.whenGiven : null;
       if (from) {
         v = evaluateInterval(parseFormula(from.formula), valueOf);
         if (!sameDim(v.dim, expected.dim)) throw new FormulaError(`L'hypothèse ${def.key} ne donne pas des ${def.unit}`);
@@ -832,8 +897,11 @@ function computeNeed(
       const value = isPoint(v) ? shown(v.lo) : `${shown(v.lo)} à ${shown(v.hi)}`;
       const prov = provenanceLine(d, sources);
       const note = from?.note ?? d.note;
-      trace.push({ label: def.label, value, unit: def.unit, ...displayed(def, d.value), ...(def.estimate ? { estimation: true } : {}), from: `Hypothèse${note ? ` : ${note}` : ""} (${prov.from})`, verified: prov.verified, ...(prov.url ? { url: prov.url } : {}), origin: "assumption" });
-      assume({ key: `param:${def.key}`, label: def.label, value: displayed(def, d.value).shown ?? value, unit: def.unit, ...(note ? { note } : {}), ...(def.choices ? { choices: def.choices } : {}), ...(def.named ? { named: true as const } : {}), ...(from ? { fromQuote: true as const } : !from && d.formula ? { computed: true as const } : {}) });
+      // Une valeur par défaut qui ne dit rien (« le devis n'en parle pas » : 0 m d'arêtier) n'est ni tracée ni dite en hypothèse.
+      if (!def.silentDefault) {
+        trace.push({ label: def.label, value, unit: def.unit, ...displayed(def, d.value), ...(def.estimate ? { estimation: true } : {}), from: `Hypothèse${note ? ` : ${note}` : ""} (${prov.from})`, verified: prov.verified, ...(prov.url ? { url: prov.url } : {}), origin: "assumption" });
+        assume({ key: `param:${def.key}`, label: def.label, value: displayed(def, d.value).shown ?? value, unit: def.unit, ...(note ? { note } : {}), ...(def.choices ? { choices: def.choices } : {}), ...(def.named ? { named: true as const } : {}), ...(def.neverAsk ? { shownOnly: true as const } : {}), ...(d.sur ? { sur: true as const } : {}), ...(from ? { fromQuote: true as const } : !from && d.formula ? { computed: true as const } : {}) });
+      }
       return v;
     }
     /**
@@ -921,15 +989,14 @@ function computeNeed(
       const what = (work.derived?.find((d) => d.key === variable)?.label ?? work.params.find((p) => p.key === variable)?.label ?? variable.replace(/_/g, " ")).toLowerCase();
       const publisher = sources.get(pts.source)?.publisher ?? "fabricant";
       const plage = `${what} ${fr(target, 0)} ${unit}, ${bound} pour ce format (${publisher})`;
-      const options = candidates.map((c, i) => ({ label: i === 0 ? `${c.p.shortLabel} (conseillé)` : c.p.shortLabel, value: c.p.id }));
+      // Greg, 28 novembre 2026 : « Aucun format inventé ; jamais de "conseillé" sans raison réelle », et « ne jamais redemander
+      // ce qui est déjà connu ». Les formats admis sont listés du plus proche au plus éloigné, sans étiquette.
+      const options = candidates.map((c) => ({ label: c.p.shortLabel, value: c.p.id }));
       if (fromQuote && current) {
-        // Le devis fait foi : calcul par la formule, dit comme estimation ; le voisin n'est qu'un conseil.
-        const conseil = candidates[0] ? ` Format conseillé : ${candidates[0].p.shortLabel}.` : "";
-        const texte = `${what.charAt(0).toUpperCase()}${what.slice(1)} ${fr(target, 0)} ${unit} hors table ${publisher} (${bound} pour ce format).${conseil}`;
+        // Le devis (ou l'artisan) fait foi : le format est gardé, calcul par la formule, dit comme estimation sous la flèche.
+        // Avant : une hypothèse à boutons « (devis) / (conseillé) », que l'écran posait comme une question « Ardoises ? ».
+        const texte = `${what.charAt(0).toUpperCase()}${what.slice(1)} ${fr(target, 0)} ${unit} hors table ${publisher} (${bound} pour ce format).`;
         trace.push({ label: "Estimation", value: texte, unit: "", from: `Format écrit sur le devis, gardé`, origin: "referential", estimation: true, verified: true, ...(provenanceLine(pts, sources).url ? { url: provenanceLine(pts, sources).url } : {}) });
-        if (options.length > 0) {
-          assume({ key: `product:${slotKey}`, label: slotDef.label, value: current.shortLabel, unit: "", note: `Recouvrement hors table ${publisher} pour ce format.${conseil}`, choices: [{ label: `${current.shortLabel} (devis)`, value: current.id }, ...options] });
-        }
         return;
       }
       const reason = `${name} non admis ici : ${plage}.`;
@@ -1002,7 +1069,10 @@ function computeNeed(
       // le rampant fait 5,5 m) n'est pas un manque : elle ne doit ni s'afficher « inconnue » ni devenir une question.
       const missingBefore = missing.length;
       const w = evaluateInterval(parseFormula(rule.when), valueOf);
-      if (!isPoint(w) && missing[0]) throw new Stop({ status: "question", question: missing[0].question });
+      // Sauf pour la ligne « en attente » (calcul de la quantité seule) d'un besoin dont la donnée indécise ne fait que son
+      // article (`precisionRequires`) : la ligne reste, orange, avec sa question (les crochets avant « Agrafe ou pointe ? »).
+      const articleSeul = options.quantityOnly === true && rule.ligneEnAttente === true && missing[0] !== undefined && (rule.precisionRequires ?? []).includes(missing[0].key);
+      if (!isPoint(w) && missing[0] && !articleSeul) throw new Stop({ status: "question", question: missing[0].question });
       missing.splice(missingBefore);
     }
     const raw = evaluateInterval(expr, valueOf);
@@ -1020,9 +1090,11 @@ function computeNeed(
           w.family === slot.family &&
           (w.product === undefined || w.product === product?.id) &&
           (w.workItem === undefined || w.workItem === work.id) &&
+          (w.slot === undefined || w.slot === slot.key) &&
+          (w.when === undefined || input.params[w.when.param]?.value === w.when.value) &&
           (w.verification.status === "verified" || options.acceptDraft),
       )
-      .sort((a, b) => Number(b.product !== undefined) * 2 + Number(b.workItem !== undefined) - (Number(a.product !== undefined) * 2 + Number(a.workItem !== undefined)))[0];
+      .sort((a, b) => Number(b.when !== undefined) * 8 + Number(b.product !== undefined) * 4 + Number(b.slot !== undefined) * 2 + Number(b.workItem !== undefined) - (Number(a.when !== undefined) * 8 + Number(a.product !== undefined) * 4 + Number(a.slot !== undefined) * 2 + Number(a.workItem !== undefined)))[0];
     let factor = new Decimal(1);
     if (companyRate !== undefined) {
       factor = new Decimal(companyRate).dividedBy(100).plus(1);
@@ -1059,6 +1131,16 @@ function computeNeed(
     if (!exact) {
       const decided = purchase && purchase.orderLo.equals(purchase.orderHi) && purchase.orderLo.isFinite();
       if (!decided) {
+        // L'ordre du comptoir (Greg, 30 novembre 2026 : « le format, le choix, puis la taille des crochets ») : quand ce qui
+        // manque est un choix de l'artisan (`demandee`), une caractéristique de l'article placée AVANT lui dans l'ouvrage se
+        // demande d'abord.
+        const premier = missing[0]!;
+        const rang = (k: string) => work.params.findIndex((x) => x.key === k);
+        if (work.params.find((x) => x.key === premier.key)?.demandee) {
+          for (const name of rule.precisionRequires ?? []) valueOf(name);
+          const avant = missing.filter((m) => rule.precisionRequires?.includes(m.key) && rang(m.key) >= 0 && rang(m.key) < rang(premier.key)).sort((a, b) => rang(a.key) - rang(b.key))[0];
+          if (avant) throw new Stop({ status: "question", question: avant.question });
+        }
         const q = missing[0]!.question;
         const impact =
           purchase && purchase.orderLo.isFinite() && purchase.orderHi.isFinite()
@@ -1102,7 +1184,15 @@ function computeNeed(
           // Une qualité écrite sous « Autre » (« Ardoise d'Angers ») : telle quelle.
           const written = input.params[name]?.text;
           if (written) return written;
+          // Une donnée inconnue (« Je ne sais pas », `inconnu`) ne s'écrit jamais « dév. 0 cm » : un « ? », que la phrase retire.
+          const defInconnu = work.params.find((x) => x.key === name)?.inconnu;
+          if (defInconnu && input.params[name]?.evidence === "Je ne sais pas" && input.params[name]?.value === defInconnu.valeur) return "?";
           const v = valueOf(name);
+          // « {nb_descentes|pluriel:descente:descentes} » : le nombre et son nom accordé (« 1 descente », « 2 descentes »).
+          if (unitSpec?.startsWith("pluriel:")) {
+            const [, one, many] = unitSpec.split(":");
+            return isPoint(v) && v.lo.isFinite() ? `${fr(v.lo)} ${v.lo.equals(1) ? one : many}` : `? ${many}`;
+          }
           // §49.2.5 : la donnée qui manque reste un « ? » dans la désignation (« dév. ? »), jamais une valeur devinée.
           if (blank && (!isPoint(v) || !v.lo.isFinite())) {
             if (!sentence) blanked.push(name);
@@ -1131,27 +1221,83 @@ function computeNeed(
     if (rule.estimate && !options.everyArticle && ref.writtenOnly !== false) toConfirm.push({ key: `estimation:${work.id}/${rule.id}`, text: rule.estimate, local: true, said: true });
     // Une précision s'écrit dès que SES valeurs sont connues et sûres (jamais une fourchette).
     // Une donnée inconnue sans effet sur la commande (le développé des feuilles) reste un « ? » dans la phrase (§49.2.5).
-    const precision = rule.precision ? render(rule.precision, unknownParams.length > 0, true) : undefined;
+    // Greg, 18 novembre 2026 : jamais « développé ? » dans une ligne ; la donnée qui manque se demande, elle ne s'écrit pas.
+    const precision = rule.precision ? render(rule.precision, unknownParams.length > 0, true)?.replace(/,\s*[^,;]*\s\?(?=\s*(?:;|$))/g, "") : undefined;
     const basis = rule.basis ? render(rule.basis, false, true) : undefined;
+    // La mesure d'un poste (sa donnée) : la valeur lue, répondue ou par défaut, pour la corriger d'un toucher.
+    const mesureDe = (cle: string | undefined): { mesure?: { valeur: string; unite: string }; modifie?: true } => {
+      if (!cle) return {};
+      const def = work.params.find((x) => x.key === cle);
+      const given = input.params[cle];
+      const valeur = given?.value ?? (input.askInstead?.includes(cle) ? undefined : def?.default?.value);
+      if (!def || valeur === undefined) return {};
+      return { mesure: { valeur, unite: given?.unit ?? def.unit }, ...(given?.origin === "artisan" ? { modifie: true as const } : {}) };
+    };
+    // Le détail du calcul (`postes`) : calculé seulement quand le besoin est exact ; leur somme doit faire le besoin.
+    const postes = (() => {
+      if (!exact) return undefined;
+      const out: NonNullable<NeedResult["postes"]> = [];
+      // Sans postes écrits dans la fiche : un seul poste, la précision de la ligne (le même affichage partout).
+      if (!rule.postes) {
+        const besoin = raw.lo.dividedBy(needUnit.factor);
+        out.push({ id: "calcul", texte: (precision ?? basis ?? rule.exclusions ?? rule.slot).replace(/\s*\+\s*[\d,]+\s*%\s*de marge\s*$/, ""), valeur: besoin.toDecimalPlaces(2).toFixed(), unite: rule.unit });
+        if (!factor.equals(1)) out.push({ id: "perte", texte: `Perte ${fr(factor.minus(1).times(100))} %`, valeur: besoin.times(factor.minus(1)).toDecimalPlaces(2).toFixed(), unite: rule.unit, perte: true });
+        return out;
+      }
+      let somme = new Decimal(0);
+      for (const p of rule.postes) {
+        const [tl, ml, al] = [trace.length, missing.length, assumptions.length];
+        try {
+          const v = evaluateInterval(parseFormula(p.formule), valueOf);
+          if (!isPoint(v)) return undefined;
+          const val = v.lo.dividedBy(needUnit.factor);
+          if (!p.info) somme = somme.plus(val);
+          // « {= formule} » dans un libellé : un petit calcul dit en chiffres (« {= nombre de longueurs - 1} longueurs »).
+          const libelle = p.libelle.replace(/\{=\s*([^}]+)\}/g, (_m, f: string) => {
+            const x = evaluateInterval(parseFormula(f), valueOf);
+            return isPoint(x) ? fr(x.lo) : "?";
+          });
+          if (!val.isZero()) out.push({ id: p.id, texte: (render(libelle, true, true) ?? libelle).replace(/\s+\?(?=\s|,|$)/g, ""), valeur: val.toDecimalPlaces(2).toFixed(), unite: rule.unit, ...(p.cle ? { cle: `param:${p.cle}@${input.workItemId}` } : {}), ...(p.info ? { info: true as const } : {}), ...mesureDe(p.cle) });
+        } catch {
+          return undefined;
+        } finally {
+          trace.splice(tl);
+          missing.splice(ml);
+          assumptions.splice(al);
+        }
+      }
+      if (somme.minus(raw.lo.dividedBy(needUnit.factor)).abs().greaterThan("0.01")) throw new FormulaError(`Les postes du besoin ${rule.id} ne font pas son total`);
+      if (!factor.equals(1)) out.push({ id: "perte", texte: `Perte ${fr(factor.minus(1).times(100))} %`, valeur: raw.lo.dividedBy(needUnit.factor).times(factor.minus(1)).toDecimalPlaces(2).toFixed(), unite: rule.unit, perte: true });
+      return out;
+    })();
     // Une désignation calculée (« Bobineau 500 × 17 m, 0,65 ») remplace le nom du produit générique.
     // Elle s'écrit dès que SES données sont connues (le développé inconnu ne change pas un bobineau de 500 mm).
-    const designation = rule.designation ? render(rule.designation, options.blankUnknown === true && options.quantityOnly === true) : undefined;
+    // Le développé dit deux fois (« Bande de rive dév. 25, …, dév. 25 cm ») : celui que le devis écrit dans la pièce reste seul.
+    const unDev = (d: string | undefined) => (d && (d.match(/\bd[ée]v(?:\.|elopp[ée]|\s*\d)/gi) ?? []).length > 1 ? d.replace(/,\s*dév\. [^,]*$/, "") : d);
+    const designation = rule.designation ? unDev(render(rule.designation, options.blankUnknown === true && options.quantityOnly === true)) : undefined;
     const withQuote = designation?.includes(DEVIS_MARK) ? designation : undefined;
     // Retour du fondateur (2026-10-12) : un article dont la désignation garde un « ? » n'est jamais vert ; il attend la même
     // question que l'ouvrage (le développé de la gouttière pour ses crochets), et une réponse règle toutes ses lignes.
     for (const name of blanked) if (!unknownParams.includes(name)) unknownParams.push(name);
+    // L'unité de vente d'une pièce dont la longueur est une donnée du chantier (« 2 tubes de 4 m », jamais « 2 pièces ») :
+    // dite seulement quand le compte est exact et que la longueur est connue.
+    const pieceUnit = !purchase && rule.pieceUnit && exact ? { one: render(rule.pieceUnit.one, true, true), many: render(rule.pieceUnit.many, true, true) } : null;
+    const enPieces = pieceUnit?.one && pieceUnit.many && !/\?/.test(`${pieceUnit.one}${pieceUnit.many}`) ? { order: { count: need.lo.toDecimalPlaces(6).ceil().toFixed(), unit: { one: pieceUnit.one, many: pieceUnit.many } }, approx: [] } : null;
     return {
       ...base,
       ...(designation !== undefined ? { label: withoutDevisMark(designation) } : {}),
       ...(withQuote ? { labelWithQuote: withQuote } : {}),
       ...(precision !== undefined ? { precision } : {}),
       ...(basis !== undefined ? { basis } : {}),
+      ...(postes ? { postes } : {}),
+      ...(rule.partage && exact ? { partage: need.lo.toDecimalPlaces(6).toFixed() } : {}),
       ...(unknownParams.length > 0 ? { unknownParams } : {}),
       status: "calculated",
       ...(exact
-        ? { quantity: { value: need.lo.toDecimalPlaces(2).toFixed(), unit: rule.unit } }
+        ? { quantity: { value: (rule.covers && input.params[rule.covers] ? new Decimal(input.params[rule.covers]!.value) : need.lo).toDecimalPlaces(2).toFixed(), unit: rule.unit } }
         : { quantityRange: { min: need.lo.toDecimalPlaces(2).toFixed(), max: need.hi.toDecimalPlaces(2).toFixed(), unit: rule.unit } }),
       ...(purchase ? { purchase: { order: { count: purchase.orderLo.toFixed(), unit: purchase.unit }, approx: purchase.approx } } : {}),
+      ...(enPieces ? { purchase: enPieces } : {}),
       ...(purchaseUnavailable ? { purchaseUnavailable } : {}),
       ...(purchaseMissing ? { missing: purchaseMissing } : {}),
       provisional,

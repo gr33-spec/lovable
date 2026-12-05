@@ -53,7 +53,8 @@ jobs:
   e2e:
     name: Parcours de bout en bout (téléphone + ordinateur)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Une seule passe depuis le 30 novembre 2026 (l'ancien regroupement par lots et sa passe sont supprimés).
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16

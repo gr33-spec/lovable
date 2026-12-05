@@ -58,6 +58,8 @@ export interface PurchaseItem {
   rules?: RuleToConfirm[];
   /** §47.3 : les règles encore à confirmer sur ce chantier : la ligne est orange, « Quantité à confirmer : … ». */
   toConfirm?: RuleToConfirm[];
+  /** Le détail du calcul sous la flèche, poste par poste (`NeedResult.postes`) ; jamais dans le PDF ni l'e-mail. */
+  postes?: NonNullable<OwnedNeed["postes"]>;
   /** §49.2.5 « Info manquante » : les questions dont la réponse manque à cette ligne (elle est orange, un tap ouvre la question). */
   waitsOn?: string[];
   /**
@@ -102,6 +104,11 @@ export interface PurchaseView {
   /** Ce qui attend l'artisan (une phrase, des boutons). */
   questions: Decision[];
   /**
+   * LIVRAISON (Greg, 30 novembre 2026) : la commune du chantier, demandée en DERNIER, une fois les questions du quantitatif
+   * terminées, pour tous les métiers. Hors des questions du quantitatif : elle ne bloque jamais l'envoi.
+   */
+  livraison?: Decision;
+  /**
    * §45.8 « On ajoute ? » : les consommables que le devis ne cite pas, avec une quantité déjà proposée (Oui / Non d'un
    * tap, quantité modifiable). Jamais plus de huit ; vide = le bloc n'apparaît pas. Un « Oui » les fait passer en fin
    * de « Fournitures à chiffrer » (groupe consommables) ; un « Non » les fait disparaître.
@@ -136,6 +143,9 @@ export interface ScreenRow {
   reason?: string;
   /** Lignes du devis d'où vient la ligne (le croquis, le devis lu). */
   lineIds: string[];
+  /** Greg, 7 novembre 2026 : la famille (le lot) de la ligne n'est pas sûre (aucun lot ne la citait, rangée au lot
+   * principal) ; l'écran dit « Famille à vérifier », seulement sur ces lignes. */
+  familleIncertaine?: boolean;
 }
 
 export interface ScreenGroup {
@@ -205,7 +215,11 @@ function supplyScreen(
     const waits = (item.waitsOn ?? []).map((k) => decisions.find((d) => d.question?.key === k || d.key === `engine:${k}` || d.key === k)).filter((d): d is Decision => !!d);
     // Une décision qui vise la ligne (doublon, article inconnu) la met orange, avec son geste (§49.1, §49.8).
     const lineDecision = decisionFor(item.lineIds);
-    const check = item.state === "to_confirm" || precise !== undefined || (item.waitsOn?.length ?? 0) > 0 || lineDecision !== undefined;
+    // Recette n° 2 du 14 novembre 2026 (B9) : une ligne écrite SANS quantité est orange « Quantité à préciser » tant que
+    // l'artisan ne l'a pas donnée (§49.2 : jamais verte sur une donnée qui manque) ; avant, elle était verte et partait à « 0 ».
+    const sansQuantite = item.kind === "direct" && !/[1-9]/.test(item.quantity ?? "");
+    const dejaOrange = item.state === "to_confirm" || precise !== undefined || (item.waitsOn?.length ?? 0) > 0 || lineDecision !== undefined;
+    const check = dejaOrange || sansQuantite;
     const decision = waits[0] ?? lineDecision ?? precise;
     // Une ligne déjà orange pour une donnée qui manque ne ressort pas une 2e fois pour son doute de lecture (§49.8).
     for (const d of [decision, precise, ...waits, item.state === "to_confirm" ? decisionFor(item.lineIds) : undefined]) if (d) used.add(d.key);
@@ -215,7 +229,7 @@ function supplyScreen(
       status: check ? "check" : "ok",
       itemKey: item.key,
       ...(decision ? { decisionKey: decision.key } : {}),
-      ...(item.waitsOn?.length && missing ? { reason: missing.text } : {}),
+      ...(item.waitsOn?.length && missing ? { reason: missing.text } : sansQuantite && !dejaOrange ? { reason: "Quantité à préciser" } : {}),
       lineIds: item.lineIds,
     });
   }
@@ -390,13 +404,16 @@ export function supplierTest(designation: string, unit: string | null): string |
  * de « fixation »), un consommable sorti sur le « oui » de l'artisan, une valeur par défaut du tiroir pas encore
  * confirmée (§49.2.5 : « la ligne qui en dépend reste orange tant qu'un défaut non confirmé la porte »).
  */
-/** Défauts affichés, jamais demandés (§49.4.3 : zone climatique, entraxe, taux de perte, pureau). */
-const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau"]);
+/** Défauts affichés, jamais demandés (§49.4.3 : zone climatique, entraxe, taux de perte, pureau ; situation exposée, lue à la commune). */
+const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation"]);
+export const DEFAUTS_AFFICHES: ReadonlySet<string> = SHOWN_ONLY;
 
 function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
   const out: RuleToConfirm[] = [];
   const cited = group.find((n) => n.citedAs)?.citedAs;
   if (cited) out.push({ key: `cite:${key}`, text: `Le devis parle de ${cited} sans les chiffrer : quantité calculée, à vérifier`, local: true, said: true });
+  const aVerifier = group.find((n) => n.aVerifier)?.aVerifier;
+  if (aVerifier) out.push({ key: `averifier:${key}`, text: aVerifier, local: true, said: true });
   if (group.some((n) => n.consumable)) out.push({ key: `consommable:${key}`, text: "Consommable ajouté sur ton oui : retire-le s'il ne sert pas", local: true, said: true });
   // Seulement les défauts que l'écran des questions annonce, réglables d'un tap (« Je pars sur ces valeurs ») ; la zone
   // climatique est un défaut affiché, jamais une question (§49.4.3).
@@ -404,10 +421,10 @@ function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
     ...new Map(
       group
         .flatMap((n) => n.assumptions)
-        .filter((a) => a.key.startsWith("param:") && !a.fromQuote && !a.computed && (a.choices?.length ?? 0) > 1 && !SHOWN_ONLY.has(a.key))
+        .filter((a) => a.key.startsWith("param:") && !a.fromQuote && !a.computed && !a.sur && (a.choices?.length ?? 0) > 1 && !SHOWN_ONLY.has(a.key) && !a.shownOnly)
         .map((a) => [a.key, a]),
     ).values(),
-  ];
+  ].sort((a, b) => a.key.localeCompare(b.key)); // toujours le même ordre : la même phrase sur chaque ligne qui les porte
   if (defaults.length > 0) {
     const said = defaults.map((a) => `${a.label.toLowerCase()} ${a.value}${a.unit && a.unit !== "u" && /\d/.test(a.value) ? `${a.unit === "°" ? "" : " "}${a.unit}` : ""}`).join(" ; ");
     out.push({ key: `defaut:${defaults.map((a) => `${a.key}=${a.value}`).join("&")}`, text: `Valeur par défaut à confirmer : ${said}`, local: true, said: true });
@@ -430,16 +447,9 @@ function aggregate(
     const key = named(n) ? `product:${n.label}` : `${n.workItemId ?? "?"}/${n.slot}`;
     groups.set(key, [...(groups.get(key) ?? []), n]);
   }
-  // §49.5 : deux lignes du devis ne fusionnent jamais. Le même article sorti par deux ouvrages écrits (les feuilles des
-  // bandes de rive, du faîtage et du porte-solin) reste une ligne par ouvrage, chacune avec sa précision.
-  // Retour du fondateur (2026-10-12, §49.9 : « une fourniture = une ligne, additionnée ») : un consommable (silicone, vis,
-  // pointes) n'est pas une ligne du devis ; le même, sorti par deux pièces, fait une seule ligne, besoins additionnés.
-  for (const [key, group] of [...groups]) {
-    const works = [...new Set(group.map((n) => n.workItemId ?? "?"))];
-    if (works.length < 2 || group.every((n) => consumables.has(n.family) || n.consumable)) continue;
-    groups.delete(key);
-    for (const w of works) groups.set(`${key}@${w}`, group.filter((n) => (n.workItemId ?? "?") === w));
-  }
+  // RÈGLE CHANGÉE (Greg, 17 novembre 2026, « droit au but ») : UNE SEULE LIGNE PAR ARTICLE IDENTIQUE, avec le total (toutes
+  // les feuilles de zinc réunies, comptées sur l'ensemble des pièces à plier). Avant (§49.5) : le même article sorti par
+  // deux ouvrages écrits restait une ligne par ouvrage, chacune avec sa précision. L'usage reste dans l'app (`usages`).
   const owner = (n: OwnedNeed) => ouvrages.filter((o) => o.needs.some((x) => x.needId === n.needId)).map((o) => o.lineId);
   const items: PurchaseItem[] = [];
   for (const [key, group] of groups) {
@@ -456,9 +466,13 @@ function aggregate(
       // pièces (« boîte de 200 »), le compte se refait sur le besoin additionné (108 vis = 1 boîte, pas 1 + 1).
       const contenance = /\bde (\d+)\b/.exec(orders[0].unit.one)?.[1];
       const pieces = group.length > 1 && contenance && quantities.every((q) => q && q.unit === "u") ? quantities.reduce((sum, q) => sum.plus(q!.value), new Decimal(0)) : null;
-      const count = pieces ? pieces.dividedBy(Number(contenance)).toDecimalPlaces(6).ceil() : orders.reduce((sum, o) => sum.plus(o!.count), new Decimal(0));
+      // Les parts de feuille (calculateur de feuilles, Greg, 22 novembre 2026) : additionnées, puis UN arrondi.
+      const parts = group.length > 1 && group.every((n) => n.partage !== undefined) ? group.reduce((sum, n) => sum.plus(n.partage!), new Decimal(0)) : null;
+      const count = parts ? parts.toDecimalPlaces(4).ceil() : pieces ? pieces.dividedBy(Number(contenance)).toDecimalPlaces(6).ceil() : orders.reduce((sum, o) => sum.plus(o!.count), new Decimal(0));
       quantity = unitText(count, orders[0].unit);
       order = { count: count.toFixed(), unit: count.equals(1) ? orders[0].unit.one : orders[0].unit.many };
+      // Un article vendu en boîtes dit aussi son nombre de pièces (« 8 boîtes de 500 (3 992 pièces) », Greg, 21 novembre 2026).
+      if (contenance && quantities.every((q) => q && q.unit === "u")) approx = unitText(quantities.reduce((sum, q) => sum.plus(q!.value), new Decimal(0)).ceil(), UNIT_LABEL.u ?? { one: "pièce", many: "pièces" });
       const approxUnits = group.map((n) => n.purchase?.approx[0] ?? null);
       if (approxUnits.every((a) => a && a.unit.many === approxUnits[0]!.unit.many)) {
         approx = `≈ ${unitText(approxUnits.reduce((sum, a) => sum.plus(a!.count), new Decimal(0)), approxUnits[0]!.unit)}`;
@@ -524,6 +538,7 @@ function aggregate(
       lineIds: [...new Set(group.flatMap(owner))],
       state: "ready",
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
+      ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       ...(() => {
         const rules = [...group.flatMap((n) => n.toConfirm ?? []), ...lineRules(key, group)].filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
         return rules.length > 0 ? { rules } : {};
@@ -647,7 +662,11 @@ export function purchaseView(
     const item = view.items.find((i) => i.kind === "line" && i.id === o.lineId);
     // Une ligne sans unité reste « indéterminée » jusqu'à ce que l'artisan la garde telle quelle (« C'est bon ») : alors elle part.
     const kept = o.role !== "undetermined" || item?.state === "verified";
-    if (!v || v.kind === "labor" || v.basis !== "purchase" || !kept || o.needs.length > 0) continue;
+    // Un article commandé tel qu'écrit qui compte aussi son ouvrage (« fenêtres de toit GGL MK04, avec raccords », 2 u) sort
+    // lui-même, en plus de ce que le calcul en tire (les raccords) : banc du calcul, C05 et C12, 21 novembre 2026.
+    const plannedLine = link.plan.lines.find((l) => l.ref === o.lineId);
+    const telQuEcrit = plannedLine?.status === "planned" && link.ref.workItems.find((w) => w.id === baseOf(plannedLine.workItemId))?.slots.find((x) => x.key === plannedLine.slot)?.orderedAsWritten === true;
+    if (!v || v.kind === "labor" || v.basis !== "purchase" || !kept || (o.needs.length > 0 && !telQuEcrit)) continue;
     const written = o.read.quantity ? writtenQuantity(o.read.quantity, o.read.unit) : null;
     // Le test du fournisseur (§40) : une mesure n'est jamais une commande.
     const refused = supplierTest(o.designation, o.read.unit);
@@ -696,11 +715,17 @@ export function purchaseView(
     // bande nommée, ni « Couverture zinc… » pour des voliges.
     const piece = link.plan.inputs.find((i) => i.workItemId === planned.workItemId)?.label;
     const base = piece ?? (slot.key === work!.slots[0]?.key ? shortWork(work!.label) : slot.label);
-    const name = [base, ...writtenData.filter((d) => !norm(base).includes(norm(d).split(" ")[0]!))].join(", ");
+    const name = [base, ...writtenData.filter((d) => !norm(base).includes(norm(d).split(" ")[0]!.replace(/\.$/, "")))].join(", ");
     const label = [name, ...chars.filter((c) => !norm(name).includes(norm(c)))].join(" ");
     // La quantité du devis telle quelle, sauf une mesure qui n'est pas une unité de commande (120 m² de tuiles) : la
     // ligne reste vide et la mesure se lit dans la précision (§49.3.3, jamais d'unité interdite).
-    const measure = /^(m2|m²)$/i.test((o.read.unit ?? "").trim()) && supplierTest(label, o.read.unit) !== null;
+    // Le nombre écrit compte des OUVRAGES, pas des articles (« 1 descente », dont la hauteur fait le nombre de tubes) : il
+    // n'est jamais montré comme un nombre de pièces ; il se lit dans la précision (banc du calcul, C08, 21 novembre 2026).
+    const compteDesOuvrages = work!.params.some((p) => p.fromLineQuantity && p.unit === "u" && p.forSlots?.includes(planned.slot));
+    // Une mesure (10 ml de faîtage) dont l'article se compte en pièces (des faîtières) n'est jamais une quantité à commander :
+    // elle se lit dans la précision tant que la réponse manque (banc du calcul, C10, 22 novembre 2026 ; « zéro ligne fausse »).
+    const enPieces = own.some((n) => work!.needs.find((r) => r.id === n.needId)?.unit === "u") && /^(m|ml|m2|m²)$/i.test((o.read.unit ?? "").trim());
+    const measure = compteDesOuvrages || enPieces || (/^(m2|m²)$/i.test((o.read.unit ?? "").trim()) && supplierTest(label, o.read.unit) !== null);
     const written = o.read.quantity && !measure ? writtenQuantity(o.read.quantity, o.read.unit) : null;
     const said = [o.read.quantity, o.read.unit === "m2" ? "m²" : o.read.unit].filter(Boolean).join(" ");
     toBuy.push({
@@ -917,7 +942,23 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
   // §45.9 : la croix de l'aperçu retire l'article de la liste (« retire:<clé> »).
   const kept = (item: PurchaseItem) => answers[`retire:${item.key}`] !== "oui";
   // Une suggestion (§45.8) se corrige d'un tap comme une ligne de la liste. Une ligne retirée quitte aussi l'écran.
-  const toBuy = purchase.toBuy.filter(kept).map(precised).map(countered).map(override);
+  // Une ligne « à chiffrer » dont l'artisan dit la quantité (« mets-moi 2 boîtes de pointes ») : elle part avec SA quantité et
+  // son propre nom (un article, jamais la ligne de l'ouvrage dont elle vient : « kind: computed » pour le document du négoce),
+  // « Dit par toi » (Greg, 29 novembre 2026 : « la ligne dit 204 m² à chiffrer, ça veut rien dire »). Avant : rien ne bougeait.
+  const chiffrees = new Map<string, { value: string; unit: string }>();
+  for (const q of purchase.toQuote) {
+    const a = answers[`quantite:${q.key}`];
+    if (a && typeof a === "object" && /^\d+(?:\.\d+)?$/.test(a.value) && Number(a.value) > 0) chiffrees.set(q.key, a);
+  }
+  const promues: PurchaseItem[] = purchase.toQuote
+    .filter((q) => chiffrees.has(q.key) && kept({ key: q.key } as PurchaseItem))
+    .map((q) => {
+      const a = chiffrees.get(q.key)!;
+      return { key: q.key, label: q.label, quantity: `${fr(new Decimal(a.value))} ${a.unit}`.trim(), order: { count: a.value, unit: a.unit }, approx: null, kind: "computed", needIds: [], lineIds: q.lineIds, state: "ready", assumptionKeys: [], edited: ["quantity"] };
+    });
+  // Faux couvreur r3-G1 : « enlève-moi les pointes » sur une ligne « à chiffrer » disait « fait » et la ligne restait.
+  const toQuote = purchase.toQuote.filter((q) => !chiffrees.has(q.key) && kept({ key: q.key } as PurchaseItem));
+  const toBuy = [...purchase.toBuy.filter(kept).map(precised).map(countered).map(override), ...promues];
   const present = new Set(toBuy.map((b) => b.key));
   const done = new Set([...[...answered.keys()].map((id) => `${PRECISE}${id}`), ...counterDone]);
   const questions = purchase.questions.filter((q) => !done.has(q.key) && !counterClosed.has(q.key));
@@ -925,6 +966,7 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
     .map((g) => ({
       ...g,
       rows: g.rows
+        .map((r): ScreenRow => (r.quoteKey && chiffrees.has(r.quoteKey) ? { key: `item:${r.quoteKey}`, status: "ok", itemKey: r.quoteKey, lineIds: r.lineIds } : r))
         .filter((r) => !r.itemKey || present.has(r.itemKey))
         .map((r): ScreenRow => {
           if (r.decisionKey && counterClosed.has(r.decisionKey)) {
@@ -944,8 +986,8 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
     .filter((g) => g.rows.length > 0);
   const rows = groups.flatMap((g) => g.rows);
   const screen = { groups, total: rows.length, toCheck: rows.filter((r) => r.status === "check").length };
-  const canValidate = sendable(toBuy, purchase.toQuote, questions);
-  return { ...purchase, toBuy, questions, canValidate, suggestions: purchase.suggestions.map(override), screen };
+  const canValidate = sendable(toBuy, toQuote, questions);
+  return { ...purchase, toBuy, toQuote, questions, canValidate, suggestions: purchase.suggestions.map(override), screen };
 }
 
 
@@ -1082,7 +1124,8 @@ export const RATIO = "ratio:";
  * bloquent à part (`applyRuleConfirmations`).
  */
 function sendable(toBuy: readonly PurchaseItem[], toQuote: readonly ToQuoteItem[], questions: readonly Decision[]): boolean {
-  return toBuy.length + toQuote.length > 0 && questions.every((q) => q.lineIds.length === 0 && !q.question) && toBuy.every((b) => b.state === "ready");
+  // La commune du chantier (Greg, 30 novembre 2026) ne bloque pas l'envoi : sans elle, l'hypothèse est dite sur la ligne.
+  return toBuy.length + toQuote.length > 0 && questions.every((q) => q.lineIds.length === 0 && (!q.question || q.question.key === "chantier:commune")) && toBuy.every((b) => b.state === "ready");
 }
 
 /** « Quantité à confirmer : colle 4 kg/m², pertes 10 % » (§47.3). */
@@ -1114,16 +1157,63 @@ export function ruleValidatedBy(companies: { screen: number; order: number }): b
  * corriger la quantité aussi (le chiffre de l'artisan remplace le calcul). Une règle confirmée par trois artisans
  * différents est VALIDÉE (`validated`) : elle sort verte partout. L'envoi attend que tout soit vert ou gris.
  */
+/** Une valeur par défaut confirmée une fois pour toutes (« confirme:param:pente=45 ») : les réponses la gardent. */
+export const CONFIRME = "confirme:";
+/** Les clés « confirme: » d'une ligne qu'on confirme : chacune de ses valeurs par défaut. */
+export function valeursConfirmees(item: PurchaseItem): string[] {
+  return (item.toConfirm ?? item.rules ?? []).filter((r) => r.key.startsWith("defaut:")).flatMap((r) => r.key.slice("defaut:".length).split("&")).map((a) => `${CONFIRME}${a}`);
+}
+
 export function applyRuleConfirmations(
   purchase: PurchaseView,
   answers: Record<string, string | { value: string; unit: string } | null>,
   validated: ReadonlySet<string> = new Set(),
 ): PurchaseView {
   const decisions: Decision[] = [];
+  const enAttente = (item: PurchaseItem) => (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && (r.local || !validated.has(r.key)));
+  // Faux couvreur r3-G2 (30 novembre 2026) : « Valeur par défaut à confirmer : … » revenait une fois par ligne qui la porte
+  // (ardoises, crochets à agrafe, crochets à pointe), avec la même phrase. Un « C'est bon » vaut pour toutes les lignes dont
+  // il ne reste QUE ces mêmes défauts à confirmer : jamais la même question deux fois.
+  // Les règles qui valent pour tout le chantier (une valeur par défaut, la zone supposée) : un « C'est bon » sur une ligne
+  // les confirme sur toutes les lignes qui ne portent qu'elles.
+  const globale = (r: RuleToConfirm) => r.key.startsWith("defaut:");
+  // Faux couvreur r4 (30 novembre 2026) : un « C'est bon » confirme CHAQUE valeur par défaut qu'il portait (la pente, le
+  // rampant), sur toutes les lignes ; une ligne ne redemande que ce qui reste (le diamètre du crochet). Une même mention « à
+  // vérifier » (les pattes coulissantes et fixes, tableau VMZINC) ne se confirme qu'une fois.
+  const PREFIXE = "Valeur par défaut à confirmer : ";
+  const atomes = (r: RuleToConfirm) => {
+    const cles = r.key.slice("defaut:".length).split("&");
+    const dits = r.text.startsWith(PREFIXE) ? r.text.slice(PREFIXE.length).split(" ; ") : [];
+    return cles.map((cle, i) => ({ cle, dit: dits.length === cles.length ? dits[i]! : cle }));
+  };
+  const confirmes = purchase.toBuy.filter((i) => `${RATIO}${i.key}` in answers).flatMap((i) => enAttente(i));
+  // Gardés valeur par valeur (« confirme:param:diametre_crochet=1 ») : une ligne qui change (30×22 devenu 32×22) ne fait pas
+  // redemander ce qui a déjà été confirmé (faux couvreur D46, 30 novembre 2026).
+  const atomesConfirmes = new Set([...confirmes.filter(globale).flatMap((r) => atomes(r).map((a) => a.cle)), ...Object.keys(answers).filter((k) => k.startsWith(CONFIRME)).map((k) => k.slice(CONFIRME.length))]);
+  const textesConfirmes = new Set(confirmes.filter((r) => !globale(r)).map((r) => r.text));
+  const reste = (pending: readonly RuleToConfirm[]): RuleToConfirm[] =>
+    pending.flatMap((r) => {
+      if (!globale(r)) return textesConfirmes.has(r.text) ? [] : [r];
+      const a = atomes(r).filter((x) => !atomesConfirmes.has(x.cle));
+      if (a.length === 0) return [];
+      return [{ ...r, key: `defaut:${a.map((x) => x.cle).join("&")}`, text: `${PREFIXE}${a.map((x) => x.dit).join(" ; ")}` }];
+    });
+  const dejaPosees = new Map<string, string>();
+  // Une ligne qui porte une confirmation déjà posée reste orange, rattachée à elle (un seul « C'est bon » les lève toutes).
+  const rattachees = new Map<string, string>();
   const toBuy = purchase.toBuy.map((item): PurchaseItem => {
     // §51.6, §49.4 : une ligne qui attend une réponse (« manque: ») se règle par sa question, jamais par un « C'est bon » en double.
-    const pending = (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && (r.local || !validated.has(r.key)));
-    if (pending.length === 0 || `${RATIO}${item.key}` in answers || item.edited?.includes("quantity")) return item;
+    if (`${RATIO}${item.key}` in answers || item.edited?.includes("quantity")) return item;
+    const pending = reste(enAttente(item));
+    if (pending.length === 0) return item;
+    // La même confirmation ne se pose qu'une fois à l'écran : son « C'est bon » vaut pour toutes les lignes qui la portent.
+    const memeTexte = pending.map((r) => r.text).sort().join("|");
+    const posee = dejaPosees.get(memeTexte);
+    if (posee) {
+      rattachees.set(item.key, posee);
+      return { ...item, toConfirm: pending };
+    }
+    dejaPosees.set(memeTexte, `${RATIO}${item.key}`);
     decisions.push({
       key: `${RATIO}${item.key}`,
       state: "to_confirm",
@@ -1137,6 +1227,10 @@ export function applyRuleConfirmations(
   });
   if (decisions.length === 0) return { ...purchase, toBuy };
   const byItem = new Map(decisions.map((d) => [d.key.slice(RATIO.length), d]));
+  for (const [itemKey, decisionKey] of rattachees) {
+    const d = decisions.find((x) => x.key === decisionKey);
+    if (d) byItem.set(itemKey, d);
+  }
   const groups = purchase.screen.groups.map((g) => ({
     ...g,
     rows: g.rows.map((r): ScreenRow => {

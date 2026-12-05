@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { TradePicker } from "@/components/trade-picker";
 import { Button, ErrorNotice, Field, PageTitle } from "@/components/ui";
-import { api, ApiError, newActionKey } from "@/lib/api";
+import { api, ApiError, getActiveCompanyId, newActionKey, setActiveCompanyId } from "@/lib/api";
+import { suivreInvitationGardee } from "@/lib/invitation-gardee";
 import { SessionGate } from "@/lib/session";
 
 /** Compte sans entreprise (cas rare : l'inscription crée déjà l'entreprise). */
@@ -20,11 +21,17 @@ function CompanyForm() {
     setPending(true);
     setError(null);
     try {
-      await api("/v1/companies", {
+      const c = await api<{ id: string }>("/v1/companies", {
         method: "POST",
         body: { name: String(new FormData(event.currentTarget).get("company")), trades },
         idempotencyKey: key.current,
       });
+      // Le parrainage (Greg, 29 novembre 2026) : le code d'un lien d'invitation cliqué dans les 30 jours, pour une première
+      // entreprise seulement (une entreprise de plus ne change pas celle qui est ouverte).
+      if (!getActiveCompanyId()) {
+        setActiveCompanyId(c.id);
+        await suivreInvitationGardee();
+      }
       router.replace("/");
     } catch (e) {
       setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));

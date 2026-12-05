@@ -1,4 +1,4 @@
-import { LOTS_KEY, lotsRetenus, METIER_NAMES, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
+import { DOUTE_EN_ATTENTE, FIL_DE_LA_CONVERSATION, LOTS_KEY, lotsRetenus, METIER_NAMES, ROOFING_REFERENTIAL, ratiosEnValidationDuDevis, toConfirmText, type Assumption, type TraceLine } from "@baticlair/domain";
 import type { ReviewedTakeoff } from "../../takeoff/index.js";
 
 /**
@@ -93,6 +93,8 @@ export function quantitatifView(
       ouvrage: groupOf.get(b.key) ?? null,
       origine: b.kind === "computed" ? "calcul" : "devis",
       a_confirmer: b.state === "to_confirm" || Boolean(b.toConfirm?.length),
+      /** Une règle « à vérifier » que Greg n'a pas encore validée (les pattes du joint debout) : dite même après « C'est bon ». */
+      a_verifier: Boolean(b.toConfirm?.length) || (b.rules ?? []).some((r) => /à vérifier|tu ne savais pas/i.test(r.text)),
       /** §47.3 : calculée avec une règle « à vérifier » : « Quantité à confirmer : colle 4 kg/m² » ; « C'est bon » la passe au vert. */
       ...(b.toConfirm?.length ? { raison: toConfirmText(b.toConfirm) } : {}),
       // Le prix d'une ligne de devis est celui de l'ouvrage (85 €/m² de couverture), pas d'un article calculé.
@@ -142,7 +144,11 @@ export function quantitatifView(
     /** Les lignes du devis telles que reçues (prix compris), pour que le partenaire retrouve les siennes. */
     devis: takeoff.lines.map((l) => ({ id: l.id, libelle: l.designation, quantite: l.quantityRaw, unite: l.unitRaw, ...(l.priceRaw ? { prix: l.priceRaw } : {}) })),
     questions,
+    /** Livraison (Greg, 30 novembre 2026) : la commune du chantier, demandée en dernier, après les questions ; jamais bloquante. */
+    livraison: purchase.livraison?.question ? { id: purchase.livraison.key, texte: purchase.livraison.question.text, saisie_libre: true } : null,
     /** §51 : la fiche de chantier, chaque donnée avec son origine (devis, deduite, reponse, manquante) et sa preuve ou sa règle. */
+    /** Les habitudes appliquées sans question (« Épaisseur du zinc : 0,65 mm, comme d'habitude »), modifiables d'un toucher. */
+    habitudes: (reviewed.habits ?? []).map((h) => ({ id: h.key, texte: `${h.nom} : ${h.options.find((o) => o.value === h.value)?.label ?? h.value}, comme d'habitude` })),
     fiche: reviewed.fiche.donnees.map((d) => ({ cle: d.cle, libelle: d.libelle, valeur: d.valeur, origine: d.origine, regle: d.regle ?? null, preuve: d.preuve ?? null })),
     lignes,
     a_chiffrer: purchase.toQuote.map((q) => ({ id: q.key, libelle: q.label, mesure: q.measure, raison: q.reason })),
@@ -150,5 +156,34 @@ export function quantitatifView(
     peut_partir: purchase.canValidate,
     /** L'artisan a validé la liste : elle peut partir en demande de prix. */
     valide: takeoff.status === "validated",
+    /**
+     * Le doute de la fiche chantier en attente (Greg, 29 novembre 2026) : la question du contrôle avant l'envoi, ou « en plus,
+     * ou à la place ? ». Ses boutons se touchent comme les autres questions ; chacun repart par `dire` (son libellé).
+     */
+    doute: douteDeLaVue(takeoff.answers[DOUTE_EN_ATTENTE]),
+    /** La dernière réponse du cerveau de Mobiiz (Greg, 29 novembre 2026), pour l'écran qui s'ouvre après une dictée. */
+    message_mobiiz: dernierMessageDeMobiiz(takeoff.answers[FIL_DE_LA_CONVERSATION]),
   };
+}
+
+function dernierMessageDeMobiiz(brut: unknown): string | null {
+  if (typeof brut !== "string") return null;
+  try {
+    const fil = JSON.parse(brut) as { de?: unknown; texte?: unknown }[];
+    const m = Array.isArray(fil) ? [...fil].reverse().find((x) => x?.de === "mobiiz" && typeof x.texte === "string") : undefined;
+    return (m?.texte as string | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function douteDeLaVue(brut: unknown): { question: string; boutons: string[]; cerveau: boolean } | null {
+  if (typeof brut !== "string") return null;
+  try {
+    const d = JSON.parse(brut) as { question?: unknown; boutons?: { label?: unknown }[]; cerveau?: unknown };
+    if (typeof d.question !== "string") return null;
+    return { question: d.question, boutons: (d.boutons ?? []).map((b) => (typeof b.label === "string" ? b.label : "")).filter(Boolean), cerveau: d.cerveau === true };
+  } catch {
+    return null;
+  }
 }

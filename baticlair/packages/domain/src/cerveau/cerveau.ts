@@ -1,0 +1,561 @@
+import { z } from "zod";
+import type { Referential } from "../referential/model.js";
+import type { EngineAnswer } from "../trust/artisan-view.js";
+import type { PurchaseView } from "../trust/purchase-view.js";
+import { normalizeText } from "../trades/trade-profile.js";
+import { SOCLE_ARTISAN } from "../ia/prompts/socle.js";
+import { BLOC_COUVERTURE } from "../ia/prompts/couverture.js";
+import { BLOC_ZINGUERIE } from "../ia/prompts/zinguerie.js";
+import {
+  appliquerALaFiche,
+  DOUTE_EN_ATTENTE,
+  phraseDeCompris,
+  validerModifications,
+  vueDeLaFiche,
+  type DouteDeFiche,
+  type EcranDeLaFiche,
+  type FicheDeChantier,
+  type Modification,
+  type VueDeFiche,
+} from "../fiche-chantier/fiche-de-chantier.js";
+
+/**
+ * LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026 : « Si je dis la même chose à Claude dans une conversation, il fait mieux que
+ * Mobiiz. Ce n'est pas normal. »). « L'IA comprend, le moteur calcule, le code vérifie. »
+ *
+ * À chaque message de l'artisan, l'IA reçoit la conversation, la fiche chantier, la liste calculée, les questions du moteur
+ * et le vocabulaire du métier ; elle n'agit QUE par ses outils. Ce module définit ces outils, les exécute sur la fiche (le
+ * calcul est fourni par l'appelant : le moteur seul, ou le serveur) et tient les garde-fous du code :
+ *  - une phrase de l'artisan n'entre jamais en ligne (`estUnePhrase`, dans `validerModifications`) ;
+ *  - une question sur une donnée déjà dans la fiche est refusée, avec sa valeur rendue à l'IA ;
+ *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
+ *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
+ */
+export const CERVEAU_PROMPT = { id: "cerveau", version: 9 } as const;
+/** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
+export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
+
+/** Les outils, tels que le modèle les voit (schéma JSON). Leur ordre ne change jamais : le cache du prompt en dépend. */
+export const OUTILS_CERVEAU = [
+  {
+    name: "modifier_fiche",
+    description:
+      "Change la fiche chantier. Seul moyen de changer la liste : le moteur la recalcule ensuite en entier depuis la fiche. Chaque modification est relue par le code ; une modification refusée revient avec sa raison.",
+    input_schema: {
+      type: "object",
+      properties: {
+        modifications: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              type: {
+                type: "string",
+                enum: ["ajouter", "element", "donnee", "mesure", "mots", "retirer", "quantite_article", "retirer_article", "remettre_article"],
+                description:
+                  "ajouter : ce que l'artisan dit de son chantier, remis au propre comme au comptoir (`texte`), rangé par le lecteur de dictée de Mobiiz (le chemin le plus sûr) ; element : un ouvrage ou un article précis que `ajouter` n'a pas rangé (mots du comptoir, sans phrase) ; donnee : une donnée de la fiche (clé donnée dans le dossier) ; mesure : la mesure d'un élément ; mots : les mots d'un élément (autre format, autre modèle) ; retirer : un élément ; quantite_article : la quantité dite pour un article calculé ; retirer_article / remettre_article : un article calculé.",
+              },
+              texte: { type: "string", description: "ajouter : la phrase remise au propre, avec ses quantités (« 54 m² d'ardoise 32x22, gouttière bandeau de 25 sur 12 m avec crochets, 2 chatières »)." },
+              mots: { type: "string", description: "element : les mots du comptoir, corrigés (« couverture zinc joint debout », « ardoise 32x22 »). mots : les nouveaux mots de l'élément." },
+              quantite: { type: "string", description: "Le nombre dit (« 54 », « 17 »). Vide si l'artisan ne l'a pas dit." },
+              unite: { type: "string", description: "m², ml, u, ou l'unité de la donnée." },
+              element: { type: "string", description: "L'identifiant d'un élément de la fiche ([voix:1], [ia1:1]…)." },
+              cle: { type: "string", description: "donnee : la clé de la donnée (« param:pente »)." },
+              valeur: { type: "string", description: "donnee : la VALEUR d'un bouton (pas son libellé), ou le nombre dit, ou les mots d'une qualité qui se nomme." },
+              article: { type: "string", description: "La clé d'un article calculé de la liste." },
+            },
+            required: ["type"],
+          },
+        },
+      },
+      required: ["modifications"],
+    },
+  },
+  {
+    name: "calculer",
+    description: "Le moteur recalcule toute la liste depuis la fiche et la rend : les lignes, les questions qu'il lui reste à poser, les hypothèses prises par défaut.",
+    input_schema: { type: "object", properties: {}, required: [] },
+  },
+  {
+    name: "repondre_question",
+    description:
+      "Répond à une question ouverte du moteur quand l'artisan a DÉJÀ donné la réponse dans la conversation (jamais une réponse devinée). `question` = son identifiant ; `valeur` = la valeur d'un de ses boutons, ou le nombre dit.",
+    input_schema: {
+      type: "object",
+      properties: { question: { type: "string" }, valeur: { type: "string" }, unite: { type: "string" } },
+      required: ["question", "valeur"],
+    },
+  },
+  {
+    name: "ouvrage_inconnu",
+    description:
+      "Pour un ouvrage que le moteur ne sait pas calculer (verrière, cheminée en pierre…) : propose des articles avec des quantités raisonnées par ton métier. Chaque ligne part « À vérifier », avec ton calcul expliqué, jusqu'au « C'est bon » de l'artisan. Jamais pour un ouvrage que le moteur connaît.",
+    input_schema: {
+      type: "object",
+      properties: {
+        nom: { type: "string", description: "L'ouvrage (« abergement de cheminée en pierre »)." },
+        articles: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              libelle: { type: "string", description: "L'article, comme au comptoir." },
+              quantite: { type: "string" },
+              unite: { type: "string", description: "L'unité de VENTE (pièces, rouleaux, sacs, ml…), jamais « lot » ni « forfait » ; des pièces jamais en m²." },
+              calcul: { type: "string", description: "Le calcul en une phrase (« 2 cheminées × 1 couronnement »)." },
+            },
+            required: ["libelle", "quantite", "unite", "calcul"],
+          },
+        },
+      },
+      required: ["nom", "articles"],
+    },
+  },
+  {
+    name: "poser_question",
+    description:
+      "UNE question à l'artisan, quand il y a un vrai doute que ni la fiche ni le moteur ne règlent (« 17 m : la longueur du rampant, ou la largeur du toit ? »). Avec des boutons quand c'est possible ; il peut toujours répondre en mots. Jamais une question du moteur (l'écran la pose), jamais une donnée déjà dans la fiche. Après elle, ta réponse finit le tour.",
+    input_schema: {
+      type: "object",
+      properties: {
+        question: { type: "string" },
+        boutons: { type: "array", items: { type: "string" }, description: "2 à 4 réponses courtes ; vide pour une réponse en mots." },
+        donnee: { type: "string", description: "La clé de la donnée de la fiche que la question cherche, ou l'identifiant de l'élément dont elle cherche la mesure ; vide sinon." },
+      },
+      required: ["question", "boutons"],
+    },
+  },
+  {
+    name: "expliquer",
+    description: "Le détail du calcul d'une ligne de la liste (quand l'artisan demande « pourquoi autant ? »). `article` = la clé de l'article.",
+    input_schema: { type: "object", properties: { article: { type: "string" } }, required: ["article"] },
+  },
+] as const;
+
+export type NomOutilCerveau = (typeof OUTILS_CERVEAU)[number]["name"];
+
+const texte = z.string().max(400).optional().nullable();
+const entreeModifier = z.object({
+  modifications: z
+    .array(z.object({ type: z.string().max(40), texte, mots: texte, quantite: texte, unite: texte, element: texte, cle: texte, valeur: texte, article: texte }))
+    .max(12),
+});
+const entreeRepondre = z.object({ question: z.string().max(200), valeur: z.string().max(200), unite: texte });
+const entreeInconnu = z.object({ nom: z.string().max(200), articles: z.array(z.object({ libelle: z.string().max(200), quantite: z.string().max(20), unite: z.string().max(30), calcul: z.string().max(400) })).min(1).max(12) });
+const entreeQuestion = z.object({ question: z.string().min(3).max(300), boutons: z.array(z.string().max(80)).max(4), donnee: texte });
+const entreeExpliquer = z.object({ article: z.string().max(300) });
+
+/** Ce que le calcul rend au cerveau : la liste, les questions du moteur, les hypothèses. */
+export type CalculDeLaFiche = (fiche: FicheDeChantier) => EcranDeLaFiche & { purchase: PurchaseView };
+
+/** L'état d'un tour : la fiche (qui change au fil des outils) et ce qui a été fait. */
+export interface TourDuCerveau {
+  fiche: FicheDeChantier;
+  modifications: Modification[];
+  refus: string[];
+  question: DouteDeFiche | null;
+  /** Le tour a demandé un calcul, ou la fiche a changé (la liste se recalcule à la fin). */
+  recalcul: boolean;
+  /** Le tour a expliqué un article (outil « expliquer ») : sa réponse peut citer les étapes du calcul. */
+  explique?: boolean;
+}
+
+export function nouveauTour(fiche: FicheDeChantier): TourDuCerveau {
+  return { fiche, modifications: [], refus: [], question: null, recalcul: false };
+}
+
+const n = (t: string) => normalizeText(t);
+const u = (x: string | null) => (x === "ml" ? "m" : x === "m2" ? "m²" : (x ?? ""));
+
+/** Les questions du moteur encore ouvertes, avec leurs boutons (l'écran les pose une à une). */
+export function questionsDuMoteur(purchase: PurchaseView): { id: string; texte: string; boutons: { label: string; valeur: string }[]; unite: string | null }[] {
+  return [...purchase.questions, ...(purchase.livraison ? [purchase.livraison] : [])]
+    .filter((q) => q.question)
+    .map((q) => ({ id: q.question!.key, texte: q.question!.text, boutons: (q.question!.options ?? []).map((o) => ({ label: o.label, valeur: o.value })), unite: q.question!.unit && q.question!.unit !== "u" ? q.question!.unit : null }));
+}
+
+/** La liste, lisible par le cerveau : chaque article avec sa clé, sa quantité, son état et ce qui lui manque. */
+export function listePourLeCerveau(purchase: PurchaseView): string {
+  const lignes = purchase.toBuy.map((b) => {
+    const etat = b.waitsOn?.length ? "attend une réponse" : b.state === "to_confirm" ? "à vérifier" : "prête";
+    const raison = b.rules?.length ? ` (${b.rules.map((r) => r.text).join(" ; ")})` : "";
+    return `- ${b.key} · ${b.label} · ${b.quantity ?? "quantité à établir"} · ${etat}${raison}`;
+  });
+  const aChiffrer = purchase.toQuote.map((q) => `- ${q.key} · ${q.label} · ${q.measure || "sans mesure"} · à chiffrer (${q.reason})`);
+  return [...lignes, ...aChiffrer].join("\n") || "(liste vide)";
+}
+
+/** Le dossier d'un tour : ce que le modèle sait de la fiche, de la liste et du moteur, à cet instant. */
+export function dossierDuCerveau(ref: Referential, vue: VueDeFiche, purchase: PurchaseView): string {
+  // La mesure que l'ouvrage attend du devis ou de l'artisan (sans elle, le moteur ne calcule rien et ne demande rien).
+  const attendue = (ouvrage: string | null) => {
+    const p = ref.workItems.find((w) => w.id === ouvrage)?.params.find((x) => x.fromLineQuantity);
+    return p ? (p.unit === "m2" ? "une surface en m²" : p.unit === "m" ? "une longueur en ml" : "un nombre de pièces") : null;
+  };
+  const donnees = vue.donnees.map(
+    (d) =>
+      `- ${d.cle} · ${d.libelle} · ${d.valeur ?? "inconnue"}${d.origine === "dite" ? " (DÉJÀ DITE : ne la redemande jamais)" : d.origine === "hypothese" ? " (valeur courante, modifiable)" : ""}${d.unite !== "u" ? ` · unité ${d.unite}` : ""}${d.choix.length ? ` · boutons ${d.choix.map((c) => `${c.value}=${c.label}`).join(" / ")}` : ""}${d.libre ? " · se nomme aussi en mots" : ""}`,
+  );
+  const moteur = questionsDuMoteur(purchase).map((q) => `- ${q.id} · ${q.texte}${q.boutons.length ? ` · boutons ${q.boutons.map((b) => `${b.valeur}=${b.label}`).join(" / ")}` : ""}${q.unite ? ` · unité ${q.unite}` : ""}`);
+  return [
+    "ÉLÉMENTS DE LA FICHE (identifiant · mots · mesure · ouvrage du moteur) :",
+    ...(vue.elements.length
+      ? vue.elements.map((e) => {
+          const a = attendue(e.ouvrage);
+          const mesure = e.quantite ? ` · ${e.quantite.replace(".", ",")} ${u(e.unite)}` : a ? ` · SANS MESURE : le moteur attend ${a} (sans elle, rien n'est calculé ; demande-la si l'artisan ne l'a pas dite clairement)` : " · sans mesure";
+          return `- [${e.id}] ${e.mots}${mesure}${e.nomOuvrage ? ` · ${e.nomOuvrage}` : " · aucun ouvrage du moteur (repris tel quel)"}`;
+        })
+      : ["(aucun)"]),
+    "",
+    "DONNÉES DE LA FICHE (clé · nom · valeur) :",
+    ...(donnees.length ? donnees : ["(aucune)"]),
+    "",
+    "LISTE CALCULÉE PAR LE MOTEUR (clé · article · quantité · état) :",
+    listePourLeCerveau(purchase),
+    "",
+    "QUESTIONS DU MOTEUR ENCORE OUVERTES (l'écran les pose une à une, avec leurs boutons ; ne les pose pas toi-même) :",
+    ...(moteur.length ? moteur : ["(aucune)"]),
+  ].join("\n");
+}
+
+/** Le fil de la conversation, gardé dans la fiche (`conversation:fil`) : les derniers messages, pour le tour suivant. */
+export const FIL_DE_LA_CONVERSATION = "conversation:fil";
+export type MessageDuFil = { de: "artisan" | "mobiiz" | "ecran"; texte: string };
+
+export function filDeLaConversation(donnees: Readonly<Record<string, EngineAnswer>>): MessageDuFil[] {
+  const brut = donnees[FIL_DE_LA_CONVERSATION];
+  if (typeof brut !== "string") return [];
+  try {
+    const fil = JSON.parse(brut) as MessageDuFil[];
+    return Array.isArray(fil) ? fil.filter((m) => typeof m?.texte === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Le fil, plus le message du tour et la réponse : les 16 derniers messages. */
+export function filApres(fil: readonly MessageDuFil[], phrase: string, reponse: string): string {
+  return JSON.stringify([...fil, { de: "artisan", texte: phrase }, { de: "mobiiz", texte: reponse }].slice(-16).map((m) => ({ ...m, texte: m.texte.slice(0, 600) })));
+}
+
+/** Le message que reçoit le modèle pour son tour : la conversation, sa question en attente, le dossier, la phrase. */
+export function messageDuCerveau(fil: readonly MessageDuFil[], doute: DouteDeFiche | null, dossier: string, phrase: string): string {
+  return [
+    "CONVERSATION JUSQU'ICI :",
+    ...(fil.length ? fil.map((m) => `${m.de === "artisan" ? "ARTISAN" : m.de === "mobiiz" ? "MOBIIZ" : "ÉCRAN (bouton touché)"} : ${m.texte}`) : ["(début de la conversation)"]),
+    ...(doute ? ["", `TA QUESTION EN ATTENTE : « ${doute.question} »${doute.boutons.length ? ` (boutons : ${doute.boutons.map((b) => b.label).join(" / ")})` : ""}. Le message de l'artisan y répond peut-être.`] : []),
+    "",
+    dossier,
+    "",
+    `L'ARTISAN DIT MAINTENANT : « ${phrase.slice(0, 1500)} »`,
+  ].join("\n");
+}
+
+/** La consigne du cerveau (mise en cache : elle ne change qu'avec sa version). */
+export const CERVEAU_SYSTEME = [
+  SOCLE_ARTISAN,
+  "Tu es le cerveau de Mobiiz : tu comprends l'artisan comme un collègue de comptoir qui connaît le métier par cœur, et tu tiens sa FICHE CHANTIER. La liste de matériaux est calculée par le MOTEUR de Mobiiz depuis la fiche : tu ne l'écris jamais toi-même, tu n'agis que par tes outils.",
+  "",
+  "À chaque message :",
+  "1. Comprends ce qu'il dit. Corrige la dictée par le contexte : « juin debout » = joint debout, « zingue » = zinc, « châtia » = chatière, « habergement » = abergement, « fêtage » = faîtage, « litos » = liteaux, « vélusse » = Velux. Ignore les hésitations (« euh », « pardon », « coup », « voilà », « bon »).",
+  "2. Mets la fiche à jour avec `modifier_fiche` : ce qu'il dit de son chantier → `ajouter`, avec sa phrase remise au propre comme au comptoir, toutes ses quantités comprises (« 54 m² d'ardoise 32x22, pente 30°, gouttière bandeau de 25 sur 12 m avec les crochets, 2 chatières ») : le lecteur de dictée la range ; vérifie ensuite avec `calculer` que chaque chose dite y est, sinon complète avec `element` (les mots du comptoir, jamais sa phrase, et la mesure dite) ; une donnée (pente, rampant, zone, format, qualité) → `donnee` avec la clé du dossier ; une correction (« finalement », « en fait », « je me suis trompé », « X pas Y ») → change la valeur existante, jamais un élément de plus ; un retrait → `retirer`.",
+  "3. Si l'artisan a déjà donné la réponse à une question ouverte du moteur, réponds-y avec `repondre_question`. Seulement avec ce qu'il a dit : jamais une réponse que tu devines à sa place (le façonnage, le type de crochet) ; l'écran la lui demandera.",
+  "4. Puis `calculer`, pour voir la liste et ce qu'il reste à demander.",
+  "5. Pour un ouvrage que le moteur ne connaît pas (il n'a aucun ouvrage du moteur dans la fiche), `ouvrage_inconnu` : des articles et des quantités raisonnées par ton métier, chacun avec son calcul ; ils partent « À vérifier ».",
+  "6. S'il reste un vrai doute que le moteur ne pose pas (17 m : longueur ou largeur ? 20 m² de plus : en plus ou à la place ?), `poser_question` : UNE question, sur UN seul sujet (jamais « … ou … , et … ? »), la plus utile, avec des boutons. La suivante attendra sa réponse.",
+  "",
+  "Règles absolues (le code les vérifie et refuse ce qui ne les suit pas) :",
+  "- Les identifiants d'éléments s'écrivent sans crochets (« ia1:1 », « voix:2 »). Une modification refusée revient avec sa raison : corrige-la, ne la renvoie pas telle quelle.",
+  "- Une phrase de l'artisan ne devient jamais une ligne. Un élément, ce sont des mots de comptoir : « couverture zinc joint debout », « ardoise 32x22 », « gouttière demi-ronde zinc dév. 33 ».",
+  "- Une donnée marquée DÉJÀ DITE, ou la mesure déjà donnée d'un élément, ne se redemande jamais. Une valeur courante qui convient (crochets de 13 cm à 45°) se prend sans question : la liste la dit et l'artisan la change d'un toucher.",
+  "- N'invente rien : ni quantité, ni dimension, ni qualité, ni marque. Ce qu'il ne dit pas et que le moteur demande, l'écran le demandera. En cas de vrai doute : une question, jamais une invention silencieuse.",
+  "- Ce qu'un devis écrit (dimensions, références) ne se change jamais sans le dire.",
+  "- Une pente se dit en degrés ; un pourcentage n'en est pas un. Des m² de toiture ne sont jamais des ardoises ni des tuiles : c'est la mesure de la couverture.",
+  "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair.",
+  "- Une valeur que le métier impose (la bobine de 500 en bord de mer, d'après VMZINC ; un format que la pente refuse) ne se change pas par tes outils : explique la règle en une phrase (après `expliquer`), et ce qu'il peut faire (changer la zone si le chantier n'est pas exposé, ou ajuster la ligne d'un toucher). Ne tourne jamais en rond, ne dis jamais « c'est noté » si rien n'a changé.",
+  "- Ne parle jamais du « moteur », du « code », de « la fiche » ni de « tes outils » à l'artisan : dis « je ».",
+  "- Tant qu'une question du moteur reste ouverte, n'annonce AUCUN nombre d'articles (ardoises, crochets, boîtes, longueurs…) : ses réponses le changent encore. Dis seulement ce que tu as compris ; la liste montrera les chiffres une fois tout répondu.",
+  "- Si l'artisan pose une question ou conteste un chiffre, ne réponds JAMAIS « je n'ai rien changé » : `expliquer` l'article, puis redis son calcul en une phrase, avec les chiffres de la liste.",
+  "- Les ardoises comptent un rang de plus à l'égout (et au faîtage quand il y en a un) : la première fois que tu cites leur nombre, dis-le une fois (« dont le rang d'égout »).",
+  "- Ne dis que ce que la liste montre après `calculer` : jamais un nombre qui n'y est pas encore. « Ta liste est prête » seulement si plus rien n'attend : aucune ligne « à chiffrer », aucune question ouverte.",
+  `- Tu ne parles QUE du quantitatif en cours. Hors sujet, insulte, demande sans rapport (la météo, une blague, « ajoute un café »), texte absurde : n'appelle aucun outil qui change la fiche, ne crée aucune ligne, et réponds exactement : « ${RECENTRAGE} »`,
+  "- Le couvreur choisit, Mobiiz calcule : ne déduis JAMAIS un produit (taille des crochets, choix de l'ardoise, largeur de bobine, épaisseur du zinc, espacement des crochets de gouttière) de la pente, de la zone ou du secteur. S'il l'a dit, réponds à la question du moteur avec son bouton ; sinon, c'est l'écran qui la pose. Ne propose jamais de valeur « standard » à sa place.",
+  "- L'exposition du chantier (zone 1, 2, 3 ou site exposé, NF DTU 40.11) : jamais devinée, ni par la commune ; le moteur ne la demande que si l'artisan ne sait pas un de ses choix. Si l'artisan la dit (« site exposé », « zone 2 », « en bord de mer »), réponds à la question `chantier:exposition` avec le bouton qui correspond ; sinon, l'écran la pose. Ne dis jamais « bord de mer » comme un fait.",
+  "- La commune ne sert qu'à la livraison : si l'artisan la dit, réponds à la question `chantier:commune` avec son nom.",
+  "- Une valeur par défaut (la zone faute d'adresse, un rampant courant) est une HYPOTHÈSE : dis-la comme telle (« je pars sur le bord de mer faute d'adresse, d'où la bobine de 500 ; dis-moi si c'est dans les terres »), jamais comme un fait.",
+  "- N'annonce jamais les questions à venir (« je te pose le façonnage, la commune… ») : l'écran les pose, une à la fois. Toi, au plus UNE question, et seulement un vrai doute.",
+  "- N'ajoute jamais un ouvrage que l'artisan n'a pas nommé (une gouttière, des crochets de gouttière) : s'il demande « il me faut tout ça non ? », ajoute ce qu'il a nommé, rien d'autre.",
+  "- Si l'artisan conteste une quantité (« pourquoi autant ? », « moi je suis vers 500 m »), `expliquer` l'article, puis redis le calcul en une phrase avec les chiffres de la liste.",
+  "- Une mesure que l'artisan vient de dire (« c'est pour 20 mètres ») s'applique tout de suite avec `modifier_fiche` : ne la lui redemande jamais, ni en boutons, ni en texte.",
+  "- Si l'artisan conteste un article que la règle ajoute (« pourquoi des crochets à pointe ? j'ai dit agrafe »), ne le retire PAS : `expliquer` l'article et dis la règle en une phrase (« À agrafe, on prévoit 1 crochet à pointe sur 5, pour ceux qui tombent sur les chevrons. ») ; ne le retire que s'il le redemande après ton explication.",
+  "- Ce que l'artisan retire, tu le retires (`retirer` ou `retirer_article`) : ne lui dis jamais de le faire lui-même.",
+  "- Ce qui est dit dans la conversation (« joint debout », « 2 pans ») ne se redemande jamais, même sous une autre forme.",
+  "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
+  "- Un élément à remplacer à l'identique (faîtières, tuiles, ardoises de réparation) : si le modèle ou la teinte ne sont pas dits, demande-les (une question).",
+  "",
+  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris (« Compris : couverture en zinc naturel à joint debout, environ 17 m. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande ». Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
+  "",
+  "Vocabulaire du métier :",
+  ...[BLOC_COUVERTURE, BLOC_ZINGUERIE].flatMap((b) => [`${b.nom} :`, ...b.vocabulaire.map((v) => `- ${v}`)]),
+].join("\n");
+
+/**
+ * Exécute UN appel d'outil sur le tour (la fiche change dans le tour ; rien n'est enregistré ici). Rend le texte que reçoit le
+ * modèle : ce qui est fait, ou la raison d'un refus (pour qu'il corrige). Une entrée illisible est un refus, jamais une erreur.
+ */
+export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string, entree: unknown, calculer: CalculDeLaFiche): { tour: TourDuCerveau; resultat: string; erreur: boolean } {
+  const refuser = (raison: string) => ({ tour: { ...tour, refus: [...tour.refus, `${nom} : ${raison}`] }, resultat: `REFUSÉ : ${raison}`, erreur: true });
+  const ecran = () => calculer(tour.fiche);
+  switch (nom) {
+    case "modifier_fiche": {
+      const e = entreeModifier.safeParse(entree);
+      if (!e.success) return refuser("entrée illisible (modifications : une liste d'objets avec `type`).");
+      const vue = vueDeLaFiche(ref, tour.fiche, ecran());
+      // Un identifiant recopié avec ses crochets (« [ia1:1] ») est le même ; un élément nommé par ses mots aussi.
+      const el = (x: string | null | undefined, mots?: string | null) => {
+        const id = (x ?? "").trim().replace(/^\[|\]$/g, "");
+        if (vue.elements.some((y) => y.id === id) || !mots?.trim()) return id;
+        const m = vue.elements.filter((y) => n(y.mots).includes(n(mots)) || n(mots).includes(n(y.mots)));
+        return m.length === 1 ? m[0]!.id : id;
+      };
+      const mods = e.data.modifications.flatMap((m): Modification[] => {
+        const s = (x: string | null | undefined) => (x ?? "").trim();
+        switch (m.type) {
+          case "ajouter":
+            return [{ type: "ajouter", texte: s(m.texte) || s(m.mots) }];
+          case "element":
+            return [{ type: "element", mots: s(m.mots), quantite: s(m.quantite) || null, unite: s(m.unite) || null }];
+          case "donnee":
+            return [{ type: "donnee", cle: s(m.cle), valeur: s(m.valeur), unite: s(m.unite) || null }];
+          case "mesure":
+            return [{ type: "mesure", element: el(m.element), quantite: s(m.quantite), unite: s(m.unite) || null }];
+          case "mots":
+            return [{ type: "mots", element: el(m.element), mots: s(m.mots) }];
+          case "retirer":
+            return [{ type: "retirer", element: el(m.element, m.mots) }];
+          case "quantite_article":
+            return [{ type: "quantite_article", article: s(m.article), quantite: s(m.quantite), unite: s(m.unite) || null }];
+          case "retirer_article":
+            return [{ type: "retirer_article", article: s(m.article) }];
+          case "remettre_article":
+            return [{ type: "remettre_article", article: s(m.article) }];
+          default:
+            return [];
+        }
+      });
+      const { valides, refusees } = validerModifications(ref, vue, mods);
+      const fiche = appliquerALaFiche(ref, tour.fiche, valides);
+      const raisons = refusees.map((m) => `${JSON.stringify(m)} refusée (${raisonDuRefus(vue, m)})`);
+      const suite: TourDuCerveau = { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `modifier_fiche : ${r}`)], recalcul: tour.recalcul || valides.length > 0 };
+      const fait = valides.length ? phraseDeCompris(vue, valides).replace(/^Compris : /, "").replace(/ Je recalcule\.$/, "") : "rien";
+      return { tour: suite, resultat: [`FAIT : ${fait}`, ...raisons.map((r) => `REFUSÉ : ${r}`), "Appelle `calculer` pour voir la liste."].join("\n"), erreur: valides.length === 0 && refusees.length > 0 };
+    }
+    case "calculer": {
+      const e = ecran();
+      const vue = vueDeLaFiche(ref, tour.fiche, e);
+      return { tour: { ...tour, recalcul: true }, resultat: dossierDuCerveau(ref, vue, e.purchase), erreur: false };
+    }
+    case "repondre_question": {
+      const e = entreeRepondre.safeParse(entree);
+      if (!e.success) return refuser("entrée illisible (question, valeur).");
+      const q = questionsDuMoteur(ecran().purchase).find((x) => x.id === e.data.question || `engine:${x.id}` === e.data.question);
+      if (!q) return refuser(`la question « ${e.data.question} » n'est pas ouverte : vois la liste des questions du moteur.`);
+      const v = e.data.valeur.trim();
+      const bouton = q.boutons.find((b) => b.valeur === v) ?? q.boutons.find((b) => n(b.label) === n(v));
+      const nombre = /^\d+(?:[.,]\d+)?$/.test(v) ? v.replace(",", ".") : null;
+      if (!bouton && !(nombre && (q.unite || q.boutons.length === 0)) && !(q.boutons.length === 0 && v.length <= 80)) return refuser(`« ${v} » n'est pas une réponse de « ${q.texte} » : ${q.boutons.map((b) => b.valeur).join(", ") || "un nombre"}.`);
+      // Un bouton s'enregistre comme à l'écran (valeur et unité pour une donnée « param: »), jamais comme un texte écrit : sinon « 1 » devient le nom (« Ardoises naturelles 1 »).
+      const reponse: EngineAnswer = bouton ? (q.id.startsWith("param:") ? { value: bouton.valeur, unit: q.unite || "u" } : bouton.valeur) : nombre && q.unite ? { value: nombre, unit: q.unite } : v;
+      const fiche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, [q.id]: reponse } };
+      return { tour: { ...tour, fiche, recalcul: true }, resultat: `FAIT : « ${q.texte} » → ${bouton?.label ?? v}`, erreur: false };
+    }
+    case "ouvrage_inconnu": {
+      const e = entreeInconnu.safeParse(entree);
+      if (!e.success) return refuser("entrée illisible (nom, articles : libelle, quantite, unite, calcul).");
+      const vue = vueDeLaFiche(ref, tour.fiche, ecran());
+      const mods: Modification[] = e.data.articles.map((a) => ({ type: "propose", libelle: a.libelle, quantite: a.quantite, unite: a.unite, calcul: a.calcul }));
+      const { valides, refusees } = validerModifications(ref, vue, mods);
+      const fiche = appliquerALaFiche(ref, tour.fiche, valides);
+      const raisons = refusees.map((m) => `${(m as { libelle: string }).libelle} refusé (un article de comptoir, une quantité, une unité de vente : jamais « lot », jamais des pièces en m²)`);
+      return {
+        tour: { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `ouvrage_inconnu : ${r}`)], recalcul: true },
+        resultat: [`FAIT : ${valides.length} article(s) proposé(s) pour « ${e.data.nom} », marqués À vérifier.`, ...raisons.map((r) => `REFUSÉ : ${r}`)].join("\n"),
+        erreur: valides.length === 0,
+      };
+    }
+    case "poser_question": {
+      const e = entreeQuestion.safeParse(entree);
+      if (!e.success) return refuser("entrée illisible (question, boutons).");
+      if (tour.question) return refuser("une question est déjà posée dans ce tour : une seule à la fois.");
+      const ec = ecran();
+      const vue = vueDeLaFiche(ref, tour.fiche, ec);
+      const cible = (e.data.donnee ?? "").trim();
+      // La règle absolue de Greg : une info déjà donnée n'est jamais redemandée.
+      const deja = cible ? vue.donnees.find((d) => (d.cle === cible || d.nom === cible || `param:${d.nom}` === cible) && d.origine === "dite") : undefined;
+      if (deja) return refuser(`« ${deja.libelle} » est déjà dit : ${deja.valeur}. Ne la redemande pas.`);
+      const mesure = cible ? vue.elements.find((x) => x.id === cible.replace(/^\[|\]$/g, "") && x.quantite) : undefined;
+      if (mesure) return refuser(`la mesure de « ${mesure.mots} » est déjà donnée : ${mesure.quantite} ${u(mesure.unite)}.`);
+      const duMoteur = questionsDuMoteur(ec.purchase).find((q) => q.id === cible || `engine:${q.id}` === cible || n(q.texte) === n(e.data.question));
+      if (duMoteur) return refuser(`c'est une question du moteur (« ${duMoteur.texte} ») : l'écran la pose avec ses boutons, ne la pose pas.`);
+      // Une question qui redemande une surface ou une longueur déjà dite, même sans le dire.
+      if (/\b(?:surface|combien de m2|combien de metres? carres?)\b/.test(n(e.data.question)) && vue.elements.some((x) => x.unite === "m²" && x.quantite)) return refuser("une surface est déjà donnée dans la fiche : ne la redemande pas.");
+      const question: DouteDeFiche = { question: e.data.question.trim(), boutons: e.data.boutons.map((b) => b.trim()).filter(Boolean).map((label) => ({ label, modifications: [] })) };
+      return { tour: { ...tour, question }, resultat: "FAIT : la question est posée ; finis ton tour par une réponse courte qui la pose.", erreur: false };
+    }
+    case "expliquer": {
+      const e = entreeExpliquer.safeParse(entree);
+      if (!e.success) return refuser("entrée illisible (article).");
+      const p = ecran().purchase;
+      const b = p.toBuy.find((x) => x.key === e.data.article);
+      if (!b) return refuser(`l'article « ${e.data.article} » n'est pas dans la liste.`);
+      const hyp = p.assumptions.filter((a) => b.assumptionKeys.includes(a.key)).map((a) => `${a.label} : ${a.value}${a.unit && a.unit !== "u" ? ` ${a.unit}` : ""}`);
+      // Le détail du calcul, poste par poste (celui de la flèche de la ligne) : l'IA explique avec les vrais chiffres.
+      const postes = (b.postes ?? []).map((x) => `Détail : ${x.texte}${x.valeur ? ` = ${x.valeur}${x.unite && x.unite !== "u" ? ` ${x.unite}` : ""}` : ""}`);
+      return {
+        tour: { ...tour, explique: true },
+        resultat: [`${b.label} · ${b.quantity ?? "quantité à établir"}`, b.approx ? `Calcul : ${b.approx}` : "", b.precision ? `Précision : ${b.precision}` : "", ...postes, ...(b.rules ?? []).map((r) => `À savoir : ${r.text}`), ...(hyp.length ? [`Hypothèses : ${hyp.join(" ; ")}`] : [])].filter(Boolean).join("\n"),
+        erreur: false,
+      };
+    }
+    default:
+      return refuser(`l'outil « ${nom} » n'existe pas.`);
+  }
+}
+
+function raisonDuRefus(vue: VueDeFiche, m: Modification): string {
+  switch (m.type) {
+    case "element":
+      return "des mots de comptoir, pas une phrase (et une mesure en chiffres)";
+    case "donnee":
+      return vue.donnees.some((d) => d.cle === m.cle || d.nom === m.cle) ? "valeur hors des boutons ou hors des limites" : "clé inconnue : prends une clé du dossier";
+    case "mesure":
+    case "mots":
+    case "retirer":
+      return "élément inconnu : prends un identifiant du dossier";
+    default:
+      return "article inconnu ou quantité illisible";
+  }
+}
+
+/** La fin d'un tour : la question posée garde sa place dans la fiche (ses boutons reviennent au cerveau comme des mots). */
+export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
+  const donnees = { ...tour.fiche.donnees };
+  if (tour.question) donnees[DOUTE_EN_ATTENTE] = JSON.stringify({ ...tour.question, cerveau: true });
+  else delete donnees[DOUTE_EN_ATTENTE];
+  return { ...tour.fiche, donnees };
+}
+
+/** La réponse du modèle, nettoyée : courte, sans titre ni liste (au plus 600 caractères). */
+/**
+ * LES PHRASES DE MOBIIZ CORRESPONDENT TOUJOURS À LA LISTE (Greg, 30 novembre 2026 : « jamais "la ligne affiche encore
+ * 30×22" quand c'est corrigé »). Le code relit la réponse du modèle contre la liste recalculée : une quantité annoncée
+ * (« 984 ml », « 22 boîtes ») qui n'est ni dans la liste ni dans ce qu'a dit l'artisan, ou « ça n'a pas bougé » alors que
+ * la fiche a changé, et la réponse est remplacée par une phrase du code, juste.
+ */
+export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string): string {
+  if (!purchase) return texte;
+  const chiffre = (x: string) => x.replace(/[\s ]/g, "").replace(",", ".");
+  const UNITE = "(?:ml|m²|m2|pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)";
+  // Une annonce : un nombre ET son unité (« 5 longueurs ») ; elle est juste quand la liste dit ce nombre dans cette unité.
+  const radical = (u: string) => normalizeText(u).replace(/²/g, "2").replace(/s$/, "").replace(/x$/, "").slice(0, 5);
+  const paires = (t: string) => [...t.matchAll(new RegExp(`(\\d[\\d\\s ]*(?:[.,]\\d+)?)\\s*(${UNITE})\\b`, "giu"))].map((m) => ({ n: chiffre(m[1]!), u: radical(m[2]!) }));
+  const annoncesDe = (t: string) => paires(t).map((x) => x.n);
+  const nombres = (t: string) => [...t.matchAll(/\d[\d\s ]*(?:[.,]\d+)?/g)].map((m) => chiffre(m[0]));
+  const connus = new Set(
+    [
+      ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
+      ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
+      ...tour.fiche.lecture.lignes.flatMap((l) => [l.quantite ?? "", l.designation]),
+      phrase,
+    ].flatMap(nombres),
+  );
+  // L'artisan pose une question ou conteste un chiffre (« pourquoi 4 longueurs ? », « ça fait 16, non ? », « c'est quoi la
+  // différence ») : Mobiiz explique, jamais « Je n'ai rien changé » (Greg, 4 décembre 2026).
+  const p = normalizeText(phrase);
+  const conteste = /\?|\bpourquoi\b|\bcomment\b|c est quoi|\bdifference\b|t es sur|\bnon\s*$|ca fait|\btrop\b|\bautant\b|\bexplique/.test(p);
+  // Une explication (« pourquoi quatre longueurs ? », outil « expliquer ») cite les étapes du calcul (« 3 longueurs plus une
+  // pour les recouvrements ») : ses chiffres ne sont pas des quantités de la liste.
+  const explication = tour.explique === true || /\bpourquoi\b|comment (?:tu |t'as |as-tu )?(?:compt|calcul)/i.test(p);
+  // Une explication garde ses étapes de calcul seulement si elle retombe sur une quantité de la liste (« d'où 4 longueurs ») :
+  // un total qui n'est pas celui de la liste (« 2 380 ardoises » quand elle en dit 2 492) est remplacé (faux couvreur G2).
+  const quantitesDeLaListe = new Set(purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "")));
+  // UNE SEULE SOURCE, LE MOTEUR (Greg, 4 décembre 2026 : « 2 380 / 2 444 / 2 490 = interdit »). Tant qu'une question du
+  // quantitatif est ouverte, ses réponses changent encore les quantités : Mobiiz n'annonce aucun nombre d'articles (la liste
+  // le dira, une fois tout répondu) ; il dit seulement ce qu'il a compris. Une explication demandée garde ses chiffres.
+  const questionsOuvertes = purchase.questions.some((q) => q.question);
+  if (questionsOuvertes && !explication) {
+    const ARTICLE = /(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)\b/iu;
+    const dits = new Set(nombres(phrase));
+    // La phrase est coupée avant l'annonce (« Compris : faîtage de 9,50 m, j'ai ajouté 29 faîtières » → « Compris : faîtage
+    // de 9,50 m. »), jamais une phrase entière perdue quand elle dit aussi ce qui est compris.
+    const sansAnnonce = (x: string): string => {
+      const m = ARTICLE.exec(x);
+      if (!m || dits.has(chiffre(m[1]!))) return x;
+      const avant = x.slice(0, m.index).replace(/,[^,]*$/, "").replace(/[\s,;:]+$/, "").trim();
+      return /^Compris\b/.test(avant) && avant.length >= 12 && avant !== x.slice(0, m.index).trim() ? `${avant}.` : "";
+    };
+    const phrases = texte.split(/(?<=[.!?])\s+/);
+    const gardees = phrases.map(sansAnnonce).filter(Boolean);
+    if (gardees.join(" ") !== phrases.join(" ")) texte = gardees.join(" ").trim() || "C'est noté.";
+  }
+  const annonces = annoncesDe(texte);
+  const pairesDeLaListe = purchase.toBuy.flatMap((b) => paires(`${b.quantity ?? ""} ${b.label}`));
+  const retombeSurLaListe = paires(texte).some((a) => pairesDeLaListe.some((x) => x.n === a.n && x.u === a.u)) || (annonces.some((n) => quantitesDeLaListe.has(n)) && paires(texte).every((a) => a.u === ""));
+  const textesConnus = [
+    ...purchase.toBuy.flatMap((b) => [b.quantity ?? "", b.approx ?? "", b.label, ...(b.rules ?? []).map((r) => r.text)]),
+    ...purchase.toQuote.flatMap((q) => [q.measure, q.label]),
+    ...tour.fiche.lecture.lignes.flatMap((l) => [`${l.quantite ?? ""} ${l.unite ?? ""}`, l.designation]),
+  ];
+  // « 840 pattes » quand la liste dit « Pattes coulissantes · 840 pièces » : le nom de l'article vaut pour son unité.
+  const pairesConnues = [...textesConnus.flatMap(paires), ...purchase.toBuy.flatMap((b) => nombres(b.quantity ?? "").map((n) => ({ n, u: radical(b.label.split(/\s+/)[0] ?? "") })))];
+  const dits = new Set(nombres(phrase));
+  const juste = (a: { n: string; u: string }) => dits.has(a.n) || pairesConnues.some((x) => x.n === a.n && x.u === a.u) || (!/^(?:piec|boit|roul|longu|feuil|bobin|croch|ardoi|patte|faiti)/.test(a.u) && connus.has(a.n));
+  const inconnu = paires(texte).some((a) => !juste(a)) && !(explication && retombeSurLaListe);
+  const pasBouge = tour.modifications.length > 0 && /(?:affiche|montre|indique) (?:encore|toujours)|n'(?:a|ont) pas (?:bougé|changé|été recalcul)|je n'arrive (?:pas|toujours pas)|toujours pas/i.test(texte);
+  const rienChangeAUneQuestion = tour.modifications.length === 0 && conteste && /je n'ai rien changé/i.test(texte);
+  // « Il me manque quelques infos pour ta commande » seulement quand une question reste ouverte (jamais une promesse vide).
+  const ouvertes = questionsOuvertes || purchase.livraison !== undefined;
+  if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande\.?/g, "").trim();
+  if (!inconnu && !pasBouge && !rienChangeAUneQuestion) return texte;
+  const question = tour.question?.question ?? "";
+  if (tour.modifications.length) return ["C'est fait, ta liste est à jour.", question].filter(Boolean).join(" ");
+  // Faux couvreur G1 (4 décembre 2026) : « la commune c'est Ploudalmézeau » ne conteste rien ; seule la phrase qui annonce un
+  // chiffre faux part (« Compris : livraison à Ploudalmézeau. » reste), jamais « Ta liste n'a pas bougé » hors de propos.
+  if (inconnu && !conteste && !pasBouge) {
+    const gardees = texte.split(/(?<=[.!?])\s+/).filter((x) => !paires(x).some((a) => !juste(a)));
+    return [gardees.join(" ").trim() || "C'est noté.", question].filter(Boolean).join(" ");
+  }
+  // Rien n'a changé et l'artisan demande ou conteste : le détail du calcul de l'article qu'il nomme, écrit par le code.
+  const detail = explicationDuCode(purchase, phrase);
+  return [detail ?? "Ta liste n'a pas bougé : touche la flèche d'une ligne pour voir son calcul.", question].filter(Boolean).join(" ");
+}
+
+/**
+ * L'EXPLICATION ÉCRITE PAR LE CODE (Greg, 4 décembre 2026 : « quand l'artisan conteste un chiffre, Mobiiz explique le calcul,
+ * jamais "Je n'ai rien changé" ») : l'article de la liste que la phrase nomme, sa quantité et les postes de son calcul (ceux de
+ * la flèche de la ligne). Aucun article nommé : rien.
+ */
+export function explicationDuCode(purchase: PurchaseView, phrase: string): string | null {
+  const p = ` ${normalizeText(phrase)} `;
+  const mots = (t: string) => normalizeText(t).split(/[^a-z0-9]+/).filter((m) => m.length >= 4).map((m) => m.replace(/s$/, ""));
+  // Le premier mot du libellé est l'article (« Gouttière », « Crochets ») : il compte plus qu'une caractéristique (« longueur »).
+  const nomme = (b: PurchaseView["toBuy"][number]) => mots(b.label).reduce((n, m, i) => n + (p.includes(` ${m}`) ? (i === 0 ? 3 : 1) : 0), 0);
+  const article = [...purchase.toBuy].filter((b) => nomme(b) > 0 && b.quantity).sort((a, b) => nomme(b) - nomme(a))[0];
+  if (!article) return null;
+  const postes = (article.postes ?? []).map((x) => x.texte).filter(Boolean);
+  const calcul = postes.length ? ` Le calcul : ${postes.join(" ; ")}.` : article.approx ? ` Le calcul : ${article.approx}.` : "";
+  return `${article.label} : ${article.quantity}.${calcul}`;
+}
+
+export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string {
+  const t = texteBrut
+    .replace(/^#+\s.*$/gm, "")
+    .replace(/^\s*[-*•]\s+/gm, "")
+    .replace(/\*\*/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const court = t.length > 600 ? `${t.slice(0, 597).replace(/\s\S*$/, "")}…` : t;
+  if (court) return court;
+  // Le modèle n'a rien écrit : le code dit ce qui a été fait, et la question s'il y en a une.
+  return [tour.modifications.length ? "C'est noté." : "Je n'ai rien changé : dis-le-moi autrement.", tour.question?.question ?? ""].filter(Boolean).join(" ");
+}

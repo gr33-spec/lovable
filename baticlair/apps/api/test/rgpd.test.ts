@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { makePdf } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, WEB_ORIGIN, type TestContext } from "./support/test-app.js";
 import request from "supertest";
+import { repondreALExposition } from "./support/exposition.js";
 
 /** AUDIT DE LANCEMENT, B4 : l'artisan emporte ses données (art. 20) et peut tout effacer (art. 17). */
 let ctx: TestContext;
@@ -26,6 +27,8 @@ async function fullCompany(email: string) {
   for (const line of takeoff.lines.filter((l: { status: string }) => l.status === "to_verify")) {
     await agent.post(`/v1/takeoff-lines/${line.id}/confirm`).expect(200);
   }
+  // Couverture (Greg, 30 novembre 2026) : la zone du NF DTU 40.11 se demande ; l'artisan breton répond « Zone 3 ».
+  await repondreALExposition(agent, takeoff.id, "3");
   await agent.post(`/v1/takeoffs/${takeoff.id}/validate`).expect(200);
   const supplier = await agent.post("/v1/suppliers").send({ name: "Point.P", email: "devis@pointp.fr" });
   const request = await agent.post(`/v1/projects/${project.body.id}/price-requests`).send({ supplierIds: [supplier.body.id] });
@@ -38,7 +41,7 @@ describe("RGPD : mes données", () => {
     const { agent } = await fullCompany("a@example.fr");
     const res = await agent.get("/v1/me/export");
     expect(res.status).toBe(200);
-    expect(res.headers["content-disposition"]).toMatch(/^attachment; filename="baticlair-mes-donnees-\d{4}-\d{2}-\d{2}\.json"$/);
+    expect(res.headers["content-disposition"]).toMatch(/^attachment; filename="mobiiz-mes-donnees-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(res.body.user).toMatchObject({ email: "a@example.fr" });
     const company = res.body.companies[0];
     expect(company).toMatchObject({ name: "Toitures Martin", role: "owner" });

@@ -1,0 +1,473 @@
+/**
+ * ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026 : « Mobiiz regroupe les besoins, consulte les négoces, compare les
+ * offres et transmet les résultats. Ensuite, les artisans et les négoces traitent directement ensemble. »). Code pur :
+ *
+ * - le CATALOGUE est une donnée réglée dans l'admin (familles, références, rythme, minimum, départements), jamais écrite
+ *   ici ; une référence est un produit que Mobiiz connaît déjà (`PRODUITS_V1`) et les valeurs qui la définissent ;
+ * - le CALENDRIER : une session par famille et par département, tous les N jours, à 18 h (heure de Paris en hiver) ;
+ * - le MINIMUM : N artisans différents par FAMILLE ; atteint, toutes ses références partent, même à un seul artisan ;
+ *   sinon la session est reportée à la suivante ;
+ * - le DÉLAI des négoces en jours ouvrés (week-ends et jours fériés exclus), la relance à mi-délai ;
+ * - la COMPARAISON des offres par le code seul : prix HT × quantités, unité de comparaison, livraison, couverture complète.
+ *   Une donnée manquante n'est JAMAIS un prix nul ; aucun gagnant n'est forcé ;
+ * - l'OFFRE PERSONNELLE de chaque artisan, d'après ses seules quantités.
+ */
+import { z } from "zod";
+import { normalizeText } from "../trades/trade-profile.js";
+import { produitV1, type ProduitV1 } from "./achats-groupes-v1.js";
+
+/* ------------------------------------------------------------------------------------------- les réglages */
+
+/** Les réglages généraux des sessions (Admin › Achats groupés › Réglages), sans redéploiement. */
+export const reglagesSessionsSchema = z.object({
+  /** « gratuit » : participer ET voir le négoce retenu, pour tous (Greg, 29 novembre 2026). « pro » : le nom et les
+   * coordonnées du négoce retenu sont réservés à Pro (le prix reste visible). Gardé pour plus tard, sans code. */
+  acces: z.enum(["gratuit", "pro"]).default("gratuit"),
+  /** Jours ouvrés laissés aux négoces pour répondre (relance automatique à mi-délai). */
+  delaiNegocesJoursOuvres: z.number().int().min(1).max(15).default(3),
+  /** Négoces consultés au plus par session (les négoces invités par les artisans d'abord). */
+  maxNegoces: z.number().int().min(1).max(20).default(8),
+});
+export type ReglagesSessions = z.infer<typeof reglagesSessionsSchema>;
+export const REGLAGES_SESSIONS_DEFAUT: ReglagesSessions = reglagesSessionsSchema.parse({});
+
+/** Les rythmes proposés dans l'admin (en jours). */
+export const RYTHMES_SESSION = [
+  { jours: 7, libelle: "Toutes les semaines" },
+  { jours: 15, libelle: "Tous les 15 jours" },
+  { jours: 30, libelle: "Tous les mois" },
+] as const;
+export const MINIMUM_ARTISANS_DEFAUT = 2;
+
+/** L'unité de base de comparaison d'une référence : le prix que le négoce donne, et comment la quantité s'y ramène. */
+export const UNITES_COMPARAISON = [
+  { code: "mille", libelle: "au mille", court: "le mille", depuis: "piece", diviseur: 1000 },
+  { code: "piece", libelle: "à la pièce", court: "la pièce", depuis: "piece", diviseur: 1 },
+  { code: "m", libelle: "au mètre", court: "le mètre", depuis: "m", diviseur: 1 },
+  { code: "m2", libelle: "au m²", court: "le m²", depuis: "m2", diviseur: 1 },
+] as const;
+export type CodeComparaison = (typeof UNITES_COMPARAISON)[number]["code"];
+export const uniteComparaison = (code: string) => UNITES_COMPARAISON.find((u) => u.code === code) ?? null;
+
+/** Les unités de comparaison possibles pour un produit (une ardoise au mille ou à la pièce ; un liteau au mètre). */
+export function comparaisonsPossibles(type: string): (typeof UNITES_COMPARAISON)[number][] {
+  const p = produitV1(type);
+  return p ? UNITES_COMPARAISON.filter((u) => u.depuis === p.unite.code) : [];
+}
+
+/** La quantité d'un besoin (unité du produit) dans l'unité de comparaison (4 800 pièces = 4,8 mille). */
+export function quantiteComparee(quantiteProduit: number, code: string): number {
+  const u = uniteComparaison(code);
+  return u ? Math.round((quantiteProduit / u.diviseur) * 1000) / 1000 : quantiteProduit;
+}
+
+/* ------------------------------------------------------------------------------------------- le catalogue */
+
+export interface ReferenceCatalogue {
+  id: string;
+  libelle: string;
+  /** Le produit que Mobiiz connaît (`PRODUITS_V1`). */
+  type: string;
+  /** Les valeurs qui définissent la référence ; une caractéristique absente vaut « toutes » (l'épaisseur d'une ardoise). */
+  attributs: Readonly<Record<string, string>>;
+  uniteComparaison: string;
+}
+
+const norm = (v: string) => normalizeText(v).replace(/,/g, ".").replace(/\s+/g, "");
+
+/** Une référence du catalogue convient-elle à ce besoin (même produit, mêmes valeurs pour ce que la référence fixe) ? */
+export function referenceCorrespond(ref: Pick<ReferenceCatalogue, "type" | "attributs">, besoin: { type: string; attributs: Readonly<Record<string, string | undefined>> }): boolean {
+  if (ref.type !== besoin.type) return false;
+  return Object.entries(ref.attributs).every(([k, v]) => !!besoin.attributs[k] && norm(besoin.attributs[k]!) === norm(v));
+}
+
+type CriteresReference = Pick<ReferenceCatalogue, "type" | "attributs">;
+
+const specialise = (a: CriteresReference, b: CriteresReference) =>
+  Object.keys(a.attributs).length > Object.keys(b.attributs).length && referenceCorrespond(b, a);
+
+/** Deux périmètres se recoupent sans priorité technique démontrable. L'unité de comparaison ne sépare pas les besoins. */
+export function referencesAmbigues(a: CriteresReference, b: CriteresReference): boolean {
+  return a.type === b.type
+    && Object.entries(a.attributs).every(([k, v]) => b.attributs[k] === undefined || norm(v) === norm(b.attributs[k]!))
+    && !specialise(a, b) && !specialise(b, a);
+}
+
+/** Les correspondances maximales. Un catalogue ancien peut encore contenir des cas ambigus. */
+export function referencesDuBesoin<R extends CriteresReference>(refs: readonly R[], besoin: { type: string; attributs: Readonly<Record<string, string | undefined>> }): R[] {
+  const correspondances = refs.filter((r) => referenceCorrespond(r, besoin));
+  return correspondances.filter((r) => !correspondances.some((autre) => specialise(autre, r)));
+}
+
+export function referenceDuBesoin<R extends CriteresReference>(refs: readonly R[], besoin: { type: string; attributs: Readonly<Record<string, string | undefined>> }): R | null {
+  const correspondances = referencesDuBesoin(refs, besoin);
+  return correspondances.length === 1 ? correspondances[0]! : null;
+}
+
+/**
+ * Les références qu'un besoin INCOMPLET peut encore devenir (Greg, 29 novembre 2026 : « un article À préciser ne peut pas
+ * être ajouté au groupé : bouton Préciser d'abord ») : même produit, et aucune valeur écrite qui contredit la référence
+ * (« ardoise 32 × 22 » peut devenir « 32 × 22 · Espagne · 1er choix », jamais « 30 × 20 »).
+ */
+export function referencesPossibles<R extends Pick<ReferenceCatalogue, "type" | "attributs">>(refs: readonly R[], besoin: { type: string; attributs: Readonly<Record<string, string | undefined>> }): R[] {
+  return refs.filter((r) => r.type === besoin.type && Object.entries(r.attributs).every(([k, v]) => !besoin.attributs[k] || besoin.attributs[k] === "apreciser" || norm(besoin.attributs[k]!) === norm(v)));
+}
+
+/** Une référence proposée par l'admin est-elle valable ? (produit connu, valeurs parmi ses choix, unité compatible) */
+export function fautesDeReference(r: { type: string; attributs: Readonly<Record<string, string>>; uniteComparaison: string; libelle: string }): string[] {
+  const fautes: string[] = [];
+  const p = produitV1(r.type);
+  if (!p) return ["Produit inconnu de Mobiiz."];
+  for (const [k, v] of Object.entries(r.attributs)) {
+    const c = p.caracteristiques.find((x) => x.attribut === k);
+    if (!c) fautes.push(`« ${k} » n'est pas une caractéristique de ${p.libelle.toLowerCase()}.`);
+    else if (!c.options.some((o) => o.valeur === v)) fautes.push(`${c.libelle} : « ${v} » n'est pas un choix connu.`);
+  }
+  if (!comparaisonsPossibles(r.type).some((u) => u.code === r.uniteComparaison)) fautes.push(`Unité de comparaison incompatible avec ${p.libelle.toLowerCase()} (${p.unite.pluriel}).`);
+  if (!r.libelle.trim()) fautes.push("Le nom de la référence est vide.");
+  return fautes;
+}
+
+/** Le nom proposé pour une référence (« Ardoise naturelle · 32 × 22 · Espagne · 1er choix »), avec ses seules valeurs fixées. */
+export function nomDeReference(type: string, attributs: Readonly<Record<string, string>>): string {
+  const p = produitV1(type);
+  if (!p) return type;
+  const morceaux = p.caracteristiques
+    .filter((c) => attributs[c.attribut])
+    .map((c) => {
+      const v = attributs[c.attribut]!;
+      const o = c.options.find((x) => x.valeur === v);
+      return c.ecrire ? c.ecrire(v) : (o?.libelle ?? v);
+    });
+  return [p.libelle, ...morceaux].join(" · ");
+}
+
+/** Ce que voit l'artisan d'une famille (l'aperçu de l'admin) : son nom, ses références, la prochaine clôture. */
+export interface ApercuFamille {
+  nom: string;
+  references: string[];
+  prochaineCloture: Date | null;
+  minimum: number;
+}
+
+/* -------------------------------------------------------------------------------------------- le calendrier */
+
+const JOUR = 86_400_000;
+/** 18 h à Paris en hiver (17 h UTC) : l'heure des clôtures, comme les autres achats groupés. */
+export const HEURE_CLOTURE_UTC = 17;
+
+/** La première clôture d'une famille activée maintenant : dans `rythme` jours, à 18 h. */
+export function premiereCloture(maintenant: Date, rythmeJours: number): Date {
+  const j = Math.floor(maintenant.getTime() / JOUR) + rythmeJours;
+  return new Date(j * JOUR + HEURE_CLOTURE_UTC * 3_600_000);
+}
+
+/** La clôture de la session ouverte à cet instant : la première date du calendrier (ancre + k × rythme) encore à venir. */
+export function clotureEnCours(ancre: Date, rythmeJours: number, maintenant: Date): Date {
+  const pas = rythmeJours * JOUR;
+  if (maintenant < ancre) return ancre;
+  const k = Math.floor((maintenant.getTime() - ancre.getTime()) / pas) + 1;
+  return new Date(ancre.getTime() + k * pas);
+}
+
+/** La clôture qui suit une clôture donnée (report, ou « rejoindre la session suivante »). */
+export const clotureSuivante = (cloture: Date, rythmeJours: number) => new Date(cloture.getTime() + rythmeJours * JOUR);
+
+/** Le dimanche de Pâques (algorithme de Meeus), pour les jours fériés mobiles. */
+function paques(annee: number): Date {
+  const a = annee % 19, b = Math.floor(annee / 100), c = annee % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(annee, mois - 1, jour));
+}
+
+/** Les jours fériés français (métropole), en « AAAA-MM-JJ ». */
+export function joursFeries(annee: number): Set<string> {
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const p = paques(annee).getTime();
+  return new Set([
+    `${annee}-01-01`, `${annee}-05-01`, `${annee}-05-08`, `${annee}-07-14`, `${annee}-08-15`, `${annee}-11-01`, `${annee}-11-11`, `${annee}-12-25`,
+    iso(new Date(p + 1 * JOUR)), // lundi de Pâques
+    iso(new Date(p + 39 * JOUR)), // Ascension
+    iso(new Date(p + 50 * JOUR)), // lundi de Pentecôte
+  ]);
+}
+
+export function estJourOuvre(d: Date): boolean {
+  const jour = d.getUTCDay();
+  return jour !== 0 && jour !== 6 && !joursFeries(d.getUTCFullYear()).has(d.toISOString().slice(0, 10));
+}
+
+/** `n` jours ouvrés après un instant, à la même heure (3 jours ouvrés après un vendredi soir : le mercredi soir). */
+export function ajouterJoursOuvres(depart: Date, n: number): Date {
+  let d = new Date(depart.getTime());
+  let restants = n;
+  while (restants > 0) {
+    d = new Date(d.getTime() + JOUR);
+    if (estJourOuvre(d)) restants--;
+  }
+  return d;
+}
+
+/** La relance automatique : à mi-délai entre l'envoi de la consultation et l'échéance. */
+export const relanceAMiDelai = (envoi: Date, echeance: Date) => new Date(envoi.getTime() + Math.round((echeance.getTime() - envoi.getTime()) / 2));
+
+/* -------------------------------------------------------------------------------------------- le minimum */
+
+/**
+ * Le minimum se compte par FAMILLE (Greg, 29 novembre 2026 : « 2 artisans par famille ») : des entreprises DIFFÉRENTES,
+ * toutes références confondues. Atteint : toutes les références de la famille partent, même celles d'un seul artisan.
+ */
+export function familleAtteintMinimum(participations: readonly { companyId: string }[], minimum: number): { atteint: boolean; artisans: number } {
+  const artisans = new Set(participations.map((p) => p.companyId)).size;
+  return { atteint: artisans >= Math.max(1, minimum), artisans };
+}
+
+export const phraseReport = (prochaine: Date) =>
+  `Pas assez d'artisans cette fois : ton besoin passe automatiquement à la session du ${dateCourte(prochaine)}. Tu peux le retirer ou le modifier à tout moment.`;
+
+/* ------------------------------------------------------------------------------------- la liste des négoces */
+
+/**
+ * Les négoces consultés : d'abord ceux invités par les participants (les plus invités d'abord), puis l'annuaire de Mobiiz
+ * pour ce département ; une seule consultation par adresse e-mail, même si dix artisans invitent le même négoce ; au plus
+ * `max`. Le lien entre chaque artisan et les négoces qu'il a invités est gardé ailleurs (les invitations).
+ */
+export function negocesAConsulter(
+  invitations: readonly { companyId: string; email: string; nom: string; telephone?: string | null }[],
+  annuaire: readonly { email: string; nom: string; negoceId?: string | null }[],
+  max: number,
+): { email: string; nom: string; telephone: string | null; negoceId: string | null; invitePar: number }[] {
+  const cle = (e: string) => e.trim().toLowerCase();
+  const parEmail = new Map<string, { email: string; nom: string; telephone: string | null; negoceId: string | null; invitants: Set<string>; ordre: number }>();
+  invitations.forEach((i, ordre) => {
+    const k = cle(i.email);
+    if (!k.includes("@")) return;
+    const x = parEmail.get(k) ?? { email: i.email.trim(), nom: i.nom.trim() || i.email.trim(), telephone: i.telephone?.trim() || null, negoceId: null, invitants: new Set<string>(), ordre };
+    x.invitants.add(i.companyId);
+    parEmail.set(k, x);
+  });
+  const invites = [...parEmail.values()].sort((a, b) => b.invitants.size - a.invitants.size || a.ordre - b.ordre);
+  const liste = invites.map((x) => ({ email: x.email, nom: x.nom, telephone: x.telephone, negoceId: x.negoceId, invitePar: x.invitants.size }));
+  for (const n of annuaire) {
+    if (liste.length >= max) break;
+    const k = cle(n.email);
+    if (!k.includes("@") || liste.some((x) => cle(x.email) === k)) continue;
+    liste.push({ email: n.email.trim(), nom: n.nom.trim(), telephone: null, negoceId: n.negoceId ?? null, invitePar: 0 });
+  }
+  return liste.slice(0, Math.max(1, max));
+}
+
+/* -------------------------------------------------------------------------------------------- les offres */
+
+export const DISPONIBILITES = ["stock", "delai"] as const;
+export const offreLigneSchema = z.object({
+  referenceId: z.string().min(1),
+  /** Prix HT dans l'unité de comparaison de la référence (au mille, au mètre…). */
+  prixUnitaireHt: z.number().positive().max(1_000_000).nullable(),
+  /** L'unité de vente et le conditionnement, tels que le négoce les écrit (c'est lui qui les donne, jamais Mobiiz). */
+  conditionnement: z.string().trim().max(120).default(""),
+  disponibilite: z.enum(DISPONIBILITES).nullable(),
+  delaiJours: z.number().int().min(0).max(120).nullable().default(null),
+});
+export const offreNegoceSchema = z.object({
+  siret: z.string().trim().regex(/^\d{14}$/),
+  lignes: z.array(offreLigneSchema).min(1).max(50),
+  livraison: z.object({
+    /** Frais HT par livraison sur chantier ; 0 = franco, dit par le négoce. Absent : inconnu (jamais compté comme 0). */
+    fraisParLivraisonHt: z.number().min(0).max(100_000).nullable(),
+    /** Franco à partir de ce montant HT par commande (facultatif). */
+    francoAPartirDeHt: z.number().min(0).max(10_000_000).nullable().default(null),
+    retraitPossible: z.boolean().default(true),
+    conditions: z.string().trim().max(600).default(""),
+  }),
+  /** Jusqu'à quand le tarif reste applicable (AAAA-MM-JJ). */
+  validiteJusquau: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  totalHt: z.number().positive().max(100_000_000).nullable(),
+  /** « Mon tarif s'applique aussi à un artisan qui commande seul. » */
+  applicableIndividuellement: z.boolean().default(false),
+  /** « Les informations saisies correspondent à mon devis PDF joint. » */
+  confirmeConforme: z.literal(true),
+});
+export type OffreNegoceSaisie = z.infer<typeof offreNegoceSchema>;
+
+export interface VolumeReference {
+  referenceId: string;
+  libelle: string;
+  /** La quantité totale dans l'unité de comparaison. */
+  quantite: number;
+  uniteComparaison: string;
+}
+
+export interface AnalyseOffre {
+  complete: boolean;
+  /** Fiable : complète et sans incohérence (le total dit correspond au détail). */
+  fiable: boolean;
+  manques: string[];
+  alertes: string[];
+  /** Le coût global comparable (HT), seulement si l'offre est complète ; jamais avec une donnée manquante prise pour 0. */
+  coutGlobalHt: number | null;
+  detailHt: number | null;
+}
+
+const arrondi2 = (n: number) => Math.round(n * 100) / 100;
+export const TOLERANCE_TOTAL = 0.02;
+
+/**
+ * L'analyse d'une offre par le code (Greg : « Une donnée manquante ne doit jamais être considérée comme un prix nul ») :
+ * chaque référence chiffrée, la disponibilité dite, la livraison connue s'il y a des livraisons, la validité à venir, le
+ * PDF déposé. Le coût global = Σ prix × quantité totale + frais × nombre de livraisons (franco si le seuil est atteint
+ * pour la commande de chaque chantier n'est pas connu ici : les frais comptent pour chaque livraison, au pire).
+ */
+export function analyserOffre(o: { lignes: readonly z.infer<typeof offreLigneSchema>[]; livraison: OffreNegoceSaisie["livraison"]; validiteJusquau: string; totalHt: number | null; pdf: boolean }, volumes: readonly VolumeReference[], livraisons: number, aujourdhui: Date): AnalyseOffre {
+  const manques: string[] = [];
+  const alertes: string[] = [];
+  let detail = 0;
+  for (const v of volumes) {
+    const l = o.lignes.find((x) => x.referenceId === v.referenceId);
+    if (!l || l.prixUnitaireHt === null || !(l.prixUnitaireHt > 0)) {
+      manques.push(`Prix manquant : ${v.libelle}`);
+      continue;
+    }
+    if (!l.disponibilite) manques.push(`Disponibilité manquante : ${v.libelle}`);
+    if (l.disponibilite === "delai" && (l.delaiJours === null || l.delaiJours === undefined)) manques.push(`Délai manquant : ${v.libelle}`);
+    detail += l.prixUnitaireHt * v.quantite;
+  }
+  if (livraisons > 0 && o.livraison.fraisParLivraisonHt === null) manques.push("Frais de livraison manquants");
+  if (!o.pdf) manques.push("Devis PDF manquant");
+  if (o.totalHt === null) manques.push("Montant total manquant");
+  if (o.validiteJusquau < aujourdhui.toISOString().slice(0, 10)) manques.push("Offre déjà expirée");
+  const complete = manques.length === 0;
+  const detailHt = complete ? arrondi2(detail) : null;
+  if (complete && o.totalHt !== null && detailHt !== null && Math.abs(o.totalHt - detailHt) > Math.max(1, detailHt * TOLERANCE_TOTAL))
+    alertes.push(`Le total dit (${euros(o.totalHt)}) ne correspond pas au détail (${euros(detailHt)}).`);
+  const coutGlobalHt = complete ? arrondi2(detail + (o.livraison.fraisParLivraisonHt ?? 0) * livraisons) : null;
+  return { complete, fiable: complete && alertes.length === 0, manques, alertes, coutGlobalHt, detailHt };
+}
+
+/**
+ * Le classement : seules les offres complètes ET fiables, du coût global le plus bas au plus haut (à égalité, la première
+ * déposée). Aucune offre complète : aucun gagnant n'est forcé.
+ */
+export function classerOffres<T extends { id: string; deposeLe: Date; analyse: AnalyseOffre; ecartee?: boolean }>(offres: readonly T[]): { classees: T[]; gagnante: T | null } {
+  const classees = offres
+    .filter((o) => !o.ecartee && o.analyse.fiable && o.analyse.coutGlobalHt !== null)
+    .sort((a, b) => a.analyse.coutGlobalHt! - b.analyse.coutGlobalHt! || a.deposeLe.getTime() - b.deposeLe.getTime());
+  return { classees, gagnante: classees[0] ?? null };
+}
+
+/** Deux réponses du même établissement (même SIREN) : signalées à l'admin, qui garde l'une des deux. */
+export function doublonsSiren<T extends { id: string; siret: string }>(offres: readonly T[]): T[][] {
+  const groupes = new Map<string, T[]>();
+  for (const o of offres) groupes.set(o.siret.slice(0, 9), [...(groupes.get(o.siret.slice(0, 9)) ?? []), o]);
+  return [...groupes.values()].filter((g) => g.length > 1);
+}
+
+/* ---------------------------------------------------------------------------------- l'offre de l'artisan */
+
+export interface LigneOffrePerso {
+  referenceId: string;
+  libelle: string;
+  quantite: number;
+  uniteComparaison: string;
+  prixUnitaireHt: number;
+  totalHt: number;
+  conditionnement: string;
+  disponibilite: string;
+}
+export interface OffrePerso {
+  lignes: LigneOffrePerso[];
+  livraisonHt: number | null;
+  /** Retrait au dépôt ou livraison sur chantier (le choix de l'artisan). */
+  reception: string;
+  totalHt: number;
+  tvaHt: number;
+  totalTtc: number;
+}
+
+/**
+ * L'offre d'UN artisan, d'après ses seules quantités : ses références, le prix du négoce, la livraison si l'artisan se fait
+ * livrer (offerte au-delà du franco dit par le négoce). Jamais une quantité ni un nom d'un autre artisan.
+ */
+export function offrePersonnelle(
+  o: { lignes: readonly z.infer<typeof offreLigneSchema>[]; livraison: OffreNegoceSaisie["livraison"] },
+  besoins: readonly { referenceId: string; libelle: string; quantiteComparee: number; uniteComparaison: string; reception: string }[],
+): OffrePerso | null {
+  const lignes: LigneOffrePerso[] = [];
+  for (const b of besoins) {
+    const l = o.lignes.find((x) => x.referenceId === b.referenceId);
+    if (!l || l.prixUnitaireHt === null) return null;
+    lignes.push({
+      referenceId: b.referenceId,
+      libelle: b.libelle,
+      quantite: b.quantiteComparee,
+      uniteComparaison: b.uniteComparaison,
+      prixUnitaireHt: l.prixUnitaireHt,
+      totalHt: arrondi2(l.prixUnitaireHt * b.quantiteComparee),
+      conditionnement: l.conditionnement,
+      disponibilite: l.disponibilite === "delai" && l.delaiJours !== null ? `Sous ${l.delaiJours} jour${l.delaiJours > 1 ? "s" : ""}` : l.disponibilite === "stock" ? "En stock" : "",
+    });
+  }
+  if (!lignes.length) return null;
+  const marchandise = arrondi2(lignes.reduce((s, l) => s + l.totalHt, 0));
+  const livre = besoins.some((b) => b.reception === "livraison");
+  const franco = o.livraison.francoAPartirDeHt !== null && o.livraison.francoAPartirDeHt !== undefined && marchandise >= o.livraison.francoAPartirDeHt;
+  const livraisonHt = !livre ? 0 : franco ? 0 : o.livraison.fraisParLivraisonHt;
+  const totalHt = arrondi2(marchandise + (livraisonHt ?? 0));
+  const tvaHt = arrondi2(totalHt * 0.2);
+  return { lignes, livraisonHt, reception: livre ? "livraison" : "retrait", totalHt, tvaHt, totalTtc: arrondi2(totalHt + tvaHt) };
+}
+
+/** La référence Mobiiz que l'artisan donne au négoce : session et participation, sans nom (« MZ-22-S14-7F3A »). */
+export const referenceMobiiz = (departement: string, sessionNumero: number, participationId: string) =>
+  `MZ-${departement}-S${sessionNumero}-${participationId.replace(/-/g, "").slice(-4).toUpperCase()}`;
+
+/* ------------------------------------------------------------------------------------------- les textes */
+
+const euros = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ | /g, " ")} €`;
+export const eurosHt = (n: number) => `${euros(n)} HT`;
+export function dateCourte(d: Date): string {
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+}
+
+/** Ce que le négoce doit savoir avant de chiffrer (Greg, 29 novembre 2026, point 4), mot pour mot dans le formulaire. */
+export const INFORMATIONS_NEGOCE = [
+  "Les quantités communiquées représentent un potentiel d'achat collectif.",
+  "Mobiiz ne garantit aucun volume de commandes.",
+  "Certains artisans peuvent finalement ne pas acheter.",
+  "Le tarif retenu doit rester applicable aux participants pendant sa durée de validité, malgré les éventuels désistements.",
+  "Votre offre pourra être communiquée aux artisans qui vous ont invité, même si elle n'est pas retenue.",
+] as const;
+
+/** L'e-mail aux artisans quand l'offre est transmise (Greg, 29 novembre 2026, avec « Mobiiz a obtenu une offre »). */
+export const EMAIL_OFFRE_ARTISAN = {
+  objet: "Bonne nouvelle ! Ton offre groupée Mobiiz est disponible.",
+  lignes: (validite: Date) => [
+    "Grâce au regroupement des artisans, Mobiiz a obtenu une offre pour tes matériaux.",
+    "",
+    "Découvre ton tarif et contacte directement le négoce pour passer commande et organiser ta livraison ou ton retrait de matériaux.",
+    "",
+    `Ne tarde pas, ton offre est valable uniquement jusqu'au ${dateCourte(validite)}.`,
+    "",
+    "Mobiiz. Plus on est, moins on paie.",
+  ],
+};
+
+export const PHRASE_SANS_OFFRE = "Aucune offre complète cette fois. Tu peux passer ton besoin à la session suivante d'un toucher.";
+export const PHRASE_COMMANDE_DECLAREE = "Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.";
+
+/** Les statuts d'une session et leur phrase pour l'artisan. */
+export const STATUTS_SESSION = ["ouverte", "reportee", "consultation", "analyse", "transmise", "sans_offre", "annulee"] as const;
+export type StatutSession = (typeof STATUTS_SESSION)[number];
+export const LIBELLES_SESSION: Readonly<Record<StatutSession, string>> = {
+  ouverte: "Session ouverte",
+  reportee: "Reportée à la session suivante",
+  consultation: "Négoces consultés",
+  analyse: "Offres en cours de comparaison",
+  transmise: "Offre disponible",
+  sans_offre: "Aucune offre complète",
+  annulee: "Session annulée",
+};
+
+export type { ProduitV1 };

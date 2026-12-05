@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DEVIS_LINES, makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
+import { repondreALExposition } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
 
 // Lecture simulée (AI_PROVIDER=fake, voir vitest.config.ts) : aucun appel payant. §51.5 : une lecture, une fois.
@@ -59,7 +60,7 @@ describe("liste de matériaux tirée du devis client (lecture simulée)", () => 
     expect(await ctx.prisma.aiExecution.count()).toBe(1);
     const execution = await ctx.prisma.aiExecution.findFirstOrThrow();
     // §51.5 : un seul appel, la lecture du devis (fiche, questions, fourniture par ligne).
-    expect(execution).toMatchObject({ task: "lecture_devis", promptId: "lecture_devis", promptVersion: 4, status: "success", pagesText: 1 });
+    expect(execution).toMatchObject({ task: "lecture_devis", promptId: "lecture_devis", promptVersion: 8, status: "success", pagesText: 1 });
     expect(execution.costMicroUsd).toBeGreaterThan(0n);
     const usage = await agent.get("/v1/ai-usage");
     expect(usage.body.analyses.used).toBe(1);
@@ -98,6 +99,7 @@ describe("liste de matériaux tirée du devis client (lecture simulée)", () => 
     expect(removed.status).toBe(200);
     expect(removed.body.purchase.toBuy.map((b: { label: string }) => b.label)).not.toContain("Closoir ventilé");
 
+    await repondreALExposition(agent, draft.id, "3");
     const validated = await agent.post(`/v1/takeoffs/${draft.id}/validate`);
     expect(validated.status).toBe(200);
     expect(validated.body.status).toBe("validated");
@@ -134,6 +136,7 @@ describe("liste de matériaux tirée du devis client (lecture simulée)", () => 
     }
     expect(current.lines.filter((l: { confirmed: boolean }) => l.confirmed)).toHaveLength(2);
     expect(current.counts.toVerify).toBe(0);
+    await repondreALExposition(agent, draft.id, "3");
     expect((await agent.post(`/v1/takeoffs/${draft.id}/validate`)).body.status).toBe("validated");
 
     // Une ligne corrigée après confirmation est relue : plus confirmée, plus un doublon.

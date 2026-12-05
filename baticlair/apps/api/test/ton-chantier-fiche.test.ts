@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUp, type TestContext } from "./support/test-app.js";
+import { QUESTION_EXPOSITION, CHOIX } from "./support/exposition.js";
 
 /**
  * §50.7 et §51 (fondateur, 2026-10-10) : « Ton chantier : la fiche rendue lisible en haut, chaque ligne modifiable ou
@@ -44,7 +45,8 @@ async function chantier() {
   let current = (await agent.get(`/v1/quantitatifs/${q.id}`)).body as { questions: { id: string; boutons: { valeur: string }[] }[] };
   for (let i = 0; i < 10 && current.questions.length > 0; i++) {
     const question = current.questions[0]!;
-    const valeur = question.id.includes("faconnage") ? "2" : (question.boutons[0]?.valeur ?? "ok");
+    // La zone (Greg, 30 novembre 2026) : Brest, l'artisan répond « Zone 3 ».
+    const valeur = question.id === QUESTION_EXPOSITION ? "3" : question.id.includes("faconnage") ? "2" : ((CHOIX.includes(question.id.replace(/^engine:/, "")) ? null : question.boutons[0]?.valeur ?? "ok"));
     current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur }] })).body;
   }
   const supplier = (await agent.post("/v1/suppliers").send({ name: "Négoce test", email: "devis@example.com" })).body;
