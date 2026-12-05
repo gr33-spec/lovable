@@ -3364,10 +3364,15 @@ model PhotoPage {
 
 /// Un chantier réalisé de la page (« Toiture ardoise · Paimpol ») : ses photos, la première en grand.
 model RealisationPage {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  companyId String   @map("company_id") @db.Uuid
-  titre     String
-  ordre     Int      @default(0)
+  id          String   @id @default(uuid(7)) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  titre       String
+  /// Les détails du chantier (Greg, 5 décembre 2026), tous facultatifs.
+  commune     String?
+  annee       Int?
+  typeTravaux String?  @map("type_travaux")
+  descriptif  String?
+  ordre       Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   company Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)

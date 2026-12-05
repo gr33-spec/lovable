@@ -2,7 +2,7 @@
 
 import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { CARTE, ligneRegroupement, PastilleStatut } from "@/components/ag-v1-commun";
 import { InviterNegoces, OffreDeLaSession } from "@/components/ag-sessions";
@@ -197,10 +197,9 @@ export function ligneAvancement(b: BesoinV1, maintenant = new Date()): string | 
  */
 export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   const params = useSearchParams();
+  const router = useRouter();
   const fetcher = useCallback((s: AbortSignal) => api<BesoinV1>(`/v1/ag/besoins/${id}`, { signal: s }), [id]);
   const { data: b, setData, error } = useResource(fetcher);
-  // Mes autres besoins du même article (un autre chantier ajouté) : leur total se dit sous la quantité.
-  const { data: mes } = useResource(useCallback((s: AbortSignal) => api<{ aFaire: BesoinV1[]; enCours: BesoinV1[] }>("/v1/ag/besoins", { signal: s }).catch(() => ({ aFaire: [], enCours: [] })), []));
   const [geste, setGeste] = useState<"retirer" | null>(params.get("geste") === "retirer" ? "retirer" : null);
   const [motif, setMotif] = useState<string | null>(null);
   const [precision, setPrecision] = useState("");
@@ -216,6 +215,23 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
       setFait(message);
       setGeste(null);
       setMotif(null);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  const [chantierARetirer, setChantierARetirer] = useState<string | null>(null);
+  async function retirerChantier(besoinId: string, message: string) {
+    setPending(true);
+    setErreur(null);
+    try {
+      const x = await api<BesoinV1>(`/v1/ag/besoins/${besoinId}/retrait-chantier`, { method: "POST", idempotencyKey: newActionKey() });
+      setData(x);
+      setChantierARetirer(null);
+      setFait(message);
+      // La fiche suit la ligne qui reste (le premier chantier peut être celui retiré).
+      if (x.id !== id) router.replace(`/achats-groupes/besoins/${x.id}`);
     } catch (e) {
       setErreur(messageErreur(e));
     } finally {
@@ -240,8 +256,8 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   if (!b) return <Skeleton card="h-56" lines={2} label="Chargement de ton besoin…" />;
   const m = etat.motifs.find((x) => x.id === motif) ?? null;
   const avancement = ligneAvancement(b);
-  const autresChantiers = mes ? [...mes.aFaire, ...mes.enCours].filter((x) => x.id !== b.id && x.achat.id === b.achat.id && x.etat !== "retire") : [];
-  const totalArticle = autresChantiers.reduce((t, x) => t + x.quantite.saisie, b.quantite.saisie);
+  // Une ligne, plusieurs chantiers (Greg, 5 décembre 2026) : le détail des livraisons, vu par l'artisan seul.
+  const chantiers = b.chantiers && b.chantiers.length > 1 ? b.chantiers : null;
   const famille = (FAMILLES_NEGOCE as readonly string[]).includes(b.lot) ? b.lot : null;
 
   return (
@@ -258,17 +274,45 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
           <h1 className="text-[19px] leading-snug font-extrabold break-words">{titreCourt(b.nom)}</h1>
         </div>
         {/* Greg, 5 décembre 2026 : la quantité en gros, modifiable sur place jusqu'à la clôture (– / + ou le nombre). */}
-        <QuantiteEnLigne besoins={[b]} onChange={(x) => { setData(x); setFait(null); }} grand />
-        {autresChantiers.length ? (
-          <p className="text-[14px] font-semibold">
-            Avec {autresChantiers.length > 1 ? `tes ${autresChantiers.length} autres chantiers` : "ton autre chantier"} : {totalArticle.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {b.quantite.reference.pluriel} en tout
-          </p>
-        ) : null}
+        <QuantiteEnLigne besoin={b} onChange={(x) => { setData(x); setFait(null); }} grand />
         {avancement ? <p className="rounded-xl bg-ground px-3 py-2 text-[14px] leading-snug font-semibold">{avancement}</p> : null}
-        <p className="text-[14px] leading-snug text-muted">
-          {b.reception === "retrait" ? "Retrait" : "Livraison"} : {b.lieu} · visible par toi seul
-          {b.contraintes ? ` · ${b.contraintes}` : ""}
-        </p>
+        {chantiers ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-[14px] font-bold">Tes {chantiers.length} chantiers · visible par toi seul</p>
+            <ul aria-label="Mes chantiers" className="flex flex-col gap-1">
+              {chantiers.map((c) => (
+                <li key={c.besoinId} className="flex flex-col gap-1.5 border-t border-line py-2 first:border-t-0 first:pt-0 text-[14px] leading-snug text-muted">
+                  <p>
+                    <span className="font-semibold text-ink">{c.quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {c.quantite > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}</span>
+                    {c.nom ? ` · ${c.nom}` : ""} · {c.reception === "retrait" ? "Retrait" : "Livraison"} : {c.lieu}
+                  </p>
+                  {/* « Retirer ce chantier » (Greg, 5 décembre 2026) : ce chantier seul sort, le total baisse d'autant. */}
+                  {b.actions.retirer ? (
+                    chantierARetirer === c.besoinId ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" pending={pending} className="min-h-11 flex-1" onClick={() => void retirerChantier(c.besoinId, `${c.nom ?? "Chantier"} retiré : la ligne passe à ${(b.quantite.valeur - c.quantite).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} ${b.quantite.reference.pluriel}.`)}>
+                          Confirmer le retrait
+                        </Button>
+                        <Button className="min-h-11 flex-1" onClick={() => setChantierARetirer(null)}>
+                          Garder ce chantier
+                        </Button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setChantierARetirer(c.besoinId)} aria-label={`Retirer ce chantier : ${c.nom ?? c.lieu}`} className="min-h-11 self-start text-[14px] font-semibold text-ink underline underline-offset-4">
+                        Retirer ce chantier
+                      </button>
+                    )
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-[14px] leading-snug text-muted">
+            {b.reception === "retrait" ? "Retrait" : "Livraison"} : {b.lieu} · visible par toi seul
+            {b.contraintes ? ` · ${b.contraintes}` : ""}
+          </p>
+        )}
         {b.session?.peutPasserSuivante ? (
           <Button pending={pending} className="w-full" onClick={() => void passerALaSuivante()}>
             Passer à la session suivante

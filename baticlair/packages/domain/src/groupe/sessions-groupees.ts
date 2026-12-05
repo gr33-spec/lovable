@@ -376,9 +376,20 @@ export interface LigneOffrePerso {
   conditionnement: string;
   disponibilite: string;
 }
+/** Une livraison de l'offre d'un artisan : un lieu (le sien, jamais montré à un autre), ses frais (0 = franco). */
+export interface LivraisonOffrePerso {
+  lieu: string;
+  fraisHt: number | null;
+}
 export interface OffrePerso {
   lignes: LigneOffrePerso[];
+  /** Le total des frais de livraison (somme des livraisons). */
   livraisonHt: number | null;
+  /**
+   * Greg, 5 décembre 2026 : une ligne de livraison par lieu (deux chantiers, deux livraisons, même prix unitaire).
+   * Absent sur une offre figée avant ce jour.
+   */
+  livraisons?: LivraisonOffrePerso[];
   /** Retrait au dépôt ou livraison sur chantier (le choix de l'artisan). */
   reception: string;
   totalHt: number;
@@ -392,31 +403,55 @@ export interface OffrePerso {
  */
 export function offrePersonnelle(
   o: { lignes: readonly z.infer<typeof offreLigneSchema>[]; livraison: OffreNegoceSaisie["livraison"] },
-  besoins: readonly { referenceId: string; libelle: string; quantiteComparee: number; uniteComparaison: string; reception: string }[],
+  besoins: readonly { referenceId: string; libelle: string; quantiteComparee: number; uniteComparaison: string; reception: string; lieu?: string }[],
 ): OffrePerso | null {
-  const lignes: LigneOffrePerso[] = [];
+  // Greg, 5 décembre 2026 : UNE ligne par article, un seul total, même si la quantité vient de plusieurs chantiers.
+  const parReference = new Map<string, (typeof besoins)[number] & { quantiteComparee: number }>();
   for (const b of besoins) {
+    const deja = parReference.get(b.referenceId);
+    parReference.set(b.referenceId, deja ? { ...deja, quantiteComparee: deja.quantiteComparee + b.quantiteComparee } : { ...b });
+  }
+  const lignes: LigneOffrePerso[] = [];
+  const prixDe = new Map<string, number>();
+  for (const b of parReference.values()) {
     const l = o.lignes.find((x) => x.referenceId === b.referenceId);
     if (!l || l.prixUnitaireHt === null) return null;
+    prixDe.set(b.referenceId, l.prixUnitaireHt);
+    const quantite = Math.round(b.quantiteComparee * 1000) / 1000;
     lignes.push({
       referenceId: b.referenceId,
       libelle: b.libelle,
-      quantite: b.quantiteComparee,
+      quantite,
       uniteComparaison: b.uniteComparaison,
       prixUnitaireHt: l.prixUnitaireHt,
-      totalHt: arrondi2(l.prixUnitaireHt * b.quantiteComparee),
+      totalHt: arrondi2(l.prixUnitaireHt * quantite),
       conditionnement: l.conditionnement,
       disponibilite: l.disponibilite === "delai" && l.delaiJours !== null ? `Sous ${l.delaiJours} jour${l.delaiJours > 1 ? "s" : ""}` : l.disponibilite === "stock" ? "En stock" : "",
     });
   }
   if (!lignes.length) return null;
   const marchandise = arrondi2(lignes.reduce((s, l) => s + l.totalHt, 0));
-  const livre = besoins.some((b) => b.reception === "livraison");
-  const franco = o.livraison.francoAPartirDeHt !== null && o.livraison.francoAPartirDeHt !== undefined && marchandise >= o.livraison.francoAPartirDeHt;
-  const livraisonHt = !livre ? 0 : franco ? 0 : o.livraison.fraisParLivraisonHt;
+  // Une livraison par lieu (même lieu écrit deux fois = une livraison) ; le franco se juge sur ce que porte CHAQUE livraison.
+  const lieux = new Map<string, { lieu: string; marchandise: number }>();
+  for (const b of besoins) {
+    if (b.reception !== "livraison") continue;
+    const lieu = (b.lieu ?? "").trim();
+    const cle = lieu.toLowerCase();
+    const x = lieux.get(cle) ?? { lieu, marchandise: 0 };
+    x.marchandise += (prixDe.get(b.referenceId) ?? 0) * b.quantiteComparee;
+    lieux.set(cle, x);
+  }
+  const seuil = o.livraison.francoAPartirDeHt;
+  const livraisons: LivraisonOffrePerso[] = [...lieux.values()].map((x) => ({
+    lieu: x.lieu,
+    fraisHt: seuil !== null && seuil !== undefined && arrondi2(x.marchandise) >= seuil ? 0 : o.livraison.fraisParLivraisonHt,
+  }));
+  const livre = livraisons.length > 0;
+  const inconnu = livraisons.some((l) => l.fraisHt === null || l.fraisHt === undefined);
+  const livraisonHt = !livre ? 0 : inconnu ? null : arrondi2(livraisons.reduce((s, l) => s + (l.fraisHt ?? 0), 0));
   const totalHt = arrondi2(marchandise + (livraisonHt ?? 0));
   const tvaHt = arrondi2(totalHt * 0.2);
-  return { lignes, livraisonHt, reception: livre ? "livraison" : "retrait", totalHt, tvaHt, totalTtc: arrondi2(totalHt + tvaHt) };
+  return { lignes, livraisonHt, livraisons, reception: livre ? "livraison" : "retrait", totalHt, tvaHt, totalTtc: arrondi2(totalHt + tvaHt) };
 }
 
 /** La référence Mobiiz que l'artisan donne au négoce : session et participation, sans nom (« MZ-22-S14-7F3A »). */

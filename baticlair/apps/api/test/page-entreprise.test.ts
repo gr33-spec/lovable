@@ -447,6 +447,39 @@ describe("Ma page : chantiers et photo « À propos »", () => {
     for (const id of fichiers) expect(await readdir(`${DOSSIER}/pages/${a.companyId}/${id}`).catch(() => [])).toEqual([]);
   });
 
+  it("DÉTAILS D'UN CHANTIER (Greg, 5 décembre 2026) : commune, année, type de travaux, descriptif, facultatifs ; brouillon puis publié ; un chantier d'avant garde tout", async () => {
+    const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin");
+    await a.agent.post("/v1/ma-page/accord-photos").expect(200);
+    // Un chantier d'avant (titre seul, publié) : rien ne se perd, ses détails sont vides.
+    const avant = (await a.agent.post("/v1/ma-page/realisations").send({ titre: "Toiture ardoise · Paimpol" }).expect(201)).body.realisation.id as string;
+    await a.agent.post("/v1/ma-page/photos").field("realisationId", avant).attach("file", await photoDeTelephone(900, 600), "a.jpg").expect(202);
+    await service.traitementsTermines();
+    await rendrePublique(a.agent);
+    const lu = async () => (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu.realisations[0];
+    expect(await lu()).toMatchObject({ titre: "Toiture ardoise · Paimpol", commune: null, annee: null, typeTravaux: null, descriptif: null });
+    // Les détails s'écrivent dans le brouillon : le visiteur ne les voit qu'après « Publier ».
+    await a.agent.patch(`/v1/ma-page/realisations/${avant}`).send({ commune: " Paimpol ", annee: 2012, typeTravaux: "Rénovation de toiture", descriptif: "Dépose de l'ancienne couverture, ardoises naturelles neuves au crochet." }).expect(200);
+    expect((await lu()).commune).toBeNull();
+    const ma = (await a.agent.get("/v1/ma-page").expect(200)).body;
+    expect(ma.realisations[0]).toMatchObject({ commune: "Paimpol", annee: 2012, typeTravaux: "Rénovation de toiture" });
+    expect(ma.publication.changementsAPublier).toBe(true);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect(await lu()).toMatchObject({ titre: "Toiture ardoise · Paimpol", commune: "Paimpol", annee: 2012, typeTravaux: "Rénovation de toiture", descriptif: "Dépose de l'ancienne couverture, ardoises naturelles neuves au crochet." });
+    // Une année impossible est refusée, avec sa raison ; un champ vidé retire le détail (seulement lui).
+    const faux = await a.agent.patch(`/v1/ma-page/realisations/${avant}`).send({ annee: 1850 });
+    expect(faux.status).toBe(400);
+    expect(JSON.stringify(faux.body)).toContain("L'année du chantier va de 1900");
+    await a.agent.patch(`/v1/ma-page/realisations/${avant}`).send({ descriptif: "" }).expect(200);
+    await a.agent.post("/v1/ma-page/publication").expect(201);
+    expect(await lu()).toMatchObject({ commune: "Paimpol", annee: 2012, descriptif: null });
+    // Un nouveau chantier se crée avec ses détails ; une autre entreprise ne touche à rien.
+    const b = await signUpWithCompany(ctx.app, "b@exemple.fr", "Zinc Le Gall");
+    await b.agent.patch(`/v1/ma-page/realisations/${avant}`).send({ commune: "Volé" }).expect(404);
+    const nouveau = (await a.agent.post("/v1/ma-page/realisations").send({ titre: "Zinguerie", commune: "Lannion", annee: 2024 }).expect(201)).body.realisation.id as string;
+    expect((await ctx.prisma.realisationPage.findUniqueOrThrow({ where: { id: nouveau } })).commune).toBe("Lannion");
+    expect((await ctx.prisma.realisationPage.findUniqueOrThrow({ where: { id: avant } })).commune).toBe("Paimpol");
+  });
+
   it("la photo « À propos » : une seule, remplacée par la suivante, retirée proprement", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin");
     await a.agent.post("/v1/ma-page/accord-photos").expect(200);

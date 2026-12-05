@@ -13,8 +13,12 @@ const nombre = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits:
 const enUnite = (n: number, b: BesoinV1) => `${nombre(n)} ${n > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}`;
 /** « (chantier Lannion) » : le nom du quantitatif, tel quel, en minuscule seulement s'il commence par « Chantier ». */
 const deChantier = (nom: string) => (/^Chantier /.test(nom) ? `c${nom.slice(1)}` : nom);
-/** Le pas de « – / + » : un geste d'écran, jamais une quantité proposée (100 pour ce qui se compte à la pièce, sinon 1). */
-const pasDe = (b: BesoinV1) => (b.quantite.unite === "piece" ? 100 : 1);
+/**
+ * Le pas de « – / + » (Greg, 5 décembre 2026) : 100 ardoises, 10 m de liteaux ou de contre-liteaux, 1 m² de volige ; 1 pour
+ * le reste. Un geste d'écran, jamais une quantité proposée : la saisie directe reste possible.
+ */
+const PAS_PAR_TYPE: Record<string, number> = { ardoise: 100, liteau: 10, "contre-liteau": 10, volige: 1 };
+const pasDe = (b: BesoinV1) => PAS_PAR_TYPE[b.achat.type] ?? 1;
 
 /** Les besoins de l'entreprise pour un même article (même regroupement) : un chantier ajouté s'additionne sur la même ligne. */
 export interface LigneMesBesoins {
@@ -37,8 +41,6 @@ export function lignesMesBesoins(besoins: readonly BesoinV1[]): LigneMesBesoins[
   return [...par.values()];
 }
 
-/** Le besoin que « – / + » modifie : le plus grand des besoins encore modifiables (les autres gardent leur quantité). */
-const principal = (bs: readonly BesoinV1[]) => [...bs].filter((b) => b.actions.modifier).sort((a, b) => b.quantite.saisie - a.quantite.saisie)[0] ?? null;
 
 /**
  * LA QUANTITÉ SUR PLACE (Greg, 5 décembre 2026 : « modifier la quantité à la hausse comme à la baisse jusqu'à la clôture, sans
@@ -46,10 +48,12 @@ const principal = (bs: readonly BesoinV1[]) => [...bs].filter((b) => b.actions.m
  * en quittant la case). Après la clôture, le nombre seul. RÈGLE CHANGÉE : avant, « Retirer ou modifier », un motif à cocher,
  * puis « Mettre à jour ma quantité ».
  */
-export function QuantiteEnLigne({ besoins, onChange, grand = false }: { besoins: BesoinV1[]; onChange: (b: BesoinV1) => void; grand?: boolean }) {
-  const p = principal(besoins);
-  const autres = besoins.filter((b) => b !== p).reduce((t, b) => t + b.quantite.saisie, 0);
-  const total = besoins.reduce((t, b) => t + b.quantite.saisie, 0);
+export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: BesoinV1; onChange: (b: BesoinV1) => void; grand?: boolean }) {
+  // UNE ligne par article et par session (Greg, 5 décembre 2026) : la quantité dite est le TOTAL de la ligne ; le premier
+  // chantier suit, les autres gardent la leur (le serveur refuse de descendre sous eux).
+  const p = besoin.actions.modifier ? besoin : null;
+  const autres = (besoin.chantiers ?? []).slice(1).reduce((t, c) => t + c.quantite, 0);
+  const total = besoin.quantite.saisie;
   const [saisie, setSaisie] = useState(nombre(total));
   const [etat, setEtat] = useState<{ ok: boolean; texte: string } | null>(null);
   const minuteur = useRef<number | null>(null);
@@ -62,25 +66,24 @@ export function QuantiteEnLigne({ besoins, onChange, grand = false }: { besoins:
   useEffect(() => () => {
     if (minuteur.current) window.clearTimeout(minuteur.current);
   }, []);
-  const ref = besoins[0]!;
+  const ref = besoin;
 
   const enregistrer = useCallback(
     async (voulu: number) => {
       if (!p) return;
-      const nouveau = voulu - autres;
       if (!(voulu > 0)) {
         setEtat({ ok: false, texte: "Pour ne plus rien grouper, touche « Retirer »." });
         setSaisie(nombre(total));
         return;
       }
-      if (!(nouveau > 0)) {
-        setEtat({ ok: false, texte: `Tes autres chantiers comptent déjà ${enUnite(autres, ref)} : retire-les d'abord pour descendre plus bas.` });
+      if (!(voulu > autres)) {
+        setEtat({ ok: false, texte: `Tes autres chantiers en comptent déjà ${enUnite(autres, ref)} : la ligne ne descend pas en dessous.` });
         setSaisie(nombre(total));
         return;
       }
-      if (nouveau === p.quantite.saisie) return;
+      if (voulu === total) return;
       try {
-        onChange(await api<BesoinV1>(`/v1/ag/besoins/${p.id}/quantite`, { method: "POST", body: { quantite: nouveau }, idempotencyKey: newActionKey() }));
+        onChange(await api<BesoinV1>(`/v1/ag/besoins/${p.id}/quantite`, { method: "POST", body: { quantite: voulu }, idempotencyKey: newActionKey() }));
         setEtat({ ok: true, texte: `Enregistré : ${enUnite(voulu, ref)}.` });
       } catch (e) {
         setEtat({ ok: false, texte: messageErreur(e) });
@@ -172,7 +175,7 @@ export function MesBesoinsEnCours({ besoins, onChange }: { besoins: BesoinV1[]; 
                   <ChevronRight size={16} aria-hidden="true" />
                 </Link>
               </div>
-              <QuantiteEnLigne besoins={l.besoins} onChange={maj} />
+              <QuantiteEnLigne besoin={l.besoins[0]!} onChange={maj} />
               {message?.achatId === l.achatId ? (
                 <p role="status" className="rounded-xl bg-ok-bg px-3 py-2 text-[14px] font-semibold text-ok">
                   {message.texte}
@@ -263,7 +266,7 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
     }
   }
 
-  const autres = (projets?.items ?? []).filter((p) => !ligne.besoins.some((b) => b.projectId === p.id));
+  const autres = (projets?.items ?? []).filter((p) => !ligne.besoins.some((b) => (b.chantiers ?? [{ projectId: b.projectId }]).some((c) => c.projectId === p.id)));
   return (
     <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
       <div role="dialog" aria-modal="true" aria-label="Ajouter depuis un autre chantier" onClick={(e) => e.stopPropagation()} className="flex max-h-[85dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">

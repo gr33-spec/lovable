@@ -8,7 +8,7 @@ Greg, 17 novembre 2026. Chaque métier a une vraie photo de couverture, libre de
 - L'artisan peut en choisir une autre dans la galerie (`photo_defaut`), ou mettre la sienne : elle passe devant.
 - Crédit : pour une licence CC BY ou CC BY-SA, « Photo d'accueil : auteur, licence, Wikimedia Commons » en petit en pied de page, seulement quand la photo par défaut est affichée. CC0 : rien.
 - CC BY-SA : une photo recadrée garde la même licence (recadrages : `roofing`, `tiling`).
-- Aucune photo générée par une IA : aucun outil de génération d'images n'est branché. Les photos viennent toutes de Wikimedia Commons (Unsplash, Pexels, Openverse et Flickr refusaient l'accès automatique).
+- Aucune photo générée par une IA : aucun outil de génération d'images n'est branché. Les premières photos (17 novembre 2026) viennent de Wikimedia Commons ; depuis le 29 novembre, Unsplash seulement pour les nouvelles (couverture, étanchéité, galerie couvreur).
 
 ## Métiers sans photo propre
 
@@ -30,7 +30,7 @@ Greg, 17 novembre 2026. Chaque métier a une vraie photo de couverture, libre de
 | `plumbing` | Brasure d'un tube cuivre au chalumeau sur l'établi | Le plombier du désert | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:Brasure_sur_tube_cuivre,_la_brasure.jpg) |
 | `joinery` | Ponçage d'un panneau de porte en bois massif à l'atelier | Minette Lontsie | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:Menuisier_10.jpg) |
 | `carpentry` | Charpente neuve : chevrons en bois sous un ciel bleu | Leo Miregalitheo | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:Dachstuhl_Mansardgiebeldach2.jpg) |
-| `waterproofing` | Membrane d'étanchéité caoutchouc posée sur toiture-terrasse et chéneau | Luanr36 | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:Butynol_roofing.jpg) |
+| ~~`waterproofing`~~ | RETIRÉE (Greg, 5 décembre 2026 : « pas de photo plutôt qu'une photo qui ne montre pas le métier ») : le toit-terrasse sous la neige ne montrait pas l'étanchéité ; avant lui, la membrane Wikimedia (CC BY-SA 4.0). L'étancheur prend la photo neutre. Pexels cherché le même jour : quatre vraies photos de membrane au chalumeau (Bulat843), écartées car marques lisibles (rouleau du fabricant, chaussures), visages reconnaissables et format en hauteur. | | | |
 | `cladding` | Bâtiment neuf entièrement bardé de lames de bois horizontales | Des Blenkinsopp | CC BY-SA 2.0 | [source](https://commons.wikimedia.org/wiki/File:Timber_Cladded_House,_Ampney_Crucis_-_geograph.org.uk_-_6960047.jpg) |
 | `facade` | Maison enduite en cours de ravalement, échafaudage en façade | Mafo | CC BY 4.0 | [source](https://commons.wikimedia.org/wiki/File:75_Gda%C5%84ska_St.jpg) |
 | `ceiling` | Faux plafond : ossature métallique, dalles en cours de pose, isolant au-dessus | MTA Capital Construction Mega Projects | CC BY 2.0 | [source](https://commons.wikimedia.org/wiki/File:Running_wiring_and_installing_circuitry_in_the_ceiling_of_the_future_LIRR_concourse._10-09-2019_(48882249506).jpg) |
@@ -45,6 +45,27 @@ Greg, 17 novembre 2026. Chaque métier a une vraie photo de couverture, libre de
 | `neutre-2` | Façade d'immeuble ancien entièrement rénovée | Wikibenchris | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:Renovated_facade_5_Krasinskiego.jpg) |
 | `neutre-3` | Chantier de maisons neuves en blocs, grues, terrain propre | Geolina163 | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:Neubaugebiet_Efferen_West_41.jpg) |
 | `neutre-4` | Maisons neuves terminées, enduit clair et toit en ardoise | Retired electrician | CC0 | [source](https://commons.wikimedia.org/wiki/File:Borovsky_district_-_Oct.2023_new_house_construction_(DXO).jpg) |
+
+## Galerie couvreur de lancement (Greg, 5 décembre 2026)
+
+Dix à quinze belles photos de toits variés, que le couvreur essaie dans sa vitrine puis choisit comme photo d'accueil. Licence Unsplash seulement (usage commercial permis, crédit non exigé ; aucune photo « Unsplash+ »), droits vérifiés une par une sur la page de chaque photo (« Free to use under the Unsplash License ») le 5 décembre 2026. Aucune photo de Wikimedia, aucune image générée par IA. La galerie complète (30 à 40 photos) viendra après le lancement. Elles illustrent la vitrine, jamais un chantier de l'artisan.
+
+| Photo | Ce qu'elle montre | Auteur | Licence | Source |
+|---|---|---|---|---|
+| `roofing` | Longère bretonne en ardoise (déjà là depuis le 29 novembre) | Pascal Bernardon | Licence Unsplash | [source](https://unsplash.com/photos/Qv-JS6ROxno) |
+| `couverture-ardoise-lucarnes` | Deux lucarnes à pignon sur un toit d'ardoise (Peak District) | Mark Stuckey | Licence Unsplash | [source](https://unsplash.com/photos/gabled-dormer-windows-on-slate-roof-u7F0MrTkjSI) · `photo-1789265176945-f8eda3e598a6` |
+| `couverture-lauzes` | Toit en lauzes de pierre sous un ciel nuageux (Angleterre) | Vladimir Khoteev | Licence Unsplash | [source](https://unsplash.com/photos/stone-roof-tiles-under-a-cloudy-sky-a8HSfbSQp8s) · `photo-1777547314567-00ec923dffbe` |
+| `couverture-zinc-paris` | Toits de zinc à Paris, Sacré-Cœur au fond | Francisco Mamani | Licence Unsplash | [source](https://unsplash.com/photos/gray-and-beige-buildings-YGH2qAQIbCc) · `photo-1544244790-9aebdd40c942` |
+| `couverture-zinc-opera` | Toits de Paris vus d'en haut (boulevard Haussmann) | Barry Talley | Licence Unsplash | [source](https://unsplash.com/photos/rooftop-view-of-paris-on-a-cloudy-day-DU6xuOx-s8E) · `photo-1747246630708-dd91b294fca4` |
+| `couverture-joint-debout` | Couverture métallique à joint debout et lucarnes | Meg | Licence Unsplash | [source](https://unsplash.com/photos/grey-metal-roof-white-siding-and-a-dormer-window-YldJ2NIz1Yo) · `photo-1779941373840-a93f6e0d5db0` |
+| `couverture-joint-debout-lucarne` | Lucarne blanche sur une couverture à joint debout | Meg | Licence Unsplash | [source](https://unsplash.com/photos/white-dormer-window-on-a-standing-seam-metal-roof-szK65IvJ5OQ) · `photo-1779941674155-429b26d214c4` |
+| `couverture-metal-vert` | Toit métallique vert à joints debout (la page ne dit pas le métal : jamais présenté comme du cuivre) | Faith Lehman | Licence Unsplash | [source](https://unsplash.com/photos/a-house-with-a-green-roof-and-two-windows-xqbZHmP8IT8) · `photo-1694468697341-f290abe184fe` |
+| `couverture-gouttiere` | Gouttière métallique en gros plan | Ian Talmacs | Licence Unsplash | [source](https://unsplash.com/photos/a-close-up-view-of-a-metal-gutter-ccJ_tLTYvpE) · `photo-1677945451878-de79f98149c9` |
+| `couverture-tuiles-lucarnes` | Maison en briques, toit de tuiles et lucarnes (Beaulieu, Royaume-Uni) | T (@tanyabarrow) | Licence Unsplash | [source](https://unsplash.com/photos/brick-house-with-tiled-roof-and-dormer-windows-y4iBCffm3n0) · `photo-1759329935140-86037c3beaa5` |
+| `couverture-tuiles-fenetre` | Toit de tuiles rouges et fenêtre de toit | Jan Antonin Kolar | Licence Unsplash | [source](https://unsplash.com/photos/red-brick-roof-0AadJgqvLw8) · `photo-1557671009-600c3a1973ca` |
+| `couverture-pose` | Mains qui fixent une couverture métallique (aucun visage) | Sergio Martins | Licence Unsplash | [source](https://unsplash.com/photos/hands-using-a-tool-to-fasten-metal-roofing-E07VvBCSSNE) · `photo-1780445392484-5fb7d5610708` |
+
+Aucune photo de cuivre n'a pu être vérifiée comme telle (seulement des flèches de clocher) : à chercher pour la galerie complète. Écartées : photos « Unsplash+ », rendus 3D (toit-terrasse), voitures avec plaques lisibles, flèches de clocher, façades où le toit se voit à peine.
 
 Les candidates écartées et leurs raisons (visages, marques, pose douteuse) : gardées hors du dépôt, dans le rapport de recherche.
 

@@ -474,7 +474,8 @@ export class SessionsGroupeesService {
     const b = await this.besoinEnSession(tenant, besoinId);
     if (!b.offreSession) throw conflit("sans_offre", "Il n'y a pas encore d'offre sur ce besoin.");
     const maintenant = this.now();
-    const fait = await this.prisma.besoinGroupeV1.updateMany({ where: { id: b.id, companyId: tenant.companyId, offreDecision: null }, data: { offreDecision: "commandee", offreDecideeLe: maintenant } });
+    // Une ligne par article : tous les chantiers de la ligne sont déclarés commandés.
+    const fait = await this.prisma.besoinGroupeV1.updateMany({ where: { achatId: b.achatId, companyId: tenant.companyId, offreDecision: null, statut: { in: BESOIN_ACTIF } }, data: { offreDecision: "commandee", offreDecideeLe: maintenant } });
     if (fait.count) await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: "commande_declaree" } });
     return { message: PHRASE_COMMANDE_DECLAREE };
   }
@@ -492,8 +493,11 @@ export class SessionsGroupeesService {
     await this.prisma.$transaction(async (tx) => {
       const suivante = await this.sessionOuverte(tx, s.famille, s.departement);
       const g = await this.groupement(tx, suivante, reference);
-      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { achatId: g.id, dateBesoin: suivante.clotureLe } });
-      await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: "session_suivante", detail: { session: suivante.numero } } });
+      // Toute la ligne passe à la session suivante, chantier par chantier.
+      for (const r of await tx.besoinGroupeV1.findMany({ where: { achatId: b.achatId, companyId: tenant.companyId, statut: { in: BESOIN_ACTIF } } })) {
+        await tx.besoinGroupeV1.update({ where: { id: r.id }, data: { achatId: g.id, dateBesoin: suivante.clotureLe } });
+        await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: r.id, companyId: tenant.companyId, type: "session_suivante", detail: { session: suivante.numero } } });
+      }
     });
     return { ok: true };
   }
@@ -917,7 +921,7 @@ export class SessionsGroupeesService {
     const besoins = await this.prisma.besoinGroupeV1.findMany({ where: { achat: { sessionId }, statut: { in: BESOIN_ACTIF } }, include: { achat: { include: { reference: true } } } });
     const parEntreprise = new Map<string, typeof besoins>();
     for (const b of besoins) parEntreprise.set(b.companyId, [...(parEntreprise.get(b.companyId) ?? []), b]);
-    const lignesDe = (bs: typeof besoins) => bs.filter((b) => b.achat.reference).map((b) => ({ referenceId: b.achat.referenceId!, libelle: b.achat.reference!.libelle, quantiteComparee: quantiteComparee(Number(b.quantite), b.achat.reference!.uniteComparaison), uniteComparaison: b.achat.reference!.uniteComparaison, reception: b.reception }));
+    const lignesDe = (bs: typeof besoins) => bs.filter((b) => b.achat.reference).map((b) => ({ referenceId: b.achat.referenceId!, libelle: b.achat.reference!.libelle, quantiteComparee: quantiteComparee(Number(b.quantite), b.achat.reference!.uniteComparaison), uniteComparaison: b.achat.reference!.uniteComparaison, reception: b.reception, lieu: b.lieu }));
     const offreDe = (o: OffreRow) => ({ lignes: o.lignes as OffreNegoceSaisie["lignes"], livraison: o.livraison as OffreNegoceSaisie["livraison"] });
     let transmises = 0;
     for (const [companyId, bs] of parEntreprise) {

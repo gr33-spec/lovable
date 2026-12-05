@@ -140,6 +140,19 @@ seul : ni serveur, ni règle. Ancien supprimé :
 | « Prochaines sessions » et « Regroupements ouverts » (deux listes du même contenu) | `ag-v1-accueil.tsx` (`SessionsDuDepartement`, liste « Achats groupés ouverts ») | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (heading absent) |
 | Filtre « Métier » ; recherche sous 15 articles ; « Secteur : … Pour en changer, change l'adresse de ton entreprise dans Profil. » | `ag-v1-accueil.tsx` | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (combobox et searchbox absents, phrase absente) |
 | `finDans`, `clotureDans`, `ACHATS_VISIBLES` (« Voir les N autres regroupements ») | `ag-v1-accueil.tsx` | plus aucun appel (vérification de types) |
+| Un chantier ajouté = un besoin de plus : deux lignes dans Demandes › Groupées, deux offres (une ligne d'article par chantier), « Une entreprise vient de rejoindre » envoyé aux autres pour son propre second chantier | `achats-groupes-v1.service.ts` (`vueBesoin`, `mesBesoins`, `prevenirLesParticipants`), `sessions-groupees.ts` (`offrePersonnelle`) | API `sessions-achats-groupes.test.ts` (« deux chantiers, un article ») : une ligne, un total, un e-mail d'offre, une ligne d'article |
+| « Avec ton autre chantier : … en tout » sous la quantité de la fiche (relu par une seconde requête) ; « – / + » qui modifiait le plus grand des besoins | `ag-v1-besoins.tsx`, `ag-v1-mes-besoins.tsx` (`principal`) | e2e `achats-groupes-v1.spec.ts` (la fiche dit « Tes 2 chantiers », la quantité est le total) |
+
+## Vitrines : la confirmation de publication (5 décembre 2026)
+
+| Ancien | Où il était | Preuve qu'il n'existe plus |
+|---|---|---|
+| `window.confirm` « … Publier quand même ? » avant de publier un site avec des exemples | `editeur.tsx` (`publier`, `exemplesRef`) | e2e `site-modeles.spec.ts` (dialogue « Mettre à jour ton site » qui dit « Les exemples ne sont jamais publiés ») |
+| « Page visible » et « Publier » qui publiaient d'un toucher, sans confirmation | `editeur.tsx` | e2e `ma-page.spec.ts` (dialogue « Mettre ton site en ligne », « Annuler » laisse le site privé) |
+| Le chantier public qui n'ouvrait que la visionneuse de photos (titre et photos, sans détails) | `navigation.tsx` (`ChantierRealise`) | e2e `ma-page.spec.ts` (« DÉTAILS D'UN CHANTIER » : la fiche dit commune, année, type, descriptif, puis les photos) |
+| L'illustration toit-terrasse de Wikimedia (Luanr36, CC BY-SA 4.0) et son crédit en pied de page | `photos-defaut.ts` (`waterproofing`), `public/site/photos/waterproofing*` | fichiers remplacés ; plus aucun « Luanr36 » dans le code (`grep`) |
+| Le toit-terrasse sous la neige (Unsplash, `waterproofing`), qui ne montrait pas le métier | `photos-defaut.ts`, `public/site/photos/waterproofing*` | entrée et fichiers supprimés ; test « photos par défaut » : l'étancheur prend la neutre, plus aucun `waterproofing` dans la galerie |
+| « Fais ton site en 5 minutes » sur l'accueil, et « Faire mon site » qui menait seulement à l'écran d'entrée | `carte-mon-site.tsx` | e2e `ma-page.spec.ts` (« Fais ton site en 7 étapes », le parcours s'ouvre) |
 
 ## 5 décembre 2026 : quantitatif, faux couvreur G1, G2, D46 (objectif 9/10)
 

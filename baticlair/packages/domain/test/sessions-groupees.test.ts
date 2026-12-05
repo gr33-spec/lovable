@@ -168,6 +168,27 @@ describe("l'offre personnelle : seulement les quantités de l'artisan", () => {
     expect(offrePersonnelle(offre, [{ referenceId: "r32", libelle: "Ardoise", quantiteComparee: 6, uniteComparaison: "mille", reception: "livraison" }])).toMatchObject({ livraisonHt: 0, totalHt: 5400 });
     expect(offrePersonnelle(offre, [{ referenceId: "r32", libelle: "Ardoise", quantiteComparee: 2, uniteComparaison: "mille", reception: "retrait" }])).toMatchObject({ livraisonHt: 0, totalHt: 1800 });
   });
+  it("deux chantiers, un article (Greg, 5 décembre 2026) : UNE ligne au total, même prix unitaire, une livraison par lieu", () => {
+    const o = offrePersonnelle(offre, [
+      { referenceId: "r32", libelle: "Ardoise", quantiteComparee: 2.5, uniteComparaison: "mille", reception: "livraison", lieu: "Paimpol (22500)" },
+      { referenceId: "r32", libelle: "Ardoise", quantiteComparee: 1.2, uniteComparaison: "mille", reception: "livraison", lieu: "Lannion (22300)" },
+    ])!;
+    expect(o.lignes).toHaveLength(1);
+    expect(o.lignes[0]).toMatchObject({ quantite: 3.7, prixUnitaireHt: 900, totalHt: 3330 });
+    expect(o.livraisons).toEqual([{ lieu: "Paimpol (22500)", fraisHt: 60 }, { lieu: "Lannion (22300)", fraisHt: 60 }]);
+    expect(o).toMatchObject({ livraisonHt: 120, totalHt: 3450 });
+    // Le même lieu écrit deux fois : une seule livraison ; un chantier en retrait n'a pas de livraison.
+    expect(offrePersonnelle(offre, [
+      { referenceId: "r32", libelle: "Ardoise", quantiteComparee: 1, uniteComparaison: "mille", reception: "livraison", lieu: "Paimpol (22500)" },
+      { referenceId: "r32", libelle: "Ardoise", quantiteComparee: 1, uniteComparaison: "mille", reception: "livraison", lieu: "paimpol (22500) " },
+      { referenceId: "r32", libelle: "Ardoise", quantiteComparee: 1, uniteComparaison: "mille", reception: "retrait", lieu: "Dépôt" },
+    ])!.livraisons).toEqual([{ lieu: "Paimpol (22500)", fraisHt: 60 }]);
+    // Le franco se juge par livraison : 6 000 ardoises livrées à Paimpol (franco), 1 000 à Lannion (frais).
+    expect(offrePersonnelle(offre, [
+      { referenceId: "r32", libelle: "Ardoise", quantiteComparee: 6, uniteComparaison: "mille", reception: "livraison", lieu: "Paimpol (22500)" },
+      { referenceId: "r32", libelle: "Ardoise", quantiteComparee: 1, uniteComparaison: "mille", reception: "livraison", lieu: "Lannion (22300)" },
+    ])!.livraisons).toEqual([{ lieu: "Paimpol (22500)", fraisHt: 0 }, { lieu: "Lannion (22300)", fraisHt: 60 }]);
+  });
   it("une référence non chiffrée : pas d'offre personnelle (jamais un total faux)", () => {
     expect(offrePersonnelle(offre, [{ referenceId: "lit", libelle: "Liteau", quantiteComparee: 10, uniteComparaison: "m", reception: "retrait" }])).toBeNull();
   });

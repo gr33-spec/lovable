@@ -74,6 +74,8 @@ export interface AchatV1 {
 export interface OffrePersoV1 {
   lignes: { referenceId: string; libelle: string; quantite: number; uniteComparaison: string; prixUnitaireHt: number; totalHt: number; conditionnement: string; disponibilite: string }[];
   livraisonHt: number | null;
+  /** Une livraison par lieu (Greg, 5 décembre 2026) ; absente d'une offre figée avant ce jour. */
+  livraisons?: { lieu: string; fraisHt: number | null }[];
   reception: string;
   totalHt: number;
   tvaHt: number;
@@ -121,6 +123,11 @@ export interface BesoinV1 {
   contraintes: string | null;
   /** Le quantitatif d'où vient ce besoin (aucun quand il a été saisi à la main). */
   projectId?: string | null;
+  /**
+   * UNE ligne par article et par session (Greg, 5 décembre 2026) : le détail par chantier, visible par l'artisan seul (le
+   * premier suit la quantité dite, les autres gardent la leur ; un lieu par chantier, une livraison par lieu dans l'offre).
+   */
+  chantiers?: { besoinId: string; projectId: string | null; nom: string | null; quantite: number; reception: "livraison" | "retrait"; lieu: string }[];
   /** Absente d'un besoin de session (la date est la clôture de la session). */
   dateBesoin?: string;
   achat: AchatV1;

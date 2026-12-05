@@ -265,6 +265,93 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await g.get(`/v1/admin/ag/sessions/${session.id}`).expect(200)).body.offres).toEqual([]);
   });
 
+  it("deux chantiers, un article (Greg, 5 décembre 2026) : UNE ligne, un total, une offre, une livraison par lieu ; le négoce voit les communes", async () => {
+    const g = await admin();
+    const { ref } = await catalogue(g);
+    const a = await entreprise("a@toitures.fr", "Toitures A");
+    const b = await entreprise("b@couvreur.fr", "Couvreur B");
+    const ba = (await confirmer(a.agent, [ARDOISE({ quantite: 2500, lieu: "Lannion (22300)" })]).expect(201)).body.besoins[0];
+    // B est prévenu qu'une entreprise rejoint ; le second chantier de A ne le prévient pas une seconde fois.
+    await confirmer(b.agent, [ARDOISE({ quantite: 2000, reception: "retrait" })]).expect(201);
+    const alertesA = async () => ctx.prisma.alerteCourte.count({ where: { companyId: a.companyId, titre: "Une entreprise vient de rejoindre ton besoin" } });
+    const avantAlertes = await alertesA();
+    const ba2 = (await confirmer(a.agent, [ARDOISE({ quantite: 1200, lieu: "Paimpol (22500)" })]).expect(201)).body.besoins[0];
+    expect(await alertesA()).toBe(avantAlertes);
+    // Côté artisan : UNE ligne, le total, le détail par chantier (lui seul le voit), quel que soit le lien suivi.
+    const mes = (await a.agent.get("/v1/ag/besoins").expect(200)).body;
+    expect(mes.enCours).toHaveLength(1);
+    expect(mes.enCours[0]).toMatchObject({ id: ba.id, quantite: { valeur: 3700 } });
+    expect(mes.enCours[0].chantiers.map((c: { lieu: string; quantite: number }) => [c.lieu, c.quantite])).toEqual([["Lannion (22300)", 2500], ["Paimpol (22500)", 1200]]);
+    expect((await a.agent.get(`/v1/ag/besoins/${ba2.id}`).expect(200)).body).toMatchObject({ id: ba.id, quantite: { valeur: 3700 } });
+    // La quantité dite est le TOTAL : 4 000 → le premier chantier passe à 2 800, l'autre garde 1 200 ; jamais sous les autres.
+    await a.agent.post(`/v1/ag/besoins/${ba.id}/quantite`).set("idempotency-key", `k-total-${cle()}`).send({ quantite: 4000 }).expect(200);
+    expect(Number((await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id: ba.id } })).quantite)).toBe(2800);
+    const trop = await a.agent.post(`/v1/ag/besoins/${ba.id}/quantite`).set("idempotency-key", `k-total-${cle()}`).send({ quantite: 1000 });
+    expect(trop.status).toBe(400);
+    expect(trop.body.error.details.message).toContain("Tes autres chantiers en comptent déjà 1 200 ardoises");
+    // Le négoce : rien ne change, les quantités par commune restent visibles (deux livraisons, un retrait).
+    const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { statut: "ouverte" } });
+    const s1 = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
+    await a.agent.put(`/v1/ag/besoins/${ba.id}/invitations`).send({ supplierIds: [s1.id] }).expect(200);
+    expect((await g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).expect(200)).body.etat).toBe("consultation");
+    const j = lienDe("devis@breizh-negoce.test");
+    const page = (await request(ctx.app.getHttpServer()).get(`/v1/negoce-session/${j}`).expect(200)).body;
+    expect(page).toMatchObject({ references: [{ referenceId: ref.id, quantite: 6 }], livraisons: { nombre: 2, retraits: 1, communes: ["Lannion", "Paimpol"] } });
+    await deposer(j, offre([{ referenceId: ref.id }], [900], { totalHt: 5400 })).expect(200);
+    const vue = (await g.post(`/v1/admin/ag/sessions/${session.id}/fin-du-delai`).expect(200)).body;
+    expect(vue.offres[0].analyse, JSON.stringify(vue.offres[0].analyse)).toMatchObject({ complete: true });
+    const avantMails = ctx.emails.sent.filter((e) => e.to === "a@toitures.fr").length;
+    const valide = await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: vue.offres[0].id });
+    expect(valide.status, JSON.stringify(valide.body)).toBe(200);
+    // UNE offre (un e-mail) : une ligne de 4 mille au même prix unitaire, une livraison par lieu (50 € chacune).
+    expect(ctx.emails.sent.filter((e) => e.to === "a@toitures.fr").length).toBe(avantMails + 1);
+    const va = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body;
+    expect(va.session.offre.offre).toMatchObject({
+      lignes: [{ quantite: 4, prixUnitaireHt: 900, totalHt: 3600 }],
+      livraisons: [{ lieu: "Lannion (22300)", fraisHt: 50 }, { lieu: "Paimpol (22500)", fraisHt: 50 }],
+      livraisonHt: 100,
+      totalHt: 3700,
+    });
+    expect(va.session.offre.offre.lignes).toHaveLength(1);
+    // « J'ai commandé ✓ » vaut pour la ligne entière ; « Retirer » aussi.
+    await a.agent.post(`/v1/ag/besoins/${ba.id}/commande-declaree`).expect(200);
+    expect((await ctx.prisma.besoinGroupeV1.findMany({ where: { companyId: a.companyId } })).map((x) => x.offreDecision)).toEqual(["commandee", "commandee"]);
+    await a.agent.post(`/v1/ag/besoins/${ba.id}/retrait`).set("idempotency-key", `k-retrait-${cle()}`).send({ motif: "annule" }).expect(200);
+    expect((await ctx.prisma.besoinGroupeV1.findMany({ where: { companyId: a.companyId } })).map((x) => x.statut)).toEqual(["retire", "retire"]);
+    expect((await a.agent.get("/v1/ag/besoins").expect(200)).body.termines).toHaveLength(1);
+  });
+
+  it("« Retirer ce chantier » (Greg, 5 décembre 2026) : un seul chantier sort, le total baisse d'autant ; le dernier se retire par « Retirer »", async () => {
+    const g = await admin();
+    await catalogue(g);
+    const a = await entreprise("a@toitures.fr", "Toitures A");
+    const ba = (await confirmer(a.agent, [ARDOISE({ quantite: 2500, lieu: "Lannion (22300)" })]).expect(201)).body.besoins[0];
+    await confirmer(a.agent, [ARDOISE({ quantite: 1200, lieu: "Paimpol (22500)" })]).expect(201);
+    await confirmer(a.agent, [ARDOISE({ quantite: 300, lieu: "Tréguier (22220)" })]).expect(201);
+    const ligne = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body;
+    expect(ligne.quantite.valeur).toBe(4000);
+    // Chaque chantier a son identifiant (celui que « Retirer ce chantier » envoie).
+    const [, ba2, ba3] = ligne.chantiers.map((c: { besoinId: string }) => ({ id: c.besoinId }));
+    // Paimpol sort : 2 800, deux chantiers ; la ligne reste en cours, une seule.
+    const v = (await a.agent.post(`/v1/ag/besoins/${ba2.id}/retrait-chantier`).set("idempotency-key", `k-rc-${cle()}`).expect(200)).body;
+    expect(v).toMatchObject({ id: ba.id, etat: "confirme", quantite: { valeur: 2800 } });
+    expect(v.chantiers.map((c: { lieu: string }) => c.lieu)).toEqual(["Lannion (22300)", "Tréguier (22220)"]);
+    expect((await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id: ba2.id } })).statut).toBe("retire");
+    // Le PREMIER chantier peut sortir aussi : la ligne suit le chantier qui reste, même par l'ancien lien.
+    const v2 = (await a.agent.post(`/v1/ag/besoins/${ba.id}/retrait-chantier`).set("idempotency-key", `k-rc-${cle()}`).expect(200)).body;
+    expect(v2).toMatchObject({ id: ba3.id, quantite: { valeur: 300 } });
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body).toMatchObject({ id: ba3.id, quantite: { valeur: 300 } });
+    const mes = (await a.agent.get("/v1/ag/besoins").expect(200)).body;
+    expect(mes.enCours).toHaveLength(1);
+    expect(mes.termines).toHaveLength(0);
+    // Le dernier chantier ne se retire pas par ce bouton : « Retirer » retire le besoin.
+    const dernier = await a.agent.post(`/v1/ag/besoins/${ba3.id}/retrait-chantier`).set("idempotency-key", `k-rc-${cle()}`);
+    expect(dernier.status).toBe(409);
+    expect(JSON.stringify(dernier.body)).toContain("utilise « Retirer »");
+    // L'historique garde la trace de chaque chantier retiré.
+    expect(await ctx.prisma.historiqueBesoinGroupeV1.count({ where: { besoinId: { in: [ba.id, ba2.id] }, type: "retire" } })).toBe(2);
+  });
+
   it("une offre incomplète n'est jamais retenue ; aucune offre complète : « Aucune offre complète cette fois », puis la session suivante d'un toucher", async () => {
     const g = await admin();
     const { ref } = await catalogue(g);
