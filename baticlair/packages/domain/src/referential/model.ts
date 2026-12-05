@@ -314,6 +314,11 @@ export interface ParamDef {
     /** La valeur est une hypothèse : la ligne sort « À vérifier » (Greg, 29 novembre 2026, égout et coupes). */
     aVerifier?: true;
   };
+  /**
+   * L'artisan retire l'article de ce besoin (« enlève les crochets à pointe ») : la donnée prend cette valeur, et le calcul suit
+   * (tout à agrafe, aucun à pointe). Le couvreur choisit son matériel (faux couvreur G2-r14, 5 décembre 2026).
+   */
+  parRetrait?: { besoin: string; valeur: string };
   /** La valeur par défaut ne dit rien à l'artisan (0 m d'arêtier quand le devis n'en a pas) : jamais listée en hypothèse. */
   silentDefault?: true;
   /** Lue sur un autre ouvrage seulement si c'est un ouvrage principal (l'aspect du zinc de la couverture, pas d'une bande). */
@@ -527,6 +532,8 @@ export interface NeedRule extends Provenance {
    * se calcule, et la ligne sort « À vérifier » avec cette phrase, jusqu'à son « C'est bon ».
    */
   aVerifier?: string;
+  /** Un calcul qui donne zéro (tout à agrafe : aucun crochet à pointe) : pas de ligne « 0 ». */
+  absentSiNul?: true;
   /**
    * Besoin qui n'existe que si ces données sont connues (« tuiles de rive »
    * seulement si le devis donne une longueur de rives) : sinon il est omis,

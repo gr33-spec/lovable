@@ -32,7 +32,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 13 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 14 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -291,7 +291,7 @@ export const CERVEAU_SYSTEME = [
   "- N'ajoute jamais un ouvrage que l'artisan n'a pas nommé (une gouttière, des crochets de gouttière) : s'il demande « il me faut tout ça non ? », ajoute ce qu'il a nommé, rien d'autre.",
   "- Si l'artisan conteste une quantité (« pourquoi autant ? », « moi je suis vers 500 m »), `expliquer` l'article, puis redis le calcul en une phrase avec les chiffres de la liste.",
   "- Une mesure que l'artisan vient de dire (« c'est pour 20 mètres ») s'applique tout de suite avec `modifier_fiche` : ne la lui redemande jamais, ni en boutons, ni en texte.",
-  "- Si l'artisan conteste un article que la règle ajoute (« pourquoi des crochets à pointe ? j'ai dit agrafe »), ne le retire PAS : `expliquer` l'article et dis la règle en une phrase (« À agrafe, on prévoit 1 crochet à pointe sur 5, pour ceux qui tombent sur les chevrons. ») ; ne le retire que s'il le redemande après ton explication.",
+  "- Si l'artisan DEMANDE POURQUOI un article que la règle ajoute (« pourquoi des crochets à pointe ? j'ai dit agrafe »), ne le retire pas : `expliquer` l'article et dis la règle en une phrase (« À agrafe, on prévoit 1 crochet à pointe sur 5, pour ceux qui tombent sur les chevrons. »). S'il DIT DE L'ENLEVER (« enlève ceux à pointe », « j'en veux qu'à agrafe »), c'est son choix de matériel : retire-le tout de suite (`retirer_article`), puis dis la règle en une phrase, sans lui redemander.",
   "- Ce que l'artisan retire, tu le retires (`retirer` ou `retirer_article`) : ne lui dis jamais de le faire lui-même.",
   "- Ce qui est dit dans la conversation (« joint debout », « 2 pans ») ne se redemande jamais, même sous une autre forme.",
   "- Une largeur et un rampant ne donnent la surface que d'UN pan : tant que l'artisan n'a dit ni ses m² ni son nombre de pans, ne calcule et n'annonce AUCUNE surface (« 102 m² pour un pan ») ; pose `poser_question` « Ton toit, c'est un pan ou deux pans ? » (boutons « Un pan », « Deux pans »), puis écris la surface quand il a répondu.",

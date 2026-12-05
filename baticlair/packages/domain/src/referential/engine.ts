@@ -500,7 +500,8 @@ export function computeWorkItem(ref: Referential, input: WorkItemInput, options:
       // Cité par la pose ou consommable accepté : il sort dans la liste (orange), jamais en simple suggestion.
       const listed = (cited && !everything) || consumable ? { origin: result.origin === "suggested" ? ("deduced" as const) : result.origin } : {};
       return { ...result, ...listed, ...(cited && !everything ? { citedAs: cited.word } : {}), ...(consumable ? { consumable: true as const } : {}), ...(rule.aVerifier && !everything ? { aVerifier: rule.aVerifier } : {}) };
-    });
+    })
+    .filter((n) => !(work.needs.find((r) => r.id === n.needId)?.absentSiNul && n.status === "calculated" && n.quantity && Number(n.quantity.value) === 0));
   // La question qui débloque le plus de besoins demandés par le devis (à égalité : la première).
   const asked = needs.filter((n) => n.question && n.origin !== "suggested").map((n) => n.question!);
   const count = (key: string) => asked.filter((q) => q.key === key).length;

@@ -8458,6 +8458,19 @@
           ],
           "textValues": [
             {
+              "value": "1.5",
+              "keywords": [
+                "que a agrafe",
+                "qu a agrafe",
+                "tout a agrafe",
+                "uniquement a agrafe",
+                "seulement a agrafe",
+                "sans pointe",
+                "pas de pointe",
+                "aucun a pointe"
+              ]
+            },
+            {
               "value": "1",
               "keywords": [
                 "agrafe",
@@ -8488,7 +8501,12 @@
           ],
           "display": {
             "1": "à agrafe",
-            "2": "à pointe"
+            "2": "à pointe",
+            "1.5": "tout à agrafe, aucun à pointe"
+          },
+          "parRetrait": {
+            "besoin": "crochets-ardoise-pointe",
+            "valeur": "1.5"
           },
           "inconnu": {
             "valeur": "1",
@@ -10665,7 +10683,7 @@
           "id": "crochets-ardoise",
           "slot": "crochet",
           "when": "type_crochet < 2",
-          "formula": "arrondi_sup(commande.ardoises * (1 - regle.part_crochets_pointe))",
+          "formula": "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * (1 - regle.part_crochets_pointe)), commande.ardoises)",
           "unit": "u",
           "core": true,
           "exclusions": "Un crochet par ardoise commandée (règle du fondateur) ; en pose à agrafe, 1 sur 5 à pointe au droit des chevrons.",
@@ -10706,7 +10724,8 @@
         {
           "id": "crochets-ardoise-pointe",
           "slot": "crochet_pointe",
-          "formula": "si(type_crochet < 2, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), commande.ardoises)",
+          "absentSiNul": true,
+          "formula": "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), si(type_crochet < 2, 0, commande.ardoises))",
           "unit": "u",
           "core": true,
           "exclusions": "Pose à agrafe : 1 ardoise sur 5, au droit des chevrons ; pose à pointe : une par ardoise commandée.",
@@ -10714,7 +10733,7 @@
             {
               "id": "agrafe",
               "libelle": "1 ardoise sur 5, au droit des chevrons (les 4 autres sont à agrafe)",
-              "formule": "si(type_crochet < 2, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), 0)"
+              "formule": "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), 0)"
             },
             {
               "id": "pointe",
@@ -10803,6 +10822,7 @@
         {
           "id": "contre-liteaux-ardoise",
           "slot": "contre_liteau",
+          "designation": "Contre-liteaux 27×40",
           "formula": "surface / entraxe_supports",
           "unit": "ml",
           "precision": "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",

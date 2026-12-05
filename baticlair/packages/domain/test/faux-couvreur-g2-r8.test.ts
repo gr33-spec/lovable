@@ -291,4 +291,33 @@ describe("faux couvreur G2, passage 8", () => {
     expect(phraseDeCompris(vue, [{ type: "mots", element: e.id, mots: "clous à liteaux galva" }])).toMatch(/clous à liteaux galva/);
     expect(phraseDeCompris(vue, [{ type: "mots", element: e.id, mots: "clous à liteaux galva" }])).not.toMatch(/au lieu de liteaux/);
   });
+
+  it("G2-r14 : « rajoute les liteaux, les contre-liteaux, l'écran, le faîtage et les clous » coche les cases, jamais une ligne « Liteaux contre-liteaux écran »", () => {
+    const { tour } = jouer(nouveauTour(vide()), [
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°" }] }],
+      ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "liteaux, contre-liteaux, écran sous toiture, faîtage et clous" }] }],
+    ]);
+    expect(vueDeLaFiche(ref, tour.fiche).elements.map((e) => e.mots).join(" | ")).not.toMatch(/liteaux|écran|clous/i);
+    const coches = String(tour.fiche.donnees["suggestions:choisies"]).split(",");
+    expect(coches).toEqual(expect.arrayContaining(["couverture-ardoises-crochet/liteau", "couverture-ardoises-crochet/contre_liteau", "couverture-ardoises-crochet/ecran", "couverture-ardoises-crochet/faitiere", "couverture-ardoises-crochet/clou"]));
+    const noms = calc(tour.fiche).purchase.toBuy.map((b) => b.label);
+    expect(noms).toEqual(expect.arrayContaining([expect.stringMatching(/^Liteaux 18×40/), "Contre-liteaux 27×40", expect.stringMatching(/^Écran/)]));
+  });
+
+  it("G2-r14 : « enlève les crochets à pointe, j'en veux qu'à agrafe » : tout à agrafe, un crochet par ardoise", () => {
+    const pret = { "param:egout_compris": { value: "1", unit: "u" }, "param:qualite_ardoise": "Espagne 1er choix", "param:longueur_crochet": { value: "11", unit: "cm" } };
+    const t0 = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:type_crochet", valeur: "1" }] }]]).tour;
+    const tour = { ...t0, fiche: { ...t0.fiche, donnees: { ...t0.fiche.donnees, ...pret } } } as TourDuCerveau;
+    const avant = calc(tour.fiche).purchase.toBuy;
+    const ardoises = Number(avant.find((b) => /^Ardoises/.test(b.label))!.order!.count);
+    const pointe = vueDeLaFiche(ref, tour.fiche).articles.find((a) => /à pointe/.test(a.libelle))!;
+    const apres = jouer(tour, [["modifier_fiche", { modifications: [{ type: "retirer_article", article: pointe.cle }] }]]).tour;
+    const liste = calc(apres.fiche).purchase.toBuy;
+    expect(liste.some((b) => /à pointe/.test(b.label))).toBe(false);
+    const agrafe = liste.find((b) => /à agrafe/.test(b.label))!;
+    expect(agrafe.quantity).toBe(`${Math.ceil(ardoises / 500)} boîtes de 500`);
+    // Dit aussi en mots : « que à agrafe ».
+    const dit = jouer(tour, [["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:type_crochet", valeur: "que à agrafe" }] }]]).tour;
+    expect(calc(dit.fiche).purchase.toBuy.some((b) => /à pointe/.test(b.label))).toBe(false);
+  });
 });

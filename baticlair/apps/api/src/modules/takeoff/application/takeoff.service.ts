@@ -1516,7 +1516,7 @@ export class TakeoffService {
     // §52, la carte « Lots repérés » : au moins un lot, chacun un métier (« electrical,plumbing »).
     if (key === LOTS_KEY && (typeof value !== "string" || !/^[a-z0-9_-]{1,40}(,[a-z0-9_-]{1,40})*$/.test(value))) throw validationFailed("Answer the kept lots", { reason: "invalid_answer" });
     // Étape « Suggestions » : « aucune », ou des cases « ouvrage/emplacement » séparées par des virgules.
-    if (key === SUGGESTIONS_KEY && (typeof value !== "string" || !(value === SUGGESTIONS_AUCUNE || /^[a-z0-9_/+-]{3,400}(,[a-z0-9_/+-]{3,400}){0,4}$/.test(value)))) throw validationFailed("Answer the ticked suggestions", { reason: "invalid_answer" });
+    if (key === SUGGESTIONS_KEY && (typeof value !== "string" || !(value === SUGGESTIONS_AUCUNE || (value.length <= 8000 && /^[a-z0-9_/+-]{3,400}(,[a-z0-9_/+-]{3,400}){0,99}$/.test(value))))) throw validationFailed("Answer the ticked suggestions", { reason: "invalid_answer" });
     await this.ecrire(tenant, takeoff, key, value, previous);
     return this.reload(tenant, takeoff.id);
   }

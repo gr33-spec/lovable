@@ -253,12 +253,14 @@ export const CONVERSATIONS: Conversation[] = [
     entree: { texte: "50 m² d'ardoise 32x22" },
     tours: [
       { dit: "enlève les crochets", ia: { modifications: [], doute: { question: "Je retire lequel ?", boutons: [] } }, compris: "Je retire lequel ?" },
-      { dit: "enlève les crochets à pointe", ia: { modifications: [{ type: "retirer_article", article: "product:Crochets d'ardoise inox à pointe standard, longueur 10 cm" }], doute: null }, compris: "Compris : je retire « Crochets d'ardoise inox à pointe standard, longueur 10 cm »." },
+      { dit: "enlève les crochets à pointe", ia: { modifications: [{ type: "retirer_article", article: "product:Crochets d'ardoise inox à pointe standard, longueur 10 cm" }], doute: null }, compris: "Compris : je retire « Crochets d'ardoise inox à pointe standard, longueur 10 cm »" },
     ],
-    direct: { entree: { texte: "50 m² d'ardoise 32x22" }, donnees: { "retire:product:Crochets d'ardoise inox à pointe standard, longueur 10 cm": "oui" } },
+    // Faux couvreur G2-r14 (5 décembre 2026) : retirer les crochets à pointe, c'est choisir « tout à agrafe » : un crochet à
+    // agrafe par ardoise (avant : les 4 sur 5 restaient, et 1 ardoise sur 5 n'avait plus de crochet).
+    direct: { entree: { texte: "50 m² d'ardoise 32x22" }, donnees: { "retire:product:Crochets d'ardoise inox à pointe standard, longueur 10 cm": "oui", "param:type_crochet": { value: "1.5", unit: "u" } } },
     attendu: [
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 037 pièces",
-      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 5 boîtes de 500",
     ],
   },
   {

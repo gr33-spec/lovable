@@ -3,7 +3,7 @@ import { FICHE_PARAMS_CHANTIER } from "../referential/fiche.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
-import { ecranDeLecture, SUGGESTIONS_KEY, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
+import { ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 
@@ -73,7 +73,7 @@ export interface VueDeFiche {
   elements: { id: string; mots: string; quantite: string | null; unite: string | null; ouvrage: string | null; nomOuvrage: string | null }[];
   donnees: DonneeDeFiche[];
   /** `element` : l'élément que l'article reprend tel quel (une ligne dite ou écrite sans calcul), quand il y en a un. */
-  articles: { cle: string; libelle: string; quantite: string | null; unite: string | null; element?: string }[];
+  articles: { cle: string; libelle: string; quantite: string | null; unite: string | null; element?: string; besoins?: string[] }[];
 }
 
 /** Ce que la vue lit d'un écran calculé : la liste, et le plan quand il est là (sinon les ouvrages des éléments). */
@@ -178,7 +178,7 @@ export function vueDeLaFiche(ref: Referential, fiche: FicheDeChantier, ecran: Ec
     const e = b.lineIds.length === 1 ? repere(b.lineIds[0]!) : undefined;
     const direct = e && (("kind" in b && (b as PurchaseItem).kind === "direct") || (!("kind" in b) && !elements.find((x) => x.id === e)?.ouvrage)) ? e : undefined;
     const commande = "order" in b ? (b as PurchaseItem).order : null;
-    return { cle: b.key, libelle: b.label, quantite: "quantity" in b ? (b as PurchaseItem).quantity : null, unite: commande?.unit ?? null, ...(direct ? { element: direct } : {}) };
+    return { cle: b.key, libelle: b.label, quantite: "quantity" in b ? (b as PurchaseItem).quantity : null, unite: commande?.unit ?? null, ...(direct ? { element: direct } : {}), ...("needIds" in b && b.needIds.length ? { besoins: [...b.needIds] } : {}) };
   });
   return { elements, donnees, articles };
 }
@@ -197,6 +197,11 @@ export function validerModifications(ref: Referential, vue: VueDeFiche, mods: re
     const v = validerUne(ref, vue, m);
     if (v) valides.push(v);
     else refusees.push(m);
+    // L'article retiré dit un choix de l'artisan (`parRetrait`) : la donnée suit, et le calcul avec elle.
+    if (v?.type === "retirer_article") {
+      const besoins = vue.articles.find((a) => a.cle === v.article)?.besoins ?? [];
+      for (const d of vue.donnees) if (d.def.parRetrait && besoins.includes(d.def.parRetrait.besoin)) valides.push({ type: "donnee", cle: d.cle, valeur: d.def.parRetrait.valeur, unite: d.unite });
+    }
   }
   return { valides, refusees };
 }
@@ -303,6 +308,37 @@ function uniteNette(u: string): string {
   return u;
 }
 
+/**
+ * Faux couvreur G2-r14 (5 décembre 2026, « rajoute moi les liteaux, les contre-liteaux, l'écran sous toiture, le faîtage et les
+ * clous » devenu « Liteaux contre-liteaux écran sous toiture » sur une seule ligne) : un morceau de la phrase, sans chiffre, qui
+ * nomme une case « Suggestions » de la fiche (la même que l'écran, cochée ou non) vaut la case cochée, avec ses questions.
+ * Rend ce qui reste de la phrase (les morceaux qui ne nomment aucune case), pour la lecture habituelle.
+ */
+function cocherLesSuggestionsDites(ref: Referential, fiche: FicheDeChantier, texte: string, donnees: Record<string, EngineAnswer>): string {
+  const sans = { ...fiche.donnees };
+  delete sans[SUGGESTIONS_KEY];
+  let cases: { key: string; label: string }[];
+  try {
+    cases = calculerLaFiche(ref, { lecture: fiche.lecture, donnees: sans }).suggestions ?? [];
+  } catch {
+    return texte;
+  }
+  if (cases.length === 0) return texte;
+  const mots = (t: string) => n(t.replace(/\(.*$/, "")).replace(/-/g, " ").split(/\s+/).filter((m) => m && !/^(?:les?|la|l|des?|du|d|mes?|moi|aussi)$/.test(m)).map((m) => m.replace(/(?:x|s)$/, ""));
+  const debut = (a: string[], b: string[]) => a.length > 0 && a.length <= b.length && a.every((m, i) => m === b[i]);
+  const ancien = donnees[SUGGESTIONS_KEY];
+  const choisies = new Set(typeof ancien === "string" && ancien !== SUGGESTIONS_AUCUNE ? ancien.split(",") : []);
+  const reste: string[] = [];
+  for (const morceau of texte.split(/\s*(?:,|;|\bet\b|\bplus\b)\s*/i).map((x) => x.trim()).filter(Boolean)) {
+    const m = mots(morceau);
+    const c = /\d/.test(morceau) || m.length === 0 || m.length > 4 ? undefined : cases.find((x) => debut(m, mots(x.label)) || debut(mots(x.label), m));
+    if (c) choisies.add(c.key);
+    else reste.push(morceau);
+  }
+  if (choisies.size > 0) donnees[SUGGESTIONS_KEY] = [...choisies].join(",");
+  return reste.join(", ");
+}
+
 /** Les modifications appliquées à la fiche (déjà validées) : une NOUVELLE fiche, l'ancienne ne bouge pas. */
 export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods: readonly Modification[]): FicheDeChantier {
   let lecture: LectureDevis = { ...fiche.lecture, lignes: fiche.lecture.lignes.map((l) => ({ ...l, fournitures: l.fournitures.map((f) => ({ ...f })) })) };
@@ -326,7 +362,8 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
       case "ajouter": {
         const { texte, donnees: dites } = donneesDuChantierDites(ref, dicteeAuPropre(ref, m.texte).texte);
         Object.assign(donnees, dites);
-        if (texte.trim()) lecture = ajouterALaLecture(ref, lecture, texte).lecture;
+        const reste = cocherLesSuggestionsDites(ref, { lecture, donnees }, texte, donnees);
+        if (reste.trim()) lecture = ajouterALaLecture(ref, lecture, reste).lecture;
         break;
       }
       case "retirer":

@@ -1051,10 +1051,14 @@ const TYPE_CROCHET_PARAM: ParamDef = {
     { label: "À pointe", value: "2" },
   ],
   textValues: [
+    { value: "1.5", keywords: ["que a agrafe", "qu a agrafe", "tout a agrafe", "uniquement a agrafe", "seulement a agrafe", "sans pointe", "pas de pointe", "aucun a pointe"] },
     { value: "1", keywords: ["agrafe", "a agrafe", "a agrafer", "tige agrafe", "crochet agrafe", "crochets agrafe", "pression", "ressort"] },
     { value: "2", keywords: ["a pointe", "crochet pointe", "crochets pointe", "crochet a pointe", "crochets a pointe", "a piquer", "a pic", "passe chevron", "pour volige", "crochet double"] },
   ],
-  display: { "1": "à agrafe", "2": "à pointe" },
+  display: { "1": "à agrafe", "1.5": "tout à agrafe, aucun à pointe", "2": "à pointe" },
+  // Faux couvreur G2-r14 (5 décembre 2026) : « enlève ceux à pointe, j'en veux qu'à agrafe » : le couvreur choisit son matériel.
+  // Tout à agrafe : un crochet à agrafe par ardoise, aucune ligne à pointe (la règle du 1 sur 5 reste la valeur courante).
+  parRetrait: { besoin: "crochets-ardoise-pointe", valeur: "1.5" },
   // Greg, 4 décembre 2026 : « Je ne sais pas » → à agrafe, avec 1 crochet à pointe sur 5, « À vérifier » ; la question
   // n'est JAMAIS reposée après « Je ne sais pas ».
   inconnu: { valeur: "1", aVerifier: true },
@@ -3267,7 +3271,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // fiche couverture, ardoise.perte_crochets). En pose à agrafe (Greg, 22 novembre 2026) : 4 sur 5 à agrafe, le
           // cinquième à pointe (ligne à part) ; en pose à pointe, tous à pointe (ligne à part), aucun ici.
           when: "type_crochet < 2",
-          formula: "arrondi_sup(commande.ardoises * (1 - regle.part_crochets_pointe))",
+          formula: "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * (1 - regle.part_crochets_pointe)), commande.ardoises)",
           unit: "u",
           core: true,
           exclusions: "Un crochet par ardoise commandée (règle du fondateur) ; en pose à agrafe, 1 sur 5 à pointe au droit des chevrons.",
@@ -3302,14 +3306,16 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Greg, 22 novembre 2026. Pose à agrafe : 1 crochet à pointe sur 5 ardoises (manuel du CAP couvreur, ch. 21 :
           // « 4/5 de crochets-agrafes ; 1/5 de crochets-pointes » ; UNE source chiffrée, la base couverture redit la même).
           // Pose à pointe : un par ardoise commandée.
-          formula: "si(type_crochet < 2, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), commande.ardoises)",
+          // Tout à agrafe (1,5, l'artisan a retiré les pointes) : aucun, et pas de ligne.
+          absentSiNul: true,
+          formula: "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), si(type_crochet < 2, 0, commande.ardoises))",
           unit: "u",
           core: true,
           exclusions: "Pose à agrafe : 1 ardoise sur 5, au droit des chevrons ; pose à pointe : une par ardoise commandée.",
           // Faux couvreur G2-r12 : l'explication disait les deux poses à la fois (« pose à agrafe… ; pose à pointe… ») ; elle dit
           // maintenant celle du chantier.
           postes: [
-            { id: "agrafe", libelle: "1 ardoise sur 5, au droit des chevrons (les 4 autres sont à agrafe)", formule: "si(type_crochet < 2, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), 0)" },
+            { id: "agrafe", libelle: "1 ardoise sur 5, au droit des chevrons (les 4 autres sont à agrafe)", formule: "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), 0)" },
             { id: "pointe", libelle: "un crochet à pointe par ardoise", formule: "si(type_crochet < 2, 0, commande.ardoises)" },
           ],
           designation: "Crochets d'ardoise inox à pointe {diametre_crochet}, longueur {longueur_crochet|cm}",
@@ -3365,6 +3371,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "contre-liteaux-ardoise",
           slot: "contre_liteau",
+          // Faux couvreur G2-r14 (5 décembre 2026) : la case « Contre-liteaux » sortait « Liteaux 27×40 », lue comme des liteaux.
+          designation: "Contre-liteaux 27×40",
           formula: "surface / entraxe_supports",
           unit: "ml",
           precision: "contre-lattage {surface|m2}, une file tous les {entraxe_supports|cm}",
