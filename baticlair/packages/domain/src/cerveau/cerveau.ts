@@ -576,7 +576,7 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   const contesteUnChiffre = contesteUnChiffreDe(p);
   if (explication && contesteUnChiffre && tour.modifications.length === 0 && articleNomme(purchase, phrase, true, 2)) {
     const detail = explicationDuCode(purchase, phrase);
-    if (detail) return [detail, "Si tu en veux un autre nombre, dis-le-moi.", tour.question?.question ?? ""].filter(Boolean).join(" ");
+    if (detail) return [detail, /\bdis « /.test(detail) ? "" : "Si tu en veux un autre nombre, dis-le-moi.", tour.question?.question ?? ""].filter(Boolean).join(" ");
   }
   if (questionsOuvertes && !explication) {
     const ARTICLE = /(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:pièces?|boîtes?|rouleaux?|longueurs?|feuilles?|bobines?|crochets?|ardoises?|pattes?|faîtières?)\b/iu;

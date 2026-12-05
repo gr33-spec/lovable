@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { referentialFor } from "../src/index.js";
-import { calculerLaFiche, ficheDe, phraseDeCompris, vueDeLaFiche, type FicheDeChantier, type VueDeFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
+import { calculerLaFiche, ficheDe, phraseDeCompris, validerModifications, vueDeLaFiche, type FicheDeChantier, type VueDeFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
 import { executerOutil, nouveauTour, reponseConforme, type TourDuCerveau } from "../src/cerveau/cerveau.js";
 import { applyPurchaseOverrides } from "../src/trust/purchase-view.js";
 import { ficheChantier, ficheDocument } from "../src/referential/fiche.js";
@@ -84,7 +84,10 @@ describe("faux couvreur G2, passage 8", () => {
     const p = calc(tour.fiche).purchase;
     const r = reponseConforme("J'en prévois une de plus pour les recouvrements et les coupes : 4 longueurs de 4 m.", { ...tour, modifications: [], explique: true }, p, "pourquoi quatre longueurs de quatre ça fait seize non");
     expect(r).not.toMatch(/recouvrements et les coupes/);
-    expect(r).toMatch(/une de plus si le compte tombe juste/);
+    expect(r).toMatch(/12 ml ÷ 4 m = 3 longueurs pile : le compte tombe juste, donc une longueur de plus : 4 longueurs/);
+    // G2-r13 (5 décembre 2026) : l'explication propose le geste, jamais deux fois la même invitation.
+    expect(r).toMatch(/dis « mets 3 »/);
+    expect(r).not.toMatch(/Si tu en veux un autre nombre/);
   });
 
   it("D46-r9 : 30x22 changé en 32x22 se dit en mots simples, avec le nouveau nombre d'ardoises (avant → après)", () => {
@@ -277,5 +280,15 @@ describe("faux couvreur G2, passage 8", () => {
     const fin = calc({ ...coche, donnees: { ...coche.donnees, "param:longueur_faitiere": { value: "12", unit: "m" } } } as FicheDeChantier).purchase.toBuy;
     expect(fin.find((b) => /^Faîtières/.test(b.label))?.quantity).toBe("36 pièces"); // 12 m × 3 au mètre
     expect(fin.some((b) => /^Écran/.test(b.label))).toBe(true);
+  });
+
+  it("G2-r13 : « clous à liteaux au kg » ne renomme pas la ligne : l'unité dite n'entre jamais dans ses mots", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "clous à liteaux" }] }]]);
+    const vue = vueDeLaFiche(ref, tour.fiche);
+    const e = vue.elements.find((x) => x.mots === "clous à liteaux")!;
+    expect(validerModifications(ref, vue, [{ type: "mots", element: e.id, mots: "clous à liteaux au kg" }]).valides).toEqual([]);
+    expect(validerModifications(ref, vue, [{ type: "mots", element: e.id, mots: "clous à liteaux galva en kilos" }]).valides).toEqual([{ type: "mots", element: e.id, mots: "clous à liteaux galva" }]);
+    expect(phraseDeCompris(vue, [{ type: "mots", element: e.id, mots: "clous à liteaux galva" }])).toMatch(/clous à liteaux galva/);
+    expect(phraseDeCompris(vue, [{ type: "mots", element: e.id, mots: "clous à liteaux galva" }])).not.toMatch(/au lieu de liteaux/);
   });
 });

@@ -235,8 +235,14 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       const unite = m.unite ? uniteNette(m.unite) : (vue.elements.find((e) => e.id === m.element)!.unite ?? null);
       return { type: "mesure", element: m.element, quantite: num(m.quantite), unite };
     }
-    case "mots":
-      return element(m.element) && m.mots.trim().length > 0 && m.mots.length <= 200 ? { type: "mots", element: m.element, mots: m.mots.trim() } : null;
+    case "mots": {
+      // Faux couvreur G2-r13 (5 décembre 2026, « Clous à liteaux au kg » envoyé au négoce) : l'unité de vente dite (« au kg »,
+      // « en kilos ») est l'unité de la ligne, jamais ses mots. Sans autre changement, rien n'est modifié.
+      const mots = m.mots.trim().replace(/\s+(?:au|en|par)\s+(?:kg|kilos?|kilogrammes?|m[eè]tres?|ml|m²|m2|pi[eè]ces?|unit[eé]s?|bo[iî]tes?|rouleaux?|sacs?)\s*$/iu, "").trim();
+      const e = vue.elements.find((x) => x.id === m.element);
+      if (!element(m.element) || !mots || mots.length > 200 || (e?.mots && normalizeText(e.mots) === normalizeText(mots))) return null;
+      return { type: "mots", element: m.element, mots };
+    }
     case "ajouter":
       return m.texte.trim().length > 0 && m.texte.length <= 300 ? { type: "ajouter", texte: m.texte.trim() } : null;
     case "retirer":
@@ -430,6 +436,8 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
         // redisent pas : « ardoises naturelles 32x22 au lieu de 30x22 », sans guillemets.
         const neufs = m.mots.trim().split(/\s+/);
         const vieux = e.mots.trim().split(/\s+/);
+        // « clous à liteaux » → « clous à liteaux galva » : ce qui s'ajoute se dit, jamais « galva au lieu de liteaux ».
+        if (neufs.length > vieux.length && vieux.every((v, i) => n(v) === n(neufs[i]!))) return `${e.mots.trim()} ${neufs.slice(vieux.length).join(" ")}`;
         let k = 0;
         while (k < neufs.length - 1 && k < vieux.length - 1 && n(neufs[k]!) === n(vieux[k]!)) k++;
         return k > 0 ? `${m.mots.trim().replace(/^./, (c) => c.toLowerCase())} au lieu de ${vieux.slice(k).join(" ")}` : `« ${m.mots} » au lieu de « ${e.mots} »`;
