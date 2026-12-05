@@ -171,7 +171,7 @@ liste ne bouge pas ». Avant, le modèle de gouttière n'avait que le zinc → �
 ## 5 décembre 2026 (soir) : quantitatif, envoi propre
 
 Règles changées : avant, un point non réglé partait dans le PDF (« 2. À préciser ») → il reste dans l'app (« À valider avant
-l'envoi »). Avant, la carte « Ouvrir l'assistant » en haut de la liste → le bouton flottant « Modifier avec Mobiiz ». Avant,
+l'envoi »). Avant, la carte « Ouvrir l'assistant » en haut de la liste → le bouton « Modifier avec Mobiiz » dans la barre d'envoi (jamais en position fixe). Avant, le suivi disait « lignes à régler » → « points à valider ». Avant,
 l'aperçu montrait le mail d'abord → le PDF en grand, l'e-mail replié dessous. Avant, une croupe ou une lucarne pouvait passer
 le toit en « compliqué » → jamais seul.
 
