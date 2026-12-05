@@ -216,13 +216,14 @@ export function dansNJours(iso: string, maintenant = new Date()): string {
 }
 /**
  * Le titre court d'un besoin (Greg, 5 décembre 2026 : « Ardoise 32 × 22 · Espagne · 1er choix ») : une caractéristique
- * laissée à la valeur du fabricant ne s'écrit pas (« épaisseur standard fabricant »). Affichage seul : le nom enregistré ne
+ * laissée à la valeur du fabricant ou que le catalogue ne demande pas ne s'écrit pas (« épaisseur standard fabricant »,
+ * « épaisseur à préciser »). Affichage seul : le nom enregistré ne
  * change pas.
  */
 export const titreCourt = (nom: string) =>
   nom
     .split(" · ")
-    .filter((x) => !/standard fabricant$/i.test(x.trim()))
+    .filter((x) => !/(standard fabricant|à préciser)$/i.test(x.trim()))
     .join(" · ")
     .replace(/^Ardoise naturelle(?: ·)? /, "Ardoise ");
 /** Le délai minimal d'un achat groupé (même valeur que le serveur, qui tranche) : 7 jours. Avant le 15 novembre 2026 : 21. */
