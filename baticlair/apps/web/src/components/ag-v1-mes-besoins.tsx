@@ -1,0 +1,328 @@
+"use client";
+
+import { ChevronRight, Minus, Plus, X } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CARTE } from "@/components/ag-v1-commun";
+import { Button } from "@/components/ui";
+import { api, messageErreur, newActionKey } from "@/lib/api";
+import { titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
+import { useResource } from "@/lib/use-resource";
+
+const nombre = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
+const enUnite = (n: number, b: BesoinV1) => `${nombre(n)} ${n > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}`;
+/** « (chantier Lannion) » : le nom du quantitatif, tel quel, en minuscule seulement s'il commence par « Chantier ». */
+const deChantier = (nom: string) => (/^Chantier /.test(nom) ? `c${nom.slice(1)}` : nom);
+/** Le pas de « – / + » : un geste d'écran, jamais une quantité proposée (100 pour ce qui se compte à la pièce, sinon 1). */
+const pasDe = (b: BesoinV1) => (b.quantite.unite === "piece" ? 100 : 1);
+
+/** Les besoins de l'entreprise pour un même article (même regroupement) : un chantier ajouté s'additionne sur la même ligne. */
+export interface LigneMesBesoins {
+  achatId: string;
+  nom: string;
+  besoins: BesoinV1[];
+  total: number;
+}
+
+/** Mes besoins en cours, une ligne par article (Greg, 5 décembre 2026). */
+export function lignesMesBesoins(besoins: readonly BesoinV1[]): LigneMesBesoins[] {
+  const par = new Map<string, LigneMesBesoins>();
+  for (const b of besoins) {
+    if (b.etat === "retire") continue;
+    const l = par.get(b.achat.id) ?? { achatId: b.achat.id, nom: b.nom, besoins: [], total: 0 };
+    l.besoins.push(b);
+    l.total += b.quantite.saisie;
+    par.set(b.achat.id, l);
+  }
+  return [...par.values()];
+}
+
+/** Le besoin que « – / + » modifie : le plus grand des besoins encore modifiables (les autres gardent leur quantité). */
+const principal = (bs: readonly BesoinV1[]) => [...bs].filter((b) => b.actions.modifier).sort((a, b) => b.quantite.saisie - a.quantite.saisie)[0] ?? null;
+
+/**
+ * LA QUANTITÉ SUR PLACE (Greg, 5 décembre 2026 : « modifier la quantité à la hausse comme à la baisse jusqu'à la clôture, sans
+ * formulaire ») : « – », le nombre qu'on tape directement, « + » ; enregistré tout seul (une seconde après le dernier geste, ou
+ * en quittant la case). Après la clôture, le nombre seul. RÈGLE CHANGÉE : avant, « Retirer ou modifier », un motif à cocher,
+ * puis « Mettre à jour ma quantité ».
+ */
+export function QuantiteEnLigne({ besoins, onChange, grand = false }: { besoins: BesoinV1[]; onChange: (b: BesoinV1) => void; grand?: boolean }) {
+  const p = principal(besoins);
+  const autres = besoins.filter((b) => b !== p).reduce((t, b) => t + b.quantite.saisie, 0);
+  const total = besoins.reduce((t, b) => t + b.quantite.saisie, 0);
+  const [saisie, setSaisie] = useState(nombre(total));
+  const [etat, setEtat] = useState<{ ok: boolean; texte: string } | null>(null);
+  const minuteur = useRef<number | null>(null);
+  // Le total change ailleurs (un chantier ajouté, une réponse du serveur) : la case suit, pendant le rendu.
+  const [vu, setVu] = useState(total);
+  if (vu !== total) {
+    setVu(total);
+    setSaisie(nombre(total));
+  }
+  useEffect(() => () => {
+    if (minuteur.current) window.clearTimeout(minuteur.current);
+  }, []);
+  const ref = besoins[0]!;
+
+  const enregistrer = useCallback(
+    async (voulu: number) => {
+      if (!p) return;
+      const nouveau = voulu - autres;
+      if (!(voulu > 0)) {
+        setEtat({ ok: false, texte: "Pour ne plus rien grouper, touche « Retirer »." });
+        setSaisie(nombre(total));
+        return;
+      }
+      if (!(nouveau > 0)) {
+        setEtat({ ok: false, texte: `Tes autres chantiers comptent déjà ${enUnite(autres, ref)} : retire-les d'abord pour descendre plus bas.` });
+        setSaisie(nombre(total));
+        return;
+      }
+      if (nouveau === p.quantite.saisie) return;
+      try {
+        onChange(await api<BesoinV1>(`/v1/ag/besoins/${p.id}/quantite`, { method: "POST", body: { quantite: nouveau }, idempotencyKey: newActionKey() }));
+        setEtat({ ok: true, texte: `Enregistré : ${enUnite(voulu, ref)}.` });
+      } catch (e) {
+        setEtat({ ok: false, texte: messageErreur(e) });
+        setSaisie(nombre(total));
+      }
+    },
+    [p, autres, total, ref, onChange],
+  );
+  const lu = () => Number(saisie.replace(/\s/g, "").replace(",", "."));
+  const plusTard = (v: number) => {
+    setSaisie(nombre(v));
+    setEtat(null);
+    if (minuteur.current) window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => void enregistrer(v), 1000);
+  };
+
+  if (!p) return <p className={grand ? "text-[30px] leading-none font-extrabold tabular-nums" : "text-[15px] font-bold tabular-nums"}>{enUnite(total, ref)}</p>;
+  const pas = pasDe(ref);
+  const rond = grand ? "size-12" : "size-11";
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <button type="button" aria-label={`Enlever ${nombre(pas)}`} onClick={() => plusTard(Math.max(0, lu() - pas))} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full border border-line bg-surface`}>
+          <Minus size={20} aria-hidden="true" />
+        </button>
+        <label className="flex min-w-0 flex-1 items-baseline gap-1.5 rounded-xl border border-line bg-surface px-3 focus-within:border-accent">
+          <span className="sr-only">Quantité ({ref.quantite.reference.pluriel})</span>
+          <input
+            inputMode="decimal"
+            enterKeyHint="done"
+            value={saisie}
+            onChange={(e) => {
+              setSaisie(e.target.value);
+              setEtat(null);
+            }}
+            onBlur={() => void enregistrer(lu())}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            }}
+            className={`min-h-11 w-full min-w-0 bg-transparent font-extrabold tabular-nums outline-none ${grand ? "text-[26px]" : "text-[17px]"}`}
+          />
+          <span className="shrink-0 text-[14px] font-semibold text-muted">{ref.quantite.reference.pluriel}</span>
+        </label>
+        <button type="button" aria-label={`Ajouter ${nombre(pas)}`} onClick={() => plusTard(lu() + pas)} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full border border-line bg-surface`}>
+          <Plus size={20} aria-hidden="true" />
+        </button>
+      </div>
+      {etat ? (
+        <p role={etat.ok ? "status" : "alert"} className={`text-[13.5px] font-semibold ${etat.ok ? "text-ok" : "text-danger"}`}>
+          {etat.texte}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * MES BESOINS EN COURS (Greg, 5 décembre 2026), toujours en haut de l'onglet « Groupés » : une ligne par article, la quantité
+ * sur place, « Voir » (la fiche) et « Ajouter depuis un autre chantier ». Rien quand il n'y a rien.
+ */
+export function MesBesoinsEnCours({ besoins, onChange }: { besoins: BesoinV1[]; onChange: () => void }) {
+  const [locales, setLocales] = useState(besoins);
+  const [recus, setRecus] = useState(besoins);
+  if (recus !== besoins) {
+    setRecus(besoins);
+    setLocales(besoins);
+  }
+  const [ajout, setAjout] = useState<LigneMesBesoins | null>(null);
+  const [message, setMessage] = useState<{ achatId: string; texte: string } | null>(null);
+  const lignes = lignesMesBesoins(locales);
+  if (!lignes.length) return null;
+  const maj = (b: BesoinV1) => setLocales((x) => x.map((y) => (y.id === b.id ? b : y)));
+  return (
+    <section aria-label="Mes besoins en cours" className="flex flex-col gap-1.5">
+      <h2 className="text-[17px] font-extrabold">Mes besoins en cours</h2>
+      <ul className={`${CARTE} flex flex-col divide-y divide-line`}>
+        {lignes.map((l) => {
+          const modifiable = l.besoins.some((b) => b.actions.modifier);
+          return (
+            <li key={l.achatId} aria-label={titreCourt(l.nom)} className="flex flex-col gap-2 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 text-[16px] leading-snug font-bold break-words">{titreCourt(l.nom)}</span>
+                <Link href={`/achats-groupes/besoins/${l.besoins[0]!.id}`} className="flex min-h-11 shrink-0 items-center gap-0.5 text-[14px] font-extrabold">
+                  Voir
+                  <ChevronRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+              <QuantiteEnLigne besoins={l.besoins} onChange={maj} />
+              {message?.achatId === l.achatId ? (
+                <p role="status" className="rounded-xl bg-ok-bg px-3 py-2 text-[14px] font-semibold text-ok">
+                  {message.texte}
+                </p>
+              ) : null}
+              {modifiable ? (
+                <button type="button" onClick={() => setAjout(l)} className="min-h-11 self-start text-[14px] font-semibold underline underline-offset-4">
+                  Ajouter depuis un autre chantier
+                </button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {ajout ? (
+        <AjouterDepuisChantier
+          ligne={ajout}
+          onFermer={() => setAjout(null)}
+          onAjoute={(texte) => {
+            setMessage({ achatId: ajout.achatId, texte });
+            setAjout(null);
+            onChange();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** La ligne d'un quantitatif qui est CET article (même produit, mêmes caractéristiques que le regroupement). */
+function ligneDeLArticle(lignes: readonly LigneQuantitatifV1[], b: BesoinV1): LigneQuantitatifV1 | null {
+  return lignes.find((l) => l.selectionnable && l.produit?.type === b.achat.type && !!l.quantite && l.quantite.valeur > 0 && Object.entries(b.achat.attributs).every(([k, v]) => l.produit!.attributs[k] === v)) ?? null;
+}
+
+/**
+ * « AJOUTER DEPUIS UN AUTRE CHANTIER » (Greg, 5 décembre 2026) : les ardoises ou le bois d'un autre quantitatif s'additionnent
+ * sur la même ligne (« + 1 200 ardoises ajoutées (chantier Lannion). Total : 3 700. »). La ligne de ce chantier entre dans le
+ * groupé comme depuis « Choisir une liste » (le serveur garde « une ligne, un seul circuit ») ; même lieu, même réception.
+ */
+function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesBesoins; onFermer: () => void; onAjoute: (texte: string) => void }) {
+  const ref = ligne.besoins[0]!;
+  const { data: projets } = useResource(useCallback((s: AbortSignal) => api<{ items: { id: string; name: string }[] }>("/v1/projects?limit=30", { signal: s }), []));
+  const [projet, setProjet] = useState<{ id: string; name: string } | null>(null);
+  const [trouvee, setTrouvee] = useState<LigneQuantitatifV1 | null | undefined>(undefined);
+  const [reel, setReel] = useState(false);
+  const [dejaEnvoye, setDejaEnvoye] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const fermer = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    fermer.current?.focus();
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onFermer();
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [onFermer]);
+  useEffect(() => {
+    if (!projet) return;
+    const c = new AbortController();
+    api<{ lignes: LigneQuantitatifV1[] }>(`/v1/ag/projects/${projet.id}/lignes`, { signal: c.signal }).then(
+      (r) => setTrouvee(ligneDeLArticle(r.lignes, ref)),
+      () => setTrouvee(null),
+    );
+    return () => c.abort();
+  }, [projet, ref]);
+
+  async function ajouter(l: LigneQuantitatifV1, p: { id: string; name: string }) {
+    setPending(true);
+    setErreur(null);
+    try {
+      await api("/v1/ag/besoins", {
+        method: "POST",
+        idempotencyKey: newActionKey(),
+        body: {
+          confirmation: true,
+          cleIdempotence: `ajout-${newActionKey()}`.slice(0, 80),
+          besoins: [{ type: l.produit!.type, attributs: l.produit!.attributs, quantite: l.quantite!.valeur, unite: l.quantite!.unite, parUnite: null, reception: ref.reception, lieu: ref.lieu, contraintes: ref.contraintes, dateBesoin: ref.dateBesoin.slice(0, 10), projectId: p.id, articleKey: l.key, ...(l.confirmation && dejaEnvoye ? { dejaEnvoyeConfirme: true } : {}) }],
+        },
+      });
+      // « + 1 200 ardoises ajoutées (chantier Lannion). Total : 3 700. » ; l'accord suit l'unité (ardoises, mètres…).
+      const f = /s$/.test(ref.quantite.reference.pluriel) && ["ardoises", "tuiles", "pièces", "planches"].includes(ref.quantite.reference.pluriel);
+      onAjoute(`+ ${enUnite(l.quantite!.valeur, ref)} ajouté${f ? "e" : ""}${l.quantite!.valeur > 1 ? "s" : ""} (${deChantier(p.name)}). Total : ${nombre(ligne.total + l.quantite!.valeur)}.`);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const autres = (projets?.items ?? []).filter((p) => !ligne.besoins.some((b) => b.projectId === p.id));
+  return (
+    <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
+      <div role="dialog" aria-modal="true" aria-label="Ajouter depuis un autre chantier" onClick={(e) => e.stopPropagation()} className="flex max-h-[85dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[18px] font-extrabold">Ajouter depuis un autre chantier</p>
+          <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="text-[15px] text-muted">{titreCourt(ligne.nom)} : la quantité de ce chantier s&apos;ajoute à ta ligne.</p>
+        {!projet ? (
+          projets === null ? null : autres.length === 0 ? (
+            <p className="text-[15px] text-muted">Aucun autre quantitatif pour l&apos;instant.</p>
+          ) : (
+            <ul aria-label="Mes quantitatifs" className={`${CARTE} flex flex-col divide-y divide-line`}>
+              {autres.map((p) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => { setTrouvee(undefined); setProjet(p); }} className="flex min-h-13 w-full items-center justify-between gap-3 px-4 py-2 text-left text-[16px] font-semibold">
+                    <span className="min-w-0 break-words">{p.name}</span>
+                    <ChevronRight size={18} aria-hidden="true" className="shrink-0" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : trouvee === undefined ? (
+          <p className="text-[15px] text-muted">Je regarde la liste de « {projet.name} »…</p>
+        ) : trouvee === null ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-[15px]">Pas de {titreCourt(ligne.nom)} prêt à grouper dans « {projet.name} ».</p>
+            <Button variant="secondary" onClick={() => setProjet(null)}>
+              Choisir un autre chantier
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className="text-[16px]">
+              <strong>{enUnite(trouvee.quantite!.valeur, ref)}</strong> dans « {projet.name} ». Total après ajout : <strong>{enUnite(ligne.total + trouvee.quantite!.valeur, ref)}</strong>.
+            </p>
+            {trouvee.confirmation ? (
+              <label className="flex items-start gap-3 text-[15px]">
+                <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={dejaEnvoye} onChange={(e) => setDejaEnvoye(e.target.checked)} />
+                {trouvee.confirmation}
+              </label>
+            ) : null}
+            <label className="flex items-start gap-3 text-[15px]">
+              <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={reel} onChange={(e) => setReel(e.target.checked)} />
+              Je confirme que cette quantité correspond à un besoin réel de mon entreprise.
+            </label>
+            {erreur ? (
+              <p role="alert" className="text-[15px] font-semibold text-danger">
+                {erreur}
+              </p>
+            ) : null}
+            <Button pending={pending} disabled={!reel || (!!trouvee.confirmation && !dejaEnvoye)} onClick={() => void ajouter(trouvee, projet)} className="w-full">
+              Ajouter {enUnite(trouvee.quantite!.valeur, ref)}
+            </Button>
+            <Button variant="secondary" onClick={() => setProjet(null)}>
+              Choisir un autre chantier
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

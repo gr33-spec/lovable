@@ -197,7 +197,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // les noms se voyaient) : jamais le nom d'une entreprise, ni de case « Rester anonyme ».
   // Fiche en une carte (Greg, 5 décembre 2026) : la ligne d'avancement de la session ; ancien supprimé : « Entreprises
   // vérifiées », « Dernière évolution », « Comprendre les volumes », « Le volume s'affiche à partir de 3 ».
-  await expect(page.getByText(/^Session du \d+ \S+ · clôture (dans \d+ jours|demain|aujourd'hui) · \d+ artisans? inscrits?/)).toBeVisible();
+  await expect(page.getByText(/^Session du \d+ \S+ · clôture (dans \d+ jours|demain|aujourd'hui) · \d+ artisans? (inscrits? )?sur \d+ nécessaires/)).toBeVisible();
   await expect(page.getByText(/^Avec : /)).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: /Rester anonyme/ })).toHaveCount(0);
   for (const ancien of ["Entreprises vérifiées", "Dernière évolution", "Comprendre les volumes", "L'achat groupé"]) await expect(page.getByText(ancien, { exact: true })).toHaveCount(0);
@@ -266,15 +266,43 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
 
   // Modifier : la quantité, puis la date ; le besoin reste confirmé.
   await page.goto(besoinUrl);
-  // Greg, 5 décembre 2026 : deux boutons sur la carte, « Modifier la quantité » et « Retirer » (avant : « Retirer ou modifier »).
+  // Greg, 5 décembre 2026 : la quantité se modifie SUR PLACE, à la hausse comme à la baisse, sans formulaire (– / + ou le
+  // nombre tapé). Ancien supprimé : « Retirer ou modifier », le motif à cocher, « Mettre à jour ma quantité ».
   await expect(page.getByRole("button", { name: "Retirer ou modifier" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Modifier la quantité" }).click();
-  await expect(page.getByText("Nouvelle quantité (ardoises)")).toBeVisible();
-  await page.getByLabel(/Nouvelle quantité/).fill("5760");
+  await expect(page.getByRole("button", { name: "Mettre à jour ma quantité" })).toHaveCount(0);
+  const carteBesoin = page.getByRole("region", { name: "Mon besoin" });
+  await carteBesoin.getByLabel("Quantité (ardoises)").fill("5760");
+  await carteBesoin.getByLabel("Quantité (ardoises)").press("Enter");
+  await expect(carteBesoin.getByText("Enregistré : 5 760 ardoises.")).toBeVisible();
   await capture(page, "11-modifier-quantite");
-  await page.getByRole("button", { name: "Mettre à jour ma quantité" }).click();
-  await expect(page.getByText("Quantité mise à jour. Ton besoin reste dans l'achat groupé.")).toBeVisible();
-  await expect(page.getByText(/^5\s?760 ardoises$/).first()).toBeVisible();
+  // À la baisse, d'un toucher : − 100, enregistré tout seul.
+  await carteBesoin.getByRole("button", { name: "Enlever 100" }).click();
+  await expect(carteBesoin.getByText("Enregistré : 5 660 ardoises.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Mon besoin" }).getByLabel("Quantité (ardoises)")).toHaveValue("5 660");
+
+  // MES BESOINS EN COURS, toujours en haut de « Groupés » (Greg, 5 décembre 2026) : une ligne par article, – / + sur place.
+  await page.goto("/achats-groupes");
+  const mesEnCours = page.getByRole("region", { name: "Mes besoins en cours" });
+  await expect(mesEnCours).toBeVisible();
+  expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText(/^Prochain achat groupé/).evaluate((el) => el.getBoundingClientRect().top));
+  await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().click();
+  await expect(mesEnCours.getByText("Enregistré : 5 760 ardoises.")).toBeVisible();
+  // « Ajouter depuis un autre chantier » : les ardoises d'un autre quantitatif s'additionnent sur la même ligne.
+  const autre = (await apiJson<{ projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "1200", unite: "pièces" }] })).body.projetId;
+  expect((await apiJson(page, "PATCH", `/v1/projects/${autre}`, { name: "Chantier Lannion" })).status).toBe(200);
+  await mesEnCours.getByRole("button", { name: "Ajouter depuis un autre chantier" }).first().click();
+  const ajout = page.getByRole("dialog", { name: "Ajouter depuis un autre chantier" });
+  await ajout.getByRole("button", { name: "Chantier Lannion" }).click();
+  await expect(ajout.getByText(/1 200 ardoises dans « Chantier Lannion »/)).toBeVisible();
+  await capture(page, "11b-ajouter-depuis-un-chantier");
+  await ajout.getByRole("checkbox", { name: /besoin réel de mon entreprise/ }).check();
+  await ajout.getByRole("button", { name: "Ajouter 1 200 ardoises" }).click();
+  await expect(mesEnCours.getByText("+ 1 200 ardoises ajoutées (chantier Lannion). Total : 6 960.")).toBeVisible();
+  // La même ligne (un seul article), le total des deux chantiers.
+  await expect(mesEnCours.getByRole("listitem")).toHaveCount(1);
+  await expect(mesEnCours.getByLabel("Quantité (ardoises)")).toHaveValue("6 960");
+  await capture(page, "11c-mes-besoins-en-cours");
   // Sessions (Greg, 29 novembre 2026) : plus de date à changer, plus de reconfirmation ni d'offre saisie à la main ;
   // la suite (clôture, négoces, offre de session) est le parcours « sessions » (sessions-groupees.spec.ts).
   await b.ctx.close();

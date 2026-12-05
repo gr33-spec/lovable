@@ -85,6 +85,9 @@ export interface SessionBesoinV1 {
   clotureLe: string;
   statut: "ouverte" | "reportee" | "consultation" | "analyse" | "transmise" | "sans_offre" | "annulee";
   libelle: string;
+  /** Les artisans de toute la famille dans cette session (un nombre, jamais un nom) et le minimum pour qu'elle parte. */
+  artisans: number;
+  minimum: number;
   reponsesAvant: string | null;
   phrase: string | null;
   invitations: { nom: string; email: string; supplierId: string | null }[];
@@ -116,6 +119,8 @@ export interface BesoinV1 {
   reception: "livraison" | "retrait";
   lieu: string;
   contraintes: string | null;
+  /** Le quantitatif d'où vient ce besoin (aucun quand il a été saisi à la main). */
+  projectId?: string | null;
   dateBesoin: string;
   achat: AchatV1;
   /** Ce que les autres entreprises ont confirmé après ce besoin : « +750 pièces ». */

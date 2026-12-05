@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { CARTE, ligneRegroupement, PastilleStatut } from "@/components/ag-v1-commun";
 import { InviterNegoces, OffreDeLaSession } from "@/components/ag-sessions";
+import { QuantiteEnLigne } from "@/components/ag-v1-mes-besoins";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { dansNJours, dateAbregee, FAMILLES_NEGOCE, dateCourte, dateLongue, titreCourt, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
@@ -37,8 +38,8 @@ function CarteBesoin({ b }: { b: BesoinV1 }) {
               <ul role="menu" className="absolute right-0 z-10 flex w-56 flex-col rounded-xl bg-surface py-1 shadow-float ring-1 ring-ink/10">
                 {b.actions.modifier ? (
                   <li role="none">
-                    <Link role="menuitem" href={`${href}?geste=modifier`} className="flex min-h-11 items-center px-4 text-[15px]">
-                      Modifier
+                    <Link role="menuitem" href={href} className="flex min-h-11 items-center px-4 text-[15px]">
+                      Modifier la quantité
                     </Link>
                   </li>
                 ) : null}
@@ -164,21 +165,25 @@ const LIBELLES_HISTORIQUE: Record<string, string> = {
   offre_refusee: "Offre refusée",
 };
 
-/** La ligne d'avancement d'une session (Greg, 5 décembre 2026) : « Session du 15 déc. · clôture dans 11 jours · 1 artisan inscrit sur 2 nécessaires ». */
-export function ligneAvancement(b: BesoinV1, minimum: number | null, maintenant = new Date()): string | null {
+/**
+ * La ligne d'avancement d'une session (Greg, 5 décembre 2026) : « Session du 15 déc. · clôture dans 11 jours · 1 artisan
+ * inscrit sur 2 nécessaires », puis « 2 artisans sur 2 nécessaires · la session part ». Les artisans se comptent sur toute
+ * la FAMILLE (le serveur le dit, un nombre seul), comme le minimum ; le volume total de l'article s'ajoute à partir de 3.
+ */
+export function ligneAvancement(b: BesoinV1, maintenant = new Date()): string | null {
   const s = b.session;
   if (!s) return null;
   const morceaux = [`Session du ${dateAbregee(s.clotureLe)}`];
   // L'état de la session est déjà sur la pastille : ici, seulement l'échéance qui compte.
   if (s.statut === "ouverte") morceaux.push(`clôture ${dansNJours(s.clotureLe, maintenant)}`);
   else if ((s.statut === "consultation" || s.statut === "analyse") && s.reponsesAvant) morceaux.push(`les négoces répondent avant le ${dateAbregee(s.reponsesAvant)}`);
-  const n = b.achat.resume?.entreprises ?? 0;
-  if (n > 0) {
-    const inscrits = `${n} artisan${n > 1 ? "s" : ""} inscrit${n > 1 ? "s" : ""}`;
-    morceaux.push(minimum && s.statut === "ouverte" ? (n >= minimum ? `${inscrits}, minimum atteint` : `${inscrits} sur ${minimum} nécessaires`) : inscrits);
-  }
-  // Le volume total ne se dit qu'à partir de 3 entreprises (le serveur ne l'envoie pas avant : anonymat).
-  if (n >= 3 && b.achat.resume?.volume) morceaux.push(`${b.achat.resume.volume} au total`);
+  const n = s.artisans ?? b.achat.resume?.entreprises ?? 0;
+  const min = s.minimum ?? null;
+  if (n > 0 && s.statut === "ouverte" && min) morceaux.push(n >= min ? `${n} artisans sur ${min} nécessaires · la session part` : `${n} artisan${n > 1 ? "s" : ""} inscrit${n > 1 ? "s" : ""} sur ${min} nécessaires`);
+  else if (n > 0) morceaux.push(`${n} artisan${n > 1 ? "s" : ""}`);
+  // Le volume total de l'article ne se dit qu'à partir de 3 entreprises sur cet article (le serveur ne l'envoie pas avant).
+  const surLArticle = b.achat.resume?.entreprises ?? 0;
+  if (surLArticle >= 3 && b.achat.resume?.volume) morceaux.push(`${b.achat.resume.volume} au total`);
   return morceaux.join(" · ");
 }
 
@@ -194,12 +199,10 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   const params = useSearchParams();
   const fetcher = useCallback((s: AbortSignal) => api<BesoinV1>(`/v1/ag/besoins/${id}`, { signal: s }), [id]);
   const { data: b, setData, error } = useResource(fetcher);
-  // Le minimum d'artisans de la famille : lu dans le catalogue du département (le même que l'onglet « Groupés »).
-  const { data: catalogue } = useResource(useCallback((s: AbortSignal) => api<{ sessions?: { nom: string; minimum: number }[] }>("/v1/ag/achats", { signal: s }).catch(() => ({ sessions: [] })), []));
-  const geste0 = params.get("geste");
-  const [geste, setGeste] = useState<"modifier" | "retirer" | null>(geste0 === "modifier" || geste0 === "retirer" ? geste0 : null);
+  // Mes autres besoins du même article (un autre chantier ajouté) : leur total se dit sous la quantité.
+  const { data: mes } = useResource(useCallback((s: AbortSignal) => api<{ aFaire: BesoinV1[]; enCours: BesoinV1[] }>("/v1/ag/besoins", { signal: s }).catch(() => ({ aFaire: [], enCours: [] })), []));
+  const [geste, setGeste] = useState<"retirer" | null>(params.get("geste") === "retirer" ? "retirer" : null);
   const [motif, setMotif] = useState<string | null>(null);
-  const [quantite, setQuantite] = useState("");
   const [precision, setPrecision] = useState("");
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -236,9 +239,9 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   if (error) return <p role="alert" className="text-[16px] font-semibold text-danger">{messageErreur(error)}</p>;
   if (!b) return <Skeleton card="h-56" lines={2} label="Chargement de ton besoin…" />;
   const m = etat.motifs.find((x) => x.id === motif) ?? null;
-  const q = Number(quantite.replace(",", "."));
-  const minimum = b.session ? (catalogue?.sessions?.find((f) => f.nom === b.session!.famille)?.minimum ?? null) : null;
-  const avancement = ligneAvancement(b, minimum);
+  const avancement = ligneAvancement(b);
+  const autresChantiers = mes ? [...mes.aFaire, ...mes.enCours].filter((x) => x.id !== b.id && x.achat.id === b.achat.id && x.etat !== "retire") : [];
+  const totalArticle = autresChantiers.reduce((t, x) => t + x.quantite.saisie, b.quantite.saisie);
   const famille = (FAMILLES_NEGOCE as readonly string[]).includes(b.lot) ? b.lot : null;
 
   return (
@@ -254,7 +257,13 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
           <PastilleStatut code={b.statut.code} libelle={b.statut.libelle} />
           <h1 className="text-[19px] leading-snug font-extrabold break-words">{titreCourt(b.nom)}</h1>
         </div>
-        <p className="text-[30px] leading-none font-extrabold tracking-[-0.01em] tabular-nums">{b.quantite.lisible}</p>
+        {/* Greg, 5 décembre 2026 : la quantité en gros, modifiable sur place jusqu'à la clôture (– / + ou le nombre). */}
+        <QuantiteEnLigne besoins={[b]} onChange={(x) => { setData(x); setFait(null); }} grand />
+        {autresChantiers.length ? (
+          <p className="text-[14px] font-semibold">
+            Avec {autresChantiers.length > 1 ? `tes ${autresChantiers.length} autres chantiers` : "ton autre chantier"} : {totalArticle.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {b.quantite.reference.pluriel} en tout
+          </p>
+        ) : null}
         {avancement ? <p className="rounded-xl bg-ground px-3 py-2 text-[14px] leading-snug font-semibold">{avancement}</p> : null}
         <p className="text-[14px] leading-snug text-muted">
           {b.reception === "retrait" ? "Retrait" : "Livraison"} : {b.lieu} · visible par toi seul
@@ -266,35 +275,10 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
           </Button>
         ) : null}
 
-        {(b.actions.modifier || b.actions.retirer) && geste === null ? (
-          <div className="grid grid-cols-2 gap-2">
-            {b.actions.modifier ? (
-              <Button variant="secondary" onClick={() => { setGeste("modifier"); setMotif("quantite"); setQuantite(String(b.quantite.saisie)); }}>
-                Modifier la quantité
-              </Button>
-            ) : null}
-            {b.actions.retirer ? (
-              <Button variant="secondary" onClick={() => { setGeste("retirer"); setMotif(null); }} className={b.actions.modifier ? "" : "col-span-2"}>
-                Retirer
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-
-        {geste === "modifier" ? (
-          <div className="flex flex-col gap-2 border-t border-line pt-3">
-            <label htmlFor="ag-nouvelle-q" className="text-[14px] font-semibold">
-              Nouvelle quantité ({b.quantite.reference.pluriel})
-            </label>
-            <input id="ag-nouvelle-q" inputMode="decimal" value={quantite} onChange={(e) => setQuantite(e.target.value)} className={INPUT} />
-            {b.avertissements ? <p className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-warn">{b.avertissements.modification}</p> : null}
-            <Button pending={pending} disabled={!(q > 0)} onClick={() => void agir("quantite", { quantite: q }, "Quantité mise à jour. Ton besoin reste dans l'achat groupé.")} className="w-full">
-              Mettre à jour ma quantité
-            </Button>
-            <Button variant="secondary" onClick={() => { setGeste(null); setMotif(null); }} className="w-full">
-              Annuler
-            </Button>
-          </div>
+        {b.actions.retirer && geste === null ? (
+          <Button variant="secondary" onClick={() => { setGeste("retirer"); setMotif(null); }} className="w-full">
+            Retirer
+          </Button>
         ) : null}
 
         {geste === "retirer" ? (

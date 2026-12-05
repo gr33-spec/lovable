@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, Plus, ChevronRight, Package, Search, Sparkles, Timer, X } from "lucide-react";
+import { Check, Plus, Package, Search, Sparkles, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARTE, LigneZone } from "@/components/ag-v1-commun";
+import { lignesMesBesoins, MesBesoinsEnCours } from "@/components/ag-v1-mes-besoins";
 import { PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api } from "@/lib/api";
@@ -40,8 +41,9 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
   const [cherche, setCherche] = useState("");
   const fetcher = useCallback((s: AbortSignal) => api<{ achats: AchatV1[]; sessions?: SessionFamille[] }>("/v1/ag/achats", { signal: s }), []);
   const { data } = useResource(fetcher);
-  const { data: mes } = useResource(useCallback((s: AbortSignal) => api<{ aFaire: BesoinV1[]; enCours: BesoinV1[] }>("/v1/ag/besoins", { signal: s }).catch(() => ({ aFaire: [], enCours: [] })), []));
-  const mesBesoins = mes ? [...mes.aFaire, ...mes.enCours] : [];
+  const { data: mes, reload: rechargerMes } = useResource(useCallback((s: AbortSignal) => api<{ aFaire: BesoinV1[]; enCours: BesoinV1[] }>("/v1/ag/besoins", { signal: s }).catch(() => ({ aFaire: [], enCours: [] })), []));
+  const mesBesoins = useMemo(() => (mes ? [...mes.aFaire, ...mes.enCours] : []), [mes]);
+  const mesLignes = lignesMesBesoins(mesBesoins);
   const ajoutes = useSearchParams().get("ajoutes");
   const [confirmation, setConfirmation] = useState(true);
   useEffect(() => {
@@ -59,8 +61,6 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
   // Une phrase pour toutes les familles quand elles ont le même rythme et le même minimum ; sinon, une par famille.
   const unePhrase = familles.length > 0 && familles.every((f) => f.rythme === familles[0]!.rythme && f.minimum === familles[0]!.minimum);
   const phraseDe = (f: SessionFamille) => `${f.rythme}. Les négoces sont consultés dès ${f.minimum} artisans, sinon ton besoin passe à la session suivante.`;
-  // Mes besoins qui ne sont pas dans la liste (famille en pause…) : une ligne vers Demandes › Groupées.
-  const horsListe = mesBesoins.filter((b) => !references.some((r) => monBesoinPour(r, [b])));
 
   return (
     <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-[44rem] lg:pb-24">
@@ -80,6 +80,8 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
         </p>
       ) : null}
       {!etat.zone ? <LigneZone zone={null} /> : null}
+      {/* Greg, 5 décembre 2026 : mes besoins en cours TOUJOURS en haut, une ligne par article, la quantité sur place. */}
+      <MesBesoinsEnCours besoins={mesBesoins} onChange={rechargerMes} />
       {data === null ? (
         <Skeleton card="h-24" lines={0} label="Chargement des achats groupés…" />
       ) : etat.zone && references.length === 0 ? (
@@ -116,6 +118,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
                 <ul aria-label={`Articles : ${f.nom}`} className={`${CARTE} flex flex-col divide-y divide-line`}>
                   {refs.map((r) => {
                     const mien = monBesoinPour(r, mesBesoins);
+                    const totalMien = mien ? (mesLignes.find((l) => l.achatId === mien.achat.id)?.total ?? mien.quantite.saisie) : 0;
                     return (
                       <li key={r.id}>
                         <Link href={mien ? `/achats-groupes/besoins/${mien.id}` : lienReference(r)} className="pressable flex min-h-14 items-center gap-3 px-4 py-2.5">
@@ -125,7 +128,9 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
                               <Check size={15} aria-hidden="true" className="shrink-0" />
                               <span>
                                 Déjà ajouté
-                                <span className="block font-semibold text-ink">{mien.quantite.lisible}</span>
+                                <span className="block font-semibold text-ink">
+                                  {totalMien.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {mien.quantite.reference.pluriel}
+                                </span>
                               </span>
                             </span>
                           ) : (
@@ -141,17 +146,6 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
             );
           })}
         </>
-      ) : null}
-      {horsListe.length ? (
-        <Link href="/demandes?type=groupees" className={`pressable flex min-h-13 items-center gap-3 px-4 py-2.5 ${CARTE}`}>
-          <span className="min-w-0 flex-1 text-[15px] font-semibold">
-            {horsListe.length} autre{horsListe.length > 1 ? "s" : ""} besoin{horsListe.length > 1 ? "s" : ""} groupé{horsListe.length > 1 ? "s" : ""} en cours
-          </span>
-          <span className="flex shrink-0 items-center gap-0.5 text-[14px] font-extrabold">
-            Voir
-            <ChevronRight size={16} aria-hidden="true" />
-          </span>
-        </Link>
       ) : null}
       <p className="pt-2 text-center text-[13px] text-muted">{SIGNATURE}</p>
       {choix ? <ChoixAjout onFermer={fermerChoix} /> : null}

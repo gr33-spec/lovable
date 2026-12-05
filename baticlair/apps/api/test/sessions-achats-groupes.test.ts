@@ -152,6 +152,26 @@ describe("une session : un seul groupement par référence, le minimum par famil
     // Un artisan ne voit jamais le besoin d'un autre.
     expect((await b.agent.get(`/v1/ag/besoins/${ba.id}`)).status).toBe(404);
   });
+
+  it("la fiche compte les artisans de toute la FAMILLE (Greg, 5 décembre 2026) : deux formats, deux artisans, la session part ; un nombre, jamais un nom", async () => {
+    const g = await admin();
+    await catalogue(g);
+    const famille = await ctx.prisma.agFamille.findFirstOrThrow({ where: { nom: "Ardoise" } });
+    await g.post(`/v1/admin/ag/sessions/familles/${famille.id}/references`).send({ type: "ardoise", attributs: { format: "30x20", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" }).expect(201);
+    const a = await entreprise("a@toitures.fr", "Toitures A");
+    const ba = (await confirmer(a.agent, [ARDOISE()]).expect(201)).body.besoins[0];
+    expect(ba.session).toMatchObject({ artisans: 1, minimum: 2 });
+    const b = await entreprise("b@couvreur.fr", "Couvreur B");
+    await confirmer(b.agent, [ARDOISE({ attributs: { format: "30x20", origine: "espagne", qualite: "1" }, quantite: 1000 })]).expect(201);
+    const vue = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body;
+    // Deux regroupements (un par format), une seule famille : 2 artisans sur 2 nécessaires.
+    expect(vue.session).toMatchObject({ artisans: 2, minimum: 2 });
+    expect(vue.achat.resume.entreprises).toBe(1);
+    expect(JSON.stringify(vue)).not.toContain("Couvreur B");
+    // Un même artisan sur deux chantiers compte une fois.
+    await confirmer(a.agent, [ARDOISE({ quantite: 1200 })]).expect(201);
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.artisans).toBe(2);
+  });
 });
 
 describe("la consultation des négoces, la comparaison, la transmission", () => {
