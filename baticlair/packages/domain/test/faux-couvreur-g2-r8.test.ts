@@ -106,7 +106,7 @@ describe("faux couvreur G2, passage 8", () => {
     const apresListe = liste([article("a32", "Ardoises naturelles Espagne 1er choix 32×22", "8 609 pièces"), article("ct", "Crochets d'ardoise inox à pointe", "3 boîtes de 100")]);
     const r2 = reponseConforme("Compris : 32x22 au lieu de 30x22.", tour, apresListe, "change les ardoises je prends du 32x22", { vue, purchase: avantListe });
     expect(r2).toContain("Ardoises naturelles Espagne 1er choix : 30×22, 9 175 pièces → 32×22, 8 609 pièces");
-    expect(r2).toContain("crochets : 4 → 3 boîtes de 100");
+    expect(r2).toMatch(/[Cc]rochets suivent, recalculés de la même façon/);
     expect(r2).not.toMatch(/retiré/);
     // D46-r10 : « C'est corrigé : … » redit la correction (le « \\b » après « é » ne coupait pas) ; jamais deux fois.
     const r3 = reponseConforme("C'est corrigé : ardoises en 32x22, soit 8 609 ardoises. Ta liste est prête.", tour, apresListe, "change les ardoises je prends du 32x22", { vue, purchase: avantListe });

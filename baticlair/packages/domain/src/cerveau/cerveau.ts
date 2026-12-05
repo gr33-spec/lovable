@@ -732,7 +732,8 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // jusqu'à cinq lignes, chacune avec ses chiffres.
   const autres = changes.slice(5).map((c) => c.split(" : ")[0]);
   // Faux couvreur D46-r19 (5 décembre 2026, juge : quatre lignes « avant → après » pour un changement de format, trop long) :
-  // l'article qui change de format se dit en entier ; les lignes qui le suivent, en deux mots et leur nouvelle quantité.
+  // l'article qui change de format se dit en entier ; les lignes qui le suivent sont seulement nommées (D46-r21, juge :
+  // « Pris : 32x22, 9 002 pièces » suffisait ; leur nouveau chiffre se lit sur la ligne).
   const format = changes.find((c) => c.includes("(le format change le nombre au m²)"));
   const court = (c: string) => {
     const mot = (c.split(" : ")[0] ?? "").split(/\s+/)[0]!.toLowerCase();
@@ -744,7 +745,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
     return nb(av!) && unite(av!) === unite(ap) ? `${mot} : ${nb(av!).trim()} → ${ap}` : `${mot} : ${av} → ${ap}`;
   };
   const suivent = format ? changes.filter((c) => c !== format).map(court) : [];
-  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `Dans ta liste : ${format}${suivent.length ? `. Suivent : ${suivent.join(", ")}` : ""}.` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `Dans ta liste : ${format}${suivent.length ? `. ${suivent.length > 1 ? `${suivent.slice(0, -1).map((x) => x.split(" : ")[0]).join(", ")} et ${suivent[suivent.length - 1]!.split(" : ")[0]} suivent` : `Les ${suivent[0]!.split(" : ")[0]} suivent`}, recalculés de la même façon` : ""}.` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;
