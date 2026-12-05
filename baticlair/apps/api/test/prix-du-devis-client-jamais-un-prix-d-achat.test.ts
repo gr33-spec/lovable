@@ -28,6 +28,8 @@ beforeEach(async () => {
 });
 
 const VENTE = /888|777/;
+/** Une date (« …41.777Z ») peut contenir 777 par hasard : on retire les dates avant de chercher le prix de vente. */
+const sansDates = (texte: string) => texte.replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, "");
 const publique = () => request(ctx.app.getHttpServer());
 const lien = (texte: string) => /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(texte)?.[1] ?? null;
 
@@ -50,14 +52,14 @@ describe("le prix d'un devis client n'est jamais un prix d'achat", () => {
     expect(mail.text + mail.subject).not.toMatch(VENTE);
     const jeton = lien(mail.text)!;
     const page = (await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body;
-    expect(JSON.stringify(page)).not.toMatch(VENTE);
+    expect(sansDates(JSON.stringify(page))).not.toMatch(VENTE);
     const cles = (page.lignes as { cle: string }[]).map((l) => l.cle);
     await publique().post(`/v1/public/chiffrer/${jeton}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.2, [cles[1]!]: 0.5 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
 
     const observes = (await ctx.prisma.observationPrix.findMany()).map((o) => Number(o.prixUnitaireHt)).sort();
     expect(observes).toEqual([0.5, 1.2]);
     const mesPrix = (await a.agent.get("/v1/mes-prix").expect(200)).body;
-    expect(JSON.stringify(mesPrix)).not.toMatch(VENTE);
+    expect(sansDates(JSON.stringify(mesPrix))).not.toMatch(VENTE);
     expect(JSON.stringify(mesPrix)).toMatch(/1\.2|0\.5/);
   });
 
@@ -67,6 +69,6 @@ describe("le prix d'un devis client n'est jamais un prix d'achat", () => {
     const q = (await agent.post("/v1/quantitatifs").field("reference", "Vente").attach("file", pdf, { filename: "devis.pdf", contentType: "application/pdf" }).expect(201)).body as { id: string };
     await agent.post(`/v1/quantitatifs/${q.id}/calcul?ecran=1`).send({}).expect((r) => expect(r.status).toBeLessThan(500));
     expect(await ctx.prisma.observationPrix.count()).toBe(0);
-    expect(JSON.stringify((await agent.get("/v1/mes-prix").expect(200)).body)).not.toMatch(VENTE);
+    expect(sansDates(JSON.stringify((await agent.get("/v1/mes-prix").expect(200)).body))).not.toMatch(VENTE);
   });
 });
