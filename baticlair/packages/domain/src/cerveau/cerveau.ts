@@ -761,7 +761,27 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   };
   // D46-r27 (juge : « Suivent : liteaux 2 047 ml » ne dit pas si les liteaux ont bougé) : la cause (le pureau) et l'avant → après.
   const suivent = format ? changes.filter((c) => c !== format).map(court) : [];
-  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` Le nouveau pureau fait suivre : ${suivent.slice(0, 3).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.join(", ")}` : ""}.` : "";
+  // Faux couvreur G1-r23 (5 décembre 2026, juge : « 18 longueurs de 2 m → 9 longueurs de 2 m », des flèches et des désignations
+  // entières, illisibles ; trois lignes citées sur sept) : le nom court de l'article et « N au lieu de M », puis « le reste ne
+  // bouge pas ».
+  const nomCourt = (libelle: string) => {
+    const mots = (libelle.split(",")[0] ?? libelle).split(/\s+/);
+    const pris: string[] = [];
+    for (const m of mots) {
+      if (pris.length > 0 && (/\d/.test(m) || /^(zinc|inox|acier|cuivre|alu|pvc|joint|naturel|prépatiné|galva|sapin|dév\.?|en|à|pour|sous)$/i.test(m) || pris.length >= 3)) break;
+      pris.push(m);
+    }
+    return pris.join(" ");
+  };
+  const auLieuDe = (c: string) => {
+    const [libelle, av, ap] = [c.split(" : ")[0]!, ...c.split(" : ").slice(1).join(" : ").split("→").map((x) => x.trim())];
+    if (!ap) return `${nomCourt(libelle)} : ${av}`;
+    const nb = (x: string) => x.match(/^[\d\s\u00a0\u202f]+(?:[.,]\d+)?/)?.[0]?.trim() ?? "";
+    const memeUnite = nb(av!) && av!.slice(nb(av!).length).trim() === ap.slice(nb(ap).length).trim();
+    return `${nomCourt(libelle)} : ${ap} au lieu de ${memeUnite ? nb(av!) : av}`;
+  };
+  const resteFixe = changes.length > 0 && changes.length < purchase.toBuy.filter((b) => b.quantity).length ? " Le reste de ta liste ne bouge pas." : "";
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` Le nouveau pureau fait suivre : ${suivent.slice(0, 3).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).map(auLieuDe).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.map((a) => nomCourt(a ?? "")).join(", ")}` : ""}.${resteFixe}` : "";
   // Faux couvreur G2-r21 (5 décembre 2026, juge : « pourquoi des crochets à pointe ? enlève-les » → « C'est fait », sans un mot
   // du pourquoi, et « 5 boîtes → 6 boîtes » obscur) : un article retiré se redit par le code (« je retire …, donc tout à
   // agrafe ») ; si l'artisan a demandé pourquoi, le code dit pourquoi il était là (`parRetrait.pourquoi`), au passé, sans

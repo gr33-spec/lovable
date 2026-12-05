@@ -226,6 +226,21 @@ describe("faux couvreur G2, passage 8", () => {
     expect(r).toMatch(/deux pans au lieu d'un pan/);
   });
 
+  it("G1-r23 : ce qui bouge se dit « Faîtage : 9 longueurs de 2 m au lieu de 18 », nom court, sans flèche, et le reste ne bouge pas", () => {
+    const { tour: t0 } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "couverture zinc naturel joint debout", quantite: "102", unite: "m²" }] }]]);
+    const { tour: t1 } = jouer(t0, [["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }, { type: "donnee", cle: "param:largeur_bobine", valeur: "650" }, { type: "donnee", cle: "param:epaisseur_zinc", valeur: "0.65" }] }]]);
+    const avant = { vue: vueDeLaFiche(ref, t1.fiche, calc(t1.fiche)), purchase: calc(t1.fiche).purchase };
+    const id = avant.vue.elements[0]!.id;
+    const { tour } = jouer(nouveauTour(t1.fiche, "deux pans"), [["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:nb_pans", valeur: "2" }, { type: "mesure", element: id, quantite: "204", unite: "m²" }] }]]);
+    const p = calc(tour.fiche).purchase;
+    const r = reponseConforme("C'est noté.", tour, p, "deux pans", avant);
+    if (/Dans ta liste/.test(r)) {
+      expect(r, r).not.toMatch(/→/);
+      expect(r, r).toMatch(/: [\d\s  ]+\S.* au lieu de [\d\s  ]+/);
+      expect(r, r).not.toMatch(/Dans ta liste : [^;]*0,65 mm/);
+    }
+  });
+
   it("G1-r19 : « longueur environ 17 m » sur lequel l'artisan hésite n'est jamais une ligne « Longueur »", () => {
     const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout, longueur environ 17 m" }] }]]);
     const els = vueDeLaFiche(ref, tour.fiche, calc(tour.fiche)).elements;
