@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.05-100",
+  "version": "roofing-2026.12.05-101",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -20276,7 +20276,6 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
-          "aVerifier": "Pointes comptées sur tes pattes, 2 par patte (VMZINC 36.2) : à vérifier avec les pattes",
           "version": 1
         },
         {
