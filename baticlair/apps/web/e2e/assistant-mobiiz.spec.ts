@@ -419,8 +419,8 @@ test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc roug
   const bloc = page.getByRole("region", { name: "À valider avant l'envoi" });
   await expect(bloc.getByRole("heading", { name: "À valider avant l'envoi (1)" })).toBeVisible();
   await expect(bloc.getByRole("list", { name: "Points à valider" }).getByRole("listitem").filter({ hasText: /Mortier/ })).toHaveCount(1);
-  // Le point n'est pas dans la liste du négoce.
-  await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("listitem").filter({ hasText: /^Mortier/ })).toHaveCount(0);
+  // Le point n'est que dans le bloc rouge : jamais aussi dans la liste du négoce.
+  await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("listitem").filter({ hasText: /Mortier/ })).toHaveCount(1);
   const envoyer = page.getByRole("button", { name: "Demander les prix à mes négoces" });
   await envoyer.click();
   const avertir = page.getByRole("alertdialog", { name: "Point non réglé" });

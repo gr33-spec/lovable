@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import { AideBouton } from "@/components/aide";
 import { Check, ChevronDown, Eye, Info, ListChecks, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
@@ -41,8 +42,12 @@ export function SupplyList({
   selection,
   onAdd,
   onBrief,
+  actionFlottante = null,
   error = null,
 }: {
+  /** « Modifier avec Mobiiz » (Greg, 5 décembre 2026) : posé dans la barre d'envoi collée en bas, au-dessus des deux boutons ;
+   *  toujours visible, il ne recouvre jamais une ligne ni « Ajouter un article ». */
+  actionFlottante?: ReactNode;
   /** Le dernier geste refusé par le serveur : dit DANS la ligne ouverte, là où l'artisan vient de toucher. */
   error?: ApiError | null;
   /** §50.3 : « Ajouter un article », en petit sous le bouton d'envoi. */
@@ -412,6 +417,7 @@ export function SupplyList({
               aria-label="Envoyer la liste"
               className={`sticky z-10 mt-2 flex flex-wrap gap-2 fade-ground pt-6 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-(--nav-space) pb-2 lg:bottom-0 lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
+              {actionFlottante ? <div className="flex w-full justify-end">{actionFlottante}</div> : null}
               {onPreview ? (
                 // Sur un iPhone étroit, « Aperçu » garde son œil seul : « Demander les prix à mes négoces » tient sur une ligne.
                 // Maquette de Greg (22 novembre 2026) : deux boutons côte à côte, « Aperçu » et « Demander les prix ».

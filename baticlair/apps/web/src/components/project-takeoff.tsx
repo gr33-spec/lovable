@@ -437,7 +437,6 @@ export function ProjectTakeoff({
     // Assistant Mobiiz (Greg, 31 octobre 2026) : avant l'envoi, une carte ouvre l'assistant (conversation + PDF).
     body = (
       <>
-      {editable && !sent && quantitatif && !assistant && !ouvertureAuto ? <BoutonModifierAvecMobiiz onOpen={() => setAssistant(true)} /> : null}
       {(assistant || ouvertureAuto) && quantitatif ? (
         <AssistantMobiiz
           takeoff={takeoff}
@@ -462,6 +461,7 @@ export function ProjectTakeoff({
         onSetAside={setAside}
         onSend={send}
         onPreview={preview}
+        actionFlottante={editable && !sent && quantitatif && !assistant && !ouvertureAuto ? <BoutonModifierAvecMobiiz onOpen={() => setAssistant(true)} /> : null}
         error={actionError}
         docked={false}
         sent={sent}

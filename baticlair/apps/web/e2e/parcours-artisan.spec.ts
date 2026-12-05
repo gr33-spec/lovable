@@ -945,7 +945,11 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   // Retour du fondateur (2026-10-11) : « je ne vois toujours pas la possibilité d'envoyer une partie du quantitatif à un
   // négoce, puis une autre partie à un autre ». Un vrai bouton, à côté du titre « Fournitures », visible sans descendre.
   const partie = list.getByRole("button", { name: "Envoyer une partie" });
+  // Règle changée (Greg, 5 décembre 2026) : un point non réglé passe dans le bloc rouge « À valider avant l'envoi », EN HAUT ;
+  // sur téléphone il peut pousser le titre « Fournitures » sous le pli : le bouton vient juste après lui (avant : en haut).
+  const bloc = list.getByRole("region", { name: "À valider avant l'envoi" });
   await page.evaluate(() => window.scrollTo(0, 0));
+  if ((await bloc.count()) > 0) await partie.scrollIntoViewIfNeeded();
   await expect(partie).toBeInViewport();
   await partie.click();
   // Ce qu'il faut faire, en une phrase, au-dessus de la liste.
