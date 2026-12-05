@@ -3168,10 +3168,10 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   await expect(page.getByText(/Ardoise naturelle 32×22/).first()).toBeVisible();
   await expect(page.getByText(/Faîtière ventilée terre cuite, modèle ancien/).first()).toBeVisible();
   expect(precisions.some((b) => b.includes('"preciser"') && b.includes("Rouge vieilli"))).toBe(true);
-  // La précision se lit sous la désignation (Greg, 1er novembre 2026) et se modifie depuis la ligne ouverte.
-  const carte = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^(Modifier|Fermer) : Faîtière ventilée terre cuite, modèle ancien$/ }) });
-  await expect(carte.getByText("Rouge vieilli", { exact: true })).toBeVisible();
+  // La précision se lit et se modifie dans la ligne ouverte (liste compacte, Greg, 5 décembre 2026 : la ligne fermée n'a que l'essentiel).
   await page.getByRole("button", { name: "Modifier la ligne : Faîtière ventilée terre cuite, modèle ancien" }).click();
+  const carte = page.getByRole("group", { name: "Ligne ouverte : Faîtière ventilée terre cuite, modèle ancien" });
+  await expect(carte.getByText("Rouge vieilli", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Modifier la précision : Faîtière ventilée terre cuite, modèle ancien" }).click();
   await page.getByLabel("Précision : Faîtière ventilée terre cuite, modèle ancien").fill("Rouge vieilli, modèle Beauvoise");
   await page.getByLabel("Précision : Faîtière ventilée terre cuite, modèle ancien").press("Enter");
