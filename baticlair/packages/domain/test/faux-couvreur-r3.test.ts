@@ -111,12 +111,12 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     return { ...t.fiche, donnees: { ...t.fiche.donnees, ...(donnees as FicheDeChantier["donnees"]) } };
   };
 
-  it("Greg, 30 novembre : joint debout, les pattes fixes et coulissantes sortent d'office (tableau VMZINC), « À vérifier »", () => {
+  it("Greg, 30 novembre : joint debout, les pattes fixes et coulissantes sortent d'office (tableau VMZINC), dit sur la ligne (G1-r22 : plus de « C'est bon »)", () => {
     const p = calc(zincComplet({ [COMMUNE_KEY]: "Rostrenen" })).purchase;
     for (const nom of ["Pattes coulissantes", "Pattes fixes"]) {
       const b = p.toBuy.find((x) => x.label.startsWith(nom))!;
       expect(b.quantity).toMatch(/pièces$/);
-      expect(b.rules?.map((r) => r.text).join(" ")).toMatch(/à vérifier/);
+      expect(b.hypotheses?.join(" ")).toMatch(/^Compté d'après le tableau du fabricant : bobine/);
     }
   });
 
@@ -258,7 +258,7 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     // Les pattes suivent la bobine choisie (tableau VMZINC), « À vérifier ».
     const pattes = (l: string) => calc(base("1", { "param:largeur_bobine": { value: l, unit: "mm" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } })).purchase.toBuy.find((b) => /^Pattes coulissantes/.test(b.label))!;
     expect(pattes("500").quantity).not.toBe(pattes("650").quantity);
-    expect(pattes("650").rules?.map((r) => r.text).join(" ")).toMatch(/à vérifier/);
+    expect(pattes("650").hypotheses?.join(" ")).toMatch(/bobine 650 mm/);
     // Choisie : jamais l'exposition ; « Je ne sais pas » : l'exposition, puis la règle (500 dès la zone 3).
     expect(calc(base("1", { "param:largeur_bobine": { value: "650", unit: "mm" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } })).purchase.questions.map((q) => q.question?.key)).not.toContain(EXPOSITION_KEY);
     const nsp = base("1", { "param:largeur_bobine": null, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } });

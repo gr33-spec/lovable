@@ -45,7 +45,9 @@ describe("Décisions de Greg du 5 décembre 2026", () => {
     const { fiche: f, calc } = zinc();
     const p = calc({ ...f, donnees: { ...f.donnees, "param:largeur_bobine": { value: "650", unit: "mm" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } } }).purchase.toBuy.find((b) => /^Pattes coulissantes/.test(b.label))!;
     // G1-r20 : le texte de l'écran ne cite plus le tableau (jargon) ; la source reste dans le tiroir (exclusions, commentaire).
-    expect((p.rules ?? []).map((r) => r.text).join(" ")).toMatch(/d'après le fabricant : à vérifier sur un vrai chantier/);
+    // G1-r22 (5 décembre) : valeur du fabricant dite sur la ligne (ⓘ), plus d'écran « C'est bon ».
+    expect(p.hypotheses?.join(" ")).toMatch(/d'après le tableau du fabricant : bobine 650 mm/);
+    expect((p.rules ?? []).map((r) => r.text).join(" ")).not.toMatch(/à vérifier/);
   });
 
   it("3. exposition : seulement en couverture ; la commune vaut pour tous les métiers, en dernier, jamais bloquante", () => {

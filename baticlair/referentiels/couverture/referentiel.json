@@ -20373,7 +20373,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "aVerifier": "Pattes comptées selon ton rampant et ta largeur de bobine, d'après le fabricant : à vérifier sur un vrai chantier",
+          "hypothese": "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m}",
           "version": 1
         },
         {
@@ -20394,7 +20394,7 @@
           "requires": [
             "longueur_rampant"
           ],
-          "aVerifier": "Pattes comptées selon ton rampant et ta largeur de bobine, d'après le fabricant : à vérifier sur un vrai chantier",
+          "hypothese": "Compté d'après le tableau du fabricant : bobine {largeur_bobine|mm}, rampant {longueur_rampant|m}",
           "version": 1
         },
         {
@@ -20499,7 +20499,7 @@
             "verifiedAt": "2026-12-05",
             "verifiedBy": "BatiClair (VMZINC Delta, DIT 520p23 ; RHEINZINK 2010, § 3.1.3)"
           },
-          "aVerifier": "Natte comptée avec 13 cm de recouvrement entre lés (VMZINC Delta) : à vérifier",
+          "hypothese": "Compté avec 13 cm de recouvrement entre lés (fabricant)",
           "version": 1
         },
         {
