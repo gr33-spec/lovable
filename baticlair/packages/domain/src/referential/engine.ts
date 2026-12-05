@@ -28,6 +28,8 @@ export interface ParamValue {
   evidence?: string;
   /** Une qualité écrite par l'artisan sous « Autre » (« Ardoise d'Angers ») : dite telle quelle dans la désignation. */
   text?: string;
+  /** Lue dans une dictée (ou une ligne dite) : ses mots ne passent pas par « {devis} », la désignation les dit. */
+  dit?: true;
 }
 
 export interface SlotChoice {
@@ -1204,9 +1206,10 @@ function computeNeed(
             const piece = (input.label ?? work.label.replace(/\s*\(.*$/, "")).replace(/^(?:fourniture\s+(?:et\s+pose\s+)?(?:de\s+|d['’])|pose\s+(?:de\s+|d['’]))/i, "").replace(/\s*\([^)]*$/, "").trim();
             return name === "piece" ? piece.charAt(0).toUpperCase() + piece.slice(1) : piece.charAt(0).toLowerCase() + piece.slice(1);
           }
-          // Une donnée lue dans les mots du devis (`luDansLesMots`) garde les mots du devis ; la désignation ne la dit que
-          // répondue par l'artisan (faux couvreur G2-r21 : « Gouttière zinc demi-ronde dév. 25 »).
-          if (input.params[name]?.origin === "devis" && work.params.find((x) => x.key === name)?.luDansLesMots) return "";
+          // Une donnée lue dans les mots d'un devis écrit (`luDansLesMots`) garde les mots du devis ; la désignation la dit
+          // répondue par l'artisan ou dite à la voix (faux couvreur G2-r21 : « Gouttière zinc demi-ronde dév. 25 »).
+          // Dite à la voix (`dit`), elle s'écrit comme si elle était au devis (Greg, 5 décembre 2026).
+          if (input.params[name]?.origin === "devis" && !input.params[name]?.dit && work.params.find((x) => x.key === name)?.luDansLesMots) return "";
           // Une qualité écrite sous « Autre » (« Ardoise d'Angers ») : telle quelle.
           const written = input.params[name]?.text;
           if (written) return written;

@@ -21653,7 +21653,7 @@
           "label": "Modèle de la gouttière",
           "unit": "u",
           "kind": "site_data",
-          "question": "Ta gouttière : zinc demi-ronde, zinc nantaise ou zinc havraise ?",
+          "question": "Ta gouttière : zinc demi-ronde, zinc nantaise, zinc havraise ou PVC ?",
           "demandee": true,
           "luDansLesMots": true,
           "choices": [
@@ -21668,8 +21668,21 @@
             {
               "label": "Zinc havraise",
               "value": "3"
+            },
+            {
+              "label": "PVC",
+              "value": "4"
             }
           ],
+          "named": true,
+          "autre": "Autre (je précise)",
+          "basculeVers": {
+            "valeur": "4",
+            "ouvrage": "gouttiere-pvc-alu",
+            "donnees": {
+              "matiere_gouttiere": "1"
+            }
+          },
           "textValues": [
             {
               "value": "1",
@@ -21700,7 +21713,8 @@
             "0": "",
             "1": "zinc demi-ronde",
             "2": "zinc nantaise",
-            "3": "zinc havraise"
+            "3": "zinc havraise",
+            "4": "PVC"
           },
           "default": {
             "value": "0",

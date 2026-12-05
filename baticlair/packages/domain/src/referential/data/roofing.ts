@@ -5181,20 +5181,26 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           label: "Modèle de la gouttière",
           unit: "u",
           kind: "site_data",
-          question: "Ta gouttière : zinc demi-ronde, zinc nantaise ou zinc havraise ?",
+          question: "Ta gouttière : zinc demi-ronde, zinc nantaise, zinc havraise ou PVC ?",
           demandee: true,
           luDansLesMots: true,
+          // Greg, 5 décembre 2026 : « PVC » et « Autre (je précise) » en plus de « Je ne sais pas ». PVC passe la gouttière à son
+          // ouvrage (jonctions, dilatation, teinte : §15) ; ce qui s'écrit sous « Autre » part tel quel sur la ligne (`named`).
           choices: [
             { label: "Zinc demi-ronde", value: "1" },
             { label: "Zinc nantaise", value: "2" },
             { label: "Zinc havraise", value: "3" },
+            { label: "PVC", value: "4" },
           ],
+          named: true,
+          autre: "Autre (je précise)",
+          basculeVers: { valeur: "4", ouvrage: "gouttiere-pvc-alu", donnees: { matiere_gouttiere: "1" } },
           textValues: [
             { value: "1", keywords: ["demi-ronde", "demi ronde", "1/2 ronde", "demi-rondes", "demi rondes"] },
             { value: "2", keywords: ["nantaise", "nantaises"] },
             { value: "3", keywords: ["havraise", "havraises"] },
           ],
-          display: { "0": "", "1": "zinc demi-ronde", "2": "zinc nantaise", "3": "zinc havraise" },
+          display: { "0": "", "1": "zinc demi-ronde", "2": "zinc nantaise", "3": "zinc havraise", "4": "PVC" },
           default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "modèle laissé au négoce", sur: true },
         },
         {

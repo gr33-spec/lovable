@@ -305,6 +305,11 @@ export interface ParamDef {
    */
   autre?: string;
   /**
+   * Une réponse qui change d'ouvrage (Greg, 5 décembre 2026 : « PVC » au modèle de la gouttière zinc) : la ligne passe à
+   * `ouvrage`, qui la calcule avec ses propres règles, et `donnees` y sont posées comme des réponses (la matière).
+   */
+  basculeVers?: { valeur: string; ouvrage: string; donnees?: Record<string, string> };
+  /**
    * Une réponse « 1,2 × 0,8 » (un rectangle, en mètres ou en centimètres) vaut le périmètre (4 m) et règle aussi la largeur et
    * la profondeur ; le bouton dont la valeur est `oui.perimetre` vaut `oui.largeur` × `oui.profondeur`.
    */

@@ -83,6 +83,7 @@ const param = z.object({
   remplaceExposition: z.literal(true).optional(),
   inconnu: z.object({ valeur: str, si: z.object({ param: str, value: str }).optional(), aVerifier: z.literal(true).optional() }).optional(),
   parRetrait: z.object({ besoin: str, valeur: str, dire: z.string().optional(), pourquoi: z.string().optional() }).optional(),
+  basculeVers: z.object({ valeur: str, ouvrage: str, donnees: z.record(str, str).optional() }).optional(),
   silentDefault: z.literal(true).optional(),
   onlyFromPrincipal: z.literal(true).optional(),
   ownOnly: z.literal(true).optional(),

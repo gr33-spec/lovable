@@ -279,13 +279,14 @@ describe("faux couvreur r4 (30 novembre 2026)", () => {
   it("G2 : une explication qui annonce un total absent de la liste (« 2 380 ardoises ») est remplacée ; celle qui retombe sur la liste (« d'où 4 longueurs ») reste", () => {
     const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°, gouttière zinc demi-ronde de 25 sur 12 m" }] }]]);
     const p = calculerLaFiche(ref, t.fiche, { validated: new Set(), demanderLaCommune: true }).purchase;
-    // « zinc demi-ronde » dit dans la dictée : le modèle de la gouttière ne se demande pas (faux couvreur G2-r21).
+    // « zinc demi-ronde » dit dans la dictée : le modèle de la gouttière ne se demande pas, et la ligne du négoce le dit,
+    // comme s'il était écrit au devis (Greg, 5 décembre 2026).
     expect(p.questions.map((q) => q.key)).not.toContain("engine:param:modele_gouttiere");
     const gouttiere = p.toBuy.find((b) => /^Gouttière/.test(b.label))!.quantity!;
     const n = gouttiere.match(/\d+/)![0];
     const bonne = `Je compte 12 m à couvrir en longueurs de 4 m, soit 3 longueurs plus une pour les recouvrements, d'où ${n} longueurs.`;
     // Règle changée (faux couvreur G2-r10, 4 décembre 2026) : même juste, l'explication est celle du code (la règle écrite).
-    expect(reponseConforme(bonne, { ...t, explique: true, modifications: [] }, p, "pourquoi autant de longueurs ?")).toMatch(new RegExp(`^Gouttière dév\\. 25 : ${n} longueurs de 4 m\\. .*le compte tombe juste, donc une longueur de plus`));
+    expect(reponseConforme(bonne, { ...t, explique: true, modifications: [] }, p, "pourquoi autant de longueurs ?")).toMatch(new RegExp(`^Gouttière zinc demi-ronde dév\\. 25 : ${n} longueurs de 4 m\\. .*le compte tombe juste, donc une longueur de plus`));
     expect(reponseConforme("Ça fait 2 111 ardoises 32x22 à 45°.", { ...t, explique: true }, p, "pourquoi autant d'ardoises ?")).not.toMatch(/2 111/);
   });
 });

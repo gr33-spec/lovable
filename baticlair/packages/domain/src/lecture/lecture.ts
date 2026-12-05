@@ -427,7 +427,7 @@ export function planDeLecture(
       if (!def) continue;
       const found = readValue(def, raw);
       if (!found) continue;
-      const value: ParamValue = { value: found.value, unit: found.unit, origin: "devis", evidence: `Devis, ${l.id} (« ${raw} »)` };
+      const value: ParamValue = { value: found.value, unit: found.unit, origin: "devis", evidence: `Devis, ${l.id} (« ${raw} »)`, ...(lecture.source === "dictee" || l.ligne.dite ? { dit: true as const } : {}) };
       input.params[def.key] = value;
       if (!facts.some((x) => x.key === def.key && x.workItemId === wid)) facts.push({ key: def.key, value: found.value, unit: found.unit, evidence: value.evidence!, origin: "devis", workItemId: wid });
     }
@@ -967,6 +967,7 @@ export function ecranDeLecture(input: {
     const rendues = (i.askInstead ?? []).filter((cle) => answers[`param:${cle}`] === null && work?.params.find((p) => p.key === cle)?.default !== undefined);
     if (rendues.length > 0) i.askInstead = i.askInstead!.filter((cle) => !rendues.includes(cle));
   }
+  basculerLesOuvrages(ref, plan, answers);
   const validation = validationDeLecture(ref.trade, generiques(), plan, new Set([...(input.lines ?? new Map())].filter(([, v]) => v.confirmed).map(([k]) => k)));
   const roles = new Map<string, RoleProposal>();
   for (const l of lignes) {
@@ -1351,7 +1352,7 @@ export function ecranDeLecture(input: {
         vus.add(d.key);
         const selon = d.questionSelon ? (i.params[d.questionSelon.param]?.value ?? (answers[`param:${d.questionSelon.param}`] as { value?: string } | undefined)?.value) : undefined;
         const text = (selon !== undefined ? d.questionSelon!.textes[selon] : undefined) ?? d.question;
-        choixAPoser.push({ key: `engine:param:${d.key}`, state: "missing", title: d.label, text, lineIds: [], primary: null, secondary: [], question: { key: `param:${d.key}`, kind: "param", text, unit: d.unit, options: (d.choices ?? []).map((c) => ({ label: c.label, value: c.value })), ...(d.hint ? { hint: d.hint } : {}), ...(d.autre ? { autre: d.autre } : {}) } });
+        choixAPoser.push({ key: `engine:param:${d.key}`, state: "missing", title: d.label, text, lineIds: [], primary: null, secondary: [], question: { key: `param:${d.key}`, kind: "param", text, unit: d.unit, options: (d.choices ?? []).map((c) => ({ label: c.label, value: c.value })), ...(d.hint ? { hint: d.hint } : {}), ...(d.named ? { named: true } : {}), ...(d.autre ? { autre: d.autre } : {}) } });
       }
     }
   }
@@ -2003,4 +2004,45 @@ export function lectureDepuisLignes(lines: readonly { id: string; designation: s
     contexte: null,
     notes: [],
   };
+}
+
+/**
+ * UNE RÉPONSE QUI CHANGE D'OUVRAGE (Greg, 5 décembre 2026 : « PVC » au modèle de la gouttière zinc) : l'ouvrage de la ligne
+ * devient celui que la réponse nomme (`ParamDef.basculeVers`), qui la calcule avec ses propres règles (jonctions, dilatation,
+ * teinte) ; ses données (la matière) sont posées comme des réponses. Ce qui est déjà lu (la longueur, les descentes) suit ;
+ * une ligne dont l'article n'existe pas dans l'ouvrage d'arrivée garde le sien.
+ */
+export function basculerLesOuvrages(ref: Referential, plan: QuotePlan, answers: Readonly<Record<string, EngineAnswer>>): void {
+  for (const input of plan.inputs) {
+    const work = ref.workItems.find((w) => w.id === baseOf(input.workItemId));
+    for (const def of work?.params ?? []) {
+      const b = def.basculeVers;
+      if (!b) continue;
+      const reponse = answers[scopedKey(def.key, input.workItemId)] ?? answers[`param:${def.key}`];
+      const lue = input.params[def.key];
+      const valeur = typeof reponse === "string" ? reponse.trim() : reponse ? reponse.value : reponse === undefined ? lue?.value : undefined;
+      if (valeur !== b.valeur) continue;
+      const cible = ref.workItems.find((w) => w.id === b.ouvrage);
+      if (!cible || plan.inputs.some((i) => i.workItemId === b.ouvrage)) continue;
+      const ancien = input.workItemId;
+      const nouveau = b.ouvrage + ancien.slice(baseOf(ancien).length);
+      const params: typeof input.params = {};
+      for (const [k, v] of Object.entries(input.params)) if (cible.params.some((p) => p.key === k)) params[k] = v;
+      for (const [k, v] of Object.entries(b.donnees ?? {})) params[k] = { value: v, unit: cible.params.find((p) => p.key === k)?.unit ?? "u", origin: "artisan", evidence: "Votre réponse" };
+      input.params = params;
+      input.workItemId = nouveau;
+      input.mentioned = input.mentioned.filter((s) => cible.slots.some((x) => x.key === s));
+      input.products = Object.fromEntries(Object.entries(input.products).filter(([s]) => cible.slots.some((x) => x.key === s)));
+      for (const l of plan.lines) {
+        if (l.status !== "planned" || l.workItemId !== ancien || !cible.slots.some((x) => x.key === l.slot)) continue;
+        l.workItemId = nouveau;
+        l.mentions = l.mentions.filter((s) => cible.slots.some((x) => x.key === s));
+      }
+      for (const [k, v] of Object.entries(plan.characteristicsBySlot)) {
+        const slot = k.slice(ancien.length + 1);
+        if (k.startsWith(`${ancien}/`) && cible.slots.some((x) => x.key === slot)) plan.characteristicsBySlot[`${nouveau}/${slot}`] = v;
+      }
+      break;
+    }
+  }
 }

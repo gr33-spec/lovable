@@ -171,10 +171,10 @@ const n = (t: string) => normalizeText(t);
 const u = (x: string | null) => (x === "ml" ? "m" : x === "m2" ? "m²" : (x ?? ""));
 
 /** Les questions du moteur encore ouvertes, avec leurs boutons (l'écran les pose une à une). */
-export function questionsDuMoteur(purchase: PurchaseView): { id: string; texte: string; boutons: { label: string; valeur: string }[]; unite: string | null }[] {
+export function questionsDuMoteur(purchase: PurchaseView): { id: string; texte: string; boutons: { label: string; valeur: string }[]; unite: string | null; nommee: boolean }[] {
   return [...purchase.questions, ...(purchase.livraison ? [purchase.livraison] : [])]
     .filter((q) => q.question)
-    .map((q) => ({ id: q.question!.key, texte: q.question!.text, boutons: (q.question!.options ?? []).map((o) => ({ label: o.label, valeur: o.value })), unite: q.question!.unit && q.question!.unit !== "u" ? q.question!.unit : null }));
+    .map((q) => ({ id: q.question!.key, texte: q.question!.text, boutons: (q.question!.options ?? []).map((o) => ({ label: o.label, valeur: o.value })), unite: q.question!.unit && q.question!.unit !== "u" ? q.question!.unit : null, nommee: q.question!.named === true }));
 }
 
 /** La liste, lisible par le cerveau : chaque article avec sa clé, sa quantité, son état et ce qui lui manque. */
@@ -377,7 +377,7 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const v = e.data.valeur.trim();
       const bouton = q.boutons.find((b) => b.valeur === v) ?? q.boutons.find((b) => n(b.label) === n(v));
       const nombre = /^\d+(?:[.,]\d+)?$/.test(v) ? v.replace(",", ".") : null;
-      if (!bouton && !(nombre && (q.unite || q.boutons.length === 0)) && !(q.boutons.length === 0 && v.length <= 80)) return refuser(`« ${v} » n'est pas une réponse de « ${q.texte} » : ${q.boutons.map((b) => b.valeur).join(", ") || "un nombre"}.`);
+      if (!bouton && !(nombre && (q.unite || q.boutons.length === 0)) && !((q.boutons.length === 0 || q.nommee) && v.length <= 80)) return refuser(`« ${v} » n'est pas une réponse de « ${q.texte} » : ${q.boutons.map((b) => b.valeur).join(", ") || "un nombre"}.`);
       // Un bouton s'enregistre comme à l'écran (valeur et unité pour une donnée « param: »), jamais comme un texte écrit : sinon « 1 » devient le nom (« Ardoises naturelles 1 »).
       const reponse: EngineAnswer = bouton ? (q.id.startsWith("param:") ? { value: bouton.valeur, unit: q.unite || "u" } : bouton.valeur) : nombre && q.unite ? { value: nombre, unit: q.unite } : v;
       const fiche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, [q.id]: reponse } };
