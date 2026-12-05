@@ -884,7 +884,11 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(list.getByRole("region", { name: "Suggestions" })).toHaveCount(0);
   // Règle changée (Greg, 21 novembre 2026) : la précision des ardoises dit « …, arêtiers, noues, faîtage et égout du devis
   // compris, + 5 % de marge » ; ce n'est pas un article. Avant : la précision ne nommait ni faîtage ni égout.
-  await expect(list.getByText("arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge")).toHaveCount(1);
+  // RÈGLE CHANGÉE (Greg, 5 décembre 2026, la ligne compacte) : cette précision se lit dans la ligne ouverte, plus sous la ligne.
+  await expect(list.getByText("arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge")).toHaveCount(0);
+  await list.getByRole("button", { name: /^Modifier la ligne : Ardoises naturelles/ }).first().click();
+  await expect(page.getByRole("group", { name: /^Ligne ouverte : Ardoises naturelles/ }).getByText(/arêtiers, noues, faîtage et égout du devis compris, \+ 5 % de marge/)).toBeVisible();
+  await page.getByRole("button", { name: /^Fermer la ligne : Ardoises naturelles/ }).first().click();
   await expect(list.getByText(/Écran|Liteaux|Pattes|Faîtage|égout/i).filter({ hasNotText: "arêtiers, noues, faîtage et égout du devis compris" })).toHaveCount(0);
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ }).first()).toBeVisible();
   // §52 : la couverture est relue (référentiel du fondateur) : pas de « Ratios en cours de validation ».
@@ -1042,7 +1046,8 @@ test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quanti
   await crayon.click();
   const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
   await expect(feuille.getByRole("heading", { name: "Modifier la quantité" })).toBeVisible();
-  await expect(feuille.getByText("Calculé", { exact: true })).toBeVisible();
+  // La précision du calcul, sous le nom, dans la ligne ouverte.
+  await expect(feuille.getByText(/ardoises\/m²/).first()).toBeVisible();
   await expect(feuille.getByRole("heading", { name: "Calcul proposé" })).toBeVisible();
   const surface = feuille.getByRole("textbox", { name: /^Corriger : Surface/ });
   await surface.fill("50");

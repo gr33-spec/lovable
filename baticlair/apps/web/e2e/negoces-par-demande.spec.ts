@@ -118,20 +118,29 @@ test("Feuille « À qui j'envoie ? » : six négoces au carnet, cinq cochés ; l
 test("Envoyer une partie (test réel de Greg, 5 décembre 2026) : le panneau reste petit, les lignes se cochent ; 5 négoces au plus cochés d'office, un nom en double une seule fois ; l'envoi part", async ({ page }) => {
   test.setTimeout(120_000);
   await inscrire(page);
-  const q = await liste(page, "Chantier envoi partiel");
+  const cree = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [
+    { libelle: "Ardoise naturelle 32×22", quantite: "900", unite: "pièces" },
+    { libelle: "Crochets inox 100 mm", quantite: "950", unite: "pièces" },
+    { libelle: "Pointes inox", quantite: "2", unite: "kg" },
+  ] });
+  expect(cree.status).toBe(201);
+  const q = cree.body;
   let current = (await apiJson<{ questions: { id: string; boutons: { valeur: string }[] }[] }>(page, "GET", `/v1/quantitatifs/${q.id}`)).body;
   for (let i = 0; i < 10 && current.questions.length > 0; i++) current = (await apiJson<typeof current>(page, "POST", `/v1/quantitatifs/${q.id}/reponses`, { reponses: [{ question: current.questions[0]!.id, valeur: current.questions[0]!.boutons[0]?.valeur ?? "ok" }] })).body;
-  expect((await apiJson(page, "POST", `/v1/quantitatifs/${q.id}/validation`)).status).toBe(200);
   // Sept fiches, dont deux au même nom (comme « Matériaux Atlantique (démo) » chez Greg).
   for (const n of ["Négoce 1", "Négoce 1", "Négoce 2", "Négoce 3", "Négoce 4", "Négoce 5", "Négoce 6"]) expect((await apiJson(page, "POST", "/v1/suppliers", { name: n, email: `n-${unique()}@negoce.example` })).status).toBe(201);
   await page.goto(`/chantiers/${q.projetId}`);
+  // L'étape « Suggestions » : rien de coché.
+  const suggestions = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  await expect(suggestions.or(page.getByRole("button", { name: "Envoyer une partie" })).first()).toBeVisible();
+  if (await suggestions.isVisible()) await suggestions.getByRole("button", { name: "Continuer", exact: true }).click();
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   await list.getByRole("button", { name: "Envoyer une partie" }).click();
   const bar = page.getByRole("region", { name: "Envoyer la sélection" });
   // Le panneau reste petit : aucune case de négoce tant qu'on ne déplie pas ; les lignes se cochent et se décochent.
   await expect(bar.getByRole("checkbox")).toHaveCount(0);
   const ligne = list.getByRole("checkbox", { name: /^Envoyer à part : / }).first();
-  await ligne.uncheck();
+  await list.getByRole("button", { name: "Tout décocher" }).click();
   await expect(bar.getByText("Coche les lignes à envoyer")).toBeVisible();
   await ligne.check();
   await expect(bar.getByText("1 ligne cochée")).toBeVisible();
