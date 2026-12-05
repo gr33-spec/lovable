@@ -106,7 +106,7 @@ export function QuantiteEnLigne({ besoins, onChange, grand = false }: { besoins:
         <button type="button" aria-label={`Enlever ${nombre(pas)}`} onClick={() => plusTard(Math.max(0, lu() - pas))} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full border border-line bg-surface`}>
           <Minus size={20} aria-hidden="true" />
         </button>
-        <label className="flex min-w-0 flex-1 items-baseline gap-1.5 rounded-xl border border-line bg-surface px-3 focus-within:border-accent">
+        <label className={`flex min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 focus-within:border-accent ${grand ? "flex-col justify-center py-1" : "items-baseline gap-1.5"}`}>
           <span className="sr-only">Quantité ({ref.quantite.reference.pluriel})</span>
           <input
             inputMode="decimal"
@@ -120,9 +120,9 @@ export function QuantiteEnLigne({ besoins, onChange, grand = false }: { besoins:
             onKeyDown={(e) => {
               if (e.key === "Enter") (e.target as HTMLInputElement).blur();
             }}
-            className={`min-h-11 w-full min-w-0 bg-transparent font-extrabold tabular-nums outline-none ${grand ? "text-[26px]" : "text-[17px]"}`}
+            className={`w-full min-w-0 bg-transparent font-extrabold tabular-nums outline-none ${grand ? "min-h-9 text-[26px] leading-none" : "min-h-11 text-[17px]"}`}
           />
-          <span className="shrink-0 text-[14px] font-semibold text-muted">{ref.quantite.reference.pluriel}</span>
+          <span className={`shrink-0 font-semibold text-muted ${grand ? "text-[13px] leading-tight" : "text-[14px]"}`}>{ref.quantite.reference.pluriel}</span>
         </label>
         <button type="button" aria-label={`Ajouter ${nombre(pas)}`} onClick={() => plusTard(lu() + pas)} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full border border-line bg-surface`}>
           <Plus size={20} aria-hidden="true" />
