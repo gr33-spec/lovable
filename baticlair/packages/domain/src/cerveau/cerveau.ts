@@ -32,7 +32,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 9 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 10 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -294,6 +294,7 @@ export const CERVEAU_SYSTEME = [
   "- Si l'artisan conteste un article que la règle ajoute (« pourquoi des crochets à pointe ? j'ai dit agrafe »), ne le retire PAS : `expliquer` l'article et dis la règle en une phrase (« À agrafe, on prévoit 1 crochet à pointe sur 5, pour ceux qui tombent sur les chevrons. ») ; ne le retire que s'il le redemande après ton explication.",
   "- Ce que l'artisan retire, tu le retires (`retirer` ou `retirer_article`) : ne lui dis jamais de le faire lui-même.",
   "- Ce qui est dit dans la conversation (« joint debout », « 2 pans ») ne se redemande jamais, même sous une autre forme.",
+  "- Une largeur et un rampant ne donnent la surface que d'UN pan : tant que l'artisan n'a dit ni ses m² ni son nombre de pans, ne calcule et n'annonce AUCUNE surface (« 102 m² pour un pan ») ; pose `poser_question` « Ton toit, c'est un pan ou deux pans ? » (boutons « Un pan », « Deux pans »), puis écris la surface quand il a répondu.",
   "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
   "- Un élément à remplacer à l'identique (faîtières, tuiles, ardoises de réparation) : si le modèle ou la teinte ne sont pas dits, demande-les (une question).",
   "",
@@ -349,6 +350,12 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       });
       const { valides, refusees } = validerModifications(ref, vue, mods);
       const fiche = appliquerALaFiche(ref, tour.fiche, valides);
+      // Faux couvreur G1-r12 (5 décembre 2026, « 17 m de large, rampant de 6 m, donc 102 m² pour un pan ») : une surface que
+      // l'artisan n'a pas dite en m² est la largeur × le rampant d'UN pan ; tant que le nombre de pans n'est pas dit, elle ne
+      // s'écrit pas : le nombre de pans double la commande, il se demande (un pan / deux pans).
+      if (surfaceSansLesPans(ref, tour, valides, fiche, calculer)) {
+        return refuser("l'artisan n'a pas dit de m² : largeur × rampant ne donne que la surface d'UN pan, et le nombre de pans n'est pas dit. N'écris aucune surface et n'en annonce aucune : pose d'abord la question avec `poser_question` (« Ton toit, c'est un pan ou deux pans ? », boutons « Un pan », « Deux pans »).");
+      }
       const raisons = refusees.map((m) => `${JSON.stringify(m)} refusée (${raisonDuRefus(vue, m)})`);
       const suite: TourDuCerveau = { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `modifier_fiche : ${r}`)], recalcul: tour.recalcul || valides.length > 0 };
       const fait = valides.length ? phraseDeCompris(vue, valides).replace(/^Compris : /, "").replace(/ Je recalcule\.$/, "") : "rien";
@@ -380,6 +387,12 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const mods: Modification[] = e.data.articles.map((a) => ({ type: "propose", libelle: a.libelle, quantite: a.quantite, unite: a.unite, calcul: a.calcul }));
       const { valides, refusees } = validerModifications(ref, vue, mods);
       const fiche = appliquerALaFiche(ref, tour.fiche, valides);
+      // Faux couvreur G1-r12 (5 décembre 2026, « 17 m de large, rampant de 6 m, donc 102 m² pour un pan ») : une surface que
+      // l'artisan n'a pas dite en m² est la largeur × le rampant d'UN pan ; tant que le nombre de pans n'est pas dit, elle ne
+      // s'écrit pas : le nombre de pans double la commande, il se demande (un pan / deux pans).
+      if (surfaceSansLesPans(ref, tour, valides, fiche, calculer)) {
+        return refuser("l'artisan n'a pas dit de m² : largeur × rampant ne donne que la surface d'UN pan, et le nombre de pans n'est pas dit. N'écris aucune surface et n'en annonce aucune : pose d'abord la question avec `poser_question` (« Ton toit, c'est un pan ou deux pans ? », boutons « Un pan », « Deux pans »).");
+      }
       const raisons = refusees.map((m) => `${(m as { libelle: string }).libelle} refusé (un article de comptoir, une quantité, une unité de vente : jamais « lot », jamais des pièces en m²)`);
       return {
         tour: { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `ouvrage_inconnu : ${r}`)], recalcul: true },
@@ -430,6 +443,20 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
     default:
       return refuser(`l'outil « ${nom} » n'existe pas.`);
   }
+}
+
+/** Une surface en m² écrite par le modèle alors que l'artisan n'a dit ni m² ni pans, sur un ouvrage qui compte ses pans. */
+function surfaceSansLesPans(ref: Referential, tour: TourDuCerveau, valides: Modification[], fiche: FicheDeChantier, calculer: CalculDeLaFiche): boolean {
+  if (!tour.phrase) return false;
+  const p = n(tour.phrase);
+  if (/\bm\s*(?:2|²)|\bcarres?\b|\bpans?\b|monopente|appentis|double pente/.test(p) || /m²/.test(tour.phrase)) return false;
+  const enM2 = (x: string | null | undefined) => x === "m2" || x === "m²";
+  const ecrit = valides.some((m) =>
+    (m.type === "mesure" && enM2(m.unite)) || (m.type === "element" && enM2(m.unite)) || (m.type === "ajouter" && /\bm\s*(?:2|²)|m²|carres?\b/.test(n(m.texte) + m.texte)),
+  );
+  if (!ecrit) return false;
+  const apres = vueDeLaFiche(ref, fiche, calculer(fiche));
+  return apres.donnees.some((d) => d.nom === "nb_pans" && d.origine !== "dite");
 }
 
 function raisonDuRefus(vue: VueDeFiche, m: Modification): string {
@@ -636,7 +663,9 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
     .join(" ")
     .trim();
   const changes: string[] = [];
-  if (avant.purchase && !purchase.questions.some((q) => q.question)) {
+  // Faux couvreur G1-r12 (5 décembre 2026) : quatre lignes « avant → après » pendant qu'une ligne attendait encore son
+  // « C'est bon » (les pointes) : tant que quelque chose attend à l'écran, la liste n'est pas finie, rien ne se récapitule.
+  if (avant.purchase && purchase.questions.length === 0) {
     const anciens = new Map(avant.purchase.toBuy.map((b) => [b.key, b]));
     // Faux couvreur D46-r9 (4 décembre 2026) : un article dont seule une dimension change (« 30×22 » → « 32×22 ») est le même
     // article, dit avant → après avec sa nouvelle quantité, jamais « 30×22 : retiré » sans le nombre de 32×22.
@@ -667,7 +696,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   };
   const dejaDit = (c: string) => compris.includes(`« ${c.split(" : ")[0]} »`) || dansLeTexte(c);
   changes.splice(0, changes.length, ...changes.filter((c) => !dejaDit(c)));
-  const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 4).join(" ; ")}${changes.length > 4 ? ` (et ${changes.length - 4} autre${changes.length > 5 ? "s" : ""})` : ""}.` : "";
+  const bouge = changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 3).join(" ; ")}${changes.length > 3 ? ` (et ${changes.length - 3} autre${changes.length > 4 ? "s" : ""})` : ""}.` : "";
   // Une première description (rien « au lieu de ») garde les mots du modèle, plus naturels ; seule une correction se redit
   // par le code.
   if (!/au lieu de|\(et non /.test(compris)) return bouge ? `${texte} ${bouge}`.trim() : texte;

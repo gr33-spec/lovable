@@ -407,7 +407,12 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
         if (d?.nom === "zone") return `chantier ${dire(m.valeur)}${avant ? ` (et non ${dire(d.brute!)})` : ""}`;
         // « pans Deux pans » (faux couvreur G1-r9) : un bouton qui nomme déjà sa donnée se dit seul, « deux pans ».
         const nom = minuscule(nomCourt(d?.libelle ?? m.cle));
-        if (n(valeur).includes(n(nom))) return `${minuscule(valeur)}${avant}`;
+        // G1-r12 : « deux pans au lieu de Un pan (monopente) » → « deux pans au lieu d'un pan ».
+        if (n(valeur).includes(n(nom))) {
+          const ancien = d?.brute && avant ? minuscule(dire(d.brute).replace(/\s*\([^)]*\)/g, "").trim()) : "";
+          const lieu = ancien ? (/^[aeiouyhéèêàâîôû]/i.test(ancien) ? ` au lieu d'${ancien}` : ` au lieu de ${ancien}`) : "";
+          return `${minuscule(valeur).replace(/\s*\([^)]*\)/g, "").trim()}${lieu}`;
+        }
         return `${nom} ${valeur}${avant}`;
       }
       case "mesure": {
