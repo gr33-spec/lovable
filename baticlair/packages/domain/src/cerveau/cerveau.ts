@@ -32,7 +32,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 12 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 13 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -295,6 +295,7 @@ export const CERVEAU_SYSTEME = [
   "- Ce que l'artisan retire, tu le retires (`retirer` ou `retirer_article`) : ne lui dis jamais de le faire lui-même.",
   "- Ce qui est dit dans la conversation (« joint debout », « 2 pans ») ne se redemande jamais, même sous une autre forme.",
   "- Une largeur et un rampant ne donnent la surface que d'UN pan : tant que l'artisan n'a dit ni ses m² ni son nombre de pans, ne calcule et n'annonce AUCUNE surface (« 102 m² pour un pan ») ; pose `poser_question` « Ton toit, c'est un pan ou deux pans ? » (boutons « Un pan », « Deux pans »), puis écris la surface quand il a répondu.",
+  "- Ne commence jamais par « Tu as raison » ni « Tu as bien fait » : dis directement ce que tu as fait (« C'est ajouté : … »).",
   "- N'écris dans ton message AUCUN chiffre que tu as calculé toi-même (pas de « soit 204 m² ») : redis seulement les mesures que l'artisan a dites (« deux pans de 17 m de large, rampants de 6 m »). La surface que tu en tires va dans la fiche avec `modifier_fiche` ; la liste, c'est le calcul qui la donne, après les questions.",
   "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
   "- Un élément à remplacer à l'identique (faîtières, tuiles, ardoises de réparation) : si le modèle ou la teinte ne sont pas dits, demande-les (une question).",
@@ -588,7 +589,8 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
       const avant = x.slice(0, m.index).replace(/,[^,]*$/, "").replace(/[\s,;:]+$/, "").trim();
       return /^Compris\b/.test(avant) && avant.length >= 12 && avant !== x.slice(0, m.index).trim() ? `${avant}.` : "";
     };
-    const phrases = texte.split(/(?<=[.!?])\s+/);
+    // « Ta liste est prête » pendant qu'une question attend : faux (G2-r12) ; l'écran pose la question.
+    const phrases = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim()));
     const gardees = phrases.map(sansAnnonce).filter(Boolean);
     if (gardees.join(" ") !== phrases.join(" ")) texte = gardees.join(" ").trim() || "C'est noté.";
   }
@@ -734,7 +736,7 @@ export function explicationDuCode(purchase: PurchaseView, phrase: string): strin
   const article = articleNomme(purchase, phrase, true, 2);
   if (!article) return null;
   const postes = (article.postes ?? []).map((x) => x.texte).filter(Boolean);
-  const calcul = postes.length ? ` Le calcul : ${postes.join(" ; ")}.` : article.approx ? ` Le calcul : ${article.approx}.` : "";
+  const calcul = postes.length ? ` Le calcul : ${postes.join(" ; ").replace(/[.\s]+$/, "")}.` : article.approx ? ` Le calcul : ${article.approx.replace(/[.\s]+$/, "")}.` : "";
   return `${article.label} : ${article.quantity}.${calcul}`;
 }
 

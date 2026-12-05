@@ -1616,7 +1616,8 @@ const SURFACE_PARAM: ParamDef = {
   ],
 };
 const USUAL_LITEAU_TUILE = { text: "Liteaux 27×40 pour la tuile (section courante).", source: F, productShort: "Liteaux 27×40", productId: "liteau-sapin-27x40" };
-const USUAL_CONTRE_LITEAU = { text: "Contre-liteaux 27×40 sur chevrons (section courante).", source: F, productShort: "Liteaux 27×40", productId: "liteau-sapin-27x40" };
+// Faux couvreur G2-r12 : le négoce lisait « Liteaux 27×40 » pour des contre-liteaux.
+const USUAL_CONTRE_LITEAU = { text: "Contre-liteaux 27×40 sur chevrons (section courante).", source: F, productShort: "Contre-liteaux 27×40", productId: "liteau-sapin-27x40" };
 const USUAL_ECRAN = { text: "Écran HPV courant en rouleau de 1,5 × 50 m (75 m²).", source: F, productId: "ecran-hpv-standard" };
 // Fiche couverture (2026-11-19) : m² d'écran = surface × 1,10 au-dessus de 30 % de pente (la règle du fondateur), × 1,20 à
 // 30 % et moins (lés recouverts de 20 cm, abouts et faîtage). Avant : recouvrement des lés seul (× 1,071 / × 1,154).
@@ -1692,7 +1693,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.05-102",
+  version: "roofing-2026.12.05-103",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3150,8 +3151,10 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           label: "Liteaux",
           keywords: ["lattage", "liteau", "latte"],
           usual: { text: "Section 18×40 par défaut : le devis ne la précise pas (règle validée par le fondateur).", source: "fondateur-pratique-2026-10-02", productShort: "Liteaux 18×40", productId: "liteau-sapin-18x40", sur: true },
+          // Réponse B de Greg (faux couvreur G2-r12 : « j'ai pas vu les liteaux… et le contre-lattage ») : proposés en cases.
+          suggested: { label: "Liteaux" },
         },
-        { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
+        { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU, suggested: { label: "Contre-liteaux (sous l'écran)" } },
         // Greg, réponse B (5 décembre 2026) : « même logique pour les autres couvertures quand c'est pertinent » : l'écran et
         // le faîtage d'une ardoise dictée sans eux sont proposés en cases décochées (faux couvreur G2-r11 : l'artisan devait
         // les réclamer). Le skill du fondateur dit « écran : jamais en Suggestion » : la réponse B de Greg l'emporte.
@@ -3303,6 +3306,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Pose à agrafe : 1 ardoise sur 5, au droit des chevrons ; pose à pointe : une par ardoise commandée.",
+          // Faux couvreur G2-r12 : l'explication disait les deux poses à la fois (« pose à agrafe… ; pose à pointe… ») ; elle dit
+          // maintenant celle du chantier.
+          postes: [
+            { id: "agrafe", libelle: "1 ardoise sur 5, au droit des chevrons (les 4 autres sont à agrafe)", formule: "si(type_crochet < 2, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), 0)" },
+            { id: "pointe", libelle: "un crochet à pointe par ardoise", formule: "si(type_crochet < 2, 0, commande.ardoises)" },
+          ],
           designation: "Crochets d'ardoise inox à pointe {diametre_crochet}, longueur {longueur_crochet|cm}",
           source: F,
           verification: FOUNDER_DOC,

@@ -24,6 +24,8 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       // Règle changée (Greg, 22 novembre 2026) : rangées par catégorie, Couverture, Zinguerie, Fixations, Ventilation…
       // (avant : l'ordre de la fiche). Couverture (réponse B de Greg, 5 décembre 2026 : l'écran que le devis ne dit pas ;
       // son faîtage zinc écrit, pas de case « faîtières ») :
+      "Liteaux",
+      "Contre-liteaux (sous l'écran)",
       "Écran sous-toiture",
       // Zinguerie :
       "Naissances de gouttière",
@@ -38,9 +40,9 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       // Ventilation (Greg, 21 novembre 2026, soir : sur toute couverture écrite avec sa surface et sans sortie de toit) :
       "Sortie de ventilation (VMC, extraction d'air)",
     ]);
-    expect(e.suggestions.map((o) => o.categorie)).toEqual(["Couverture", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Fixations", "Fixations", "Fixations", "Ventilation"]);
+    expect(e.suggestions.map((o) => o.categorie)).toEqual(["Couverture", "Couverture", "Couverture", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Zinguerie", "Fixations", "Fixations", "Fixations", "Ventilation"]);
     // Le silicone de deux pièces (la rive, le porte-solin) : une seule case, qui vaut pour les deux.
-    expect(e.suggestions.map((o) => o.key)).toEqual(["couverture-ardoises-crochet/ecran", "gouttiere/naissance", "gouttiere/talon", "gouttiere/angle", "descente/dauphin", "bandes-zinc/mastic+bande-porte-solin/mastic", "couverture-ardoises-crochet/clou", "bandes-zinc/vis", "faitage-zinc/patte", "couverture-ardoises-crochet/sortie_ventilation"]);
+    expect(e.suggestions.map((o) => o.key)).toEqual(["couverture-ardoises-crochet/liteau", "couverture-ardoises-crochet/contre_liteau", "couverture-ardoises-crochet/ecran", "gouttiere/naissance", "gouttiere/talon", "gouttiere/angle", "descente/dauphin", "bandes-zinc/mastic+bande-porte-solin/mastic", "couverture-ardoises-crochet/clou", "bandes-zinc/vis", "faitage-zinc/patte", "couverture-ardoises-crochet/sortie_ventilation"]);
     expect(SUGGESTIONS_TEXTE).toBe("Suggestions. Coche ce qu'il te faut, on l'ajoute à ta liste.");
     expect(noms(e).join(" | ")).not.toMatch(/naissance|talon|angle|silicone|vis inox|pattes/i);
     // L'étape n'est pas une question de précision : elle ne s'y mêle pas ; et plus de question oui / non sur les consommables.
@@ -86,6 +88,8 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
     const e = ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture: ardoisesSeules, answers: {}, preferences: {} });
     // Greg, 22 novembre 2026 : seulement s'il y a des liteaux dans la liste (avant : sur toute couverture).
     expect(suggestionsDuPlan(ROOFING_REFERENTIAL, e.plan)).toEqual([
+      { key: "couverture-ardoises-crochet/liteau", label: "Liteaux", categorie: "Couverture" },
+      { key: "couverture-ardoises-crochet/contre_liteau", label: "Contre-liteaux (sous l'écran)", categorie: "Couverture" },
       { key: "couverture-ardoises-crochet/ecran", label: "Écran sous-toiture", categorie: "Couverture" },
       { key: "couverture-ardoises-crochet/faitiere", label: "Faîtage en faîtières", categorie: "Couverture" },
       { key: "couverture-ardoises-crochet/clou", label: "Clous d'ardoise (égout, rives, faîtage)", categorie: "Fixations" },
@@ -109,6 +113,8 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
     "couverture-tuiles-emboitement/rive : Tuiles de rive",
       "couverture-tuiles-canal/rive : Bardelis (tuiles de rive)",
       "couverture-ardoises-crochet/crochet : Crochets d'ardoise (un par ardoise)",
+      "couverture-ardoises-crochet/liteau : Liteaux",
+      "couverture-ardoises-crochet/contre_liteau : Contre-liteaux (sous l'écran)",
       "couverture-ardoises-crochet/ecran : Écran sous-toiture",
       "couverture-ardoises-crochet/faitiere : Faîtage en faîtières",
       "couverture-ardoises-crochet/pointe : Pointes pour liteaux",

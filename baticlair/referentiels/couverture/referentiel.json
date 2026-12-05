@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.05-102",
+  "version": "roofing-2026.12.05-103",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -7084,7 +7084,7 @@
           "usual": {
             "text": "Contre-liteaux 27×40 sur chevrons (section courante).",
             "source": "fondateur-referentiel-2026-10-03",
-            "productShort": "Liteaux 27×40",
+            "productShort": "Contre-liteaux 27×40",
             "productId": "liteau-sapin-27x40"
           }
         },
@@ -8644,6 +8644,9 @@
             "productShort": "Liteaux 18×40",
             "productId": "liteau-sapin-18x40",
             "sur": true
+          },
+          "suggested": {
+            "label": "Liteaux"
           }
         },
         {
@@ -8658,8 +8661,11 @@
           "usual": {
             "text": "Contre-liteaux 27×40 sur chevrons (section courante).",
             "source": "fondateur-referentiel-2026-10-03",
-            "productShort": "Liteaux 27×40",
+            "productShort": "Contre-liteaux 27×40",
             "productId": "liteau-sapin-27x40"
+          },
+          "suggested": {
+            "label": "Contre-liteaux (sous l'écran)"
           }
         },
         {
@@ -10704,6 +10710,18 @@
           "unit": "u",
           "core": true,
           "exclusions": "Pose à agrafe : 1 ardoise sur 5, au droit des chevrons ; pose à pointe : une par ardoise commandée.",
+          "postes": [
+            {
+              "id": "agrafe",
+              "libelle": "1 ardoise sur 5, au droit des chevrons (les 4 autres sont à agrafe)",
+              "formule": "si(type_crochet < 2, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), 0)"
+            },
+            {
+              "id": "pointe",
+              "libelle": "un crochet à pointe par ardoise",
+              "formule": "si(type_crochet < 2, 0, commande.ardoises)"
+            }
+          ],
           "designation": "Crochets d'ardoise inox à pointe {diametre_crochet}, longueur {longueur_crochet|cm}",
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {
@@ -11103,7 +11121,7 @@
           "usual": {
             "text": "Contre-liteaux 27×40 sur chevrons (section courante).",
             "source": "fondateur-referentiel-2026-10-03",
-            "productShort": "Liteaux 27×40",
+            "productShort": "Contre-liteaux 27×40",
             "productId": "liteau-sapin-27x40"
           }
         },
