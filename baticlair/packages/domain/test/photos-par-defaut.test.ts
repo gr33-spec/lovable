@@ -57,5 +57,9 @@ describe("photos par défaut", () => {
     const doc = readFileSync(join(__dirname, "../../../docs/photos-par-defaut.md"), "utf8");
     for (const p of couvreur) expect(doc, p.id).toMatch(new RegExp("`" + p.id + "`[^\\n]*Licence Unsplash"));
     expect(doc).not.toContain("Butynol_roofing");
+    // Étanchéité (Greg, 5 décembre 2026) : pas de photo plutôt qu'une photo hors métier ; l'étancheur prend la neutre.
+    expect(PHOTOS_DEFAUT.some((p) => p.id === "waterproofing" || p.metier === "waterproofing")).toBe(false);
+    expect(photoDefautDe(null, ["waterproofing"])?.id).toBe(photosNeutres()[0]!.id);
+    expect(photoDefautDe("waterproofing", ["waterproofing"])?.id).toBe(photosNeutres()[0]!.id);
   });
 });

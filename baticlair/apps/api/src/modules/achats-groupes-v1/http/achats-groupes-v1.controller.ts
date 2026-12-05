@@ -99,6 +99,14 @@ export class AchatsGroupesV1Controller {
     return this.ag.retirer(t, id, b.motif, b.precision ?? null);
   }
 
+  /** « Retirer ce chantier » : un chantier d'une ligne qui en a plusieurs. */
+  @Post("besoins/:id/retrait-chantier")
+  @HttpCode(200)
+  @Idempotent()
+  retraitChantier(@Tenant() t: TenantContext, @Param("id") id: string) {
+    return this.ag.retirerChantier(t, id);
+  }
+
   @Get("projects/:projectId/lignes")
   lignes(@Tenant() t: TenantContext, @Param("projectId") projectId: string) {
     return this.ag.lignesDuQuantitatif(t, projectId);

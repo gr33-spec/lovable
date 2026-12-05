@@ -464,8 +464,9 @@ export class AchatsGroupesV1Service {
   async vueBesoin(tenant: TenantContext, id: string) {
     const lu = await this.besoinDe(this.prisma, tenant, id);
     const actifs = await this.groupeActif(this.prisma, tenant.companyId, lu.achatId);
-    // Une ligne retirée en entier reste UNE ligne (tous ses chantiers) ; un chantier retiré d'une ligne active n'en est pas une.
-    const groupe = lu.statut !== "retire" ? actifs : actifs.length ? [] : await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, achatId: lu.achatId, statut: "retire" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+    // Une ligne retirée en entier reste UNE ligne (tous ses chantiers) ; un chantier retiré d'une ligne encore active
+    // (« Retirer ce chantier », Greg, 5 décembre 2026) se lit comme cette ligne active.
+    const groupe = lu.statut !== "retire" || actifs.length ? actifs : await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, achatId: lu.achatId, statut: "retire" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
     // La ligne se lit toujours depuis sa première rangée (celle que suivent les liens et les gestes).
     const b = groupe.length && groupe[0]!.id !== lu.id ? await this.besoinDe(this.prisma, tenant, groupe[0]!.id) : lu;
     const rangees = groupe.length ? groupe : [lu];
@@ -580,6 +581,23 @@ export class AchatsGroupesV1Service {
         await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: r.id, companyId: b.companyId, type: "retire", transmis, detail: { motif, precision: precision?.trim() || null, quantite: Number(r.quantite) } } });
       }
     });
+  }
+
+  /**
+   * « Retirer ce chantier » (Greg, 5 décembre 2026) : dans une ligne de plusieurs chantiers, un seul chantier sort ; la
+   * quantité totale baisse d'autant, les autres chantiers gardent la leur. Le dernier chantier se retire par « Retirer ».
+   */
+  async retirerChantier(tenant: TenantContext, id: string) {
+    let reste: string | null = null;
+    await this.geste(tenant, id, "retirer", async (tx, b, transmis) => {
+      const autres = (await this.groupeActif(tx, b.companyId, b.achatId)).filter((r) => r.id !== b.id);
+      if (!autres.length) throw conflit("dernier_chantier", "C'est ton seul chantier sur cette ligne : utilise « Retirer » pour retirer le besoin.");
+      reste = autres[0]!.id;
+      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { statut: "retire", retireLe: this.now(), motifRetrait: "autre", precisionRetrait: "Chantier retiré de la ligne", retraitTardif: transmis } });
+      if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { decrement: Number(b.quantite) } } });
+      await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "retire", transmis, detail: { motif: "autre", precision: "Chantier retiré de la ligne", quantite: Number(b.quantite), chantier: true } } });
+    });
+    return this.vueBesoin(tenant, reste ?? id);
   }
 
   /* --------------------------------------------------------------------- depuis un quantitatif */

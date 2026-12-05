@@ -313,6 +313,13 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(fiche.getByText(/^Tes 2 chantiers · visible par toi seul$/)).toBeVisible();
   await expect(fiche.getByRole("list", { name: "Mes chantiers" }).getByRole("listitem")).toHaveCount(2);
   await expect(fiche.getByRole("list", { name: "Mes chantiers" })).toContainText("1 200 ardoises · Chantier Lannion");
+  // « Retirer ce chantier » (Greg, 5 décembre 2026) : Lannion sort, le total baisse d'autant ; une seule ligne reste.
+  await fiche.getByRole("button", { name: /^Retirer ce chantier : Chantier Lannion/ }).click();
+  await fiche.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await expect(page.getByRole("status")).toContainText("Chantier Lannion retiré : la ligne passe à 5 860 ardoises.");
+  await expect(fiche.getByLabel("Quantité (ardoises)")).toHaveValue("5 860");
+  await expect(fiche.getByRole("list", { name: "Mes chantiers" })).toHaveCount(0);
+  await expect(fiche.getByRole("button", { name: "Retirer", exact: true })).toBeVisible();
   // Sessions (Greg, 29 novembre 2026) : plus de date à changer, plus de reconfirmation ni d'offre saisie à la main ;
   // la suite (clôture, négoces, offre de session) est le parcours « sessions » (sessions-groupees.spec.ts).
   await b.ctx.close();

@@ -2,7 +2,7 @@
 
 import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { CARTE, ligneRegroupement, PastilleStatut } from "@/components/ag-v1-commun";
 import { InviterNegoces, OffreDeLaSession } from "@/components/ag-sessions";
@@ -197,6 +197,7 @@ export function ligneAvancement(b: BesoinV1, maintenant = new Date()): string | 
  */
 export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   const params = useSearchParams();
+  const router = useRouter();
   const fetcher = useCallback((s: AbortSignal) => api<BesoinV1>(`/v1/ag/besoins/${id}`, { signal: s }), [id]);
   const { data: b, setData, error } = useResource(fetcher);
   const [geste, setGeste] = useState<"retirer" | null>(params.get("geste") === "retirer" ? "retirer" : null);
@@ -214,6 +215,23 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
       setFait(message);
       setGeste(null);
       setMotif(null);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  const [chantierARetirer, setChantierARetirer] = useState<string | null>(null);
+  async function retirerChantier(besoinId: string, message: string) {
+    setPending(true);
+    setErreur(null);
+    try {
+      const x = await api<BesoinV1>(`/v1/ag/besoins/${besoinId}/retrait-chantier`, { method: "POST", idempotencyKey: newActionKey() });
+      setData(x);
+      setChantierARetirer(null);
+      setFait(message);
+      // La fiche suit la ligne qui reste (le premier chantier peut être celui retiré).
+      if (x.id !== id) router.replace(`/achats-groupes/besoins/${x.id}`);
     } catch (e) {
       setErreur(messageErreur(e));
     } finally {
@@ -263,9 +281,28 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
             <p className="text-[14px] font-bold">Tes {chantiers.length} chantiers · visible par toi seul</p>
             <ul aria-label="Mes chantiers" className="flex flex-col gap-1">
               {chantiers.map((c) => (
-                <li key={c.besoinId} className="text-[14px] leading-snug text-muted">
-                  <span className="font-semibold text-ink">{c.quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {c.quantite > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}</span>
-                  {c.nom ? ` · ${c.nom}` : ""} · {c.reception === "retrait" ? "Retrait" : "Livraison"} : {c.lieu}
+                <li key={c.besoinId} className="flex flex-col gap-1.5 border-t border-line py-2 first:border-t-0 first:pt-0 text-[14px] leading-snug text-muted">
+                  <p>
+                    <span className="font-semibold text-ink">{c.quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {c.quantite > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}</span>
+                    {c.nom ? ` · ${c.nom}` : ""} · {c.reception === "retrait" ? "Retrait" : "Livraison"} : {c.lieu}
+                  </p>
+                  {/* « Retirer ce chantier » (Greg, 5 décembre 2026) : ce chantier seul sort, le total baisse d'autant. */}
+                  {b.actions.retirer ? (
+                    chantierARetirer === c.besoinId ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" pending={pending} className="min-h-11 flex-1" onClick={() => void retirerChantier(c.besoinId, `${c.nom ?? "Chantier"} retiré : la ligne passe à ${(b.quantite.valeur - c.quantite).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} ${b.quantite.reference.pluriel}.`)}>
+                          Confirmer le retrait
+                        </Button>
+                        <Button className="min-h-11 flex-1" onClick={() => setChantierARetirer(null)}>
+                          Garder ce chantier
+                        </Button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setChantierARetirer(c.besoinId)} aria-label={`Retirer ce chantier : ${c.nom ?? c.lieu}`} className="min-h-11 self-start text-[14px] font-semibold text-ink underline underline-offset-4">
+                        Retirer ce chantier
+                      </button>
+                    )
+                  ) : null}
                 </li>
               ))}
             </ul>

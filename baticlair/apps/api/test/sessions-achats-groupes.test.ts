@@ -321,6 +321,37 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await a.agent.get("/v1/ag/besoins").expect(200)).body.termines).toHaveLength(1);
   });
 
+  it("« Retirer ce chantier » (Greg, 5 décembre 2026) : un seul chantier sort, le total baisse d'autant ; le dernier se retire par « Retirer »", async () => {
+    const g = await admin();
+    await catalogue(g);
+    const a = await entreprise("a@toitures.fr", "Toitures A");
+    const ba = (await confirmer(a.agent, [ARDOISE({ quantite: 2500, lieu: "Lannion (22300)" })]).expect(201)).body.besoins[0];
+    await confirmer(a.agent, [ARDOISE({ quantite: 1200, lieu: "Paimpol (22500)" })]).expect(201);
+    await confirmer(a.agent, [ARDOISE({ quantite: 300, lieu: "Tréguier (22220)" })]).expect(201);
+    const ligne = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body;
+    expect(ligne.quantite.valeur).toBe(4000);
+    // Chaque chantier a son identifiant (celui que « Retirer ce chantier » envoie).
+    const [, ba2, ba3] = ligne.chantiers.map((c: { besoinId: string }) => ({ id: c.besoinId }));
+    // Paimpol sort : 2 800, deux chantiers ; la ligne reste en cours, une seule.
+    const v = (await a.agent.post(`/v1/ag/besoins/${ba2.id}/retrait-chantier`).set("idempotency-key", `k-rc-${cle()}`).expect(200)).body;
+    expect(v).toMatchObject({ id: ba.id, etat: "confirme", quantite: { valeur: 2800 } });
+    expect(v.chantiers.map((c: { lieu: string }) => c.lieu)).toEqual(["Lannion (22300)", "Tréguier (22220)"]);
+    expect((await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id: ba2.id } })).statut).toBe("retire");
+    // Le PREMIER chantier peut sortir aussi : la ligne suit le chantier qui reste, même par l'ancien lien.
+    const v2 = (await a.agent.post(`/v1/ag/besoins/${ba.id}/retrait-chantier`).set("idempotency-key", `k-rc-${cle()}`).expect(200)).body;
+    expect(v2).toMatchObject({ id: ba3.id, quantite: { valeur: 300 } });
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body).toMatchObject({ id: ba3.id, quantite: { valeur: 300 } });
+    const mes = (await a.agent.get("/v1/ag/besoins").expect(200)).body;
+    expect(mes.enCours).toHaveLength(1);
+    expect(mes.termines).toHaveLength(0);
+    // Le dernier chantier ne se retire pas par ce bouton : « Retirer » retire le besoin.
+    const dernier = await a.agent.post(`/v1/ag/besoins/${ba3.id}/retrait-chantier`).set("idempotency-key", `k-rc-${cle()}`);
+    expect(dernier.status).toBe(409);
+    expect(JSON.stringify(dernier.body)).toContain("utilise « Retirer »");
+    // L'historique garde la trace de chaque chantier retiré.
+    expect(await ctx.prisma.historiqueBesoinGroupeV1.count({ where: { besoinId: { in: [ba.id, ba2.id] }, type: "retire" } })).toBe(2);
+  });
+
   it("une offre incomplète n'est jamais retenue ; aucune offre complète : « Aucune offre complète cette fois », puis la session suivante d'un toucher", async () => {
     const g = await admin();
     const { ref } = await catalogue(g);

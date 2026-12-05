@@ -58,7 +58,7 @@ export const PHOTOS_DEFAUT: readonly PhotoDefaut[] = [
   { id: "joinery", metier: "joinery", aussi: ["interior_joinery"], nom: "Menuiserie bois", largeur: 1920, hauteur: 1280, credit: "Minette Lontsie, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "carpentry", metier: "carpentry", nom: "Charpente neuve", largeur: 1920, hauteur: 1280, credit: "Leo Miregalitheo, CC BY-SA 4.0, Wikimedia Commons" },
   // Greg, 5 décembre 2026 : licence Unsplash (avant : Luanr36, CC BY-SA 4.0, Wikimedia Commons, retirée).
-  { id: "waterproofing", metier: "waterproofing", nom: "Toit-terrasse d'un immeuble", largeur: 1920, hauteur: 1178, credit: null },
+  // Étanchéité (Greg, 5 décembre 2026) : pas de photo plutôt qu'une photo qui ne montre pas le métier ; l'étancheur prend la neutre.
   { id: "cladding", metier: "cladding", nom: "Bardage bois", largeur: 1920, hauteur: 1252, credit: "Des Blenkinsopp, CC BY-SA 2.0, Wikimedia Commons" },
   { id: "facade", metier: "facade", nom: "Ravalement de façade", largeur: 1920, hauteur: 1306, credit: "Mafo, CC BY 4.0, Wikimedia Commons" },
   { id: "ceiling", metier: "ceiling", nom: "Faux plafond", largeur: 1920, hauteur: 1440, credit: "MTA Capital Construction Mega Projects, CC BY 2.0, Wikimedia Commons" },
