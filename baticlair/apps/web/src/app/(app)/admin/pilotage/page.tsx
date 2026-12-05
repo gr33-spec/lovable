@@ -79,9 +79,9 @@ export default function PilotagePage() {
 }
 
 /** Un bloc : un titre lisible, une phrase qui dit à quoi il sert, puis son contenu. */
-function Bloc({ titre, aide, children, label }: { titre: string; aide?: string; children: React.ReactNode; label?: string }) {
+function Bloc({ titre, aide, children, label, id }: { titre: string; aide?: string; children: React.ReactNode; label?: string; id?: string }) {
   return (
-    <section aria-label={label ?? titre} className="flex flex-col gap-1.5">
+    <section id={id} aria-label={label ?? titre} className="flex scroll-mt-24 flex-col gap-1.5">
       <h2 className="text-[18px] font-extrabold tracking-[-0.01em]">{titre}</h2>
       {aide ? <p className="text-[14px] leading-snug text-muted">{aide}</p> : null}
       {children}
@@ -332,6 +332,7 @@ function Apprentissage({ taux }: { taux: number | null }) {
       titre={`Corrections et réponses proposées par les artisans${data && data.aValider.length > 0 ? ` (${data.aValider.length})` : ""}`}
       aide={`Quand 3 artisans corrigent la même chose, ou donnent la même réponse à une question (taille des crochets, bobine…), l'app te demande si elle doit l'appliquer pour tout le monde. Une réponse validée est seulement proposée sur son bouton, « le plus courant » : l'artisan choisit toujours. Ce mois, ${pct(taux)} des listes ont été corrigées.`}
       label="Apprentissage"
+      id="apprentissage"
     >
       <Card className="flex flex-col gap-3 p-4">
         {error ? <ErrorNotice error={error} onRetry={reload} /> : null}

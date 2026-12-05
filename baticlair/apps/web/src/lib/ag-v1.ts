@@ -85,6 +85,9 @@ export interface SessionBesoinV1 {
   clotureLe: string;
   statut: "ouverte" | "reportee" | "consultation" | "analyse" | "transmise" | "sans_offre" | "annulee";
   libelle: string;
+  /** Les artisans de toute la famille dans cette session (un nombre, jamais un nom) et le minimum pour qu'elle parte. */
+  artisans: number;
+  minimum: number;
   reponsesAvant: string | null;
   phrase: string | null;
   invitations: { nom: string; email: string; supplierId: string | null }[];
@@ -116,7 +119,10 @@ export interface BesoinV1 {
   reception: "livraison" | "retrait";
   lieu: string;
   contraintes: string | null;
-  dateBesoin: string;
+  /** Le quantitatif d'où vient ce besoin (aucun quand il a été saisi à la main). */
+  projectId?: string | null;
+  /** Absente d'un besoin de session (la date est la clôture de la session). */
+  dateBesoin?: string;
   achat: AchatV1;
   /** Ce que les autres entreprises ont confirmé après ce besoin : « +750 pièces ». */
   depuisPublication?: { entreprises: number; quantite: string | null };
@@ -199,6 +205,28 @@ export const heureCourte = (iso: string) => {
   return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ").replace(/ h 00$/, " h")}`;
 };
 export const zoneLisible = (z: { code: string; nom: string }) => `${z.nom} (${z.code})`;
+/** Les métiers qu'un négoce coche dans sa fiche (mêmes codes que le serveur, `SPECIALITES`, hors « généraliste » et « autre ») : sert à ne proposer que ceux qui vendent la famille d'un besoin. */
+export const FAMILLES_NEGOCE = ["couverture", "zinguerie", "etancheite", "charpente", "maconnerie", "isolation_platrerie", "plomberie", "electricite", "bois"] as const;
+/** « 15 déc. » : la date d'une session sur une ligne d'avancement (Greg, 5 décembre 2026). */
+export const dateAbregee = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+/** Dans combien de jours (« dans 11 jours », « demain », « aujourd'hui »). */
+export function dansNJours(iso: string, maintenant = new Date()): string {
+  const fin = new Date(iso.length === 10 ? `${iso}T23:59:59` : iso);
+  const jours = Math.ceil((fin.getTime() - maintenant.getTime()) / 86_400_000);
+  return jours <= 0 ? "aujourd'hui" : jours === 1 ? "demain" : `dans ${jours} jours`;
+}
+/**
+ * Le titre court d'un besoin (Greg, 5 décembre 2026 : « Ardoise 32 × 22 · Espagne · 1er choix ») : une caractéristique
+ * laissée à la valeur du fabricant ou que le catalogue ne demande pas ne s'écrit pas (« épaisseur standard fabricant »,
+ * « épaisseur à préciser »). Affichage seul : le nom enregistré ne
+ * change pas.
+ */
+export const titreCourt = (nom: string) =>
+  nom
+    .split(" · ")
+    .filter((x) => !/(standard fabricant|à préciser)$/i.test(x.trim()))
+    .join(" · ")
+    .replace(/^Ardoise naturelle(?: ·)? /, "Ardoise ");
 /** Le délai minimal d'un achat groupé (même valeur que le serveur, qui tranche) : 7 jours. Avant le 15 novembre 2026 : 21. */
 export const DELAI_MIN_JOURS_AG = 7;
 export const jourDans = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);

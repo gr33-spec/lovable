@@ -40,42 +40,16 @@ export function ligneRegroupement(resume: NonNullable<AchatV1["resume"]>): strin
  * case « Rester anonyme ») : entre artisans, jamais un nom d'entreprise ; seulement le volume total, le nombre d'artisans
  * et la zone. Seul l'admin voit qui participe.
  */
-export function Volumes({ achat, comprendre = false }: { achat: AchatV1; comprendre?: boolean }) {
-  const [ouvert, setOuvert] = useState(false);
+export function Volumes({ achat }: { achat: AchatV1 }) {
+  // Greg, 5 décembre 2026 (« rendre les écrans simples ») : une ligne, le nombre d'artisans et, à partir de 3, le volume
+  // total. RÈGLE CHANGÉE : avant, « Entreprises vérifiées », « Dernière évolution », « Comprendre les volumes » et « Le
+  // volume s'affiche à partir de 3 ».
+  const r = achat.resume;
+  const ligne = r ? (r.entreprises > 0 ? `${r.entreprises} artisan${r.entreprises > 1 ? "s" : ""} inscrit${r.entreprises > 1 ? "s" : ""}${r.entreprises >= 3 && r.volume ? ` · ${r.volume} au total` : ""}` : "Personne pour l'instant") : achat.volumes.principale;
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-[16px] font-bold">{achat.volumes.principale}</p>
-      {achat.volumes.sous ? <p className="text-[15px] text-muted">{achat.volumes.sous}</p> : null}
-      {achat.volumes.indicatif ? <p className="text-[14px] text-muted">{achat.volumes.indicatif}</p> : null}
-      {achat.resume ? (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted">
-          {achat.resume.verifiees ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-ink">
-              <BadgeCheck size={16} aria-hidden="true" /> Entreprises vérifiées
-            </span>
-          ) : null}
-          {achat.resume.derniereEvolution ? <span>Dernière évolution le {dateCourte(achat.resume.derniereEvolution)}</span> : null}
-        </p>
-      ) : null}
+      <p className="text-[16px] font-bold">{ligne}</p>
       {achat.urgent ? <p className="text-[14px] font-semibold text-warn">{achat.urgent}</p> : null}
-      {comprendre ? (
-        <>
-          <button type="button" onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert} className="min-h-11 self-start text-[15px] font-semibold underline underline-offset-4">
-            Comprendre les volumes
-          </button>
-          {ouvert ? (
-            <div className="flex flex-col gap-2 rounded-xl bg-ground p-3 text-[14px] leading-relaxed">
-              <p>
-                <strong>Indicatif</strong> : des entreprises ont dit leur besoin sans le confirmer, ou ne l&apos;ont pas reconfirmé. Jamais présenté aux négoces.
-              </p>
-              <p>
-                <strong>Besoins confirmés</strong> : chaque entreprise les reconfirme avant la consultation. Seul ce volume reconfirmé est transmis aux négoces.
-              </p>
-              <p>Tu vois le volume total et le nombre d&apos;entreprises, la tienne comprise. Jamais le nom ni l&apos;adresse d&apos;une autre entreprise : seul Mobiiz les connaît.</p>
-            </div>
-          ) : null}
-        </>
-      ) : null}
     </div>
   );
 }

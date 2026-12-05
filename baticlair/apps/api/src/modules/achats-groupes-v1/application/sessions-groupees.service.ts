@@ -416,9 +416,14 @@ export class SessionsGroupeesService {
     const masque = !!offre && reglages.acces === "pro" && !!this.options.abonne && !(await this.options.abonne(tenant.companyId));
     if (offre && masque) offre = { ...offre, negoce: { nom: "Négoce retenu (visible avec Pro)", email: "", telephone: null, siret: "" } };
     const statut = s.statut as StatutSession;
+    // Greg, 5 décembre 2026 (lecture seule) : combien d'artisans dans la FAMILLE pour cette session (le minimum se compte
+    // par famille), et le minimum. Un nombre, jamais un nom.
+    const artisans = (await this.prisma.besoinGroupeV1.findMany({ where: { statut: { in: BESOIN_ACTIF }, achat: { sessionId: s.id } }, select: { companyId: true }, distinct: ["companyId"] })).length;
     return {
       numero: s.numero,
       famille: s.famille.nom,
+      artisans,
+      minimum: s.minimumArtisans,
       clotureLe: s.clotureLe.toISOString(),
       statut,
       libelle: LIBELLES_SESSION[statut] ?? statut,

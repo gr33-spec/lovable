@@ -120,8 +120,10 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
 
   // Groupés : ce qui se passe autour de moi, sans « Mes besoins » ni bouton flottant sur téléphone.
   await page.goto("/achats-groupes");
-  await expect(page.getByRole("heading", { name: "Regroupements ouverts" })).toBeVisible();
-  await expect(page.getByRole("searchbox")).toBeVisible();
+  // Greg, 5 décembre 2026 : la liste des articles du catalogue ; plus de « Regroupements ouverts », ni de recherche sous 15 articles.
+  await expect(page.getByRole("heading", { name: "Achats groupés", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Regroupements ouverts" })).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
   if (telephone()) {
     await expect(nav.getByRole("link", { name: "Groupés" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("button", { name: /Publier un besoin/ }).filter({ visible: true })).toHaveCount(0);

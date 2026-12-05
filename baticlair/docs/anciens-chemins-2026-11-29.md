@@ -122,6 +122,39 @@ d'hypothèse dans le PDF du négoce → la dimension retenue y est écrite sous 
 | Boutons de périmètre de cheminée 2 / 3 / 4 / 5 m | fiche couverture (`perimetre_cheminee`) | domaine `hypotheses-visibles.test.ts` (un seul bouton « Oui, 1 × 1 m »), API `hypotheses-visibles.test.ts` |
 | « Combien de feuilles ? » pour l'entourage quand les dimensions sont données | fiche couverture (abergement) | domaine `hypotheses-visibles.test.ts` (plus de `feuilles_cheminee`) |
 
+## Écrans du groupé simplifiés (Greg, 5 décembre 2026, captures iPhone)
+
+Règle changée : avant, la fiche d'un besoin empilait un grand titre, la carte du besoin, une carte « Session », une carte
+« L'achat groupé » et « Retirer ou modifier », et l'onglet « Groupés » montrait « Prochaines sessions » puis
+« Regroupements ouverts » (la même liste) ; maintenant, une carte par besoin et la liste des articles du catalogue. Affichage
+seul : ni serveur, ni règle. Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Grand titre « Mon besoin » + nom répété dans la carte | `ag-v1-besoins.tsx` (`BesoinV1Detail`) | e2e `lot-ux-15-novembre.spec.ts` (une région « Mon besoin ») |
+| Carte « Session … · Session ouverte » et sa phrase ; zone et date redites dans « L'achat groupé » | `ag-sessions.tsx` (`SessionDuBesoin`), `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (« L'achat groupé » absent ; une ligne « Session du … · clôture … · N artisan inscrit … ») |
+| « Entreprises vérifiées », « Dernière évolution », « Comprendre les volumes », « Le volume s'affiche à partir de 3 » | `ag-v1-commun.tsx` (`Volumes`), fiche et écran « Rejoindre » | e2e `achats-groupes-v1.spec.ts`, `lot-ux-15-novembre.spec.ts` (aucun de ces textes) |
+| « Retirer ou modifier », le motif « Quantité modifiée » à cocher, « Nouvelle quantité », « Mettre à jour ma quantité » ; le lien `?geste=modifier` du menu d'une carte | `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (quantité sur place, – / +, boutons absents) |
+| La ligne « N besoins groupés en cours · Voir » de l'onglet Groupés | `ag-v1-accueil.tsx` | remplacée par « Mes besoins en cours » en tête (e2e `achats-groupes-v1.spec.ts`) |
+| « Inviter mes négoces » toujours déplié, chaque négoce en double | `ag-sessions.tsx` (`InviterNegoces`) | e2e `sessions-groupees.spec.ts` (replié ; deux fiches au même nom = une case ; un négoce d'un autre métier absent) |
+| « Prochaines sessions » et « Regroupements ouverts » (deux listes du même contenu) | `ag-v1-accueil.tsx` (`SessionsDuDepartement`, liste « Achats groupés ouverts ») | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (heading absent) |
+| Filtre « Métier » ; recherche sous 15 articles ; « Secteur : … Pour en changer, change l'adresse de ton entreprise dans Profil. » | `ag-v1-accueil.tsx` | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (combobox et searchbox absents, phrase absente) |
+| `finDans`, `clotureDans`, `ACHATS_VISIBLES` (« Voir les N autres regroupements ») | `ag-v1-accueil.tsx` | plus aucun appel (vérification de types) |
+
+## 5 décembre 2026 : quantitatif, faux couvreur G1, G2, D46 (objectif 9/10)
+
+Règles changées : avant, les pattes et la natte du joint debout demandaient chacune un « C'est bon » → la valeur du fabricant
+se dit sur la ligne (ⓘ, « à vérifier sur un vrai chantier » pour les pattes). Avant, ce qui bouge après une correction se
+disait par des flèches avec la désignation entière → « Faîtage : 9 longueurs de 2 m au lieu de 18 », puis « Le reste de ta
+liste ne bouge pas ». Avant, le modèle de gouttière n'avait que le zinc → « PVC » et « Autre (je précise) » en plus.
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| « C'est bon » des pattes coulissantes et fixes du joint debout | fiche couverture (`aVerifier` retiré) | domaine `decisions-greg-5-decembre`, `faux-couvreur-r3` |
+| « C'est bon » de la natte (13 cm de recouvrement) | fiche couverture (`natte-joint-debout`) | domaine `faux-couvreur-r3` |
+| Flèches « avant → après » dans « Dans ta liste » | `cerveau.ts` (`auLieuDe`) | domaine `faux-couvreur-g2-r8` (« G1-r23 ») |
+| Gouttière seulement zinc dans la question du modèle | fiche couverture (`modele_gouttiere`) | domaine `gouttiere-pvc-autre`, API `quantitatif-a-la-voix` |
+
 ## Règle permanente (COORDINATION.md)
 
 À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,

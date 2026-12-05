@@ -281,7 +281,7 @@ export function ParcoursDirectV1({ etat: etat0 }: { etat: EtatV1 }) {
             <p className="text-[15px] text-muted">
               Zone : {zoneLisible(compat.compatible.zone)} · clôture de la session le {dateCourte(compat.compatible.ouvertJusquau)}
             </p>
-            <Volumes achat={compat.compatible} comprendre />
+            <Volumes achat={compat.compatible} />
             {identique ? (
               <p role="status" className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-warn">
                 {compat.phraseIdentique}

@@ -103,7 +103,7 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   // bouton flottant au-dessus du menu) ; dans l'en-tête sur ordinateur, avec ses deux chemins.
   await page.goto("/achats-groupes");
   // La liste arrive après l'en-tête : on mesure la page une fois remplie (sinon elle grandit après la mesure).
-  await expect(page.getByRole("list", { name: "Achats groupés ouverts" }).or(page.getByText(/^Aucun regroupement ouvert/)).first()).toBeVisible();
+  await expect(page.getByRole("list", { name: /^Articles : / }).or(page.getByText(/^Aucun achat groupé n'est ouvert/)).or(page.getByText(/^Indique l'adresse de ton entreprise/)).first()).toBeVisible();
   const publier = page.getByRole("button", { name: /Publier un besoin/ }).filter({ visible: true });
   await expect(publier).toHaveCount(telephone() ? 0 : 1);
   await tientSurLEcran(page, "Achats groupés");
