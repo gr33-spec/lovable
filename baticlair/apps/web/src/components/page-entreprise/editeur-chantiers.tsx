@@ -7,8 +7,91 @@ import { api, type ApiError } from "@/lib/api";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
 
+/** Un chantier de l'éditeur : son titre et ses détails facultatifs (Greg, 5 décembre 2026). */
+export interface ChantierEditeur {
+  id: string;
+  titre: string;
+  commune?: string | null;
+  annee?: number | null;
+  typeTravaux?: string | null;
+  descriptif?: string | null;
+}
+
+/** Les détails d'un chantier, tels que l'artisan les tape (l'année reste un texte jusqu'à l'envoi). */
+export interface DetailsTapes {
+  commune: string;
+  annee: string;
+  typeTravaux: string;
+  descriptif: string;
+}
+export const detailsTapesDe = (r: ChantierEditeur | null): DetailsTapes => ({ commune: r?.commune ?? "", annee: r?.annee ? String(r.annee) : "", typeTravaux: r?.typeTravaux ?? "", descriptif: r?.descriptif ?? "" });
+/** Ce qui part au serveur : un champ vide retire le détail. */
+export const detailsEnvoyes = (d: DetailsTapes) => ({
+  commune: d.commune.trim() || null,
+  annee: /^\d{4}$/.test(d.annee.trim()) ? Number(d.annee.trim()) : null,
+  typeTravaux: d.typeTravaux.trim() || null,
+  descriptif: d.descriptif.trim() || null,
+});
+
+/**
+ * Les détails d'un chantier, tous facultatifs (Greg, 5 décembre 2026) : ils s'affichent dans la fiche qui s'ouvre au
+ * toucher de la photo, sur le site.
+ */
+export function ChampsDetailsChantier({ valeurs, onChange, onQuitter }: { valeurs: DetailsTapes; onChange: (v: DetailsTapes) => void; onQuitter?: (champ: keyof DetailsTapes) => void }) {
+  const champ = "min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] font-normal";
+  const maj = (k: keyof DetailsTapes) => (e: { target: { value: string } }) => onChange({ ...valeurs, [k]: e.target.value });
+  return (
+    <fieldset className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <legend className="pb-1 text-[15px] font-bold">Détails du chantier (facultatif)</legend>
+      <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
+        <label className="flex min-w-0 flex-col gap-1.5 text-[14px] font-bold">
+          Commune
+          <input value={valeurs.commune} onChange={maj("commune")} onBlur={() => onQuitter?.("commune")} maxLength={60} placeholder="Paimpol" className={champ} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-[14px] font-bold">
+          Année
+          <input value={valeurs.annee} onChange={maj("annee")} onBlur={() => onQuitter?.("annee")} inputMode="numeric" maxLength={4} placeholder="2024" className={champ} />
+        </label>
+      </div>
+      <label className="flex flex-col gap-1.5 text-[14px] font-bold">
+        Type de travaux
+        <input value={valeurs.typeTravaux} onChange={maj("typeTravaux")} onBlur={() => onQuitter?.("typeTravaux")} maxLength={60} placeholder="Rénovation de toiture" className={champ} />
+      </label>
+      <label className="flex flex-col gap-1.5 text-[14px] font-bold">
+        Court descriptif
+        <textarea value={valeurs.descriptif} onChange={maj("descriptif")} onBlur={() => onQuitter?.("descriptif")} maxLength={400} rows={3} placeholder="Ce que tu as fait, en deux ou trois phrases." className="rounded-xl border border-line bg-surface px-3 py-2 text-[16px] font-normal" />
+      </label>
+    </fieldset>
+  );
+}
+
+/** Sur ordinateur, les détails d'un chantier s'enregistrent champ par champ, en quittant la case. */
+export function DetailsChantierDirect({ chantier, onEnregistrer }: { chantier: ChantierEditeur; onEnregistrer: (corps: Record<string, string | number | null>) => void }) {
+  const [valeurs, setValeurs] = useState<DetailsTapes>(() => detailsTapesDe(chantier));
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
+      <ChampsDetailsChantier
+        valeurs={valeurs}
+        onChange={setValeurs}
+        onQuitter={(k) => {
+          if (k === "annee" && valeurs.annee.trim() && !/^\d{4}$/.test(valeurs.annee.trim())) {
+            setMessage("Écris l'année en quatre chiffres (par exemple 2024).");
+            return;
+          }
+          setMessage(null);
+          const avant = detailsEnvoyes(detailsTapesDe(chantier))[k];
+          const apres = detailsEnvoyes(valeurs)[k];
+          if (apres !== avant) onEnregistrer({ [k]: apres });
+        }}
+      />
+      {message ? <p role="alert" className="text-[14px] font-semibold text-danger">{message}</p> : null}
+    </div>
+  );
+}
+
 interface PageChantiers {
-  realisations: { id: string; titre: string }[];
+  realisations: ChantierEditeur[];
   photos: PhotoEditeur[];
   choix: { stockagePhotos: boolean; limites: { photos: number } };
 }
@@ -73,6 +156,7 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
   const [id, setId] = useState<string | null>(id0);
   const [creeIci, setCreeIci] = useState(false);
   const [titre, setTitre] = useState(existant?.titre ?? "");
+  const [details, setDetails] = useState<DetailsTapes>(() => detailsTapesDe(existant));
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const total = page.photos.filter((p) => p.role === "galerie" && p.statut !== "erreur").length;
@@ -117,8 +201,12 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
     }
     setPending(true);
     try {
-      if (!id) await api("/v1/ma-page/realisations", { method: "POST", body: { titre: nom } });
-      else if (nom !== (page.realisations.find((r) => r.id === id)?.titre ?? "")) await api(`/v1/ma-page/realisations/${id}`, { method: "PATCH", body: { titre: nom } });
+      if (details.annee.trim() && !/^\d{4}$/.test(details.annee.trim())) {
+        setMessage("Écris l'année en quatre chiffres (par exemple 2024).");
+        return;
+      }
+      if (!id) await api("/v1/ma-page/realisations", { method: "POST", body: { titre: nom, ...detailsEnvoyes(details) } });
+      else await api(`/v1/ma-page/realisations/${id}`, { method: "PATCH", body: { titre: nom, ...detailsEnvoyes(details) } });
       await onChange();
       void rafraichirPagePublique();
       onFermer();
@@ -171,6 +259,7 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
           Titre du chantier
           <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={80} placeholder="Toiture ardoise · Paimpol" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] font-normal" />
         </label>
+        <ChampsDetailsChantier valeurs={details} onChange={setDetails} />
         <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">{AVERTISSEMENT_PHOTOS}</p>
         {accord}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2">

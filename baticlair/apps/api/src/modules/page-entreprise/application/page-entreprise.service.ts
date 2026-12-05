@@ -16,6 +16,7 @@ import {
   publicationPermise,
   etatDuSiteApresFin,
   type InstantanePublie,
+  detailsRealisation,
   PHOTOS_DEFAUT,
   photoDefautDe,
   photoPubliqueDefaut,
@@ -117,6 +118,9 @@ export function prestationsDe(v: unknown): Prestation[] {
   return Array.isArray(v) ? v.filter((x): x is Prestation => !!x && typeof x === "object" && typeof (x as Prestation).titre === "string").map((x) => ({ titre: x.titre, texte: typeof x.texte === "string" ? x.texte : "" })) : [];
 }
 
+/** Les détails d'un chantier tels que l'éditeur les envoie (absent = inchangé, null ou vide = retiré). */
+type DetailsSaisis = { commune?: string | null; annee?: number | null; typeTravaux?: string | null; descriptif?: string | null };
+
 export class PageEntrepriseService {
   /** Les traitements de photos en cours (arrière-plan) : les tests les attendent. */
   private readonly enCours = new Set<Promise<void>>();
@@ -196,14 +200,15 @@ export class PageEntrepriseService {
       this.prisma.photoPage.findFirst({ where: { companyId: page.companyId, role: "equipe", statut: "prete", ...permises }, orderBy: { createdAt: "desc" } }),
     ]);
     // Publié : les chantiers de l'instantané, dans son ordre et sous leur titre publié (ceux supprimés depuis ne sont plus là).
+    // Avec leurs détails publiés (commune, année, type de travaux, descriptif ; absents d'un instantané plus ancien).
     const realisations = publie
-      ? publie.realisations.flatMap((r) => (realisationsBrutes.some((x) => x.id === r.id) ? [{ id: r.id, titre: r.titre }] : []))
-      : realisationsBrutes;
+      ? publie.realisations.flatMap((r) => (realisationsBrutes.some((x) => x.id === r.id) ? [{ id: r.id, titre: r.titre, ...detailsRealisation(r) }] : []))
+      : realisationsBrutes.map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r) }));
     const metiers = e.trades.filter((t) => LIBELLES_METIERS[t]);
     const defaut = photoDefautDe(page.photoDefaut, metiers);
     // Les chantiers dans leur ordre, chacun avec ses photos prêtes ; une photo sans chantier est un chantier à elle seule.
     const chantiers: RealisationPublique[] = realisations
-      .map((r) => ({ id: r.id, titre: r.titre, photos: photos.filter((ph) => ph.realisationId === r.id).map((ph) => this.vuePhoto(ph)) }))
+      .map((r) => ({ id: r.id, titre: r.titre, commune: r.commune, annee: r.annee, typeTravaux: r.typeTravaux, descriptif: r.descriptif, photos: photos.filter((ph) => ph.realisationId === r.id).map((ph) => this.vuePhoto(ph)) }))
       .filter((r) => r.photos.length > 0);
     for (const ph of photos.filter((x) => !x.realisationId || !realisations.some((r) => r.id === x.realisationId))) chantiers.push({ id: ph.id, titre: ph.legende ?? "Réalisation", photos: [this.vuePhoto(ph)] });
     return {
@@ -266,7 +271,7 @@ export class PageEntrepriseService {
       this.contenu(page),
       this.prisma.photoPage.findMany({ where: { companyId: t.companyId }, orderBy: [{ role: "asc" }, { ordre: "asc" }, { createdAt: "asc" }] }),
     ]);
-    const realisations = await this.prisma.realisationPage.findMany({ where: { companyId: t.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, titre: true } });
+    const realisations = await this.prisma.realisationPage.findMany({ where: { companyId: t.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, titre: true, commune: true, annee: true, typeTravaux: true, descriptif: true } });
     return {
       reglages: {
         visible: page.visible,
@@ -352,11 +357,11 @@ export class PageEntrepriseService {
       // Toutes les photos du brouillon, prêtes ou encore en préparation : une photo publiée juste après son envoi s'affiche
       // dès qu'elle est prête (le site ne montre jamais qu'une photo prête).
       this.prisma.photoPage.findMany({ where: { companyId: page.companyId, statut: { not: "erreur" } }, orderBy: [{ role: "asc" }, { ordre: "asc" }, { createdAt: "asc" }], select: { id: true } }),
-      this.prisma.realisationPage.findMany({ where: { companyId: page.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, titre: true } }),
+      this.prisma.realisationPage.findMany({ where: { companyId: page.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, titre: true, commune: true, annee: true, typeTravaux: true, descriptif: true } }),
     ]);
     const champs: InstantanePublie["champs"] = {};
     for (const k of CHAMPS_PUBLIES) champs[k] = (page as Record<string, unknown>)[k] ?? null;
-    return { version: 1, champs, photos: photos.map((p) => p.id), realisations };
+    return { version: 1, champs, photos: photos.map((p) => p.id), realisations: realisations.map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r) })) };
   }
 
   /**
@@ -642,14 +647,14 @@ export class PageEntrepriseService {
   /* --------------------------------------------------------------------------------------------- Réalisations */
 
   /** Un chantier réalisé (« Toiture ardoise · Paimpol ») : ses photos s'y ajoutent ensuite. */
-  async creerRealisation(t: TenantContext, titre: string) {
+  async creerRealisation(t: TenantContext, titre: string, details: DetailsSaisis = {}) {
     assertCanWrite(t);
     await this.figerAvantChangement(t.companyId);
     await this.pageDe(t.companyId);
     const propre = nettoyer(titre.replace(/\n/g, " "), LIMITES_PAGE.realisationTitre);
     if (!propre) throw refus("titre", "Donne un titre au chantier (par exemple « Toiture ardoise · Paimpol »).", "titre");
     const dernier = await this.prisma.realisationPage.aggregate({ where: { companyId: t.companyId }, _max: { ordre: true } });
-    const r = await this.prisma.realisationPage.create({ data: { companyId: t.companyId, titre: propre, ordre: (dernier._max.ordre ?? -1) + 1 }, select: { id: true, titre: true } });
+    const r = await this.prisma.realisationPage.create({ data: { companyId: t.companyId, titre: propre, ordre: (dernier._max.ordre ?? -1) + 1, ...this.detailsValides(details) }, select: { id: true, titre: true } });
     return { realisation: r, page: await this.maPage(t) };
   }
 
@@ -659,13 +664,31 @@ export class PageEntrepriseService {
     return r;
   }
 
-  async renommerRealisation(t: TenantContext, id: string, titre: string) {
+  /**
+   * Les détails d'un chantier (Greg, 5 décembre 2026) : commune, année, type de travaux, court descriptif, tous facultatifs
+   * (vide = retiré). Une année hors de 1900…l'an prochain est refusée, avec sa raison.
+   */
+  private detailsValides(d: DetailsSaisis): Record<string, string | number | null> {
+    const sortie: Record<string, string | number | null> = {};
+    const propres = detailsRealisation(d, this.now().getFullYear());
+    if (d.annee !== undefined && d.annee !== null && propres.annee === null)
+      throw refus("annee", `L'année du chantier va de 1900 à ${this.now().getFullYear() + 1}.`, "annee");
+    for (const k of ["commune", "annee", "typeTravaux", "descriptif"] as const) if (d[k] !== undefined) sortie[k] = propres[k];
+    return sortie;
+  }
+
+  /** Le titre et les détails d'un chantier ; seuls les champs envoyés changent. */
+  async modifierRealisation(t: TenantContext, id: string, m: { titre?: string } & DetailsSaisis) {
     assertCanWrite(t);
     await this.figerAvantChangement(t.companyId);
     await this.maRealisation(t, id);
-    const propre = nettoyer(titre.replace(/\n/g, " "), LIMITES_PAGE.realisationTitre);
-    if (!propre) throw refus("titre", "Donne un titre au chantier.", "titre");
-    await this.prisma.realisationPage.update({ where: { id }, data: { titre: propre } });
+    const data: Record<string, string | number | null> = this.detailsValides(m);
+    if (m.titre !== undefined) {
+      const propre = nettoyer(m.titre.replace(/\n/g, " "), LIMITES_PAGE.realisationTitre);
+      if (!propre) throw refus("titre", "Donne un titre au chantier.", "titre");
+      data.titre = propre;
+    }
+    if (Object.keys(data).length) await this.prisma.realisationPage.update({ where: { id }, data });
     return this.maPage(t);
   }
 

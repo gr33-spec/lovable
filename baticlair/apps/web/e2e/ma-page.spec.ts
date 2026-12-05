@@ -891,6 +891,45 @@ const api = (page: Page, method: string, url: string, body?: unknown) =>
     { method, url, body },
   );
 
+test("DÉTAILS D'UN CHANTIER (Greg, 5 décembre 2026) : remplis dans la fiche, le visiteur touche la photo et lit commune, année, type de travaux et descriptif, puis les photos", async ({ page, browser }, info) => {
+  test.setTimeout(150_000);
+  await inscrire(page, `Toits Détails ${unique()}`);
+  const c = await page.evaluate(() => localStorage.getItem("baticlair.companyId"));
+  expect((await api(page, "POST", "/v1/ma-page/accord-photos", {})).status).toBe(200);
+  const cree = await api(page, "POST", "/v1/ma-page/realisations", { titre: "Toiture ardoise" });
+  const id = (cree.body as { realisation: { id: string } }).realisation.id;
+  const envoi = await page.request.post("/v1/ma-page/photos", { headers: { "x-company-id": c ?? "" }, multipart: { realisationId: id, file: { name: "photo.jpg", mimeType: "image/jpeg", buffer: readFileSync(PHOTO) } } });
+  expect(envoi.status()).toBe(202);
+  await expect.poll(async () => ((await api(page, "GET", "/v1/ma-page")).body as { photos: { statut: string }[] }).photos.every((x) => x.statut === "prete"), { timeout: 60_000 }).toBe(true);
+  // Les détails se remplissent dans la fiche du chantier (téléphone : la rubrique Chantiers ; ordinateur : sous le titre).
+  if (info.project.name === "telephone") {
+    await page.goto("/mon-site");
+    await onglet(page, "Chantiers");
+    await page.getByRole("tabpanel", { name: "Chantiers" }).getByRole("button", { name: "Modifier le chantier « Toiture ardoise »" }).click();
+    const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
+    await fiche.getByRole("textbox", { name: "Commune" }).fill("Paimpol");
+    await fiche.getByRole("textbox", { name: "Année" }).fill("2012");
+    await fiche.getByRole("textbox", { name: "Type de travaux" }).fill("Rénovation de toiture");
+    await fiche.getByRole("textbox", { name: "Court descriptif" }).fill("Ardoises naturelles neuves posées au crochet.");
+    await fiche.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(fiche).toHaveCount(0);
+  } else {
+    expect((await api(page, "PATCH", `/v1/ma-page/realisations/${id}`, { commune: "Paimpol", annee: 2012, typeTravaux: "Rénovation de toiture", descriptif: "Ardoises naturelles neuves posées au crochet." })).status).toBe(200);
+  }
+  expect((await api(page, "PATCH", "/v1/ma-page", { visible: true })).status).toBe(200);
+  expect((await api(page, "POST", "/v1/ma-page/publication")).status).toBe(201);
+  await page.request.post("/api/pages-entreprises/rafraichir", { headers: { "x-company-id": c ?? "" }, data: {} });
+  const adresse = ((await api(page, "GET", "/v1/ma-page")).body as { reglages: { adresse: string } }).reglages.adresse;
+  const v = await visiteur(browser, { viewport: page.viewportSize()!, isMobile: info.project.name === "telephone", hasTouch: info.project.name === "telephone" });
+  await v.goto(`/e/${adresse}`);
+  await v.getByRole("button", { name: /^Toiture ardoise : voir/ }).click();
+  const vue = v.getByRole("dialog", { name: /^Toiture ardoise, photos de/ });
+  await expect(vue.getByText("Paimpol · 2012 · Rénovation de toiture")).toBeVisible();
+  await expect(vue.getByText("Ardoises naturelles neuves posées au crochet.")).toBeVisible();
+  await expect(vue.locator("figure img")).toHaveCount(1);
+  await v.context().close();
+});
+
 test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriques en plein écran, chantiers en cartes et fiche ; la carte « Mon site » de l'accueil suit l'avancement", async ({ page }, info) => {
   test.skip(info.project.name !== "telephone", "le téléphone seulement");
   test.setTimeout(180_000);
@@ -1004,7 +1043,7 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   // L'accueil : un brouillon, puis le site en ligne (« Voir mon site » et « Modifier »).
   await page.goto("/");
   await expect(carte.getByRole("heading", { name: "Ton site est presque prêt" })).toBeVisible();
-  await expect(carte.getByRole("link", { name: "Continuer mon site" })).toHaveAttribute("href", "/mon-site");
+  await expect(carte.getByRole("link", { name: "Continuer mon site" })).toHaveAttribute("href", "/mon-site?guide=1");
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-2-brouillon");
   expect((await api(page, "PATCH", "/v1/ma-page", { visible: true })).status).toBe(200);

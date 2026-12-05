@@ -135,6 +135,8 @@ seul : ni serveur, ni règle. Ancien supprimé :
 |---|---|---|
 | `window.confirm` « … Publier quand même ? » avant de publier un site avec des exemples | `editeur.tsx` (`publier`, `exemplesRef`) | e2e `site-modeles.spec.ts` (dialogue « Mettre à jour ton site » qui dit « Les exemples ne sont jamais publiés ») |
 | « Page visible » et « Publier » qui publiaient d'un toucher, sans confirmation | `editeur.tsx` | e2e `ma-page.spec.ts` (dialogue « Mettre ton site en ligne », « Annuler » laisse le site privé) |
+| Le chantier public qui n'ouvrait que la visionneuse de photos (titre et photos, sans détails) | `navigation.tsx` (`ChantierRealise`) | e2e `ma-page.spec.ts` (« DÉTAILS D'UN CHANTIER » : la fiche dit commune, année, type, descriptif, puis les photos) |
+| L'illustration toit-terrasse de Wikimedia (Luanr36, CC BY-SA 4.0) et son crédit en pied de page | `photos-defaut.ts` (`waterproofing`), `public/site/photos/waterproofing*` | fichiers remplacés ; plus aucun « Luanr36 » dans le code (`grep`) |
 | « Fais ton site en 5 minutes » sur l'accueil, et « Faire mon site » qui menait seulement à l'écran d'entrée | `carte-mon-site.tsx` | e2e `ma-page.spec.ts` (« Fais ton site en 7 étapes », le parcours s'ouvre) |
 
 ## Règle permanente (COORDINATION.md)

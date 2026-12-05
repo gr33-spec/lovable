@@ -78,6 +78,10 @@ export const LIMITES_PAGE = {
   prestationTitre: 60,
   prestationTexte: 200,
   realisationTitre: 80,
+  /** Les détails d'un chantier (Greg, 5 décembre 2026), tous facultatifs. */
+  realisationCommune: 60,
+  realisationTypeTravaux: 60,
+  realisationDescriptif: 400,
   creeeEn: { min: 1900 },
 } as const;
 
@@ -96,6 +100,14 @@ export interface PhotoPublique {
 export interface RealisationPublique {
   id: string;
   titre: string;
+  /**
+   * Les détails du chantier (Greg, 5 décembre 2026), tous facultatifs : la commune, l'année, le type de travaux et un court
+   * descriptif, montrés dans la fiche qui s'ouvre au toucher de la photo.
+   */
+  commune?: string | null;
+  annee?: number | null;
+  typeTravaux?: string | null;
+  descriptif?: string | null;
   photos: PhotoPublique[];
   /** Un chantier d'exemple de l'aperçu (Greg, 29 novembre 2026) : marqué « Exemple », jamais publié. */
   exemple?: boolean;
@@ -448,8 +460,36 @@ export interface InstantanePublie {
   champs: Partial<Record<ChampPublie, unknown>>;
   /** Les photos publiées (identifiants), toutes rubriques confondues ; une photo retirée depuis disparaît aussi du site. */
   photos: string[];
-  /** Les chantiers publiés, dans leur ordre, avec leur titre au moment de la publication. */
-  realisations: { id: string; titre: string }[];
+  /** Les chantiers publiés, dans leur ordre, avec leur titre et leurs détails au moment de la publication. */
+  realisations: RealisationInstantane[];
+}
+
+/** Un chantier tel que publié : un instantané d'avant le 5 décembre 2026 n'a que l'identifiant et le titre. */
+export interface RealisationInstantane {
+  id: string;
+  titre: string;
+  commune?: string | null;
+  annee?: number | null;
+  typeTravaux?: string | null;
+  descriptif?: string | null;
+}
+
+/** Les détails d'un chantier, propres : un texte vide ou une année hors de 1900…l'an prochain ne valent rien. */
+export function detailsRealisation(r: { commune?: unknown; annee?: unknown; typeTravaux?: unknown; descriptif?: unknown }, anneeCourante = new Date().getFullYear()) {
+  const texte = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, max) : null);
+  const annee = typeof r.annee === "number" && Number.isInteger(r.annee) && r.annee >= 1900 && r.annee <= anneeCourante + 1 ? r.annee : null;
+  return {
+    commune: texte(r.commune, LIMITES_PAGE.realisationCommune),
+    annee,
+    typeTravaux: texte(r.typeTravaux, LIMITES_PAGE.realisationTypeTravaux),
+    descriptif: typeof r.descriptif === "string" && r.descriptif.trim() ? r.descriptif.trim().slice(0, LIMITES_PAGE.realisationDescriptif) : null,
+  };
+}
+
+/** « Paimpol · 2012 · Rénovation de toiture » : les détails courts d'un chantier, sur une ligne (rien = null). */
+export function ligneDetailsRealisation(r: Pick<RealisationPublique, "commune" | "annee" | "typeTravaux">): string | null {
+  const morceaux = [r.commune ? villeLisible(r.commune) : null, r.annee ? String(r.annee) : null, r.typeTravaux ?? null].filter((x): x is string => !!x);
+  return morceaux.length ? morceaux.join(" · ") : null;
 }
 
 /** Lit un instantané enregistré (JSON) ; un format inconnu vaut « rien de publié ». */
@@ -457,7 +497,7 @@ export function instantaneLu(x: unknown): InstantanePublie | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Partial<InstantanePublie>;
   if (o.version !== 1 || !o.champs || typeof o.champs !== "object" || !Array.isArray(o.photos) || !Array.isArray(o.realisations)) return null;
-  return { version: 1, champs: o.champs, photos: o.photos.filter((p): p is string => typeof p === "string"), realisations: o.realisations.filter((r): r is { id: string; titre: string } => !!r && typeof r.id === "string" && typeof r.titre === "string") };
+  return { version: 1, champs: o.champs, photos: o.photos.filter((p): p is string => typeof p === "string"), realisations: o.realisations.filter((r): r is RealisationInstantane => !!r && typeof r.id === "string" && typeof r.titre === "string").map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r) })) };
 }
 
 /** Deux instantanés disent-ils la même chose ? (« Tu as des changements pas encore en ligne. ») */

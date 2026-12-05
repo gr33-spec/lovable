@@ -686,6 +686,30 @@
   justify-content: center;
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
+/* La fiche du chantier (Greg, 5 décembre 2026) : les détails, puis les photos. */
+.pe-visionneuse-fiche {
+  display: grid;
+  gap: 6px;
+  max-width: 70ch;
+  padding: 0 16px 12px;
+}
+.pe-visionneuse-details {
+  font-size: 15px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+}
+.pe-visionneuse-descriptif {
+  max-height: 28dvh;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  color: rgba(255, 255, 255, 0.82);
+}
+.pe-visionneuse:has(.pe-visionneuse-fiche) .pe-visionneuse-bande picture,
+.pe-visionneuse:has(.pe-visionneuse-fiche) .pe-visionneuse-bande img {
+  max-height: calc(100dvh - 170px - 28dvh);
+}
 .pe-visionneuse-bande {
   flex: 1;
   min-height: 0;

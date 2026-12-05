@@ -22,7 +22,8 @@ export interface PhotoDefaut {
 }
 
 /**
- * Toutes de Wikimedia Commons (17 novembre 2026), sources et licences dans `docs/photos-par-defaut.md`. Les neutres
+ * Wikimedia Commons (17 novembre 2026) puis Unsplash pour la couverture et l'étanchéité (29 novembre et 5 décembre 2026),
+ * sources et licences dans `docs/photos-par-defaut.md`. Les neutres
  * d'abord : la première sert aux entreprises de plusieurs métiers. Sans photo assez belle (chauffage-ventilation : chaque
  * pompe à chaleur montrait sa marque), le métier prend la photo neutre.
  */
@@ -33,6 +34,20 @@ export const PHOTOS_DEFAUT: readonly PhotoDefaut[] = [
   { id: "neutre-4", metier: null, nom: "Maisons neuves terminées", largeur: 1920, hauteur: 1219, credit: null },
   // Greg, 29 novembre 2026 : une longère bretonne en ardoise (Unsplash, licence Unsplash ; avant : un toit de tuiles de Wikimedia).
   { id: "roofing", metier: "roofing", nom: "Longère bretonne en ardoise", largeur: 1920, hauteur: 1081, credit: null },
+  // GALERIE COUVREUR DE LANCEMENT (Greg, 5 décembre 2026) : des toits variés, licence Unsplash seulement (usage commercial,
+  // sans crédit exigé), droits vérifiés une par une ; sources dans `docs/photos-par-defaut.md`. Jamais attribuées à un
+  // chantier de l'artisan : elles illustrent la vitrine.
+  { id: "couverture-ardoise-lucarnes", metier: "roofing", nom: "Lucarnes sur un toit d'ardoise", largeur: 1920, hauteur: 1280, credit: null },
+  { id: "couverture-lauzes", metier: "roofing", nom: "Toit en lauzes de pierre", largeur: 1920, hauteur: 1280, credit: null },
+  { id: "couverture-zinc-paris", metier: "roofing", nom: "Toits de zinc à Paris", largeur: 1920, hauteur: 1280, credit: null },
+  { id: "couverture-zinc-opera", metier: "roofing", nom: "Toits de Paris, zinc et ardoise", largeur: 1920, hauteur: 1237, credit: null },
+  { id: "couverture-joint-debout", metier: "roofing", nom: "Couverture à joint debout et lucarnes", largeur: 1920, hauteur: 1280, credit: null },
+  { id: "couverture-joint-debout-lucarne", metier: "roofing", nom: "Lucarne sur couverture à joint debout", largeur: 1920, hauteur: 1280, credit: null },
+  { id: "couverture-metal-vert", metier: "roofing", nom: "Toit métallique vert à joints debout", largeur: 1920, hauteur: 1280, credit: null },
+  { id: "couverture-gouttiere", metier: "roofing", nom: "Gouttière métallique", largeur: 1920, hauteur: 1280, credit: null },
+  { id: "couverture-tuiles-lucarnes", metier: "roofing", nom: "Toit de tuiles et lucarnes", largeur: 1920, hauteur: 1272, credit: null },
+  { id: "couverture-tuiles-fenetre", metier: "roofing", nom: "Toit de tuiles et fenêtre de toit", largeur: 1920, hauteur: 1440, credit: null },
+  { id: "couverture-pose", metier: "roofing", nom: "Pose d'une couverture métallique", largeur: 1920, hauteur: 1280, credit: null },
   { id: "masonry", metier: "masonry", nom: "Murs en parpaings", largeur: 1920, hauteur: 1440, credit: "Kolforn, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "drywall", metier: "drywall", nom: "Cloisons en plaques de plâtre", largeur: 1920, hauteur: 1077, credit: "Asurnipal, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "painting", metier: "painting", nom: "Peinture au rouleau", largeur: 1920, hauteur: 1288, credit: "James Lee from Chester, NH, USA, CC BY 2.0, Wikimedia Commons" },
@@ -42,7 +57,8 @@ export const PHOTOS_DEFAUT: readonly PhotoDefaut[] = [
   { id: "plumbing", metier: "plumbing", nom: "Brasure d'un tube cuivre", largeur: 1920, hauteur: 1440, credit: "Le plombier du désert, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "joinery", metier: "joinery", aussi: ["interior_joinery"], nom: "Menuiserie bois", largeur: 1920, hauteur: 1280, credit: "Minette Lontsie, CC BY-SA 4.0, Wikimedia Commons" },
   { id: "carpentry", metier: "carpentry", nom: "Charpente neuve", largeur: 1920, hauteur: 1280, credit: "Leo Miregalitheo, CC BY-SA 4.0, Wikimedia Commons" },
-  { id: "waterproofing", metier: "waterproofing", nom: "Étanchéité de toit-terrasse", largeur: 1920, hauteur: 1440, credit: "Luanr36, CC BY-SA 4.0, Wikimedia Commons" },
+  // Greg, 5 décembre 2026 : licence Unsplash (avant : Luanr36, CC BY-SA 4.0, Wikimedia Commons, retirée).
+  { id: "waterproofing", metier: "waterproofing", nom: "Toit-terrasse d'un immeuble", largeur: 1920, hauteur: 1178, credit: null },
   { id: "cladding", metier: "cladding", nom: "Bardage bois", largeur: 1920, hauteur: 1252, credit: "Des Blenkinsopp, CC BY-SA 2.0, Wikimedia Commons" },
   { id: "facade", metier: "facade", nom: "Ravalement de façade", largeur: 1920, hauteur: 1306, credit: "Mafo, CC BY 4.0, Wikimedia Commons" },
   { id: "ceiling", metier: "ceiling", nom: "Faux plafond", largeur: 1920, hauteur: 1440, credit: "MTA Capital Construction Mega Projects, CC BY 2.0, Wikimedia Commons" },

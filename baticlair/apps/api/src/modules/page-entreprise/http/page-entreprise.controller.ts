@@ -45,7 +45,15 @@ const corpsReglages = z.object({
   masquerBadgeVerifie: z.boolean().optional(),
 });
 const corpsAdresse = z.object({ adresse: z.string().trim().min(1).max(80) });
-const corpsTitre = z.object({ titre: z.string().max(200) });
+/** Les détails d'un chantier (Greg, 5 décembre 2026), tous facultatifs. */
+const detailsChantier = {
+  commune: z.string().max(200).nullish(),
+  annee: z.number().int().nullish(),
+  typeTravaux: z.string().max(200).nullish(),
+  descriptif: z.string().max(2000).nullish(),
+};
+const corpsNouveauChantier = z.object({ titre: z.string().max(200), ...detailsChantier });
+const corpsChantier = z.object({ titre: z.string().max(200).optional(), ...detailsChantier });
 const corpsLegende = z.object({ legende: z.string().max(240).nullable() });
 const corpsOrdre = z.object({ ids: z.array(z.string().max(40)).max(40) });
 const corpsAide = z.object({ accroche: z.string().max(400).nullish(), presentation: z.string().max(4000).nullish() });
@@ -164,8 +172,8 @@ export class MaPageController {
   /** Les chantiers réalisés : créer (titre), renommer, réordonner, retirer (ses photos avec). */
   @Post("realisations")
   @HttpCode(201)
-  creerRealisation(@Tenant() t: TenantContext, @Body(new ZodPipe(corpsTitre)) b: z.infer<typeof corpsTitre>) {
-    return this.pages.creerRealisation(t, b.titre);
+  creerRealisation(@Tenant() t: TenantContext, @Body(new ZodPipe(corpsNouveauChantier)) b: z.infer<typeof corpsNouveauChantier>) {
+    return this.pages.creerRealisation(t, b.titre, { commune: b.commune, annee: b.annee, typeTravaux: b.typeTravaux, descriptif: b.descriptif });
   }
 
   @Put("realisations/ordre")
@@ -174,8 +182,8 @@ export class MaPageController {
   }
 
   @Patch("realisations/:id")
-  renommerRealisation(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(corpsTitre)) b: z.infer<typeof corpsTitre>) {
-    return this.pages.renommerRealisation(t, id, b.titre);
+  modifierRealisation(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(corpsChantier)) b: z.infer<typeof corpsChantier>) {
+    return this.pages.modifierRealisation(t, id, { titre: b.titre, commune: b.commune, annee: b.annee, typeTravaux: b.typeTravaux, descriptif: b.descriptif });
   }
 
   @Delete("realisations/:id")

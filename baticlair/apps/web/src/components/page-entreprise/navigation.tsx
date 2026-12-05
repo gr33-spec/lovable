@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Images, Mail, Menu, Phone, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { lienAppel, type RealisationPublique } from "@baticlair/domain/page-entreprise";
+import { lienAppel, ligneDetailsRealisation, type RealisationPublique } from "@baticlair/domain/page-entreprise";
 import { Photo } from "./photo";
 import Link from "next/link";
 
@@ -178,6 +178,9 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
   }, [ouvert]);
   const premiere = r.photos[0];
   if (!premiere) return null;
+  // La fiche du chantier (Greg, 5 décembre 2026) : titre, puis commune, année, type de travaux et court descriptif s'ils sont
+  // écrits, puis les photos.
+  const details = ligneDetailsRealisation(r);
   return (
     <>
       <button type="button" className="pe-chantier" data-chantier={r.id} onClick={() => {
@@ -212,6 +215,12 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
               <X size={22} aria-hidden="true" />
             </button>
           </div>
+          {details || r.descriptif ? (
+            <div className="pe-visionneuse-fiche">
+              {details ? <p className="pe-visionneuse-details">{details}</p> : null}
+              {r.descriptif ? <p className="pe-visionneuse-descriptif">{r.descriptif}</p> : null}
+            </div>
+          ) : null}
           <div ref={bande} className="pe-visionneuse-bande" onScroll={suivre}>
             {r.photos.map((ph, i) => (
               <figure key={ph.id}>

@@ -40,7 +40,7 @@ import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
 import { CadrageCouverture } from "./cadrage-couverture";
-import { AVERTISSEMENT_PHOTOS, ChantiersTelephone } from "./editeur-chantiers";
+import { AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type ChantierEditeur } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
 import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
@@ -98,7 +98,7 @@ interface MaPage {
   profil: { nom: string; metiers: string[]; telephone: string | null; zone: string | null; adressePostale: string | null; siret: string | null; verifiee: boolean; logo: boolean };
   contenu: ContenuPage;
   photos: (PhotoEditeur & { largeur: number; hauteur: number; partage: string | null })[];
-  realisations: { id: string; titre: string }[];
+  realisations: ChantierEditeur[];
   choix: {
     teintes: readonly { id: string; nom: string; hex: string }[];
     couleursBoutons: readonly { id: string; nom: string; hex: string }[];
@@ -766,6 +766,7 @@ function Chantiers({ data, actif, onErreur, onChange }: { data: MaPage; actif: b
               <Trash2 size={18} aria-hidden="true" />
             </button>
           </div>
+          <DetailsChantierDirect chantier={r} onEnregistrer={(corps) => void apres(api<MaPage>(`/v1/ma-page/realisations/${r.id}`, { method: "PATCH", body: corps }))} />
           <GaleriePhotos photos={data.photos} realisationId={r.id} total={total} max={data.choix.limites.photos} actif={actif} stockage={data.choix.stockagePhotos} onErreur={onErreur} onChange={() => onChange()} />
         </div>
       ))}
