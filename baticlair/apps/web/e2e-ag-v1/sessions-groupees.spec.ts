@@ -121,14 +121,25 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   const bb = (await apiJson<{ besoins: { id: string }[] }>(b.page, "POST", "/v1/ag/besoins", { besoins: [ARDOISE(1920)], confirmation: true, cleIdempotence: `sess-b-${unique()}` })).body.besoins[0]!;
   const emailNegoce = `devis-${unique()}@negoce-exemple.test`;
   expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce du Limousin", email: emailNegoce, specialites: [] })).status).toBe(201);
+  // Le même négoce saisi deux fois sous deux adresses (bug des doublons, Greg, 5 décembre 2026), et un négoce qui ne vend pas la couverture.
+  expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce du Limousin", email: `autre-${unique()}@negoce-exemple.test`, specialites: [] })).status).toBe(201);
+  expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce de la peinture", email: `peinture-${unique()}@negoce-exemple.test`, specialites: ["electricite"] })).status).toBe(201);
 
   // L'accueil des achats groupés dit la session du département.
   await a.page.goto("/achats-groupes");
-  await expect(a.page.getByText(`Ardoise ${dep}`).first()).toBeVisible();
+  // Greg, 5 décembre 2026 : la liste des articles ; l'article de A dit « Déjà ajouté » et sa quantité, et ouvre sa fiche.
+  const articles = a.page.getByRole("list", { name: `Articles : Ardoise ${dep}` });
+  await expect(articles.getByRole("link", { name: /Déjà ajouté\s*4\s800 ardoises/ })).toHaveAttribute("href", `/achats-groupes/besoins/${ba.id}`);
+  await capture(a.page, "groupes");
 
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
   await expect(a.page.getByText("Session ouverte").first()).toBeVisible();
-  const inviter = a.page.getByRole("region", { name: "Inviter mes négoces" });
+  // Greg, 5 décembre 2026 : « Inviter mes négoces (facultatif) » est replié ; un négoce = une ligne (bug des doublons), et
+  // seulement ceux qui vendent la famille du besoin.
+  await a.page.getByRole("button", { name: "Inviter mes négoces (facultatif)" }).click();
+  const inviter = a.page.getByRole("region", { name: "Inviter mes négoces (facultatif)" });
+  await expect(inviter.getByRole("checkbox", { name: "Négoce du Limousin" })).toHaveCount(1);
+  await expect(inviter.getByRole("checkbox", { name: "Négoce de la peinture" })).toHaveCount(0);
   await inviter.getByRole("checkbox", { name: "Négoce du Limousin" }).check();
   await inviter.getByRole("button", { name: "Inviter ces négoces" }).click();
   await expect(inviter.getByText("C'est noté : ils seront consultés à la clôture.")).toBeVisible();

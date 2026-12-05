@@ -199,6 +199,27 @@ export const heureCourte = (iso: string) => {
   return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ").replace(/ h 00$/, " h")}`;
 };
 export const zoneLisible = (z: { code: string; nom: string }) => `${z.nom} (${z.code})`;
+/** Les métiers qu'un négoce coche dans sa fiche (mêmes codes que le serveur, `SPECIALITES`, hors « généraliste » et « autre ») : sert à ne proposer que ceux qui vendent la famille d'un besoin. */
+export const FAMILLES_NEGOCE = ["couverture", "zinguerie", "etancheite", "charpente", "maconnerie", "isolation_platrerie", "plomberie", "electricite", "bois"] as const;
+/** « 15 déc. » : la date d'une session sur une ligne d'avancement (Greg, 5 décembre 2026). */
+export const dateAbregee = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+/** Dans combien de jours (« dans 11 jours », « demain », « aujourd'hui »). */
+export function dansNJours(iso: string, maintenant = new Date()): string {
+  const fin = new Date(iso.length === 10 ? `${iso}T23:59:59` : iso);
+  const jours = Math.ceil((fin.getTime() - maintenant.getTime()) / 86_400_000);
+  return jours <= 0 ? "aujourd'hui" : jours === 1 ? "demain" : `dans ${jours} jours`;
+}
+/**
+ * Le titre court d'un besoin (Greg, 5 décembre 2026 : « Ardoise 32 × 22 · Espagne · 1er choix ») : une caractéristique
+ * laissée à la valeur du fabricant ne s'écrit pas (« épaisseur standard fabricant »). Affichage seul : le nom enregistré ne
+ * change pas.
+ */
+export const titreCourt = (nom: string) =>
+  nom
+    .split(" · ")
+    .filter((x) => !/standard fabricant$/i.test(x.trim()))
+    .join(" · ")
+    .replace(/^Ardoise naturelle(?: ·)? /, "Ardoise ");
 /** Le délai minimal d'un achat groupé (même valeur que le serveur, qui tranche) : 7 jours. Avant le 15 novembre 2026 : 21. */
 export const DELAI_MIN_JOURS_AG = 7;
 export const jourDans = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);

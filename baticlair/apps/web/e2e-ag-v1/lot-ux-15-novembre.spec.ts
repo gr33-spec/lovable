@@ -154,5 +154,7 @@ test("un besoin groupé publié : pas de date à choisir (session), puis l'accue
   await expect(demandes).not.toContainText("Toitures");
   await carte.click();
   await expect(page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
-  await expect(page.getByText("Entreprises vérifiées")).toBeVisible();
+  // Fiche en une carte (Greg, 5 décembre 2026) : « Entreprises vérifiées » retiré ; la quantité en gros, la ligne d'avancement.
+  await expect(page.getByText("Entreprises vérifiées")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Mon besoin" })).toBeVisible();
 });

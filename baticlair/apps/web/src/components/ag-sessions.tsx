@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Mail, Phone, Users } from "lucide-react";
+import { Check, Mail, Phone } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CARTE, Note } from "@/components/ag-v1-commun";
@@ -15,11 +15,12 @@ const unite = (code: string) => (code === "mille" ? "mille" : code === "m" ? "m"
 const parUnite = (code: string) => (code === "mille" ? "le mille" : code === "m" ? "le mètre" : code === "m2" ? "le m²" : "la pièce");
 
 /**
- * LE BESOIN DANS SA SESSION (Greg, 29 novembre 2026) : la clôture, inviter ses négoces, puis l'offre de Mobiiz avec les
- * coordonnées du négoce retenu, la référence Mobiiz à lui donner, la validité, et l'offre des négoces qu'il a invités en
- * comparaison. « J'ai commandé ✓ » est facultatif. Ensuite l'artisan et le négoce traitent directement.
+ * L'OFFRE D'UNE SESSION (Greg, 29 novembre 2026) : l'offre de Mobiiz avec les coordonnées du négoce retenu, la référence
+ * Mobiiz à lui donner, la validité, et l'offre des négoces qu'il a invités en comparaison. « J'ai commandé ✓ » est
+ * facultatif. Ensuite l'artisan et le négoce traitent directement. (Greg, 5 décembre 2026 : la session, sa clôture et son
+ * avancement se lisent maintenant sur la carte du besoin, en une ligne ; plus de carte « Session » à part.)
  */
-export function SessionDuBesoin({ b, onChange }: { b: BesoinV1 & { session: SessionBesoinV1 }; onChange: (b: BesoinV1) => void }) {
+export function OffreDeLaSession({ b, onChange }: { b: BesoinV1 & { session: SessionBesoinV1 }; onChange: (b: BesoinV1) => void }) {
   const s = b.session;
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, setPending] = useState(false);
@@ -36,86 +37,63 @@ export function SessionDuBesoin({ b, onChange }: { b: BesoinV1 & { session: Sess
       setPending(false);
     }
   }
+  if (!s.offre) return null;
   return (
     <>
-      <section aria-label="Session d'achats groupés" className={`${CARTE} flex flex-col gap-2 p-4`}>
-        <h2 className="text-[18px] font-extrabold">
-          Session {s.famille.toLowerCase()} · {s.libelle}
-        </h2>
-        {s.statut === "ouverte" ? (
-          <p className="text-[15px] leading-relaxed">
-            Clôture le <strong>{dateCourte(s.clotureLe)}</strong>. Mobiiz regroupe les besoins de ton département, consulte les négoces, compare les offres et t&apos;envoie la tienne. Sans engagement d&apos;achat.
+      <section aria-label="Ton offre groupée" className={`${CARTE} flex flex-col gap-3 p-4`}>
+        <h2 className="text-[20px] font-extrabold">Ton offre groupée</h2>
+        <p className="text-[15px]">
+          Mobiiz a obtenu une offre pour tes matériaux. Valable jusqu&apos;au <strong>{dateCourte(s.offre.validiteJusquau)}</strong>.
+        </p>
+        <DetailOffre offre={s.offre.offre} />
+        <div className="flex flex-col gap-1 rounded-xl bg-ground p-3">
+          <p className="text-[16px] font-bold">{s.offre.negoce.nom}</p>
+          {s.masque ? (
+            <p className="text-[15px]">
+              Le nom et les coordonnées du négoce sont réservés à Pro. <Link href="/abonnement" className="font-semibold underline underline-offset-4">Voir Pro</Link>
+            </p>
+          ) : (
+            <>
+              {s.offre.negoce.telephone ? (
+                <a href={`tel:${s.offre.negoce.telephone.replace(/\s/g, "")}`} className="inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold underline underline-offset-4">
+                  <Phone size={17} aria-hidden="true" /> {s.offre.negoce.telephone}
+                </a>
+              ) : null}
+              <a href={`mailto:${s.offre.negoce.email}?subject=${encodeURIComponent(`Commande groupée Mobiiz ${s.offre.referenceMobiiz}`)}`} className="inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold underline underline-offset-4">
+                <Mail size={17} aria-hidden="true" /> Écrire au négoce
+              </a>
+            </>
+          )}
+          <p className="text-[15px]">
+            Ta référence Mobiiz, à donner au négoce : <strong className="font-mono tracking-wide">{s.offre.referenceMobiiz}</strong>
           </p>
-        ) : s.statut === "consultation" || s.statut === "analyse" ? (
-          <p className="text-[15px] leading-relaxed">Les négoces chiffrent le groupement{s.reponsesAvant ? ` jusqu'au ${dateCourte(s.reponsesAvant)}` : ""}. Tu reçois ton offre dès qu&apos;elle est validée.</p>
-        ) : s.phrase ? (
-          <p className="text-[15px] leading-relaxed">{s.phrase}</p>
+          {s.offre.livraison.conditions ? <p className="text-[14px] text-muted">Livraison : {s.offre.livraison.conditions}</p> : null}
+          {s.offre.livraison.retraitPossible ? <p className="text-[14px] text-muted">Retrait au dépôt possible.</p> : null}
+        </div>
+        <Note>Tu passes commande directement au négoce, sur ton compte. Mobiiz ne vend rien et n&apos;encaisse rien.</Note>
+        {s.offre.comparatives.length ? (
+          <div className="flex flex-col gap-2">
+            <h3 className="text-[17px] font-extrabold">Les négoces que tu as invités</h3>
+            {s.offre.comparatives.map((c) => (
+              <div key={c.nom} className="flex flex-col gap-1 rounded-xl border border-line p-3">
+                <p className="text-[16px] font-bold">
+                  {c.nom} · {euros(c.offre.totalHt)} HT
+                </p>
+                <p className="text-[14px] text-muted">{c.applicableIndividuellement ? `Le négoce dit que ce tarif vaut aussi pour toi seul, jusqu'au ${dateCourte(c.validiteJusquau)}.` : "Offre pour comparer : ce tarif vaut pour le groupe."}</p>
+              </div>
+            ))}
+          </div>
         ) : null}
-        {s.peutPasserSuivante ? (
-          <Button pending={pending} className="w-full" onClick={() => void geste("session-suivante", "C'est fait : ton besoin est dans la session suivante.")}>
-            Passer à la session suivante
+        {s.commandeDeclaree ? (
+          <p role="status" className="rounded-xl bg-ok-bg p-3 text-[15px] font-bold text-ok">
+            <Check size={16} aria-hidden="true" className="mr-1 inline" /> Tu as indiqué avoir commandé. Merci !
+          </p>
+        ) : s.peutDeclarerCommande ? (
+          <Button variant="secondary" pending={pending} className="w-full" onClick={() => void geste("commande-declaree", "Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.")}>
+            J&apos;ai commandé ✓
           </Button>
         ) : null}
       </section>
-
-      {s.peutInviter ? <InviterNegoces b={b} /> : s.invitations.length ? <p className="text-[15px] text-muted">Négoces invités : {s.invitations.map((i) => i.nom).join(", ")}.</p> : null}
-
-      {s.offre ? (
-        <section aria-label="Ton offre groupée" className={`${CARTE} flex flex-col gap-3 p-4`}>
-          <h2 className="text-[20px] font-extrabold">Ton offre groupée</h2>
-          <p className="text-[15px]">
-            Mobiiz a obtenu une offre pour tes matériaux. Valable jusqu&apos;au <strong>{dateCourte(s.offre.validiteJusquau)}</strong>.
-          </p>
-          <DetailOffre offre={s.offre.offre} />
-          <div className="flex flex-col gap-1 rounded-xl bg-ground p-3">
-            <p className="text-[16px] font-bold">{s.offre.negoce.nom}</p>
-            {s.masque ? (
-              <p className="text-[15px]">
-                Le nom et les coordonnées du négoce sont réservés à Pro. <Link href="/abonnement" className="font-semibold underline underline-offset-4">Voir Pro</Link>
-              </p>
-            ) : (
-              <>
-                {s.offre.negoce.telephone ? (
-                  <a href={`tel:${s.offre.negoce.telephone.replace(/\s/g, "")}`} className="inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold underline underline-offset-4">
-                    <Phone size={17} aria-hidden="true" /> {s.offre.negoce.telephone}
-                  </a>
-                ) : null}
-                <a href={`mailto:${s.offre.negoce.email}?subject=${encodeURIComponent(`Commande groupée Mobiiz ${s.offre.referenceMobiiz}`)}`} className="inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold underline underline-offset-4">
-                  <Mail size={17} aria-hidden="true" /> Écrire au négoce
-                </a>
-              </>
-            )}
-            <p className="text-[15px]">
-              Ta référence Mobiiz, à donner au négoce : <strong className="font-mono tracking-wide">{s.offre.referenceMobiiz}</strong>
-            </p>
-            {s.offre.livraison.conditions ? <p className="text-[14px] text-muted">Livraison : {s.offre.livraison.conditions}</p> : null}
-            {s.offre.livraison.retraitPossible ? <p className="text-[14px] text-muted">Retrait au dépôt possible.</p> : null}
-          </div>
-          <Note>Tu passes commande directement au négoce, sur ton compte. Mobiiz ne vend rien et n&apos;encaisse rien.</Note>
-          {s.offre.comparatives.length ? (
-            <div className="flex flex-col gap-2">
-              <h3 className="text-[17px] font-extrabold">Les négoces que tu as invités</h3>
-              {s.offre.comparatives.map((c) => (
-                <div key={c.nom} className="flex flex-col gap-1 rounded-xl border border-line p-3">
-                  <p className="text-[16px] font-bold">
-                    {c.nom} · {euros(c.offre.totalHt)} HT
-                  </p>
-                  <p className="text-[14px] text-muted">{c.applicableIndividuellement ? `Le négoce dit que ce tarif vaut aussi pour toi seul, jusqu'au ${dateCourte(c.validiteJusquau)}.` : "Offre pour comparer : ce tarif vaut pour le groupe."}</p>
-                </div>
-              ))}
-            </div>
-          ) : null}
-          {s.commandeDeclaree ? (
-            <p role="status" className="rounded-xl bg-ok-bg p-3 text-[15px] font-bold text-ok">
-              <Check size={16} aria-hidden="true" className="mr-1 inline" /> Tu as indiqué avoir commandé. Merci !
-            </p>
-          ) : s.peutDeclarerCommande ? (
-            <Button variant="secondary" pending={pending} className="w-full" onClick={() => void geste("commande-declaree", "Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.")}>
-              J&apos;ai commandé ✓
-            </Button>
-          ) : null}
-        </section>
-      ) : null}
       {msg ? (
         <p role={msg.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${msg.ok ? "text-ok" : "text-danger"}`}>
           {msg.texte}
@@ -151,15 +129,43 @@ function DetailOffre({ offre }: { offre: OffrePersoV1 }) {
   );
 }
 
+type NegoceDuCarnet = { id: string; name: string; email: string; specialites?: string[] | null; createdAt?: string };
+
+/**
+ * Le carnet, une ligne par négoce (Greg, 5 décembre 2026, bug : « chaque négoce en double ») : deux fiches au même nom (« (démo) »
+ * compris) n'en font qu'une : celle déjà invitée, sinon la vraie plutôt que la fiche de démonstration, sinon la plus ancienne ;
+ * et seulement les négoces qui vendent la famille du besoin (un négoce sans métier coché est un généraliste : il vend tout).
+ * Affichage seul : le carnet ne change pas.
+ */
+export function negocesAProposer(carnet: readonly NegoceDuCarnet[], famille: string | null, invites: ReadonlySet<string>): NegoceDuCarnet[] {
+  const demo = (n: NegoceDuCarnet) => /\(démo\)\s*$/i.test(n.name);
+  const cle = (n: NegoceDuCarnet) => n.name.replace(/\s*\(démo\)\s*$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const vend = (n: NegoceDuCarnet) => !famille || !n.specialites || n.specialites.length === 0 || n.specialites.includes("generaliste") || n.specialites.includes(famille);
+  const meilleur = (x: NegoceDuCarnet, y: NegoceDuCarnet) => {
+    if (invites.has(x.id) !== invites.has(y.id)) return invites.has(x.id) ? x : y;
+    if (demo(x) !== demo(y)) return demo(x) ? y : x;
+    return (x.createdAt ?? "") <= (y.createdAt ?? "") ? x : y;
+  };
+  const parNom = new Map<string, NegoceDuCarnet>();
+  for (const n of carnet) {
+    if (!vend(n) && !invites.has(n.id)) continue;
+    const k = cle(n);
+    const deja = parNom.get(k);
+    parNom.set(k, deja ? meilleur(deja, n) : n);
+  }
+  return [...parNom.values()];
+}
+
 /** « Inviter mes négoces » : ceux du carnet de l'artisan ; un négoce invité par plusieurs artisans ne reçoit qu'une demande. */
-function InviterNegoces({ b }: { b: BesoinV1 & { session: SessionBesoinV1 } }) {
-  const [carnet, setCarnet] = useState<{ id: string; name: string; email: string }[] | null>(null);
-  const [choisis, setChoisis] = useState<Set<string>>(new Set(b.session.invitations.map((i) => i.supplierId).filter((x): x is string => !!x)));
+export function InviterNegoces({ b, famille }: { b: BesoinV1 & { session: SessionBesoinV1 }; famille: string | null }) {
+  const [carnet, setCarnet] = useState<NegoceDuCarnet[] | null>(null);
+  const [invites] = useState<Set<string>>(() => new Set(b.session.invitations.map((i) => i.supplierId).filter((x): x is string => !!x)));
+  const [choisis, setChoisis] = useState<Set<string>>(() => new Set(invites));
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, setPending] = useState(false);
   useEffect(() => {
     const c = new AbortController();
-    api<{ items: { id: string; name: string; email: string }[] }>("/v1/suppliers", { signal: c.signal }).then(
+    api<{ items: NegoceDuCarnet[] }>("/v1/suppliers", { signal: c.signal }).then(
       (r) => setCarnet(r.items),
       () => setCarnet([]),
     );
@@ -177,19 +183,20 @@ function InviterNegoces({ b }: { b: BesoinV1 & { session: SessionBesoinV1 } }) {
       setPending(false);
     }
   }
+  if (!b.session.peutInviter) {
+    return b.session.invitations.length ? <p className="text-[15px] text-muted">Négoces invités : {b.session.invitations.map((i) => i.nom).join(", ")}.</p> : <p className="text-[15px] text-muted">Les invitations sont closes pour cette session.</p>;
+  }
+  const liste = carnet ? negocesAProposer(carnet, famille, invites) : null;
   return (
-    <section aria-label="Inviter mes négoces" className={`${CARTE} flex flex-col gap-2 p-4`}>
-      <h2 className="flex items-center gap-2 text-[18px] font-extrabold">
-        <Users size={19} aria-hidden="true" /> Inviter mes négoces
-      </h2>
+    <div className="flex flex-col gap-2">
       <p className="text-[15px] leading-relaxed">Tes négoces habituels peuvent chiffrer tout le groupement. Si leur offre n&apos;est pas retenue, tu la reçois quand même pour comparer.</p>
-      {carnet === null ? null : carnet.length === 0 ? (
+      {liste === null ? null : liste.length === 0 ? (
         <p className="text-[15px] text-muted">
-          Ton carnet de négoces est vide. <Link href="/fournisseurs" className="font-semibold underline underline-offset-4">Ajouter un négoce</Link>
+          Aucun négoce de ton carnet ne vend ce matériau. <Link href="/fournisseurs" className="font-semibold underline underline-offset-4">Ajouter un négoce</Link>
         </p>
       ) : (
-        <ul className="flex flex-col gap-1">
-          {carnet.map((n) => (
+        <ul aria-label="Mes négoces" className="flex flex-col gap-1">
+          {liste.map((n) => (
             <li key={n.id}>
               <label className="flex min-h-11 items-center gap-3 text-[16px]">
                 <input
@@ -211,7 +218,7 @@ function InviterNegoces({ b }: { b: BesoinV1 & { session: SessionBesoinV1 } }) {
           ))}
         </ul>
       )}
-      {carnet?.length ? (
+      {liste?.length ? (
         <Button variant="secondary" pending={pending} className="w-full" onClick={() => void enregistrer()}>
           Inviter ces négoces
         </Button>
@@ -221,6 +228,6 @@ function InviterNegoces({ b }: { b: BesoinV1 & { session: SessionBesoinV1 } }) {
           {msg.texte}
         </p>
       ) : null}
-    </section>
+    </div>
   );
 }

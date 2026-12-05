@@ -91,15 +91,16 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // Accueil des achats groupés.
   await page.goto("/achats-groupes");
   await expect(page.getByRole("heading", { name: "Achats groupés" })).toBeVisible();
-  await expect(page.getByText("Les regroupements ouverts près de toi")).toBeVisible();
-  // Onglet « Groupés » (Greg, 18 novembre 2026) : ce qui se passe autour de moi, « Regroupements ouverts » ; mes besoins
-  // vivent dans Demandes › Groupées (RÈGLE CHANGÉE : avant, « Mes besoins » puis « Achats ouverts »).
+  // Onglet « Groupés » (Greg, 5 décembre 2026, « rendre les écrans simples ») : le prochain achat groupé, UNE phrase, la
+  // liste des articles du catalogue. Ancien supprimé : « Regroupements ouverts », le filtre « Métier », la recherche sous 15
+  // articles, la phrase sur l'adresse du profil.
   await expect(page.getByRole("heading", { name: "Mes besoins", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Regroupements ouverts", exact: true })).toBeVisible();
+  await expect(page.getByText(/^Prochain achat groupé : \d+ \S+ \((dans \d+ jours|demain|aujourd'hui)\)$/)).toBeVisible();
+  await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans, sinon ton besoin passe à la session suivante\./).first()).toBeVisible();
   await expect(page.getByText(zone().nom)).toBeVisible();
-  // Greg, 8 novembre 2026 : un seul filtre (« Métier »), aucune rangée de boutons ; 18 novembre : la recherche d'un matériau.
-  await expect(page.getByRole("combobox", { name: "Filtrer par métier" })).toBeVisible();
-  await expect(page.getByRole("searchbox")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Regroupements ouverts" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Filtrer par métier" })).toHaveCount(0);
+  await expect(page.getByText(/Pour en changer, change l'adresse/)).toHaveCount(0);
   for (const f of ["Couverture", "Zinguerie", "Isolation", "Bois", "Électricité"]) await expect(page.getByRole("button", { name: f, exact: true })).toHaveCount(0);
   await expect(page.getByText("Mobiiz. Plus on est, moins on paie.")).toBeVisible();
   // PUBLIER UN BESOIN : sur téléphone, le ＋ de la barre du bas, « Besoin groupé » (RÈGLE CHANGÉE le 18 novembre 2026 :
@@ -194,10 +195,14 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // Sous 3 entreprises, « En cours de regroupement » à la place du volume (les trois appareils partagent la base : à la
   // troisième entreprise, le total s'affiche). ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le 16 novembre,
   // les noms se voyaient) : jamais le nom d'une entreprise, ni de case « Rester anonyme ».
-  await expect(page.getByText(/^En cours de regroupement$|de besoins confirmés par \d+ entreprises$/)).toBeVisible();
+  // Fiche en une carte (Greg, 5 décembre 2026) : la ligne d'avancement de la session ; ancien supprimé : « Entreprises
+  // vérifiées », « Dernière évolution », « Comprendre les volumes », « Le volume s'affiche à partir de 3 ».
+  await expect(page.getByText(/^Session du \d+ \S+ · clôture (dans \d+ jours|demain|aujourd'hui) · \d+ artisans? inscrits?/)).toBeVisible();
   await expect(page.getByText(/^Avec : /)).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: /Rester anonyme/ })).toHaveCount(0);
-  await expect(page.getByText("Entreprises vérifiées")).toBeVisible();
+  for (const ancien of ["Entreprises vérifiées", "Dernière évolution", "Comprendre les volumes", "L'achat groupé"]) await expect(page.getByText(ancien, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Le volume s'affiche à partir de/)).toHaveCount(0);
+  await expect(page.getByText(/· visible par toi seul$/)).toBeVisible();
   await expect(page.getByText(/à partir de 5 entreprises/)).toHaveCount(0);
   await capture(page, "08-besoin-confirme");
   const besoinUrl = page.url().split("?")[0]!;
@@ -216,16 +221,14 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(idees.getByRole("link", { name: "Voir tous les achats groupés" })).toHaveAttribute("href", "/achats-groupes");
   expect(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await b.page.goto("/achats-groupes");
-  // Greg, 18 novembre 2026 : une carte par achat, le nom du produit, UNE phrase (entreprises, volume, clôture) et UN bouton.
-  await expect(b.page.getByRole("list", { name: "Achats groupés ouverts" }).getByText(/^\d+ entreprises? · .+ · clôture dans \d+ jours$/).first()).toBeVisible();
-  await expect(b.page.getByRole("list", { name: "Achats groupés ouverts" }).getByRole("link").first()).toHaveAccessibleName(/, (Rejoindre|Voir)$/);
+  // Greg, 5 décembre 2026 : la liste des articles du catalogue, chacun avec « Ajouter » (un seul regroupement par article
+  // et par session : plus de liste « Regroupements ouverts » à part).
+  await expect(b.page.getByRole("list", { name: /^Articles : / }).getByRole("link").filter({ hasText: "Ajouter" }).first()).toBeVisible();
   await capture(b.page, "08b-liste-compacte");
-  // Sessions : la carte porte le nom de la référence du catalogue (ici, le catalogue de test : « Ardoise naturelle ») et mène au
-  // regroupement. Le catalogue de test a des références ouvertes (sans valeurs) : on rejoint donc avec le produit précis de A,
-  // comme le fait la carte d'une vraie référence (format, origine, choix), produit verrouillé.
-  const carteB = b.page.getByRole("list", { name: "Achats groupés ouverts" }).getByRole("link", { name: /^Ardoise naturelle/ }).first();
-  await expect(carteB).toHaveAttribute("href", /achat=/);
-  const achatId = new URLSearchParams((await carteB.getAttribute("href"))!.split("?")[1]).get("achat")!;
+  // Le catalogue de test a des références ouvertes (sans valeurs) : on rejoint donc le regroupement de A avec son produit
+  // précis, produit verrouillé (l'identifiant du regroupement vient du serveur).
+  const achats = (await apiJson<{ achats: { id: string; type: string }[] }>(b.page, "GET", "/v1/ag/achats")).body.achats;
+  const achatId = achats.find((a) => a.type === "ardoise")!.id;
   await b.page.goto(`/achats-groupes/nouveau?type=ardoise&format=32x22&origine=espagne&qualite=1&epaisseur=5&reception=livraison&achat=${achatId}`);
   // Greg, 8 novembre 2026 : le produit d'un achat ouvert par d'autres ne se modifie pas ; on ajoute sa quantité.
   await expect(b.page.getByRole("heading", { name: "Ajoute ta quantité" })).toBeVisible();
@@ -263,8 +266,9 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
 
   // Modifier : la quantité, puis la date ; le besoin reste confirmé.
   await page.goto(besoinUrl);
-  await page.getByRole("button", { name: "Retirer ou modifier" }).click();
-  await page.getByText("Quantité modifiée").click();
+  // Greg, 5 décembre 2026 : deux boutons sur la carte, « Modifier la quantité » et « Retirer » (avant : « Retirer ou modifier »).
+  await expect(page.getByRole("button", { name: "Retirer ou modifier" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Modifier la quantité" }).click();
   await expect(page.getByText("Nouvelle quantité (ardoises)")).toBeVisible();
   await page.getByLabel(/Nouvelle quantité/).fill("5760");
   await capture(page, "11-modifier-quantite");
@@ -320,7 +324,7 @@ test("retirer un besoin : « Garder mon besoin » d'abord, puis « Confirmer le 
   const r = await apiJson<{ besoins: { id: string }[] }>(page, "POST", "/v1/ag/besoins", { confirmation: true, cleIdempotence: `e2e-${unique()}`, besoins: [{ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", reception: "livraison", lieu: zone().ville, dateBesoin: jourDans(40) }] });
   expect(r.status).toBe(201);
   await page.goto(`/achats-groupes/besoins/${r.body.besoins[0]!.id}`);
-  await page.getByRole("button", { name: "Retirer ou modifier" }).click();
+  await page.getByRole("button", { name: "Retirer", exact: true }).click();
   await page.getByText("Besoin annulé").click();
   await expect(page.getByRole("button", { name: "Garder mon besoin" })).toBeVisible();
   await capture(page, "16-retirer");

@@ -1,14 +1,14 @@
 "use client";
 
-import { MoreHorizontal, Plus } from "lucide-react";
+import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import { CARTE, ligneRegroupement, PastilleStatut, Volumes } from "@/components/ag-v1-commun";
-import { SessionDuBesoin } from "@/components/ag-sessions";
+import { CARTE, ligneRegroupement, PastilleStatut } from "@/components/ag-v1-commun";
+import { InviterNegoces, OffreDeLaSession } from "@/components/ag-sessions";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
-import { dateCourte, dateLongue, zoneLisible, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
+import { dansNJours, dateAbregee, FAMILLES_NEGOCE, dateCourte, dateLongue, titreCourt, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 
@@ -164,18 +164,41 @@ const LIBELLES_HISTORIQUE: Record<string, string> = {
   offre_refusee: "Offre refusée",
 };
 
+/** La ligne d'avancement d'une session (Greg, 5 décembre 2026) : « Session du 15 déc. · clôture dans 11 jours · 1 artisan inscrit sur 2 nécessaires ». */
+export function ligneAvancement(b: BesoinV1, minimum: number | null, maintenant = new Date()): string | null {
+  const s = b.session;
+  if (!s) return null;
+  const morceaux = [`Session du ${dateAbregee(s.clotureLe)}`];
+  // L'état de la session est déjà sur la pastille : ici, seulement l'échéance qui compte.
+  if (s.statut === "ouverte") morceaux.push(`clôture ${dansNJours(s.clotureLe, maintenant)}`);
+  else if ((s.statut === "consultation" || s.statut === "analyse") && s.reponsesAvant) morceaux.push(`les négoces répondent avant le ${dateAbregee(s.reponsesAvant)}`);
+  const n = b.achat.resume?.entreprises ?? 0;
+  if (n > 0) {
+    const inscrits = `${n} artisan${n > 1 ? "s" : ""} inscrit${n > 1 ? "s" : ""}`;
+    morceaux.push(minimum && s.statut === "ouverte" ? (n >= minimum ? `${inscrits}, minimum atteint` : `${inscrits} sur ${minimum} nécessaires`) : inscrits);
+  }
+  // Le volume total ne se dit qu'à partir de 3 entreprises (le serveur ne l'envoie pas avant : anonymat).
+  if (n >= 3 && b.achat.resume?.volume) morceaux.push(`${b.achat.resume.volume} au total`);
+  return morceaux.join(" · ");
+}
+
 /**
- * MON BESOIN : le détail, la session (son offre, « J'ai commandé »), « Retirer ou modifier » (« Garder mon besoin » reste
- * l'action principale d'un retrait), l'historique. L'ancien cycle libre (reconfirmation, date, offre saisie à la main,
- * « Commander à ce prix ») est supprimé depuis le 30 novembre 2026.
+ * MON BESOIN (Greg, 5 décembre 2026, captures iPhone : « rendre les écrans simples ») : UNE carte, dans cet ordre : le titre
+ * court, la quantité en gros, la ligne d'avancement de la session, le lieu (« visible par toi seul »), « Modifier la
+ * quantité » et « Retirer » ; puis, repliés : « Inviter mes négoces (facultatif) », « Comment ça marche ? », « Historique ».
+ * RÈGLE CHANGÉE : avant, un grand titre, la carte du besoin, une carte « Session », une carte « L'achat groupé » (zone et date
+ * redites, « Entreprises vérifiées », « Dernière évolution », « Comprendre les volumes ») et « Retirer ou modifier ».
+ * L'offre de la session, quand elle arrive, vient sous la carte.
  */
 export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   const params = useSearchParams();
   const fetcher = useCallback((s: AbortSignal) => api<BesoinV1>(`/v1/ag/besoins/${id}`, { signal: s }), [id]);
   const { data: b, setData, error } = useResource(fetcher);
+  // Le minimum d'artisans de la famille : lu dans le catalogue du département (le même que l'onglet « Groupés »).
+  const { data: catalogue } = useResource(useCallback((s: AbortSignal) => api<{ sessions?: { nom: string; minimum: number }[] }>("/v1/ag/achats", { signal: s }).catch(() => ({ sessions: [] })), []));
   const geste0 = params.get("geste");
-  const [motif, setMotif] = useState<string | null>(geste0 === "modifier" ? "quantite" : null);
-  const [ouvert, setOuvert] = useState(geste0 === "modifier" || geste0 === "retirer");
+  const [geste, setGeste] = useState<"modifier" | "retirer" | null>(geste0 === "modifier" || geste0 === "retirer" ? geste0 : null);
+  const [motif, setMotif] = useState<string | null>(null);
   const [quantite, setQuantite] = useState("");
   const [precision, setPrecision] = useState("");
   const [pending, setPending] = useState(false);
@@ -188,8 +211,21 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
     try {
       setData(await api<BesoinV1>(`/v1/ag/besoins/${id}/${chemin}`, { method: "POST", body, idempotencyKey: newActionKey() }));
       setFait(message);
-      setOuvert(false);
+      setGeste(null);
       setMotif(null);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  async function passerALaSuivante() {
+    setPending(true);
+    setErreur(null);
+    try {
+      await api(`/v1/ag/besoins/${id}/session-suivante`, { method: "POST" });
+      setData(await api<BesoinV1>(`/v1/ag/besoins/${id}`));
+      setFait("C'est fait : ton besoin est dans la session suivante.");
     } catch (e) {
       setErreur(messageErreur(e));
     } finally {
@@ -201,124 +237,148 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   if (!b) return <Skeleton card="h-56" lines={2} label="Chargement de ton besoin…" />;
   const m = etat.motifs.find((x) => x.id === motif) ?? null;
   const q = Number(quantite.replace(",", "."));
+  const minimum = b.session ? (catalogue?.sessions?.find((f) => f.nom === b.session!.famille)?.minimum ?? null) : null;
+  const avancement = ligneAvancement(b, minimum);
+  const famille = (FAMILLES_NEGOCE as readonly string[]).includes(b.lot) ? b.lot : null;
 
   return (
-    <div className="flex flex-col gap-4 pb-6 lg:mx-auto lg:w-full lg:max-w-[40rem]">
-      <p className="text-[15px] font-semibold text-muted">Mon besoin</p>
-      <div className="flex flex-col gap-2">
-        <PastilleStatut code={b.statut.code} libelle={b.statut.libelle} />
-        <PageTitle>{b.nom}</PageTitle>
-      </div>
+    <div className="flex flex-col gap-3 pb-6 lg:mx-auto lg:w-full lg:max-w-[40rem]">
       {fait ? (
         <p role="status" className="rounded-xl bg-ok-bg p-3 text-[15px] font-semibold text-ok">
           {fait}
         </p>
       ) : null}
 
-      <div className={`${CARTE} flex flex-col gap-1 p-4`}>
-        <p className="text-[17px] font-bold break-words">{b.nom}</p>
-        <p className="text-[15px]">{b.quantite.lisible}</p>
-        <p className="text-[15px] text-muted">
-          {/* Sessions (29 novembre 2026) : plus de date choisie par l'artisan, la clôture de la session. */}
-          Zone {zoneLisible(b.achat.zone)} · {b.session ? `session du ${dateCourte(b.session.clotureLe)}` : "session"} · {b.reception === "retrait" ? "retrait au dépôt" : "livraison sur chantier"}
-        </p>
-        <p className="text-[14px] text-muted">
-          {b.reception === "retrait" ? "Lieu de retrait" : "Lieu de livraison"} (privé) : {b.lieu}
+      <section aria-label="Mon besoin" className={`${CARTE} flex flex-col gap-3 p-4`}>
+        <div className="flex flex-col gap-1.5">
+          <PastilleStatut code={b.statut.code} libelle={b.statut.libelle} />
+          <h1 className="text-[19px] leading-snug font-extrabold break-words">{titreCourt(b.nom)}</h1>
+        </div>
+        <p className="text-[30px] leading-none font-extrabold tracking-[-0.01em] tabular-nums">{b.quantite.lisible}</p>
+        {avancement ? <p className="rounded-xl bg-ground px-3 py-2 text-[14px] leading-snug font-semibold">{avancement}</p> : null}
+        <p className="text-[14px] leading-snug text-muted">
+          {b.reception === "retrait" ? "Retrait" : "Livraison"} : {b.lieu} · visible par toi seul
           {b.contraintes ? ` · ${b.contraintes}` : ""}
         </p>
-      </div>
+        {b.session?.peutPasserSuivante ? (
+          <Button pending={pending} className="w-full" onClick={() => void passerALaSuivante()}>
+            Passer à la session suivante
+          </Button>
+        ) : null}
 
-      {b.session ? <SessionDuBesoin b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} onChange={setData} /> : null}
+        {(b.actions.modifier || b.actions.retirer) && geste === null ? (
+          <div className="grid grid-cols-2 gap-2">
+            {b.actions.modifier ? (
+              <Button variant="secondary" onClick={() => { setGeste("modifier"); setMotif("quantite"); setQuantite(String(b.quantite.saisie)); }}>
+                Modifier la quantité
+              </Button>
+            ) : null}
+            {b.actions.retirer ? (
+              <Button variant="secondary" onClick={() => { setGeste("retirer"); setMotif(null); }} className={b.actions.modifier ? "" : "col-span-2"}>
+                Retirer
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
 
-      <section aria-label="L'achat groupé" className={`${CARTE} flex flex-col gap-2 p-4`}>
-        <h2 className="text-[16px] font-bold">L&apos;achat groupé</h2>
-        <p className="text-[14px] text-muted">
-          Zone {zoneLisible(b.achat.zone)} · {b.session ? `session du ${dateCourte(b.session.clotureLe)}` : `jusqu'au ${dateCourte(b.achat.ouvertJusquau)}`}
-        </p>
-        <Volumes achat={b.achat} comprendre />
-        {b.depuisPublication && b.depuisPublication.entreprises > 0 ? (
-          <p className="text-[15px] font-semibold">
-            {b.depuisPublication.quantite ? `${b.depuisPublication.quantite} depuis ta publication · ` : ""}
-            {b.depuisPublication.entreprises} entreprise{b.depuisPublication.entreprises > 1 ? "s" : ""} t&apos;{b.depuisPublication.entreprises > 1 ? "ont" : "a"} rejoint
+        {geste === "modifier" ? (
+          <div className="flex flex-col gap-2 border-t border-line pt-3">
+            <label htmlFor="ag-nouvelle-q" className="text-[14px] font-semibold">
+              Nouvelle quantité ({b.quantite.reference.pluriel})
+            </label>
+            <input id="ag-nouvelle-q" inputMode="decimal" value={quantite} onChange={(e) => setQuantite(e.target.value)} className={INPUT} />
+            {b.avertissements ? <p className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-warn">{b.avertissements.modification}</p> : null}
+            <Button pending={pending} disabled={!(q > 0)} onClick={() => void agir("quantite", { quantite: q }, "Quantité mise à jour. Ton besoin reste dans l'achat groupé.")} className="w-full">
+              Mettre à jour ma quantité
+            </Button>
+            <Button variant="secondary" onClick={() => { setGeste(null); setMotif(null); }} className="w-full">
+              Annuler
+            </Button>
+          </div>
+        ) : null}
+
+        {geste === "retirer" ? (
+          <div className="flex flex-col gap-2 border-t border-line pt-3">
+            <fieldset className="flex flex-col gap-2">
+              <legend className="pb-1 text-[15px] font-bold">Pourquoi le retirer ?</legend>
+              {etat.motifs
+                .filter((x) => x.geste === "retirer")
+                .map((x) => (
+                  <label key={x.id} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 ${motif === x.id ? "border-ink" : "border-line"}`}>
+                    <input type="radio" name="motif" checked={motif === x.id} onChange={() => setMotif(x.id)} className="size-5 accent-accent" />
+                    <span className="text-[16px]">{x.libelle}</span>
+                  </label>
+                ))}
+            </fieldset>
+            {m ? (
+              <>
+                <label htmlFor="ag-precision" className="text-[14px] font-semibold">
+                  Précision (facultatif)
+                </label>
+                <input id="ag-precision" value={precision} onChange={(e) => setPrecision(e.target.value)} className={INPUT} />
+                {b.avertissements ? <p className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-warn">{b.avertissements.retrait}</p> : null}
+              </>
+            ) : null}
+            <Button onClick={() => { setGeste(null); setMotif(null); }} className="w-full">
+              Garder mon besoin
+            </Button>
+            {m ? (
+              <Button variant="secondary" pending={pending} onClick={() => void agir("retrait", { motif, precision: precision || null }, "Besoin retiré. Ton historique est conservé.")} className="w-full">
+                Confirmer le retrait
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {erreur ? (
+          <p role="alert" className="text-[15px] font-semibold text-danger">
+            {erreur}
           </p>
         ) : null}
       </section>
 
-      {b.actions.modifier || b.actions.retirer ? (
-        <section aria-label="Retirer ou modifier" className={`${CARTE} flex flex-col gap-3 p-4`}>
-          {!ouvert ? (
-            <Button variant="secondary" onClick={() => setOuvert(true)}>
-              Retirer ou modifier
-            </Button>
-          ) : (
-            <>
-              <h2 className="text-[18px] font-extrabold">Retirer ou modifier</h2>
-              <p className="text-[15px] font-semibold">{b.quantite.lisible}</p>
-              <fieldset className="flex flex-col gap-2">
-                <legend className="sr-only">Motif</legend>
-                {etat.motifs
-                  .filter((x) => (x.geste === "modifier" ? b.actions.modifier : b.actions.retirer))
-                  .map((x) => (
-                    <label key={x.id} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 ${motif === x.id ? "border-ink" : "border-line"}`}>
-                      <input type="radio" name="motif" checked={motif === x.id} onChange={() => setMotif(x.id)} className="size-5 accent-accent" />
-                      <span className="text-[16px]">{x.libelle}</span>
-                    </label>
-                  ))}
-              </fieldset>
-              {motif === "quantite" ? (
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="ag-nouvelle-q" className="text-[14px] font-semibold">
-                    Nouvelle quantité ({b.quantite.reference.pluriel})
-                  </label>
-                  <input id="ag-nouvelle-q" inputMode="decimal" value={quantite} onChange={(e) => setQuantite(e.target.value)} className={INPUT} />
-                </div>
-              ) : null}
-              {m?.geste === "retirer" ? (
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="ag-precision" className="text-[14px] font-semibold">
-                    Précision (facultatif)
-                  </label>
-                  <input id="ag-precision" value={precision} onChange={(e) => setPrecision(e.target.value)} className={INPUT} />
-                </div>
-              ) : null}
-              {b.avertissements && m ? <p className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-warn">{m.geste === "retirer" ? b.avertissements.retrait : b.avertissements.modification}</p> : null}
-              {motif === "quantite" ? (
-                <Button pending={pending} disabled={!(q > 0)} onClick={() => void agir("quantite", { quantite: q }, "Quantité mise à jour. Ton besoin reste dans l'achat groupé.")} className="w-full">
-                  Mettre à jour ma quantité
-                </Button>
-              ) : m?.geste === "retirer" ? (
-                <>
-                  <Button onClick={() => { setOuvert(false); setMotif(null); }} className="w-full">
-                    Garder mon besoin
-                  </Button>
-                  <Button variant="secondary" pending={pending} onClick={() => void agir("retrait", { motif, precision: precision || null }, "Besoin retiré. Ton historique est conservé.")} className="w-full">
-                    Confirmer le retrait
-                  </Button>
-                </>
-              ) : null}
-            </>
-          )}
-        </section>
-      ) : null}
+      {b.session ? <OffreDeLaSession b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} onChange={setData} /> : null}
 
-      {erreur ? (
-        <p role="alert" className="text-[15px] font-semibold text-danger">
-          {erreur}
-        </p>
-      ) : null}
-
-      <section id="historique" aria-label="Historique" className="flex flex-col gap-2">
-        <h2 className="text-[16px] font-bold">Historique</h2>
-        <ol className="flex flex-col gap-1 text-[14px]">
-          {b.historique.map((h, i) => (
-            <li key={i} className="flex flex-wrap gap-x-2">
-              <span className="text-muted">{dateLongue(h.le)}</span>
-              <span>{LIBELLES_HISTORIQUE[h.type] ?? h.type}</span>
-              {h.transmis ? <span className="text-muted">· transmis aux négoces concernés</span> : null}
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className={`${CARTE} flex flex-col divide-y divide-line`}>
+        {b.session && (b.session.peutInviter || b.session.invitations.length > 0) ? (
+          <Repli titre="Inviter mes négoces (facultatif)">
+            <InviterNegoces b={b as BesoinV1 & { session: NonNullable<BesoinV1["session"]> }} famille={famille} />
+          </Repli>
+        ) : null}
+        <Repli titre="Comment ça marche ?">
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed">
+            <li>Sans engagement : tu décides à la réception de l&apos;offre.</li>
+            <li>À la clôture, Mobiiz consulte les négoces et n&apos;en retient qu&apos;un seul, celui qui fait la meilleure offre complète.</li>
+            <li>Tu reçois ton offre après la clôture, avec les coordonnées du négoce. Tu commandes directement chez lui.</li>
+            <li>Les autres artisans ne voient jamais ton nom ni ta quantité.</li>
+          </ul>
+        </Repli>
+        <Repli titre="Historique" id="historique">
+          <ol aria-label="Historique" className="flex flex-col gap-1 text-[14px]">
+            {b.historique.map((h, i) => (
+              <li key={i} className="flex flex-wrap gap-x-2">
+                <span className="text-muted">{dateLongue(h.le)}</span>
+                <span>{LIBELLES_HISTORIQUE[h.type] ?? h.type}</span>
+                {h.transmis ? <span className="text-muted">· transmis aux négoces concernés</span> : null}
+              </li>
+            ))}
+          </ol>
+        </Repli>
+      </div>
     </div>
+  );
+}
+
+/** Une rubrique repliée par défaut (« Comment ça marche ? ») ; ouverte d'office quand l'adresse la vise (#historique). */
+function Repli({ titre, id, children }: { titre: string; id?: string; children: React.ReactNode }) {
+  const [ouvert, setOuvert] = useState(() => typeof window !== "undefined" && !!id && window.location.hash === `#${id}`);
+  return (
+    <section id={id} aria-label={titre} className="flex flex-col">
+      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)} className="flex min-h-13 items-center justify-between gap-3 px-4 py-2 text-left text-[16px] font-bold">
+        {titre}
+        <ChevronDown size={20} aria-hidden="true" className={`shrink-0 transition-transform ${ouvert ? "rotate-180" : ""}`} />
+      </button>
+      {ouvert ? <div className="px-4 pb-4">{children}</div> : null}
+    </section>
   );
 }

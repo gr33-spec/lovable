@@ -108,6 +108,24 @@ base du métier, et le négoce donne son conditionnement dans son offre. Ancien 
 | Décors chiffrés sans source : « 3 couronnes de 100 m » (dessin de l'accueil), « couronne de 50 m », « boîte de 100 », « boîtes de 1 000 » (chantier d'exemple) | `landing-illustrations.tsx`, `lib/exemple.ts` | `apps/web/scripts/decors-sans-conditionnement.test.mjs` |
 | Phrase « 10 palettes d'ardoise… » prise pour une quantité dans la conversation | `conversation-ag-v1.ts` | domaine `conversation-ag-v1.test.ts` (« Combien d'ardoises ? ») |
 
+## Écrans du groupé simplifiés (Greg, 5 décembre 2026, captures iPhone)
+
+Règle changée : avant, la fiche d'un besoin empilait un grand titre, la carte du besoin, une carte « Session », une carte
+« L'achat groupé » et « Retirer ou modifier », et l'onglet « Groupés » montrait « Prochaines sessions » puis
+« Regroupements ouverts » (la même liste) ; maintenant, une carte par besoin et la liste des articles du catalogue. Affichage
+seul : ni serveur, ni règle. Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Grand titre « Mon besoin » + nom répété dans la carte | `ag-v1-besoins.tsx` (`BesoinV1Detail`) | e2e `lot-ux-15-novembre.spec.ts` (une région « Mon besoin ») |
+| Carte « Session … · Session ouverte » et sa phrase ; zone et date redites dans « L'achat groupé » | `ag-sessions.tsx` (`SessionDuBesoin`), `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (« L'achat groupé » absent ; une ligne « Session du … · clôture … · N artisan inscrit … ») |
+| « Entreprises vérifiées », « Dernière évolution », « Comprendre les volumes », « Le volume s'affiche à partir de 3 » | `ag-v1-commun.tsx` (`Volumes`), fiche et écran « Rejoindre » | e2e `achats-groupes-v1.spec.ts`, `lot-ux-15-novembre.spec.ts` (aucun de ces textes) |
+| « Retirer ou modifier » (un bouton, puis une liste de motifs mêlant modifier et retirer) | `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (« Modifier la quantité », « Retirer ») |
+| « Inviter mes négoces » toujours déplié, chaque négoce en double | `ag-sessions.tsx` (`InviterNegoces`) | e2e `sessions-groupees.spec.ts` (replié ; deux fiches au même nom = une case ; un négoce d'un autre métier absent) |
+| « Prochaines sessions » et « Regroupements ouverts » (deux listes du même contenu) | `ag-v1-accueil.tsx` (`SessionsDuDepartement`, liste « Achats groupés ouverts ») | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (heading absent) |
+| Filtre « Métier » ; recherche sous 15 articles ; « Secteur : … Pour en changer, change l'adresse de ton entreprise dans Profil. » | `ag-v1-accueil.tsx` | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (combobox et searchbox absents, phrase absente) |
+| `finDans`, `clotureDans`, `ACHATS_VISIBLES` (« Voir les N autres regroupements ») | `ag-v1-accueil.tsx` | plus aucun appel (vérification de types) |
+
 ## Règle permanente (COORDINATION.md)
 
 À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,
