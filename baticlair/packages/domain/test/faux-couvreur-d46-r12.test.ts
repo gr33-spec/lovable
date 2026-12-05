@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { referentialFor, SUGGESTIONS_DITES, SUGGESTIONS_KEY, type EngineAnswer } from "../src/index.js";
 import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-chantier/fiche-de-chantier.js";
-import { executerOutil, nouveauTour, reponseConforme, type TourDuCerveau } from "../src/cerveau/cerveau.js";
+import { executerOutil, nouveauTour, reponseConforme, explicationDuCode, type TourDuCerveau } from "../src/cerveau/cerveau.js";
 import { vueDeLaFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
 
 /**
@@ -108,6 +108,17 @@ describe("faux couvreur D46, passage 12", () => {
       expect(r, r).not.toMatch(/changes? aussi/);
     }
     expect(p.questions.length, JSON.stringify(p.questions.map((q) => q.question?.key))).toBe(0);
+  });
+
+  it("D46-r22 : une explication dit ce que donne chaque terme, le total, l'arrondi à la boîte, et « Oui » à une question fermée", { timeout: 60000 }, () => {
+    const reponses = { "param:qualite_ardoise": { value: "1", unit: "u" }, "param:perimetre_cheminee": { value: "4", unit: "m" }, "param:developpe": { value: "330", unit: "mm" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } } as Record<string, EngineAnswer>;
+    const p = calc(nouveauTour(devis(reponses)).fiche).purchase;
+    const ardoises = explicationDuCode(p, "Pourquoi autant d'ardoises ? C'est bien calculé en 30x22 ?")!.replace(/[\u00a0\u202f]/g, " ");
+    expect(ardoises, ardoises).toMatch(/^Oui, c'est bien en 30×22\. /);
+    for (const morceau of ["Surface 200 m² × ", " au m² = ", " ; Faîtage 17 m, 1 rang = ", "Perte 5 % = ", ". Total : 9 909 pièces."]) expect(ardoises, ardoises).toContain(morceau);
+    const crochets = explicationDuCode(p, "Pourquoi autant de crochets d'ardoise, 16 boîtes et 3 boîtes en plus ?")!.replace(/[\u00a0\u202f]/g, " ");
+    expect(crochets, crochets).toMatch(/à agrafe.*Total : [0-9 ]+ pièces, soit 16 boîtes de 500 \(arrondi à la boîte entière\)/);
+    expect(crochets, crochets).toMatch(/à pointe.*au droit des chevrons/);
   });
 
   it("D46-r19 : « enlève les crochets à pointe » : Mobiiz ne reconseille pas ce que l'artisan vient de retirer", { timeout: 60000 }, () => {

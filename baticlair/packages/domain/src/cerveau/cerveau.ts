@@ -781,15 +781,41 @@ export function explicationDuCode(purchase: PurchaseView, phrase: string): strin
   // « Ok pour le 32x22. Et les faîtières ? » ne désigne pas les ardoises (faux couvreur D46-r10).
   const article = articleNomme(purchase, phrase, true, 2);
   if (!article) return null;
-  // Faux couvreur G2-r17 (5 décembre 2026, juge : « Le calcul : Gouttière 12 ml ; 12 ml ÷ 4 m… », sec et redit) : un poste qui
-  // ne fait que redire la mesure (« Gouttière 12 ml ») tombe quand un autre poste la reprend ; « ml » se dit « m », comme au comptoir.
-  const tous = (article.postes ?? []).filter((x) => x.texte);
-  const utiles = tous.length > 1 ? tous.filter((x) => !(x.cle && tous.some((y) => y !== x && y.texte.includes(x.valeur)))) : tous;
   const enMetres = (t: string) => t.replace(/(\d)\s*ml\b/g, "$1 m");
-  const postes = utiles.map((x) => enMetres(x.texte));
   const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-  const calcul = postes.length ? ` ${majuscule(postes.join(" ; ").replace(/[.\s]+$/, ""))}.` : article.approx ? ` ${majuscule(enMetres(article.approx).replace(/[.\s]+$/, ""))}.` : "";
-  return `${article.label} : ${article.quantity}.${calcul}`;
+  const milliers = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  // Faux couvreur D46-r22 (juge : « Surface 200 m² × 42,09 au m² ; Faîtage 17 m, 1 rang… » sans les pièces de chaque terme,
+  // l'artisan refait le calcul) : chaque poste dit ce qu'il donne (« = 8 418 pièces »), puis le total et le conditionnement.
+  const expliquer = (a: typeof article) => {
+    // Faux couvreur G2-r17 (juge : « Le calcul : Gouttière 12 ml ; 12 ml ÷ 4 m… », sec et redit) : un poste qui ne fait que
+    // redire la mesure (« Gouttière 12 ml ») tombe quand un autre poste la reprend ; « ml » se dit « m », comme au comptoir.
+    const tous = (a.postes ?? []).filter((x) => x.texte);
+    const utiles = tous.length > 1 ? tous.filter((x) => !(x.cle && tous.some((y) => y !== x && y.texte.includes(x.valeur)))) : tous;
+    const piece = /^\d[\d\s\u00a0\u202f]*pi[eè]ces?$/.test(a.quantity ?? "") || !!a.approx;
+    const postes = utiles.map((x) => {
+      const n = Math.round(Number(x.valeur));
+      const ditDeja = new RegExp(`(?<![\\d,])${n}(?![\\d,])`).test(x.texte.replace(/[\s\u00a0\u202f](?=\d{3}\b)/g, ""));
+      // Un seul poste qui donne la quantité de la ligne : le « = 1 163 » redirait le total.
+      const egal = x.unite === "u" && piece && Number.isFinite(n) && n > 0 && !ditDeja && utiles.length > 1 ? ` = ${milliers(n)}` : "";
+      return `${enMetres(x.texte)}${egal}`;
+    });
+    // « 16 boîtes de 500 » : le nombre exact d'abord, puis l'arrondi à la boîte (« 7 928 pièces, soit 16 boîtes de 500 »).
+    const total = a.approx && a.quantity && a.approx !== a.quantity ? `${enMetres(a.approx)}, soit ${a.quantity} (arrondi à la boîte entière)` : a.quantity;
+    const calcul = postes.length ? ` ${majuscule(postes.join(" ; ").replace(/[.\s]+$/, ""))}${postes.length > 1 || a.approx ? `. Total : ${total}` : ""}.` : a.approx ? ` ${majuscule(enMetres(a.approx).replace(/[.\s]+$/, ""))}.` : "";
+    return `${a.label} : ${a.quantity}.${calcul}`;
+  };
+  // « Pourquoi autant de crochets, 15 boîtes et 3 boîtes en plus ? » : les lignes du même article (à agrafe, à pointe) se disent
+  // ensemble.
+  const tete = (l: string) => normalizeText(l).split(/\s+/).slice(0, 2).join(" ");
+  const freres = purchase.toBuy.filter((b) => b !== article && b.quantity && tete(b.label) === tete(article.label) && (b.postes ?? []).length > 0);
+  const p = normalizeText(phrase);
+  // « C'est bien calculé en 32x22 ? » : une question fermée a son « Oui » (le calcul vient du code et des règles écrites).
+  const fermee = /\b(c ?est bien|bien calcul|c ?est juste|c ?est bon|est ce que)\b/.test(p.replace(/['’]/g, " "));
+  const dimDite = phrase.match(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/)?.[0];
+  const dimLigne = article.label.match(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?/)?.[0];
+  const memeDim = dimDite && dimLigne && dimDite.replace(/\s|×/g, "x").toLowerCase() === dimLigne.replace(/\s|×/g, "x").toLowerCase();
+  const oui = fermee && (!dimDite || memeDim) ? (memeDim ? `Oui, c'est bien en ${dimLigne}. ` : "Oui. ") : "";
+  return `${oui}${[article, ...freres].map(expliquer).join(" ")}`;
 }
 
 export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string {
