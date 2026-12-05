@@ -246,7 +246,7 @@ describe("faux couvreur G2, passage 8", () => {
     const e2 = calc(coche);
     const textes = e2.purchase.questions.flatMap((q) => (q.question ? [q.question.text] : []));
     expect(textes, JSON.stringify(textes)).toContain("Tes pans finissent comment, de chaque côté ?");
-    const fin = { ...coche, donnees: { ...coche.donnees, "param:nb_rives_jd": { value: "2", unit: "u" }, "param:developpe_rive_jd": { value: "330", unit: "mm" } } } as FicheDeChantier;
+    const fin = { ...coche, donnees: { ...coche.donnees, "param:nb_rives_jd": { value: "2", unit: "u" } } } as FicheDeChantier;
     const p = calc(fin).purchase;
     const ligne = (re: RegExp) => p.toBuy.find((b) => re.test(b.label));
     expect(ligne(/rive/i)?.quantity, JSON.stringify(p.toBuy.map((b) => [b.label, b.quantity]))).toBe("13 longueurs de 2 m"); // 2 pans × 2 rives × 6 m = 24 m ÷ 1,95 m

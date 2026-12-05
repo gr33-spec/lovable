@@ -535,20 +535,6 @@ const RIVES_JOINT_DEBOUT_PARAM: ParamDef = {
   ],
 };
 /** Le développé de la bande de rive du joint debout : ni VMZINC ni RHEINZINK ne le chiffrent, il se demande (§36.4 : 250 à 400). */
-const DEVELOPPE_RIVE_JD_PARAM: ParamDef = {
-  key: "developpe_rive_jd",
-  label: "Développé de la bande de rive",
-  unit: "mm",
-  kind: "site_data",
-  question: "Ta bande de rive fait quel développé ?",
-  textLabels: ["developpe de la rive", "dev de la rive"],
-  withinChoices: true,
-  choices: [
-    { label: "250 mm", value: "250" },
-    { label: "330 mm", value: "330" },
-    { label: "400 mm", value: "400" },
-  ],
-};
 const RIVES_TASSEAUX_PARAM: ParamDef = {
   key: "nb_rives_tasseau",
   label: "Rives sur tasseau",
@@ -1703,7 +1689,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.05-98",
+  version: "roofing-2026.12.05-99",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -4666,7 +4652,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // G1 (4 décembre 2026) : « deux pans, un seul faîtage ». La surface couvre tous les pans ; le faîtage, lui, ne court
         // qu'une fois. Jamais demandé : un seul pan tant que l'artisan ne dit pas « deux pans » (comme avant).
         { ...PANS_BAC_PARAM, question: "Toit à un pan ou à deux pans ?", neverAsk: true, default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "un pan tant que l'artisan ne dit pas deux pans" } },
-        RIVES_JOINT_DEBOUT_PARAM, DEVELOPPE_RIVE_JD_PARAM,
+        RIVES_JOINT_DEBOUT_PARAM,
       ],
       slots: [
         { key: "couverture", family: "standing_seam", label: "Couverture zinc joint debout", measureOnly: true },
@@ -4877,15 +4863,17 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           slot: "egout",
           // Règle du comptoir (§47.8) : « on les ajoute ? » n'est pas une question de vendeur. Proposé dans
           // « On ajoute ? » (§45.8), sauf si le devis cite déjà l'égout.
-          formula: "arrondi_sup(largeur_pan * regle.marge_zinc_lineaire / regle.longueur_bande_2m)",
+          // Faux couvreur G1-r14 (5 décembre 2026) : longueurs de 2 m recouvertes de 5 cm (VMZINC G3), comme les rives ;
+          // avant, ml × 1,05 puis ÷ 2.
+          formula: "arrondi_sup(largeur_pan / (regle.longueur_bande_2m - regle.recouvrement_bandes))",
           unit: "u",
           core: false,
           offer: { unlessQuoteSays: ["egout"] },
           designation: "Bandes d'égout {aspect_zinc} {epaisseur_zinc} mm, dév. 33 cm",
-          exclusions: "Égout sur toute la largeur du pan, ml × 1,05 ; longueurs de 2 m, ml ÷ 2 arrondi sup. (§1).",
+          exclusions: "Égout sur toute la largeur du pan ; longueurs de 2 m recouvertes de 5 cm, arrondi au-dessus (VMZINC G3).",
           precision: "{largeur_pan|ml} d'égout à couvrir",
-          source: F,
-          verification: FOUNDER_DOC,
+          source: "vmzinc-g3-pose",
+          verification: { status: "verified", verifiedAt: "2026-12-05", verifiedBy: "BatiClair (VMZINC G3, p. 4-5 : recouvrement de 50 mm entre deux bandes)" },
           version: 1,
         },
         {
@@ -4896,9 +4884,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: false,
           offer: { unlessQuoteSays: ["faitage"] },
           designation: "Faîtage {aspect_zinc} {epaisseur_zinc} mm, bande dév. 33 cm",
-          formula: "largeur_pan / nb_pans * regle.marge_zinc_lineaire",
+          // Faux couvreur G1-r14 : 17 m de faîtage → 9 longueurs de 2 m. Les 5 % de recouvrement des bandes façonnées sont
+          // la marge de la famille (règle du fondateur : « faîtage + 5 % ») ; avant, ils étaient comptés deux fois (10 longueurs).
+          formula: "largeur_pan / nb_pans",
           unit: "ml",
-          exclusions: "Un seul faîtage, de la largeur d'un pan : deux pans qui se rejoignent n'en font qu'un.",
+          exclusions: "Un seul faîtage, de la largeur d'un pan : deux pans qui se rejoignent n'en font qu'un ; + 5 % pour les recouvrements.",
           precision: "{longueur_faitage_jd|ml} de faîtage à couvrir",
           source: F,
           verification: FOUNDER_DOC,
@@ -4913,7 +4903,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: "arrondi_sup(nb_pans * nb_rives_jd * longueur_rampant / (regle.longueur_bande_2m - regle.recouvrement_bandes))",
           unit: "u",
           when: "si(nb_rives_jd > 0, 1, 0)",
-          designation: "Bandes de rive {aspect_zinc} {epaisseur_zinc} mm, dév. {developpe_rive_jd|cm}",
+          // Développé 33 cm, comme l'égout et le faîtage (haut de la fourchette du §7, « dév. 25 à 33 cm »).
+          designation: "Bandes de rive {aspect_zinc} {epaisseur_zinc} mm, dév. 33 cm",
           precisionRequires: ["aspect_zinc", "epaisseur_zinc"],
           precision: "{nb_pans} pan(s) × {nb_rives_jd} rive(s) × {longueur_rampant|m}, longueurs de 2 m recouvertes de 5 cm",
           exclusions: "Une bande de rive par rive, au rampant ; contre un mur, le bac se relève, sans bande de rive (RHEINZINK § 3.4.2).",

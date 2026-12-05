@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.05-98",
+  "version": "roofing-2026.12.05-99",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -19385,32 +19385,6 @@
               "value": "0"
             }
           ]
-        },
-        {
-          "key": "developpe_rive_jd",
-          "label": "Développé de la bande de rive",
-          "unit": "mm",
-          "kind": "site_data",
-          "question": "Ta bande de rive fait quel développé ?",
-          "textLabels": [
-            "developpe de la rive",
-            "dev de la rive"
-          ],
-          "withinChoices": true,
-          "choices": [
-            {
-              "label": "250 mm",
-              "value": "250"
-            },
-            {
-              "label": "330 mm",
-              "value": "330"
-            },
-            {
-              "label": "400 mm",
-              "value": "400"
-            }
-          ]
         }
       ],
       "slots": [
@@ -20308,7 +20282,7 @@
         {
           "id": "egout-joint-debout",
           "slot": "egout",
-          "formula": "arrondi_sup(largeur_pan * regle.marge_zinc_lineaire / regle.longueur_bande_2m)",
+          "formula": "arrondi_sup(largeur_pan / (regle.longueur_bande_2m - regle.recouvrement_bandes))",
           "unit": "u",
           "core": false,
           "offer": {
@@ -20317,14 +20291,13 @@
             ]
           },
           "designation": "Bandes d'égout {aspect_zinc} {epaisseur_zinc} mm, dév. 33 cm",
-          "exclusions": "Égout sur toute la largeur du pan, ml × 1,05 ; longueurs de 2 m, ml ÷ 2 arrondi sup. (§1).",
+          "exclusions": "Égout sur toute la largeur du pan ; longueurs de 2 m recouvertes de 5 cm, arrondi au-dessus (VMZINC G3).",
           "precision": "{largeur_pan|ml} d'égout à couvrir",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "vmzinc-g3-pose",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-12-05",
+            "verifiedBy": "BatiClair (VMZINC G3, p. 4-5 : recouvrement de 50 mm entre deux bandes)"
           },
           "version": 1
         },
@@ -20338,9 +20311,9 @@
             ]
           },
           "designation": "Faîtage {aspect_zinc} {epaisseur_zinc} mm, bande dév. 33 cm",
-          "formula": "largeur_pan / nb_pans * regle.marge_zinc_lineaire",
+          "formula": "largeur_pan / nb_pans",
           "unit": "ml",
-          "exclusions": "Un seul faîtage, de la largeur d'un pan : deux pans qui se rejoignent n'en font qu'un.",
+          "exclusions": "Un seul faîtage, de la largeur d'un pan : deux pans qui se rejoignent n'en font qu'un ; + 5 % pour les recouvrements.",
           "precision": "{longueur_faitage_jd|ml} de faîtage à couvrir",
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {
@@ -20358,7 +20331,7 @@
           "formula": "arrondi_sup(nb_pans * nb_rives_jd * longueur_rampant / (regle.longueur_bande_2m - regle.recouvrement_bandes))",
           "unit": "u",
           "when": "si(nb_rives_jd > 0, 1, 0)",
-          "designation": "Bandes de rive {aspect_zinc} {epaisseur_zinc} mm, dév. {developpe_rive_jd|cm}",
+          "designation": "Bandes de rive {aspect_zinc} {epaisseur_zinc} mm, dév. 33 cm",
           "precisionRequires": [
             "aspect_zinc",
             "epaisseur_zinc"
