@@ -147,7 +147,7 @@ switch (commande) {
     const id = lire("id");
     const [question, valeur] = reste;
     const { json: v } = await appel("GET", `/v1/quantitatifs/${id}?ecran=1`);
-    const q = (v.questions ?? []).find((x) => x.id === question);
+    const q = (v.questions ?? []).find((x) => x.id === question) ?? (v.livraison?.id === question ? v.livraison : undefined);
     const val = valeur === "null" ? null : valeur;
     etape({ type: "toucher", question, valeur: val });
     const r = await appel("POST", `/v1/quantitatifs/${id}/reponses?ecran=1`, { reponses: [{ question, valeur: val, ...(q?.unite && val !== null && /^\d/.test(val) ? { unite: q.unite } : {}) }] });

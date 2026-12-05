@@ -102,9 +102,9 @@ describe("faux couvreur D46, passage 12", () => {
     const p = calc(t.fiche).purchase;
     const r = reponseConforme("Compris.", t, p, "mes ardoises c'est du 32x22 finalement", avant);
     if (p.questions.length === 0) {
-      expect(r, r).toMatch(/30×22, [\d\s ]+pièces → 32×22, [\d\s ]+pièces \(le format change le nombre au m²\)/);
+      expect(r, r).toMatch(/Ardoises : [\d\s  ]+pièces au lieu de [\d\s  ]+\./);
       // D46-r19 : les lignes qui suivent le format se disent court, avec avant → après.
-      expect(r, r).toMatch(/crochets suivent, recalculés de la même façon/);
+      expect(r, r).toMatch(/[Cc]rochets suivent\./);
       expect(r, r).not.toMatch(/changes? aussi/);
     }
     expect(p.questions.length, JSON.stringify(p.questions.map((q) => q.question?.key))).toBe(0);
