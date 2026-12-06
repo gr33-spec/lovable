@@ -3079,6 +3079,9 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   await page.getByRole("button", { name: "Ouvrir l'espace admin" }).click();
   // Greg, 14 novembre 2026 : le menu ouvre le NOUVEL accueil (six cartes) ; l'ancien tableau de bord est à un clic.
   await expect(page.getByRole("list", { name: "Chiffres clés" }).getByRole("listitem")).toHaveCount(6);
+  // La carte « Santé » (Greg, 6 décembre 2026) : l'état de la sauvegarde de nuit, lu du serveur.
+  const sante = page.getByRole("region", { name: "Santé : sauvegarde de nuit" });
+  await expect(sante.getByText(/^(Pas encore branchée|Dernière nuit)/)).toBeVisible();
   await page.getByRole("link", { name: "Tableau de bord détaillé" }).click();
   await expect(page).toHaveURL(/\/admin\/pilotage$/);
   const bref = page.getByRole("region", { name: "En bref" });

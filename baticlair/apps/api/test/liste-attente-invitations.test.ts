@@ -265,3 +265,27 @@ describe("chantier 05 : les invitations", { timeout: 120_000 }, () => {
     expect(ctx.emails.sent.filter((m) => !m.compte && m.to !== "greg@example.fr")).toHaveLength(0);
   });
 });
+
+describe("LISTE D'ATTENTE, DURÉE DE CONSERVATION (Greg, 6 décembre 2026, ligne 24 du registre)", () => {
+  it("une inscription vit jusqu'à l'e-mail d'ouverture, puis 12 mois ; une désinscription 12 mois ; une inscription qui attend reste", async () => {
+    const { purgerSelonLeRegistre } = await import("../src/modules/privacy/index.js");
+    const maintenant = new Date("2027-12-06T03:00:00Z");
+    const il = (mois: number) => new Date(Date.UTC(2027, 11 - mois, 6));
+    const base = { metier: "drywall", departement: "22", consentementLe: il(20), consentementVersion: "test" };
+    await ctx.prisma.listeAttenteMetier.createMany({
+      data: [
+        { ...base, email: "attend@example.fr" },
+        { ...base, email: "prevenu-recent@example.fr", prevenuLe: il(11) },
+        { ...base, email: "prevenu-ancien@example.fr", prevenuLe: il(13) },
+        { ...base, email: "desinscrit-recent@example.fr", desinscritLe: il(11) },
+        { ...base, email: "desinscrit-ancien@example.fr", desinscritLe: il(13) },
+      ],
+    });
+    const bilan = await purgerSelonLeRegistre(ctx.prisma, maintenant);
+    expect(bilan.listeAttente).toBe(2);
+    const restent = (await ctx.prisma.listeAttenteMetier.findMany({ select: { email: true } })).map((x) => x.email).sort();
+    expect(restent).toEqual(["attend@example.fr", "desinscrit-recent@example.fr", "prevenu-recent@example.fr"]);
+    // Rejouée, elle n'efface rien de plus.
+    expect((await purgerSelonLeRegistre(ctx.prisma, maintenant)).listeAttente).toBe(0);
+  });
+});

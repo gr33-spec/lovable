@@ -81,6 +81,15 @@ async function sansDefilementHorizontal(page: Page, quoi: string) {
   expect(deborde, quoi).toBeLessThanOrEqual(1);
 }
 
+/** Les mentions légales du site (pied de page, dans chaque modèle) : l'éditeur, l'hébergeur, renvoi aux mentions de Mobiiz. */
+async function mentionsLegales(v: Page) {
+  const mentions = v.locator("footer details").filter({ has: v.locator("summary", { hasText: "Mentions légales" }) });
+  await expect(mentions.locator("summary")).toBeVisible();
+  await expect(mentions).toContainText("Page éditée par");
+  await expect(mentions).toContainText("Hébergement : Mobiiz");
+  await expect(mentions).toContainText("Responsable de la publication");
+}
+
 test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages) → Original → Héritage → Horizon sans rien perdre ; rien n'est en ligne avant « Publier »", async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const telephone = info.project.name === "telephone";
@@ -111,6 +120,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   const v = await visiteur(browser, page, telephone);
   await v.goto(`/e/${adresse}`);
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
+  await mentionsLegales(v);
   const texteHorizon = await v.locator("main").innerText();
   // Finitions du 28 novembre 2026, communes à tous les modèles. « Enregistrer le contact » : une fiche .vcf faite dans le
   // navigateur, avec le nom, le métier, le téléphone et le lien de la page, jamais l'e-mail.
@@ -150,6 +160,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await expect(apercu(page).locator("[data-modele=atelier]")).toHaveCount(1);
   await v.reload();
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
+  await mentionsLegales(v);
   // « Publier » met le nouveau modèle en ligne.
   // Sur téléphone, la publication se fait dans l’éditeur direct.
   await revenirALEntree(page);
@@ -163,6 +174,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
   await expect(v.locator("[data-modele=atelier]")).toBeVisible();
+  await mentionsLegales(v);
   // Mêmes données : chaque texte de l'artisan est là.
   for (const t of ["Ardoise, zinc et tuile autour de Lannion", "Du lundi au vendredi", "02 96 11 22 33", "Assurance décennale", "Couvreur depuis 15 ans"]) await expect(v.locator("main").getByText(t, { exact: false }).first()).toBeVisible();
   await expect(v.locator(".pe-btn-appel").first()).toHaveCSS("background-color", "rgb(247, 147, 30)");
@@ -186,6 +198,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
   await expect(v.locator("[data-modele=heritage]")).toBeVisible();
+  await mentionsLegales(v);
   for (const t of ["Ardoise, zinc et tuile autour de Lannion", "Du lundi au vendredi", "02 96 11 22 33", "Assurance décennale", "Couvreur depuis 15 ans"]) await expect(v.locator("main").getByText(t, { exact: false }).first()).toBeVisible();
   await expect(v.locator("main .pe-btn-appel").first()).toHaveCSS("border-radius", "2px");
   await expect(v.locator("main .pe-btn-appel").first()).toHaveCSS("background-color", "rgb(247, 147, 30)");
@@ -207,6 +220,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   if (info.project.name === "telephone") await page.getByRole("dialog", { name: "Édition du site" }).getByRole("button", { name: "Retour" }).click();
   await v.reload();
   await expect(v.locator("[data-modele=horizon]")).toBeVisible();
+  await mentionsLegales(v);
   expect(await v.locator("main").innerText()).toBe(texteHorizon);
   await v.context().close();
 });
