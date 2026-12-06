@@ -15,12 +15,13 @@ describe("style du message de Mobiiz", () => {
   });
 
   it("une surface pas encore sûre ne s'annonce pas tant qu'une question attend", () => {
-    const r = styleDuMessage("Compris : 17 m de large, rampants de 6 m, soit 204 m². Ton toit a combien de pans ?", tour(), avecQuestion, "17 m de large et 6 m de rampant");
+    const r = styleDuMessage("Compris : 17 m de large, rampants de 6 m, soit 204 m². Ton toit a combien de pans ?", tour({ question: { question: "Ton toit a combien de pans ?", boutons: ["1", "2"] } as never }), avecQuestion, "17 m de large et 6 m de rampant");
     expect(r).not.toMatch(/204/);
     expect(r).toBe("Compris : 17 m de large, rampants de 6 m. Ton toit a combien de pans ?");
   });
 
-  it("la surface dite par l'artisan, ou sûre (aucune question), reste", () => {
+  it("la surface dite par l'artisan, ou sûre (aucune question de Mobiiz), reste", () => {
+    expect(styleDuMessage("Compris : deux pans, soit 204 m². Tu façonnes tes bacs ?", tour(), avecQuestion, "6 m, deux pans")).toMatch(/204 m²/);
     expect(styleDuMessage("Compris : ardoise, 54 m². Agrafe ou pointe ?", tour(), avecQuestion, "54 m² d'ardoise")).toMatch(/54 m²/);
     expect(styleDuMessage("Compris : deux pans, soit 204 m². Ta liste est prête.", tour(), sansQuestion, "deux pans")).toMatch(/204 m²/);
   });

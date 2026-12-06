@@ -523,8 +523,9 @@ export function styleDuMessage(texte: string, tour: TourDuCerveau, purchase: Pur
       morceaux[iCompris] = `${morceaux[iCompris]!.replace(/[.!]$/, "")}, ${suite.join(", ")}.`;
     }
   }
-  // 2) Une surface pas encore sûre ne s'annonce pas.
-  const attend = !!tour.question || (purchase?.questions.length ?? 0) > 0;
+  // 2) Une surface pas encore sûre ne s'annonce pas : tant que la question de Mobiiz attend (une mesure qui manque).
+  // Une question du calcul qui reste (le façonnage) ne change pas la surface : elle s'annonce.
+  const attend = !!tour.question;
   if (attend && !tour.explique) {
     const dites = new Set([...normalizeText(phrase).replace(/(?<=\d)[\s ](?=\d{3}\b)/g, "").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(",", ".")));
     const surface = /,?\s*(?:(?:soit|pour|donc|sur)\s+)?(?:(?:une|la) surface (?:de|d'environ)\s+)?(?:environ\s+|≈\s*)?(\d[\d\s  ]*(?:[.,]\d+)?)\s*(?:m²|m2|mètres carrés)(?![\p{L}\d])(?:\s+(?:de toiture|de toit|au total|en tout))?/giu;
