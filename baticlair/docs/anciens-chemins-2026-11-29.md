@@ -203,3 +203,16 @@ l'ancien n'est plus accessible.
 | Sous la ligne fermée : précision, « Calculé » / « Dit par toi », « Réunit », hypothèse d'une ligne verte, « Voir le calcul » et sa bulle, le « − / + » | `supply-list.tsx` (`DetailDuCalcul`, `BULLE_CALCUL`, stepper de la ligne fermée supprimés) | e2e « la ligne compacte » (0 « Voir le calcul », 0 « Calculé », 0 « − / + » sur la ligne fermée) |
 | Tout le carnet coché d'office dans « Envoyer une partie », panneau des négoces toujours déplié | `selection-send.tsx` | e2e « Envoyer une partie (test réel de Greg…) » |
 | Le bouton « Annuler » seul du parcours en 7 étapes (confondu avec un retour), et « Étape N sur 7 » en texte seul | `parcours-vitrine.tsx` | libellés « Annuler l'essai de couleur » / « Revenir au modèle d'avant » ; e2e « PARCOURS EN 7 ÉTAPES » (0 bouton « Annuler » seul) |
+
+## Finitions du quantitatif (6 décembre 2026, iPhone de Greg)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Une bulle « …, comme d'habitude » par habitude, mêlée aux questions | `journey.tsx` (messages de départ) | carte « Mes habitudes » ; e2e « les habitudes sur UNE carte » (0 « comme d'habitude ») |
+| La question d'une habitude reposée après « comme d'habitude » (crochets 9 cm, puis 11 cm) | `lecture.ts` (`choixAPoser` ignorait les habitudes) | domaine `habitude-jamais-redemandee`, banc conversationnel « une habitude n'est jamais redemandée » (échoue sans la correction) |
+| Les phrases longues des questions (« Dernière chose : ton chantier est dans quelle commune… ») | `questions-simples.ts` (`questionCourte`) | domaine `questions-courtes` |
+| « Je ne sais pas » à la commune du chantier | `journey.tsx` | bouton absent pour le groupe « Livraison » |
+| « Assistant Mobiiz » dans l'en-tête de la discussion (coupé en « Assist… ») | `chat-mobiiz.tsx` (`EnTeteChat`) | titre « Mobiiz » seul |
+| Bouton jaune « Modifier avec Mobiiz » au-dessus de la barre d'envoi, et le « + » du menu sur la liste d'un chantier | `assistant-mobiiz.tsx` (`BoutonModifierAvecMobiiz` supprimé), `app-nav.tsx` | une seule barre d'action (`data-barre-envoi`) ; « + » caché sur `/chantiers/<id>` |
+| Bandeau « Quantités à vérifier » collé en haut, par-dessus la liste | `supply-list.tsx` | plus de `sticky` : simple bandeau en tête de liste |
+| Spinner puis saut entre la validation d'un devis et « Je lis ton devis » | `nouveau-quantitatif.tsx`, `chantiers/[id]/page.tsx`, `project-takeoff.tsx`, `project-documents.tsx` | `AnalysisScreen` dès le toucher, puis tout au long du chargement (`?lecture=1`) |

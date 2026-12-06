@@ -13,6 +13,7 @@ import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from 
 import type { ApiError, Takeoff } from "@/lib/api";
 import { NOM_APP } from "@/lib/nom";
 import { origineDeLaLigne } from "@/lib/origine-ligne";
+import { PREFIXE_QUANTITATIF_EN_COURS, type DonneesQuantitatifEnCours } from "@/components/carte-quantitatif-en-cours";
 
 /*
  * §50 « Ce que voit l'artisan » (fondateur, 2026-10-09) : TROIS ÉCRANS, rien d'autre.
@@ -148,6 +149,15 @@ function DiscussionEnCours({ region, phrase, etape, detail, children }: { region
       </div>
     </section>
   );
+}
+
+/**
+ * UNE SEULE TRANSITION DOUCE (Greg, 6 décembre 2026, iPhone : « un ou deux à-coups entre la validation d'un devis et l'écran
+ * d'analyse »). Un devis validé ouvre « Je lis ton devis » tout de suite, et l'adresse de la demande porte `lecture=1` : tant
+ * que la page charge (le chantier, ses documents, sa lecture), c'est ce même écran qui reste, jamais un squelette ni une roue.
+ */
+export function lectureAnnoncee(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("lecture") === "1";
 }
 
 /** Au-delà, « Je lis ton devis » devient « Gros devis, j'y suis encore… » (décision du fondateur, 2026-10-13). */
@@ -499,6 +509,8 @@ export function counterQuestions(takeoff: Takeoff): CounterQuestion[] {
         numeric: q.kind === "param" && q.options.length === 0,
         // L'apprentissage validé (Greg, 30 novembre 2026) : la réponse validée par l'admin, marquée « le plus courant ».
         usual: takeoff.courants?.[d.key] ?? null,
+        // Le nom de la donnée (« Taille des crochets »), pour une question courte (Greg, 6 décembre 2026).
+        ...(engine && d.title && !d.title.includes(":") && d.title.trim().split(/\s+/).length <= 5 ? { nom: d.title } : {}),
         ...(q.autre ? { free: "text" as const, autre: q.autre } : freeOf(q.key, q.kind, q.unit, q.options, q.named) ? { free: freeOf(q.key, q.kind, q.unit, q.options, q.named)! } : {}),
         group: q.key === CONSUMABLES_KEY ? CONSUMABLES_GROUP : groupOf({ key: q.key, lineIds: d.lineIds }),
       };
@@ -521,7 +533,7 @@ export function counterQuestions(takeoff: Takeoff): CounterQuestion[] {
       const usual = a.choices.find((c) => plain(c.label) === said || plain(c.value) === said || plain(c.label).startsWith(said) || plain(c.label).startsWith(`${said} `))?.value ?? null;
       const unit = a.key.startsWith("param:") ? a.unit : null;
       const free = freeOf(a.key, null, unit, a.choices, a.named);
-      return { key: a.key, kind: "assumption", text: `${a.label} ?`, options: a.choices, unit, about: null, hint: a.note, numeric: false, usual, group: groupOf({ key: a.key, lineIds: [] }), ...(free ? { free } : {}) };
+      return { key: a.key, kind: "assumption", text: `${a.label} ?`, nom: a.label, options: a.choices, unit, about: null, hint: a.note, numeric: false, usual, group: groupOf({ key: a.key, lineIds: [] }), ...(free ? { free } : {}) };
     });
   // §48.2 : en dépose / repose, ce qui sert de support est peut-être déjà sur place.
   const rework = takeoff.lines.some((l) => REWORK.test(l.designation));
@@ -657,7 +669,40 @@ function ceQuiReste(restantes: readonly { group: string }[]): string {
   return `Il me manque ${n > 1 ? `${n} infos` : "une info"}${pour}, ensuite ta liste.`;
 }
 
-type MessageQuestions = { de: "mobiiz" | "moi"; texte: string; /** Les boutons d'un doute de la fiche chantier, sous ce message. */ boutons?: string[]; cle?: string; /** Un message libre (écrit ou dicté) : son repère et les questions qu'il a réglées, pour le rouvrir d'un toucher. */ id?: string; cles?: string[] };
+/** Une réponse d'un toucher (une question, une valeur) : elle se range avec ses voisines dans une seule bulle. */
+const estReponseSimple = (m: { de: string; cle?: string; id?: string; carte?: unknown }) => m.de === "moi" && Boolean(m.cle) && !m.id && !m.carte;
+
+/** Les réponses simples à la suite, à partir de la i-ème. */
+function suiteDeReponses<M extends { de: string; cle?: string; id?: string }>(messages: readonly M[], i: number): { m: M; i: number }[] {
+  const out: { m: M; i: number }[] = [];
+  for (let j = i; j < messages.length && estReponseSimple(messages[j]!); j++) out.push({ m: messages[j]!, i: j });
+  return out;
+}
+
+/** « Agrafe · zinc havraise · 11 cm · 50 cm » : une bulle, chaque morceau se rouvre d'un toucher. */
+function BulleDeReponses({ reponses, onReprendre }: { reponses: { texte: string; cle: string; ouvrable: boolean }[]; onReprendre: (cle: string) => void }) {
+  return (
+    <p className="max-w-[82%] self-end rounded-[22px] rounded-br-md px-4 py-2.5 text-left text-[16px] leading-snug whitespace-pre-line text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
+      {reponses.map((r, k) => (
+        <span key={`${r.cle}:${k}`}>
+          {k > 0 ? <span aria-hidden="true"> · </span> : null}
+          {r.ouvrable ? (
+            <button type="button" onClick={() => onReprendre(r.cle)} aria-label={`Modifier ma réponse : ${r.texte}`} className="pressable inline text-left">
+              {r.texte}
+            </button>
+          ) : (
+            r.texte
+          )}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** Ce que garde le brouillon d'une discussion de questions. */
+type BrouillonQuestions = DonneesQuantitatifEnCours & { messages: MessageQuestions[]; given: Record<string, Given>; retired: string[]; habitudesOk: boolean };
+
+type MessageQuestions = { de: "mobiiz" | "moi"; texte: string; /** La carte des habitudes validée : ses lignes, chacune se rouvre d'un toucher. */ carte?: { cle: string; texte: string }[]; /** Les boutons d'un doute de la fiche chantier, sous ce message. */ boutons?: string[]; cle?: string; /** Un message libre (écrit ou dicté) : son repère et les questions qu'il a réglées, pour le rouvrir d'un toucher. */ id?: string; cles?: string[] };
 
 /** Les morceaux d'une réponse écrite (même découpe que le moteur) : pour savoir s'il reste du texte que le code n'a pas rangé. */
 const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m) => m.trim()).filter(Boolean).length;
@@ -671,7 +716,7 @@ const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m)
  * serveur et son IA pour ce qui reste) ; Mobiiz confirme en UNE ligne et ne pose que ce qui manque. Quand tout est
  * répondu, « Calculer ma liste » est proposé dans le fil. Le serveur revalide tout au calcul.
  */
-export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null>; /** Le cerveau de Mobiiz a déjà répondu (après une dictée) : sa phrase ouvre la discussion, avec les boutons de sa question. */ ouverture?: { message: string | null; boutons: string[] } }) {
+export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId }: { projectId?: string; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null>; /** Le cerveau de Mobiiz a déjà répondu (après une dictée) : sa phrase ouvre la discussion, avec les boutons de sa question. */ ouverture?: { message: string | null; boutons: string[] } }) {
   const router = useRouter();
   const duServeur = useMemo(() => counterQuestions(takeoff), [takeoff]);
   // Une question déjà répondue et partie au serveur n'est plus dans sa liste : on la garde ici, pour que « toucher une de
@@ -690,7 +735,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // §50.2 : dans l'ordre où l'ouvrage arrive ; le chantier et les consommables à la fin.
   const ordonnees = useMemo(() => {
     const order = [...new Set(questions.map((q) => q.group))].sort((a, b) => Number(a === SITE_GROUP || a === CONSUMABLES_GROUP) - Number(b === SITE_GROUP || b === CONSUMABLES_GROUP) || Number(a === CONSUMABLES_GROUP) - Number(b === CONSUMABLES_GROUP));
-    return order.flatMap((group) => questions.filter((q) => q.group === group)).map((q) => ({ ...q, simple: questionEnMotsSimples(q.key, q.text, q.options) }));
+    return order.flatMap((group) => questions.filter((q) => q.group === group)).map((q) => ({ ...q, simple: questionEnMotsSimples(q.key, q.text, q.options, q.nom) }));
   }, [questions]);
   const [given, setGiven] = useState<Record<string, Given>>(() => {
     // « Comme d'habitude » : la réponse habituelle est déjà prise, elle se dit en une ligne et se change d'un tap.
@@ -703,21 +748,22 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     return start;
   });
   const [retired, setRetired] = useState<ReadonlySet<string>>(() => new Set());
+  // HABITUDES À VALIDER (Greg, 6 décembre 2026, iPhone : « 9 cm, comme d'habitude », puis « Tes crochets font quelle
+  // taille ? », puis 11 cm retenu). RÈGLE CHANGÉE : avant, une bulle « …, comme d'habitude » par habitude, et les valeurs par
+  // défaut posées une à une → tout ce que Mobiiz prend sans que le devis ou la dictée le dise (une habitude de l'entreprise,
+  // une valeur par défaut à boutons) est sur UNE carte, avant les vraies questions : « Je pars sur tes habitudes, tu
+  // confirmes ? », une ligne par donnée avec « Modifier », puis « Oui, c'est bon ». Validé ou modifié, jamais redemandé.
+  const aConfirmer = useMemo(() => ordonnees.filter((q) => (q.kind === "habit" || q.kind === "assumption") && q.usual !== null && q.options.some((o) => o.value === q.usual)), [ordonnees]);
+  const [habitudesOk, setHabitudesOk] = useState(false);
+  const [aModifier, setAModifier] = useState<string | null>(null);
+  const carteEnAttente = !habitudesOk && aConfirmer.some((q) => !retired.has(q.key));
   const [messages, setMessages] = useState<MessageQuestions[]>(() => {
-    // Greg, 27 novembre 2026 (iPhone) : « Comme d'habitude : 0,65 mm. » seul ne disait pas de quoi il s'agit. Une habitude
-    // nomme toujours sa donnée (« Épaisseur du zinc : 0,65 mm, comme d'habitude ») et se change d'un toucher, comme une
-    // réponse. Avant : une seule ligne, les valeurs sans leur nom, rien à toucher.
-    const habitudes = questions.flatMap((q) => {
-      if (q.kind !== "habit" || q.usual === null) return [];
-      const valeur = q.options.find((o) => o.value === q.usual)?.label;
-      return valeur ? [{ cle: q.key, texte: `${q.nom ?? q.text.replace(/\s*\?\s*$/, "")} : ${valeur}, comme d'habitude` }] : [];
-    });
-    const aPoser = questions.length - habitudes.length;
+    const aPoser = questions.length - questions.filter((q) => (q.kind === "habit" || q.kind === "assumption") && q.usual !== null).length;
     // Greg, 22 novembre 2026 : « J'ai lu ton devis » seulement s'il y a vraiment un devis ; sinon, la liste de l'artisan.
     const lu = takeoff.devisLu === false ? "J'ai ta liste." : "J'ai lu ton devis.";
     const tete = aPoser > 1 ? `${lu} Il me manque quelques infos pour ta commande.` : aPoser === 1 ? `${lu} Il me manque une info pour ta commande.` : lu;
     const premier: MessageQuestions = ouverture?.message ? { de: "mobiiz", texte: ouverture.message, ...(ouverture.boutons.length ? { boutons: ouverture.boutons } : {}) } : { de: "mobiiz", texte: tete };
-    return [premier, ...habitudes.map((h) => ({ de: "moi" as const, texte: h.texte, cle: h.cle }))];
+    return [premier];
   });
   const [reflexion, setReflexion] = useState(false);
   const [autre, setAutre] = useState(false);
@@ -734,9 +780,47 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // UNE QUESTION À LA FOIS (faux couvreur G1-r8, 4 décembre 2026) : tant que la question de Mobiiz (ses boutons, en tête du
   // fil) attend sa réponse, aucune question de l'écran ne se pose et rien ne se calcule. Avant : « Surface du toit ? »
   // arrivait sous « 17 m, c'est la longueur ou les bacs ? ».
-  const enAttente = Boolean(ouverture?.boutons.length);
+  const doute = Boolean(ouverture?.boutons.length);
+  const enAttente = doute || carteEnAttente;
   const restantes = enAttente ? [] : ordonnees.filter((q) => !given[q.key] && !retired.has(q.key));
   const courante = restantes[0] ?? null;
+  // LA DISCUSSION SE GARDE (Greg, 6 décembre 2026 : un retour arrière par erreur, et il a dû chercher son quantitatif).
+  // Chaque geste s'écrit en brouillon sur le serveur (« quantitatif:<id> ») ; en revenant, la discussion reprend exactement
+  // où elle était, et l'accueil montre « Quantitatif en cours · … · N questions restantes ». Le calcul lancé, il s'efface.
+  const cleBrouillon = projectId ? `${PREFIXE_QUANTITATIF_EN_COURS}${takeoff.id}` : null;
+  const [brouillonLu, setBrouillonLu] = useState(cleBrouillon === null);
+  const brouillonFini = useRef(false);
+  useEffect(() => {
+    if (!cleBrouillon) return;
+    const c = new AbortController();
+    api<{ brouillon: { donnees: BrouillonQuestions } | null }>(`/v1/brouillons/un?cle=${encodeURIComponent(cleBrouillon)}`, { signal: c.signal })
+      .then((r) => {
+        const d = r.brouillon?.donnees;
+        if (d?.version === 1 && Array.isArray(d.messages)) {
+          setMessages(d.messages);
+          setGiven(d.given ?? {});
+          setRetired(new Set(d.retired ?? []));
+          setHabitudesOk(Boolean(d.habitudesOk));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => !c.signal.aborted && setBrouillonLu(true));
+    return () => c.abort();
+  }, [cleBrouillon]);
+  const questionsRestantes = ordonnees.filter((q) => !given[q.key] && !retired.has(q.key)).length;
+  useEffect(() => {
+    if (!cleBrouillon || !brouillonLu || brouillonFini.current) return;
+    const t = setTimeout(() => {
+      if (brouillonFini.current) return;
+      const donnees: BrouillonQuestions = { version: 1, restantes: questionsRestantes, messages: messages.slice(-80), given, retired: [...retired], habitudesOk };
+      void api("/v1/brouillons", { method: "PUT", body: { cle: cleBrouillon, type: "liste", titre: "Quantitatif en cours", url: `/chantiers/${projectId}`, etape: Math.min(20, Math.max(1, questionsRestantes)), donnees } }).catch(() => undefined);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [cleBrouillon, brouillonLu, projectId, questionsRestantes, messages, given, retired, habitudesOk]);
+  const effacerBrouillon = () => {
+    brouillonFini.current = true;
+    if (cleBrouillon) void api(`/v1/brouillons?cle=${encodeURIComponent(cleBrouillon)}`, { method: "DELETE" }).catch(() => undefined);
+  };
   // Catalogue métier (Greg, 31 octobre 2026) : sur une question de modèle, ce qui se tape propose ses références.
   const references = useReferencesCatalogue(champ.saisie, Boolean(courante && QUESTION_DE_MODELE.test(courante.text)));
   // Les cases « Suggestions », quand elles arrivent après la dernière question : le fil descend jusqu'à elles.
@@ -774,6 +858,20 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     setRetired((prev) => new Set([...prev].filter((k) => !cles.has(k))));
     setMessages((liste) => [...liste.map((x) => (x.id === m.id ? { ...x, cles: [] } : x)), { de: "mobiiz", texte: "D'accord, corrige ta réponse et renvoie-la." }]);
     champ.setSaisie(m.texte);
+  };
+  /** La ligne de la carte des habitudes : « Taille des crochets : 9 cm ». */
+  const ligneHabitude = (q: (typeof ordonnees)[number]) => {
+    const valeur = given[q.key]?.label ?? q.options.find((o) => o.value === q.usual)?.label ?? q.usual ?? "";
+    return `${q.nom ?? q.simple.texte.replace(/\s*\?\s*$/, "")} : ${valeur}`;
+  };
+  /** « Oui, c'est bon » : toutes les lignes de la carte valent réponse, jamais redemandées. */
+  const confirmerHabitudes = () => {
+    const lignes = aConfirmer.filter((q) => !retired.has(q.key));
+    const prises = Object.fromEntries(lignes.map((q) => [q.key, given[q.key] ?? { value: q.usual!, label: q.options.find((o) => o.value === q.usual)?.label ?? q.usual! }]));
+    setGiven((prev) => ({ ...prev, ...prises }));
+    setHabitudesOk(true);
+    setAModifier(null);
+    setMessages((m) => [...m, { de: "mobiiz", texte: "Je pars sur tes habitudes :", carte: lignes.map((q) => ({ cle: q.key, texte: ligneHabitude(q) })) }, { de: "moi", texte: "Oui, c'est bon" }]);
   };
   /** Toucher une de ses réponses la rouvre : la question revient dans le fil. */
   const reprendre = (cle: string) => {
@@ -881,6 +979,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const tout = counterAnswers(questions, given, retired);
     const answers = { ...tout, reponses: tout.reponses.filter((r) => r.valeur === null || !parties.current.has(`${r.question}=${r.valeur}`)) };
     setSent(answers.reponses.map((r) => r.question));
+    effacerBrouillon();
     onSubmit(answers);
   };
   // ZINGUERIE ANNONCÉE ET GUIDÉE (Greg, 28 novembre 2026) : avant la première question du zinc (pliage, développé, feuilles),
@@ -975,7 +1074,34 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         <section ref={fil} aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
           {messages.map((m, i) =>
-            m.de === "mobiiz" ? (
+            // PLUSIEURS RÉPONSES À LA SUITE, UNE SEULE BULLE (Greg, 6 décembre 2026) : « Agrafe · zinc havraise · 11 cm ». Chaque
+            // morceau se rouvre d'un toucher. La bulle est dessinée à la première réponse du groupe.
+            estReponseSimple(m) && i > 0 && estReponseSimple(messages[i - 1]!) ? null : estReponseSimple(m) ? (
+              <BulleDeReponses
+                key={i}
+                reponses={suiteDeReponses(messages, i).map(({ m: r, i: j }) => ({ texte: r.texte, cle: r.cle!, ouvrable: Boolean((given[r.cle!] || retired.has(r.cle!)) && !pending && questions.some((q) => q.key === r.cle) && messages.findLastIndex((x) => x.cle === r.cle) === j) }))}
+                onReprendre={reprendre}
+              />
+            ) : m.carte ? (
+              <div key={i} className="flex flex-col gap-2">
+                <Bulle de="mobiiz" label="Message de MOBIIZ">
+                  <TexteMobiiz>{m.texte}</TexteMobiiz>
+                  <ul className="mt-1.5 flex flex-col gap-1">
+                    {m.carte.map((l) => (
+                      <li key={l.cle}>
+                        {given[l.cle] && !pending ? (
+                          <button type="button" onClick={() => reprendre(l.cle)} aria-label={`Modifier : ${l.texte}`} className="pressable text-left text-[15px] underline decoration-[var(--chat-texte)]/30 underline-offset-4">
+                            {l.texte}
+                          </button>
+                        ) : (
+                          <span className="text-[15px]">{l.texte}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Bulle>
+              </div>
+            ) : m.de === "mobiiz" ? (
               <div key={i} className="flex flex-col gap-2">
                 <Bulle de="mobiiz" label="Message de MOBIIZ">
                   <TexteMobiiz>{m.texte}</TexteMobiiz>
@@ -984,10 +1110,6 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               </div>
             ) : m.cles?.length && m.cles.some((k) => given[k] || retired.has(k)) && !pending ? (
               <button key={i} type="button" onClick={() => corriger(m)} aria-label={`Corriger mon message : ${m.texte}`} className="pressable max-w-[82%] self-end rounded-[22px] rounded-br-md px-4 py-2.5 text-left text-[16px] leading-snug whitespace-pre-line text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
-                {m.texte}
-              </button>
-            ) : m.cle && (given[m.cle] || retired.has(m.cle)) && !pending && messages.findLastIndex((x) => x.cle === m.cle) === i ? (
-              <button key={i} type="button" onClick={() => reprendre(m.cle!)} aria-label={`Modifier ma réponse : ${m.texte}`} className="pressable max-w-[82%] self-end rounded-[22px] rounded-br-md px-4 py-2.5 text-left text-[16px] leading-snug whitespace-pre-line text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
                 {m.texte}
               </button>
             ) : (
@@ -1000,6 +1122,46 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             <p role="status" className="self-start pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/75">
               {verification ? "Vérification de tes réponses…" : "Je réfléchis…"}
             </p>
+          ) : carteEnAttente && !doute ? (
+            <>
+              <Bulle de="mobiiz" label="Question de MOBIIZ">
+                <TexteMobiiz>Je pars sur tes habitudes, tu confirmes ?</TexteMobiiz>
+              </Bulle>
+              <ul aria-label="Mes habitudes" className="ml-10 flex flex-col overflow-hidden rounded-2xl border" style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: COULEURS_CHAT.bulle }}>
+                {aConfirmer
+                  .filter((q) => !retired.has(q.key))
+                  .map((q) => (
+                    <li key={q.key} className="flex flex-col gap-2 border-b px-3.5 py-2.5 last:border-b-0" style={{ borderColor: COULEURS_CHAT.trait }}>
+                      <div className="flex items-center gap-3">
+                        <span className="min-w-0 grow text-[15px] leading-snug font-semibold break-words">{ligneHabitude(q)}</span>
+                        <button type="button" onClick={() => setAModifier(aModifier === q.key ? null : q.key)} aria-expanded={aModifier === q.key} aria-label={`Modifier : ${ligneHabitude(q)}`} className="pressable min-h-11 shrink-0 rounded-full px-2 text-[14px] font-semibold text-[var(--chat-jaune-texte)] underline underline-offset-4">
+                          Modifier
+                        </button>
+                      </div>
+                      {aModifier === q.key ? (
+                        <div role="group" aria-label={q.simple.texte} className="flex flex-wrap gap-2">
+                          {q.simple.options.map((o) => (
+                            <Puce
+                              key={`${o.value}:${o.label}`}
+                              onClick={() => {
+                                setGiven((prev) => ({ ...prev, [q.key]: { value: o.value, label: o.label } }));
+                                setAModifier(null);
+                              }}
+                            >
+                              {o.label}
+                            </Puce>
+                          ))}
+                        </div>
+                      ) : null}
+                    </li>
+                  ))}
+              </ul>
+              <div className="pl-10">
+                <Button className="shadow-card!" onClick={confirmerHabitudes}>
+                  Oui, c&apos;est bon
+                </Button>
+              </div>
+            </>
           ) : enAttente ? null : courante ? (
             <>
               <Bulle de="mobiiz" label="Question de MOBIIZ">
@@ -1022,7 +1184,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                     {courante.autre ?? "Autre"}
                   </Puce>
                 ) : null}
-                {mandatory(courante) ? null : (
+                {mandatory(courante) || courante.group === "Livraison" ? null : (
                   <Puce discret onClick={() => sansReponse(courante)}>
                     Je ne sais pas
                   </Puce>
@@ -1335,7 +1497,7 @@ export function LotsCard({ takeoff, pending, error, onConfirm }: { takeoff: Take
 }
 
 /** L'étape des questions : sans aucune question à poser, le calcul part tout seul (rien à valider pour rien). */
-export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture }: { takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; onDire?: (texte: string) => Promise<ReponseDire | null>; ouverture?: { message: string | null; boutons: string[] } }) {
+export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId }: { /** Le chantier : la discussion se garde en brouillon (« Quantitatif en cours » sur l'accueil). */ projectId?: string; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; onDire?: (texte: string) => Promise<ReponseDire | null>; ouverture?: { message: string | null; boutons: string[] } }) {
   // Décidé à l'ouverture : une discussion commencée reste ouverte quand ses réponses, enregistrées, ne laissent plus de
   // question (« Calculer ma liste » y est proposé, jamais lancé tout seul). Elle n'est jamais démontée en route : ses
   // réponses écrites et ses « Je ne sais pas » vivent en elle jusqu'au calcul.
@@ -1356,5 +1518,5 @@ export function QuestionsStep({ takeoff, pending, error, onSubmit, onReponses, o
     if (aSuggerer && onReponses) return <SuggestionsCard options={aSuggerer} devisLu={takeoff.devisLu !== false} pending={pending} error={error} onContinuer={(valeur) => onReponses([{ question: CLE_SUGGESTIONS, valeur }])} />;
     return error ? <ErrorNotice error={error} /> : <CalculScreen />;
   }
-  return <QuestionsScreen takeoff={takeoff} pending={pending} error={error} onSubmit={onSubmit} {...(onReponses ? { onReponses } : {})} {...(onDire ? { onDire } : {})} {...(ouverture ? { ouverture } : {})} />;
+  return <QuestionsScreen takeoff={takeoff} pending={pending} error={error} onSubmit={onSubmit} {...(onReponses ? { onReponses } : {})} {...(onDire ? { onDire } : {})} {...(ouverture ? { ouverture } : {})} {...(projectId ? { projectId } : {})} />;
 }

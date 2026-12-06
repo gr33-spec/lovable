@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { boutonsDeLaQuestion, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
+import { boutonsDeLaQuestion, carteHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
 test.beforeEach(async ({ page }) => {
@@ -1380,12 +1380,13 @@ test("zinguerie : une seule question de pliage pour le devis, une pièce se chan
   await expect(calculerMaListe(page)).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toHaveCount(0);
   const posees = await repondreAuxQuestions(page, async (q, boutons) => {
-    if (/façonnes|plies/.test(q)) await expect(boutons.getByRole("button", { name: "Je ne sais pas" })).toHaveCount(0);
+    if (/façonnes|plies|Pliage/.test(q)) await expect(boutons.getByRole("button", { name: "Je ne sais pas" })).toHaveCount(0);
     return null;
   });
   // Greg, 17 novembre 2026 : « "Je plie" : une seule réponse pour tout le devis, plus jamais pièce par pièce ». La bande de
   // ventilation et la rive partagent UNE question (avant : une par pièce écrite, à son nom).
-  expect(posees.filter((q) => /^Tes pièces pliées/.test(q))).toEqual(["Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ?"]);
+  // Greg, 6 décembre 2026 : une question de 3 à 6 mots.
+  expect(posees.filter((q) => /^Pliage des pièces/.test(q))).toEqual(["Pliage des pièces zinc ?"]);
   expect(posees.filter((q) => /^Bande de (ventilation|rive).*façonnes/.test(q))).toEqual([]);
   expect(posees.filter((q) => /Bandes zinc \(solin/.test(q))).toHaveLength(0);
   // « Dév. 200 » est écrit : jamais redemandé.
@@ -1886,7 +1887,7 @@ test("« Je ne sais pas » au développé (Greg, 23 novembre 2026) : « Combien 
   await expect(liste.getByText(/Feuilles .*2 × 1 m/).first()).toBeVisible();
 });
 
-test("une habitude dit toujours ce qu'elle concerne (Greg, 27 novembre 2026, iPhone) : « Façonnage : …, comme d'habitude », et se change d'un toucher", async ({ page }) => {
+test("les habitudes sur UNE carte (Greg, 6 décembre 2026, iPhone) : « Je pars sur tes habitudes, tu confirmes ? », chaque ligne dit ce qu'elle concerne, « Modifier » ouvre ses boutons, puis jamais redemandée", async ({ page }) => {
   // Avant : « Comme d'habitude : 0,65 mm. » seul, sans dire de quoi il s'agit. L'habitude s'établit au deuxième chantier.
   await signUp(page);
   const JOINT = { lignes: [{ libelle: "Couverture zinc joint debout", quantite: "40", unite: "m2" }] };
@@ -1903,15 +1904,20 @@ test("une habitude dit toujours ce qu'elle concerne (Greg, 27 novembre 2026, iPh
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
   const questions = zoneDesQuestions(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
-  const habitude = questions.getByRole("button", { name: /^Modifier ma réponse : Façonnage : Je façonne.*, comme d'habitude$/ });
-  await expect(habitude).toBeVisible();
-  await expect(questions.getByText(/^Comme d'habitude :/)).toHaveCount(0);
-  // Un toucher la rouvre : la question revient dans la discussion, avec ses boutons.
-  await habitude.click();
-  await expect(questions.getByText("D'accord, on reprend cette question.")).toBeVisible();
-  await expect(habitude).toHaveCount(0);
+  // Règle changée : avant, une bulle « Façonnage : Je façonne, comme d'habitude » par habitude, mêlée aux questions.
+  await expect(questions.getByText("Je pars sur tes habitudes, tu confirmes ?")).toBeVisible();
+  const carte = questions.getByRole("list", { name: "Mes habitudes" });
+  await expect(carte.getByText(/^Façonnage : Je façonne/)).toBeVisible();
+  await expect(questions.getByText(/comme d'habitude/)).toHaveCount(0);
+  // « Modifier » ouvre les boutons de cette question, sur la carte même.
+  await carte.getByRole("button", { name: /^Modifier : Façonnage/ }).click();
+  await expect(carte.getByRole("button", { name: /Je façonne/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Oui, c'est bon", exact: true }).click();
+  await expect(carte).toHaveCount(0);
+  // Validée : la carte reste dans le fil, et le façonnage n'est plus jamais posé.
+  await expect(questions.getByText("Je pars sur tes habitudes :")).toBeVisible();
   const posees = await repondreAuxQuestions(page, () => null, true);
-  expect(posees.some((q) => /^Tes pièces pliées/.test(q))).toBe(true);
+  expect(posees.filter((q) => /façonn|Pliage des pièces/i.test(q) && !/pièces zinc/.test(q))).toEqual([]);
 });
 
 test("temps deux (2026-10-12) : « Autre » partout où il y a des boutons, consommables compris", async ({ page }) => {
@@ -3405,7 +3411,7 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
     if (/(?:Quelle|Ton) ardoise/.test(q)) return "Je ne sais pas";
     return null;
   });
-  expect(posees.join(" | ")).toMatch(/agrafe ou à pointe/);
+  expect(posees.join(" | ")).toMatch(/Agrafe ou pointe \?/);
   expect(posees.join(" | ")).not.toMatch(/Gouttière de 25, de 28|sur les chevrons ou en façade/);
   await calculerEtVoirMaListe(page);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
@@ -3719,4 +3725,36 @@ test("mode démo : tout le parcours avec un chantier et des fournisseurs fictifs
   await page.getByRole("dialog", { name: "Confirmer la commande" }).getByLabel("Date de livraison souhaitée").fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
   await page.getByRole("dialog", { name: "Confirmer la commande" }).getByRole("button", { name: "Confirmer la commande" }).click();
   await expect(page.getByRole("status", { name: "Commandé" })).toContainText("Commandé chez Négoce Breizh (démo).");
+});
+
+test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponses à la suite font UNE bulle, « Reprendre » rouvre la discussion où elle en était", async ({ page }) => {
+  await signUp(page);
+  const { makePdf } = await import("../../api/test/support/pdf-fixtures");
+  const pdf = Buffer.from(await makePdf(["devis"], [["1", "Couverture en ardoise naturelle 32x22 au crochet", "40 m2", "95,00", "3 800,00"], ["2", "Noue zinc", "6 ml", "50,00", "300,00"], ["3", "Gouttière zinc", "12 ml", "40,00", "480,00"]], "Total HT 4 580,00", "DEVIS"));
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
+  const questions = zoneDesQuestions(page);
+  await expect(questions).toBeVisible({ timeout: 60_000 });
+  // L'en-tête dit « Mobiiz », jamais « Assistant Mobiiz » (coupé sur iPhone).
+  await expect(questions.getByText("Assistant Mobiiz")).toHaveCount(0);
+  // Deux réponses d'un toucher, à la suite : une seule bulle, deux morceaux qui se rouvrent.
+  const boutons = boutonsDeLaQuestion(page);
+  for (let n = 0; n < 2; n++) {
+    if (await carteHabitudes(page).isVisible()) await page.getByRole("button", { name: "Oui, c'est bon", exact: true }).click();
+    await expect(boutons).toBeVisible({ timeout: 15_000 });
+    const avant = await boutons.getAttribute("aria-label");
+    await boutons.getByRole("button").first().click();
+    await expect.poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label"))).not.toBe(avant);
+  }
+  const bulle = questions.locator("p").filter({ has: page.getByRole("button", { name: /^Modifier ma réponse/ }) });
+  await expect(bulle.first().getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
+  // Le brouillon part au serveur ; l'artisan revient à l'accueil.
+  await page.waitForTimeout(1_000);
+  await page.goto("/");
+  const carte = page.getByRole("region", { name: "Quantitatif en cours" });
+  await expect(carte).toBeVisible({ timeout: 15_000 });
+  await expect(carte.getByText(/Chantier .*·|question.* restante|prêt à calculer/)).toBeVisible();
+  await carte.getByRole("link", { name: /Reprendre/ }).click();
+  await expect(questions).toBeVisible({ timeout: 30_000 });
+  await expect(questions.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
 });

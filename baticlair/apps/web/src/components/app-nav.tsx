@@ -109,6 +109,8 @@ export function AppNav() {
   // la garde maintenant, ses boutons collés en bas se posent au-dessus (`--nav-space`). La discussion des questions et la
   // lecture restent en plein écran : elles passent PAR-DESSUS la barre.
   const pleinEcran = pathname === "/compte/apparence";
+  // Greg, 6 décembre 2026 : sur la liste d'un quantitatif, le « + » central se cache ; la barre d'envoi a toute la place.
+  const sansPlus = /^\/chantiers\/(?!nouveau(?:\/|$))[^/]+$/.test(pathname ?? "");
   // La barre se cache pendant la saisie (`useTyping`). Elle n'est JAMAIS recalée en JavaScript (retour du fondateur,
   // 2026-10-12 : sur iPhone, l'ancien recalage sur visualViewport la plaçait au milieu de l'accueil) : `position: fixed;
   // bottom: 0`, la zone du geste en marge intérieure.
@@ -172,7 +174,7 @@ export function AppNav() {
     >
       {/* Téléphone : une capsule en verre, à 16 px des bords et 12 px du bas (zone du geste comprise). Ordinateur : une
           colonne sombre pleine hauteur, filet à droite, le bouton jaune « Nouveau » en tête. */}
-      <div className={`mx-2.5 max-[359px]:mx-1.5 max-[359px]:px-0.5 mb-[var(--nav-gap)] grid h-[var(--nav-height)] grid-flow-col items-center ${groupe ? "grid-cols-[1fr_1fr_auto_1fr_1fr]" : "grid-cols-[1fr_1fr_auto_1fr]"} justify-between rounded-[26px] bg-glass px-2 max-[359px]:px-1 shadow-float ring-1 ring-ink/5 lg:mx-0 lg:mb-0 lg:flex lg:h-full lg:flex-col lg:items-stretch lg:gap-1 lg:rounded-none lg:border-r lg:border-line lg:bg-(--menu-fond) lg:bg-none lg:px-4 lg:pt-6 lg:pb-5 lg:shadow-none lg:ring-0`}>
+      <div className={`mx-2.5 max-[359px]:mx-1.5 max-[359px]:px-0.5 mb-[var(--nav-gap)] grid h-[var(--nav-height)] grid-flow-col items-center ${sansPlus ? (groupe ? "grid-cols-[1fr_1fr_1fr_1fr]" : "grid-cols-[1fr_1fr_1fr]") : groupe ? "grid-cols-[1fr_1fr_auto_1fr_1fr]" : "grid-cols-[1fr_1fr_auto_1fr]"} justify-between rounded-[26px] bg-glass px-2 max-[359px]:px-1 shadow-float ring-1 ring-ink/5 lg:mx-0 lg:mb-0 lg:flex lg:h-full lg:flex-col lg:items-stretch lg:gap-1 lg:rounded-none lg:border-r lg:border-line lg:bg-(--menu-fond) lg:bg-none lg:px-4 lg:pt-6 lg:pb-5 lg:shadow-none lg:ring-0`}>
         <span className="hidden px-2 pb-6 lg:order-[-2] lg:block">
           <Logo fond={theme === "clair" ? "clair" : "sombre"} hauteur={30} />
         </span>
@@ -198,7 +200,7 @@ export function AppNav() {
           aria-label={creer ? "Fermer" : "Créer"}
           aria-expanded={creer}
           aria-haspopup="dialog"
-          className="pressable relative z-10 mx-1 -mt-7 flex size-[60px] items-center justify-center self-start rounded-full bg-accent text-on-accent shadow-[0_10px_24px_rgba(254,210,6,0.35),0_2px_6px_rgba(0,0,0,0.25)] ring-4 ring-ground lg:hidden"
+          className={`${sansPlus ? "max-lg:hidden " : ""}pressable relative z-10 mx-1 -mt-7 flex size-[60px] items-center justify-center self-start rounded-full bg-accent text-on-accent shadow-[0_10px_24px_rgba(254,210,6,0.35),0_2px_6px_rgba(0,0,0,0.25)] ring-4 ring-ground lg:hidden`}
         >
           <Plus size={30} strokeWidth={2.6} aria-hidden="true" className={`transition-transform duration-300 ease-out ${creer ? "rotate-45" : ""}`} />
         </button>

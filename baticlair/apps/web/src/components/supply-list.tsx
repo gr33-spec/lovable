@@ -1,9 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import { AideBouton } from "@/components/aide";
-import { Check, ChevronDown, Eye, Info, ListChecks, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Eye, Info, ListChecks, Mic, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { openDocument } from "@/lib/open-document";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -42,15 +41,15 @@ export function SupplyList({
   selection,
   onAdd,
   onBrief,
-  actionFlottante = null,
+  onMobiiz = null,
   error = null,
   groupePreciser,
 }: {
   /** Les lignes du catalogue ACTIF du groupé qui attendent leur référence (Greg, 5 décembre 2026) : seules elles disent « Précise pour l'ajouter au regroupement ». */
   groupePreciser?: ReadonlySet<string>;
-  /** « Modifier avec Mobiiz » (Greg, 5 décembre 2026) : posé dans la barre d'envoi collée en bas, au-dessus des deux boutons ;
-   *  toujours visible, il ne recouvre jamais une ligne ni « Ajouter un article ». */
-  actionFlottante?: ReactNode;
+  /** « Modifier avec Mobiiz » (Greg, 5 décembre 2026) : dans la barre d'envoi collée en bas, avec « Aperçu » ; il ne recouvre
+   *  jamais une ligne ni « Ajouter un article ». */
+  onMobiiz?: (() => void) | null;
   /** Le dernier geste refusé par le serveur : dit DANS la ligne ouverte, là où l'artisan vient de toucher. */
   error?: ApiError | null;
   /** §50.3 : « Ajouter un article », en petit sous le bouton d'envoi. */
@@ -106,6 +105,8 @@ export function SupplyList({
   const toCheck = rows.filter((r) => r.status === "check");
   // « Demander les prix » avec un point non réglé : « 1 point n'est pas encore réglé : il ne partira pas au négoce. »
   const [avertir, setAvertir] = useState(false);
+  // La seconde disposition de la barre d'envoi, pour la montrer à Greg (`?barre=deux`) : il choisit, l'autre disparaît.
+  const [barreDeuxLignes] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("barre") === "deux");
   const baseLabel = (r: ScreenRow) =>
     r.itemKey ? (items.get(r.itemKey)?.kind === "direct" ? shortName(items.get(r.itemKey)!.label) : (items.get(r.itemKey)?.label ?? "")) : r.quoteKey ? shortName(quotes.get(r.quoteKey)?.label ?? "") : (r.pending?.label ?? "");
   // Deux cartes au même nom (« Bandes zinc » de la rive et de la ventilation) : chacune dit sa pièce, telle qu'écrite au devis.
@@ -202,13 +203,15 @@ export function SupplyList({
   return (
     <section aria-label="Liste des fournitures" className="flex flex-col">
       {editable && !selecting && toCheck.length > 0 ? (
-        // §50.3 : une barre fixe discrète en haut, qui disparaît à zéro. Rien d'autre.
         // Greg, 28 octobre 2026 (point 2) : « N lignes à vérifier », un tap amène à la première.
+        // Greg, 6 décembre 2026 (iPhone) : « il reste collé en haut et recouvre le début des lignes ». RÈGLE CHANGÉE : avant,
+        // une barre collée en haut de l'écran (§50.3) → un simple bandeau en tête de liste, qui défile avec elle et ne cache
+        // jamais rien ; le toucher amène toujours à la première ligne à vérifier.
         <button
           type="button"
           onClick={() => document.getElementById(`ligne-${toCheck[0]!.key}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}
           aria-label={`${toCheck.length} ligne${toCheck.length > 1 ? "s" : ""} à vérifier`}
-          className="pressable sticky top-[max(8px,env(safe-area-inset-top))] z-20 mb-2 flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-mark-warn/30 bg-warn-bg px-4 text-left shadow-card backdrop-blur"
+          className="pressable mb-2 flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-mark-warn/30 bg-warn-bg px-4 text-left"
         >
           <span className="size-2.5 shrink-0 rounded-full bg-mark-warn" aria-hidden="true" />
           {/* Maquette de Greg (22 novembre 2026) : « Quantités à vérifier », un bandeau sur toute la largeur. */}
@@ -415,20 +418,17 @@ export function SupplyList({
             // Retour du fondateur (2026-10-10) : « deux boutons flottants d'actions en bas (figé), un pour l'envoi et l'autre pour
             // prévisualiser le PDF et le mail envoyé », TOUJOURS là (« je ne vois toujours pas les deux boutons ») : avec des lignes
             // orange, l'aperçu s'ouvre quand même et « Envoyer » mène à la première ligne à régler (rien ne part avant).
+            // UNE BARRE D'ACTION UNIQUE, SUR FOND PLEIN (Greg, 6 décembre 2026, iPhone : « Modifier avec Mobiiz », « Aperçu »,
+            // « Demander les prix », le « + » et la navigation s'empilaient, et la liste passait entre les boutons). RÈGLE
+            // CHANGÉE : avant, un bouton jaune au-dessus de deux boutons, sur un fondu → un seul bloc opaque, filet en haut :
+            // « Demander les prix » en grand, « Aperçu » et « Modifier avec Mobiiz » en plus petit ; le « + » de la navigation
+            // se cache sur cet écran. Deux dispositions à choisir par Greg (`?barre=deux` pour la seconde).
             <div
               role="group"
               aria-label="Envoyer la liste"
-              className={`sticky z-10 mt-2 flex flex-wrap gap-2 fade-ground pt-6 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-(--nav-space) pb-2 lg:bottom-0 lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
+              data-barre-envoi={barreDeuxLignes ? "deux-lignes" : "une-ligne"}
+              className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-(--nav-space) pb-3 lg:bottom-0 lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
-              {actionFlottante ? <div className="flex w-full justify-end">{actionFlottante}</div> : null}
-              {onPreview ? (
-                // Sur un iPhone étroit, « Aperçu » garde son œil seul : « Demander les prix à mes négoces » tient sur une ligne.
-                // Maquette de Greg (22 novembre 2026) : deux boutons côte à côte, « Aperçu » et « Demander les prix ».
-                <Button variant="secondary" aria-label="Aperçu" className="min-w-0 flex-1 px-3 text-[15px]" onClick={onPreview}>
-                  <Eye size={18} aria-hidden="true" className="hidden shrink-0 min-[400px]:block" />
-                  Aperçu
-                </Button>
-              ) : null}
               {sent ? (
                 <Button className="min-w-0 flex-1 px-3" variant="secondary" onClick={onSend}>
                   <Send size={18} aria-hidden="true" />
@@ -437,7 +437,7 @@ export function SupplyList({
               ) : (
                 <Button
                   aria-label="Demander les prix à mes négoces"
-                  className="min-w-0 flex-[1.4] gap-1.5 px-4 py-1.5 text-center text-[15px] leading-tight font-bold! tracking-[-0.01em] text-balance shadow-card!"
+                  className={`${barreDeuxLignes ? "order-first w-full basis-full" : "min-w-0 flex-[2]"} min-h-[52px] gap-1.5 px-4 py-1.5 text-center text-[16px] leading-tight font-bold! tracking-[-0.01em] text-balance shadow-card!`}
                   pending={pending}
                   onClick={() => {
                     if (toCheck.length > 0) {
@@ -456,6 +456,18 @@ export function SupplyList({
                   Demander les prix
                 </Button>
               )}
+              {onPreview ? (
+                <button type="button" aria-label="Aperçu" onClick={onPreview} className={`pressable flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold text-ink ${barreDeuxLignes ? "flex-1" : "shrink-0 flex-col gap-0.5 px-2.5 text-[12px]"}`}>
+                  <Eye size={18} aria-hidden="true" className="shrink-0" />
+                  Aperçu
+                </button>
+              ) : null}
+              {onMobiiz ? (
+                <button type="button" aria-label="Modifier avec Mobiiz" onClick={onMobiiz} className={`pressable flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold text-ink ${barreDeuxLignes ? "flex-1" : "shrink-0 flex-col gap-0.5 px-2.5 text-[12px]"}`}>
+                  <Mic size={18} aria-hidden="true" className="shrink-0 text-accent-text" />
+                  {barreDeuxLignes ? "Modifier avec Mobiiz" : "Mobiiz"}
+                </button>
+              ) : null}
               {avertir && points.length > 0 && !sent ? (
                 <div role="alertdialog" aria-label="Point non réglé" className="w-full rounded-2xl border border-line bg-surface p-3 shadow-card">
                   <p className="text-[15px] leading-snug font-bold text-ink">
@@ -767,6 +779,8 @@ function Row({
   const [enregistre, setEnregistre] = useState(false);
   const [precising, setPrecising] = useState(false);
   const [dx, setDx] = useState(0);
+  /** Le doigt est posé : la ligne suit le doigt sans animation ; relâchée, elle revient en douceur. */
+  const [glisse, setGlisse] = useState(false);
   // Une ligne orange réglée (« C'est bon », un choix) se referme d'elle-même : le flou derrière elle s'en va avec elle.
   const [seenStatus, setSeenStatus] = useState(row.status);
   if (row.status !== seenStatus) {
@@ -851,11 +865,13 @@ function Row({
     const x = e.clientX - start.current.x;
     if (Math.abs(e.clientY - start.current.y) > Math.abs(x)) return;
     if (x < -8) swiped.current = true;
+    setGlisse(true);
     setDx(Math.min(0, x));
   };
   const onPointerEnd = () => {
     if (!start.current) return;
     start.current = null;
+    setGlisse(false);
     if (dx < -90) onSetAside();
     setDx(0);
   };
@@ -965,14 +981,19 @@ function Row({
             document.body,
           )
         : null}
-      {dx < 0 ? (
-        <span aria-hidden="true" className="absolute inset-y-0 right-0 flex items-center bg-danger px-4 text-sm font-extrabold text-white">
-          Retirer
-        </span>
-      ) : null}
+      {/* GLISSER POUR RETIRER, PROPRE (Greg, 6 décembre 2026, iPhone : « le rouge déborde, "Retirer" est coupé, le texte se
+          décale »). RÈGLE CHANGÉE : avant, le rouge couvrait toute la hauteur de la ligne, marges comprises, et « Retirer »
+          suivait le bord → le rouge est exactement derrière la ligne (mêmes coins arrondis), « Retirer » entier, collé à
+          droite, et la ligne revient en douceur quand on la lâche. */}
+      <div className="relative isolate rounded-xl">
+        {dx < 0 ? (
+          <span aria-hidden="true" className="absolute inset-0 -z-10 flex items-center justify-end rounded-xl bg-danger pr-4 text-[14px] font-extrabold whitespace-nowrap text-white" style={{ opacity: Math.min(1, -dx / 40) }}>
+            Retirer
+          </span>
+        ) : null}
       <div
-        className={`relative ${open ? "" : "bg-ground"}`}
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined, touchAction: "pan-y" }}
+        className={`relative rounded-xl ${open ? "" : "bg-ground"}`}
+        style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: glisse ? "none" : "transform 200ms ease-out", touchAction: "pan-y", willChange: dx ? "transform" : undefined }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
@@ -1062,6 +1083,7 @@ function Row({
             ) : null}
           </div>
         ) : null}
+      </div>
       </div>
 
       {/* Greg, 17 novembre 2026 : le nombre de feuilles de zinc est une estimation, il s'ajuste d'un toucher dans la liste,

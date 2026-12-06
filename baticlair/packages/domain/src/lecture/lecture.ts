@@ -1353,6 +1353,10 @@ export function ecranDeLecture(input: {
       for (const d of w.params) {
         if (!d.demandee || vus.has(d.key) || i.params[d.key] || answers[`param:${d.key}`] !== undefined || answers[scopedKey(d.key, i.workItemId)] !== undefined) continue;
         if (plan.context.facts.some((f) => f.key === d.key && (!f.workItemId || f.workItemId === i.workItemId))) continue;
+        // L'habitude de l'entreprise vaut réponse (Greg, 6 décembre 2026 : « 9 cm, comme d'habitude », puis la question
+        // quand même) : la même recherche que le calcul (lot, groupe, puis la donnée seule).
+        const prefs = input.preferences?.params;
+        if (prefs && (prefs[`${d.key}@${baseOf(i.workItemId)}`] ?? (d.groupe ? prefs[`${d.key}@${d.groupe.id}`] : undefined) ?? prefs[d.key]) !== undefined) continue;
         if (d.siEmplacement && !d.siEmplacement.some((e) => i.mentioned.includes(e) || plan.lines.some((l) => l.status === "planned" && l.workItemId === i.workItemId && l.slot === e))) continue;
         if (d.siOuvrage && !plan.lines.some((l) => l.status === "planned" && d.siOuvrage!.includes(baseOf(l.workItemId)))) continue;
         if (d.askOnlyAfter) {

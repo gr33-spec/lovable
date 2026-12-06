@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DropZone } from "@/components/journey";
 import { ProjectTakeoff } from "@/components/project-takeoff";
 import { ErrorNotice, Spinner } from "@/components/ui";
+import { AnalysisScreen, lectureAnnoncee } from "@/components/journey";
 import { api, ApiError, MAX_DOCUMENT_BYTES, type ProjectDocument } from "@/lib/api";
 import { attachFile } from "@/lib/upload";
 import { useProgressRefresh } from "@/components/project-progress";
@@ -47,7 +48,7 @@ export function ProjectDocuments({
   }, [current?.id, current?.name, onQuote]);
 
   if (error && !data) return <ErrorNotice error={error} onRetry={reload} />;
-  if (!data) return <Spinner />;
+  if (!data) return lectureAnnoncee() ? <AnalysisScreen /> : <Spinner />;
 
   const docs = data.items;
   const clientQuotes = docs.filter((d) => d.purpose === "client_quote");

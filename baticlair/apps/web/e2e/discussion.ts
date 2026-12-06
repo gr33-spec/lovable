@@ -10,7 +10,10 @@ export const zoneDesQuestions = (page: Page) => page.getByRole("region", { name:
 /** Les boutons de la question posée (le groupe porte le texte de la question). */
 export const boutonsDeLaQuestion = (page: Page) => zoneDesQuestions(page).locator('[role="group"]:not([aria-label$="MOBIIZ"])');
 /** La question de l'égout (Greg, 21 novembre 2026), posée quand le devis d'ardoise n'écrit pas de gouttière : « Oui » / « Non ». */
-export const QUESTION_EGOUT = "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?";
+export const QUESTION_EGOUT = "Égout et coupes compris ?";
+
+/** La carte des habitudes (Greg, 6 décembre 2026) : « Je pars sur tes habitudes, tu confirmes ? », avant les vraies questions. */
+export const carteHabitudes = (page: Page) => page.getByRole("list", { name: "Mes habitudes" });
 export const calculerMaListe = (page: Page) => page.getByRole("button", { name: "Calculer ma liste", exact: true });
 
 /** Le calcul est fini : le récapitulatif (« Voir ma liste ») ou la page des fournitures. */
@@ -87,7 +90,13 @@ export async function repondreAuxQuestions(
   const calculer = calculerMaListe(page);
   const posees: string[] = [];
   for (let i = 0; i < 60; i++) {
-    await expect(calculer.or(boutons).or(carteSuggestions(page)).or(listePrete(page)).first()).toBeVisible({ timeout: 15_000 });
+    await expect(calculer.or(boutons).or(carteSuggestions(page)).or(listePrete(page)).or(carteHabitudes(page)).first()).toBeVisible({ timeout: 15_000 });
+    // La carte des habitudes : sans choix du parcours, l'artisan confirme d'un toucher.
+    if (await carteHabitudes(page).isVisible()) {
+      await page.getByRole("button", { name: "Oui, c'est bon", exact: true }).click();
+      await expect(carteHabitudes(page)).toHaveCount(0);
+      continue;
+    }
     if (await carteSuggestions(page).isVisible()) {
       if (arretAuxSuggestions) return posees;
       await passerLesSuggestions(page);

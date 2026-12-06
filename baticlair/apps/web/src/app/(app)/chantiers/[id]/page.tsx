@@ -6,6 +6,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import { MapPin, MoreHorizontal } from "lucide-react";
 import { Suspense, useCallback, useRef, useState } from "react";
 import { ProjectDocuments } from "@/components/project-documents";
+import { AnalysisScreen, lectureAnnoncee } from "@/components/journey";
 import { DemandesLaterales } from "@/components/demandes-laterales";
 import { BarreOnglets, OngletDocuments, OngletOffres, ongletDossier, SuiviDemande, type OngletDossier } from "@/components/dossier-demande";
 import { ProjectProgressProvider } from "@/components/project-progress";
@@ -26,12 +27,17 @@ export default function ChantierPage() {
     <div className="contents 2xl:grid 2xl:grid-cols-[13rem_minmax(0,1fr)] 2xl:items-start 2xl:gap-6">
       <DemandesLaterales courant={id} />
       <div className="contents 2xl:flex 2xl:min-w-0 2xl:flex-col 2xl:gap-6">
-        <Suspense fallback={<Skeleton card="h-12" lines={3} label="Chargement du chantier…" />}>
+        <Suspense fallback={<ChargementDuChantier />}>
           <Chantier />
         </Suspense>
       </div>
     </div>
   );
+}
+
+/** Pendant le chargement : « Je lis ton devis » quand on arrive d'un devis validé (`lecture=1`), sinon le squelette. */
+function ChargementDuChantier() {
+  return lectureAnnoncee() ? <AnalysisScreen /> : <Skeleton card="h-12" lines={3} label="Chargement du chantier…" />;
 }
 
 /** L'onglet du dossier (Greg, 1er novembre 2026), dans l'adresse (`?onglet=`) : un retour ramène au même onglet. */
@@ -74,7 +80,7 @@ function Chantier() {
       </>
     );
   }
-  if (!project) return <Skeleton card="h-12" lines={3} label="Chargement du chantier…" />;
+  if (!project) return <ChargementDuChantier />;
 
   return (
     <ActionsChantierProvider>

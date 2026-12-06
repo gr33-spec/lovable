@@ -3,6 +3,7 @@
 import { Camera, ChevronRight, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AnalysisScreen } from "@/components/journey";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { lireDescription, type LigneDecrite } from "../../../../packages/domain/src/assistant/assistant";
 import { choisirProduit, choisirValeur, confirmer, designationFinale, etapeSuivante, laisserAPreciser, refuser, type ArticleCompris } from "../../../../packages/domain/src/assistant/article-compris";
@@ -124,7 +125,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   const [aLaVoix, setALaVoix] = useState(() => !surAjout && (entree === "voix" || entree === "dictee"));
   const [catalogue, setCatalogue] = useState(reprise);
   const [aConfirmer, setAConfirmer] = useState<{ fichiers: File[]; nature: "devis" | "liste" } | null>(null);
-  const [lecture, setLecture] = useState(false);
+  // « devis » : l'écran « Je lis ton devis » s'ouvre aussitôt (une seule transition, Greg, 6 décembre 2026).
+  const [lecture, setLecture] = useState<false | "devis" | "liste">(false);
   const champ = useChampDicte();
   const dictee = useDictee(champ.surVoix);
   const { fil, enBas } = useFil([elements.length, occupe, lecture]);
@@ -411,7 +413,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       }
       return;
     }
-    setLecture(true);
+    setLecture(nature === "devis" ? "devis" : "liste");
     ajouterElement({ de: "moi", texte: fs.length > 1 ? `${fs.length} photos` : fs[0]!.name });
     try {
       const trade = company?.trades.find((t) => t !== "other") ?? null;
@@ -429,7 +431,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         else for (const f of fs) form.append("file", f);
         await api(`/v1/projects/${encodeURIComponent(projet.id)}/documents`, { method: "POST", body: form });
       }
-      router.replace(`/chantiers/${projet.id}`);
+      router.replace(nature === "devis" ? `/chantiers/${projet.id}?lecture=1` : `/chantiers/${projet.id}`);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError("internal_error", 500);
       if (err.reason === "nothing_read") dire("Je n'ai rien lu sur ce fichier. Reprends la photo bien à plat, bien éclairée, ou envoie un PDF.");
@@ -450,9 +452,9 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   // liste commencée : un document ouvre une nouvelle liste.
   const champs = (
     <>
-      <input id={ids.photo} type="file" accept="image/*" capture="environment" multiple className="sr-only" aria-label="Prendre une photo" aria-hidden="true" tabIndex={-1} disabled={lecture} onChange={prendre} />
-      <input id={ids.galerie} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only" aria-label="Choisir une photo" aria-hidden="true" tabIndex={-1} disabled={lecture} onChange={prendre} />
-      <input id={ids.document} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only" aria-label="Choisir un PDF ou un fichier" aria-hidden="true" tabIndex={-1} disabled={lecture} onChange={prendre} />
+      <input id={ids.photo} type="file" accept="image/*" capture="environment" multiple className="sr-only" aria-label="Prendre une photo" aria-hidden="true" tabIndex={-1} disabled={Boolean(lecture)} onChange={prendre} />
+      <input id={ids.galerie} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only" aria-label="Choisir une photo" aria-hidden="true" tabIndex={-1} disabled={Boolean(lecture)} onChange={prendre} />
+      <input id={ids.document} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only" aria-label="Choisir un PDF ou un fichier" aria-hidden="true" tabIndex={-1} disabled={Boolean(lecture)} onChange={prendre} />
     </>
   );
 
@@ -537,11 +539,12 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
               />
             ),
           )}
-          {lecture ? <p className="pl-10 text-[14px] text-[var(--chat-texte)]/70">J&apos;envoie ton document… la lecture continue sur ta liste.</p> : null}
+          {lecture === "liste" ? <p className="pl-10 text-[14px] text-[var(--chat-texte)]/70">J&apos;envoie ton document… la lecture continue sur ta liste.</p> : null}
+          {lecture === "devis" ? <AnalysisScreen /> : null}
         </div>
         {aLaVoix ? (
           <ALaVoix
-            occupe={occupe || lecture}
+            occupe={occupe || Boolean(lecture)}
             onEnvoyer={(texte, auMoteur) => {
               setALaVoix(false);
               void (auMoteur ? versLeMoteur(texte, true) : Promise.resolve(false)).then((parti) => (parti ? undefined : envoyer(texte)));
@@ -553,7 +556,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           valeur={champ.saisie}
           onChange={champ.setSaisie}
           onEnvoyer={() => void envoyer()}
-          occupe={occupe || lecture}
+          occupe={occupe || Boolean(lecture)}
           ecoute={dictee.ecoute}
           probleme={dictee.probleme}
           onDicter={() => {

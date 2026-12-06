@@ -188,3 +188,31 @@ describe("le contrôle final, avant tout envoi : chaque défaut revient aux ques
     expect(p.map((x) => x.code)).toContain("doublon");
   });
 });
+
+/**
+ * HABITUDE APPLIQUÉE, JAMAIS REDEMANDÉE (Greg, 6 décembre 2026, iPhone : « Taille des crochets : 9 cm, comme d'habitude », puis
+ * « Tes crochets d'ardoise font quelle taille ? »). Chaque conversation est rejouée avec une habitude d'entreprise sur CHAQUE
+ * choix de l'artisan de la fiche (son premier bouton), dans le parcours (les choix `demandee` s'y posent) : une question sur
+ * une donnée qui a son habitude est un échec.
+ */
+describe("le banc conversationnel : une habitude n'est jamais redemandée", () => {
+  const habitudes: Record<string, string> = {};
+  for (const w of ref.workItems) for (const d of w.params) if (d.kind === "artisan_preference" && d.choices?.length && habitudes[d.key] === undefined) habitudes[d.key] = d.choices[0]!.value;
+
+  it("aucune question sur une donnée qui a son habitude, dans aucune conversation", () => {
+    expect(Object.keys(habitudes)).toContain("longueur_crochet");
+    const fautes: string[] = [];
+    for (const c of CONVERSATIONS) {
+      let fiche = ficheDeLEntree(c.entree);
+      for (let i = 0; i < 40; i++) {
+        const q = calculerLaFiche(ref, fiche, { demanderLaCommune: true, preferences: { params: habitudes } }).purchase.questions.find((x) => x.question)?.question;
+        if (!q) break;
+        const nom = /^(?:engine:)?param:([a-z0-9_]+)/.exec(q.key)?.[1];
+        if (nom && habitudes[nom] !== undefined) fautes.push(`${c.id} : « ${q.text} » (${q.key}) alors que l'habitude est ${habitudes[nom]}`);
+        const o = q.options?.[0];
+        fiche = { ...fiche, donnees: { ...fiche.donnees, [q.key]: o ? (q.key.startsWith("product:") ? o.value : { value: o.value, unit: q.unit ?? "u" }) : q.unit === "m" || q.unit === "m2" ? { value: "10", unit: q.unit } : null } };
+      }
+    }
+    expect(fautes).toEqual([]);
+  }, 60_000);
+});
