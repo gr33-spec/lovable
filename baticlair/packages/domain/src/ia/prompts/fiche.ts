@@ -1,6 +1,7 @@
 import { SOCLE_ARTISAN, SOCLE_INTERDITS } from "./socle.js";
 import { BLOC_COUVERTURE } from "./couverture.js";
 import { BLOC_ZINGUERIE } from "./zinguerie.js";
+import { blocLexiqueDuCouvreur } from "../../referential/vocabulaire-couvreur.js";
 
 /**
  * LE PROMPT DE LA FICHE CHANTIER (Greg, 29 novembre 2026 : « une IA qui comprend l'artisan comme Claude le comprend »).
@@ -9,7 +10,7 @@ import { BLOC_ZINGUERIE } from "./zinguerie.js";
  * doute. Le code relit tout (`validerModifications`) et recalcule la liste ; la phrase « Compris : … » est écrite par le
  * code, jamais par le modèle.
  */
-export const PROMPT_FICHE = { id: "fiche_chantier", version: 2 } as const;
+export const PROMPT_FICHE = { id: "fiche_chantier", version: 3 } as const;
 
 export const PROMPT_FICHE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -34,5 +35,7 @@ export const PROMPT_FICHE_SYSTEME = [
   "Le doute : `doute.question` vide quand tout est clair. Sinon UNE question courte, en tutoyant, et au plus quatre boutons dont chacun porte ses modifications. Une question, jamais une supposition.",
   SOCLE_INTERDITS,
   ...[BLOC_COUVERTURE, BLOC_ZINGUERIE].map((b) => [`=== ${b.nom} ===`, "Vocabulaire :", ...b.vocabulaire.map((v) => `- ${v}`)].join("\n")),
+  // Version 3 (Greg, 6 décembre 2026) : le vocabulaire du couvreur.
+  blocLexiqueDuCouvreur(),
   "Réponds seulement avec le JSON demandé, sans explication. Un champ qui ne sert pas vaut la chaîne vide.",
 ].join("\n");

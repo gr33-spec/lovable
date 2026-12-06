@@ -219,3 +219,17 @@ export function motsDuCouvreur(): string[] {
 export function lexiqueDuCouvreur(): string {
   return VOCABULAIRE_COUVREUR.map((m) => `- ${m.mot}${m.formes.length ? ` (${m.formes.join(", ")})` : ""} : ${m.sens} Entraîne : ${m.entraine}${m.question ? ` Plusieurs possibilités : demande « ${m.question.texte} ».` : ""}`).join("\n");
 }
+
+/**
+ * LE LEXIQUE DANS LES CONSIGNES DES IA (Greg, 6 décembre 2026 : « donne le vocabulaire du couvreur aux IA qui lisent le
+ * devis et les phrases ») : un bloc commun à la lecture du devis, à la fiche chantier et à la conversation. Il sert à
+ * COMPRENDRE les mots ; il n'ajoute jamais un article absent du devis ou de ce que l'artisan a dit (règle numéro un), et une
+ * question n'est posée que si le mot laisse vraiment plusieurs possibilités.
+ */
+export function blocLexiqueDuCouvreur(): string {
+  return [
+    "VOCABULAIRE DU COUVREUR (pour comprendre les mots ; jamais pour ajouter un article que le devis ou l'artisan n'a pas nommé) :",
+    lexiqueDuCouvreur(),
+    "Une croupe ou une lucarne ne rend jamais le toit « compliqué » à elle seule : c'est l'artisan qui le dit.",
+  ].join("\n");
+}

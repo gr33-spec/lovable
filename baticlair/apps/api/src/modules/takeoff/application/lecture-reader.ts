@@ -1,4 +1,4 @@
-import { METIER_NAMES, parseLecture, type LectureDevis, type SectionDuDevis } from "@baticlair/domain";
+import { blocLexiqueDuCouvreur, METIER_NAMES, parseLecture, type LectureDevis, type SectionDuDevis } from "@baticlair/domain";
 import { z } from "zod";
 import type { DocumentInput, ReadAttempt } from "../../../platform/ai/document-reader.js";
 import { RULE_51_2 } from "./fiche-relecture.js";
@@ -12,7 +12,7 @@ import { NOM_APP } from "@baticlair/domain";
  * bref, les questions (une par donnée manquante, aucune sur une donnée lue), et pour chaque ligne du devis la fourniture
  * nommée ou « sans fourniture ». Le code calcule ensuite (ratios, conversions) : jamais une règle de mots.
  */
-export const LECTURE_PROMPT = { id: "lecture_devis", version: 8 } as const;
+export const LECTURE_PROMPT = { id: "lecture_devis", version: 9 } as const;
 
 /** §49.1 du référentiel (6 octobre 2026), mot pour mot : d'où vient chaque ligne de la liste. */
 export const RULE_49_1 = `RÈGLE §49.1 DU RÉFÉRENTIEL : d'où vient chaque ligne de la liste.
@@ -64,6 +64,8 @@ Une question seulement quand le devis ne permet ni de lire ni de déduire la don
 /** Les règles propres à un métier, mot pour mot, ajoutées au lecteur quand le devis est de ce métier. */
 const REGLES_DU_METIER: Readonly<Record<string, readonly string[]>> = {
   electrical: [RULE_ELEC_1, RULE_ELEC_4, RULE_ELEC_5],
+  // Version 9 (Greg, 6 décembre 2026) : le vocabulaire du couvreur, pour lire croupe, terrasson, coyau… sans rien ajouter.
+  roofing: [blocLexiqueDuCouvreur()],
 };
 
 /** Les métiers du référentiel : l'identifiant que le lecteur rend, et son nom. */

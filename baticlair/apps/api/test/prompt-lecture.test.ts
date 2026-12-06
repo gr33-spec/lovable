@@ -1,7 +1,7 @@
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { exportPourLecture, ROOFING_REFERENTIAL } from "@baticlair/domain";
+import { blocLexiqueDuCouvreur, exportPourLecture, ROOFING_REFERENTIAL } from "@baticlair/domain";
 import { decodeLecture, LECTURE_PROMPT, lectureSystemPrompt, lectureWireSchema, RULE_49_1, RULE_49_4, RULE_51_5, RULE_ELEC_1, RULE_ELEC_4, RULE_ELEC_5 } from "../src/modules/takeoff/application/lecture-reader.js";
 import { RULE_51_1 } from "../src/modules/takeoff/application/prompt.js";
 
@@ -15,7 +15,7 @@ const plain = (t: string) => t.replace(/\*\*/g, "").split("\n").map((l) => l.tri
 
 describe("le prompt de lecture (§51.5, v2)", () => {
   it("cite le §49.1, le §49.4 (points 2, 3, 5), le §51.1 et le §51.5 du référentiel mot pour mot, puis l'export du tiroir", () => {
-    expect(LECTURE_PROMPT).toEqual({ id: "lecture_devis", version: 8 });
+    expect(LECTURE_PROMPT).toEqual({ id: "lecture_devis", version: 9 });
     const s491 = plain(section("### 49.1", "### 49.2")).split("\n").slice(1).join("\n");
     expect(RULE_49_1.split("\n").slice(1).join("\n")).toBe(s491);
     const s494 = plain(section("### 49.4", "### 49.5")).split("\n");
@@ -128,5 +128,15 @@ describe("le prompt de lecture, temps un : métier, lots, référentiel électri
       notes: [],
     });
     expect(decodeLecture(wire)).toMatchObject({ metier: "electrical", lots: [{ metier: "electrical", libelle: "Électricité", lignes: ["1", "2"] }, { metier: "hvac", libelle: "VMC", lignes: ["3"] }] });
+  });
+});
+
+describe("le vocabulaire du couvreur dans la lecture (v9, Greg, 6 décembre 2026)", () => {
+  it("un devis de couverture le reçoit ; un devis d'un autre métier, non", () => {
+    const couvreur = lectureSystemPrompt({ trade: "roofing", tradeLabel: "Couverture", referentiel: "{}" });
+    expect(couvreur).toContain(blocLexiqueDuCouvreur());
+    expect(couvreur).toContain("jamais pour ajouter un article");
+    const peintre = lectureSystemPrompt({ trade: "painting", tradeLabel: "Peinture", referentiel: "{}" });
+    expect(peintre).not.toContain("VOCABULAIRE DU COUVREUR");
   });
 });

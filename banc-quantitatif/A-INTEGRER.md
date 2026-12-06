@@ -105,3 +105,17 @@ Pas maintenant. Le catalogue des sessions compare au mille, à la pièce, au mè
 (murs et plafonds, façade, comptée en litres) ne peut pas entrer dans un groupé. À l'ouverture des peintres : ajouter
 l'unité de comparaison « au litre » (et le pot de 15 L), puis la famille « Peinture » dans l'admin. Rien d'autre à faire
 d'ici là.
+
+## Après le lancement : trois idées du quantitatif (Greg, 6 décembre 2026)
+
+Notées, pas codées. Proposées le 5 décembre ; Greg : « après le lancement ».
+
+- **Les habitudes d'une liste à l'autre** : le format d'ardoise et la taille de crochet que l'artisan prend le plus,
+  retenus d'un chantier à l'autre (comme « Épaisseur du zinc : 0,65 mm, comme d'habitude »), proposés et modifiables
+  d'un toucher.
+- **Une photo du toit pour compter** : Velux, cheminées, chatières vus sur la photo, puis confirmés par l'artisan
+  (jamais une quantité ni une dimension tirée de la photo sans son « oui »).
+- **Relancer un négoce muet** : 48 h sans réponse à une demande de prix → Mobiiz propose de le relancer (un toucher,
+  jamais tout seul).
+
+(Idée 2, « Pourquoi ce chiffre ? » sur chaque ligne : non, « Voir le calcul » sous le crayon le fait déjà.)
