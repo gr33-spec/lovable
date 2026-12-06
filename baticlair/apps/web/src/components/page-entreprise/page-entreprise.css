@@ -147,6 +147,16 @@
 .pe-logo {
   object-fit: contain;
   background: #fff;
+  /* Recadrer son logo (Greg, 6 décembre 2026 : « mon logo s'affichait en tout petit ») : un logo en longueur garde sa
+     forme à la hauteur de la barre, au lieu d'être réduit dans un carré de 40 px. */
+  width: auto;
+  max-width: 140px;
+  border-radius: 6px;
+}
+@media (max-width: 480px) {
+  .pe-logo {
+    max-width: 112px;
+  }
 }
 .pe-initiales {
   display: grid;
