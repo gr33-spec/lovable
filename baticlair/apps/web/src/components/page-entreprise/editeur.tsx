@@ -249,8 +249,15 @@ function Statut({ etat, erreur, compact = false }: { etat: Etat; erreur: string 
 function Partager({ url, nom, onFermer }: { url: string; nom: string; onFermer: () => void }) {
   const [copie, setCopie] = useState(false);
   const texte = `${nom} : notre site, nos réalisations et nos coordonnées ${url}`;
+  // Une vraie fenêtre (couche du dessus) : elle passe devant l'éditeur, qui prend lui-même tout l'écran.
+  const fenetre = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = fenetre.current;
+    d?.showModal();
+    return () => d?.close();
+  }, []);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Partager mon site" className="fixed top-0 left-0 z-[80] flex h-dvh w-full items-end justify-center bg-black/60 sm:items-center" onClick={onFermer}>
+    <dialog ref={fenetre} aria-label="Partager mon site" className="fixed top-0 left-0 m-0 flex h-dvh max-h-none w-full max-w-none items-end justify-center bg-black/60 p-0 text-ink backdrop:bg-transparent sm:items-center" onClick={onFermer} onCancel={(e) => { e.preventDefault(); onFermer(); }}>
       <div className="w-full max-w-md rounded-t-[24px] bg-surface p-5 sm:rounded-[24px]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[20px] font-extrabold">Partager mon site</h2>
@@ -283,7 +290,7 @@ function Partager({ url, nom, onFermer }: { url: string; nom: string; onFermer: 
           <figcaption className="text-[14px] text-muted">À imprimer sur un devis, un véhicule ou une carte.</figcaption>
         </figure>
       </div>
-    </div>
+    </dialog>
   );
 }
 

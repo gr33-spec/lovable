@@ -34,6 +34,11 @@ async function inscrire(page: Page, entreprise: string, metier = "Couverture, ch
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
   await expect(page.getByRole("navigation", { name: "Navigation principale" })).toBeVisible();
+  // Le guide du premier passage est marqué vu : il ne s'ouvre pas sous l'éditeur, qui prend tout l'écran.
+  await page.evaluate(async () => {
+    const c = localStorage.getItem("baticlair.companyId");
+    await fetch("/v1/me/guide/vu", { method: "POST", headers: c ? { "x-company-id": c } : {} });
+  });
   const autre = METIERS[metier];
   if (autre) {
     const statut = await page.evaluate(async (trades) => {
@@ -349,7 +354,9 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   await toucher(page.getByRole("button", { name: /Choisir dans la galerie/ }));
   const galerie = page.getByRole("radiogroup", { name: "Galerie de photos" });
   await expect(galerie.getByRole("radio", { name: "Selon mon métier" })).toHaveAttribute("aria-checked", "true");
+  // Le parcours fait d'abord essayer la photo dans le site, puis « Choisir cette photo » (Greg, 5 décembre 2026).
   await toucher(galerie.getByRole("radio", { name: "Maisons neuves terminées" }));
+  await toucher(page.getByRole("button", { name: "Choisir cette photo" }));
   await enregistre(page);
   await expect(galerie.getByRole("radio", { name: "Maisons neuves terminées" })).toHaveAttribute("aria-checked", "true");
     await expect(couverture).toHaveAttribute("src", /\/site\/photos\/neutre-4/);
@@ -361,6 +368,7 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   await onglet(page, "Photos");
   await toucher(page.getByRole("button", { name: /Choisir dans la galerie/ }));
   await toucher(page.getByRole("radiogroup", { name: "Galerie de photos" }).getByRole("radio", { name: "Selon mon métier" }));
+  await toucher(page.getByRole("button", { name: "Choisir cette photo" }));
   await enregistre(page);
     await expect(couverture).toHaveAttribute("src", /\/site\/photos\/drywall/);
   await sansDefilementHorizontal(page);

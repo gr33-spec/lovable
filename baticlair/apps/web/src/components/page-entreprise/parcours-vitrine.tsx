@@ -177,13 +177,14 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
               const ancre = lien.getAttribute("href");
               if (ancre?.startsWith("#") && ancre.length > 1) cadre.current?.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView();
             }}>
-            <div inert={!apercu} style={apercu && !telephone && largeur > 0 && largeur < 960 ? { width: 960, zoom: largeur / 960 } : undefined}>
+            <div inert={!apercu} aria-hidden={!apercu || undefined} style={apercu && !telephone && largeur > 0 && largeur < 960 ? { width: 960, zoom: largeur / 960 } : undefined}>
               <VuePage contenu={afficher} apercu />
             </div>
           </div>
         </div>
-        {!apercu && !choix ? (
-          <section aria-label={rubrique} className={`flex min-h-0 shrink-0 flex-col border-t border-line bg-ground lg:w-[min(34vw,380px)] lg:border-t-0 lg:border-l ${replie ? "" : "max-h-[47dvh] lg:max-h-none"}`}>
+        {/* Le panneau reste monté pendant l'aperçu (caché) : ce qui vient d'être tapé n'est jamais perdu. */}
+        {!choix ? (
+          <section hidden={apercu} aria-label={rubrique} className={`flex min-h-0 shrink-0 flex-col border-t border-line bg-ground lg:w-[min(34vw,380px)] lg:border-t-0 lg:border-l ${replie ? "" : "max-h-[47dvh] lg:max-h-none"}`}>
             <div className="flex shrink-0 items-center justify-between gap-2 px-2 pt-1.5 sm:px-3">
               <button type="button" aria-controls="reglages-parcours-vitrine" aria-expanded={!replie} className={`${bouton} touch-none`}
                 onPointerDown={(e) => { poignee.current = e.clientY; poigneeGlissee.current = false; e.currentTarget.setPointerCapture(e.pointerId); }}

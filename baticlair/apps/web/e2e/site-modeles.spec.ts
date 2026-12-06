@@ -42,8 +42,8 @@ async function toucher(l: Locator) {
 
 const onglet = rubriqueSite;
 
-/** Enregistré : la phrase, ou, sur téléphone quand il reste des changements à mettre en ligne, le bouton « Publier » qui la remplace. */
-const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").or(page.getByRole("button", { name: "Publier", exact: true })).filter({ visible: true }).first()).toBeVisible();
+/** Enregistré : la phrase du parcours (son « Publier » est toujours là, il ne dit pas que le brouillon est parti). */
+const enregistre = (page: Page) => expect(page.getByText("Enregistré dans ton brouillon.").filter({ visible: true }).first()).toBeVisible();
 const apercu = apercuSite;
 /** En ligne et à jour : le lien « Voir le site en ligne » du parcours (plus rien à publier). */
 const aJour = (page: Page) => expect(editeurSite(page).getByRole("link", { name: "Voir le site en ligne" })).toBeVisible();
