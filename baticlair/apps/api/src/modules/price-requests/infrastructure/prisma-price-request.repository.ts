@@ -112,6 +112,7 @@ function packet(value: unknown): SupplierPacket | null {
     articles: strings(p.articles),
     a_chiffrer: strings(p.a_chiffrer),
     resume: strings(p.resume),
+    ...(typeof p.bref_negoce === "string" ? { bref_negoce: p.bref_negoce } : {}),
     detail: Array.isArray(p.detail)
       ? p.detail
           .filter((d): d is Record<string, unknown> => !!d && typeof d === "object")

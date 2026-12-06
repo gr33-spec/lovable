@@ -270,3 +270,9 @@ Sur téléphone, on ne voyait pas ce qu'on modifiait (logo invisible, textes peu
 | « Telle quelle / Carrée / En longueur », le Zoom et les curseurs « Gauche / droite », « Haut / bas » du recadrage du logo | `cadrage-logo.tsx` (`FORMES`, `cadreDe`, supprimés) | e2e « DEUX PORTES » (ni ces boutons ni curseur) |
 | Le recadrage dans un bloc de la page (il s'ouvrait hors de l'écran) | `cadrage-logo.tsx` | e2e « DEUX PORTES » (panneau plein écran, boutons à l'écran) |
 | Le titre et « Voir le chantier » côte à côte sur la carte d'un chantier (ils se chevauchaient) | `navigation.tsx` (`ChantierRealise`) | e2e « 5. Le carrousel » (« Voir le chantier » sous le titre) |
+
+## Bref du négoce et écho de Mobiiz (6 décembre 2026, soir)
+
+Ancien supprimé :
+- le bref du PDF tiré du résumé de l'écran, chiffres retirés (phrases coupées « …, épaisseur du zinc. ») : remplacé par `brefDuNegoce` ; le repli sur l'ancien résumé ne garde qu'une phrase complète (`brefComplet`) ;
+- « Compris : <ce que l'artisan vient de dire> » dans les réponses de Mobiiz (prompt `cerveau` v16 et son exemple) : retiré du prompt (v17) et du message (`styleDuMessage`).

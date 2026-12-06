@@ -1,4 +1,4 @@
-import { repartirLaDemande, specialiteDeLaLigne, LIBELLES_SPECIALITES, NEGOCES_PAR_DEMANDE, PHRASE_NEGOCES_PAR_DEMANDE, briefResume, briefSentence, briefTexte, communeOf, LOTS_KEY, lotsRetenus, ratiosEnValidationDuDevis, groupIdenticalLines, orderGaps, parseOrderText, parseUnit, withoutLabour, writtenNumber, type OrderGap, type OrderedLine, objetAvecRepere, COULEUR_PDF_DEFAUT, estCouleurPdf, estModelePdf, MODELE_PDF_DEFAUT, type CouleurPdf, type ModelePdf } from "@baticlair/domain";
+import { repartirLaDemande, specialiteDeLaLigne, LIBELLES_SPECIALITES, NEGOCES_PAR_DEMANDE, PHRASE_NEGOCES_PAR_DEMANDE, briefResume, briefSentence, brefDuNegoce, briefTexte, communeOf, LOTS_KEY, lotsRetenus, ratiosEnValidationDuDevis, groupIdenticalLines, orderGaps, parseOrderText, parseUnit, withoutLabour, writtenNumber, type OrderGap, type OrderedLine, objetAvecRepere, COULEUR_PDF_DEFAUT, estCouleurPdf, estModelePdf, MODELE_PDF_DEFAUT, type CouleurPdf, type ModelePdf } from "@baticlair/domain";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { ExceptionSignalee } from "../../../platform/supervision/exceptions.js";
@@ -159,6 +159,7 @@ export function buildPacket(
     articles,
     a_chiffrer,
     resume,
+    bref_negoce: brefDuNegoce(brief),
     detail,
     joindre_detail: options.joindreDetail,
     question_lien: null,
