@@ -270,7 +270,7 @@ describe("C : la même règle partout", () => {
   });
 
   it("un e-mail reçu sur l'adresse Mobiiz n'est plus COPIÉ : l'e-mail unique dit l'expéditeur et le début, liens non cliquables", async () => {
-    const a = await artisanEnLigne();
+    await artisanEnLigne();
     recuSimule = { from: "Négoce Dupont <ventes@dupont.example>", text: "Bonjour, voici notre devis : www.dupont.example/devis. Cordialement." };
     await webhook("toits-dupont@mobiiz.fr", "ventes@dupont.example", "Devis");
     const mail = pourArtisan().at(-1)!;
