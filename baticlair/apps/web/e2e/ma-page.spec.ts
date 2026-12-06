@@ -942,6 +942,18 @@ test("PARCOURS EN 7 ÉTAPES (retour de Greg sur iPhone, 5 décembre 2026) : « P
   expect(await couleur()).toBe(choisie);
 });
 /** Rien de l'éditeur supprimé (« Modifier / Aperçu » et sa barre « Titre, Photo, Téléphone… ») n'est à l'écran. */
+/** La forme de l'aperçu du recadrage : largeur / hauteur (arrondi au dixième), et si l'image remplit tout le cadre. */
+async function formeDuRecadrage(cadrage: Locator) {
+  await expect.poll(async () => cadrage.getByRole("img", { name: "Aperçu du logo recadré" }).evaluate((t: HTMLCanvasElement) => t.width)).toBeGreaterThan(0);
+  return cadrage.getByRole("img", { name: "Aperçu du logo recadré" }).evaluate((t: HTMLCanvasElement) => {
+    const d = t.getContext("2d")!.getImageData(0, 0, t.width, t.height).data;
+    let vides = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i]! < 250) vides++;
+    const r = t.getBoundingClientRect();
+    return { ratio: Math.round((r.width / r.height) * 10) / 10, rempli: vides === 0 };
+  });
+}
+
 async function sansEditeurSupprime(page: Page) {
   await expect(page.getByRole("dialog", { name: "Édition du site" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Éléments à modifier" })).toHaveCount(0);
@@ -1029,6 +1041,12 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await expect(cadrage.getByRole("button", { name: "Carrée" })).toHaveAttribute("aria-pressed", "true");
   await cadrage.getByLabel("Zoom").fill("1.5");
   if (telephone) await page.screenshot({ path: "test-results/telephone-recadrer-logo.png" });
+  // LA FORME SE VOIT (Greg, 6 décembre 2026) : « Carrée » est vraiment carrée, et une photo la remplit en entier (pas de
+  // bande vide qui la ferait paraître plus large) ; « En longueur » fait trois fois plus large que haut.
+  expect(await formeDuRecadrage(cadrage)).toEqual({ ratio: 1, rempli: true });
+  await cadrage.getByRole("button", { name: "En longueur" }).click();
+  expect(await formeDuRecadrage(cadrage)).toEqual({ ratio: 3, rempli: true });
+  await cadrage.getByRole("button", { name: "Carrée" }).click();
   await cadrage.getByRole("button", { name: "Utiliser ce logo" }).click();
   await expect(cadrage).toHaveCount(0);
   await expect.poll(async () => ((await api(page, "GET", "/v1/company/profile")).body as { hasLogo?: boolean }).hasLogo).toBe(true);
