@@ -203,3 +203,13 @@ l'ancien n'est plus accessible.
 | Sous la ligne fermée : précision, « Calculé » / « Dit par toi », « Réunit », hypothèse d'une ligne verte, « Voir le calcul » et sa bulle, le « − / + » | `supply-list.tsx` (`DetailDuCalcul`, `BULLE_CALCUL`, stepper de la ligne fermée supprimés) | e2e « la ligne compacte » (0 « Voir le calcul », 0 « Calculé », 0 « − / + » sur la ligne fermée) |
 | Tout le carnet coché d'office dans « Envoyer une partie », panneau des négoces toujours déplié | `selection-send.tsx` | e2e « Envoyer une partie (test réel de Greg…) » |
 | Le bouton « Annuler » seul du parcours en 7 étapes (confondu avec un retour), et « Étape N sur 7 » en texte seul | `parcours-vitrine.tsx` | libellés « Annuler l'essai de couleur » / « Revenir au modèle d'avant » ; e2e « PARCOURS EN 7 ÉTAPES » (0 bouton « Annuler » seul) |
+
+## Mon site : un seul éditeur (6 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| L'éditeur « Modifier / Aperçu » à barre d'éléments (Titre, Photo, Téléphone, Prestations, Apparence, Chantiers, Autres réglages), et ses boutons « Modifier » | `editeur.tsx` (`ApercuEditable`, `ApparenceEditable`, `ACTIONS_EDITION`, supprimés) | e2e « UN SEUL ÉDITEUR » (`ma-page.spec.ts`) : absent après le menu, « Retour », le retour et l'avance du navigateur, `/compte/ma-page`, `/mon-site?guide=1` |
+| L'écran d'entrée à onglets (Modèles… Publier), ses tiroirs, ses rubriques plein écran, le bandeau de pastilles et la roue des modèles du téléphone, « Voir mon site » plein écran de l'éditeur | `editeur.tsx` (`ONGLETS`, `RubriquePleinEcran`, `RoueModeles`, `BandeauChoix`, `CoucheTelephone`, `ApercuPlein`, `CadreApercu`, `ChoixEcran`, supprimés) | même test (aucune liste d'onglets « Réglages du site ») ; « Aperçu » du parcours testé dans `site-modeles.spec.ts` |
+| Le bouton « Fais ton site en 7 étapes / Reprendre mon site » (le parcours s'ouvre tout seul) et le lien `/mon-site?guide=1` de l'accueil | `editeur.tsx`, `carte-mon-site.tsx` | e2e « Mon site sur téléphone » (lien « Continuer mon site » = `/mon-site`) |
+| « Retour » du parcours qui ramenait à l'écran à onglets | `editeur.tsx` (`useBack("/")`) | e2e « UN SEUL ÉDITEUR » (« Retour » depuis Demandes ramène à Demandes) |
+| Le logo de Mobiiz accepté comme logo d'artisan | `tenancy.service.ts`, `platform/images/logo-mobiiz.ts` | API `logo-mobiiz.test.ts` (refusé à l'envoi, jamais affiché sur le site ni dans le PDF) |
