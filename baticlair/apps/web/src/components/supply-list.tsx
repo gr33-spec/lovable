@@ -422,12 +422,13 @@ export function SupplyList({
             // « Demander les prix », le « + » et la navigation s'empilaient, et la liste passait entre les boutons). RÈGLE
             // CHANGÉE : avant, un bouton jaune au-dessus de deux boutons, sur un fondu → un seul bloc opaque, filet en haut :
             // « Demander les prix » en grand, « Aperçu » et « Modifier avec Mobiiz » en plus petit ; le « + » de la navigation
-            // se cache sur cet écran. Deux dispositions à choisir par Greg (`?barre=deux` pour la seconde).
+            // se cache sur cet écran ; sur téléphone, le fond descend jusque sous le menu (la liste ne se voit plus entre les deux).
+            // Deux dispositions à choisir par Greg (`?barre=deux` pour la seconde).
             <div
               role="group"
               aria-label="Envoyer la liste"
               data-barre-envoi={barreDeuxLignes ? "deux-lignes" : "une-ligne"}
-              className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-(--nav-space) pb-3 lg:bottom-0 lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
+              className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
               {sent ? (
                 <Button className="min-w-0 flex-1 px-3" variant="secondary" onClick={onSend}>

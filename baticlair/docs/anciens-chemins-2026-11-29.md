@@ -216,3 +216,7 @@ l'ancien n'est plus accessible.
 | Bouton jaune « Modifier avec Mobiiz » au-dessus de la barre d'envoi, et le « + » du menu sur la liste d'un chantier | `assistant-mobiiz.tsx` (`BoutonModifierAvecMobiiz` supprimé), `app-nav.tsx` | une seule barre d'action (`data-barre-envoi`) ; « + » caché sur `/chantiers/<id>` |
 | Bandeau « Quantités à vérifier » collé en haut, par-dessus la liste | `supply-list.tsx` | plus de `sticky` : simple bandeau en tête de liste |
 | Spinner puis saut entre la validation d'un devis et « Je lis ton devis » | `nouveau-quantitatif.tsx`, `chantiers/[id]/page.tsx`, `project-takeoff.tsx`, `project-documents.tsx` | `AnalysisScreen` dès le toucher, puis tout au long du chargement (`?lecture=1`) |
+| « Modifier » dans la carte des habitudes sans « Autre » (une pente de 38° impossible) | `journey.tsx` | « Autre » : la donnée sort de la carte et se pose comme une vraie question |
+| Fiche d'une ligne ouverte qui recouvrait le ✕ de sa ligne (téléphone) | `supply-list.tsx` | ✕ « Fermer la fiche » dans l'en-tête de la fiche |
+| Ligne ouverte enfermée sous le rouge du glissement (✕ intouchable) | `supply-list.tsx` | `isolate` seulement pendant le glissement |
+| La liste visible entre la barre d'envoi et le menu (téléphone) | `supply-list.tsx` | fond plein de la barre jusque sous le menu |
