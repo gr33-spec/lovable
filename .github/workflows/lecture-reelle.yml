@@ -13,6 +13,21 @@ name: Vraie lecture (Opus)
 #   quantités et unités du devis réel ; ni nom, ni adresse, ni prix).
 on:
   workflow_dispatch:
+    inputs:
+      # Rejeu de stabilité (Greg, 6 décembre 2026) : D-2026-020, D-2026-024 et D.2026.105 lus deux fois chacun avec le
+      # modèle et l'effort du site de test, pour voir ce qui bouge d'une lecture à l'autre. Rien d'autre ne part.
+      rejeu:
+        description: "Rejeu de stabilité (3 devis, 2 lectures chacun)"
+        type: boolean
+        default: false
+      modele:
+        description: "Modèle de lecture (vide = celui du code)"
+        type: string
+        default: ""
+      effort:
+        description: "Effort (vide = celui du code)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -22,8 +37,54 @@ defaults:
     working-directory: baticlair
 
 jobs:
+  rejeu:
+    name: Rejeu de stabilité (D-2026-020, D-2026-024, D.2026.105)
+    if: ${{ inputs.rejeu }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BATICLAIR_ANTHROPIC_KEY: ${{ secrets.BATICLAIR_ANTHROPIC_KEY }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inutilisee
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @baticlair/domain build
+      - name: Six lectures
+        working-directory: baticlair/apps/api
+        env:
+          MODELE: ${{ inputs.modele }}
+          EFFORT: ${{ inputs.effort }}
+        run: |
+          if [ -n "$MODELE" ]; then export AI_EXTRACTION_MODEL="$MODELE"; fi
+          if [ -n "$EFFORT" ]; then export AI_EXTRACTION_EFFORT="$EFFORT"; fi
+          mkdir -p lectures
+          rc=0
+          for n in 1 2; do
+            pnpm exec tsx scripts/lecture-reelle.ts fixture:D-2026-020 D-2026-020 lectures/D-2026-020-$n.json || rc=1
+            pnpm exec tsx scripts/lecture-reelle.ts texte:D-2026-024 D-2026-024 lectures/D-2026-024-$n.json || rc=1
+            pnpm exec tsx scripts/lecture-reelle.ts fixture:D.2026.105 D.2026.105 lectures/D.2026.105-$n.json || rc=1
+          done
+          exit $rc
+      - name: Lectures rendues
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rejeu
+          path: baticlair/apps/api/lectures/
+          retention-days: 7
+          if-no-files-found: ignore
+
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
+    if: ${{ !inputs.rejeu }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

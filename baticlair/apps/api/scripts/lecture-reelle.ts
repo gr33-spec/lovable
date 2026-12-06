@@ -24,6 +24,8 @@ import { PdfJsPdfReader } from "../src/modules/documents/infrastructure/pdfjs-pd
 import { IaLectureReader } from "../src/modules/takeoff/infrastructure/ia-lecture-reader.js";
 import { AnthropicDocumentReader } from "../src/platform/ai/anthropic-document-reader.js";
 import { D2026_105_PDF } from "../test/support/d2026105-pdf.js";
+import { D2026_020_PDF } from "../test/support/d2026-020-pdf.js";
+import { D2026_020_LINES } from "../../../packages/domain/test/devis-reels/d2026-020.js";
 import { DEVIS_7954_PDF } from "../test/support/devis7954-pdf.js";
 import { FICHE_PDF } from "../test/support/fiche-pdf.js";
 import { DE00000071_PDF } from "../test/support/de00000071-pdf.js";
@@ -33,6 +35,9 @@ const DEVIS: Record<string, { trade: string; lignes: readonly LigneDuDevis[]; co
   "7954": { trade: "electrical", lignes: DEVIS_7954, controle: controleLecture7954 },
   DE00000071: { trade: "roofing", lignes: DE00000071_LINES.map((l) => ({ ref: l.ref, designation: l.designation })), controle: controleLectureDe00000071 },
   "D.2026.105": { trade: "roofing", lignes: D2026_105_LINES.map((l) => ({ ref: l.ref, designation: l.designation })), controle: controleLectureD2026105 },
+  // Rejeu de stabilité (Greg, 6 décembre 2026) : les deux vrais chantiers de Greg, sans contrôle attendu (on compare deux lectures).
+  "D-2026-020": { trade: "roofing", lignes: D2026_020_LINES.map((l) => ({ ref: l.ref, designation: l.designation })), controle: () => [] },
+  "D-2026-024": { trade: "roofing", lignes: [], controle: () => [] },
   // §52 : chaque fiche métier calculée, son devis de la section 6 (« fixture:fiche:terrassement fiche:terrassement »).
   ...Object.fromEntries(FICHES.filter((f) => f.moteur === "fiche").map((f) => [`fiche:${f.code}`, { trade: f.metier, lignes: [], controle: (l: LectureDevis) => controleLectureFiche(f, l) }])),
 };
@@ -60,9 +65,11 @@ async function main(): Promise<number> {
 
   // Le devis lu comme au dépôt : texte numéroté des pages propres, image des autres, et le PDF entier.
   // « fixture:DE00000071 » : le devis anonymisé du dépôt (test/support), régénéré à la volée ; sinon un PDF hors dépôt.
-  const bytes =
-    pdfPath === "fixture:DE00000071" ? await DE00000071_PDF() : pdfPath === "fixture:D.2026.105" ? await D2026_105_PDF() : pdfPath === "fixture:7954" ? await DEVIS_7954_PDF() : pdfPath.startsWith("fixture:fiche:") ? await fichePdf(pdfPath.slice("fixture:fiche:".length)) : new Uint8Array(readFileSync(pdfPath));
-  const content = await new PdfJsPdfReader().read(bytes, { maxPages: 60 });
+  // « texte:D-2026-024 » : le texte numéroté du devis, déjà anonymisé dans le dépôt (aucun PDF).
+  const texteSeul = pdfPath === "texte:D-2026-024" ? readFileSync(new URL("../../../packages/domain/test/devis-reels/d2026-024-texte.txt", import.meta.url), "utf8").trim() : null;
+  const bytes = texteSeul !== null ? new Uint8Array() :
+    pdfPath === "fixture:D-2026-020" ? await D2026_020_PDF() : pdfPath === "fixture:DE00000071" ? await DE00000071_PDF() : pdfPath === "fixture:D.2026.105" ? await D2026_105_PDF() : pdfPath === "fixture:7954" ? await DEVIS_7954_PDF() : pdfPath.startsWith("fixture:fiche:") ? await fichePdf(pdfPath.slice("fixture:fiche:".length)) : new Uint8Array(readFileSync(pdfPath));
+  const content = texteSeul !== null ? { pages: [] } : await new PdfJsPdfReader().read(bytes, { maxPages: 60 });
   const profile = tradeProfile(devis.trade);
   const text: string[] = [];
   const vision: number[] = [];
@@ -72,6 +79,7 @@ async function main(): Promise<number> {
     if (route === "text") text.push(numberLines(page).map((l) => `[${l.ref}] ${anonymiserLigne(l.text).texte}`).join("\n"));
     else if (route === "vision") vision.push(page.pageNumber);
   }
+  if (texteSeul !== null) text.push(texteSeul);
   const ref = referentialFor(devis.trade);
   const rapide = process.env.AI_QUANTITATIF_MODEL || "claude-sonnet-5-5";
   const reader = new IaLectureReader((choix) => new AnthropicDocumentReader(apiKey, choix.model, choix.effort), model, effort, rapide);
