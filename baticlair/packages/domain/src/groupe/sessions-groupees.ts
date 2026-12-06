@@ -475,19 +475,14 @@ export const INFORMATIONS_NEGOCE = [
   "Votre offre pourra être communiquée aux artisans qui vous ont invité, même si elle n'est pas retenue.",
 ] as const;
 
-/** L'e-mail aux artisans quand l'offre est transmise (Greg, 29 novembre 2026, avec « Mobiiz a obtenu une offre »). */
-export const EMAIL_OFFRE_ARTISAN = {
-  objet: "Bonne nouvelle ! Ton offre groupée Mobiiz est disponible.",
-  lignes: (validite: Date) => [
-    "Grâce au regroupement des artisans, Mobiiz a obtenu une offre pour tes matériaux.",
-    "",
-    "Découvre ton tarif et contacte directement le négoce pour passer commande et organiser ta livraison ou ton retrait de matériaux.",
-    "",
-    `Ne tarde pas, ton offre est valable uniquement jusqu'au ${dateCourte(validite)}.`,
-    "",
-    "Mobiiz. Plus on est, moins on paie.",
-  ],
-};
+/**
+ * Le début du message quand l'offre est transmise (Greg, 29 novembre 2026, « Mobiiz a obtenu une offre ») : il part dans
+ * l'e-mail unique de notification de message (Greg, 6 décembre 2026 ; avant, un e-mail à part « Bonne nouvelle ! Ton offre
+ * groupée Mobiiz est disponible. »).
+ */
+export function extraitOffreGroupee(famille: string, validite: Date): string {
+  return `Bonne nouvelle ! Mobiiz a obtenu une offre pour tes matériaux (${famille.toLowerCase()}). Ne tarde pas, elle est valable jusqu'au ${dateCourte(validite)}.`;
+}
 
 export const PHRASE_SANS_OFFRE = "Aucune offre complète cette fois. Tu peux passer ton besoin à la session suivante d'un toucher.";
 export const PHRASE_COMMANDE_DECLAREE = "Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.";

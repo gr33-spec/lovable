@@ -9,7 +9,7 @@ import {
   dateCourte,
   departement as departementConnu,
   doublonsSiren,
-  EMAIL_OFFRE_ARTISAN,
+  extraitOffreGroupee,
   familleAtteintMinimum,
   fautesDeReference,
   INFORMATIONS_NEGOCE,
@@ -45,6 +45,7 @@ import type { PrismaService } from "../../../platform/database/prisma.service.js
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
+import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
 import { isUuid } from "../../../platform/validation/ids.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 
@@ -100,7 +101,7 @@ export class SessionsGroupeesService {
     private readonly prisma: PrismaService,
     private readonly email: TransactionalEmailSender,
     /** `secret` : la clé qui signe les liens des négoces (le lien se refait à l'identique pour la relance, rien n'est gardé en clair). */
-    private readonly options: { webAppUrl: string; secret: string; abonne?: (companyId: string) => Promise<boolean> },
+    private readonly options: { webAppUrl: string; secret: string; abonne?: (companyId: string) => Promise<boolean>; messages?: NotificationsMessagesService },
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -958,7 +959,9 @@ export class SessionsGroupeesService {
       }
       await this.prisma.achatGroupeV1.updateMany({ where: { sessionId, statut: "consultation" }, data: { statut: "offre_a_examiner", offreAvant: new Date(`${jourIso(gagnante.o.validiteJusquau)}T22:59:00Z`) } });
       await this.alerter(companyId, { genre: "action", titre: "Ton offre groupée est disponible", detail: `${s.famille.nom} · ${gagnante.c.nom}`, action: "Voir mon offre", href, cle: `ags-offre:${sessionId}` });
-      await this.envoyer(companyId, EMAIL_OFFRE_ARTISAN.objet, [...EMAIL_OFFRE_ARTISAN.lignes(gagnante.o.validiteJusquau), "", `Voir mon offre et contacter le négoce : ${this.options.webAppUrl}${href}`]);
+      // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : l'offre est un message de l'achat groupé, annoncé par l'e-mail unique de
+      // notification de message (avant : un e-mail à part « Bonne nouvelle ! Ton offre groupée Mobiiz est disponible. »).
+      await this.options.messages?.signaler(companyId, `ags-offre:${sessionId}`, { sorte: "groupe", expediteur: `Achat groupé · ${s.famille.nom}`, extrait: extraitOffreGroupee(s.famille.nom, gagnante.o.validiteJusquau), href }).catch(() => undefined);
       transmises++;
     }
     return { transmises, statut: gagnante ? "transmise" : "sans_offre" };

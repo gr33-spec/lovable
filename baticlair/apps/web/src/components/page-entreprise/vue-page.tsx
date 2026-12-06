@@ -341,7 +341,7 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
               ) : null}
             </div>
             <div className="pe-contact-form">
-              <ContactPage adresse={c.adresse} nom={c.nom} apercu={apercu} />
+              <ContactPage adresse={c.adresse} nom={c.nom} telephone={c.telephone} apercu={apercu} />
             </div>
           </div>
         </section>

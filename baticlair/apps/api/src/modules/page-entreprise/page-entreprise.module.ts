@@ -9,6 +9,8 @@ import type { AppLogger } from "../../platform/logging/logger.js";
 import { CONFIG, EMAIL_SENDER, LOGGER } from "../../platform/tokens.js";
 import { AiUsageModule, AiUsageRecorder, AnalysisMeter } from "../ai-usage/index.js";
 import { TenancyModule } from "../tenancy/index.js";
+import { NotificationsMessagesService } from "../../platform/notifications/notifications-messages.js";
+import { lienEmailsCoupes } from "../privacy/index.js";
 import { AideEcriture } from "./application/aide-ecriture.js";
 import { PageEntrepriseService } from "./application/page-entreprise.service.js";
 import { MaPageController, PagesEntreprisesProsController, PagesEntreprisesTacheController, PagesPubliquesAdminController, PagesPubliquesController } from "./http/page-entreprise.controller.js";
@@ -32,7 +34,7 @@ import { STOCKAGE_PAGES } from "./tokens.js";
     },
     {
       provide: PageEntrepriseService,
-      useFactory: (p: PrismaService, s: StockagePhotos, e: TransactionalEmailSender, c: AppConfig, l: AppLogger, m: ReglageMissions) => new PageEntrepriseService(p, s, e, c, l, (travail) => waitUntil(travail), () => m.actif()),
+      useFactory: (p: PrismaService, s: StockagePhotos, e: TransactionalEmailSender, c: AppConfig, l: AppLogger, m: ReglageMissions) => new PageEntrepriseService(p, s, e, c, l, (travail) => waitUntil(travail), () => m.actif(), undefined, new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine)),
       inject: [PrismaService, STOCKAGE_PAGES, EMAIL_SENDER, CONFIG, LOGGER, ReglageMissions],
     },
     {

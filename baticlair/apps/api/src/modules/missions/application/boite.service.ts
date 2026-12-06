@@ -1,7 +1,8 @@
 import { adresseNue, alertePropositionNegoce, REGLAGES_ALERTES_DEFAUT, type ElementBoite, type ReglagesAlertes } from "@baticlair/domain";
 import { memeExpediteur } from "../../adresse-mobiiz/index.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
-import { notFound } from "../../../platform/errors/domain-error.js";
+import { notFound, validationFailed } from "../../../platform/errors/domain-error.js";
+import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
 import { isUuid } from "../../../platform/validation/ids.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import type { MissionsService } from "./missions.service.js";
@@ -22,6 +23,9 @@ export class BoiteService {
     private readonly prisma: PrismaService,
     private readonly missions: MissionsService,
     private readonly missionsActives: () => Promise<boolean>,
+    /** L'e-mail unique de notification : ouvrir sa messagerie annule les e-mails qui attendaient (déjà vus). */
+    private readonly notificationsMessages: NotificationsMessagesService | null = null,
+    private readonly domaineInterne: string | null = null,
   ) {}
 
   async boite(t: TenantContext): Promise<{ items: ElementBoite[]; missions: boolean }> {
@@ -30,7 +34,8 @@ export class BoiteService {
       missions ? this.missions.conversations(t, "toutes").then((r) => r.items) : [],
       this.prisma.emailRecuArtisan.findMany({
         // Les indésirables n'entrent jamais dans la boîte (Greg, 22 novembre 2026).
-        where: { companyId: t.companyId, indesirable: false },
+        // Une réponse de client vit dans le fil de sa demande (« Client »), jamais parmi les négoces.
+        where: { companyId: t.companyId, indesirable: false, messageSiteId: null },
         orderBy: { recuLe: "desc" },
         take: 150,
         select: { id: true, de: true, objet: true, texte: true, recuLe: true, luLe: true, projectId: true, fichiers: { select: { nom: true } }, recipient: { select: { supplier: { select: { name: true } }, priceRequest: { select: { project: { select: { name: true } } } } } } },
@@ -47,7 +52,12 @@ export class BoiteService {
       // conversation y figure déjà, on ne la montre pas deux fois.
       this.prisma.alerteCourte.findMany({ where: { companyId: t.companyId, supprimeeLe: null, categorie: { in: ["groupe", "conseils"] } }, orderBy: { createdAt: "desc" }, take: 60 }),
       // Greg, 17 novembre 2026 : les demandes de devis reçues sur « Mon site ».
-      this.prisma.messageSite.findMany({ where: { companyId: t.companyId }, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, nom: true, commune: true, message: true, createdAt: true, luLe: true } }),
+      this.prisma.messageSite.findMany({
+        where: { companyId: t.companyId },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: { id: true, nom: true, commune: true, message: true, createdAt: true, luLe: true, recus: { where: { indesirable: false }, orderBy: { recuLe: "desc" }, select: { texte: true, recuLe: true, luLe: true } } },
+      }),
     ]);
     const dejaLues = new Set(lues.map((l) => l.cle));
     const items: ElementBoite[] = [
@@ -79,16 +89,21 @@ export class BoiteService {
         nonLu: !dejaLues.has(`reponse:${r.id}`) && !r.commandeLe,
         href: `/chantiers/${r.priceRequest.projectId}#fournisseurs`,
       })),
-      ...site.map((m) => ({
-        cle: `site:${m.id}`,
-        sorte: "site" as const,
-        titre: m.nom,
-        sujet: m.commune ? `Demande de devis · ${m.commune}` : "Demande de devis",
-        extrait: m.message.replace(/\s+/g, " ").trim().slice(0, 120),
-        le: m.createdAt.toISOString(),
-        nonLu: !m.luLe,
-        href: `/messages/site/${m.id}`,
-      })),
+      // Greg, 6 décembre 2026 : une demande de client et les réponses du client forment UN fil ; il remonte à sa dernière
+      // réponse et reste non lu tant qu'une réponse n'est pas lue.
+      ...site.map((m) => {
+        const derniere = m.recus[0] ?? null;
+        return {
+          cle: `site:${m.id}`,
+          sorte: "site" as const,
+          titre: m.nom,
+          sujet: m.commune ? `Demande de devis · ${m.commune}` : "Demande de devis",
+          extrait: (derniere?.texte ?? m.message).replace(/\s+/g, " ").trim().slice(0, 120),
+          le: (derniere?.recuLe ?? m.createdAt).toISOString(),
+          nonLu: !m.luLe || m.recus.some((r) => !r.luLe),
+          href: `/messages/site/${m.id}`,
+        };
+      }),
       ...alertes.map((a) => ({ cle: `alerte:${a.id}`, sorte: "mobiiz" as const, titre: "Mobiiz", sujet: a.titre, extrait: a.detail, le: a.createdAt.toISOString(), nonLu: !a.luLe, href: a.href })),
     ];
     return { items, missions };
@@ -101,6 +116,8 @@ export class BoiteService {
    * l'artisan. Les indésirables n'y sont jamais.
    */
   async messagerie(t: TenantContext) {
+    // L'artisan ouvre sa messagerie : les e-mails de notification qui attendaient n'ont plus lieu d'être (Greg, 6 décembre 2026).
+    await this.notificationsMessages?.vu(t.companyId).catch(() => undefined);
     const [boite, destinataires, emails, envoyes, lues] = await Promise.all([
       this.boite(t),
       this.prisma.priceRequestRecipient.findMany({
@@ -218,6 +235,7 @@ export class BoiteService {
     } else if (sorte === "site") {
       const r = await this.prisma.messageSite.updateMany({ where: { id, companyId: t.companyId, luLe: null }, data: { luLe: new Date() } });
       if (r.count === 0 && !(await this.prisma.messageSite.count({ where: { id, companyId: t.companyId } }))) throw notFound("Élément");
+      await this.prisma.emailRecuArtisan.updateMany({ where: { messageSiteId: id, companyId: t.companyId, luLe: null }, data: { luLe: new Date() } });
     } else if (sorte === "alerte") {
       const r = await this.prisma.alerteCourte.updateMany({ where: { id, companyId: t.companyId, luLe: null }, data: { luLe: new Date() } });
       if (r.count === 0 && !(await this.prisma.alerteCourte.count({ where: { id, companyId: t.companyId } }))) throw notFound("Élément");
@@ -225,13 +243,44 @@ export class BoiteService {
     return { lu: true };
   }
 
-  /** Une demande de devis reçue sur « Mon site » : le message entier et les coordonnées du client ; l'ouvrir la marque lue. */
+  /**
+   * Une demande reçue d'un client (Greg, 6 décembre 2026) : le message entier, ses coordonnées, la photo jointe et le fil
+   * (les réponses de l'artisan parties de son adresse Mobiiz, les réponses du client). L'ouvrir marque tout lu.
+   */
   async messageSite(t: TenantContext, id: string) {
     if (!isUuid(id)) throw notFound("Message");
-    const m = await this.prisma.messageSite.findFirst({ where: { id, companyId: t.companyId }, select: { id: true, nom: true, telephone: true, email: true, commune: true, message: true, createdAt: true, luLe: true } });
+    const m = await this.prisma.messageSite.findFirst({
+      where: { id, companyId: t.companyId },
+      select: { id: true, nom: true, telephone: true, email: true, commune: true, message: true, createdAt: true, luLe: true, photo: { select: { largeur: true, hauteur: true } } },
+    });
     if (!m) throw notFound("Message");
-    if (!m.luLe) await this.prisma.messageSite.update({ where: { id }, data: { luLe: new Date() } });
-    return { id: m.id, nom: m.nom, telephone: m.telephone, email: m.email, commune: m.commune, message: m.message, le: m.createdAt.toISOString() };
+    const maintenant = new Date();
+    if (!m.luLe) await this.prisma.messageSite.update({ where: { id }, data: { luLe: maintenant } });
+    const [envoyes, recus] = await Promise.all([
+      this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId, messageSiteId: id }, orderBy: { envoyeLe: "asc" }, select: { id: true, texte: true, envoyeLe: true } }),
+      this.prisma.emailRecuArtisan.findMany({ where: { companyId: t.companyId, messageSiteId: id, indesirable: false }, orderBy: { recuLe: "asc" }, select: { id: true, texte: true, recuLe: true, luLe: true, fichiers: { select: { id: true, nom: true, type: true } } } }),
+    ]);
+    if (recus.some((r) => !r.luLe)) await this.prisma.emailRecuArtisan.updateMany({ where: { messageSiteId: id, companyId: t.companyId, luLe: null }, data: { luLe: maintenant } });
+    // Le texte envoyé porte la citation du message du client : seul ce que l'artisan a écrit se lit dans le fil.
+    const sansCitation = (x: string) => x.replace(/\n\n[^\n]*\n\nLe .{5,80}, vous avez écrit :\n[\s\S]*$/, "").trim();
+    const fil = [
+      ...envoyes.map((e) => ({ sens: "envoye" as const, id: e.id, texte: sansCitation(e.texte), le: e.envoyeLe.toISOString(), fichiers: [] as { id: string; nom: string; type: string }[] })),
+      ...recus.map((r) => ({ sens: "recu" as const, id: r.id, texte: (r.texte ?? "").trim(), le: r.recuLe.toISOString(), fichiers: r.fichiers })),
+    ].sort((a, b) => a.le.localeCompare(b.le));
+    return { id: m.id, nom: m.nom, telephone: m.telephone, email: m.email, commune: m.commune, message: m.message, le: m.createdAt.toISOString(), photo: m.photo ? { largeur: m.photo.largeur, hauteur: m.photo.hauteur } : null, fil };
+  }
+
+  /** La photo jointe à une demande de client : seulement pour l'entreprise qui l'a reçue. */
+  async photoSite(t: TenantContext, id: string): Promise<{ type: string; octets: Uint8Array }> {
+    if (!isUuid(id)) throw notFound("Photo");
+    const p = await this.prisma.messageSitePhoto.findFirst({ where: { messageId: id, message: { companyId: t.companyId } }, select: { type: true, contenu: true } });
+    if (!p) throw notFound("Photo");
+    return { type: p.type, octets: new Uint8Array(p.contenu) };
+  }
+
+  /** La tâche de production (toutes les 5 minutes) : les récapitulatifs de messages dont les 15 minutes sont passées. */
+  async envoyerRecapitulatifs() {
+    return this.notificationsMessages ? this.notificationsMessages.envoyerEchus() : { entreprises: 0, messages: 0 };
   }
 
   /* --------------------------------------------------------------------------------------------- La cloche */
@@ -282,11 +331,15 @@ export class BoiteService {
 
   async reglages(t: TenantContext): Promise<ReglagesAlertes> {
     const r = await this.prisma.reglageAlertes.findUnique({ where: { companyId: t.companyId } });
-    return r ? { prix: r.prix, site: r.site, groupe: r.groupe, missions: r.missions, conseils: r.conseils, email: r.email, push: r.push } : REGLAGES_ALERTES_DEFAUT;
+    return r ? { prix: r.prix, site: r.site, groupe: r.groupe, missions: r.missions, conseils: r.conseils, email: r.email, push: r.push, emailsMessages: r.emailsMessages, adresseNotifications: r.adresseNotifications } : REGLAGES_ALERTES_DEFAUT;
   }
 
   async reglerAlertes(t: TenantContext, r: ReglagesAlertes): Promise<ReglagesAlertes> {
     assertCanWrite(t);
+    // Jamais une adresse Mobiiz (l'e-mail reviendrait dans Mobiiz : une boucle).
+    if (r.adresseNotifications && this.domaineInterne && r.adresseNotifications.toLowerCase().endsWith(`@${this.domaineInterne}`)) {
+      throw validationFailed("Internal address", { reason: "adresse_mobiiz", phrase: "Choisis ta propre adresse e-mail, pas une adresse Mobiiz.", fautes: [{ champ: "adresseNotifications", message: "Choisis ta propre adresse e-mail, pas une adresse Mobiiz." }] });
+    }
     await this.prisma.reglageAlertes.upsert({ where: { companyId: t.companyId }, create: { companyId: t.companyId, ...r }, update: r });
     return this.reglages(t);
   }

@@ -127,3 +127,8 @@ encore la durée de la liste d'attente. À y ajouter, comme dans le registre (li
 jusqu'à l'e-mail d'ouverture, puis 12 mois ; sans ouverture, 12 mois au plus, avec l'e-mail du 11e mois « Tu veux
 qu'on te garde sur la liste ? » (un clic garde 12 mois de plus, sans clic effacée au 12e mois) ; une désinscription est
 gardée 12 mois. Rien n'est changé dans le texte publié d'ici là.
+
+Même relecture (Greg, 6 décembre 2026) : les demandes des particuliers sur le site d'un artisan (registre, ligne 29) ont
+maintenant une photo facultative et un échange par Mobiiz (l'artisan répond de son adresse Mobiiz, la réponse du
+particulier revient dans Mobiiz) ; gardés 12 mois après le dernier échange. Et la file des e-mails de notification
+(ligne 30), 30 jours. À dire dans la politique de confidentialité ; la mention sous le formulaire le dit déjà en court.

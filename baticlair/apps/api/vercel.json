@@ -42,6 +42,10 @@
       "schedule": "29 9 * * *"
     },
     {
+      "path": "/v1/internal/notifications-messages",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/v1/internal/sauvegarde/veille",
       "schedule": "47 8 * * *"
     }

@@ -129,7 +129,8 @@ export class AdresseMobiizService {
   async etiquetteNeuve(): Promise<string> {
     for (let i = 0; i < 10; i++) {
       const e = etiquetteDepuis(randomBytes(8));
-      if (!(await this.prisma.priceRequestRecipient.findUnique({ where: { etiquette: e }, select: { id: true } }))) return e;
+      // Une étiquette vaut pour une demande de prix OU pour le fil avec un client (Greg, 6 décembre 2026), jamais les deux.
+      if (!(await this.prisma.priceRequestRecipient.findUnique({ where: { etiquette: e }, select: { id: true } })) && !(await this.prisma.messageSite.findUnique({ where: { etiquette: e }, select: { id: true } }))) return e;
     }
     throw new DomainError("conflict", "No free reply tag");
   }

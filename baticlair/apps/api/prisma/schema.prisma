@@ -254,10 +254,11 @@ model Company {
   signalementsPage          SignalementPage[]
   contactsPage              ContactPage[]
   messagesSite              MessageSite[]
+  notificationsMessages     NotificationMessage[]
   listesAttente             ListeAttenteMetier[]
   invitation                InvitationArtisan?
-  invitesParMoi             InvitationSuivi[]  @relation("Inviteur")
-  inviteePar                InvitationSuivi?   @relation("Invite")
+  invitesParMoi             InvitationSuivi[]          @relation("Inviteur")
+  inviteePar                InvitationSuivi?           @relation("Invite")
 
   @@map("company")
 }
@@ -2121,34 +2122,37 @@ model AdresseMobiiz {
  * (10 Mo au plus par e-mail) ; un PDF rattaché à une demande devient le devis reçu du négoce (Document `supplier_quote`).
  */
 model EmailRecuArtisan {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  companyId   String    @map("company_id") @db.Uuid
+  id             String    @id @default(uuid(7)) @db.Uuid
+  companyId      String    @map("company_id") @db.Uuid
   /// L'adresse Mobiiz visée (nom avant le @).
-  adresse     String
-  recipientId String?   @map("recipient_id") @db.Uuid
-  projectId   String?   @map("project_id") @db.Uuid
-  de          String
-  objet       String
-  texte       String?
-  recuLe      DateTime  @map("recu_le") @db.Timestamptz(3)
-  luLe        DateTime? @map("lu_le") @db.Timestamptz(3)
+  adresse        String
+  recipientId    String?   @map("recipient_id") @db.Uuid
+  projectId      String?   @map("project_id") @db.Uuid
+  de             String
+  objet          String
+  texte          String?
+  recuLe         DateTime  @map("recu_le") @db.Timestamptz(3)
+  luLe           DateTime? @map("lu_le") @db.Timestamptz(3)
   /// Pièces trop lourdes, nommées sans être gardées.
-  tropLourdes String[]  @default([]) @map("trop_lourdes")
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  tropLourdes    String[]  @default([]) @map("trop_lourdes")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   /// Indésirables (Greg, 22 novembre 2026) : rangé par Mobiiz (« mobiiz ») ou par l'artisan (« artisan »).
-  indesirable    Boolean  @default(false)
-  indesirablePar String?  @map("indesirable_par")
-  raisons        String[] @default([])
+  indesirable    Boolean   @default(false)
+  indesirablePar String?   @map("indesirable_par")
+  raisons        String[]  @default([])
   /// Le domaine de l'expéditeur est prouvé (DMARC, ou DKIM aligné).
-  authentifie    Boolean  @default(false)
+  authentifie    Boolean   @default(false)
   /// Pièces jointes dangereuses, retenues (jamais gardées).
-  piecesBloquees String[] @default([]) @map("pieces_bloquees")
+  piecesBloquees String[]  @default([]) @map("pieces_bloquees")
   /// L'étiquette de demande que l'e-mail visait, quand il n'a pas été rattaché d'office (expéditeur non prouvé).
-  etiquetteVisee String?  @map("etiquette_visee")
+  etiquetteVisee String?   @map("etiquette_visee")
+  /// Greg, 6 décembre 2026 : la réponse d'un client, rattachée à sa demande (même adresse, expéditeur authentifié).
+  messageSiteId  String?   @map("message_site_id") @db.Uuid
 
-  company   Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  recipient PriceRequestRecipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
-  fichiers  EmailRecuFichier[]
+  company     Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  recipient   PriceRequestRecipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+  messageSite MessageSite?           @relation(fields: [messageSiteId], references: [id], onDelete: SetNull)
+  fichiers    EmailRecuFichier[]
 
   @@index([companyId, recuLe])
   @@index([projectId])
@@ -2158,19 +2162,21 @@ model EmailRecuArtisan {
 /// « Envoyés » (Greg, 22 novembre 2026) : chaque e-mail parti AU NOM de l'artisan (demande de prix, bon de commande,
 /// réponse écrite dans Mobiiz, relance automatique, « prévenir les autres négoces »). Écrit après l'envoi réel seulement.
 model MessageEnvoye {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  companyId    String   @map("company_id") @db.Uuid
-  projectId    String?  @map("project_id") @db.Uuid
-  recipientId  String?  @map("recipient_id") @db.Uuid
+  id            String   @id @default(uuid(7)) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  projectId     String?  @map("project_id") @db.Uuid
+  recipientId   String?  @map("recipient_id") @db.Uuid
   /// La réponse à un e-mail reçu (`email_recu_artisan`).
-  repondA      String?  @map("repond_a") @db.Uuid
+  repondA       String?  @map("repond_a") @db.Uuid
   /// demande | commande | reponse | relance | prevenir
-  sorte        String
-  destinataire String
-  objet        String
-  texte        String
-  pieces       String[] @default([])
-  envoyeLe     DateTime @default(now()) @map("envoye_le") @db.Timestamptz(3)
+  sorte         String
+  destinataire  String
+  objet         String
+  texte         String
+  pieces        String[] @default([])
+  /// Greg, 6 décembre 2026 : la réponse de l'artisan à une demande de client (« message_site »).
+  messageSiteId String?  @map("message_site_id") @db.Uuid
+  envoyeLe      DateTime @default(now()) @map("envoye_le") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -3180,16 +3186,20 @@ model EtatAFaire {
 /// Les réglages de notification d'une entreprise : une case par catégorie, une par canal (e-mail, push). Les alertes dans
 /// l'application restent toujours actives pour les actions importantes.
 model ReglageAlertes {
-  companyId String   @id @map("company_id") @db.Uuid
-  prix      Boolean  @default(true)
+  companyId            String   @id @map("company_id") @db.Uuid
+  prix                 Boolean  @default(true)
   /// Greg, 18 novembre 2026 : les demandes reçues depuis « Mon site ».
-  site      Boolean  @default(true)
-  groupe    Boolean  @default(true)
-  missions  Boolean  @default(true)
-  conseils  Boolean  @default(false)
-  email     Boolean  @default(true)
-  push      Boolean  @default(true)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  site                 Boolean  @default(true)
+  groupe               Boolean  @default(true)
+  missions             Boolean  @default(true)
+  conseils             Boolean  @default(false)
+  email                Boolean  @default(true)
+  push                 Boolean  @default(true)
+  /// Greg, 6 décembre 2026 : un e-mail à chaque nouveau message (allumé par défaut).
+  emailsMessages       Boolean  @default(true) @map("emails_messages")
+  /// L'adresse qui reçoit les e-mails de notification ; null : celle de l'inscription.
+  adresseNotifications String?  @map("adresse_notifications")
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -3281,53 +3291,53 @@ model Signalement {
 /// Un champ nul = la valeur du profil (synchronisée : téléphone, zone) ou du thème du métier principal (couleur, fond) ;
 /// une valeur = ce que l'artisan a choisi lui-même, gardée quand le métier change.
 model PageEntreprise {
-  companyId        String    @id @map("company_id") @db.Uuid
+  companyId           String    @id @map("company_id") @db.Uuid
   /// L'adresse courante ; les anciennes sont dans `ancienne_adresse_page` et redirigent ici.
-  adresse          String    @unique
+  adresse             String    @unique
   /// L'artisan a déjà changé son adresse (une seule fois permise).
-  adresseChangeeLe DateTime? @map("adresse_changee_le") @db.Timestamptz(3)
-  visible          Boolean   @default(false)
+  adresseChangeeLe    DateTime? @map("adresse_changee_le") @db.Timestamptz(3)
+  visible             Boolean   @default(false)
   /// Masquée par l'admin (modération) : plus visible, quel que soit le choix de l'artisan.
-  masqueeLe        DateTime? @map("masquee_le") @db.Timestamptz(3)
-  masqueeMotif     String?   @map("masquee_motif")
+  masqueeLe           DateTime? @map("masquee_le") @db.Timestamptz(3)
+  masqueeMotif        String?   @map("masquee_motif")
   /// Une des teintes (`TEINTES`), sinon nul : celle du métier.
-  couleur          String?
+  couleur             String?
   /// La couleur des boutons (`COULEURS_BOUTONS`, Greg, 17 novembre 2026), sinon nul : le jaune Mobiiz.
-  couleurBoutons   String?   @map("couleur_boutons")
+  couleurBoutons      String?   @map("couleur_boutons")
   /// La photo par défaut choisie dans la galerie (Greg, 17 novembre 2026) ; null : celle du métier principal.
-  photoDefaut      String?   @map("photo_defaut")
+  photoDefaut         String?   @map("photo_defaut")
   /// Le modèle de site (`MODELES_SITE`, Greg, 27 novembre 2026) : un habillage, jamais le contenu ; null : le modèle par défaut.
-  modele           String?
+  modele              String?
   /// Le modèle d'avant le dernier changement de modèle (« Revenir au modèle précédent »).
-  modelePrecedent  String?   @map("modele_precedent")
+  modelePrecedent     String?   @map("modele_precedent")
   /// L'instantané publié (`InstantanePublie`) : ce que lit le visiteur. Null : jamais publié depuis le 27 novembre 2026.
-  publie           Json?
-  publieLe         DateTime? @map("publie_le") @db.Timestamptz(3)
+  publie              Json?
+  publieLe            DateTime? @map("publie_le") @db.Timestamptz(3)
   /// L'e-mail « ton site sera retiré dans 7 jours » (après une résiliation, publication réservée à l'abonnement) : envoyé une fois.
-  retraitPrevenuLe DateTime? @map("retrait_prevenu_le") @db.Timestamptz(3)
-  accroche         String?
-  presentation     String?
-  telephone        String?
-  zone             String?
-  horaires         String?
-  siteWeb          String?   @map("site_web")
+  retraitPrevenuLe    DateTime? @map("retrait_prevenu_le") @db.Timestamptz(3)
+  accroche            String?
+  presentation        String?
+  telephone           String?
+  zone                String?
+  horaires            String?
+  siteWeb             String?   @map("site_web")
   /// Le lien de la fiche Google (bouton « Voir nos avis Google ») ; jamais une note recopiée (Greg, 18 novembre 2026).
-  lienGoogle       String?   @map("lien_google")
+  lienGoogle          String?   @map("lien_google")
   /// Les engagements cochés par l'artisan (« Devis gratuit », « Déplacement gratuit », « Intervention rapide »).
-  engagements      String[]  @default([])
-  creeeEn          Int?      @map("creee_en")
-  certifications   String[]  @default([])
+  engagements         String[]  @default([])
+  creeeEn             Int?      @map("creee_en")
+  certifications      String[]  @default([])
   /// Les prestations ({ titre, texte }[], 6 au plus), proposées d'après le métier à la création de la page.
-  prestations      Json      @default("[]")
+  prestations         Json      @default("[]")
   /// Choix EXPLICITE de l'artisan : montrer l'adresse postale de l'entreprise (jamais par défaut).
-  afficherAdresse  Boolean   @default(false) @map("afficher_adresse")
-  masquerBadgeVerifie Boolean? @map("masquer_badge_verifie")
-  titrePersonnalise String? @map("titre_personnalise")
+  afficherAdresse     Boolean   @default(false) @map("afficher_adresse")
+  masquerBadgeVerifie Boolean?  @map("masquer_badge_verifie")
+  titrePersonnalise   String?   @map("titre_personnalise")
   /// Relecture du juriste : « J'ai pris ces photos ou j'ai le droit de les utiliser… », coché avant la première photo.
-  photosAccordLe   DateTime? @map("photos_accord_le") @db.Timestamptz(3)
-  couvertureId     String?   @map("couverture_id") @db.Uuid
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  photosAccordLe      DateTime? @map("photos_accord_le") @db.Timestamptz(3)
+  couvertureId        String?   @map("couverture_id") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -3338,23 +3348,23 @@ model PageEntreprise {
 /// Une photo de la page (galerie ou couverture). Les fichiers vivent dans le stockage objet (jamais en base) : `variantes`
 /// garde leurs adresses ({ largeur, avif, webp }[]) et `cles` leurs noms, pour les supprimer proprement.
 model PhotoPage {
-  id         String   @id @default(uuid(7)) @db.Uuid
-  companyId  String   @map("company_id") @db.Uuid
+  id            String   @id @default(uuid(7)) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
   /// galerie | couverture | equipe (la photo de l'artisan ou de l'équipe, « À propos »)
-  role       String   @default("galerie")
+  role          String   @default("galerie")
   /// Le chantier de la photo (galerie) ; nul : une photo seule, montrée comme un chantier à elle seule.
-  realisationId String? @map("realisation_id") @db.Uuid
-  ordre      Int      @default(0)
-  legende    String?
+  realisationId String?  @map("realisation_id") @db.Uuid
+  ordre         Int      @default(0)
+  legende       String?
   /// traitement | prete | erreur
-  statut     String   @default("traitement")
-  largeur    Int      @default(0)
-  hauteur    Int      @default(0)
-  octets     Int      @default(0)
-  variantes  Json     @default("[]")
-  partage    String?
-  cles       String[] @default([])
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  statut        String   @default("traitement")
+  largeur       Int      @default(0)
+  hauteur       Int      @default(0)
+  octets        Int      @default(0)
+  variantes     Json     @default("[]")
+  partage       String?
+  cles          String[] @default([])
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   company     Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   realisation RealisationPage? @relation(fields: [realisationId], references: [id], onDelete: SetNull)
@@ -3375,7 +3385,7 @@ model RealisationPage {
   typeTravaux String?  @map("type_travaux")
   descriptif  String?
   ordre       Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   company Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
   photos  PhotoPage[]
@@ -3449,43 +3459,85 @@ model MessageSite {
   message   String
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   luLe      DateTime? @map("lu_le") @db.Timestamptz(3)
+  /// Greg, 6 décembre 2026 : l'étiquette de réponse du fil avec le client (sa réponse retrouve la demande).
+  etiquette String?   @unique
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  photo   MessageSitePhoto?
+  recus   EmailRecuArtisan[]
 
   @@index([companyId, createdAt])
   @@map("message_site")
 }
 
+/// La photo facultative d'une demande reçue sur le site (Greg, 6 décembre 2026) : une au plus, ré-encodée sans métadonnées.
+model MessageSitePhoto {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  messageId String   @unique @map("message_id") @db.Uuid
+  type      String
+  taille    Int
+  largeur   Int
+  hauteur   Int
+  contenu   Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  message MessageSite @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("message_site_photo")
+}
+
+/// La file des e-mails de notification de message (Greg, 6 décembre 2026) : 15 minutes au moins entre deux envois.
+model NotificationMessage {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  companyId  String    @map("company_id") @db.Uuid
+  /// Un message une seule fois (« site:<id> », « recu:<id> »…).
+  cle        String
+  sorte      String
+  expediteur String
+  extrait    String
+  href       String
+  creeLe     DateTime  @default(now()) @map("cree_le") @db.Timestamptz(3)
+  envoyeLe   DateTime? @map("envoye_le") @db.Timestamptz(3)
+  /// Plus besoin d'e-mail : l'artisan a ouvert sa messagerie, ou les e-mails sont coupés.
+  annuleLe   DateTime? @map("annule_le") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, cle])
+  @@index([companyId, envoyeLe])
+  @@map("notification_message")
+}
+
 /// LISTE D'ATTENTE PAR MÉTIER (Greg, 19 novembre 2026) : à l'inscription, seul « Couvreur » est ouvert ; un artisan d'un
 /// autre métier laisse son e-mail pour être prévenu à l'ouverture. Il n'a pas de compte. Une ligne par e-mail et par métier.
 model ListeAttenteMetier {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  email       String
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  email               String
   /// L'identifiant du métier (`TRADES` : electrical, plumbing…).
-  metier      String
+  metier              String
   /// Le département choisi (code INSEE), s'il l'a dit.
-  departement String?
+  departement         String?
   /// D'où il venait : « inscription », « couvreurs-bretagne »…
-  source      String?
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  source              String?
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   /// CHANTIER 05 (Greg, 28 novembre 2026) : l'entreprise Mobiiz de l'inscrit, s'il a un compte.
-  companyId           String?   @map("company_id") @db.Uuid
-  company             Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId           String?       @map("company_id") @db.Uuid
+  company             Company?      @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// Le jeton du lien de désinscription en un clic (imprévisible, un par inscription).
-  jeton               String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jeton               String        @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// Le choix explicite de recevoir l'e-mail d'ouverture, et la version du texte accepté.
-  consentementLe      DateTime? @map("consentement_le") @db.Timestamptz(3)
-  consentementVersion String?   @map("consentement_version")
+  consentementLe      DateTime?     @map("consentement_le") @db.Timestamptz(3)
+  consentementVersion String?       @map("consentement_version")
   /// Désinscrit : plus jamais prévenu (la ligne est gardée pour ne pas le réinscrire sans un nouveau choix).
-  desinscritLe        DateTime? @map("desinscrit_le") @db.Timestamptz(3)
+  desinscritLe        DateTime?     @map("desinscrit_le") @db.Timestamptz(3)
   /// Prévenu de l'ouverture : une seule fois.
-  prevenuLe           DateTime? @map("prevenu_le") @db.Timestamptz(3)
+  prevenuLe           DateTime?     @map("prevenu_le") @db.Timestamptz(3)
   /// Début de la période de garde en cours (Greg, 6 décembre 2026 : 12 mois au plus sans ouverture) : l'inscription ou
   /// le dernier clic « garde-moi sur la liste ». Vide : la date d'inscription.
-  gardeDepuis         DateTime? @map("garde_depuis") @db.Timestamptz(3)
+  gardeDepuis         DateTime?     @map("garde_depuis") @db.Timestamptz(3)
   /// L'e-mail du 11e mois « Tu veux qu'on te garde sur la liste ? », parti pour la période en cours.
-  rappelGardeLe       DateTime? @map("rappel_garde_le") @db.Timestamptz(3)
+  rappelGardeLe       DateTime?     @map("rappel_garde_le") @db.Timestamptz(3)
   envoi               AnnonceEnvoi?
 
   @@unique([email, metier])
@@ -3544,13 +3596,13 @@ model InvitationArtisan {
 /// CHANTIER 05 : qui a invité qui (une entreprise n'est invitée qu'une fois). Aucune récompense : le suivi seul, prêt pour
 /// un futur branchement (Flouzeo).
 model InvitationSuivi {
-  id         String   @id @default(uuid(7)) @db.Uuid
-  inviteurId String   @map("inviteur_id") @db.Uuid
-  inviteur   Company  @relation("Inviteur", fields: [inviteurId], references: [id], onDelete: Cascade)
-  inviteId   String   @unique @map("invite_id") @db.Uuid
-  invite     Company  @relation("Invite", fields: [inviteId], references: [id], onDelete: Cascade)
+  id         String               @id @default(uuid(7)) @db.Uuid
+  inviteurId String               @map("inviteur_id") @db.Uuid
+  inviteur   Company              @relation("Inviteur", fields: [inviteurId], references: [id], onDelete: Cascade)
+  inviteId   String               @unique @map("invite_id") @db.Uuid
+  invite     Company              @relation("Invite", fields: [inviteId], references: [id], onDelete: Cascade)
   code       String
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   paiements  ParrainagePaiement[]
 
   @@index([inviteurId])

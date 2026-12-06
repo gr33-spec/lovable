@@ -138,12 +138,12 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
     await expect(nav.getByRole("link", { name: "Messages" }).getByLabel("1 non lu")).toBeVisible();
     await nav.getByRole("link", { name: "Messages" }).click();
   } else await page.goto("/messages");
-  await page.getByRole("link", { name: /^Mon site, Paul Client, non lu/ }).click();
+  await page.getByRole("link", { name: /^Client, Paul Client, non lu/ }).click();
   // Sur ordinateur, la liste (aperçu) et le message ouvert montrent tous deux le texte : on regarde le message ouvert.
   await expect(page.getByText("Une fuite sur mon toit").last()).toBeVisible();
   // Et la cloche l'a dit aussi.
   const alertes = (await apiJson<{ items: { titre: string }[] }>(page, "GET", "/v1/alertes")).body.items.map((a) => a.titre);
-  expect(alertes).toContain("Nouvelle demande depuis ton site");
+  expect(alertes).toContain("Nouvelle demande d'un client");
   if (telephone()) {
     await page.goto("/");
     await expect(nav.getByRole("link", { name: "Messages" }).getByLabel(/non lu/)).toHaveCount(0);

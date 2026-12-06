@@ -9,6 +9,8 @@ import { toutesLesLignes } from "./application/lignes-de-liste.js";
 import { DroitsService, ObservatoireService, RecentrageModule } from "../recentrage/index.js";
 import { PilotageModule } from "../pilotage/index.js";
 import { TenancyModule } from "../tenancy/index.js";
+import { NotificationsMessagesService } from "../../platform/notifications/notifications-messages.js";
+import { lienEmailsCoupes } from "../privacy/index.js";
 import { AchatsGroupesV1Service } from "./application/achats-groupes-v1.service.js";
 import { SessionsGroupeesService } from "./application/sessions-groupees.service.js";
 import { AchatsGroupesV1Controller, AchatsGroupesV1TacheController } from "./http/achats-groupes-v1.controller.js";
@@ -25,7 +27,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     {
       // ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : catalogue de l'admin, sessions, consultation des négoces.
       provide: SessionsGroupeesService,
-      useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService) => new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId) }),
+      useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService) => new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) }),
       inject: [PrismaService, EMAIL_SENDER, CONFIG, DroitsService],
     },
     {

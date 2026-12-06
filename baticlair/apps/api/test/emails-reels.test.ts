@@ -140,7 +140,7 @@ describe("chaque e-mail d'un cycle, tel qu'il part", () => {
       expect(m.headers["List-Unsubscribe"], e.subject).toMatch(/^<https?:\/\//);
     }
     // La notification à l'artisan porte son propre lien, jamais seulement les réglages.
-    const notifications = ctx.emails.sent.filter((e) => /a chiffré ta demande/.test(e.subject));
+    const notifications = ctx.emails.sent.filter((e) => /Tu as un nouveau message d'un négoce/.test(e.subject));
     expect(notifications.length, sujets.join(" | ")).toBe(1);
     for (const e of notifications) expect(lienDesabonnement(e, WEB_ORIGIN).propre, e.subject).toBe(true);
   });

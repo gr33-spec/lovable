@@ -1,7 +1,9 @@
 "use client";
 
-import { Check, Flag, Send, Share2, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { lienAppel } from "@baticlair/domain";
+import { Camera, Check, Flag, Phone, Send, Share2, UserPlus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { PhotoRefusee, reduireImage } from "@/lib/reduire-image";
 import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import Link from "next/link";
 
@@ -12,7 +14,9 @@ import Link from "next/link";
  */
 async function envoyer(url: string, corps: unknown, captcha: string | null): Promise<{ ok: true } | { ok: false; phrase: string }> {
   try {
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", ...(captcha ? { "x-captcha-response": captcha } : {}) }, body: JSON.stringify(corps) });
+    // Avec une photo, le formulaire part en multipart (le navigateur pose lui-même l'en-tête).
+    const multipart = corps instanceof FormData;
+    const res = await fetch(url, { method: "POST", headers: { ...(multipart ? {} : { "content-type": "application/json" }), accept: "application/json", ...(captcha ? { "x-captcha-response": captcha } : {}) }, body: multipart ? corps : JSON.stringify(corps) });
     if (res.ok) return { ok: true };
     const d = (await res.json().catch(() => null)) as { error?: { details?: { phrase?: string } | { path: string }[] } } | null;
     const details = d?.error?.details;
@@ -23,16 +27,38 @@ async function envoyer(url: string, corps: unknown, captcha: string | null): Pro
   }
 }
 
-export function ContactPage({ adresse, nom, apercu = false }: { adresse: string; nom: string; apercu?: boolean }) {
+/**
+ * LE FORMULAIRE DE DEMANDE (Greg, 6 décembre 2026) : nom, téléphone, e-mail, commune, message et UNE photo facultative
+ * (10 Mo au plus, réduite dans le navigateur, sans métadonnées), l'anti-robots quand il est branché, une mention courte.
+ * « Appeler » reste à côté d'« Envoyer ma demande ». La demande arrive dans la messagerie Mobiiz de l'artisan, qui répond
+ * depuis son adresse Mobiiz.
+ */
+export function ContactPage({ adresse, nom, telephone = null, apercu = false }: { adresse: string; nom: string; telephone?: string | null; apercu?: boolean }) {
   const [etat, setEtat] = useState<"saisie" | "envoi" | "envoye">("saisie");
   const [erreur, setErreur] = useState<string | null>(null);
   const [captcha, setCaptcha] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+  const [photoEnCours, setPhotoEnCours] = useState(false);
+  useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo]);
   if (etat === "envoye") {
     return (
       <p className="pe-merci" role="status">
         <Check size={20} aria-hidden="true" /> Merci, votre demande est bien partie chez {nom}. Vous serez recontacté directement.
       </p>
     );
+  }
+  async function choisirPhoto(fichier: File | undefined) {
+    if (!fichier) return;
+    setErreur(null);
+    setPhotoEnCours(true);
+    try {
+      const blob = await reduireImage(fichier, 2000, 0.85);
+      setPhoto({ blob, url: URL.createObjectURL(blob) });
+    } catch (e) {
+      setErreur(e instanceof PhotoRefusee ? e.message.replace(/\bEssaie\b/, "Essayez") : "Cette photo n'a pas pu être lue. Essayez avec une autre.");
+    } finally {
+      setPhotoEnCours(false);
+    }
   }
   return (
     <form
@@ -48,7 +74,15 @@ export function ContactPage({ adresse, nom, apercu = false }: { adresse: string;
         }
         setEtat("envoi");
         setErreur(null);
-        const r = await envoyer(`/v1/public/pages/${adresse}/contact`, { nom: v("nom"), telephone: v("telephone"), email: v("email"), commune: v("commune"), message: v("message") }, captcha);
+        const champs = { nom: v("nom"), telephone: v("telephone"), email: v("email"), commune: v("commune"), message: v("message") };
+        let corps: unknown = champs;
+        if (photo) {
+          const envoi = new FormData();
+          for (const [k, val] of Object.entries(champs)) if (val) envoi.append(k, val);
+          envoi.append("photo", photo.blob, "photo.jpg");
+          corps = envoi;
+        }
+        const r = await envoyer(`/v1/public/pages/${adresse}/contact`, corps, captcha);
         if (r.ok) setEtat("envoye");
         else {
           setEtat("saisie");
@@ -78,22 +112,45 @@ export function ContactPage({ adresse, nom, apercu = false }: { adresse: string;
         <span>Votre projet</span>
         <textarea name="message" required minLength={5} maxLength={2000} rows={4} />
       </label>
+      {photo ? (
+        <div className="pe-form-photo-choisie">
+          {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local de la photo choisie (adresse blob:) */}
+          <img src={photo.url} alt="La photo jointe" />
+          <span>Photo jointe</span>
+          <button type="button" className="pe-form-photo-retirer" onClick={() => setPhoto(null)} aria-label="Retirer la photo">
+            <X size={18} aria-hidden="true" /> Retirer
+          </button>
+        </div>
+      ) : (
+        <label className="pe-form-photo">
+          <Camera size={20} aria-hidden="true" />
+          <span>{photoEnCours ? "Préparation de la photo…" : "Ajouter une photo (facultatif)"}</span>
+          <input type="file" accept="image/*" disabled={apercu || photoEnCours} onChange={(e) => void choisirPhoto(e.target.files?.[0])} aria-label="Ajouter une photo (facultatif)" />
+        </label>
+      )}
       {TURNSTILE_ACTIF && !apercu ? <Turnstile onToken={setCaptcha} /> : null}
       {erreur ? (
         <p className="pe-erreur" role="alert">
           {erreur}
         </p>
       ) : null}
-      <button type="submit" className="pe-btn pe-btn-plein" disabled={etat === "envoi" || apercu} aria-busy={etat === "envoi" || undefined}>
-        <Send size={18} aria-hidden="true" /> {etat === "envoi" ? "Envoi…" : "Envoyer ma demande"}
-      </button>
+      <div className="pe-form-actions">
+        <button type="submit" className="pe-btn pe-btn-plein" disabled={etat === "envoi" || photoEnCours || apercu} aria-busy={etat === "envoi" || undefined}>
+          <Send size={18} aria-hidden="true" /> {etat === "envoi" ? "Envoi…" : "Envoyer ma demande"}
+        </button>
+        {telephone ? (
+          <a href={apercu ? undefined : lienAppel(telephone)} className="pe-btn pe-form-appeler" aria-disabled={apercu || undefined}>
+            <Phone size={18} aria-hidden="true" /> Appeler
+          </a>
+        ) : null}
+      </div>
       {apercu ? (
         <p className="pe-note pe-note-apercu" role="note">
           Dans l&apos;aperçu, rien ne part. Pour essayer le formulaire, publie ton site et ouvre-le en ligne.
         </p>
       ) : null}
       <p className="pe-note">
-        Votre message et vos coordonnées sont envoyés à {nom} seulement, pour vous répondre : par e-mail et dans son espace Mobiiz, où ils sont gardés 12 mois. Pour bloquer les abus, nous gardons 30 jours l&apos;heure de l&apos;envoi et une empreinte chiffrée de votre adresse IP.{" "}
+        Vos coordonnées, votre message et votre photo vont à {nom} seulement, pour vous répondre, et sont gardés 12 mois dans son espace Mobiiz. Contre les abus, nous gardons 30 jours l&apos;heure de l&apos;envoi et une empreinte chiffrée de votre adresse IP.{" "}
         {apercu ? "En savoir plus" : <Link href="/confidentialite">En savoir plus</Link>}.
       </p>
     </form>

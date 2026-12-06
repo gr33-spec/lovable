@@ -1,19 +1,19 @@
 "use client";
 
-import { Bell, ChevronDown, FileText, Globe, Handshake, Inbox, Mail, MailOpen, Send, ShieldAlert, Truck } from "lucide-react";
+import { Bell, ChevronDown, FileText, Handshake, Inbox, Mail, MailOpen, Send, ShieldAlert, Truck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { quandBoite, type ElementBoite } from "../../../../packages/domain/src/missions/missions";
 import { api } from "@/lib/api";
 import { titreCourt, coupeAuMot } from "@/lib/titres";
 import { useResource } from "@/lib/use-resource";
-import { Conversation, MessageDuSite, ReponseNegoce } from "./messages";
+import { Conversation, EtiquetteClient, MessageDuSite, ReponseNegoce } from "./messages";
 import { CARTE, EtatEcran, GrandTitre, Puces, TitreSection } from "./ux-kit";
 
 /**
  * LA MESSAGERIE, COMME GMAIL ET OUTLOOK (Greg, 22 novembre 2026, maquettes validées : « Messages pour lire, Demandes pour
  * décider »). Trois dossiers : Reçus (les réponses des négoces regroupées par chantier, « 3 réponses sur 5 », qui se
- * déplient sur place ; puis Missions, Mon site, Mobiiz), Envoyés (tout ce qui est parti au nom de l'artisan), Indésirables.
+ * déplient sur place ; puis Missions, Clients, Mobiiz), Envoyés (tout ce qui est parti au nom de l'artisan), Indésirables.
  * Sur ordinateur : la liste au milieu, le message ouvert à droite. Sur téléphone : le message en plein écran, et Retour
  * ramène exactement où l'on était (dossier, chantier déplié, défilement).
  */
@@ -96,12 +96,15 @@ function garderEtat(e: EtatGarde) {
   }
 }
 
-/** La pastille ronde : camion jaune pour un négoce, poignée de main grise pour une mission (Greg, 22 novembre 2026). */
+/**
+ * La pastille ronde : camion jaune pour un négoce, poignée de main grise pour une mission (Greg, 22 novembre 2026), personne
+ * sur fond bleu pour un client du site (Greg, 6 décembre 2026 : « Client », distinct des négoces).
+ */
 export function Pastille({ sorte }: { sorte: "negoce" | "mission" | "site" | "mobiiz" | "envoye" }) {
-  const jaune = sorte === "negoce";
+  const fond = sorte === "negoce" ? "bg-accent text-on-accent" : sorte === "site" ? "bg-[#2f6fb0] text-white" : "bg-(--voile-2) text-ink";
   return (
-    <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center rounded-full ${jaune ? "bg-accent text-on-accent" : "bg-(--voile-2) text-ink"}`}>
-      {sorte === "negoce" ? <Truck size={20} /> : sorte === "mission" ? <Handshake size={20} /> : sorte === "site" ? <Globe size={20} /> : sorte === "envoye" ? <Mail size={20} /> : <Bell size={20} />}
+    <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center rounded-full ${fond}`}>
+      {sorte === "negoce" ? <Truck size={20} /> : sorte === "mission" ? <Handshake size={20} /> : sorte === "site" ? <UserRound size={20} /> : sorte === "envoye" ? <Mail size={20} /> : <Bell size={20} />}
     </span>
   );
 }
@@ -351,12 +354,13 @@ function Recus({ ouverts, setOuverts, ouvrir, actif }: { ouverts: string[]; setO
                     href={i.href}
                     onClick={o ? ouvrir(o) : undefined}
                     aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
-                    aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Mon site" : "E-mail à classer"}, ${i.titre}${i.nonLu ? ", non lu" : ""}`}
+                    aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : "E-mail à classer"}, ${i.titre}${i.nonLu ? ", non lu" : ""}`}
                     className={`pressable flex items-start gap-3 p-4 aria-[current]:outline-2 aria-[current]:outline-accent ${CARTE}`}
                   >
                     <Pastille sorte={sorte} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="line-clamp-2 text-[16px] font-extrabold break-words">{i.sorte === "negoce" ? `À classer · ${i.titre}` : i.sujet ? titreCourt(i.sujet, 64) : i.titre}</span>
+                      <span className="line-clamp-2 text-[16px] font-extrabold break-words">{i.sorte === "negoce" ? `À classer · ${i.titre}` : i.sorte === "site" ? i.titre : i.sujet ? titreCourt(i.sujet, 64) : i.titre}</span>
+                      {i.sorte === "site" ? <EtiquetteClient /> : null}
                       <span className="text-[14px] break-words text-muted">{i.sorte === "mission" ? `${i.titre} · ` : ""}{coupeAuMot(i.extrait, 90)}</span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-2">
