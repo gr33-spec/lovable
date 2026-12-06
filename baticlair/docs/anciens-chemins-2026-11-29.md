@@ -204,12 +204,14 @@ l'ancien n'est plus accessible.
 | Tout le carnet coché d'office dans « Envoyer une partie », panneau des négoces toujours déplié | `selection-send.tsx` | e2e « Envoyer une partie (test réel de Greg…) » |
 | Le bouton « Annuler » seul du parcours en 7 étapes (confondu avec un retour), et « Étape N sur 7 » en texte seul | `parcours-vitrine.tsx` | libellés « Annuler l'essai de couleur » / « Revenir au modèle d'avant » ; e2e « PARCOURS EN 7 ÉTAPES » (0 bouton « Annuler » seul) |
 
-## Mon site : un seul éditeur (6 décembre 2026)
+## Mon site : deux portes (6 décembre 2026, remplace « un seul éditeur » du même jour)
+
+Greg préférait l'écran à barre latérale : il revient comme écran d'entrée, et le parcours guidé s'ouvre par « Modifier en 7 étapes ». Restent supprimés :
 
 | Ancien | Où | Preuve |
 |---|---|---|
-| L'éditeur « Modifier / Aperçu » à barre d'éléments (Titre, Photo, Téléphone, Prestations, Apparence, Chantiers, Autres réglages), et ses boutons « Modifier » | `editeur.tsx` (`ApercuEditable`, `ApparenceEditable`, `ACTIONS_EDITION`, supprimés) | e2e « UN SEUL ÉDITEUR » (`ma-page.spec.ts`) : absent après le menu, « Retour », le retour et l'avance du navigateur, `/compte/ma-page`, `/mon-site?guide=1` |
-| L'écran d'entrée à onglets (Modèles… Publier), ses tiroirs, ses rubriques plein écran, le bandeau de pastilles et la roue des modèles du téléphone, « Voir mon site » plein écran de l'éditeur | `editeur.tsx` (`ONGLETS`, `RubriquePleinEcran`, `RoueModeles`, `BandeauChoix`, `CoucheTelephone`, `ApercuPlein`, `CadreApercu`, `ChoixEcran`, supprimés) | même test (aucune liste d'onglets « Réglages du site ») ; « Aperçu » du parcours testé dans `site-modeles.spec.ts` |
-| Le bouton « Fais ton site en 7 étapes / Reprendre mon site » (le parcours s'ouvre tout seul) et le lien `/mon-site?guide=1` de l'accueil | `editeur.tsx`, `carte-mon-site.tsx` | e2e « Mon site sur téléphone » (lien « Continuer mon site » = `/mon-site`) |
-| « Retour » du parcours qui ramenait à l'écran à onglets | `editeur.tsx` (`useBack("/")`) | e2e « UN SEUL ÉDITEUR » (« Retour » depuis Demandes ramène à Demandes) |
+| L'éditeur « Modifier / Aperçu » à barre d'éléments (Titre, Photo, Téléphone, Prestations, Apparence, Chantiers, Autres réglages), et ses boutons « Modifier » | `editeur.tsx` (`ApercuEditable`, `ApparenceEditable`, `ACTIONS_EDITION`, supprimés) | e2e « DEUX PORTES » (`ma-page.spec.ts`) : absent à l'entrée, après « Retour », « Terminer », le retour et l'avance du navigateur, `/compte/ma-page`, `/mon-site?guide=1` |
+| Le bouton « Fais ton site en 7 étapes / Reprendre mon site » dans la barre latérale (doublon) : remplacé par « Modifier en 7 étapes », le bouton jaune | `editeur.tsx` (`boutonGuide`, supprimé) | e2e « DEUX PORTES » |
+| Le parcours en 7 étapes comme seul éditeur (écran d'entrée de Mon site) : il ne s'ouvre plus que par « Modifier en 7 étapes » ou `?guide=1` (carte de l'accueil) ; son « Retour » ramène à la barre latérale | `editeur.tsx` (`ouvrirGuide`, `fermerGuide`) | e2e « DEUX PORTES », « PARCOURS EN 7 ÉTAPES » |
+| Le logo affiché dans un carré de 40 px (un logo en longueur devenait minuscule) | `page-entreprise.css` (`.pe-logo`) | e2e « DEUX PORTES » (logo recadré) |
 | Le logo de Mobiiz accepté comme logo d'artisan | `tenancy.service.ts`, `platform/images/logo-mobiiz.ts` | API `logo-mobiiz.test.ts` (refusé à l'envoi, jamais affiché sur le site ni dans le PDF) |
