@@ -244,6 +244,12 @@ export interface ParamDef {
   labelGap?: number;
   /** Un nombre écrit sans unité après le mot (« crochets de 11 ») se lit dans l'unité de la donnée (dans `textRange`). */
   bareNumber?: true;
+  /**
+   * Une valeur ÉCRITE (devis, voix) contrôlée contre celle que le calcul tire d'une donnée dérivée (Greg, 6 décembre 2026 :
+   * le crochet découle du pureau) : valeur = arrondi_sup((dérivée + marge) / pas) × pas, dans l'unité de la dérivée ; si
+   * elle diffère de l'écrite, UNE question à deux boutons ({calcul}, {ecrit} dans le texte), jamais en silence.
+   */
+  controleEcrit?: { derivee: string; marge: string; pas: string; question: string; garder: string; changer: string };
   /** Valeurs plausibles d'une lecture dans le texte, dans l'unité de la donnée : hors de là, ce n'est pas elle (« Ø 2,7 mm »). */
   textRange?: { min: string; max: string };
   /** Sans valeur lue ni répondue : cette hypothèse, dite et modifiable. Sans hypothèse : une question. */

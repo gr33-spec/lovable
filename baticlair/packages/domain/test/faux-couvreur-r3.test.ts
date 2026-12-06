@@ -223,28 +223,25 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(n(ardoises.quantity)).toBeGreaterThan(n(calc(ardoise({ [EXPOSITION_KEY]: "1" })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity));
   });
 
-  it("Greg, 30 novembre (le couvreur choisit) : ardoise, le choix puis la taille des crochets en boutons ; choisie, jamais l'exposition", () => {
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant (30 novembre), la taille des crochets se demandait en boutons et, choisie,
+  // l'exposition ne se demandait jamais → la taille ne se demande plus : le pureau vient du recouvrement du NF DTU 40.11
+  // (pente et zone), les crochets en découlent (ⓘ). La zone se dit donc par le lieu (« Ton chantier est où ? »), une fois.
+  it("Greg, 6 décembre : ardoise, le choix de l'ardoise, puis le lieu ; jamais la taille des crochets", () => {
     const t = jouer([
       ["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°" }] }],
       ["repondre_question", { question: "param:type_crochet@crochets-ardoise", valeur: "1" }],
       ["repondre_question", { question: "param:egout_compris", valeur: "1" }],
     ]);
     const cles = (f: FicheDeChantier) => calc(f).purchase.questions.filter((q) => q.question).map((q) => q.question!.key);
-    // Une question à la fois : le choix, puis la taille des crochets.
     expect(cles(t.fiche)[0]).toBe("param:qualite_ardoise");
     const avecChoix = { ...t.fiche, donnees: { ...t.fiche.donnees, "param:qualite_ardoise": "1" } };
-    expect(cles(avecChoix)[0]).toBe("param:longueur_crochet");
-    const crochet = calc(avecChoix).purchase.questions.find((q) => q.question?.key === "param:longueur_crochet")!.question!;
-    expect(crochet.text).toBe("Tes crochets d'ardoise font quelle taille ?");
-    expect(crochet.options!.map((o) => o.label)).toEqual(["8 cm", "9 cm", "10 cm", "11 cm", "13 cm"]);
-    const choisi = { ...t.fiche, donnees: { ...t.fiche.donnees, "param:qualite_ardoise": "1", "param:longueur_crochet": { value: "11", unit: "cm" } } };
-    expect(cles(choisi)).not.toContain(EXPOSITION_KEY);
-    expect(calc(choisi).purchase.canValidate).toBe(true);
-    // Format + crochet → pureau → ardoises au m² (règle du 17 novembre) : 32 × 22, crochet de 11 → (320 − 105) ÷ 2 = 107,5 mm.
-    expect(calc(choisi).purchase.toBuy.find((b) => /^Crochets d'ardoise inox à agrafe/.test(b.label))!.label).toMatch(/longueur 11 cm/);
-    // Le couvreur choisit : une zone dite ne change pas des crochets choisis.
-    const zone1 = { ...choisi, donnees: { ...choisi.donnees, [EXPOSITION_KEY]: "1" } };
-    expect(calc(zone1).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity).toBe(calc(choisi).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity);
+    expect(cles(avecChoix)).not.toContain("param:longueur_crochet");
+    expect(cles(avecChoix)).toEqual([EXPOSITION_KEY]);
+    const dit = { ...avecChoix, donnees: { ...avecChoix.donnees, [EXPOSITION_KEY]: "1" } };
+    expect(cles(dit)).toEqual([]);
+    expect(calc(dit).purchase.canValidate).toBe(true);
+    // Zone 1, 45° → recouvrement 73 mm → crochets de 8 cm (73 + 3, arrondi au cm).
+    expect(calc(dit).purchase.toBuy.find((b) => /^Crochets d'ardoise inox à agrafe/.test(b.label))!.label).toMatch(/longueur 8 cm/);
   });
 
   it("Greg, 30 novembre (le couvreur choisit) : zinc à joint debout, « Bobine de 500 ou de 650 ? » s'il façonne, la largeur des bacs s'il les fait faire ; « Je ne sais pas » seulement fait demander la zone", () => {

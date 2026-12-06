@@ -410,8 +410,11 @@ export function supplierTest(designation: string, unit: string | null): string |
  * de « fixation »), un consommable sorti sur le « oui » de l'artisan, une valeur par défaut du tiroir pas encore
  * confirmée (§49.2.5 : « la ligne qui en dépend reste orange tant qu'un défaut non confirmé la porte »).
  */
-/** Défauts affichés, jamais demandés (§49.4.3 : zone climatique, entraxe, taux de perte, pureau ; situation exposée, lue à la commune). */
-const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation"]);
+/**
+ * Défauts affichés, jamais demandés (§49.4.3 : zone climatique, entraxe, taux de perte, pureau ; situation exposée, lue à la
+ * commune). RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la pente aussi (valeur de la région, ⓘ), jamais « à confirmer ».
+ */
+const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation", "param:pente"]);
 export const DEFAUTS_AFFICHES: ReadonlySet<string> = SHOWN_ONLY;
 
 function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {

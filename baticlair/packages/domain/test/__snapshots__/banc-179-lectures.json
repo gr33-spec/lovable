@@ -1095,7 +1095,7 @@
    },
    {
     "designation": "Crochets de gouttière dév. 25",
-    "quantite": "34 pièces",
+    "quantite": "27 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose à préciser"
@@ -1850,7 +1850,7 @@
    },
    {
     "designation": "Crochets de gouttière dév. 25",
-    "quantite": "34 pièces",
+    "quantite": "27 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose à préciser"
@@ -1938,7 +1938,7 @@
    },
    {
     "designation": "Crochets de gouttière",
-    "quantite": "159 pièces",
+    "quantite": "128 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose, développé à préciser"
@@ -2252,7 +2252,7 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 208 pièces",
+    "quantite": "2 112 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Marque, qualité à préciser"
@@ -2329,6 +2329,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
@@ -2345,7 +2346,7 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 208 pièces",
+    "quantite": "2 356 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
@@ -2422,6 +2423,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
@@ -2526,7 +2528,7 @@
    },
    {
     "designation": "Crochets de gouttière",
-    "quantite": "159 pièces",
+    "quantite": "128 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose, développé à préciser"
@@ -2701,6 +2703,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2783,7 +2786,7 @@
    },
    {
     "designation": "Crochets de gouttière bandeau dév. 33",
-    "quantite": "61 pièces",
+    "quantite": "49 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -2842,7 +2845,7 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 208 pièces",
+    "quantite": "2 356 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
@@ -2919,6 +2922,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
@@ -2952,7 +2956,7 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 208 pièces",
+    "quantite": "2 112 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
@@ -3029,6 +3033,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
@@ -3517,7 +3522,7 @@
    },
    {
     "designation": "Crochets de gouttière PVC de 25",
-    "quantite": "52 pièces",
+    "quantite": "42 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose à préciser"
@@ -3714,7 +3719,7 @@
    },
    {
     "designation": "Crochets de gouttière",
-    "quantite": "159 pièces",
+    "quantite": "128 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose, développé à préciser"
@@ -4143,7 +4148,7 @@
    },
    {
     "designation": "Crochets de gouttière dév. 25",
-    "quantite": "34 pièces",
+    "quantite": "27 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose à préciser"
@@ -4239,7 +4244,7 @@
    },
    {
     "designation": "Crochets de gouttière dév. 25",
-    "quantite": "34 pièces",
+    "quantite": "27 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose à préciser"
@@ -4847,7 +4852,7 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 32×22",
-    "quantite": "2 208 pièces",
+    "quantite": "2 112 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
@@ -4924,6 +4929,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
@@ -4984,7 +4990,7 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 208 pièces",
+    "quantite": "2 112 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
@@ -5061,6 +5067,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
@@ -5137,7 +5144,7 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 208 pièces",
+    "quantite": "2 356 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
@@ -5214,6 +5221,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
@@ -5236,6 +5244,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -5248,7 +5257,7 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 32×22",
-    "quantite": "2 208 pièces",
+    "quantite": "2 356 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Qualité à préciser"
@@ -5325,6 +5334,7 @@
    }
   ],
   "questions": [
+   "param:longueur_crochet",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise",
@@ -5416,7 +5426,7 @@
    },
    {
     "designation": "Crochets de gouttière dév. 25",
-    "quantite": "34 pièces",
+    "quantite": "27 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose à préciser"
@@ -5657,7 +5667,7 @@
    },
    {
     "designation": "Crochets de gouttière dév. 25",
-    "quantite": "34 pièces",
+    "quantite": "27 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Pose à préciser"

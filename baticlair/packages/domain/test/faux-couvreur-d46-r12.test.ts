@@ -117,9 +117,11 @@ describe("faux couvreur D46, passage 12", () => {
     const p = calc(nouveauTour(devis(reponses)).fiche).purchase;
     const ardoises = explicationDuCode(p, "Pourquoi autant d'ardoises ? C'est bien calculé en 30x22 ?")!.replace(/[\u00a0\u202f]/g, " ");
     expect(ardoises, ardoises).toMatch(/^Oui, c'est bien en 30×22\. /);
-    for (const morceau of ["Surface 200 m² × ", " au m² = ", " ; Faîtage 17 m, 1 rang = ", "Perte 5 % = ", ". Total : 9 909 pièces."]) expect(ardoises, ardoises).toContain(morceau);
+    for (const morceau of ["Surface 200 m² × ", " au m² = ", " ; Faîtage 17 m, 1 rang = ", "Perte 5 % = ", ". Total : 9 088 pièces."]) expect(ardoises, ardoises).toContain(morceau);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau vient du recouvrement du NF DTU 40.11 (45°, zone III : 89 mm →
+    // 10,55 cm, 42,5 au m²), plus du crochet de 11 répondu (avant 9 909 ardoises et 16 boîtes).
     const crochets = explicationDuCode(p, "Pourquoi autant de crochets d'ardoise, 16 boîtes et 3 boîtes en plus ?")!.replace(/[\u00a0\u202f]/g, " ");
-    expect(crochets, crochets).toMatch(/à agrafe.*Total : [0-9 ]+ pièces, soit 16 boîtes de 500 \(arrondi à la boîte entière\)/);
+    expect(crochets, crochets).toMatch(/à agrafe.*Total : [0-9 ]+ pièces, soit 15 boîtes de 500 \(arrondi à la boîte entière\)/);
     expect(crochets, crochets).toMatch(/à pointe.*au droit des chevrons/);
   });
 

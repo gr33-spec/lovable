@@ -139,7 +139,7 @@ const NOMBRES: Record<string, number> = { deux: 2, trois: 3, quatre: 4, cinq: 5,
 
 /** Ce qui s'entend avant l'article et ne dit rien de lui (« je dois environ », « j'ai une », « il me faut »). */
 const DEBUT_PARLE =
-  /^(?:(?:et|puis|alors|donc|aussi|ensuite)\s+)*(?:(?:je|j|il|on|nous)\s*(?:'|\s)\s*(?:dois|doit|vais|veux|voudrais|ai|aurai|faut|me faut|nous faut|a|y a|prevoir|prévoir|compte|pense|refais|refait|change|remplace|pose|mets|monte|fais|fait)\s+)*(?:(?:prevoir|prévoir|commander|mettre|poser|avoir|faire|refaire|changer|remplacer)\s+)?(?:(?:egalement|également|aussi|environ|a peu pres|à peu près|en gros|a peu pres|au moins)\s+)*/i;
+  /^(?:(?:et|puis|alors|donc|aussi|ensuite)\s+)*(?:(?:je|j|il|on|nous)\s*(?:'|\s)\s*(?:dois|doit|vais|veux|voudrais|ai|aurai|faut|me faut|nous faut|a|y a|prevoir|prévoir|compte|pense|refais|refait|change|remplace|pose|mets|monte|fais|fait)\s+)*(?:(?:prevoir|prévoir|commander|mettre|poser|avoir|faire|refaire|changer|remplacer)\s+)?(?:(?:egalement|également|aussi|environ|a peu pres|à peu près|en gros|a peu pres|au moins)\s+)*(?:(?:remplacement|r[ée]fection|changement)\s+(?:de|d['’])\s*(?=\d|(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|cent)\s))?/i;
 
 /** Une quantité dite : « 50 m² », « 12 mètres », « deux chatières ». */
 function quantiteDite(segment: string): { quantite: string | null; unite: string | null; reste: string } {
@@ -173,7 +173,9 @@ function motsDeLArticle(reste: string): string {
     .replace(/\s+/g, " ")
     .trim()
     // « de l'ardoise 32x22 pour 54 m² » : la quantité partie, « pour » ne dit plus rien.
-    .replace(/(?:\s+(?:pour|de|sur|à|avec|environ|d['’]environ|en tout))+$/i, "");
+    .replace(/(?:\s+(?:pour|de|sur|à|avec|environ|d['’]environ|en tout))+$/i, "")
+    // Une réparation (chantier témoin, 6 décembre 2026) : « 15 ardoises cassées » commande 15 ardoises ; l'état ne part pas.
+    .replace(/\s+(?:cass[ée]e?s?|ab[iî]m[ée]e?s?|fendue?s?|manquante?s?|envol[ée]e?s?|d[ée]plac[ée]e?s?)(?=\s|$)/giu, "");
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 

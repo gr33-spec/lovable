@@ -264,3 +264,13 @@ Sur téléphone, on ne voyait pas ce qu'on modifiait (logo invisible, textes peu
 Ancien supprimé :
 - le bref du PDF tiré du résumé de l'écran, chiffres retirés (phrases coupées « …, épaisseur du zinc. ») : remplacé par `brefDuNegoce` ; le repli sur l'ancien résumé ne garde qu'une phrase complète (`brefComplet`) ;
 - « Compris : <ce que l'artisan vient de dire> » dans les réponses de Mobiiz (prompt `cerveau` v16 et son exemple) : retiré du prompt (v17) et du message (`styleDuMessage`).
+
+## Valeurs par défaut par région (6 décembre 2026, nuit)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| La question « Tes crochets d'ardoise font quelle taille ? » (boutons 8 à 13 cm, 30 novembre) | `roofing.ts` (`longueur_crochet` sans `demandee`) | domaine `valeurs-par-defaut-region`, `faux-couvreur-r3` (« jamais la taille des crochets »), `reprise-4-decembre` |
+| Le pureau tiré d'un crochet écrit (crochet − 5 mm, `whenGiven`) | `roofing.ts` (pureau) | domaine `valeurs-par-defaut-region` (ardoises inchangées avec un crochet écrit), `devis-d2026-020` |
+| La question « Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ? » et le 40 cm de la zone 3 | `roofing.ts` (`espacement_crochets` : `neverAsk`, valeur de la région) | domaine `crochets-gouttiere-espacement` |
+| La pente et l'espacement « Valeur par défaut à confirmer » (un « C'est bon » chacun) | `purchase-view.ts` (`DEFAUTS_AFFICHES`), `roofing.ts` | domaine `faux-couvreur-r3` (r3-G2), `crochets-gouttiere-espacement` |
+| Le tableau des ardoises « format + crochet → pureau » | `docs/tableau-ardoises.md` (régénéré : format, pente, zone → recouvrement du DTU) | domaine `tableau-ardoises` |

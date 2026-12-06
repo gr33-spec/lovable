@@ -65,16 +65,17 @@ describe("D-2026-020 : la longueur de crochet écrite au devis fait foi, et le r
     expect(crochets(v)?.label).toBe("Crochets d'ardoise inox à agrafe standard, longueur 8 cm");
     expect(pointes(v)?.label).toBe("Crochets d'ardoise inox à pointe standard, longueur 8 cm");
   });
-  // Règle du fondateur, confirmée le 2026-11-19 (fiche couverture, ardoise.jeu_de_tete_crochet) : recouvrement = crochet − 5 mm,
-  // pureau = (320 − 105) ÷ 2 = 107,5 mm. Avant : crochet − 1 cm, pureau 11 cm.
-  it("« crochet inox de 11 cm » : crochets de 11 cm, recouvrement 10,5 cm, pureau 10,75 cm, ardoises recomptées", () => {
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, le crochet écrit fixait le recouvrement (crochet − 5 mm, pureau 10,75 cm) et
+  // les ardoises suivaient → le pureau vient du NF DTU 40.11 (zone 1, 45° : 73 mm, pureau 12,35 cm), le crochet écrit est
+  // commandé tel quel tant que l'artisan n'a pas tranché la question de cohérence (crochets de 8 cm d'après ce pureau).
+  it("« crochet inox de 11 cm » : crochets de 11 cm commandés, pureau du DTU, ardoises inchangées, UNE question de cohérence", () => {
     const sans = readQuote([ardoises("Couverture en ardoises naturelles 32x22 au crochet")], REPONDU, ZONE_1);
     const v = readQuote([ardoises("Couverture en ardoises naturelles 32x22 posées au crochet inox de 11 cm")], REPONDU, ZONE_1);
     expect(crochets(v)?.label).toBe("Crochets d'ardoise inox à agrafe standard, longueur 11 cm");
     expect(pointes(v)?.label).toBe("Crochets d'ardoise inox à pointe standard, longueur 11 cm");
-    expect(v.assumptions.find((a) => a.key === "param:pureau")?.value).toBe("10,75");
-    // Plus de recouvrement, plus d'ardoises : la liste reste cohérente avec le crochet commandé.
-    expect(Number(slates(v)!.quantity!.replace(/\D/g, ""))).toBeGreaterThan(Number(slates(sans)!.quantity!.replace(/\D/g, "")));
+    expect(v.assumptions.find((a) => a.key === "param:pureau")?.value).toBe("12,35");
+    expect(slates(v)!.quantity).toBe(slates(sans)!.quantity);
+    expect(v.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual(["Avec ce pureau, il faut des crochets de 8 cm. Je garde 8 cm ou tes crochets de 11 cm ?"]);
     // « inox » qualifie le crochet, pas l'ardoise.
     expect(slates(v)?.label).toBe("Ardoises naturelles Espagne 1er choix 32×22");
   });
@@ -118,7 +119,10 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     expect(liste()).toEqual([
       // Règle changée (Greg, 21 novembre 2026) : un rang d'ardoises au faîtage (ligne 8 : 8 m) et à l'égout (ligne 3 : 10 m de
       // gouttière), avant 2 122 → 2 208 : 48 m² × 42,09 = 2 020,4 ; + (8 + 10) m ÷ 0,22 m = 81,8 ; 2 102,2 + 5 % = 2 207,4 → 2 208.
-      ["Ardoises naturelles Espagne 1er choix 32×22", "2 208 pièces"],
+      // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau vient du recouvrement du NF DTU 40.11 (30°, zone 1 : 97 mm →
+      // pureau 11,15 cm, 40,2 au m²), plus du crochet de 11 écrit (avant 42,09 au m², 2 208) : 48 × 40,2 = 1 929,6 ; + 81,8 ;
+      // 2 011,4 + 5 % = 2 112.
+      ["Ardoises naturelles Espagne 1er choix 32×22", "2 112 pièces"],
       ["Crochets d'ardoise inox standard, longueur 11 cm", "5 boîtes de 500"], // 2 208 pièces, en boîtes de 500 (Greg, 21 novembre 2026)
       ["Gouttière zinc Havraise", "3 longueurs de 4 m"],
       ["Naissances Ø80", "2 pièces"],
@@ -145,20 +149,20 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
   it("ardoises : pièces d'après 48 m², crochet 11, pente 30°, la marge écrite ; crochets inox 11 cm = un par ardoise", () => {
     const ardoises = v.toBuy[0]!;
     // Greg, 21 novembre 2026 : la précision détaille les ouvrages au mètre (avant : « … (crochet 11 cm, pente 30°) + 5 % de marge »).
-    expect(ardoises.precision).toBe("48 m² × 42,09 ardoises/m² (crochet 11 cm, pente 30°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge");
+    expect(ardoises.precision).toBe("48 m² × 40,2 ardoises/m² (crochet 11 cm, pente 30°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge");
     expect(v.toBuy[1]!.precision).toBe("un par ardoise commandée");
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un
     // crochet par ardoise). Tant qu'elle attend : la ligne sans le type, un par ardoise, orange, avec sa question.
     expect(row(v.toBuy[1]!.key)).toMatchObject({ status: "check", decisionKey: "engine:param:type_crochet@crochets-ardoise" });
     expect(v.toBuy[1]!.asks).toEqual([{ key: "param:type_crochet@crochets-ardoise", text: "Tes crochets d'ardoise : à agrafe ou à pointe", unit: "u", options: [{ label: "À agrafe", value: "1" }, { label: "À pointe", value: "2" }] }]);
-    // « À agrafe » : 2 208 × 0,8 = 1 766,4 → 1 767 agrafes, 1 767 / 500 = 3,53 → 4 boîtes de 500 ; 2 208 × 0,2 = 441,6 → 442
-    // pointes, 1 boîte de 700 (1 767 + 442 = 2 209 ≥ 2 208).
+    // « À agrafe » : 2 112 × 0,8 = 1 689,6 → 1 690 agrafes, 1 690 / 500 = 3,38 → 4 boîtes de 500 ; 2 112 × 0,2 = 422,4 → 423
+    // pointes, 1 boîte de 700 (1 690 + 423 = 2 113 ≥ 2 112). Avant (pureau d'après le crochet) : 1 767 et 442.
     const agrafe = read(CROCHETS_A_AGRAFE);
     expect(liste(agrafe).slice(1, 3)).toEqual([
       ["Crochets d'ardoise inox à agrafe standard, longueur 11 cm", "4 boîtes de 500"],
       ["Crochets d'ardoise inox à pointe standard, longueur 11 cm", "1 boîte de 700"],
     ]);
-    expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 767 pièces", "442 pièces"]);
+    expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 690 pièces", "423 pièces"]);
     expect(plan.inputs.find((i) => i.workItemId === "couverture-ardoises-crochet")?.params.pente?.value).toBe("30");
   });
 
@@ -246,7 +250,10 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     const textes = lu.questions.filter((q) => q.question).map((q) => q.question!.text);
     for (const interdit of [/Ø|diam[eè]tre/i, /longueur de crochet/i, /nombre de descentes|combien de descentes/i]) expect(textes.filter((t) => interdit.test(t))).toEqual([]);
     expect(keys(lu).filter((k) => k.includes("faconnage@bandes-zinc") || k === "engine:param:faconnage")).toEqual([]);
-    for (const k of ["diametre_descente", "longueur_crochet", "hauteur_descente", "nb_descentes", "pente"]) expect(keys(lu)).not.toContain(`engine:param:${k}`);
+    for (const k of ["diametre_descente", "hauteur_descente", "nb_descentes", "pente"]) expect(keys(lu)).not.toContain(`engine:param:${k}`);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la longueur n'est jamais demandée, mais un crochet écrit qui ne va pas avec le
+    // pureau du DTU (30°, zone 1 : crochets de 10 cm) fait UNE question de cohérence, avec les deux valeurs.
+    expect(lu.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual(["Avec ce pureau, il faut des crochets de 10 cm. Je garde 10 cm ou tes crochets de 11 cm ?"]);
     // Le tiroir pose déjà le développé de la gouttière : « manque » ne le redemande pas.
     expect(textes.filter((t) => /d[ée]velopp|de 25, de 28/i.test(t) && /goutti/i.test(t))).toEqual(["Gouttière de 25, de 28, de 33 ou de 40 ?"]);
   });
@@ -280,7 +287,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
   });
 
   it("répondu et confirmé : rien ne reste orange, la liste peut partir", () => {
-    const base = { ...REPONSES, ...CROCHETS_A_AGRAFE, "param:consommables": u("0"), "param:diametre_crochet": u("1", "mm"), "param:aspect_zinc": u("1"), "param:epaisseur_zinc": u("0.65", "mm") };
+    const base = { ...REPONSES, ...CROCHETS_A_AGRAFE, "param:longueur_crochet": u("11", "cm"), "param:consommables": u("0"), "param:diametre_crochet": u("1", "mm"), "param:aspect_zinc": u("1"), "param:epaisseur_zinc": u("0.65", "mm") };
     let tout = read(base);
     const ok = Object.fromEntries(tout.questions.filter((q) => q.key.startsWith("ratio:")).map((q) => [q.key, "ok"]));
     tout = read({ ...base, ...ok });

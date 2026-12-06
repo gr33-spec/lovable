@@ -46,7 +46,8 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 700",
       "Gouttière dév. 25 = 4 longueurs de 4 m",
-      "Crochets de gouttière bandeau dév. 25 = 31 pièces",
+      // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : un crochet tous les 50 cm, défaut de la région (avant 40 cm en zone 3 : 31).
+      "Crochets de gouttière bandeau dév. 25 = 25 pièces",
       "Chatières = 2 pièces",
     ]);
     // Puis l'étape « Suggestions » par catégorie, comme un devis (sortie de ventilation comprise).
@@ -71,7 +72,8 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
   it("« goutière de 33 sur 15 mètres avec crocher sur chevrons, deux descentes de 5 mètres » : longueurs, crochets, tubes", () => {
     const r = discussion("60 m² de tuiles, une goutière de 33 sur 15 mètres avec crocher sur chevrons, deux descentes de 5 mètres", premierBouton());
     expect(r.propre.texte).toBe("60 m² de tuiles, une gouttière de 33 sur 15 mètres avec crochet sur chevrons, deux descentes de 5 mètres");
-    expect(r.liste).toEqual(expect.arrayContaining(["Gouttière dév. 33 = 4 longueurs de 4 m", "Crochets de gouttière sur chevron dév. 33 = 39 pièces"]));
+    expect(r.liste).toEqual(expect.arrayContaining(["Gouttière dév. 33 = 4 longueurs de 4 m", "Crochets de gouttière sur chevron dév. 33 = 31 pièces"]));
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 15 m ÷ 0,5 + 1 = 31 (avant 40 cm en zone 3 : 39).
     expect(r.liste.some((x) => /^Tubes de descente/.test(x))).toBe(true);
     // Le modèle de tuile n'est pas dit : il se demande, jamais choisi à la place de l'artisan.
     expect(r.posees.some((q) => /tuiles/i.test(q))).toBe(true);
@@ -84,8 +86,11 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
   });
 
   it("« ardoise 32 22 au crocher de 11, 40 mètres de litos » : format, crochets de 11, liteaux", () => {
-    const r = discussion("100 m² d'ardoise 32 22 au crocher de 11, 40 mètres de litos", premierBouton());
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : un crochet dit qui ne va pas avec le pureau du DTU fait UNE question ; ici
+    // l'artisan garde ses crochets de 11.
+    const r = discussion("100 m² d'ardoise 32 22 au crocher de 11, 40 mètres de litos", (cle, boutons, valeurs, unite) => (/longueur_crochet/.test(cle) ? { value: valeurs[1]!, unit: unite } : premierBouton()(cle, boutons, valeurs, unite)));
     expect(r.propre.texte).toBe("100 m² d'ardoise 32x22 au crochet de 11, 40 mètres de liteaux");
+    expect(r.posees.filter((q) => /^Avec ce pureau, il faut des crochets de .* Je garde .* ou tes crochets de 11 cm \?$/.test(q))).toHaveLength(1);
     expect(r.liste.filter((x) => /^Crochets d'ardoise/.test(x)).every((x) => /longueur 11 cm/.test(x))).toBe(true);
     expect(r.liste).toContain("Liteaux = 40 ml");
   });

@@ -863,7 +863,84 @@ export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: str
  * chaque fourniture sous le nom que le modèle lui donne, orange quand elle attend une réponse ou une précision du
  * fournisseur ; les questions sont celles du modèle, et seulement elles (§51.2, §51.5).
  */
+const nombreDe = (v: string | undefined) => (v === undefined ? NaN : Number(v.replace(",", ".")));
+const enCm = (mm: number) => `${String(Math.round(mm) / 10).replace(".", ",")} cm`;
+
+/**
+ * Une valeur écrite (devis, voix) qui ne va pas avec ce que le calcul tire de la fiche (`ParamDef.controleEcrit`) : UNE
+ * question à deux boutons (Greg, 6 décembre 2026 : « Avec ce pureau, il faut des crochets de X. Je garde X ou tes crochets
+ * de Y ? »). Répondue, la réponse passe devant l'écrit ; rien n'est changé en silence.
+ */
+function valeursEcritesIncoherentes(ref: Referential, e: EcranDeLecture, donnees: Answers): EcranDeLecture["questions"] {
+  const questions: EcranDeLecture["questions"] = [];
+  for (const input of e.plan?.inputs ?? []) {
+    const w = ref.workItems.find((x) => x.id === baseOf(input.workItemId));
+    for (const p of w?.params ?? []) {
+      const c = p.controleEcrit;
+      const ecrit = input.params[p.key];
+      if (!c || !ecrit || ecrit.origin !== "devis" || donnees[`param:${p.key}`] !== undefined) continue;
+      const derivee = nombreDe(e.purchase.assumptions?.find((a) => a.key === `derived:${c.derivee}`)?.value);
+      const marge = nombreDe(w!.constants?.[c.marge]?.value);
+      const pas = nombreDe(w!.constants?.[c.pas]?.value);
+      if (![derivee, marge, pas].every(Number.isFinite) || pas <= 0) continue;
+      const calculMm = Math.ceil((derivee + marge) / pas) * pas;
+      const ecritMm = nombreDe(ecrit.value) * (p.unit === "cm" ? 10 : 1);
+      if (!Number.isFinite(ecritMm) || Math.abs(ecritMm - calculMm) < 0.5) continue;
+      const calcul = enCm(calculMm);
+      const dit = enCm(ecritMm);
+      const remplir = (t: string) => t.replaceAll("{calcul}", calcul).replaceAll("{ecrit}", dit);
+      const valeur = (mm: number) => String(p.unit === "cm" ? mm / 10 : mm);
+      if (questions.some((q) => q.key === `param:${p.key}`)) continue;
+      questions.push({ key: `param:${p.key}`, kind: "param", text: remplir(c.question), unit: p.unit, options: [{ label: remplir(c.garder), value: valeur(calculMm) }, { label: remplir(c.changer), value: valeur(ecritMm) }] } as EcranDeLecture["questions"][number]);
+    }
+  }
+  return questions;
+}
+
+/**
+ * L'écran de lecture : le calcul, puis les valeurs écrites qui ne vont pas avec lui (Greg, 6 décembre 2026 : un crochet écrit
+ * incohérent avec le pureau du DTU fait UNE question), pour un devis comme pour une dictée.
+ */
 export function ecranDeLecture(input: {
+  ref: Referential;
+  lecture: LectureDevis;
+  answers?: Answers;
+  preferences?: CompanyPreferences;
+  options?: EngineOptions;
+  extraFacts?: readonly SiteFact[];
+  /** Les identifiants des lignes enregistrées (repère de lecture → identifiant), sinon les repères eux-mêmes. */
+  ids?: ReadonlyMap<string, string>;
+  /** Les lignes gardées telles quelles par l'artisan (« C'est bon »), corrigées par lui. */
+  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
+  /** §47.4 : les règles « à vérifier » déjà validées par trois entreprises (vertes partout) ; absent : les règles se disent sur la ligne, sans « C'est bon ». */
+  validated?: ReadonlySet<string>;
+  /** §41.3 : les interdits du code (jamais de m² d'ardoises, de lot, de métal sans dimension), orange ; `false` pour un banc du calcul seul. */
+  interdits?: boolean;
+  /** La fiche métier qui calcule (§52, format commun) ; absent : celle du métier du référentiel. Les tests la donnent. */
+  fiche?: FicheMetier;
+  /**
+   * Le parcours de l'appli (Greg, 30 novembre 2026) : sans adresse, la commune du chantier se demande, et la zone par défaut
+   * se dit « supposée … à vérifier ». Absent : le calcul seul (bancs), sans question de lieu.
+   */
+  /**
+   * Le parcours de l'appli (API) : la commune en dernier pour la livraison, l'exposition quand il le faut, et les choix de
+   * l'artisan demandés (`demandee`). Absent : le calcul seul (bancs, tests du calcul), avec la règle de secours.
+   */
+  demanderLaCommune?: boolean;
+}): EcranDeLecture {
+  const e = ecranDeLectureBrut(input);
+  const controles = valeursEcritesIncoherentes(input.ref, e, input.answers ?? {});
+  if (!controles.length) return e;
+  // L'écran de l'appli lit `purchase.questions` : la même question y entre, en premier, et la liste attend sa réponse.
+  const decisions: Decision[] = controles.map((q) => ({ key: `engine:${q.key}`, state: "missing", title: q.text, text: q.text, lineIds: [], primary: null, secondary: [], question: q }));
+  return {
+    ...e,
+    questions: [...controles, ...e.questions.filter((q) => !controles.some((c) => c.key === q.key))],
+    purchase: { ...e.purchase, canValidate: false, questions: [...decisions, ...e.purchase.questions.filter((d) => !controles.some((c) => c.key === d.question?.key))] },
+  };
+}
+
+function ecranDeLectureBrut(input: {
   ref: Referential;
   lecture: LectureDevis;
   answers?: Answers;

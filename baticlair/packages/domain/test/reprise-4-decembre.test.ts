@@ -49,8 +49,10 @@ describe("reprise du 4 décembre 2026", () => {
     const e = calc(f);
     expect(e.purchase.toBuy.some((b) => /^Crochets d'ardoise/.test(b.label))).toBe(true);
     expect(e.suggestions.map((x) => x.key)).not.toContain("couverture-ardoises-crochet/crochet");
-    // Les questions habituelles : la taille, puis agrafe ou pointe.
-    expect(e.purchase.questions.map((q) => q.key)).toEqual(expect.arrayContaining(["engine:param:longueur_crochet", "engine:param:type_crochet@crochets-ardoise"]));
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, la taille puis agrafe ou pointe → agrafe ou pointe seulement ; la taille
+    // vient du pureau du NF DTU 40.11 (ⓘ), jamais demandée.
+    expect(e.purchase.questions.map((q) => q.key)).toContain("engine:param:type_crochet@crochets-ardoise");
+    expect(e.purchase.questions.map((q) => q.key)).not.toContain("engine:param:longueur_crochet");
   });
 
   it("G2 : « ma gouttière fait 12 m, pourquoi 4 longueurs ? » : jamais « Je n'ai rien changé », le calcul expliqué", () => {

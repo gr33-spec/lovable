@@ -6880,7 +6880,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "pente moyenne d'une toiture"
+            "note": "pente courante en Bretagne"
           },
           "choices": [
             {
@@ -8023,11 +8023,6 @@
           "neverAsk": true,
           "default": {
             "formula": "(ardoise.longueur - recouvrement) / 2",
-            "whenGiven": {
-              "param": "longueur_crochet",
-              "formula": "(ardoise.longueur - (longueur_crochet - regle.jeu_tete_crochet)) / 2",
-              "note": "recouvrement des crochets du devis (crochet − 5 mm, jeu de tête)"
-            },
             "source": "fondateur-referentiel-2026-10-03",
             "verification": {
               "status": "verified",
@@ -8045,8 +8040,6 @@
           "unit": "cm",
           "kind": "artisan_preference",
           "question": "Tes crochets d'ardoise font quelle taille ?",
-          "demandee": true,
-          "remplaceExposition": true,
           "choices": [
             {
               "label": "8 cm",
@@ -8078,6 +8071,14 @@
             "max": "20"
           },
           "bareNumber": true,
+          "controleEcrit": {
+            "derivee": "recouvrement",
+            "marge": "marge_crochet",
+            "pas": "pas_crochet",
+            "question": "Avec ce pureau, il faut des crochets de {calcul}. Je garde {calcul} ou tes crochets de {ecrit} ?",
+            "garder": "Crochets de {calcul}",
+            "changer": "Mes crochets de {ecrit}"
+          },
           "default": {
             "formula": "arrondi_sup((recouvrement_pose + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
             "source": "cupa-pureau-ardoises-m2",
@@ -8147,7 +8148,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "pente moyenne d'une toiture"
+            "note": "pente courante en Bretagne"
           },
           "choices": [
             {
@@ -11136,7 +11137,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "pente moyenne d'une toiture"
+            "note": "pente courante en Bretagne"
           },
           "choices": [
             {
@@ -12140,7 +12141,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -12881,7 +12882,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -13815,7 +13816,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -15145,7 +15146,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -16029,7 +16030,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -17640,7 +17641,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -18770,7 +18771,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -19417,7 +19418,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -21364,7 +21365,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "0,65 mm standard (§7)"
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
           },
           "choices": [
             {
@@ -21987,11 +21988,10 @@
           "unit": "m",
           "kind": "artisan_preference",
           "question": "Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?",
-          "demandee": true,
           "siEmplacement": [
             "crochet"
           ],
-          "remplaceExposition": true,
+          "neverAsk": true,
           "inconnu": {
             "valeur": "0.4",
             "aVerifier": true
@@ -22011,7 +22011,7 @@
             }
           ],
           "default": {
-            "formula": "si(zone >= regle.zone_littorale, regle.espacement_crochet_littoral, regle.espacement_crochet)",
+            "value": "0.5",
             "source": "fondateur-referentiel-2026-10-03",
             "verification": {
               "status": "verified",
@@ -22020,7 +22020,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "50 cm, 40 cm en zone 3 (§15), seulement sur « Je ne sais pas »"
+            "note": "un crochet tous les 50 cm (NF DTU 40.5 : 50 cm au plus)"
           }
         },
         {
@@ -23047,11 +23047,10 @@
           "unit": "m",
           "kind": "artisan_preference",
           "question": "Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?",
-          "demandee": true,
           "siEmplacement": [
             "crochet"
           ],
-          "remplaceExposition": true,
+          "neverAsk": true,
           "inconnu": {
             "valeur": "0.4",
             "aVerifier": true
@@ -23071,7 +23070,7 @@
             }
           ],
           "default": {
-            "formula": "si(zone >= regle.zone_littorale, regle.espacement_crochet_littoral, regle.espacement_crochet)",
+            "value": "0.5",
             "source": "fondateur-referentiel-2026-10-03",
             "verification": {
               "status": "verified",
@@ -23080,7 +23079,7 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "50 cm, 40 cm en zone 3 (§15), seulement sur « Je ne sais pas »"
+            "note": "un crochet tous les 50 cm (NF DTU 40.5 : 50 cm au plus)"
           }
         },
         {

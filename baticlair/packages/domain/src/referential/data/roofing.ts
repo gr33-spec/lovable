@@ -138,6 +138,35 @@ const deFiche = (cle: string): Fact => {
   return condition(k.valeur, k.unite, FICHE, FICHE_VERIFIEE, `${k.libelle}. ${k.decision}`);
 };
 
+/**
+ * VALEURS PAR DÉFAUT PAR RÉGION (Greg, 6 décembre 2026 : « moins de questions, des valeurs par défaut logiques » ; « des
+ * réglages par région ou département dans la fiche métier, jamais en dur »). Une valeur prise ici n'est jamais demandée :
+ * elle est dite par une ⓘ sur la ligne et se change d'un toucher (recalcul aussitôt). Ce que l'artisan a dit (devis, voix,
+ * texte) passe toujours devant. Pour l'instant seule la Bretagne est renseignée : elle sert de valeur pour tous les
+ * départements tant qu'aucune autre région n'est saisie (le lancement est en Côtes-d'Armor).
+ */
+export const DEFAUTS_PAR_REGION_COUVERTURE: readonly { region: string; nom: string; departements: readonly string[]; valeurs: Readonly<Record<string, { value: string; note: string }>> }[] = [
+  {
+    region: "bretagne",
+    nom: "Bretagne",
+    departements: ["22", "29", "35", "56"],
+    valeurs: {
+      // Usage courant des toits d'ardoise bretons (Greg, couvreur, 6 décembre 2026).
+      pente: { value: "45", note: "pente courante en Bretagne" },
+      // NF DTU 40.5 : un crochet tous les 50 cm au plus (aucun chiffre réglementaire pour la neige ; 40 cm est un usage).
+      espacement_crochets: { value: "0.5", note: "un crochet tous les 50 cm (NF DTU 40.5 : 50 cm au plus)" },
+      // §7 du référentiel du fondateur : 0,65 mm standard.
+      epaisseur_zinc: { value: "0.65", note: "zinc 0,65 mm, l'épaisseur courante (§7)" },
+    },
+  },
+];
+/** La valeur par défaut d'une donnée, lue dans la région (seule la Bretagne est renseignée). */
+const defautRegional = (cle: string) => {
+  const v = DEFAUTS_PAR_REGION_COUVERTURE[0]!.valeurs[cle];
+  if (!v) throw new Error(`Valeur par défaut régionale absente : ${cle}`);
+  return v;
+};
+
 /** Hypothèses par défaut du référentiel du fondateur : dites à l'artisan, modifiables d'un geste. */
 const PENTE_PARAM: ParamDef = {
   key: "pente",
@@ -146,7 +175,9 @@ const PENTE_PARAM: ParamDef = {
   kind: "site_data",
   question: "Pente du toit ?",
   textLabels: ["pente"],
-  default: { value: "45", source: F, verification: FOUNDER_DOC, version: 1, note: "pente moyenne d'une toiture" },
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la pente n'est jamais « à confirmer » : la valeur de la région, dite par une ⓘ,
+  // modifiable d'un toucher (`DEFAUTS_AFFICHES`). Seul un doute écrit au devis (deux pentes) fait une question.
+  default: { value: defautRegional("pente").value, source: F, verification: FOUNDER_DOC, version: 1, note: defautRegional("pente").note },
   // Règle du fondateur (2026-10-03) : la pente est en degrés partout, jamais en % ; boutons 30° / 35° / 45°, « autre » = saisie libre.
   choices: [
     { label: "30°", value: "30" },
@@ -622,7 +653,7 @@ const EPAISSEUR_ZINC_PARAM: ParamDef = {
   kind: "artisan_preference",
   question: "Épaisseur du zinc ?",
   textLabels: ["epaisseur", "ep"],
-  default: { value: "0.65", source: F, verification: FOUNDER_DOC, version: 1, note: "0,65 mm standard (§7)" },
+  default: { value: defautRegional("epaisseur_zinc").value, source: F, verification: FOUNDER_DOC, version: 1, note: defautRegional("epaisseur_zinc").note },
   choices: [
     { label: "0,65 mm", value: "0.65" },
     { label: "0,70 mm", value: "0.7" },
@@ -676,9 +707,8 @@ const ESPACEMENT_CROCHETS_PARAM: ParamDef = {
   unit: "m",
   kind: "artisan_preference",
   question: "Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?",
-  demandee: true,
   siEmplacement: ["crochet"],
-  remplaceExposition: true,
+  neverAsk: true,
   // Greg, 30 novembre 2026 : « Je ne sais pas » → 40 cm, le plus prudent, « À vérifier » (jamais la question de la zone).
   inconnu: { valeur: "0.4", aVerifier: true },
   display: { "0.5": "un tous les 50 cm", "0.4": "un tous les 40 cm" },
@@ -686,7 +716,9 @@ const ESPACEMENT_CROCHETS_PARAM: ParamDef = {
     { label: "Tous les 50 cm", value: "0.5" },
     { label: "Tous les 40 cm", value: "0.4" },
   ],
-  default: { formula: "si(zone >= regle.zone_littorale, regle.espacement_crochet_littoral, regle.espacement_crochet)", source: F, verification: FOUNDER_DOC, version: 1, note: "50 cm, 40 cm en zone 3 (§15), seulement sur « Je ne sais pas »" },
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, demandé (30 novembre), et 40 cm en zone 3 sur « Je ne sais pas » → jamais
+  // demandé : la valeur de la région (Bretagne : 50 cm), dite par une ⓘ ; « 40 cm » d'un toucher recalcule.
+  default: { value: defautRegional("espacement_crochets").value, source: F, verification: FOUNDER_DOC, version: 1, note: defautRegional("espacement_crochets").note },
 };
 /** Même clé « faconnage » que le joint debout : une seule réponse, et une seule habitude, pour tout le métal façonné. */
 /**
@@ -3125,7 +3157,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           neverAsk: true,
           default: {
             formula: "(ardoise.longueur - recouvrement) / 2",
-            whenGiven: { param: "longueur_crochet", formula: "(ardoise.longueur - (longueur_crochet - regle.jeu_tete_crochet)) / 2", note: "recouvrement des crochets du devis (crochet − 5 mm, jeu de tête)" },
+            // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau ne se tire JAMAIS de la taille du crochet (le crochet découle du
+            // pureau). Avant : des crochets écrits fixaient le recouvrement (crochet − 5 mm). Un crochet écrit qui ne va pas
+            // avec ce pureau fait UNE question (`crochetIncoherent`, fiche chantier).
             source: F,
             verification: FOUNDER_DOC,
             version: 1,
@@ -3143,9 +3177,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // déduisait de la pente et de la zone (jamais demandée) → elle se demande, en boutons ; format + crochet donnent le
           // pureau (règle du 17 novembre). La règle du DTU (ci-dessous) ne sert que sur « Je ne sais pas », et c'est alors
           // seulement que l'exposition du chantier se demande.
+          // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : jamais demandée quand elle n'est pas écrite ; tirée du pureau (DTU), dite
+          // par une ⓘ sur la ligne, modifiable d'un toucher. Avant (30 novembre) : demandée en boutons.
           question: "Tes crochets d'ardoise font quelle taille ?",
-          demandee: true,
-          remplaceExposition: true,
           choices: [
             { label: "8 cm", value: "8" },
             { label: "9 cm", value: "9" },
@@ -3158,6 +3192,16 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           textRange: { min: "5", max: "20" },
           // « crochets de 11 » (devis D-2026-020) : la longueur en cm, comme au comptoir.
           bareNumber: true,
+          // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, des crochets écrits fixaient le pureau ; maintenant le pureau vient du
+          // recouvrement (NF DTU 40.11, fiche) et un crochet écrit qui ne va pas avec lui fait UNE question.
+          controleEcrit: {
+            derivee: "recouvrement",
+            marge: "marge_crochet",
+            pas: "pas_crochet",
+            question: "Avec ce pureau, il faut des crochets de {calcul}. Je garde {calcul} ou tes crochets de {ecrit} ?",
+            garder: "Crochets de {calcul}",
+            changer: "Mes crochets de {ecrit}",
+          },
           default: {
             formula: "arrondi_sup((recouvrement_pose + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
             source: "cupa-pureau-ardoises-m2",

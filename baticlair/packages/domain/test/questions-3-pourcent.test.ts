@@ -47,17 +47,20 @@ describe("une question dont toutes les réponses donnent la même commande (à 3
   };
   // Développé, pose des crochets et diamètre lus au devis : seules restent les questions de quantité.
   const lines = [{ ref: "g", designation: "Gouttière zinc demi-ronde dév. 33 sur bandeau, descentes Ø80", quantity: "13", unit: "ml" }];
+  // Crochets tous les 40 cm (dit) : 34 crochets, « un peu plus serré » 34 aussi. Au défaut de la région (50 cm, Greg,
+  // 6 décembre 2026), 27 tout rond passerait à 28 : l'arrondi d'une pièce ferait seul plus de 3 %.
+  const QUARANTE = { "param:espacement_crochets": { value: "0.4", unit: "m" } };
 
   it("« serrage » (1 % d'écart) : pas de question, la première réponse vaut hypothèse dite ; « descentes » (naissances 1 à 4) : question", () => {
     const plan = planOf(REF, lines);
     // La fiche complète (tous les articles) compte aussi les angles de la gouttière (étape « Suggestions », 18 novembre 2026) : aucun ici.
-    const r = computeWithAnswers(REF, plan, { "param:nb_descentes": { value: "2", unit: "u" }, "param:nb_angles": { value: "0", unit: "u" } });
+    const r = computeWithAnswers(REF, plan, { ...QUARANTE, "param:nb_descentes": { value: "2", unit: "u" }, "param:nb_angles": { value: "0", unit: "u" } });
     expect(r.questions).toEqual([]);
     const crochets = r.needs.find((n) => n.needId === "crochets")!;
     expect(crochets.status).toBe("calculated");
     expect(crochets.assumptions).toContainEqual(expect.objectContaining({ key: "param:serrage", label: "Serrage des crochets", value: "Normal" }));
     // Sans la réponse « descentes » : une seule question, celle qui change vraiment la commande.
-    const open = computeWithAnswers(REF, plan, {});
+    const open = computeWithAnswers(REF, plan, QUARANTE);
     // (La fiche complète demande aussi les angles : un par angle, §15.)
     expect(open.questions.map((q) => q.key).filter((k) => k !== "param:nb_angles")).toEqual(["param:nb_descentes"]);
     expect(gouttiere.params.some((p) => p.key === "serrage")).toBe(false);

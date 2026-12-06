@@ -49,7 +49,8 @@ export const CONVERSATIONS: Conversation[] = [
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 700",
       "Gouttière dév. 25 = 4 longueurs de 4 m",
-      "Crochets de gouttière bandeau dév. 25 = 31 pièces",
+      // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : un crochet tous les 50 cm, défaut de la région (avant 40 cm en zone 3 : 31).
+      "Crochets de gouttière bandeau dév. 25 = 25 pièces",
       "Chatières = 2 pièces",
     ],
   },
@@ -131,7 +132,8 @@ export const CONVERSATIONS: Conversation[] = [
     attendu: [
       "Tuiles HP10 = 642 pièces",
       "Gouttière dév. 33 = 5 longueurs de 4 m",
-      "Crochets de gouttière sur chevron dév. 33 = 46 pièces",
+      // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 18 m ÷ 0,5 + 1 = 37 (avant 40 cm en zone 3 : 46).
+      "Crochets de gouttière sur chevron dév. 33 = 37 pièces",
       "Tubes de descente Ø80, longueur 2 m = 6 pièces",
     ],
   },
@@ -447,4 +449,51 @@ export const CONVERSATIONS: Conversation[] = [
     ],
   },
 
+  // CHANTIERS TÉMOINS (Greg, 6 décembre 2026) : tuile, ardoise avec croupe, réparation, gouttières seules.
+  {
+    id: "C30",
+    titre: "Témoin tuile : 90 m² de tuiles mécaniques et 10 m de faîtage, à la voix",
+    entree: { voix: "toiture en tuiles mécaniques de 90 m² avec 10 m de faîtage" },
+    tours: [],
+    direct: { entree: { voix: "toiture en tuiles mécaniques de 90 m² avec 10 m de faîtage" } },
+    attendu: [
+      "Tuiles HP10 = 962 pièces",
+      "Faîtières = 30 pièces",
+    ],
+  },
+  {
+    id: "C31",
+    titre: "Témoin ardoise avec croupe, par le devis",
+    entree: { devis: [{ designation: "Fourniture et pose couverture ardoise naturelle 32x22, toiture à croupe", quantite: "95", unite: "m²" }, { designation: "Arêtiers", quantite: "14", unite: "m" }] },
+    tours: [],
+    direct: { entree: { devis: [{ designation: "Fourniture et pose couverture ardoise naturelle 32x22, toiture à croupe", quantite: "95", unite: "m²" }, { designation: "Arêtiers", quantite: "14", unite: "m" }] } },
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 4 156 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 7 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 700",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
+    ],
+  },
+  {
+    id: "C32",
+    titre: "Témoin réparation : 15 ardoises cassées et 3 m de faîtage, au texte",
+    entree: { texte: "remplacement de 15 ardoises 32x22 cassées et 3 m de faîtage" },
+    tours: [],
+    direct: { entree: { texte: "remplacement de 15 ardoises 32x22 cassées et 3 m de faîtage" } },
+    attendu: [
+      "Ardoises 32x22 = 15 pièces",
+      "Faîtières = 9 pièces",
+    ],
+  },
+  {
+    id: "C33",
+    titre: "Témoin gouttières seules : 18 m de demi-ronde de 25, 2 descentes de 5 m en 80",
+    entree: { voix: "18 mètres de gouttière zinc demi-ronde de 25 avec 2 descentes de 5 m en 80" },
+    tours: [],
+    direct: { entree: { voix: "18 mètres de gouttière zinc demi-ronde de 25 avec 2 descentes de 5 m en 80" } },
+    attendu: [
+      "Gouttière zinc demi-ronde dév. 25 = 5 longueurs de 4 m",
+      "Tubes de descente zinc Ø80, longueur 2 m = 6 pièces",
+    ],
+  },
 ];
