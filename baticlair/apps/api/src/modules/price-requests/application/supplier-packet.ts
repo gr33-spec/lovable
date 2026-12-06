@@ -1,4 +1,4 @@
-import { MENTION_RATIOS, priceLeak, NEW_PROJECT_NAME } from "@baticlair/domain";
+import { MENTION_RATIOS, priceLeak, NEW_PROJECT_NAME, brefComplet, brefMorceauComplet } from "@baticlair/domain";
 import { NOM_APP, CONDITIONS_PDF, hexCouleurPdf, MODELE_PDF_DEFAUT, PHRASE_REPONSE_PDF, quantiteEtUnite, TITRE_PDF, type ModelePdf } from "@baticlair/domain";
 // Le test du prix (§42.2, §43.5) vit dans le domaine, à côté du bref (§50.7) qui s'en sert aussi.
 export { priceLeak };
@@ -47,6 +47,8 @@ export interface SupplierPacket {
   a_chiffrer: string[];
   /** Bloc 1 « Le chantier en bref » : 5 à 8 faits confirmés, jamais une hypothèse de l'app. */
   resume: string[];
+  /** Le bref du négoce (`brefDuNegoce`) : une phrase propre, une info par morceau ; prime sur le résumé de l'écran. */
+  bref_negoce?: string | null;
   /** Bloc 4 (§42) : le devis sans les prix, une ligne par ouvrage. */
   detail: { libelle: string; mesure: string | null; precisions: string[] }[];
   /** Case « Joindre le détail du devis » (§42.2) : bloc 4 et PS du mail. */
@@ -246,7 +248,7 @@ export function descriptionCompacte(phrase: string): string | null {
       // Une mesure dont le chiffre est parti (« Longueur du rampant 7 m ») ne laisse que son nom : rien à décrire.
       return /\d/.test(avant) && /^(?:longueur|largeur|hauteur|surface|épaisseur|diamètre|pente|rampant|développé)$/iu.test(m) ? "" : m;
     })
-    .filter((m) => /\p{L}{3,}/u.test(m))
+    .filter((m) => /\p{L}{3,}/u.test(m) && brefMorceauComplet(m))
     .join(", ");
   if (!t) return null;
   const phraseFinie = t.charAt(0).toUpperCase() + t.slice(1);
@@ -278,7 +280,13 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
     if (!m || m[1]!.trim().toLowerCase() !== commune!.toLowerCase()) return t;
     return m[2] ? `${m[2].charAt(0).toUpperCase()}${m[2].slice(1)}.` : null;
   };
-  const phrases = p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => sansRedite(t.trim())).map((t) => (t ? descriptionCompacte(t) : null)).filter((t): t is string => !!t);
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le bref du négoce est une phrase propre tirée des faits (« Couverture zinc à
+  // joint debout, 2 pans de 17 × 6 m (204 m²), zinc naturel 0,65 mm. ») ; à défaut, le résumé de l'écran compacté, et
+  // jamais une phrase coupée (`brefComplet`).
+  const brefNet = p.bref_negoce?.trim() && brefComplet(p.bref_negoce) ? p.bref_negoce.trim() : null;
+  const phrases = brefNet
+    ? [brefNet]
+    : p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => sansRedite(t.trim())).map((t) => (t ? descriptionCompacte(t) : null)).filter((t): t is string => !!t && brefComplet(t));
   if (phrases.length > 0) blocs.push({ numero: 0, titre: BREF, kind: "list", lignes: phrases.slice(0, 3) });
   // Du gros au petit, matériau principal en premier, consommables en dernier (§45.3).
   // Retour du fondateur (2026-10-12) : « 222 ml : écris 222 m » ; un mètre linéaire se dit « m » dans le document.

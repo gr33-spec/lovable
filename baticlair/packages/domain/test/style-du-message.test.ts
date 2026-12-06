@@ -8,22 +8,29 @@ const avecQuestion = { questions: [{}] } as never;
 const modif = [{ type: "donnee", cle: "pente", valeur: "45" }] as never;
 
 describe("style du message de Mobiiz", () => {
-  it("« Compris : » une seule fois, au début", () => {
-    const r = styleDuMessage("Compris : zinc à joint debout, 17 m de large. Compris : rampants de 6 m. Ta liste est prête.", tour(), sansQuestion, "");
-    expect(r).toBe("Compris : zinc à joint debout, 17 m de large, rampants de 6 m. Ta liste est prête.");
+  it("« Compris : » une seule fois, au début, quand il dit des changements", () => {
+    const r = styleDuMessage("Compris : pente 45° au lieu de 30°. Compris : j'ajoute les faîtières. Ta liste est prête.", tour({ modifications: modif }), sansQuestion, "");
+    expect(r).toBe("Compris : pente 45° au lieu de 30°, j'ajoute les faîtières. Ta liste est prête.");
     expect(r.match(/Compris/g)).toHaveLength(1);
   });
 
-  it("une surface pas encore sûre ne s'annonce pas tant qu'une question attend", () => {
-    const r = styleDuMessage("Compris : 17 m de large, rampants de 6 m, soit 204 m². Ton toit a combien de pans ?", tour({ question: { question: "Ton toit a combien de pans ?", boutons: ["1", "2"] } as never }), avecQuestion, "17 m de large et 6 m de rampant");
-    expect(r).not.toMatch(/204/);
-    expect(r).toBe("Compris : 17 m de large, rampants de 6 m. Ton toit a combien de pans ?");
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026, faux couvreur G1-r29) : avant, « Compris : 17 m de large, rampants de 6 m, deux
+  // pans. » redisait la phrase de l'artisan ; on passe directement à la question suivante.
+  it("pas d'écho : ce que l'artisan vient de dire ne lui est jamais redit", () => {
+    expect(styleDuMessage("Compris : 17 m de large, rampants de 6 m, deux pans.", tour(), avecQuestion, "les 17 mètres cest la largeur du toit les rampants ils font 6 mètres et jai deux pans")).toBe("C'est noté.");
+    expect(styleDuMessage("Compris : couverture en zinc naturel à joint debout, environ 17 m. Tes 17 m, c'est la largeur du toit ou la longueur du rampant ?", tour({ question: { question: "Tes 17 m ?", boutons: ["Largeur", "Rampant"] } as never }), avecQuestion, "chantier en zingue naturel 17 m")).toBe("Tes 17 m, c'est la largeur du toit ou la longueur du rampant ?");
+    expect(styleDuMessage("Compris : deux pans, soit 204 m². Tu façonnes tes bacs ?", tour(), avecQuestion, "6 m, deux pans")).toBe("Tu façonnes tes bacs ?");
+    expect(styleDuMessage("Compris : 17 m de large, rampants de 6 m, soit 204 m². Ton toit a combien de pans ?", tour({ question: { question: "Ton toit a combien de pans ?", boutons: ["1", "2"] } as never }), avecQuestion, "17 m de large et 6 m de rampant")).toBe("Ton toit a combien de pans ?");
   });
 
-  it("la surface dite par l'artisan, ou sûre (aucune question de Mobiiz), reste", () => {
-    expect(styleDuMessage("Compris : deux pans, soit 204 m². Tu façonnes tes bacs ?", tour(), avecQuestion, "6 m, deux pans")).toMatch(/204 m²/);
-    expect(styleDuMessage("Compris : ardoise, 54 m². Agrafe ou pointe ?", tour(), avecQuestion, "54 m² d'ardoise")).toMatch(/54 m²/);
-    expect(styleDuMessage("Compris : deux pans, soit 204 m². Ta liste est prête.", tour(), sansQuestion, "deux pans")).toMatch(/204 m²/);
+  it("un changement, lui, se confirme", () => {
+    expect(styleDuMessage("Compris : pente 45° au lieu de 30°. Je recalcule.", tour({ modifications: modif }), sansQuestion, "finalement la pente est à 45")).toMatch(/^Compris : pente 45° au lieu de 30°/);
+    expect(styleDuMessage("Compris : j'ajoute les faîtières.", tour(), sansQuestion, "ajoute des faitieres")).toBe("Compris : j'ajoute les faîtières.");
+  });
+
+  it("une surface pas encore sûre ne s'annonce pas tant qu'une question attend", () => {
+    const r = styleDuMessage("C'est ajouté : la gouttière, soit 204 m². Ton toit a combien de pans ?", tour({ question: { question: "Ton toit a combien de pans ?", boutons: ["1", "2"] } as never }), avecQuestion, "17 m de large et 6 m de rampant");
+    expect(r).not.toMatch(/204/);
   });
 
   it("après un changement, trois phrases au plus, la question gardée", () => {

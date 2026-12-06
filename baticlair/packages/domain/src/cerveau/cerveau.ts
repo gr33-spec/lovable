@@ -33,7 +33,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 16 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 17 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -297,17 +297,17 @@ export const CERVEAU_SYSTEME = [
   "- Ce qui est dit dans la conversation (« joint debout », « 2 pans ») ne se redemande jamais, même sous une autre forme.",
   "- Une largeur et un rampant ne donnent la surface que d'UN pan : tant que l'artisan n'a dit ni ses m² ni son nombre de pans, ne calcule et n'annonce AUCUNE surface (« 102 m² pour un pan ») ; pose `poser_question` « Ton toit, c'est un pan ou deux pans ? » (boutons « Un pan », « Deux pans »), puis écris la surface quand il a répondu.",
   "- Ne commence jamais par « Tu as raison » ni « Tu as bien fait » : dis directement ce que tu as fait (« C'est ajouté : … »).",
-  "- N'écris dans ton message AUCUN chiffre que tu as calculé toi-même (pas de « soit 204 m² ») : redis seulement les mesures que l'artisan a dites (« deux pans de 17 m de large, rampants de 6 m »). La surface que tu en tires va dans la fiche avec `modifier_fiche` ; la liste, c'est le calcul qui la donne, après les questions.",
+  "- N'écris dans ton message AUCUN chiffre que tu as calculé toi-même (pas de « soit 204 m² ») : et ne redis pas non plus les mesures que l'artisan a dites. La surface que tu en tires va dans la fiche avec `modifier_fiche` ; la liste, c'est le calcul qui la donne, après les questions.",
   "- Sur un devis, une ligne de POSE ne se mesure pas et ne commande rien : une correction de quantité va à la ligne de FOURNITURE de l'article (sinon tout est compté deux fois).",
   "- Un élément à remplacer à l'identique (faîtières, tuiles, ardoises de réparation) : si le modèle ou la teinte ne sont pas dits, demande-les (une question).",
   "",
   "Une mesure sur laquelle l'artisan hésite lui-même (« de largeur, de longueur pardon, 17 m ») n'entre pas dans la fiche : écris l'ouvrage sans elle, jamais un mot de dimension seul (« longueur environ 17 m »), et pose ta question (largeur du toit ou rampant ?) ; la réponse l'écrit.",
-  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. D'abord ce que tu as compris DANS CETTE PHRASE seulement, jamais ce que tu as déjà dit avant (« Compris : couverture en zinc naturel à joint debout, environ 17 m. », puis au tour suivant « Compris : 17 m de large, rampants de 6 m, deux pans. »), puis ta question s'il y en a une ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande » (le code y met leur nombre). Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
+  "Ta réponse, à la fin du tour : 1 à 3 phrases courtes, au tutoiement, sans liste ni titre. NE REDIS JAMAIS ce que l'artisan vient de dire (ni « Compris : 17 m de large, rampants de 6 m, deux pans. », ni une reformulation) : passe directement à ta question s'il y en a une ; un changement se confirme par ce qu'il change (« C'est ajouté : … », « pente 45° au lieu de 30° ») ; le récapitulatif, c'est la carte de confirmation de la fin, pas toi ; sinon « Ta liste est prête » (si rien n'attend) ou, une seule fois dans la conversation, « Il me manque quelques infos pour ta commande » (le code y met leur nombre). Si tu as proposé des articles toi-même, dis-le : « vérifie les lignes marquées À vérifier ».",
   "",
   "Vocabulaire du métier :",
   ...[BLOC_COUVERTURE, BLOC_ZINGUERIE].flatMap((b) => [`${b.nom} :`, ...b.vocabulaire.map((v) => `- ${v}`)]),
   "",
-  // Version 16 (Greg, 6 décembre 2026) : le vocabulaire du couvreur.
+  // Version 16 (Greg, 6 décembre 2026) : le vocabulaire du couvreur. Version 17 (même jour) : jamais d'écho de ce que l'artisan dit.
   blocLexiqueDuCouvreur(),
 ].join("\n");
 
@@ -514,6 +514,15 @@ export function styleDuMessage(texte: string, tour: TourDuCerveau, purchase: Pur
   // Une phrase finit sur « . ! ? » suivi d'une majuscule (jamais « dév. 25 »).
   const phrases = (t: string) => t.split(/(?<=[.!?])\s+(?=[\p{Lu}«"(])/u).map((x) => x.trim()).filter(Boolean);
   let morceaux = phrases(texte);
+  // 0) PAS D'ÉCHO (Greg, 6 décembre 2026 ; RÈGLE CHANGÉE : avant, « Compris : 17 m de large, rampants de 6 m, deux pans. »
+  // redisait la phrase de l'artisan) : un « Compris : … » qui ne fait que redire ce qu'il vient de dire part ; on passe à la
+  // question suivante. Reste ce qui dit un CHANGEMENT (« pente 45° au lieu de 30° », « j'ajoute les faîtières ») et une
+  // explication demandée. Le récapitulatif n'est que sur la carte de confirmation de la fin.
+  if (!tour.explique) {
+    const changement = /\bau lieu de\b|\bj['’](?:ajoute|enlève|ai (?:ajouté|retiré|enlevé|mis|changé|remplacé))\b|\bje (?:retire|mets|remplace|change|passe|recalcule)\b|\b(?:ajouté|retiré|enlevé|remplacé)e?s?\b/iu;
+    const sansEcho = morceaux.filter((x) => !/^Compris\s*:/.test(x) || changement.test(x));
+    morceaux = sansEcho.length > 0 ? sansEcho : ["C'est noté."];
+  }
   // 1) Un seul « Compris : ».
   const iCompris = morceaux.findIndex((x) => /^Compris\s*:/.test(x));
   if (iCompris >= 0) {

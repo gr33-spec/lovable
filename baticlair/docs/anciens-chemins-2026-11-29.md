@@ -249,3 +249,9 @@ Sur téléphone, on ne voyait pas ce qu'on modifiait (logo invisible, textes peu
 | La liste « Rubriques » du parcours (doublon des numéros d'étape) | `parcours-vitrine.tsx` (`selecteur`, supprimé) | e2e « PARCOURS EN 8 ÉTAPES » (absente) |
 | Le panneau replié sous l'aperçu sur téléphone (poignée « ⌄ Rubrique », la moitié de l'écran) pour toutes les étapes | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (pas d'aperçu pendant la saisie sur téléphone) |
 | « Terminer » et « Publier » côte à côte à la dernière étape : remplacés par l'écran « Ton site est prêt » (« Voir mon site complet », « Publier mon site », « Retour à Mon site ») | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (« Terminer » absent), « DEUX PORTES » |
+
+## Bref du négoce et écho de Mobiiz (6 décembre 2026, soir)
+
+Ancien supprimé :
+- le bref du PDF tiré du résumé de l'écran, chiffres retirés (phrases coupées « …, épaisseur du zinc. ») : remplacé par `brefDuNegoce` ; le repli sur l'ancien résumé ne garde qu'une phrase complète (`brefComplet`) ;
+- « Compris : <ce que l'artisan vient de dire> » dans les réponses de Mobiiz (prompt `cerveau` v16 et son exemple) : retiré du prompt (v17) et du message (`styleDuMessage`).

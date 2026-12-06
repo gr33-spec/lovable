@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { brefComplet } from "@baticlair/domain";
 import { QUESTION_EXPOSITION } from "./support/exposition.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
@@ -48,10 +49,12 @@ describe("la commune dite à la voix", () => {
     expect(apercu.mail).toContain("Paimpol (22500)");
     expect(JSON.stringify(apercu.document)).toContain("Livraison sur chantier à Paimpol (22500)");
     expect(`${apercu.subject} ${apercu.mail} ${JSON.stringify(apercu.document)}`).not.toMatch(/Liste du /);
-    // La description du haut (point 5) : deux ou trois petites lignes, sans quantité, dimension ni référence.
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, la description du haut sans quantité ni dimension (point 5 du 5 décembre)
+    // → une phrase propre et complète, une info par morceau, dimensions comprises (`brefDuNegoce`).
     const bref = (apercu.document as { blocs: { numero: number; lignes: unknown[] }[] }).blocs.find((b) => b.numero === 0);
-    expect(bref?.lignes.length ?? 0).toBeLessThanOrEqual(3);
-    for (const l of (bref?.lignes ?? []) as string[]) expect(l.replace(/\(\d{5}\)/g, "")).not.toMatch(/\d/);
+    expect(bref?.lignes).toHaveLength(1);
+    expect(brefComplet(bref!.lignes[0] as string), bref!.lignes[0] as string).toBe(true);
+    expect(bref!.lignes[0]).toMatch(/50 m²/);
     // La phrase de l'artisan n'est jamais une ligne.
     expect(JSON.stringify(apercu.document)).not.toMatch(/le chantier est à/i);
   }, 120_000);

@@ -26,6 +26,8 @@ export interface SiteBrief {
   situation: string | null;
   /** Les faits du bloc 1 qui ne sont pas dans la phrase du mail (nombre de descentes, §45.2 / §45.3). */
   complements: string[];
+  /** Les mesures confirmées (faits seulement), pour le bref du négoce (`brefDuNegoce`). */
+  mesures?: { surface?: number; rampant?: number; largeur?: number; pans?: number; pente?: number; materiau?: string; voligeage?: boolean };
 }
 
 type Answer = string | { value: string; unit: string } | null;
@@ -254,7 +256,87 @@ export function siteBrief(input: {
   // Tant que l'exposition n'est pas dite (la valeur prudente prise en attendant), ce n'est pas un fait non plus.
   const prudente = input.answers["chantier:exposition"] === null || plan.context.facts.some((f) => f.key === "zone" && f.evidence.startsWith("Exposition non dite"));
   const situation = zone && zone.value.greaterThanOrEqualTo(3) && !prudente ? "bord de mer" : null;
-  return { ouvrage: label, ville: input.ville, faits: faits.slice(0, MAX_FAITS - 2), situation, complements };
+  const pans = fact("nb_pans");
+  const surfaceM2 = mainLine?.quantity && /^m(?:2|²)$/i.test((mainLine.unit ?? "").trim()) ? Number(mainLine.quantity.replace(",", ".")) : NaN;
+  const mesures: NonNullable<SiteBrief["mesures"]> = {
+    ...(Number.isFinite(surfaceM2) && surfaceM2 > 0 ? { surface: surfaceM2 } : {}),
+    ...(rampant ? { rampant: rampant.value.toNumber() } : {}),
+    ...(largeur ? { largeur: largeur.value.toNumber() } : {}),
+    ...(pans && pans.value.greaterThan(0) ? { pans: pans.value.toNumber() } : {}),
+    ...(pente ? { pente: pente.value.toNumber() } : {}),
+    ...(materiauPropre(material) ? { materiau: ep && !materiauPropre(material)!.replace(/\s/g, "").includes(ep.replace(/\s/g, "")) ? `${materiauPropre(material)} ${ep}` : materiauPropre(material)! } : ep ? { materiau: `épaisseur ${ep}` } : {}),
+    ...(sheathing ? { voligeage: true } : {}),
+  };
+  return { ouvrage: label, ville: input.ville, faits: faits.slice(0, MAX_FAITS - 2), situation, complements, mesures };
+}
+
+/**
+ * Le matériau du bref du négoce : ses seuls mots (« zinc naturel 0,65 mm »), coupés avant la première donnée du toit
+ * qu'une dictée y a laissée (« zinc naturel rampants de 6 m deux pans zinc 0,65 » → « zinc naturel »).
+ */
+function materiauPropre(material: string | null | undefined): string | null {
+  if (!material) return null;
+  const mots = material.trim().split(/\s+/);
+  const garde: string[] = [];
+  for (const [i, mot] of mots.entries()) {
+    const n = norm(mot).replace(/[^a-z0-9,.]/g, "");
+    if (/^(?:rampants?|pans?|pente|largeur|longueur|surface|deux|trois|quatre|chantier|soit|environ)$/.test(n)) break;
+    // Un nombre seul (« 6 », « 0,65 ») sans « mm » derrière est une mesure dictée ; « 1er », « 32×22 », « 0,65 mm » restent.
+    if (/^\d+(?:[.,]\d+)?$/.test(n) && !/^mm$/i.test(mots[i + 1] ?? "")) break;
+    garde.push(mot);
+  }
+  const t = garde.join(" ").replace(/[,;:\s]+$/, "").replace(/(?:\s+(?:de|du|des|d'|à|en|sur|et))+$/i, "").trim();
+  return t.split(" ").length >= 1 && /\p{L}{3,}/u.test(t) ? t : null;
+}
+
+const nb = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
+
+/**
+ * LE BREF DU NÉGOCE (Greg, 6 décembre 2026 ; RÈGLE CHANGÉE : avant, le bref de l'écran passé au tamis, chiffres retirés,
+ * qui laissait des morceaux sans valeur, « …, épaisseur du zinc. ») : UNE phrase propre, une info par morceau, rien de
+ * mélangé, et seulement ce qui est connu : « Couverture zinc à joint debout, 2 pans de 17 × 6 m (204 m²), zinc naturel
+ * 0,65 mm. ». Une info qui manque ne se dit pas ; les dimensions par pan ne se disent que si elles retombent sur la surface.
+ */
+export function brefDuNegoce(brief: SiteBrief): string | null {
+  const m = brief.mesures ?? {};
+  const morceaux: string[] = [];
+  if (brief.ouvrage) morceaux.push(brief.ouvrage);
+  const pans = m.pans && Number.isInteger(m.pans) ? m.pans : undefined;
+  const parPan = m.largeur && pans ? m.largeur / pans : m.largeur;
+  const surface = m.surface ?? (m.largeur && m.rampant ? m.largeur * m.rampant : undefined);
+  const coherent = parPan && m.rampant && surface ? Math.abs(parPan * m.rampant * (pans ?? 1) - surface) <= surface * 0.03 : false;
+  if (coherent && parPan && m.rampant && surface) {
+    const dim = `${nb(parPan)} × ${nb(m.rampant)} m (${nb(surface)} m²)`;
+    morceaux.push(pans && pans > 1 ? `${pans} pans de ${dim}` : pans === 1 ? `1 pan de ${dim}` : dim);
+  } else {
+    if (pans) morceaux.push(pans === 1 ? "monopente" : `${pans} pans`);
+    if (surface) morceaux.push(`${nb(surface)} m²`);
+    if (m.rampant) morceaux.push(`rampant ${nb(m.rampant)} m`);
+  }
+  if (m.pente) morceaux.push(`pente ${nb(m.pente)}°`);
+  if (m.materiau) morceaux.push(m.materiau);
+  if (m.voligeage) morceaux.push("pose sur voligeage");
+  morceaux.push(...brief.complements);
+  if (brief.situation) morceaux.push(brief.situation);
+  const propres = morceaux.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t && brefMorceauComplet(t));
+  if (propres.length === 0) return null;
+  const t = propres.join(", ");
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)}.`;
+}
+
+/** Les mots qui annoncent une valeur : seuls en fin de morceau, ils laissent une phrase coupée (« épaisseur du zinc »). */
+const ANNONCE = /(?:^|\s)(?:épaisseur|epaisseur|largeur|longueur|hauteur|surface|pente|rampant|développé|developpe|diamètre|diametre|format|section|aspect|teinte|finition|façonnage|faconnage|référence|reference|modèle|modele|dév\.?|ø)(?:\s+(?:du|de|des|de la|d'|d’)\s*(?:(?:une?|la|les)\s+|l['’])?[\p{L}-]+)?\s*:?$/iu;
+/** Un morceau de bref est complet s'il ne finit ni sur un mot qui annonce une valeur, ni sur « : », ni sur un petit mot. */
+export function brefMorceauComplet(morceau: string): boolean {
+  const t = morceau.replace(/[.\s]+$/, "").trim();
+  if (!t || /:$/.test(t)) return false;
+  if (/(?:^|\s)(?:de|du|des|d'|d’|à|au|en|sur|et|ou|pour|avec)$/iu.test(t)) return false;
+  return !ANNONCE.test(t);
+}
+
+/** Toute la phrase du bref est complète : chaque morceau (séparé par une virgule hors chiffres) l'est. */
+export function brefComplet(phrase: string): boolean {
+  return phrase.replace(/[.\s]+$/, "").split(/,(?!\d)/).every((m) => brefMorceauComplet(m));
 }
 
 /** « Je vous envoie la liste des fournitures pour un chantier de … à Brest : 91 m² en monopente, … » (§45.2). */
