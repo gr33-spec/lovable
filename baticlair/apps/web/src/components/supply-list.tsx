@@ -985,7 +985,9 @@ function Row({
           décale »). RÈGLE CHANGÉE : avant, le rouge couvrait toute la hauteur de la ligne, marges comprises, et « Retirer »
           suivait le bord → le rouge est exactement derrière la ligne (mêmes coins arrondis), « Retirer » entier, collé à
           droite, et la ligne revient en douceur quand on la lâche. */}
-      <div className="relative isolate rounded-xl">
+      {/* `isolate` seulement pendant le glissement : sur une ligne ouverte, il enfermait la ligne sous le voile et son ✕
+          ne se touchait plus (vu le 6 décembre 2026). */}
+      <div className={`relative rounded-xl ${dx < 0 ? "isolate" : ""}`}>
         {dx < 0 ? (
           <span aria-hidden="true" className="absolute inset-0 -z-10 flex items-center justify-end rounded-xl bg-danger pr-4 text-[14px] font-extrabold whitespace-nowrap text-white" style={{ opacity: Math.min(1, -dx / 40) }}>
             Retirer
@@ -1101,7 +1103,21 @@ function Row({
           className="fixed inset-x-0 bottom-0 z-[52] mx-auto flex max-h-[88dvh] w-full max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain rounded-t-[20px] bg-surface px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-ink shadow-[0_-12px_40px_-12px_rgba(19,9,1,0.45)] lg:bottom-6 lg:rounded-[20px]"
         >
           <span aria-hidden="true" className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full bg-line" />
-          <h3 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">{item ? "Modifier la quantité" : "Modifier la ligne"}</h3>
+          {/* Un ✕ dans la fiche même (6 décembre 2026) : quand la fiche est haute, elle recouvre la ligne et son ✕. */}
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">{item ? "Modifier la quantité" : "Modifier la ligne"}</h3>
+            <button
+              type="button"
+              onClick={() => {
+                setNaming(false);
+                setOpen(false);
+              }}
+              aria-label={`Fermer la fiche : ${label}`}
+              className="pressable -mr-1 flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink active:bg-ground"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
           <p className="-mt-1 text-[16px] leading-snug font-semibold text-muted">{label}</p>
           {/* Le détail de la ligne compacte (Greg, 5 décembre 2026) : ce qui ne tient plus sur la ligne fermée. */}
           {item?.precision ? <p className="text-[14px] leading-snug text-muted">{item.precision}</p> : null}

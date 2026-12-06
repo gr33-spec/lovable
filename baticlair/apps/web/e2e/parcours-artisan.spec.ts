@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { boutonsDeLaQuestion, carteHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
+import { boutonsDeLaQuestion, carteHabitudes, passerLaCarteDesHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
 test.beforeEach(async ({ page }) => {
@@ -864,7 +864,8 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(questions).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
   await expect(page.getByRole("textbox")).toHaveCount(1);
-  await expect(questions.getByRole("listitem")).toHaveCount(0);
+  // Aucune carte de question ; seule la carte des habitudes (Greg, 6 décembre 2026) est une liste.
+  await expect(questions.locator('li:not(ul[aria-label="Mes habitudes"] > li)')).toHaveCount(0);
   await expect(page.getByText(/Tout se règle ici|allers-retours|renseignée|avec les numéros/)).toHaveCount(0);
   await expect(calculerMaListe(page)).toHaveCount(0);
   // RÈGLE CHANGÉE (Greg, 18 novembre 2026) : plus de question oui / non sur les consommables ; ils se cochent à l'étape
@@ -888,7 +889,8 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(list.getByText("arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge")).toHaveCount(0);
   await list.getByRole("button", { name: /^Modifier la ligne : Ardoises naturelles/ }).first().click();
   await expect(page.getByRole("group", { name: /^Ligne ouverte : Ardoises naturelles/ }).getByText(/arêtiers, noues, faîtage et égout du devis compris, \+ 5 % de marge/)).toBeVisible();
-  await page.getByRole("button", { name: /^Fermer la ligne : Ardoises naturelles/ }).first().click();
+  // La fiche haute recouvre la ligne : on la ferme par son propre ✕ (6 décembre 2026).
+  await page.getByRole("button", { name: /^Fermer la fiche : Ardoises naturelles/ }).click();
   await expect(list.getByText(/Écran|Liteaux|Pattes|Faîtage|égout/i).filter({ hasNotText: "arêtiers, noues, faîtage et égout du devis compris" })).toHaveCount(0);
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ }).first()).toBeVisible();
   // §52 : la couverture est relue (référentiel du fondateur) : pas de « Ratios en cours de validation ».
@@ -1457,7 +1459,8 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   const carte = carteSuggestions(page);
   // Règle changée (Greg, 18 novembre 2026) : « J'aimerais que les suggestions arrivent à la fin, avant le quantitatif ».
   // Les questions d'abord : la carte n'est pas là tant qu'il en reste une ; ni « Calculer ma liste » avant elle.
-  await expect(boutonsDeLaQuestion(page)).toBeVisible({ timeout: 60_000 });
+  // La carte des habitudes (Greg, 6 décembre 2026) ou une question ; une question sans bouton (la commune) compte aussi.
+  await expect(boutonsDeLaQuestion(page).or(carteHabitudes(page)).first()).toBeAttached({ timeout: 60_000 });
   await expect(carte).toHaveCount(0);
   const avant = await repondreAuxQuestions(page, () => null, true);
   expect(avant.length).toBeGreaterThan(0);
@@ -1769,6 +1772,8 @@ test("Autre : quand la bonne réponse n'est pas dans les boutons, elle s'écrit 
   const questions = zoneDesQuestions(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
+  // La pente par défaut est sur la carte des habitudes (Greg, 6 décembre 2026) : « Modifier », puis « Autre » la fait poser.
+  await passerLaCarteDesHabitudes(page, "Pente du toit");
   await repondreAuxQuestions(page, async (q, boutons) => {
     // Retour du fondateur (2026-10-10) : une valeur à boutons a aussi « Autre », qui laisse écrire.
     if (q === "Pente du toit ?") {
@@ -1778,12 +1783,12 @@ test("Autre : quand la bonne réponse n'est pas dans les boutons, elle s'écrit 
       return true;
     }
     // §51.4 : le façonnage a aussi « Autre ».
-    if (/façonnes|plies/i.test(q)) {
+    if (/façonnes|plies|Pliage/i.test(q)) {
       await expect(boutons.getByRole("button", { name: "Autre", exact: true })).toHaveCount(1);
       return /^Je commande façonné/;
     }
     // Une qualité qui se nomme (l'ardoise) : la sienne s'écrit, et part telle quelle dans la désignation.
-    if (/^(?:Quelle|Ton) ardoise/.test(q)) {
+    if (/^(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q)) {
       await ecrireDansLaDiscussion(page, "Ardoise d'Angers");
       await expect(questions.getByText("Noté : Ardoise d'Angers.")).toBeVisible();
       return true;
@@ -1815,8 +1820,9 @@ test("retour du fondateur (2026-10-12) : un refus du serveur se dit dans la disc
     await route.fulfill({ status: 400, json: { error: { code: "validation_failed", message: "Invalid request", supportId: "TEST-0001", retryable: false, details: [{ path: `reponses.${n}.valeur`, message: "Too big: expected string to have <=300 characters" }] } } });
   });
   let pente = 0;
+  await passerLaCarteDesHabitudes(page, "Pente du toit");
   await repondreAuxQuestions(page, async (q, boutons) => {
-    if (q !== "Pente du toit ?") return /façonnes|plies/i.test(q) ? /^Je commande façonné/ : null;
+    if (q !== "Pente du toit ?") return /façonnes|plies|Pliage/i.test(q) ? /^Je commande façonné/ : null;
     if (++pente === 2) {
       // Le refus : Mobiiz dit la phrase et repose CETTE question, rien d'autre ; « Calculer ma liste » n'est pas proposé.
       await expect(questions.getByText("Réponse trop longue : 300 caractères au plus.")).toBeVisible();
@@ -1843,16 +1849,16 @@ test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poub
   await passerLesSuggestions(page);
   let reprise = false;
   await repondreAuxQuestions(page, async (q, boutons) => {
-    if (/façonnes|plies/i.test(q)) {
+    if (/façonnes|plies|Pliage/i.test(q)) {
       await expect(boutons.getByRole("button", { name: "Je ne sais pas" })).toHaveCount(0);
       return /^Je commande façonné/;
     }
-    if (/^(?:Quelle|Ton) ardoise/.test(q) && !reprise) {
+    if (/^(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) && !reprise) {
       // Toucher sa réponse la rouvre : la même question revient, telle quelle.
       reprise = true;
       await boutons.getByRole("button", { name: "Je ne sais pas", exact: true }).click();
       await questions.getByRole("button", { name: "Modifier ma réponse : Je ne sais pas" }).last().click();
-      await expect(boutons).toHaveAttribute("aria-label", /^(?:Quelle|Ton) ardoise/);
+      await expect(boutons).toHaveAttribute("aria-label", /^(?:Quelle|Ton) ardoise|Qualité de l.ardoise/);
       return "Je ne sais pas";
     }
     return null;
@@ -3317,6 +3323,7 @@ test("la dictée des questions (Greg, 27 novembre 2026, essai sur iPhone) : le t
   const questions = zoneDesQuestions(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
+  await passerLaCarteDesHabitudes(page);
   const discussion = page.getByRole("dialog", { name: "Questions de Mobiiz" });
   const moi = discussion.getByRole("button", { name: /^(Corriger mon message|Modifier ma réponse) : / });
   const avant = await moi.count();
@@ -3408,7 +3415,7 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
       return true;
     }
     // La qualité de l'ardoise n'a pas été dite : « Je ne sais pas » ne fait rien inventer.
-    if (/(?:Quelle|Ton) ardoise/.test(q)) return "Je ne sais pas";
+    if (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q)) return "Je ne sais pas";
     return null;
   });
   expect(posees.join(" | ")).toMatch(/Agrafe ou pointe \?/);
@@ -3440,7 +3447,7 @@ async function quantitatifALaVoix(page: Page, dictee: string) {
 
 test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'écran de la liste, avec de vrais boutons ; un toucher règle tout", async ({ page }) => {
   await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 avec une pente de 20°");
-  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise/.test(q) ? "Je ne sais pas" : null));
+  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
   await calculerEtVoirMaListe(page);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 60_000 });
@@ -3468,7 +3475,7 @@ test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'é
 
 test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons dans la discussion, le bouton touché vaut sa modification", async ({ page }) => {
   await quantitatifALaVoix(page, "50 m² d'ardoise 32x22");
-  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise/.test(q) ? "Je ne sais pas" : null));
+  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
   await lancerLeCalcul(page);
   const recap = page.getByRole("region", { name: "Récapitulatif" });
   await expect(recap).toBeVisible({ timeout: 60_000 });
@@ -3491,6 +3498,7 @@ test("la discussion (Greg, 16 novembre 2026) : une question à la fois, une rép
   const questions = zoneDesQuestions(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
+  await passerLaCarteDesHabitudes(page);
   // Une seule question posée, dans une bulle, avec ses boutons ; plus jamais « réponds avec les numéros ».
   await expect(questions.getByRole("group", { name: "Question de MOBIIZ" })).toHaveCount(1);
   await expect(boutonsDeLaQuestion(page)).toHaveCount(1);

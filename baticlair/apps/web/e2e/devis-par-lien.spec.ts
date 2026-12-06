@@ -298,7 +298,9 @@ test("onglet Offres : « Commander » sur chaque offre, la confirmation habituel
     await expect(nav.getByRole("link", { name: "Demandes" })).toHaveAttribute("aria-current", "page");
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const barre = (await nav.locator(":scope > div").boundingBox())!;
-    const plus = (await nav.getByRole("button", { name: "Créer" }).boundingBox())!;
+    // Greg, 6 décembre 2026 : le « ＋ » est caché sur la fiche d'un chantier (la barre d'envoi a toute la place).
+    await expect(nav.getByRole("button", { name: "Créer" })).toBeHidden();
+    const plus = barre;
     for (const b of await page.getByRole("main").getByRole("button").filter({ visible: true }).all()) {
       // Un bouton redessiné entre la liste et la mesure (série chargée du 27 novembre 2026) n'est plus là : on passe.
       const r = await b.boundingBox({ timeout: 2000 }).catch(() => null);

@@ -90,7 +90,11 @@ export async function repondreAuxQuestions(
   const calculer = calculerMaListe(page);
   const posees: string[] = [];
   for (let i = 0; i < 60; i++) {
-    await expect(calculer.or(boutons).or(carteSuggestions(page)).or(listePrete(page)).or(carteHabitudes(page)).first()).toBeVisible({ timeout: 15_000 });
+    // La question de la commune (Greg, 6 décembre 2026) n'a aucun bouton : son groupe est vide, donc invisible ; on le
+    // compte au lieu d'attendre qu'il se voie.
+    await expect
+      .poll(async () => (await boutons.count()) > 0 || (await calculer.or(carteSuggestions(page)).or(listePrete(page)).or(carteHabitudes(page)).first().isVisible()), { timeout: 15_000 })
+      .toBe(true);
     // La carte des habitudes : sans choix du parcours, l'artisan confirme d'un toucher.
     if (await carteHabitudes(page).isVisible()) {
       await page.getByRole("button", { name: "Oui, c'est bon", exact: true }).click();
@@ -106,7 +110,7 @@ export async function repondreAuxQuestions(
     // Règle changée (Greg, 21 novembre 2026) : un devis sans question peut avoir l'étape « Suggestions » seule (la sortie de
     // ventilation) ; après « Continuer », le calcul part tout seul et le récapitulatif arrive, sans « Calculer ma liste ».
     // Règle changée (Greg, 28 novembre 2026) : de même après la dernière réponse, quand plus rien ne manque.
-    if ((await listePrete(page).first().isVisible()) && !(await boutons.isVisible())) return posees;
+    if ((await listePrete(page).first().isVisible()) && (await boutons.count()) === 0) return posees;
     // Entre deux états (la dernière réponse part, « Calculer ma liste » arrive) il n'y a plus de question à lire : on
     // regarde à nouveau l'écran au lieu d'attendre une question qui ne viendra pas (cause trouvée le 18 novembre 2026).
     const lue = await boutons.getAttribute("aria-label", { timeout: 2_000 }).catch(() => null);
@@ -115,10 +119,15 @@ export async function repondreAuxQuestions(
     posees.push(question);
     const reponses = zoneDesQuestions(page).getByRole("button", { name: /^Modifier ma réponse/ });
     const avant = await reponses.count();
+    const messagesMobiiz = zoneDesQuestions(page).getByRole("group", { name: "Message de MOBIIZ" });
+    const dits = await messagesMobiiz.count();
     const voulu = await choisir(question, boutons);
     if (voulu === true) {
-      // La question suivante arrive, ou « Calculer ma liste » quand c'était la dernière.
-      await expect.poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label"))).not.toBe(question);
+      // La question suivante arrive, ou « Calculer ma liste » quand c'était la dernière ; ou Mobiiz a répondu (« Noté : … »,
+      // ou un refus du serveur qui repose la même question).
+      await expect
+        .poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label")) !== question || (await messagesMobiiz.count()) > dits)
+        .toBe(true);
       continue;
     }
     // Règle changée (Greg, 21 novembre 2026) : sans gouttière écrite, l'égout se demande (avant : aucune question).
@@ -133,6 +142,13 @@ export async function repondreAuxQuestions(
     if (!voulu && /combien de feuilles de zinc/.test(question)) {
       await boutons.getByRole("button", { name: "2", exact: true }).click();
       await expect(reponses).toHaveCount(avant + 1);
+      continue;
+    }
+    // La commune (Greg, 6 décembre 2026 : plus de « Je ne sais pas ») : elle ne sert qu'à la livraison ; sans choix du
+    // parcours, l'artisan l'écrit.
+    if (!voulu && question === "Commune du chantier ?") {
+      await ecrireDansLaDiscussion(page, "Rennes");
+      await expect(zoneDesQuestions(page).getByText("Noté : Rennes.")).toBeVisible();
       continue;
     }
     const faconne = boutons.getByRole("button", { name: /^Je façonne/ });
@@ -244,4 +260,23 @@ export async function continuerSansSuggestionParApi(page: Page, quantitatifId: s
   if (attendues) expect(r.proposees).toEqual([...attendues]);
   expect(r.status).toBeLessThan(300);
   expect(r.restantes).toBe(0);
+}
+
+/**
+ * La carte des habitudes (Greg, 6 décembre 2026), quand le parcours veut la régler lui-même : attend la carte ou la
+ * première question ; `autre` (« Pente du toit ») sort cette ligne de la carte par « Modifier » puis « Autre », pour qu'elle
+ * se pose comme une vraie question ; puis « Oui, c'est bon ».
+ */
+export async function passerLaCarteDesHabitudes(page: Page, autre?: string) {
+  const carte = carteHabitudes(page);
+  await expect(carte.or(boutonsDeLaQuestion(page)).first()).toBeAttached({ timeout: 60_000 });
+  if (!(await carte.isVisible())) return;
+  if (autre) {
+    await carte.getByRole("button", { name: new RegExp(`^Modifier : ${autre} : `) }).click();
+    await carte.getByRole("button", { name: "Autre", exact: true }).click();
+  }
+  if ((await carte.count()) > 0) {
+    await page.getByRole("button", { name: "Oui, c'est bon", exact: true }).click();
+    await expect(carte).toHaveCount(0);
+  }
 }

@@ -753,7 +753,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // défaut posées une à une → tout ce que Mobiiz prend sans que le devis ou la dictée le dise (une habitude de l'entreprise,
   // une valeur par défaut à boutons) est sur UNE carte, avant les vraies questions : « Je pars sur tes habitudes, tu
   // confirmes ? », une ligne par donnée avec « Modifier », puis « Oui, c'est bon ». Validé ou modifié, jamais redemandé.
-  const aConfirmer = useMemo(() => ordonnees.filter((q) => (q.kind === "habit" || q.kind === "assumption") && q.usual !== null && q.options.some((o) => o.value === q.usual)), [ordonnees]);
+  // « Autre » sur une ligne de la carte (une pente de 38°) : la donnée quitte la carte et se pose comme une vraie question,
+  // avec sa case « Autre », juste après « Oui, c'est bon ».
+  const [horsCarte, setHorsCarte] = useState<ReadonlySet<string>>(() => new Set());
+  const aConfirmer = useMemo(() => ordonnees.filter((q) => (q.kind === "habit" || q.kind === "assumption") && q.usual !== null && q.options.some((o) => o.value === q.usual) && !horsCarte.has(q.key)), [ordonnees, horsCarte]);
   const [habitudesOk, setHabitudesOk] = useState(false);
   const [aModifier, setAModifier] = useState<string | null>(null);
   const carteEnAttente = !habitudesOk && aConfirmer.some((q) => !retired.has(q.key));
@@ -1151,6 +1154,17 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                               {o.label}
                             </Puce>
                           ))}
+                          {q.free ? (
+                            <Puce
+                              onClick={() => {
+                                setGiven((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== q.key)));
+                                setHorsCarte((prev) => new Set([...prev, q.key]));
+                                setAModifier(null);
+                              }}
+                            >
+                              {q.autre ?? "Autre"}
+                            </Puce>
+                          ) : null}
                         </div>
                       ) : null}
                     </li>
