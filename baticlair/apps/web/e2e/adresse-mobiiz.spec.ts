@@ -315,8 +315,8 @@ test("R7 : la réponse du négoce arrive sur le chantier avec son PDF ; un e-mai
   await page.getByRole("region", { name: "À classer" }).getByRole("button", { name: "Oui, classer ici" }).click();
   await expect(page.getByRole("region", { name: "À classer" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  // L'artisan a été prévenu par e-mail, à son adresse personnelle.
-  const avis = (await apiJson<{ emails: { to: string; subject: string }[] }>(page, "GET", `/v1/internal/test/emails?to=${encodeURIComponent("")}`, undefined, SECRET)).body.emails.filter((e) => e.subject === "[Externe] Négoce Dupont t'a répondu par e-mail");
+  // L'artisan a été prévenu par l'e-mail unique de notification (Greg, 6 décembre 2026), à son adresse personnelle.
+  const avis = (await apiJson<{ emails: { to: string; subject: string }[] }>(page, "GET", `/v1/internal/test/emails?to=${encodeURIComponent("")}`, undefined, SECRET)).body.emails.filter((e) => /^Tu as (un nouveau message|\d+ nouveaux messages)( d'un négoce)? sur Mobiiz$/.test(e.subject));
   expect(avis.length).toBeGreaterThanOrEqual(1);
   expect(avis[0]!.to).toMatch(/^artisan-.*@example\.fr$/);
   expect(recipientId).toBeTruthy();
