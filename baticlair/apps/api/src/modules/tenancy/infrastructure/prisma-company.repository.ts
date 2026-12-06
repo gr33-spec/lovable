@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { codeInvitationDe } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
+import { logoDeMobiiz } from "../../../platform/images/logo-mobiiz.js";
 import type { CompanyMembershipView, CompanyProfile, CompanyRepository } from "../application/company.repository.js";
 
 export class PrismaCompanyRepository implements CompanyRepository {
@@ -9,12 +10,15 @@ export class PrismaCompanyRepository implements CompanyRepository {
   async profile(companyId: string): Promise<CompanyProfile | null> {
     const c = await this.prisma.company.findUnique({
       where: { id: companyId },
-      select: { name: true, address: true, siret: true, phone: true, contactEmail: true, logoType: true },
+      select: { name: true, address: true, siret: true, phone: true, contactEmail: true, logoType: true, logoMobiiz: true },
     });
-    return c ? { name: c.name, address: c.address, siret: c.siret, phone: c.phone, email: c.contactEmail, hasLogo: !!c.logoType } : null;
+    if (!c) return null;
+    // Le logo de Mobiiz n'est jamais celui de l'entreprise (Greg, 6 décembre 2026) : il ne compte pas, et le profil le dit.
+    const mobiiz = !!c.logoType && (await logoDeMobiiz(this.prisma, companyId, c.logoMobiiz));
+    return { name: c.name, address: c.address, siret: c.siret, phone: c.phone, email: c.contactEmail, hasLogo: !!c.logoType && !mobiiz, ...(mobiiz ? { logoMobiiz: true } : {}) };
   }
 
-  async setProfile(companyId: string, p: Omit<CompanyProfile, "hasLogo">): Promise<void> {
+  async setProfile(companyId: string, p: Omit<CompanyProfile, "hasLogo" | "logoMobiiz">): Promise<void> {
     // Greg, 14 novembre 2026 (un seul compte par SIRET vérifié) : un SIRET qui change n'est plus « vérifié » ; il se
     // revérifie (avant : on pouvait vérifier son SIRET, puis en écrire un autre et rester « Entreprise vérifiée »).
     const avant = await this.prisma.company.findUnique({ where: { id: companyId }, select: { siret: true } });
@@ -33,7 +37,7 @@ export class PrismaCompanyRepository implements CompanyRepository {
   async setLogo(companyId: string, logo: { bytes: Uint8Array; type: string } | null): Promise<void> {
     await this.prisma.company.update({
       where: { id: companyId },
-      data: logo ? { logo: Buffer.from(logo.bytes), logoType: logo.type } : { logo: null, logoType: null },
+      data: logo ? { logo: Buffer.from(logo.bytes), logoType: logo.type, logoMobiiz: false } : { logo: null, logoType: null, logoMobiiz: null },
     });
   }
 

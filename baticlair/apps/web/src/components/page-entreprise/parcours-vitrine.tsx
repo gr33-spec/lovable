@@ -15,7 +15,7 @@ export type EtapeVitrine = (typeof ETAPES_VITRINE)[number][0];
 const bouton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold sm:px-3 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2";
 const primaire = `${bouton} bg-[#FED206] text-[#17150F]`;
 
-export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onEtape, onModele, onAnnuler, libelleAnnuler = "Annuler l'essai", onPublier, onRetour }: {
+export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onEtape, onModele, onAnnuler, libelleAnnuler = "Annuler l'essai", onPublier, onRetour, dejaVues = 0 }: {
   etape: EtapeVitrine;
   contenu: ContenuPage;
   modeles: readonly { id: string; nom: string }[];
@@ -28,6 +28,8 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
   libelleAnnuler?: string;
   onPublier: () => void;
   onRetour: () => void;
+  /** L'étape la plus loin déjà vue (0 à 6) : un site commencé ou publié a toutes ses étapes en accès direct. */
+  dejaVues?: number;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
@@ -43,7 +45,8 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
   const suivante = ETAPES_VITRINE[position + 1];
   const precedente = position > 0 ? ETAPES_VITRINE[position - 1] : undefined;
   // Les étapes déjà vues (retour de Greg sur iPhone, 5 décembre 2026) : leurs numéros se touchent pour y revenir.
-  const [plusLoin, setPlusLoin] = useState(position);
+  // Greg, 6 décembre 2026 : les numéros servent aussi d'accès direct à chaque rubrique, après la première publication.
+  const [plusLoin, setPlusLoin] = useState(() => Math.max(position, dejaVues));
   if (position > plusLoin) setPlusLoin(position);
   const [largeur, setLargeur] = useState(0);
   const modele = modeles[index];
@@ -128,6 +131,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
       if (apercu) setApercu(false);
       else onRetour();
     }}>
+      <h1 className="sr-only">Mon site</h1>
       <header className="flex shrink-0 items-center justify-between gap-1 border-b border-line bg-ground px-2 py-1 sm:px-5">
         <button type="button" className={bouton} onClick={apercu ? () => setApercu(false) : onRetour}><ArrowLeft size={17} aria-hidden="true" /> Retour</button>
         {apercu ? (

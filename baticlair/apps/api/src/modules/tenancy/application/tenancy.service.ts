@@ -1,4 +1,5 @@
 import { departement as departementConnu, normalizeTrades, PARCOURS_ESSAI, portableLisible, portableValide } from "@baticlair/domain";
+import { estLogoMobiiz, PHRASE_LOGO_MOBIIZ } from "../../../platform/images/logo-mobiiz.js";
 import { DomainError } from "../../../platform/errors/domain-error.js";
 import { isUuid } from "../../../platform/validation/ids.js";
 import { normalizeCompanyName } from "../domain/company-name.js";
@@ -95,7 +96,7 @@ export class TenancyService {
       email,
     };
     await this.companies.setProfile(tenant.companyId, next);
-    return { ...next, hasLogo: current.hasLogo };
+    return { ...next, hasLogo: current.hasLogo, ...(current.logoMobiiz ? { logoMobiiz: true } : {}) };
   }
 
   logo(tenant: TenantContext): Promise<{ bytes: Uint8Array; type: string } | null> {
@@ -110,6 +111,8 @@ export class TenancyService {
     const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
     const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
     if (!png && !jpeg) throw new DomainError("validation_failed", "Logo must be PNG or JPEG", { field: "logo" });
+    // Le logo de Mobiiz n'est jamais celui d'un artisan (Greg, 6 décembre 2026) : refusé à l'envoi, avec sa phrase.
+    if (await estLogoMobiiz(bytes)) throw new DomainError("validation_failed", "Logo is Mobiiz's own logo", { field: "logo", reason: "logo_mobiiz", phrase: PHRASE_LOGO_MOBIIZ });
     await this.companies.setLogo(tenant.companyId, { bytes, type: png ? "image/png" : "image/jpeg" });
   }
 

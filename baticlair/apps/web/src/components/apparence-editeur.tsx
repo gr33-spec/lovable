@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisLogoMobiiz } from "@/components/avis-logo-mobiiz";
 import { choisirVibrations, useVibrations } from "@/lib/haptique";
 
 import { Check, Expand, ImageUp, Trash2 } from "lucide-react";
@@ -369,13 +370,17 @@ function ChoixCouleur({ choix, onChange }: { choix: Choix | null; onChange: (c: 
 function Logo({ onChange }: { onChange: () => void }) {
   const id = useId();
   const [hasLogo, setHasLogo] = useState<boolean | null>(null);
+  const [logoMobiiz, setLogoMobiiz] = useState(false);
   const [version, setVersion] = useState(0);
   const [pending, setPending] = useState(false);
   const [retirer, setRetirer] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   useEffect(() => {
-    void api<{ hasLogo: boolean }>("/v1/company/profile")
-      .then((p) => setHasLogo(p.hasLogo))
+    void api<{ hasLogo: boolean; logoMobiiz?: boolean }>("/v1/company/profile")
+      .then((p) => {
+        setHasLogo(p.hasLogo);
+        setLogoMobiiz(!!p.logoMobiiz);
+      })
       .catch(() => setHasLogo(false));
   }, []);
 
@@ -386,8 +391,9 @@ function Logo({ onChange }: { onChange: () => void }) {
     const form = new FormData();
     form.append("file", file);
     try {
-      const p = await api<{ hasLogo: boolean }>("/v1/company/logo", { method: "PUT", body: form });
+      const p = await api<{ hasLogo: boolean; logoMobiiz?: boolean }>("/v1/company/logo", { method: "PUT", body: form });
       setHasLogo(p.hasLogo);
+      setLogoMobiiz(!!p.logoMobiiz);
       setVersion((v) => v + 1);
       setMessage({ ok: true, texte: "Logo enregistré." });
       onChange();
@@ -402,8 +408,9 @@ function Logo({ onChange }: { onChange: () => void }) {
     setPending(true);
     setMessage(null);
     try {
-      const p = await api<{ hasLogo: boolean }>("/v1/company/logo", { method: "DELETE" });
+      const p = await api<{ hasLogo: boolean; logoMobiiz?: boolean }>("/v1/company/logo", { method: "DELETE" });
       setHasLogo(p.hasLogo);
+      setLogoMobiiz(!!p.logoMobiiz);
       setMessage({ ok: true, texte: "Logo retiré." });
       setRetirer(false);
       onChange();
@@ -417,6 +424,7 @@ function Logo({ onChange }: { onChange: () => void }) {
   return (
     <Card className="flex flex-col gap-3 p-4" aria-busy={hasLogo === null || pending}>
       <h3 className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">Logo</h3>
+      {logoMobiiz ? <AvisLogoMobiiz /> : null}
       <div className="flex items-center gap-3">
         <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-line">
           {hasLogo ? (
@@ -445,7 +453,7 @@ function Logo({ onChange }: { onChange: () => void }) {
               e.target.value = "";
             }}
           />
-          {hasLogo ? (
+          {hasLogo || logoMobiiz ? (
             <button type="button" disabled={pending} onClick={() => setRetirer(true)} className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-danger">
               <Trash2 size={16} aria-hidden="true" />
               Retirer

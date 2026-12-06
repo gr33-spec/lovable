@@ -15,12 +15,14 @@ export interface CompanyProfile {
   phone: string | null;
   email: string | null;
   hasLogo: boolean;
+  /** Le logo envoyé est celui de Mobiiz : il n'est jamais affiché (Greg, 6 décembre 2026). */
+  logoMobiiz?: boolean;
 }
 
 /** Port de persistance des entreprises et de leurs membres. */
 export interface CompanyRepository {
   profile(companyId: string): Promise<CompanyProfile | null>;
-  setProfile(companyId: string, profile: Omit<CompanyProfile, "hasLogo">): Promise<void>;
+  setProfile(companyId: string, profile: Omit<CompanyProfile, "hasLogo" | "logoMobiiz">): Promise<void>;
   logo(companyId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
   setLogo(companyId: string, logo: { bytes: Uint8Array; type: string } | null): Promise<void>;
   createWithOwner(name: string, ownerUserId: string, trades: string[], departement?: string | null, extra?: { phone: string | null; parcoursInscription: string | null }): Promise<CompanyMembershipView>;
