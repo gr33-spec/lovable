@@ -143,10 +143,9 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
           </div>
         ) : (
           <>
-            <div className="flex rounded-full border border-line" role="group" aria-label="Mode du site">
-              <span className={`${bouton} bg-ink text-ground`}>Modifier</span>
-              <button type="button" className={bouton} onClick={() => setApercu(true)}>Aperçu</button>
-            </div>
+            {/* Un seul bouton « Aperçu » (Greg, 6 décembre 2026) : l'ancien interrupteur « Modifier / Aperçu » rappelait l'éditeur
+                supprimé, et « Modifier » n'était qu'une étiquette. */}
+            <button type="button" className={`${bouton} border border-line`} onClick={() => setApercu(true)}>Aperçu</button>
             <button type="button" className={primaire} onClick={onPublier}>Publier</button>
           </>
         )}

@@ -970,12 +970,14 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await expect(page).toHaveURL(/\/mon-site\?guide=1$/);
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
   await expect(guide).toBeVisible();
+  // Plus d'interrupteur « Modifier / Aperçu » dans le parcours (il rappelait l'éditeur supprimé) : « Aperçu » seul.
+  await expect(guide.getByRole("group", { name: "Mode du site" })).toHaveCount(0);
+  await expect(guide.getByRole("button", { name: "Aperçu", exact: true })).toBeVisible();
   await guide.getByRole("button", { name: "Étape 6 : À propos" }).click();
   await expect(guide.getByRole("region", { name: "À propos" }).getByLabel("Accroche")).toHaveValue("Ardoise et zinc, du Trégor au Goëlo.");
   await guide.getByRole("button", { name: "Étape 2 : Couleurs" }).click();
   const palette = guide.getByRole("region", { name: "Couleurs" }).getByRole("radiogroup", { name: "Palettes" }).getByRole("radio").nth(2);
   await palette.click();
-  const nomPalette = (await palette.getAttribute("aria-label")) ?? "";
   await expect.poll(async () => ((await api(page, "GET", "/v1/ma-page")).body as { reglages: { couleur: string | null } }).reglages.couleur).not.toBeNull();
   if (telephone) await page.screenshot({ path: "test-results/telephone-modifier-en-7-etapes.png" });
   // « Retour » : la barre latérale, où la même palette est cochée.
@@ -984,7 +986,7 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await expect(guide).toHaveCount(0);
   await sansEditeurSupprime(page);
   await onglet(page, "Couleurs");
-  await expect(page.getByRole("radiogroup", { name: "Palettes" }).getByRole("radio", { name: nomPalette, exact: true }).first()).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("tabpanel", { name: "Couleurs" }).getByRole("radiogroup", { name: "Palettes" }).getByRole("radio").nth(2)).toHaveAttribute("aria-checked", "true");
   await revenirALEntree(page);
 
   // Le retour du navigateur referme le parcours (la barre latérale), en avant il le rouvre ; jamais l'éditeur supprimé.

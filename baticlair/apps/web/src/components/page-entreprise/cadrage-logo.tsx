@@ -150,18 +150,18 @@ export function CadrageLogo({ fichier, nom, onAnnuler, onEnvoyer }: {
   };
 
   return (
-    <div role="region" aria-label="Recadrer mon logo" className="grid gap-3 rounded-2xl border border-line bg-surface p-3">
+    <div role="region" aria-label="Recadrer mon logo" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border border-line bg-surface p-3">
       <h3 className="text-[16px] font-extrabold">Recadrer mon logo</h3>
       {lecture ? <p role="status" className="text-[14px] text-muted">Préparation de l&apos;aperçu…</p> : null}
       {image && cadre ? (
         <>
           <p className="text-[14px] text-muted">Les marges vides sont déjà retirées. Ajuste si besoin.</p>
-          <div className="grid place-items-center rounded-xl bg-[repeating-conic-gradient(#e7e5e0_0_25%,#fff_0_50%)] bg-[length:16px_16px] p-3">
-            <canvas ref={apercu} role="img" aria-label="Aperçu du logo recadré" className="max-h-24 max-w-full object-contain" />
+          <div className="grid min-w-0 place-items-center overflow-hidden rounded-xl bg-[repeating-conic-gradient(#e7e5e0_0_25%,#fff_0_50%)] bg-[length:16px_16px] p-3">
+            <canvas ref={apercu} role="img" aria-label="Aperçu du logo recadré" className="h-auto max-h-24 w-auto max-w-full object-contain" />
           </div>
           <div role="group" aria-label="Forme du logo" className="flex flex-wrap gap-2">
             {FORMES.map((f) => (
-              <button key={f.id} type="button" aria-pressed={forme === f.id} disabled={envoi} onClick={() => { setForme(f.id); setPx(50); setPy(50); }} className={`pressable min-h-11 rounded-full px-3 text-[14px] font-bold ${forme === f.id ? "bg-accent text-on-accent" : "border border-line"}`}>
+              <button key={f.id} type="button" aria-pressed={forme === f.id} disabled={envoi} onClick={() => { setForme(f.id); setPx(50); setPy(50); }} className={`pressable min-h-11 rounded-full px-3 text-[14px] font-bold ${forme === f.id ? "bg-accent text-on-accent" : "border border-line bg-transparent text-ink"}`}>
                 {f.libelle}
               </button>
             ))}
@@ -181,8 +181,8 @@ export function CadrageLogo({ fichier, nom, onAnnuler, onEnvoyer }: {
           ) : null}
           <div>
             <p className="mb-1 text-[13px] font-bold text-muted">Dans la barre de ton site</p>
-            <div className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-white px-3 text-[#14110F]">
-              <canvas ref={barre} aria-hidden="true" className="h-10 w-auto max-w-[140px] object-contain" />
+            <div className="flex min-h-14 min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-line bg-white px-3 text-[#14110F]">
+              <canvas ref={barre} aria-hidden="true" className="h-10 w-auto max-w-[112px] shrink-0 object-contain sm:max-w-[140px]" />
               <span className="truncate text-[15px] font-extrabold">{nom}</span>
             </div>
           </div>
