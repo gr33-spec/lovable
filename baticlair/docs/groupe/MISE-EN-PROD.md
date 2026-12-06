@@ -55,10 +55,8 @@ Note : la branche de test contient 12 commits signés « Codex » (2 et 3 décem
   - le modèle d'IA de lecture (le site de test est en Sonnet ; le code par défaut est en Opus) ;
   - `ASSISTANT_IA` allumé ou non en production ;
   - les achats groupés par sessions : le catalogue de départ validé (`docs/achats-groupes-sessions/catalogue-de-depart.md`),
-    les familles activées dans Admin › Achats groupés (en pause par défaut), la relecture par l'avocat des conditions
-    négoces (pas de volume garanti, tenue du prix malgré les désistements, offre montrée aux artisans qui ont invité le
-    négoce : changement MAJEUR) et des CGU (aucune commande ni paiement dans Mobiiz), la durée de conservation de la
-    ligne 26 du registre RGPD.
+    les familles activées dans Admin › Achats groupés (en pause par défaut), la durée de conservation de la ligne 26 du
+    registre RGPD. La relecture de leurs textes par l'avocat vient après le lancement (section 3).
 - **Claude Code** vérifie que la discussion « SaaS achat artisans » a fini, sur la branche de test, chaîne verte :
   - les nouveaux prix (moteur, écrans, FAQ, e-mail de rappel annuel, script Stripe avec de NOUVELLES clés de recherche) ;
   - le masquage de Pro Max ;
@@ -88,6 +86,29 @@ Note : la branche de test contient 12 commits signés « Codex » (2 et 3 décem
 | Chiffrement des fichiers | 32 octets aléatoires, **gardés aussi hors de Vercel** : une clé perdue rend les fichiers illisibles | `CHIFFREMENT_CLE` |
 | Anti-robot | Cloudflare › Turnstile : un site `mobiiz.fr` | `TURNSTILE_SECRET_KEY` (API), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (site) |
 | SIRET | INSEE (API Sirene) | `INSEE_API_KEY` |
+
+**3 bis. L'anti-robot (Cloudflare Turnstile), pas à pas.** Gratuit, sans carte bancaire. Il protège l'inscription, le
+mot de passe oublié, les pages négoce et le formulaire de devis des sites d'artisans. Tant que les deux clés ne sont pas
+posées, rien n'est demandé aux visiteurs.
+- **Greg**, sur Cloudflare (environ 5 minutes) :
+  1. Aller sur `dash.cloudflare.com` et se connecter, ou créer un compte gratuit (une adresse e-mail suffit ; pas besoin
+     d'y mettre le domaine mobiiz.fr, qui reste chez Vercel).
+  2. Dans le menu de gauche, ouvrir **Turnstile**, puis **Add widget** (Ajouter un widget).
+  3. **Widget name** : `Mobiiz production`.
+  4. **Hostnames** (domaines) : ajouter `mobiiz.fr`, puis `www.mobiiz.fr`. Rien d'autre (ni test.mobiiz.fr, ni une
+     adresse vercel.app : la production a ses propres clés).
+  5. **Widget Mode** : laisser **Managed** (le visiteur ne voit en général qu'une coche, rarement une question).
+  6. À la question « pré-autorisation » (*pre-clearance*), répondre **No**.
+  7. **Create**. Cloudflare montre alors deux clés : la **Site Key** (publique, commence souvent par `0x4…`) et la
+     **Secret Key** (secrète : ne jamais l'envoyer par e-mail ni dans une discussion).
+- **Greg**, dans Vercel (Settings › Environment Variables, environnement **Production** seulement) :
+  - projet **baticlair-api** (l'API) : `TURNSTILE_SECRET_KEY` = la Secret Key ;
+  - projet **baticlair** (le site) : `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = la Site Key.
+- La clé du site est lue à la construction du site : les deux clés se posent avec les variables de l'étape 8, avant
+  la construction de production (posées après, redéployer le site une fois).
+- **Claude Code** vérifie ensuite, sur mobiiz.fr : la page d'inscription montre la coche Cloudflare, une inscription
+  passe, et une inscription envoyée sans jeton est refusée.
+- Retour arrière : retirer les deux variables et redéployer ; l'inscription remarche sans défi.
 
 **4. Services de production.**
 - **Greg** crée le stockage des photos : Vercel › Storage › Blob « mobiiz-photos », relié au projet baticlair-api en
@@ -154,8 +175,9 @@ vérifie qu'il existe avant de continuer.
   avec le portable de Greg dans les mentions légales seulement ;
 - en montant `VERSION_CGU` et `VERSION_CGU_MAJEURE` : chaque compte accepte la nouvelle version.
 
-Il garde en attente les conditions négoces candidates du 21 novembre (repères de prix), qui demandent l'avocat. La
-discrétion des infos société (pied des sites et des e-mails) est déjà en ligne ; elle sera relue par l'avocat.
+Pas d'avocat au lancement (décision de Greg du 28 novembre 2026, rappelée le 6 décembre) : les textes partent tels que
+relus par Greg, l'avocat les relit après le lancement (section 3). Seules les conditions négoces candidates du
+21 novembre (repères de prix) restent non publiées : rien de ces repères n'est montré avant cette relecture.
 
 **12. E-mails entrants.**
 - **Greg** crée, dans Resend, le webhook `email.received` vers `https://<API de production>/v1/webhooks/resend` et pose
@@ -305,8 +327,15 @@ Projet **baticlair** (le site), Production : `API_URL`, `PHOTOS_BLOB_URL`, `NEXT
   départements, sans éteindre l'admin.
 - **Mission** : l'interrupteur de l'admin, sans redéploiement.
 
-## 3. Points juridiques en attente de l'avocat (ne bloquent pas le lancement, sauf mention)
+## 3. Après le lancement : la relecture par l'avocat
 
+Règle changée (Greg, 28 novembre 2026, rappelée le 6 décembre) : avant, la relecture par l'avocat était à faire avant la
+production → pas d'avocat au lancement ; elle vient après, et ne bloque rien du jour J.
+
+- Les CGU / CGV, la politique de confidentialité et les mentions légales publiées le jour J (`docs/legal/`).
+- Les conditions négoces des achats groupés par sessions (pas de volume garanti, tenue du prix malgré les désistements,
+  offre montrée aux artisans qui ont invité le négoce : changement MAJEUR, réacceptation) et le passage des CGU « aucune
+  commande ni paiement dans Mobiiz ».
 - Les conditions négoces du 21 novembre (repères de prix) : rien n'est montré avant la relecture.
-- La discrétion des infos société (pied des sites et des e-mails) : relue par l'avocat.
+- La discrétion des infos société (pied des sites et des e-mails) et la mention d'hébergement des sites d'artisans.
 - La liste des points dans `docs/legal/README.md`.

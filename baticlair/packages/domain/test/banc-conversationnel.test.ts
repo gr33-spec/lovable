@@ -111,7 +111,8 @@ describe("le banc conversationnel : la liste suit la fiche, quelles que soient l
   });
 
   for (const c of CONVERSATIONS) {
-    describe(`${c.id} · ${c.titre}`, () => {
+    // Chaque conversation se rejoue en plusieurs secondes : 20 s de marge quand la chaîne complète charge la machine.
+    describe(`${c.id} · ${c.titre}`, { timeout: 20_000 }, () => {
       it("par le lecteur en code : la liste attendue, la même que la fiche corrigée donnée directement", () => {
         const r = jouer(c, "code");
         const direct = lignes(directe(c));

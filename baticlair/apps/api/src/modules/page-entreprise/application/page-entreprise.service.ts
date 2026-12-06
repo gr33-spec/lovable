@@ -43,6 +43,7 @@ import { isUuid } from "../../../platform/validation/ids.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import type { StockagePhotos } from "./stockage.port.js";
+import { logoDeMobiiz } from "../../../platform/images/logo-mobiiz.js";
 import { controlerPhoto, produireVariantes } from "./photos.js";
 
 /**
@@ -147,10 +148,12 @@ export class PageEntrepriseService {
   private async entreprise(companyId: string) {
     const c = await this.prisma.company.findUnique({
       where: { id: companyId },
-      select: { id: true, name: true, trades: true, phone: true, address: true, siret: true, siretVerifieLe: true, contactEmail: true, logoType: true, updatedAt: true, profilPublic: { select: { ville: true } } },
+      select: { id: true, name: true, trades: true, phone: true, address: true, siret: true, siretVerifieLe: true, contactEmail: true, logoType: true, logoMobiiz: true, updatedAt: true, profilPublic: { select: { ville: true } } },
     });
     if (!c) throw notFound("Entreprise");
-    return c;
+    // Le logo de Mobiiz n'est jamais celui de l'artisan (Greg, 6 décembre 2026) : son site affiche alors le nom seul.
+    if (c.logoType && (await logoDeMobiiz(this.prisma, c.id, c.logoMobiiz))) return { ...c, logoType: null, logoDeMobiiz: true };
+    return { ...c, logoDeMobiiz: false };
   }
 
   /** La page de l'entreprise, créée privée à la première ouverture, à une adresse libre tirée de son nom. */
@@ -302,7 +305,7 @@ export class PageEntrepriseService {
       },
       // Brouillon et publié : la date de la dernière publication et s'il reste des changements à mettre en ligne.
       publication: await this.etatPublication(page),
-      profil: { nom: e.name, metiers: contenu.metiers, telephone: telephonePropre(e.phone), zone: e.profilPublic?.ville ?? villeDeLAdresse(e.address), adressePostale: e.address, siret: e.siret, verifiee: !!e.siretVerifieLe, logo: !!e.logoType },
+      profil: { nom: e.name, metiers: contenu.metiers, telephone: telephonePropre(e.phone), zone: e.profilPublic?.ville ?? villeDeLAdresse(e.address), adressePostale: e.address, siret: e.siret, verifiee: !!e.siretVerifieLe, logo: !!e.logoType, ...(e.logoDeMobiiz ? { logoMobiiz: true } : {}) },
       contenu,
       photos: photos.map((p) => ({ ...this.vuePhoto(p), role: p.role, statut: p.statut, realisationId: p.realisationId })),
       realisations,
@@ -788,8 +791,8 @@ export class PageEntrepriseService {
   async logoPublic(adresse: string): Promise<{ type: string; octets: Uint8Array }> {
     const p = await this.pagePublique(adresse);
     if ("redirection" in p) throw notFound("Logo");
-    const c = await this.prisma.company.findUnique({ where: { id: p.companyId }, select: { logo: true, logoType: true } });
-    if (!c?.logo || !c.logoType) throw notFound("Logo");
+    const c = await this.prisma.company.findUnique({ where: { id: p.companyId }, select: { logo: true, logoType: true, logoMobiiz: true } });
+    if (!c?.logo || !c.logoType || (await logoDeMobiiz(this.prisma, p.companyId, c.logoMobiiz))) throw notFound("Logo");
     return { type: c.logoType, octets: new Uint8Array(c.logo) };
   }
 

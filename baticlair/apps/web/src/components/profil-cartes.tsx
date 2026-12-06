@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisLogoMobiiz } from "@/components/avis-logo-mobiiz";
 import { rafraichirPagePublique } from "@/components/page-entreprise/rafraichir";
 
 /**
@@ -348,6 +349,8 @@ interface CompanyProfile {
   phone: string | null;
   email: string | null;
   hasLogo: boolean;
+  /** Le logo envoyé est celui de Mobiiz : jamais affiché (Greg, 6 décembre 2026). */
+  logoMobiiz?: boolean;
 }
 
 /**
@@ -483,6 +486,7 @@ export function CompanyProfileCard({ signatureName, avecLogo = true }: { signatu
       <p className="text-sm text-muted">
         En tête du PDF envoyé au fournisseur, et en signature du mail.
       </p>
+      {avecLogo && vu.logoMobiiz ? <AvisLogoMobiiz /> : null}
       {avecLogo ? (
       <div className="flex items-center gap-3">
         <div className="flex h-16 w-28 items-center justify-center overflow-hidden rounded-2xl bg-ground">
@@ -514,7 +518,7 @@ export function CompanyProfileCard({ signatureName, avecLogo = true }: { signatu
             disabled={!charge}
             onChange={(e) => void uploadLogo(e.target.files?.[0])}
           />
-          {vu.hasLogo ? (
+          {vu.hasLogo || vu.logoMobiiz ? (
             <button
               type="button"
               onClick={() => void removeLogo()}

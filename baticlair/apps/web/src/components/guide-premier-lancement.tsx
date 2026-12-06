@@ -2,6 +2,7 @@
 
 import { Briefcase, ClipboardList, Globe, Users } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
@@ -38,14 +39,19 @@ const etapesDuGuide = (missions: boolean) => [
  * étape (« Passer le guide »), et pour finir « Accéder à Mobiiz ». Vu ou
  * passé, il est noté sur le compte (`POST /v1/me/guide/vu`) et ne revient plus d'office ; « Revoir le guide », dans le
  * menu, le rouvre. Rien d'autre ne s'ouvre par-dessus tant qu'il est là.
+ * Il ne s'ouvre jamais tout seul dans « Mon site » : l'éditeur y prend tout l'écran (une vraie fenêtre), le guide
+ * resterait caché dessous et figerait l'éditeur ; il attendra l'écran suivant.
  */
 export function GuidePremierLancement() {
   const { me, features } = useSession();
   const userId = me.user.id;
   const [ouvert, setOuvert] = useState(false);
   const [etape, setEtape] = useState(0);
+  const pathname = usePathname();
+  const dansMonSite = pathname.startsWith("/mon-site") || pathname.startsWith("/compte/ma-page");
 
   useEffect(() => {
+    if (dansMonSite) return;
     const controle = new AbortController();
     // Fermé sur ce navigateur juste avant un rechargement : la note du serveur n'est peut-être pas encore arrivée ; on
     // la renvoie, et le guide ne se rouvre pas.
@@ -65,7 +71,7 @@ export function GuidePremierLancement() {
       controle.abort();
       window.removeEventListener(EVENEMENT_REVOIR_GUIDE, revoir);
     };
-  }, [userId]);
+  }, [userId, dansMonSite]);
 
   const fermer = useCallback(() => {
     setOuvert(false);

@@ -26,6 +26,8 @@ export const DUREES = {
   lignePrixAns: 3,
   /** Les offres des négoces d'une session d'achats groupés et leurs devis PDF : 12 mois après la fin de la session (Greg, 29 novembre 2026). */
   offresSessionMois: 12,
+  /** La liste d'attente (Greg, 6 décembre 2026, ligne 24 du registre) : 12 mois après l'e-mail d'ouverture ou après la désinscription. */
+  listeAttenteMois: 12,
 } as const;
 
 const PAQUET = 200;
@@ -70,6 +72,7 @@ export interface BilanPurge {
   empreintesPrix: number;
   lignesPrix: number;
   offresSessions: number;
+  listeAttente: number;
 }
 
 export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = new Date()): Promise<BilanPurge> {
@@ -140,7 +143,14 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
     offresSessions += offres.count;
   }
 
+  // La liste d'attente (Greg, 6 décembre 2026, ligne 24 du registre) : une inscription est gardée jusqu'à l'e-mail
+  // d'ouverture, puis 12 mois ; une désinscription 12 mois (pour ne pas réinscrire sans un nouveau choix), puis effacée.
+  // Le journal de son e-mail d'ouverture part avec elle (cascade). Avec le compte : effacée avec l'entreprise (cascade).
+  const finAttente = ilYa(maintenant, { mois: DUREES.listeAttenteMois });
+  const listeAttente = await prisma.listeAttenteMetier.deleteMany({ where: { OR: [{ prevenuLe: { lt: finAttente } }, { desinscritLe: { lt: finAttente } }] } });
+
   return {
+    listeAttente: listeAttente.count,
     offresSessions,
     empreintesPrix,
     lignesPrix: lignesPrix.count,

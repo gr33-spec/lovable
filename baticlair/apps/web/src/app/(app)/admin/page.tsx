@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, ArrowUpRight, TriangleAlert } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, DatabaseBackup, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
 import { PorteAdmin } from "@/components/porte-admin";
@@ -96,6 +96,7 @@ function Accueil() {
           </li>
         ))}
       </ul>
+      <Sante />
       <Card className="flex flex-col gap-1 p-4">
         <p className="text-[15px] font-semibold text-muted">Le reste de l&apos;espace admin</p>
         <div className="flex flex-wrap gap-x-5 gap-y-1">
@@ -122,5 +123,81 @@ function Accueil() {
         </div>
       </Card>
     </>
+  );
+}
+
+interface Rapport {
+  statut: "reussie" | "echec" | "absente";
+  recuLe: string;
+  etape: string | null;
+  tables: number | null;
+  lignes: number | null;
+  octets: number | null;
+  lien: string | null;
+}
+interface EtatSauvegarde {
+  derniere: Rapport | null;
+  derniereReussie: Rapport | null;
+  enRetard: boolean;
+  dernierEssai: Rapport | null;
+}
+const quand = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Europe/Paris" }).replace(":", " h ");
+const taille = (o: number) => (o >= 1_048_576 ? `${(o / 1_048_576).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko`);
+const detail = (r: Rapport) => [r.tables != null ? `${r.tables} tables` : null, r.lignes != null ? `${r.lignes.toLocaleString("fr-FR")} lignes` : null, r.octets != null ? taille(r.octets) : null].filter(Boolean).join(" · ");
+
+/**
+ * LA CARTE « SANTÉ » (Greg, 6 décembre 2026) : l'état de la sauvegarde de nuit, lu de `GET /v1/admin/sauvegarde` (aucune
+ * donnée nouvelle) : la dernière nuit, la dernière réussite, le retard (plus de 36 heures sans réussite), le dernier essai
+ * de l'alerte. Rouge seulement quand il y a quelque chose à regarder ; le lien ouvre l'exécution chez GitHub.
+ */
+function Sante() {
+  const charger = useCallback((signal: AbortSignal) => api<EtatSauvegarde>("/v1/admin/sauvegarde", { signal }), []);
+  const { data, error, reload } = useResource(charger);
+  const titre = (
+    <h2 className="flex items-center gap-2 text-[17px] font-extrabold">
+      <DatabaseBackup size={20} aria-hidden="true" /> Santé : sauvegarde de nuit
+    </h2>
+  );
+  if (error) {
+    return (
+      <Card className="flex flex-col gap-2 p-5">
+        {titre}
+        <ErrorNotice error={error} onRetry={reload} />
+      </Card>
+    );
+  }
+  if (!data) {
+    return (
+      <Card className="flex flex-col gap-2 p-5">
+        {titre}
+        <Spinner />
+      </Card>
+    );
+  }
+  const d = data.derniere;
+  const aRegarder = data.enRetard || (d !== null && d.statut !== "reussie");
+  const phrase = !d
+    ? "Pas encore branchée : aucune sauvegarde reçue pour l'instant."
+    : d.statut === "reussie"
+      ? `Dernière nuit : réussie le ${quand(d.recuLe)}.`
+      : d.statut === "echec"
+        ? `Dernière nuit : échec le ${quand(d.recuLe)}${d.etape ? `, à l'étape « ${d.etape} »` : ""}.`
+        : `Dernière nuit : aucune sauvegarde n'a tourné (constaté le ${quand(d.recuLe)}).`;
+  return (
+    <section aria-label="Santé : sauvegarde de nuit" className={`flex flex-col gap-2 rounded-[20px] p-5 shadow-card ${aRegarder ? "bg-danger-bg text-danger" : "bg-surface"}`}>
+      {titre}
+      <p className="text-[16px] font-semibold">{phrase}</p>
+      {d && d.statut === "reussie" && detail(d) ? <p className="text-[15px] text-muted">{detail(d)}</p> : null}
+      {data.enRetard ? <p className="text-[16px] font-semibold">Plus de 36 heures sans sauvegarde réussie : regarde GitHub › Actions › « Sauvegarde de la base ».</p> : null}
+      {d && d.statut !== "reussie" ? (
+        <p className="text-[15px]">{data.derniereReussie ? `Dernière réussite : le ${quand(data.derniereReussie.recuLe)}.` : "Aucune réussite reçue jusqu'ici."}</p>
+      ) : null}
+      {d?.lien && aRegarder ? (
+        <a href={d.lien} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
+          Voir l&apos;exécution chez GitHub
+        </a>
+      ) : null}
+      {data.dernierEssai ? <p className={`text-[14px] ${aRegarder ? "" : "text-muted"}`}>Dernier essai de l&apos;alerte : le {quand(data.dernierEssai.recuLe)}.</p> : null}
+    </section>
   );
 }

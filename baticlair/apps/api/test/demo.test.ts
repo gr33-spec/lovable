@@ -66,7 +66,8 @@ describe("mode démo", () => {
 
     // Une seconde réponse est refusée (devis déjà reçu).
     expect((await agent.post(`/v1/demo/recipients/${request.recipients[0].id}/quote`)).status).toBe(409);
-  });
+    // 4,4 s seul sur la machine de test, au bord des 5 s par défaut quand la chaîne complète charge la machine : 20 s de marge.
+  }, 20_000);
 
   it("un vrai fournisseur peut recevoir un devis fictif de test, clairement marqué ; une autre entreprise n'a accès à rien", async () => {
     const a = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");

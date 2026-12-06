@@ -220,3 +220,13 @@ l'ancien n'est plus accessible.
 | Fiche d'une ligne ouverte qui recouvrait le ✕ de sa ligne (téléphone) | `supply-list.tsx` | ✕ « Fermer la fiche » dans l'en-tête de la fiche |
 | Ligne ouverte enfermée sous le rouge du glissement (✕ intouchable) | `supply-list.tsx` | `isolate` seulement pendant le glissement |
 | La liste visible entre la barre d'envoi et le menu (téléphone) | `supply-list.tsx` | fond plein de la barre jusque sous le menu |
+
+## Mon site : un seul éditeur (6 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| L'éditeur « Modifier / Aperçu » à barre d'éléments (Titre, Photo, Téléphone, Prestations, Apparence, Chantiers, Autres réglages), et ses boutons « Modifier » | `editeur.tsx` (`ApercuEditable`, `ApparenceEditable`, `ACTIONS_EDITION`, supprimés) | e2e « UN SEUL ÉDITEUR » (`ma-page.spec.ts`) : absent après le menu, « Retour », le retour et l'avance du navigateur, `/compte/ma-page`, `/mon-site?guide=1` |
+| L'écran d'entrée à onglets (Modèles… Publier), ses tiroirs, ses rubriques plein écran, le bandeau de pastilles et la roue des modèles du téléphone, « Voir mon site » plein écran de l'éditeur | `editeur.tsx` (`ONGLETS`, `RubriquePleinEcran`, `RoueModeles`, `BandeauChoix`, `CoucheTelephone`, `ApercuPlein`, `CadreApercu`, `ChoixEcran`, supprimés) | même test (aucune liste d'onglets « Réglages du site ») ; « Aperçu » du parcours testé dans `site-modeles.spec.ts` |
+| Le bouton « Fais ton site en 7 étapes / Reprendre mon site » (le parcours s'ouvre tout seul) et le lien `/mon-site?guide=1` de l'accueil | `editeur.tsx`, `carte-mon-site.tsx` | e2e « Mon site sur téléphone » (lien « Continuer mon site » = `/mon-site`) |
+| « Retour » du parcours qui ramenait à l'écran à onglets | `editeur.tsx` (`useBack("/")`) | e2e « UN SEUL ÉDITEUR » (« Retour » depuis Demandes ramène à Demandes) |
+| Le logo de Mobiiz accepté comme logo d'artisan | `tenancy.service.ts`, `platform/images/logo-mobiiz.ts` | API `logo-mobiiz.test.ts` (refusé à l'envoi, jamais affiché sur le site ni dans le PDF) |

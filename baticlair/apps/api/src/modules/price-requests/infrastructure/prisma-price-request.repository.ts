@@ -1,4 +1,5 @@
 import { Prisma } from "../../../generated/prisma/client.js";
+import { logoDeMobiiz } from "../../../platform/images/logo-mobiiz.js";
 import { prenomDe } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { isUuid } from "../../../platform/validation/ids.js";
@@ -255,7 +256,7 @@ export class PrismaPriceRequestRepository implements PriceRequestRepository {
     const [company, user, project] = await Promise.all([
       this.prisma.company.findUnique({
         where: { id: tenant.companyId },
-        select: { name: true, address: true, siret: true, phone: true, contactEmail: true, logo: true, logoType: true, prenom: true, modeleMessage: true, tutoieNegoces: true, trades: true },
+        select: { name: true, address: true, siret: true, phone: true, contactEmail: true, logo: true, logoType: true, logoMobiiz: true, prenom: true, modeleMessage: true, tutoieNegoces: true, trades: true },
       }),
       this.prisma.user.findUnique({
         where: { id: tenant.userId },
@@ -281,13 +282,13 @@ export class PrismaPriceRequestRepository implements PriceRequestRepository {
       // e-mail, lui, n'est jamais donné ») : seulement l'e-mail de contact de l'entreprise, s'il l'a rempli. `emailReponse`
       // ne sert que d'adresse de réponse de secours (en-tête du mail), quand l'adresse Mobiiz n'existe pas.
       company: { address: company.address, siret: company.siret, phone: company.phone, email: company.contactEmail ?? null, emailReponse: company.contactEmail ?? user?.email ?? null },
-      logo: company.logo && company.logoType ? { bytes: new Uint8Array(company.logo), type: company.logoType } : null,
+      logo: company.logo && company.logoType && !(await logoDeMobiiz(this.prisma, tenant.companyId, company.logoMobiiz)) ? { bytes: new Uint8Array(company.logo), type: company.logoType } : null,
     };
   }
 
   async entreprise(tenant: TenantContext) {
     const [company, user] = await Promise.all([
-      this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true, address: true, siret: true, phone: true, contactEmail: true, logo: true, logoType: true } }),
+      this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true, address: true, siret: true, phone: true, contactEmail: true, logo: true, logoType: true, logoMobiiz: true } }),
       this.prisma.user.findUnique({ where: { id: tenant.userId }, select: { name: true, email: true } }),
     ]);
     if (!company) return null;
@@ -298,7 +299,7 @@ export class PrismaPriceRequestRepository implements PriceRequestRepository {
       // e-mail, lui, n'est jamais donné ») : seulement l'e-mail de contact de l'entreprise, s'il l'a rempli. `emailReponse`
       // ne sert que d'adresse de réponse de secours (en-tête du mail), quand l'adresse Mobiiz n'existe pas.
       company: { address: company.address, siret: company.siret, phone: company.phone, email: company.contactEmail ?? null, emailReponse: company.contactEmail ?? user?.email ?? null },
-      logo: company.logo && company.logoType ? { bytes: new Uint8Array(company.logo), type: company.logoType } : null,
+      logo: company.logo && company.logoType && !(await logoDeMobiiz(this.prisma, tenant.companyId, company.logoMobiiz)) ? { bytes: new Uint8Array(company.logo), type: company.logoType } : null,
     };
   }
 
