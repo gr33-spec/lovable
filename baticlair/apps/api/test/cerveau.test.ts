@@ -36,7 +36,8 @@ describe("le cerveau de Mobiiz, par l'API", () => {
     const tout = [...v.lignes.map((l) => l.libelle), ...(v.a_chiffrer ?? []).map((l) => l.libelle)];
     expect(tout.join(" | ")).not.toMatch(/juin|coup|pardon|chantier à faire/i);
     expect(tout.join(" | ")).toMatch(/joint debout/i);
-    expect(v.message_mobiiz).toMatch(/^Compris : couverture en zinc naturel à joint debout/);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : plus d'écho, Mobiiz passe directement à sa question.
+    expect(v.message_mobiiz).not.toMatch(/^Compris/);
     expect(v.doute).toEqual({ question: "17 m, c'est la longueur de tes rampants, ou la largeur totale du toit ?", boutons: ["Longueur des rampants", "Largeur du toit"], cerveau: true });
     // UNE QUESTION À LA FOIS (faux couvreur G1-r8) : tant que la question de Mobiiz attend, l'écran n'en pose aucune autre
     // (« Surface du toit ? », « Longueur des bacs ? ») et rien ne part.
@@ -47,7 +48,8 @@ describe("le cerveau de Mobiiz, par l'API", () => {
     const r1 = (await agent.post(`/v1/quantitatifs/${v.id}/dire?ecran=1`).send({ texte: "Largeur du toit" }).expect(200)).body as Vue;
     expect(r1.message).toMatch(/rampants font combien/);
     const r2 = (await agent.post(`/v1/quantitatifs/${v.id}/dire?ecran=1`).send({ texte: "6 m, deux pans" }).expect(200)).body as Vue;
-    expect(r2.message).toMatch(/204 m²/);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : ce que l'artisan vient de dire ne lui est pas redit (avant : « …, soit 204 m² »).
+    expect(r2.message).not.toMatch(/^Compris : .*6 m/);
     // Une correction se redit par le code, avant → après (faux couvreur G2, 4 décembre 2026), jamais « j'ai recalculé » seul.
     const r3 = (await agent.post(`/v1/quantitatifs/${v.id}/dire?ecran=1`).send({ texte: "Finalement c'est 216 m2" }).expect(200)).body as Vue;
     expect(r3.message_mobiiz ?? r3.message).toMatch(/^Compris : .*216 m² au lieu de 204 m²\./);

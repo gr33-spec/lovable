@@ -118,9 +118,9 @@ describe("la commune dite va à la fiche, jamais sur une ligne, jamais redemand�
 });
 
 describe("le vocabulaire dans les consignes des IA (Greg, 6 décembre 2026)", () => {
-  it("la fiche chantier (v3) et la conversation (v16) reçoivent le lexique, qui sert à comprendre, jamais à ajouter", () => {
+  it("la fiche chantier (v3) et la conversation (v17) reçoivent le lexique, qui sert à comprendre, jamais à ajouter", () => {
     expect(PROMPT_FICHE.version).toBe(3);
-    expect(CERVEAU_PROMPT.version).toBe(16);
+    expect(CERVEAU_PROMPT.version).toBe(17);
     const bloc = blocLexiqueDuCouvreur();
     expect(bloc).toContain("jamais pour ajouter un article");
     for (const mot of ["croupe", "terrasson", "coyau", "chien-assis", "tranchis"]) expect(bloc).toContain(`- ${mot}`);

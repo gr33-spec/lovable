@@ -217,14 +217,15 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     // Règle changée (Greg, 17 novembre 2026) : deux lignes de description au plus (avant : un seul texte, plus long).
     // Règle changée (Greg, 5 décembre 2026, point 5) : la description ne dit plus aucune quantité (avant : « 91 m² »,
     // « 2 descentes ») ; elles sont dans le tableau. La réponse « descentes » y reste, sans son nombre.
-    expect(preview.document.blocs[0].lignes).toHaveLength(2);
-    expect(preview.document.blocs[0].lignes[1]).toMatch(/descentes/i);
-    expect(preview.document.blocs[0].lignes.join(" ")).not.toMatch(/\d/);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026, faux couvreur G1-r29) : une seule phrase propre et complète, avec les dimensions
+    // (avant : deux lignes sans aucune quantité, coupées sur un mot sans valeur).
+    expect(preview.document.blocs[0].lignes).toHaveLength(1);
+    expect(preview.document.blocs[0].lignes[0]).toMatch(/descentes/i);
     // La pente n'est ni dans le devis ni répondue : jamais dans le bloc 1, ni dans le mail.
     expect(preview.document.blocs[0].lignes.join(" ")).not.toMatch(/\bpente \d/);
     expect(preview.mail).not.toMatch(/\bpente \d|45°/);
     // §51.5 : le bref est la fiche lue (ouvrage, surface, données, réponses), puis la ville.
-    expect(preview.document.blocs[0].lignes[0]).toBe("Couverture zinc à joint debout.");
+    expect(preview.document.blocs[0].lignes[0]).toMatch(/^Couverture zinc à joint debout, 1 pan de 13 × 7 m \(91 m²\)/);
   });
 });
 

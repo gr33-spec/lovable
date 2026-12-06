@@ -73,7 +73,8 @@ describe("reprise du 4 décembre 2026", () => {
     const r = reponseConforme("Compris : pente à 45° au lieu de 30°. Avec cette pente, je passe à 2 380 ardoises 32x22 et 5 boîtes de 500 crochets de 11 cm.", tour, p, "Finalement, la pente est à 45°");
     expect(r).toBe("Compris : pente à 45° au lieu de 30°.");
     const r2 = reponseConforme("Compris : faîtage de 9,50 m, j'ai ajouté 29 faîtières, et les ardoises passent à 2 490.", tour, p, "le faîtage c'est neuf mètres cinquante");
-    expect(r2).toBe("Compris : faîtage de 9,50 m.");
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : plus d'écho de ce que l'artisan vient de dire.
+    expect(r2).toBe("C'est noté.");
   });
 
   it("G2 : « et les clous ? » : des clous d'ardoise nommés avec l'ardoise font leur ligne ; « posée au clou » n'en fait pas une ; le format reste après une virgule", () => {
@@ -142,6 +143,7 @@ describe("reprise du 4 décembre 2026", () => {
     const f = g2();
     const p = calc(f).purchase;
     const r = reponseConforme("Compris : livraison à Lannion. Ta liste est prête : 9999 ardoises.", nouveauTour(f), { ...p, questions: [] }, "la commune c'est Lannion");
-    expect(r).toBe("Compris : livraison à Lannion.");
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : plus d'écho de ce que l'artisan vient de dire.
+    expect(r).toBe("C'est noté.");
   });
 });
