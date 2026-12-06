@@ -276,7 +276,8 @@ describe("C : la même règle partout", () => {
     const mail = pourArtisan().at(-1)!;
     expect(mail.subject).toBe("Tu as un nouveau message sur Mobiiz");
     expect(mail.subject).not.toContain("[Externe]");
-    expect(mail.text).toContain("Négoce Dupont :");
+    // Un expéditeur qui n'est pas le négoce d'une demande est nommé avec son adresse.
+    expect(mail.text).toContain("Négoce Dupont (ventes@dupont.example) :");
     expect(mail.text).toContain("www[.]dupont[.]example");
     expect(mail.text).toContain("/messages/negoce/");
   });

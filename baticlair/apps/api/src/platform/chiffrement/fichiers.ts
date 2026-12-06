@@ -21,6 +21,8 @@ export const COLONNES_DE_FICHIERS: readonly (readonly [table: string, colonne: s
   ["signalement", "capture"],
   // Le devis PDF d'un négoce dans une session d'achats groupés (29 novembre 2026).
   ["ag_offre", "pdf"],
+  // La photo jointe par un particulier sur le site d'un artisan (6 décembre 2026).
+  ["message_site_photo", "contenu"],
 ];
 
 export interface ReleveFichiers {
