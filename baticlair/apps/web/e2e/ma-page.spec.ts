@@ -779,10 +779,10 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   const dossier = process.env.CAPTURES_MON_SITE;
   const capture = async (nom: string) => (dossier ? page.screenshot({ path: `${dossier}/${nom}.png` }) : undefined);
   await inscrire(page, `Toits Martin ${unique()}`);
-  // L'accueil, rien de commencé : « Fais ton site en 7 étapes », « Faire mon site » ouvre le parcours guidé.
+  // L'accueil, rien de commencé : « Fais ton site en 8 étapes », « Faire mon site » ouvre le parcours guidé.
   await page.goto("/");
-  const carte = page.getByRole("region", { name: /Fais ton site en 7 étapes|Ton site est presque prêt|Ton site est en ligne/ });
-  await expect(carte.getByRole("heading", { name: "Fais ton site en 7 étapes" })).toBeVisible();
+  const carte = page.getByRole("region", { name: /Fais ton site en 8 étapes|Ton site est presque prêt|Ton site est en ligne/ });
+  await expect(carte.getByRole("heading", { name: "Fais ton site en 8 étapes" })).toBeVisible();
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-1-rien");
   await carte.getByRole("link", { name: "Faire mon site" }).click();
@@ -897,48 +897,130 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   await capture("accueil-3-publie");
 });
 
-test("PARCOURS EN 7 ÉTAPES (retour de Greg sur iPhone, 5 décembre 2026) : « Précédent » revient d'une étape sans rien défaire ; les numéros des étapes déjà vues se touchent ; « Annuler » dit qu'il annule un essai", async ({ page }, info) => {
+test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 décembre) : Modèle et Couleurs se regardent dans un petit téléphone, les autres étapes en plein écran ; « Voir mon site » à chaque étape, pile sur la zone ; « Ton site est prêt » à la fin ; l'ancien (« Aperçu », « Rubriques », « Terminer », le logo dans Photos) n'existe plus", async ({ page }, info) => {
+  test.setTimeout(180_000);
+  const telephone = info.project.name === "telephone";
+  const dossier = process.env.CAPTURES_MON_SITE;
+  const capture = async (nom: string) => (dossier && telephone ? page.screenshot({ path: `${dossier}/parcours-${nom}.png` }) : undefined);
   await inscrire(page, `Toits Précédent ${unique()}`);
   await page.goto("/");
-  const carte = page.getByRole("region", { name: /Fais ton site en 7 étapes/ });
+  const carte = page.getByRole("region", { name: /Fais ton site en 8 étapes/ });
   await carte.scrollIntoViewIfNeeded();
   await carte.getByRole("link", { name: "Faire mon site" }).click();
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
   await expect(guide.getByText("Choisis ton modèle")).toBeVisible();
+  // Ancien supprimé : plus de bouton « Aperçu », plus de liste « Rubriques », plus de « Terminer ».
+  await expect(guide.getByRole("button", { name: "Aperçu", exact: true })).toHaveCount(0);
+  await expect(guide.getByRole("combobox", { name: "Rubriques" })).toHaveCount(0);
+  await expect(guide.getByRole("button", { name: "Terminer" })).toHaveCount(0);
+  await expect(guide.getByRole("button", { name: /^Étape \d : / })).toHaveCount(8);
   // Étape 1 : pas de « Précédent » ; les étapes pas encore vues sont grisées.
-  await expect(guide.getByRole("button", { name: "Étape 1 : Modèles" })).toHaveAttribute("aria-current", "step");
-  await expect(guide.getByRole("button", { name: "Étape 3 : Photos" })).toBeDisabled();
+  await expect(guide.getByRole("button", { name: "Étape 1 : Modèle" })).toHaveAttribute("aria-current", "step");
+  await expect(guide.getByRole("button", { name: "Étape 3 : Logo" })).toBeDisabled();
+  await expect(guide.getByRole("button", { name: "Précédent", exact: true })).toHaveCount(0);
+  if (telephone) {
+    // Le petit téléphone : le site entier, réduit ; un toucher sur un modèle le change aussitôt.
+    const mini = guide.getByTestId("parcours-vitrine-apercu");
+    await expect(mini).toBeVisible();
+    const modeles = guide.getByRole("radiogroup", { name: "Modèles" }).getByRole("radio");
+    expect(await modeles.count()).toBeGreaterThan(1);
+    const avant = await mini.locator(".pe").getAttribute("data-modele");
+    const choisi = await modeles.evaluateAll((els) => els.findIndex((e) => e.getAttribute("aria-checked") === "true"));
+    const autre = choisi === 0 ? 1 : 0;
+    await modeles.nth(autre).click();
+    await expect(modeles.nth(autre)).toHaveAttribute("aria-checked", "true");
+    await expect(mini.locator(".pe")).not.toHaveAttribute("data-modele", avant ?? "");
+    await modeles.nth(choisi).click();
+    await expect(mini.locator(".pe")).toHaveAttribute("data-modele", avant ?? "");
+    await capture("1-modele");
+  }
   await guide.getByRole("button", { name: "Choisir ce modèle" }).click();
   // Étape 2 : une palette choisie, puis « Annuler l'essai de couleur » (un essai, pas une étape).
   const etape = (n: number, nom: string) => expect(guide.getByRole("button", { name: `Étape ${n} : ${nom}` })).toHaveAttribute("aria-current", "step");
   const reglages = guide.locator("#reglages-parcours-vitrine");
   await etape(2, "Couleurs");
+  if (telephone) await expect(guide.getByTestId("parcours-vitrine-apercu")).toBeVisible();
   await reglages.getByRole("radiogroup", { name: "Palettes" }).getByRole("radio").nth(2).click();
   await expect(guide.getByRole("button", { name: "Annuler l'essai de couleur" })).toBeVisible();
   await expect(guide.getByRole("button", { name: "Annuler", exact: true })).toHaveCount(0);
   const couleur = async () => ((await api(page, "GET", "/v1/ma-page")).body as { reglages: { couleur: string | null } }).reglages.couleur;
   await expect.poll(couleur).not.toBeNull();
   const choisie = await couleur();
+  await capture("2-couleurs");
   await guide.getByRole("button", { name: /^Suivant/ }).click();
-  await etape(3, "Photos");
+  // Étape 3 : le logo, à lui seul, en plein écran (pas d'aperçu miniature pendant la saisie sur téléphone).
+  await etape(3, "Logo");
+  await expect(guide.getByRole("heading", { name: "Ton logo" })).toBeVisible();
+  await expect(guide.getByText("Ajouter mon logo")).toBeVisible();
+  if (telephone) await expect(guide.getByTestId("parcours-vitrine-apercu")).toHaveCount(0);
+  await capture("3-logo");
+  // « Voir mon site » : le site en plein écran, pile sur le logo encadré de jaune ; « Revenir à l'étape Logo » ramène.
+  await guide.getByRole("button", { name: "Voir mon site" }).click();
+  const plein = guide.getByRole("region", { name: "Mon site en plein écran" });
+  await expect(plein).toBeVisible();
+  await expect(plein.locator(".pe-entete .pe-marque[data-zone-etape]")).toHaveCount(1);
+  await capture("4-voir-mon-site-logo");
+  await plein.getByRole("button", { name: "Revenir à l'étape Logo" }).click();
+  await expect(plein).toHaveCount(0);
+  await etape(3, "Logo");
+  // Le retour du navigateur fait pareil, sans quitter le parcours.
+  await guide.getByRole("button", { name: "Voir mon site" }).click();
+  await expect(plein).toBeVisible();
+  await page.goBack();
+  await expect(plein).toHaveCount(0);
+  await expect(page).toHaveURL(/\/mon-site\?guide=1$/);
+  await etape(3, "Logo");
   await guide.getByRole("button", { name: /^Suivant/ }).click();
-  await etape(4, "Prestations");
+  await etape(4, "Textes");
+  await expect(guide.getByRole("heading", { name: "Les textes de ton site" })).toBeVisible();
   await page.screenshot({ path: `test-results/${info.project.name}-parcours-precedent.png` });
   // « Précédent » : l'étape d'avant, rien de défait (le brouillon garde la couleur).
-  await guide.getByRole("button", { name: "Précédent" }).click();
-  await etape(3, "Photos");
-  await guide.getByRole("button", { name: "Précédent" }).click();
+  await guide.getByRole("button", { name: "Précédent", exact: true }).click();
+  await etape(3, "Logo");
+  await guide.getByRole("button", { name: "Précédent", exact: true }).click();
   await etape(2, "Couleurs");
   expect(await couleur()).toBe(choisie);
   await expect(guide.getByRole("radiogroup", { name: "Palettes" }).getByRole("radio").nth(2)).toHaveAttribute("aria-checked", "true");
-  // Les numéros : une étape déjà vue se touche (4 : Prestations), une étape pas encore vue reste grisée (5 : Chantiers).
-  await expect(guide.getByRole("button", { name: "Étape 5 : Chantiers" })).toBeDisabled();
-  await guide.getByRole("button", { name: "Étape 4 : Prestations" }).click();
-  await etape(4, "Prestations");
-  await guide.getByRole("button", { name: "Étape 1 : Modèles" }).click();
+  // Les numéros : une étape déjà vue se touche (4 : Textes), une étape pas encore vue reste grisée (5 : Photos).
+  await expect(guide.getByRole("button", { name: "Étape 5 : Photos" })).toBeDisabled();
+  await guide.getByRole("button", { name: "Étape 4 : Textes" }).click();
+  await etape(4, "Textes");
+  // Prestations : « Voir mon site » ouvre le site sur les prestations.
+  for (const [n, nom] of [[5, "Photos"], [6, "Prestations"]] as const) {
+    await guide.getByRole("button", { name: /^Suivant/ }).click();
+    await etape(n, nom);
+  }
+  await guide.getByRole("button", { name: "Voir mon site" }).click();
+  await expect(plein.locator("#prestations[data-zone-etape]")).toHaveCount(1);
+  await plein.getByRole("button", { name: "Revenir à l'étape Prestations" }).click();
+  for (const [n, nom] of [[7, "Chantiers"], [8, "Contact"]] as const) {
+    await guide.getByRole("button", { name: /^Suivant/ }).click();
+    await etape(n, nom);
+  }
+  // La fin : « Ton site est prêt », l'adresse, ce qui reste à remplacer, « Voir mon site complet » et « Publier mon site ».
+  await guide.getByRole("button", { name: /^Suivant/ }).click();
+  const fin = guide.getByRole("region", { name: "Ton site est prêt" });
+  await expect(fin.getByRole("heading", { name: "Ton site est prêt" })).toBeVisible();
+  await expect(fin.getByText(/\/e\/toits-precedent-/)).toBeVisible();
+  await expect(fin.getByTestId("fin-reste")).toContainText(/chantiers? d'exemple/);
+  await capture("5-fin");
+  await fin.getByRole("button", { name: "Voir mon site complet" }).click();
+  await expect(plein).toBeVisible();
+  await plein.getByRole("button", { name: "Revenir à la fin" }).click();
+  await fin.getByRole("button", { name: "Publier mon site" }).click();
+  await expect(page.getByRole("dialog", { name: "Mettre ton site en ligne" })).toBeVisible();
+  await page.getByRole("dialog", { name: "Mettre ton site en ligne" }).getByRole("button", { name: "Annuler" }).click();
+  await fin.getByRole("button", { name: "Retour à Mon site" }).click();
+  await expect(guide).toHaveCount(0);
+  await expect(page).toHaveURL(/\/mon-site$/);
+  await expect(page.getByRole("button", { name: "Modifier en 8 étapes" }).first()).toBeVisible();
+  // Retour au parcours : il reprend à la dernière étape vue, et la barre latérale n'a plus le logo dans « Photos » du parcours.
+  await page.getByRole("button", { name: "Modifier en 8 étapes" }).first().click();
+  await etape(8, "Contact");
+  await guide.getByRole("button", { name: "Étape 5 : Photos" }).click();
+  await expect(guide.getByRole("region", { name: "Photos" }).getByText("Ajouter mon logo")).toHaveCount(0);
+  await guide.getByRole("button", { name: "Étape 1 : Modèle" }).click();
   await expect(guide.getByText("Choisis ton modèle")).toBeVisible();
-  await guide.getByRole("button", { name: "Étape 3 : Photos" }).click();
-  await etape(3, "Photos");
   expect(await couleur()).toBe(choisie);
 });
 /** Rien de l'éditeur supprimé (« Modifier / Aperçu » et sa barre « Titre, Photo, Téléphone… ») n'est à l'écran. */
@@ -961,7 +1043,7 @@ async function sansEditeurSupprime(page: Page) {
   await expect(page.getByRole("button", { name: "Modifier", exact: true })).toHaveCount(0);
 }
 
-test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier en 7 étapes » règlent le même brouillon ; « Retour », « Terminer » et le retour du navigateur ramènent à la barre latérale, jamais à l'éditeur supprimé ; logo Mobiiz refusé, logo recadré", async ({ page }, info) => {
+test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier en 8 étapes » règlent le même brouillon ; « Retour », « Retour à Mon site » et le retour du navigateur ramènent à la barre latérale, jamais à l'éditeur supprimé ; logo Mobiiz refusé, logo recadré", async ({ page }, info) => {
   test.setTimeout(180_000);
   const telephone = info.project.name === "telephone";
   await inscrire(page, `Toits Deux Portes ${unique()}`);
@@ -977,21 +1059,21 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await enregistre(page);
   await revenirALEntree(page);
 
-  // Porte 2 : « Modifier en 7 étapes ». … se lit dans le parcours, et une palette choisie dans le parcours…
-  await page.getByRole("button", { name: "Modifier en 7 étapes" }).first().click();
+  // Porte 2 : « Modifier en 8 étapes ». … se lit dans le parcours, et une palette choisie dans le parcours…
+  await page.getByRole("button", { name: "Modifier en 8 étapes" }).first().click();
   await expect(page).toHaveURL(/\/mon-site\?guide=1$/);
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
   await expect(guide).toBeVisible();
-  // Plus d'interrupteur « Modifier / Aperçu » dans le parcours (il rappelait l'éditeur supprimé) : « Aperçu » seul.
+  // Plus d'interrupteur « Modifier / Aperçu » dans le parcours (il rappelait l'éditeur supprimé) ; « Voir mon site » remplace « Aperçu ».
   await expect(guide.getByRole("group", { name: "Mode du site" })).toHaveCount(0);
-  await expect(guide.getByRole("button", { name: "Aperçu", exact: true })).toBeVisible();
-  await guide.getByRole("button", { name: "Étape 6 : À propos" }).click();
-  await expect(guide.getByRole("region", { name: "À propos" }).getByLabel("Accroche")).toHaveValue("Ardoise et zinc, du Trégor au Goëlo.");
+  await expect(guide.getByRole("button", { name: "Voir mon site" })).toBeVisible();
+  await guide.getByRole("button", { name: "Étape 4 : Textes" }).click();
+  await expect(guide.getByRole("region", { name: "Textes" }).getByLabel("Accroche")).toHaveValue("Ardoise et zinc, du Trégor au Goëlo.");
   await guide.getByRole("button", { name: "Étape 2 : Couleurs" }).click();
   const palette = guide.getByRole("region", { name: "Couleurs" }).getByRole("radiogroup", { name: "Palettes" }).getByRole("radio").nth(2);
   await palette.click();
   await expect.poll(async () => ((await api(page, "GET", "/v1/ma-page")).body as { reglages: { couleur: string | null } }).reglages.couleur).not.toBeNull();
-  if (telephone) await page.screenshot({ path: "test-results/telephone-modifier-en-7-etapes.png" });
+  if (telephone) await page.screenshot({ path: "test-results/telephone-modifier-en-8-etapes.png" });
   // « Retour » : la barre latérale, où la même palette est cochée.
   await guide.getByRole("button", { name: "Retour" }).first().click();
   await expect(page).toHaveURL(/\/mon-site$/);
@@ -1002,7 +1084,7 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await revenirALEntree(page);
 
   // Le retour du navigateur referme le parcours (la barre latérale), en avant il le rouvre ; jamais l'éditeur supprimé.
-  await page.getByRole("button", { name: "Modifier en 7 étapes" }).first().click();
+  await page.getByRole("button", { name: "Modifier en 8 étapes" }).first().click();
   await expect(guide).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/mon-site$/);
@@ -1011,9 +1093,10 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await sansEditeurSupprime(page);
   await page.goForward();
   await expect(guide).toBeVisible();
-  // « Terminer » à la dernière étape : la barre latérale.
-  await guide.getByRole("button", { name: "Étape 7 : Contact" }).click();
-  await guide.getByRole("button", { name: "Terminer" }).click();
+  // « Retour à Mon site » à la fin du parcours : la barre latérale.
+  await guide.getByRole("button", { name: "Étape 8 : Contact" }).click();
+  await guide.getByRole("button", { name: /^Suivant/ }).click();
+  await guide.getByRole("button", { name: "Retour à Mon site" }).click();
   await expect(guide).toHaveCount(0);
   await expect(page).toHaveURL(/\/mon-site$/);
   // L'ancienne adresse mène à la barre latérale ; l'entrée guidée (carte de l'accueil) au parcours, « Retour » à la barre.

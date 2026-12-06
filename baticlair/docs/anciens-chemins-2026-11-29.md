@@ -237,3 +237,15 @@ Greg préférait l'écran à barre latérale : il revient comme écran d'entrée
 | Le bloc logo de la carte « Coordonnées et signature » du Profil (`avecLogo`, jamais affiché depuis le 1er novembre : envoi direct, sans recadrage) | `profil-cartes.tsx` | e2e « 7, 8, 9, 14 » (`profil-parametres.spec.ts` : le logo du Profil passe par « Recadrer mon logo ») |
 | Le logo du Profil › Apparence envoyé dès qu'il est choisi, sans recadrage | `apparence-editeur.tsx` (le même outil que Mon site › Photos, `cadrage-logo.tsx`) | e2e « 7, 8, 9, 14 » |
 | « Carrée » qui laissait une bande vide sous une photo (le cadre sortait de l'image) | `cadrage-logo.tsx` (`cadreDe` : le cadre reste dans une image au fond plein) | e2e « DEUX PORTES » (forme vérifiée : carrée et remplie, « En longueur » trois fois plus large) |
+
+## Mon site : parcours en 8 étapes (6 décembre 2026)
+
+Sur téléphone, on ne voyait pas ce qu'on modifiait (logo invisible, textes peu clairs). Modèle et Couleurs se regardent dans un petit téléphone ; Logo, Textes, Photos, Prestations, Chantiers, Contact s'écrivent en plein écran ; « Voir mon site » ouvre le site pile sur la zone de l'étape ; la fin dit « Ton site est prêt ».
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Le parcours en 7 étapes (le logo rangé dans « Photos », « À propos » pour les textes), « Fais ton site en 7 étapes », « Modifier en 7 étapes » | `parcours-vitrine.tsx` (`ETAPES_VITRINE`), `editeur.tsx`, `carte-mon-site.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (8 numéros, Logo à lui seul, plus de logo dans Photos) |
+| Le bouton « Aperçu » du parcours et son site affiché à la place de l'étape (sans viser la zone réglée) : remplacé par « Voir mon site », à chaque étape, et « Revenir à l'étape … » | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (« Aperçu » absent, zone encadrée, retour du navigateur), « DEUX PORTES » |
+| La liste « Rubriques » du parcours (doublon des numéros d'étape) | `parcours-vitrine.tsx` (`selecteur`, supprimé) | e2e « PARCOURS EN 8 ÉTAPES » (absente) |
+| Le panneau replié sous l'aperçu sur téléphone (poignée « ⌄ Rubrique », la moitié de l'écran) pour toutes les étapes | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (pas d'aperçu pendant la saisie sur téléphone) |
+| « Terminer » et « Publier » côte à côte à la dernière étape : remplacés par l'écran « Ton site est prêt » (« Voir mon site complet », « Publier mon site », « Retour à Mon site ») | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (« Terminer » absent), « DEUX PORTES » |

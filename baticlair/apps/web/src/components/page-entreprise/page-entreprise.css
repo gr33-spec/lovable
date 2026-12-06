@@ -2347,3 +2347,11 @@ body:has(.pe:not(.pe-apercu)) {
   letter-spacing: 0.01em;
   vertical-align: middle;
 }
+
+/* « Voir mon site » depuis le parcours (Greg, 6 décembre 2026) : la zone de l'étape encadrée de jaune un instant. */
+[data-zone-etape] {
+  outline: 3px solid #fed206;
+  outline-offset: 4px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 10px rgb(254 210 6 / 0.35);
+}

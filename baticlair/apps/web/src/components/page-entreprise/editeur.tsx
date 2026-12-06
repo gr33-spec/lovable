@@ -702,12 +702,12 @@ export function EditeurMaPage() {
   const [chargement, setChargement] = useState<ApiError | null>(null);
   const [etat, setEtat] = useState<Etat>("pret");
   const [etapeGuidee, setEtapeGuidee] = useState<EtapeVitrine | null>(null);
-  // Depuis la carte de l'accueil (« Fais ton site en 7 étapes », « Continuer mon site ») : le parcours s'ouvre tout seul.
+  // Depuis la carte de l'accueil (« Fais ton site en 8 étapes », « Continuer mon site ») : le parcours s'ouvre tout seul.
   // (Le paramètre se lit par le routeur : juste après une navigation, l'adresse du navigateur n'est pas encore à jour.)
   const parametres = useSearchParams();
   const router = useRouter();
   // DEUX PORTES (Greg, 6 décembre 2026 ; remplace en partie « un seul éditeur ») : l'écran à barre latérale (accès direct
-  // à chaque rubrique) et « Modifier en 7 étapes » (guidé), qui modifient le MÊME brouillon. Le parcours est ouvert quand
+  // à chaque rubrique) et « Modifier en 8 étapes » (guidé), qui modifient le MÊME brouillon. Le parcours est ouvert quand
   // l'adresse porte `?guide=1` : le retour du navigateur le referme et ramène à la barre latérale, jamais ailleurs.
   const guide = parametres.get("guide") === "1";
   const [guideOuvert, setGuideOuvert] = useState(false);
@@ -962,7 +962,7 @@ export function EditeurMaPage() {
     if (guide) reprendre();
     else { setEtapeGuidee(null); setGalerie(false); setPhotoEssayee(null); setPhotoACadrer(null); }
   }
-  /** « Modifier en 7 étapes » : le parcours guidé, sur le même brouillon. */
+  /** « Modifier en 8 étapes » : le parcours guidé, sur le même brouillon. */
   function ouvrirGuide() {
     guidePousse.current = true;
     router.push("/mon-site?guide=1", { scroll: false });
@@ -980,7 +980,7 @@ export function EditeurMaPage() {
     } else router.replace("/mon-site", { scroll: false });
   }
   const dejaCommence = !!(data.publication?.publieLe || r.modelePrecedent || r.accroche || r.presentation || r.titrePersonnalise || r.couleur || r.couleurBoutons || r.photoDefaut || r.telephone || data.photos.length || data.realisations.length);
-  // Un site déjà commencé ou publié : les sept numéros du parcours sont un accès direct à chaque rubrique.
+  // Un site déjà commencé ou publié : les huit numéros du parcours sont un accès direct à chaque rubrique.
   let dejaVues = dejaCommence ? ETAPES_VITRINE.length - 1 : 0;
   try { dejaVues = Math.max(dejaVues, Number(localStorage.getItem(clePlusLoin) ?? "0") || 0); } catch { /* idem */ }
 
@@ -1133,20 +1133,28 @@ export function EditeurMaPage() {
     </Bloc>
   );
 
-  const blocLogo = (
-    <Bloc titre="Logo" aide="Le même que sur tes demandes de prix. Sans logo, ton nom s'affiche.">
+  // L'étape « Logo » du parcours en 8 étapes (Greg, 6 décembre 2026) : le logo en grand, « Changer de logo », « Recadrer »,
+  // « Retirer », les uns sous les autres. La barre latérale garde le petit bloc.
+  const logoBloc = (grand: boolean) => {
+    const contenuLogo = (
+      <>
       {data.profil.logoMobiiz ? <AvisLogoMobiiz /> : null}
-      <div className="flex flex-wrap items-center gap-3">
+      {grand ? <p className="text-[15px] text-muted">Il s&apos;affiche en haut de ton site et sur tes demandes de prix. Pas de logo ? Ton nom s&apos;affiche à la place.</p> : null}
+      <div className={grand ? "grid gap-3" : "flex flex-wrap items-center gap-3"}>
         {data.profil.logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/v1/company/logo?v=${versionLogo}`} alt="Logo actuel" className="size-16 rounded-xl border border-line bg-white object-contain" />
+          <img src={`/v1/company/logo?v=${versionLogo}`} alt="Logo actuel" className={grand ? "h-48 w-full rounded-3xl border border-line bg-white object-contain p-6" : "size-16 rounded-xl border border-line bg-white object-contain"} />
+        ) : grand ? (
+          <span className="grid h-48 w-full place-items-center rounded-3xl border border-dashed border-line bg-surface px-4 text-center text-[16px] font-extrabold" aria-label="Sans logo : ton nom">
+            {data.profil.nom}
+          </span>
         ) : (
           <span className="flex size-16 items-center justify-center rounded-xl bg-[#1b2229] text-[18px] font-extrabold text-accent" aria-label="Sans logo : tes initiales">
             {initiales(data.profil.nom)}
           </span>
         )}
         <BoutonFichier
-          libelle={data.profil.logo ? "Changer le logo" : "Ajouter un logo"}
+          libelle={grand ? (data.profil.logo ? "Changer de logo" : "Ajouter mon logo") : data.profil.logo ? "Changer le logo" : "Ajouter un logo"}
           actif
           // Recadrer son logo (Greg, 6 décembre 2026) : le logo choisi passe d'abord par le recadrage, marges retirées.
           onFichier={(f) => { setErreur(null); setLogoACadrer(f); }}
@@ -1154,20 +1162,20 @@ export function EditeurMaPage() {
         {data.profil.logo && !logoACadrer ? (
           <button
             type="button"
-            className="pressable min-h-11 rounded-full border border-line px-3 text-[14px] font-bold"
+            className={grand ? "pressable min-h-12 rounded-2xl border border-line bg-surface px-4 text-[15px] font-extrabold" : "pressable min-h-11 rounded-full border border-line px-3 text-[14px] font-bold"}
             onClick={async () => {
               const f = await logoActuel(versionLogo);
               if (f) setLogoACadrer(f);
               else setErreur("Ton logo ne s'est pas chargé. Réessaie.");
             }}
           >
-            Recadrer mon logo
+            {grand ? "Recadrer" : "Recadrer mon logo"}
           </button>
         ) : null}
         {data.profil.logo || data.profil.logoMobiiz ? (
           <button
             type="button"
-            className="min-h-11 text-[14px] font-bold text-muted underline"
+            className={grand ? "pressable min-h-12 rounded-2xl border border-line bg-surface px-4 text-[15px] font-extrabold text-danger" : "min-h-11 text-[14px] font-bold text-muted underline"}
             onClick={async () => {
               if (!window.confirm("Retirer le logo ? Il disparaît aussi de tes demandes de prix.")) return;
               await api("/v1/company/logo", { method: "DELETE" }).catch(() => undefined);
@@ -1175,7 +1183,7 @@ export function EditeurMaPage() {
               void rafraichirPagePublique();
             }}
           >
-            Retirer le logo
+            {grand ? "Retirer" : "Retirer le logo"}
           </button>
         ) : null}
       </div>
@@ -1197,8 +1205,13 @@ export function EditeurMaPage() {
           }}
         />
       ) : null}
-    </Bloc>
-  );
+      </>
+    );
+    return grand ? <div className="grid gap-3">{contenuLogo}</div> : (
+      <Bloc titre="Logo" aide="Le même que sur tes demandes de prix. Sans logo, ton nom s'affiche.">{contenuLogo}</Bloc>
+    );
+  };
+  const blocLogo = logoBloc(false);
 
   const panneaux: Record<Onglet, React.ReactNode> = {
     modeles: (
@@ -1591,7 +1604,7 @@ export function EditeurMaPage() {
 
   const modifierEnEtapes = (
     <button type="button" onClick={ouvrirGuide} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent shadow-card">
-      <PencilLine size={15} aria-hidden="true" /> Modifier en 7 étapes
+      <PencilLine size={15} aria-hidden="true" /> Modifier en 8 étapes
     </button>
   );
 
@@ -1650,7 +1663,7 @@ export function EditeurMaPage() {
             <section className={`flex min-h-0 flex-col gap-1.5 ${rubriqueSeule ? "shrink-0" : "flex-1"}`} aria-label={rubriqueSeule ? "Mon site" : "Aperçu de mon site"}>
               <div className="flex min-h-11 shrink-0 items-center gap-1.5">
                 <button type="button" onClick={ouvrirGuide} className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-accent px-2 text-[13px] font-extrabold text-on-accent shadow-card">
-                  <PencilLine size={15} className="shrink-0" aria-hidden="true" /> Modifier en 7 étapes
+                  <PencilLine size={15} className="shrink-0" aria-hidden="true" /> Modifier en 8 étapes
                 </button>
                 <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-extrabold text-[#14110F] shadow-card ring-1 ring-[#14110F]/15">
                   <Eye size={14} aria-hidden="true" /> Voir mon site
@@ -1724,9 +1737,9 @@ export function EditeurMaPage() {
         </BandeauChoix>
       ) : null}
       {etapeGuidee ? (
-        <ParcoursVitrine dejaVues={dejaVues} etape={etapeGuidee} contenu={contenuGuide} modeles={data.choix.modeles ?? []} statut={<><Statut etat={etat} erreur={erreur} compact />{r.visible && !aPublier && !r.masquee ? <a href={`/e/${r.adresse}`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-sm font-bold underline">Voir le site en ligne</a> : null}</>}
+        <ParcoursVitrine dejaVues={dejaVues} adresse={url} resteARemplacer={exemples.length ? phraseExemples(exemples) : null} etape={etapeGuidee} contenu={contenuGuide} modeles={data.choix.modeles ?? []} statut={<><Statut etat={etat} erreur={erreur} compact />{r.visible && !aPublier && !r.masquee ? <a href={`/e/${r.adresse}`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-sm font-bold underline">Voir le site en ligne</a> : null}</>}
           panneaux={{
-            couleurs: panneaux.couleurs, photos: <>{blocCouverture(true)}{blocLogo}</>, prestations: panneaux.prestations,
+            couleurs: panneaux.couleurs, logo: logoBloc(true), photos: blocCouverture(true), prestations: panneaux.prestations,
             chantiers: <ChantiersTelephone page={data} actif={photosOk} accord={data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null} onErreur={setErreur} onChange={charger} />,
             apropos: panneaux.apropos,
             contact: <>{panneaux.contact}<BandeauRetrait retraitLe={data?.publication?.retraitLe ?? null} />{panneaux.publier}</>,
