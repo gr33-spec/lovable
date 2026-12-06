@@ -51,16 +51,45 @@ const singular = (t: string) =>
     .replace(/^(?:nombre|nb) (?:de |d )?/, "nb ")
     .trim();
 
-/** Le paramètre du référentiel que nomme une donnée de la fiche (« rampant », « nombre de descentes »), parmi ceux d'un toit. */
-export function paramOfDonnee(ref: Referential, name: string): ParamDef | null {
-  const n = singular(name);
-  const defs = ref.workItems.flatMap((w) => w.params).filter((p) => (FICHE_PARAMS_CHANTIER as readonly string[]).includes(p.key));
-  return (
-    defs.find((p) => {
-      const names = [p.key.replace(/_/g, " "), p.label, ...(p.textLabels ?? [])].map(singular);
+/**
+ * La donnée d'une fiche de métier que NOMME un mot du devis ou du modèle (« rampant », « nombre de descentes », « longueur
+ * des bacs »), parmi `defs`. Retour de Greg du 18 novembre 2026 (D-2026-024, « bacs de 4 m ») : « Si l'information fait
+ * partie du devis, il ne faut évidemment pas poser la question ». Les mots sont ceux de la fiche du métier (`textLabels`) ;
+ * un nom écrit avec une précision entre parenthèses (« rampant (longueur des bacs) ») est essayé entier, puis par morceau.
+ */
+/** Les noms d'une donnée de la fiche, au singulier : calculés une fois (la fiche ne change pas). */
+const NOMS = new WeakMap<ParamDef, string[]>();
+function nomsDeLaDonnee(p: ParamDef): string[] {
+  let n = NOMS.get(p);
+  if (!n) NOMS.set(p, (n = [p.key.replace(/_/g, " "), p.label, ...(p.textLabels ?? [])].map(singular)));
+  return n;
+}
+
+export function paramParNom(defs: readonly ParamDef[], name: string): ParamDef | null {
+  const morceaux = [name, ...name.split(/[()]/)].map((m) => singular(m.replace(/_/g, " "))).filter((m, i, all) => m.length > 0 && all.indexOf(m) === i);
+  for (const n of morceaux) {
+    const def = defs.find((p) => {
+      const names = nomsDeLaDonnee(p);
       return names.includes(n) || names.some((x) => x.length > 3 && (n === `nb ${x}` || `${n}` === x.replace(/^longueur (?:du |de la |des )?/, "")));
-    }) ?? null
-  );
+    });
+    if (def) return def;
+  }
+  return null;
+}
+
+/** Le paramètre du référentiel que nomme une donnée de la fiche (« rampant », « nombre de descentes »), parmi ceux d'un toit. */
+// La vitesse (Greg, 23 novembre 2026 : « moins de 2 secondes par réponse ») : la fiche est refaite à chaque réponse et
+// rapproche plusieurs fois les mêmes noms ; la fiche du métier ne change pas, la réponse d'un nom est gardée.
+const PARAM_PAR_NOM = new WeakMap<Referential, Map<string, ParamDef | null>>();
+export function paramOfDonnee(ref: Referential, name: string): ParamDef | null {
+  let deja = PARAM_PAR_NOM.get(ref);
+  if (!deja) PARAM_PAR_NOM.set(ref, (deja = new Map()));
+  if (deja.has(name)) return deja.get(name)!;
+  // Le nom le plus précis d'abord : la donnée qui porte ce mot dans ses propres mots (« longueur des bacs » du joint debout).
+  const defs = ref.workItems.flatMap((w) => w.params).filter((p) => (FICHE_PARAMS_CHANTIER as readonly string[]).includes(p.key));
+  const trouve = paramParNom(defs, name);
+  deja.set(name, trouve);
+  return trouve;
 }
 
 const ORIGINES: Record<string, FicheOrigine> = { lue: "devis", lu: "devis", devis: "devis", "lue au devis": "devis", deduite: "deduite", deduit: "deduite", manquante: "manquante", manquant: "manquante", reponse: "reponse" };
@@ -213,11 +242,31 @@ export function ficheChantier(input: {
       break;
     }
   }
+  // Faux couvreur G1-r13 (5 décembre 2026) : une liste dictée n'a pas de fiche lue par l'IA, et le bref du PDF disait
+  // « zinc naturel, deux pans… » sans l'ouvrage ni sa surface : le négoce ne voyait ni le joint debout ni les 204 m². Sans
+  // fiche de l'IA, l'ouvrage mesuré en m² (un seul) et sa surface ouvrent le bref, tels que le calcul les prend.
+  if ((input.ai?.donnees ?? []).length === 0 && !has("ouvrage") && !has("surface")) {
+    const mesures = plan.inputs.flatMap((w) => {
+      const p = w.params.surface;
+      const work = ref.workItems.find((x) => x.id === baseOf(w.workItemId));
+      return p && work && (p.unit === "m2" || p.unit === "m²") && Number(p.value) > 0 ? [{ work, p }] : [];
+    });
+    if (mesures.length === 1) {
+      const { work, p } = mesures[0]!;
+      donnees.unshift(
+        { cle: "ouvrage", libelle: "Ouvrage", valeur: work.label.replace(/\s*\(.*$/, "").trim(), origine: "devis", preuve: null },
+        { cle: "surface", libelle: "Surface", valeur: shown(p.value, p.unit), origine: "devis", preuve: null },
+      );
+    }
+  }
   // Les réponses de l'artisan : la donnée prend sa valeur, origine « ta réponse ».
   for (const [key, value] of Object.entries(input.answers)) {
     const m = /^param:([a-z0-9_]+)(?:@(.+))?$/.exec(key);
     if (!m || value === null) continue;
-    const work: WorkItemType | undefined = m[2] ? ref.workItems.find((w) => w.id === baseOf(m[2])) : ref.workItems.find((w) => w.params.some((p) => p.key === m[1]));
+    // Faux couvreur G1-r16 : une réponse sans ouvrage (« param:faconnage ») se lit avec l'ouvrage du chantier qui la porte
+    // (le joint debout : « en bobines »), jamais avec le premier ouvrage de la fiche (les pièces pliées : « en feuilles »).
+    const duPlan = plan.inputs.map((i) => ref.workItems.find((w) => w.id === baseOf(i.workItemId))).find((w) => w?.params.some((p) => p.key === m[1]));
+    const work: WorkItemType | undefined = m[2] ? ref.workItems.find((w) => w.id === baseOf(m[2])) : (duPlan ?? ref.workItems.find((w) => w.params.some((p) => p.key === m[1])));
     const def = work?.params.find((p) => p.key === m[1]);
     // La fiche dit le chantier : les données du toit et le façonnage ; un réglage de pièce (diamètre de crochet) reste à sa ligne.
     if (!def || !([...FICHE_PARAMS_CHANTIER, "faconnage"] as string[]).includes(def.key)) continue;

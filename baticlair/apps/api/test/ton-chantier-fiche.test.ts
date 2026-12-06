@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUp, type TestContext } from "./support/test-app.js";
+import { QUESTION_EXPOSITION, CHOIX } from "./support/exposition.js";
 
 /**
  * §50.7 et §51 (fondateur, 2026-10-10) : « Ton chantier : la fiche rendue lisible en haut, chaque ligne modifiable ou
@@ -44,7 +45,8 @@ async function chantier() {
   let current = (await agent.get(`/v1/quantitatifs/${q.id}`)).body as { questions: { id: string; boutons: { valeur: string }[] }[] };
   for (let i = 0; i < 10 && current.questions.length > 0; i++) {
     const question = current.questions[0]!;
-    const valeur = question.id.includes("faconnage") ? "2" : (question.boutons[0]?.valeur ?? "ok");
+    // La zone (Greg, 30 novembre 2026) : Brest, l'artisan répond « Zone 3 ».
+    const valeur = question.id === QUESTION_EXPOSITION ? "3" : question.id.includes("faconnage") ? "2" : ((CHOIX.includes(question.id.replace(/^engine:/, "")) ? null : question.boutons[0]?.valeur ?? "ok"));
     current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur }] })).body;
   }
   const supplier = (await agent.post("/v1/suppliers").send({ name: "Négoce test", email: "devis@example.com" })).body;
@@ -56,11 +58,11 @@ describe("§50.7 et §51 : en haut de « Ton chantier », la fiche", () => {
   it("le bref est la fiche, ligne par ligne, puis la ville ; le fournisseur reçoit le même", async () => {
     const { agent, id, supplierId, vue } = await chantier();
     const v = await vue();
-    expect(v.ecran.bref.map((l) => l.texte)).toEqual(["Ouvrage : couverture zinc à joint debout", "Surface : 91 m²", "Rampant : 7 m", "Largeur : 13 m", "Nombre de descentes : 2", "Aspect du zinc : Quartz-Zinc", "Façonnage : commandé façonné", "Brest, bord de mer"]);
+    expect(v.ecran.bref.map((l) => l.texte)).toEqual(["Ouvrage : couverture zinc à joint debout", "Surface : 91 m²", "Rampant : 7 m", "Largeur : 13 m", "Nombre de descentes : 2", "Aspect du zinc : Quartz-Zinc", "Façonnage : bacs commandés façonnés", "Brest, bord de mer"]);
     expect((await agent.post(`/v1/quantitatifs/${id}/validation`)).status).toBe(200);
     const created = (await agent.post(`/v1/projects/${v.projetId}/price-requests`).send({ supplierIds: [supplierId] }).expect(201)).body;
     // Retour du fondateur (2026-10-11) : le bref est UN texte descriptif, le même à l'écran et chez le fournisseur.
-    expect(v.ecran.brefTexte).toBe("Couverture zinc à joint debout, 91 m². Rampant 7 m, largeur 13 m, 2 descentes, aspect du zinc : Quartz-Zinc, façonnage : commandé façonné. Chantier à Brest, bord de mer.");
+    expect(v.ecran.brefTexte).toBe("Couverture zinc à joint debout, 91 m². Rampant 7 m, largeur 13 m, 2 descentes, aspect du zinc : Quartz-Zinc, façonnage : bacs commandés façonnés. Chantier à Brest, bord de mer.");
     expect(created.packet.resume).toEqual([v.ecran.brefTexte]);
   });
 

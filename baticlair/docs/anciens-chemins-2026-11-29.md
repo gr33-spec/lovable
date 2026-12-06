@@ -1,0 +1,221 @@
+# Anciens chemins : l'audit du 29 novembre 2026
+
+Demande de Greg (capture iPhone du 29 novembre, 17 h) : l'écran « Coche les articles à acheter avec d'autres artisans »
+proposait des tuiles HP10 et une gouttière dév. 25 « À préciser ». C'était l'ancien groupé, contraire aux décisions.
+
+Cause : le groupé par sessions ne s'appliquait que dans un département où une famille était déjà activée. Ailleurs (donc
+partout aujourd'hui, toutes les familles étant en pause), l'ancien groupé libre reprenait la main.
+
+## Ancien supprimé (prouvé par un test)
+
+| Ancien chemin | Où | Ce qu'il contredisait | Ce qui est fait | Test |
+|---|---|---|---|---|
+| Achat groupé libre : ouvert par l'artisan, date choisie, un groupe par article | `achats-groupes-v1.service.ts` (compatibilité, confirmation) | Sessions par famille et département (29 novembre) | Supprimé : hors catalogue actif, refus `non_ouvert` | API « catalogue seulement » |
+| « Quels articles grouper ? » propose tout produit connu (tuiles, gouttières…) | `lignesDuQuantitatif`, `ag-v1-quantitatif.tsx` | « Ne proposer QUE le catalogue actif » | Seules les lignes du catalogue actif apparaissent | API + parcours |
+| Un article « À préciser » se coche, puis se complète | `ag-v1-quantitatif.tsx` | « Préciser d'abord, puis cochable » | Case grisée ; « Préciser » propose les références du catalogue ; cochable ensuite | API (« ardoise sans qualité ») |
+| Liste à cocher vide quand rien n'est éligible | idem | Un message clair et un retour | « Aucun article de ta liste n'est dans le prochain achat groupé (ardoise, bois de couverture). » et « Retour » | API (« sans famille active ») |
+| Date de besoin choisie, « avant le … », « Date proche » | écran du groupé, entrée directe | Pas de date dans une session | Retirées ; la case de confirmation ne cite plus de date | API |
+| Ancien cycle sur un regroupement de session : préparer, clôturer, renégocier, annuler, saisir l'offre à la main (admin), reconfirmer, changer la date, « Commander à ce prix » (artisan) | `achats-groupes-v1.service.ts` | Une session a son calendrier, ses négoces, son offre et « J'ai commandé » | Refus `session` (409) | API |
+| « À reconfirmer avant consultation » sur la carte d'une session | `vuePublique` | Pas de reconfirmation | Retiré | API (« plusieurs entreprises ») |
+| Un ancien achat libre resté en base proposé à « Rejoindre » | `achatsOuverts` | Seules les sessions se rejoignent | Plus listé | API |
+| Ancien achat groupé d'octobre (`POST /v1/achats-groupes`, `POST /v1/projects/:id/achat-groupe`) | `achat-groupe.controller.ts` | Idem | Refus `ancien_groupe` quand le groupé par sessions est allumé | — (route fermée par réglage) |
+| Pages `/groupe` (commande du mois) et `/achats-groupes/lancer` (ancien formulaire) | pages web | Idem | Renvoient à Achats groupés quand le groupé par sessions est allumé | parcours |
+| `/achats-groupes/mes-besoins` : doublon de Demandes › Groupées | page web, e-mails | Doublon d'écran | Redirection vers Demandes › Groupées ; e-mails et « Retour » pointent là | parcours (navigation) |
+| Admin › Réglages : « l'artisan lit « Passe au Pro Max » » | `admin/reglages` | Pro Max masqué au lancement | Texte corrigé | — |
+
+## Vérifié : déjà conforme
+
+- Noms des participants d'un achat groupé : anonymes (28 novembre), test existant.
+- Tarifs : 19,90 € (29,90 € barré) et 199 € (299 € barré) ; Pro Max ni proposé ni payable (réglage `PRO_MAX` coupé) ;
+  FONDATEUR seulement dans l'admin et par le lien que Greg donne.
+- Modèle « Sobre » : retiré (une page en Sobre s'affiche en Original).
+- Infos société : le test permanent `discretion.test.mjs` est vert (adresse, SIRET, RCS, capital seulement dans les
+  mentions légales).
+- « Couvreurs de Bretagne » : non liée, non indexée, « Page introuvable » en production (décision du 19 novembre).
+- Mission : « Bientôt » tant que l'admin ne l'ouvre pas.
+- « Mon site » sur téléphone : aperçu seulement dans Modèles et Couleurs.
+
+## Réponses de Greg (30 novembre 2026)
+
+1. Groupé par sessions allumé au lancement, et les anciens groupés supprimés pour de bon : fait (section suivante).
+2. Anciens achats libres du site de test : supprimés (migration `20261130090000_anciens_groupes_effaces`, DELETE seulement).
+3. Peinture : pas maintenant, à l'ouverture des peintres (noté dans `banc-quantitatif/A-INTEGRER.md`).
+4. `/cgu` : la discussion « Sécurité » s'en charge.
+5. Dictée des questions : c'est la discussion du banc d'essai, rien n'est touché ici.
+6. « Mon site » sur ordinateur : l'aperçu reste dans toutes les rubriques.
+
+## Ancien supprimé (30 novembre 2026)
+
+Règle changée : avant, quatre achats groupés vivaient côte à côte (achat groupé d'octobre, commande du mois et ses grilles,
+regroupement par lots, regroupement négocié avec le chasseur), plus le groupé libre de novembre et le rapprochement
+continu, derrière les réglages `ACHATS_GROUPES_V1`, `COMMANDE_COMMUNE` et `MODE_REGROUPEMENT` → un seul achat groupé, par
+sessions sur le catalogue actif de l'admin, toujours allumé. Preuve : `apps/api/test/anciens-groupes-supprimes.test.ts`
+(chaque ancien chemin répond 404, connecté ou non, tâches planifiées comprises) et les parcours qui vérifient que les
+anciennes pages renvoient à Achats groupés (`e2e-ag-v1/navigation-telephone.spec.ts`).
+
+| Ancien | Où | Ce qui le remplace |
+|---|---|---|
+| Achat groupé d'octobre (`/v1/achats-groupes…`, `/v1/projects/:id/achat-groupe`) | module `achat-groupe` entier | Sessions (`/v1/ag`) |
+| Commande du mois, grilles des négoces (`/v1/commande-du-mois`, `/v1/grille/:jeton`, admin `commande-du-mois`) | `groupe` : commande-du-mois, choix, commande, demande, notifications, jeu de démonstration | Sessions |
+| Regroupement par lots, page de réponse des lots (`/v1/reponse/:jeton`), admin des lots et des factures de commission (`/v1/admin/groupe`) | `groupe` : regroupement, admin-groupe, reponse, extracteur IA des réponses de négoce | Sessions (offre PDF par lien sécurisé) |
+| Rapport mensuel (`/v1/internal/rapport-mensuel`) | `groupe` : rapport-mensuel | — |
+| Regroupement négocié et chasseur (`/v1/negocie…`, `/v1/chasseur…`, `/v1/regroupement/mode`, `/v1/regroupements…`) | `recentrage` : negocie, regroupements | Sessions |
+| Rapprochement continu (`/v1/projects/:id/rapprochement`, `/v1/rapprochements/actions`) | `recentrage`, `lib/rapprochement` | — |
+| « Mets ton négoce dans la boucle » (`/v1/groupe/negoces/boucle`) | `groupe/negoces` | « Mes négoces » (invités avec la première demande de prix) |
+| Groupé libre de novembre : date à choisir, reconfirmation, offre saisie à la main, « Commander à ce prix », « Non merci », admin `/v1/admin/ag/achats` | `achats-groupes-v1` | Sessions (validation de l'admin, « J'ai commandé ✓ ») |
+| Familles de la supervision (`/v1/admin/pilotage/familles`), onglet « Familles » | `pilotage/supervision` | Catalogue des sessions (Admin › Achats groupés) |
+| Alertes de l'ancien groupé (`/v1/me/alertes-achats-groupes`), carte du profil | `groupe`, `compte/[rubrique]` | Réglages « Achats groupés » de la cloche |
+| Mode d'essai / zone offerte des droits, « Passer la fin de l'essai », pastille « N j » de l'essai, bloc « Essai gratuit » de l'abonnement, réglages des jours d'essai dans l'admin ; puis (Greg, 30 novembre 2026) dans Admin › pilotage « Essais qui finissent cette semaine », « En période d'essai », « Essais qui finissent par payer » et le détail `essais_semaine` (403) | `droits.service`, en-tête, `/abonnement`, admin › pilotage | Droits toujours au mode réel ; un compte sans abonnement est « Gratuit » |
+| Ancien accueil des modes « humain » et « mois » (recherche de chantier, « Ma liste de matériaux », encart des regroupements, « dans la boucle ») | `(app)/page.tsx` | L'accueil premium du 20 novembre (« Nouveau quantitatif », « Mon activité », « Achats groupés ») ; la recherche est dans Demandes |
+| Tâches planifiées `regrouper`, `commande-du-mois`, `negocie`, `rapport-mensuel`, `internal/achats-groupes` | `vercel.json` | `/v1/internal/achats-groupes-v1/rappels` (sessions) |
+| Route de test `/v1/internal/test/mode-regroupement` | API | — |
+| Pages `/groupe`, `/achats-groupes/lancer`, `/achats-groupes/[id]`, `/regroupements`, `/regroupements/[id]` | site | Redirection vers `/achats-groupes` |
+| Pages `/grille/…`, `/reponse/…`, `/achat-groupe/…` (négoce), admin `/admin/groupe`, `/admin/chasseur`, `/admin/achats-groupes`, `/admin/achats-groupes-v1` | site | Supprimées (« Page introuvable ») |
+| Bandeau « commande du mois », « Ton quantitatif est prêt », carte du regroupement, « Autres options de regroupement », conflit de groupe, économies du groupe, argument du tarif d'après les économies | composants du site | La carte « Achats groupés » de la fiche (« Ajouter aux achats groupés ») |
+| Guide : « Prochaine clôture » | guide du premier lancement | « Mets tes articles dans le prochain achat groupé de ton métier, dans ton département. » |
+| Espace négoce : clôture, grilles, commandes | `/negoce` | « Vous recevez par e-mail les demandes de prix des artisans de vos départements » |
+| Réglages `ACHATS_GROUPES_V1`, `COMMANDE_COMMUNE`, `MODE_REGROUPEMENT`, `CHASSEURS`, `EMAIL_CHASSEUR` | `config.ts` | Plus lus |
+| Code du moteur : rapprochement, opportunités, regroupement, choix, commande, rapport mensuel, alertes du chasseur | `packages/domain/src/groupe` | — |
+| Données du site de test : lots, besoins, grilles, choix, commandes garanties, cycles, offres négociées, appels du chasseur, rapprochements, achats libres V1 sans session | base (migration `20261130090000_anciens_groupes_effaces`, DELETE seulement, aucune table supprimée) | — |
+| Tests : une quarantaine de fichiers de l'API, sept du moteur, quatre parcours et la passe « lots » des parcours | `apps/api/test`, `packages/domain/test`, `apps/web/e2e` | `anciens-groupes-supprimes.test.ts`, tests des sessions |
+
+Gardé (servait aussi ailleurs) : la vérification du SIRET, « Mes négoces », l'espace négoce, « Prévenir les autres
+négoces », les prix observés du secteur, la vérification des négoces par l'admin, l'export de l'observatoire, le tarif
+public (`/v1/public/tarif`, recréé dans le module abonnement), les archives de bons de commande (`archive_commande`).
+
+Reste, sans chemin ouvert : quelques règles du moteur encore lues par des modules gardés (`commande-du-mois`,
+`regroupements`, `cap-22-octobre`, `negocie`, `achat-groupe`, `multimetier`), à démêler plus tard sans risque.
+
+Trouvé en route : l'e-mail « X a chiffré ta demande » n'avait pas « Ne plus recevoir ces e-mails » (obligation RGPD) :
+ajouté. La réacceptation des conditions négoces à une version majeure ne se vérifiait qu'au dépôt d'une grille : elle
+n'est plus vérifiée nulle part. Tranché par Greg (30 novembre 2026) : case obligatoire « J'accepte les conditions » sur la
+page de chiffrage, redemandée à chaque version majeure (test `apps/api/test/conditions-negoce-chiffrage.test.ts`).
+
+## Conditionnements du groupé (Greg, 30 novembre 2026 : « Combien de palettes de 480 pièces ? » est faux)
+
+Règle changée : avant, Mobiiz écrivait un conditionnement par produit du groupé (sans source) ; maintenant, l'unité de
+base du métier, et le négoce donne son conditionnement dans son offre. Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| « Je compte en palettes / pièces » (et longueurs, bottes, paquets, couronnes, pots) | `ag-v1-direct.tsx` | e2e `achats-groupes-v1.spec.ts` (aucun groupe « Je compte en »), `ce-qui-apparait-se-voit.spec.ts` |
+| « Combien de palettes de 480 pièces ? », « Pas 480 pièces par palette chez toi ? Corriger » | `ag-v1-direct.tsx` (`CombienEn`) | e2e : « Combien d’ardoises ? », aucun texte « palette » ni « 480 » |
+| Bloc « Conditionnement » à confirmer (« Confirmer 480 pièces par palette », « Conditionnement confirmé ») | `ConfirmerConditionnement`, `ag-v1-quantitatif.tsx` | e2e « depuis un quantitatif tapé » (aucun bouton « Confirmer … par ») |
+| « = N pièces » sous « Nouvelle quantité » | `ag-v1-besoins.tsx` | e2e « Nouvelle quantité (ardoises) » |
+| Les 10 conditionnements du catalogue du groupé (ardoise 480, tuile, gouttière 4 m, liteau et contre-liteau en bottes, volige en paquets, ardoise fibres-ciment en palettes, câble en couronnes de 100 m, peinture en pots de 15 L) | `PRODUITS_V1` (domaine) | domaine `achats-groupes-v1.test.ts` (« ANCIEN SUPPRIMÉ » : aucun conditionnement, ni « 480 » ni « palette ») |
+| Refus « conversion non confirmée » ; un besoin en palettes | serveur `achats-groupes-v1.service.ts` | API `achats-groupes-v1.test.ts` : une ardoise en palettes est refusée (400 `unite`) |
+| Besoins et achats déjà enregistrés en conditionnement | base (migration `20261130140000_groupe_sans_conditionnement`, UPDATE seulement) | quantité saisie = quantité de base, conditionnement vidé |
+| Décors chiffrés sans source : « 3 couronnes de 100 m » (dessin de l'accueil), « couronne de 50 m », « boîte de 100 », « boîtes de 1 000 » (chantier d'exemple) | `landing-illustrations.tsx`, `lib/exemple.ts` | `apps/web/scripts/decors-sans-conditionnement.test.mjs` |
+| Phrase « 10 palettes d'ardoise… » prise pour une quantité dans la conversation | `conversation-ag-v1.ts` | domaine `conversation-ag-v1.test.ts` (« Combien d'ardoises ? ») |
+
+## 5 décembre 2026 : hypothèses visibles (trois finitions de Greg)
+
+Règles changées : avant, une cheminée se demandait en boutons de périmètre (2, 3, 4, 5 m), puis « combien de feuilles ? » →
+« J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ? » (« Oui, 1 × 1 m » / « Non, je donne les dimensions ») ;
+avant, une ligne estimée portait le badge orange « À vérifier » → « ⓘ phrase · Modifier » sous l'article ; avant, jamais
+d'hypothèse dans le PDF du négoce → la dimension retenue y est écrite sous l'article, sans « Modifier ». Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Badge « À vérifier » sur une ligne de la liste | `supply-list.tsx` | e2e « §50.7 : les deux boutons du bas » (aucun texte « À vérifier », la ligne ⓘ et « Modifier l'hypothèse ») |
+| Étiquette d'origine « À vérifier » (récapitulatif « N à vérifier ») | `lib/origine-ligne.ts`, `journey.tsx` | devient « Estimé » ; `tsc` refuse l'ancien libellé (type `Origine`) |
+| Boutons de périmètre de cheminée 2 / 3 / 4 / 5 m | fiche couverture (`perimetre_cheminee`) | domaine `hypotheses-visibles.test.ts` (un seul bouton « Oui, 1 × 1 m »), API `hypotheses-visibles.test.ts` |
+| « Combien de feuilles ? » pour l'entourage quand les dimensions sont données | fiche couverture (abergement) | domaine `hypotheses-visibles.test.ts` (plus de `feuilles_cheminee`) |
+
+## Écrans du groupé simplifiés (Greg, 5 décembre 2026, captures iPhone)
+
+Règle changée : avant, la fiche d'un besoin empilait un grand titre, la carte du besoin, une carte « Session », une carte
+« L'achat groupé » et « Retirer ou modifier », et l'onglet « Groupés » montrait « Prochaines sessions » puis
+« Regroupements ouverts » (la même liste) ; maintenant, une carte par besoin et la liste des articles du catalogue. Affichage
+seul : ni serveur, ni règle. Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Grand titre « Mon besoin » + nom répété dans la carte | `ag-v1-besoins.tsx` (`BesoinV1Detail`) | e2e `lot-ux-15-novembre.spec.ts` (une région « Mon besoin ») |
+| Carte « Session … · Session ouverte » et sa phrase ; zone et date redites dans « L'achat groupé » | `ag-sessions.tsx` (`SessionDuBesoin`), `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (« L'achat groupé » absent ; une ligne « Session du … · clôture … · N artisan inscrit … ») |
+| « Entreprises vérifiées », « Dernière évolution », « Comprendre les volumes », « Le volume s'affiche à partir de 3 » | `ag-v1-commun.tsx` (`Volumes`), fiche et écran « Rejoindre » | e2e `achats-groupes-v1.spec.ts`, `lot-ux-15-novembre.spec.ts` (aucun de ces textes) |
+| « Retirer ou modifier », le motif « Quantité modifiée » à cocher, « Nouvelle quantité », « Mettre à jour ma quantité » ; le lien `?geste=modifier` du menu d'une carte | `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (quantité sur place, – / +, boutons absents) |
+| La ligne « N besoins groupés en cours · Voir » de l'onglet Groupés | `ag-v1-accueil.tsx` | remplacée par « Mes besoins en cours » en tête (e2e `achats-groupes-v1.spec.ts`) |
+| « Inviter mes négoces » toujours déplié, chaque négoce en double | `ag-sessions.tsx` (`InviterNegoces`) | e2e `sessions-groupees.spec.ts` (replié ; deux fiches au même nom = une case ; un négoce d'un autre métier absent) |
+| « Prochaines sessions » et « Regroupements ouverts » (deux listes du même contenu) | `ag-v1-accueil.tsx` (`SessionsDuDepartement`, liste « Achats groupés ouverts ») | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (heading absent) |
+| Filtre « Métier » ; recherche sous 15 articles ; « Secteur : … Pour en changer, change l'adresse de ton entreprise dans Profil. » | `ag-v1-accueil.tsx` | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (combobox et searchbox absents, phrase absente) |
+| `finDans`, `clotureDans`, `ACHATS_VISIBLES` (« Voir les N autres regroupements ») | `ag-v1-accueil.tsx` | plus aucun appel (vérification de types) |
+| Un chantier ajouté = un besoin de plus : deux lignes dans Demandes › Groupées, deux offres (une ligne d'article par chantier), « Une entreprise vient de rejoindre » envoyé aux autres pour son propre second chantier | `achats-groupes-v1.service.ts` (`vueBesoin`, `mesBesoins`, `prevenirLesParticipants`), `sessions-groupees.ts` (`offrePersonnelle`) | API `sessions-achats-groupes.test.ts` (« deux chantiers, un article ») : une ligne, un total, un e-mail d'offre, une ligne d'article |
+| « Avec ton autre chantier : … en tout » sous la quantité de la fiche (relu par une seconde requête) ; « – / + » qui modifiait le plus grand des besoins | `ag-v1-besoins.tsx`, `ag-v1-mes-besoins.tsx` (`principal`) | e2e `achats-groupes-v1.spec.ts` (la fiche dit « Tes 2 chantiers », la quantité est le total) |
+
+## Vitrines : la confirmation de publication (5 décembre 2026)
+
+| Ancien | Où il était | Preuve qu'il n'existe plus |
+|---|---|---|
+| `window.confirm` « … Publier quand même ? » avant de publier un site avec des exemples | `editeur.tsx` (`publier`, `exemplesRef`) | e2e `site-modeles.spec.ts` (dialogue « Mettre à jour ton site » qui dit « Les exemples ne sont jamais publiés ») |
+| « Page visible » et « Publier » qui publiaient d'un toucher, sans confirmation | `editeur.tsx` | e2e `ma-page.spec.ts` (dialogue « Mettre ton site en ligne », « Annuler » laisse le site privé) |
+| Le chantier public qui n'ouvrait que la visionneuse de photos (titre et photos, sans détails) | `navigation.tsx` (`ChantierRealise`) | e2e `ma-page.spec.ts` (« DÉTAILS D'UN CHANTIER » : la fiche dit commune, année, type, descriptif, puis les photos) |
+| L'illustration toit-terrasse de Wikimedia (Luanr36, CC BY-SA 4.0) et son crédit en pied de page | `photos-defaut.ts` (`waterproofing`), `public/site/photos/waterproofing*` | fichiers remplacés ; plus aucun « Luanr36 » dans le code (`grep`) |
+| Le toit-terrasse sous la neige (Unsplash, `waterproofing`), qui ne montrait pas le métier | `photos-defaut.ts`, `public/site/photos/waterproofing*` | entrée et fichiers supprimés ; test « photos par défaut » : l'étancheur prend la neutre, plus aucun `waterproofing` dans la galerie |
+| « Fais ton site en 5 minutes » sur l'accueil, et « Faire mon site » qui menait seulement à l'écran d'entrée | `carte-mon-site.tsx` | e2e `ma-page.spec.ts` (« Fais ton site en 7 étapes », le parcours s'ouvre) |
+
+## 5 décembre 2026 : quantitatif, faux couvreur G1, G2, D46 (objectif 9/10)
+
+Règles changées : avant, les pattes et la natte du joint debout demandaient chacune un « C'est bon » → la valeur du fabricant
+se dit sur la ligne (ⓘ, « à vérifier sur un vrai chantier » pour les pattes). Avant, ce qui bouge après une correction se
+disait par des flèches avec la désignation entière → « Faîtage : 9 longueurs de 2 m au lieu de 18 », puis « Le reste de ta
+liste ne bouge pas ». Avant, le modèle de gouttière n'avait que le zinc → « PVC » et « Autre (je précise) » en plus.
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| « C'est bon » des pattes coulissantes et fixes du joint debout | fiche couverture (`aVerifier` retiré) | domaine `decisions-greg-5-decembre`, `faux-couvreur-r3` |
+| « C'est bon » de la natte (13 cm de recouvrement) | fiche couverture (`natte-joint-debout`) | domaine `faux-couvreur-r3` |
+| Flèches « avant → après » dans « Dans ta liste » | `cerveau.ts` (`auLieuDe`) | domaine `faux-couvreur-g2-r8` (« G1-r23 ») |
+| Gouttière seulement zinc dans la question du modèle | fiche couverture (`modele_gouttiere`) | domaine `gouttiere-pvc-autre`, API `quantitatif-a-la-voix` |
+
+## 5 décembre 2026 (soir) : quantitatif, envoi propre
+
+Règles changées : avant, un point non réglé partait dans le PDF (« 2. À préciser ») → il reste dans l'app (« À valider avant
+l'envoi »). Avant, la carte « Ouvrir l'assistant » en haut de la liste → le bouton « Modifier avec Mobiiz » dans la barre d'envoi (jamais en position fixe). Avant, le suivi disait « lignes à régler » → « points à valider ». Avant,
+l'aperçu montrait le mail d'abord → le PDF en grand, l'e-mail replié dessous. Avant, une croupe ou une lucarne pouvait passer
+le toit en « compliqué » → jamais seul.
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Section « 2. À préciser » du PDF et de l'e-mail au négoce | `supplier-packet.ts` (`packetDocument`) | API `demande-de-devis-45`, `pdf-modeles` (aucun bloc « À préciser ») |
+| Carte « Ouvrir l'assistant » en haut de la liste | `project-takeoff.tsx`, `assistant-mobiiz.tsx` | e2e `assistant-mobiiz.spec.ts` (bouton « Modifier avec Mobiiz » flottant, plus de carte) |
+| Le mail affiché en premier dans l'Aperçu | `send-preview.tsx` | e2e `parcours-artisan.spec.ts` (« Objet : » absent avant « Voir l'e-mail envoyé ») |
+| « Liste du 5 décembre » pour un chantier dont la commune est dite | `quantitatifs.service.ts` (`view`) | API `commune-dite-dans-l-envoi` |
+| Quantités et dimensions dans la description du PDF | `supplier-packet.ts` (`descriptionCompacte`) | API `commune-dite-dans-l-envoi`, `demande-de-devis-45` (test 6) |
+| Croupe, lucarne → « toit compliqué » | fiche couverture (`toit_complique`) | domaine `vocabulaire-couvreur` (lucarne jacobine), banc C05/C11 inchangés |
+
+## Règle permanente (COORDINATION.md)
+
+À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,
+tâches planifiées, admin), le prouver dans le compte rendu par une liste « Ancien supprimé », et un test vérifie que
+l'ancien n'est plus accessible.
+
+## Groupé depuis la liste (5 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Précise pour l'ajouter au regroupement » et ses questions sur toute ligne vague (naissances, tuiles, écran…) | `supply-list.tsx` (`vague`) | seulement si `groupePreciser` contient la ligne ; e2e « groupé depuis la liste » (0 sur l'écran) et `parcours-artisan` (0 sans catalogue actif) |
+
+## La liste compacte (5 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Sous la ligne fermée : précision, « Calculé » / « Dit par toi », « Réunit », hypothèse d'une ligne verte, « Voir le calcul » et sa bulle, le « − / + » | `supply-list.tsx` (`DetailDuCalcul`, `BULLE_CALCUL`, stepper de la ligne fermée supprimés) | e2e « la ligne compacte » (0 « Voir le calcul », 0 « Calculé », 0 « − / + » sur la ligne fermée) |
+| Tout le carnet coché d'office dans « Envoyer une partie », panneau des négoces toujours déplié | `selection-send.tsx` | e2e « Envoyer une partie (test réel de Greg…) » |
+| Le bouton « Annuler » seul du parcours en 7 étapes (confondu avec un retour), et « Étape N sur 7 » en texte seul | `parcours-vitrine.tsx` | libellés « Annuler l'essai de couleur » / « Revenir au modèle d'avant » ; e2e « PARCOURS EN 7 ÉTAPES » (0 bouton « Annuler » seul) |
+
+## Mon site : deux portes (6 décembre 2026, remplace « un seul éditeur » du même jour)
+
+Greg préférait l'écran à barre latérale : il revient comme écran d'entrée, et le parcours guidé s'ouvre par « Modifier en 7 étapes ». Restent supprimés :
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| L'éditeur « Modifier / Aperçu » à barre d'éléments (Titre, Photo, Téléphone, Prestations, Apparence, Chantiers, Autres réglages), et ses boutons « Modifier » | `editeur.tsx` (`ApercuEditable`, `ApparenceEditable`, `ACTIONS_EDITION`, supprimés) | e2e « DEUX PORTES » (`ma-page.spec.ts`) : absent à l'entrée, après « Retour », « Terminer », le retour et l'avance du navigateur, `/compte/ma-page`, `/mon-site?guide=1` |
+| Le bouton « Fais ton site en 7 étapes / Reprendre mon site » dans la barre latérale (doublon) : remplacé par « Modifier en 7 étapes », le bouton jaune | `editeur.tsx` (`boutonGuide`, supprimé) | e2e « DEUX PORTES » |
+| Le parcours en 7 étapes comme seul éditeur (écran d'entrée de Mon site) : il ne s'ouvre plus que par « Modifier en 7 étapes » ou `?guide=1` (carte de l'accueil) ; son « Retour » ramène à la barre latérale | `editeur.tsx` (`ouvrirGuide`, `fermerGuide`) | e2e « DEUX PORTES », « PARCOURS EN 7 ÉTAPES » |
+| L'interrupteur « Modifier / Aperçu » en tête du parcours (« Modifier » n'était qu'une étiquette, il rappelait l'éditeur supprimé) : « Aperçu » seul | `parcours-vitrine.tsx` | e2e « DEUX PORTES » (groupe « Mode du site » absent) |
+| Le logo affiché dans un carré de 40 px (un logo en longueur devenait minuscule) | `page-entreprise.css` (`.pe-logo`) | e2e « DEUX PORTES » (logo recadré) |
+| Le logo de Mobiiz accepté comme logo d'artisan | `tenancy.service.ts`, `platform/images/logo-mobiiz.ts` | API `logo-mobiiz.test.ts` (refusé à l'envoi, jamais affiché sur le site ni dans le PDF) |
+| Le bloc logo de la carte « Coordonnées et signature » du Profil (`avecLogo`, jamais affiché depuis le 1er novembre : envoi direct, sans recadrage) | `profil-cartes.tsx` | e2e « 7, 8, 9, 14 » (`profil-parametres.spec.ts` : le logo du Profil passe par « Recadrer mon logo ») |
+| Le logo du Profil › Apparence envoyé dès qu'il est choisi, sans recadrage | `apparence-editeur.tsx` (le même outil que Mon site › Photos, `cadrage-logo.tsx`) | e2e « 7, 8, 9, 14 » |
+| « Carrée » qui laissait une bande vide sous une photo (le cadre sortait de l'image) | `cadrage-logo.tsx` (`cadreDe` : le cadre reste dans une image au fond plein) | e2e « DEUX PORTES » (forme vérifiée : carrée et remplie, « En longueur » trois fois plus large) |

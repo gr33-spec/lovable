@@ -1,4 +1,39 @@
 import { expect, test, type Page } from "@playwright/test";
+import { calculerEtVoirMaListe, repondreAuxQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
+import { confirmerAnalyseDoffice } from "./confirmer-analyse";
+
+test.beforeEach(async ({ page }) => {
+  await confirmerAnalyseDoffice(page);
+});
+
+// Lot final, point 1 : au premier envoi, « Avant d'envoyer » (SIRET, prénom, portable) se remplit tout seul dans ces parcours.
+test.beforeEach(async ({ page }) => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Avant d'envoyer" }), async () => {
+    const d = page.getByRole("dialog", { name: "Avant d'envoyer" });
+    await d.getByLabel("SIRET de ton entreprise").fill("73282932000074");
+    if (!(await d.getByLabel("Ton prénom").inputValue())) await d.getByLabel("Ton prénom").fill("Jean");
+    await d.getByLabel("Ton portable").fill("06 12 34 56 78");
+    await d.getByRole("button", { name: "Continuer" }).click();
+    await d.waitFor({ state: "detached" });
+  });
+});
+
+
+/**
+ * LE GUIDE DU PREMIER LANCEMENT (Greg, 24 octobre 2026) s'ouvre par-dessus l'app une fois par compte : chaque parcours le
+ * passe dès qu'il paraît (« Passer le guide »), sauf le test du guide, qui retire ce réflexe.
+ */
+async function passeGuide(page: Page): Promise<Page> {
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
+    await page.getByRole("button", { name: "Passer le guide" }).click();
+  });
+  return page;
+}
+
+test.beforeEach(async ({ page }) => {
+  await passeGuide(page);
+});
 
 /**
  * PASSE RESPONSIVE (lot B) : chaque écran du parcours tient sur un téléphone, une tablette (portrait et paysage) et un
@@ -7,6 +42,8 @@ import { expect, test, type Page } from "@playwright/test";
  */
 const WIDTHS = [
   { name: "telephone", width: 375, height: 812 },
+  // Plan « finition », bloc 5 : le plus petit iPhone encore vendu (SE, 375 × 667) ; les barres figées en bas y mangent le plus.
+  { name: "iphone-se", width: 375, height: 667 },
   { name: "tablette", width: 768, height: 1024 },
   { name: "tablette-paysage", width: 1024, height: 768 },
   { name: "ordinateur", width: 1440, height: 900 },
@@ -39,63 +76,83 @@ async function shoot(page: Page, size: string, name: string) {
 for (const size of WIDTHS) {
   test(`responsive ${size.name} (${size.width} px) : du compte à la comparaison, rien ne déborde`, async ({ page }, info) => {
     test.skip(info.project.name !== "ordinateur", "Une passe par largeur suffit (les largeurs sont fixées ici).");
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: size.width, height: size.height });
 
     await page.goto("/connexion");
     await shoot(page, size.name, "01-connexion");
-    await page.getByRole("link", { name: "Créer un compte" }).click();
+    // Onboarding du 19 novembre 2026 : « Créer un compte » mène à /commencer (carte, métier, e-mail) ; l'inscription
+    // complète reste servie pour les parcours de test.
+    await expect(page.getByRole("link", { name: "Créer un compte" })).toHaveAttribute("href", "/commencer");
+    await page.goto("/inscription");
     await shoot(page, size.name, "02-inscription");
     await page.getByLabel("Prénom et nom").fill("Jean Martin");
     await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
     await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
     await page.getByLabel("E-mail professionnel").fill(`responsive-${unique()}@example.fr`);
     await page.getByLabel("Mot de passe").fill("motdepasse-solide");
+    await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
     await page.getByRole("button", { name: "Créer mon compte" }).click();
-    await expect(page.getByRole("heading", { name: /^Bonjour Jean/ })).toBeVisible();
+    // R7 (27 octobre 2026) : l'écran dédié « Voici ton adresse Mobiiz : … » avant l'accueil.
+    await expect(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).toBeVisible();
+    await shoot(page, size.name, "02b-adresse-mobiiz");
+    await page.getByRole("button", { name: "C'est compris" }).click();
+    await expect(page.getByRole("heading", { name: /^(Bonjour|Paie tes matériaux moins cher)/ })).toBeVisible();
     await shoot(page, size.name, "03-accueil");
 
-    await page.goto("/chantiers/nouveau");
-    await expect(page.getByLabel("Déposer mon devis")).toBeVisible();
+    await page.goto("/chantiers/nouveau?mode=assistant");
+    await expect(page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/)).toBeVisible();
     await shoot(page, size.name, "04-nouveau-chantier");
 
     await page.goto("/");
-    await page.getByRole("button", { name: "Lancer la démonstration" }).click();
+    await page.getByRole("button", { name: "Mon menu" }).click();
+    await page.getByRole("menuitem", { name: "Profil et paramètres" }).click();
+    await page.getByRole("link", { name: /^Guide et chantier fictif/ }).click();
+    await page.getByRole("button", { name: "Essayer avec un chantier fictif" }).click();
     await expect(page.getByRole("heading", { name: "Démo – Toiture Martin" })).toBeVisible();
     // §48 : la lecture part d'elle-même ; l'écran des questions (s'il y en a) passe par « Calculer ma liste ».
     const questions = page.getByRole("region", { name: "Les questions" });
     const list = page.getByRole("region", { name: "Liste des fournitures" });
-    await expect(list.or(questions).first()).toBeVisible({ timeout: 60_000 });
-    if (await questions.isVisible()) {
+    // Sans question, le calcul part seul et finit lui aussi par le récapitulatif et « Voir ma liste ».
+    const voir = page.getByRole("button", { name: "Voir ma liste", exact: true });
+    await expect(list.or(questions).or(voir).first()).toBeVisible({ timeout: 60_000 });
+    if (await voir.isVisible()) await voir.click();
+    else if (await questions.isVisible()) {
       await shoot(page, size.name, "05a-questions");
-      const faconne = questions.getByRole("button", { name: /^Je façonne/ });
-      for (let i = 0; i < (await faconne.count()); i++) await faconne.nth(i).click();
-      await page.getByRole("button", { name: /^Calculer ma liste/ }).click();
+      await repondreAuxQuestions(page);
+      await calculerEtVoirMaListe(page);
     }
-    await expect(list.getByRole("button", { name: "Envoyer au fournisseur" })).toBeVisible();
+    await expect(list.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeVisible();
+    // Plan « finition », bloc 5 (capture iPhone SE) : le suivi suit la liste tout de suite, jamais « Ta liste se prépare » au-dessus d'elle.
+    await expect(page.getByRole("region", { name: "Suivi du chantier" })).toContainText(/Ta liste est (là|prête)/, { timeout: 5_000 });
     await shoot(page, size.name, "05-liste-des-fournitures");
+    // Reprise du 4 décembre 2026 (Greg) : crochets d'office et gouttière arrondie sont « à vérifier » ; l'envoi attend leur « Valider ».
+    const valider = list.getByRole("button", { name: /^Valider : / });
+    for (let i = 0; i < 20 && (await valider.count()) > 0; i++) {
+      const avant = await valider.count();
+      await valider.and(page.locator(":enabled")).first().click();
+      await expect.poll(() => valider.count(), { timeout: 15_000 }).toBeLessThan(avant);
+    }
+    await expect(valider).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Envoyer au fournisseur" }).click();
+    await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
     const apercu = page.getByRole("dialog", { name: "À qui j'envoie ?" });
     await expect(apercu).toBeVisible();
     await shoot(page, size.name, "06-apercu-envoi");
     for (const name of ["Tuilerie de l'Ouest (démo)", "Négoce Breizh (démo)", "Matériaux Atlantique (démo)"]) {
       await apercu.getByRole("checkbox", { name: new RegExp(name.replace(/[()]/g, "\\$&")) }).check();
     }
-    await apercu.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await apercu.getByRole("button", { name: "Continuer" }).click();
+  // Lot final, point 4 : « Voici ce que ton négoce va recevoir », puis « Envoyer ».
+  await page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" }).getByRole("button", { name: "Envoyer", exact: true }).click();
     const cards = page.getByRole("list", { name: "Tes fournisseurs" }).getByRole("listitem");
     await expect(cards.first()).toBeVisible();
     await shoot(page, size.name, "07-apres-envoi");
 
-    for (const name of ["Tuilerie de l'Ouest", "Négoce Breizh", "Matériaux Atlantique"]) {
-      const card = cards.filter({ hasText: name });
-      await card.getByRole("button", { name: "Simuler sa réponse (démo)" }).click();
-      await expect(card.getByText("Devis reçu")).toBeVisible();
-    }
-    await page.getByRole("button", { name: "Comparer les offres" }).click();
-    await expect(page.locator("section#comparer").getByRole("button", { name: "Retenir cette offre" }).first()).toBeVisible();
-    await shoot(page, size.name, "08-comparaison");
+    // Greg (23 octobre) : plus de « Comparer les offres » par chantier en mode mois ; les prix viennent du regroupement.
+    await expect(page.getByRole("button", { name: "Comparer les offres" })).toHaveCount(0);
 
-    await page.goto("/chantiers");
+    await page.goto("/chantiers?vue=suivi");
     await expect(page.getByText("Démo – Toiture Martin").first()).toBeVisible();
     await shoot(page, size.name, "09-chantiers");
     await page.goto("/fournisseurs");
@@ -106,3 +163,4 @@ for (const size of WIDTHS) {
     await shoot(page, size.name, "11-compte");
   });
 }
+

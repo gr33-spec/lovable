@@ -1,0 +1,135 @@
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { z } from "zod";
+import type { AppConfig } from "../../../platform/config/config.js";
+import { forbidden } from "../../../platform/errors/domain-error.js";
+import { Idempotent } from "../../../platform/http/idempotency.interceptor.js";
+import { ZodPipe } from "../../../platform/http/zod.js";
+import { CONFIG } from "../../../platform/tokens.js";
+import { Public } from "../../identity/index.js";
+import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
+import { AchatsGroupesV1Service } from "../application/achats-groupes-v1.service.js";
+
+const jour = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
+const attributs = z.record(z.string().max(40), z.string().trim().max(60));
+const reception = z.enum(["livraison", "retrait"]);
+const compatibiliteBody = z.object({ type: z.string().min(1).max(40), attributs, reception, dateBesoin: jour });
+const besoinBody = z.object({
+  type: z.string().min(1).max(40),
+  attributs,
+  quantite: z.number().positive().max(10_000_000),
+  unite: z.string().min(1).max(20),
+  parUnite: z.number().positive().max(1_000_000).nullable().optional(),
+  conversionConfirmee: z.boolean().optional(),
+  reception,
+  lieu: z.string().trim().min(3).max(300),
+  contraintes: z.string().trim().max(300).nullable().optional(),
+  dateBesoin: jour,
+  achatId: z.uuid().nullable().optional(),
+  clotureAttendue: z.iso.datetime().nullable().optional(),
+  projectId: z.uuid().nullable().optional(),
+  articleKey: z.string().min(1).max(200).nullable().optional(),
+  dejaEnvoyeConfirme: z.boolean().optional(),
+});
+const confirmerBody = z.object({ besoins: z.array(besoinBody).min(1).max(30), confirmation: z.boolean(), cleIdempotence: z.string().min(8).max(80) });
+const quantiteBody = z.object({ quantite: z.number().positive().max(10_000_000), parUnite: z.number().positive().max(1_000_000).nullable().optional(), conversionConfirmee: z.boolean().optional() });
+const retraitBody = z.object({ motif: z.enum(["annule", "autrement", "autre"]), precision: z.string().trim().max(300).nullable().optional() });
+const habilitationBody = z.object({ role: z.enum(["dirigeant", "autorise"]) });
+const lotBody = z.object({ lot: z.string().min(1).max(30) });
+
+/** ACHATS GROUPÉS V1 (V5.2), côté artisan : tout passe par l'entreprise courante (isolation stricte). */
+@Controller("v1/ag")
+@UseGuards(TenantGuard)
+export class AchatsGroupesV1Controller {
+  constructor(@Inject(AchatsGroupesV1Service) private readonly ag: AchatsGroupesV1Service) {}
+
+  @Get("etat")
+  etat(@Tenant() t: TenantContext) {
+    return this.ag.etat(t);
+  }
+
+  @Post("habilitation")
+  @HttpCode(200)
+  habilitation(@Tenant() t: TenantContext, @Body(new ZodPipe(habilitationBody)) b: z.infer<typeof habilitationBody>) {
+    return this.ag.declarerHabilitation(t, b.role);
+  }
+
+  @Get("achats")
+  achats(@Tenant() t: TenantContext, @Query("lot") lot?: string) {
+    return this.ag.achatsOuverts(t, lot ?? null);
+  }
+
+  @Post("compatibilite")
+  @HttpCode(200)
+  compatibilite(@Tenant() t: TenantContext, @Body(new ZodPipe(compatibiliteBody)) b: z.infer<typeof compatibiliteBody>) {
+    return this.ag.compatibilite(t, { type: b.type, attributs: b.attributs, reception: b.reception, dateBesoin: b.dateBesoin! });
+  }
+
+  @Post("besoins")
+  @Idempotent()
+  confirmer(@Tenant() t: TenantContext, @Body(new ZodPipe(confirmerBody)) b: z.infer<typeof confirmerBody>) {
+    return this.ag.confirmer(t, {
+      confirmation: b.confirmation,
+      cleIdempotence: b.cleIdempotence,
+      besoins: b.besoins.map((x) => ({ ...x, dateBesoin: x.dateBesoin!, parUnite: x.parUnite ?? null, conversionConfirmee: x.conversionConfirmee === true, contraintes: x.contraintes ?? null, achatId: x.achatId ?? null, projectId: x.projectId ?? null, articleKey: x.articleKey ?? null })),
+    });
+  }
+
+  @Get("besoins")
+  mesBesoins(@Tenant() t: TenantContext) {
+    return this.ag.mesBesoins(t);
+  }
+
+  @Get("besoins/:id")
+  besoin(@Tenant() t: TenantContext, @Param("id") id: string) {
+    this.ag.exigerActif();
+    return this.ag.vueBesoin(t, id);
+  }
+
+  @Post("besoins/:id/quantite")
+  @HttpCode(200)
+  @Idempotent()
+  quantite(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(quantiteBody)) b: z.infer<typeof quantiteBody>) {
+    return this.ag.modifierQuantite(t, id, { quantite: b.quantite, parUnite: b.parUnite ?? null, conversionConfirmee: b.conversionConfirmee === true });
+  }
+
+  @Post("besoins/:id/retrait")
+  @HttpCode(200)
+  @Idempotent()
+  retrait(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(retraitBody)) b: z.infer<typeof retraitBody>) {
+    return this.ag.retirer(t, id, b.motif, b.precision ?? null);
+  }
+
+  /** « Retirer ce chantier » : un chantier d'une ligne qui en a plusieurs. */
+  @Post("besoins/:id/retrait-chantier")
+  @HttpCode(200)
+  @Idempotent()
+  retraitChantier(@Tenant() t: TenantContext, @Param("id") id: string) {
+    return this.ag.retirerChantier(t, id);
+  }
+
+  @Get("projects/:projectId/lignes")
+  lignes(@Tenant() t: TenantContext, @Param("projectId") projectId: string) {
+    return this.ag.lignesDuQuantitatif(t, projectId);
+  }
+
+  @Put("projects/:projectId/lignes/:key/lot")
+  lot(@Tenant() t: TenantContext, @Param("projectId") projectId: string, @Param("key") key: string, @Body(new ZodPipe(lotBody)) b: z.infer<typeof lotBody>) {
+    return this.ag.corrigerLot(t, projectId, key, b.lot);
+  }
+}
+
+/** La tâche planifiée des rappels (secret de la tâche). */
+@Controller("v1/internal")
+export class AchatsGroupesV1TacheController {
+  constructor(
+    @Inject(AchatsGroupesV1Service) private readonly ag: AchatsGroupesV1Service,
+    @Inject(CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  @Public()
+  @Get("achats-groupes-v1/rappels")
+  rappels(@Headers("authorization") authorization: string | undefined) {
+    if (!this.config.cronSecret || authorization !== `Bearer ${this.config.cronSecret}`) throw forbidden("Scheduled task only");
+    return this.ag.rappels();
+  }
+}

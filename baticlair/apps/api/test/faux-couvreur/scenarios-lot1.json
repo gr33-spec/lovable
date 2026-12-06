@@ -1,0 +1,5 @@
+{"scenarios": [
+ {"id": "G1-zinc-greg", "entree": "voix", "brief": "Greg, couvreur breton. Chantier zinc naturel joint debout, environ 17 m dont il hésite entre longueur et largeur (en fait 17 m de largeur de toit, rampants de 6 m, 2 pans). Réponds aux questions comme un vrai couvreur.", "ouverture": "Coup j'ai un chantier à faire un chantier en juin debout c'est un chantier en zingue naturel j'ai environ au total de largeur de longueur pardon 17 m"},
+ {"id": "G2-ardoise-greg", "entree": "voix", "brief": "Greg, couvreur breton. Ardoise 32x22, 54 m², pente annoncée 30° puis corrigée à 45°, gouttière bandeau de 25 sur 12 m, deux chatières.", "ouverture": "je dois environ 54 m² d'ardoise 32x22 la pente est à 30° j'ai une gouttière bandeau avec les crochets gouttière bandeau de 25 sur 12 mètres et je dois prévoir également deux châtia", "suite": "Finalement, la pente est à 45°"},
+ {"id": "D46-devis-ardoise-format", "entree": "devis", "brief": "Devis ardoises 30x22 et zinguerie ; il change le format en 32x22.", "depart": "roofing-84ad3b9a4e3b.json"}
+]}

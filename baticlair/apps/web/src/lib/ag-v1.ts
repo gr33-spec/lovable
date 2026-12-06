@@ -1,0 +1,254 @@
+"use client";
+
+import { useCallback } from "react";
+import { api, ApiError } from "./api";
+import { useResource } from "./use-resource";
+
+/**
+ * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026, V5.2 validée) : les contrats de `/v1/ag`. Le seul achat groupé depuis le
+ * 30 novembre 2026 (les anciens écrans sont supprimés).
+ */
+export interface OptionV1 {
+  valeur: string;
+  libelle: string;
+}
+export interface UniteV1 {
+  code: string;
+  singulier: string;
+  pluriel: string;
+}
+export interface ProduitV1 {
+  type: string;
+  libelle: string;
+  lot: string;
+  unite: UniteV1;
+  conditionnements: { unite: UniteV1; parDefaut: number | null }[];
+  caracteristiques: { attribut: string; libelle: string; options: OptionV1[]; importance?: "obligatoire" | "recommandee" }[];
+}
+export interface EtatV1 {
+  actif: true;
+  zone: { code: string; nom: string } | null;
+  /** Le département a ses sessions (29 novembre 2026) : la clôture est celle de la session, pas une date choisie. */
+  sessions?: boolean;
+  verification: { entreprise: string; siret: string | null; siretVerifie: boolean; siretVerifieLe: string | null; email: string | null; emailVerifie: boolean; habilitation: string | null; complete: boolean };
+  habilitations: { id: string; libelle: string }[];
+  raisons: { id: string; libelle: string }[];
+  motifs: { id: string; libelle: string; geste: "modifier" | "retirer" }[];
+  produits: ProduitV1[];
+  /** Lot C (Greg, 15 novembre 2026) : les métiers du filtre, les ouverts d'abord ; les autres se lisent « Bientôt ». */
+  filtres?: { id: string; libelle: string; ouvert: boolean }[];
+}
+export interface VolumesV1 {
+  principale: string;
+  sous: string | null;
+  indicatif: string | null;
+}
+export interface AchatV1 {
+  id: string;
+  numero: number;
+  nom: string;
+  type: string;
+  attributs: Record<string, string>;
+  lot: string;
+  zone: { code: string; nom: string };
+  reception: "livraison" | "retrait";
+  dateBesoin: string;
+  ouvertJusquau: string;
+  statut: string;
+  conditionnement: { unite: string; parUnite: number; libelle: string } | null;
+  volumes: VolumesV1;
+  /**
+   * Greg, 15 novembre 2026 (lots F et H) : dès la première publication, le nombre d'entreprises (créateur compris), le
+   * volume total et la dernière évolution réelle. Jamais un nom d'entreprise.
+   */
+  /** Greg, 28 novembre 2026 : anonymes entre artisans, jamais un nom ; le total et le nombre d'artisans ; sous 3 entreprises, pas de volume (« En cours de regroupement »). */
+  resume?: { entreprises: number; volume: string | null; regroupement?: boolean; derniereEvolution: string | null; verifiees: boolean };
+  /** Une date de besoin proche : dite, sans promesse. */
+  urgent?: string | null;
+  /** Les caractéristiques recommandées laissées « à préciser » (jamais bloquantes). */
+  aPreciser?: string[];
+  /** Mon besoin dans cet achat, si j'y suis déjà (onglet « Groupés » : « Voir » au lieu de « Rejoindre »). */
+  monBesoinId?: string | null;
+}
+/** Une offre de session figée sur le besoin (Greg, 29 novembre 2026) : SES quantités seulement. */
+export interface OffrePersoV1 {
+  lignes: { referenceId: string; libelle: string; quantite: number; uniteComparaison: string; prixUnitaireHt: number; totalHt: number; conditionnement: string; disponibilite: string }[];
+  livraisonHt: number | null;
+  /** Une livraison par lieu (Greg, 5 décembre 2026) ; absente d'une offre figée avant ce jour. */
+  livraisons?: { lieu: string; fraisHt: number | null }[];
+  reception: string;
+  totalHt: number;
+  tvaHt: number;
+  totalTtc: number;
+}
+export interface SessionBesoinV1 {
+  numero: number;
+  famille: string;
+  clotureLe: string;
+  statut: "ouverte" | "reportee" | "consultation" | "analyse" | "transmise" | "sans_offre" | "annulee";
+  libelle: string;
+  /** Les artisans de toute la famille dans cette session (un nombre, jamais un nom) et le minimum pour qu'elle parte. */
+  artisans: number;
+  minimum: number;
+  reponsesAvant: string | null;
+  phrase: string | null;
+  invitations: { nom: string; email: string; supplierId: string | null }[];
+  peutInviter: boolean;
+  offre: null | {
+    session: number;
+    referenceMobiiz: string;
+    validiteJusquau: string;
+    negoce: { nom: string; email: string; telephone: string | null; siret: string };
+    livraison: { conditions: string; retraitPossible: boolean; francoAPartirDeHt: number | null };
+    offre: OffrePersoV1;
+    comparatives: { nom: string; applicableIndividuellement: boolean; validiteJusquau: string; offre: OffrePersoV1 }[];
+  };
+  masque: boolean;
+  commandeDeclaree: string | null;
+  peutDeclarerCommande: boolean;
+  peutPasserSuivante: boolean;
+}
+
+export interface BesoinV1 {
+  id: string;
+  /** La session d'achats groupés de ce besoin (29 novembre 2026) ; absente pour un achat groupé d'avant les sessions. */
+  session?: SessionBesoinV1 | null;
+  nom: string;
+  lot: string;
+  statut: { code: string; libelle: string };
+  etat: "indicatif" | "confirme" | "reconfirme" | "retire";
+  quantite: { valeur: number; saisie: number; unite: string; parUnite: number | null; lisible: string; reference: UniteV1 };
+  reception: "livraison" | "retrait";
+  lieu: string;
+  contraintes: string | null;
+  /** Le quantitatif d'où vient ce besoin (aucun quand il a été saisi à la main). */
+  projectId?: string | null;
+  /**
+   * UNE ligne par article et par session (Greg, 5 décembre 2026) : le détail par chantier, visible par l'artisan seul (le
+   * premier suit la quantité dite, les autres gardent la leur ; un lieu par chantier, une livraison par lieu dans l'offre).
+   */
+  chantiers?: { besoinId: string; projectId: string | null; nom: string | null; quantite: number; reception: "livraison" | "retrait"; lieu: string }[];
+  /** Absente d'un besoin de session (la date est la clôture de la session). */
+  dateBesoin?: string;
+  achat: AchatV1;
+  /** Ce que les autres entreprises ont confirmé après ce besoin : « +750 pièces ». */
+  depuisPublication?: { entreprises: number; quantite: string | null };
+  actions: { modifier: boolean; retirer: boolean };
+  avertissements: { modification: string; retrait: string } | null;
+  retrait: { le: string; motif: string; precision: string | null } | null;
+  historique: { type: string; le: string; transmis: boolean }[];
+}
+export interface CompatibiliteV1 {
+  produit: { cle: string; nom: string };
+  zone: { code: string; nom: string };
+  compatible: AchatV1 | null;
+  urgent?: string | null;
+  ouverture: { possible: true; ouvertJusquau: string } | { possible: false; message: string };
+  phraseIdentique: string;
+  /** Le besoin rejoint une session (29 novembre 2026) : sa famille, sa référence et sa clôture. */
+  session?: { famille: string; reference: string; clotureLe: string | null };
+}
+export interface LigneQuantitatifV1 {
+  key: string;
+  designation: string;
+  quantiteListe: number | null;
+  unite: string;
+  lot: string;
+  lotLu: string;
+  produit: { type: string; nom: string; cle: string | null; attributs: Record<string, string>; manquantes: { attribut: string; libelle: string }[]; aPreciser?: { attribut: string; libelle: string }[] } | null;
+  quantite: { valeur: number; unite: string; conditionnement: { unite: string; parDefaut: number | null } | null } | null;
+  mention: "recommande" | "compatible" | "a_preciser" | "demande_individuelle" | "deja_groupe" | "commandee" | "non_ouvert";
+  texte: string;
+  pourquoi: string;
+  selectionnable: boolean;
+  /** Déjà envoyé aux négoces : la question à laquelle répondre « oui » avant de cocher (16 novembre 2026). */
+  confirmation?: string;
+  /** « À préciser » (29 novembre 2026) : les références du catalogue actif que la ligne peut devenir, à choisir d'abord. */
+  references?: { libelle: string; attributs: Record<string, string> }[];
+}
+
+/**
+ * RÈGLE CHANGÉE (Greg, 13 novembre 2026) : la zinguerie est un lot à part, plus un sous-lot de la couverture (même règle
+ * que le serveur). `dans` reste possible pour ranger un lot SOUS un autre ; aucun ne l'utilise à ce jour.
+ */
+export const LOTS_V1: { id: string; libelle: string; dans?: string }[] = [
+  { id: "couverture", libelle: "Couverture" },
+  { id: "zinguerie", libelle: "Zinguerie" },
+  { id: "isolation", libelle: "Isolation" },
+  { id: "bois", libelle: "Bois" },
+  { id: "electricite", libelle: "Électricité" },
+  { id: "plomberie", libelle: "Plomberie" },
+  { id: "maconnerie", libelle: "Maçonnerie" },
+  { id: "platrerie", libelle: "Plâtrerie" },
+  { id: "menuiserie", libelle: "Menuiserie" },
+  { id: "peinture", libelle: "Peinture" },
+  { id: "divers", libelle: "Divers" },
+];
+/** Les lots de premier niveau, chacun avec ses sous-lots (aucun à ce jour). */
+export const LOTS_PRINCIPAUX_V1 = LOTS_V1.filter((l) => !l.dans).map((l) => ({ ...l, sous: LOTS_V1.filter((s) => s.dans === l.id) }));
+/** Le lot de premier niveau d'un lot (lui-même tant qu'aucun sous-lot n'existe). */
+export const lotPrincipal = (id: string) => LOTS_V1.find((l) => l.id === id)?.dans ?? id;
+/** Les filtres de l'accueil : Couverture · Zinguerie (à part depuis le 13 novembre 2026) · Isolation · Bois · Électricité. */
+export const FILTRES_V1 = LOTS_PRINCIPAUX_V1.slice(0, 5);
+/** « Couverture », « Zinguerie » (« Lot › Sous-lot » si un sous-lot existe un jour). */
+export const libelleLot = (id: string) => {
+  const l = LOTS_V1.find((x) => x.id === id);
+  if (!l) return id;
+  return l.dans ? `${LOTS_V1.find((x) => x.id === l.dans)?.libelle ?? l.dans} › ${l.libelle}` : l.libelle;
+};
+
+export const CASE_UNE_LIGNE = (date: string) =>
+  `Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Je la maintiendrai à jour jusqu'au ${date}. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale.`;
+/** Sessions (29 novembre 2026) : plus de date de besoin choisie, donc plus de date dans la case. */
+export const CASE_UNE_LIGNE_SESSION = "Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale.";
+export const CASE_PLUSIEURS_LIGNES = "Je confirme qu'il s'agit de besoins réels de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser séparément chaque offre finale.";
+export const PHRASE_ADRESSE_PRIVEE = "Ton adresse exacte n'est jamais montrée aux autres entreprises. Elles voient seulement la zone de regroupement.";
+export const SIGNATURE = "Mobiiz. Plus on est, moins on paie.";
+
+export const dateLongue = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+export const dateCourte = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+export const heureCourte = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ").replace(/ h 00$/, " h")}`;
+};
+export const zoneLisible = (z: { code: string; nom: string }) => `${z.nom} (${z.code})`;
+/** Les métiers qu'un négoce coche dans sa fiche (mêmes codes que le serveur, `SPECIALITES`, hors « généraliste » et « autre ») : sert à ne proposer que ceux qui vendent la famille d'un besoin. */
+export const FAMILLES_NEGOCE = ["couverture", "zinguerie", "etancheite", "charpente", "maconnerie", "isolation_platrerie", "plomberie", "electricite", "bois"] as const;
+/** « 15 déc. » : la date d'une session sur une ligne d'avancement (Greg, 5 décembre 2026). */
+export const dateAbregee = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+/** Dans combien de jours (« dans 11 jours », « demain », « aujourd'hui »). */
+export function dansNJours(iso: string, maintenant = new Date()): string {
+  const fin = new Date(iso.length === 10 ? `${iso}T23:59:59` : iso);
+  const jours = Math.ceil((fin.getTime() - maintenant.getTime()) / 86_400_000);
+  return jours <= 0 ? "aujourd'hui" : jours === 1 ? "demain" : `dans ${jours} jours`;
+}
+/**
+ * Le titre court d'un besoin (Greg, 5 décembre 2026 : « Ardoise 32 × 22 · Espagne · 1er choix ») : une caractéristique
+ * laissée à la valeur du fabricant ou que le catalogue ne demande pas ne s'écrit pas (« épaisseur standard fabricant »,
+ * « épaisseur à préciser »). Affichage seul : le nom enregistré ne
+ * change pas.
+ */
+export const titreCourt = (nom: string) =>
+  nom
+    .split(" · ")
+    .filter((x) => !/(standard fabricant|à préciser)$/i.test(x.trim()))
+    .join(" · ")
+    .replace(/^Ardoise naturelle(?: ·)? /, "Ardoise ");
+/** Le délai minimal d'un achat groupé (même valeur que le serveur, qui tranche) : 7 jours. Avant le 15 novembre 2026 : 21. */
+export const DELAI_MIN_JOURS_AG = 7;
+export const jourDans = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+/** L'état du parcours V1 : `undefined` pendant le chargement, `null` quand le réglage est coupé (404). */
+export function useAgV1(): { etat: EtatV1 | null | undefined; recharger: () => void; setEtat: (e: EtatV1) => void } {
+  const fetcher = useCallback(
+    (signal: AbortSignal) =>
+      api<EtatV1>("/v1/ag/etat", { signal }).then(
+        (etat) => ({ etat }),
+        (e: unknown) => (e instanceof ApiError && e.status === 404 ? { etat: null } : Promise.reject(e)),
+      ),
+    [],
+  );
+  const { data, error, reload, setData } = useResource<{ etat: EtatV1 | null }>(fetcher);
+  // Une panne de l'API : `null` (l'écran le dit et propose de réessayer).
+  return { etat: error ? null : data === null ? undefined : data.etat, recharger: reload, setEtat: (e) => setData({ etat: e }) };
+}
