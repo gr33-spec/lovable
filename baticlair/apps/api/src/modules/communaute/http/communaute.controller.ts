@@ -1,8 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { codeInvitationValide } from "@baticlair/domain";
 import { z } from "zod";
+import type { AppConfig } from "../../../platform/config/config.js";
+import { forbidden } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
+import { CONFIG } from "../../../platform/tokens.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
 import { PilotageService } from "../../pilotage/index.js";
@@ -69,6 +72,34 @@ export class CommunautePublicController {
   @HttpCode(204)
   async desinscrire(@Body(new ZodPipe(desinscriptionBody)) b: z.infer<typeof desinscriptionBody>) {
     await this.communaute.desinscrireParJeton(b.jeton);
+  }
+
+  /** « Oui, garde-moi sur la liste » : le bouton de l'e-mail du 11e mois (Greg, 6 décembre 2026). */
+  @Public()
+  @Throttle({ default: HOURLY(60) })
+  @Post("garder")
+  @HttpCode(200)
+  garder(@Body(new ZodPipe(desinscriptionBody)) b: z.infer<typeof desinscriptionBody>) {
+    return this.communaute.garderParJeton(b.jeton);
+  }
+}
+
+/** La tâche de chaque nuit (Vercel, `vercel.json`) : l'e-mail du 11e mois. Seulement avec le secret de la tâche. */
+@Controller("v1/internal/liste-attente")
+export class CommunauteInternalController {
+  constructor(
+    @Inject(CommunauteService) private readonly communaute: CommunauteService,
+    @Inject(CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  @Public()
+  @Throttle({ default: HOURLY(60) })
+  @Get("rappels")
+  async rappels(@Headers("authorization") authorization: string | undefined, @Query("maintenant") maintenantDemande?: string) {
+    const secret = this.config.cronSecret;
+    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    const maintenant = this.config.env === "test" && maintenantDemande && !Number.isNaN(Date.parse(maintenantDemande)) ? new Date(maintenantDemande) : new Date();
+    return this.communaute.rappelsGarde(maintenant);
   }
 }
 

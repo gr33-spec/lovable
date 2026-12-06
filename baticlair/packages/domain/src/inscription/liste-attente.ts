@@ -117,3 +117,55 @@ export const codeInvitationValide = (code: string): boolean => /^[23456789abcdef
 
 /** Une invitation n'est comptée que pour une entreprise créée depuis moins d'un jour (jamais un compte ancien rattaché après coup). */
 export const DELAI_SUIVI_INVITATION_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * LA LISTE D'ATTENTE SANS OUVERTURE (Greg, 6 décembre 2026 ; RÈGLE CHANGÉE : avant, une inscription en attente était
+ * gardée sans limite jusqu'à l'ouverture) : 12 mois au plus. Au 11e mois, un e-mail « Tu veux qu'on te garde sur la
+ * liste ? » avec un bouton ; un clic garde 12 mois de plus (et un nouvel e-mail au 11e mois suivant) ; sans clic,
+ * l'inscription est effacée au 12e mois. Une période commence à l'inscription (ou à la réinscription), puis à chaque clic.
+ */
+export const GARDE_LISTE_ATTENTE_MOIS = 12;
+export const RAPPEL_LISTE_ATTENTE_MOIS = 11;
+
+/** La date `mois` mois après `debut` (même jour, ramené au dernier jour du mois s'il n'existe pas). */
+export function moisApres(debut: Date, mois: number): Date {
+  const d = new Date(debut.getTime());
+  const jour = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + mois);
+  const dernier = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(jour, dernier));
+  return d;
+}
+
+/** La date d'effacement d'une inscription en attente, d'après le début de sa période. */
+export const effacementListeAttente = (debutPeriode: Date): Date => moisApres(debutPeriode, GARDE_LISTE_ATTENTE_MOIS);
+
+export const SUJET_GARDE_LISTE_ATTENTE = "Tu veux qu'on te garde sur la liste ?";
+export const BOUTON_GARDE_LISTE_ATTENTE = "Oui, garde-moi sur la liste";
+
+export interface RappelGardeAEcrire {
+  metier: string;
+  departement: string | null;
+  /** « 6 décembre 2027 » : le jour où l'inscription sera effacée sans clic. */
+  effacementLe: string;
+  lienGarder: string;
+  lienDesinscription: string;
+}
+
+/** L'e-mail du 11e mois, en paragraphes (le bouton est le lien du 3e). Court, tutoyé, aucune promesse de date d'ouverture. */
+export function paragraphesRappelGarde(r: RappelGardeAEcrire): string[] {
+  return [
+    "Bonjour,",
+    `Il y a bientôt un an, tu nous as demandé de te prévenir quand Mobiiz ouvre pour ${publicDe(r.metier, r.departement)}. Ce n'est pas encore le cas.`,
+    `Tu veux qu'on te garde sur la liste ? Un clic suffit, on te garde 12 mois de plus : ${r.lienGarder}`,
+    `Sans réponse de ta part, ton inscription sera effacée le ${r.effacementLe}.`,
+    `Ne plus recevoir ces e-mails : ${r.lienDesinscription}`,
+  ];
+}
+
+export const texteRappelGarde = (r: RappelGardeAEcrire): string => paragraphesRappelGarde(r).join("\n\n");
+
+/** La phrase de la page ouverte par le bouton. */
+export const phraseGardeSurLaListe = (effacementLe: string): string =>
+  `C'est noté : on te garde sur la liste. On t'écrit dès que Mobiiz ouvre pour ton métier. Sans nouvelle de notre part, on te reposera la question avant le ${effacementLe}.`;
