@@ -13,15 +13,15 @@ export async function rubriqueSite(page: Page, nom: string) {
   const cible = nom === "Publier" ? "Contact" : nom;
   const d = editeurSite(page);
   await expect(d).toBeVisible();
-  if (cible !== "Modèles" && (await d.getByRole("region", { name: cible, exact: true }).isVisible())) return;
+  if (cible !== "Modèles" && (await panneauSite(page, cible).isVisible())) return;
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await d.locator("select").selectOption(ETAPES[cible]!);
   if (cible === "Modèles") await expect(d.getByText("Choisis ton modèle")).toBeVisible();
-  else await expect(d.getByRole("region", { name: cible, exact: true })).toBeVisible();
+  else await expect(panneauSite(page, cible)).toBeVisible();
 }
 
 /** Le panneau de la rubrique ouverte. */
-export const panneauSite = (page: Page, nom: string) => editeurSite(page).getByRole("region", { name: nom === "Publier" ? "Contact" : nom, exact: true });
+export const panneauSite = (page: Page, nom: string) => editeurSite(page).locator(`section[aria-label="${nom === "Publier" ? "Contact" : nom}"]:has(#reglages-parcours-vitrine)`);
 
 /** L'aperçu du site dans l'éditeur (lu par sa classe : il est inerte pour les lecteurs d'écran). */
 export const apercuSite = (page: Page) => editeurSite(page).getByTestId("parcours-vitrine-apercu");
