@@ -87,6 +87,15 @@ export class AdresseMobiizController {
     return this.recus.rattacher(tenant, id, body.recipientId);
   }
 
+  /** Greg, 6 décembre 2026 : répondre à un client du site depuis Mobiiz (de l'adresse Mobiiz de l'artisan). */
+  @Post("boite/site/:id/repondre")
+  @HttpCode(200)
+  @Throttle({ default: HOURLY(60) })
+  @UseGuards(IdentiteConfirmeeGuard)
+  repondreAuClient(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(repondreBody)) body: z.infer<typeof repondreBody>) {
+    return this.recus.repondreAuClient(tenant, id, body.texte);
+  }
+
   /** « Répondre », comme Gmail : la réponse part de l'adresse Mobiiz de l'artisan, au négoce de la demande. */
   @Post("recus/:id/repondre")
   @HttpCode(200)

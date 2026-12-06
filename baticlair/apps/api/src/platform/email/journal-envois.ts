@@ -20,6 +20,7 @@ export function avecJournalDesEnvois<T extends TransactionalEmailSender>(sender:
           projectId: e.projectId ?? null,
           recipientId: e.recipientId ?? null,
           repondA: e.repondA ?? null,
+          messageSiteId: e.messageSiteId ?? null,
           sorte: e.sorte,
           destinataire: e.destinataire ? `${e.destinataire} <${email.to}>` : email.to,
           objet: email.subject.slice(0, 500),

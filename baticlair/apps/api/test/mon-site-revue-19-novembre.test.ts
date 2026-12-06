@@ -44,9 +44,10 @@ describe("Mon site : la revue du 19 novembre 2026", () => {
   it("un nom sur plusieurs lignes n'entre jamais tel quel dans l'objet de l'e-mail", async () => {
     await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing"]).then((a) => a.agent.patch("/v1/ma-page").send({ visible: true }).expect(200));
     await anon().post("/v1/public/pages/toits-martin/contact").send({ nom: "Paul\nBcc: x@y.fr", telephone: "0600000000", message: "Une fuite sur le toit." }).expect(200);
-    const mail = ctx.emails.sent.find((m) => m.subject.startsWith("Nouveau message"))!;
-    expect(mail.subject).toBe("Nouveau message depuis votre page Mobiiz : Paul Bcc: x@y.fr");
-    expect(mail.subject).not.toMatch(/[\r\n]/);
+    // Greg, 6 décembre 2026 : l'objet de l'e-mail unique est fixe ; le nom n'y entre plus, et dans le texte il tient sur une ligne.
+    const mail = ctx.emails.sent.find((m) => m.subject.startsWith("Tu as une nouvelle demande"))!;
+    expect(mail.subject).toBe("Tu as une nouvelle demande d'un client sur Mobiiz");
+    expect(mail.text).toContain("Paul Bcc: x@y.fr t'a écrit depuis ton site");
   });
 
   it("sans adresse où écrire, la demande reste dans l'app (avant : refusée, perdue)", async () => {

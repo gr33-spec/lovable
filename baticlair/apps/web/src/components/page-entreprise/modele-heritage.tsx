@@ -197,7 +197,7 @@ export function ModeleHeritage({ contenu: c, apercu = false, annee = new Date().
               ) : null}
             </div>
             <div className="ht-contact-carte">
-              <ContactPage adresse={c.adresse} nom={c.nom} apercu={apercu} />
+              <ContactPage adresse={c.adresse} nom={c.nom} telephone={c.telephone} apercu={apercu} />
             </div>
           </div>
         </section>

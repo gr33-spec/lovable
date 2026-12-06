@@ -57,11 +57,14 @@ const corpsChantier = z.object({ titre: z.string().max(200).optional(), ...detai
 const corpsLegende = z.object({ legende: z.string().max(240).nullable() });
 const corpsOrdre = z.object({ ids: z.array(z.string().max(40)).max(40) });
 const corpsAide = z.object({ accroche: z.string().max(400).nullish(), presentation: z.string().max(4000).nullish() });
+// Greg, 6 décembre 2026 : le formulaire peut arriver en multipart (avec la photo facultative) ; un champ laissé vide
+// arrive alors en chaîne vide, lue comme absente.
+const vide = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
 const corpsContact = z.object({
   nom: z.string().trim().min(2).max(80),
-  telephone: z.string().trim().max(25).nullish(),
-  email: z.email().max(200).nullish(),
-  commune: z.string().trim().max(80).nullish(),
+  telephone: z.preprocess(vide, z.string().trim().max(25).nullish()),
+  email: z.preprocess(vide, z.email().max(200).nullish()),
+  commune: z.preprocess(vide, z.string().trim().max(80).nullish()),
   message: z.string().trim().min(5).max(2000),
 });
 const corpsSignalement = z.object({ motif: z.enum(MOTIFS_SIGNALEMENT_PAGE.map((m) => m.id) as [string, ...string[]]), precision: z.string().trim().max(1000).nullish() });
@@ -253,10 +256,12 @@ export class PagesPubliquesController {
   @Throttle({ default: HOURLY(10) })
   @Post("pages/:adresse/contact")
   @HttpCode(200)
-  async contact(@Param("adresse") adresse: string, @Body(new ZodPipe(corpsContact)) b: z.infer<typeof corpsContact>, @Headers("x-captcha-response") captcha?: string) {
+  // Une photo facultative (Greg, 6 décembre 2026) : une seule, 10 Mo au plus (réduite par le navigateur avant l'envoi).
+  @UseInterceptors(FileInterceptor("photo", { storage: memoryStorage(), limits: { fileSize: PHOTO_MAX_OCTETS + 1, files: 1, fields: 8 } }))
+  async contact(@Param("adresse") adresse: string, @Body(new ZodPipe(corpsContact)) b: z.infer<typeof corpsContact>, @UploadedFile() photo: { buffer: Buffer } | undefined, @Headers("x-captcha-response") captcha?: string) {
     const ip = currentRequestContext()?.ip;
     await exigerTurnstile(this.config.turnstileSecret, captcha, ip);
-    return this.pages.contacter(adresse, { nom: b.nom, telephone: b.telephone?.trim() || null, email: b.email ?? null, commune: b.commune?.trim() || null, message: b.message }, ip);
+    return this.pages.contacter(adresse, { nom: b.nom, telephone: b.telephone?.trim() || null, email: b.email ?? null, commune: b.commune?.trim() || null, message: b.message }, ip, photo?.buffer ?? null);
   }
 
   @Public()

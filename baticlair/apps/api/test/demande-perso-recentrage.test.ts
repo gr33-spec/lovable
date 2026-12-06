@@ -101,7 +101,8 @@ describe("la demande perso", () => {
     await publique().post(`/v1/public/chiffrer/${jetonPour("d@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 0.5 }, livraisonHt: 0, delaiJours: null, validiteJours: 7 }).expect(200);
     await publique().post(`/v1/public/chiffrer/${jetonPour("e@negoce.fr")}/refuser`).expect(200);
     // L'artisan est prévenu, par e-mail ET dans la cloche (Greg, 18 novembre 2026), une alerte par négoce qui chiffre.
-    expect(mailsVers(ctx, "a@toitures.fr").some((m) => /a chiffré ta demande/.test(m.subject))).toBe(true);
+    // Greg, 6 décembre 2026 : l'e-mail unique de notification de message (les suivants attendent le récapitulatif).
+    expect(mailsVers(ctx, "a@toitures.fr").filter((m) => m.subject === "Tu as un nouveau message d'un négoce sur Mobiiz" && /A chiffré ta demande/.test(m.text))).toHaveLength(1);
     const cloche = (await a.agent.get("/v1/alertes").expect(200)).body.items as { titre: string; detail: string; href: string }[];
     expect(cloche.filter((x) => x.titre === "Un négoce a chiffré ta demande").map((x) => x.detail.split(" · ")[0]).sort()).toEqual(["Négoce B", "Négoce C", "Négoce D"]);
     expect(cloche.find((x) => x.titre === "Un négoce a chiffré ta demande")!.href).toBe(`/chantiers/${a.projectId}`);

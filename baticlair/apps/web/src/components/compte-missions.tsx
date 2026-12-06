@@ -209,11 +209,18 @@ export function ProfilPublicVu({ id }: { id: string }) {
   );
 }
 
-/** Capture 21 : les réglages de notification, par catégorie et par canal. */
+/**
+ * Capture 21 : les réglages de notification. En tête (Greg, 6 décembre 2026) : « Un e-mail à chaque nouveau message »
+ * (client, négoce, achat groupé ; allumé par défaut, un seul e-mail au plus toutes les 15 minutes) et l'adresse qui le
+ * reçoit (celle de l'inscription, sauf si l'artisan en choisit une autre). Puis les alertes par catégorie et par canal.
+ */
 export function ReglagesNotifications() {
   const fetcher = useCallback((signal: AbortSignal) => api<ReglagesAlertes>("/v1/alertes/reglages", { signal }), []);
   const { data, error, reload, setData } = useResource(fetcher);
   const [refus, setRefus] = useState<string | null>(null);
+  const [adresse, setAdresse] = useState<string | null>(null);
+  const [adresseRefus, setAdresseRefus] = useState<string | null>(null);
+  const [adresseFaite, setAdresseFaite] = useState(false);
   const missions = useMissionsActif();
   if (!data) return <EtatEcran erreur={error} onReessayer={reload} />;
   // Chaque interrupteur s'enregistre aussitôt ; un refus du serveur le remet à sa place et dit pourquoi.
@@ -228,12 +235,58 @@ export function ReglagesNotifications() {
       setRefus(phraseErreur(e));
     }
   }
+  const saisie = adresse ?? data.adresseNotifications ?? "";
+  async function enregistrerAdresse() {
+    setAdresseRefus(null);
+    setAdresseFaite(false);
+    try {
+      const r = await api<ReglagesAlertes>("/v1/alertes/reglages", { method: "PUT", body: { ...data!, adresseNotifications: saisie.trim() || null } });
+      setData(r);
+      setAdresse(null);
+      setAdresseFaite(true);
+    } catch (e) {
+      setAdresseRefus(phraseErreur(e));
+    }
+  }
   return (
     <>
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-[24px] leading-tight font-extrabold tracking-[-0.02em]">Reste informé sans être dérangé</h2>
-        <p className="text-[14px] text-muted">Chaque catégorie peut être réglée séparément.</p>
+        <p className="text-[14px] text-muted">Chaque réglage s&apos;enregistre aussitôt.</p>
       </header>
+      <TitreSection>Nouveaux messages</TitreSection>
+      <Interrupteur
+        titre="Un e-mail à chaque nouveau message"
+        sous="Client, négoce, achat groupé : un seul e-mail au plus toutes les 15 minutes"
+        actif={data.emailsMessages}
+        onChange={(v) => void regler({ emailsMessages: v })}
+      />
+      {data.emailsMessages ? (
+        <div className={`flex flex-col gap-2 p-4 ${CARTE}`}>
+          <ChampTexte
+            label="Adresse qui reçoit ces e-mails"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            maxLength={200}
+            placeholder="Ton adresse d'inscription"
+            value={saisie}
+            erreur={adresseRefus ?? undefined}
+            onChange={(e) => {
+              setAdresse(e.target.value);
+              setAdresseFaite(false);
+            }}
+          />
+          <p className="text-[13px] text-muted">Laisse vide pour garder ton adresse d&apos;inscription.</p>
+          {adresseFaite ? (
+            <p role="status" className="text-[14px] font-bold text-[#0b6b43]">
+              Adresse enregistrée.
+            </p>
+          ) : null}
+          {saisie.trim() !== (data.adresseNotifications ?? "") ? <BoutonContour onClick={() => void enregistrerAdresse()}>Enregistrer l&apos;adresse</BoutonContour> : null}
+        </div>
+      ) : null}
+      <TitreSection>Alertes</TitreSection>
       {CATEGORIES_ALERTE.filter((c) => c.id !== "missions" || missions !== false).map((c) => (
         <Interrupteur key={c.id} titre={c.titre} sous={c.detail} actif={data[c.id]} onChange={(v) => void regler({ [c.id]: v })} />
       ))}
@@ -248,7 +301,7 @@ export function ReglagesNotifications() {
           <span className="text-[13px] text-[#5c5648]">Toujours actives pour les actions importantes</span>
         </span>
       </div>
-      <Interrupteur titre="E-mails" sous="Résumé et rappels complémentaires" actif={data.email} onChange={(v) => void regler({ email: v })} />
+      <Interrupteur titre="E-mails des autres alertes" sous="Rappels, échéances, abonnement" actif={data.email} onChange={(v) => void regler({ email: v })} />
       <Interrupteur titre="Notifications push" sous="Sur les appareils autorisés" actif={data.push} onChange={(v) => void regler({ push: v })} />
       <p className="text-[13px] text-muted">Un bon de commande part toujours par e-mail, même e-mails coupés.</p>
     </>
@@ -264,7 +317,7 @@ export function OuLireLesReponses() {
         {[
           { icone: CreditCard, titre: "Rattachement automatique", sous: "La réponse rejoint la bonne demande grâce à l'adresse de réponse et au repère de l'objet." },
           { icone: FolderOpen, titre: "Pièces jointes", sous: "Devis, PDF et documents reçus sont conservés avec le message original." },
-          { icone: BellRing, titre: "Alerte de nouvelle réponse", sous: "Dans l'application et par e-mail, selon tes réglages de notification." },
+          { icone: BellRing, titre: "Alerte de nouvelle réponse", sous: "Dans l'application, et un e-mail à chaque nouveau message (au plus toutes les 15 minutes), selon tes réglages." },
         ].map(({ icone: Icone, titre, sous }) => (
           <div key={titre} className="flex items-start gap-3 p-4">
             <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#efece6]">

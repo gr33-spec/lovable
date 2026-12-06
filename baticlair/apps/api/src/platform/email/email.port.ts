@@ -43,13 +43,15 @@ export interface TransactionalEmail {
   envoi?: EnvoiAuNomDe;
 }
 
-export type SorteEnvoi = "demande" | "commande" | "reponse" | "relance" | "prevenir";
+export type SorteEnvoi = "demande" | "commande" | "reponse" | "relance" | "prevenir" | "client";
 export interface EnvoiAuNomDe {
   companyId: string;
   sorte: SorteEnvoi;
   projectId?: string | null;
   recipientId?: string | null;
   repondA?: string | null;
+  /** La réponse à une demande de client reçue sur le site (Greg, 6 décembre 2026). */
+  messageSiteId?: string | null;
   /** Le nom lisible du destinataire (« Point P Lannion »). */
   destinataire?: string | null;
 }

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   adressesCandidates,
+  extraitDuMessage,
   CERTIFICATIONS_SUGGEREES,
   LIMITES_PAGE,
   masquerCoordonnees,
@@ -44,7 +45,8 @@ import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import type { StockagePhotos } from "./stockage.port.js";
 import { logoDeMobiiz } from "../../../platform/images/logo-mobiiz.js";
-import { controlerPhoto, produireVariantes } from "./photos.js";
+import { controlerPhoto, photoDeDemande, produireVariantes } from "./photos.js";
+import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
 
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026). Seule l'entreprise modifie SA page (toujours `tenant.companyId`, jamais un
@@ -137,6 +139,8 @@ export class PageEntrepriseService {
     /** Missions ouvertes ? L'interrupteur de l'admin (`ReglageMissions`), sinon `MISSIONS_V1`. */
     private readonly missionsActives: () => Promise<boolean> = async () => this.config.missionsV1,
     private readonly now: () => Date = () => new Date(),
+    /** L'e-mail unique de notification de message (Greg, 6 décembre 2026). */
+    private readonly messages: NotificationsMessagesService | null = null,
   ) {}
 
   async traitementsTermines(): Promise<void> {
@@ -800,14 +804,19 @@ export class PageEntrepriseService {
     return ip ? createHash("sha256").update(`${this.config.authSecret}:page:${ip}`).digest("hex").slice(0, 32) : null;
   }
 
-  /** Le formulaire de contact : l'e-mail de l'entreprise n'est JAMAIS montré ; le message part chez elle, « Répondre » écrit au visiteur. */
-  async contacter(adresse: string, m: MessageContact, ip: string | undefined) {
+  /**
+   * Le formulaire de contact : l'e-mail de l'entreprise n'est JAMAIS montré. La demande arrive dans la messagerie de
+   * l'artisan (pastille « Client »), dans la cloche, et l'e-mail unique de notification part (Greg, 6 décembre 2026). La
+   * photo facultative est contrôlée et réduite AVANT de compter le message dans la limite.
+   */
+  async contacter(adresse: string, m: MessageContact, ip: string | undefined, photo: Buffer | null = null) {
     const p = await this.pagePublique(adresse);
     if ("redirection" in p) throw notFound("Page");
     if (!m.telephone && !m.email) throw refus("coordonnees", "Laissez un téléphone ou un e-mail pour qu'on vous réponde.", "telephone");
     // Un nom ou une commune sur plusieurs lignes n'entre jamais tel quel dans l'objet d'un e-mail (développeur senior).
     const uneLigne = (x: string | null) => (x === null ? null : x.replace(/\s+/g, " ").trim());
     m = { ...m, nom: uneLigne(m.nom) ?? "", commune: uneLigne(m.commune) };
+    const image = photo && photo.length > 0 ? await photoDeDemande(photo) : null;
     const ipHash = this.empreinteIp(ip);
     const heure = new Date(this.now().getTime() - 3_600_000);
     const jour = new Date(this.now().getTime() - 86_400_000);
@@ -826,48 +835,21 @@ export class PageEntrepriseService {
       return true;
     });
     if (!permis) throw new DomainError("too_many_requests", "Too many messages", { reason: "trop_de_messages", phrase: "Trop de messages envoyés. Réessayez plus tard ou appelez directement." });
-    // Sans adresse où écrire, la demande reste quand même dans l'app (copie et cloche) ; seul l'e-mail ne part pas.
-    const dest = await this.destinataire(p.companyId);
-    const e = await this.entreprise(p.companyId);
-    // Greg, 17 novembre 2026 : la copie du message va dans « Messages et réponses » AVANT l'e-mail ; un e-mail en panne ne
-    // perd donc jamais la demande (elle reste dans l'app).
-    const copie = await this.prisma.messageSite.create({ data: { companyId: p.companyId, nom: m.nom, telephone: m.telephone, email: m.email, commune: m.commune, message: m.message } });
-    // Greg, 18 novembre 2026 : la demande arrive aussi dans la cloche (rubrique « Mon site »), et l'e-mail suit les réglages
-    // de l'entreprise (rubrique « Mon site », e-mails, opposition en un clic). Avant : l'e-mail seul, toujours envoyé.
-    await ecrireAlerte(this.prisma, p.companyId, { categorie: "site", genre: "action", titre: "Nouvelle demande depuis ton site", detail: [m.nom, m.commune].filter(Boolean).join(" · ").slice(0, 120), action: "Lire la demande", href: `/messages/site/${copie.id}`, cle: `site:${copie.id}` }).catch(() => false);
-    const reglage = await this.prisma.reglageAlertes.findUnique({ where: { companyId: p.companyId } }).catch(() => null);
-    const coupe = (await this.prisma.company.findUnique({ where: { id: p.companyId }, select: { emailsCoupesLe: true } }))?.emailsCoupesLe;
-    if (dest && !coupe && !(reglage && (!reglage.site || !reglage.email))) await this.emails.send({
-      to: dest,
-      subject: `Nouveau message depuis votre page Mobiiz : ${m.nom}`,
-      text: [
-        `Bonjour,`,
-        ``,
-        `${m.nom} vous a écrit depuis votre page Mobiiz (${this.config.webAppUrl}/e/${p.adresse}).`,
-        ``,
-        m.message,
-        ``,
-        `Pour lui répondre :`,
-        m.telephone ? `Téléphone : ${m.telephone}` : null,
-        m.email ? `E-mail : ${m.email} (ou répondez simplement à ce message)` : null,
-        m.commune ? `Commune du projet : ${m.commune}` : null,
-        ``,
-        `Retrouvez ce message dans Mobiiz, « Messages et réponses » : ${this.config.webAppUrl}/messages/site/${copie.id}`,
-        ``,
-        `Ce message vous est transmis par Mobiiz pour ${e.name}. Votre adresse e-mail n'a pas été montrée au visiteur.`,
-      ]
-        .filter((l) => l !== null)
-        .join("\n"),
-      ...(m.email ? { replyTo: m.email } : {}),
-      mustDeliver: true,
-    }).catch((err: unknown) => {
-      // La demande est déjà dans l'app : le visiteur n'a pas à recommencer ; le journal du serveur note la panne.
-      console.error(JSON.stringify({ evenement: "contact_site_email_echec", companyId: p.companyId, erreur: (err as Error).message?.slice(0, 200) }));
+    // La demande est gardée dans l'app d'abord (avec sa photo) : un e-mail en panne ne la perd jamais.
+    const copie = await this.prisma.messageSite.create({
+      data: { companyId: p.companyId, nom: m.nom, telephone: m.telephone, email: m.email, commune: m.commune, message: m.message, ...(image ? { photo: { create: { type: "image/jpeg", taille: image.octets.length, largeur: image.largeur, hauteur: image.hauteur, contenu: new Uint8Array(image.octets) } } } : {}) },
     });
+    await ecrireAlerte(this.prisma, p.companyId, { categorie: "site", genre: "action", titre: "Nouvelle demande d'un client", detail: [m.nom, m.commune].filter(Boolean).join(" · ").slice(0, 120), action: "Lire la demande", href: `/messages/site/${copie.id}`, cle: `site:${copie.id}` }).catch(() => false);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, l'e-mail « Nouveau message depuis votre page Mobiiz » avec le message
+    // entier et « Répondre » vers le visiteur ; maintenant, l'e-mail unique de notification (expéditeur, début du message,
+    // « Voir le message ») : l'artisan répond depuis Mobiiz, de son adresse Mobiiz.
+    await this.messages
+      ?.signaler(p.companyId, `site:${copie.id}`, { sorte: "client", expediteur: m.commune ? `${m.nom} (${m.commune})` : m.nom, extrait: extraitDuMessage(m.message), href: `/messages/site/${copie.id}` })
+      .catch((err: unknown) => console.error(JSON.stringify({ evenement: "contact_site_notification_echec", companyId: p.companyId, erreur: (err as Error).message?.slice(0, 200) })));
     return { envoye: true };
   }
 
-  /** Qui reçoit les messages : l'e-mail de contact de l'entreprise, sinon celui de son propriétaire. */
+  /** Qui reçoit les autres e-mails de la page (retrait, signalement) : l'e-mail de contact de l'entreprise, sinon celui de son propriétaire. */
   private async destinataire(companyId: string): Promise<string | null> {
     const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { contactEmail: true } });
     if (c?.contactEmail) return c.contactEmail;
@@ -987,8 +969,23 @@ export class PageEntrepriseService {
     const { prevenus: sitesPrevenus, retires: sitesRetires } = await this.sitesApresFinAbonnement(maintenant);
     const jours = (n: number) => new Date(maintenant.getTime() - n * 86_400_000);
     const contacts = await this.prisma.contactPage.deleteMany({ where: { createdAt: { lt: jours(30) } } });
-    // Les copies des messages du site (Greg, 17 novembre 2026) : 12 mois, puis supprimées.
-    await this.prisma.messageSite.deleteMany({ where: { createdAt: { lt: jours(365) } } });
+    // La file des e-mails de notification de message (Greg, 6 décembre 2026) : 30 jours, puis supprimée (registre, ligne 30).
+    await this.prisma.notificationMessage.deleteMany({ where: { creeLe: { lt: jours(30) } } });
+    // Les demandes des clients (Greg, 17 novembre puis 6 décembre 2026) : 12 mois après le dernier échange, supprimées avec
+    // leur photo, les réponses de l'artisan et celles du client (registre RGPD).
+    const anciennes = await this.prisma.messageSite.findMany({
+      where: { createdAt: { lt: jours(365) }, recus: { none: { recuLe: { gte: jours(365) } } } },
+      select: { id: true },
+      take: 2000,
+    });
+    const idsAnciennes = anciennes.map((m) => m.id);
+    const encoreActifs = idsAnciennes.length ? new Set((await this.prisma.messageEnvoye.findMany({ where: { messageSiteId: { in: idsAnciennes }, envoyeLe: { gte: jours(365) } }, select: { messageSiteId: true } })).map((e) => e.messageSiteId)) : new Set<string | null>();
+    const aEffacer = idsAnciennes.filter((id) => !encoreActifs.has(id));
+    if (aEffacer.length) {
+      await this.prisma.emailRecuArtisan.deleteMany({ where: { messageSiteId: { in: aEffacer } } });
+      await this.prisma.messageEnvoye.deleteMany({ where: { messageSiteId: { in: aEffacer } } });
+      await this.prisma.messageSite.deleteMany({ where: { id: { in: aEffacer } } });
+    }
     const empreintes = await this.prisma.signalementPage.updateMany({ where: { createdAt: { lt: jours(30) }, ipHash: { not: null } }, data: { ipHash: null } });
     const signalements = await this.prisma.signalementPage.deleteMany({ where: { createdAt: { lt: jours(365) } } });
     // Une photo restée « en traitement » plus de 10 minutes (la fonction a été coupée en route) passe « erreur » : elle ne

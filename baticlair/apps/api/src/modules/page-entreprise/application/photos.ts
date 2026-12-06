@@ -80,3 +80,14 @@ export async function produireVariantes(octets: Buffer, role: "galerie" | "couve
   fichiers.push({ nom: "partage.jpg", type: "image/jpeg", octets: partage, largeur: 1200 });
   return { fichiers, largeur: info.width, hauteur: info.height };
 }
+
+/**
+ * LA PHOTO D'UNE DEMANDE DE CLIENT (Greg, 6 décembre 2026) : une seule, facultative, 10 Mo au plus. Contrôlée (format réel,
+ * dimensions), redressée, réduite à 1 600 px et réenregistrée en JPEG : ses métadonnées (lieu GPS, appareil) ne sont
+ * jamais gardées. Elle est chiffrée au repos avec les autres fichiers de la base.
+ */
+export async function photoDeDemande(octets: Buffer): Promise<{ octets: Buffer; largeur: number; hauteur: number }> {
+  await controlerPhoto(octets);
+  const { data, info } = await sharp(octets, { limitInputPixels: PIXELS_MAX }).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80, mozjpeg: true }).toBuffer({ resolveWithObject: true });
+  return { octets: data, largeur: info.width, hauteur: info.height };
+}

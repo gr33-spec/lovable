@@ -1,14 +1,16 @@
-import { adresseNue, etiquetteDansObjet, lireAdresseMobiiz, NOM_APP, nomExpediteur, objetAvecRepere } from "@baticlair/domain";
+import { adresseNue, etiquetteDansObjet, lireAdresseMobiiz, nomExpediteur, objetAvecRepere } from "@baticlair/domain";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
-import { alertePropositionNegoce, BANDEAU_EXTERNE, liensDesactives, objetExterne } from "@baticlair/domain";
-import { expediteurExterne, ligneExterne, verdictDuRecu } from "../../../platform/email/contact-entrant.js";
+import { alertePropositionNegoce, extraitDuMessage } from "@baticlair/domain";
+import { verdictDuRecu } from "../../../platform/email/contact-entrant.js";
 import type { JournalEntrants } from "../../../platform/email/journal-entrants.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { EmailRecu, LecteurEmailRecu } from "../../../platform/email/contact-entrant.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
+import { isUuid } from "../../../platform/validation/ids.js";
 import type { AppLogger } from "../../../platform/logging/logger.js";
 import type { NotificationsGroupeService } from "../../../platform/notifications/notifications-artisan.js";
+import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
 import type { PriceRequestsService } from "../../price-requests/index.js";
 import type { TenantContext } from "../../tenancy/index.js";
 import type { AdresseMobiizService } from "./adresse-mobiiz.service.js";
@@ -70,6 +72,8 @@ export class ReponsesRecuesService {
     private readonly journal: JournalEntrants | null = null,
     /** L'envoi des réponses écrites dans Mobiiz (Greg, 22 novembre 2026). */
     private readonly mailer: TransactionalEmailSender | null = null,
+    /** L'e-mail unique de notification de message (Greg, 6 décembre 2026). */
+    private readonly messages: NotificationsMessagesService | null = null,
   ) {}
 
   /** Le webhook : null quand l'e-mail ne vise aucune adresse Mobiiz (la suite du routage décide). */
@@ -151,10 +155,20 @@ export class ReponsesRecuesService {
     // Une réponse de négoce ne passe pour telle que si elle se rattache à une vraie demande de CET artisan (étiquette) ET que
     // l'expéditeur est prouvé être ce négoce (saboteur, 22 novembre 2026 : l'étiquette peut fuiter, par un transfert ou
     // une copie) : même adresse, ou même domaine privé, et DMARC passé. Sinon l'e-mail attend dans « Réponses à classer ».
-    const visee = verdict.suspect ? null : await this.demandeVisee(companyId, cible.etiquette ?? etiquetteDansObjet(evenement.subject ?? "") ?? etiquetteDansObjet(recu.subject));
+    const etiquette = cible.etiquette ?? etiquetteDansObjet(evenement.subject ?? "") ?? etiquetteDansObjet(recu.subject);
+    // LE FIL AVEC UN CLIENT (Greg, 6 décembre 2026) : l'étiquette d'une demande reçue sur le site. La réponse n'y entre que si
+    // elle vient de l'adresse e-mail que le client a laissée ET que son domaine est prouvé (comme pour un négoce).
+    const clientVise = verdict.suspect || !etiquette ? null : await this.prisma.messageSite.findFirst({ where: { etiquette, companyId }, select: { id: true, nom: true, email: true } });
+    const memeClient = !!clientVise?.email && adresseNue(recu.from || from).toLowerCase() === clientVise.email.trim().toLowerCase();
+    const client = clientVise && memeClient && verdict.authentifie ? clientVise : null;
+    const visee = verdict.suspect || clientVise ? null : await this.demandeVisee(companyId, etiquette);
     const memeNegoce = !!visee && memeExpediteur(adresseNue(recu.from || from), visee.supplier.email);
     const destinataire = visee && memeNegoce && verdict.authentifie ? visee : null;
-    const raisonsNonRattache = visee && !destinataire ? [memeNegoce ? "Expéditeur non authentifié : vérifie avant de classer" : `Expéditeur différent du négoce de la demande (${visee.supplier.name})`] : [];
+    const raisonsNonRattache = clientVise && !client
+      ? [memeClient ? "Expéditeur non authentifié : vérifie avant de répondre" : `Expéditeur différent du client de la demande (${clientVise.nom})`]
+      : visee && !destinataire
+        ? [memeNegoce ? "Expéditeur non authentifié : vérifie avant de classer" : `Expéditeur différent du négoce de la demande (${visee.supplier.name})`]
+        : [];
     const fichiers: { nom: string; type: string; contenu: Uint8Array }[] = [];
     const tropLourdes = [...recu.tropLourdes];
     let total = 0;
@@ -184,6 +198,7 @@ export class ReponsesRecuesService {
         raisons: [...verdict.raisons, ...raisonsNonRattache],
         authentifie: verdict.authentifie,
         etiquetteVisee: visee && !destinataire ? visee.etiquette : null,
+        messageSiteId: client?.id ?? null,
         piecesBloquees: verdict.piecesBloquees,
         fichiers: { create: fichiers.map((f) => ({ nom: f.nom, type: f.type, taille: f.contenu.length, contenu: new Uint8Array(f.contenu) })) },
       },
@@ -195,10 +210,17 @@ export class ReponsesRecuesService {
     }
     let rattache = false;
     if (destinataire) rattache = await this.devisDepuisPdf(companyId, destinataire.id, email.id);
-    const negoce = destinataire?.supplier.name ?? nomExpediteur(from);
+    const extrait = extraitDuMessage(recu.text ?? texteDuHtml(recu.html));
+    if (client) {
+      const href = `/messages/site/${client.id}`;
+      await ecrireAlerte(this.prisma, companyId, { categorie: "site", genre: "action", titre: "Nouvelle réponse d'un client", detail: client.nom.slice(0, 120), action: "Lire la réponse", href, cle: `client:${email.id}` }).catch(() => false);
+      await this.notifications.prevenir(companyId, { titre: `${client.nom} t'a répondu`, corps: "Sa réponse est dans tes messages, dans Mobiiz.", url: href, etiquette: `recu-${email.id}` }, undefined, { sansEmail: true }).catch((err: unknown) => this.logger.warn({ err }, "adresse mobiiz: artisan non prévenu"));
+      await this.messages?.signaler(companyId, `recu:${email.id}`, { sorte: "client_reponse", expediteur: client.nom, extrait, href }).catch((err: unknown) => this.logger.warn({ err }, "adresse mobiiz: notification non envoyée"));
+      this.logger.info({ adresse: cible.adresse }, "adresse mobiiz: réponse d'un client reçue");
+      return { traite: true, id: email.id, rattache: true };
+    }
+    const negoce = destinataire?.supplier.name ?? nomExpediteur(recu.from || from);
     const url = destinataire ? `/chantiers/${destinataire.priceRequest.projectId}#fournisseurs` : "/recus";
-    const copie = liensDesactives((recu.text ?? "").slice(0, 4000)).trim();
-    const pieces = email.fichiers.map((f) => f.nom);
     // LA CLOCHE (Greg, 10 novembre 2026) : une alerte courte, une seule par e-mail (un webhook rejoué n'en écrit pas deux).
     // Seule une réponse rattachée à une vraie demande se dit « réponse de négoce » ; le reste est un message reçu.
     if (destinataire) await ecrireAlerte(this.prisma, companyId, alertePropositionNegoce({ emailId: email.id, negoce, chantier: null })).catch(() => false);
@@ -208,28 +230,16 @@ export class ReponsesRecuesService {
         destinataire
           ? { titre: `${negoce} t'a répondu`, corps: "Sa réponse est sur ton chantier, dans Mobiiz.", url, etiquette: `recu-${email.id}` }
           : { titre: "Nouveau message reçu", corps: `Un message de ${adresseNue(recu.from || from)} est dans tes reçus, dans Mobiiz.`, url, etiquette: `recu-${email.id}` },
-        // Greg, 14 novembre 2026 : la réponse est COPIÉE sur la vraie adresse de l'artisan (son message, le nom de ses pièces
-        // jointes, le lien). Greg, 22 novembre 2026 : jamais habillée en Mobiiz : bandeau « Message externe », expéditeur
-        // réel, objet « [Externe] », liens non cliquables, aucun logo.
-        {
-          objet: objetExterne(destinataire ? `${negoce} t'a répondu par e-mail` : ligneExterne(recu.subject)),
-          externe: true,
-          texte: [
-            `${BANDEAU_EXTERNE}.`,
-            verdict.authentifie ? "Expéditeur authentifié par son domaine." : "Expéditeur non authentifié : méfie-toi des liens et des demandes de paiement.",
-            "",
-            `De : ${expediteurExterne(recu.from || from)}`,
-            `À : ton adresse ${NOM_APP} (${cible.adresse}@${this.domaine})`,
-            `Objet : ${ligneExterne(recu.subject || "(sans objet)")}`,
-            ...(destinataire ? [`Demande : ${destinataire.supplier.name}`] : []),
-            "",
-            ...(copie ? [copie, ""] : []),
-            ...(pieces.length ? [`Pièce${pieces.length > 1 ? "s" : ""} jointe${pieces.length > 1 ? "s" : ""} (à ouvrir dans ${NOM_APP}) : ${pieces.map(ligneExterne).join(", ")}`, ""] : []),
-            `Lire dans ${NOM_APP} : ${this.notifications.lienVers(url)}`,
-          ].join("\n"),
-        },
+        undefined,
+        { sansEmail: true },
       )
       .catch((err: unknown) => this.logger.warn({ err }, "adresse mobiiz: artisan non prévenu"));
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, le message du négoce était COPIÉ dans un e-mail « [Externe] … t'a répondu
+    // par e-mail » ; maintenant, l'e-mail unique de notification (expéditeur, début du message aux liens non cliquables,
+    // « Voir le message »). Le message entier se lit dans Mobiiz. Un expéditeur non prouvé est nommé par son adresse.
+    await this.messages
+      ?.signaler(companyId, `recu:${email.id}`, destinataire ? { sorte: "negoce", expediteur: negoce, extrait, href: `/messages/negoce/${email.id}` } : { sorte: "message", expediteur: verdict.authentifie && nomExpediteur(recu.from || from) !== adresseNue(recu.from || from) ? `${nomExpediteur(recu.from || from)} (${adresseNue(recu.from || from)})` : adresseNue(recu.from || from), extrait, href: `/messages/negoce/${email.id}` })
+      .catch((err: unknown) => this.logger.warn({ err }, "adresse mobiiz: notification non envoyée"));
     this.logger.info({ adresse: cible.adresse, rattache }, "adresse mobiiz: e-mail reçu");
     return { traite: true, id: email.id, rattache };
   }
@@ -418,6 +428,48 @@ export class ReponsesRecuesService {
       envoi: { companyId: tenant.companyId, sorte: "reponse", projectId: r.priceRequest.projectId, recipientId: r.id, repondA: e.id, destinataire: r.supplier.name },
     });
     return { envoye: true };
+  }
+
+  /**
+   * RÉPONDRE À UN CLIENT DEPUIS MOBIIZ (Greg, 6 décembre 2026) : la réponse part de l'adresse Mobiiz de l'artisan, à l'adresse
+   * e-mail que le client a laissée sur le site (jamais une autre), avec l'étiquette de la demande : la réponse du client
+   * revient dans le même fil. Notée dans « Envoyés ». Un compte « essai » confirme d'abord son entreprise (garde de la route) :
+   * c'est ce qui crée son adresse Mobiiz. Même plafond que les réponses aux négoces.
+   */
+  async repondreAuClient(tenant: TenantContext, messageSiteId: string, texte: string): Promise<{ envoye: true; adresse: string }> {
+    if (tenant.role === "viewer") throw new DomainError("forbidden", "Read-only membership");
+    if (!isUuid(messageSiteId)) throw notFound("Message");
+    const m = await this.prisma.messageSite.findFirst({ where: { id: messageSiteId, companyId: tenant.companyId }, select: { id: true, nom: true, email: true, message: true, createdAt: true, etiquette: true } });
+    if (!m) throw notFound("Message");
+    const corps = texte.replace(/\r\n?/g, "\n").trim();
+    if (!corps) throw validationFailed("Empty", { reason: "vide", phrase: "Écris ta réponse avant d'envoyer." });
+    if (!m.email) throw validationFailed("No email", { reason: "client_sans_email", phrase: "Ce client n'a pas laissé d'e-mail : appelle-le." });
+    await this.plafondDesReponses(tenant.companyId);
+    const via = await this.adresses.expediteur(tenant.companyId);
+    if (!via || !this.mailer) throw validationFailed("No Mobiiz address", { reason: "adresse_absente", phrase: "Ton adresse Mobiiz n'est pas encore prête : réessaie dans un instant." });
+    let etiquette = m.etiquette;
+    if (!etiquette) {
+      // Deux « Envoyer » au même instant : le premier repère posé gagne, l'autre le relit.
+      const neuve = await this.adresses.etiquetteNeuve();
+      await this.prisma.messageSite.updateMany({ where: { id: m.id, etiquette: null }, data: { etiquette: neuve } });
+      etiquette = (await this.prisma.messageSite.findUnique({ where: { id: m.id }, select: { etiquette: true } }))?.etiquette ?? neuve;
+    }
+    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true } });
+    const dejaRepondu = (await this.prisma.messageEnvoye.count({ where: { companyId: tenant.companyId, messageSiteId: m.id } })) > 0;
+    const objet = `${dejaRepondu ? "Re: " : ""}Votre demande de devis${c?.name ? ` · ${c.name}` : ""}`.replace(/[\r\n]+/g, " ").slice(0, 200);
+    const quand = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" }).format(m.createdAt);
+    const cite = m.message.split("\n").slice(0, 40).map((l) => `> ${l}`).join("\n");
+    const text = [corps, "", c?.name ?? "", "", `Le ${quand}, vous avez écrit :`, cite].join("\n");
+    await this.mailer.send({
+      to: m.email,
+      subject: objetAvecRepere(objet, etiquette),
+      text,
+      from: via.from,
+      replyTo: via.replyTo(etiquette),
+      mustDeliver: true,
+      envoi: { companyId: tenant.companyId, sorte: "client", messageSiteId: m.id, destinataire: m.nom },
+    });
+    return { envoye: true, adresse: via.adresse };
   }
 
   /** Au plus REPONSES_PAR_HEURE réponses par entreprise sur une heure glissante, quelle que soit l'adresse IP. */

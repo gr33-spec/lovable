@@ -70,7 +70,8 @@ describe("le parcours du négoce", () => {
     await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}/refuser`).send({}).expect(200);
     const c = await destinataire(a, demandeId, "Négoce C");
     expect(c.status).toBe("declined");
-    const refus = mailsVers(ctx, "a@toitures.fr").filter((m) => /ne peut pas chiffrer/.test(m.subject));
+    // Greg, 6 décembre 2026 : l'e-mail unique de notification de message (avant : « X ne peut pas chiffrer ta demande »).
+    const refus = mailsVers(ctx, "a@toitures.fr").filter((m) => m.subject === "Tu as un nouveau message d'un négoce sur Mobiiz" && /Ne peut pas chiffrer/.test(m.text));
     expect(refus).toHaveLength(1);
     expect(refus[0]!.text).toContain("Pas d'ardoise d'Espagne en stock");
     expect(refus[0]!.text).not.toMatch(/Négoce B/);

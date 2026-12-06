@@ -178,9 +178,10 @@ describe("Missions : conversations (jamais de contact libre)", () => {
     expect(alertes.items.filter((x: { titre: string }) => x.titre === "Nouveau message")).toHaveLength(2);
     expect(alertes.nonLues).toBe(2);
     // L'e-mail ne part qu'au premier message de la conversation, et ne contient jamais le texte du message.
-    const mails = ctx.emails.sent.filter((m) => /Nouveau message/.test(m.subject));
+    // Greg, 6 décembre 2026 : l'e-mail unique de notification de message (l'entreprise et le sujet, jamais le texte).
+    const mails = ctx.emails.sent.filter((m) => /Tu as un nouveau message d'une entreprise/.test(m.subject));
     expect(mails).toHaveLength(1);
-    expect(mails[0]!.text).not.toContain("Bonjour");
+    expect(mails[0]!.text).not.toContain("« Bonjour »");
     await ecrire(a.agent, convId, "   ").expect(400);
     await ecrire(a.agent, convId, "x".repeat(2001)).expect(400);
   });
@@ -384,10 +385,10 @@ describe("« Messages et réponses » et la cloche : deux circuits séparés", (
     expect((await b.agent.get("/v1/alertes").expect(200)).body.nonLues).toBe(0);
   });
 
-  it("réglages : la catégorie Missions coupée, plus d'e-mail ; l'alerte reste dans la cloche", async () => {
+  it("réglages : « Un e-mail à chaque nouveau message » coupé, plus d'e-mail ; l'alerte reste dans la cloche", async () => {
     const { a, b, convId } = await scenario();
-    expect((await b.agent.get("/v1/alertes/reglages").expect(200)).body).toEqual({ prix: true, site: true, groupe: true, missions: true, conseils: false, email: true, push: true });
-    await b.agent.put("/v1/alertes/reglages").send({ prix: true, groupe: true, missions: false, conseils: false, email: true, push: true }).expect(200);
+    expect((await b.agent.get("/v1/alertes/reglages").expect(200)).body).toEqual({ prix: true, site: true, groupe: true, missions: true, conseils: false, email: true, push: true, emailsMessages: true, adresseNotifications: null });
+    await b.agent.put("/v1/alertes/reglages").send({ prix: true, groupe: true, missions: false, conseils: false, email: true, push: true, emailsMessages: false }).expect(200);
     ctx.emails.clear();
     await ecrire(a.agent, convId, "Bonjour").expect(201);
     expect(ctx.emails.sent).toHaveLength(0);

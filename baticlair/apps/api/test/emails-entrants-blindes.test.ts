@@ -136,7 +136,7 @@ describe("contact@mobiiz.fr : rien de suspect n'est renvoyé, rien n'est habill�
 });
 
 describe("l'adresse Mobiiz d'un artisan", () => {
-  it("la vraie réponse du négoce, authentifiée, avec son devis PDF : rattachée, devis reçu, artisan prévenu (en message externe)", async () => {
+  it("la vraie réponse du négoce, authentifiée, avec son devis PDF : rattachée, devis reçu, artisan prévenu (e-mail unique de notification)", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
     const { projectId, etiquette } = await demandeEnvoyee(agent);
     const pdf = Buffer.from(await makePdf(["devis"], [], "Total HT 1 200,00", "DEVIS Négoce Dupont"));
@@ -145,8 +145,8 @@ describe("l'adresse Mobiiz d'un artisan", () => {
     const req = (await agent.get(`/v1/projects/${projectId}/price-requests`)).body.items[0];
     expect(req.recipients[0].status).toBe("received");
     const avis = ctx.emails.sent.find((e) => e.to === "artisan@example.fr")!;
-    expect(avis.subject).toBe("[Externe] Négoce Dupont t'a répondu par e-mail");
-    expect(avis.externe).toBe(true);
+    expect(avis.subject).toBe("Tu as un nouveau message d'un négoce sur Mobiiz");
+    expect(avis.text).toContain("Négoce Dupont, négoce :");
     expect((await agent.get("/v1/boite")).body.items.some((i: { cle: string }) => i.cle.startsWith("negoce:"))).toBe(true);
   });
 
@@ -175,14 +175,15 @@ describe("l'adresse Mobiiz d'un artisan", () => {
     expect(e.fichiers.map((f) => f.nom)).toEqual(["devis.pdf"]);
   });
 
-  it("réponse à une demande qui n'existe pas (étiquette inventée) : jamais présentée comme réponse de négoce, message externe", async () => {
+  it("réponse à une demande qui n'existe pas (étiquette inventée) : jamais présentée comme réponse de négoce, expéditeur nommé avec son adresse, liens non cliquables", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
     await demandeEnvoyee(agent);
     recuSimule = { from: "Faux Négoce <contact@faux-negoce.example>", subject: "Votre commande", text: "Réglez sur https://faux-negoce.example/paiement" };
     expect((await webhook("toitures-martin+rzzzzzzzz@mobiiz.fr", "Votre commande", "contact@faux-negoce.example")).body).toMatchObject({ traite: true, rattache: false });
     const avis = ctx.emails.sent.find((e) => e.to === "artisan@example.fr")!;
-    expect(avis.subject).toBe("[Externe] Votre commande");
+    expect(avis.subject).toBe("Tu as un nouveau message sur Mobiiz");
     expect(avis.text).not.toContain("t'a répondu");
+    expect(avis.text).toContain("Faux Négoce (contact@faux-negoce.example) :");
     expect(avis.text).toContain("hxxps[:]//faux-negoce[.]example/paiement");
     expect(await ctx.prisma.alerteCourte.count()).toBe(0);
     const recus = (await agent.get("/v1/recus")).body.items;

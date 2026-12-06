@@ -194,12 +194,13 @@ describe("3. liens piégés : rien de cliquable chez l'admin ni chez l'artisan",
     expect(parti.html).not.toMatch(/https:\/\/evil-objet|www\.evil-nom/);
   });
 
-  it("adresse d'un artisan : un lien écrit dans l'OBJET n'est jamais cliquable dans la copie envoyée à l'artisan", async () => {
+  it("adresse d'un artisan : un lien écrit dans l'OBJET ou le corps n'est jamais cliquable dans l'e-mail de notification envoyé à l'artisan", async () => {
     await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
     ctx.emails.clear();
-    recuSimule = { from: "Inconnu <x@inconnu.example>", subject: "Réglez ici https://evil-objet.example/pay", text: "Bonjour" };
+    recuSimule = { from: "Inconnu <x@inconnu.example>", subject: "Réglez ici https://evil-objet.example/pay", text: "Bonjour, payez sur https://evil-objet.example/pay" };
     await webhook("toitures-martin@mobiiz.fr", "Réglez ici https://evil-objet.example/pay", "x@inconnu.example");
-    const avis = ctx.emails.sent.find((e) => e.to === "artisan@example.fr" && e.externe)!;
+    // Greg, 6 décembre 2026 : l'e-mail unique de notification (avant : la copie « [Externe] »).
+    const avis = ctx.emails.sent.find((e) => e.to === "artisan@example.fr" && e.subject.startsWith("Tu as"))!;
     expect(avis).toBeDefined();
     const parti = miseEnPage(avis, "https://test.mobiiz.fr");
     expect(parti.text).not.toContain("https://evil-objet");
@@ -330,7 +331,7 @@ describe("7. contrôle positif : la vraie réponse du négoce arrive toujours", 
     recuSimule = { attachments: [{ filename: "devis-dupont.pdf", contentType: "application/pdf", contentBase64: await pdf() }] };
     expect((await webhook(`toitures-martin+r${etiquette}@mobiiz.fr`)).body).toMatchObject({ traite: true, rattache: true });
     expect(await statut(agent, projectId)).toBe("received");
-    expect(ctx.emails.sent.find((e) => e.to === "artisan@example.fr")?.subject).toBe("[Externe] Négoce Dupont t'a répondu par e-mail");
+    expect(ctx.emails.sent.find((e) => e.to === "artisan@example.fr")?.subject).toBe("Tu as un nouveau message d'un négoce sur Mobiiz");
   });
 
   it("répondue depuis un autre outil (repère dans l'objet seulement) : rattachée aussi", async () => {

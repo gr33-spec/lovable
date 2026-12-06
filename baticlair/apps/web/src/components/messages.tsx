@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FILTRES_BOITE, filtrerBoite, groupesBoite, MOTIFS_SIGNALEMENT, periodeLisible, PHRASE_FORMATS, quandBoite, type ElementBoite, type FiltreBoite } from "../../../../packages/domain/src/missions/missions";
-import { api, type EmailRecu } from "@/lib/api";
+import { api, ApiError, getActiveCompanyId, type EmailRecu } from "@/lib/api";
+import { EtapeIdentite, FORMULAIRE_IDENTITE, useIdentite } from "./envoi-negoces";
 import { cleEnvoi, ouvrirFichierPro, phraseErreur, tailleLisible, type ConversationVue } from "@/lib/missions";
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
@@ -85,12 +86,12 @@ export function Boite() {
             <ul className="flex flex-col gap-3">
               {g.items.map((i) => (
                 <li key={i.cle}>
-                  <Link href={i.href} onClick={() => marquer(i)} aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Mon site" : "Négoce"}, ${i.titre}${i.sorte === "negoce" ? (i.aClasser ? ", à classer" : ", classée dans son quantitatif") : ""}${i.nonLu ? ", non lu" : ""}`} className={`pressable flex items-start gap-3 p-4 ${CARTE}`}>
+                  <Link href={i.href} onClick={() => marquer(i)} aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : "Négoce"}, ${i.titre}${i.sorte === "negoce" ? (i.aClasser ? ", à classer" : ", classée dans son quantitatif") : ""}${i.nonLu ? ", non lu" : ""}`} className={`pressable flex items-start gap-3 p-4 ${CARTE}`}>
                     <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#efece6]">
                       {i.sorte === "mission" ? <Briefcase size={20} /> : i.sorte === "mobiiz" ? <Bell size={20} /> : i.sorte === "site" ? <Globe size={20} /> : <CreditCard size={20} />}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <Etiquette ton={i.sorte === "mobiiz" ? "gris" : i.sorte === "mission" || i.sorte === "site" || i.aClasser ? "jaune" : "vert"}>{i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Mon site" : i.aClasser ? "À classer" : "Classée"}</Etiquette>
+                      <Etiquette ton={i.sorte === "mobiiz" ? "gris" : i.sorte === "mission" || i.sorte === "site" || i.aClasser ? "jaune" : "vert"}>{i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : i.aClasser ? "À classer" : "Classée"}</Etiquette>
                       <span className="text-[17px] font-extrabold break-words">{titreCourt(i.titre, 56)}</span>
                       {i.sujet ? <span className="text-[13px] font-extrabold break-words text-[#6b5300]">{titreCourt(i.sujet, 64)}</span> : null}
                       <span className="text-[13px] break-words text-[#5c5648]">{coupeAuMot(i.extrait, 70)}</span>
@@ -468,54 +469,184 @@ interface FilNegoce {
   items: { sens: "recu" | "envoye"; id: string; libelle: string; objet: string; texte: string; le: string; fichiers: { id: string | null; nom: string; type: string | null }[] }[];
 }
 
-/** Une demande de devis reçue sur « Mon site » (Greg, 17 novembre 2026) : le message entier, appeler ou répondre d'un tap. */
+interface DemandeClient {
+  id: string;
+  nom: string;
+  telephone: string | null;
+  email: string | null;
+  commune: string | null;
+  message: string;
+  le: string;
+  photo: { largeur: number; hauteur: number } | null;
+  fil: { sens: "envoye" | "recu"; id: string; texte: string; le: string; fichiers: { id: string; nom: string; type: string }[] }[];
+}
+
+/**
+ * UNE DEMANDE D'UN CLIENT (Greg, 17 novembre puis 6 décembre 2026) : pastille « Client », son message et sa photo, puis le
+ * fil ; « Répondre » envoie depuis l'adresse Mobiiz de l'artisan (sa réponse revient ici), « Appeler » reste à côté. Un
+ * compte qui n'a pas encore confirmé son entreprise le fait au premier « Répondre » (la même étape que pour les négoces).
+ */
 export function MessageDuSite({ id }: { id: string }) {
-  const fetcher = useCallback((signal: AbortSignal) => api<{ id: string; nom: string; telephone: string | null; email: string | null; commune: string | null; message: string; le: string }>(`/v1/boite/site/${id}`, { signal }), [id]);
+  const fetcher = useCallback((signal: AbortSignal) => api<DemandeClient>(`/v1/boite/site/${id}`, { signal }), [id]);
   const { data: m, error, reload } = useResource(fetcher);
+  const [texte, setTexte] = useState("");
+  const [envoi, setEnvoi] = useState<"repos" | "envoi" | "parti">("repos");
+  const [refus, setRefus] = useState<string | null>(null);
+  const [identite, setIdentite] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!m?.photo) return;
+    let url: string | null = null;
+    let annule = false;
+    const entreprise = getActiveCompanyId();
+    void fetch(`/v1/boite/site/${encodeURIComponent(m.id)}/photo`, { credentials: "same-origin", headers: entreprise ? { "x-company-id": entreprise } : {} })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("photo"))))
+      .then((b) => {
+        if (annule) return;
+        url = URL.createObjectURL(b);
+        setPhoto(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      annule = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [m?.id, m?.photo]);
   if (!m) {
     return (
       <>
-        <EcranTitre titre="Demande de devis" retour="/messages" />
+        <EcranTitre titre="Demande d'un client" retour="/messages" />
         <EtatEcran erreur={error} onReessayer={reload} retour={{ href: "/messages", libelle: "Revenir aux messages" }} />
       </>
     );
   }
-  const quand = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(m.le));
+  const quand = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(iso));
+  const repondre = async () => {
+    if (!texte.trim()) return;
+    setEnvoi("envoi");
+    setRefus(null);
+    try {
+      await api(`/v1/boite/site/${encodeURIComponent(m.id)}/repondre`, { method: "POST", body: { texte } });
+      setTexte("");
+      setEnvoi("parti");
+      reload();
+    } catch (err) {
+      setEnvoi("repos");
+      if (err instanceof ApiError && err.reason === "identite_a_confirmer") setIdentite(true);
+      else setRefus(phraseErreur(err));
+    }
+  };
+  const appeler = m.telephone ? `tel:${m.telephone.replace(/[^+\d]/g, "")}` : null;
   return (
     <>
-      <EcranTitre titre="Demande de devis" retour="/messages" />
+      <EcranTitre titre="Demande d'un client" retour="/messages" />
       <header className="flex flex-col gap-1">
-        <Etiquette ton="jaune">Mon site</Etiquette>
+        <EtiquetteClient />
         <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{m.nom}</h1>
         <p className="text-[14px] text-muted">
-          Reçue le {quand}
-          {m.commune ? ` · chantier à ${m.commune}` : ""}
+          Reçue le {quand(m.le)}
+          {m.commune ? ` · chantier à ${m.commune}` : ""} · depuis ton site
         </p>
       </header>
-      <section aria-label="Message du client" className={`flex flex-col gap-2 p-4 ${CARTE}`}>
-        <h2 className="text-[16px] font-extrabold">Son message</h2>
-        <p className="text-[15px] leading-snug break-words whitespace-pre-line">{m.message}</p>
-      </section>
-      <section aria-label="Coordonnées du client" className={`flex flex-col gap-2 p-4 ${CARTE}`}>
-        <h2 className="text-[16px] font-extrabold">Pour lui répondre</h2>
-        {m.telephone ? (
-          <p className="flex items-center gap-2 text-[15px] break-all">
-            <Phone size={16} aria-hidden="true" className="shrink-0" /> {m.telephone}
-          </p>
+      <section aria-label="Message du client" className={`flex flex-col gap-3 p-4 ${CARTE}`}>
+        <p className="text-[16px] leading-snug break-words whitespace-pre-line">{m.message}</p>
+        {m.photo ? (
+          photo ? (
+            <button type="button" onClick={() => window.open(photo, "_blank", "noopener")} className="pressable self-start overflow-hidden rounded-xl" aria-label="Agrandir la photo jointe">
+              {/* eslint-disable-next-line @next/next/no-img-element -- photo privée relue par l'API (adresse blob:) */}
+              <img src={photo} alt="Photo jointe par le client" className="max-h-64 w-auto max-w-full rounded-xl object-cover" />
+            </button>
+          ) : (
+            <p className="text-[14px] text-muted">Photo jointe : chargement…</p>
+          )
         ) : null}
-        {m.email ? (
-          <p className="flex items-center gap-2 text-[15px] break-all">
-            <Mail size={16} aria-hidden="true" className="shrink-0" /> {m.email}
-          </p>
-        ) : null}
+        <div className="flex flex-col gap-1 text-[15px]">
+          {m.telephone ? (
+            <p className="flex items-center gap-2 break-all">
+              <Phone size={16} aria-hidden="true" className="shrink-0" /> {m.telephone}
+            </p>
+          ) : null}
+          {m.email ? (
+            <p className="flex items-center gap-2 break-all">
+              <Mail size={16} aria-hidden="true" className="shrink-0" /> {m.email}
+            </p>
+          ) : null}
+        </div>
       </section>
-      {m.telephone ? <LienJaune href={`tel:${m.telephone.replace(/[^+\d]/g, "")}`}>Appeler {m.nom}</LienJaune> : null}
-      {m.email ? (
-        <a href={`mailto:${m.email}?subject=${encodeURIComponent("Votre demande de devis")}`} className="pressable inline-flex min-h-13 w-full items-center justify-center rounded-[18px] border-2 border-accent px-5 text-center text-[15px] font-extrabold text-accent-text">
-          Répondre par e-mail
-        </a>
+      {m.fil.length ? (
+        <ol aria-label="Vos échanges" className="flex flex-col gap-3">
+          {m.fil.map((x) => (
+            <li key={`${x.sens}-${x.id}`} className={`flex flex-col gap-2 p-4 ${CARTE} ${x.sens === "envoye" ? "ml-6 border-accent/60" : "mr-6"}`}>
+              <p className="text-[13px] text-muted">
+                <span className="font-extrabold text-ink">{x.sens === "envoye" ? "Toi" : m.nom}</span> · {quand(x.le)}
+              </p>
+              <p className="text-[16px] leading-snug break-words whitespace-pre-line">{x.texte || "Ce message n'a pas de texte."}</p>
+              {x.fichiers.length ? (
+                <ul aria-label="Pièces jointes" className="flex flex-col gap-2">
+                  {x.fichiers.map((f) => (
+                    <li key={f.id}>
+                      <button type="button" onClick={() => openFile({ url: `/v1/recus/${encodeURIComponent(x.id)}/fichiers/${encodeURIComponent(f.id)}`, title: f.nom, fileName: f.nom })} className="pressable flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left">
+                        <FileText size={20} aria-hidden="true" className="shrink-0" />
+                        <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{f.nom}</span>
+                        <span className="shrink-0 text-[14px] font-extrabold text-[#0b6b43]">Ouvrir</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          ))}
+        </ol>
       ) : null}
-      <p className="text-center text-[13px] text-muted">Ce message est gardé 12 mois dans Mobiiz, puis supprimé.</p>
+      {identite ? (
+        <ConfirmerAvantDeRepondre
+          onFait={() => {
+            setIdentite(false);
+            void repondre();
+          }}
+        />
+      ) : m.email ? (
+        <section aria-label="Répondre" className={`flex flex-col gap-2 p-4 ${CARTE}`}>
+          <label htmlFor="repondre-client" className="text-[16px] font-extrabold">
+            Répondre à {m.nom}
+          </label>
+          <textarea id="repondre-client" value={texte} onChange={(ev) => { setTexte(ev.target.value); if (envoi === "parti") setEnvoi("repos"); }} rows={4} maxLength={10_000} placeholder="Ta réponse" className="min-h-28 w-full rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink" />
+          {refus ? <Refus>{refus}</Refus> : null}
+          {envoi === "parti" ? (
+            <p role="status" className="text-[15px] font-bold text-[#0b6b43]">
+              Réponse envoyée. Elle est dans « Envoyés ».
+            </p>
+          ) : null}
+          <BoutonJaune onClick={() => void repondre()} disabled={!texte.trim() || envoi === "envoi"}>
+            {envoi === "envoi" ? "Envoi…" : "Envoyer ma réponse"}
+          </BoutonJaune>
+          <p className="text-[13px] text-muted">Elle part de ton adresse Mobiiz. Sa réponse revient ici.</p>
+        </section>
+      ) : (
+        <Encart titre="Pas d'e-mail laissé">{m.nom} a laissé son téléphone seulement : appelle-le pour lui répondre.</Encart>
+      )}
+      {appeler ? <LienContour href={appeler}>Appeler {m.nom}</LienContour> : null}
+      <p className="text-center text-[13px] text-muted">Cette demande et vos échanges sont gardés 12 mois dans Mobiiz, puis supprimés.</p>
     </>
+  );
+}
+
+/** La pastille bleue « Client » (Greg, 6 décembre 2026) : distincte des négoces (jaune) et des achats groupés. */
+export function EtiquetteClient() {
+  return <span className="inline-flex w-fit items-center rounded-md bg-[#dbeafe] px-2 py-0.5 text-[12px] font-extrabold text-[#1e3a8a] dark:bg-[#173452] dark:text-[#bfdbfe]">Client</span>;
+}
+
+/** La même étape que pour un premier envoi aux négoces : SIRET, l'entreprise trouvée à confirmer. */
+function ConfirmerAvantDeRepondre({ onFait }: { onFait: () => void }) {
+  const { data } = useIdentite();
+  const [pending, setPending] = useState(false);
+  if (!data) return null;
+  return (
+    <section aria-label="Confirme ton entreprise" className={`flex flex-col gap-3 p-4 ${CARTE}`}>
+      <EtapeIdentite identite={{ ...data, phrase: "Pour répondre depuis Mobiiz, confirme d'abord ton entreprise avec ton SIRET : ta réponse partira de ton adresse Mobiiz, à son nom." }} onPending={setPending} onFait={() => onFait()} />
+      <button type="submit" form={FORMULAIRE_IDENTITE} disabled={pending} className="pressable inline-flex min-h-12 items-center justify-center self-start rounded-full bg-accent px-6 text-[15px] font-extrabold text-on-accent disabled:opacity-60">
+        Confirmer et envoyer
+      </button>
+    </section>
   );
 }

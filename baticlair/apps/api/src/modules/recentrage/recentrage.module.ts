@@ -6,6 +6,7 @@ import type { Alerter } from "../../platform/alerts/alerter.js";
 import { ALERTER, CONFIG, EMAIL_SENDER, PUSH_SENDER } from "../../platform/tokens.js";
 import type { PushSender } from "../../platform/push/push.port.js";
 import { NotificationsGroupeService } from "../../platform/notifications/notifications-artisan.js";
+import { NotificationsMessagesService } from "../../platform/notifications/notifications-messages.js";
 import { lienEmailsCoupes } from "../privacy/index.js";
 import { AbonnementModule, AbonnementService } from "../abonnement/index.js";
 import { AiUsageModule, AnalysisMeter } from "../ai-usage/index.js";
@@ -40,7 +41,7 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
     {
       provide: DemandePersoService,
       useFactory: (p: PrismaService, pr: PriceRequestsService, d: DroitsService, espace: EspaceNegoceService, e: TransactionalEmailSender, push: PushSender, c: AppConfig) => {
-        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId) });
+        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
         // Lot final, point 6 : les relances préviennent l'artisan comme les achats groupés (notification, puis e-mail).
         const notifs = new NotificationsGroupeService(p, push, e, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine, c.webAppUrl);
         s.brancherPrevenir((companyId, m, courriel) => notifs.prevenir(companyId, m, courriel));

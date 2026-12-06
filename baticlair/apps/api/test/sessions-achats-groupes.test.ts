@@ -242,8 +242,9 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect(vb.session.offre.offre).toMatchObject({ lignes: [{ quantite: 2, totalHt: 1800 }], livraisonHt: 0, totalHt: 1800 });
     expect(vb.session.offre.comparatives).toEqual([]);
     const mail = ctx.emails.lastTo("a@toitures.fr");
-    expect(mail?.subject).toBe("Bonne nouvelle ! Ton offre groupée Mobiiz est disponible.");
-    expect(mail?.text).toContain("Mobiiz a obtenu une offre pour tes matériaux.");
+    // Greg, 6 décembre 2026 : l'offre passe par l'e-mail unique de notification de message (avant : un e-mail à part).
+    expect(mail?.subject).toBe("Tu as un nouveau message d'un achat groupé sur Mobiiz");
+    expect(mail?.text).toContain("Mobiiz a obtenu une offre pour tes matériaux");
     // Une seule transmission.
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: breizh.id })).status).toBe(409);
     // « J'ai commandé ✓ », facultatif, compté dans l'admin.

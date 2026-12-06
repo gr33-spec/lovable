@@ -1,12 +1,16 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Res, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, Param, Patch, Post, Put, Query, Res, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
+import type { AppConfig } from "../../../platform/config/config.js";
+import { HOURLY } from "../../../platform/http/rate-limit.module.js";
+import { CONFIG } from "../../../platform/tokens.js";
 import { ANNUAIRE_COMMUNES, type AnnuaireCommunes } from "../../../platform/communes/communes.js";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { FICHIER_MAX_OCTETS, IMAGE_PROFIL_MAX_OCTETS } from "@baticlair/domain";
 import { memoryStorage } from "multer";
 import { z } from "zod";
-import { validationFailed } from "../../../platform/errors/domain-error.js";
+import { forbidden, validationFailed } from "../../../platform/errors/domain-error.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
-import { CurrentUser, type AuthenticatedUser } from "../../identity/index.js";
+import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
 import { PilotageService } from "../../pilotage/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { BoiteService } from "../application/boite.service.js";
@@ -77,7 +81,18 @@ const profilBody = z.object({ visible: z.boolean(), presentation: court(1500).nu
 const luBody = z.object({ cle: z.string().min(8).max(80) });
 const toutLireBody = z.object({ avant: z.iso.datetime() });
 const aFaireBody = z.object({ cles: z.array(z.string().min(1).max(300)).min(1).max(60), geste: z.enum(["vu", "masquer", "restaurer"]) });
-const reglagesBody = z.object({ prix: z.boolean(), site: z.boolean().optional(), groupe: z.boolean(), missions: z.boolean(), conseils: z.boolean(), email: z.boolean(), push: z.boolean() });
+const reglagesBody = z.object({
+  prix: z.boolean(),
+  site: z.boolean().optional(),
+  groupe: z.boolean(),
+  missions: z.boolean(),
+  conseils: z.boolean(),
+  email: z.boolean(),
+  push: z.boolean(),
+  // Greg, 6 décembre 2026 : l'e-mail à chaque nouveau message (allumé par défaut) et l'adresse choisie (vide = l'inscription).
+  emailsMessages: z.boolean().optional(),
+  adresseNotifications: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : typeof v === "string" ? v.trim().toLowerCase() : v), z.email().max(200).nullish()),
+});
 
 type Televerse = { buffer: Buffer; originalname: string; mimetype: string } | undefined;
 const TELEVERSEMENT_IMAGE = FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: IMAGE_PROFIL_MAX_OCTETS + 1, files: 1 } });
@@ -359,6 +374,15 @@ export class BoiteController {
     return this.b.messageSite(t, id);
   }
 
+  /** La photo jointe par le client (Greg, 6 décembre 2026) ; jamais gardée par un cache partagé. */
+  @Get("boite/site/:id/photo")
+  async photoSite(@Tenant() t: TenantContext, @Param("id") id: string, @Res({ passthrough: true }) res: { setHeader(n: string, v: string): void }) {
+    const p = await this.b.photoSite(t, id);
+    res.setHeader("Content-Type", p.type);
+    res.setHeader("Cache-Control", "private, no-store");
+    return new StreamableFile(p.octets);
+  }
+
   @Post("boite/lu")
   @HttpCode(200)
   lu(@Tenant() t: TenantContext, @Body(new ZodPipe(luBody)) b: z.infer<typeof luBody>) {
@@ -414,7 +438,28 @@ export class BoiteController {
   @Put("alertes/reglages")
   regler(@Tenant() t: TenantContext, @Body(new ZodPipe(reglagesBody)) b: z.infer<typeof reglagesBody>) {
     // Une ancienne application qui n'envoie pas « site » le laisse allumé.
-    return this.b.reglerAlertes(t, { prix: b.prix, site: b.site ?? true, groupe: b.groupe, missions: b.missions, conseils: b.conseils, email: b.email, push: b.push });
+    return this.b.reglerAlertes(t, { prix: b.prix, site: b.site ?? true, groupe: b.groupe, missions: b.missions, conseils: b.conseils, email: b.email, push: b.push, emailsMessages: b.emailsMessages ?? true, adresseNotifications: b.adresseNotifications ?? null });
+  }
+}
+
+/**
+ * La tâche de production (Vercel, `vercel.json`, toutes les 5 minutes) : les récapitulatifs des e-mails de notification de
+ * message (Greg, 6 décembre 2026). Seulement avec le secret de la tâche.
+ */
+@Controller("v1/internal/notifications-messages")
+export class NotificationsMessagesTacheController {
+  constructor(
+    @Inject(BoiteService) private readonly b: BoiteService,
+    @Inject(CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  @Public()
+  @Throttle({ default: HOURLY(60) })
+  @Get()
+  async recapitulatifs(@Headers("authorization") authorization: string | undefined) {
+    const secret = this.config.cronSecret;
+    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Scheduled task only");
+    return this.b.envoyerRecapitulatifs();
   }
 }
 

@@ -478,13 +478,19 @@ export type GenreAlerte = "action" | "information";
 export const CATEGORIES_ALERTE: { id: CategorieAlerte; titre: string; detail: string }[] = [
   { id: "prix", titre: "Demandes de prix", detail: "Réponses et relances des négoces" },
   // Greg, 18 novembre 2026 : les demandes reçues depuis « Mon site » ont leur rubrique (cloche et e-mail).
-  { id: "site", titre: "Mon site", detail: "Demandes de devis de tes visiteurs" },
+  // Greg, 6 décembre 2026 : « Client », distinct des négoces (avant : « Mon site »).
+  { id: "site", titre: "Clients", detail: "Demandes reçues sur ton site et leurs réponses" },
   { id: "groupe", titre: "Achats groupés", detail: "Reconfirmation, offre et échéances" },
   { id: "missions", titre: "Missions", detail: "Réponses, messages et changements" },
   { id: "conseils", titre: "Conseils Mobiiz", detail: "Astuces utiles, jamais obligatoires" },
 ];
-export interface ReglagesAlertes { prix: boolean; site: boolean; groupe: boolean; missions: boolean; conseils: boolean; email: boolean; push: boolean }
-export const REGLAGES_ALERTES_DEFAUT: ReglagesAlertes = { prix: true, site: true, groupe: true, missions: true, conseils: false, email: true, push: true };
+/**
+ * `emailsMessages` (Greg, 6 décembre 2026) : un e-mail à chaque nouveau message (client, négoce, achat groupé, Mission),
+ * allumé par défaut ; `adresseNotifications` : l'adresse qui reçoit les e-mails de notification, sinon celle de
+ * l'inscription (null).
+ */
+export interface ReglagesAlertes { prix: boolean; site: boolean; groupe: boolean; missions: boolean; conseils: boolean; email: boolean; push: boolean; emailsMessages: boolean; adresseNotifications: string | null }
+export const REGLAGES_ALERTES_DEFAUT: ReglagesAlertes = { prix: true, site: true, groupe: true, missions: true, conseils: false, email: true, push: true, emailsMessages: true, adresseNotifications: null };
 
 export interface AlerteCourte {
   categorie: CategorieAlerte;
@@ -533,7 +539,7 @@ export const FILTRES_BOITE: Choix<FiltreBoite>[] = [
   { id: "tous", libelle: "Tous" },
   { id: "missions", libelle: "Missions" },
   { id: "negoces", libelle: "Négoces" },
-  { id: "site", libelle: "Mon site" },
+  { id: "site", libelle: "Clients" },
   { id: "mobiiz", libelle: "Mobiiz" },
   { id: "non-lus", libelle: "Non lus" },
 ];

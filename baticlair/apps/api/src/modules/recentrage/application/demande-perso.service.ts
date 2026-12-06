@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
 import { filtreVisiteurs } from "../../../platform/demo-domaine.js";
 import {
   ACCORD_IDENTITE,
@@ -111,7 +112,7 @@ export class DemandePersoService {
     private readonly inviter: (negoce: { id: string; email: string; siret: string | null; nom: string; compteId: string | null }, o?: { sansEmail?: boolean }) => Promise<string>,
     private readonly mailer: TransactionalEmailSender,
     /** `lienStop` : le lien « Ne plus recevoir ces e-mails » (RGPD, en bas de chaque e-mail ; absent en test unitaire). */
-    private readonly cfg: { webAppUrl: string; lienStop?: (companyId: string) => string },
+    private readonly cfg: { webAppUrl: string; lienStop?: (companyId: string) => string; messages?: NotificationsMessagesService },
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -678,15 +679,11 @@ export class DemandePersoService {
     // L'artisan est prévenu (tutoiement) ; un e-mail, jamais le prix d'un autre négoce. Greg, 18 novembre 2026 : aussi dans
     // la cloche (avant : l'e-mail seul), et l'e-mail suit ses réglages (« Prix et négoces », e-mails, opposition en un clic).
     await ecrireAlerte(this.prisma, d.company.id, { categorie: "prix", genre: "action", titre: "Un négoce a chiffré ta demande", detail: `${r.supplier.name}${d.project.name ? ` · ${d.project.name}` : ""}`.slice(0, 120), action: "Comparer les offres", href: `/chantiers/${d.projectId}`, cle: `chiffrage:${r.id}` }).catch(() => false);
-    const reglage = await this.prisma.reglageAlertes.findUnique({ where: { companyId: d.company.id } }).catch(() => null);
-    const coupe = (await this.prisma.company.findUnique({ where: { id: d.company.id }, select: { emailsCoupesLe: true } }))?.emailsCoupesLe;
-    const emailArtisan = coupe || (reglage && (!reglage.prix || !reglage.email)) ? null : await this.emailDe(d.company.id);
-    if (emailArtisan)
-      await this.mailer.send({
-        to: emailArtisan,
-        subject: `${r.supplier.name} a chiffré ta demande`,
-        text: ["Bonjour,", "", `${r.supplier.name} vient de chiffrer ta demande. Compare les offres livraison comprise et commande d'un clic :`, `${this.cfg.webAppUrl}/chantiers/${d.projectId}`, "", NOM_APP, ...(this.cfg.lienStop ? ["", `Ne plus recevoir ces e-mails : ${this.cfg.lienStop(d.company.id)}`] : [])].join("\n"),
-      }).catch(() => undefined);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, l'e-mail « X a chiffré ta demande » ; maintenant, l'e-mail unique de
+    // notification de message (expéditeur, début du message, « Voir le message »), avec son récapitulatif de 15 minutes.
+    await this.cfg.messages
+      ?.signaler(d.company.id, `chiffrage:${r.id}`, { sorte: "negoce", expediteur: r.supplier.name, extrait: `A chiffré ta demande${d.project.name ? ` (${d.project.name})` : ""}. Compare les offres livraison comprise.`, href: `/chantiers/${d.projectId}` })
+      .catch(() => undefined);
     return { fait: true, compte: premiere ? await this.invitationCompte(r.supplier, d.company.address, d.project.address).catch(() => null) : null };
   }
 
@@ -713,14 +710,11 @@ export class DemandePersoService {
     const deja = !!r.refuseLe;
     const texte = motif?.trim() || null;
     await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { refuseLe: this.now(), status: "declined", refusMotif: texte } });
-    const emailArtisan = deja ? null : await this.emailDe(r.priceRequest.company.id);
-    if (emailArtisan)
-      await this.mailer
-        .send({
-          to: emailArtisan,
-          subject: `${r.supplier.name} ne peut pas chiffrer ta demande`,
-          text: ["Bonjour,", "", `${r.supplier.name} ne peut pas chiffrer ta demande${texte ? ` : « ${texte} »` : "."}`, "Tu peux l'envoyer à un autre négoce depuis ta demande :", `${this.cfg.webAppUrl}/chantiers/${r.priceRequest.projectId}?onglet=suivi`, "", NOM_APP].join("\n"),
-        })
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, l'e-mail « X ne peut pas chiffrer ta demande » ; maintenant, l'e-mail
+    // unique de notification de message.
+    if (!deja)
+      await this.cfg.messages
+        ?.signaler(r.priceRequest.company.id, `refus:${r.id}`, { sorte: "negoce", expediteur: r.supplier.name, extrait: `Ne peut pas chiffrer ta demande${texte ? ` : « ${texte} »` : "."} Tu peux l'envoyer à un autre négoce.`, href: `/chantiers/${r.priceRequest.projectId}?onglet=suivi` })
         .catch(() => undefined);
     return { fait: true };
   }

@@ -224,18 +224,16 @@ describe("l'adresse Mobiiz de l'artisan", () => {
     const fichier = await agent.get(`/v1/recus/${recus[0].id}/fichiers/${recus[0].fichiers[0].id}`);
     expect(fichier.status).toBe(200);
     expect(fichier.headers["content-type"]).toContain("application/pdf");
-    // Prévenu par e-mail à son adresse personnelle (jamais à l'adresse Mobiiz).
-    const avis = ctx.emails.sent.find((e) => e.subject.includes("t'a répondu"))!;
+    // Prévenu par e-mail à son adresse personnelle (jamais à l'adresse Mobiiz). RÈGLE CHANGÉE (Greg, 6 décembre 2026) :
+    // avant, le message COPIÉ (« [Externe] Négoce Dupont t'a répondu par e-mail ») ; maintenant, l'e-mail unique de
+    // notification : l'expéditeur, le début du message, « Voir le message ».
+    const avis = ctx.emails.sent.find((e) => e.subject.startsWith("Tu as"))!;
     expect(avis.to).toBe("greg@example.fr");
-    expect(avis.subject).toBe("[Externe] Négoce Dupont t'a répondu par e-mail");
-    // Greg, 22 novembre 2026 : jamais habillé en Mobiiz (bandeau, expéditeur réel, aucun logo).
-    expect(avis.text).toContain("Message externe, non vérifié par Mobiiz");
-    expect(avis.externe).toBe(true);
-    expect(avis.text).toContain(`/chantiers/${projectId}`);
-    // Greg, 14 novembre 2026 : la réponse est copiée sur sa vraie adresse (le message, le nom des pièces jointes).
-    expect(avis.text).toContain("De : Négoce Dupont <ventes@dupont.example>");
+    expect(avis.subject).toBe("Tu as un nouveau message d'un négoce sur Mobiiz");
+    expect(avis.externe).toBeUndefined();
+    expect(avis.text).toContain("Négoce Dupont, négoce :");
     expect(avis.text).toContain("Bonjour, voici notre devis. 1 200 € HT livré.");
-    expect(avis.text).toContain("devis-dupont.pdf");
+    expect(avis.text).toContain(`/messages/negoce/${recus[0].id}`);
   });
 
   it("sans étiquette, le repère de l'objet suffit ; sans rien, l'e-mail va dans « Reçus » et se rattache d'un tap", async () => {
