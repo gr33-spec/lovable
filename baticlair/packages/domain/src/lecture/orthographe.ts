@@ -1,3 +1,4 @@
+import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 import type { Referential } from "../referential/model.js";
 import type { LectureDevis } from "./lecture.js";
 
@@ -65,6 +66,13 @@ export function vocabulaireDuMetier(ref: Referential): VocabulaireDuMetier {
     for (const s of w.slots) textes.push(s.label, ...(s.keywords ?? []), s.suggested?.label ?? "");
     for (const p of w.params) textes.push(p.label, ...(p.textLabels ?? []), ...(p.choices ?? []).map((c) => c.label));
   }
+  // Le vocabulaire du couvreur (Greg, 5 décembre 2026) : « croupe », « brisis », « jacobine » sont des mots du métier, jamais
+  // remplacés par un mot du catalogue au même son (« croupe » devenait « coupe »).
+  // Seulement les mots que la fiche ne connaît pas encore : « arêtier » y est déjà, et ses formes en plus (« arêtière »)
+  // changeraient ses doutes (l'arêtier ou l'arêtière ?).
+  const sansAcc = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const dejaLa = new Set(textes.join(" ").split(/[^\p{L}]+/u).map(sansAcc));
+  if (ref.trade === "roofing") for (const m of VOCABULAIRE_COUVREUR) if (!dejaLa.has(sansAcc(m.mot))) textes.push(m.mot, ...m.formes.filter((f) => /[àâäéèêëîïôöùûüç-]/i.test(f) || !m.formes.some((g) => g !== f && sansAcc(g) === sansAcc(f))));
   const connus = new Map<string, string>();
   const parSon = new Map<string, Set<string>>();
   for (const t of textes) {

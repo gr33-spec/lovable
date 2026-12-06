@@ -233,6 +233,8 @@ export interface ZoneCommune {
   zoneArdoise: number;
   zoneTuile: number;
   exposee: boolean;
+  /** Le premier code postal de la commune (« 22500 »), pour l'écrire « Paimpol (22500) ». */
+  codePostal?: string;
   /** Comment la commune a été trouvée : son nom et son code postal, ou le code postal seul (zone la plus forte). */
   trouvee: "commune" | "code_postal";
 }
@@ -274,6 +276,7 @@ export function zoneDeLaCommune(carte: CarteRegions | null, nom: string | null |
   const memes = table.filter((l) => l[1] === ville);
   if (memes.length !== 1) return null;
   const l = memes[0]!;
-  return { insee: l[0], nom: l[1], zoneArdoise: l[3], zoneTuile: l[4], exposee: l[5] === 1, trouvee: "commune" };
+  const cp = /\d{5}/.exec(String(l[2] ?? ""))?.[0];
+  return { insee: l[0], nom: l[1], zoneArdoise: l[3], zoneTuile: l[4], exposee: l[5] === 1, ...(cp ? { codePostal: cp } : {}), trouvee: "commune" };
 }
 

@@ -949,7 +949,11 @@ test("§48.5 : envoyer une partie de la liste à un fournisseur, le reste à un 
   // Retour du fondateur (2026-10-11) : « je ne vois toujours pas la possibilité d'envoyer une partie du quantitatif à un
   // négoce, puis une autre partie à un autre ». Un vrai bouton, à côté du titre « Fournitures », visible sans descendre.
   const partie = list.getByRole("button", { name: "Envoyer une partie" });
+  // Règle changée (Greg, 5 décembre 2026) : un point non réglé passe dans le bloc rouge « À valider avant l'envoi », EN HAUT ;
+  // sur téléphone il peut pousser le titre « Fournitures » sous le pli : le bouton vient juste après lui (avant : en haut).
+  const bloc = list.getByRole("region", { name: "À valider avant l'envoi" });
   await page.evaluate(() => window.scrollTo(0, 0));
+  if ((await bloc.count()) > 0) await partie.scrollIntoViewIfNeeded();
   await expect(partie).toBeInViewport();
   await partie.click();
   // Ce qu'il faut faire, en une phrase, au-dessus de la liste.
@@ -1113,6 +1117,10 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   // L'aperçu : l'objet et le mail mot pour mot, et le PDF joint qui s'ouvre dans BatiClair. Rien ne part.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
+  // Greg, 5 décembre 2026 (point 6) : le PDF en grand d'abord, l'e-mail se déplie dessous.
+  await expect(apercu.getByRole("region", { name: "Le PDF envoyé au négoce" }).getByRole("img", { name: "Page 1" })).toBeVisible({ timeout: 20_000 });
+  await expect(apercu.getByText("Objet :")).toHaveCount(0);
+  await apercu.getByRole("button", { name: "Voir l'e-mail envoyé" }).click();
   await expect(apercu.getByText("Objet :")).toBeVisible();
   // Lot final, point 3 : l'objet est « Entreprise : demande de prix [famille], [commune] ».
   await expect(apercu.getByText(/: demande de prix/).first()).toBeVisible();
@@ -1164,6 +1172,7 @@ test("§50.7 : les deux boutons du bas sont là même s'il reste des lignes oran
   // L'aperçu, lui, s'ouvre tout de suite : le mail et le PDF tels qu'ils partiraient.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
+  await apercu.getByRole("button", { name: "Voir l'e-mail envoyé" }).click();
   await expect(apercu.getByText("Objet :")).toBeVisible();
   await apercu.getByRole("button", { name: "Voir le PDF" }).click();
   const pdf = page.getByRole("dialog", { name: "Le PDF joint" });

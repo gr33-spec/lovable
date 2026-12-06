@@ -1343,6 +1343,7 @@ export function ecranDeLecture(input: {
   // puis la taille des crochets ; le façonnage, puis la bobine, puis l'épaisseur). En attendant, la liste se calcule avec la
   // règle de secours et ne part pas. Lu au devis, dit, ou habitude de l'entreprise : jamais demandé.
   const choixAPoser: Decision[] = [];
+  const motsDuChoix = new Map<string, string>();
   if (input.demanderLaCommune === true) {
     const vus = new Set<string>();
     for (const i of plan.inputs) {
@@ -1353,21 +1354,47 @@ export function ecranDeLecture(input: {
         if (!d.demandee || vus.has(d.key) || i.params[d.key] || answers[`param:${d.key}`] !== undefined || answers[scopedKey(d.key, i.workItemId)] !== undefined) continue;
         if (plan.context.facts.some((f) => f.key === d.key && (!f.workItemId || f.workItemId === i.workItemId))) continue;
         if (d.siEmplacement && !d.siEmplacement.some((e) => i.mentioned.includes(e) || plan.lines.some((l) => l.status === "planned" && l.workItemId === i.workItemId && l.slot === e))) continue;
+        if (d.siOuvrage && !plan.lines.some((l) => l.status === "planned" && d.siOuvrage!.includes(baseOf(l.workItemId)))) continue;
+        if (d.askOnlyAfter) {
+          const dite = i.params[d.askOnlyAfter.param]?.value;
+          const repondue = (answers[`param:${d.askOnlyAfter.param}`] as { value?: string } | null | undefined)?.value;
+          if ((repondue ?? dite) !== d.askOnlyAfter.value) continue;
+        }
         vus.add(d.key);
+        // Déjà demandée par le calcul (« Longueur d'arêtier ? ») : une seule question, avec les mots du choix.
+        const dejaLa = sansCommune.questions.find((q) => q.question && new RegExp(`^(?:engine:)?param:${d.key}(?:@|$)`).test(q.question.key));
+        if (dejaLa?.question) {
+          motsDuChoix.set(dejaLa.key, d.question);
+          continue;
+        }
         const selon = d.questionSelon ? (i.params[d.questionSelon.param]?.value ?? (answers[`param:${d.questionSelon.param}`] as { value?: string } | undefined)?.value) : undefined;
         const text = (selon !== undefined ? d.questionSelon!.textes[selon] : undefined) ?? d.question;
         choixAPoser.push({ key: `engine:param:${d.key}`, state: "missing", title: d.label, text, lineIds: [], primary: null, secondary: [], question: { key: `param:${d.key}`, kind: "param", text, unit: d.unit, options: (d.choices ?? []).map((c) => ({ label: c.label, value: c.value })), ...(d.hint ? { hint: d.hint } : {}), ...(d.named ? { named: true } : {}), ...(d.autre ? { autre: d.autre } : {}) } });
       }
     }
   }
+  // Un choix qui décide d'autres questions (`retient`) : tant qu'il attend, elles ne se posent pas sur les lignes de ses ouvrages.
+  const retenues = (q: Decision): boolean => {
+    if (!q.question || choixAPoser.length === 0) return false;
+    const cle = q.question.key.replace(/^engine:/, "");
+    const nom = /^param:([a-z_]+)/.exec(cle)?.[1];
+    if (!nom) return false;
+    return choixAPoser.some((c) => {
+      const def = ref.workItems.flatMap((w) => w.params).find((p) => `param:${p.key}` === c.question?.key);
+      if (!def?.retient?.includes(nom) || !def.siOuvrage) return false;
+      const lignesOuvrage = plan.lines.filter((l) => l.status === "planned" && def.siOuvrage!.includes(baseOf(l.workItemId))).map((l) => l.ref);
+      const autres = plan.lines.filter((l) => l.status === "planned" && !def.siOuvrage!.includes(baseOf(l.workItemId)) && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === nom));
+      return q.lineIds.length > 0 ? q.lineIds.every((id) => lignesOuvrage.includes(id)) : autres.length === 0;
+    });
+  };
   const rangDansSonOuvrage = (cle: string) => Math.max(-1, ...ref.workItems.map((w) => w.params.findIndex((p) => `param:${p.key}` === cle.replace(/^engine:/, "").replace(/@.*$/, ""))));
-  const questionsAvecChoix = [...sansCommune.questions];
+  const questionsAvecChoix = sansCommune.questions.filter((q) => !retenues(q)).map((q) => (motsDuChoix.has(q.key) && q.question ? { ...q, text: motsDuChoix.get(q.key)!, question: { ...q.question, text: motsDuChoix.get(q.key)! } } : q));
   for (const c of choixAPoser) {
     const rang = rangDansSonOuvrage(c.key);
     const avant = questionsAvecChoix.map((q, n) => ({ n, r: q.question ? rangDansSonOuvrage(q.question.key) : -1 })).filter((x) => x.r >= 0 && x.r < rang).map((x) => x.n);
     questionsAvecChoix.splice(avant.length ? Math.max(...avant) + 1 : 0, 0, c);
   }
-  const avecChoix = choixAPoser.length ? { ...sansCommune, canValidate: false, questions: questionsAvecChoix } : sansCommune;
+  const avecChoix = choixAPoser.length || motsDuChoix.size ? { ...sansCommune, canValidate: false, questions: questionsAvecChoix } : sansCommune;
   const avecExposition =
     input.demanderLaCommune === true && dependDeLExposition && !expositionDite
       ? {

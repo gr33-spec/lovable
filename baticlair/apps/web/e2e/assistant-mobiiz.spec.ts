@@ -65,7 +65,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   const tel = info.project.name === "telephone";
   const { id, projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant).toBeVisible();
   // L'aide d'une fois.
@@ -135,7 +135,7 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   // Fermer : la liste est là, à jour ; on rouvre, rien n'est reposé.
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   await expect(assistant).toHaveCount(0);
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/Je n'ai rien à te demander/)).toBeVisible();
 });
 
@@ -143,7 +143,7 @@ test("Assistant Mobiiz : « Passer » ferme une question pour de bon ; « Je ne 
   test.setTimeout(120_000);
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   // « Passer », petit, sur la question active.
   await assistant.getByRole("group", { name: "Ardoise naturelle 32×22 : origine ?" }).getByRole("button", { name: "Passer" }).click();
@@ -157,7 +157,7 @@ test("Assistant Mobiiz : « Passer » ferme une question pour de bon ; « Je ne 
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   // Reprendre plus tard : le fil est gardé, les questions passées ne reviennent pas.
   await page.reload();
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   const rouvert = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(rouvert.getByText("je ne sais pas")).toBeVisible();
   await expect(rouvert.getByRole("group", { name: "Où se trouve le chantier ?" })).toBeVisible();
@@ -172,7 +172,7 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
   test.setTimeout(120_000);
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   const a = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await a.getByLabel("Ton message").click();
   // Le clavier natif rétrécit la zone visible : 375 × 330 (comme `clavier.spec.ts`).
@@ -256,7 +256,7 @@ test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou mic
   });
   const { projetId, id } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await assistant.getByRole("button", { name: "Dicter" }).click();
   await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 6 sacs de mortier");
@@ -276,6 +276,77 @@ test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou mic
   await expect(assistant.getByLabel("Ton message")).toBeEditable();
 });
 
+test("Le micro après la liste, comme Safari sur iPhone (Greg, 5 décembre 2026) : une écoute restée ouverte ne bloque pas la suivante", async ({ page }) => {
+  test.setTimeout(120_000);
+  // Safari n'accepte qu'UNE reconnaissance active : une seconde, lancée pendant que la première écoute encore, échoue
+  // (« aborted ») sans rien rendre. Et une écoute qui démarre peut être coupée une fois par Safari.
+  await page.addInitScript(() => {
+    const w = window as unknown as { actif: unknown; coupures: number };
+    w.actif = null;
+    w.coupures = 0;
+    class DicteeSafari {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        const mode = localStorage.getItem("fausse-dictee");
+        if (w.actif && w.actif !== this) {
+          setTimeout(() => {
+            this.onerror?.({ error: "aborted" });
+            this.onend?.();
+          }, 20);
+          return;
+        }
+        w.actif = this;
+        if (mode === "reste-ouverte") return;
+        if (mode === "coupe-une-fois" && w.coupures === 0) {
+          w.coupures = 1;
+          setTimeout(() => {
+            w.actif = null;
+            this.onerror?.({ error: "aborted" });
+            this.onend?.();
+          }, 20);
+          return;
+        }
+        setTimeout(() => {
+          this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: "ajoute 4 sacs de mortier" }], { isFinal: true })] });
+          w.actif = null;
+          this.onend?.();
+        }, 50);
+      }
+      stop() {
+        if (w.actif === this) w.actif = null;
+        this.onend?.();
+      }
+      abort() {
+        if (w.actif === this) w.actif = null;
+        this.onend?.();
+      }
+    }
+    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = DicteeSafari;
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = DicteeSafari;
+  });
+  const { projetId } = await compteEtListe(page);
+  await page.goto(`/chantiers/${projetId}`);
+  // Une écoute ouverte, puis l'assistant fermé sans l'arrêter (l'artisan change d'écran).
+  await page.evaluate(() => localStorage.setItem("fausse-dictee", "reste-ouverte"));
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+  let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  await assistant.getByRole("button", { name: "Dicter" }).click();
+  await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
+  await expect(assistant).toHaveCount(0);
+  // Rouvert : le micro marche, et une coupure de Safari au démarrage repart seule.
+  await page.evaluate(() => localStorage.setItem("fausse-dictee", "coupe-une-fois"));
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+  assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  await assistant.getByRole("button", { name: "Dicter" }).click();
+  await expect(assistant.getByLabel("Ton message")).toHaveValue("ajoute 4 sacs de mortier");
+  await expect(assistant.getByRole("alert")).toHaveCount(0);
+});
+
 test("Navigateur sans dictée : le micro le dit, rien ne casse", async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
@@ -284,7 +355,7 @@ test("Navigateur sans dictée : le micro le dit, rien ne casse", async ({ page }
   });
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await assistant.getByRole("button", { name: "Dicter" }).click();
   await expect(assistant.getByRole("alert")).toHaveText("La dictée n'est pas disponible sur ce navigateur. Utilise le micro de ton clavier, ou écris ta réponse.");
@@ -294,7 +365,7 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   test.setTimeout(120_000);
   const { projetId } = await compteEtListe(page);
   await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant.getByText(/^J'ai préparé ta liste/)).toHaveCount(1);
   // Une réponse écrite, puis trois réouvertures (rechargement compris) : le fil est gardé, l'ouverture n'est pas répétée.
@@ -304,7 +375,7 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   for (let i = 0; i < 3; i++) {
     await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
     if (i === 1) await page.reload();
-    await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+    await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
     assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
     await expect(assistant.getByText("je ne sais pas")).toBeVisible();
   }
@@ -312,10 +383,52 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   expect(await assistant.getByText(/^J'ai préparé ta liste/).count()).toBeLessThanOrEqual(2);
   const avant = await assistant.getByText(/^J'ai préparé ta liste/).count();
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
-  await page.getByRole("button", { name: "Ouvrir l'assistant" }).click();
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^J'ai préparé ta liste/)).toHaveCount(avant);
   // Le bouton de fermeture fait 44 px au doigt.
   const fermer = (await page.getByRole("button", { name: "Fermer l'assistant" }).boundingBox())!;
   expect(fermer.width).toBeGreaterThanOrEqual(44);
   expect(fermer.height).toBeGreaterThanOrEqual(44);
+});
+
+test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc rouge « À valider avant l'envoi (1) », puis à l'envoi « 1 point n'est pas encore réglé », « Le régler maintenant » ou « Envoyer sans »", async ({ page }) => {
+  test.setTimeout(120_000);
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
+    await page.getByRole("button", { name: "Passer le guide" }).click();
+  });
+  await page.goto("/inscription");
+  await page.getByLabel("Prénom et nom").fill("Alex Martin");
+  await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
+  await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
+  await page.getByLabel("E-mail professionnel").fill(`point-${unique()}@example.fr`);
+  await page.getByLabel("Mot de passe").fill("motdepasse-solide");
+  await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.getByRole("button", { name: "C'est compris" }).click();
+  await expect(page.getByRole("heading", { name: /^Bonjour Alex/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
+    lignes: [
+      { libelle: "Crochet ardoise inox 90 mm", quantite: "1250", unite: "pièces" },
+      { libelle: "Mortier bâtard", quantite: null, unite: null },
+    ],
+  });
+  expect(q.status).toBe(201);
+  await continuerSansSuggestionParApi(page, q.body.id);
+  await page.goto(`/chantiers/${q.body.projetId}`);
+  const bloc = page.getByRole("region", { name: "À valider avant l'envoi" });
+  await expect(bloc.getByRole("heading", { name: "À valider avant l'envoi (1)" })).toBeVisible();
+  await expect(bloc.getByRole("list", { name: "Points à valider" }).getByRole("listitem").filter({ hasText: /Mortier/ })).toHaveCount(1);
+  // Le point n'est que dans le bloc rouge : jamais aussi dans la liste du négoce.
+  await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("listitem").filter({ hasText: /Mortier/ })).toHaveCount(1);
+  const envoyer = page.getByRole("button", { name: "Demander les prix à mes négoces" });
+  await envoyer.click();
+  const avertir = page.getByRole("alertdialog", { name: "Point non réglé" });
+  await expect(avertir.getByText("1 point n'est pas encore réglé : il ne partira pas au négoce.")).toBeVisible();
+  await avertir.getByRole("button", { name: "Le régler maintenant" }).click();
+  await expect(avertir).toHaveCount(0);
+  await expect(bloc).toBeInViewport();
+  await envoyer.click();
+  await avertir.getByRole("button", { name: "Envoyer sans" }).click();
+  await expect(avertir).toHaveCount(0);
 });

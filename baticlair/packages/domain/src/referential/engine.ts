@@ -476,7 +476,7 @@ export function computeWorkItem(ref: Referential, input: WorkItemInput, options:
   // §49.1 : vaut pour TOUS les tiroirs, tous les métiers ; seule la validation du référentiel voit tous les articles.
   const writtenSlot = (key: string): boolean => {
     const slot = work.slots.find((s) => s.key === key);
-    return !!slot && (input.mentioned.includes(slot.key) || (slot.indissociable === true && !(input.suggestions && slot.suggested)) || (slot.formOf !== undefined && input.mentioned.includes(slot.formOf)));
+    return !!slot && (input.mentioned.includes(slot.key) || (slot.indissociable === true && !(input.suggestions && slot.suggested)) || (slot.formOf !== undefined && (input.mentioned.includes(slot.formOf) || work.slots.some((x) => x.key === slot.formOf && x.formOf !== undefined && input.mentioned.includes(x.formOf)))));
   };
   const citedSlot = (key: string) => input.cited?.find((c) => c.slot === key && !input.mentioned.includes(key));
   // Consommables de pose (§49.1 point 4) : seulement sur le « oui » de l'artisan, et liés à une ligne écrite.

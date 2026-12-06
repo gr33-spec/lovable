@@ -8,7 +8,7 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
 | Tuiles, quatre arêtiers et une noue | 1 | 2 | 0 | 2 |
-| Ardoises, arêtier zinc et noue de 66 | 0 | 2 | 1 | 4 |
+| Ardoises, arêtier zinc et noue de 66 | 1 | 2 | 0 | 4 |
 
 ## Tuiles, quatre arêtiers et une noue
 
@@ -49,7 +49,7 @@ Devis de test :
 | 2 | Arêtier zinc dév. 33 | 10 ml |
 | 3 | Noue encaissée zinc | 4 ml |
 
-**À l'ouverture : 0 verte · 2 orange · 1 grise.**
+**À l'ouverture : 1 verte · 2 orange · 0 grise.**
 
 Questions du comptoir :
 - Tes m² d'ardoise comprennent déjà l'égout et les coupes ? (Oui / Non)
@@ -62,9 +62,6 @@ Questions du comptoir :
 | Ardoises naturelles 30×22 | — | Qualité à préciser |
 | Noue zinc | — | Façonnage à préciser |
 
-Lignes grises (le fournisseur chiffre) :
-- Arêtiers (Arêtier zinc dév. 33) · 10 ml — Pas encore calculé : le fournisseur proposera pour la mesure du devis.
-
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
@@ -72,10 +69,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | Ardoises naturelles Espagne 1er choix 30×22 | 7 007 pièces | 150 m² × 42,5 ardoises/m² (crochet 10 cm, pente 45°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
 | Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 12 boîtes de 500 (5 606 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
 | Crochets d'ardoise inox à pointe standard, longueur 10 cm | 3 boîtes de 700 (1 402 pièces) |  | chiffrable |
-| Feuilles zinc naturel 2 × 1 m, 0,65 mm | 2 pièces | pour 4 ml de noue, développé 66 cm | chiffrable |
-
-À préciser avec vous :
-- Arêtiers (Arêtier zinc dév. 33) · 10 ml
+| Feuilles zinc naturel 2 × 1 m, 0,65 mm | 4 pièces | pour 10 ml d'arêtier, développé 33 cm ; pour 4 ml de noue, développé 66 cm | chiffrable |
 
 ## Le tableau de Brest (couverture), inchangé
 

@@ -325,6 +325,8 @@ export interface ParamDef {
   luDansLesMots?: true;
   /** Demandée seulement quand l'un de ces emplacements est dans la liste (l'espacement des crochets : s'il y a des crochets). */
   siEmplacement?: string[];
+  /** Demandée seulement quand l'un de ces ouvrages est dans la liste (« Tes arêtiers : en ardoise ou en zinc ? » : s'il y a des arêtiers). */
+  siOuvrage?: string[];
   /** Le texte de la question selon la réponse à une autre donnée (« Bobine de 500 ou de 650 ? » si l'artisan façonne). */
   questionSelon?: { param: string; textes: Record<string, string> };
   /**
@@ -343,6 +345,11 @@ export interface ParamDef {
    * (tout à agrafe, aucun à pointe). Le couvreur choisit son matériel (faux couvreur G2-r14, 5 décembre 2026).
    */
   parRetrait?: { besoin: string; valeur: string; /** Ce que Mobiiz redit après le retrait. */ dire?: string; /** Pourquoi l'article était là, dit si l'artisan le demande. */ pourquoi?: string };
+  /**
+   * Un choix de l'artisan qui décide d'autres questions (« en ardoise ou en zinc ? » avant « bande de 25 ou de 33 ? ») : tant
+   * qu'il attend sa réponse, les questions de ces données sur les lignes de ses ouvrages (`siOuvrage`) ne se posent pas.
+   */
+  retient?: readonly string[];
   /** La valeur par défaut ne dit rien à l'artisan (0 m d'arêtier quand le devis n'en a pas) : jamais listée en hypothèse. */
   silentDefault?: true;
   /** Lue sur un autre ouvrage seulement si c'est un ouvrage principal (l'aspect du zinc de la couverture, pas d'une bande). */

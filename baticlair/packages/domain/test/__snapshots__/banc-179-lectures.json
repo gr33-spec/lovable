@@ -4054,7 +4054,9 @@
    }
   ],
   "questions": [
-   "param:aretier_matiere"
+   "param:aretier_matiere",
+   "param:developpe_aretier",
+   "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
  },
@@ -5540,18 +5542,18 @@
     "raison": "Qualité à préciser"
    },
    {
+    "designation": "Arêtier zinc dév. 33 330 mm",
+    "quantite": "10 ml",
+    "unite": "ml",
+    "etat": "ok",
+    "raison": null
+   },
+   {
     "designation": "Noue zinc",
     "quantite": null,
     "unite": null,
     "etat": "check",
     "raison": "Façonnage à préciser"
-   },
-   {
-    "designation": "Arêtiers (Arêtier zinc dév. 33)",
-    "quantite": null,
-    "unite": null,
-    "etat": "supplier",
-    "raison": null
    }
   ],
   "questions": [
@@ -5560,9 +5562,7 @@
    "param:faconnage@pieces-pliees",
    "param:qualite_ardoise"
   ],
-  "aChiffrer": [
-   "Arêtiers (Arêtier zinc dév. 33)"
-  ]
+  "aChiffrer": []
  },
  {
   "fichier": "roofing-f633024df30d.json",

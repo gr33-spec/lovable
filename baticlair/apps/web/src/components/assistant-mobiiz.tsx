@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Sparkles, Undo2, X } from "lucide-react";
+import { Mic, Plus, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   interpreter,
@@ -812,19 +812,20 @@ function FeuilleLigne({
 
 
 /**
- * L'entrée de l'assistant sur « Ton chantier » (avant l'envoi) : UNE ligne, pour que « Envoyer une partie » reste visible
- * sans descendre sur téléphone (§48.5).
+ * « MODIFIER AVEC MOBIIZ » (Greg, 5 décembre 2026 ; RÈGLE CHANGÉE : avant, une carte « Ouvrir l'assistant » en haut de la
+ * liste) : un bouton jaune, micro en tête, dans la barre d'envoi collée en bas de l'écran de la liste, au-dessus de « Aperçu » et
+ * « Demander les prix » (toujours visible ; posé en `fixed` par-dessus la liste, il cachait « Ajouter un article »).
+ * Il rouvre la conversation, avec le micro et le clavier.
  */
-export function CarteAssistant({ onOpen }: { onOpen: () => void }) {
+export function BoutonModifierAvecMobiiz({ onOpen }: { onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="pressable flex min-h-12 items-center gap-3 rounded-2xl bg-surface px-3 py-2 text-left shadow-card">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent" aria-hidden="true">
-        <Sparkles size={16} />
-      </span>
-      <span className="flex-1 text-[15px] font-semibold text-ink">
-        Ouvrir l&apos;assistant
-        <span className="font-normal text-muted max-sm:hidden"> · écris ou dicte, le PDF suit</span>
-      </span>
+    <button
+      type="button"
+      onClick={onOpen}
+      className="pressable flex min-h-12 items-center gap-2 rounded-full bg-accent px-5 text-[16px] font-extrabold text-on-accent shadow-[0_10px_28px_-8px_rgba(17,17,17,0.45)]"
+    >
+      <Mic size={18} aria-hidden="true" />
+      Modifier avec Mobiiz
     </button>
   );
 }

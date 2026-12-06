@@ -12,7 +12,7 @@ import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
-import { AssistantMobiiz, assistantDejaOuvert, CarteAssistant, marquerAssistantOuvert } from "@/components/assistant-mobiiz";
+import { AssistantMobiiz, assistantDejaOuvert, BoutonModifierAvecMobiiz, marquerAssistantOuvert } from "@/components/assistant-mobiiz";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -484,7 +484,6 @@ export function ProjectTakeoff({
     // Assistant Mobiiz (Greg, 31 octobre 2026) : avant l'envoi, une carte ouvre l'assistant (conversation + PDF).
     body = (
       <>
-      {editable && !sent && quantitatif ? <CarteAssistant onOpen={() => setAssistant(true)} /> : null}
       {(assistant || ouvertureAuto) && quantitatif ? (
         <AssistantMobiiz
           takeoff={takeoff}
@@ -510,6 +509,7 @@ export function ProjectTakeoff({
         onSend={() => void demanderLesPrix()}
         onPreview={preview}
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
+        actionFlottante={editable && !sent && quantitatif && !assistant && !ouvertureAuto ? <BoutonModifierAvecMobiiz onOpen={() => setAssistant(true)} /> : null}
         error={actionError}
         docked={false}
         sent={sent}

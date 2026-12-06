@@ -943,10 +943,12 @@ const TOIT_COMPLIQUE_PARAM: ParamDef = {
   neverAsk: true,
   silentDefault: true,
   textValues: [{ value: "1", keywords: ["toit complique", "toiture compliquee", "toit tres complique", "complique"] }],
+  // « croupe », « lucarne » ne rendent pas le toit compliqué d'office : le couvreur le dit (règles du fondateur : « on ne le déduit pas seul »).
   default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "toit simple" },
 };
 const OUVRAGES_AU_METRE_ARDOISE: ParamDef[] = [
-  longueurLue("longueur_aretier", "Longueur d'arêtier"),
+  // Des arêtiers dits sans leur longueur (« avec une demi-croupe ») : la longueur se demande, une fois (Greg, 5 décembre 2026).
+  { ...longueurLue("longueur_aretier", "Longueur d'arêtier"), question: "Tes arêtiers font combien de mètres, en tout ?", demandee: true, siOuvrage: ["aretier"] },
   longueurLue("longueur_noue", "Longueur de noue"),
   // La case « Faîtage en faîtières » cochée : sa longueur fait aussi le rang d'ardoises du faîtage.
   { ...longueurLue("longueur_faitage", "Longueur du faîtage"), default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "le devis n'en parle pas", whenGiven: { param: "longueur_faitiere", formula: "longueur_faitiere", note: "la longueur de ton faîtage" } } },
@@ -1018,18 +1020,66 @@ const FAITIERE_FC_PARAM: ParamDef = {
 /**
  * Arêtier d'un toit d'ardoises : fermé en ardoises biaises (Greg, 21 novembre : 26 ardoises au mètre, 0,66 m²) ou en bande
  * zinc (Greg, 22 novembre : « compté comme la noue, 0,50 m² par mètre »). Lu sur la ligne de l'arêtier (« biaises »,
- * « fermé ») ; sinon en zinc, la règle des toits d'ardoises (§3, §4). Jamais demandé.
+ * « fermé », « zinc »).
+ * RÈGLE CHANGÉE (Greg, 5 décembre 2026, « arêtiers de croupe ») : avant, jamais demandé (zinc par défaut, et la ligne partait
+ * « À préciser ») → « Tes arêtiers : en ardoise ou en zinc ? », seulement quand le devis ne le dit pas et qu'un arêtier est
+ * écrit (sans arêtier, la réponse ne change rien : la question n'existe pas).
  */
 const ARETIER_FERME_PARAM: ParamDef = {
   key: "aretier_ferme",
-  label: "Arêtier fermé en ardoises",
+  label: "Arêtier",
   unit: "u",
   kind: "site_data",
-  question: "L'arêtier est-il fermé en ardoises ?",
+  question: "Tes arêtiers : en ardoise ou en zinc ?",
+  // Le couvreur choisit (demandée seulement s'il y a des arêtiers).
   neverAsk: true,
+  demandee: true,
+  siOuvrage: ["aretier"],
+  retient: ["developpe_aretier", "faconnage"],
   silentDefault: true,
-  textValues: [{ value: "1", keywords: ["biaise", "biaises", "ferme", "aretier ferme"] }],
-  default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "arêtier en bande zinc" },
+  // Sans réponse : la bande zinc, l'arêtier le plus courant sur l'ardoise (§3, §4 : « presque toujours en zinc ») ; un devis
+  // qui écrit « Arêtier zinc » n'a donc jamais rien à redire.
+  default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "arêtier en bande zinc, le plus courant, en attendant ta réponse" },
+  choices: [
+    { label: "En ardoise", value: "1" },
+    { label: "En zinc", value: "0" },
+  ],
+  textValues: [
+    // Les mots de l'ARÊTIER seulement : « couverture en ardoises » ne dit rien de l'arêtier.
+    { value: "1", keywords: ["biaise", "biaises", "aretier ferme", "aretiers fermes", "ardoises biaises", "aretier en ardoise", "aretiers en ardoise", "aretier en ardoises", "aretiers en ardoises"] },
+    // Le zinc de l'ARÊTIER seulement : « gouttière zinc » ne dit rien de l'arêtier (Greg, 5 décembre 2026).
+    { value: "0", keywords: ["aretier zinc", "aretiers zinc", "aretier en zinc", "aretiers en zinc", "aretiers de croupe zinc", "aretiers de croupe en zinc", "aretier bande zinc", "aretiere zinc"] },
+  ],
+  display: { "1": "en ardoise", "0": "en zinc" },
+};
+/**
+ * Arêtier fermé en ardoises : à 2 ou 3 biaises (Greg, 5 décembre 2026). Le guide du ministère de la Culture (« Ouvrages de
+ * couverture : ardoises ») choisit selon l'angle : 4 biaises de 35 à 45°, 3 de 45 à 60°, 2 de 60 à 68° ; demandé, jamais
+ * deviné.
+ */
+const BIAISES_ARETIER_PARAM: ParamDef = {
+  key: "biaises_aretier",
+  label: "Biaises de l'arêtier",
+  unit: "u",
+  kind: "site_data",
+  question: "Arêtier à 2 ou 3 biaises ?",
+  neverAsk: true,
+  demandee: true,
+  siOuvrage: ["aretier"],
+  askOnlyAfter: { param: "aretier_ferme", value: "1" },
+  silentDefault: true,
+  default: { value: "3", source: F, verification: FOUNDER_DOC, version: 1, note: "3 biaises (règle du fondateur), en attendant ta réponse" },
+  hint: "Repère : 3 biaises de 45 à 60°, 2 biaises de 60 à 68° (guide du ministère de la Culture).",
+  choices: [
+    { label: "3 biaises", value: "3" },
+    { label: "2 biaises", value: "2" },
+  ],
+  textValues: [
+    { value: "2", keywords: ["2 biaises", "deux biaises"] },
+    { value: "3", keywords: ["3 biaises", "trois biaises"] },
+  ],
+  // 2 biaises : aucun ratio au mètre publié (recherche du 5 décembre 2026) ; 2/3 de l'arêtier à 3 biaises (2 biaises par rang au lieu de 3), à vérifier par un couvreur.
+  display: { "2": "à 2 biaises (2/3 des ardoises d'un 3 biaises, à vérifier)", "3": "à 3 biaises" },
 };
 /**
  * CROCHETS D'ARDOISE : À AGRAFE OU À POINTE (Greg, 22 novembre 2026 : « quand le devis ne le dit pas, pose Agrafe ou
@@ -3126,6 +3176,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         DIAMETRE_CROCHET_PARAM,
         ...OUVRAGES_AU_METRE_ARDOISE,
         ARETIER_FERME_PARAM,
+        BIAISES_ARETIER_PARAM,
         TYPE_CROCHET_PARAM,
         TOIT_COMPLIQUE_PARAM,
         // Les rives (clous d'ardoise) : lues au devis ; demandées seulement si la case des clous est cochée.
@@ -3194,7 +3245,10 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         clous_bord_ardoise: condition("2", "u", RECH_FIXATIONS, FIXATIONS_VERIFIE, "2 clous par ardoise au doublis, au 1er rang d'égout, aux rives et au dernier rang du faîtage (NF DTU 40.11 P1-1 2020 §5.1.3, ministère de la Culture, CAPEB)."),
         rangs_egout_cloues: condition("2", "u", RECH_FIXATIONS, FIXATIONS_VERIFIE, "Doublis et 1er rang d'égout cloués (NF DTU 40.11 P1-1 2020 §5.1.3)."),
         aretier_zinc_m2_par_ml: condition("0.50", "m2/m", F, FOUNDER_DOC, "Arêtier en bande zinc : 0,50 m² d'ardoise par mètre, comme la noue (Greg, 22 novembre 2026 ; deux tranchis biais, manuel du CAP couvreur)."),
-        aretier_m2_par_ml: condition("0.66", "m2/m", F, FOUNDER_DOC, "Arêtier : 0,66 m² d'ardoise par mètre (manuel du CAP couvreur ; Greg, 21 novembre 2026)."),
+        aretier_m2_par_ml: condition("0.66", "m2/m", F, FOUNDER_DOC, "Arêtier à 3 biaises : 0,66 m² d'ardoise par mètre, soit 26 ardoises 32×22 au mètre (manuel du CAP couvreur ; Greg, 21 novembre et 5 décembre 2026)."),
+        // Greg, 5 décembre 2026 : « cherche la valeur sourcée pour 2 biaises ». Aucune source publiée ne donne un ratio au mètre
+        // (recherche du 5 décembre : guide du ministère de la Culture, toiture.pro, calepins BTS) : 2 biaises au lieu de 3 par
+        // rang, soit les deux tiers de 0,66. À CONFIRMER (la ligne reste « Quantité à confirmer » jusqu'au « C'est bon »).
         noue_m2_par_ml: condition("0.50", "m2/m", F, FOUNDER_DOC, "Noue : 0,50 m² d'ardoise par mètre (manuel du CAP couvreur ; Greg, 21 novembre 2026)."),
         pas_crochet: condition("10", "mm", "cupa-pureau-ardoises-m2", FOUNDER_DOC, "Crochets vendus de centimètre en centimètre (R 100 → 11 cm, R 90 → 10)."),
       },
@@ -3247,14 +3301,17 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "ardoises",
           slot: "ardoise",
           // Table Cupa (§34) : elle fait foi ; la formule Cupa ne calcule que hors table.
-          formula: "(surface + si(aretier_ferme > 0, regle.aretier_m2_par_ml, regle.aretier_zinc_m2_par_ml) * longueur_aretier + regle.noue_m2_par_ml * longueur_noue) * points.ardoises_m2 + (longueur_faitage + si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, si(egout_compris < 2, regle.sans_gouttiere, egout_a_ajouter))) / ardoise.largeur",
+          formula: "(surface + si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier + regle.noue_m2_par_ml * longueur_noue) * points.ardoises_m2 + (longueur_faitage + si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, si(egout_compris < 2, regle.sans_gouttiere, egout_a_ajouter))) / ardoise.largeur",
           unit: "u",
           core: true,
           exclusions: "Surface, plus les ouvrages au mètre écrits au devis (arêtier, noue, un rang au faîtage et à l'égout), puis la perte. Hors rives.",
+          // Greg, 5 décembre 2026 (point 1) : la part des arêtiers se dit sous l'article, « dont 260 ardoises pour 10 m
+          // d'arêtiers » (le poste « aretiers » ci-dessous, arrondi au-dessus) ; sans arêtier, rien.
+          hypothese: "dont {= arrondi_sup(si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2)} ardoises pour {longueur_aretier|m} d'arêtiers",
           // Le détail sous la flèche (Greg, 22 novembre 2026) : les mêmes termes que la formule, un par ligne.
           postes: [
             { id: "surface", libelle: "Surface {surface|m2} × {points.ardoises_m2|u/m2#} au m²", formule: "surface * points.ardoises_m2", cle: "surface" },
-            { id: "aretiers", libelle: "Arêtiers {longueur_aretier|ml}", formule: "si(aretier_ferme > 0, regle.aretier_m2_par_ml, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2", cle: "longueur_aretier" },
+            { id: "aretiers", libelle: "Arêtiers {longueur_aretier|ml}", formule: "si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2", cle: "longueur_aretier" },
             { id: "noues", libelle: "Noues {longueur_noue|ml}", formule: "regle.noue_m2_par_ml * longueur_noue * points.ardoises_m2", cle: "longueur_noue" },
             { id: "faitage", libelle: "Faîtage {longueur_faitage|ml}, 1 rang", formule: "longueur_faitage / ardoise.largeur", cle: "longueur_faitage" },
             { id: "egout-gouttiere", libelle: "Égout {longueur_gouttiere|ml} (la gouttière), 1 rang", formule: "si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, regle.sans_gouttiere) / ardoise.largeur", cle: "longueur_gouttiere" },
@@ -3760,7 +3817,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "closoir", family: "hip_closure", label: "Closoir d'arêtier", usual: { text: "Closoir ventilé d'arêtier, 23 cm, rouleau de 5 m (§5).", source: F, productId: "closoir-aretier-5m" } },
         { key: "crochet", family: "hip_fixing", label: "Crochets d'arêtier", keywords: ["crochet"], usual: { text: "Pose à sec : un crochet par arêtier (§5).", source: F, productId: "crochet-aretier-standard" } },
         { key: "about", family: "hip_end", label: "Abouts d'arêtier", usual: { text: "Un about par arêtier (§5).", source: F, productId: "about-aretier-standard" } },
-        { key: "bande", family: "hip_strip", label: "Arêtier zinc (bande)", keywords: ["en bande", "bande d'aretier", "bande aretier", "aretier zinc"], usual: { text: "Bande zinc en longueurs de 2 m (développé 25 à 33 cm, fiche couverture).", source: F, productId: "bande-aretier-zinc-standard" } },
+        // Greg, 5 décembre 2026 : « Arêtiers 13 m » sur un toit d'ardoises, répondu « en zinc », est une bande de zinc : la bande
+        // est une forme d'achat de l'arêtier écrit (avant : rien de calculé, la ligne partait « À préciser »).
+        { key: "bande", family: "hip_strip", label: "Arêtier zinc (bande)", formOf: "aretiere", keywords: ["en bande", "bande d'aretier", "bande aretier", "aretier zinc"], usual: { text: "Bande zinc en longueurs de 2 m (développé 25 à 33 cm, fiche couverture).", source: F, productId: "bande-aretier-zinc-standard" } },
         { key: "patte", family: "zinc_clip", label: "Pattes de fixation de l'arêtier zinc", keywords: ["patte"], usual: { text: "Trois pattes par mètre (§3).", source: F, productId: "patte-zinc-standard" } },
         { key: "feuille", family: "zinc_sheet", label: "Feuilles zinc 2 × 1 m", usual: { text: "Feuilles de zinc naturel 2 × 1 m, façonnées sur place (§48.6).", source: F, productId: "feuille-zinc-2x1" }, formOf: "bande" },
       ],
@@ -3817,7 +3876,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "feuilles-aretier-zinc",
           slot: "feuille",
-          when: "si(aretier_matiere < 2, 9, faconnage) < 2",
+          when: "si(aretier_matiere < 2, 9, si(aretier_ferme > 0, 9, faconnage)) < 2",
           formula: partDeFeuille("longueur_aretier", "developpe_aretier", "feuilles_aretier"),
           partage: true,
           postes: postesDeFeuille("longueur_aretier", "developpe_aretier", "feuilles_aretier", "Arêtier"),
@@ -3835,7 +3894,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "bande-aretier-zinc",
           slot: "bande",
-          when: "si(aretier_matiere < 2, 0, faconnage) >= 2",
+          when: "si(aretier_matiere < 2, 0, si(aretier_ferme > 0, 0, faconnage)) >= 2",
           formula: "longueur_aretier",
           unit: "ml",
           core: true,
@@ -5637,7 +5696,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       ],
       slots: [
         { key: "tube", family: "downpipe", label: "Tubes de descente", usual: { text: "Le diamètre et la matière suivent le devis.", source: F, productId: "tube-descente-standard" }, piecesFrom: { count: "nb_descentes", length: "hauteur_descente", piece: { one: "tube", many: "tubes" } }, suggested: { label: "Tuyaux de descente", avecOuvrage: ["gouttiere", "gouttiere-pvc-alu"] } },
-        { key: "coude", family: "downpipe_elbow", label: "Coudes", charsFrom: "tube", usual: { text: "Coudes du même système que la descente.", source: F, productId: "coude-descente-standard" } },
+        { key: "coude", family: "downpipe_elbow", label: "Coudes", charsFrom: "tube", usual: { text: "Coudes du même système que la descente.", source: F, productId: "coude-descente-standard" }, suggested: { label: "Coudes de descente" } },
         // §49.6 : « fixation … des tuyaux de descente » sur la ligne de pose cite les colliers sans les chiffrer.
         { key: "collier", family: "downpipe_clamp", label: "Colliers", citedBy: ["fixation", "fixations"], usual: { text: "Un collier tous les 2 m, plus un.", source: FR_REPLY_DESCENTES, productId: "collier-descente-standard" }, suggested: { label: "Colliers de descente", avecOuvrage: ["gouttiere", "gouttiere-pvc-alu"] } },
         { key: "dauphin", family: "downpipe_shoe", label: "Dauphins", usual: { text: "Un dauphin par descente, 1 m (§15).", source: F, productId: "dauphin-standard" }, suggested: { label: "Dauphins (pied de descente)", vaut: { dauphin: "1" } } },

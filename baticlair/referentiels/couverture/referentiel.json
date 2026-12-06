@@ -8273,7 +8273,7 @@
           "label": "Longueur d'arêtier",
           "unit": "m",
           "kind": "site_data",
-          "question": "Longueur d'arêtier ?",
+          "question": "Tes arêtiers font combien de mètres, en tout ?",
           "neverAsk": true,
           "silentDefault": true,
           "default": {
@@ -8287,7 +8287,11 @@
             },
             "version": 1,
             "note": "le devis n'en parle pas"
-          }
+          },
+          "demandee": true,
+          "siOuvrage": [
+            "aretier"
+          ]
         },
         {
           "key": "longueur_noue",
@@ -8405,23 +8409,20 @@
         },
         {
           "key": "aretier_ferme",
-          "label": "Arêtier fermé en ardoises",
+          "label": "Arêtier",
           "unit": "u",
           "kind": "site_data",
-          "question": "L'arêtier est-il fermé en ardoises ?",
+          "question": "Tes arêtiers : en ardoise ou en zinc ?",
           "neverAsk": true,
-          "silentDefault": true,
-          "textValues": [
-            {
-              "value": "1",
-              "keywords": [
-                "biaise",
-                "biaises",
-                "ferme",
-                "aretier ferme"
-              ]
-            }
+          "demandee": true,
+          "siOuvrage": [
+            "aretier"
           ],
+          "retient": [
+            "developpe_aretier",
+            "faconnage"
+          ],
+          "silentDefault": true,
           "default": {
             "value": "0",
             "source": "fondateur-referentiel-2026-10-03",
@@ -8432,7 +8433,110 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "arêtier en bande zinc"
+            "note": "arêtier en bande zinc, le plus courant, en attendant ta réponse"
+          },
+          "choices": [
+            {
+              "label": "En ardoise",
+              "value": "1"
+            },
+            {
+              "label": "En zinc",
+              "value": "0"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "biaise",
+                "biaises",
+                "aretier ferme",
+                "aretiers fermes",
+                "ardoises biaises",
+                "aretier en ardoise",
+                "aretiers en ardoise",
+                "aretier en ardoises",
+                "aretiers en ardoises"
+              ]
+            },
+            {
+              "value": "0",
+              "keywords": [
+                "aretier zinc",
+                "aretiers zinc",
+                "aretier en zinc",
+                "aretiers en zinc",
+                "aretiers de croupe zinc",
+                "aretiers de croupe en zinc",
+                "aretier bande zinc",
+                "aretiere zinc"
+              ]
+            }
+          ],
+          "display": {
+            "0": "en zinc",
+            "1": "en ardoise"
+          }
+        },
+        {
+          "key": "biaises_aretier",
+          "label": "Biaises de l'arêtier",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Arêtier à 2 ou 3 biaises ?",
+          "neverAsk": true,
+          "demandee": true,
+          "siOuvrage": [
+            "aretier"
+          ],
+          "askOnlyAfter": {
+            "param": "aretier_ferme",
+            "value": "1"
+          },
+          "silentDefault": true,
+          "default": {
+            "value": "3",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "3 biaises (règle du fondateur), en attendant ta réponse"
+          },
+          "hint": "Repère : 3 biaises de 45 à 60°, 2 biaises de 60 à 68° (guide du ministère de la Culture).",
+          "choices": [
+            {
+              "label": "3 biaises",
+              "value": "3"
+            },
+            {
+              "label": "2 biaises",
+              "value": "2"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "2",
+              "keywords": [
+                "2 biaises",
+                "deux biaises"
+              ]
+            },
+            {
+              "value": "3",
+              "keywords": [
+                "3 biaises",
+                "trois biaises"
+              ]
+            }
+          ],
+          "display": {
+            "2": "à 2 biaises (2/3 des ardoises d'un 3 biaises, à vérifier)",
+            "3": "à 3 biaises"
           }
         },
         {
@@ -8990,7 +9094,7 @@
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
           "version": 1,
-          "note": "Arêtier : 0,66 m² d'ardoise par mètre (manuel du CAP couvreur ; Greg, 21 novembre 2026)."
+          "note": "Arêtier à 3 biaises : 0,66 m² d'ardoise par mètre, soit 26 ardoises 32×22 au mètre (manuel du CAP couvreur ; Greg, 21 novembre et 5 décembre 2026)."
         },
         "noue_m2_par_ml": {
           "kind": "installation_condition",
@@ -10626,10 +10730,11 @@
         {
           "id": "ardoises",
           "slot": "ardoise",
-          "formula": "(surface + si(aretier_ferme > 0, regle.aretier_m2_par_ml, regle.aretier_zinc_m2_par_ml) * longueur_aretier + regle.noue_m2_par_ml * longueur_noue) * points.ardoises_m2 + (longueur_faitage + si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, si(egout_compris < 2, regle.sans_gouttiere, egout_a_ajouter))) / ardoise.largeur",
+          "formula": "(surface + si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier + regle.noue_m2_par_ml * longueur_noue) * points.ardoises_m2 + (longueur_faitage + si(longueur_gouttiere > regle.sans_gouttiere, longueur_gouttiere, si(egout_compris < 2, regle.sans_gouttiere, egout_a_ajouter))) / ardoise.largeur",
           "unit": "u",
           "core": true,
           "exclusions": "Surface, plus les ouvrages au mètre écrits au devis (arêtier, noue, un rang au faîtage et à l'égout), puis la perte. Hors rives.",
+          "hypothese": "dont {= arrondi_sup(si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2)} ardoises pour {longueur_aretier|m} d'arêtiers",
           "postes": [
             {
               "id": "surface",
@@ -10640,7 +10745,7 @@
             {
               "id": "aretiers",
               "libelle": "Arêtiers {longueur_aretier|ml}",
-              "formule": "si(aretier_ferme > 0, regle.aretier_m2_par_ml, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2",
+              "formule": "si(aretier_ferme > 0, regle.aretier_m2_par_ml * si(biaises_aretier < 3, 2, 3) / 3, regle.aretier_zinc_m2_par_ml) * longueur_aretier * points.ardoises_m2",
               "cle": "longueur_aretier"
             },
             {
@@ -13422,23 +13527,20 @@
         },
         {
           "key": "aretier_ferme",
-          "label": "Arêtier fermé en ardoises",
+          "label": "Arêtier",
           "unit": "u",
           "kind": "site_data",
-          "question": "L'arêtier est-il fermé en ardoises ?",
+          "question": "Tes arêtiers : en ardoise ou en zinc ?",
           "neverAsk": true,
-          "silentDefault": true,
-          "textValues": [
-            {
-              "value": "1",
-              "keywords": [
-                "biaise",
-                "biaises",
-                "ferme",
-                "aretier ferme"
-              ]
-            }
+          "demandee": true,
+          "siOuvrage": [
+            "aretier"
           ],
+          "retient": [
+            "developpe_aretier",
+            "faconnage"
+          ],
+          "silentDefault": true,
           "default": {
             "value": "0",
             "source": "fondateur-referentiel-2026-10-03",
@@ -13449,7 +13551,50 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "arêtier en bande zinc"
+            "note": "arêtier en bande zinc, le plus courant, en attendant ta réponse"
+          },
+          "choices": [
+            {
+              "label": "En ardoise",
+              "value": "1"
+            },
+            {
+              "label": "En zinc",
+              "value": "0"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "biaise",
+                "biaises",
+                "aretier ferme",
+                "aretiers fermes",
+                "ardoises biaises",
+                "aretier en ardoise",
+                "aretiers en ardoise",
+                "aretier en ardoises",
+                "aretiers en ardoises"
+              ]
+            },
+            {
+              "value": "0",
+              "keywords": [
+                "aretier zinc",
+                "aretiers zinc",
+                "aretier en zinc",
+                "aretiers en zinc",
+                "aretiers de croupe zinc",
+                "aretiers de croupe en zinc",
+                "aretier bande zinc",
+                "aretiere zinc"
+              ]
+            }
+          ],
+          "display": {
+            "0": "en zinc",
+            "1": "en ardoise"
           }
         },
         {
@@ -13819,6 +13964,7 @@
           "key": "bande",
           "family": "hip_strip",
           "label": "Arêtier zinc (bande)",
+          "formOf": "aretiere",
           "keywords": [
             "en bande",
             "bande d'aretier",
@@ -14159,7 +14305,7 @@
         {
           "id": "feuilles-aretier-zinc",
           "slot": "feuille",
-          "when": "si(aretier_matiere < 2, 9, faconnage) < 2",
+          "when": "si(aretier_matiere < 2, 9, si(aretier_ferme > 0, 9, faconnage)) < 2",
           "formula": "si(developpe_aretier / regle.largeur_feuille > 1, feuilles_aretier, si(developpe_aretier / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_aretier / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe_aretier)), feuilles_aretier))",
           "partage": true,
           "postes": [
@@ -14197,7 +14343,7 @@
         {
           "id": "bande-aretier-zinc",
           "slot": "bande",
-          "when": "si(aretier_matiere < 2, 0, faconnage) >= 2",
+          "when": "si(aretier_matiere < 2, 0, si(aretier_ferme > 0, 0, faconnage)) >= 2",
           "formula": "longueur_aretier",
           "unit": "ml",
           "core": true,
@@ -23805,6 +23951,9 @@
             "text": "Coudes du même système que la descente.",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "coude-descente-standard"
+          },
+          "suggested": {
+            "label": "Coudes de descente"
           }
         },
         {

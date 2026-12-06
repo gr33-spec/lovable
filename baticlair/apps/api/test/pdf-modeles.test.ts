@@ -43,9 +43,9 @@ describe("le PDF « Demande de prix — Matériaux » en trois modèles", () => 
       expect(t, modele).toContain("Ardoise naturelle 32×22");
       expect(t, modele).toContain("1 200");
       expect(t, modele).toContain("pièces");
-      // Règle changée (Greg, 17 novembre 2026) : une ligne sans quantité n'est plus dans le tableau avec « à préciser » ;
-      // elle est dans le bloc « À préciser », qui n'existe que s'il n'est pas vide.
-      expect(t.join(" "), modele).toMatch(/À préciser.*Crochet ardoise inox/);
+      // RÈGLE CHANGÉE (Greg, 5 décembre 2026) : une ligne sans quantité ne part jamais chez le négoce (avant : bloc
+      // « À préciser ») ; elle reste dans l'app, « À valider avant l'envoi ».
+      expect(t.join(" "), modele).not.toMatch(/À préciser|Crochet ardoise inox/);
       expect(t.join(" "), modele).not.toMatch(/proposition commerciale/);
       expect(t, modele).toContain("Unité");
     }

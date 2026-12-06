@@ -62,7 +62,7 @@ function rangerLesQuestions(lignes: LigneCarte[], questions: { texte: string; ch
   });
   return { lignes: avec, generales: questions.filter((q) => q.ligne === null || q.ligne === undefined || q.ligne >= lignes.length) };
 }
-type SansId = { de: "etapes"; etapes: EtapeIa[]; fini: boolean } | { de: "mobiiz"; texte: string; reconnecter?: boolean; choix?: string[]; lien?: { href: string; texte: string }; fil?: boolean } | { de: "moi"; texte: string; apercu?: string } | { de: "compris"; texte: string; lignes: LigneCarte[]; propose?: boolean; titre?: string; etat: "ouvert" | "ajoute" | "corrige"; comprises?: (ArticleCompris | null)[] };
+type SansId = { de: "etapes"; etapes: EtapeIa[]; fini: boolean } | { de: "mobiiz"; texte: string; reconnecter?: boolean; choix?: string[]; lien?: { href: string; texte: string }; fil?: boolean; attente?: boolean; reessayer?: () => void } | { de: "moi"; texte: string; apercu?: string } | { de: "compris"; texte: string; lignes: LigneCarte[]; propose?: boolean; titre?: string; etat: "ouvert" | "ajoute" | "corrige"; comprises?: (ArticleCompris | null)[] };
 type Element = SansId & { id: number };
 
 const EXEMPLE = "Ex. : 1 000 ardoises 32×22 Espagne 1er choix et 950 crochets inox 100 mm";
@@ -178,6 +178,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
    * le serveur revalide (aucune quantité, aucun article non dit). Éteint, plafond atteint ou sans réseau : le code lit la
    * phrase ici, comme avant.
    */
+  const texteDejaDit = useRef(new Set<string>());
   const conversation = useRef<{ echanges: { de: "artisan" | "assistant" | "photo"; texte: string }[]; carte: number | null }>({ echanges: [], carte: null });
 
   /**
@@ -191,14 +192,27 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
     if (!propre?.versLeMoteur) return false;
     setOccupe(true);
+    // PAS DE TEMPS MORT (Greg, 5 décembre 2026) : ce qui est dit s'affiche aussitôt en bulle, puis ce que fait Mobiiz
+    // (« Je lis ton chantier… », « Je calcule ta liste… ») ; passé 5 s, « J'analyse ton chantier, encore un instant… » ;
+    // en cas d'échec, la raison et « Réessayer ». Le serveur lit puis calcule dans le même appel.
+    if (!dejaAuPropre || !texteDejaDit.current.has(propre.texte)) {
+      texteDejaDit.current.add(propre.texte);
+      ajouterElement({ de: "moi", texte: propre.texte });
+    }
+    const id = ajouterElement({ de: "mobiiz", texte: "Je lis ton chantier…", attente: true });
+    const changer = (texte: string) => setElements((xs) => xs.map((x) => (x.id === id && x.de === "mobiiz" ? { ...x, texte } : x)));
+    const minuteurs = [setTimeout(() => changer("Je calcule ta liste…"), 1500), setTimeout(() => changer("J'analyse ton chantier, encore un instant…"), 5000)];
     try {
       const q = await api<Quantitatif>("/v1/quantitatifs?ecran=1", { method: "POST", body: { dictee: propre.texte }, idempotencyKey: newActionKey() });
+      changer("C'est prêt, j'ouvre ta liste.");
       router.push(versListe(q.projetId));
       return true;
     } catch (e) {
-      dire(`Rien n'est créé : ${messageErreur(e)}`);
+      setElements((xs) => xs.flatMap((x) => (x.id === id ? [] : [x])));
+      ajouterElement({ de: "mobiiz", texte: `Rien n'est créé : ${messageErreur(e)}`, reessayer: () => void versLeMoteur(propre.texte, true) });
       return true;
     } finally {
+      minuteurs.forEach(clearTimeout);
       setOccupe(false);
     }
   }
@@ -470,7 +484,12 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
               <EtapesIa key={e.id} etapes={e.etapes} fini={e.fini} />
             ) : e.de === "mobiiz" ? (
               <Bulle key={e.id} de="mobiiz">
-                <TexteMobiiz>{e.fil ? <AuFil texte={e.texte} surAvance={enBas} /> : e.texte}</TexteMobiiz>
+                <TexteMobiiz>{e.fil ? <AuFil texte={e.texte} surAvance={enBas} /> : e.attente ? <span role="status" className="animate-pulse">{e.texte}</span> : e.texte}</TexteMobiiz>
+                {e.reessayer ? (
+                  <button type="button" disabled={occupe} onClick={e.reessayer} className="pressable mt-2 inline-flex min-h-11 items-center rounded-full bg-[#FED206] px-4 font-semibold text-[#111111] disabled:opacity-50">
+                    Réessayer
+                  </button>
+                ) : null}
                 {e.choix?.length ? (
                   <div role="group" aria-label={`Réponses à : ${e.texte}`} className="mt-2 flex flex-wrap gap-2">
                     {e.choix.map((c) => (
@@ -594,18 +613,23 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire }: { occupe: boolean; onEnvoyer: 
   const [doutes, setDoutes] = useState<{ mot: string; question: string; choix: string[] }[]>([]);
   const [auMoteur, setAuMoteur] = useState(false);
   const caseTexte = useRef<HTMLTextAreaElement>(null);
+  // « Je transcris… » s'affiche dès l'arrêt (aucun temps mort, Greg, 5 décembre 2026), puis la bulle remise au propre ;
+  // sans réponse du serveur, la bulle garde ce que la dictée a entendu.
+  const [transcrit, setTranscrit] = useState(false);
   const remettreAuPropre = useCallback((brut: string) => {
     setTexte(brut);
     setDoutes([]);
     setAuMoteur(false);
     if (!brut) return;
+    setTranscrit(true);
     void api<{ texte: string; doutes: { mot: string; question: string; choix: string[] }[]; versLeMoteur: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
       .then((r) => {
         setTexte(r.texte);
         setDoutes(r.doutes);
         setAuMoteur(r.versLeMoteur);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setTranscrit(false));
   }, []);
   const choisir = (mot: string, choix: string) => {
     setTexte((t) => t.replace(new RegExp(`(^|[^\\p{L}])${mot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u"), `$1${choix}`));
@@ -658,7 +682,11 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire }: { occupe: boolean; onEnvoyer: 
         />
       ) : etape === "relire" ? (
         <section aria-label="Ce que tu as dit" className="flex flex-col gap-2 rounded-[28px] p-3" style={{ backgroundColor: "var(--chat-carte)" }}>
-          {texte ? (
+          {transcrit ? (
+            <p role="status" className="animate-pulse px-1 py-3 text-[16px] font-semibold text-[#111111]">
+              Je transcris…
+            </p>
+          ) : texte ? (
             <>
               <label className="px-1 text-[14px] font-semibold text-[#111111]/70" htmlFor="ce-que-tu-as-dit">
                 Relis et corrige si besoin :

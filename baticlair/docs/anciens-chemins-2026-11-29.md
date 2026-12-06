@@ -168,6 +168,22 @@ liste ne bouge pas ». Avant, le modèle de gouttière n'avait que le zinc → �
 | Flèches « avant → après » dans « Dans ta liste » | `cerveau.ts` (`auLieuDe`) | domaine `faux-couvreur-g2-r8` (« G1-r23 ») |
 | Gouttière seulement zinc dans la question du modèle | fiche couverture (`modele_gouttiere`) | domaine `gouttiere-pvc-autre`, API `quantitatif-a-la-voix` |
 
+## 5 décembre 2026 (soir) : quantitatif, envoi propre
+
+Règles changées : avant, un point non réglé partait dans le PDF (« 2. À préciser ») → il reste dans l'app (« À valider avant
+l'envoi »). Avant, la carte « Ouvrir l'assistant » en haut de la liste → le bouton « Modifier avec Mobiiz » dans la barre d'envoi (jamais en position fixe). Avant, le suivi disait « lignes à régler » → « points à valider ». Avant,
+l'aperçu montrait le mail d'abord → le PDF en grand, l'e-mail replié dessous. Avant, une croupe ou une lucarne pouvait passer
+le toit en « compliqué » → jamais seul.
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Section « 2. À préciser » du PDF et de l'e-mail au négoce | `supplier-packet.ts` (`packetDocument`) | API `demande-de-devis-45`, `pdf-modeles` (aucun bloc « À préciser ») |
+| Carte « Ouvrir l'assistant » en haut de la liste | `project-takeoff.tsx`, `assistant-mobiiz.tsx` | e2e `assistant-mobiiz.spec.ts` (bouton « Modifier avec Mobiiz » flottant, plus de carte) |
+| Le mail affiché en premier dans l'Aperçu | `send-preview.tsx` | e2e `parcours-artisan.spec.ts` (« Objet : » absent avant « Voir l'e-mail envoyé ») |
+| « Liste du 5 décembre » pour un chantier dont la commune est dite | `quantitatifs.service.ts` (`view`) | API `commune-dite-dans-l-envoi` |
+| Quantités et dimensions dans la description du PDF | `supplier-packet.ts` (`descriptionCompacte`) | API `commune-dite-dans-l-envoi`, `demande-de-devis-45` (test 6) |
+| Croupe, lucarne → « toit compliqué » | fiche couverture (`toit_complique`) | domaine `vocabulaire-couvreur` (lucarne jacobine), banc C05/C11 inchangés |
+
 ## Règle permanente (COORDINATION.md)
 
 À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,

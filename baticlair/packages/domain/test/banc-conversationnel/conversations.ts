@@ -364,4 +364,87 @@ export const CONVERSATIONS: Conversation[] = [
     ],
   },
 
+  // LE VOCABULAIRE DU COUVREUR (Greg, 5 décembre 2026) : cinq dictées, chaque doute réglé d'un bouton avant d'entrer ici
+  // (« 13 m, c'est par arêtier ou pour les deux ? », « à joint debout ou à tasseaux ? » : test vocabulaire-couvreur).
+  {
+    id: "C24",
+    titre: "Croupe : 2 croupes, 4 arêtiers de 13 m, en ardoise (premier bouton)",
+    entree: { voix: "toiture ardoise 32x22 de 120 m² avec 2 croupes et arêtiers 13 m en tout" },
+    tours: [],
+    direct: { entree: { voix: "toiture ardoise 32x22 de 120 m² avec 2 croupes et arêtiers 13 m en tout" } },
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 5 154 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 9 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 2 boîtes de 700",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 2 pièces",
+    ],
+  },
+  {
+    id: "C25",
+    titre: "Demi-croupe : « Tes arêtiers font combien de mètres, en tout ? », 6 m",
+    entree: { voix: "80 m² d'ardoise 32x22 avec une demi-croupe" },
+    reponses: [[/longueur_aretier/, { value: "6", unit: "m" }]],
+    tours: [],
+    direct: { entree: { voix: "80 m² d'ardoise 32x22 avec une demi-croupe" } },
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 3 382 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 6 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 700",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
+    ],
+  },
+  {
+    id: "C26",
+    titre: "Noue : « deux noues de 6 m » font 12 m",
+    entree: { voix: "60 m² d'ardoise 32x22 avec deux noues de 6 m" },
+    tours: [],
+    direct: { entree: { voix: "60 m² d'ardoise 32x22 avec 12 m de noue" } },
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 689 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 5 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 700",
+      "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 3 pièces",
+    ],
+  },
+  {
+    id: "C27",
+    titre: "Brisis en ardoise et terrasson en zinc à joint debout",
+    entree: { voix: "brisis en ardoise 30x20 de 40 m² et terrasson zinc joint debout de 30 m²" },
+    reponses: [[/rampant/, { value: "4", unit: "m" }]],
+    tours: [],
+    direct: { entree: { voix: "brisis en ardoise 30x20 de 40 m² et terrasson zinc joint debout de 30 m²" } },
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 30×20 = 1 958 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 700",
+      "Bobine zinc naturel 0,65 mm, largeur 500 mm = 75 ml",
+      "Pattes coulissantes joint debout = 156 pièces",
+      "Pattes fixes joint debout = 87 pièces",
+    ],
+  },
+  {
+    id: "C28",
+    titre: "Lucarne jacobine : ni ligne « À préciser », ni toit compliqué deviné",
+    entree: { voix: "50 m² d'ardoise 32x22 et une lucarne jacobine" },
+    tours: [],
+    direct: { entree: { voix: "50 m² d'ardoise 32x22 et une lucarne jacobine" } },
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 037 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 700",
+    ],
+  },
+  {
+    id: "C29",
+    titre: "« à Paimpol » dans la dictée, puis une correction écrite : la commune ne revient jamais",
+    entree: { voix: "50 m² d'ardoise 32x22 à Paimpol" },
+    tours: [{ dit: "en fait c'est 54 m² pas 50", ia: { modifications: [{ type: "mesure", element: "voix:1", quantite: "54", unite: "m²" }], doute: null }, compris: "Compris : ardoise 32x22 : 54 m² au lieu de 50 m²." }],
+    direct: { entree: { voix: "54 m² d'ardoise 32x22 à Paimpol" } },
+    attendu: [
+      "Ardoises naturelles Espagne 1er choix 32×22 = 2 200 pièces",
+      "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 700",
+    ],
+  },
+
 ];

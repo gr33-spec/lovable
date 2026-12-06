@@ -44,7 +44,8 @@ const CAS: Metier[] = [
     // crochet par ardoise). Répondu « À agrafe » (premier bouton) : 7 007 × 0,8 = 5 605,6 → 5 606 agrafes, / 500 = 11,2 → 12
     // boîtes ; 7 007 × 0,2 = 1 401,4 → 1 402 pointes, / 700 = 2,003 → 3 boîtes (avant : 7 007 crochets, 15 boîtes de 500).
     questions: ["Tes m² d'ardoise comprennent déjà l'égout et les coupes ?", "Tes crochets d'ardoise : à agrafe ou à pointe ?", "Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ?", "Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?"],
-    couleurs: { vert: 0, orange: 2, gris: 1 },
+    // Greg, 5 décembre 2026 : l'arêtier zinc écrit se calcule en bande (avant : gris, « le fournisseur chiffre »).
+    couleurs: { vert: 1, orange: 2, gris: 0 },
   },
 ];
 

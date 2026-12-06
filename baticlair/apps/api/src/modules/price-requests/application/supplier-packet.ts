@@ -141,7 +141,8 @@ export const LIEN_ACCES_APERCU = "(son lien pour créer son accès)";
 export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | null; lien?: string | null; acces?: string | null } = {}): string {
   const tu = !!p.tutoie;
   const tel = p.expediteur?.telephone?.trim();
-  const n = (p.fournitures ?? p.articles).length;
+  // Seules les lignes chiffrées partent (un point non réglé reste dans l'app) : le compte dit ce que le PDF montre.
+  const n = enVoie(p).length;
   const metier = p.famille?.trim().toLowerCase();
   // « un chantier de couverture ardoise à Ploubazlanec » : le chantier tel que le bref le nomme, sans ses mesures ; sinon
   // le métier et la commune.
@@ -172,6 +173,9 @@ function supplies(p: SupplierPacket): PacketSupply[] {
     return i > 0 ? { designation: a.slice(0, i), quantite: a.slice(i + 3), precision: null } : { designation: a, quantite: "", precision: null };
   });
 }
+
+/** Les lignes qui partent : celles qui ont une quantité (jamais « ? » ni « à préciser »). */
+const enVoie = (p: SupplierPacket): PacketSupply[] => supplies(p).filter((r) => r.quantite.trim() && !/\?|à préciser/i.test(r.quantite));
 
 /** LE DOCUMENT (§45.3), tel que le fournisseur le reçoit : le PDF et l'aperçu (§45.9) en sont deux rendus. */
 export interface PacketDocument {
@@ -216,9 +220,43 @@ export function phraseLivraison(commune: string | null | undefined): string {
 /** Le titre de la section de contexte (elle s'appelait « Détail du devis » et répétait le tableau). */
 export const TITRE_COMPLEMENTS = "Informations complémentaires sur le chantier";
 /**
+ * LA DESCRIPTION COMPACTE (Greg, 5 décembre 2026, point 5) : en tête du PDF, deux ou trois petites lignes qui disent le
+ * chantier ; jamais une référence, une dimension ni une quantité (elles sont dans le tableau). « Couverture en ardoises
+ * (50 m²), format 32×22. » devient « Couverture en ardoises. ».
+ */
+export function descriptionCompacte(phrase: string): string | null {
+  // Un fait « donnée : valeur » dont la valeur est un nombre (« Longueur du rampant : 7 m », « Ø 80 ») part en entier.
+  const morceaux = phrase.replace(/[.!?]$/, "").split(/,\s+|;\s+/).filter((m) => {
+    const v = /\s:\s(.+)$/.exec(m)?.[1];
+    return !(v !== undefined ? /\d/.test(v) : /^Ø\s*\d/.test(m.trim()));
+  });
+  const t = morceaux
+    .map((avant) => {
+      const m = avant
+        .replace(/\s*\([^)]*\d[^)]*\)/g, "")
+        .replace(/\b(?:format|dév\.?|développé|Ø|diam\.?|largeur|longueur|épaisseur|section|pente|rampant|réf\.?|référence)\s*:?\s*\d(?:[\d\s,.x×/]*\d)?(?:\s*(?:m²|m2|ml|mm|cm|m|°|%))?/giu, "")
+        .replace(/\b\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?(?:\s*(?:cm|mm|m))?/gu, "")
+        .replace(/\b\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|mm|cm|m|°|%|kg|pièces?|u)(?![\p{L}])/giu, "")
+        .replace(/\b[A-Z]{1,3}\d{2,}\b/g, "")
+        .replace(/^\s*\d+(?:[.,]\d+)?\s+/, "")
+        .replace(/\s*(?:\b(?:de|d'|à|en)\s*)?\b\d+(?:[.,]\d+)?\b/giu, "")
+        .replace(/(?:\s+(?:de|du|des|d'|à|sur|en))+\s*$/giu, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      // Une mesure dont le chiffre est parti (« Longueur du rampant 7 m ») ne laisse que son nom : rien à décrire.
+      return /\d/.test(avant) && /^(?:longueur|largeur|hauteur|surface|épaisseur|diamètre|pente|rampant|développé)$/iu.test(m) ? "" : m;
+    })
+    .filter((m) => /\p{L}{3,}/u.test(m))
+    .join(", ");
+  if (!t) return null;
+  const phraseFinie = t.charAt(0).toUpperCase() + t.slice(1);
+  return `${phraseFinie}.`;
+}
+
+/**
  * DROIT AU BUT (Greg, 17 novembre 2026) : « le négoce reçoit une commande claire, rien d'autre ». Le document allégé :
  * l'en-tête (l'entreprise, l'adresse de réponse Mobiiz, le nom du chantier, la date, la référence), deux lignes de
- * description au plus, le tableau, et « À préciser » seulement si elle n'est pas vide. RÈGLES CHANGÉES : avant, une
+ * description au plus, le tableau (la section « À préciser » est retirée le 5 décembre 2026). RÈGLES CHANGÉES : avant, une
  * section 3 « Informations complémentaires sur le chantier », l'e-mail
  * personnel de l'artisan dans l'en-tête et le pied. Maintenant : jamais l'e-mail personnel (la réponse revient à l'adresse
  * Mobiiz du chantier, dans le bloc de réponse, qui garde le texte de Greg), aucune note destinée à l'artisan, aucun
@@ -240,8 +278,8 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
     if (!m || m[1]!.trim().toLowerCase() !== commune!.toLowerCase()) return t;
     return m[2] ? `${m[2].charAt(0).toUpperCase()}${m[2].slice(1)}.` : null;
   };
-  const phrases = p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => sansRedite(t.trim())).filter((t): t is string => !!t);
-  if (phrases.length > 0) blocs.push({ numero: 0, titre: BREF, kind: "list", lignes: phrases.slice(0, 2) });
+  const phrases = p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => sansRedite(t.trim())).map((t) => (t ? descriptionCompacte(t) : null)).filter((t): t is string => !!t);
+  if (phrases.length > 0) blocs.push({ numero: 0, titre: BREF, kind: "list", lignes: phrases.slice(0, 3) });
   // Du gros au petit, matériau principal en premier, consommables en dernier (§45.3).
   // Retour du fondateur (2026-10-12) : « 222 ml : écris 222 m » ; un mètre linéaire se dit « m » dans le document.
   const metres = (t: string) => t.replace(/(\d)\s*ml\b/g, "$1 m");
@@ -250,8 +288,9 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
   const chiffrees = rows.filter((r) => r.quantite.trim() && !/\?|à préciser/i.test(r.quantite));
   const ordered = [...chiffrees.filter((r) => !r.consommable), ...chiffrees.filter((r) => r.consommable)];
   if (ordered.length > 0) blocs.push({ numero: ++n, titre: "Fournitures à chiffrer", kind: "table", colonnes: ["Désignation", "Quantité", "Précision"], lignes: ordered });
-  const aPreciser = [...rows.filter((r) => !chiffrees.includes(r)).map((r) => r.designation), ...p.a_chiffrer.map(propre)].filter((t, i, all) => t && all.indexOf(t) === i);
-  if (aPreciser.length > 0) blocs.push({ numero: ++n, titre: "À préciser", kind: "list", lignes: aPreciser });
+  // RÈGLE CHANGÉE (Greg, 5 décembre 2026, « ce que voit l'artisan ≠ ce que reçoit le négoce ») : avant, une section
+  // « 2. À préciser » listait les lignes sans quantité et celles à chiffrer → un point non réglé ne part jamais chez le
+  // négoce : il reste dans l'app, en haut de la liste (« À valider avant l'envoi »), jusqu'à sa réponse.
   const tel = s?.telephone?.trim();
   return {
     entete: { entreprise: p.entreprise, coordonnees, titre: TITRE_PDF, chantier: chantierLabel(p.chantier), ville: p.commune, date: dateFr(p.date), reference: p.reference ?? null, mention: p.ratios_en_validation ? MENTION_RATIOS : null },
