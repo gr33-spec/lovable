@@ -6,6 +6,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { SOCLE_ARTISAN } from "../ia/prompts/socle.js";
 import { BLOC_COUVERTURE } from "../ia/prompts/couverture.js";
 import { BLOC_ZINGUERIE } from "../ia/prompts/zinguerie.js";
+import { blocLexiqueDuCouvreur } from "../referential/vocabulaire-couvreur.js";
 import {
   appliquerALaFiche,
   DOUTE_EN_ATTENTE,
@@ -32,7 +33,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 15 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 16 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -305,6 +306,9 @@ export const CERVEAU_SYSTEME = [
   "",
   "Vocabulaire du métier :",
   ...[BLOC_COUVERTURE, BLOC_ZINGUERIE].flatMap((b) => [`${b.nom} :`, ...b.vocabulaire.map((v) => `- ${v}`)]),
+  "",
+  // Version 16 (Greg, 6 décembre 2026) : le vocabulaire du couvreur.
+  blocLexiqueDuCouvreur(),
 ].join("\n");
 
 /**
