@@ -14,10 +14,11 @@ import { createTestApp, resetDatabase, signUp, type TestContext } from "./suppor
  * - aucune adresse d'un artisan chez un autre.
  */
 let ctx: TestContext;
-const VARS = ["GROUPE_ADMINS"] as const;
+const VARS = ["GROUPE_ADMINS", "CRON_SECRET"] as const;
 const avant = Object.fromEntries(VARS.map((k) => [k, process.env[k]]));
 beforeAll(async () => {
   process.env.GROUPE_ADMINS = "greg@example.fr";
+  process.env.CRON_SECRET = "secret-de-la-tache";
   ctx = await createTestApp();
 });
 afterAll(async () => {
@@ -271,7 +272,7 @@ describe("LISTE D'ATTENTE, DURÉE DE CONSERVATION (Greg, 6 décembre 2026, ligne
     const { purgerSelonLeRegistre } = await import("../src/modules/privacy/index.js");
     const maintenant = new Date("2027-12-06T03:00:00Z");
     const il = (mois: number) => new Date(Date.UTC(2027, 11 - mois, 6));
-    const base = { metier: "drywall", departement: "22", consentementLe: il(20), consentementVersion: "test" };
+    const base = { metier: "drywall", departement: "22", consentementLe: il(20), consentementVersion: "test", createdAt: il(2) };
     await ctx.prisma.listeAttenteMetier.createMany({
       data: [
         { ...base, email: "attend@example.fr" },
@@ -287,5 +288,88 @@ describe("LISTE D'ATTENTE, DURÉE DE CONSERVATION (Greg, 6 décembre 2026, ligne
     expect(restent).toEqual(["attend@example.fr", "desinscrit-recent@example.fr", "prevenu-recent@example.fr"]);
     // Rejouée, elle n'efface rien de plus.
     expect((await purgerSelonLeRegistre(ctx.prisma, maintenant)).listeAttente).toBe(0);
+  });
+});
+
+describe("LISTE D'ATTENTE SANS OUVERTURE : 12 MOIS AU PLUS, RAPPEL AU 11e MOIS (Greg, 6 décembre 2026)", { timeout: 120_000 }, () => {
+  const tache = async (maintenant: Date) =>
+    (await publicAgent().get(`/v1/internal/liste-attente/rappels?maintenant=${maintenant.toISOString()}`).set("authorization", "Bearer secret-de-la-tache").expect(200)).body as { envoyes: number; echecs: number; exclus: number };
+  const rappels = () => ctx.emails.sent.filter((m) => m.subject === "Tu veux qu'on te garde sur la liste ?");
+  const jour = (iso: string) => new Date(`${iso}T09:00:00Z`);
+
+  it("la tâche demande le secret", async () => {
+    await publicAgent().get("/v1/internal/liste-attente/rappels").expect(403);
+    await publicAgent().get("/v1/internal/liste-attente/rappels").set("authorization", "Bearer faux").expect(403);
+  });
+
+  it("au 11e mois, un seul e-mail avec le bouton ; un clic garde 12 mois de plus ; sans clic, effacée au 12e mois", async () => {
+    const { purgerSelonLeRegistre } = await import("../src/modules/privacy/index.js");
+    const base = { metier: "drywall", departement: "22", consentementLe: jour("2026-01-10"), consentementVersion: "test" };
+    await ctx.prisma.listeAttenteMetier.createMany({
+      data: [
+        { ...base, email: "garde@example.fr", createdAt: jour("2026-01-10") },
+        { ...base, email: "silence@example.fr", createdAt: jour("2026-01-10") },
+        { ...base, email: "recent@example.fr", createdAt: jour("2026-06-10") },
+        { ...base, email: "desinscrit@example.fr", createdAt: jour("2026-01-10"), desinscritLe: jour("2026-03-01") },
+        { ...base, email: "prevenu@example.fr", createdAt: jour("2026-01-10"), prevenuLe: jour("2026-05-01") },
+      ],
+    });
+
+    // Avant le 11e mois : rien.
+    expect((await tache(jour("2026-12-09"))).envoyes).toBe(0);
+    // Le 11e mois : un e-mail à chacune des deux inscriptions en attente, jamais au désinscrit ni au prévenu.
+    expect(await tache(jour("2026-12-10"))).toEqual({ envoyes: 2, echecs: 0, exclus: 0 });
+    expect(rappels().map((m) => m.to).sort()).toEqual(["garde@example.fr", "silence@example.fr"]);
+    const m = rappels().find((x) => x.to === "garde@example.fr")!;
+    expect(m.text).toContain("Mobiiz ouvre pour les plaquistes du 22. Ce n'est pas encore le cas.");
+    expect(m.text).toContain("Sans réponse de ta part, ton inscription sera effacée le 10 janvier 2027.");
+    expect(m.html).toContain("Oui, garde-moi sur la liste");
+    const lien = /\/liste-attente\/garder\?jeton=([0-9a-f-]{36})/.exec(m.text)![1]!;
+    expect(m.text).toMatch(/Ne plus recevoir ces e-mails : \S+\/liste-attente\/desinscription\?jeton=/);
+    // Jamais deux fois.
+    expect((await tache(jour("2026-12-20"))).envoyes).toBe(0);
+
+    // Le clic : 12 mois de plus.
+    const r = (await publicAgent().post("/v1/public/liste-attente/garder").send({ jeton: lien }).expect(200)).body;
+    expect(r.garde).toBe(true);
+    expect(r.phrase).toMatch(/^C'est noté : on te garde sur la liste\./);
+    expect((await publicAgent().post("/v1/public/liste-attente/garder").send({ jeton: "00000000-0000-4000-8000-000000000000" }).expect(200)).body).toEqual({ garde: false });
+
+    // Au 12e mois : « silence » est effacée, « garde » reste ; les autres suivent leurs propres règles.
+    const bilan = await purgerSelonLeRegistre(ctx.prisma, jour("2027-01-11"));
+    expect(bilan.listeAttente).toBe(1);
+    const restent = (await ctx.prisma.listeAttenteMetier.findMany({ select: { email: true } })).map((x) => x.email).sort();
+    expect(restent).toEqual(["desinscrit@example.fr", "garde@example.fr", "prevenu@example.fr", "recent@example.fr"]);
+
+    // La période gardée repart du clic (aujourd'hui) : nouvel e-mail au 11e mois suivant, effacée au 12e sans nouveau clic.
+    const garde = await ctx.prisma.listeAttenteMetier.findFirstOrThrow({ where: { email: "garde@example.fr" } });
+    expect(garde.rappelGardeLe).toBeNull();
+    const depuis = garde.gardeDepuis!;
+    const dans = (mois: number) => new Date(Date.UTC(depuis.getUTCFullYear(), depuis.getUTCMonth() + mois, depuis.getUTCDate(), 23, 59));
+    ctx.emails.sent.length = 0;
+    await tache(dans(11));
+    expect(rappels().map((x) => x.to)).toContain("garde@example.fr");
+    await purgerSelonLeRegistre(ctx.prisma, dans(12));
+    expect(await ctx.prisma.listeAttenteMetier.count({ where: { email: "garde@example.fr" } })).toBe(0);
+  });
+
+  it("un e-mail qui ne part pas repart la nuit suivante ; une désinscription par le lien coupe tout", async () => {
+    const base = { metier: "drywall", departement: "22", consentementLe: jour("2026-01-10"), consentementVersion: "test", createdAt: jour("2026-01-10") };
+    await ctx.prisma.listeAttenteMetier.create({ data: { ...base, email: "panne@example.fr" } });
+    ctx.emails.failNext = 1;
+    expect(await tache(jour("2026-12-10"))).toMatchObject({ envoyes: 0, echecs: 1 });
+    expect(await tache(jour("2026-12-11"))).toMatchObject({ envoyes: 1, echecs: 0 });
+    const jeton = (await ctx.prisma.listeAttenteMetier.findFirstOrThrow({ where: { email: "panne@example.fr" } })).jeton;
+    await publicAgent().post("/v1/public/liste-attente/desinscription").send({ jeton }).expect(204);
+    // Désinscrit : le bouton ne le remet pas sur la liste.
+    expect((await publicAgent().post("/v1/public/liste-attente/garder").send({ jeton }).expect(200)).body).toEqual({ garde: false });
+  });
+
+  it("une réinscription ouvre une nouvelle période de 12 mois", async () => {
+    const p = await artisan("placo@exemple.fr", "drywall", "22");
+    await p.agent.post("/v1/communaute/liste-attente").send({ consentement: true }).expect(201);
+    const l = await ctx.prisma.listeAttenteMetier.findFirstOrThrow({ where: { email: "placo@exemple.fr" } });
+    expect(l.gardeDepuis).not.toBeNull();
+    expect(l.rappelGardeLe).toBeNull();
   });
 });

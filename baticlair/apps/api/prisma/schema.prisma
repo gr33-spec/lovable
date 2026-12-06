@@ -3481,6 +3481,11 @@ model ListeAttenteMetier {
   desinscritLe        DateTime? @map("desinscrit_le") @db.Timestamptz(3)
   /// Prévenu de l'ouverture : une seule fois.
   prevenuLe           DateTime? @map("prevenu_le") @db.Timestamptz(3)
+  /// Début de la période de garde en cours (Greg, 6 décembre 2026 : 12 mois au plus sans ouverture) : l'inscription ou
+  /// le dernier clic « garde-moi sur la liste ». Vide : la date d'inscription.
+  gardeDepuis         DateTime? @map("garde_depuis") @db.Timestamptz(3)
+  /// L'e-mail du 11e mois « Tu veux qu'on te garde sur la liste ? », parti pour la période en cours.
+  rappelGardeLe       DateTime? @map("rappel_garde_le") @db.Timestamptz(3)
   envoi               AnnonceEnvoi?
 
   @@unique([email, metier])

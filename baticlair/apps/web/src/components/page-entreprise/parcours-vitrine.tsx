@@ -15,7 +15,7 @@ export type EtapeVitrine = (typeof ETAPES_VITRINE)[number][0];
 const bouton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold sm:px-3 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2";
 const primaire = `${bouton} bg-[#FED206] text-[#17150F]`;
 
-export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onEtape, onModele, onAnnuler, libelleAnnuler = "Annuler l'essai", onPublier, onRetour, dejaVues = 0 }: {
+export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onEtape, onModele, onAnnuler, libelleAnnuler = "Annuler l'essai", onPublier, onRetour, onTerminer, dejaVues = 0 }: {
   etape: EtapeVitrine;
   contenu: ContenuPage;
   modeles: readonly { id: string; nom: string }[];
@@ -28,6 +28,8 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
   libelleAnnuler?: string;
   onPublier: () => void;
   onRetour: () => void;
+  /** « Terminer » à la dernière étape (Greg, 6 décembre 2026) : retour à l'écran à barre latérale, brouillon gardé. */
+  onTerminer?: () => void;
   /** L'étape la plus loin déjà vue (0 à 6) : un site commencé ou publié a toutes ses étapes en accès direct. */
   dejaVues?: number;
 }) {
@@ -141,10 +143,9 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
           </div>
         ) : (
           <>
-            <div className="flex rounded-full border border-line" role="group" aria-label="Mode du site">
-              <span className={`${bouton} bg-ink text-ground`}>Modifier</span>
-              <button type="button" className={bouton} onClick={() => setApercu(true)}>Aperçu</button>
-            </div>
+            {/* Un seul bouton « Aperçu » (Greg, 6 décembre 2026) : l'ancien interrupteur « Modifier / Aperçu » rappelait l'éditeur
+                supprimé, et « Modifier » n'était qu'une étiquette. */}
+            <button type="button" className={`${bouton} border border-line`} onClick={() => setApercu(true)}>Aperçu</button>
             <button type="button" className={primaire} onClick={onPublier}>Publier</button>
           </>
         )}
@@ -216,7 +217,12 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
                   </button>
                 ) : <span />}
                 {onAnnuler ? <button type="button" className={`${bouton} text-muted underline underline-offset-2`} onClick={onAnnuler}>{libelleAnnuler}</button> : null}
-                {suivante ? <button type="button" className={primaire} onClick={() => changerEtape(suivante[0])}>Suivant <ArrowRight size={16} aria-hidden="true" /></button> : <button type="button" className={primaire} onClick={onPublier}>Publier</button>}
+                {suivante ? <button type="button" className={primaire} onClick={() => changerEtape(suivante[0])}>Suivant <ArrowRight size={16} aria-hidden="true" /></button> : (
+                  <span className="flex items-center gap-1">
+                    {onTerminer ? <button type="button" className={`${bouton} border border-line`} onClick={onTerminer}>Terminer</button> : null}
+                    <button type="button" className={primaire} onClick={onPublier}>Publier</button>
+                  </span>
+                )}
               </div>
             </footer>
             <div className="px-3">{statut}</div>

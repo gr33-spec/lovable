@@ -299,7 +299,7 @@ describe("§45.8 remplacé par la RÈGLE NUMÉRO UN (fondateur, 2026-10-06) : ri
     }
     const { takeoff } = await chantierOuvert(agent, "Troisième");
     expect(takeoff.purchase.suggestions).toEqual([]);
-  });
+  }, 20_000); // Deux chantiers créés et calculés : près de 5 s seul, plus sous la charge de la chaîne complète.
 });
 
 describe("§45.9 — l'aperçu avant envoi", () => {

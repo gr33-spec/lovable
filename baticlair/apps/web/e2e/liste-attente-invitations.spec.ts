@@ -240,3 +240,32 @@ test("parrainage : lien cliqué, onglet fermé, inscription plus tard par /inscr
   await a.ctx.close();
   await parrain.ctx.close();
 });
+
+/**
+ * LISTE D'ATTENTE SANS OUVERTURE (Greg, 6 décembre 2026) : 12 mois au plus. Au 11e mois, l'e-mail « Tu veux qu'on te
+ * garde sur la liste ? » et son bouton ; le bouton ouvre une page qui garde l'inscription 12 mois de plus.
+ */
+test("liste d'attente : l'e-mail du 11e mois et son bouton « Oui, garde-moi sur la liste »", async ({ page }) => {
+  const email = `attente-${unique()}@example.fr`;
+  await page.goto("/");
+  expect((await page.request.post("/v1/public/liste-attente", { data: { email, metier: "drywall", departement: "29", consentement: true } })).status()).toBe(204);
+  const dans11Mois = new Date(Date.now() + 336 * 86_400_000).toISOString();
+  // La tâche part par lots (les plus anciennes inscriptions de la base de test d'abord) : relancée jusqu'à la nôtre.
+  const duRappel = async () => (await emailsDe(page, email)).filter((m) => m.subject === "Tu veux qu'on te garde sur la liste ?");
+  for (let i = 0; i < 20 && (await duRappel()).length === 0; i++) {
+    const r = await page.request.get(`/v1/internal/liste-attente/rappels?maintenant=${encodeURIComponent(dans11Mois)}`, { headers: SECRET });
+    expect(r.status()).toBe(200);
+  }
+  const recus = await duRappel();
+  expect(recus).toHaveLength(1);
+  expect(recus[0]!.text).toContain("Mobiiz ouvre pour les plaquistes du 29. Ce n'est pas encore le cas.");
+  expect(recus[0]!.text).toMatch(/Sans réponse de ta part, ton inscription sera effacée le \d{1,2}(er)? \S+ \d{4}\./);
+  const lien = /(\S+\/liste-attente\/garder\?jeton=[0-9a-f-]{36})/.exec(recus[0]!.text)![1]!;
+  await page.goto(lien.replace(/^https?:\/\/[^/]+/, ""));
+  await expect(page.getByRole("heading", { name: "C'est noté." })).toBeVisible();
+  await expect(page.getByText(/^On te garde sur la liste\. On t'écrit dès que Mobiiz ouvre pour ton métier\./)).toBeVisible();
+  await page.screenshot({ path: `test-results/${test.info().project.name}-liste-attente-garder.png` });
+  // Un lien faux : la page le dit, sans rien changer.
+  await page.goto("/liste-attente/garder?jeton=00000000-0000-4000-8000-000000000000");
+  await expect(page.getByRole("heading", { name: "Cette inscription n'existe plus." })).toBeVisible();
+});

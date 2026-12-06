@@ -49,7 +49,8 @@ export class PagesRegionalesService {
     const source = entree.source?.trim().slice(0, 60) || null;
     // CHANTIER 05 (28 novembre 2026) : le choix explicite est noté avec la version du texte accepté, et lève une
     // ancienne désinscription.
-    const choix = entree.consentement ? { consentementLe: this.now(), consentementVersion: CONSENTEMENT_LISTE_ATTENTE.version, desinscritLe: null } : {};
+    // Un nouveau choix ouvre une nouvelle période de 12 mois (Greg, 6 décembre 2026).
+    const choix = entree.consentement ? { consentementLe: this.now(), consentementVersion: CONSENTEMENT_LISTE_ATTENTE.version, desinscritLe: null, gardeDepuis: this.now(), rappelGardeLe: null } : {};
     await this.prisma.listeAttenteMetier.upsert({
       where: { email_metier: { email, metier: entree.metier } },
       create: { email, metier: entree.metier, departement, source, ...choix },

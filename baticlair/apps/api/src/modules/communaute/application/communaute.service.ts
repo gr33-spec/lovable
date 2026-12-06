@@ -3,8 +3,16 @@ import {
   codeInvitationDe,
   codeInvitationValide,
   CONSENTEMENT_LISTE_ATTENTE,
+  BOUTON_GARDE_LISTE_ATTENTE,
   DELAI_SUIVI_INVITATION_MS,
   departement as departementConnu,
+  effacementListeAttente,
+  moisApres,
+  paragraphesRappelGarde,
+  phraseGardeSurLaListe,
+  RAPPEL_LISTE_ATTENTE_MOIS,
+  SUJET_GARDE_LISTE_ATTENTE,
+  texteRappelGarde,
   estOuvert,
   LOT_ANNONCE,
   messageInvitation,
@@ -30,6 +38,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Le département lisible « 22 · Côtes-d'Armor ». */
 const nomDep = (code: string) => departementConnu(code)?.nom ?? code;
+
+/** « 6 décembre 2027 ». */
+const enLettres = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, "1er ");
+const echapper = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Combien d'e-mails du 11e mois partent au plus par nuit (le reste part la nuit suivante, bien avant le 12e mois). */
+export const LOT_RAPPELS_GARDE = 200;
 
 /** Une adresse e-mail à moitié masquée (« g•••@hotmail.fr ») : le journal de l'admin n'a pas besoin de plus. */
 export const masquerEmail = (email: string): string => {
@@ -92,7 +107,8 @@ export class CommunauteService {
     const { metier, departement } = await this.situation(companyId);
     if (estOuvert(metier, departement, await this.ouverturesAnnoncees())) throw new DomainError("conflict", "Already open", { reason: "deja_ouvert" });
     const adresse = email.trim().toLowerCase();
-    const consentement = { consentementLe: this.now(), consentementVersion: CONSENTEMENT_LISTE_ATTENTE.version, desinscritLe: null };
+    // Un nouveau choix ouvre une nouvelle période de 12 mois (Greg, 6 décembre 2026).
+    const consentement = { consentementLe: this.now(), consentementVersion: CONSENTEMENT_LISTE_ATTENTE.version, desinscritLe: null, gardeDepuis: this.now(), rappelGardeLe: null };
     await this.prisma.listeAttenteMetier.upsert({
       where: { email_metier: { email: adresse, metier } },
       create: { email: adresse, metier, departement, source: "app", companyId, ...consentement },
@@ -115,7 +131,66 @@ export class CommunauteService {
 
   /** L'inscription sans compte (l'ancienne liste publique), désormais avec le choix explicite noté. */
   consentementPublic() {
-    return { consentementLe: this.now(), consentementVersion: CONSENTEMENT_LISTE_ATTENTE.version, desinscritLe: null };
+    return { consentementLe: this.now(), consentementVersion: CONSENTEMENT_LISTE_ATTENTE.version, desinscritLe: null, gardeDepuis: this.now(), rappelGardeLe: null };
+  }
+
+  /**
+   * « Oui, garde-moi sur la liste » (le bouton de l'e-mail du 11e mois) : 12 mois de plus à partir d'aujourd'hui, et un
+   * nouvel e-mail au 11e mois suivant. Seulement pour une inscription encore en attente (ni désinscrite, ni prévenue).
+   * Un jeton inconnu ou déjà effacé : `garde: false`, sans dire pourquoi (un jeton ne se devine pas).
+   */
+  async garderParJeton(jeton: string): Promise<{ garde: boolean; phrase?: string }> {
+    if (!UUID.test(jeton)) return { garde: false };
+    const maintenant = this.now();
+    const r = await this.prisma.listeAttenteMetier.updateMany({ where: { jeton, desinscritLe: null, prevenuLe: null }, data: { gardeDepuis: maintenant, rappelGardeLe: null } });
+    if (r.count === 0) return { garde: false };
+    return { garde: true, phrase: phraseGardeSurLaListe(enLettres(effacementListeAttente(maintenant))) };
+  }
+
+  /**
+   * L'E-MAIL DU 11e MOIS (Greg, 6 décembre 2026), chaque nuit : chaque inscription encore en attente dont la période a 11
+   * mois reçoit une fois « Tu veux qu'on te garde sur la liste ? ». Noté seulement une fois parti : un échec repart la
+   * nuit suivante. Une adresse exclue (rebond, plainte) ne reçoit rien ; elle sera effacée au 12e mois comme les autres.
+   * L'effacement lui-même est fait par la purge du registre (`purgerSelonLeRegistre`).
+   */
+  async rappelsGarde(maintenant = this.now()): Promise<{ envoyes: number; echecs: number; exclus: number }> {
+    const seuil = moisApres(maintenant, -RAPPEL_LISTE_ATTENTE_MOIS);
+    const lignes = await this.prisma.listeAttenteMetier.findMany({
+      where: { desinscritLe: null, prevenuLe: null, rappelGardeLe: null, OR: [{ gardeDepuis: { lte: seuil } }, { gardeDepuis: null, createdAt: { lte: seuil } }] },
+      orderBy: { createdAt: "asc" },
+      take: LOT_RAPPELS_GARDE,
+      select: { id: true, email: true, metier: true, departement: true, jeton: true, createdAt: true, gardeDepuis: true },
+    });
+    const bilan = { envoyes: 0, echecs: 0, exclus: 0 };
+    for (const la of lignes) {
+      if (await estExclu(this.prisma, { email: la.email })) {
+        bilan.exclus += 1;
+        continue;
+      }
+      const r = {
+        metier: la.metier,
+        departement: la.departement,
+        effacementLe: enLettres(effacementListeAttente(la.gardeDepuis ?? la.createdAt)),
+        lienGarder: `${this.webAppUrl}/liste-attente/garder?jeton=${la.jeton}`,
+        lienDesinscription: `${this.webAppUrl}/liste-attente/desinscription?jeton=${la.jeton}`,
+      };
+      const [bonjour, rappel, question, effacement] = paragraphesRappelGarde(r);
+      const html = [
+        `<p style="margin:0 0 14px">${echapper(bonjour!)}</p>`,
+        `<p style="margin:0 0 14px">${echapper(rappel!)}</p>`,
+        `<p style="margin:0 0 14px">${echapper(question!.replace(/ : https?:\/\/\S+$/, "."))}</p>`,
+        `<p style="margin:0 0 18px"><a href="${echapper(r.lienGarder)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#FED206;color:#130901;font-weight:700;text-decoration:none">${echapper(BOUTON_GARDE_LISTE_ATTENTE)}</a></p>`,
+        `<p style="margin:0 0 14px">${echapper(effacement!)}</p>`,
+      ].join("");
+      try {
+        await this.emails.send({ to: la.email, subject: SUJET_GARDE_LISTE_ATTENTE, text: texteRappelGarde(r), html, mustDeliver: true });
+        await this.prisma.listeAttenteMetier.update({ where: { id: la.id }, data: { rappelGardeLe: this.now() } });
+        bilan.envoyes += 1;
+      } catch {
+        bilan.echecs += 1;
+      }
+    }
+    return bilan;
   }
 
   // ------------------------------------------------------------------------------------------------ Invitations

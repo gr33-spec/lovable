@@ -45,7 +45,7 @@ export function CarteMonSite() {
             </Link>
           </div>
         ) : (
-          <Link href="/mon-site" className={`${bouton} self-start bg-ink text-ground`}>
+          <Link href="/mon-site?guide=1" className={`${bouton} self-start bg-ink text-ground`}>
             {data.etat === "brouillon" ? "Continuer mon site" : "Faire mon site"}
           </Link>
         )}

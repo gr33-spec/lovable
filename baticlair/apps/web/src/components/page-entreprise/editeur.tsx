@@ -3,34 +3,51 @@
 import { AvisLogoMobiiz } from "@/components/avis-logo-mobiiz";
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   Check,
   ChevronDown,
+  ChevronsLeftRight,
   Copy,
   ExternalLink,
+  Eye,
+  Hammer,
+  Image as ImageIcon,
   ImagePlus,
   Images,
   Loader2,
+  Maximize2,
+  Monitor,
+  Palette,
+  PencilLine,
+  Phone,
   Plus,
   Send,
   Share2,
+  Smartphone,
   Sparkles,
   Trash2,
   Undo2,
+  UserRound,
+  Wrench,
   X,
+  type LucideIcon,
+  LayoutTemplate,
 } from "lucide-react";
 import Link from "next/link";
-import { useBack } from "@/lib/history";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, getActiveCompanyId } from "@/lib/api";
+import { useTyping } from "@/lib/typing";
 import { CadrageCouverture } from "./cadrage-couverture";
+import { CadrageLogo } from "./cadrage-logo";
 import { AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type ChantierEditeur } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
 import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
-import { LIBELLES, initiales } from "./vue-page";
+import { LIBELLES, VuePage, initiales } from "./vue-page";
 
 /**
  * « MON SITE » (Greg, 16 novembre 2026), onglet de la navigation principale. RÈGLE CHANGÉE (Greg, 17 novembre 2026 :
@@ -104,6 +121,20 @@ type Etat = "pret" | "enregistrement" | "enregistre" | "erreur";
 const CHAMPS_TEXTE = new Set<keyof Reglages>(["titrePersonnalise", "accroche", "presentation", "telephone", "zone", "horaires", "siteWeb", "lienGoogle", "prestations"]);
 
 type Onglet = "modeles" | "couleurs" | "photos" | "prestations" | "chantiers" | "apropos" | "contact" | "publier";
+const ONGLETS: { id: Onglet; libelle: string; Icone: LucideIcon }[] = [
+  // Greg, 28 novembre 2026 : « un onglet Modèles, c'était évident » (avant : le choix caché dans « Couleurs »).
+  { id: "modeles", libelle: "Modèles", Icone: LayoutTemplate },
+  { id: "couleurs", libelle: "Couleurs", Icone: Palette },
+  { id: "photos", libelle: "Photos", Icone: ImageIcon },
+  { id: "prestations", libelle: "Prestations", Icone: Wrench },
+  { id: "chantiers", libelle: "Chantiers", Icone: Hammer },
+  { id: "apropos", libelle: "À propos", Icone: UserRound },
+  { id: "contact", libelle: "Contact", Icone: Phone },
+  { id: "publier", libelle: "Publier", Icone: Send },
+];
+
+/** La partie du site que règle chaque onglet : le téléphone y défile quand l'onglet s'ouvre. */
+const CIBLE_APERCU: Record<Onglet, string> = { modeles: "haut", couleurs: ".pe-actions", photos: "haut", prestations: "#prestations", chantiers: "#realisations", apropos: "#a-propos", contact: "#contact", publier: "haut" };
 
 /** Écran d'ordinateur (1024 px et plus) : le panneau à gauche, le site en grand à droite. */
 function useOrdinateur(): boolean {
@@ -225,6 +256,188 @@ function BoutonFichier({ libelle, actif, onFichier, multiple = false }: { libell
   );
 }
 
+/** Le site dans son cadre : il défile au doigt, il se dessine à la taille choisie (téléphone ou ordinateur). */
+function CadreApercu({ contenu, ecran, hauteur = "100%", interactif = false, testid = "apercu-page", ajuste = false, cible = null }: { contenu: ContenuPage; ecran: "telephone" | "ordinateur"; hauteur?: string; interactif?: boolean; testid?: string; ajuste?: boolean; cible?: string | null }) {
+  const cadre = useRef<HTMLDivElement>(null);
+  const defile = useRef<HTMLDivElement>(null);
+  const [largeur, setLargeur] = useState(360);
+  useEffect(() => {
+    const el = cadre.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setLargeur(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const ordinateur = ecran === "ordinateur";
+  // Le site d'ordinateur se dessine sur 1440 px (Greg, 27 novembre 2026 : un écran d'ordinateur courant), puis se réduit ;
+  // sur un téléphone, c'est une miniature entière, jamais une page coupée.
+  const echelle = ordinateur ? Math.min(1, largeur / LARGEUR_ORDINATEUR) : 1;
+  /** Un lien interne défile dans l'aperçu ; rien ne part. */
+  const clic = (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement).closest("a");
+    if (!a) return;
+    e.preventDefault();
+    const cible = a.getAttribute("href");
+    if (cible?.startsWith("#") && cible.length > 1) defile.current?.querySelector(cible)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  if (ajuste) return <TelephoneEntier contenu={contenu} testid={testid} clic={clic} defile={defile} cible={cible} />;
+  return (
+    <div ref={cadre} className={`mx-auto w-full overflow-hidden rounded-[22px] border-[5px] border-black/85 bg-black/85 ${ordinateur ? "" : "max-w-[430px]"}`}>
+      {/* Le `transform` fait du cadre le repère de la barre d'appel (position fixe) : elle reste dans l'aperçu. Le défilement
+          est sur ce cadre, jamais rendu inerte : le doigt fait défiler le site (Greg, 17 novembre 2026). */}
+      <div ref={defile} className="overscroll-contain overflow-y-auto bg-white" style={{ height: hauteur, transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }} data-testid={testid} onClickCapture={clic}>
+        {/* Ordinateur : le site se dessine sur 1200 px puis se RÉDUIT par `zoom` (Greg, 18 novembre 2026 : sur iPhone, l'aperçu
+            « Ordinateur » restait blanc un long moment). Avant : `transform: scale`, qui faisait de la page entière une
+            image géante que Safari met du temps à peindre ; `zoom` se dessine comme une page normale, et le défilement
+            suit la vraie hauteur. */}
+        <div style={ordinateur ? { width: LARGEUR_ORDINATEUR, zoom: echelle } : undefined} {...(interactif ? {} : { inert: true, "aria-hidden": true })}>
+          <VuePage contenu={contenu} apercu />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** La largeur d'un écran d'ordinateur de référence pour l'aperçu. */
+const LARGEUR_ORDINATEUR = 1440;
+
+/** Largeur et hauteur d'un téléphone de référence : le site s'y dessine à sa vraie taille, puis le tout est réduit. */
+const TEL_L = 390;
+const TEL_H = 844;
+
+/**
+ * Le téléphone EN ENTIER, de haut en bas (Greg, 18 novembre 2026) : le site se dessine sur un écran de 390 px, puis le
+ * téléphone est réduit pour tenir dans la place qui reste (largeur et hauteur). Il défile au doigt comme le vrai site.
+ */
+function TelephoneEntier({ contenu, testid, clic, defile, cible }: { contenu: ContenuPage; testid: string; clic: (e: React.MouseEvent) => void; defile: React.RefObject<HTMLDivElement | null>; cible: string | null }) {
+  const zone = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState({ l: 0, h: 0, pleine: 0 });
+  useEffect(() => {
+    const el = zone.current;
+    // La hauteur « pleine » est celle du téléphone tiroir fermé : tiroir ouvert, il garde sa taille (lisible) et on voit
+    // son haut au-dessus du tiroir, au lieu d'un téléphone devenu minuscule.
+    const colonne = el?.closest<HTMLElement>("[data-colonne-apercu]");
+    if (!el || !colonne) return;
+    const mesurer = () => setPlace({ l: el.clientWidth, h: el.clientHeight, pleine: colonne.clientHeight - el.offsetTop + colonne.offsetTop });
+    const ro = new ResizeObserver(mesurer);
+    ro.observe(el);
+    ro.observe(colonne);
+    return () => ro.disconnect();
+  }, []);
+  const bord = 6;
+  // La plus grande taille qui tient en largeur ET dans la hauteur pleine, sans jamais agrandir le site.
+  const echelle = place.l && place.pleine ? Math.min(1, (place.l - 2 * bord) / TEL_L, (place.pleine - 2 * bord) / TEL_H) : 0;
+  const hauteurEcran = Math.min(TEL_H * echelle, Math.max(0, place.h - 2 * bord));
+  // Un onglet ouvert : le téléphone défile jusqu'à la partie du site qu'il règle (les boutons pour Couleurs…).
+  useEffect(() => {
+    const d = defile.current;
+    if (!d || !cible || !echelle) return;
+    const el = cible === "haut" ? null : d.querySelector<HTMLElement>(cible);
+    // La barre du haut du site reste collée en haut : on s'arrête juste sous elle.
+    const barre = d.querySelector<HTMLElement>(".pe-entete")?.offsetHeight ?? 0;
+    // La position dans le site, en pixels du site (sans la réduction par `zoom`) : on remonte les parents positionnés.
+    let y = 0;
+    for (let n: HTMLElement | null = el; n && n !== d; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+    const haut = el ? y - barre - 16 : 0;
+    d.scrollTo({ top: Math.max(0, haut), behavior: "smooth" });
+  }, [cible, echelle, defile]);
+  return (
+    <div ref={zone} className="flex h-full min-h-0 w-full items-start justify-center">
+      {echelle ? (
+        <div className="overflow-hidden rounded-[26px] bg-black shadow-card" style={{ padding: bord, width: TEL_L * echelle + 2 * bord, height: hauteurEcran + 2 * bord }}>
+          <div className="overflow-hidden rounded-[20px] bg-white" style={{ width: TEL_L * echelle, height: hauteurEcran }}>
+            {/* Réduit par `zoom`, jamais par `transform` (Greg, 18 novembre 2026 : sur iPhone, la barre « Appeler » restait
+                figée au milieu du petit téléphone) : Safari colle mal une barre `sticky` dans un cadre transformé. Avec
+                `zoom`, la barre se colle au bas du cadre qui défile, comme sur la vraie page. */}
+            <div ref={defile} data-testid={testid} data-reglage={cible ? "" : undefined} onClickCapture={clic} className="relative overscroll-contain overflow-y-auto bg-white [scrollbar-width:none]" style={{ width: TEL_L, height: hauteurEcran / echelle, zoom: echelle, WebkitOverflowScrolling: "touch" }}>
+              <div inert aria-hidden>
+                <VuePage contenu={contenu} apercu />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * L'éditeur sur téléphone occupe l'écran entre l'en-tête de l'app et son menu du bas, sans défilement de la page : la
+ * couche est fixe, posée là où commence la page ; une cale garde sa place dans le flux. Clavier ouvert (menu caché), elle
+ * descend jusqu'en bas.
+ */
+function CoucheTelephone({ basse, sansNav = false, children }: { basse: boolean; /** Le bandeau de choix remplace la barre du bas (même hauteur). */ sansNav?: boolean; children: React.ReactNode }) {
+  const cale = useRef<HTMLDivElement>(null);
+  const [haut, setHaut] = useState<number | null>(null);
+  useEffect(() => {
+    const mesurer = () => {
+      const el = cale.current;
+      if (el) setHaut(Math.max(0, el.getBoundingClientRect().top + window.scrollY));
+    };
+    mesurer();
+    // Un bandeau de l'app qui apparaît ou disparaît au-dessus déplace le début de la page.
+    const ro = new ResizeObserver(mesurer);
+    const main = cale.current?.closest("main");
+    if (main) ro.observe(main);
+    window.addEventListener("resize", mesurer);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", mesurer);
+    };
+  }, []);
+  return (
+    <>
+      <div ref={cale} aria-hidden="true" style={{ height: `calc(100dvh - ${haut ?? 0}px - var(--nav-space))` }} />
+      {haut === null ? null : (
+        <div className="fixed left-0 right-0 z-20 flex gap-2 pr-3" style={{ top: haut, bottom: basse ? 8 : sansNav ? "calc(78px + env(safe-area-inset-bottom))" : "calc(var(--nav-height) + var(--nav-gap) + 2px)" }}>
+          {children}
+        </div>
+      )}
+    </>
+  );
+}
+
+function ChoixEcran({ ecran, onChange, sombre = false }: { ecran: "telephone" | "ordinateur"; onChange: (e: "telephone" | "ordinateur") => void; sombre?: boolean }) {
+  return (
+    <div role="radiogroup" aria-label="Taille de l'aperçu" className={`flex gap-1 rounded-full p-1 ${sombre ? "bg-white/12" : "bg-black/10"}`}>
+      {(["telephone", "ordinateur"] as const).map((e) => (
+        <button key={e} type="button" role="radio" aria-checked={ecran === e} onClick={() => onChange(e)} className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold ${ecran === e ? "bg-surface text-ink shadow" : sombre ? "text-white" : ""}`}>
+          {e === "telephone" ? <Smartphone size={15} aria-hidden="true" /> : <Monitor size={15} aria-hidden="true" />} {e === "telephone" ? "Téléphone" : "Ordinateur"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Le site en plein écran : il défile, on le parcourt (menu, « Voir plus ») ; « Retour » ou Échap ramène aux réglages. */
+function ApercuPlein({ contenu, onFermer }: { contenu: ContenuPage; onFermer: () => void }) {
+  // Greg, 27 novembre 2026 : sur ordinateur, l'aperçu s'ouvre en version ordinateur ; sur téléphone, en version téléphone.
+  // Le sélecteur bascule de l'un à l'autre.
+  const [ecran, setEcran] = useState<"telephone" | "ordinateur">(() => (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches ? "ordinateur" : "telephone"));
+  useEffect(() => {
+    const avant = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && onFermer();
+    window.addEventListener("keydown", touche);
+    return () => {
+      document.body.style.overflow = avant;
+      window.removeEventListener("keydown", touche);
+    };
+  }, [onFermer]);
+  return (
+    <div className="fixed top-0 left-0 z-[70] flex h-dvh w-full flex-col gap-3 bg-[#0b0b0c]/95 px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur" role="dialog" aria-modal="true" aria-label="Aperçu de mon site">
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" onClick={onFermer} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-white pr-4 pl-3 text-[15px] font-extrabold text-black">
+          <ArrowLeft size={18} aria-hidden="true" /> Retour
+        </button>
+        <ChoixEcran ecran={ecran} onChange={setEcran} sombre />
+      </div>
+      <div className="min-h-0 flex-1">
+        <CadreApercu contenu={contenu} ecran={ecran} hauteur="calc(100dvh - 90px)" interactif />
+      </div>
+    </div>
+  );
+}
 
 /** « Enregistrement… » / « Enregistré » : au-dessus du site, jamais par-dessus un champ ou un texte. */
 function Statut({ etat, erreur, compact = false }: { etat: Etat; erreur: string | null; compact?: boolean }) {
@@ -489,9 +702,16 @@ export function EditeurMaPage() {
   const [chargement, setChargement] = useState<ApiError | null>(null);
   const [etat, setEtat] = useState<Etat>("pret");
   const [etapeGuidee, setEtapeGuidee] = useState<EtapeVitrine | null>(null);
-  // Le parcours s'ouvre tout seul, à la dernière étape vue sur cet appareil (sinon « Modèles »).
-  const [guideTraite, setGuideTraite] = useState(false);
-  const retour = useBack("/");
+  // Depuis la carte de l'accueil (« Fais ton site en 7 étapes », « Continuer mon site ») : le parcours s'ouvre tout seul.
+  // (Le paramètre se lit par le routeur : juste après une navigation, l'adresse du navigateur n'est pas encore à jour.)
+  const parametres = useSearchParams();
+  const router = useRouter();
+  // DEUX PORTES (Greg, 6 décembre 2026 ; remplace en partie « un seul éditeur ») : l'écran à barre latérale (accès direct
+  // à chaque rubrique) et « Modifier en 7 étapes » (guidé), qui modifient le MÊME brouillon. Le parcours est ouvert quand
+  // l'adresse porte `?guide=1` : le retour du navigateur le referme et ramène à la barre latérale, jamais ailleurs.
+  const guide = parametres.get("guide") === "1";
+  const [guideOuvert, setGuideOuvert] = useState(false);
+  const guidePousse = useRef(false);
   const [couleursAvant, setCouleursAvant] = useState<Pick<Reglages, "couleur" | "couleurBoutons"> | null>(null);
   const [modeleAvant, setModeleAvant] = useState<{ valeur: Reglages["modele"] } | null>(null);
   const [confirmerPublication, setConfirmerPublication] = useState(false);
@@ -502,6 +722,8 @@ export function EditeurMaPage() {
     element?.showModal();
     return () => element?.close();
   }, [confirmerPublication]);
+  const [apercuPlein, setApercuPlein] = useState(false);
+  const fermerApercu = useCallback(() => setApercuPlein(false), []);
   const [partage, setPartage] = useState(false);
   const [proposition, setProposition] = useState<{ accroche: string; presentation: string; source: string; phrase: string | null } | null>(null);
   const [aide, setAide] = useState(false);
@@ -510,7 +732,12 @@ export function EditeurMaPage() {
   const [galerie, setGalerie] = useState(false);
   const [photoEssayee, setPhotoEssayee] = useState<{ id: string | null } | null>(null);
   const [photoACadrer, setPhotoACadrer] = useState<File | null>(null);
+  const [logoACadrer, setLogoACadrer] = useState<File | null>(null);
+  const [ecran, setEcran] = useState<"telephone" | "ordinateur">("ordinateur");
+  // Téléphone : aucun onglet ouvert au départ (le site en grand) ; ordinateur : « Couleurs ».
+  const [onglet, setOnglet] = useState<Onglet | null>(null);
   const ordinateur = useOrdinateur();
+  const typing = useTyping();
   const enAttente = useRef<Partial<Reglages>>({});
   // Le champ que le serveur a refusé (un lien Google qui n'en est pas un) : son erreur reste à l'écran tant que l'artisan
   // ne l'a pas changé, même si les autres réglages, eux, passent.
@@ -692,16 +919,22 @@ export function EditeurMaPage() {
     return x;
   }, [contenu]);
 
-  /** « Retour » : ce qui attend part au brouillon tout de suite, puis l'écran d'où l'artisan venait revient. */
-  const quitter = useCallback(async () => {
+  /** « Retour » ou « OK » : ce qui attend part au brouillon tout de suite, puis l'écran d'entrée revient. */
+  const fermerRubrique = useCallback(() => {
     if (minuteur.current) {
       clearTimeout(minuteur.current);
       minuteur.current = null;
-      await enregistrer();
+      void enregistrer();
     }
+    setOnglet(null);
     setGalerie(false);
-    retour();
-  }, [enregistrer, retour]);
+  }, [enregistrer]);
+
+  const ouvrir = (o: Onglet) => {
+    // Téléphone : toucher l'onglet ouvert referme le tiroir.
+    setOnglet((avant) => (!ordinateur && avant === o ? null : o));
+    setGalerie(false);
+  };
 
   if (chargement && !data) return <p className="text-[15px] text-muted">Ton site ne s&apos;est pas chargé. Vérifie ta connexion et réessaie.</p>;
   if (!data || !r || !contenu) return <Skeleton lines={6} label="Chargement de ton site…" />;
@@ -711,12 +944,12 @@ export function EditeurMaPage() {
   const clePlusLoin = `mobiiz-vitrine-plus-loin:${r.adresse}`;
   function allerEtape(etape: EtapeVitrine) {
     if (etape !== "photos") { setPhotoEssayee(null); setGalerie(false); }
+    if (etape === "couleurs" && etapeGuidee !== "couleurs") setCouleursAvant({ couleur: r!.couleur, couleurBoutons: r!.couleurBoutons });
+    try { localStorage.setItem(cleEtape, etape); } catch { /* Le brouillon reste sauvegardé par le serveur. */ }
     try {
       const i = ETAPES_VITRINE.findIndex(([id]) => id === etape);
       if (i > Number(localStorage.getItem(clePlusLoin) ?? "0")) localStorage.setItem(clePlusLoin, String(i));
     } catch { /* Sans stockage, les étapes s'ouvrent au fil du parcours. */ }
-    if (etape === "couleurs" && etapeGuidee !== "couleurs") setCouleursAvant({ couleur: r!.couleur, couleurBoutons: r!.couleurBoutons });
-    try { localStorage.setItem(cleEtape, etape); } catch { /* Le brouillon reste sauvegardé par le serveur. */ }
     setEtapeGuidee(etape);
   }
   function reprendre() {
@@ -724,18 +957,38 @@ export function EditeurMaPage() {
     try { ancienne = localStorage.getItem(cleEtape); } catch { /* Le parcours peut repartir de Modèles. */ }
     allerEtape(ETAPES_VITRINE.find(([id]) => id === ancienne)?.[0] ?? "modeles");
   }
-  if (!guideTraite) {
-    setGuideTraite(true);
-    reprendre();
+  if (guide !== guideOuvert) {
+    setGuideOuvert(guide);
+    if (guide) reprendre();
+    else { setEtapeGuidee(null); setGalerie(false); setPhotoEssayee(null); setPhotoACadrer(null); }
   }
-  // Un site déjà commencé ou publié (Greg, 6 décembre 2026) : les sept numéros sont un accès direct à chaque rubrique.
-  const commence = !!(data.publication?.publieLe || r.modelePrecedent || r.accroche || r.presentation || r.titrePersonnalise || r.couleur || r.couleurBoutons || r.photoDefaut || r.telephone || data.photos.length || data.realisations.length);
-  let dejaVues = commence ? ETAPES_VITRINE.length - 1 : 0;
+  /** « Modifier en 7 étapes » : le parcours guidé, sur le même brouillon. */
+  function ouvrirGuide() {
+    guidePousse.current = true;
+    router.push("/mon-site?guide=1", { scroll: false });
+  }
+  /** « Retour » ou « Terminer » du parcours : ce qui attend part au brouillon, puis l'écran à barre latérale revient. */
+  function fermerGuide() {
+    if (minuteur.current) {
+      clearTimeout(minuteur.current);
+      minuteur.current = null;
+      void enregistrer();
+    }
+    if (guidePousse.current) {
+      guidePousse.current = false;
+      router.back();
+    } else router.replace("/mon-site", { scroll: false });
+  }
+  const dejaCommence = !!(data.publication?.publieLe || r.modelePrecedent || r.accroche || r.presentation || r.titrePersonnalise || r.couleur || r.couleurBoutons || r.photoDefaut || r.telephone || data.photos.length || data.realisations.length);
+  // Un site déjà commencé ou publié : les sept numéros du parcours sont un accès direct à chaque rubrique.
+  let dejaVues = dejaCommence ? ETAPES_VITRINE.length - 1 : 0;
   try { dejaVues = Math.max(dejaVues, Number(localStorage.getItem(clePlusLoin) ?? "0") || 0); } catch { /* idem */ }
+
   const theme = data.choix.theme;
   const couleurActive = r.couleur ?? null;
   const teinteMetier = data.choix.teintes.find((x) => x.id === theme.teinte)!;
   const couvertureEnCours = data.photos.some((p) => p.role === "couverture" && p.statut === "traitement");
+  const actif = ordinateur ? (onglet ?? "modeles") : onglet;
   const photosOk = data.choix.stockagePhotos && data.reglages.photosAccord;
   const photoMetier = (() => {
     const p = photoDefautDe(null, data.contenu.metiers);
@@ -895,23 +1148,28 @@ export function EditeurMaPage() {
         <BoutonFichier
           libelle={data.profil.logo ? "Changer le logo" : "Ajouter un logo"}
           actif
-          onFichier={async (f) => {
-            try {
-              const { reduireImage } = await import("@/lib/reduire-image");
-              const blob = await reduireImage(f, 512, 0.9);
-              if (blob.size > 500_000) throw new Error("Logo trop lourd (500 Ko au plus).");
-              const form = new FormData();
-              form.append("file", blob, "logo.jpg");
-              await api("/v1/company/logo", { method: "PUT", body: form });
-              setVersionLogo((v) => v + 1);
-              setErreur(null);
-              await charger();
-              void rafraichirPagePublique();
-            } catch (err) {
-              setErreur((err as ApiError).phrase ?? (err as Error).message ?? "Le logo n'a pas été enregistré.");
-            }
-          }}
+          // Recadrer son logo (Greg, 6 décembre 2026) : le logo choisi passe d'abord par le recadrage, marges retirées.
+          onFichier={(f) => { setErreur(null); setLogoACadrer(f); }}
         />
+        {data.profil.logo && !logoACadrer ? (
+          <button
+            type="button"
+            className="pressable min-h-11 rounded-full border border-line px-3 text-[14px] font-bold"
+            onClick={async () => {
+              try {
+                const id = getActiveCompanyId();
+                const reponse = await fetch(`/v1/company/logo?v=${versionLogo}`, { credentials: "same-origin", headers: id ? { "x-company-id": id } : {} });
+                if (!reponse.ok) throw new Error();
+                const blob = await reponse.blob();
+                setLogoACadrer(new File([blob], "logo", { type: blob.type }));
+              } catch {
+                setErreur("Ton logo ne s'est pas chargé. Réessaie.");
+              }
+            }}
+          >
+            Recadrer mon logo
+          </button>
+        ) : null}
         {data.profil.logo || data.profil.logoMobiiz ? (
           <button
             type="button"
@@ -927,6 +1185,29 @@ export function EditeurMaPage() {
           </button>
         ) : null}
       </div>
+      {logoACadrer ? (
+        <CadrageLogo
+          key={logoACadrer.name + logoACadrer.size}
+          fichier={logoACadrer}
+          nom={data.profil.nom}
+          onAnnuler={() => setLogoACadrer(null)}
+          onEnvoyer={async (logo) => {
+            try {
+              const form = new FormData();
+              form.append("file", logo, logo.type === "image/png" ? "logo.png" : "logo.jpg");
+              await api("/v1/company/logo", { method: "PUT", body: form });
+              setVersionLogo((v) => v + 1);
+              setErreur(null);
+              setLogoACadrer(null);
+              await charger();
+              void rafraichirPagePublique();
+              return null;
+            } catch (err) {
+              return (err as ApiError).phrase ?? "Le logo n'a pas été enregistré.";
+            }
+          }}
+        />
+      ) : null}
     </Bloc>
   );
 
@@ -1265,11 +1546,194 @@ export function EditeurMaPage() {
     ),
   };
 
-  // UN SEUL ÉDITEUR (Greg, 6 décembre 2026, capture iPhone : le retour arrière ramenait parfois à l'ancien éditeur) : Mon site
-  // EST le parcours en 7 étapes, quelle que soit l'entrée (accueil, menu, liens, retour arrière, anciennes adresses). Ses
-  // numéros d'étapes donnent accès direct à chaque rubrique, avant comme après la première publication.
+  const libelleActif = ONGLETS.find((o) => o.id === actif)?.libelle ?? "";
+  // Téléphone (Greg, 28 novembre 2026) : Modèles et Couleurs se règlent dans le bandeau du bas, sur l'aperçu en grand ; les
+  // autres rubriques prennent toute la hauteur, sans aperçu.
+  const bandeau = !ordinateur && (actif === "modeles" || actif === "couleurs");
+  // Téléphone (Greg, 29 novembre 2026, version finale) : une rubrique à remplir s'ouvre EN PLEIN ÉCRAN, par-dessus l'écran
+  // d'entrée (colonne, en-tête et barre du bas disparaissent) ; l'écran d'entrée reste tel quel dessous.
+  const pleinEcran = !ordinateur && !!actif && !bandeau;
+  const rubriqueSeule = false;
+  const barreOnglets = (
+    <div role="tablist" aria-label="Réglages du site" aria-orientation={ordinateur ? "horizontal" : "vertical"} className={ordinateur ? "grid grid-cols-4 gap-1.5" : "flex h-full flex-col gap-0.5"}>
+      {ONGLETS.map(({ id, libelle, Icone }) => {
+        const choisi = actif === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={choisi}
+            aria-controls="reglages-site"
+            onClick={() => ouvrir(id)}
+            className={
+              ordinateur
+                ? `pressable flex min-h-15 flex-col items-center justify-center gap-1 rounded-2xl text-[12.5px] font-bold ${choisi ? "bg-ink text-ground" : "bg-black/5 hover:bg-black/10"}`
+                : // Téléphone (Greg, 18 novembre 2026) : une colonne collée à gauche ; l'onglet ouvert en noir, un trait jaune au bord.
+                  `pressable relative flex max-h-[76px] min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[11.5px] leading-none font-bold tracking-[-0.01em] whitespace-nowrap ${choisi ? "bg-ink text-ground before:absolute before:inset-y-2 before:-left-1 before:w-1 before:rounded-r-full before:bg-accent" : "text-muted"}`
+            }
+          >
+            <Icone size={ordinateur ? 19 : 21} aria-hidden="true" strokeWidth={choisi ? 2.4 : 2} />
+            {libelle}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const reglages = actif ? (
+    ordinateur ? (
+      <section id="reglages-site" role="tabpanel" aria-label={libelleActif} className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        {panneaux[actif]}
+      </section>
+    ) : (
+      // Téléphone (Greg, 18 novembre 2026) : un tiroir qui monte du bas, la moitié de l'écran au plus ; le téléphone reste
+      // visible au-dessus, en entier, et change en direct. Il ne recouvre rien : il prend sa place sous l'aperçu.
+      <section key={actif} id="reglages-site" role="tabpanel" aria-label={libelleActif} className={`flex min-h-0 animate-rise flex-col overflow-hidden rounded-[22px] bg-surface shadow-float ring-1 ring-ink/5 ${rubriqueSeule ? "flex-1" : "max-h-[min(50dvh,58%)] shrink"}`}>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line py-1.5 pr-1.5 pl-4">
+          <h2 className="text-[17px] font-extrabold">{libelleActif}</h2>
+          <button type="button" onClick={() => setOnglet(null)} aria-label={`Fermer les réglages ${libelleActif}`} className="pressable flex min-h-11 items-center gap-1 rounded-full bg-black/5 px-3 text-[14px] font-bold">
+            <ChevronDown size={18} aria-hidden="true" /> Fermer
+          </button>
+        </div>
+        <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto overscroll-contain px-3 pt-3 pb-4">{panneaux[actif]}</div>
+      </section>
+    )
+  ) : null;
+
+  const modifierEnEtapes = (
+    <button type="button" onClick={ouvrirGuide} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent shadow-card">
+      <PencilLine size={15} aria-hidden="true" /> Modifier en 7 étapes
+    </button>
+  );
+
   return (
     <>
+      {ordinateur ? (
+        // Tablette : la colonne de l'app est étroite (672 px) ; l'éditeur prend toute la largeur de l'écran.
+        <div className="grid grid-cols-[minmax(320px,27%)_minmax(0,1fr)] items-start gap-6 xl:grid-cols-[clamp(340px,31%,440px)_minmax(0,1fr)] max-lg:mx-[calc(50%_-_50vw_+_1rem)] max-lg:gap-4">
+          <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" aria-label="Réglages">
+            <div>
+              <h1 className="font-display text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Mon site</h1>
+              <p className="text-[14px] text-muted">Un vrai site pour ton entreprise. Touche un onglet, ton site change à droite.</p>
+            </div>
+            <BandeauRetrait retraitLe={data?.publication?.retraitLe ?? null} />
+            {barreOnglets}
+            {reglages}
+          </aside>
+          <section className="sticky top-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2" aria-label="Aperçu de mon site">
+            {/* Tablette : l'état sur sa propre ligne, les boutons dessous (rien ne se chevauche). */}
+            <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex min-w-0 max-lg:basis-full lg:flex-1">
+                <Statut etat={etat} erreur={erreur} />
+              </div>
+              <ChoixEcran ecran={ecran} onChange={setEcran} />
+              {modifierEnEtapes}
+              {aPublier ? (
+                <button type="button" onClick={() => setConfirmerPublication(true)} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent shadow-card">
+                  <Send size={16} aria-hidden="true" /> Publier
+                </button>
+              ) : null}
+              <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-white text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 px-4 text-[14px] font-extrabold">
+                <Maximize2 size={16} aria-hidden="true" /> Voir mon site
+              </button>
+            </div>
+            <CadreApercu contenu={contenu} ecran={ecran} hauteur="calc(100dvh - 6.5rem)" />
+          </section>
+        </div>
+      ) : (
+        // L'écran d'entrée reste monté (son défilement et ses réglages) mais caché quand une rubrique prend tout l'écran.
+        <div className={bandeau || pleinEcran ? "hidden" : "contents"}>
+        <CoucheTelephone basse={typing} sansNav={bandeau}>
+          {/* Une colonne d'onglets collée à gauche, qui fait un L avec le menu de l'app ; à droite, le téléphone en entier ; le
+              tiroir des réglages sous lui. Rien ne recouvre rien (Greg, 18 novembre 2026). */}
+          <nav aria-label="Onglets des réglages" className="w-[76px] shrink-0 rounded-r-[20px] bg-surface p-1 shadow-card ring-1 ring-ink/5">
+            {barreOnglets}
+          </nav>
+          {/* Le ＋ de la barre du bas dépasse au milieu : la colonne de droite s'arrête au-dessus de lui. */}
+          <div data-colonne-apercu className="flex min-w-0 flex-1 flex-col gap-2 pb-8">
+            <h1 className="sr-only">Mon site</h1>
+            <BandeauRetrait retraitLe={data?.publication?.retraitLe ?? null} compact />
+            {/* Spécialiste UI/UX (19 novembre 2026) : tiroir ouvert sur un petit iPhone, il ne restait qu'une bande du téléphone.
+                L'aperçu garde au moins 38 % de la colonne, le tiroir défile en dessous ; sa barre « Appeler » s'efface. */}
+            {/* Greg, 28 novembre 2026 : sur une rubrique à remplir (Photos, Prestations, Chantiers, À propos, Contact, Publier),
+                plus d'aperçu, le contenu prend toute la hauteur ; « Publier » et « Voir mon site » restent en haut. Sur Modèles
+                et Couleurs, l'aperçu prend tout l'écran et le bandeau de choix remplace la barre du bas. */}
+            <section className={`flex min-h-0 flex-col gap-1.5 ${rubriqueSeule ? "shrink-0" : "flex-1"}`} aria-label={rubriqueSeule ? "Mon site" : "Aperçu de mon site"}>
+              <div className="flex min-h-11 shrink-0 items-center gap-1.5">
+                <button type="button" onClick={ouvrirGuide} className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-accent px-2 text-[13px] font-extrabold text-on-accent shadow-card">
+                  <PencilLine size={15} className="shrink-0" aria-hidden="true" /> Modifier en 7 étapes
+                </button>
+                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-extrabold text-[#14110F] shadow-card ring-1 ring-[#14110F]/15">
+                  <Eye size={14} aria-hidden="true" /> Voir mon site
+                </button>
+              </div>
+              {erreur || etat === "enregistrement" ? <Statut etat={etat} erreur={erreur} compact /> : (
+                <p className="px-1 text-[12px] font-semibold text-muted">
+                  {!r.visible ? "Site privé" : aPublier ? "Modifications à publier" : "Site en ligne"}
+                </p>
+              )}
+              {/* Caché (pas retiré) sur une rubrique à remplir : il garde sa place et son défilement pour le retour. */}
+              <div className={rubriqueSeule ? "pointer-events-none invisible fixed inset-x-0 top-0 -z-10 h-[70dvh]" : "min-h-0 flex-1"} aria-hidden={rubriqueSeule || undefined} data-apercu-cache={rubriqueSeule ? "" : undefined}>
+                <CadreApercu contenu={contenu} ecran="telephone" ajuste cible={bandeau ? "haut" : actif ? CIBLE_APERCU[actif] : null} />
+              </div>
+            </section>
+          </div>
+        </CoucheTelephone>
+        </div>
+      )}
+      {pleinEcran && actif ? (
+        <RubriquePleinEcran titre={libelleActif} onRetour={fermerRubrique} onVoir={() => setApercuPlein(true)} statut={<Statut etat={etat} erreur={erreur} compact />}>
+          {panneaux[actif]}
+        </RubriquePleinEcran>
+      ) : null}
+      {bandeau ? (
+        // Modèles et Couleurs : l'aperçu du site prend tout l'écran, le bandeau de choix est en bas.
+        <div className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]" aria-label="Aperçu de mon site" role="region">
+          {/* Le site à la vraie taille de l'écran (sans cadre ni réduction) ; il défile au doigt. */}
+          <div data-testid="apercu-page" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white" style={{ transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }}>
+            <div inert aria-hidden>
+              <VuePage contenu={contenu} apercu />
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {bandeau && actif === "modeles" ? (
+        <RoueModeles
+          modeles={data.choix.modeles ?? []}
+          modele={r.modele}
+          onChoisir={(modele) => { changer("modele", modele); remonterApercu(); }}
+          onOk={fermerRubrique}
+          statut={<Statut etat={etat} erreur={erreur} compact />}
+          afficherStatut={Boolean(erreur) || etat === "enregistrement"}
+        />
+      ) : null}
+      {bandeau && actif === "couleurs" ? (
+        <BandeauChoix titre="Couleurs" onOk={fermerRubrique} statut={<Statut etat={etat} erreur={erreur} compact />}>
+          <div role="radiogroup" aria-label="Palettes" className="flex items-center gap-2.5">
+            {PALETTES_SITE.map((p) => {
+              const choisie = (r.couleur ?? "").toLowerCase() === p.teinte.toLowerCase() && (r.couleurBoutons ?? "#FED206").toLowerCase() === p.boutons.toLowerCase();
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={choisie}
+                  aria-label={p.nom}
+                  onClick={() => {
+                    changer("couleur", p.teinte);
+                    changer("couleurBoutons", p.boutons.toLowerCase() === "#fed206" ? null : p.boutons);
+                    remonterApercu();
+                  }}
+                  className={`pressable grid size-12 shrink-0 place-items-center rounded-full ${choisie ? "ring-[3px] ring-accent ring-offset-2 ring-offset-surface" : "ring-1 ring-line"}`}
+                >
+                  {/* Une pastille : la teinte, et la couleur des boutons en demi-lune. */}
+                  <span aria-hidden="true" className="size-10 rounded-full" style={{ background: `linear-gradient(135deg, ${p.teinte} 0 55%, ${p.boutons} 55% 100%)` }} />
+                </button>
+              );
+            })}
+          </div>
+        </BandeauChoix>
+      ) : null}
       {etapeGuidee ? (
         <ParcoursVitrine dejaVues={dejaVues} etape={etapeGuidee} contenu={contenuGuide} modeles={data.choix.modeles ?? []} statut={<><Statut etat={etat} erreur={erreur} compact />{r.visible && !aPublier && !r.masquee ? <a href={`/e/${r.adresse}`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-sm font-bold underline">Voir le site en ligne</a> : null}</>}
           panneaux={{
@@ -1290,11 +1754,8 @@ export function EditeurMaPage() {
             : modeleAvant ? () => { changer("modele", modeleAvant.valeur); setModeleAvant(null); } : null}
           libelleAnnuler={etapeGuidee === "couleurs" && couleursAvant && (couleursAvant.couleur !== r.couleur || couleursAvant.couleurBoutons !== r.couleurBoutons) ? "Annuler l'essai de couleur" : "Revenir au modèle d'avant"}
           onPublier={() => setConfirmerPublication(true)}
-          onRetour={() => {
-            // « Retour » ramène à l'écran d'où l'artisan est venu (Greg, 6 décembre 2026), jamais à un autre éditeur.
-            setPhotoEssayee(null); setPhotoACadrer(null);
-            void quitter();
-          }}
+          onRetour={fermerGuide}
+          onTerminer={fermerGuide}
         />
       ) : null}
       {confirmerPublication ? (
@@ -1315,8 +1776,153 @@ export function EditeurMaPage() {
           </div>
         </dialog>
       ) : null}
+      {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}
     </>
+  );
+}
+
+const LARGEUR_CRAN = 34;
+
+function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut }: {
+  modeles: NonNullable<MaPage["choix"]["modeles"]>;
+  modele: string | null | undefined;
+  onChoisir: (modele: string | null) => void;
+  onOk: () => void;
+  statut: React.ReactNode;
+  afficherStatut: boolean;
+}) {
+  const [liste, setListe] = useState(false);
+  const piste = useRef<HTMLDivElement>(null);
+  const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const index = Math.max(0, modeles.findIndex((m) => m.id === modele));
+
+  useLayoutEffect(() => {
+    const element = piste.current;
+    if (element) element.scrollTo({ left: index * element.clientWidth * LARGEUR_CRAN / 100, behavior: "instant" });
+    return () => {
+      if (attente.current !== null) clearTimeout(attente.current);
+    };
+  }, [index, liste]);
+
+  function choisir(position: number) {
+    if (attente.current !== null) clearTimeout(attente.current);
+    const choix = modeles[position];
+    if (choix && position !== index) onChoisir(position === 0 ? null : choix.id);
+  }
+
+  return (
+    <div id="reglages-site" role="tabpanel" aria-label="Modèles" className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[61] mx-auto grid max-h-[60dvh] max-w-md grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 overflow-y-auto overscroll-contain rounded-[1.65rem] border border-white/75 bg-surface p-1.5 shadow-float supports-backdrop-filter:bg-surface/85 supports-backdrop-filter:backdrop-blur-xl">
+      <h2 className="sr-only">{modeles.length} modèles</h2>
+      <button type="button" aria-expanded={liste} aria-controls="choix-modeles-site" aria-label={liste ? "Revenir à la roue" : `Voir les ${modeles.length} modèles`} onClick={() => setListe(!liste)} className="pressable flex min-h-11 w-fit items-center gap-2 rounded-full px-3 text-ink">
+        <LayoutTemplate size={16} aria-hidden="true" />
+        <span className="text-[13px] font-extrabold">{liste ? "Retour au carrousel" : "Modèles"}</span>
+        <span className="rounded-full bg-ink/8 px-2 py-0.5 text-[11px] font-bold text-ink tabular-nums">{index + 1}/{modeles.length}</span>
+      </button>
+      <div
+        key={liste ? "liste" : "roue"}
+        ref={liste ? undefined : piste}
+        id="choix-modeles-site"
+        data-testid={liste ? undefined : "roue-modeles"}
+        role="radiogroup"
+        aria-label="Modèle du site"
+        aria-description={liste ? undefined : "Glisse vers la gauche ou la droite pour changer de modèle"}
+        style={liste ? undefined : { "--cran": `${LARGEUR_CRAN}%` } as React.CSSProperties}
+        className={liste ? "col-span-2 row-start-2 grid grid-cols-3 gap-1.5 min-[500px]:grid-cols-5" : "col-span-2 row-start-2 flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[1.25rem] bg-ink/5 py-0.5 before:shrink-0 before:basis-[calc((100%-var(--cran))/2)] after:shrink-0 after:basis-[calc((100%-var(--cran))/2)] [scrollbar-width:none]"}
+        onScroll={liste ? undefined : (event) => {
+          const element = event.currentTarget;
+          if (attente.current !== null) clearTimeout(attente.current);
+          attente.current = setTimeout(() => choisir(Math.round(element.scrollLeft / (element.clientWidth * LARGEUR_CRAN / 100))), 130);
+        }}
+        onKeyDown={(event) => {
+          const directions: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
+          const pas = directions[event.key];
+          const suivant = event.key === "Home" ? 0 : event.key === "End" ? modeles.length - 1 : pas === undefined ? undefined : Math.max(0, Math.min(modeles.length - 1, index + pas));
+          if (suivant === undefined) return;
+          event.preventDefault();
+          choisir(suivant);
+          event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus({ preventScroll: true });
+        }}
+      >
+        {modeles.map((m, i) => (
+          <button key={m.id} type="button" role="radio" aria-checked={i === index} tabIndex={i === index ? 0 : -1} onClick={() => choisir(i)}
+            className={`pressable min-h-11 min-w-0 rounded-xl px-1 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:-outline-offset-2 ${liste ? "border" : "flex shrink-0 basis-(--cran) snap-center items-center justify-center gap-1.5 motion-safe:transition-colors"} ${i === index ? "border-accent bg-accent text-on-accent shadow-sm" : liste ? "border-line text-ink" : "text-muted"}`}>
+            {m.nom}
+            {!liste && i === index ? <ChevronsLeftRight size={14} aria-hidden="true" className="shrink-0" /> : null}
+          </button>
+        ))}
+      </div>
+      <button type="button" onClick={onOk} className="pressable col-start-2 row-start-1 min-h-11 min-w-11 rounded-full bg-ink px-3 text-[14px] font-extrabold text-ground">OK</button>
+      <div className={afficherStatut ? "col-span-2 bg-surface/90 px-2 py-1" : "sr-only"}>{statut}</div>
+    </div>
+  );
+}
+
+/**
+ * LE BANDEAU DE CHOIX DU TÉLÉPHONE (Greg, 28 novembre 2026 : « petite correction, sans refonte »). Sur « Modèles » et
+ * « Couleurs », il prend la place de la barre de navigation du bas, et l'aperçu prend tout le reste de l'écran. Couleurs :
+ * une rangée de pastilles rondes, sans texte (les palettes : la teinte et la couleur des boutons) ; Modèles : leurs noms en
+ * boutons. Le choix actif est entouré de jaune ; un toucher change l'aperçu tout de suite et le ramène en haut du site.
+ * « OK » referme le bandeau et rend la barre de navigation.
+ */
+function BandeauChoix({ titre, children, onOk, statut }: { titre: string; children: React.ReactNode; onOk: () => void; statut: React.ReactNode }) {
+  const ok = (
+    <button type="button" onClick={onOk} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-extrabold text-ground">
+      OK
+    </button>
+  );
+  return (
+    // Le bandeau EST le panneau de la rubrique ouverte (les onglets de gauche le pilotent : `aria-controls`).
+    <div id="reglages-site" role="tabpanel" aria-label={titre} className="fixed inset-x-0 bottom-0 z-[61] flex flex-col gap-1 border-t border-line bg-surface px-3 pt-1.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-float">
+      {/* L'état de l'enregistrement, discret, au-dessus des choix. */}
+      <div className="min-h-5 pl-0.5">{statut}</div>
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto overscroll-contain py-1 pl-0.5 [scrollbar-width:none]">{children}</div>
+        {ok}
+      </div>
+    </div>
+  );
+}
+
+/** L'aperçu du téléphone revient en haut du site après un choix du bandeau. */
+const remonterApercu = () => requestAnimationFrame(() => document.querySelectorAll<HTMLElement>('[data-testid="apercu-page"]').forEach((el) => el.scrollTo({ top: 0, behavior: "smooth" })));
+
+/**
+ * UNE RUBRIQUE EN PLEIN ÉCRAN, SUR TÉLÉPHONE (Greg, 29 novembre 2026, version finale) : la colonne des rubriques, l'en-tête
+ * de l'app et la barre du bas disparaissent ; en haut, seulement « Retour », le nom de la rubrique et « Voir mon site ».
+ * « Retour » (ou Échap) ramène à l'écran d'entrée ; ce qui a été saisi part d'abord au brouillon.
+ */
+function RubriquePleinEcran({ titre, onRetour, onVoir, statut, children }: { titre: string; onRetour: () => void; onVoir: () => void; statut: React.ReactNode; children: React.ReactNode }) {
+  useEffect(() => {
+    const html = document.documentElement;
+    const avant = html.style.overflow;
+    html.style.overflow = "hidden";
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector('[aria-label="Aperçu de mon site"][role="dialog"], [aria-label="Fiche du chantier"]')) onRetour();
+    };
+    window.addEventListener("keydown", echap);
+    return () => {
+      html.style.overflow = avant;
+      window.removeEventListener("keydown", echap);
+    };
+  }, [onRetour]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Rubrique ${titre}`} className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-2 pt-[max(8px,env(safe-area-inset-top))] pb-2">
+        <button type="button" onClick={onRetour} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-bold">
+          <ArrowLeft size={19} aria-hidden="true" /> Retour
+        </button>
+        <h2 className="min-w-0 flex-1 truncate text-center text-[17px] font-extrabold">{titre}</h2>
+        <button type="button" onClick={onVoir} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 px-3 text-[13px] font-extrabold">
+          <Eye size={14} aria-hidden="true" /> Voir mon site
+        </button>
+      </div>
+      {/* L'état de l'enregistrement reste lisible pendant la saisie (« Enregistré dans ton brouillon. »). */}
+      <div className="shrink-0 border-b border-line px-4 py-1.5">{statut}</div>
+      <div id="reglages-site" role="tabpanel" aria-label={titre} className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-6 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(28px,env(safe-area-inset-bottom))]">
+        {children}
+      </div>
+    </div>
   );
 }
 
