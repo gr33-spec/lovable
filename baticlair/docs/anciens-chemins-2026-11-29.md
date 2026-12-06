@@ -204,6 +204,24 @@ l'ancien n'est plus accessible.
 | Tout le carnet coché d'office dans « Envoyer une partie », panneau des négoces toujours déplié | `selection-send.tsx` | e2e « Envoyer une partie (test réel de Greg…) » |
 | Le bouton « Annuler » seul du parcours en 7 étapes (confondu avec un retour), et « Étape N sur 7 » en texte seul | `parcours-vitrine.tsx` | libellés « Annuler l'essai de couleur » / « Revenir au modèle d'avant » ; e2e « PARCOURS EN 7 ÉTAPES » (0 bouton « Annuler » seul) |
 
+## Finitions du quantitatif (6 décembre 2026, iPhone de Greg)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Une bulle « …, comme d'habitude » par habitude, mêlée aux questions | `journey.tsx` (messages de départ) | carte « Mes habitudes » ; e2e « les habitudes sur UNE carte » (0 « comme d'habitude ») |
+| La question d'une habitude reposée après « comme d'habitude » (crochets 9 cm, puis 11 cm) | `lecture.ts` (`choixAPoser` ignorait les habitudes) | domaine `habitude-jamais-redemandee`, banc conversationnel « une habitude n'est jamais redemandée » (échoue sans la correction) |
+| Les phrases longues des questions (« Dernière chose : ton chantier est dans quelle commune… ») | `questions-simples.ts` (`questionCourte`) | domaine `questions-courtes` |
+| « Je ne sais pas » à la commune du chantier | `journey.tsx` | bouton absent pour le groupe « Livraison » |
+| « Assistant Mobiiz » dans l'en-tête de la discussion (coupé en « Assist… ») | `chat-mobiiz.tsx` (`EnTeteChat`) | titre « Mobiiz » seul |
+| Bouton jaune « Modifier avec Mobiiz » au-dessus de la barre d'envoi, et le « + » du menu sur la liste d'un chantier | `assistant-mobiiz.tsx` (`BoutonModifierAvecMobiiz` supprimé), `app-nav.tsx` | une seule barre d'action (`data-barre-envoi`) ; « + » caché sur `/chantiers/<id>` |
+| Bandeau « Quantités à vérifier » collé en haut, par-dessus la liste | `supply-list.tsx` | plus de `sticky` : simple bandeau en tête de liste |
+| Spinner puis saut entre la validation d'un devis et « Je lis ton devis » | `nouveau-quantitatif.tsx`, `chantiers/[id]/page.tsx`, `project-takeoff.tsx`, `project-documents.tsx` | `AnalysisScreen` dès le toucher, puis tout au long du chargement (`?lecture=1`) |
+| « Modifier » dans la carte des habitudes sans « Autre » (une pente de 38° impossible) | `journey.tsx` | « Autre » : la donnée sort de la carte et se pose comme une vraie question |
+| Fiche d'une ligne ouverte qui recouvrait le ✕ de sa ligne (téléphone) | `supply-list.tsx` | ✕ « Fermer la fiche » dans l'en-tête de la fiche |
+| Ligne ouverte enfermée sous le rouge du glissement (✕ intouchable) | `supply-list.tsx` | `isolate` seulement pendant le glissement |
+| La liste visible entre la barre d'envoi et le menu (téléphone) | `supply-list.tsx` | fond plein de la barre jusque sous le menu |
+| Deux « Compris : » dans un même message, une surface annoncée avant d'être sûre, des messages de quatre phrases ou plus après un changement | `cerveau.ts` (`styleDuMessage`) | domaine `style-du-message` |
+
 ## Mon site : deux portes (6 décembre 2026, remplace « un seul éditeur » du même jour)
 
 Greg préférait l'écran à barre latérale : il revient comme écran d'entrée, et le parcours guidé s'ouvre par « Modifier en 7 étapes ». Restent supprimés :
@@ -228,3 +246,15 @@ Greg préférait l'écran à barre latérale : il revient comme écran d'entrée
 | L'e-mail de Mission « Nouveau message : … » (alerte copiée en e-mail) | `missions.module.ts` (l'e-mail unique, sans le texte du message) | API `missions.test.ts` |
 | Un e-mail par message, sans limite (aucun regroupement) | `platform/notifications/notifications-messages.ts` (15 minutes entre deux envois, récapitulatif) | API `demandes-clients-notifications.test.ts` |
 | Les notifications de message à l'e-mail de l'entreprise du profil (sinon l'inscription) | `notifications-messages.ts` (`adresseDe` : l'inscription, sauf adresse choisie dans Profil › Notifications) | API « l'adresse : celle de l'inscription… » |
+
+## Mon site : parcours en 8 étapes (6 décembre 2026)
+
+Sur téléphone, on ne voyait pas ce qu'on modifiait (logo invisible, textes peu clairs). Modèle et Couleurs se regardent dans un petit téléphone ; Logo, Textes, Photos, Prestations, Chantiers, Contact s'écrivent en plein écran ; « Voir mon site » ouvre le site pile sur la zone de l'étape ; la fin dit « Ton site est prêt ».
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Le parcours en 7 étapes (le logo rangé dans « Photos », « À propos » pour les textes), « Fais ton site en 7 étapes », « Modifier en 7 étapes » | `parcours-vitrine.tsx` (`ETAPES_VITRINE`), `editeur.tsx`, `carte-mon-site.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (8 numéros, Logo à lui seul, plus de logo dans Photos) |
+| Le bouton « Aperçu » du parcours et son site affiché à la place de l'étape (sans viser la zone réglée) : remplacé par « Voir mon site », à chaque étape, et « Revenir à l'étape … » | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (« Aperçu » absent, zone encadrée, retour du navigateur), « DEUX PORTES » |
+| La liste « Rubriques » du parcours (doublon des numéros d'étape) | `parcours-vitrine.tsx` (`selecteur`, supprimé) | e2e « PARCOURS EN 8 ÉTAPES » (absente) |
+| Le panneau replié sous l'aperçu sur téléphone (poignée « ⌄ Rubrique », la moitié de l'écran) pour toutes les étapes | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (pas d'aperçu pendant la saisie sur téléphone) |
+| « Terminer » et « Publier » côte à côte à la dernière étape : remplacés par l'écran « Ton site est prêt » (« Voir mon site complet », « Publier mon site », « Retour à Mon site ») | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (« Terminer » absent), « DEUX PORTES » |

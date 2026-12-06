@@ -24,11 +24,12 @@ import { lienAchat } from "@/components/ag-v1-accueil";
 import type { AchatV1, BesoinV1 } from "@/lib/ag-v1";
 import { api, type NextAction, type ProjectPage } from "@/lib/api";
 import type { Brouillon } from "@/lib/brouillon";
+import { CarteQuantitatifEnCours, quantitatifsEnCours } from "@/components/carte-quantitatif-en-cours";
 import { dicteeDisponible } from "@/lib/dictee";
 import { photoDuQuantitatif, PHOTO_GROUPES, type PhotoAccueil } from "@/lib/photos-accueil";
 import { useSession } from "@/lib/session";
 import { useResource } from "@/lib/use-resource";
-import { moisAbrege } from "@/lib/titres";
+import { moisAbrege, titreCourt } from "@/lib/titres";
 
 /**
  * L'ACCUEIL PREMIUM (Greg, 20 novembre 2026 : « un écran magnifique, premium, évident », compris en 2 secondes sur
@@ -358,7 +359,8 @@ export function AccueilMaquette() {
   const parProjet = new Map(projets?.items.map((p) => [p.id, p]) ?? []);
   const activite = charge
     ? monActivite([
-        ...cartesDesBrouillons(brouillons.items),
+        // Un quantitatif en cours a sa grande carte sous « Nouveau quantitatif » : jamais deux fois.
+        ...cartesDesBrouillons(brouillons.items.filter((b) => !quantitatifsEnCours([b]).length)),
         ...cartesDesDemandes(projets.items),
         ...cartesDesListes(
           next.items,
@@ -387,6 +389,17 @@ export function AccueilMaquette() {
             photo={photoDuQuantitatif()}
             analyses={features.ai}
           />
+          {/* Greg, 6 décembre 2026 : un quantitatif pas terminé, juste sous « Nouveau quantitatif ». */}
+          {brouillons ? (
+            <CarteQuantitatifEnCours
+              brouillons={brouillons.items}
+              nomDuChantier={(url) => {
+                const id = projetDeUrl(url);
+                const nom = id ? parProjet.get(id)?.name : undefined;
+                return nom ? titreCourt(nom) : null;
+              }}
+            />
+          ) : null}
           {/* L'accompagnement vient SOUS la grande carte : « Nouveau quantitatif » se voit sans défiler, même sur un petit iPhone. */}
           {charge ? (
             <Accompagnement

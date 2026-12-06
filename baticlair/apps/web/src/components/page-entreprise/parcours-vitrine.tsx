@@ -1,26 +1,60 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Check, Eye } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ContenuPage } from "@baticlair/domain/page-entreprise";
 import { VuePage } from "./vue-page";
 
+/**
+ * PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; avant, 7 étapes, le logo rangé dans « Photos » et « À propos » pour les
+ * textes). On REGARDE quand on choisit un style (Modèle, Couleurs : un petit téléphone montre le site), on ÉCRIT quand on
+ * remplit son contenu (Logo à Contact : une étape en plein écran, une chose à la fois), et on VOIT son site à tout moment
+ * (« Voir mon site », à chaque étape, ouvert pile sur la zone de l'étape). La fin dit « Ton site est prêt ».
+ */
 export const ETAPES_VITRINE = [
-  ["modeles", "Modèles"], ["couleurs", "Couleurs"], ["photos", "Photos"],
-  ["prestations", "Prestations"], ["chantiers", "Chantiers"], ["apropos", "À propos"], ["contact", "Contact"],
+  ["modeles", "Modèle"], ["couleurs", "Couleurs"], ["logo", "Logo"], ["apropos", "Textes"],
+  ["photos", "Photos"], ["prestations", "Prestations"], ["chantiers", "Chantiers"], ["contact", "Contact"],
 ] as const;
 
 export type EtapeVitrine = (typeof ETAPES_VITRINE)[number][0];
 
+/** Le titre d'une étape en plein écran (téléphone). */
+const TITRES: Record<EtapeVitrine, string> = {
+  modeles: "Choisis ton modèle", couleurs: "Choisis tes couleurs", logo: "Ton logo", apropos: "Les textes de ton site",
+  photos: "Tes photos", prestations: "Tes prestations", chantiers: "Tes chantiers", contact: "Ton contact",
+};
+
+/** La zone du site que montre « Voir mon site » pour chaque étape (la même dans les dix modèles). */
+const ZONES: Record<EtapeVitrine, string | null> = {
+  modeles: null, couleurs: null, logo: ".pe-entete .pe-marque", apropos: "#pe-titre", photos: "#accueil",
+  prestations: "#prestations", chantiers: "#realisations", contact: "#contact",
+};
+
 const bouton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold sm:px-3 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2";
 const primaire = `${bouton} bg-[#FED206] text-[#17150F]`;
+const grandBouton = "inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 text-[15px] font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2";
 
-export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onEtape, onModele, onAnnuler, libelleAnnuler = "Annuler l'essai", onPublier, onRetour, onTerminer, dejaVues = 0 }: {
+function useEcranLarge() {
+  const [large, setLarge] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1024px)");
+    const suivre = () => setLarge(m.matches);
+    m.addEventListener("change", suivre);
+    return () => m.removeEventListener("change", suivre);
+  }, []);
+  return large;
+}
+
+export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adresse, resteARemplacer, onEtape, onModele, onAnnuler, libelleAnnuler = "Annuler l'essai", onPublier, onRetour, onTerminer, dejaVues = 0 }: {
   etape: EtapeVitrine;
   contenu: ContenuPage;
   modeles: readonly { id: string; nom: string }[];
   panneaux: Record<Exclude<EtapeVitrine, "modeles">, ReactNode>;
   statut: ReactNode;
+  /** L'adresse du site (écran « Ton site est prêt »). */
+  adresse: string;
+  /** Ce qui reste à remplacer (exemples), dit à la fin ; null quand il ne reste rien. */
+  resteARemplacer: string | null;
   onEtape: (etape: EtapeVitrine) => void;
   onModele: (id: string) => void;
   onAnnuler: (() => void) | null;
@@ -28,33 +62,34 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
   libelleAnnuler?: string;
   onPublier: () => void;
   onRetour: () => void;
-  /** « Terminer » à la dernière étape (Greg, 6 décembre 2026) : retour à l'écran à barre latérale, brouillon gardé. */
+  /** « Retour à Mon site » à la fin (Greg, 6 décembre 2026) : l'écran à barre latérale, brouillon gardé. */
   onTerminer?: () => void;
-  /** L'étape la plus loin déjà vue (0 à 6) : un site commencé ou publié a toutes ses étapes en accès direct. */
+  /** L'étape la plus loin déjà vue (0 à 7) : un site commencé ou publié a toutes ses étapes en accès direct. */
   dejaVues?: number;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const cadre = useRef<HTMLDivElement>(null);
+  const [cadre, setCadre] = useState<HTMLDivElement | null>(null);
+  const site = useRef<HTMLDivElement>(null);
   const geste = useRef<{ x: number; y: number } | null>(null);
-  const poignee = useRef<number | null>(null);
-  const poigneeGlissee = useRef(false);
+  const large = useEcranLarge();
   const [index, setIndex] = useState(() => Math.max(0, modeles.findIndex((m) => m.id === contenu.modele)));
-  const [replie, setReplie] = useState(false);
-  const [apercu, setApercu] = useState(false);
-  const [telephone, setTelephone] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  const [fin, setFin] = useState(false);
+  // « Voir mon site » : null fermé ; sinon la zone à montrer (null = le haut du site).
+  const [voir, setVoir] = useState<{ zone: string | null } | null>(null);
+  const [telephone, setTelephone] = useState(() => !window.matchMedia("(min-width: 1024px)").matches);
   const position = Math.max(0, ETAPES_VITRINE.findIndex(([id]) => id === etape));
   const rubrique = ETAPES_VITRINE[position]![1];
   const suivante = ETAPES_VITRINE[position + 1];
   const precedente = position > 0 ? ETAPES_VITRINE[position - 1] : undefined;
   // Les étapes déjà vues (retour de Greg sur iPhone, 5 décembre 2026) : leurs numéros se touchent pour y revenir.
-  // Greg, 6 décembre 2026 : les numéros servent aussi d'accès direct à chaque rubrique, après la première publication.
   const [plusLoin, setPlusLoin] = useState(() => Math.max(position, dejaVues));
   if (position > plusLoin) setPlusLoin(position);
   const [largeur, setLargeur] = useState(0);
   const modele = modeles[index];
   const choix = etape === "modeles" && !!modele;
-  const afficher = choix && !apercu ? { ...contenu, modele: modele.id as ContenuPage["modele"] } : contenu;
-  const formatTelephone = apercu && telephone;
+  const afficher = choix ? { ...contenu, modele: modele.id as ContenuPage["modele"] } : contenu;
+  // Téléphone et tablette : Modèle et Couleurs se REGARDENT (le petit téléphone), le reste s'ÉCRIT (plein écran).
+  const regarder = !large && (etape === "modeles" || etape === "couleurs") && !fin;
 
   useEffect(() => {
     const element = dialog.current;
@@ -75,29 +110,70 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
   }, []);
 
   useEffect(() => {
-    const element = cadre.current;
-    if (!element) return;
-    const o = new ResizeObserver(() => setLargeur(element.clientWidth));
-    o.observe(element);
+    if (!cadre) return;
+    const o = new ResizeObserver(() => setLargeur(cadre.clientWidth));
+    o.observe(cadre);
     return () => o.disconnect();
+  }, [cadre]);
+
+  // « ‹ Revenir à l'étape » et le retour du navigateur font la même chose : « Voir mon site » a sa place dans l'historique.
+  useEffect(() => {
+    const suivre = () => {
+      if (!(window.history.state as { voirSite?: boolean } | null)?.voirSite) setVoir(null);
+    };
+    window.addEventListener("popstate", suivre);
+    return () => window.removeEventListener("popstate", suivre);
   }, []);
+
+  const ouvrirSite = useCallback((zone: string | null) => {
+    window.history.pushState({ ...((window.history.state as object | null) ?? {}), voirSite: true }, "");
+    setVoir({ zone });
+  }, []);
+  const revenir = useCallback(() => {
+    if ((window.history.state as { voirSite?: boolean } | null)?.voirSite) window.history.back();
+    else setVoir(null);
+  }, []);
+
+  // Le site s'ouvre pile sur la zone de l'étape, encadrée de jaune un instant.
+  useEffect(() => {
+    if (!voir) return;
+    const conteneur = site.current;
+    if (!conteneur) return;
+    conteneur.scrollTo({ top: 0 });
+    if (!voir.zone) return;
+    let retrait: ReturnType<typeof setTimeout> | undefined;
+    const cadreImage = requestAnimationFrame(() => {
+      const cible = conteneur.querySelector<HTMLElement>(voir.zone!);
+      if (!cible) return;
+      const haut = cible.getBoundingClientRect().top - conteneur.getBoundingClientRect().top + conteneur.scrollTop;
+      conteneur.scrollTo({ top: Math.max(0, haut - 16) });
+      cible.dataset.zoneEtape = "";
+      retrait = setTimeout(() => { delete cible.dataset.zoneEtape; }, 1400);
+    });
+    return () => {
+      cancelAnimationFrame(cadreImage);
+      if (retrait) clearTimeout(retrait);
+      conteneur.querySelectorAll<HTMLElement>("[data-zone-etape]").forEach((e) => { delete e.dataset.zoneEtape; });
+    };
+  }, [voir]);
 
   function defiler(pas: number) {
     setIndex((i) => Math.min(modeles.length - 1, Math.max(0, i + pas)));
-    cadre.current?.scrollTo({ top: 0 });
+    cadre?.scrollTo({ top: 0 });
   }
 
   function changerEtape(id: EtapeVitrine) {
     if (id === "modeles") setIndex(Math.max(0, modeles.findIndex((m) => m.id === contenu.modele)));
-    setReplie(false);
+    setFin(false);
     onEtape(id);
-    const ancre = { prestations: "prestations", chantiers: "realisations", apropos: "a-propos", contact: "contact" }[id as "prestations" | "chantiers" | "apropos" | "contact"];
-    const cible = ancre && cadre.current?.querySelector<HTMLElement>(`#${ancre}`);
+    // Ordinateur : l'aperçu à côté suit l'étape.
+    const zone = ZONES[id];
+    const cible = zone && cadre?.querySelector<HTMLElement>(zone === ".pe-entete .pe-marque" ? "#accueil" : zone);
     if (cible) cible.scrollIntoView({ block: "start" });
-    else cadre.current?.scrollTo({ top: 0 });
+    else cadre?.scrollTo({ top: 0 });
   }
 
-  // Les numéros 1 à 7 : l'étape en cours marquée, une étape déjà vue se touche, une étape pas encore vue est grisée.
+  // Les numéros 1 à 8 : l'étape en cours marquée, une étape déjà vue se touche, une étape pas encore vue est grisée.
   const numeros = (
     <ol aria-label="Étapes" className="flex items-center gap-1">
       {ETAPES_VITRINE.map(([id, label], i) => (
@@ -105,10 +181,10 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
           <button
             type="button"
             aria-label={`Étape ${i + 1} : ${label}`}
-            aria-current={i === position ? "step" : undefined}
-            disabled={i > plusLoin || i === position}
+            aria-current={i === position && !fin ? "step" : undefined}
+            disabled={i > plusLoin || (i === position && !fin)}
             onClick={() => changerEtape(id)}
-            className={`grid size-8 place-items-center rounded-full text-[13px] font-extrabold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 ${i === position ? "bg-[#FED206] text-[#17150F]" : i <= plusLoin ? "border border-line bg-surface text-ink" : "text-muted opacity-50"}`}
+            className={`grid size-8 place-items-center rounded-full text-[13px] font-extrabold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 ${i === position && !fin ? "bg-[#FED206] text-[#17150F]" : i <= plusLoin ? "border border-line bg-surface text-ink" : "text-muted opacity-50"}`}
           >
             {i + 1}
           </button>
@@ -117,129 +193,201 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, onE
     </ol>
   );
 
-  const selecteur = (
-    <label className="text-sm font-bold">
-      <span className="sr-only">Rubriques</span>
-      <select className="min-h-11 rounded-xl border border-line bg-surface px-2" value="" onChange={(e) => changerEtape(e.target.value as EtapeVitrine)}>
-        <option value="" disabled>Rubriques</option>
-        {ETAPES_VITRINE.map(([id, label]) => <option value={id} key={id}>{label}</option>)}
-      </select>
-    </label>
+  // « Précédent » revient à l'étape d'avant sans rien défaire ; « Suivant » après Contact mène à « Ton site est prêt ».
+  const navigation = (
+    <div className="flex items-center gap-2">
+      {precedente ? (
+        <button type="button" className={`${grandBouton} border border-line bg-surface`} onClick={() => changerEtape(precedente[0])}>
+          <ArrowLeft size={17} aria-hidden="true" /> Précédent
+        </button>
+      ) : null}
+      {choix ? (
+        <button type="button" className={`${grandBouton} bg-[#FED206] text-[#17150F]`} onClick={() => { onModele(modele.id); changerEtape("couleurs"); }}>Choisir ce modèle</button>
+      ) : suivante ? (
+        <button type="button" className={`${grandBouton} bg-[#FED206] text-[#17150F]`} onClick={() => changerEtape(suivante[0])}>Suivant <ArrowRight size={17} aria-hidden="true" /></button>
+      ) : (
+        <button type="button" className={`${grandBouton} bg-[#FED206] text-[#17150F]`} onClick={() => setFin(true)}>Suivant <ArrowRight size={17} aria-hidden="true" /></button>
+      )}
+    </div>
   );
+  const annuler = onAnnuler ? <button type="button" className={`${bouton} self-center text-muted underline underline-offset-2`} onClick={onAnnuler}>{libelleAnnuler}</button> : null;
+
+  // Le choix du modèle : les noms qui défilent (téléphone), ou les flèches (ordinateur).
+  const choixModele = modele ? (
+    <div className="grid gap-2">
+      <div className="flex items-center justify-between gap-2" aria-live="polite">
+        {large ? null : <p className="font-extrabold">{TITRES.modeles}</p>}
+        <p className="text-xs text-muted">{modele.nom} · Modèle {index + 1} sur {modeles.length}</p>
+      </div>
+      {large ? (
+        <div className="flex items-center gap-2">
+          <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle précédent" onClick={() => defiler(-1)} disabled={index === 0}><ArrowLeft size={18} aria-hidden="true" /></button>
+          <p className="flex-1 text-center font-bold">{modele.nom}</p>
+          <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle suivant" onClick={() => defiler(1)} disabled={index === modeles.length - 1}><ArrowRight size={18} aria-hidden="true" /></button>
+        </div>
+      ) : (
+        <div role="radiogroup" aria-label="Modèles" className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-1">
+          {modeles.map((m, i) => (
+            <button key={m.id} type="button" role="radio" aria-checked={i === index}
+              ref={(b) => { if (b && i === index) b.scrollIntoView({ block: "nearest", inline: "center" }); }}
+              onClick={() => { setIndex(i); cadre?.scrollTo({ top: 0 }); }}
+              className={`min-h-11 shrink-0 snap-center rounded-full px-4 text-[14px] font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 ${i === index ? "bg-[#FED206] text-[#17150F]" : "border border-line bg-surface"}`}>
+              {m.nom}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  const apercuSite = (classe: string, petit: boolean) => (
+    <div ref={setCadre} tabIndex={0} aria-label="Aperçu de la vitrine" data-testid="parcours-vitrine-apercu"
+      className={`touch-pan-y overflow-auto overscroll-contain bg-white [transform:translateZ(0)] ${classe}`}
+      onKeyDown={(e) => {
+        if (!choix || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+        e.preventDefault();
+        defiler(e.key === "ArrowRight" ? 1 : -1);
+      }}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        geste.current = choix && e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+      }}
+      onTouchEnd={(e) => {
+        const debut = geste.current;
+        geste.current = null;
+        const finGeste = e.changedTouches[0];
+        if (!debut || !finGeste) return;
+        const dx = finGeste.clientX - debut.x;
+        if (Math.abs(dx) >= 55 && Math.abs(dx) > 1.4 * Math.abs(finGeste.clientY - debut.y)) defiler(dx < 0 ? 1 : -1);
+      }}>
+      {/* Le petit téléphone dessine le site à 390 px, réduit par `zoom` (jamais `transform` : Safari figeait la barre). */}
+      <div inert aria-hidden="true" style={petit && largeur > 0 ? { width: 390, zoom: largeur / 390 } : undefined}>
+        <VuePage contenu={afficher} apercu />
+      </div>
+    </div>
+  );
+
+  const ecranFin = (
+    <section aria-label="Ton site est prêt" className="mx-auto grid w-full max-w-md content-start gap-4 px-4 py-6 text-center">
+      <span className="mx-auto grid size-16 place-items-center rounded-full bg-[#FED206] text-[#17150F]" aria-hidden="true"><Check size={34} strokeWidth={3} /></span>
+      <h2 className="text-[26px] font-extrabold leading-tight">Ton site est prêt</h2>
+      <p className="text-[15px] text-muted">Regarde-le en entier, puis mets-le en ligne quand tu veux.</p>
+      <p className="break-all rounded-2xl border border-line bg-surface px-3 py-3 text-[15px] font-bold">{adresse}</p>
+      {resteARemplacer ? <p data-testid="fin-reste" className="rounded-2xl border border-line bg-surface px-3 py-3 text-left text-[14px]">{resteARemplacer}</p> : null}
+      <button type="button" className={`${grandBouton} border border-line bg-surface`} onClick={() => ouvrirSite(null)}><Eye size={18} aria-hidden="true" /> Voir mon site complet</button>
+      <button type="button" className={`${grandBouton} bg-[#FED206] text-[#17150F]`} onClick={onPublier}>Publier mon site</button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button type="button" className={`${bouton} border border-line`} onClick={() => setFin(false)}><ArrowLeft size={16} aria-hidden="true" /> Contact</button>
+        {onTerminer ? <button type="button" className={`${bouton} underline underline-offset-2`} onClick={onTerminer}>Retour à Mon site</button> : null}
+      </div>
+      <div>{statut}</div>
+    </section>
+  );
+
+  const panneau = etape === "modeles" ? null : <div key={etape} className="grid gap-3 motion-safe:animate-rise">{panneaux[etape]}</div>;
 
   return (
     <dialog ref={dialog} aria-label="Créer ou modifier mon site" className="fixed inset-0 m-0 h-[var(--hauteur-editeur,100dvh)] max-h-none w-full max-w-none flex-col overflow-hidden bg-ground pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink open:flex" onCancel={(event) => {
       event.preventDefault();
-      if (apercu) setApercu(false);
+      if (voir) revenir();
       else onRetour();
     }}>
       <h1 className="sr-only">Mon site</h1>
-      <header className="flex shrink-0 items-center justify-between gap-1 border-b border-line bg-ground px-2 py-1 sm:px-5">
-        <button type="button" className={bouton} onClick={apercu ? () => setApercu(false) : onRetour}><ArrowLeft size={17} aria-hidden="true" /> Retour</button>
-        {apercu ? (
-          <div className="flex gap-1" role="group" aria-label="Format du site">
-            <button type="button" aria-pressed={telephone} className={`${bouton} ${telephone ? "bg-ink text-ground" : ""}`} onClick={() => setTelephone(true)}>Téléphone</button>
-            <button type="button" aria-pressed={!telephone} className={`${bouton} ${!telephone ? "bg-ink text-ground" : ""}`} onClick={() => setTelephone(false)}>Ordinateur</button>
-          </div>
-        ) : (
-          <>
-            {/* Un seul bouton « Aperçu » (Greg, 6 décembre 2026) : l'ancien interrupteur « Modifier / Aperçu » rappelait l'éditeur
-                supprimé, et « Modifier » n'était qu'une étiquette. */}
-            <button type="button" className={`${bouton} border border-line`} onClick={() => setApercu(true)}>Aperçu</button>
-            <button type="button" className={primaire} onClick={onPublier}>Publier</button>
-          </>
-        )}
+      <header className="flex shrink-0 items-center justify-between gap-1 bg-ground px-2 pt-1 sm:px-5">
+        <button type="button" className={bouton} onClick={onRetour}><ArrowLeft size={17} aria-hidden="true" /> Retour</button>
+        <span className="flex items-center gap-1.5">
+          {/* « Voir mon site » à toutes les étapes (Greg, 6 décembre 2026) : remplace « Aperçu ». */}
+          <button type="button" className={`${bouton} border border-line bg-surface px-3 shadow-float`} onClick={() => ouvrirSite(fin ? null : ZONES[etape])}><Eye size={16} aria-hidden="true" /> Voir mon site</button>
+          <button type="button" className={primaire} onClick={onPublier}>Publier</button>
+        </span>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex min-h-0 min-w-0 flex-1 justify-center overflow-hidden">
-          <div ref={cadre} tabIndex={0} aria-label="Aperçu de la vitrine" data-testid="parcours-vitrine-apercu"
-            className={`w-full touch-pan-y overflow-auto overscroll-contain bg-white [transform:translateZ(0)] ${formatTelephone ? "max-w-[390px]" : ""}`}
-            onKeyDown={(e) => {
-              if (apercu || !choix || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-              e.preventDefault();
-              defiler(e.key === "ArrowRight" ? 1 : -1);
-            }}
-            onTouchStart={(e) => {
-              const t = e.touches[0];
-              geste.current = choix && !apercu && e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
-            }}
-            onTouchEnd={(e) => {
-              const debut = geste.current;
-              geste.current = null;
-              const fin = e.changedTouches[0];
-              if (!debut || !fin) return;
-              const dx = fin.clientX - debut.x;
-              if (Math.abs(dx) >= 55 && Math.abs(dx) > 1.4 * Math.abs(fin.clientY - debut.y)) defiler(dx < 0 ? 1 : -1);
-            }}
-            onClickCapture={(e) => {
-              const lien = (e.target as Element).closest("a");
-              if (!lien) return;
-              e.preventDefault();
-              const ancre = lien.getAttribute("href");
-              if (ancre?.startsWith("#") && ancre.length > 1) cadre.current?.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView();
-            }}>
-            <div inert={!apercu} aria-hidden={!apercu || undefined} style={apercu && !telephone && largeur > 0 && largeur < 960 ? { width: 960, zoom: largeur / 960 } : undefined}>
-              <VuePage contenu={afficher} apercu />
+      <div className="flex shrink-0 items-center justify-center border-b border-line px-2 py-1.5">
+        {numeros}
+        <span className="sr-only">{fin ? "Fin du parcours" : `Étape ${position + 1} sur ${ETAPES_VITRINE.length}`}</span>
+      </div>
+
+      {fin && !large ? (
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{ecranFin}</div>
+      ) : regarder ? (
+        // ON REGARDE : le petit téléphone en haut, la bande de choix en bas ; chaque toucher change le téléphone.
+        <>
+          <div className="flex min-h-0 flex-1 items-center justify-center p-3">
+            <div className="flex aspect-[390/844] h-full max-h-full max-w-full rounded-[34px] bg-[#111] p-1.5 shadow-float">
+              {apercuSite("h-full w-full rounded-[28px]", true)}
+            </div>
+          </div>
+          <section aria-label={rubrique} className="flex max-h-[46dvh] shrink-0 flex-col gap-2 rounded-t-3xl border-t border-line bg-ground px-3 pt-3 pb-2">
+            <div id="reglages-parcours-vitrine" className="min-h-0 overflow-y-auto overscroll-contain">
+              {etape === "modeles" ? choixModele : panneau}
+            </div>
+            {annuler}
+            {navigation}
+          </section>
+        </>
+      ) : !large ? (
+        // ON ÉCRIT : l'étape en plein écran, un grand titre, une seule chose à la fois, pas d'aperçu pendant la saisie.
+        <section aria-label={rubrique} className="flex min-h-0 flex-1 flex-col">
+          <div id="reglages-parcours-vitrine" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-4">
+            <h2 className="mb-3 text-[26px] font-extrabold leading-tight">{TITRES[etape]}</h2>
+            {panneau}
+          </div>
+          <footer className="grid shrink-0 gap-1 border-t border-line px-3 pt-2 pb-2">
+            {annuler}
+            {navigation}
+            <div className="px-1">{statut}</div>
+          </footer>
+        </section>
+      ) : (
+        // Ordinateur : la logique d'avant, l'aperçu à côté qui suit l'étape.
+        <div className="flex min-h-0 flex-1 flex-row">
+          <div className="flex min-h-0 min-w-0 flex-1 justify-center overflow-hidden">{apercuSite("w-full", false)}</div>
+          <section aria-label={fin ? "Fin du parcours" : rubrique} className="flex min-h-0 w-[min(34vw,380px)] shrink-0 flex-col border-l border-line bg-ground">
+            {fin ? (
+              <div className="min-h-0 flex-1 overflow-y-auto">{ecranFin}</div>
+            ) : (
+              <>
+                <div id="reglages-parcours-vitrine" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+                  <h2 className="mb-3 text-xl font-extrabold">{TITRES[etape]}</h2>
+                  {etape === "modeles" ? choixModele : panneau}
+                </div>
+                <footer className="grid shrink-0 gap-1.5 border-t border-line px-3 py-2">
+                  {annuler}
+                  {navigation}
+                </footer>
+                <div className="px-3">{statut}</div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
+      {voir ? (
+        // « VOIR MON SITE » : le site en plein écran, pile sur la zone de l'étape ; le parcours reste monté dessous (rien n'est perdu).
+        <div role="region" aria-label="Mon site en plein écran" className="absolute inset-0 z-30 flex flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-ground px-2 py-1">
+            <button type="button" className={`${bouton} bg-ink px-3 text-ground`} onClick={revenir}>
+              <ArrowLeft size={17} aria-hidden="true" /> {fin ? "Revenir à la fin" : `Revenir à l'étape ${rubrique}`}
+            </button>
+            {large ? (
+              <div className="flex gap-1" role="group" aria-label="Format du site">
+                <button type="button" aria-pressed={telephone} className={`${bouton} ${telephone ? "bg-ink text-ground" : ""}`} onClick={() => setTelephone(true)}>Téléphone</button>
+                <button type="button" aria-pressed={!telephone} className={`${bouton} ${!telephone ? "bg-ink text-ground" : ""}`} onClick={() => setTelephone(false)}>Ordinateur</button>
+              </div>
+            ) : null}
+          </div>
+          <div className="flex min-h-0 flex-1 justify-center bg-[#e9e6df]">
+            <div ref={site} data-testid="parcours-voir-site" className={`h-full w-full overflow-auto overscroll-contain bg-white ${large && telephone ? "max-w-[390px]" : ""}`}
+              onClickCapture={(e) => {
+                const lien = (e.target as Element).closest("a");
+                if (!lien) return;
+                e.preventDefault();
+                const ancre = lien.getAttribute("href");
+                if (ancre?.startsWith("#") && ancre.length > 1) site.current?.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView();
+              }}>
+              <VuePage contenu={contenu} apercu />
             </div>
           </div>
         </div>
-        {/* Le panneau reste monté pendant l'aperçu (caché) : ce qui vient d'être tapé n'est jamais perdu. */}
-        {!choix ? (
-          <section hidden={apercu} aria-label={rubrique} className={`flex min-h-0 shrink-0 flex-col border-t border-line bg-ground lg:w-[min(34vw,380px)] lg:border-t-0 lg:border-l ${replie ? "" : "max-h-[47dvh] lg:max-h-none"}`}>
-            <div className="flex shrink-0 items-center justify-between gap-2 px-2 pt-1.5 sm:px-3">
-              <button type="button" aria-controls="reglages-parcours-vitrine" aria-expanded={!replie} className={`${bouton} touch-none`}
-                onPointerDown={(e) => { poignee.current = e.clientY; poigneeGlissee.current = false; e.currentTarget.setPointerCapture(e.pointerId); }}
-                onPointerCancel={() => { poignee.current = null; }}
-                onPointerUp={(e) => {
-                  const debut = poignee.current;
-                  poignee.current = null;
-                  if (debut !== null && Math.abs(e.clientY - debut) >= 25) {
-                    poigneeGlissee.current = true;
-                    setReplie(e.clientY > debut);
-                  }
-                }}
-                onClick={(e) => { if (!poigneeGlissee.current || e.detail === 0) setReplie((v) => !v); }}><ChevronDown size={16} aria-hidden="true" className={replie ? "rotate-180" : ""} /> {rubrique}</button>
-              {selecteur}
-            </div>
-            <div id="reglages-parcours-vitrine" hidden={replie} className="min-h-0 overflow-y-auto overscroll-contain px-3 py-2">
-              <div key={etape} className="grid gap-3 motion-safe:animate-rise">{panneaux[etape as Exclude<EtapeVitrine, "modeles">]}</div>
-            </div>
-            <footer className="flex shrink-0 flex-col gap-1.5 border-t border-line px-3 py-1.5">
-              <div className="flex items-center justify-between gap-2">
-                {numeros}
-                <span className="sr-only">Étape {position + 1} sur 7</span>
-              </div>
-              <div className="flex items-center justify-between gap-1">
-                {/* « Précédent » revient à l'étape d'avant sans rien défaire : le brouillon reste tel quel. */}
-                {precedente ? (
-                  <button type="button" className={`${bouton} border border-line`} onClick={() => changerEtape(precedente[0])}>
-                    <ArrowLeft size={16} aria-hidden="true" /> Précédent
-                  </button>
-                ) : <span />}
-                {onAnnuler ? <button type="button" className={`${bouton} text-muted underline underline-offset-2`} onClick={onAnnuler}>{libelleAnnuler}</button> : null}
-                {suivante ? <button type="button" className={primaire} onClick={() => changerEtape(suivante[0])}>Suivant <ArrowRight size={16} aria-hidden="true" /></button> : (
-                  <span className="flex items-center gap-1">
-                    {onTerminer ? <button type="button" className={`${bouton} border border-line`} onClick={onTerminer}>Terminer</button> : null}
-                    <button type="button" className={primaire} onClick={onPublier}>Publier</button>
-                  </span>
-                )}
-              </div>
-            </footer>
-            <div className="px-3">{statut}</div>
-          </section>
-        ) : null}
-      </div>
-      {!apercu && choix ? (
-        <footer className="grid shrink-0 grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-x-2 gap-y-1 rounded-t-2xl border-t border-line bg-ground px-3 py-2">
-          <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle précédent" onClick={() => defiler(-1)} disabled={index === 0}><ArrowLeft size={18} aria-hidden="true" /></button>
-          <div className="text-center" aria-live="polite">
-            <p className="font-extrabold">Choisis ton modèle</p>
-            <p className="text-xs text-muted">{modele.nom} · Modèle {index + 1} sur {modeles.length} · Étape 1 sur 7</p>
-          </div>
-          <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle suivant" onClick={() => defiler(1)} disabled={index === modeles.length - 1}><ArrowRight size={18} aria-hidden="true" /></button>
-          <div className="col-span-3 flex flex-wrap items-center justify-center gap-2">{numeros}{selecteur}</div>
-          <button type="button" className={`${primaire} col-span-3 mx-auto w-full max-w-lg`} onClick={() => { onModele(modele.id); changerEtape("couleurs"); }}>Choisir ce modèle</button>
-        </footer>
       ) : null}
     </dialog>
   );

@@ -7,12 +7,13 @@ import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
-import { AnalysisScreen, CalculScreen, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, RecapScreen, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
+import { AnalysisScreen, CalculScreen, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, RecapScreen, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
 import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
-import { AssistantMobiiz, assistantDejaOuvert, BoutonModifierAvecMobiiz, marquerAssistantOuvert } from "@/components/assistant-mobiiz";
+import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
+import { AssistantMobiiz, assistantDejaOuvert, marquerAssistantOuvert } from "@/components/assistant-mobiiz";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -211,6 +212,14 @@ export function ProjectTakeoff({
     };
     ouvrir();
   }, [data, groupe, projectId]);
+  // Une discussion de questions finie (la liste calculée, ou envoyée) : son brouillon « Quantitatif en cours » s'efface, pour
+  // que l'accueil ne propose jamais de reprendre ce qui est fini.
+  const takeoffId = data?.takeoff?.id ?? null;
+  const fini = Boolean(data?.takeoff) && (quantitatif?.phase === "resultat" || data?.takeoff?.status !== "draft");
+  useEffect(() => {
+    if (!takeoffId || !fini) return;
+    void api(`/v1/brouillons?cle=${encodeURIComponent(`${PREFIXE_QUANTITATIF_EN_COURS}${takeoffId}`)}`, { method: "DELETE" }).catch(() => undefined);
+  }, [takeoffId, fini]);
   // Devis tout juste déposé : on lit sans attendre un appui de plus.
   useEffect(() => {
     if (!autoStart || started.current || !data || data.takeoff || !data.aiAvailable || !readable || archived) return;
@@ -220,7 +229,7 @@ export function ProjectTakeoff({
 
 
   if (error && !data) return <ErrorNotice error={error} onRetry={reload} />;
-  if (!data) return <Spinner />;
+  if (!data) return lectureAnnoncee() ? <AnalysisScreen /> : <Spinner />;
 
   const takeoff = data.takeoff;
 
@@ -313,6 +322,7 @@ export function ProjectTakeoff({
     }
     return (
       <QuestionsStep
+        projectId={projectId}
         takeoff={takeoff}
         pending={pending}
         error={actionError}
@@ -509,7 +519,7 @@ export function ProjectTakeoff({
         onSend={() => void demanderLesPrix()}
         onPreview={preview}
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
-        actionFlottante={editable && !sent && quantitatif && !assistant && !ouvertureAuto ? <BoutonModifierAvecMobiiz onOpen={() => setAssistant(true)} /> : null}
+        onMobiiz={editable && !sent && quantitatif && !assistant && !ouvertureAuto ? () => setAssistant(true) : null}
         error={actionError}
         docked={false}
         sent={sent}

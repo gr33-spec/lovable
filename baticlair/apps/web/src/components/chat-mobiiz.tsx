@@ -82,11 +82,10 @@ export function EnTeteChat({
       <button type="button" onClick={onFermer} aria-label={libelleFermer} className="pressable -ml-1.5 flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--chat-texte)] active:bg-[var(--chat-texte)]/10">
         {croix ? <X size={20} aria-hidden="true" /> : <ArrowLeft size={20} aria-hidden="true" />}
       </button>
+      {/* Greg, 6 décembre 2026 (iPhone) : « Assist… » était coupé. RÈGLE CHANGÉE : avant, le logo, un trait et « Assistant
+          Mobiiz » → le logo seul (il dit déjà « Mobiiz ») ; le titre reste pour les lecteurs d'écran. */}
       <Logo fond={theme === "clair" ? "clair" : "sombre"} hauteur={19} className="shrink-0" />
-      <span className="h-4 w-px shrink-0 bg-[var(--chat-texte)]/25" aria-hidden="true" />
-      <Titre className="min-w-0 truncate text-[14px] font-semibold text-[var(--chat-texte)]">
-        Assistant<span className="max-[399px]:hidden"> Mobiiz</span>
-      </Titre>
+      <Titre className="sr-only">Mobiiz</Titre>
       <span className="flex-1" />
       {apres}
       {onVoirPdf ? (
