@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { COORDONNEES_MASQUEES, masquerCoordonnees } from "../src/missions/missions.js";
-import { lienGooglePropre, proposerTextes } from "../src/page-entreprise/page.js";
+import { lienGooglePropre } from "../src/page-entreprise/page.js";
 import { THEMES_METIER } from "../src/page-entreprise/themes.js";
 
 const PROMESSE = /rapide|rapidement|urgence|24 ?h|48 ?h|gratuit|garanti|nettoyage compris|protection du chantier|sans entretien|sûre et aux normes|sans mauvaise surprise|devis clair|chantier propre/i;
@@ -16,10 +16,6 @@ describe("aucune promesse écrite par Mobiiz", () => {
       expect(t.presentation, t.metier).not.toMatch(PROMESSE);
       for (const p of t.prestations) expect(`${p.titre} ${p.texte}`, `${t.metier} · ${p.titre}`).not.toMatch(PROMESSE);
     }
-  });
-  it("ni dans les textes proposés sans IA", () => {
-    const { accroche, presentation } = proposerTextes({ nom: "Toitures Le Goff", metiers: ["roofing"], zone: "Lannion", creeeEn: 2008, certifications: ["Qualibat"] } as Parameters<typeof proposerTextes>[0], { roofing: "Couverture" });
-    expect(`${accroche} ${presentation}`).not.toMatch(PROMESSE);
   });
 });
 

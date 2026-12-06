@@ -189,14 +189,19 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
         }} aria-label={`${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>
         <Photo photo={premiere} alt="" sizes="(min-width: 900px) 50vw, 100vw" />
         {r.exemple ? <span className="pe-chantier-exemple">Exemple</span> : null}
+        {/* Le titre, puis dessous « Voir le chantier » et le nombre de photos (Greg, 7 décembre 2026 : ils se marchaient dessus). */}
         <span className="pe-chantier-legende">
           <span className="pe-chantier-titre">{r.titre}</span>
-          <span className="pe-chantier-nombre">{r.exemple ? "Voir l’exemple" : "Voir le chantier"}</span>
-          {r.photos.length > 1 ? (
-            <span className="pe-chantier-nombre">
-              <Images size={16} aria-hidden="true" /> {r.photos.length} photos
+          <span className="pe-chantier-meta">
+            <span className="pe-chantier-voir">
+              {r.exemple ? "Voir l’exemple" : "Voir le chantier"} <ArrowRight size={15} strokeWidth={2.4} aria-hidden="true" />
             </span>
-          ) : null}
+            {r.photos.length > 1 ? (
+              <span className="pe-chantier-nombre">
+                <Images size={15} aria-hidden="true" /> {r.photos.length} photos
+              </span>
+            ) : null}
+          </span>
         </span>
       </button>
       {ouvert !== null ? (
@@ -269,6 +274,51 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
     const cible = l?.children[i] as HTMLElement | undefined;
     if (l && cible) l.scrollTo({ left: cible.offsetLeft - l.offsetLeft - parseFloat(getComputedStyle(l).paddingLeft || "0"), behavior: "smooth" });
   };
+  // UN CARROUSEL VIVANT (Greg, 7 décembre 2026) : quand les chantiers défilent (téléphone), le suivant arrive tout seul toutes
+  // les 4,5 secondes, en boucle, seulement quand la rubrique est à l'écran ; un toucher, un clic ou le survol l'arrêtent
+  // (il repart 8 secondes après le dernier toucher, dès que la souris s'en va). Jamais sous « réduire les animations ».
+  const pause = useRef(0);
+  const survol = useRef(false);
+  const visible = useRef(false);
+  useEffect(() => {
+    const l = liste.current;
+    if (!l || montres.length < 2) return;
+    const calme = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calme) return;
+    const vue = new IntersectionObserver(([e]) => { visible.current = !!e?.isIntersecting && e.intersectionRatio > 0.5; }, { threshold: [0, 0.5, 1] });
+    vue.observe(l);
+    const touche = () => { pause.current = Date.now() + 8000; };
+    const entre = () => { survol.current = true; };
+    const sort = () => { survol.current = false; };
+    l.addEventListener("pointerdown", touche);
+    l.addEventListener("touchstart", touche, { passive: true });
+    l.addEventListener("wheel", touche, { passive: true });
+    l.addEventListener("focusin", touche);
+    l.addEventListener("mouseenter", entre);
+    l.addEventListener("mouseleave", sort);
+    const minuteur = window.setInterval(() => {
+      const defile = l.scrollWidth > l.clientWidth + 4;
+      if (!defile || !visible.current || survol.current || Date.now() < pause.current || document.visibilityState !== "visible") return;
+      const premier = l.firstElementChild as HTMLElement | null;
+      if (!premier) return;
+      const pas = premier.offsetWidth + parseFloat(getComputedStyle(l).columnGap || "0");
+      const ici = pas > 0 ? Math.round(l.scrollLeft / pas) : 0;
+      const fin = l.scrollLeft + l.clientWidth >= l.scrollWidth - 4;
+      const suivant = fin || ici >= montres.length - 1 ? 0 : ici + 1;
+      const cible = l.children[suivant] as HTMLElement | undefined;
+      if (cible) l.scrollTo({ left: cible.offsetLeft - l.offsetLeft - parseFloat(getComputedStyle(l).paddingLeft || "0"), behavior: "smooth" });
+    }, 4500);
+    return () => {
+      window.clearInterval(minuteur);
+      vue.disconnect();
+      l.removeEventListener("pointerdown", touche);
+      l.removeEventListener("touchstart", touche);
+      l.removeEventListener("wheel", touche);
+      l.removeEventListener("focusin", touche);
+      l.removeEventListener("mouseenter", entre);
+      l.removeEventListener("mouseleave", sort);
+    };
+  }, [montres.length]);
   return (
     <>
       <div className="pe-section-tete">
@@ -280,8 +330,8 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
         ) : null}
       </div>
       <ul className="pe-chantiers" ref={liste} onScroll={suivre}>
-        {montres.map((r) => (
-          <li key={r.id}>
+        {montres.map((r, i) => (
+          <li key={r.id} data-actif={i === vu ? "" : undefined}>
             <ChantierRealise realisation={r} nom={nom} />
           </li>
         ))}

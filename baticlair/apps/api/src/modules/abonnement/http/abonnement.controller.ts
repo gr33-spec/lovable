@@ -19,7 +19,7 @@ const simulationBody = z.object({ issue: z.enum(["payer", "echec"]) });
 /** La formule choisie ; sans corps (anciens écrans), Pro. */
 // `avecCode` (28 novembre 2026) : l'artisan vient du lien que Greg lui a donné (`/abonnement?code`) ; la case « code
 // promotionnel » de Stripe ne s'affiche que là.
-const payerBody = z.object({ formule: z.enum(["pro", "promax"]).optional(), periodicite: z.enum(["mensuel", "annuel"]).optional(), avecCode: z.boolean().optional() }).optional();
+const payerBody = z.object({ formule: z.enum(["pro", "promax"]).optional(), periodicite: z.enum(["mensuel", "annuel"]).optional(), avecCode: z.boolean().optional(), retour: z.enum(["abonnement", "mon-site"]).optional() }).optional();
 const tvaBody = z.object({ tvaIntra: z.string().trim().max(20).nullable() });
 
 /** L'instant de la requête ; `?maintenant=` seulement en test. */
@@ -42,7 +42,7 @@ export class AbonnementController {
   @Post("payer")
   @HttpCode(200)
   payer(@Tenant() tenant: TenantContext, @Body(new ZodPipe(payerBody)) body: z.infer<typeof payerBody>) {
-    return this.abonnement.commencerPaiement(tenant, body?.formule ?? "pro", body?.periodicite ?? "mensuel", body?.avecCode === true);
+    return this.abonnement.commencerPaiement(tenant, body?.formule ?? "pro", body?.periodicite ?? "mensuel", body?.avecCode === true, body?.retour ?? "abonnement");
   }
 
   /** De Pro à Pro Max, au prorata (15 novembre 2026 ; avant : d'Essentiel à Pro). */

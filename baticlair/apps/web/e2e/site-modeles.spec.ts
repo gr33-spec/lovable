@@ -106,7 +106,8 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await toucher(page.getByRole("button", { name: "Assurance décennale" }));
   await onglet(page, "Contact");
   await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
-  await page.getByRole("textbox", { name: /^Zone d'intervention/ }).fill("Lannion");
+  await page.getByLabel("Ta commune").fill("Lannion");
+  await page.getByRole("list", { name: "Communes proposées" }).getByRole("button", { name: "Lannion (22300)" }).click();
   await page.getByRole("textbox", { name: /^Horaires/ }).fill("Du lundi au vendredi, 8 h à 18 h");
   await enregistre(page);
   // Une palette : la teinte et les boutons d'un toucher (le jaune Mobiiz n'est pas imposé).
@@ -117,9 +118,11 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   // Publier une première fois.
   await onglet(page, "Publier");
   await toucher(page.getByRole("switch", { name: /Page visible/ }));
-  const confirmation = page.getByRole("dialog", { name: "Mettre ton site en ligne" });
-  await confirmation.getByRole("button", { name: "Publier mon site" }).click();
-  await expect(confirmation).toHaveCount(0);
+  // PUBLIER (Greg, 7 décembre 2026) : en ligne tout de suite (publication libre en test), « Ton site est en ligne » et l'adresse.
+  const enLigne = page.getByRole("dialog", { name: "Ton site est en ligne" });
+  await expect(enLigne.getByTestId("adresse-en-ligne")).toBeVisible();
+  await enLigne.getByRole("button", { name: "Fermer" }).click();
+  await expect(enLigne).toHaveCount(0);
   const adresse = ((await page.getByText(/\/e\/[a-z0-9-]+$/).first().textContent()) ?? "").split("/e/")[1]!.trim();
   const v = await visiteur(browser, page, telephone);
   await v.goto(`/e/${adresse}`);
@@ -170,10 +173,10 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await revenirALEntree(page);
   if (info.project.name === "telephone") await onglet(page, "Publier");
   // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
-  const miseAJour = page.getByRole("dialog", { name: "Mettre à jour ton site" });
+  const miseAJour = page.getByRole("dialog", { name: "Ton site est en ligne" });
   await toucher(boutonPublier(page, info.project.name));
   await expect(miseAJour).toContainText("Les exemples ne sont jamais publiés");
-  await miseAJour.getByRole("button", { name: "Publier mon site" }).click();
+  await miseAJour.getByRole("button", { name: "Fermer" }).click();
   await expect(boutonPublier(page, info.project.name)).toHaveCount(0);
   if (info.project.name === "telephone") await revenirALEntree(page);
   await v.reload();
@@ -197,7 +200,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   if (info.project.name === "ordinateur") await expect(page.getByRole("button", { name: "Publier", exact: true })).toHaveCSS("background-color", "rgb(254, 210, 6)");
   if (info.project.name === "ordinateur") await expect(page.getByRole("button", { name: "Voir mon site" }).first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await toucher(boutonPublier(page, info.project.name));
-  await miseAJour.getByRole("button", { name: "Publier mon site" }).click();
+  await miseAJour.getByRole("button", { name: "Fermer" }).click();
   await expect(boutonPublier(page, info.project.name)).toHaveCount(0);
   if (info.project.name === "telephone") await revenirALEntree(page);
   await v.reload();
@@ -219,7 +222,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   // Les exemples de l'aperçu (chantiers, présentation) ne partent jamais en ligne : c'est dit avant de publier.
   await toucher(boutonPublier(page, info.project.name));
   await expect(miseAJour).toContainText("Les exemples ne sont jamais publiés");
-  await miseAJour.getByRole("button", { name: "Publier mon site" }).click();
+  await miseAJour.getByRole("button", { name: "Fermer" }).click();
   await expect(boutonPublier(page, info.project.name)).toHaveCount(0);
   if (info.project.name === "telephone") await revenirALEntree(page);
   await v.reload();

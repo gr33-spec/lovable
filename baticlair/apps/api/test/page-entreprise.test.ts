@@ -8,11 +8,8 @@ import { readdir } from "node:fs/promises";
 import sharp from "sharp";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { LecteurIa } from "../src/platform/ai/lecteur-ia.js";
-import { AideEcriture, TACHE_AIDE_ECRITURE } from "../src/modules/page-entreprise/application/aide-ecriture.js";
-import { LIBELLES_METIERS, LIMITES_CONTACT, PageEntrepriseService, villeDeLAdresse } from "../src/modules/page-entreprise/application/page-entreprise.service.js";
+import { LIMITES_CONTACT, PageEntrepriseService, villeDeLAdresse } from "../src/modules/page-entreprise/application/page-entreprise.service.js";
 import { typeDesOctets } from "../src/modules/page-entreprise/application/photos.js";
-import type { AiUsageRecorder, AnalysisMeter } from "../src/modules/ai-usage/index.js";
 import { doubleAuthentification } from "./support/admin.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
@@ -61,7 +58,7 @@ describe("Ma page : réglages", () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin", ["roofing", "carpentry"]);
     await a.agent.patch("/v1/company/profile").send({ phone: "0296000000", address: "3 rue des Ardoises, 22300 Lannion" }).expect(200);
     const p = (await a.agent.get("/v1/ma-page").expect(200)).body;
-    expect(p.reglages).toMatchObject({ visible: false, adresse: "toits-martin", adresseModifiable: true, couleur: null, telephone: null, zone: null, afficherAdresse: false });
+    expect(p.reglages).toMatchObject({ visible: false, adresse: "toits-martin", adresseModifiable: true, couleur: null, telephone: null, zoneChoisie: false, afficherAdresse: false });
     expect(p.profil).toMatchObject({ nom: "Toits Martin", metiers: ["roofing", "carpentry"], telephone: "02 96 00 00 00", zone: "Lannion", verifiee: false });
     expect(p.contenu).toMatchObject({ telephone: "02 96 00 00 00", zone: "Lannion", metierPrincipal: "roofing", adressePostale: null });
     expect(p.choix.theme.nom).toBe("Couvreur");
@@ -624,45 +621,12 @@ describe("Ma page : isolation entre deux comptes", () => {
   });
 });
 
-describe("Mobiiz m'aide à l'écrire", () => {
-  const profil = { nom: "Toits Martin", metiers: ["roofing"], zone: "Lannion", creeeEn: 2008, certifications: ["RGE"], verifiee: true };
-  const recorder = () => {
-    const appels: { task: string; status: string }[] = [];
-    return { appels, r: { record: async (x: { task: string; status: string }) => (appels.push(x), { id: "x", costMicroUsd: 1 }) } as unknown as AiUsageRecorder };
-  };
-  const meter = (permis: boolean) => ({ verifierScan: async () => { if (!permis) throw Object.assign(new Error("x"), { details: { phrase: "Tes 3 analyses offertes sont utilisées." } }); } }) as unknown as AnalysisMeter;
-  const lecteur = (sortie: { accroche: string; presentation: string } | null): LecteurIa & { lu: number } => {
-    const l = { provider: "test", model: "m", lu: 0, read: async () => (l.lu++, { provider: "test", model: "m", usage: { inputTokens: 10, outputTokens: 10 }, status: sortie ? "success" : "provider_error", output: sortie, errorCode: null, durationMs: 1 }) };
-    return l as never;
-  };
-  const silencieux = { warn: () => undefined } as never;
-
-  it("l'IA propose, le texte est nettoyé (ni numéro, ni e-mail, ni lien) ; l'appel compte comme une analyse", async () => {
-    const r = recorder();
-    const l = lecteur({ accroche: "Votre toit à Lannion, appelez le 06 12 34 56 78", presentation: "Toits Martin, couvreur à Lannion depuis 2008. Écrivez à jean@toits.fr ou www.toits.fr." });
-    const p = await new AideEcriture(l, meter(true), r.r, silencieux).proposer("c", "u", profil, LIBELLES_METIERS, { accroche: null, presentation: null });
-    expect(p.source).toBe("ia");
-    expect(p.accroche + p.presentation).not.toMatch(/06 12|@|www/);
-    expect(r.appels).toEqual([expect.objectContaining({ task: TACHE_AIDE_ECRITURE, status: "success" })]);
-  });
-
-  it("plus d'analyses offertes : AUCUN appel, le code propose depuis le profil et le dit ; IA en panne : le code aussi", async () => {
-    const r = recorder();
-    const l = lecteur({ accroche: "x", presentation: "y" });
-    const p = await new AideEcriture(l, meter(false), r.r, silencieux).proposer("c", "u", profil, LIBELLES_METIERS, { accroche: null, presentation: null });
-    expect(l.lu).toBe(0);
-    expect(p).toMatchObject({ source: "profil", phrase: "Tes 3 analyses offertes sont utilisées." });
-    expect(p.presentation).toContain("Toits Martin");
-    const panne = await new AideEcriture(lecteur(null), meter(true), r.r, silencieux).proposer("c", "u", profil, LIBELLES_METIERS, { accroche: null, presentation: null });
-    expect(panne.source).toBe("profil");
-  });
-
-  it("par l'API (IA coupée en test) : une proposition tirée du profil, rien n'est enregistré sans l'artisan", async () => {
+describe("« Mobiiz m'aide à l'écrire » n'existe plus (Greg, 7 décembre 2026)", () => {
+  it("la route répond 404 et la présentation déjà écrite est gardée", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin");
-    const p = (await a.agent.post("/v1/ma-page/aide-ecriture").send({}).expect(200)).body;
-    expect(p.source).toBe("profil");
-    expect(p.accroche.length).toBeGreaterThan(5);
-    expect((await a.agent.get("/v1/ma-page")).body.reglages.accroche).toBeNull();
+    await a.agent.patch("/v1/ma-page").send({ presentation: "Couvreur depuis 2004." }).expect(200);
+    await a.agent.post("/v1/ma-page/aide-ecriture").send({}).expect(404);
+    expect((await a.agent.get("/v1/ma-page")).body.reglages.presentation).toBe("Couvreur depuis 2004.");
   });
 });
 

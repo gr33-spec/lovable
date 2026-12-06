@@ -225,7 +225,7 @@ test("7, 8, 9, 14 : le logo s'ajoute, se remplace, se retire (avec confirmation)
   await expect(page.getByRole("region", { name: "Aperçu de ta demande de prix" }).getByRole("img", { name: "Page 1" })).toBeVisible({ timeout: 30_000 });
   const logo = page.getByText("PNG ou JPEG. Tu le recadres, puis « Utiliser ce logo » l'enregistre.").locator("..");
   // Le même recadrage que Mon site › Photos (Greg, 6 décembre 2026) : le logo choisi passe par « Recadrer mon logo ».
-  const cadrage = logo.getByRole("region", { name: "Recadrer mon logo" });
+  const cadrage = page.getByRole("dialog", { name: "Recadrer mon logo" });
   await expect(logo.getByText("Pas de logo")).toBeVisible();
   // Ajouter : l'aperçu se recharge.
   let recharge = apercuRecu(page, (u) => u.searchParams.get("v") === "1");

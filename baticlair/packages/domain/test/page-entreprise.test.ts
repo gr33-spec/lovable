@@ -16,7 +16,6 @@ import {
   menuDeLaPage,
   photoAccueil,
   preuvesCourtes,
-  proposerTextes,
   refusAdresse,
   rubriquesVisibles,
   siteWebPropre,
@@ -25,7 +24,6 @@ import {
   teinteDe,
   TEINTES,
   telephonePropre,
-  texteSur,
   THEMES_METIER,
   themeDuMetier,
   titreAccueil,
@@ -206,21 +204,6 @@ describe("champs et textes", () => {
     expect(telephonePropre("+33 6 12 34 56 78")).toBe("+33612345678");
     expect(telephonePropre("12")).toBeNull();
     expect(lienAppel("02 96 00 00 00")).toBe("tel:0296000000");
-  });
-
-  it("un texte de l'IA ne garde ni e-mail, ni numéro, ni lien, et tient dans sa limite", () => {
-    const t = texteSur("Appelez le 06 12 34 56 78 ou jean@toits.fr, voir www.toits.fr. Super travail.", 200);
-    expect(t).not.toMatch(/06|@|www/);
-    expect(t).toContain("Super travail.");
-    expect(texteSur("a".repeat(500), 90).length).toBe(90);
-  });
-
-  it("proposition sans IA : tirée du profil seul, rien d'inventé", () => {
-    const p = proposerTextes({ nom: "Toits Martin", metiers: ["roofing"], zone: "Lannion", creeeEn: 2008, certifications: ["RGE"], verifiee: true }, libelles);
-    expect(p.accroche).toBe("Votre toiture entre de bonnes mains à Lannion");
-    expect(p.presentation).toContain("Toits Martin intervient en couverture, charpente, zinguerie à Lannion");
-    expect(p.presentation).toContain("2008");
-    expect(p.presentation).not.toMatch(/\d{2} \d{2} \d{2}|@/);
   });
 });
 

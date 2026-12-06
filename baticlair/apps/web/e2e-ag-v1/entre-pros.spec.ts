@@ -54,7 +54,7 @@ test("Entre pros : le profil Mission ouvre le site ; une entreprise connectée v
   const b = await nouvelArtisan(browser, "Greg", "Couverture Martin");
 
   // A : son site en ligne, son profil Mission, une disponibilité publiée, un CV dans son dossier (jamais montré).
-  expect((await apiJson(a.page, "PATCH", "/v1/ma-page", { visible: true, accroche: "Ardoise naturelle et zinc, du Trégor au Goëlo.", zone: "Lannion" })).status).toBe(200);
+  expect((await apiJson(a.page, "PATCH", "/v1/ma-page", { visible: true, accroche: "Ardoise naturelle et zinc, du Trégor au Goëlo.", zoneIntervention: { mode: "ville", ville: "Lannion", codePostal: "22300", rayonKm: 30 } })).status).toBe(200);
   expect((await apiJson(a.page, "PUT", "/v1/profil-public", { visible: true, presentation: "Équipe de deux couvreurs.", metiers: ["Ardoise naturelle", "Zinc joint debout", "Travail en hauteur"], services: null, equipe: "2 personnes", ville: "Lannion" })).status).toBe(200);
   const dispo = await apiJson<{ id: string }>(a.page, "POST", "/v1/missions/annonces", { type: "disponibilite", metier: "Couverture - Toiture", ville: "Lannion", codePostal: "22300", rayonKm: 40, debut: jourDans(5), fin: jourDans(20), types: ["renfort"], presentation: "Équipe de 2 disponible.", tarifJour: null, tarifUnite: "personne", dureeMinJours: 2, negociable: true });
   expect(dispo.status).toBe(201);
