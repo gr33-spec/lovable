@@ -499,8 +499,46 @@ export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
  * la fiche a changé, et la réponse est remplacée par une phrase du code, juste.
  */
 export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string, avant?: { vue: VueDeFiche; purchase: PurchaseView | null }): string {
-  if (!purchase) return texte;
-  return avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant);
+  if (!purchase) return styleDuMessage(texte, tour, purchase, phrase);
+  return styleDuMessage(avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant), tour, purchase, phrase);
+}
+
+/**
+ * LE STYLE DE MOBIIZ (juge du faux couvreur, relevé du 5 décembre 2026, demandé par Greg le 6 décembre) :
+ * 1) « Compris : » une seule fois, au début : un second « Compris : » se fond dans le premier ;
+ * 2) une surface (« 204 m² ») n'est annoncée que si elle est sûre : tant qu'une question attend, seule la surface que
+ *    l'artisan a dite peut se lire (le nombre de pans ou une mesure peut encore la changer) ;
+ * 3) après un changement, trois phrases au plus (la question qui attend est toujours gardée, en dernier).
+ */
+export function styleDuMessage(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string): string {
+  // Une phrase finit sur « . ! ? » suivi d'une majuscule (jamais « dév. 25 »).
+  const phrases = (t: string) => t.split(/(?<=[.!?])\s+(?=[\p{Lu}«"(])/u).map((x) => x.trim()).filter(Boolean);
+  let morceaux = phrases(texte);
+  // 1) Un seul « Compris : ».
+  const iCompris = morceaux.findIndex((x) => /^Compris\s*:/.test(x));
+  if (iCompris >= 0) {
+    const suite = morceaux.slice(iCompris + 1).filter((x) => /^Compris\s*:/.test(x)).map((x) => x.replace(/^Compris\s*:\s*/, "").replace(/[.!]$/, ""));
+    if (suite.length) {
+      morceaux = morceaux.filter((x, i) => i <= iCompris || !/^Compris\s*:/.test(x));
+      morceaux[iCompris] = `${morceaux[iCompris]!.replace(/[.!]$/, "")}, ${suite.join(", ")}.`;
+    }
+  }
+  // 2) Une surface pas encore sûre ne s'annonce pas.
+  const attend = !!tour.question || (purchase?.questions.length ?? 0) > 0;
+  if (attend && !tour.explique) {
+    const dites = new Set([...normalizeText(phrase).replace(/(?<=\d)[\s ](?=\d{3}\b)/g, "").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(",", ".")));
+    const surface = /,?\s*(?:(?:soit|pour|donc|sur)\s+)?(?:(?:une|la) surface (?:de|d'environ)\s+)?(?:environ\s+|≈\s*)?(\d[\d\s  ]*(?:[.,]\d+)?)\s*(?:m²|m2|mètres carrés)(?![\p{L}\d])(?:\s+(?:de toiture|de toit|au total|en tout))?/giu;
+    morceaux = morceaux
+      .map((x) => x.replace(surface, (tout, n: string) => (dites.has(n.replace(/[\s  ]/g, "").replace(",", ".")) ? tout : "")).replace(/\s+([,.])/g, "$1").replace(/,\s*\./g, ".").replace(/:\s*\./, ".").trim())
+      .filter((x) => /[\p{L}\d]/u.test(x) && !/^Compris\s*\.$/.test(x));
+  }
+  // 3) Après un changement, trois phrases au plus, la question gardée.
+  if (tour.modifications.length > 0 && morceaux.length > 3) {
+    const question = [...morceaux].reverse().find((x) => x.endsWith("?"));
+    const autres = morceaux.filter((x) => x !== question);
+    morceaux = question ? [...autres.slice(0, 2), question] : autres.slice(0, 3);
+  }
+  return morceaux.join(" ");
 }
 
 /** L'artisan conteste un chiffre (« pourquoi autant ? », « ça fait 16, non ? »), phrase déjà normalisée. */
@@ -746,7 +784,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
   // pas, se dit telle qu'écrite. D46-r25 (juge : « liteaux et crochets suivent » est vague) : leur nouvelle quantité, sans l'avant.
   const teteDe = (c: string) => normalizeText(c.split(/\s+/)[0] ?? "");
   const gardees = format
-    ? purchase.toBuy.filter((b) => b.kind === "direct" && b.quantity && teteDe(b.label) === teteDe(format) && !changes.some((c) => c.startsWith(`${b.label} :`))).map((b) => ` ${b.label} : ${b.quantity}, comme écrit au devis.`).join("")
+    ? purchase.toBuy.filter((b) => b.kind === "direct" && b.quantity && teteDe(b.label) === teteDe(format) && !changes.some((c) => c.startsWith(`${b.label} :`))).map((b) => ` ; ${b.label} : ${b.quantity}, comme écrit au devis`).join("")
     : "";
   const enUnMot = (c: string) => {
     const m = /^(\S+).*?: \S+?, ([^→]+?) → \S+?, (.+?) \(le format change le nombre au m²\)$/.exec(c);
@@ -785,7 +823,7 @@ function avecLeComprisDuCode(texte: string, tour: TourDuCerveau, purchase: Purch
     return `${nomCourt(libelle)} : ${ap} au lieu de ${memeUnite ? nb(av!) : av}`;
   };
   const resteFixe = changes.length > 0 && changes.length < purchase.toBuy.filter((b) => b.quantity).length ? " Le reste de ta liste ne bouge pas." : "";
-  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${enUnMot(format)}${gardees}${suivent.length ? ` Le nouveau pureau fait suivre : ${suivent.slice(0, 3).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).map(auLieuDe).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.map((a) => nomCourt(a ?? "")).join(", ")}` : ""}.${resteFixe}` : "";
+  const bouge = aConfirmerDeNouveau && purchase.questions.length === 0 ? "Confirme juste en dessous les valeurs prises par défaut, puis je te donne les quantités." : format ? `${gardees ? enUnMot(format).replace(/\.$/, `${gardees}.`) : enUnMot(format)}${suivent.length ? ` Le nouveau pureau fait suivre : ${suivent.slice(0, 3).join(", ")}.` : ""}` : changes.length > 0 ? `Dans ta liste : ${changes.slice(0, 5).map(auLieuDe).join(" ; ")}${autres.length ? ` ; ${autres.length > 1 ? "changent aussi" : "change aussi"} : ${autres.map((a) => nomCourt(a ?? "")).join(", ")}` : ""}.${resteFixe}` : "";
   // Faux couvreur G2-r21 (5 décembre 2026, juge : « pourquoi des crochets à pointe ? enlève-les » → « C'est fait », sans un mot
   // du pourquoi, et « 5 boîtes → 6 boîtes » obscur) : un article retiré se redit par le code (« je retire …, donc tout à
   // agrafe ») ; si l'artisan a demandé pourquoi, le code dit pourquoi il était là (`parRetrait.pourquoi`), au passé, sans
