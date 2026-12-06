@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { api, ApiError, getActiveCompanyId } from "@/lib/api";
 
 /**
  * RECADRER SON LOGO (Greg, 6 décembre 2026 : « mon logo s'affichait en tout petit, je veux pouvoir le recadrer ») : les
@@ -9,13 +10,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
  * Tout se fait dans le navigateur ; le fichier envoyé est l'image recadrée (PNG, transparence gardée).
  */
 
-type Forme = "auto" | "carre" | "large";
+export type Forme = "auto" | "carre" | "large";
 const FORMES: { id: Forme; libelle: string }[] = [
   { id: "auto", libelle: "Telle quelle" },
   { id: "carre", libelle: "Carrée" },
   { id: "large", libelle: "En longueur" },
 ];
-type Boite = { x: number; y: number; l: number; h: number };
+export type Boite = { x: number; y: number; l: number; h: number };
 
 /** Les bords du dessin : ce qui diffère du fond (le coin en haut à gauche) ou n'est pas transparent. */
 export function bordsDuDessin(pixels: Uint8ClampedArray, largeur: number, hauteur: number): Boite {
@@ -40,19 +41,31 @@ export function bordsDuDessin(pixels: Uint8ClampedArray, largeur: number, hauteu
   return { x: x0, y: y0, l: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
-/** Le cadre à découper : la forme voulue autour du dessin (marge de 6 %), réduit par le zoom, déplacé par la position. */
-function cadreDe(dessin: Boite, forme: Forme, zoom: number, px: number, py: number): Boite {
+/**
+ * Le cadre à découper : la forme voulue autour du dessin (marge de 6 %), réduit par le zoom, déplacé par la position.
+ * Une image au fond plein (photo, JPEG) : le cadre reste DANS l'image (retour du 6 décembre 2026 : en « Carrée », une
+ * photo sortait avec une bande vide et ne paraissait pas carrée) ; trop grand, il rétrécit en gardant sa forme, débordant,
+ * il glisse vers l'intérieur. Un logo au fond transparent (`dans` absent) garde sa marge : rien du dessin n'est coupé.
+ */
+export function cadreDe(dessin: Boite, forme: Forme, zoom: number, px: number, py: number, dans?: { l: number; h: number }): Boite {
   const marge = Math.max(dessin.l, dessin.h) * 0.06;
   let l = dessin.l + 2 * marge;
   let h = dessin.h + 2 * marge;
   const ratio = forme === "carre" ? 1 : forme === "large" ? 3 : l / h;
   if (l / h < ratio) l = h * ratio;
   else h = l / ratio;
+  const image = dans ?? { l: Infinity, h: Infinity };
+  const reduction = Math.min(1, image.l / l, image.h / h);
+  l *= reduction;
+  h *= reduction;
   const lz = l / zoom;
   const hz = h / zoom;
   const cx = dessin.x + dessin.l / 2 + ((px - 50) / 50) * (l - lz) / 2;
   const cy = dessin.y + dessin.h / 2 + ((py - 50) / 50) * (h - hz) / 2;
-  return { x: cx - lz / 2, y: cy - hz / 2, l: lz, h: hz };
+  if (!dans) return { x: cx - lz / 2, y: cy - hz / 2, l: lz, h: hz };
+  const x = Math.min(Math.max(cx - lz / 2, 0), dans.l - lz);
+  const y = Math.min(Math.max(cy - hz / 2, 0), dans.h - hz);
+  return { x, y, l: lz, h: hz };
 }
 
 function dessiner(toile: HTMLCanvasElement, image: ImageBitmap, cadre: Boite, hauteur: number) {
@@ -74,6 +87,7 @@ export function CadrageLogo({ fichier, nom, onAnnuler, onEnvoyer }: {
 }) {
   const [image, setImage] = useState<ImageBitmap | null>(null);
   const [dessin, setDessin] = useState<Boite | null>(null);
+  const [fondTransparent, setFondTransparent] = useState(false);
   const [lecture, setLecture] = useState(true);
   const [forme, setForme] = useState<Forme>("auto");
   const [zoom, setZoom] = useState(1);
@@ -97,14 +111,18 @@ export function CadrageLogo({ fichier, nom, onAnnuler, onEnvoyer }: {
         t.height = Math.max(1, Math.round(bitmap.height * echelle));
         const c = t.getContext("2d", { willReadFrequently: true });
         let boite: Boite = { x: 0, y: 0, l: bitmap.width, h: bitmap.height };
+        let transparent = false;
         if (c) {
           c.drawImage(bitmap, 0, 0, t.width, t.height);
-          const b = bordsDuDessin(c.getImageData(0, 0, t.width, t.height).data, t.width, t.height);
+          const pixels = c.getImageData(0, 0, t.width, t.height).data;
+          transparent = pixels[3]! < 16;
+          const b = bordsDuDessin(pixels, t.width, t.height);
           boite = { x: b.x / echelle, y: b.y / echelle, l: b.l / echelle, h: b.h / echelle };
         }
         if (vivant) {
           setImage(bitmap);
           setDessin(boite);
+          setFondTransparent(transparent);
         } else bitmap.close();
       } catch {
         if (vivant) setErreur("Ton navigateur ne peut pas lire cette image. Essaie un PNG ou un JPEG.");
@@ -115,7 +133,7 @@ export function CadrageLogo({ fichier, nom, onAnnuler, onEnvoyer }: {
     return () => { vivant = false; bitmap?.close(); };
   }, [fichier]);
 
-  const cadre = useMemo(() => (dessin ? cadreDe(dessin, forme, zoom, px, py) : null), [dessin, forme, zoom, px, py]);
+  const cadre = useMemo(() => (dessin && image ? cadreDe(dessin, forme, zoom, px, py, fondTransparent ? undefined : { l: image.width, h: image.height }) : null), [dessin, image, fondTransparent, forme, zoom, px, py]);
   useEffect(() => {
     if (!image || !cadre) return;
     if (apercu.current) dessiner(apercu.current, image, cadre, 160);
@@ -197,4 +215,32 @@ export function CadrageLogo({ fichier, nom, onAnnuler, onEnvoyer }: {
       </div>
     </div>
   );
+}
+
+/**
+ * UN SEUL OUTIL (Greg, 6 décembre 2026 : « disponible aussi dans le Profil, le même outil, pas un deuxième ») : Mon site ›
+ * Photos et Profil › Apparence passent par ces deux fonctions et par `CadrageLogo`.
+ */
+/** Le logo actuel du compte, en fichier, pour le recadrer à nouveau ; rend null s'il ne se charge pas. */
+export async function logoActuel(version: number): Promise<File | null> {
+  try {
+    const id = getActiveCompanyId();
+    const reponse = await fetch(`/v1/company/logo?v=${version}`, { credentials: "same-origin", headers: id ? { "x-company-id": id } : {} });
+    if (!reponse.ok) return null;
+    const blob = await reponse.blob();
+    return new File([blob], "logo", { type: blob.type });
+  } catch {
+    return null;
+  }
+}
+
+/** Envoie le logo recadré ; rend la phrase d'un refus (logo de Mobiiz, fichier trop lourd…), ou null. */
+export async function envoyerLogoRecadre<T = unknown>(logo: Blob): Promise<{ profil: T } | { refus: string }> {
+  try {
+    const form = new FormData();
+    form.append("file", logo, logo.type === "image/png" ? "logo.png" : "logo.jpg");
+    return { profil: await api<T>("/v1/company/logo", { method: "PUT", body: form }) };
+  } catch (err) {
+    return { refus: (err instanceof ApiError && err.phrase) || "Le logo n'a pas été enregistré." };
+  }
 }

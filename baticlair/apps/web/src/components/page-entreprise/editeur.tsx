@@ -39,10 +39,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
-import { api, ApiError, getActiveCompanyId } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
 import { CadrageCouverture } from "./cadrage-couverture";
-import { CadrageLogo } from "./cadrage-logo";
+import { CadrageLogo, envoyerLogoRecadre, logoActuel } from "./cadrage-logo";
 import { AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type ChantierEditeur } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
@@ -1156,15 +1156,9 @@ export function EditeurMaPage() {
             type="button"
             className="pressable min-h-11 rounded-full border border-line px-3 text-[14px] font-bold"
             onClick={async () => {
-              try {
-                const id = getActiveCompanyId();
-                const reponse = await fetch(`/v1/company/logo?v=${versionLogo}`, { credentials: "same-origin", headers: id ? { "x-company-id": id } : {} });
-                if (!reponse.ok) throw new Error();
-                const blob = await reponse.blob();
-                setLogoACadrer(new File([blob], "logo", { type: blob.type }));
-              } catch {
-                setErreur("Ton logo ne s'est pas chargé. Réessaie.");
-              }
+              const f = await logoActuel(versionLogo);
+              if (f) setLogoACadrer(f);
+              else setErreur("Ton logo ne s'est pas chargé. Réessaie.");
             }}
           >
             Recadrer mon logo
@@ -1192,19 +1186,14 @@ export function EditeurMaPage() {
           nom={data.profil.nom}
           onAnnuler={() => setLogoACadrer(null)}
           onEnvoyer={async (logo) => {
-            try {
-              const form = new FormData();
-              form.append("file", logo, logo.type === "image/png" ? "logo.png" : "logo.jpg");
-              await api("/v1/company/logo", { method: "PUT", body: form });
-              setVersionLogo((v) => v + 1);
-              setErreur(null);
-              setLogoACadrer(null);
-              await charger();
-              void rafraichirPagePublique();
-              return null;
-            } catch (err) {
-              return (err as ApiError).phrase ?? "Le logo n'a pas été enregistré.";
-            }
+            const r = await envoyerLogoRecadre(logo);
+            if ("refus" in r) return r.refus;
+            setVersionLogo((v) => v + 1);
+            setErreur(null);
+            setLogoACadrer(null);
+            await charger();
+            void rafraichirPagePublique();
+            return null;
           }}
         />
       ) : null}

@@ -1,6 +1,5 @@
 "use client";
 
-import { AvisLogoMobiiz } from "@/components/avis-logo-mobiiz";
 import { rafraichirPagePublique } from "@/components/page-entreprise/rafraichir";
 
 /**
@@ -357,8 +356,8 @@ interface CompanyProfile {
  * §45.2, §45.3 : les coordonnées et le logo de l'entreprise. Ils font l'en-tête de la demande de devis et la
  * signature du mail ; rien n'est à saisir au moment de l'envoi. Rien n'est obligatoire.
  */
-/** `avecLogo` : le logo se règle aussi dans Apparence › Demande de prix (Greg, 1er novembre 2026), au même endroit que l'aperçu. */
-export function CompanyProfileCard({ signatureName, avecLogo = true }: { signatureName: string; avecLogo?: boolean }) {
+/** Le logo se règle dans Profil › Apparence (et Mon site › Photos), avec le recadrage : jamais ici (Greg, 6 décembre 2026). */
+export function CompanyProfileCard({ signatureName }: { signatureName: string }) {
   const { refresh } = useSession();
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const [draft, setDraft] = useState({
@@ -370,7 +369,6 @@ export function CompanyProfileCard({ signatureName, avecLogo = true }: { signatu
   });
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [logoVersion, setLogoVersion] = useState(0);
   const [error, setError] = useState<ApiError | null>(null);
   const ids = {
     name: useId(),
@@ -378,7 +376,6 @@ export function CompanyProfileCard({ signatureName, avecLogo = true }: { signatu
     siret: useId(),
     phone: useId(),
     email: useId(),
-    logo: useId(),
   };
 
   useEffect(() => {
@@ -442,35 +439,6 @@ export function CompanyProfileCard({ signatureName, avecLogo = true }: { signatu
     }
   }
 
-  async function uploadLogo(file: File | undefined) {
-    if (!file) return;
-    setError(null);
-    const form = new FormData();
-    form.append("file", file);
-    try {
-      setProfile(
-        await api<CompanyProfile>("/v1/company/logo", {
-          method: "PUT",
-          body: form,
-        }),
-      );
-      setLogoVersion((v) => v + 1);
-    } catch (e) {
-      setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
-    }
-  }
-
-  async function removeLogo() {
-    setError(null);
-    try {
-      setProfile(
-        await api<CompanyProfile>("/v1/company/logo", { method: "DELETE" }),
-      );
-    } catch (e) {
-      setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
-    }
-  }
-
   const signature = [
     [signatureName, vu.name].filter(Boolean).join(" "),
     vu.phone,
@@ -481,59 +449,11 @@ export function CompanyProfileCard({ signatureName, avecLogo = true }: { signatu
   return (
     <Card id="coordonnees" className="flex scroll-mt-4 flex-col gap-3 p-4" aria-busy={!charge}>
       <h2 className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">
-        {avecLogo ? "TES DEMANDES DE DEVIS" : "COORDONNÉES ET SIGNATURE"}
+        COORDONNÉES ET SIGNATURE
       </h2>
       <p className="text-sm text-muted">
         En tête du PDF envoyé au fournisseur, et en signature du mail.
       </p>
-      {avecLogo && vu.logoMobiiz ? <AvisLogoMobiiz /> : null}
-      {avecLogo ? (
-      <div className="flex items-center gap-3">
-        <div className="flex h-16 w-28 items-center justify-center overflow-hidden rounded-2xl bg-ground">
-          {vu.hasLogo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/v1/company/logo?v=${logoVersion}`}
-              alt="Logo de l'entreprise"
-              className="max-h-16 max-w-28 object-contain"
-            />
-          ) : (
-            <span className="px-2 text-center text-xs font-bold text-muted">
-              Pas de logo
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col items-start gap-1">
-          <label
-            htmlFor={ids.logo}
-            className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-accent-text"
-          >
-            {vu.hasLogo ? "Changer le logo" : "Ajouter le logo"}
-          </label>
-          <input
-            id={ids.logo}
-            type="file"
-            accept="image/png,image/jpeg"
-            className="sr-only"
-            disabled={!charge}
-            onChange={(e) => void uploadLogo(e.target.files?.[0])}
-          />
-          {vu.hasLogo || vu.logoMobiiz ? (
-            <button
-              type="button"
-              onClick={() => void removeLogo()}
-              className="inline-flex min-h-9 items-center text-sm font-bold text-muted"
-            >
-              Retirer
-            </button>
-          ) : (
-            <span className="text-xs text-muted">
-              PNG ou JPEG, 500 Ko au plus
-            </span>
-          )}
-        </div>
-      </div>
-      ) : null}
       <Field
         id={ids.name}
         disabled={!charge}

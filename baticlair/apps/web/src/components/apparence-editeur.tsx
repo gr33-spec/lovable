@@ -7,7 +7,8 @@ import { Check, Expand, ImageUp, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { COULEURS_PDF, MODELES_PDF, MODELES_PDF_INFO, type CouleurPdf, type ModelePdf } from "../../../../packages/domain/src/documents/modele-pdf";
 import { useRouter } from "next/navigation";
-import { api, ApiError, getActiveCompanyId } from "@/lib/api";
+import { api, getActiveCompanyId } from "@/lib/api";
+import { CadrageLogo, envoyerLogoRecadre, logoActuel } from "@/components/page-entreprise/cadrage-logo";
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
 import { CarteApparence } from "./apparence";
@@ -375,30 +376,40 @@ function Logo({ onChange }: { onChange: () => void }) {
   const [pending, setPending] = useState(false);
   const [retirer, setRetirer] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [aCadrer, setACadrer] = useState<File | null>(null);
+  const [nom, setNom] = useState("");
   useEffect(() => {
-    void api<{ hasLogo: boolean; logoMobiiz?: boolean }>("/v1/company/profile")
+    void api<{ hasLogo: boolean; logoMobiiz?: boolean; name?: string | null }>("/v1/company/profile")
       .then((p) => {
+        setNom(p.name ?? "");
         setHasLogo(p.hasLogo);
         setLogoMobiiz(!!p.logoMobiiz);
       })
       .catch(() => setHasLogo(false));
   }, []);
 
-  async function envoyer(file: File | undefined) {
-    if (!file) return;
-    setPending(true);
+  // Le même recadrage que Mon site › Photos (Greg, 6 décembre 2026 : « le même outil, pas un deuxième ») : un logo
+  // choisi passe d'abord par « Recadrer mon logo » ; « Recadrer mon logo » rouvre celui en place.
+
+  async function recadrerActuel() {
     setMessage(null);
-    const form = new FormData();
-    form.append("file", file);
+    const f = await logoActuel(version);
+    if (f) setACadrer(f);
+    else setMessage({ ok: false, texte: "Ton logo ne s'est pas chargé. Réessaie." });
+  }
+
+  async function envoyer(logo: Blob): Promise<string | null> {
+    setPending(true);
     try {
-      const p = await api<{ hasLogo: boolean; logoMobiiz?: boolean }>("/v1/company/logo", { method: "PUT", body: form });
-      setHasLogo(p.hasLogo);
-      setLogoMobiiz(!!p.logoMobiiz);
+      const r = await envoyerLogoRecadre<{ hasLogo: boolean; logoMobiiz?: boolean }>(logo);
+      if ("refus" in r) return r.refus;
+      setHasLogo(r.profil.hasLogo);
+      setLogoMobiiz(!!r.profil.logoMobiiz);
       setVersion((v) => v + 1);
+      setACadrer(null);
       setMessage({ ok: true, texte: "Logo enregistré." });
       onChange();
-    } catch (e) {
-      setMessage({ ok: false, texte: e instanceof ApiError && e.phrase ? e.phrase : "Le logo n'est pas passé : PNG ou JPEG, 500 Ko au plus." });
+      return null;
     } finally {
       setPending(false);
     }
@@ -449,10 +460,16 @@ function Logo({ onChange }: { onChange: () => void }) {
             className="sr-only"
             disabled={hasLogo === null || pending}
             onChange={(e) => {
-              void envoyer(e.target.files?.[0]);
+              const f = e.target.files?.[0];
+              if (f) { setMessage(null); setACadrer(f); }
               e.target.value = "";
             }}
           />
+          {hasLogo && !aCadrer ? (
+            <button type="button" disabled={pending} onClick={() => void recadrerActuel()} className="pressable inline-flex min-h-11 items-center rounded-full border border-line px-4 text-[14px] font-semibold">
+              Recadrer mon logo
+            </button>
+          ) : null}
           {hasLogo || logoMobiiz ? (
             <button type="button" disabled={pending} onClick={() => setRetirer(true)} className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-danger">
               <Trash2 size={16} aria-hidden="true" />
@@ -461,7 +478,10 @@ function Logo({ onChange }: { onChange: () => void }) {
           ) : null}
         </div>
       </div>
-      <p className="text-[13px] text-muted">PNG ou JPEG, 500 Ko au plus. Le logo s&apos;enregistre dès qu&apos;il est choisi.</p>
+      <p className="text-[13px] text-muted">PNG ou JPEG. Tu le recadres, puis « Utiliser ce logo » l&apos;enregistre.</p>
+      {aCadrer ? (
+        <CadrageLogo key={aCadrer.name + aCadrer.size} fichier={aCadrer} nom={nom} onAnnuler={() => setACadrer(null)} onEnvoyer={envoyer} />
+      ) : null}
       {message ? (
         <p role={message.ok ? "status" : "alert"} className={`text-[14px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
           {message.texte}

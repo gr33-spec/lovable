@@ -119,3 +119,11 @@ Notées, pas codées. Proposées le 5 décembre ; Greg : « après le lancement 
   jamais tout seul).
 
 (Idée 2, « Pourquoi ce chiffre ? » sur chaque ligne : non, « Voir le calcul » sous le crayon le fait déjà.)
+
+## À la prochaine relecture des textes légaux : la liste d'attente dans la politique de confidentialité (Greg, 6 décembre 2026)
+
+Pour la discussion « Sécurité ». La politique de confidentialité (`/confidentialite`, version du 28/11/2026) ne dit pas
+encore la durée de la liste d'attente. À y ajouter, comme dans le registre (ligne 24) : une inscription est gardée
+jusqu'à l'e-mail d'ouverture, puis 12 mois ; sans ouverture, 12 mois au plus, avec l'e-mail du 11e mois « Tu veux
+qu'on te garde sur la liste ? » (un clic garde 12 mois de plus, sans clic effacée au 12e mois) ; une désinscription est
+gardée 12 mois. Rien n'est changé dans le texte publié d'ici là.

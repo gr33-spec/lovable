@@ -73,7 +73,7 @@ function Contenu({ id }: { id: Exclude<RubriqueProfil, "apparence"> }) {
         <>
           <ChoixEntreprise />
           <CarteIdentite />
-          {editeur ? <CompanyProfileCard signatureName={me.user.name} avecLogo={false} /> : null}
+          {editeur ? <CompanyProfileCard signatureName={me.user.name} /> : null}
           <CarteSiretAchatGroupe />
           {editeur && company ? <TradesCard initial={company.trades} /> : null}
           <MetiersCard />
