@@ -118,6 +118,36 @@ describe("le paiement simulé", () => {
     expect((await A.agent.get("/v1/abonnement/factures").expect(200)).body.factures).toHaveLength(1);
   });
 
+  it("ANNULER LA RÉSILIATION (Greg, 7 décembre 2026) : tant que l'accès court, un toucher et l'abonnement continue (même formule, même prix, aucun paiement de plus) ; le site n'est plus programmé pour être retiré", async () => {
+    const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
+    await inscritLe(A.companyId, "2026-07-01T10:00:00.000Z");
+    const paye = await payer(A.agent, "payer");
+    await A.agent.post(`/v1/abonnement/resilier?${q("2026-11-01T08:00:00.000Z")}`).expect(200);
+    await ctx.prisma.pageEntreprise.updateMany({ where: { companyId: A.companyId }, data: { retraitPrevenuLe: new Date("2026-11-01T09:00:00.000Z") } });
+    const r = (await A.agent.post(`/v1/abonnement/annuler-resiliation?${q("2026-11-02T08:00:00.000Z")}`).expect(200)).body;
+    expect(r).toMatchObject({ acces: "abonne", resiliationProgrammee: false, statut: "actif", formule: paye.formule, prixHt: paye.prixHt, periodicite: paye.periodicite });
+    expect(await ctx.prisma.factureAbonnement.count()).toBe(1);
+    expect((await ctx.prisma.pageEntreprise.findMany({ where: { companyId: A.companyId } })).every((p) => p.retraitPrevenuLe === null)).toBe(true);
+    // Rien à annuler une seconde fois.
+    await A.agent.post(`/v1/abonnement/annuler-resiliation?${q("2026-11-02T09:00:00.000Z")}`).expect(400);
+    // À l'échéance, l'abonnement se renouvelle comme avant (plus de résiliation).
+    await tacheAbonnement("2026-11-24T09:00:00.000Z");
+    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-24T10:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "abonne", statut: "actif", resiliationProgrammee: false });
+    expect(await ctx.prisma.factureAbonnement.count()).toBe(2);
+  });
+
+  it("ABONNEMENT TERMINÉ : plus d'annulation possible, on se réabonne (paiement sur place)", async () => {
+    const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
+    await inscritLe(A.companyId, "2026-07-01T10:00:00.000Z");
+    await payer(A.agent, "payer");
+    await A.agent.post(`/v1/abonnement/resilier?${q("2026-11-01T08:00:00.000Z")}`).expect(200);
+    await tacheAbonnement("2026-11-24T09:00:00.000Z");
+    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-24T10:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "gratuit", statut: "resilie" });
+    await A.agent.post(`/v1/abonnement/annuler-resiliation?${q("2026-11-24T10:00:00.000Z")}`).expect(400);
+    // Me réabonner : la page de paiement s'ouvre de nouveau.
+    expect((await A.agent.post("/v1/abonnement/payer").expect(200)).body.url).toBeTruthy();
+  });
+
   it("recette n° 2 du 14 novembre 2026 : j'ai choisi Pro à l'année, carte refusée ; « Mettre à jour ma carte » repart de Pro à l'année, pas de Pro", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     const { url } = (await A.agent.post("/v1/abonnement/payer").send({ formule: "promax", periodicite: "annuel" }).expect(200)).body;
@@ -156,6 +186,36 @@ describe("le paiement simulé", () => {
     expect((await A.agent.get(`/v1/abonnement?${q("2026-11-24T10:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "gratuit", statut: "resilie" });
     // Les factures restent consultables.
     expect((await A.agent.get("/v1/abonnement/factures").expect(200)).body.factures).toHaveLength(1);
+  });
+
+  it("ANNULER LA RÉSILIATION (Greg, 7 décembre 2026) : tant que l'accès court, un toucher et l'abonnement continue (même formule, même prix, aucun paiement de plus) ; le site n'est plus programmé pour être retiré", async () => {
+    const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
+    await inscritLe(A.companyId, "2026-07-01T10:00:00.000Z");
+    const paye = await payer(A.agent, "payer");
+    await A.agent.post(`/v1/abonnement/resilier?${q("2026-11-01T08:00:00.000Z")}`).expect(200);
+    await ctx.prisma.pageEntreprise.updateMany({ where: { companyId: A.companyId }, data: { retraitPrevenuLe: new Date("2026-11-01T09:00:00.000Z") } });
+    const r = (await A.agent.post(`/v1/abonnement/annuler-resiliation?${q("2026-11-02T08:00:00.000Z")}`).expect(200)).body;
+    expect(r).toMatchObject({ acces: "abonne", resiliationProgrammee: false, statut: "actif", formule: paye.formule, prixHt: paye.prixHt, periodicite: paye.periodicite });
+    expect(await ctx.prisma.factureAbonnement.count()).toBe(1);
+    expect((await ctx.prisma.pageEntreprise.findMany({ where: { companyId: A.companyId } })).every((p) => p.retraitPrevenuLe === null)).toBe(true);
+    // Rien à annuler une seconde fois.
+    await A.agent.post(`/v1/abonnement/annuler-resiliation?${q("2026-11-02T09:00:00.000Z")}`).expect(400);
+    // À l'échéance, l'abonnement se renouvelle comme avant (plus de résiliation).
+    await tacheAbonnement("2026-11-24T09:00:00.000Z");
+    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-24T10:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "abonne", statut: "actif", resiliationProgrammee: false });
+    expect(await ctx.prisma.factureAbonnement.count()).toBe(2);
+  });
+
+  it("ABONNEMENT TERMINÉ : plus d'annulation possible, on se réabonne (paiement sur place)", async () => {
+    const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
+    await inscritLe(A.companyId, "2026-07-01T10:00:00.000Z");
+    await payer(A.agent, "payer");
+    await A.agent.post(`/v1/abonnement/resilier?${q("2026-11-01T08:00:00.000Z")}`).expect(200);
+    await tacheAbonnement("2026-11-24T09:00:00.000Z");
+    expect((await A.agent.get(`/v1/abonnement?${q("2026-11-24T10:00:00.000Z")}`).expect(200)).body).toMatchObject({ acces: "gratuit", statut: "resilie" });
+    await A.agent.post(`/v1/abonnement/annuler-resiliation?${q("2026-11-24T10:00:00.000Z")}`).expect(400);
+    // Me réabonner : la page de paiement s'ouvre de nouveau.
+    expect((await A.agent.post("/v1/abonnement/payer").expect(200)).body.url).toBeTruthy();
   });
 });
 

@@ -2895,7 +2895,12 @@ test("Cas limites (plan « finition », bloc 6) : fichier trop lourd, réseau co
  */
 
 
-test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « Tarifs » depuis la landing, Gratuit et Pro (Pro Max masqué), prix normal barré et prix garanti, paiement simulé de Pro, facture TEST, résiliation en deux clics", async ({ page }) => {
+/** Une capture de l'écran (relue par Greg), rangée par appareil : test-results/captures-retouches. */
+async function capture(page: Page, nom: string) {
+  await page.screenshot({ path: `test-results/captures-retouches/${test.info().project.name}-${nom}.png` });
+}
+
+test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « Tarifs » depuis la landing, Gratuit et Pro (Pro Max masqué), prix normal barré et prix garanti, paiement simulé de Pro, facture TEST, résiliation en deux clics, puis « Annuler la résiliation » et « Me réabonner » (Greg, 7 décembre 2026)", async ({ page }) => {
   // La landing mène aux tarifs : la phrase, les trois formules et leurs prix, trois étapes, gratuit pour les négoces, la FAQ.
   await page.goto("/");
   // Landing premium V3 (30 octobre 2026) : « Tarifs » dans le pied de page.
@@ -2993,7 +2998,38 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await page.getByRole("button", { name: "Résilier" }).click();
   await expect(page.getByText(/puis rien ne sera plus prélevé\.$/)).toBeVisible();
   await page.getByRole("button", { name: "Oui, résilier" }).click();
-  await expect(page.getByText(/^Résilié : ton accès reste jusqu'au/)).toBeVisible();
+  // Greg, 7 décembre 2026 : plus d'impasse. La date de fin, et « Annuler la résiliation » en jaune.
+  await expect(page.getByText(/^Ton abonnement s'arrête le \d{1,2}(er)? \S+ \d{4}\.$/)).toBeVisible();
+  await expect(page.getByText(/reviens ici après cette date/)).toHaveCount(0);
+  const reprendre = page.getByRole("button", { name: "Annuler la résiliation" });
+  expect(await reprendre.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(254, 210, 6)");
+  await capture(page, "abonnement-resilie");
+  await reprendre.click();
+  await expect(page.getByRole("status").filter({ hasText: "C'est reparti, ton abonnement continue." })).toBeVisible();
+  await expect(page.getByText(/^Prochain renouvellement le/)).toBeVisible();
+  await expect(page.getByText("19,90 € HT par mois (23,88 € TTC), sans engagement.")).toBeVisible();
+  await capture(page, "abonnement-reparti");
+  // Toujours une seule facture : reprendre ne fait rien payer.
+  await page.getByRole("tab", { name: "Mes factures" }).click();
+  await expect(page.getByRole("list", { name: "Mes factures" }).getByText(/^TEST-\d{6}/)).toHaveCount(1);
+
+  // Après la fin de l'accès (l'état « terminé » relu du serveur) : « Ton abonnement est terminé. » et « Me réabonner », qui
+  // ouvre le choix de la formule au prix de lancement.
+  // (Un nouvel onglet sans le service worker de l'application, pour que la réponse du serveur puisse être relue.)
+  const fin = await page.context().browser()!.newContext({ ...(test.info().project.use as object), serviceWorkers: "block", storageState: await page.context().storageState() });
+  const apres = await fin.newPage();
+  await apres.route(/\/v1\/abonnement(\?.*)?$/, async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), acces: "gratuit", statut: "resilie", resiliationProgrammee: false } });
+  });
+  await apres.goto("/abonnement");
+  await expect(apres.getByText("Ton abonnement est terminé.", { exact: true })).toBeVisible();
+  await capture(apres, "abonnement-termine");
+  await apres.getByRole("button", { name: "Me réabonner" }).click();
+  await expect(apres.getByRole("radiogroup", { name: "Facturation" })).toBeVisible();
+  await expect(apres.getByText(/19,90 € HT/).first()).toBeVisible();
+  await capture(apres, "abonnement-reabonner");
+  await fin.close();
 });
 
 test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une fois en simulation, dix mois facturés pour douze, facture TEST, résiliation en fin d'année", async ({ page }) => {
@@ -3024,7 +3060,7 @@ test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une
   await page.getByRole("tab", { name: "Mon abonnement" }).click();
   await page.getByRole("button", { name: "Résilier" }).click();
   await page.getByRole("button", { name: "Oui, résilier" }).click();
-  await expect(page.getByText(new RegExp(`^Résilié : ton accès reste jusqu'au \\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Ton abonnement s'arrête le \\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}`))).toBeVisible();
 });
 
 test("Abonnement : un paiement refusé met le bandeau rouge, avec la date limite", async ({ page }) => {

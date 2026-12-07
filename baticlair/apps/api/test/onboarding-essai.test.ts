@@ -77,24 +77,32 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     expect((await agent.get("/v1/company/adresse-mobiiz").expect(200)).body.vueLe).not.toBeNull();
   });
 
-  it("le lien de connexion : un e-mail avec un lien à usage unique qui connecte ; jamais un compte créé", async () => {
+  it("mot de passe oublié : le lien de l'e-mail mène au nouveau mot de passe, puis la personne est connectée ; le lien ne sert qu'une fois ; plus de lien de connexion", async () => {
     await essai("yann@toitures.fr");
     ctx.emails.sent.length = 0;
     const visiteur = request.agent(ctx.app.getHttpServer());
-    await visiteur.post("/v1/auth/sign-in/magic-link").set("origin", WEB_ORIGIN).send({ email: "yann@toitures.fr", callbackURL: "/" }).expect(200);
-    const mail = ctx.emails.sent.find((m) => m.to === "yann@toitures.fr" && /lien de connexion/.test(m.subject));
-    expect(mail?.text).toMatch(/15 minutes/);
+    await visiteur.post("/v1/auth/request-password-reset").set("origin", WEB_ORIGIN).send({ email: "yann@toitures.fr", redirectTo: `${WEB_ORIGIN}/nouveau-mot-de-passe` }).expect(200);
+    const mail = ctx.emails.sent.find((m) => m.to === "yann@toitures.fr" && /nouveau mot de passe/i.test(m.subject));
+    expect(mail?.text).toMatch(/te reconnecter/);
     const lien = new URL(/https?:\/\/\S+/.exec(mail!.text)![0]);
     const ouvre = await visiteur.get(`${lien.pathname}${lien.search}`);
     expect(ouvre.status).toBe(302);
+    const jeton = new URL(ouvre.headers.location!).searchParams.get("token")!;
+    expect(jeton).toBeTruthy();
+    await visiteur.get("/v1/me").expect(401);
+    await visiteur.post("/v1/auth/reset-password").set("origin", WEB_ORIGIN).send({ token: jeton, newPassword: "nouveau-mot-de-passe-solide" }).expect(200);
+    // Connecté directement, sans retaper le mot de passe.
     expect((await visiteur.get("/v1/me").expect(200)).body.user.email).toBe("yann@toitures.fr");
-    // Une seconde ouverture du même lien ne connecte personne.
+    // Une seconde fois, le même jeton ne connecte personne.
     const autre = request.agent(ctx.app.getHttpServer());
-    await autre.get(`${lien.pathname}${lien.search}`);
+    await autre.post("/v1/auth/reset-password").set("origin", WEB_ORIGIN).send({ token: jeton, newPassword: "encore-un-autre-mot" }).expect(400);
     await autre.get("/v1/me").expect(401);
-    // Une adresse inconnue : rien n'est créé.
-    await request(ctx.app.getHttpServer()).post("/v1/auth/sign-in/magic-link").set("origin", WEB_ORIGIN).send({ email: "inconnu@exemple.fr", callbackURL: "/" });
-    expect(await ctx.prisma.user.count({ where: { email: "inconnu@exemple.fr" } })).toBe(0);
+    // Un jeton faux ne connecte personne.
+    await autre.post("/v1/auth/reset-password").set("origin", WEB_ORIGIN).send({ token: "faux", newPassword: "encore-un-autre-mot" }).expect(400);
+    await autre.get("/v1/me").expect(401);
+    // Ancien supprimé : le lien de connexion n'existe plus.
+    const r = await request(ctx.app.getHttpServer()).post("/v1/auth/sign-in/magic-link").set("origin", WEB_ORIGIN).send({ email: "yann@toitures.fr", callbackURL: "/" });
+    expect(r.status).toBe(404);
   });
 
   it("les 3 analyses offertes sont celles d'avant, pour le nouvel arrivant aussi", async () => {

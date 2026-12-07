@@ -468,6 +468,25 @@ export class AbonnementService {
     return this.vue(tenant, maintenant);
   }
 
+  /**
+   * « ANNULER LA RÉSILIATION » (Greg, 7 décembre 2026 ; avant : « reviens ici après cette date », sans bouton) : tant que
+   * l'accès court, un toucher et l'abonnement reprend comme avant (même formule, même prix, aucun paiement de plus ;
+   * Stripe : cancel_at_period_end = false). Le site de l'artisan n'est plus programmé pour être retiré.
+   */
+  async annulerResiliation(tenant: TenantContext, maintenant = this.now()) {
+    assertCanWrite(tenant);
+    const a = await this.prisma.abonnement.findUnique({ where: { companyId: tenant.companyId } });
+    const enCours = !!a && a.statut === "actif" && !!a.resiliationDemandeeLe && !!a.periodeFin && a.periodeFin > maintenant;
+    if (!enCours) throw validationFailed("No cancellation to undo", { reason: "pas_de_resiliation" });
+    if (a.fournisseur === "stripe" && a.stripeSubscriptionId && this.stripe) await this.stripe.reprendre(a.stripeSubscriptionId);
+    await this.prisma.$transaction([
+      this.prisma.abonnement.update({ where: { companyId: tenant.companyId }, data: { resiliationDemandeeLe: null } }),
+      this.prisma.evenementAbonnement.create({ data: { companyId: tenant.companyId, type: "resiliation_annulee", source: "artisan", refExterne: null } }),
+      this.prisma.pageEntreprise.updateMany({ where: { companyId: tenant.companyId }, data: { retraitPrevenuLe: null } }),
+    ]);
+    return this.vue(tenant, maintenant);
+  }
+
   /** Le portail client Stripe (changer de carte, voir les paiements) ; en simulé, l'écran « Mon abonnement » suffit. */
   async portail(tenant: TenantContext): Promise<{ url: string }> {
     const web = this.config.webAppUrl.replace(/\/$/, "");

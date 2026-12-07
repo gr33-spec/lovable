@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../src/platform/config/config.js";
 import { EmailSortantSender } from "../src/platform/email/email-sortant.sender.js";
 import { CapturingEmailSender } from "../src/platform/email/capturing-email.sender.js";
-import { magicLinkEmail, resetPasswordEmail, verificationEmail } from "../src/modules/identity/infrastructure/emails.js";
+import { resetPasswordEmail, verificationEmail } from "../src/modules/identity/infrastructure/emails.js";
 import { garder, lienDesabonnement, miseEnPage, PHRASE_REPONSES, PIED_LEGAL } from "../src/platform/email/mise-en-page.js";
 import type { AppLogger } from "../src/platform/logging/logger.js";
 import { ARDOISE, couvreurAvecListe, mailsVers } from "./support/cycle.js";
@@ -53,7 +53,7 @@ describe("la liste blanche", () => {
     expect(garder(garde, { ...mail("y@test"), compte: true })?.to).toBe("greg@exemple.fr");
     // Un e-mail qui n'est pas de compte (demande de prix, commande) ne part jamais chez un vrai négoce.
     expect(garder(garde, mail("vrai@negoce.fr"))?.to).toBe("greg@exemple.fr");
-    for (const e of [verificationEmail("a@b.fr", "", "https://x"), resetPasswordEmail("a@b.fr", "", "https://x"), magicLinkEmail("a@b.fr", "https://x")]) expect(e.compte).toBe(true);
+    for (const e of [verificationEmail("a@b.fr", "", "https://x"), resetPasswordEmail("a@b.fr", "", "https://x")]) expect(e.compte).toBe(true);
   });
   it("le décorateur applique la garde puis la mise en page", async () => {
     const inner = new CapturingEmailSender();

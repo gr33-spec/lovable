@@ -70,6 +70,12 @@ export class AbonnementController {
     return this.abonnement.resilier(tenant, instant(this.config, m));
   }
 
+  @Post("annuler-resiliation")
+  @HttpCode(200)
+  annulerResiliation(@Tenant() tenant: TenantContext, @Query("maintenant") m?: string) {
+    return this.abonnement.annulerResiliation(tenant, instant(this.config, m));
+  }
+
   @Post("portail")
   @HttpCode(200)
   portail(@Tenant() tenant: TenantContext) {

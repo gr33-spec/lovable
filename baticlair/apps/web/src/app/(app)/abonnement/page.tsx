@@ -78,6 +78,8 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
   const [error, setError] = useState<ApiError | null>(null);
   const [tva, setTva] = useState(a.tvaIntra ?? "");
   const [passer, setPasser] = useState(false);
+  const [reparti, setReparti] = useState(false);
+  const [reabonner, setReabonner] = useState(false);
   async function run(cle: string, f: () => Promise<Abonnement | void>) {
     setPending(cle);
     setError(null);
@@ -102,7 +104,21 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
     <div className="flex flex-col gap-4">
       {error ? <ErrorNotice error={error} /> : null}
       <Card className="flex flex-col gap-3 p-5">
-        {a.acces === "gratuit" ? (
+        {/* APRÈS LA FIN D'UN ABONNEMENT (Greg, 7 décembre 2026 ; avant : « Gratuit » et le choix des formules, sans un mot
+            sur l'abonnement fini) : « Ton abonnement est terminé. » et « Me réabonner », qui ouvre le panneau Pro (au mois ou à
+            l'année) ; le prix est celui de l'offre en cours (le prix de lancement tant qu'elle dure). */}
+        {a.acces === "gratuit" && a.statut === "resilie" ? (
+          <>
+            <p className="text-[20px] font-extrabold">Ton abonnement est terminé.</p>
+            {!reabonner ? (
+              <Button onClick={() => setReabonner(true)} className="self-start">
+                Me réabonner
+              </Button>
+            ) : (
+              <ChoixFormule abonnement={a} />
+            )}
+          </>
+        ) : a.acces === "gratuit" ? (
           <>
             <p className="text-[20px] font-extrabold">Gratuit</p>
             <p className="text-[16px]">{TARIFS.enUneLigne}</p>
@@ -163,10 +179,35 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
             <p className="text-[16px]">{a.periodicite === "annuel" ? `${a.prixHt} HT par an (${a.prixTtc} TTC), payés en une fois pour douze mois.` : `${a.prixHt} HT par mois (${a.prixTtc} TTC), sans engagement.`}</p>
             {/* Offre de lancement (Greg, 28 novembre 2026) : l'abonné au prix de lancement lit qu'il le garde. */}
             {a.garantie && !(a.resiliationProgrammee || a.statut === "resilie") ? <p className="text-[16px] font-semibold">{a.garantie}</p> : null}
+            {/* PENDANT LA PÉRIODE RESTANTE (Greg, 7 décembre 2026 ; RÈGLE CHANGÉE : avant, « reviens ici après cette date et
+                choisis ta formule », sans bouton) : « Annuler la résiliation », un toucher, l'abonnement continue tel quel. */}
             {a.resiliationProgrammee || a.statut === "resilie" ? (
-              <p className="text-[16px] font-semibold">Résilié : ton accès reste jusqu&apos;au {date(a.periodeFin)}. Rien ne sera plus prélevé. Pour reprendre un abonnement, reviens ici après cette date et choisis ta formule.</p>
+              <>
+                <p className="text-[16px] font-semibold">Ton abonnement s&apos;arrête le {date(a.periodeFin)}.</p>
+                {a.statut === "actif" ? (
+                  <Button
+                    onClick={() =>
+                      void run("reprendre", async () => {
+                        const r = await api<Abonnement>("/v1/abonnement/annuler-resiliation", { method: "POST" });
+                        setReparti(true);
+                        setConfirmer(false);
+                        return r;
+                      })
+                    }
+                    pending={pending === "reprendre"}
+                    className="self-start"
+                  >
+                    Annuler la résiliation
+                  </Button>
+                ) : null}
+              </>
             ) : (
               <>
+                {reparti ? (
+                  <p role="status" className="rounded-xl bg-ok-bg p-4 text-[16px] font-semibold text-ok">
+                    C&apos;est reparti, ton abonnement continue.
+                  </p>
+                ) : null}
                 <p className="text-[16px] text-muted">
                   Prochain renouvellement le {date(a.periodeFin)}.
                 </p>

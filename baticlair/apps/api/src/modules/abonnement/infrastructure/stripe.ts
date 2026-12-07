@@ -147,6 +147,11 @@ export class HttpStripeClient implements StripeClient {
   async resilierEnFinDePeriode(subscriptionId: string) {
     await this.appel(`subscriptions/${encodeURIComponent(subscriptionId)}`, { cancel_at_period_end: true });
   }
+
+  /** « Annuler la résiliation » : l'abonnement continue tel quel (même prix, aucun nouveau paiement). */
+  async reprendre(subscriptionId: string) {
+    await this.appel(`subscriptions/${encodeURIComponent(subscriptionId)}`, { cancel_at_period_end: false });
+  }
 }
 
 /** La signature d'un webhook Stripe (`Stripe-Signature: t=…,v1=…`) : HMAC-SHA256 de « t.corps », 5 minutes de tolérance. */

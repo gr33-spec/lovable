@@ -53,7 +53,7 @@ function MotDePasseOublie() {
     <>
       <PageTitle>{choisir ? "Choisir un mot de passe" : "Mot de passe oublié"}</PageTitle>
       {choisir && !sent ? (
-        <p className="text-[16px] text-muted">On t&apos;envoie un lien pour choisir ton mot de passe. Tu pourras toujours te connecter par lien.</p>
+        <p className="text-[16px] text-muted">On t&apos;envoie un lien pour choisir ton mot de passe.</p>
       ) : null}
       {emailAvailable === false ? (
         <p role="status" className="rounded-3xl bg-warn-bg p-4 font-semibold text-warn">
@@ -61,7 +61,7 @@ function MotDePasseOublie() {
         </p>
       ) : sent ? (
         <p role="status" className="rounded-3xl bg-ok-bg p-4 font-semibold text-ok">
-          Si un compte existe avec cette adresse, tu vas recevoir un lien. Pense à regarder dans les indésirables.
+          Si un compte existe avec cette adresse, tu vas recevoir un lien : il te fait choisir un nouveau mot de passe et te reconnecte. Pense à regarder dans les indésirables.
         </p>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

@@ -206,7 +206,7 @@ async function dernierMail(page: Page, email: string, sujet: RegExp): Promise<st
   return /https?:\/\/\S+/.exec(m.text)![0];
 }
 
-test("connexion par lien : en premier sur l'écran, un toucher connecte, le lien ne sert qu'une fois ; le mot de passe reste possible", async ({ page, browser }) => {
+test("connexion (Greg, 7 décembre 2026) : e-mail, mot de passe, « Se connecter » jaune, plus de lien de connexion ; « Mot de passe oublié » reconnecte directement", async ({ page, browser }) => {
   const { email } = await onboarding(page);
   await confirmerEmail(page, email);
   await expect(page).toHaveURL(/\/chantiers\/nouveau/, { timeout: 15_000 });
@@ -214,23 +214,35 @@ test("connexion par lien : en premier sur l'écran, un toucher connecte, le lien
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const autre = await ctx.newPage();
   await autre.goto("/connexion");
-  const lienBouton = autre.getByRole("button", { name: "Recevoir un lien de connexion" });
-  const motDePasse = autre.getByRole("button", { name: "Se connecter" });
-  expect((await lienBouton.boundingBox())!.y).toBeLessThan((await motDePasse.boundingBox())!.y);
-  await autre.getByLabel("E-mail").fill(email);
-  await lienBouton.click();
-  await expect(autre.getByRole("status")).toContainText("valable 15 minutes");
-  const lien = await dernierMail(autre, email, /lien de connexion/);
+  await expect(autre.getByLabel("E-mail")).toBeVisible();
+  await expect(autre.getByLabel("Mot de passe")).toBeVisible();
+  const seConnecter = autre.getByRole("button", { name: "Se connecter" });
+  // Jaune Mobiiz (#FED206).
+  expect(await seConnecter.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(254, 210, 6)");
+  await expect(autre.getByRole("link", { name: "Mot de passe oublié ?" })).toBeVisible();
+  await expect(autre.getByRole("link", { name: "Créer un compte" })).toBeVisible();
+  await expect(autre.getByRole("button", { name: "Signaler un problème" })).toBeVisible();
+  await autre.screenshot({ path: `test-results/captures-retouches/${test.info().project.name}-connexion.png` });
+  // Ancien supprimé : ni « Recevoir un lien de connexion », ni « ou avec ton mot de passe », ni la route du lien.
+  await expect(autre.getByText(/Recevoir un lien de connexion|ou avec ton mot de passe/)).toHaveCount(0);
+  expect((await autre.request.post("/v1/auth/sign-in/magic-link", { data: { email, callbackURL: "/" } })).status()).toBe(404);
+  // Mot de passe oublié : le lien de l'e-mail, un nouveau mot de passe, et on est connecté.
+  await autre.getByRole("link", { name: "Mot de passe oublié ?" }).click();
+  await autre.getByLabel("E-mail du compte").fill(email);
+  await autre.getByRole("button", { name: "Recevoir un lien" }).click();
+  await expect(autre.getByRole("status")).toContainText("te reconnecte");
+  const lien = await dernierMail(autre, email, /nouveau mot de passe/i);
   await autre.goto(lien);
-  await expect(autre).not.toHaveURL(/\/connexion/);
+  await expect(autre).toHaveURL(/\/nouveau-mot-de-passe\?token=/);
+  await autre.getByLabel("Nouveau mot de passe").fill("un-nouveau-mot-de-passe-solide");
+  await autre.getByRole("button", { name: "Enregistrer le mot de passe" }).click();
+  await expect(autre).not.toHaveURL(/\/(connexion|nouveau-mot-de-passe)/, { timeout: 15_000 });
   expect((await autre.request.get("/v1/me")).status()).toBe(200);
   await ctx.close();
-  // Le même lien, une seconde fois : refusé, on le dit.
+  // Le même lien, une seconde fois : il ne connecte personne.
   const ctx2 = await browser.newContext({ ...(test.info().project.use as object) });
   const troisieme = await ctx2.newPage();
   await troisieme.goto(lien);
-  await expect(troisieme).toHaveURL(/\/connexion\?lien=/);
-  await expect(troisieme.getByRole("alert").filter({ hasText: "a expiré ou a déjà servi" })).toBeVisible();
   expect((await troisieme.request.get("/v1/me")).status()).toBe(401);
   await ctx2.close();
 });

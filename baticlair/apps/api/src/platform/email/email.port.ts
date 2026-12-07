@@ -24,7 +24,7 @@ export interface TransactionalEmail {
    */
   externe?: boolean;
   /**
-   * Un e-mail DE COMPTE (validation de l'inscription, lien de connexion, mot de passe oublié) : sur le site de test, il part
+   * Un e-mail DE COMPTE (validation de l'inscription, mot de passe oublié) : sur le site de test, il part
    * à la personne elle-même, jamais détourné (Greg, 23 novembre 2026 : « il valide son inscription dans sa propre boîte
    * mail tout seul, comme le jour où on lancera »). Tous les autres e-mails, ceux des négoces d'abord, restent détournés.
    */

@@ -334,3 +334,12 @@ Ancien supprimé :
 | Le petit tour blanc (3 vignettes dessinées, « On fait un essai ? », « Vignettes : fais glisser ») | `guide-premier-lancement.tsx` réécrit | e2e « Onboarding de la première connexion » (`On fait un essai ?` : 0), `missions` (4 écrans), `onboarding` |
 | L'ancien logo (casques de `logo-clair.png`, `logo-sombre.png`) dans l'appli et les e-mails | `logo.tsx`, `mise-en-page.ts`, pages régionales | API `logo-mobiiz` (les deux logos reconnus) |
 | Mission éteinte : entrée « Missions » avec « Bientôt » (ordinateur), tuile grisée du « + », écran « Missions : bientôt » | `app-nav.tsx`, `carte-creer.tsx`, `MissionsIndisponibles` supprimé (`missions.tsx`) | e2e « Mission éteinte : invisible partout » |
+
+## Deux retouches du 7 décembre 2026 (nuit) : résiliation, connexion
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| « Résilié : … Pour reprendre un abonnement, reviens ici après cette date et choisis ta formule. » (aucun bouton) | `abonnement/page.tsx` → « Ton abonnement s'arrête le … » + « Annuler la résiliation » | e2e « Abonnement … Annuler la résiliation » (phrase absente) |
+| « Recevoir un lien de connexion » et « ou avec ton mot de passe » sur Connexion | `connexion/page.tsx` | e2e « connexion (Greg, 7 décembre 2026) » |
+| Le lien de connexion artisan : plugin `magicLink`, route `/v1/auth/sign-in/magic-link`, e-mail « Ton lien de connexion Mobiiz », message « lien expiré » | `auth.ts`, `emails.ts` | API `onboarding-essai` et e2e (la route répond 404) |
+| Après un nouveau mot de passe, retour à Connexion pour le retaper | `nouveau-mot-de-passe/page.tsx`, crochet `/reset-password` (`auth.ts`) | API `onboarding-essai`, e2e « connexion » (connecté directement) |
