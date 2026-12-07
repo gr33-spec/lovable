@@ -205,9 +205,11 @@ export const CASE_BESOIN_REEL = "C'est un vrai besoin de mon entreprise. Pas enc
  * fermettes → plus de photo tant qu'une vraie photo de volige libre de droits n'est pas trouvée (une icône : « pas de photo
  * plutôt qu'une photo qui ne montre pas le métier », règle du 5 décembre) ; les deux ardoises ont chacune leur photo.
  */
+// Greg, 7 décembre 2026 (soir) : « l'ardoise de plus près, c'est le matériau qu'on met en achat groupé » ; avant, un toit
+// d'ardoise vu de loin. Deux gros plans d'ardoises rectangulaires, licence Unsplash (Jacob McGowin).
 const PHOTOS_ARDOISE: Record<string, string> = {
-  "32x22": "/site/photos/couverture-ardoise-lucarnes-800.webp",
-  "30x20": "/site/exemples/roofing-1-800.webp",
+  "32x22": "/site/groupe/ardoise-32x22-400.webp",
+  "30x20": "/site/groupe/ardoise-30x20-400.webp",
 };
 export const photoArticle = (type: string, attributs: Record<string, string> = {}): string | null =>
   type === "ardoise" ? (PHOTOS_ARDOISE[attributs.format ?? ""] ?? PHOTOS_ARDOISE["32x22"]!) : null;
