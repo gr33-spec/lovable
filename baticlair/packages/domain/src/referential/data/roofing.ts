@@ -2596,7 +2596,9 @@ export const ROOFING_REFERENTIAL: Referential = {
     // Greg, 22 novembre 2026 : boîtes de 700 pour le crochet à pointe Ø 2,7 de 7 à 14 cm (Chausson, Frénéhard ; recherche du
     // 22 novembre). Le nombre de pièces s'écrit sur la ligne.
     generic("crochet-ardoise-pointe", "slate_hook_pointe", "Crochet d'ardoise inox à pointe", "Crochets d'ardoise à pointe", {
-      sellingUnits: [{ id: "boite", label: { one: "boîte de 700", many: "boîtes de 700" }, contains: packaging("700", "u", F, FOUNDER_DOC, "Crochets à pointe en boîtes de 700 (Greg, 22 novembre 2026 ; Chausson, Frénéhard)."), primary: true }],
+      // Greg, 7 décembre 2026 : la boîte dépend du modèle (500, 700 ou 900 chez Frénéhard) ; le modèle n'est pas connu ici,
+      // donc compté en pièces, arrondi à la centaine supérieure, et le négoce donne sa boîte. Avant : boîtes de 700.
+      sellingUnits: [{ id: "piece", label: { one: "crochet", many: "crochets" }, contains: packaging("1", "u", F, FOUNDER_DOC, "Compté à la pièce, arrondi à la centaine (Greg, 7 décembre 2026)."), primary: true, arrondi: 100 }],
     }),
     generic("crochet-ardoise-standard", "slate_hook", "Crochet d'ardoise inox (longueur = pureau + 10 à 20 mm)", "Crochets d'ardoise", {
       sellingUnits: [{ id: "boite", label: { one: "boîte de 500", many: "boîtes de 500" }, contains: packaging("500", "u", F, FOUNDER_DOC, "Crochets d'ardoise en boîtes de 500 (Greg, 21 novembre 2026)."), primary: true }],

@@ -68,7 +68,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | --- | --- | --- | --- |
 | Ardoises naturelles Espagne 1er choix 30×22 | 7 007 pièces | 150 m² × 42,5 ardoises/m² (crochet 10 cm, pente 45°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
 | Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 12 boîtes de 500 (5 606 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
-| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 3 boîtes de 700 (1 402 pièces) |  | chiffrable |
+| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 1 500 crochets |  | chiffrable |
 | Feuilles zinc naturel 2 × 1 m, 0,65 mm | 4 pièces | pour 10 ml d'arêtier, développé 33 cm ; pour 4 ml de noue, développé 66 cm | chiffrable |
 
 ## Le tableau de Brest (couverture), inchangé
@@ -93,7 +93,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | --- | --- | --- | --- |
 | Ardoises naturelles Espagne 1er choix 30×22 | 9 040 pièces | 200 m² × 42,5 ardoises/m² (crochet 10 cm, pente 45°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
 | Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 15 boîtes de 500 (7 232 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
-| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 3 boîtes de 700 (1 808 pièces) |  | chiffrable |
+| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 1 900 crochets |  | chiffrable |
 | Gouttière zinc demi-ronde dév. 33 | 7 longueurs de 4 m (24 ml à couvrir) |  | chiffrable |
 | Naissances dév. 33 Ø80 | 1 pièce |  | chiffrable |
 

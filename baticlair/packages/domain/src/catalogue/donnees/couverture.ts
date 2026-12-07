@@ -85,16 +85,19 @@ export const COUVERTURE: readonly ArticleCatalogue[] = [
   ...produit(M, "Bois de couverture", "Volige", "m²", croiser(["18×100", "18×120", "18×150", "22×100", "27×150"], ["sapin brut", "peuplier brut", "sapin traité"]), { synonymes: ["voliges", "voligeage", "planche de couverture"] }),
   ...produit(M, "Bois de couverture", "Chanlatte", "m", ["traité classe 2"], { synonymes: ["chanlate", "tringle d'égout"] }),
   // Fixations
-  ...produit(M, "Fixations", "Crochet d'ardoise inox", "boîtes de 1000", ["à pointe 80 mm", "à pointe 100 mm", "à pointe 110 mm", "à agrafe 80 mm", "à agrafe 100 mm"], { synonymes: ["crochet", "crochets ardoise", "crochet inox", "agrafe"] }),
-  ...produit(M, "Fixations", "Crochet d'ardoise inox teinté noir", "boîtes de 1000", ["à pointe 80 mm", "à pointe 100 mm"], { synonymes: ["crochet noir", "crochet teinté"] }),
+  ...produit(M, "Fixations", "Crochet d'ardoise inox", "pièces", ["à pointe 80 mm", "à pointe 100 mm", "à pointe 110 mm", "à agrafe 80 mm", "à agrafe 100 mm"], { synonymes: ["crochet", "crochets ardoise", "crochet inox", "agrafe"] }),
+  ...produit(M, "Fixations", "Crochet d'ardoise inox teinté noir", "pièces", ["à pointe 80 mm", "à pointe 100 mm"], { synonymes: ["crochet noir", "crochet teinté"] }),
   ...produit(M, "Fixations", "Clou d'ardoisier cuivre", "kg", ["2,7 × 30 mm"], { synonymes: ["clou cuivre", "clous ardoise"] }),
   ...produit(M, "Fixations", "Pointe tête plate galvanisée", "kg", ["2,5 × 50 mm", "2,8 × 60 mm", "3,1 × 70 mm"], { synonymes: ["pointe", "clou", "clous"] }),
   ...produit(M, "Fixations", "Pointe annelée inox", "kg", ["2,5 × 40 mm", "2,8 × 50 mm"], { synonymes: ["pointe crantée", "clou annelé"] }),
-  ...produit(M, "Fixations", "Crochet de tuile", "boîtes de 250", ["à rabat", "à pince"], { synonymes: ["crochet tuile", "anti-tempête"] }),
+  ...produit(M, "Fixations", "Crochet de tuile", "boîtes de 400", ["à rabat", "à pince"], { synonymes: ["crochet tuile", "anti-tempête"] }),
   ...produit(M, "Fixations", "Vis autoperceuse bac acier", "boîtes de 100", croiser(["6,3 × 25", "6,3 × 70", "6,3 × 110"], ["avec rondelle EPDM"]), { synonymes: ["vis bac", "vis tole", "autoforeuse"] }),
   ...produit(M, "Fixations", "Cavalier pour bac acier", "pièces", ["galvanisé", "laqué"], { synonymes: ["cavalier"] }),
   // Faîtage et ventilation
-  ...produit(M, "Faîtage et ventilation", "Closoir ventilé souple", "rouleaux", ["rouleau 5 m largeur 310 mm", "rouleau 5 m largeur 390 mm"], { synonymes: ["closoir", "rouleau faitage", "faîtage sec"] }),
+  ...produit(M, "Faîtage et ventilation", "Closoir ventilé souple", "rouleaux", ["rouleau 5 m largeur 310 mm", "rouleau 5 m largeur 390 mm", "rouleau 5 m largeur 240 mm"], { synonymes: ["closoir", "rouleau faitage", "faîtage sec"] }),
+  // Chatière pour ardoise (Greg, 7 décembre 2026 : formats courants en Bretagne) : fiche Achard ARDOVENT (BigMat), zinc noir
+  // ou cuivre, ventilation 84 cm², pente 30 % minimum ; le nombre se règle d'après la fiche, jamais deviné.
+  ...produit(M, "Faîtage et ventilation", "Chatière pour ardoise", "pièces", ["zinc noir", "cuivre"], { synonymes: ["chatiere", "chatiere ardoise", "ardovent", "ventilation ardoise"] }),
   ...produit(M, "Faîtage et ventilation", "Closoir mousse pour bac", "pièces", ["haut", "bas"], { synonymes: ["closoir mousse"] }),
   ...produit(M, "Faîtage et ventilation", "Peigne d'égout", "m", ["PVC noir", "PVC rouge"], { synonymes: ["peigne", "grille anti-oiseaux", "closoir d'égout"] }),
   ...produit(M, "Faîtage et ventilation", "Support de faîtage (porte-panne)", "pièces", ["réglable"], { synonymes: ["support lisse faitage", "porte panne"] }),
@@ -105,7 +108,7 @@ export const COUVERTURE: readonly ArticleCatalogue[] = [
   ...produit(M, "Étanchéité", "Mastic d'étanchéité toiture", "cartouches", ["310 ml"], { synonymes: ["mastic", "colle mastic", "silicone toiture"] }),
   ...produit(M, "Étanchéité", "Mortier de solin", "sacs", ["25 kg"], { synonymes: ["mortier solin", "solin"] }),
   // Fenêtres de toit (génériques)
-  ...produit(M, "Fenêtres de toit", "Fenêtre de toit à rotation", "pièces", ["55×78", "66×98", "78×98", "78×118", "78×140", "114×118"], { synonymes: ["velux", "fenetre de toit", "chassis de toit", "vasistas"] }),
+  ...produit(M, "Fenêtres de toit", "Fenêtre de toit à rotation", "pièces", ["55×78", "66×98", "78×98", "78×118", "78×140", "114×118"], { synonymes: ["velux", "fenetre de toit", "chassis de toit", "vasistas", "ck02", "ck04", "fk04", "fk06", "mk04", "mk06", "mk08", "sk06"] }),
   ...produit(M, "Fenêtres de toit", "Raccord d'étanchéité fenêtre de toit", "pièces", croiser(["55×78", "66×98", "78×98", "78×118", "114×118"], ["tuiles", "ardoises"]), { synonymes: ["raccord velux", "raccord fenetre"] }),
   ...produit(M, "Fenêtres de toit", "Châssis de toit tabatière", "pièces", ["45×55", "45×73"], { synonymes: ["tabatiere", "chassis tabatière"] }),
   // Sécurité

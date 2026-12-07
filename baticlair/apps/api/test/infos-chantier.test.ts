@@ -47,9 +47,9 @@ describe("la note de l'artisan entre dans le calcul", () => {
     await egoutCompris<Q>(agent, cree.id);
     const q = await crochetsAAgrafe<Q>(agent, cree.id);
     // Les crochets se partagent (Greg, 22 novembre 2026) : à agrafe ⌈10 537 × 0,8⌉ = 8 430 → 8 430 ÷ 500 = 16,9 → 17 boîtes ;
-    // à pointe ⌈10 537 × 0,2⌉ = 2 108 → 2 108 ÷ 700 = 3,01 → 4 boîtes. Avant : 10 537 crochets sans type, 22 boîtes de 500.
+    // à pointe ⌈10 537 × 0,2⌉ = 2 108 → 2 108 → 2 200 crochets, comptés à la pièce, arrondis à la centaine (Greg, 7 décembre 2026 ; avant : 4 boîtes de 700). Avant : 10 537 crochets sans type, 22 boîtes de 500.
     expect(q.lignes.find((l) => /^Crochets d'ardoise inox à agrafe/.test(l.libelle))?.quantite).toBe(17);
-    expect(q.lignes.find((l) => /^Crochets d'ardoise inox à pointe/.test(l.libelle))?.quantite).toBe(4);
+    expect(q.lignes.find((l) => /^Crochets d'ardoise inox à pointe/.test(l.libelle))?.quantite).toBe(2200);
     // Sans note : 45° et rampant 5,5 m par défaut, 9 383 ardoises (test de la porte ; Brest en situation exposée). À 35° et 6 m de rampant, le
     // recouvrement du NF DTU 40.11 (table de 5,50 à 11 m, fiche couverture) monte : 10 537 ardoises (Brest exposée, fiche couverture).
     expect(ardoises(q).quantite).toBe(10537);

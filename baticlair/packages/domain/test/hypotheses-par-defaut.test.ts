@@ -126,10 +126,10 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
     // Crochets = un par ardoise commandée, 9 408 (fiche couverture, 2026-11-19 ; avant × 1,02 = 9 597).
     // Greg, 21 novembre 2026 : les crochets se commandent en boîtes de 500, le nombre de pièces reste écrit (9 408 → 19 boîtes).
     // Règle changée (Greg, 22 novembre 2026), pose à agrafe : 9 408 × 0,8 = 7 526,4 → 7 527 agrafes, 7 527 / 500 = 15,05 → 16
-    // boîtes de 500 ; 9 408 × 0,2 = 1 881,6 → 1 882 pointes, 1 882 / 700 = 2,69 → 3 boîtes de 700 (avant : 9 408, 19 boîtes de 500).
+    // boîtes de 500 ; 9 408 × 0,2 = 1 881,6 → 1 882 pointes, arrondies à la centaine : 1 900 crochets (Greg, 7 décembre 2026 ; avant : 3 boîtes de 700).
     // Toujours un crochet au moins par ardoise : 7 527 + 1 882 = 9 409 ≥ 9 408.
     expect(need(r, "crochets-ardoise")).toMatchObject({ quantity: { value: "7527" }, purchase: { order: { count: "16" } } });
-    expect(need(r, "crochets-ardoise-pointe")).toMatchObject({ quantity: { value: "1882" }, purchase: { order: { count: "3" } } });
+    expect(need(r, "crochets-ardoise-pointe")).toMatchObject({ quantity: { value: "1882" }, purchase: { order: { count: "1900" } } });
     // Règle changée (Greg, 22 novembre 2026) : 10 % de chute au total sur les liteaux, contre-liteaux 5 % ; avant (hier) 2 310 → 2 200 ml
     // (200 ÷ 0,10 = 2 000 ml × 1,10 = 2 200).
     expect(need(r, "liteaux-ardoise")).toMatchObject({ quantity: { value: "2200" } });

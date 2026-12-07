@@ -25,9 +25,9 @@ const COMPLETE = {
   // (avant : recouvrement 95 mm, 9 271 ardoises, crochets 11 cm, 9 457).
   // Greg, 21 novembre 2026 : en boîtes de 500, le nombre de pièces écrit sur la ligne (8 925 pièces → 18 boîtes).
   // Règle changée (Greg, 22 novembre 2026), répondu « À agrafe » : 8 925 × 0,8 = 7 140 agrafes, 7 140 / 500 = 14,28 → 15 boîtes
-  // de 500 ; 8 925 × 0,2 = 1 785 pointes, 1 785 / 700 = 2,55 → 3 boîtes de 700 (avant : une ligne, 18 boîtes de 500).
+  // de 500 ; 8 925 × 0,2 = 1 785 pointes, arrondies à la centaine : 1 800 crochets (avant : 3 boîtes de 700 ; encore avant : une ligne, 18 boîtes de 500).
   "Crochets d'ardoise inox à agrafe standard, longueur 10 cm": "15 boîtes de 500",
-  "Crochets d'ardoise inox à pointe standard, longueur 10 cm": "3 boîtes de 700",
+  "Crochets d'ardoise inox à pointe standard, longueur 10 cm": "1 800 crochets",
 };
 // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un crochet par ardoise).
 const QUESTION_CROCHETS = ["param:type_crochet@crochets-ardoise", "Tes crochets d'ardoise : à agrafe ou à pointe ?"];
@@ -66,11 +66,11 @@ describe("jamais de quantité demandée à l'artisan", () => {
 
   it("autres formats du référentiel (§3) : 32×22 calculé comme 30×22", () => {
     // Règle changée (Greg, 22 novembre 2026), « À agrafe » : 8 148 × 0,8 = 6 518,4 → 6 519 agrafes, / 500 = 13,04 → 14 boîtes ;
-    // 8 148 × 0,2 = 1 629,6 → 1 630 pointes, / 700 = 2,33 → 3 boîtes (avant : 8 148 crochets, 17 boîtes de 500).
+    // 8 148 × 0,2 = 1 629,6 → 1 630 pointes → 1 700 crochets (avant : 8 148 crochets, 17 boîtes de 500).
     expect(bought(one("Ardoises naturelles 32x22 pose au crochet", "200", "m²", { ...EGOUT_COMPRIS_OUI, ...CROCHETS_A_AGRAFE }))).toMatchObject({
       "Ardoises naturelles Espagne 1er choix 32×22": "8 148 pièces",
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm": "14 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm": "3 boîtes de 700",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm": "1 700 crochets",
     });
   });
 
@@ -87,10 +87,10 @@ describe("jamais de quantité demandée à l'artisan", () => {
     });
     expect(v.questions).toEqual([]);
     expect(bought(v)["Ardoises naturelles Espagne 1er choix 32×22"]).toBe("8 316 pièces");
-    // 8 316 × 0,8 = 6 652,8 → 6 653 agrafes, / 500 = 13,31 → 14 boîtes ; 8 316 × 0,2 = 1 663,2 → 1 664 pointes, / 700 = 2,38 → 3
-    // boîtes (avant : 8 316 crochets, 17 boîtes de 500).
+    // 8 316 × 0,8 = 6 652,8 → 6 653 agrafes, / 500 = 13,31 → 14 boîtes ; 8 316 × 0,2 = 1 663,2 → 1 664 pointes → 1 700 crochets
+    // (avant : 8 316 crochets, 17 boîtes de 500).
     expect(bought(v)["Crochets d'ardoise inox à agrafe standard, longueur 10 cm"]).toBe("14 boîtes de 500");
-    expect(bought(v)["Crochets d'ardoise inox à pointe standard, longueur 10 cm"]).toBe("3 boîtes de 700");
+    expect(bought(v)["Crochets d'ardoise inox à pointe standard, longueur 10 cm"]).toBe("1 700 crochets");
     expect(v.questions.some((d) => d.question?.key === "product:ardoise")).toBe(false);
     expect(v.canValidate).toBe(true);
   });

@@ -156,13 +156,14 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     expect(row(v.toBuy[1]!.key)).toMatchObject({ status: "check", decisionKey: "engine:param:type_crochet@crochets-ardoise" });
     expect(v.toBuy[1]!.asks).toEqual([{ key: "param:type_crochet@crochets-ardoise", text: "Tes crochets d'ardoise : à agrafe ou à pointe", unit: "u", options: [{ label: "À agrafe", value: "1" }, { label: "À pointe", value: "2" }] }]);
     // « À agrafe » : 2 112 × 0,8 = 1 689,6 → 1 690 agrafes, 1 690 / 500 = 3,38 → 4 boîtes de 500 ; 2 112 × 0,2 = 422,4 → 423
-    // pointes, 1 boîte de 700 (1 690 + 423 = 2 113 ≥ 2 112). Avant (pureau d'après le crochet) : 1 767 et 442.
+    // pointes, comptées en pièces et arrondies à la centaine : 500 crochets (Greg, 7 décembre 2026 : la boîte dépend du modèle ;
+    // avant : 1 boîte de 700). 1 690 + 423 = 2 113 ≥ 2 112. Avant (pureau d'après le crochet) : 1 767 et 442.
     const agrafe = read(CROCHETS_A_AGRAFE);
     expect(liste(agrafe).slice(1, 3)).toEqual([
       ["Crochets d'ardoise inox à agrafe standard, longueur 11 cm", "4 boîtes de 500"],
-      ["Crochets d'ardoise inox à pointe standard, longueur 11 cm", "1 boîte de 700"],
+      ["Crochets d'ardoise inox à pointe standard, longueur 11 cm", "500 crochets"],
     ]);
-    expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 690 pièces", "423 pièces"]);
+    expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 690 pièces", null]);
     expect(plan.inputs.find((i) => i.workItemId === "couverture-ardoises-crochet")?.params.pente?.value).toBe("30");
   });
 

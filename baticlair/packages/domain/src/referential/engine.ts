@@ -1383,7 +1383,8 @@ function toPurchase(
     const content = useFact(`${CONTENT}${su.label.one}`, su.contains);
     if (!sameDim(content.dim, needUnit.dim) || content.lo.isZero()) return null;
     // Arrondi au supérieur après avoir effacé le bruit décimal (333,333… × 1,05 vaut 350, pas 351).
-    const whole = (x: Decimal) => x.dividedBy(content.lo).toDecimalPlaces(6).ceil();
+    const pas = su.arrondi ?? 1;
+    const whole = (x: Decimal) => x.dividedBy(content.lo).toDecimalPlaces(6).dividedBy(pas).ceil().times(pas);
     return { lo: whole(lo), hi: whole(hi) };
   };
   const primary = product.sellingUnits.find((s) => s.primary);

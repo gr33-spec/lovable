@@ -289,6 +289,12 @@ Ancien supprimé :
 | « Je ne sais pas » aux crochets de gouttière → 40 cm (`inconnu`), et la constante « 40 cm en zone 3 » (§15) | `roofing.ts` (`espacement_crochets`, `espacement_crochet_littoral` retirée) | API `lecture-51-5` (une gouttière ne fait plus demander la zone) |
 | Une taille de crochets calculée figée en réponse au calcul (elle ne suivait plus une pente changée) | `quantitatifs.service.ts` (valeurs `computed` / `shownOnly` jamais figées) | API `fiche-chantier-conversation` (« finalement la pente est à 45° ») |
 
+## Conditionnements sourcés (7 décembre 2026)
+
+Ancien supprimé :
+- Crochets d'ardoise à pointe en « boîtes de 700 » (moteur) : en pièces, arrondies à la centaine. Tests : `devis-d2026-020`, `jamais-de-quantite-demandee`, banc conversationnel.
+- « Boîtes de 1000 » des crochets d'ardoise inox, « boîtes de 250 » du crochet de tuile, « boîtes de 2000 » des pointes annelées, boîtes sans source (25, 50, 100, 200, 500) et « couronnes de 100 m » du catalogue : remplacées dans le code et dans la base (migration `20261207100000_conditionnements_sources`). Test : `catalogues-par-metier` (CSV du catalogue).
+
 ## Achats groupés ultra simples et petit tour (7 décembre 2026, nuit)
 
 | Ancien | Où | Preuve |

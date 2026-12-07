@@ -26,7 +26,7 @@ export const EGOUT_COMPRIS_OUI: Record<string, EngineAnswer> = { "param:egout_co
 /**
  * Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit au devis, UNE question pour tout le devis (« Tes crochets
  * d'ardoise : à agrafe ou à pointe ? », groupe `crochets-ardoise`). La réponse « À agrafe » : 4 crochets sur 5 à agrafe (boîtes
- * de 500), le cinquième à pointe (boîtes de 700). Un banc qui mesure autre chose la donne explicitement ; la question elle-même
+ * de 500), le cinquième à pointe (comptés en pièces, arrondis à la centaine). Un banc qui mesure autre chose la donne explicitement ; la question elle-même
  * a ses tests (`ardoise-cupa`, `couvreur-ardoises-ouvrages-comptes`).
  */
 export const CROCHETS_A_AGRAFE: Record<string, EngineAnswer> = { "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" } };
