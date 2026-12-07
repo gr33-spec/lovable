@@ -9,7 +9,7 @@ import { confirmerEmail } from "../e2e/confirmer-email";
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });

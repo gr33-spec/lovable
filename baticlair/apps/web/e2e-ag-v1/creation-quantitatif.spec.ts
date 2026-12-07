@@ -14,7 +14,7 @@ const DICTEE = "J'aurais besoin de 52 m² d'ardoise 32 22 premier choix d'Espagn
 const FIXTURES = path.join(__dirname, "fixtures");
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
@@ -42,7 +42,7 @@ test("nouveau quantitatif : deux choix entiers, la liste à la main, Mobiiz depu
   await page.goto("/chantiers/nouveau");
   await expect(page.getByRole("heading", { name: "Nouveau quantitatif" })).toBeVisible();
   await page.getByRole("heading", { name: "Nouveau quantitatif" }).click();
-  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   if (telephone) {
     const carte = (await page.getByRole("link", { name: /Mobiiz m'aide/ }).boundingBox())!;
     const menu = (await page.getByRole("navigation", { name: "Navigation principale" }).boundingBox())!;

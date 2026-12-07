@@ -72,10 +72,15 @@ Les candidates écartées et leurs raisons (visages, marques, pose douteuse) : g
 
 ## Photos du catalogue des achats groupés (Greg, 7 décembre 2026)
 
-Aucune photo nouvelle : l'onglet « Groupés » reprend deux photos déjà dans l'appli, comme illustration de la famille, jamais
-comme photo du produit exact (`photoArticle`, `lib/ag-v1.ts`). Ardoises : `couverture-ardoise-lucarnes` (Mark Stuckey,
-licence Unsplash). Bois (volige, liteaux, contre-liteaux) : `carpentry-1` des réalisations d'exemple (Nate Johnston,
-licence Unsplash). Un autre article n'a pas de photo : une icône.
+Aucune photo nouvelle : l'onglet « Groupés » reprend des photos déjà dans l'appli (`photoArticle`, `lib/ag-v1.ts`).
+Ardoise 32 × 22 : `couverture-ardoise-lucarnes` (Mark Stuckey, licence Unsplash). Ardoise 30 × 20 : `roofing-1` des
+réalisations d'exemple (Pascal Bernardon, licence Unsplash), pour que les deux ardoises n'aient pas la même photo.
+
+RÈGLE CHANGÉE (Greg, 7 décembre 2026) : la volige, les liteaux et les contre-liteaux avaient `carpentry-1` (une charpente en
+fermettes, pas de la volige) → une icône, tant qu'une vraie photo de volige libre de droits n'est pas trouvée. Cherché le
+7 décembre 2026 : Unsplash (« roof sheathing », « roof boards », planches de toit : plafonds, bardages, charpentes),
+Wikimedia Commons (« voligeage » : deux photos sous CC BY-SA, crédit obligatoire, non téléchargées), Pexels (contreplaqué
+et charpentes seulement). Le plus simple : une photo d'un chantier de Greg.
 
 ## Réalisations d'exemple (Greg, 29 novembre 2026)
 

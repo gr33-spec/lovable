@@ -28,7 +28,7 @@ export async function faitsDesLignes(prisma: Prisma, companyId: string, projectI
       where: { companyId, projectId },
       select: { itemKeys: true, retainedSupplierIds: true, recipients: { select: { sentAt: true, commandeLe: true } } },
     }),
-    // Un besoin actif du groupé tient sa ligne (« une ligne, un seul circuit »).
+    // Un besoin actif du groupé : la ligne y est (elle peut AUSSI partir chez les négoces depuis le 7 décembre 2026).
     prisma.besoinGroupeV1.findMany({ where: { companyId, projectId, articleKey: { not: null }, statut: { not: "retire" }, achat: { statut: { not: "annule" } } }, select: { articleKey: true, achat: { select: { nom: true } } } }),
   ]);
   const envoyees = demandes.filter((d) => d.recipients.some((r) => r.sentAt));
@@ -41,41 +41,6 @@ export async function faitsDesLignes(prisma: Prisma, companyId: string, projectI
     enRecherche: false,
     groupe: parCleV1.has(key) ? { titre: parCleV1.get(key)!, statut: "declare", avantCloture: true } : null,
     lignesGroupe: [],
-    achatGroupeV1: parCleV1.has(key),
-  });
-}
-
-/**
- * ACHATS GROUPÉS V1 (V5.2, « Une ligne, un seul circuit ») : avant de créer ou d'envoyer une demande individuelle, aucune
- * de ses lignes n'est tenue par un besoin d'achat groupé actif ; sinon un refus qui nomme les lignes (jamais en silence).
- * `keys` null = toute la liste.
- */
-/**
- * Les lignes d'un chantier tenues par un achat groupé (Greg, 5 décembre 2026) : « Oui, les ajouter » au clic sur
- * « Demander les prix » met ces lignes au groupé ; le reste part chez les négoces, sans elles.
- */
-export async function lignesTenuesParUnGroupe(prisma: Pick<PrismaService, "besoinGroupeV1">, companyId: string, projectId: string): Promise<Set<string>> {
-  const tenues = await prisma.besoinGroupeV1.findMany({
-    where: { companyId, projectId, articleKey: { not: null }, statut: { not: "retire" }, achat: { statut: { not: "annule" } } },
-    select: { articleKey: true },
-  });
-  return new Set(tenues.map((t) => t.articleKey!).filter(Boolean));
-}
-
-export async function gardeDemandeIndividuelle(prisma: Pick<PrismaService, "besoinGroupeV1">, companyId: string, projectId: string, keys: string[] | null): Promise<void> {
-  const tenues = await prisma.besoinGroupeV1.findMany({
-    where: { companyId, projectId, articleKey: keys ? { in: keys } : { not: null }, statut: { not: "retire" }, achat: { statut: { not: "annule" } } },
-    select: { articleKey: true, designation: true },
-  });
-  if (tenues.length === 0) return;
-  const noms = tenues.map((t) => `« ${t.designation} »`);
-  throw new DomainError("conflict", "Lines held by a group purchase", {
-    reason: "dans_un_achat_groupe",
-    lignes: tenues.map((t) => ({ key: t.articleKey, designation: t.designation })),
-    message:
-      tenues.length === 1
-        ? `${noms[0]} est dans un achat groupé : elle ne part pas en même temps en demande individuelle. Retire d'abord ton besoin de l'achat groupé, ou envoie les autres lignes.`
-        : `${tenues.length} lignes sont dans un achat groupé (${noms.join(", ")}) : elles ne partent pas en même temps en demande individuelle. Envoie les autres lignes, ou retire d'abord ces besoins de l'achat groupé.`,
   });
 }
 
@@ -99,23 +64,22 @@ export async function etatsDuChantier(prisma: PrismaService, companyId: string, 
   });
 }
 
-/** La clé du verrou commun d'un chantier : demande individuelle ET achat groupé la prennent avant d'engager une ligne. */
+/** La clé du verrou d'un chantier : demande individuelle ET achat groupé la prennent avant d'engager une ligne. */
 export const cleVerrouCircuit = (projectId: string) => `circuit:${projectId}`;
 
 /**
- * LE VERROU COMMUN « UNE LIGNE, UN SEUL CIRCUIT » (Greg, 7 novembre 2026 : « une protection atomique côté base de
- * données… une simple lecture avant écriture ne suffit pas »). Un verrou de transaction PostgreSQL par chantier
- * (`pg_advisory_xact_lock`), pris AVANT la vérification et gardé jusqu'à ce que l'engagement soit écrit : l'envoi d'une
- * demande individuelle le garde pendant l'envoi du mail et la marque « envoyée » ; la confirmation d'un besoin d'achat
- * groupé le prend au début de sa transaction. L'un attend l'autre, puis voit son résultat validé et refuse.
+ * LE VERROU D'UN CHANTIER (Greg, 7 novembre 2026 : « une protection atomique côté base de données »). Un verrou de
+ * transaction PostgreSQL par chantier (`pg_advisory_xact_lock`), gardé jusqu'à ce que l'engagement soit écrit : l'envoi
+ * d'une demande individuelle le garde pendant l'envoi du mail et la marque « envoyée » ; la confirmation d'un besoin
+ * groupé le prend au début de sa transaction. RÈGLE CHANGÉE (7 décembre 2026) : il ne refuse plus rien (une ligne au
+ * groupé peut aussi partir chez les négoces) ; il sert à la file des envois (trois à la fois, ci-dessous).
  */
-export async function avecVerrouCircuit<T>(prisma: PrismaService, companyId: string, projectId: string, keys: string[] | null, engager: () => Promise<T>): Promise<T> {
+export async function avecVerrouCircuit<T>(prisma: PrismaService, projectId: string, engager: () => Promise<T>): Promise<T> {
   await prendrePlace();
   try {
     return await prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${cleVerrouCircuit(projectId)}))`;
-        await gardeDemandeIndividuelle(tx, companyId, projectId, keys);
         return engager();
       },
       { maxWait: 20_000, timeout: 120_000 },

@@ -2,13 +2,15 @@ import Image from "next/image";
 import { NOM_APP } from "@/lib/nom";
 
 /**
- * LE LOGO MOBIIZ (Greg, 24 octobre 2026) : « clair » (lettres noires) sur un fond clair, « sombre » (lettres blanches) sur la
- * landing et les fonds noirs ; les deux i portent le casque jaune #FFC800. Fichiers PNG à fond transparent tirés du logo du
- * fondateur (`public/marque/`) ; des SVG restent à faire (DETTE.md).
+ * LE LOGO MOBIIZ : « clair » (lettres noires) sur un fond clair, « sombre » (lettres blanches) sur les fonds noirs.
+ * RÈGLE CHANGÉE (Greg, 7 décembre 2026 : « le logo ACTUEL, celui de la landing page, avec les deux i retouchés ; identique
+ * partout dans l'appli ») : avant, l'ancien dessin des casques (`logo-clair.png`, `logo-sombre.png`, gardés pour la
+ * reconnaissance du logo de Mobiiz) → le logo de la landing (`landing/v3/logo-mobiiz.png`), copié en `logo-actuel-sombre.png`,
+ * et sa version aux lettres noires `logo-actuel-clair.png` (mêmes pixels, seules les lettres blanches passent au noir #111).
  */
 const LOGOS = {
-  clair: { src: "/marque/logo-clair.png", width: 728, height: 195 },
-  sombre: { src: "/marque/logo-sombre.png", width: 620, height: 181 },
+  clair: { src: "/marque/logo-actuel-clair.png", width: 302, height: 89 },
+  sombre: { src: "/marque/logo-actuel-sombre.png", width: 302, height: 89 },
 } as const;
 
 export function Logo({ fond = "clair", hauteur = 28, className }: { fond?: keyof typeof LOGOS; hauteur?: number; className?: string }) {

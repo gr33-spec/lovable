@@ -7,16 +7,17 @@ import { useResource } from "@/lib/use-resource";
 /**
  * GROUPÉ DEPUIS LA LISTE DU QUANTITATIF (test réel de Greg, 5 décembre 2026). Les lignes de la liste que le catalogue ACTIF
  * du département peut prendre (jamais une autre), lues une fois pour toute la fiche du chantier :
- *  - « Précise pour l'ajouter au regroupement » n'apparaît que sur une ligne de ce catalogue qui attend sa référence ;
+ *  - « Précise pour l'ajouter au groupé » n'apparaît que sur une ligne de ce catalogue qui attend sa référence ;
  *  - la carte « Ton chantier n'est pas pressé ? » (Greg, 7 décembre 2026) propose de grouper les lignes qui peuvent y partir ;
  *    la demande aux négoces part toujours, pour le reste (avant : une question au clic sur « Demander les prix »).
  */
 export interface LigneDuGroupe {
   key: string;
   mention: string;
-  confirmation?: string;
   opportunite?: "rejoindre" | "proposer" | "preciser" | null;
   produit?: { type: string; nom: string } | null;
+  /** La ligne est déjà au groupé : la clôture de sa session (ISO), ou null. */
+  auGroupe?: { cloture: string | null } | null;
 }
 
 export interface GroupeDeLaListe {
@@ -46,17 +47,20 @@ export function useGroupeDeLaListe(projectId: string, takeoff: Takeoff | null | 
   return data ?? null;
 }
 
-/** Les lignes qu'on propose d'ajouter au groupé : prêtes à rejoindre ou à proposer, jamais déjà envoyées aux négoces. */
+/** Les lignes qu'on propose d'ajouter au groupé : prêtes à rejoindre ou à proposer (envoyées aux négoces ou non). */
 export function lignesAProposer(g: GroupeDeLaListe | null): LigneDuGroupe[] {
-  return (g?.lignes ?? []).filter((l) => (l.opportunite === "rejoindre" || l.opportunite === "proposer") && !l.confirmation);
+  return (g?.lignes ?? []).filter((l) => l.opportunite === "rejoindre" || l.opportunite === "proposer");
 }
 
-/** Les clés que le groupé tient déjà : elles ne partent pas chez les négoces (« une ligne, un seul circuit », règle du serveur). */
-export function lignesAuGroupe(g: GroupeDeLaListe | null): Set<string> {
-  return new Set((g?.lignes ?? []).filter((l) => l.mention === "deja_groupe").map((l) => l.key));
+/**
+ * Les lignes déjà au groupé, avec la clôture de leur session. RÈGLE CHANGÉE (Greg, 7 décembre 2026) : elles partent AUSSI
+ * chez les négoces (avant : retirées de la demande, « une ligne, un seul circuit ») ; la ligne dit « Aussi dans le groupé du… ».
+ */
+export function lignesAuGroupe(g: GroupeDeLaListe | null): Map<string, string | null> {
+  return new Map((g?.lignes ?? []).filter((l) => l.mention === "deja_groupe").map((l) => [l.key, l.auGroupe?.cloture ?? null]));
 }
 
-/** Les clés « à préciser » du catalogue actif : seules elles portent « Précise pour l'ajouter au regroupement ». */
+/** Les clés « à préciser » du catalogue actif : seules elles portent « Précise pour l'ajouter au groupé ». */
 export function lignesAPreciserPourGroupe(g: GroupeDeLaListe | null): Set<string> {
   return new Set((g?.lignes ?? []).filter((l) => l.opportunite === "preciser").map((l) => l.key));
 }

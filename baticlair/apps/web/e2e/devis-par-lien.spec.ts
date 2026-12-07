@@ -39,7 +39,7 @@ async function repondreATout(page: Page, id: string): Promise<void> {
 }
 
 async function deuxReponses(page: Page): Promise<string> {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const entreprise = `Toitures ${unique()}`;
@@ -52,7 +52,7 @@ async function deuxReponses(page: Page): Promise<string> {
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { name: entreprise, address: "3 rue de la Gare, 22300 Lannion", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
 
   // La liste, validée, part chez deux négoces (le chemin de « Demander les prix à mes négoces »).
@@ -109,7 +109,7 @@ test("deux réponses par le lien : « Comparer », du moins cher au plus cher, p
  */
 test("envoi trié par métier : les offres de chaque demande se comparent, « Commander » envoie le bon de commande au négoce", async ({ page }) => {
   test.setTimeout(150_000);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const entreprise = `Toitures ${unique()}`;
@@ -122,7 +122,7 @@ test("envoi trié par métier : les offres de chaque demande se comparent, « Co
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { name: entreprise, address: "3 rue de la Gare, 22300 Lannion", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
 
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
@@ -221,7 +221,7 @@ test("envoi trié par métier : les offres de chaque demande se comparent, « Co
  */
 test("rappel de suivi à 7 jours : « Où en es-tu avec cette demande ? » sur l'accueil et le chantier, un seul bouton « C'est réglé »", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const entreprise = `Toitures ${unique()}`;
@@ -234,7 +234,7 @@ test("rappel de suivi à 7 jours : « Où en es-tu avec cette demande ? » sur l
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { name: entreprise, address: "3 rue de la Gare, 22300 Lannion", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32×22 Espagne 1er choix", quantite: "1000", unite: "pièces" }] });
   await repondreATout(page, q.body.id);

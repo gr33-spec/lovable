@@ -144,7 +144,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
                   {refs.map((r) => {
                     const mien = monBesoinPour(r, mesBesoins);
                     const totalMien = mien ? (mesLignes.find((l) => l.achatId === mien.achat.id)?.total ?? mien.quantite.saisie) : 0;
-                    const photo = photoArticle(r.type);
+                    const photo = photoArticle(r.type, r.attributs);
                     const contenu = (
                       <>
                         {photo ? (

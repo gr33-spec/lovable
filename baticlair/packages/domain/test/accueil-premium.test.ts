@@ -23,10 +23,10 @@ describe("Mon activité : un dossier, une carte", () => {
 });
 
 describe("Achats groupés : la règle des 3", () => {
-  it("sous 3 entreprises : « En cours de regroupement », jamais le volume ni le nombre", () => {
-    expect(phraseGroupe({ entreprises: 1, volume: null, regroupement: true })).toBe("En cours de regroupement");
-    expect(phraseGroupe({ entreprises: 2, volume: "120 m²" })).toBe("En cours de regroupement");
-    expect(phraseGroupe(null)).toBe("En cours de regroupement");
+  it("sous 3 entreprises : « Groupé en cours », jamais le volume ni le nombre", () => {
+    expect(phraseGroupe({ entreprises: 1, volume: null, regroupement: true })).toBe("Groupé en cours");
+    expect(phraseGroupe({ entreprises: 2, volume: "120 m²" })).toBe("Groupé en cours");
+    expect(phraseGroupe(null)).toBe("Groupé en cours");
   });
   it("à partir de 3 : le nombre et le total seulement", () => {
     expect(phraseGroupe({ entreprises: 3, volume: "450 m²" })).toBe("3 entreprises · 450 m² au total");

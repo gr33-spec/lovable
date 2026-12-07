@@ -482,6 +482,7 @@ export function ProjectTakeoff({
         onSend={() => void demanderLesPrix()}
         onPreview={preview}
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
+        auGroupe={lignesAuGroupe(groupe)}
         onMobiiz={editable && !sent && quantitatif && !assistant && !ouvertureAuto ? () => setAssistant(true) : null}
         error={actionError}
         docked={false}
@@ -525,9 +526,8 @@ export function ProjectTakeoff({
   // une seule fois (business model final, 25 octobre 2026 : l'e2e ne les trouvait pas sous la liste).
   // « Qui reçoit quoi » (Greg, 1er novembre 2026) : les lots de la liste, chacun avec la spécialité qui le chiffre. Un devis
   // à plusieurs lots donne un lot par section ; une ligne hors section rejoint le premier lot (rien ne disparaît).
-  // Une ligne déjà au groupé ne part pas chez les négoces (une ligne, un seul circuit : règle du serveur, gardée).
-  const auGroupe = lignesAuGroupe(groupe);
-  const aAcheter = takeoff.purchase.toBuy.map((i) => i.key).filter((k) => !auGroupe.has(k));
+  // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : une ligne au groupé part AUSSI chez les négoces (avant : retirée de la demande).
+  const aAcheter = takeoff.purchase.toBuy.map((i) => i.key);
   const lotsEnvoi: LotAEnvoyer[] = (() => {
     const achetables = new Set(aAcheter);
     const sections = takeoff.purchase.screen.groups.filter((g) => g.key.startsWith("lot:"));
@@ -826,7 +826,8 @@ function GrosDevis({ phrase, pending, disabled, onLancer, onAnnuler }: { phrase:
 /**
  * « TON CHANTIER N'EST PAS PRESSÉ ? » (Greg, 7 décembre 2026) : une carte, seulement quand la liste a un article du
  * catalogue actif du département. « Ajouter au groupé » ouvre « Vérifie et valide » avec ces lignes cochées, puis revient au
- * chantier. La demande de prix aux négoces reste libre, avant comme après, pour tout ce qui n'est pas au groupé. RÈGLE CHANGÉE : avant, la carte « Achats groupés »
+ * chantier. La demande de prix aux négoces reste libre, avant comme après, pour toute la liste (une ligne au groupé part aussi
+ * chez les négoces depuis le 7 décembre 2026). RÈGLE CHANGÉE : avant, la carte « Achats groupés »
  * (« N articles peuvent rejoindre… », « … ne partent pas chez tes négoces ») et la question au clic sur « Demander les prix ».
  */
 function CarteGroupeDuChantier({ projectId, groupe }: { projectId: string; groupe: GroupeDeLaListe | null }) {
@@ -842,7 +843,7 @@ function CarteGroupeDuChantier({ projectId, groupe }: { projectId: string; group
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-[16px] leading-snug font-bold">{`Ton chantier n'est pas pressé ? Mets ${texte.charAt(0).toLowerCase()}${texte.slice(1)} dans le groupé${date}.`}</p>
-          <p className="text-[14px] leading-snug text-muted">Le reste de ta liste part chez tes négoces, comme d&apos;habitude.</p>
+          <p className="text-[14px] leading-snug text-muted">Tu peux aussi demander leurs prix à tes négoces : tu compares et tu choisis.</p>
           <ButtonLink href={`/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(aProposer.map((l) => l.key).join(","))}&puis=chantier`} variant="secondary" className="self-start">
             Ajouter au groupé
           </ButtonLink>

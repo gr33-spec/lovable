@@ -321,3 +321,16 @@ Ancien supprimé :
 | Une photo de toit, de chantier ou de bâtiment donnait ses matériaux « vus sur la photo », à confirmer, avec les questions du modèle (carte « Vu sur ta photo », pastille « Vu sur ta photo · à confirmer ») | `montrerLeChantier` et `vuSurPhoto` (`nouveau-quantitatif.tsx`), `vuSurPhoto` (`assistant-ia.ts`), champ `vu` (`assistant-ia.service.ts`) supprimés ; consigne `assistant_description` v4 | domaine `assistant-ia` (« PHOTO DE CHANTIER » : aucune ligne), API `assistant-ia` (« PHOTO DE TOIT »), e2e `assistant-ia.spec.ts` (« J'ai compris » : 0) |
 | La suite de la conversation après une photo de chantier (échange `de: "photo"` renvoyé au serveur) | `interpretation.controller.ts`, `fake-decoupeur.ts` | API `assistant-ia` : un échange `photo` est refusé (400) |
 | « Photo », « Partir d'une photo », « Prendre une photo », « À partir d'une photo… » | accueil, feuille « Ajouter », « Mobiiz m'aide », aides | remplacés par « Photo de ton devis ou de tes notes » |
+
+## Quatre sujets du 7 décembre 2026 (soir)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Une ligne, un seul circuit » : 409 `dans_un_achat_groupe` à l'envoi, lignes du groupé retirées de « Qui reçoit quoi » et de la demande | `gardeDemandeIndividuelle`, `lignesTenuesParUnGroupe` supprimées (`platform/cycle/lignes.ts`), `brancherGardeCircuit`, `brancherLignesTenues` (`price-requests.service.ts`), `achatGroupeV1` (`peut`) | API `achats-groupes-v1` (« les deux circuits sont libres », « les deux réussissent »), e2e « groupé depuis la liste » |
+| La question « Déjà envoyé à tes négoces. Tu veux quand même le mettre en achat groupé ? » (16 novembre), `dejaEnvoyeConfirme`, `confirmation` | `QUESTION_DEJA_ENVOYE` supprimée (domaine), fenêtre de `ag-v1-quantitatif.tsx`, case de `ag-v1-mes-besoins.tsx`, champ de l'API | e2e « article déjà envoyé aux négoces : il se coche sans question », domaine `achats-groupes-v1` |
+| « regroupement » à l'écran (« Précise pour l'ajouter au regroupement », « En cours de regroupement », « Zone de regroupement », messages) | `precision.ts`, `cap-22-octobre.ts`, `mon-activite.ts`, `ag-v1-commun.tsx`, `ag-v1-besoins.tsx`, `lib/nom.ts`, services du groupé | e2e « groupé depuis la liste » (`/regroupement/i` : 0) |
+| « dans N jours » en heures arrondies, fuseau de l'appareil | `dansNJours` (`lib/ag-v1.ts`), alerte de clôture (API), carte de région | domaine `jours-a-paris` |
+| La photo de charpente sur la volige, les liteaux, les contre-liteaux ; la même photo pour les deux ardoises | `photoArticle` (`lib/ag-v1.ts`) | captures |
+| Le petit tour blanc (3 vignettes dessinées, « On fait un essai ? », « Vignettes : fais glisser ») | `guide-premier-lancement.tsx` réécrit | e2e « Onboarding de la première connexion » (`On fait un essai ?` : 0), `missions` (4 écrans), `onboarding` |
+| L'ancien logo (casques de `logo-clair.png`, `logo-sombre.png`) dans l'appli et les e-mails | `logo.tsx`, `mise-en-page.ts`, pages régionales | API `logo-mobiiz` (les deux logos reconnus) |
+| Mission éteinte : entrée « Missions » avec « Bientôt » (ordinateur), tuile grisée du « + », écran « Missions : bientôt » | `app-nav.tsx`, `carte-creer.tsx`, `MissionsIndisponibles` supprimé (`missions.tsx`) | e2e « Mission éteinte : invisible partout » |

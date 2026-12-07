@@ -339,8 +339,6 @@ export class PriceRequestsService {
     // fournisseurs qui n'ont rien reçu (audit avant commercialisation, 2026-10-11).
     if (recipient.status !== "to_send") return this.reload(tenant, request.id);
     if (!request.packet) throw new DomainError("conflict", "This request predates the supplier packet", { reason: "no_packet" });
-    // Vérification rapide avant de préparer le PDF ; la vraie protection est le verrou commun autour de l'envoi.
-    await this.gardeCircuit(tenant, request.projectId, request.itemKeys.length ? request.itemKeys : null);
     // Envoi, renvoi ou négoce ajouté : la liste est relue par le même contrôle, au moment où elle part.
     await this.controleAvantEnvoi(tenant, request.takeoffId, request.itemKeys.length ? request.itemKeys : null);
     const packet = request.packet;
@@ -348,7 +346,7 @@ export class PriceRequestsService {
     const via = await this.expediteur(tenant.companyId);
     if (via) await this.requests.setEtiquette(tenant, recipientId, via.etiquette);
     const pdf = await this.pdf(tenant, request.id, recipientId);
-    await this.verrouCircuit(tenant, request.projectId, request.itemKeys.length ? request.itemKeys : null, async () => {
+    await this.verrouCircuit(request.projectId, async () => {
       // Recette du 13 novembre 2026 (G10) : un double appui ou deux onglets attendent ici leur tour ; le second relit l'état
       // et ne renvoie rien si le premier a déjà fait partir le mail.
       const relu = (await this.requests.findByRecipient(tenant, recipientId))?.recipients.find((r) => r.id === recipientId);
@@ -539,9 +537,8 @@ export class PriceRequestsService {
     const takeoff = await this.requests.validatedTakeoff(tenant, projectId, { anyStatus: true });
     if (!takeoff) throw validationFailed("Validate the materials list first", { reason: "takeoff_not_validated" });
     const purchase = (await this.reviewedTakeoff(tenant, takeoff.id)).purchase;
-    // Greg, 5 décembre 2026 : une ligne déjà mise au groupé ne part pas chez les négoces ; le reste, oui.
-    const tenues = await this.lignesTenues(tenant, projectId);
-    const aTrier = purchase.toBuy.filter((b) => (!selection || selection.has(b.key)) && !tenues.has(b.key));
+    // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : une ligne au groupé part AUSSI chez les négoces (avant, elle en était retirée).
+    const aTrier = purchase.toBuy.filter((b) => !selection || selection.has(b.key));
     // Un article pris au catalogue prend le métier de son catalogue (jamais deviné) ; sinon, ses mots, puis le métier de la liste.
     const duCatalogue = await this.metiersDuCatalogue(aTrier.map((b) => b.label)).catch(() => new Map<string, string>());
     const lignes = aTrier.map((b) => ({ cle: b.key, libelle: b.label, specialite: specialiteDeLaLigne(b.label, takeoff.trade, duCatalogue.get(b.label) ?? null) }));
@@ -584,7 +581,6 @@ export class PriceRequestsService {
       throw validationFailed("Due date in the past", { reason: "date_passee", phrase: "La date de réponse est déjà passée. Choisis une date à venir, ou n'en mets pas.", message: "La date de réponse est déjà passée. Choisis une date à venir, ou n'en mets pas." });
     if (input.message?.trim() || input.tutoie !== undefined) await this.requests.saveModele(tenant, { message: input.message?.trim() || undefined, tutoie: input.tutoie ?? undefined });
     input = { ...input, dueDate };
-    await this.gardeCircuit(tenant, projectId, input.articles && input.articles.length > 0 ? [...new Set(input.articles)] : null);
     const { takeoff, lines, packet } = await this.order(tenant, projectId, input);
     await this.controleAvantEnvoi(tenant, takeoff.id, input.articles && input.articles.length > 0 ? [...new Set(input.articles)] : null);
     const supplierIds = await this.checkSuppliers(tenant, input.supplierIds);
@@ -638,7 +634,7 @@ export class PriceRequestsService {
         reason: "quote_received",
       });
     // « Envoyée » à la main : le même verrou commun que l'envoi par le serveur.
-    if (status === "sent") await this.verrouCircuit(tenant, request.projectId, request.itemKeys.length ? request.itemKeys : null, () => this.requests.setStatus(tenant, recipientId, status));
+    if (status === "sent") await this.verrouCircuit(request.projectId, () => this.requests.setStatus(tenant, recipientId, status));
     else await this.requests.setStatus(tenant, recipientId, status);
     return this.reload(tenant, request.id);
   }
@@ -762,24 +758,13 @@ export class PriceRequestsService {
   }
 
   /**
-   * Achats groupés V1 : le verrou commun en base autour de l'engagement d'une demande (vérification, mail, « envoyée »),
-   * partagé avec la confirmation d'un besoin d'achat groupé (branché par le module ; sans lui, l'engagement seul).
+   * Le verrou en base d'un chantier autour de l'engagement d'une demande (mail, « envoyée ») : il tient la file des envois
+   * (trois à la fois) et attend une confirmation groupée en cours (branché par le module ; sans lui, l'engagement seul).
+   * Il ne refuse plus rien depuis le 7 décembre 2026 : une ligne au groupé peut aussi partir chez les négoces.
    */
-  private verrouCircuit: <T>(tenant: TenantContext, projectId: string, keys: string[] | null, engager: () => Promise<T>) => Promise<T> = (_t, _p, _k, engager) => engager();
-  brancherVerrouCircuit(f: <T>(tenant: TenantContext, projectId: string, keys: string[] | null, engager: () => Promise<T>) => Promise<T>): void {
+  private verrouCircuit: <T>(projectId: string, engager: () => Promise<T>) => Promise<T> = (_p, engager) => engager();
+  brancherVerrouCircuit(f: <T>(projectId: string, engager: () => Promise<T>) => Promise<T>): void {
     this.verrouCircuit = f;
-  }
-
-  /** Les lignes déjà dans un achat groupé : « Qui reçoit quoi » ne les trie pas (branché par le module ; sans lui, aucune). */
-  private lignesTenues: (tenant: TenantContext, projectId: string) => Promise<Set<string>> = async () => new Set();
-  brancherLignesTenues(f: (tenant: TenantContext, projectId: string) => Promise<Set<string>>): void {
-    this.lignesTenues = f;
-  }
-
-  /** Achats groupés V1 : une ligne tenue par un achat groupé ne part pas en demande individuelle (branché par le module). */
-  private gardeCircuit: (tenant: TenantContext, projectId: string, keys: string[] | null) => Promise<void> = async () => undefined;
-  brancherGardeCircuit(f: (tenant: TenantContext, projectId: string, keys: string[] | null) => Promise<void>): void {
-    this.gardeCircuit = f;
   }
 
   /** Le contrôle final avant TOUT envoi (Greg, 29 novembre 2026) : la liste entière ou la partie choisie (branché par le module). */

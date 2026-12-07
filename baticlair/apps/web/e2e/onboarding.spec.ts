@@ -35,7 +35,7 @@ async function choisirDepartement(page: Page, region: string, departement: strin
 /** Tout le parcours jusqu'à l'écran « Vérifie ton e-mail » ; rend l'e-mail et le corps envoyé pour l'entreprise. */
 async function onboarding(page: Page, { metier = "Couvreur", region = "53", departement = "22" } = {}) {
   // Le petit tour de la première connexion (Greg, 7 décembre 2026) : passé d'office, sauf dans le test qui le regarde.
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const email = `essai-${unique()}@example.fr`;
@@ -98,14 +98,14 @@ test("couvreur : carte, métier, e-mail et portable, l'e-mail vérifié ouvre le
   const { email, corps } = await onboarding(page);
   expect(corps).toMatchObject({ trades: ["roofing"], departement: "22", telephone: "06 12 34 56 78", parcours: "essai" });
   // L'e-mail se vérifie comme avant ; l'écran suit tout seul et ouvre le nouveau quantitatif.
-  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }));
+  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
   await confirmerEmail(page, email);
   await expect(page).toHaveURL(/\/chantiers\/nouveau/, { timeout: 15_000 });
-  // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : le petit tour s'ouvre à la première connexion ; « On fait un essai ? » le ferme
-  // et laisse sur le nouveau quantitatif (avant : jamais ouvert après l'inscription).
-  const tour = page.getByRole("dialog", { name: "Petit tour" });
+  // Greg, 7 décembre 2026 : l'onboarding s'ouvre à la première connexion (après l'inscription aussi) ; « Passer » le ferme
+  // et laisse sur le nouveau quantitatif.
+  const tour = page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" });
   await expect(tour).toBeVisible();
-  await tour.getByRole("link", { name: "On fait un essai ?" }).click();
+  await tour.getByRole("button", { name: "Passer", exact: true }).click();
   await expect(tour).toHaveCount(0);
   await expect(page).toHaveURL(/\/chantiers\/nouveau/);
   await expect(page.getByLabel("SIRET de ton entreprise")).toHaveCount(0);

@@ -14,7 +14,7 @@ const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const PHOTO = "e2e/fixtures/chantier-toiture.jpg";
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
@@ -317,7 +317,7 @@ test("Ma page : deux comptes, chacun ne voit et ne règle que la sienne", async 
   await enregistre(page);
   const ctxB = await browser.newContext({ baseURL: "http://localhost:3000", viewport: page.viewportSize()! });
   const b = await ctxB.newPage();
-  await b.addLocatorHandler(b.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await b.addLocatorHandler(b.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await b.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const nomB = `Peinture Le Gall ${unique()}`;
@@ -469,7 +469,7 @@ test.describe("captures du rapport", () => {
     const fichier = (cle: string, defaut = PHOTO) => (process.env[cle] ?? defaut).split(",");
     const ctx = await browser.newContext({ baseURL: "http://localhost:3000", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const p = await ctx.newPage();
-    await p.addLocatorHandler(p.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await p.addLocatorHandler(p.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
       await p.getByRole("button", { name: "Passer", exact: true }).click();
     });
     await inscrire(p, dossier ? "Toitures Le Bihan" : `Toitures Le Bihan ${unique()}`);
@@ -575,7 +575,7 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
   for (const largeur of [375, 320]) {
     const ctx = await browser.newContext({ baseURL, viewport: { width: largeur, height: 667 }, isMobile: true, hasTouch: true });
     const p = await ctx.newPage();
-    await p.addLocatorHandler(p.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await p.addLocatorHandler(p.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
       await p.getByRole("button", { name: "Passer", exact: true }).click();
     });
     await inscrire(p, `Toits Martin ${unique()}`);
@@ -712,7 +712,7 @@ test("Mon site sur tablette (768 px) : la disposition de l'ordinateur, sur toute
   test.setTimeout(120_000);
   const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   await inscrire(page, `Toits Martin ${unique()}`);

@@ -20,7 +20,7 @@ export const SEUIL_VOLUME_GROUPE = 3;
  * l'API, un jour, envoyait un volume trop tôt.
  */
 export function phraseGroupe(r: ResumeGroupe | null | undefined): string {
-  if (!r || r.entreprises < SEUIL_VOLUME_GROUPE || !r.volume) return "En cours de regroupement";
+  if (!r || r.entreprises < SEUIL_VOLUME_GROUPE || !r.volume) return "Groupé en cours";
   return `${r.entreprises} entreprises · ${r.volume} au total`;
 }
 

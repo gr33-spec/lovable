@@ -12,7 +12,7 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
  * PDF au négoce) : le nom de l'entreprise à la place, et le profil dit « Ajoute ton propre logo ».
  */
 const PUBLIC = path.resolve(__dirname, "../../web/public");
-const FICHIERS = ["marque/logo-clair.png", "marque/logo-sombre.png", "marque/logo-mono.png", "marque/icone-1024.png", "icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png"];
+const FICHIERS = ["marque/logo-actuel-clair.png", "marque/logo-actuel-sombre.png", "marque/logo-clair.png", "marque/logo-sombre.png", "marque/logo-mono.png", "marque/icone-1024.png", "icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png"];
 const fichier = (f: string) => new Uint8Array(readFileSync(path.join(PUBLIC, f)));
 
 async function logoTexte(texte: string, couleur: string, fond: string) {
@@ -34,7 +34,7 @@ describe("la reconnaissance du logo de Mobiiz", () => {
       const reduit = new Uint8Array(await sharp(b).flatten({ background: "#ffffff" }).resize(200).jpeg({ quality: 60 }).toBuffer());
       expect(await estLogoMobiiz(reduit), `${f} réduit`).toBe(true);
     }
-    for (const f of ["marque/logo-clair.png", "marque/icone-1024.png"]) {
+    for (const f of ["marque/logo-actuel-clair.png", "marque/logo-actuel-sombre.png", "marque/logo-clair.png", "marque/icone-1024.png"]) {
       const marges = new Uint8Array(await sharp(fichier(f)).flatten({ background: "#ffffff" }).extend({ top: 120, bottom: 120, left: 60, right: 60, background: "#ffffff" }).resize(400).jpeg({ quality: 70 }).toBuffer());
       expect(await estLogoMobiiz(marges), `${f} avec marges`).toBe(true);
     }

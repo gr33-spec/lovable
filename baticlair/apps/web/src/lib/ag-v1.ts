@@ -1,5 +1,6 @@
 "use client";
 
+import { dansNJoursAParis } from "@baticlair/domain";
 import { useCallback } from "react";
 import { api, ApiError } from "./api";
 import { useResource } from "./use-resource";
@@ -161,8 +162,6 @@ export interface LigneQuantitatifV1 {
   texte: string;
   pourquoi: string;
   selectionnable: boolean;
-  /** Déjà envoyé aux négoces : la question à laquelle répondre « oui » avant de cocher (16 novembre 2026). */
-  confirmation?: string;
   /** « À préciser » (29 novembre 2026) : les références du catalogue actif que la ligne peut devenir, à choisir d'abord. */
   references?: { libelle: string; attributs: Record<string, string> }[];
 }
@@ -201,20 +200,23 @@ export const libelleLot = (id: string) => {
 export const CASE_BESOIN_REEL = "C'est un vrai besoin de mon entreprise. Pas encore une commande : je déciderai à l'offre.";
 /**
  * LA PHOTO D'UN ARTICLE DU CATALOGUE (Greg, 7 décembre 2026 : « un petit catalogue, chaque article avec sa photo »). Une
- * illustration de la famille, jamais une photo du produit exact : toit d'ardoise pour les ardoises, charpente pour le bois.
- * Photos déjà dans l'appli, licence Unsplash (sources : `docs/photos-par-defaut.md`). Aucune pour un autre article : une icône.
+ * illustration de l'article, jamais une photo qui en montre un autre. Photos déjà dans l'appli, licence Unsplash (sources :
+ * `docs/photos-par-defaut.md`). RÈGLE CHANGÉE (Greg, 7 décembre 2026) : la volige avait la photo d'une charpente en
+ * fermettes → plus de photo tant qu'une vraie photo de volige libre de droits n'est pas trouvée (une icône : « pas de photo
+ * plutôt qu'une photo qui ne montre pas le métier », règle du 5 décembre) ; les deux ardoises ont chacune leur photo.
  */
-const PHOTOS_ARTICLE: Record<string, string> = {
-  ardoise: "/site/photos/couverture-ardoise-lucarnes-800.webp",
-  volige: "/site/exemples/carpentry-1-800.webp",
-  liteau: "/site/exemples/carpentry-1-800.webp",
-  "contre-liteau": "/site/exemples/carpentry-1-800.webp",
+const PHOTOS_ARDOISE: Record<string, string> = {
+  "32x22": "/site/photos/couverture-ardoise-lucarnes-800.webp",
+  "30x20": "/site/exemples/roofing-1-800.webp",
 };
-export const photoArticle = (type: string): string | null => PHOTOS_ARTICLE[type] ?? null;
+export const photoArticle = (type: string, attributs: Record<string, string> = {}): string | null =>
+  type === "ardoise" ? (PHOTOS_ARDOISE[attributs.format ?? ""] ?? PHOTOS_ARDOISE["32x22"]!) : null;
 export const SIGNATURE = "Mobiiz. Plus on est, moins on paie.";
 
-export const dateLongue = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-export const dateCourte = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+/** Une date lue à Paris (7 décembre 2026 : la même partout, quel que soit le fuseau de l'appareil). Un « AAAA-MM-JJ » reste ce jour-là. */
+const aParis = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
+export const dateLongue = (iso: string) => aParis(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" });
+export const dateCourte = (iso: string) => aParis(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long" });
 export const heureCourte = (iso: string) => {
   const d = new Date(iso);
   return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ").replace(/ h 00$/, " h")}`;
@@ -223,12 +225,13 @@ export const zoneLisible = (z: { code: string; nom: string }) => `${z.nom} (${z.
 /** Les métiers qu'un négoce coche dans sa fiche (mêmes codes que le serveur, `SPECIALITES`, hors « généraliste » et « autre ») : sert à ne proposer que ceux qui vendent la famille d'un besoin. */
 export const FAMILLES_NEGOCE = ["couverture", "zinguerie", "etancheite", "charpente", "maconnerie", "isolation_platrerie", "plomberie", "electricite", "bois"] as const;
 /** « 15 déc. » : la date d'une session sur une ligne d'avancement (Greg, 5 décembre 2026). */
-export const dateAbregee = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-/** Dans combien de jours (« dans 11 jours », « demain », « aujourd'hui »). */
+export const dateAbregee = (iso: string) => aParis(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short" });
+/**
+ * Dans combien de jours (« dans 15 jours », « demain », « aujourd'hui ») : les jours du calendrier, à Paris (Greg, 7 décembre
+ * 2026 ; avant : l'écart en heures arrondi au-dessus, « dans 16 jours » le 7 pour le 22).
+ */
 export function dansNJours(iso: string, maintenant = new Date()): string {
-  const fin = new Date(iso.length === 10 ? `${iso}T23:59:59` : iso);
-  const jours = Math.ceil((fin.getTime() - maintenant.getTime()) / 86_400_000);
-  return jours <= 0 ? "aujourd'hui" : jours === 1 ? "demain" : `dans ${jours} jours`;
+  return dansNJoursAParis(iso, maintenant);
 }
 /**
  * Le titre court d'un besoin (Greg, 5 décembre 2026 : « Ardoise 32 × 22 · Espagne · 1er choix ») : une caractéristique

@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
  */
 async function passeGuide(page: Page): Promise<Page> {
   await continuerQuandLesSuggestionsSOuvrent(page);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   return page;

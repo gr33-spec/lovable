@@ -52,7 +52,7 @@ test.describe("Le clavier ouvert sur iPhone SE", () => {
 
   test("chaque champ reste visible au-dessus du clavier, rien ne le recouvre, la barre du bas s'efface", async ({ page }, info) => {
     test.skip(info.project.name !== "telephone", "le clavier simulé est celui du téléphone");
-    await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
       await page.getByRole("button", { name: "Passer", exact: true }).click();
     });
     // 1. L'inscription.
@@ -74,7 +74,7 @@ test.describe("Le clavier ouvert sur iPhone SE", () => {
     await page.getByRole("button", { name: "Créer mon compte" }).click();
     await expect(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).toBeVisible();
     await page.getByRole("button", { name: "C'est compris" }).click();
-    await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
     expect(await apiJson(page, "PATCH", "/v1/company/profile", { name: `Toitures ${unique()}`, address: "3 rue de la Gare, 22100 Ville-22", siret: "73282932000074", phone: null, email: null })).toBe(200);
     expect(await apiJson(page, "POST", "/v1/groupe/siret")).toBe(200);
 
@@ -84,7 +84,7 @@ test.describe("Le clavier ouvert sur iPhone SE", () => {
     // Le guide du premier passage se ferme avant qu'on tape (même précaution que `catalogue-rayons.spec.ts`).
     await expect(dialogue.getByText("Chargement du catalogue…")).toHaveCount(0);
     await dialogue.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" }).click();
-    await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
     await champVisible(page, dialogue.getByLabel("Rechercher un matériau"));
     await dialogue.getByLabel("Rechercher un matériau").fill("Crochets inox maison");
     await dialogue.getByRole("button", { name: /Ajouter « Crochets inox maison » tel que je l'écris/ }).click();

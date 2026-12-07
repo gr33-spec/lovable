@@ -32,7 +32,7 @@ export function PastilleStatut({ code, libelle }: { code: string; libelle: strin
  */
 /** « 2 entreprises · en cours de regroupement » ou « 5 entreprises · 12 480 pièces » : le total seulement, jamais une quantité individuelle. */
 export function ligneRegroupement(resume: NonNullable<AchatV1["resume"]>): string {
-  return `${resume.entreprises} entreprise${resume.entreprises > 1 ? "s" : ""} · ${resume.volume ?? "en cours de regroupement"}`;
+  return `${resume.entreprises} entreprise${resume.entreprises > 1 ? "s" : ""} · ${resume.volume ?? "groupé en cours"}`;
 }
 
 /**
@@ -77,7 +77,7 @@ export function LigneZone({ zone }: { zone: { code: string; nom: string } | null
       <MapPin size={18} aria-hidden="true" className="shrink-0" />
       {zone ? (
         <span>
-          Zone de regroupement <strong>{zoneLisible(zone)}</strong>, ton département
+          Zone du groupé <strong>{zoneLisible(zone)}</strong>, ton département
         </span>
       ) : (
         <span>
@@ -85,7 +85,7 @@ export function LigneZone({ zone }: { zone: { code: string; nom: string } | null
           <Link href="/compte/entreprise" className="font-semibold underline underline-offset-4">
             Profil
           </Link>{" "}
-          : la zone de regroupement est ton département.
+          : la zone du groupé est ton département.
         </span>
       )}
     </p>

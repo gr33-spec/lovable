@@ -12,7 +12,7 @@ const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const CAPTURES = process.env.CATALOGUE_CAPTURES;
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
@@ -46,7 +46,7 @@ test("catalogue par métier : Zinguerie › Feuilles, bobines et bandes › Bobi
   const saisie = page.getByRole("dialog", { name: "Saisir ma liste" });
   await expect(saisie.getByText("Chargement du catalogue…")).toHaveCount(0);
   await saisie.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" }).click();
-  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   const sansDebordement = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
   // 1. Couverture : ses familles seulement, pas des centaines de références ; ni zinguerie ni étanchéité dedans.
@@ -188,7 +188,7 @@ test("trois métiers indépendants : navigation, recherche et ajout au brouillon
   const saisie = page.getByRole("dialog", { name: "Saisir ma liste" });
   await expect(saisie.getByText("Chargement du catalogue…")).toHaveCount(0);
   await saisie.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" }).click();
-  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   const enCours = saisie.getByRole("region", { name: "Ma liste en cours" }).filter({ visible: true });
   const METIERS = [
     { nom: "Couverture", siennes: ["Ardoises", "Tuiles en terre cuite"], pasSiennes: ["Gouttières et descentes", "Membranes bitumineuses"], cherche: "ardoise naturelle", contexte: /Couverture · Ardoises/ },

@@ -61,7 +61,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
   const q = Number(saisie.replace(/\s/g, "").replace(",", "."));
   const qOk = Number.isFinite(q) && q > 0;
   const lieuOk = lieu.trim().length >= 3;
-  const photo = photoArticle(reference.type);
+  const photo = photoArticle(reference.type, reference.attributs);
   const manque = !complet ? "Choisis les caractéristiques." : !qOk ? "Écris ta quantité." : !lieuOk ? (reception === "retrait" ? "Écris où tu récupères." : "Écris où livrer.") : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
 
   async function ajouter() {
