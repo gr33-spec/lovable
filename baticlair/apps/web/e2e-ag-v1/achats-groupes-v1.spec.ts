@@ -101,7 +101,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(page.getByText("Mobiiz est tout neuf : le catalogue grandit avec vous.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Proposer un article" })).toBeVisible();
   await expect(page.getByText(/^Groupé du \d+ \S+$/).first()).toBeVisible();
-  await expect(page.getByText(/^Prochaine session (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
+  await expect(page.getByText(/^Session (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
   await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans/)).toBeHidden();
   await page.getByText("Comment ça marche ?").click();
   await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans, sinon ton besoin passe à la session suivante\./).first()).toBeVisible();

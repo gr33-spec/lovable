@@ -109,9 +109,9 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
       {/* Greg, 5 puis 7 décembre 2026 : mes besoins TOUJOURS en haut, une ligne par article, la quantité sur place. */}
       <MesBesoinsEnCours besoins={mesBesoins} onChange={rechargerMes} />
       {/* Greg, 7 décembre 2026 : le message honnête, et de quoi demander ce qui manque. */}
-      <section aria-label="Le catalogue grandit" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-3">
-        <p className="min-w-0 flex-1 text-[15px] leading-snug font-semibold">Mobiiz est tout neuf : le catalogue grandit avec vous.</p>
-        <button type="button" onClick={() => setProposer(true)} className="pressable min-h-11 shrink-0 rounded-full border border-ink/20 px-4 text-[14px] font-extrabold">
+      <section aria-label="Le catalogue grandit" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="min-w-0 text-[15px] leading-snug font-semibold">Mobiiz est tout neuf{"\u00a0"}: le catalogue grandit avec vous.</p>
+        <button type="button" onClick={() => setProposer(true)} className="pressable min-h-11 shrink-0 self-start rounded-full border border-ink/20 px-4 text-[14px] font-extrabold sm:self-auto">
           Proposer un article
         </button>
       </section>
@@ -157,7 +157,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
                         )}
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="text-[16px] leading-snug font-bold break-words">{titreCourt(r.libelle)}</span>
-                          <span className="text-[13.5px] text-muted">{mien ? `Déjà ajouté · ${totalMien.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} ${mien.quantite.reference.pluriel}` : `Prochaine session ${dansNJours(f.prochaineCloture)}`}</span>
+                          <span className="text-[13.5px] text-muted">{mien ? `Déjà ajouté · ${totalMien.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} ${mien.quantite.reference.pluriel}` : `Session ${dansNJours(f.prochaineCloture)}`}</span>
                         </span>
                       </>
                     );

@@ -147,7 +147,7 @@ function Fenetre({ etape, setEtape, fermer, missions }: { etape: number; setEtap
           className="-mx-1 flex flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {VIGNETTES.map((v, i) => (
-            <div key={v.titre} role="group" aria-roledescription="vignette" aria-label={`${i + 1} sur ${VIGNETTES.length}`} aria-hidden={i !== etape} className="flex w-full shrink-0 snap-center flex-col gap-5 px-1">
+            <div key={v.titre} role="group" aria-roledescription="vignette" aria-label={`${i + 1} sur ${VIGNETTES.length}`} aria-hidden={i !== etape} className="flex w-full shrink-0 snap-center flex-col justify-center gap-6 px-1 sm:justify-start sm:gap-5">
               <Dessin sorte={v.dessin} />
               <div className="flex flex-col gap-2">
                 <h2 className="text-[28px] leading-[1.08] font-extrabold tracking-[-0.03em] lg:text-[36px]">{v.titre}</h2>
@@ -187,7 +187,7 @@ function Dessin({ sorte }: { sorte: Vignette["dessin"] }) {
     </span>
   );
   return (
-    <div aria-hidden="true" className="grid h-44 place-items-center rounded-[20px] bg-ground lg:h-52">
+    <div aria-hidden="true" className="grid h-60 place-items-center rounded-[20px] bg-ground sm:h-48 lg:h-52">
       {sorte === "quantitatif" ? (
         <div className="flex items-center gap-3">
           <span className="grid size-20 place-items-center rounded-2xl bg-surface shadow-card">
