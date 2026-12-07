@@ -1,0 +1,103 @@
+/*
+ * SITES VITRINES, NIVEAU AGENCE (Greg, 7 décembre 2026) : on peaufine, on ne refond pas. Mêmes structures, mêmes données,
+ * chaque modèle garde son identité. CSS seul, aucune bibliothèque. Tout mouvement s'arrête sous « réduire les animations ».
+ */
+
+/* ---------------------------------------------------------------- Les cartes des réalisations */
+/* Le titre, puis dessous « Voir le chantier » et le nombre de photos : ils ne se chevauchent plus. */
+.pe .pe-chantier-legende {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 8px;
+  background: linear-gradient(to top, rgb(10 9 8 / 0.86) 0%, rgb(10 9 8 / 0.5) 48%, rgb(10 9 8 / 0) 100%);
+}
+.pe .pe-chantier-titre {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.pe .pe-chantier-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pe .pe-chantier-voir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pe .pe-chantier-meta .pe-chantier-nombre {
+  font-size: inherit;
+  font-weight: 600;
+  opacity: 0.82;
+}
+.pe .pe-chantier img {
+  object-fit: cover;
+}
+
+/* ---------------------------------------------------------------- Le carrousel (téléphone) */
+@container pe (max-width: 639px) {
+  .pe .pe-chantiers > li {
+    transition: opacity 0.45s ease;
+  }
+  .pe .pe-chantiers:has(> li + li) > li:not([data-actif]) {
+    opacity: 0.7;
+  }
+  .pe .pe-point::before {
+    width: 6px;
+    height: 6px;
+  }
+  .pe .pe-point-actif::before {
+    width: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Un zoom lent sur la photo affichée (téléphone) ; au survol sur ordinateur, comme avant. */
+  @container pe (max-width: 639px) {
+    .pe .pe-chantiers > li[data-actif] .pe-chantier img {
+      animation: pe-zoom-lent 7s ease-out both;
+    }
+  }
+
+  /* Les titres de rubrique arrivent doucement quand on les atteint (navigateurs qui savent le faire ; sinon, visibles). */
+  @supports (animation-timeline: view()) {
+    .pe[data-modele] :is(#prestations, #realisations, #a-propos, #contact) :is(h2, .pe-section-tete > :first-child) {
+      animation: pe-titre-arrive ease-out both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+@keyframes pe-zoom-lent {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
+}
+@keyframes pe-titre-arrive {
+  from { opacity: 0.001; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pe .pe-chantiers > li,
+  .pe .pe-chantiers > li:not([data-actif]) {
+    opacity: 1;
+    transition: none;
+  }
+  .pe .pe-chantier img {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Le grand titre */
+/* Une ville longue (« Ploubazlanec ») ne se coupe plus au milieu du mot : le titre garde ses mots entiers. */
+.pe[data-modele] #accueil h1 {
+  overflow-wrap: break-word;
+  hyphens: manual;
+}

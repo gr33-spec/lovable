@@ -125,6 +125,8 @@ export interface ContenuPage {
   accroche: string | null;
   presentation: string | null;
   zone: string | null;
+  /** La zone en choix simples (Greg, 7 décembre 2026) : la phrase entière et sa forme courte ; null si rien n'est connu. */
+  zoneIntervention?: { phrase: string; court: string } | null;
   horaires: string | null;
   telephone: string | null;
   siteWeb: string | null;
@@ -371,74 +373,6 @@ export function lienAppel(tel: string): string {
   return `tel:${tel.replace(/[^\d+]/g, "")}`;
 }
 
-const MOTIF_EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/gi;
-const MOTIF_TEL = /(?:\+|00)?\d(?:[\s.-]?\d){8,}/g;
-const MOTIF_URL = /\b(?:https?:\/\/|www\.)\S+/gi;
-
-/**
- * Un texte proposé par l'IA : jamais un e-mail, un numéro ni un lien qu'elle aurait écrits (ils ne viennent que des
- * champs de l'artisan), jamais plus long que la limite, espaces propres.
- */
-export function texteSur(v: string | null | undefined, max: number): string {
-  return (v ?? "")
-    .replace(MOTIF_EMAIL, "")
-    .replace(MOTIF_URL, "")
-    .replace(MOTIF_TEL, "")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, max)
-    .trim();
-}
-
-export interface ProfilPourEcrire {
-  nom: string;
-  metiers: string[];
-  zone: string | null;
-  creeeEn: number | null;
-  certifications: string[];
-  verifiee: boolean;
-}
-
-/** Ce que Mobiiz propose sans IA (IA coupée, en panne ou plus d'analyses) : des phrases tirées du seul profil. */
-export function proposerTextes(p: ProfilPourEcrire, libelles: Record<string, string>): { accroche: string; presentation: string } {
-  const theme = themeDuMetier(p.metiers[0]);
-  const accroche = texteSur(`${theme.accroche.replace("{zone}", p.zone ? ` à ${p.zone}` : "")}`, LIMITES_PAGE.accroche);
-  const metiers = p.metiers.map((m) => (libelles[m] ?? m).toLowerCase());
-  const phrases = [
-    `${p.nom} intervient en ${metiers.length ? metiers.join(", ") : theme.nom.toLowerCase()}${p.zone ? ` à ${p.zone} et alentours` : ""}.`,
-    theme.presentation,
-    p.creeeEn ? `Entreprise créée en ${p.creeeEn}.` : null,
-    p.certifications.length ? `${p.certifications.join(", ")}.` : null,
-    "Appelez-nous ou écrivez-nous pour parler de votre projet.",
-  ];
-  return { accroche, presentation: texteSur(phrases.filter(Boolean).join(" "), LIMITES_PAGE.presentation) };
-}
-
-/** Les consignes de l'IA pour « Mobiiz m'aide à l'écrire » (texte seul, jamais un document ni un nom de client). */
-export const ECRITURE_PAGE_PROMPT = { id: "ecriture_page_entreprise", version: 1 } as const;
-export const ECRITURE_PAGE_SYSTEM = [
-  "Tu écris pour la page publique d'une entreprise artisanale du bâtiment, en français, au vouvoiement, pour ses futurs clients.",
-  "Tu rends deux textes : une ACCROCHE (une phrase, 90 caractères au plus, concrète, sans point d'exclamation) et une PRÉSENTATION (3 à 5 phrases, 600 caractères au plus).",
-  "Tu n'utilises QUE les faits donnés (nom, métiers, zone, année, certifications). Tu n'inventes jamais un chiffre, une année, un nombre d'avis, une garantie, un label, une note, un nom de personne, un téléphone, un e-mail ni un site.",
-  "Pas de superlatif creux (« le meilleur », « n°1 »), pas d'emoji, pas de majuscules d'insistance. Ton simple, chaleureux et professionnel.",
-].join("\n");
-
-export function dossierEcriture(p: ProfilPourEcrire, libelles: Record<string, string>, brouillon: { accroche: string | null; presentation: string | null }): string {
-  return [
-    `Nom : ${p.nom}`,
-    `Métiers : ${p.metiers.map((m) => libelles[m] ?? m).join(", ") || "non précisés"}`,
-    `Zone : ${p.zone ?? "non précisée"}`,
-    p.creeeEn ? `Créée en : ${p.creeeEn}` : null,
-    p.certifications.length ? `Certifications et assurances déclarées : ${p.certifications.join(", ")}` : null,
-    p.verifiee ? "SIRET vérifié" : null,
-    brouillon.accroche ? `Accroche actuelle (à améliorer) : ${brouillon.accroche}` : null,
-    brouillon.presentation ? `Présentation actuelle (à améliorer) : ${brouillon.presentation}` : null,
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
 export type { ThemeMetier, Prestation };
 
 /* ------------------------------------------------------------------------------------------------- Brouillon et publié */
@@ -451,6 +385,8 @@ export type { ThemeMetier, Prestation };
  */
 export const CHAMPS_PUBLIES = [
   "couleur", "couleurBoutons", "modele", "photoDefaut", "prestations", "accroche", "presentation", "telephone", "zone", "horaires", "siteWeb", "lienGoogle", "engagements", "creeeEn", "certifications", "afficherAdresse", "couvertureId", "masquerBadgeVerifie", "titrePersonnalise",
+  // La zone en choix simples (7 décembre 2026) : absente d'un instantané plus ancien (l'ancien texte vaut alors).
+  "zoneMode", "zoneVille", "zoneCodePostal", "zoneRayonKm", "zoneDepartements",
 ] as const;
 export type ChampPublie = (typeof CHAMPS_PUBLIES)[number];
 

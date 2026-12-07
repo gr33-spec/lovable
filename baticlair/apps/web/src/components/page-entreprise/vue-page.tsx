@@ -31,6 +31,7 @@ import { ModeleHeritage } from "./modele-heritage";
 import "./page-entreprise.css";
 import "./nouveaux-modeles.css";
 import "./finition-vitrines.css";
+import "./vitrines-agence.css";
 
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026, REFONTE du même jour : « quand un client ouvre le lien, il doit croire qu'il est
@@ -114,17 +115,20 @@ export function preparerSite(c: ContenuPage, apercu: boolean, annee: number) {
     ...(c.engagements ?? []).map((x) => ({ texte: x, Icone: ICONES_ENGAGEMENT[x] ?? Award })),
     ...preuves.map((x) => ({ texte: x, Icone: iconeDePreuve(x) })),
   ];
-  if (garanties.length < 3 && ville) garanties.push({ texte: `${ville} et alentours`, Icone: MapPin });
+  // La zone en choix simples (Greg, 7 décembre 2026) : sa forme courte (« 30 km autour de Ploubazlanec »).
+  const zoneCourte = c.zoneIntervention?.court ?? null;
+  if (garanties.length < 3 && (zoneCourte || ville)) garanties.push({ texte: zoneCourte ?? `${ville} et alentours`, Icone: MapPin });
   // La présentation n'apparaît jamais deux fois (Greg, 17 novembre 2026) : la première phrase dans la carte, la suite
   // dans « À propos » ; une seule phrase, pas de carte.
   const { carte: premierePhrase, suite: suitePresentation } = decouperPresentation(c.presentation);
-  const zone = zoneLisible(c.zone);
+  // La phrase entière (« Intervient dans un rayon de 30 km autour de Ploubazlanec ») ; l'ancien texte pour une page d'avant.
+  const zone = c.zoneIntervention?.phrase ?? zoneLisible(c.zone);
   // La barre de confiance sous les prestations : la zone, les horaires et les certifications déclarées (quatre au plus).
   const confiance: { etiquette: string; valeur: string; Icone: LucideIcon }[] = [];
   // Spécialiste UI/UX (19 novembre 2026) : la zone telle que l'artisan l'a écrite, sans « et alentours » ajouté ; une
   // certification déjà dans le bandeau n'est pas redite ; une assurance n'est pas une certification ; l'expérience n'est
   // pas dite deux fois (« 18 ans d'expérience » et « Depuis 2008 »).
-  if (zone) confiance.push({ etiquette: "Zone d'intervention", valeur: zone, Icone: MapPin });
+  if (zone) confiance.push({ etiquette: "Zone d'intervention", valeur: zoneCourte ?? zone, Icone: MapPin });
   // « 8 h à 18 h » : jamais un « h » seul en début de ligne.
   if (c.horaires) confiance.push({ etiquette: "Horaires", valeur: c.horaires.replace(/(\d) (h|H)\b/g, "$1\u00a0$2"), Icone: Clock });
   const dansLeBandeau = new Set(garanties.map((g) => g.texte.toLowerCase()));
@@ -385,7 +389,7 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
             <p>
               Page éditée par {c.nom}
               {c.siret ? ` (SIRET ${c.siret})` : ""}, responsable de son contenu, de ses photos et des informations déclarées.{" "}
-              {c.adressePostale ? `Adresse : ${c.adressePostale}. ` : zone ? `Zone : ${zone}. ` : ""}Contact : le formulaire de cette page{c.telephone ? ` ou le ${c.telephone}` : ""}. Responsable de la publication : le représentant légal de {c.nom}.
+              {c.adressePostale ? `Adresse : ${c.adressePostale}. ` : zone ? `Zone : ${c.zoneIntervention?.court ?? zone}. ` : ""}Contact : le formulaire de cette page{c.telephone ? ` ou le ${c.telephone}` : ""}. Responsable de la publication : le représentant légal de {c.nom}.
             </p>
             <p>
               {/* Discrétion (Greg, 28 novembre 2026) : comme Wix ou Jimdo, l'hébergeur se nomme et renvoie à ses mentions légales

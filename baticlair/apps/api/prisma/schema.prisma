@@ -3315,6 +3315,16 @@ model PageEntreprise {
   publieLe            DateTime? @map("publie_le") @db.Timestamptz(3)
   /// L'e-mail « ton site sera retiré dans 7 jours » (après une résiliation, publication réservée à l'abonnement) : envoyé une fois.
   retraitPrevenuLe    DateTime? @map("retrait_prevenu_le") @db.Timestamptz(3)
+  /// PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026) : l'artisan a lancé le paiement depuis « Publier » ; le site se publie
+  /// dès que l'abonnement est actif (dans les 24 heures), puis la marque est effacée.
+  publierApresPaiement DateTime? @map("publier_apres_paiement") @db.Timestamptz(3)
+  /// LA ZONE EN CHOIX SIMPLES (Greg, 7 décembre 2026) : « ville » (une commune et un rayon) ou « departements » ; null :
+  /// pas encore choisie (l'ancien texte `zone` est repris à la lecture, jamais réécrit).
+  zoneMode            String?   @map("zone_mode")
+  zoneVille           String?   @map("zone_ville")
+  zoneCodePostal      String?   @map("zone_code_postal")
+  zoneRayonKm         Int?      @map("zone_rayon_km")
+  zoneDepartements    String[]  @default([]) @map("zone_departements")
   accroche            String?
   presentation        String?
   telephone           String?

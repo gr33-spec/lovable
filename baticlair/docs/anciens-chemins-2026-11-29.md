@@ -259,6 +259,18 @@ Sur téléphone, on ne voyait pas ce qu'on modifiait (logo invisible, textes peu
 | Le panneau replié sous l'aperçu sur téléphone (poignée « ⌄ Rubrique », la moitié de l'écran) pour toutes les étapes | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (pas d'aperçu pendant la saisie sur téléphone) |
 | « Terminer » et « Publier » côte à côte à la dernière étape : remplacés par l'écran « Ton site est prêt » (« Voir mon site complet », « Publier mon site », « Retour à Mon site ») | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (« Terminer » absent), « DEUX PORTES » |
 
+## Mon site : 6 corrections après le test de Greg sur iPhone (7 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| La confirmation « Mettre ton site en ligne » / « Publier mon site » (et rien après : aucune adresse) | `editeur.tsx` (`confirmerPublication`, supprimé) | e2e « 1. Déjà Pro » (« Ton site est en ligne » et l'adresse, aucune confirmation) |
+| « La publication est réservée au Pro. Voir l'abonnement » avec un bouton grisé | `editeur.tsx` | e2e « 1. Publier sans Pro » (le panneau « Passe en Pro » et le paiement sur place) |
+| « Mobiiz m'aide à l'écrire » et « Relis la proposition… » (étape À propos) | `editeur.tsx`, route `POST /v1/ma-page/aide-ecriture`, `aide-ecriture.ts`, `proposerTextes`, `texteSur`, `dossierEcriture`, `ECRITURE_PAGE_*` (domaine) | API « « Mobiiz m'aide à l'écrire » n'existe plus » (404), e2e (bouton absent) |
+| La case de texte libre « Zone d'intervention » et le champ `zone` du réglage | `editeur.tsx` (`champZone`), `corpsReglages.zone` (serveur) | API `zone-intervention` (« l'ancien texte libre n'est plus accepté »), e2e « 4. La zone » (case absente) |
+| « Telle quelle / Carrée / En longueur », le Zoom et les curseurs « Gauche / droite », « Haut / bas » du recadrage du logo | `cadrage-logo.tsx` (`FORMES`, `cadreDe`, supprimés) | e2e « DEUX PORTES » (ni ces boutons ni curseur) |
+| Le recadrage dans un bloc de la page (il s'ouvrait hors de l'écran) | `cadrage-logo.tsx` | e2e « DEUX PORTES » (panneau plein écran, boutons à l'écran) |
+| Le titre et « Voir le chantier » côte à côte sur la carte d'un chantier (ils se chevauchaient) | `navigation.tsx` (`ChantierRealise`) | e2e « 5. Le carrousel » (« Voir le chantier » sous le titre) |
+
 ## Bref du négoce et écho de Mobiiz (6 décembre 2026, soir)
 
 Ancien supprimé :

@@ -375,7 +375,7 @@
     padding: 64px 56px 72px max(20px, calc((100cqi - 1180px) / 2));
   }
   .pe.pe-m-horizon .ph-accueil h1 {
-    font-size: clamp(56px, 6.2cqi, 96px);
+    font-size: clamp(52px, 5.2cqi, 84px);
   }
   .pe.pe-m-horizon .ph-accroche {
     font-size: 20px;

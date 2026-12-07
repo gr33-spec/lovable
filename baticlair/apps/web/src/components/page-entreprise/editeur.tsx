@@ -25,7 +25,6 @@ import {
   Send,
   Share2,
   Smartphone,
-  Sparkles,
   Trash2,
   Undo2,
   UserRound,
@@ -37,14 +36,16 @@ import {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { lienGooglePropre, PALETTES_SITE, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
+import { lienGooglePropre, PALETTES_SITE, phraseZone, type ZoneIntervention, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
 import { CadrageCouverture } from "./cadrage-couverture";
+import { ChampZone } from "./champ-zone";
 import { CadrageLogo, envoyerLogoRecadre, logoActuel } from "./cadrage-logo";
 import { AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type ChantierEditeur } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
+import { AttentePaiement, PasserPro, SiteEnLigne } from "./publication-pro";
 import { rafraichirPagePublique } from "./rafraichir";
 import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
@@ -74,7 +75,9 @@ interface Reglages {
   accroche: string | null;
   presentation: string | null;
   telephone: string | null;
-  zone: string | null;
+  /** La zone en choix simples (Greg, 7 décembre 2026) : celle choisie, sinon l'ancien texte repris par le serveur. */
+  zoneIntervention: ZoneIntervention | null;
+  zoneChoisie?: boolean;
   horaires: string | null;
   siteWeb: string | null;
   lienGoogle: string | null;
@@ -97,7 +100,7 @@ interface PhotoGalerie {
 interface MaPage {
   reglages: Reglages;
   /** Brouillon et publié (Greg, 27 novembre 2026) : la dernière publication et ce qui reste à mettre en ligne. */
-  publication?: { publieLe: string | null; changementsAPublier: boolean; autorisee: boolean; retraitLe?: string | null };
+  publication?: { publieLe: string | null; changementsAPublier: boolean; autorisee: boolean; retraitLe?: string | null; enAttentePaiement?: boolean };
   profil: { nom: string; metiers: string[]; telephone: string | null; zone: string | null; adressePostale: string | null; siret: string | null; verifiee: boolean; logo: boolean; logoMobiiz?: boolean };
   contenu: ContenuPage;
   photos: (PhotoEditeur & { largeur: number; hauteur: number; partage: string | null })[];
@@ -118,7 +121,7 @@ interface MaPage {
 }
 
 type Etat = "pret" | "enregistrement" | "enregistre" | "erreur";
-const CHAMPS_TEXTE = new Set<keyof Reglages>(["titrePersonnalise", "accroche", "presentation", "telephone", "zone", "horaires", "siteWeb", "lienGoogle", "prestations"]);
+const CHAMPS_TEXTE = new Set<keyof Reglages>(["titrePersonnalise", "accroche", "presentation", "telephone", "horaires", "siteWeb", "lienGoogle", "prestations"]);
 
 type Onglet = "modeles" | "couleurs" | "photos" | "prestations" | "chantiers" | "apropos" | "contact" | "publier";
 const ONGLETS: { id: Onglet; libelle: string; Icone: LucideIcon }[] = [
@@ -714,19 +717,19 @@ export function EditeurMaPage() {
   const guidePousse = useRef(false);
   const [couleursAvant, setCouleursAvant] = useState<Pick<Reglages, "couleur" | "couleurBoutons"> | null>(null);
   const [modeleAvant, setModeleAvant] = useState<{ valeur: Reglages["modele"] } | null>(null);
-  const [confirmerPublication, setConfirmerPublication] = useState(false);
-  const confirmation = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!confirmerPublication) return;
-    const element = confirmation.current;
-    element?.showModal();
-    return () => element?.close();
-  }, [confirmerPublication]);
+  // PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026 ; RÈGLE CHANGÉE : avant, une confirmation « Mettre ton site en ligne »
+  // puis plus rien, sans l'adresse) : « Publier » met en ligne directement et dit « Ton site est en ligne » ; sans Pro, le
+  // panneau « Passe en Pro » ; au retour du paiement, l'attente puis « Ton site est en ligne ».
+  // Le retour du paiement lancé depuis « Publier » (`?paiement=ok|annule|echec`) ouvre l'attente, ou dit ce qui s'est passé.
+  const retourPaiement = parametres.get("paiement");
+  const [panneau, setPanneau] = useState<null | "pro" | "en-ligne" | "attente">(() => (retourPaiement === "ok" ? "attente" : null));
+  const [attenteLente, setAttenteLente] = useState(false);
+  const [avisPaiement, setAvisPaiement] = useState<string | null>(() =>
+    retourPaiement === "echec" ? "Le paiement n'est pas passé. Ton site n'a pas bougé : tu peux réessayer quand tu veux." : retourPaiement === "annule" ? "Paiement annulé. Ton site n'a pas bougé." : null,
+  );
   const [apercuPlein, setApercuPlein] = useState(false);
   const fermerApercu = useCallback(() => setApercuPlein(false), []);
   const [partage, setPartage] = useState(false);
-  const [proposition, setProposition] = useState<{ accroche: string; presentation: string; source: string; phrase: string | null } | null>(null);
-  const [aide, setAide] = useState(false);
   const [nouvelleAdresse, setNouvelleAdresse] = useState<string | null>(null);
   const [versionLogo, setVersionLogo] = useState(0);
   const [galerie, setGalerie] = useState(false);
@@ -861,15 +864,73 @@ export function EditeurMaPage() {
       const d = await api<MaPage>("/v1/ma-page/publication", { method: "POST" });
       setData(d);
       setR(d.reglages);
-      setConfirmerPublication(false);
       await rafraichirPagePublique();
       setErreur(null);
+      setPanneau("en-ligne");
     } catch (e) {
-      setErreur((e as ApiError).phrase ?? "Ton site n'a pas été publié. Réessaie.");
+      // Pas (ou plus) Pro : le panneau « Passe en Pro », le brouillon intact.
+      if ((e as ApiError).reason === "publication_reservee") setPanneau("pro");
+      else setErreur((e as ApiError).phrase ?? "Ton site n'a pas été publié. Réessaie.");
     } finally {
       setPublication("repos");
     }
   }, [enregistrer]);
+  /** « Publier » : en ligne tout de suite pour un Pro ; sinon le panneau « Passe en Pro » (le brouillon enregistré d'abord). */
+  const demanderPublication = useCallback(async () => {
+    if (data?.publication?.autorisee === false) {
+      if (minuteur.current) clearTimeout(minuteur.current);
+      await enregistrer();
+      setPanneau("pro");
+      return;
+    }
+    await publier();
+  }, [data?.publication?.autorisee, enregistrer, publier]);
+
+  // Lu une seule fois : l'adresse est nettoyée ; abandonné ou refusé, rien ne se publiera plus tard tout seul.
+  const retourLu = useRef(false);
+  useEffect(() => {
+    if (retourLu.current || !retourPaiement) return;
+    retourLu.current = true;
+    router.replace(guide ? "/mon-site?guide=1" : "/mon-site", { scroll: false });
+    if (retourPaiement !== "ok") void api<MaPage>("/v1/ma-page/publication/apres-paiement", { method: "DELETE" }).then((d) => setData(d), () => undefined);
+  }, [retourPaiement, router, guide]);
+  // L'attente : le serveur publie dès que l'abonnement est confirmé (Stripe peut mettre quelques secondes).
+  useEffect(() => {
+    if (panneau !== "attente") return;
+    let fini = false;
+    const debut = Date.now();
+    const lire = async () => {
+      try {
+        const d = await api<MaPage>("/v1/ma-page");
+        if (fini) return;
+        if (d.reglages.visible && !d.publication?.enAttentePaiement) {
+          setData(d);
+          setR(d.reglages);
+          await rafraichirPagePublique();
+          setPanneau("en-ligne");
+          return;
+        }
+        // Abonné mais la publication n'a pas suivi (marque effacée) : on publie d'ici.
+        if (d.publication?.autorisee && !d.publication.enAttentePaiement && Date.now() - debut > 4000) {
+          const p = await api<MaPage>("/v1/ma-page/publication", { method: "POST" });
+          setData(p);
+          setR(p.reglages);
+          setPanneau("en-ligne");
+          return;
+        }
+      } catch {
+        // On relit au prochain tour.
+      }
+      if (Date.now() - debut > 45_000) setAttenteLente(true);
+    };
+    const t = setInterval(() => void lire(), 1500);
+    void lire();
+    return () => {
+      fini = true;
+      clearInterval(t);
+    };
+  }, [panneau]);
+
   const aPublier = !!data?.reglages.visible && !!data?.publication?.changementsAPublier;
 
   const couverture = data?.photos.find((p) => p.role === "couverture" && p.id === data.reglages.couvertureId) ?? null;
@@ -893,10 +954,11 @@ export function EditeurMaPage() {
       titrePersonnalise: vide(r.titrePersonnalise ?? null),
       accroche: vide(r.accroche),
       // Greg, 29 novembre 2026 : sans présentation à lui, l'aperçu montre un texte d'exemple de son métier, marqué « Exemple ».
-      presentation: vide(r.presentation) ?? presentationExemple(data.contenu.metiers, vide(r.zone) ?? data.profil.zone),
+      presentation: vide(r.presentation) ?? presentationExemple(data.contenu.metiers, r.zoneIntervention?.mode === "ville" ? r.zoneIntervention.ville : data.profil.zone),
       exemples: { presentation: !vide(r.presentation) && !!presentationExemple(data.contenu.metiers, null) },
       telephone: vide(r.telephone) ?? data.profil.telephone,
-      zone: vide(r.zone) ?? data.profil.zone,
+      zone: r.zoneIntervention?.mode === "ville" ? r.zoneIntervention.ville : data.contenu.zone,
+      zoneIntervention: phraseZone(r.zoneIntervention),
       horaires: vide(r.horaires),
       siteWeb: vide(r.siteWeb),
       // L'aperçu ne montre le bouton que pour un lien que le serveur acceptera.
@@ -1017,7 +1079,7 @@ export function EditeurMaPage() {
   const champTitre = <Champ label="Titre du site" valeur={r.titrePersonnalise ?? ""} onChange={(v) => changer("titrePersonnalise", v || null)} max={90} placeholder={titreAccueil({ ...contenu, titrePersonnalise: null })} aide="Laisse vide pour afficher automatiquement ton métier et ta ville." />;
   const champAccroche = <Champ label="Accroche" valeur={r.accroche ?? ""} onChange={(v) => changer("accroche", v || null)} max={data.choix.limites.accroche} placeholder={theme.accroche.replace("{zone}", contenu.zone ? ` à ${contenu.zone}` : "")} aide="Une phrase sous ton nom. Vide : ton métier et ta ville." />;
   const champTelephone = <Champ label="Téléphone" type="tel" inputMode="tel" valeur={r.telephone ?? ""} onChange={(v) => changer("telephone", v || null)} max={25} placeholder={data.profil.telephone ?? "06 12 34 56 78"} aide={data.profil.telephone ? "Vide : celui de ton profil, mis à jour tout seul." : "Le bouton « Appeler » apparaît avec un numéro."} />;
-  const champZone = <Champ label="Zone d'intervention" valeur={r.zone ?? ""} onChange={(v) => changer("zone", v || null)} max={120} placeholder={data.profil.zone ?? "Lannion, Perros-Guirec, Trégor"} aide={data.profil.zone ? `Vide : ${data.profil.zone}, d'après ton profil.` : undefined} />;
+  const champZone = <ChampZone valeur={r.zoneIntervention} villeDuProfil={data.profil.zone} onChange={(z) => changer("zoneIntervention", z)} />;
   const envoyerCouverture = async (fichier: File) => {
     setErreur(null);
     const refus = await envoyerPhoto(fichier, "couverture");
@@ -1394,44 +1456,6 @@ export function EditeurMaPage() {
           {champTitre}
           {champAccroche}
           <Champ label="Présentation" multi valeur={r.presentation ?? ""} onChange={(v) => changer("presentation", v || null)} max={data.choix.limites.presentation} placeholder={theme.presentation} aide="Ta première phrase s'affiche dans une carte sous tes prestations, la suite dans « À propos »." />
-          <Button
-            variant="secondary"
-            pending={aide}
-            onClick={async () => {
-              setAide(true);
-              try {
-                setProposition(await api("/v1/ma-page/aide-ecriture", { method: "POST", body: { accroche: r.accroche, presentation: r.presentation } }));
-              } catch (e) {
-                setErreur((e as ApiError).phrase ?? "Mobiiz n'a pas pu écrire pour l'instant.");
-              } finally {
-                setAide(false);
-              }
-            }}
-          >
-            <Sparkles size={18} aria-hidden="true" /> Mobiiz m&apos;aide à l&apos;écrire
-          </Button>
-          <p className="text-[14px] text-muted">Relis la proposition : n&apos;écris rien que tu ne peux pas prouver.</p>
-          {proposition ? (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border-2 border-accent p-3" data-testid="proposition">
-              <p className="text-[14px] text-muted">{proposition.phrase ?? (proposition.source === "ia" ? "Proposition de Mobiiz (compte comme une analyse). Modifie-la à ta guise." : "Proposition tirée de ton profil. Modifie-la à ta guise.")}</p>
-              <p className="font-bold">{proposition.accroche}</p>
-              <p className="text-[15px] whitespace-pre-line">{proposition.presentation}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  onClick={() => {
-                    changer("accroche", proposition.accroche);
-                    changer("presentation", proposition.presentation);
-                    setProposition(null);
-                  }}
-                >
-                  Utiliser ces textes
-                </Button>
-                <Button variant="secondary" onClick={() => setProposition(null)}>
-                  Garder les miens
-                </Button>
-              </div>
-            </div>
-          ) : null}
         </Bloc>
         <PhotoEquipe data={data} actif={photosOk} onErreur={setErreur} recharger={charger} />
         {blocGaranties}
@@ -1465,11 +1489,11 @@ export function EditeurMaPage() {
                 {phraseExemples(exemples)}
               </p>
             ) : null}
-            <Interrupteur actif={r.visible} onChange={(v) => v ? setConfirmerPublication(true) : changer("visible", false)} label="Page visible" aide={r.visible ? "En ligne : tout le monde peut voir ton site avec le lien." : "Privé : personne ne le voit pour l'instant. Le rendre visible publie ton brouillon."} />
+            <Interrupteur actif={r.visible} onChange={(v) => v ? void demanderPublication() : changer("visible", false)} label="Page visible" aide={r.visible ? "En ligne : tout le monde peut voir ton site avec le lien." : "Privé : personne ne le voit pour l'instant. Le rendre visible publie ton brouillon."} />
             {aPublier ? (
               <div role="status" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--color-accent)_14%,transparent)] p-3">
                 <p className="text-[14px] font-bold">Tu as des changements pas encore en ligne.</p>
-                <Button pending={publication === "en-cours"} onClick={() => setConfirmerPublication(true)}>
+                <Button pending={publication === "en-cours"} onClick={() => void demanderPublication()}>
                   <Send size={18} aria-hidden="true" /> Publier les changements
                 </Button>
               </div>
@@ -1631,7 +1655,7 @@ export function EditeurMaPage() {
               <ChoixEcran ecran={ecran} onChange={setEcran} />
               {modifierEnEtapes}
               {aPublier ? (
-                <button type="button" onClick={() => setConfirmerPublication(true)} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent shadow-card">
+                <button type="button" onClick={() => void demanderPublication()} disabled={publication === "en-cours"} className="pressable flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent shadow-card">
                   <Send size={16} aria-hidden="true" /> Publier
                 </button>
               ) : null}
@@ -1755,29 +1779,20 @@ export function EditeurMaPage() {
             ? () => { changer("couleur", couleursAvant.couleur); changer("couleurBoutons", couleursAvant.couleurBoutons); }
             : modeleAvant ? () => { changer("modele", modeleAvant.valeur); setModeleAvant(null); } : null}
           libelleAnnuler={etapeGuidee === "couleurs" && couleursAvant && (couleursAvant.couleur !== r.couleur || couleursAvant.couleurBoutons !== r.couleurBoutons) ? "Annuler l'essai de couleur" : "Revenir au modèle d'avant"}
-          onPublier={() => setConfirmerPublication(true)}
+          onPublier={() => void demanderPublication()}
           onRetour={fermerGuide}
           onTerminer={fermerGuide}
         />
       ) : null}
-      {confirmerPublication ? (
-        <dialog ref={confirmation} aria-labelledby="titre-confirmation-vitrine" className="m-auto w-[calc(100%-24px)] max-w-md rounded-3xl border border-line bg-surface p-5 text-ink shadow-float backdrop:bg-black/50" onCancel={(event) => {
-          event.preventDefault();
-          if (publication !== "en-cours") setConfirmerPublication(false);
-        }}>
-          <div className="grid gap-3">
-            <h2 id="titre-confirmation-vitrine" className="text-xl font-extrabold">{r.visible ? "Mettre à jour ton site" : "Mettre ton site en ligne"}</h2>
-            <p className="break-all text-sm font-bold">{url}</p>
-            {exemples.length ? <p className="text-sm text-muted">{phraseExemples(exemples)}</p> : null}
-            {data.publication?.autorisee === false ? <p className="text-sm">La publication est réservée au Pro. <Link href="/abonnement" className="font-bold underline">Voir l’abonnement</Link></p> : null}
-            {erreur ? <p role="alert" className="text-sm font-bold text-danger">{erreur}</p> : null}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" disabled={publication === "en-cours"} onClick={() => setConfirmerPublication(false)}>Annuler</Button>
-              <Button pending={publication === "en-cours"} disabled={data.publication?.autorisee === false} onClick={() => void publier()}>Publier mon site</Button>
-            </div>
-          </div>
-        </dialog>
+      {avisPaiement ? (
+        <div role="status" className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[80] mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-line bg-surface p-4 text-[15px] text-ink shadow-float">
+          <p className="flex-1">{avisPaiement}</p>
+          <button type="button" onClick={() => setAvisPaiement(null)} className="pressable min-h-11 rounded-xl px-3 font-bold underline">OK</button>
+        </div>
       ) : null}
+      {panneau === "pro" ? <PasserPro adresse={url} onFermer={() => setPanneau(null)} /> : null}
+      {panneau === "en-ligne" ? <SiteEnLigne url={url} adresse={r.adresse} exemples={exemples.length ? phraseExemples(exemples) : null} onFermer={() => setPanneau(null)} /> : null}
+      {panneau === "attente" ? <AttentePaiement lent={attenteLente} onReessayer={() => { setAttenteLente(false); setPanneau(null); setTimeout(() => setPanneau("attente"), 0); }} /> : null}
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}
     </>

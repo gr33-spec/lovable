@@ -95,6 +95,9 @@ const dateFr = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe
  * « essentiel », « mensuel » et « annuel » comptent comme Pro (`formuleDe`) ; un ancien annuel garde son rappel. Avant
  * (30 octobre 2026) : Essentiel 19,90 € et Pro 39,90 €.
  */
+/** Où ramène le paiement : l'écran de l'abonnement, ou « Mon site » (panneau « Publier »). */
+export type RetourPaiement = "abonnement" | "mon-site";
+
 export class AbonnementService {
   /** L'écart du premier cycle de l'entreprise (prix le plus cher reçu − prix choisi), branché par le regroupement. */
   private ecart: (companyId: string) => Promise<number | null> = async () => null;
@@ -120,6 +123,16 @@ export class AbonnementService {
    */
   private parrainage: RegistreParrainage | null = null;
   private alerteParrainage: (message: string) => void = () => undefined;
+  /**
+   * PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026) : à chaque abonnement qui devient actif, « Mon site » publie le
+   * brouillon d'un artisan qui a payé depuis le panneau « Publier » (branché par le module de la page). Une panne de la
+   * publication ne touche jamais l'abonnement.
+   */
+  private activation: ((companyId: string) => Promise<void>) | null = null;
+  brancherActivation(f: (companyId: string) => Promise<void>): void {
+    this.activation = f;
+  }
+
   brancherParrainage(r: RegistreParrainage, alerte: (message: string) => void): void {
     this.parrainage = r;
     this.alerteParrainage = alerte;
@@ -323,11 +336,15 @@ export class AbonnementService {
   // ---------------------------------------------------------------- le paiement
 
   /** « Je continue » : la page de paiement (simulée, ou Stripe Checkout) de la formule choisie. */
-  async commencerPaiement(tenant: TenantContext, formule: Formule = "pro", periodicite: Periodicite = "mensuel", avecCode = false): Promise<{ url: string }> {
+  async commencerPaiement(tenant: TenantContext, formule: Formule = "pro", periodicite: Periodicite = "mensuel", avecCode = false, retour: RetourPaiement = "abonnement"): Promise<{ url: string }> {
     assertCanWrite(tenant);
     if (!this.actif) throw notFound("Route");
     const web = this.config.webAppUrl.replace(/\/$/, "");
     await this.refuserSiDejaAbonne(tenant.companyId);
+    // Depuis le panneau « Publier » de « Mon site » : le retour y ramène, et le site se publie dès que l'abonnement est actif.
+    const succes = retour === "mon-site" ? `${web}/mon-site?paiement=ok` : `${web}/abonnement?paiement=ok`;
+    const annulation = retour === "mon-site" ? `${web}/mon-site?paiement=annule` : `${web}/abonnement`;
+    if (retour === "mon-site") await this.prisma.pageEntreprise.updateMany({ where: { companyId: tenant.companyId }, data: { publierApresPaiement: this.now() } });
     // Pro Max masqué au lancement (Greg, 28 novembre 2026) : il ne se vend pas tant qu'il n'est pas proposé.
     if (formule === "promax" && !this.config.abonnement.proMaxPropose) throw validationFailed("Pro Max not offered", { reason: "promax_non_propose", phrase: "Pro Max n'est pas proposé pour l'instant. Choisis Pro." });
     // Le tarif d'un NOUVEL abonnement Pro : celui de l'offre en cours, lu au moment du paiement (l'interrupteur de l'admin).
@@ -340,11 +357,11 @@ export class AbonnementService {
       // Pendant l'offre, jamais le prix normal facturé à la place : sans le prix de lancement chez Stripe, rien n'est demandé.
       if (tarif === "lancement" && this.stripe.lancementDisponible && !this.stripe.lancementDisponible(periodicite)) throw validationFailed("Launch price not configured", { reason: "paiement_indisponible", phrase: "Le paiement n'est pas encore ouvert. Reviens un peu plus tard." });
       const a = await this.prisma.abonnement.findUnique({ where: { companyId: tenant.companyId } });
-      const s = await this.stripe.checkout({ companyId: tenant.companyId, customerId: a?.stripeCustomerId ?? null, email: await this.emailDe(tenant.companyId), formule, periodicite, ...(tarif ? { tarif } : {}), avecCode, succes: `${web}/abonnement?paiement=ok`, annulation: `${web}/abonnement` });
+      const s = await this.stripe.checkout({ companyId: tenant.companyId, customerId: a?.stripeCustomerId ?? null, email: await this.emailDe(tenant.companyId), formule, periodicite, ...(tarif ? { tarif } : {}), avecCode, succes, annulation });
       return { url: s.url };
     }
     const session = `sim_${randomBytes(12).toString("hex")}`;
-    await this.prisma.evenementAbonnement.create({ data: { companyId: tenant.companyId, type: "session", source: "simule", refExterne: session, donnees: { formule, periodicite, ...(tarif ? { tarif } : {}) } } });
+    await this.prisma.evenementAbonnement.create({ data: { companyId: tenant.companyId, type: "session", source: "simule", refExterne: session, donnees: { formule, periodicite, retour, ...(tarif ? { tarif } : {}) } } });
     return { url: `${web}/paiement-simule?session=${session}` };
   }
 
@@ -402,12 +419,12 @@ export class AbonnementService {
   }
 
   /** La formule d'une session de paiement simulée (la page « Paiement (simulation) » dit le bon prix). */
-  async formuleDeSession(tenant: TenantContext, session: string): Promise<{ formule: Formule; periodicite: Periodicite; tarif: TarifPro | null; garantie: string | null }> {
+  async formuleDeSession(tenant: TenantContext, session: string): Promise<{ formule: Formule; periodicite: Periodicite; tarif: TarifPro | null; garantie: string | null; retour: RetourPaiement }> {
     const s = await this.prisma.evenementAbonnement.findUnique({ where: { refExterne: session } });
     if (!s || s.type !== "session" || s.companyId !== tenant.companyId) throw notFound("Session");
-    const d = s.donnees as { formule?: unknown; periodicite?: unknown; tarif?: unknown } | null;
+    const d = s.donnees as { formule?: unknown; periodicite?: unknown; tarif?: unknown; retour?: unknown } | null;
     const tarif = d?.tarif === "lancement" || d?.tarif === "normal" ? d.tarif : null;
-    return { formule: formuleEnregistree(d?.formule), periodicite: periodiciteDe(d?.periodicite), tarif, garantie: tarif === "lancement" ? PHRASE_PRIX_GARANTI : null };
+    return { formule: formuleEnregistree(d?.formule), periodicite: periodiciteDe(d?.periodicite), tarif, garantie: tarif === "lancement" ? PHRASE_PRIX_GARANTI : null, retour: d?.retour === "mon-site" ? "mon-site" : "abonnement" };
   }
 
   /**
@@ -515,6 +532,8 @@ export class AbonnementService {
     // Recette du 13 novembre 2026 (G5) : un échec ou une résiliation déjà connus ne renvoient pas le même e-mail.
     const dejaDit = (e.type === "resiliation_demandee" && avant?.resiliationDemandeeLe != null) || (e.type === "echec" && avant?.statut === "echec");
     if (!dejaDit) await this.prevenir(companyId, e, maintenant).catch(() => undefined);
+    // Un abonnement qui devient actif : le site payé depuis « Publier » se met en ligne tout seul.
+    if ((e.type === "actif" || e.type === "renouvele") && this.activation) await this.activation(companyId).catch(() => undefined);
     // L'admin est prévenu d'un paiement refusé, une fois par échec (jamais un nom de client dans l'alerte).
     if (e.type === "echec" && !dejaDit) this.alerte("un paiement d'abonnement n'est pas passé. Détail dans l'espace admin, Artisans, filtre « Paiement refusé ».");
     return true;

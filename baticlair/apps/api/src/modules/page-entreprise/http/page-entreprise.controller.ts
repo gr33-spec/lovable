@@ -16,8 +16,7 @@ import { currentRequestContext } from "../../../platform/logging/request-context
 import { CONFIG } from "../../../platform/tokens.js";
 import { Public } from "../../identity/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
-import { AideEcriture } from "../application/aide-ecriture.js";
-import { LIBELLES_METIERS, MOTIFS_SIGNALEMENT_PAGE, PageEntrepriseService } from "../application/page-entreprise.service.js";
+import { MOTIFS_SIGNALEMENT_PAGE, PageEntrepriseService } from "../application/page-entreprise.service.js";
 import { PHOTO_MAX_OCTETS } from "../application/photos.js";
 import { StockageLocal } from "../infrastructure/stockage-photos.js";
 import { STOCKAGE_PAGES } from "../tokens.js";
@@ -34,7 +33,13 @@ const corpsReglages = z.object({
   accroche: texte(90),
   presentation: texte(900),
   telephone: texte(25),
-  zone: texte(120),
+  // La zone en choix simples (Greg, 7 décembre 2026) ; l'ancien texte libre « zone » n'est plus accepté.
+  zoneIntervention: z
+    .discriminatedUnion("mode", [
+      z.object({ mode: z.literal("ville"), ville: z.string().trim().min(1).max(80), codePostal: z.string().regex(/^\d{5}$/).nullish(), rayonKm: z.number().int() }),
+      z.object({ mode: z.literal("departements"), departements: z.array(z.string().max(3)).min(1).max(12) }),
+    ])
+    .optional(),
   horaires: texte(200),
   siteWeb: texte(200),
   lienGoogle: texte(500),
@@ -56,7 +61,6 @@ const corpsNouveauChantier = z.object({ titre: z.string().max(200), ...detailsCh
 const corpsChantier = z.object({ titre: z.string().max(200).optional(), ...detailsChantier });
 const corpsLegende = z.object({ legende: z.string().max(240).nullable() });
 const corpsOrdre = z.object({ ids: z.array(z.string().max(40)).max(40) });
-const corpsAide = z.object({ accroche: z.string().max(400).nullish(), presentation: z.string().max(4000).nullish() });
 // Greg, 6 décembre 2026 : le formulaire peut arriver en multipart (avec la photo facultative) ; un champ laissé vide
 // arrive alors en chaîne vide, lue comme absente.
 const vide = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -76,7 +80,6 @@ const corpsMasquage = z.object({ masquer: z.boolean(), motif: z.string().trim().
 export class MaPageController {
   constructor(
     @Inject(PageEntrepriseService) private readonly pages: PageEntrepriseService,
-    @Inject(AideEcriture) private readonly aide: AideEcriture,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -104,7 +107,7 @@ export class MaPageController {
       ...(b.accroche !== undefined ? { accroche: b.accroche } : {}),
       ...(b.presentation !== undefined ? { presentation: b.presentation } : {}),
       ...(b.telephone !== undefined ? { telephone: b.telephone } : {}),
-      ...(b.zone !== undefined ? { zone: b.zone } : {}),
+      ...(b.zoneIntervention !== undefined ? { zoneIntervention: b.zoneIntervention.mode === "ville" ? { mode: "ville" as const, ville: b.zoneIntervention.ville, codePostal: b.zoneIntervention.codePostal ?? null, rayonKm: b.zoneIntervention.rayonKm } : { mode: "departements" as const, departements: b.zoneIntervention.departements } } : {}),
       ...(b.horaires !== undefined ? { horaires: b.horaires } : {}),
       ...(b.siteWeb !== undefined ? { siteWeb: b.siteWeb } : {}),
       ...(b.lienGoogle !== undefined ? { lienGoogle: b.lienGoogle } : {}),
@@ -121,6 +124,12 @@ export class MaPageController {
   @Post("publication")
   publier(@Tenant() t: TenantContext) {
     return this.pages.publier(t);
+  }
+
+  /** Le paiement lancé depuis « Publier » a été abandonné ou refusé : le site ne se publiera pas tout seul plus tard. */
+  @Delete("publication/apres-paiement")
+  oublierPublicationApresPaiement(@Tenant() t: TenantContext) {
+    return this.pages.oublierPublicationApresPaiement(t);
   }
 
   /** Retirer le site de la ligne ; rien n'est effacé. */
@@ -212,15 +221,6 @@ export class MaPageController {
   @Delete("couverture")
   retirerCouverture(@Tenant() t: TenantContext) {
     return this.pages.retirerCouverture(t);
-  }
-
-  /** « Mobiiz m'aide à l'écrire » : une proposition, jamais enregistrée sans l'artisan. */
-  @Throttle({ default: HOURLY(20) })
-  @Post("aide-ecriture")
-  @HttpCode(200)
-  async aideEcriture(@Tenant() t: TenantContext, @Body(new ZodPipe(corpsAide)) b: z.infer<typeof corpsAide>) {
-    const { contenu } = await this.pages.maPage(t);
-    return this.aide.proposer(t.companyId, t.userId, { nom: contenu.nom, metiers: contenu.metiers, zone: contenu.zone, creeeEn: contenu.creeeEn, certifications: contenu.certifications, verifiee: contenu.verifiee }, LIBELLES_METIERS, { accroche: b.accroche ?? null, presentation: b.presentation ?? null });
   }
 }
 

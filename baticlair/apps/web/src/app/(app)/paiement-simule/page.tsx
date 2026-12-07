@@ -23,7 +23,7 @@ function Paiement() {
   const session = useSearchParams().get("session") ?? "";
   const router = useRouter();
   const { data } = useAbonnement();
-  const chargerSession = useCallback((signal: AbortSignal) => api<{ formule: Formule; periodicite?: Periodicite; garantie?: string | null }>(`/v1/abonnement/simulation/${encodeURIComponent(session)}`, { signal }), [session]);
+  const chargerSession = useCallback((signal: AbortSignal) => api<{ formule: Formule; periodicite?: Periodicite; garantie?: string | null; retour?: "abonnement" | "mon-site" }>(`/v1/abonnement/simulation/${encodeURIComponent(session)}`, { signal }), [session]);
   const choix = useResource(chargerSession).data;
   const formule = choix?.formule;
   const offre = data?.offres.find((o) => o.formule === formule);
@@ -35,7 +35,8 @@ function Paiement() {
     setError(null);
     try {
       await api(`/v1/abonnement/simulation/${encodeURIComponent(session)}`, { method: "POST", body: { issue } });
-      router.push("/abonnement");
+      // Lancé depuis « Publier » de « Mon site » (Greg, 7 décembre 2026) : le retour y ramène, où le site se publie.
+      router.push(choix?.retour === "mon-site" ? `/mon-site?paiement=${issue === "payer" ? "ok" : "echec"}` : "/abonnement");
     } catch (e) {
       setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
       setPending(null);

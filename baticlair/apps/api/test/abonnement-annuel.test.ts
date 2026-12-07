@@ -57,7 +57,7 @@ describe("abonnement annuel (paiement simulé)", () => {
   it("Pro annuel : 199 € HT facturés une fois (offre de lancement), un an d'accès, la facture le dit, les quotas restent ceux de Pro", async () => {
     const A = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures A", ["roofing"]);
     const s = await session(A.agent, { formule: "pro", periodicite: "annuel" });
-    expect((await A.agent.get(`/v1/abonnement/simulation/${s}`).expect(200)).body).toEqual({ formule: "pro", periodicite: "annuel", tarif: "lancement", garantie: "Ton prix de lancement est garanti tant que tu restes abonné." });
+    expect((await A.agent.get(`/v1/abonnement/simulation/${s}`).expect(200)).body).toEqual({ formule: "pro", periodicite: "annuel", tarif: "lancement", garantie: "Ton prix de lancement est garanti tant que tu restes abonné.", retour: "abonnement" });
     const v = (await A.agent.post(`/v1/abonnement/simulation/${s}?${q(T)}`).send({ issue: "payer" }).expect(200)).body;
     expect(v).toMatchObject({ acces: "abonne", formule: "pro", periodicite: "annuel", prixHt: "199 €", prixTtc: "238,80 €", periode: "par an", periodeFin: "2028-01-01T08:00:00.000Z", bascule: null, tarif: "lancement", garantie: "Ton prix de lancement est garanti tant que tu restes abonné." });
     // Double appui sur « Payer » : une seule facture, une seule année.

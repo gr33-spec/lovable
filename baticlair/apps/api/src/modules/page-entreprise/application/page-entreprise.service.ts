@@ -34,6 +34,12 @@ import {
   type PhotoPublique,
   type Prestation,
   type RealisationPublique,
+  phraseZone,
+  RAYONS_ZONE_KM,
+  zoneAEnregistrer,
+  zoneEffective,
+  type ZoneEnregistree,
+  type ZoneIntervention,
 } from "@baticlair/domain";
 import type { AppConfig } from "../../../platform/config/config.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -78,7 +84,7 @@ export interface ModificationPage {
   accroche?: string | null;
   presentation?: string | null;
   telephone?: string | null;
-  zone?: string | null;
+  zoneIntervention?: ZoneIntervention;
   horaires?: string | null;
   siteWeb?: string | null;
   lienGoogle?: string | null;
@@ -213,6 +219,9 @@ export class PageEntrepriseService {
       : realisationsBrutes.map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r) }));
     const metiers = e.trades.filter((t) => LIBELLES_METIERS[t]);
     const defaut = photoDefautDe(page.photoDefaut, metiers);
+    // La zone (7 décembre 2026) : un instantané d'avant la zone en choix simples garde son ancien texte.
+    const villeProfil = e.profilPublic?.ville ?? villeDeLAdresse(e.address);
+    const zi = zoneEffective(publie && !("zoneMode" in publie.champs) ? ZONE_VIDE : zoneDe(page), page.zone, villeProfil);
     // Les chantiers dans leur ordre, chacun avec ses photos prêtes ; une photo sans chantier est un chantier à elle seule.
     const chantiers: RealisationPublique[] = realisations
       .map((r) => ({ id: r.id, titre: r.titre, commune: r.commune, annee: r.annee, typeTravaux: r.typeTravaux, descriptif: r.descriptif, photos: photos.filter((ph) => ph.realisationId === r.id).map((ph) => this.vuePhoto(ph)) }))
@@ -226,7 +235,8 @@ export class PageEntrepriseService {
       titrePersonnalise: publie ? typeof publie.champs.titrePersonnalise === "string" ? publie.champs.titrePersonnalise : null : page.titrePersonnalise,
       accroche: page.accroche,
       presentation: page.presentation,
-      zone: page.zone ?? e.profilPublic?.ville ?? villeDeLAdresse(e.address),
+      zone: zi?.mode === "ville" ? zi.ville : (page.zone ?? villeProfil),
+      zoneIntervention: phraseZone(zi),
       horaires: page.horaires,
       telephone: telephonePropre(page.telephone ?? e.phone),
       siteWeb: page.siteWeb,
@@ -265,7 +275,7 @@ export class PageEntrepriseService {
     const [photos, chantiers] = await Promise.all([this.prisma.photoPage.count({ where: { companyId: t.companyId } }), this.prisma.realisationPage.count({ where: { companyId: t.companyId } })]);
     // Commencé : un réglage écrit par l'artisan, une photo, un chantier, une publication passée, ou une page changée après
     // sa création (prestations, modèle) ; ouvrir l'éditeur seul ne compte pas.
-    const ecrit = [page.accroche, page.presentation, page.telephone, page.zone, page.horaires, page.siteWeb, page.couleur, page.couleurBoutons, page.photoDefaut].some((v) => v !== null);
+    const ecrit = [page.accroche, page.presentation, page.telephone, page.zone, page.zoneMode, page.horaires, page.siteWeb, page.couleur, page.couleurBoutons, page.photoDefaut].some((v) => v !== null);
     const touchee = ecrit || !!page.publieLe || photos > 0 || chantiers > 0 || page.updatedAt.getTime() - page.createdAt.getTime() > 2000;
     return { etat: touchee ? "brouillon" : "rien", adresse: page.adresse };
   }
@@ -294,7 +304,9 @@ export class PageEntrepriseService {
         accroche: page.accroche,
         presentation: page.presentation,
         telephone: page.telephone,
-        zone: page.zone,
+        // La zone en choix simples : celle choisie, sinon l'ancien texte repris (jamais réécrit sans l'artisan).
+        zoneIntervention: zoneEffective(zoneDe(page), page.zone, e.profilPublic?.ville ?? villeDeLAdresse(e.address)),
+        zoneChoisie: !!page.zoneMode,
         horaires: page.horaires,
         siteWeb: page.siteWeb,
         lienGoogle: page.lienGoogle,
@@ -330,7 +342,7 @@ export class PageEntrepriseService {
 
   /* ------------------------------------------------------------------------------------- Brouillon et publication */
 
-  private async etatPublication(page: PageRow): Promise<{ publieLe: string | null; changementsAPublier: boolean; autorisee: boolean; retraitLe: string | null }> {
+  private async etatPublication(page: PageRow): Promise<{ publieLe: string | null; changementsAPublier: boolean; autorisee: boolean; retraitLe: string | null; enAttentePaiement: boolean }> {
     const publie = instantaneLu(page.publie);
     // Une page en ligne sans instantané (d'avant le brouillon) : ce qui est en ligne EST le brouillon.
     const changementsAPublier = page.visible ? (publie ? !memeInstantane(publie, await this.instantane(page)) : false) : false;
@@ -339,6 +351,8 @@ export class PageEntrepriseService {
       publieLe: (page.publieLe ?? (page.visible && !publie ? page.updatedAt : null))?.toISOString() ?? null,
       changementsAPublier,
       autorisee: await this.publicationAutorisee(page.companyId),
+      // Le paiement lancé depuis « Publier » n'est pas encore confirmé : l'écran attend, puis dit « Ton site est en ligne ».
+      enAttentePaiement: !!page.publierApresPaiement && this.now().getTime() - page.publierApresPaiement.getTime() <= 24 * 3600_000,
       // Le site en ligne d'un abonnement fini : la date où il sera retiré (« Mon site » le dit, avec le lien de l'abonnement).
       retraitLe: retrait?.toISOString() ?? null,
     };
@@ -368,6 +382,8 @@ export class PageEntrepriseService {
     ]);
     const champs: InstantanePublie["champs"] = {};
     for (const k of CHAMPS_PUBLIES) champs[k] = (page as Record<string, unknown>)[k] ?? null;
+    // Aucun département : comme un instantané d'avant (aucun « changement à publier » pour rien).
+    if (Array.isArray(champs.zoneDepartements) && !champs.zoneDepartements.length) champs.zoneDepartements = null;
     return { version: 1, champs, photos: photos.map((p) => p.id), realisations: realisations.map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r) })) };
   }
 
@@ -399,6 +415,33 @@ export class PageEntrepriseService {
     const instantane = await this.instantane(page);
     const data: Record<string, unknown> = { visible: true, publie: instantane, publieLe: this.now(), retraitPrevenuLe: null };
     await this.prisma.pageEntreprise.update({ where: { companyId: t.companyId }, data });
+    return this.maPage(t);
+  }
+
+  /**
+   * PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026) : l'abonnement vient de devenir actif. Si l'artisan a lancé ce
+   * paiement depuis « Publier » (dans les 24 heures), son brouillon est publié tel quel, sans rien refaire ; la marque est
+   * effacée dans tous les cas (un paiement fait ailleurs, plus tard, ne publie jamais en douce).
+   */
+  async publierApresPaiement(companyId: string): Promise<boolean> {
+    const page = await this.prisma.pageEntreprise.findUnique({ where: { companyId } });
+    if (!page?.publierApresPaiement) return false;
+    const recente = this.now().getTime() - page.publierApresPaiement.getTime() <= 24 * 3600_000;
+    if (!recente || page.masqueeLe || !(await this.publicationAutorisee(companyId))) {
+      await this.prisma.pageEntreprise.update({ where: { companyId }, data: { publierApresPaiement: null } });
+      return false;
+    }
+    const instantane = await this.instantane(page);
+    const data: Record<string, unknown> = { visible: true, publie: instantane, publieLe: this.now(), retraitPrevenuLe: null, publierApresPaiement: null };
+    await this.prisma.pageEntreprise.update({ where: { companyId }, data });
+    return true;
+  }
+
+  /** Paiement abandonné ou refusé : la marque est effacée, le brouillon ne bouge pas. */
+  async oublierPublicationApresPaiement(t: TenantContext) {
+    assertCanWrite(t);
+    await this.pageDe(t.companyId);
+    await this.prisma.pageEntreprise.update({ where: { companyId: t.companyId }, data: { publierApresPaiement: null } });
     return this.maPage(t);
   }
 
@@ -453,7 +496,14 @@ export class PageEntrepriseService {
       if (m.telephone && !telephonePropre(m.telephone)) throw refus("telephone", "Ce numéro n'est pas valable.", "telephone");
       d.telephone = telephonePropre(m.telephone);
     }
-    if (m.zone !== undefined) d.zone = nettoyer(m.zone, LIMITES_PAGE.zone);
+    if (m.zoneIntervention !== undefined) {
+      const z = m.zoneIntervention;
+      if (z.mode === "ville" && !(RAYONS_ZONE_KM as readonly number[]).includes(z.rayonKm)) throw refus("zoneIntervention", "Choisis un des rayons proposés.", "zoneIntervention");
+      const enregistree = zoneAEnregistrer(z.mode === "ville" ? { ...z, ville: nettoyer(z.ville, 80) ?? "" } : z);
+      if (enregistree.zoneMode === "ville" && !enregistree.zoneVille) throw refus("zoneIntervention", "Écris ta commune.", "zoneIntervention");
+      if (enregistree.zoneMode === "departements" && !enregistree.zoneDepartements.length) throw refus("zoneIntervention", "Coche au moins un département.", "zoneIntervention");
+      Object.assign(d, enregistree);
+    }
     if (m.horaires !== undefined) d.horaires = nettoyer(m.horaires, LIMITES_PAGE.horaires);
     if (m.siteWeb !== undefined) {
       if (m.siteWeb && !siteWebPropre(m.siteWeb)) throw refus("site_web", "Cette adresse de site n'est pas valable.", "siteWeb");
@@ -1009,3 +1059,9 @@ export class PageEntrepriseService {
 }
 
 export { THEMES_METIER };
+
+const ZONE_VIDE: ZoneEnregistree = { zoneMode: null, zoneVille: null, zoneCodePostal: null, zoneRayonKm: null, zoneDepartements: null };
+/** Les colonnes de la zone d'une page (ou d'une page fusionnée avec son instantané publié). */
+function zoneDe(p: { zoneMode?: string | null; zoneVille?: string | null; zoneCodePostal?: string | null; zoneRayonKm?: number | null; zoneDepartements?: readonly string[] | null }): ZoneEnregistree {
+  return { zoneMode: p.zoneMode ?? null, zoneVille: p.zoneVille ?? null, zoneCodePostal: p.zoneCodePostal ?? null, zoneRayonKm: p.zoneRayonKm ?? null, zoneDepartements: p.zoneDepartements ?? null };
+}

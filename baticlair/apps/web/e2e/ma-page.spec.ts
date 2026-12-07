@@ -169,17 +169,17 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await toucher(page.getByRole("button", { name: "Assurance décennale" }));
   await onglet(page, "Contact");
   await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
-  await page.getByRole("textbox", { name: /^Zone d'intervention/ }).fill("Lannion");
+  await page.getByLabel("Ta commune").fill("Lannion");
+  await page.getByRole("list", { name: "Communes proposées" }).getByRole("button", { name: "Lannion (22300)" }).click();
   await enregistre(page);
   await voirApercu(page);
   await expect(apercu(page).locator("h1")).toHaveText("Couvreur à Lannion");
   await expect(apercu(page).getByText("Ardoise, zinc et tuile autour de Lannion")).toBeVisible();
-  // « Mobiiz m'aide à l'écrire » propose, rien n'est remplacé sans l'artisan.
+  // « Mobiiz m'aide à l'écrire » n'existe plus (Greg, 7 décembre 2026) : la présentation est un simple champ, gardé tel quel.
   await onglet(page, "À propos");
-  await toucher(page.getByRole("button", { name: "Mobiiz m'aide à l'écrire" }));
-  await expect(page.getByTestId("proposition")).toBeVisible();
-  await page.getByRole("button", { name: "Garder les miens" }).click();
-  await expect(page.getByRole("textbox", { name: /^Accroche/ })).toHaveValue("Ardoise, zinc et tuile autour de Lannion");
+  await expect(page.getByRole("button", { name: "Mobiiz m'aide à l'écrire" })).toHaveCount(0);
+  await expect(page.getByText("Relis la proposition")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: /^Présentation/ })).toHaveValue("Couvreur depuis 15 ans, nous refaisons vos toitures avec soin.");
   // Un chantier et sa photo : envoyée telle quelle, préparée par Mobiiz en arrière-plan.
   await onglet(page, "Chantiers");
   if (info.project.name === "telephone") {
@@ -205,9 +205,11 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   // Publier.
   await onglet(page, "Publier");
   await toucher(page.getByRole("switch", { name: /Page visible/ }));
-  const confirmation = page.getByRole("dialog", { name: "Mettre ton site en ligne" });
-  await confirmation.getByRole("button", { name: "Publier mon site" }).click();
-  await expect(confirmation).toHaveCount(0);
+  // PUBLIER (Greg, 7 décembre 2026) : en ligne tout de suite (publication libre en test), « Ton site est en ligne » et l'adresse.
+  const enLigne = page.getByRole("dialog", { name: "Ton site est en ligne" });
+  await expect(enLigne.getByTestId("adresse-en-ligne")).toBeVisible();
+  await enLigne.getByRole("button", { name: "Fermer" }).click();
+  await expect(enLigne).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ouvrir en ligne" })).toHaveAttribute("href", `/e/${adresse}?depuis=mon-site`);
   // « Voir mon site » flottant (Greg, 17 novembre 2026) : le site en plein écran, qui défile, et « Retour » en haut.
   await toucher(page.getByRole("button", { name: "Voir mon site" }));
@@ -396,9 +398,11 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   // En ligne : le bouton mène à la fiche, dans un autre onglet.
   await onglet(page, "Publier");
   await page.getByRole("switch", { name: /Page visible/ }).click();
-  const confirmation = page.getByRole("dialog", { name: "Mettre ton site en ligne" });
-  await confirmation.getByRole("button", { name: "Publier mon site" }).click();
-  await expect(confirmation).toHaveCount(0);
+  // PUBLIER (Greg, 7 décembre 2026) : en ligne tout de suite (publication libre en test), « Ton site est en ligne » et l'adresse.
+  const enLigne = page.getByRole("dialog", { name: "Ton site est en ligne" });
+  await expect(enLigne.getByTestId("adresse-en-ligne")).toBeVisible();
+  await enLigne.getByRole("button", { name: "Fermer" }).click();
+  await expect(enLigne).toHaveCount(0);
   const adresse = ((await page.getByText(/\/e\/[a-z0-9-]+$/).first().textContent()) ?? "").split("/e/")[1]!.trim();
   const v = await visiteur(browser, { viewport: page.viewportSize()!, isMobile: info.project.name === "telephone", hasTouch: info.project.name === "telephone" });
   await v.goto(`/e/${adresse}`);
@@ -452,7 +456,7 @@ test("Ma page : l'éditeur dans les thèmes clair et sombre de l'application, sa
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect(page.getByRole("heading", { name: "Mon site", level: 1 })).toBeVisible();
     await onglet(page, "À propos");
-    await expect(page.getByRole("button", { name: "Mobiiz m'aide à l'écrire" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /^Présentation/ })).toBeVisible();
     await sansDefilementHorizontal(page);
   }
 });
@@ -476,7 +480,7 @@ test.describe("captures du rapport", () => {
       accroche: "Ardoise naturelle, zinc et réparations, du Trégor au Goëlo.",
       presentation: "Entreprise familiale de couverture, nous refaisons et entretenons les toitures de la région depuis 2011. Chaque chantier est bâché chaque soir et laissé propre.\n\nDevis gratuit sous 48 heures, interventions rapides après tempête.",
       telephone: "02 96 11 22 33",
-      zone: "Lannion",
+      zoneIntervention: { mode: "ville", ville: "Lannion", codePostal: "22300", rayonKm: 30 },
       horaires: "Du lundi au vendredi, 8 h à 18 h",
       creeeEn: 2011,
       certifications: ["Assurance décennale", "RGE", "Qualibat"],
@@ -537,7 +541,7 @@ test.describe("captures du rapport", () => {
       await p.screenshot({ path: `${dossier}/telephone-editeur.png` });
       // Retour de Greg (17 novembre 2026) : une ville en capitales, une teinte bien visible, « Voir mon site » flottant,
       // le site en plein écran qui défile, le nuancier.
-      await appel("patch", "/v1/ma-page", { zone: "PLOUBAZLANEC", couleur: "#1F4D3A" });
+      await appel("patch", "/v1/ma-page", { zoneIntervention: { mode: "ville", ville: "PLOUBAZLANEC", codePostal: null, rayonKm: 30 }, couleur: "#1F4D3A" });
       await p.reload();
       await expect(p.getByRole("button", { name: "Voir mon site" })).toBeVisible();
       await p.screenshot({ path: `${dossier}/telephone-editeur-flottant.png` });
@@ -1008,8 +1012,8 @@ test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 dé
   await expect(plein).toBeVisible();
   await plein.getByRole("button", { name: "Revenir à la fin" }).click();
   await fin.getByRole("button", { name: "Publier mon site" }).click();
-  await expect(page.getByRole("dialog", { name: "Mettre ton site en ligne" })).toBeVisible();
-  await page.getByRole("dialog", { name: "Mettre ton site en ligne" }).getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByRole("dialog", { name: "Ton site est en ligne" }).getByTestId("adresse-en-ligne")).toContainText("/e/toits-precedent-");
+  await page.getByRole("dialog", { name: "Ton site est en ligne" }).getByRole("button", { name: "Fermer" }).click();
   await fin.getByRole("button", { name: "Retour à Mon site" }).click();
   await expect(guide).toHaveCount(0);
   await expect(page).toHaveURL(/\/mon-site$/);
@@ -1024,16 +1028,43 @@ test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 dé
   expect(await couleur()).toBe(choisie);
 });
 /** Rien de l'éditeur supprimé (« Modifier / Aperçu » et sa barre « Titre, Photo, Téléphone… ») n'est à l'écran. */
-/** La forme de l'aperçu du recadrage : largeur / hauteur (arrondi au dixième), et si l'image remplit tout le cadre. */
-async function formeDuRecadrage(cadrage: Locator) {
-  await expect.poll(async () => cadrage.getByRole("img", { name: "Aperçu du logo recadré" }).evaluate((t: HTMLCanvasElement) => t.width)).toBeGreaterThan(0);
-  return cadrage.getByRole("img", { name: "Aperçu du logo recadré" }).evaluate((t: HTMLCanvasElement) => {
-    const d = t.getContext("2d")!.getImageData(0, 0, t.width, t.height).data;
-    let vides = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i]! < 250) vides++;
-    const r = t.getBoundingClientRect();
-    return { ratio: Math.round((r.width / r.height) * 10) / 10, rempli: vides === 0 };
+/** Un logo large et plat (comme Flouzeo : 5 fois plus large que haut), dessiné dans la page, avec des marges blanches. */
+async function logoLarge(page: Page): Promise<Buffer> {
+  const b64 = await page.evaluate(() => {
+    const t = document.createElement("canvas");
+    t.width = 1200;
+    t.height = 400;
+    const c = t.getContext("2d")!;
+    c.fillStyle = "#fff";
+    c.fillRect(0, 0, t.width, t.height);
+    c.fillStyle = "#1a5b45";
+    c.fillRect(100, 150, 1000, 100);
+    c.fillStyle = "#e0a800";
+    c.beginPath();
+    c.arc(160, 200, 45, 0, Math.PI * 2);
+    c.fill();
+    return t.toDataURL("image/png").split(",")[1]!;
   });
+  return Buffer.from(b64, "base64");
+}
+
+/** Le rapport largeur / hauteur de l'aperçu « Dans la barre de ton site » (arrondi au dixième). */
+async function rapportDuRecadrage(cadrage: Locator) {
+  const toile = cadrage.getByRole("img", { name: "Aperçu du logo recadré" });
+  await expect.poll(async () => toile.evaluate((t: HTMLCanvasElement) => t.width)).toBeGreaterThan(1);
+  return toile.evaluate((t: HTMLCanvasElement) => Math.round((t.width / t.height) * 10) / 10);
+}
+
+/** Glisse un élément au doigt de dx, dy pixels (les événements du doigt, comme sur un téléphone). */
+async function glisser(page: Page, cible: Locator, dx: number, dy: number) {
+  await cible.evaluate((e, { dx, dy }) => {
+    const r = e.getBoundingClientRect();
+    const x = r.x + r.width / 2, y = r.y + r.height / 2;
+    const ev = (type: string, cx: number, cy: number) => new PointerEvent(type, { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: cx, clientY: cy, bubbles: true, cancelable: true });
+    e.dispatchEvent(ev("pointerdown", x, y));
+    for (let i = 1; i <= 6; i++) e.dispatchEvent(ev("pointermove", x + (dx * i) / 6, y + (dy * i) / 6));
+    e.dispatchEvent(ev("pointerup", x + dx, y + dy));
+  }, { dx, dy });
 }
 
 async function sansEditeurSupprime(page: Page) {
@@ -1113,26 +1144,38 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await onglet(page, "Photos");
   const logo = page.getByRole("tabpanel", { name: "Photos" }).getByRole("region", { name: "Logo" });
   await logo.locator('input[type="file"]').setInputFiles("public/marque/icone-1024.png");
-  const cadrage = logo.getByRole("region", { name: "Recadrer mon logo" });
-  await expect(cadrage.getByText("Les marges vides sont déjà retirées.")).toBeVisible();
+  // RECADRAGE AU DOIGT (Greg, 7 décembre 2026) : un panneau plein écran, visible tout de suite, le logo en entier dans son
+  // cadre ; « Utiliser ce logo » et « Annuler » toujours visibles.
+  const cadrage = page.getByRole("dialog", { name: "Recadrer mon logo" });
+  await expect(cadrage.getByRole("img", { name: "Ton logo en entier" })).toBeInViewport();
+  await expect(cadrage.getByRole("button", { name: "Utiliser ce logo" })).toBeInViewport();
+  await expect(cadrage.getByRole("button", { name: "Annuler" })).toBeInViewport();
   await cadrage.getByRole("button", { name: "Utiliser ce logo" }).click();
   await expect(cadrage.getByRole("alert")).toContainText("C'est le logo de Mobiiz : ajoute ton propre logo.");
   await cadrage.getByRole("button", { name: "Annuler" }).click();
-  // Un vrai logo : recadré en carré, envoyé, puis il se rouvre pour un nouveau recadrage.
+  await expect(cadrage).toHaveCount(0);
+  // Un logo large (type Flouzeo) : en entier au départ (le rapport de l'image), rien de rogné.
+  await logo.locator('input[type="file"]').setInputFiles({ name: "logo-large.png", mimeType: "image/png", buffer: await logoLarge(page) });
+  expect(await rapportDuRecadrage(cadrage)).toBeGreaterThan(3.5);
+  // Plus d'ancienne forme ni de curseur.
+  for (const n of ["Telle quelle", "Carrée", "En longueur"]) await expect(cadrage.getByRole("button", { name: n })).toHaveCount(0);
+  await expect(cadrage.getByRole("slider")).toHaveCount(0);
+  await cadrage.getByRole("button", { name: "Annuler" }).click();
+  // Une photo : en entier au départ ; un coin tiré au doigt change le cadre, l'aperçu suit en direct ; « Tout le logo » revient.
   await logo.locator('input[type="file"]').setInputFiles(PHOTO);
-  await cadrage.getByRole("button", { name: "Carrée" }).click();
-  await expect(cadrage.getByRole("button", { name: "Carrée" })).toHaveAttribute("aria-pressed", "true");
-  await cadrage.getByLabel("Zoom").fill("1.5");
+  const entier = await rapportDuRecadrage(cadrage);
+  await glisser(page, cadrage.getByRole("button", { name: "Coin en bas à droite" }), -90, 0);
+  await expect.poll(() => rapportDuRecadrage(cadrage)).toBeLessThan(entier);
   if (telephone) await page.screenshot({ path: "test-results/telephone-recadrer-logo.png" });
-  // LA FORME SE VOIT (Greg, 6 décembre 2026) : « Carrée » est vraiment carrée, et une photo la remplit en entier (pas de
-  // bande vide qui la ferait paraître plus large) ; « En longueur » fait trois fois plus large que haut.
-  expect(await formeDuRecadrage(cadrage)).toEqual({ ratio: 1, rempli: true });
-  await cadrage.getByRole("button", { name: "En longueur" }).click();
-  expect(await formeDuRecadrage(cadrage)).toEqual({ ratio: 3, rempli: true });
-  await cadrage.getByRole("button", { name: "Carrée" }).click();
+  await cadrage.getByRole("button", { name: "Tout le logo" }).click();
+  await expect.poll(() => rapportDuRecadrage(cadrage)).toBe(entier);
+  await glisser(page, cadrage.getByRole("button", { name: "Coin en haut à gauche" }), 60, 60);
   await cadrage.getByRole("button", { name: "Utiliser ce logo" }).click();
   await expect(cadrage).toHaveCount(0);
   await expect.poll(async () => ((await api(page, "GET", "/v1/company/profile")).body as { hasLogo?: boolean }).hasLogo).toBe(true);
+  // Le nouveau logo partout tout de suite : l'écran « Ton logo » et le site (la même image que celle envoyée).
+  const envoye = await page.evaluate(async () => (await (await fetch("/v1/company/logo?v=x", { headers: { "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" } })).arrayBuffer()).byteLength);
+  expect(envoye).toBeGreaterThan(200);
   await logo.getByRole("button", { name: "Recadrer mon logo" }).click();
   await expect(cadrage.getByRole("img", { name: "Aperçu du logo recadré" })).toBeVisible();
   await cadrage.getByRole("button", { name: "Annuler" }).click();
