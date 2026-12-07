@@ -81,22 +81,24 @@ test("1. Publier sans Pro : le panneau « Passe en Pro », le prix barré, le pa
   await pasEncorePro(page);
   await derniereEtape(page);
   await page.getByRole("dialog", { name: "Créer ou modifier mon site" }).getByRole("button", { name: "Publier mon site" }).click();
-  const panneau = page.getByRole("dialog", { name: "Passer en Pro" });
-  await expect(panneau.getByRole("heading", { name: "Ton site est prêt !" })).toBeVisible();
-  await expect(panneau.getByText("Passe en Pro pour le mettre en ligne.")).toBeVisible();
+  // MOBIIZ PRO (Greg, 7 décembre 2026) : le même composant que « Mon abonnement », un seul message.
+  const panneau = page.getByRole("dialog", { name: "Mobiiz Pro" });
+  await expect(panneau.getByRole("heading", { name: "Débloque tout Mobiiz." })).toBeVisible();
   const prix = panneau.getByTestId("prix-pro");
-  await expect(prix).toContainText("19,90 € HT par mois");
-  await expect(prix.locator("s")).toHaveText("29,90 € HT par mois");
-  await expect(panneau.getByRole("button", { name: "Passer en Pro et publier" })).toBeInViewport();
+  await expect(prix).toContainText("199 €");
+  await expect(prix.locator("s")).toHaveText("299 € HT/an");
+  await panneau.getByRole("button", { name: "Passer en Pro" }).scrollIntoViewIfNeeded();
+  await expect(panneau.getByRole("button", { name: "Passer en Pro" })).toBeInViewport();
+  await expect(panneau.getByText(/Ton site est prêt|Plus tard/)).toHaveCount(0);
   if (CAPTURES && info.project.name === "telephone") await page.screenshot({ path: `${CAPTURES}/1-passer-en-pro.png` });
   // Fermer : rien ne change, le brouillon reste.
-  await panneau.getByRole("button", { name: "Plus tard" }).click();
+  await panneau.getByRole("button", { name: "Fermer" }).click();
   await expect(panneau).toHaveCount(0);
   expect(((await api(page, "GET", "/v1/ma-page")).body!.reglages as { visible: boolean; accroche: string }).accroche).toBe("Ardoise et zinc autour de Paimpol");
   // Payer : la page de paiement (simulée en test), puis le retour à « Mon site », où le site se publie tout seul.
   await page.getByRole("dialog", { name: "Créer ou modifier mon site" }).getByRole("button", { name: "Publier mon site" }).click();
   await page.unroute(/\/v1\/ma-page$/);
-  await panneau.getByRole("button", { name: "Passer en Pro et publier" }).click();
+  await panneau.getByRole("button", { name: "Passer en Pro" }).click();
   await expect(page).toHaveURL(/\/paiement-simule\?session=sim_/);
   await page.getByRole("button", { name: "Payer", exact: true }).click();
   const enLigne = page.getByRole("dialog", { name: "Ton site est en ligne" });

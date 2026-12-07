@@ -305,7 +305,7 @@ export const MAX_REQUEST_BYTES = 4_000_000;
 
 export interface Health {
   status: "ok" | "degrade";
-  features: { email: boolean; ai: boolean; alerts?: boolean; groupe?: boolean; commandeCommune?: "mois" | "lots"; missions?: boolean; memoire?: boolean; connexions?: boolean; chantierFictif?: boolean };
+  features: { email: boolean; ai: boolean; alerts?: boolean; groupe?: boolean; commandeCommune?: "mois" | "lots"; missions?: boolean; memoire?: boolean; connexions?: boolean; chantierFictif?: boolean; sitePayant?: boolean };
 }
 
 export interface TakeoffIssue {

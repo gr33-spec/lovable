@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { OffresAbonnement } from "@/components/offres-abonnement";
-import { Button, Card } from "@/components/ui";
-import { api, messageErreur, EVENEMENT_ABONNEMENT_REQUIS, type Abonnement, type Formule, type Periodicite } from "@/lib/api";
+import { X } from "lucide-react";
+import { OffrePro } from "@/components/offre-pro";
+import { Card } from "@/components/ui";
+import { api, EVENEMENT_ABONNEMENT_REQUIS, type Abonnement, type Formule, type Periodicite } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { TARIFS } from "../../../../packages/domain/src/groupe/tarifs";
 
@@ -46,46 +47,10 @@ export function BandeauAbonnement({ seulementRouge = false }: { seulementRouge?:
 }
 
 /**
- * Le contenu du paywall, mot pour mot : la phrase, l'économie réelle du premier cycle, les deux formules (l'annuel coché
- * d'office, Greg, 24 octobre 2026), « Je continue », « Pas maintenant ».
+ * Le panneau qui s'ouvre quand l'API refuse une action payante (`abonnement_requis` : analyses offertes utilisées, lecture
+ * d'un devis…). MOBIIZ PRO (Greg, 7 décembre 2026 ; avant : « Je continue », les formules et « Pas maintenant ») : le
+ * composant unique « Débloque tout Mobiiz. ». Un abonné qui atteint sa limite d'usage lit seulement la phrase du serveur.
  */
-export function ContenuPaywall({ abonnement, onFermer, phrase = null }: { abonnement: Abonnement; onFermer: () => void; phrase?: string | null }) {
-  const [pending, setPending] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [formule, setFormule] = useState<Formule>("pro");
-  async function continuer() {
-    setPending(true);
-    setErreur(null);
-    try {
-      await continuerAbonnement(formule);
-    } catch (e) {
-      setErreur(messageErreur(e));
-      setPending(false);
-    }
-  }
-  return (
-    <div className="flex flex-col gap-5">
-      <h2 id="paywall-titre" className="font-display text-[28px] leading-[1.08] font-extrabold tracking-[-0.03em]">
-        {phrase ?? abonnement.paywall.phrase}
-      </h2>
-      {abonnement.paywall.economie ? <p className="rounded-xl bg-ok-bg p-4 text-[17px] font-bold text-ok">{abonnement.paywall.economie}</p> : null}
-      <OffresAbonnement offres={abonnement.offres} choisie={formule} onChoisir={setFormule} />
-      {erreur ? (
-        <p role="alert" className="text-[15px] font-semibold text-danger">
-          {erreur}
-        </p>
-      ) : null}
-      <Button onClick={() => void continuer()} pending={pending} disabled={pending} className="w-full">
-        Je continue
-      </Button>
-      <button type="button" onClick={onFermer} className="min-h-11 self-center text-[15px] font-semibold text-muted underline">
-        Pas maintenant
-      </button>
-    </div>
-  );
-}
-
-/** Le paywall plein écran : il s'ouvre quand l'API refuse une action payante (déposer, voir les prix, commander, recommander). */
 export function PaywallAbonnement() {
   // Rien n'est chargé tant qu'aucune action n'a été refusée : l'écran ne lit l'abonnement qu'à l'ouverture.
   const [data, setData] = useState<Abonnement | null>(null);
@@ -98,12 +63,35 @@ export function PaywallAbonnement() {
     window.addEventListener(EVENEMENT_ABONNEMENT_REQUIS, ouvrir);
     return () => window.removeEventListener(EVENEMENT_ABONNEMENT_REQUIS, ouvrir);
   }, []);
+  useEffect(() => {
+    if (!data) return;
+    const echap = (e: KeyboardEvent) => e.key === "Escape" && setData(null);
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [data]);
   if (!data) return null;
+  // Au-dessus de tout (z-[100]) : une action refusée peut venir d'un écran plein (« Saisir ma liste », z-50), où le
+  // panneau restait caché derrière.
+  const abonne = data.acces === "abonne" || data.acces === "grace";
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="paywall-titre" className="fixed top-0 right-0 left-0 z-50 flex h-dvh items-end justify-center bg-ink/50 p-4 sm:items-center">
-      <Card className="w-full max-w-md p-6">
-        <ContenuPaywall abonnement={data} phrase={phrase} onFermer={() => setData(null)} />
-      </Card>
+    <div role="dialog" aria-modal="true" aria-labelledby="paywall-titre" className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto bg-black/60 p-3 sm:items-center sm:p-6">
+      <div className="relative my-auto w-full max-w-md">
+        <button type="button" onClick={() => setData(null)} aria-label="Fermer" className="pressable absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full text-[#FBF8F3]/70">
+          <X size={22} aria-hidden="true" />
+        </button>
+        {abonne ? (
+          <div className="flex flex-col gap-4 rounded-[28px] bg-[#111111] px-6 pt-7 pb-6 text-[#FBF8F3]">
+            <h2 id="paywall-titre" className="pr-10 text-[22px] leading-tight font-extrabold">
+              {phrase ?? "Tu as atteint la limite d'usage de ce mois."}
+            </h2>
+            <button type="button" onClick={() => setData(null)} className="pressable min-h-13 rounded-full bg-[#FED206] text-[17px] font-extrabold text-[#111111]">
+              Compris
+            </button>
+          </div>
+        ) : (
+          <OffrePro abonnement={data} titreId="paywall-titre" />
+        )}
+      </div>
     </div>
   );
 }

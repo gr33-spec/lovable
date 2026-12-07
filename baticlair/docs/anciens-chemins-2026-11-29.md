@@ -343,3 +343,12 @@ Ancien supprimé :
 | « Recevoir un lien de connexion » et « ou avec ton mot de passe » sur Connexion | `connexion/page.tsx` | e2e « connexion (Greg, 7 décembre 2026) » |
 | Le lien de connexion artisan : plugin `magicLink`, route `/v1/auth/sign-in/magic-link`, e-mail « Ton lien de connexion Mobiiz », message « lien expiré » | `auth.ts`, `emails.ts` | API `onboarding-essai` et e2e (la route répond 404) |
 | Après un nouveau mot de passe, retour à Connexion pour le retaper | `nouveau-mot-de-passe/page.tsx`, crochet `/reset-password` (`auth.ts`) | API `onboarding-essai`, e2e « connexion » (connecté directement) |
+
+## « Mobiiz Pro », un seul panneau de paiement (7 décembre 2026, nuit)
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| Les cartes de formules de « Mon abonnement » (« Choisir Pro », « Au mois / À l'année », récapitulatif, « Continuer vers le paiement ») et le titre « Gratuit » avec sa phrase | `choix-formule.tsx` supprimé, `abonnement/page.tsx` | e2e « Abonnement (RÈGLE CHANGÉE…) » (boutons absents) |
+| Le paywall « Je continue » / « Pas maintenant » et ses cartes (quantitatif IA, toute action payante refusée) | `ContenuPaywall` supprimé, `offres-abonnement.tsx` supprimé (plus utilisé) | e2e-ag-v1 `creation-quantitatif` |
+| Le panneau « Ton site est prêt ! » (adresse, trois coches, « Passer en Pro et publier », « Plus tard ») | `PasserPro` (`publication-pro.tsx`) | e2e `mon-site-6-corrections` (textes absents) |
+| « Pour changer de formule ou changer de rythme… résilie… » sur la page d'un abonné | `abonnement/page.tsx` | e2e « Abonnement … » |

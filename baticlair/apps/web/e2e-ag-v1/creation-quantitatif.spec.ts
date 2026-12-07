@@ -111,6 +111,14 @@ test("nouveau quantitatif : deux choix entiers, la liste à la main, Mobiiz depu
   await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(FIXTURES, "bon-du-negoce.pdf"));
   await accord.getByRole("button", { name: "Analyser le document" }).click();
   await expect(chat.getByText(/Tes 3 analyses offertes sont utilisées\. .* Ta liste en cours n'a pas bougé/)).toBeVisible();
+  // MOBIIZ PRO (Greg, 7 décembre 2026) : le même panneau que partout, « Débloque tout Mobiiz. » ; « Fermer » rend la liste.
+  const pro = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Débloque tout Mobiiz." }) });
+  await expect(pro).toBeVisible();
+  await expect(pro.getByRole("button", { name: "Passer en Pro" })).toBeVisible();
+  await expect(pro.getByText(/Je continue|Pas maintenant/)).toHaveCount(0);
+  await page.screenshot({ path: `test-results/captures-retouches/${test.info().project.name}-offre-pro-quantitatif.png` });
+  await pro.getByRole("button", { name: "Fermer" }).click();
+  await expect(pro).toHaveCount(0);
   await page.unroute("**/v1/assistant/document");
 
   // 6. Le retour dans LA MÊME liste : ses 2 lignes, la gouttière proposée et les 3 lignes du document ; un seul quantitatif.

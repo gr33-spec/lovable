@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ContenuPaywall, continuerAbonnement, useAbonnement } from "@/components/abonnement";
-import { ChoixFormule } from "@/components/choix-formule";
+import { continuerAbonnement, useAbonnement } from "@/components/abonnement";
+import { OffrePro } from "@/components/offre-pro";
 import { BackButton, Button, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError, type Abonnement, type FactureAbonnement } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
-import { TARIFS } from "../../../../../../packages/domain/src/groupe/tarifs";
 
 const date = (iso: string | null) => (iso ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)) : "");
 const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError("internal_error", 500));
@@ -93,38 +92,30 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
     }
   }
   if (!a.actif) return <Card className="p-5 text-[16px]">Tout est ouvert : aucun abonnement n&apos;est demandé pour l&apos;instant.</Card>;
-  if (a.acces === "bloque") {
+  // MOBIIZ PRO (Greg, 7 décembre 2026) : sans abonnement, la page est le composant unique « Débloque tout Mobiiz. » ; un
+  // abonnement terminé le dit en une ligne, puis « Me réabonner » ouvre le même composant.
+  if (a.acces === "bloque" || a.acces === "gratuit") {
+    const termine = a.statut === "resilie";
     return (
-      <Card className="p-5">
-        <ContenuPaywall abonnement={a} onFermer={() => history.back()} />
-      </Card>
+      <div className="flex flex-col gap-4">
+        {termine ? (
+          <Card className="flex flex-col gap-3 p-5">
+            <p className="text-[20px] font-extrabold">Ton abonnement est terminé.</p>
+            {!reabonner ? (
+              <Button onClick={() => setReabonner(true)} className="self-start">
+                Me réabonner
+              </Button>
+            ) : null}
+          </Card>
+        ) : null}
+        {!termine || reabonner ? <OffrePro abonnement={a} bandeauTest={false} /> : null}
+      </div>
     );
   }
   return (
     <div className="flex flex-col gap-4">
       {error ? <ErrorNotice error={error} /> : null}
       <Card className="flex flex-col gap-3 p-5">
-        {/* APRÈS LA FIN D'UN ABONNEMENT (Greg, 7 décembre 2026 ; avant : « Gratuit » et le choix des formules, sans un mot
-            sur l'abonnement fini) : « Ton abonnement est terminé. » et « Me réabonner », qui ouvre le panneau Pro (au mois ou à
-            l'année) ; le prix est celui de l'offre en cours (le prix de lancement tant qu'elle dure). */}
-        {a.acces === "gratuit" && a.statut === "resilie" ? (
-          <>
-            <p className="text-[20px] font-extrabold">Ton abonnement est terminé.</p>
-            {!reabonner ? (
-              <Button onClick={() => setReabonner(true)} className="self-start">
-                Me réabonner
-              </Button>
-            ) : (
-              <ChoixFormule abonnement={a} />
-            )}
-          </>
-        ) : a.acces === "gratuit" ? (
-          <>
-            <p className="text-[20px] font-extrabold">Gratuit</p>
-            <p className="text-[16px]">{TARIFS.enUneLigne}</p>
-            <ChoixFormule abonnement={a} />
-          </>
-        ) : null}
         {a.acces === "grace" ? (
           <>
             {/* Recette n° 2 du 14 novembre 2026 (G4) : une fois résilié, l'écran ne dit plus « Paiement refusé » en rouge. */}
@@ -233,10 +224,6 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
                     )}
                   </div>
                 ) : null}
-                {/* G3 : changer de formule ou de rythme (mois, année) se fait à la fin de la période payée ; on le dit. */}
-                <p className="text-[15px] text-muted">
-                  {a.formule === "promax" ? "Pour revenir à Pro" : "Pour changer de formule"} ou changer de rythme (au mois, à l&apos;année) : résilie, garde ton accès jusqu&apos;au {date(a.periodeFin)}, puis choisis ta nouvelle formule ici.
-                </p>
                 {a.paiement === "stripe" ? (
                   <Button variant="secondary" onClick={() => void run("portail", async () => window.location.assign((await api<{ url: string }>("/v1/abonnement/portail", { method: "POST" })).url))} className="self-start">
                     Changer de carte
