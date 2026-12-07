@@ -9,8 +9,8 @@ import { confirmerEmail } from "./confirmer-email";
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 
@@ -32,7 +32,7 @@ test("un artisan signale un problème depuis « Mon menu » : la page et la capt
   test.setTimeout(120_000);
   await inscrire(page);
   await page.goto("/chantiers?vue=suivi");
-  await expect(page.getByRole("dialog", { name: "Guide" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
   const envoye = page.waitForRequest((r) => r.url().endsWith("/v1/signalements") && r.method() === "POST");
   await page.getByRole("button", { name: "Mon menu" }).click();
   await page.getByRole("menu", { name: "Mon menu" }).getByRole("menuitem", { name: "Signaler un problème" }).click();

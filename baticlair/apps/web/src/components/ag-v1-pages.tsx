@@ -3,7 +3,6 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { BesoinV1Detail } from "@/components/ag-v1-besoins";
-import { ParcoursDirectV1 } from "@/components/ag-v1-direct";
 import { ChoixDuQuantitatif, DepuisQuantitatifV1 } from "@/components/ag-v1-quantitatif";
 import { BackButton, EmptyState, Skeleton } from "@/components/ui";
 import { useAgV1, type EtatV1 } from "@/lib/ag-v1";
@@ -20,7 +19,7 @@ export function PageNouveauV1() {
   return (
     <>
       <BackButton fallback="/achats-groupes" compact />
-      <AvecV1>{(etat) => <NouveauV1 etat={etat} />}</AvecV1>
+      <AvecV1>{() => <NouveauV1 />}</AvecV1>
     </>
   );
 }
@@ -31,14 +30,22 @@ export function PageNouveauV1() {
  * achats groupés ; maintenant, l'outil commun (« Je saisis ma liste » ou « Mobiiz m'aide »), puis l'écran où l'on coche les
  * lignes à grouper. Un produit déjà choisi (la carte d'un achat ouvert) ouvre toujours son parcours : rejoindre cet achat.
  */
-function NouveauV1({ etat }: { etat: EtatV1 }) {
+// RÈGLE CHANGÉE (Greg, 7 décembre 2026 : « moins d'étapes ») : avant, un produit choisi ouvrait le parcours en cinq écrans ;
+// maintenant, l'onglet « Groupés » ouvre l'écran unique « Combien ? » sur cet article (ou dit qu'il n'est pas au catalogue).
+function NouveauV1() {
   const params = useSearchParams();
   const router = useRouter();
   const type = params.get("type");
   useEffect(() => {
     if (!type) router.replace("/achats-groupes/publier");
-  }, [type, router]);
-  return type ? <ParcoursDirectV1 etat={etat} /> : null;
+    else {
+      const q = new URLSearchParams(params.toString());
+      q.delete("achat");
+      q.set("ajouter", "1");
+      router.replace(`/achats-groupes?${q.toString()}`);
+    }
+  }, [type, router, params]);
+  return null;
 }
 
 export function PageChoixQuantitatifV1() {

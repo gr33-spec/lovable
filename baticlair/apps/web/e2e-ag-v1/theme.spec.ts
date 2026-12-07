@@ -12,8 +12,8 @@ const IVOIRE = "rgb(251, 248, 243)";
 const NUIT = "rgb(11, 11, 12)";
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 

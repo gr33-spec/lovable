@@ -30,6 +30,7 @@ function Paiement() {
   const annuel = choix?.periodicite === "annuel" ? (offre?.annuel ?? null) : null;
   const [pending, setPending] = useState<"payer" | "echec" | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  // Les boutons attendent la session : sans elle, on ne saurait pas où revenir (« Mon site » ou l'abonnement).
   async function envoyer(issue: "payer" | "echec") {
     setPending(issue);
     setError(null);
@@ -58,10 +59,10 @@ function Paiement() {
         {/* Offre de lancement (Greg, 28 novembre 2026) : la garantie se dit aussi au paiement. */}
         {choix?.garantie ? <p className="text-[16px] font-semibold">{choix.garantie}</p> : null}
         {error ? <ErrorNotice error={error} /> : null}
-        <Button onClick={() => void envoyer("payer")} pending={pending === "payer"} disabled={!!pending} className="w-full">
+        <Button onClick={() => void envoyer("payer")} pending={pending === "payer"} disabled={!!pending || !choix} className="w-full">
           Payer
         </Button>
-        <Button variant="secondary" onClick={() => void envoyer("echec")} pending={pending === "echec"} disabled={!!pending} className="w-full">
+        <Button variant="secondary" onClick={() => void envoyer("echec")} pending={pending === "echec"} disabled={!!pending || !choix} className="w-full">
           Échec du paiement
         </Button>
       </Card>

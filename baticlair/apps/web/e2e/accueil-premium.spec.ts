@@ -14,8 +14,8 @@ const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const CAPTURES = process.env.ACCUEIL_CAPTURES ?? "test-results/accueil-premium";
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 
@@ -46,7 +46,7 @@ async function inscrire(page: Page) {
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour Greg/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour Greg/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   await confirmerEmail(page, email);
 }
 

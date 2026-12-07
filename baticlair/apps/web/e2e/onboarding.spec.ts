@@ -34,6 +34,10 @@ async function choisirDepartement(page: Page, region: string, departement: strin
 
 /** Tout le parcours jusqu'à l'écran « Vérifie ton e-mail » ; rend l'e-mail et le corps envoyé pour l'entreprise. */
 async function onboarding(page: Page, { metier = "Couvreur", region = "53", departement = "22" } = {}) {
+  // Le petit tour de la première connexion (Greg, 7 décembre 2026) : passé d'office, sauf dans le test qui le regarde.
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+  });
   const email = `essai-${unique()}@example.fr`;
   await page.goto("/");
   await page.getByRole("link", { name: "Commencer gratuitement" }).first().click();
@@ -94,9 +98,16 @@ test("couvreur : carte, métier, e-mail et portable, l'e-mail vérifié ouvre le
   const { email, corps } = await onboarding(page);
   expect(corps).toMatchObject({ trades: ["roofing"], departement: "22", telephone: "06 12 34 56 78", parcours: "essai" });
   // L'e-mail se vérifie comme avant ; l'écran suit tout seul et ouvre le nouveau quantitatif.
+  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }));
   await confirmerEmail(page, email);
   await expect(page).toHaveURL(/\/chantiers\/nouveau/, { timeout: 15_000 });
-  await expect(page.getByRole("dialog", { name: "Guide" })).toHaveCount(0);
+  // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : le petit tour s'ouvre à la première connexion ; « On fait un essai ? » le ferme
+  // et laisse sur le nouveau quantitatif (avant : jamais ouvert après l'inscription).
+  const tour = page.getByRole("dialog", { name: "Petit tour" });
+  await expect(tour).toBeVisible();
+  await tour.getByRole("link", { name: "On fait un essai ?" }).click();
+  await expect(tour).toHaveCount(0);
+  await expect(page).toHaveURL(/\/chantiers\/nouveau/);
   await expect(page.getByLabel("SIRET de ton entreprise")).toHaveCount(0);
   // Les analyses offertes sont celles d'avant (3, jamais affichées en compteur ailleurs que dans la fenêtre d'analyse).
   const jauge = await appel(page, "GET", "/v1/ai-usage/jauge");

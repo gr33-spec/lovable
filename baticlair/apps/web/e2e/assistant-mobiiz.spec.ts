@@ -31,8 +31,8 @@ type Ecran = { purchase: { toBuy: { key: string; label: string; quantity: string
 
 async function compteEtListe(page: Page) {
   await continuerQuandLesSuggestionsSOuvrent(page);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   await page.goto("/inscription");
   await page.getByLabel("Prénom et nom").fill("Alex Martin");
@@ -43,7 +43,7 @@ async function compteEtListe(page: Page) {
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour Alex/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour Alex/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
     lignes: [
       { libelle: "Ardoise naturelle 32×22", quantite: "1200", unite: "pièces" },
@@ -394,8 +394,8 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
 test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc rouge « À valider avant l'envoi (1) », puis à l'envoi « 1 point n'est pas encore réglé », « Le régler maintenant » ou « Envoyer sans »", async ({ page }) => {
   test.setTimeout(120_000);
   await continuerQuandLesSuggestionsSOuvrent(page);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   await page.goto("/inscription");
   await page.getByLabel("Prénom et nom").fill("Alex Martin");
@@ -406,7 +406,7 @@ test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc roug
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour Alex/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour Alex/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
     lignes: [
       { libelle: "Crochet ardoise inox 90 mm", quantite: "1250", unite: "pièces" },

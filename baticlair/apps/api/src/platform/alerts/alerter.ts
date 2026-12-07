@@ -8,7 +8,7 @@ import { NOM_APP } from "@baticlair/domain";
  * Au plus une alerte par sorte toutes les 10 minutes (une panne ne noie pas la messagerie) ;
  * jamais de donnée de client dans le message (pas de devis, pas de nom de chantier).
  */
-export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | "commande_commune" | "reprise_echouee" | "stockage" | "paiement_refuse" | "negoce_a_verifier" | "conso_ia" | "email_entrant" | "sauvegarde_echec" | "sauvegarde_info" | "parrainage";
+export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | "commande_commune" | "reprise_echouee" | "stockage" | "paiement_refuse" | "negoce_a_verifier" | "conso_ia" | "email_entrant" | "sauvegarde_echec" | "sauvegarde_info" | "parrainage" | "article_propose";
 
 export interface Alerter {
   readonly enabled: boolean;
@@ -38,6 +38,8 @@ const TITLES: Record<AlertKind, string> = {
   sauvegarde_info: "Sauvegarde de la base",
   /** Greg, 29 novembre 2026 : un paiement ou un remboursement d'un filleul n'a pas pu être noté au registre du parrainage. */
   parrainage: "Registre du parrainage",
+  /** Greg, 7 décembre 2026 : un artisan propose un article pour le catalogue des achats groupés. */
+  article_propose: "Article proposé pour les achats groupés",
 };
 
 export const ALERT_QUIET_MS = 10 * 60 * 1000;

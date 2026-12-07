@@ -252,6 +252,7 @@ model Company {
   realisationsPage          RealisationPage[]
   anciennesAdressesPage     AncienneAdressePage[]
   signalementsPage          SignalementPage[]
+  propositionsArticle       AgPropositionArticle[]
   contactsPage              ContactPage[]
   messagesSite              MessageSite[]
   notificationsMessages     NotificationMessage[]
@@ -3752,4 +3753,19 @@ model AcceptationConditionsNegoce {
 
   @@index([emailHash])
   @@map("acceptation_conditions_negoce")
+}
+
+/// « Proposer un article » (Greg, 7 décembre 2026) : un artisan propose un article pour le catalogue des achats groupés.
+/// Lu dans Admin › Articles les plus fréquents ; supprimé 12 mois après, ou avec l'entreprise (registre RGPD ligne 31).
+model AgPropositionArticle {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  texte       String
+  departement String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([companyId])
+  @@map("ag_proposition_article")
 }

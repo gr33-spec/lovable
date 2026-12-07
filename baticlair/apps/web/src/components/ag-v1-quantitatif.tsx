@@ -4,13 +4,12 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { cleEnvoiApresGroupe } from "@/components/proposition-groupe";
-import { CARTE, LigneZone, Note, VerificationEntreprise } from "@/components/ag-v1-commun";
+import { CARTE, VerificationEntreprise } from "@/components/ag-v1-commun";
 import { AgLieuPrive } from "@/components/ag-lieu-prive";
-import { ChoixCaracteristiques } from "@/components/ag-v1-direct";
+import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
-import { CASE_PLUSIEURS_LIGNES, CASE_UNE_LIGNE_SESSION, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, PHRASE_ADRESSE_PRIVEE, zoneLisible, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
+import { CASE_BESOIN_REEL, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 /** La valeur d'une caractéristique recommandée laissée « à préciser » (même valeur que le serveur). */
@@ -108,9 +107,9 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
   const [erreur, setErreur] = useState<string | null>(null);
   const [cleIdempotence] = useState(newActionKey);
 
-  // « Oui, les ajouter » au clic sur « Demander les prix » (Greg, 5 décembre 2026) : les lignes proposées arrivent
-  // cochées, directement à « Vérifie et valide » ; le groupé confirmé, retour au chantier pour la demande du reste.
-  const [puisNegoces, setPuisNegoces] = useState(false);
+  // La carte du chantier « Ton chantier n'est pas pressé ? » (Greg, 7 décembre 2026) : les lignes proposées arrivent
+  // cochées, directement à « Vérifie et valide » ; le groupé confirmé, retour au chantier (la demande aux négoces reste libre).
+  const [puisChantier, setPuisChantier] = useState(false);
   const preCoche = useRef(false);
   useEffect(() => {
     if (!data || preCoche.current) return;
@@ -120,7 +119,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
     const ok = data.lignes.filter((l) => cles.includes(l.key) && l.selectionnable && l.produit && l.quantite);
     if (!ok.length) return;
     const appliquer = () => {
-      setPuisNegoces(q.get("puis") === "negoces");
+      setPuisChantier(q.get("puis") === "chantier");
       setCoches(new Set(ok.map((l) => l.key)));
       setChoisies(ok.map((l) => ({ ligne: l, attributs: l.produit!.attributs, quantite: String(l.quantite!.valeur), unite: l.quantite!.unite })));
       setEtape("confirmer");
@@ -258,12 +257,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
       });
       // UX simplifiée (Greg, 8 novembre 2026) : retour à l'onglet « Achats groupés », les besoins en tête.
       // Greg, 18 novembre 2026 : ce que j'ai lancé se retrouve dans Demandes › Groupées (avant : l'onglet des achats groupés).
-      if (puisNegoces) {
-        try {
-          window.sessionStorage.setItem(cleEnvoiApresGroupe(projectId), "1");
-        } catch {
-          // Sans stockage, l'artisan touche « Demander les prix » à son retour : rien ne part sans lui.
-        }
+      if (puisChantier) {
         router.push(`/chantiers/${encodeURIComponent(projectId)}`);
         return;
       }
@@ -478,21 +472,16 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
     <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-[44rem]">
       <p className="text-[15px] font-semibold text-muted">{data.nom}</p>
       <PageTitle>Vérifie et valide</PageTitle>
-      <p className="text-[16px] text-muted">Mobiiz met chaque article dans un achat groupé compatible, ou en ouvre un.</p>
-      <div className={`${CARTE} flex flex-col gap-4 p-4`}>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-[14px] font-semibold">Réception (obligatoire)</legend>
+      {/* Greg, 7 décembre 2026 (« trop de texte ») : la réception en deux boutons, le lieu, et c'est tout. */}
+      <div className={`${CARTE} flex flex-col gap-3 p-4`}>
+        <div role="radiogroup" aria-label="Réception" className="grid grid-cols-2 gap-1 rounded-2xl bg-ground p-1">
           {(["livraison", "retrait"] as const).map((r) => (
-            <label key={r} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 ${reception === r ? "border-ink" : "border-line"}`}>
-              <input type="radio" name="reception" checked={reception === r} onChange={() => changerReception(r)} className="size-5 accent-accent" />
-              <span className="text-[16px]">{r === "livraison" ? "Livraison sur chantier" : "Retrait au dépôt"}</span>
-            </label>
+            <button key={r} type="button" role="radio" aria-checked={reception === r} onClick={() => changerReception(r)} className={`min-h-11 rounded-xl px-2 text-[14px] font-bold ${reception === r ? "bg-ink text-surface" : "text-muted"}`}>
+              {r === "livraison" ? "Livré sur chantier" : "Retrait au dépôt"}
+            </button>
           ))}
-        </fieldset>
+        </div>
         <AgLieuPrive id="agq-lieu" valeur={lieu} onChange={setLieu} retrait={reception === "retrait"} />
-        <LigneZone zone={etat.zone} />
-        <Note>{PHRASE_ADRESSE_PRIVEE}</Note>
-        <Note>Pas de date à choisir : Mobiiz regroupe les besoins de ton département par session, et la clôture est la même pour tous.</Note>
       </div>
       <ul aria-label="Besoins à confirmer" className="flex flex-col gap-3">
         {choisies.map((c, i) => {
@@ -507,18 +496,13 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                   Quantité
                 </label>
                 <input id={`agq-q-${i}`} inputMode="decimal" value={c.quantite} onChange={(e) => maj({ quantite: e.target.value })} className={`${INPUT} w-28`} />
-                <span className="text-[15px]">
-                  {produit.unite.pluriel} · lot {libelleLot(c.ligne.lot)}
-                </span>
+                <span className="text-[15px]">{produit.unite.pluriel}</span>
               </div>
-              <p className="text-[15px] text-muted">
-                {etat.zone ? `Zone ${zoneLisible(etat.zone)}` : "Zone à renseigner"}
-              </p>
               {k && k !== "erreur" ? (
                 k.compatible ? (
-                  <p className="text-[15px] font-bold">Rejoint un achat groupé ouvert</p>
+                  <p className="text-[14px] text-muted">Groupé du {dateCourte(k.compatible.ouvertJusquau)}</p>
                 ) : k.ouverture.possible ? (
-                  <p className="text-[15px] font-bold">Entre dans la session de ton département</p>
+                  <p className="text-[14px] text-muted">Groupé du {dateCourte(k.ouverture.ouvertJusquau)}</p>
                 ) : (
                   <p className="text-[15px] font-semibold text-danger">{k.ouverture.message}</p>
                 )
@@ -528,9 +512,6 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                 <p role="status" className="text-[15px] text-muted">
                   Vérification…
                 </p>
-              ) : null}
-              {k && k !== "erreur" && (k.compatible || k.ouverture.possible) ? (
-                <p className="text-[14px] text-muted">Clôture de la session le {dateCourte(k.compatible ? k.compatible.ouvertJusquau : (k.ouverture as { ouvertJusquau: string }).ouvertJusquau)}</p>
               ) : null}
               {k && k !== "erreur" && !k.compatible ? (
                 <button type="button" onClick={() => setChoisies((cs) => cs.filter((_, j) => j !== i))} className="min-h-11 self-start text-[15px] font-semibold underline underline-offset-4">
@@ -544,7 +525,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
       {!etat.verification.complete ? <VerificationEntreprise etat={etat} onChange={setEtat} /> : null}
       <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
         <input type="checkbox" checked={coche} onChange={(e) => setCoche(e.target.checked)} className="mt-1 size-5 shrink-0 accent-accent" />
-        <span className="text-[15px] leading-relaxed">{plusieurs ? CASE_PLUSIEURS_LIGNES : CASE_UNE_LIGNE_SESSION}</span>
+        <span className="text-[15px] leading-relaxed">{CASE_BESOIN_REEL}</span>
       </label>
       {erreur ? (
         <p role="alert" className="text-[15px] font-semibold text-danger">

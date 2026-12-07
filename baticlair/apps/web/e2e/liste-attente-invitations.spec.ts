@@ -59,8 +59,8 @@ async function admin(browser: Browser) {
   const mails = await emailsDe(page, email);
   const code = /(\d{6})/.exec([...mails].reverse().find((m) => /code d'accès au pilotage/.test(m.subject))!.text)![1]!;
   expect((await page.request.post("/v1/admin/pilotage/code/verifier", { data: { code } })).status()).toBe(200);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   // Un compte créé ici par l'API n'a pas accepté les conditions : il les accepte comme à l'écran, pour que les autres
   // parcours qui reprennent ce compte (l'espace admin de `parcours-artisan`) trouvent l'accueil.
@@ -96,6 +96,11 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   test.skip(!dep, "Tous les départements candidats sont déjà ouverts aux plaquistes dans cette base : relancer avec une base vide.");
   if (!dep) return;
   const parrain = await couvreurQuiInvite(browser);
+
+  // Le petit tour de la première connexion (Greg, 7 décembre 2026) : passé d'office, ce test ne le regarde pas.
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+  });
 
   // 1. Le plaquiste ouvre le lien partagé : Mobiiz se présente, rien sur celui qui invite.
   await page.goto(`/invitation/${parrain.code}`);

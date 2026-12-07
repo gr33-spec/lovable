@@ -28,6 +28,8 @@ export const DUREES = {
   offresSessionMois: 12,
   /** La liste d'attente (Greg, 6 décembre 2026, ligne 24 du registre) : 12 mois après l'e-mail d'ouverture ou après la désinscription. */
   listeAttenteMois: 12,
+  /** « Proposer un article » des achats groupés (Greg, 7 décembre 2026, ligne 31 du registre) : 12 mois. */
+  propositionsArticleMois: 12,
 } as const;
 
 const PAQUET = 200;
@@ -65,6 +67,7 @@ export interface BilanPurge {
   documentsAnciens: number;
   journaux: number;
   signalements: number;
+  propositionsArticle: number;
   archives: number;
   preuves: number;
   reprises: number;
@@ -108,6 +111,8 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
   const j6 = await prisma.emailEntrant.deleteMany({ where: { recuLe: { lt: limiteJournaux } } });
   // Les signalements de bugs (message, e-mail, capture d'écran) : 12 mois, puis suppression (Greg, 15 novembre 2026).
   const signalements = await prisma.signalement.deleteMany({ where: { createdAt: { lt: ilYa(maintenant, { mois: DUREES.signalementsMois }) } } });
+  // « Proposer un article » (Greg, 7 décembre 2026) : 12 mois, puis suppression.
+  const propositionsArticle = await prisma.agPropositionArticle.deleteMany({ where: { createdAt: { lt: ilYa(maintenant, { mois: DUREES.propositionsArticleMois }) } } });
   const j4 = await prisma.parametreGroupe.deleteMany({ where: { misAJourLe: { lt: limiteJournaux }, OR: ["ajouts:", "reponses:", "rappels-cloture:", "alerte:", "report:"].map((p) => ({ cle: { startsWith: p } })) } });
 
   // Les factures d'abonnement (obligation comptable) : 10 ans après leur émission.
@@ -172,6 +177,7 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
     evenementsWebhook: evenements.count,
     journaux: j1.count + j2.count + j3.count + j4.count + j5.count + j6.count,
     signalements: signalements.count,
+    propositionsArticle: propositionsArticle.count,
     archives: archives.count + factures.count,
     preuves: preuves.count,
   };

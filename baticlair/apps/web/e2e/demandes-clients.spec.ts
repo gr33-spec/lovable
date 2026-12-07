@@ -15,8 +15,8 @@ const SECRET = "Bearer e2e-secret-de-la-tache";
 const CAPTURES = process.env.CAPTURES_CLIENTS;
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 
@@ -115,8 +115,8 @@ test("le particulier écrit depuis le site (photo, « Appeler » à côté), l'a
   if (CAPTURES && info.project.name === "telephone") {
     const iphone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: "http://localhost:3000", storageState: await page.context().storageState() });
     const p = await iphone.newPage();
-    await p.addLocatorHandler(p.getByRole("dialog", { name: "Guide" }), async () => {
-      await p.getByRole("button", { name: "Passer le guide" }).click();
+    await p.addLocatorHandler(p.getByRole("dialog", { name: "Petit tour" }), async () => {
+      await p.getByRole("button", { name: "Passer", exact: true }).click();
     });
     await p.goto("/messages");
     await expect(p.getByRole("link", { name: /^Client, Claire Martin/ })).toBeVisible();

@@ -21,12 +21,12 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * LE GUIDE DU PREMIER LANCEMENT (Greg, 24 octobre 2026) s'ouvre par-dessus l'app une fois par compte : chaque parcours le
- * passe dès qu'il paraît (« Passer le guide »), sauf le test du guide, qui retire ce réflexe.
+ * passe dès qu'il paraît (« Passer »), sauf le test du guide, qui retire ce réflexe.
  */
 async function passeGuide(page: Page): Promise<Page> {
   await continuerQuandLesSuggestionsSOuvrent(page);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   return page;
 }

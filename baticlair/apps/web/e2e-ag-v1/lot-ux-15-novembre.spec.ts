@@ -32,7 +32,7 @@ async function inscrire(page: Page) {
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour Lise/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour Lise/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   expect((await apiJson(page, "POST", "/v1/me/guide/vu")).status).toBeLessThan(300);
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: "3 rue des Ajoncs, 35000 Rennes", siret: "73282932000074", phone: null, email: null })).status).toBe(200);
   await ouvrirCatalogueDeTest(page, "35000");
@@ -123,17 +123,17 @@ test("un besoin groupé publié : pas de date à choisir (session), puis l'accue
   await article.getByRole("checkbox").check();
   await expect(article.getByText(/Épaisseur à préciser : facultatif/)).toBeVisible();
   await page.getByRole("button", { name: "Continuer avec 1 article" }).click();
-  await page.getByText("Livraison sur chantier").click();
+  await page.getByRole("radio", { name: "Livré sur chantier" }).click();
   await page.getByLabel(/Lieu de livraison/).fill("Rennes");
   // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
   await page.getByLabel(/Lieu de livraison/).blur();
   // Sessions (Greg, 29 novembre 2026 ; RÈGLE CHANGÉE : avant, une date de besoin, « Date proche », « Fin des participations ») :
   // plus de date à choisir ; la clôture est celle de la session.
   await expect(page.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);
-  await expect(page.getByText(/^Pas de date à choisir/)).toBeVisible();
-  await expect(page.getByText(/^(Entre dans la session de ton département|Rejoint un achat groupé ouvert)$/)).toBeVisible();
-  await expect(page.getByText(/Clôture de la session le/)).toBeVisible();
-  await page.getByRole("checkbox", { name: /Je confirme que cette quantité correspond à un besoin réel/ }).check();
+  // Greg, 7 décembre 2026 (« trop de texte ») : plus de phrase « Pas de date à choisir » ; chaque article dit son groupé.
+  await expect(page.getByText(/^Pas de date à choisir/)).toHaveCount(0);
+  await expect(page.getByText(/^Groupé du \d{1,2} \S+$/)).toBeVisible();
+  await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   const publier = page.getByRole("button", { name: "Publier mon besoin", exact: true });
   await expect(publier).toBeEnabled();
   const clic = Date.now();
