@@ -211,7 +211,7 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
           ) : (
             <>
               <h3 className="text-[13px] font-semibold tracking-[0.06em] text-muted uppercase">Ma liste · 0</h3>
-              <p className="rounded-xl border border-dashed border-line p-4 text-[15px] text-muted">Ta liste est vide. Choisis un matériau dans le catalogue, ou touche « Mobiiz m&apos;aide » pour partir d&apos;une photo, d&apos;un document ou de ce que tu dis.</p>
+              <p className="rounded-xl border border-dashed border-line p-4 text-[15px] text-muted">Ta liste est vide. Choisis un matériau dans le catalogue, ou touche « Mobiiz m&apos;aide » pour partir d&apos;une photo de ton devis ou de tes notes, d&apos;un document ou de ce que tu dis.</p>
             </>
           )}
         </div>

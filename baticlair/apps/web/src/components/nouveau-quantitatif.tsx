@@ -27,9 +27,7 @@ import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EcouteEnCours, EnTeteChat, Et
  * photos (plusieurs d'un coup), devis ou PDF, catalogue. Un document est lu par l'IA, son coût dit avant, comme avant ;
  * jamais une quantité ni une caractéristique inventée : ce qui manque reste à préciser sur la ligne.
  */
-/** Une ligne de la carte : vue sur une photo de chantier (jamais dite), elle le dit. */
 type LigneCarte = LigneDecrite & {
-  vuSurPhoto?: boolean;
   /** la ligne de la liste en cours qui lui ressemble (doublon possible) ; elle est alors décochée d'office. */
   doublon?: string;
   decochee?: boolean;
@@ -73,9 +71,6 @@ const avecUnite = (l: LigneDecrite): LigneDecrite => (l.quantite && !l.unite && 
 interface VuePhoto {
   ia: boolean;
   nature: "texte" | "chantier" | "liste" | "devis" | "autre" | null;
-  vu: string | null;
-  lignes: LigneDecrite[];
-  questions: { texte: string; choix: string[] }[];
   message: string;
 }
 
@@ -181,7 +176,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
    * phrase ici, comme avant.
    */
   const texteDejaDit = useRef(new Set<string>());
-  const conversation = useRef<{ echanges: { de: "artisan" | "assistant" | "photo"; texte: string }[]; carte: number | null }>({ echanges: [], carte: null });
+  const conversation = useRef<{ echanges: { de: "artisan" | "assistant"; texte: string }[]; carte: number | null }>({ echanges: [], carte: null });
 
   /**
    * LE QUANTITATIF À LA VOIX (Greg, 28 novembre 2026) : une description qui nomme un ouvrage (« 50 m² d'ardoise 32x22, une
@@ -261,12 +256,12 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       if (ancienne !== null) setElements((xs) => xs.filter((x) => x.id !== ancienne));
       lignes = ia.lignes.map(avecUnite);
       conversation.current = { echanges: [...echanges, ...ia.questions.map((q) => ({ de: "assistant" as const, texte: q.choix.length ? `${q.texte} (${q.choix.join(", ")})` : q.texte }))], carte: null };
-      if (lignes.length === 0 && ia.questions.length === 0) return direAuFil(ia.message || "Je n'ai pas trouvé de matériau. Dis-le avec sa quantité, par exemple « 10 sacs de colle », ou touche + pour une photo ou un document.");
+      if (lignes.length === 0 && ia.questions.length === 0) return direAuFil(ia.message || "Je n'ai pas trouvé de matériau. Dis-le avec sa quantité, par exemple « 10 sacs de colle », ou touche + pour une photo de ton devis ou de tes notes.");
     } else {
       conversation.current = { echanges: [], carte: null };
       const r = lireDescription(texte);
       lignes = [...r.lignes, ...r.aConfirmer].map(avecUnite);
-      if (lignes.length === 0) return dire("Je n'ai pas trouvé de matériau. Dis-le avec sa quantité, par exemple « 10 sacs de colle », ou touche + pour une photo ou un document.");
+      if (lignes.length === 0) return dire("Je n'ai pas trouvé de matériau. Dis-le avec sa quantité, par exemple « 10 sacs de colle », ou touche + pour une photo de ton devis ou de tes notes.");
     }
     if (ia?.ia && ia.message) direAuFil(ia.message);
     if (lignes.length === 0) {
@@ -342,46 +337,23 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     if (pdfs.length > 1 || (pdfs.length === 1 && images.length > 0)) return dire("Un PDF à la fois, ou plusieurs photos ensemble.");
     if (fs.some((f) => f.size > MAX_DOCUMENT_BYTES)) return dire("C'est trop volumineux pour être envoyé. Envoie une photo plus légère ou un PDF de moins de pages.");
     const nature = fs.length === 1 ? natureDuDocument({ type: fs[0]!.type, nom: fs[0]!.name }, pdfs.length ? await texteDuPdf(fs[0]!) : null) : "liste";
-    // LA PHOTO (Greg, 12 novembre 2026 : « un artisan doit pouvoir donner une photo pour aider l'IA à comprendre le contexte du
-    // chantier […] aussi prendre en photo une liste de matériaux. L'IA devra s'adapter ») : jusqu'à trois photos partent
-    // d'abord à l'assistant, qui dit ce qu'elles montrent. Un chantier : ses matériaux sont proposés ici, à confirmer, avec
-    // les questions. Une liste ou un devis : la lecture de document, comme avant. Éteint ou en panne : comme avant.
+    // LA PHOTO : jusqu'à trois photos partent d'abord à l'assistant, qui dit ce qu'elles montrent. Une liste ou un devis :
+    // la lecture de document. RÈGLE CHANGÉE (Greg, 7 décembre 2026, « éviter le malentendu ») : avant, une photo de chantier
+    // donnait ses matériaux « vus sur ta photo », à confirmer → une photo de toit, de chantier ou de bâtiment ne crée RIEN :
+    // la phrase du serveur (`PHRASE_PHOTO_CHANTIER`), puis la saisie à la voix (ou au clavier) s'ouvre.
     if (!liste && pdfs.length === 0 && images.length > 0 && images.length <= 3) {
       setOccupe(true);
       const vue = await voirLesPhotos(images, conversation.current.echanges).catch(() => null);
       setOccupe(false);
-      if (vue?.ia && vue.nature === "chantier") return montrerLeChantier(images, vue);
-      if (vue?.ia && vue.nature === "autre") {
+      if (vue?.ia && (vue.nature === "chantier" || vue.nature === "autre")) {
         ajouterElement({ de: "moi", texte: images.length > 1 ? `${images.length} photos` : "Photo", apercu: URL.createObjectURL(images[0]!) });
-        return dire(vue.message || "Je ne vois ni chantier ni liste de matériaux sur cette photo. Reprends-la, ou dis-moi ce qu'il te faut.");
+        dire(vue.message || "Je ne vois ni devis ni notes sur cette photo. Reprends-la, ou dis-moi ce qu'il te faut.");
+        if (vue.nature === "chantier") setALaVoix(true);
+        return;
       }
       if (vue?.ia && (vue.nature === "liste" || vue.nature === "devis")) return setAConfirmer({ fichiers: fs, nature: vue.nature });
     }
     setAConfirmer({ fichiers: fs, nature });
-  }
-
-  /** Une photo de chantier : ce que l'assistant y voit, ses matériaux à confirmer (sans quantité), puis ses questions. */
-  function montrerLeChantier(images: File[], vue: VuePhoto) {
-    ajouterElement({ de: "moi", texte: images.length > 1 ? `${images.length} photos du chantier` : "Photo du chantier", apercu: URL.createObjectURL(images[0]!) });
-    const ancienne = conversation.current.carte;
-    if (ancienne !== null) setElements((xs) => xs.filter((x) => x.id !== ancienne));
-    const lignes = vue.lignes.map(avecUnite);
-    conversation.current = {
-      echanges: [
-        ...conversation.current.echanges,
-        { de: "artisan" as const, texte: "Voici une photo." },
-        ...(vue.vu ? [{ de: "photo" as const, texte: vue.vu }] : []),
-        ...vue.questions.map((q) => ({ de: "assistant" as const, texte: q.choix.length ? `${q.texte} (${q.choix.join(", ")})` : q.texte })),
-      ],
-      carte: null,
-    };
-    if (vue.message) dire(vue.message);
-    const r = rangerLesQuestions(lignes, vue.questions, existantes);
-    if (lignes.length) {
-      dire("Une photo ne donne pas les mesures : donne-les sur chaque ligne, ou dis-les-moi. Ce qui manque reste « À préciser ».");
-      conversation.current.carte = ajouterElement({ de: "compris", texte: "", lignes: r.lignes, etat: "ouvert", propose: true, titre: "Vu sur ta photo" });
-    }
-    for (const q of r.generales) ajouterElement({ de: "mobiiz", texte: q.texte, choix: q.choix });
   }
 
   async function analyser(fs: File[], nature: "devis" | "liste") {
@@ -782,7 +754,6 @@ function CarteCompris({ lignes, comprises, onCompris, etat, occupe, onAjouter, o
                   const p = c ? (c.choixProduit !== null ? c.produits[c.choixProduit] : c.produits.length === 1 ? c.produits[0] : null) : null;
                   return p?.contexte ? <span className="text-[13px] font-semibold text-[#111111]/65">{p.contexte}</span> : null;
                 })()}
-                {l0.vuSurPhoto ? <span className="self-start rounded-full bg-[#FFE9D6] px-2.5 py-0.5 text-[13px] font-bold text-[#8A3D06]">Vu sur ta photo · à confirmer</span> : null}
                 {l0.doublon ? <span className="self-start rounded-xl bg-[#FFE9D6] px-2.5 py-1 text-[13px] font-bold text-[#8A3D06]">Peut-être déjà dans ta liste : « {l0.doublon} ». Coche pour l&apos;ajouter quand même.</span> : null}
                 {precisions.length ? (
                   <span className="flex items-center gap-2 text-[14px] text-[#111111]/75">
@@ -945,7 +916,7 @@ function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids
         ) : (
           <>
             <label htmlFor={ids.photo} className={option} onClick={() => setTimeout(onFermer, 0)}>
-              <Camera size={22} aria-hidden="true" /> <span className="flex-1">Prendre une photo</span> <ChevronRight size={20} aria-hidden="true" />
+              <Camera size={22} aria-hidden="true" /> <span className="flex-1">Photo de ton devis ou de tes notes</span> <ChevronRight size={20} aria-hidden="true" />
             </label>
             <label htmlFor={ids.document} className={option} onClick={() => setTimeout(onFermer, 0)}>
               <FileText size={22} aria-hidden="true" /> <span className="flex-1">Choisir un document</span> <ChevronRight size={20} aria-hidden="true" />

@@ -294,7 +294,7 @@ export function BarreSaisie({
         }}
       >
         {onPlus ? (
-          <button type="button" aria-label="Ajouter : photo ou document" onClick={onPlus} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
+          <button type="button" aria-label="Ajouter : photo de ton devis ou de tes notes, ou document" onClick={onPlus} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
             <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
           </button>
         ) : null}

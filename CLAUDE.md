@@ -839,3 +839,8 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Confirmés par Greg : crochets d'ardoise de 90 mm (pointe et agrafe) et volige 18 × 200, ajoutés au catalogue sans « à confirmer » ; CK04 (55 × 98) gardé.
 - Tests : domaine `velux-raccords`, `ardoise-angers`, `deux-fenetres-de-toit`, `lot-couverture-2`, `suggestions-velux`.
 
+## Décisions du 7 décembre 2026 : la photo, devis et notes seulement
+
+- RÈGLE CHANGÉE (Greg, « éviter le malentendu ») : avant, une photo de toit, de chantier ou de bâtiment donnait ses matériaux « vus sur ta photo », à confirmer, avec des questions → elle ne crée RIEN (aucune ligne, aucune question, aucun calcul) ; Mobiiz répond « Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste. » (`PHRASE_PHOTO_CHANTIER`), puis la saisie « À la voix » s'ouvre (« Écrire plutôt » pour le clavier). Une photo de devis ou de notes est lue comme avant.
+- Partout où la photo est proposée (accueil, « + », « Mobiiz m'aide », aides) : « Photo de ton devis ou de tes notes ».
+- Tests : domaine et API `assistant-ia` (« PHOTO DE CHANTIER », « PHOTO DE TOIT »), e2e `e2e-ag-v1/assistant-ia.spec.ts`. Ancien supprimé : `docs/anciens-chemins-2026-11-29.md`.

@@ -487,14 +487,19 @@ function ZoneQuantitatif({
       ? {
           id: "photo",
           icone: Camera,
-          texte: "Photo",
-          label: "Partir d'une photo",
+          texte: "Photo de ton devis ou de tes notes",
+          label: "Photo de ton devis ou de tes notes",
+          large: true,
         }
       : null,
     dictee
       ? { id: "voix", icone: Mic, texte: "À la voix", label: "Décrire mon chantier à la voix" }
       : null,
-  ].filter((a): a is NonNullable<typeof a> => a !== null);
+  ]
+    .filter((a): a is NonNullable<typeof a> => a !== null)
+    // Greg, 7 décembre 2026 : « Photo de ton devis ou de tes notes » en entier, sur sa propre ligne, sous les autres.
+    .sort((x, y) => Number("large" in x) - Number("large" in y));
+  const etroits = acces.filter((a) => !("large" in a)).length;
   return (
     <section
       aria-label="Nouveau quantitatif"
@@ -528,7 +533,7 @@ function ZoneQuantitatif({
           <span className="flex flex-col items-center leading-tight">
             <span className="text-[17px] font-extrabold">Nouveau quantitatif</span>
             <span id="nouveau-quantitatif-sous-titre" className="text-[13px] font-semibold opacity-80">
-              Devis, photo, voix ou à la main
+              Devis, photo de tes notes, voix ou à la main
             </span>
           </span>
           <ChevronRight size={20} aria-hidden="true" />
@@ -539,15 +544,15 @@ function ZoneQuantitatif({
             aria-label="Autres façons de commencer"
             className="grid gap-2"
             style={{
-              gridTemplateColumns: `repeat(${acces.length}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${Math.max(1, etroits)}, minmax(0, 1fr))`,
             }}
           >
-            {acces.map(({ id, icone: Icone, texte, label }) => (
+            {acces.map(({ id, icone: Icone, texte, label, ...a }) => (
               <Link
                 key={id}
                 href={`/chantiers/nouveau?mode=assistant&entree=${id}`}
                 aria-label={label}
-                className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/30 px-2 text-[14px] font-bold whitespace-nowrap text-ink"
+                className={`pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/30 px-2 text-[14px] font-bold text-ink ${"large" in a ? "col-span-full" : "whitespace-nowrap"}`}
               >
                 <Icone size={18} aria-hidden="true" />
                 {texte}

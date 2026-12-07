@@ -109,7 +109,7 @@ export function DropZone({
           {pending ? <Loader2 size={28} className="animate-spin" aria-hidden="true" /> : liste ? <ListChecks size={28} aria-hidden="true" /> : <FileUp size={28} aria-hidden="true" />}
         </span>
         <span className="text-[22px] leading-tight font-extrabold tracking-[-0.02em]">{pending && liste ? "Je lis ta liste…" : liste ? "Donne ta liste de matériaux" : "J'ai un devis"}</span>
-        {liste && !pending ? <span className="text-[15px] leading-snug text-muted">Une photo, un PDF ou une capture : je la remets au propre.</span> : null}
+        {liste && !pending ? <span className="text-[15px] leading-snug text-muted">Une photo de tes notes, un PDF ou une capture : je la remets au propre.</span> : null}
       </label>
       )}
     </section>

@@ -31,7 +31,7 @@ export function InfoAnalyse() {
               incorrectes. Pense à toujours vérifier et corriger ta liste avant de l&apos;utiliser.
             </p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted">
-              <li>Un devis, une photo ou une liste : chaque document analysé compte pour une analyse. En Gratuit, tu en as 3 offertes en tout ; avec Pro, elles sont incluses.</li>
+              <li>Un devis, une photo de ton devis ou de tes notes, une liste : chaque document analysé compte pour une analyse. En Gratuit, tu en as 3 offertes en tout ; avec Pro, elles sont incluses.</li>
               <li>En Gratuit, un document de plus de 150 lignes compte pour 2 analyses : je te préviens avant.</li>
               <li>Une analyse ratée ne compte pas. Un document déjà analysé n&apos;est jamais recompté. Un devis de plus de 20 pages n&apos;est pas analysé.</li>
               <li>Saisir ta liste ou décrire ton chantier est gratuit.</li>

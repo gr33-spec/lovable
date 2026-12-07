@@ -313,3 +313,11 @@ Ancien supprimé :
 | La longue case « Je confirme que cette quantité correspond à un besoin réel… » et « Je confirme qu'il s'agit de besoins réels… » | `CASE_UNE_LIGNE`, `CASE_UNE_LIGNE_SESSION`, `CASE_PLUSIEURS_LIGNES` supprimées ; une seule case `CASE_BESOIN_REEL` | e2e (cases par leur nouveau texte) |
 | Sur « Vérifie et valide » : « Mobiiz met chaque article… », « Pas de date à choisir… », « Ton adresse exacte n'est jamais montrée… », « lot … », « Zone … », « Rejoint un achat groupé ouvert / Entre dans la session », « Clôture de la session le … » | `ag-v1-quantitatif.tsx` (`PHRASE_ADRESSE_PRIVEE` supprimée) | e2e `lot-ux-15-novembre` (« Pas de date à choisir » : 0) |
 | Le guide en trois écrans (« Compare tes négoces », « Achète en collectif », « Crée ton site », « Suivant », « Accéder à Mobiiz », « Passer le guide ») et le guide marqué « vu » à l'inscription `/commencer` | `guide-premier-lancement.tsx`, `commencer/page.tsx` | e2e « Petit tour de la première connexion », `onboarding` (le tour s'ouvre après `/commencer`), `missions` |
+
+## Photo : devis et notes seulement (7 décembre 2026)
+
+| Ancien | Où c'était | Preuve qu'il n'existe plus |
+| --- | --- | --- |
+| Une photo de toit, de chantier ou de bâtiment donnait ses matériaux « vus sur la photo », à confirmer, avec les questions du modèle (carte « Vu sur ta photo », pastille « Vu sur ta photo · à confirmer ») | `montrerLeChantier` et `vuSurPhoto` (`nouveau-quantitatif.tsx`), `vuSurPhoto` (`assistant-ia.ts`), champ `vu` (`assistant-ia.service.ts`) supprimés ; consigne `assistant_description` v4 | domaine `assistant-ia` (« PHOTO DE CHANTIER » : aucune ligne), API `assistant-ia` (« PHOTO DE TOIT »), e2e `assistant-ia.spec.ts` (« J'ai compris » : 0) |
+| La suite de la conversation après une photo de chantier (échange `de: "photo"` renvoyé au serveur) | `interpretation.controller.ts`, `fake-decoupeur.ts` | API `assistant-ia` : un échange `photo` est refusé (400) |
+| « Photo », « Partir d'une photo », « Prendre une photo », « À partir d'une photo… » | accueil, feuille « Ajouter », « Mobiiz m'aide », aides | remplacés par « Photo de ton devis ou de tes notes » |

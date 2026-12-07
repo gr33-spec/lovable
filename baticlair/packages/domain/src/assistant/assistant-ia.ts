@@ -13,17 +13,19 @@
  *    jamais l'adresse, la date ni le prix (ils se règlent ailleurs).
  * Éteint (`ASSISTANT_IA=off`), en panne ou au-delà du plafond : le code seul lit la phrase (`lireDescription`).
  *
- * LA PHOTO (Greg, 12 novembre 2026, capture de la feuille « Ajouter » : « un artisan doit pouvoir donner une photo pour
- * aider l'IA à comprendre le contexte du chantier et analyser les matériaux […] et poser les questions nécessaires […] La
- * partie photo servira aussi à prendre en photo une liste de matériaux. L'IA devra s'adapter »). Le modèle dit d'abord ce
- * que montre la photo (`nature`) : une LISTE ou un DEVIS partent à la lecture de document, comme avant ; un CHANTIER donne
- * les matériaux reconnus, proposés « vus sur la photo », à confirmer par l'artisan.
- * RÈGLE CHANGÉE (règle numéro un, assistant seulement) : avant, un article ne venait que des mots de l'artisan ; maintenant
- * il peut aussi venir d'une photo de chantier, TOUJOURS sans quantité ni dimension (une photo ne mesure rien), toujours à
- * confirmer. Une quantité ou un format ne viennent jamais que de ce que l'artisan dit.
+ * LA PHOTO (Greg, 12 novembre 2026) : le modèle dit d'abord ce que montre la photo (`nature`) : une LISTE ou un DEVIS
+ * partent à la lecture de document.
+ * RÈGLE CHANGÉE (Greg, 7 décembre 2026, « éviter le malentendu ») : avant, une photo de CHANTIER donnait les matériaux
+ * reconnus, « vus sur la photo », à confirmer → une photo de toit, de chantier ou de bâtiment ne donne RIEN : aucune ligne,
+ * aucune question, aucune quantité ; Mobiiz dit `PHRASE_PHOTO_CHANTIER` et l'écran ouvre la saisie à la voix ou au
+ * clavier. Mobiiz lit les devis et les notes, pas les toitures.
  */
 
-export const ASSISTANT_IA_PROMPT = { id: "assistant_description", version: 3 } as const;
+export const ASSISTANT_IA_PROMPT = { id: "assistant_description", version: 4 } as const;
+
+/** Ce que Mobiiz répond à une photo de toit, de chantier ou de bâtiment (Greg, 7 décembre 2026), mot pour mot. */
+export const PHRASE_PHOTO_CHANTIER =
+  "Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.";
 
 /** La consigne système (envoyée telle quelle ; testée). */
 export const ASSISTANT_IA_SYSTEM = [
@@ -46,8 +48,7 @@ export const ASSISTANT_IA_SYSTEM = [
   "- Si rien de ce qu'il dit n'est un matériau, rends une liste vide et une phrase courte dans « message ».",
   "« nature » : « texte » quand l'artisan n'a joint aucune photo. Avec une photo, dis ce qu'elle montre : « liste » (liste de matériaux écrite, bon de commande, note manuscrite), « devis » (devis ou facture), « chantier » (toiture, façade, ouvrage, matériau en place ou posé au sol), « autre » (rien d'utile).",
   "- Photo « liste » ou « devis » : ne recopie rien ; rends « lignes » et « questions » vides : le document sera lu à part.",
-  "- Photo « chantier » : nomme seulement les matériaux que tu reconnais avec certitude (ardoise, tuile, bac acier, zinc, gouttière, descente, solin, fenêtre de toit…), un par ligne, SANS quantité et SANS dimension : une photo ne donne ni mesure ni quantité. Si tu hésites entre deux matériaux, ne le nomme pas : pose la question. Dans « message », dis en une phrase ce que tu vois.",
-  "- Après une photo « chantier », ta question (une à la fois) demande d'abord ce que l'artisan veut faire (refaire, réparer, quelle partie), puis, aux tours suivants, les formats et les mesures qu'il connaît (surface de couverture, longueur de gouttière, format de l'ardoise).",
+  "- Photo « chantier » : ne nomme AUCUN matériau, ne pose AUCUNE question ; rends « lignes » et « questions » vides. On ne lit pas les toitures en photo.",
   "« message » : une phrase courte au tutoiement, ou une chaîne vide. Réponds seulement avec le JSON demandé.",
 ].join("\n");
 
@@ -64,8 +65,7 @@ export interface AssistantIaWire {
 
 /** Un échange de la conversation en cours (ce que l'artisan a dit, les questions posées). */
 export interface EchangeAssistant {
-  /** « photo » : ce que le code a retenu d'une photo de chantier déjà analysée (les matériaux vus), rendu par le serveur. */
-  de: "artisan" | "assistant" | "photo";
+  de: "artisan" | "assistant";
   texte: string;
 }
 
@@ -73,8 +73,6 @@ export interface LigneAssistantIa {
   libelle: string;
   quantite: string | null;
   unite: string | null;
-  /** Vu sur une photo de chantier, jamais dit par l'artisan : à confirmer. */
-  vuSurPhoto?: boolean;
 }
 
 export interface ResultatAssistantIa {
@@ -91,7 +89,7 @@ export interface ResultatAssistantIa {
 export function assistantIaDossier(echanges: readonly EchangeAssistant[]): string {
   return echanges
     .slice(-12)
-    .map((e) => `${e.de === "artisan" ? "ARTISAN" : e.de === "photo" ? "PHOTO DE CHANTIER DÉJÀ VUE (matériaux reconnus)" : "VENDEUR"} : ${e.texte.slice(0, 1500)}`)
+    .map((e) => `${e.de === "artisan" ? "ARTISAN" : "VENDEUR"} : ${e.texte.slice(0, 1500)}`)
     .join("\n");
 }
 
@@ -130,8 +128,8 @@ export function validerAssistantIa(echanges: readonly EchangeAssistant[], wire: 
   const nature: NatureAssistant = o.photo ? (wire.nature === "texte" ? "autre" : wire.nature) : "texte";
   // Une liste ou un devis en photo : rien n'est recopié ici, le document part à la lecture de document.
   if (nature === "liste" || nature === "devis" || nature === "autre") return { nature, lignes: [], questions: [], message: wire.message.replace(/\s+/g, " ").trim().slice(0, 300), ecartees: 0 };
-  // Les matériaux vus sur une photo de chantier (celle-ci, ou une précédente de la conversation) comptent comme nommés.
-  const vus = motsDe(echanges.filter((e) => e.de === "photo").map((e) => e.texte).join(" "));
+  // Une photo de toit, de chantier ou de bâtiment : rien n'est calculé ni inventé, quoi que rende le modèle (Greg, 7 décembre 2026).
+  if (nature === "chantier") return { nature, lignes: [], questions: [], message: PHRASE_PHOTO_CHANTIER, ecartees: wire.lignes.length };
   const dit = echanges
     .filter((e) => e.de === "artisan")
     .map((e) => e.texte)
@@ -158,8 +156,7 @@ export function validerAssistantIa(echanges: readonly EchangeAssistant[], wire: 
     // les trois premières lettres quand le mot dit est court.)
     const ms = motsDe(libelle);
     const repris = ms.some((m) => mots.some((d) => proches(m, d))) || ms.some((m) => new RegExp(`\\b${m.slice(0, 3)}`).test(aPlat(dit)));
-    const vu = !repris && (o.photo === true || ms.some((m) => vus.some((d) => proches(m, d))));
-    if (!repris && !vu) {
+    if (!repris) {
       ecartees++;
       continue;
     }
@@ -167,7 +164,7 @@ export function validerAssistantIa(echanges: readonly EchangeAssistant[], wire: 
     const quantite = Number.isFinite(q) && q > 0 && nombres.has(q) ? String(q).replace(".", ",") : null;
     const unite = quantite && l.unite ? l.unite.trim().slice(0, 20) || null : null;
     rang.set(i0, lignes.length);
-    lignes.push({ libelle, quantite, unite, ...(vu ? { vuSurPhoto: true } : {}) });
+    lignes.push({ libelle, quantite, unite });
   }
   const questions = wire.questions
     // Une question rattachée à une ligne écartée tombe avec elle.
