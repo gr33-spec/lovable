@@ -4,7 +4,7 @@ import { confirmerEmail } from "../e2e/confirmer-email";
 
 /**
  * L'ACCUEIL PREMIUM, ZONE « ACHATS GROUPÉS » (Greg, 20 novembre 2026) : « Rejoins les couvreurs de [département] » ; un
- * groupé ouvert de son métier avec « Rejoindre » ; la règle des 3 (sous 3 entreprises, « En cours de regroupement »,
+ * groupé ouvert de son métier avec « Rejoindre » ; la règle des 3 (sous 3 entreprises, « Groupé en cours »,
  * jamais le volume) ; à moins de 48 h, un chrono calculé sur la VRAIE clôture qui défile jusqu'à zéro puis « Clôturé » et
  * ne redémarre jamais ; aucun groupé : « Sois le premier dans ton département » vers le parcours « Besoin groupé ».
  * Les horloges du navigateur sont simulées (`page.clock`) : le serveur et ses données ne bougent pas.
@@ -83,7 +83,7 @@ test("Achats groupés de l'accueil : « Rejoindre », la règle des 3, le chrono
   await expect(groupes.getByText(montre.nom, { exact: true })).toBeVisible();
   // La règle des 3 : sous 3 entreprises, jamais le volume ni le nombre d'entreprises.
   if ((montre.resume?.entreprises ?? 0) < 3) {
-    await expect(groupes.getByText("En cours de regroupement", { exact: true })).toBeVisible();
+    await expect(groupes.getByText("Groupé en cours", { exact: true })).toBeVisible();
     await expect(groupes.getByText(/ au total|\d+ m\b|\d+ entreprises?/)).toHaveCount(0);
   } else await expect(groupes.getByText(/^\d+ entreprises · .+ au total$/)).toBeVisible();
   await expect(groupes.getByRole("link", { name: "Rejoindre" })).toBeVisible();

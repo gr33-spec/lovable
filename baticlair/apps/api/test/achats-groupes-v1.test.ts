@@ -184,11 +184,11 @@ describe("isolation entre entreprises", () => {
     expect(Number((await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id: ra.id } })).quantiteSaisie)).toBe(7);
     // Ce que B voit de l'achat : produit, zone, période. ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le
     // 16 novembre, le nom se voyait sauf case « rester anonyme ») : JAMAIS le nom d'une autre entreprise, ni sa quantité ;
-    // sous 3 entreprises, « En cours de regroupement » ; aucune adresse, aucun e-mail, aucune contrainte.
+    // sous 3 entreprises, « Groupé en cours » ; aucune adresse, aucun e-mail, aucune contrainte.
     const vu = (await b.agent.get("/v1/ag/achats").expect(200)).body;
     const texte = JSON.stringify(vu) + JSON.stringify((await b.agent.post("/v1/ag/compatibilite").send({ ...ARDOISE, reception: "livraison", dateBesoin: jour(40) })).body);
     expect(texte).not.toMatch(/Lannion|12 rue du Port|Camion|"A"|a@toitures|companyId|"lieu"|3 360|7 palettes|Toitures|"noms"|anonyme/);
-    expect(vu.achats[0].volumes.principale).toBe("En cours de regroupement");
+    expect(vu.achats[0].volumes.principale).toBe("Groupé en cours");
     expect(vu.achats[0].resume).toEqual({ entreprises: 1, volume: null, regroupement: true, derniereEvolution: expect.any(String), verifiees: true });
     // La case « rester anonyme » n'existe plus : sa route non plus.
     expect((await a.agent.post(`/v1/ag/besoins/${ra.id}/anonymat`).send({ anonyme: false })).status).toBe(404);
@@ -204,9 +204,9 @@ describe("isolation entre entreprises", () => {
     for (const i of [1, 2, 3, 4, 5]) agents.push(await entreprise(`e${i}@toitures.fr`, `Toitures E${i}`));
     const premier = (await confirmer(agents[0]!.agent, [besoin()]).expect(201)).body.besoins[0];
     await confirmer(agents[1]!.agent, [besoin({ quantite: 1920, achatId: premier.achat.id })]).expect(201);
-    // À deux entreprises : toujours « En cours de regroupement », et « depuis ta publication » ne dit aucune quantité.
+    // À deux entreprises : toujours « Groupé en cours », et « depuis ta publication » ne dit aucune quantité.
     const aDeux = (await agents[0]!.agent.get(`/v1/ag/besoins/${premier.id}`).expect(200)).body;
-    expect(aDeux.achat.volumes.principale).toBe("En cours de regroupement");
+    expect(aDeux.achat.volumes.principale).toBe("Groupé en cours");
     expect(aDeux.depuisPublication).toEqual({ entreprises: 1, quantite: null });
     for (const e of agents.slice(2)) await confirmer(e.agent, [besoin({ quantite: 1920, achatId: premier.achat.id })]).expect(201);
     const vu = (await agents[1]!.agent.get("/v1/ag/achats").expect(200)).body.achats[0];
@@ -223,7 +223,7 @@ describe("isolation entre entreprises", () => {
     expect(alertes[0]!.detail).not.toMatch(/Toitures E/);
     // Recette du 18 novembre 2026 (bloquant) : écrite à 2 entreprises, l'alerte ne dit aucun volume (sinon le créateur
     // déduirait la quantité de l'autre).
-    expect(alertes[0]!.detail).toMatch(/ · 2 entreprises · en cours de regroupement$/);
+    expect(alertes[0]!.detail).toMatch(/ · 2 entreprises · groupé en cours$/);
     // Lot G : le message de Mobiiz est aussi dans la boîte unique ; le lire là le marque lu dans la cloche (un seul état).
     const boite = (await agents[0]!.agent.get("/v1/boite").expect(200)).body.items as { cle: string; sorte: string; titre: string; sujet: string; nonLu: boolean; href: string }[];
     const message = boite.find((i) => i.sorte === "mobiiz")!;

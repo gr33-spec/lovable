@@ -182,7 +182,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await page.getByRole("region", { name: "Mes besoins en cours" }).getByRole("link", { name: "Voir" }).first().click();
   await expect(page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
   await expect(page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
-  // Sous 3 entreprises, « En cours de regroupement » à la place du volume (les trois appareils partagent la base : à la
+  // Sous 3 entreprises, « Groupé en cours » à la place du volume (les trois appareils partagent la base : à la
   // troisième entreprise, le total s'affiche). ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le 16 novembre,
   // les noms se voyaient) : jamais le nom d'une entreprise, ni de case « Rester anonyme ».
   // Fiche en une carte (Greg, 5 décembre 2026) : la ligne d'avancement de la session ; ancien supprimé : « Entreprises
@@ -206,7 +206,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   const idees = b.page.getByRole("region", { name: "Achats groupés" });
   await expect(idees.getByRole("link", { name: /^Rejoins les couvreurs /i })).toHaveAttribute("href", "/achats-groupes");
   await expect(idees.getByRole("link", { name: "Rejoindre", exact: true })).toBeVisible();
-  await expect(idees.getByText(/^En cours de regroupement$|^\d+ entreprises · .+ au total$/)).toBeVisible();
+  await expect(idees.getByText(/^Groupé en cours$|^\d+ entreprises · .+ au total$/)).toBeVisible();
   await expect(idees).not.toContainText("Toitures");
   await expect(idees.getByRole("link", { name: "Voir tous les achats groupés" })).toHaveAttribute("href", "/achats-groupes");
   expect(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

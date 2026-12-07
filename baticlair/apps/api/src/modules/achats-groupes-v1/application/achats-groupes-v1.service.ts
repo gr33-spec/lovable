@@ -715,7 +715,7 @@ export class AchatsGroupesV1Service {
           categorie: "groupe",
           genre: "information",
           titre: "Une entreprise vient de rejoindre ton besoin",
-          // Sous 3 entreprises, jamais de volume (sinon chacun déduit la quantité de l'autre) : « en cours de regroupement »
+          // Sous 3 entreprises, jamais de volume (sinon chacun déduit la quantité de l'autre) : « groupé en cours »
           // (recette du 18 novembre 2026, bloquant).
           detail: `${nv.achat.nom} · ${v.entreprises} entreprises · ${v.visibles ? quantiteLisible(v.confirmes, p.unite) : "groupé en cours"}`.slice(0, 120),
           action: "Voir mon besoin",

@@ -60,7 +60,7 @@ describe("la liste blanche", () => {
     const sortant = new EmailSortantSender(inner, WEB_ORIGIN, garde, silencieux);
     await sortant.send(mail("vrai@negoce.fr"));
     expect(inner.sent[0]).toMatchObject({ to: "greg@exemple.fr", subject: "[TEST → vrai@negoce.fr] Ta commande" });
-    expect(inner.sent[0]!.html).toContain(`${WEB_ORIGIN}/marque/logo-clair.png`);
+    expect(inner.sent[0]!.html).toContain(`${WEB_ORIGIN}/marque/logo-actuel-clair.png`);
     await new EmailSortantSender(inner, WEB_ORIGIN, { autorises: ["@demo.fr"], redirigerVers: null }, silencieux).send(mail("vrai@negoce.fr"));
     expect(inner.sent).toHaveLength(1);
   });
