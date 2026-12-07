@@ -95,13 +95,16 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // liste des articles du catalogue. Ancien supprimé : « Regroupements ouverts », le filtre « Métier », la recherche sous 15
   // articles, la phrase sur l'adresse du profil.
   await expect(page.getByRole("heading", { name: "Mes besoins", exact: true })).toHaveCount(0);
-  // ULTRA SIMPLE (Greg, 7 décembre 2026) : un petit catalogue par famille (photo, nom, « Prochaine session dans … »,
+  // ULTRA SIMPLE (Greg, 7 décembre 2026) : un petit catalogue par famille (nom en typographie, « Groupé du … »,
   // « Ajouter »), le message honnête et « Proposer un article » ; le fonctionnement replié dans « Comment ça marche ? ».
   await expect(page.getByText(/^Prochain achat groupé/)).toHaveCount(0);
   await expect(page.getByText("Mobiiz est tout neuf : le catalogue grandit avec vous.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Proposer un article" })).toBeVisible();
-  await expect(page.getByText(/^Groupé du \d+ \S+$/).first()).toBeVisible();
-  await expect(page.getByText(/^Session (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
+  // Greg, 7 décembre 2026 (soir) : plus aucune photo ni icône ; le matériau en gros, sa précision, puis la session.
+  const articles = page.getByRole("list", { name: /^Articles : / }).first();
+  await expect(articles.locator("img, svg.lucide-package")).toHaveCount(0);
+  await expect(articles.getByText(/^Ardoise \d+ × \d+$/).first()).toBeVisible();
+  await expect(articles.getByText(/^Groupé du \d+ \S+ · (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
   await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans/)).toBeHidden();
   await page.getByText("Comment ça marche ?").click();
   await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans, sinon ton besoin passe à la session suivante\./).first()).toBeVisible();

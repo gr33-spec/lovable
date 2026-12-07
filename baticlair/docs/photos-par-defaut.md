@@ -72,22 +72,12 @@ Les candidates écartées et leurs raisons (visages, marques, pose douteuse) : g
 
 ## Photos du catalogue des achats groupés (Greg, 7 décembre 2026)
 
-RÈGLE CHANGÉE (Greg, 7 décembre 2026, soir : « l'ardoise de plus près, c'est le matériau lui-même qu'on met en achat
-groupé ») : avant, un toit d'ardoise vu de loin → deux gros plans d'ardoises rectangulaires en rangs, une photo par article
-(`photoArticle`, `lib/ag-v1.ts`, fichiers `public/site/groupe/`, 400 × 400 px, WebP) :
-
-| Fichier | Ce qu'on voit | Auteur | Licence | Source |
-|---|---|---|---|---|
-| `ardoise-32x22-400` | Gros plan d'une couverture en ardoises rectangulaires, rangs droits | Jacob McGowin | Licence Unsplash (vérifiée sur la page le 7 décembre 2026) | [source](https://unsplash.com/photos/a-close-up-of-a-gray-slate-tiled-roof-_GzLLc4wduk) · `photo-1743292831470-44c75f2b9701` |
-| `ardoise-30x20-400` | Ardoises rectangulaires mouillées, de près (recadrée sans la gouttière) | Jacob McGowin | Licence Unsplash (vérifiée le 7 décembre 2026) | [source](https://unsplash.com/photos/wet-slate-roof-tiles-glistening-in-the-sunlight-GHOJXcFiunk) · `photo-1743292830660-0537938c46ac` |
-
-Écartées : ardoises à l'allemande (écailles, losanges), tuiles, photos floues de trop près.
-
-RÈGLE CHANGÉE (Greg, 7 décembre 2026) : la volige, les liteaux et les contre-liteaux avaient `carpentry-1` (une charpente en
-fermettes, pas de la volige) → une icône, tant qu'une vraie photo de volige libre de droits n'est pas trouvée. Cherché le
-7 décembre 2026 : Unsplash (« roof sheathing », « roof boards », planches de toit : plafonds, bardages, charpentes),
-Wikimedia Commons (« voligeage » : deux photos sous CC BY-SA, crédit obligatoire, non téléchargées), Pexels (contreplaqué
-et charpentes seulement). Le plus simple : une photo d'un chantier de Greg.
+RÈGLE CHANGÉE (Greg, 7 décembre 2026, soir : « plus aucune photo dans le catalogue du groupé, ni ardoise, ni volige, ni
+icône ; elles ne sont pas assez belles, on verra plus tard ») : avant, une photo (un toit d'ardoise, une charpente) ou une
+icône à gauche de chaque article → le nom seul, en typographie : le matériau en gros (« Ardoise 32 × 22 »), dessous sa
+précision (« Espagne · 1er choix »), puis la session. Les photos essayées le même jour (gros plans d'ardoises de Jacob
+McGowin, licence Unsplash) sont retirées du dépôt. La place reste : un fichier dans `public/site/groupe/` et sa ligne dans
+`PHOTOS_ARTICLE` (`lib/ag-v1.ts`) suffisent à remettre une photo.
 
 ## Réalisations d'exemple (Greg, 29 novembre 2026)
 

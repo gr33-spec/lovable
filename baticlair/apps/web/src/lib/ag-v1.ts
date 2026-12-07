@@ -199,20 +199,31 @@ export const libelleLot = (id: string) => {
 /** La case « besoin réel », en une ligne (Greg, 7 décembre 2026 : « trop de texte ») ; le sens ne change pas. Avant : « Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale. » */
 export const CASE_BESOIN_REEL = "C'est un vrai besoin de mon entreprise. Pas encore une commande : je déciderai à l'offre.";
 /**
- * LA PHOTO D'UN ARTICLE DU CATALOGUE (Greg, 7 décembre 2026 : « un petit catalogue, chaque article avec sa photo »). Une
- * illustration de l'article, jamais une photo qui en montre un autre. Photos déjà dans l'appli, licence Unsplash (sources :
- * `docs/photos-par-defaut.md`). RÈGLE CHANGÉE (Greg, 7 décembre 2026) : la volige avait la photo d'une charpente en
- * fermettes → plus de photo tant qu'une vraie photo de volige libre de droits n'est pas trouvée (une icône : « pas de photo
- * plutôt qu'une photo qui ne montre pas le métier », règle du 5 décembre) ; les deux ardoises ont chacune leur photo.
+ * LA PLACE D'UNE PHOTO D'ARTICLE (Greg, 7 décembre 2026 : « plus aucune photo dans le catalogue du groupé, elles ne sont pas
+ * assez belles, on verra plus tard »). RÈGLE CHANGÉE : avant, une photo ou une icône à gauche de chaque article → le nom seul,
+ * en typographie (`nomDArticle`). Pour remettre une photo plus tard : déposer le fichier dans `public/site/groupe/` et ajouter
+ * sa ligne ici (clé : « type » ou « type:format », par exemple « ardoise:32x22 »). Tant que la liste est vide, aucune image.
  */
-// Greg, 7 décembre 2026 (soir) : « l'ardoise de plus près, c'est le matériau qu'on met en achat groupé » ; avant, un toit
-// d'ardoise vu de loin. Deux gros plans d'ardoises rectangulaires, licence Unsplash (Jacob McGowin).
-const PHOTOS_ARDOISE: Record<string, string> = {
-  "32x22": "/site/groupe/ardoise-32x22-400.webp",
-  "30x20": "/site/groupe/ardoise-30x20-400.webp",
-};
+const PHOTOS_ARTICLE: Readonly<Record<string, string>> = {};
 export const photoArticle = (type: string, attributs: Record<string, string> = {}): string | null =>
-  type === "ardoise" ? (PHOTOS_ARDOISE[attributs.format ?? ""] ?? PHOTOS_ARDOISE["32x22"]!) : null;
+  PHOTOS_ARTICLE[`${type}:${attributs.format ?? ""}`] ?? PHOTOS_ARTICLE[type] ?? null;
+
+/**
+ * LE NOM D'UN ARTICLE, EN DEUX ÉTAGES (Greg, 7 décembre 2026) : le matériau en gros (« Ardoise 32 × 22 », « Volige 18 × 200 »)
+ * et, dessous, ce qui le précise (« Espagne · 1er choix »). Lu dans le libellé du catalogue de l'admin, sans rien inventer :
+ * « naturelle » et le pluriel du premier mot tombent, la dimension rejoint le matériau.
+ */
+export function nomDArticle(libelle: string): { materiau: string; precision: string } {
+  const parts = titreCourt(libelle).split(" · ").map((p) => p.trim()).filter(Boolean);
+  const dimension = /\d+(?:[,.]\d+)?\s*[×x]\s*\d+/i;
+  let materiau = (parts.shift() ?? libelle).replace(/\s+naturelles?\b/i, "");
+  materiau = materiau.replace(/^(\p{L}[\p{L}-]*?)(aux|s)\b/u, (_m, racine: string, fin: string) => (fin === "aux" ? `${racine}au` : racine));
+  if (!dimension.test(materiau)) {
+    const i = parts.findIndex((p) => dimension.test(p));
+    if (i >= 0) materiau = `${materiau} ${parts.splice(i, 1)[0]}`;
+  }
+  return { materiau, precision: parts.join(" · ") };
+}
 export const SIGNATURE = "Mobiiz. Plus on est, moins on paie.";
 
 /** Une date lue à Paris (7 décembre 2026 : la même partout, quel que soit le fuseau de l'appareil). Un « AAAA-MM-JJ » reste ce jour-là. */
