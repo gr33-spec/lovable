@@ -131,7 +131,8 @@ const envSchema = z
      * ÉTEINT par défaut : sans lui, le code seul lit la phrase. Plafond TOTAL (coût et nombre de messages) : au-delà, le
      * code seul répond, rien n'est jamais acheté.
      */
-    ASSISTANT_IA: z.enum(["on", "off"]).default("off"),
+    // Allumé par défaut, en production comme sur le test (Greg, 7 décembre 2026) ; l'interrupteur d'urgence est dans l'admin.
+    ASSISTANT_IA: z.enum(["on", "off"]).default("on"),
     AI_ASSISTANT_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
     // La fiche chantier (Greg, 29 novembre 2026 : « la compréhension prime sur quelques centimes ») : le modèle le plus capable.
     AI_COMPREHENSION_MODEL: z.string().min(1).default("claude-opus-5-5"),

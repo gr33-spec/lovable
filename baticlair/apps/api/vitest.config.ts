@@ -17,6 +17,8 @@ export default defineConfig({
       AUTH_SECRET: "test-secret-test-secret-test-secret-000",
       EMAIL_PROVIDER: "capture",
       AI_PROVIDER: "fake",
+      // L'assistant est allumé par défaut depuis le 7 décembre 2026 : les tests d'avant le gardent éteint ; ceux qui le veulent l'allument.
+      ASSISTANT_IA: "off",
       LOG_LEVEL: process.env.TEST_LOG_LEVEL ?? "silent",
       // Les tests enchaînent des centaines de requêtes depuis une même adresse ; rate-limit.test.ts rétablit la vraie limite.
       RATE_LIMIT: "off",

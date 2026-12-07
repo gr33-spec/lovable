@@ -2838,17 +2838,21 @@ test("Cas limites (plan « finition », bloc 6) : fichier trop lourd, réseau co
   // Hors connexion, la conversation le dit tout de suite, sans fenêtre de confirmation (rien ne peut partir).
   await expect(page.getByText("Pas de connexion internet. Rien n'est perdu : réessaie dès que le réseau revient.", { exact: false })).toBeVisible();
   await page.context().setOffline(false);
-  // Photo floue : le modèle ne lit aucune ligne ; on dit comment refaire la photo, jamais « devis » ni « PDF » abîmé.
+  // Photo floue : le modèle ne lit aucune ligne. FILET DE SÉCURITÉ (Greg, 7 décembre 2026, assistant éteint) : la phrase de
+  // la photo de chantier, comment reprendre une photo de devis, et la saisie à la voix s'ouvre ; jamais « PDF » abîmé.
   await depot.setInputFiles({ name: "photo-floue.png", mimeType: "image/png", buffer: photo });
   await confirmer();
-  await expect(page.getByText("Je n'ai rien lu sur ce fichier. Reprends la photo bien à plat, bien éclairée, ou envoie un PDF.")).toBeVisible();
+  await expect(page.getByText("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.")).toBeVisible();
+  await expect(page.getByText("Si c'était ton devis ou tes notes, reprends la photo bien à plat, bien éclairée.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" })).toBeVisible();
+  await page.getByRole("button", { name: "Écrire plutôt" }).click();
   // Le service de lecture en panne (recette en ligne, 24 octobre 2026) : la panne et son code support, jamais « reprends la photo ».
   await depot.setInputFiles({ name: "liste-panne.png", mimeType: "image/png", buffer: photo });
   await confirmer();
   await expect(page.getByText("Le service de lecture n'a pas répondu.", { exact: false })).toBeVisible();
   await expect(page.getByText(/Code support : /)).toBeVisible();
   // La conversation garde ses messages : celui de la photo floue reste, la panne n'en ajoute pas un second.
-  await expect(page.getByText("Je n'ai rien lu sur ce fichier.", { exact: false })).toHaveCount(1);
+  await expect(page.getByText("Si c'était ton devis ou tes notes", { exact: false })).toHaveCount(1);
   // Puis la bonne photo : la liste arrive, et tous ces essais n'ont créé qu'un chantier.
   await depot.setInputFiles({ name: "liste-manuscrite.png", mimeType: "image/png", buffer: photo });
   await confirmer();

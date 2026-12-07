@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from "@ne
 import { Throttle } from "@nestjs/throttler";
 import { z } from "zod";
 import { AdresseAlerte } from "../../../platform/alerts/adresse-alerte.js";
+import { ReglageAssistantIa } from "../../../platform/reglages/reglage-assistant-ia.js";
 import { ReglageMissions } from "../../../platform/reglages/reglage-missions.js";
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { RegistreParrainage } from "../../../platform/reglages/registre-parrainage.js";
@@ -40,6 +41,7 @@ export class AdminVueController {
     @Inject(QuestionAdminService) private readonly questions: QuestionAdminService,
     @Inject(AdresseAlerte) private readonly adresse: AdresseAlerte,
     @Inject(ReglageMissions) private readonly missions: ReglageMissions,
+    @Inject(ReglageAssistantIa) private readonly assistantIa: ReglageAssistantIa,
     @Inject(ReglagePlafondsIa) private readonly plafonds: ReglagePlafondsIa,
     @Inject(RegistreParrainage) private readonly parrainage: RegistreParrainage,
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
@@ -145,6 +147,23 @@ export class AdminVueController {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, b.actif ? "missions_ouvertes" : "missions_coupees", null);
     return this.missions.regler(b.actif);
+  }
+
+  /** L'interrupteur d'urgence de l'assistant IA (Greg, 7 décembre 2026) : allumé par défaut, éteint d'un clic. */
+  @Get("reglages/assistant-ia")
+  async etatAssistantIa(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    return this.assistantIa.etat();
+  }
+
+  /** Un clic, confirmé à l'écran : éteint ou rallume l'assistant pour tout le monde, sans redéploiement. Noté au journal. */
+  @Throttle({ default: HOURLY(30) })
+  @Post("reglages/assistant-ia")
+  @HttpCode(200)
+  async reglerAssistantIa(@CurrentUser() user: AuthenticatedUser, @Body(new ZodPipe(missionsBody)) b: z.infer<typeof missionsBody>) {
+    await this.pilotage.exiger(user);
+    await this.pilotage.journal(user, b.actif ? "assistant_ia_allume" : "assistant_ia_eteint", null);
+    return this.assistantIa.regler(b.actif);
   }
 
   /** L'offre de lancement de Pro (Greg, 28 novembre 2026) : allumée, 19,90 € pour un nouvel abonné ; coupée, 29,90 €. */

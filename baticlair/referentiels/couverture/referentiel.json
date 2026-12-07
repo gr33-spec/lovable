@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.05-103",
+  "version": "roofing-2026.12.07-104",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -164,6 +164,14 @@
       "title": "Raccords d'étanchéité VELUX : EDW « Raccord simple pour tuiles - Pose standard » (tuiles jusqu'à 120 mm d'épaisseur), EDL « Raccord simple pour ardoises - Pose standard » (ardoises jusqu'à 8 mm), EKW et EKL « Raccord combinaison » pour tuiles et pour ardoises (JUMO côte à côte, DUO superposées)",
       "publisher": "VELUX France",
       "url": "https://documentation.velux.fr/produits/raccords-combinaisons-et-produits-dinstallation/",
+      "retrievedAt": "2026-12-07"
+    },
+    {
+      "id": "velux-faq-raccords-2026-12-07",
+      "kind": "manufacturer",
+      "title": "FAQ VELUX « Raccords et habillage » et « Plans ardoises et zinc » : EDP pour tuile plate de pays (pose standard) ; sur zinc, « façonnage intégral », pose sur zinc à joint debout avec EDE comme modèle de façonnage, « penser à commander le jeu de profilés dormant ZWC » ; sur bac acier, trois voies : zinc façonné avec les profilés ZWC, costière du fabricant du bac, ou EDW au-delà de 27 % (15°) avec la notice complémentaire",
+      "publisher": "VELUX France",
+      "url": "https://tools.velux.fr/faq/categories/ed61fd3c-4c31-44f1-856e-f8abcc34a8e1",
       "retrievedAt": "2026-12-07"
     },
     {
@@ -1389,7 +1397,8 @@
         "velux",
         "chassis de toit",
         "fenetre de toiture",
-        "fenetres de toiture"
+        "fenetres de toiture",
+        "integra"
       ],
       "ask": {
         "question": "Fenêtre de toit : quelle taille ?",
@@ -14498,7 +14507,12 @@
             {
               "value": "4",
               "workItems": [
-                "couverture-bac-acier",
+                "couverture-bac-acier"
+              ]
+            },
+            {
+              "value": "5",
+              "workItems": [
                 "couverture-zinc-joint-debout",
                 "couverture-zinc-tasseaux"
               ]
@@ -14508,7 +14522,8 @@
             "1": "pour tuiles",
             "2": "pour ardoises",
             "3": "pour tuiles plates",
-            "4": "pour couverture métallique"
+            "4": "pour bac acier",
+            "5": "pour zinc"
           }
         },
         {
@@ -15663,13 +15678,13 @@
           "unit": "u",
           "core": true,
           "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
-          "designation": "Raccords d'étanchéité pour tuiles plates, {taille_fenetre}",
+          "designation": "Raccords d'étanchéité pour tuiles plates (type EDP), {taille_fenetre}",
           "hypothese": "Raccord tuile plate ajouté avec la fenêtre : {taille_fenetre}",
           "hypotheseCle": "raccord_couverture",
           "precisionRequires": [
             "raccord_couverture"
           ],
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "velux-faq-raccords-2026-12-07",
           "verification": {
             "status": "verified",
             "verifiedAt": "2026-12-07",
@@ -15683,7 +15698,7 @@
           "requires": [
             "raccord_couverture"
           ],
-          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 10.5, 11.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          "when": "min(min(raccord_couverture + 10 * min(pose_fenetres, 1) - 10.5, 11.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))), 2.5 - nb_fenetres) > 0",
           "formula": "arrondi_sup(nb_fenetres / 2)",
           "unit": "u",
           "core": true,
@@ -15708,7 +15723,7 @@
           "requires": [
             "raccord_couverture"
           ],
-          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 11.5, 12.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          "when": "min(min(raccord_couverture + 10 * min(pose_fenetres, 1) - 11.5, 12.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))), 2.5 - nb_fenetres) > 0",
           "formula": "arrondi_sup(nb_fenetres / 2)",
           "unit": "u",
           "core": true,
@@ -15733,7 +15748,7 @@
           "requires": [
             "raccord_couverture"
           ],
-          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 12.5, 13.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          "when": "min(min(raccord_couverture + 10 * min(pose_fenetres, 1) - 12.5, 13.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))), 2.5 - nb_fenetres) > 0",
           "formula": "arrondi_sup(nb_fenetres / 2)",
           "unit": "u",
           "core": true,
@@ -15745,6 +15760,56 @@
             "raccord_couverture"
           ],
           "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "profiles-dormant-zinc",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(raccord_couverture - 4.5, 5.5 - raccord_couverture) > 0",
+          "formula": "nb_fenetres",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Sur zinc, le raccord se façonne au chantier : un jeu de profilés de dormant par fenêtre, à sa taille.",
+          "designation": "Jeux de profilés de dormant (type ZWC), {taille_fenetre}",
+          "hypothese": "Sur zinc, le raccord se façonne : profilés ZWC ajoutés avec la fenêtre, {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "velux-faq-raccords-2026-12-07",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "raccords-combines-plus-de-deux",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(min(pose_fenetres, 1) - 0.5, min(nb_fenetres - 2.5, 3.5 - raccord_couverture)) > 0",
+          "formula": "1",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Plus de deux fenêtres posées ensemble : le raccord combiné se choisit avec le négoce.",
+          "designation": "Raccords combinés {raccord_couverture} (plus de 2 fenêtres posées ensemble) : à voir avec ton négoce, {taille_fenetre}",
+          "hypothese": "Plus de 2 fenêtres posées ensemble : le raccord se choisit avec ton négoce",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "velux-raccords-2026-12-07",
           "verification": {
             "status": "verified",
             "verifiedAt": "2026-12-07",

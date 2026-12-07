@@ -9,6 +9,7 @@ import { lireDescription, type LigneDecrite } from "../../../../packages/domain/
 import { choisirProduit, choisirValeur, confirmer, designationFinale, etapeSuivante, laisserAPreciser, refuser, type ArticleCompris } from "../../../../packages/domain/src/assistant/article-compris";
 import { precisionsLisibles } from "../../../../packages/domain/src/groupe/precisions-lisibles";
 import { natureDuDocument } from "../../../../packages/domain/src/documents/nature";
+import { PHRASE_PHOTO_CHANTIER } from "../../../../packages/domain/src/assistant/assistant-ia";
 import { texteDuPdf } from "@/components/pdf-pages";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
 import { InfoAnalyse } from "@/components/coup-de-main-ia";
@@ -87,6 +88,11 @@ async function reduirePhoto(f: File): Promise<Blob> {
 }
 
 /** Les photos envoyées à l'assistant, avec la conversation en cours ; rien n'est gardé côté serveur. */
+/** Seulement des photos (aucun PDF ni tableur) : le filet de sécurité de la photo de chantier peut jouer. */
+function queDesPhotos(fs: File[]): boolean {
+  return fs.length > 0 && fs.every((f) => f.type.startsWith("image/"));
+}
+
 async function voirLesPhotos(images: File[], echanges: { de: string; texte: string }[]): Promise<VuePhoto> {
   const form = new FormData();
   for (const f of images) form.append("file", await reduirePhoto(f), f.name.replace(/\.[^.]+$/, "") + ".jpg");
@@ -356,6 +362,15 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     setAConfirmer({ fichiers: fs, nature });
   }
 
+  // FILET DE SÉCURITÉ (Greg, 7 décembre 2026) : assistant éteint, une photo de toit part à la lecture de document ; si
+  // elle n'y trouve rien de lisible, la même phrase qu'avec l'assistant, puis la saisie à la voix, jamais un échec muet.
+  // Une photo de devis floue reçoit en plus comment la reprendre.
+  function photoSansRienDeLisible() {
+    dire(PHRASE_PHOTO_CHANTIER);
+    dire("Si c'était ton devis ou tes notes, reprends la photo bien à plat, bien éclairée.");
+    setALaVoix(true);
+  }
+
   async function analyser(fs: File[], nature: "devis" | "liste") {
     // depuis une liste en cours, le document est LU SANS RIEN CRÉER ; ses lignes sont proposées à part, les
     // doublons possibles signalés et décochés ; rien n'écrase une ligne de la liste, rien n'entre sans accord.
@@ -376,6 +391,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         const err = e instanceof ApiError ? e : new ApiError("internal_error", 500);
         // Le quota de scans est pris : rien n'a été lu ni dépensé ; la phrase de la formule est celle du serveur.
         if (err.code === "abonnement_requis") ajouterElement({ de: "mobiiz", texte: `${err.phrase ?? "Tes analyses offertes sont utilisées."} Ta liste en cours n'a pas bougé : tu peux continuer à la main.`, choix: [], lien: { href: "/abonnement", texte: "Voir les formules" } });
+        else if (err.reason === "nothing_read" && queDesPhotos(fs)) photoSansRienDeLisible();
         else if (err.reason === "nothing_read") dire("Je n'ai rien lu sur ce document. Reprends la photo bien à plat, bien éclairée, ou envoie un PDF. Ta liste en cours n'a pas bougé.");
         else if (err.code === "ai_unavailable" || err.code === "analysis_failed") dire("La lecture de document n'est pas disponible pour le moment. Ta liste en cours n'a pas bougé : continue à la main, ou réessaie plus tard. Rien n'a été décompté.");
         else if (err.code === "unauthenticated") ajouterElement({ de: "mobiiz", texte: `Le document n'est pas lu : ${messageErreur(err)}`, reconnecter: true });
@@ -406,7 +422,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       router.replace(nature === "devis" ? `/chantiers/${projet.id}?lecture=1` : `/chantiers/${projet.id}`);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError("internal_error", 500);
-      if (err.reason === "nothing_read") dire("Je n'ai rien lu sur ce fichier. Reprends la photo bien à plat, bien éclairée, ou envoie un PDF.");
+      if (err.reason === "nothing_read" && queDesPhotos(fs)) photoSansRienDeLisible();
+      else if (err.reason === "nothing_read") dire("Je n'ai rien lu sur ce fichier. Reprends la photo bien à plat, bien éclairée, ou envoie un PDF.");
       // Plan « finition », bloc 6 : une session expirée dit quoi faire, avec le lien qui ramène ici après la connexion.
       else ajouterElement({ de: "mobiiz", texte: `Le document n'est pas lu : ${messageErreur(err)}`, ...(err.code === "unauthenticated" ? { reconnecter: true } : {}) });
       // La même clé au nouvel essai : un seul chantier, quel que soit le nombre d'essais (cas limites, bloc 6).

@@ -56,6 +56,28 @@ describe("Velux : le raccord vient avec la fenêtre, à sa taille, selon la couv
     expect(z.posees.filter((k) => /raccord/.test(k))).toEqual([]);
   });
 
+  it("SOURCES VELUX (Greg, 7 décembre 2026 : « trouve ce qui manque ») : zinc → profilés de dormant ZWC ; tuiles plates → EDP ; bac acier → rien d'office ; INTEGRA est une fenêtre de toit", () => {
+    // FAQ VELUX : sur zinc, « façonnage intégral », « penser à commander le jeu de profilés dormant ZWC ».
+    const z = liste("le chantier est à Paimpol, 60 m² de zinc joint debout, un velux MK04");
+    expect(z.lignes.filter((x) => /ZWC/.test(x))).toEqual(["Jeux de profilés de dormant (type ZWC), MK04 (78 × 98) = 1 pièce"]);
+    expect(raccords(z.lignes)).toEqual([]);
+    // FAQ VELUX : EDP pour tuile plate de pays.
+    const t = liste("le chantier est à Paimpol, deux velux MK04 et un velux SK06", { "param:raccord_couverture": { value: "3", unit: "u" } });
+    expect(raccords(t.lignes).every((x) => /\(type EDP\)/.test(x))).toBe(true);
+    // Bac acier : trois voies chez VELUX (choix du couvreur, à trancher par Greg) : ni raccord, ni question.
+    const b = liste("le chantier est à Paimpol, 80 m² de bac acier, un velux MK04");
+    expect(raccords(b.lignes)).toEqual([]);
+    expect(b.posees.filter((k) => /raccord/.test(k))).toEqual([]);
+    // INTEGRA (fenêtre motorisée) : une fenêtre de toit, avec son raccord comme les autres.
+    const i = liste("le chantier est à Paimpol, 80 m² d'ardoise 32x22, une fenêtre Integra MK06");
+    expect(raccords(i.lignes)).toEqual(["Raccords d'étanchéité pour ardoises (type EDL), MK06 (78 × 118) = 1 pièce"]);
+  });
+
+  it("plus de 2 fenêtres posées ensemble : pas de calcul, une ligne « à voir avec ton négoce »", () => {
+    const r = liste("le chantier est à Paimpol, 80 m² d'ardoise 32x22, quatre velux MK04 côte à côte");
+    expect(raccords(r.lignes)).toEqual(["Raccords combinés pour ardoises (plus de 2 fenêtres posées ensemble) : à voir avec ton négoce, MK04 (78 × 98) = 1 pièce"]);
+  });
+
   it("les accessoires de pose ne viennent jamais d'office", () => {
     const r = liste("le chantier est à Paimpol, 80 m² d'ardoise 32x22, un velux MK06");
     expect(r.lignes.join(" | ")).not.toMatch(/BDX|BBX|BFX|volet|store|habillage/i);

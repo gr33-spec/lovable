@@ -84,6 +84,7 @@ function Reglages() {
         ) : null}
       </Card>
       <ReglageOffreLancement />
+      <ReglageAssistantIa />
       <ReglageMissions />
       <ReglagePlafonds />
     </>
@@ -142,6 +143,70 @@ function ReglageOffreLancement() {
           ) : (
             <Button variant={data.actif ? "secondary" : "primary"} onClick={() => setConfirmer(true)}>
               {data.actif ? "Terminer l'offre de lancement" : "Rallumer l'offre de lancement"}
+            </Button>
+          )}
+        </>
+      )}
+      {message ? (
+        <p role={message.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
+          {message.texte}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+/**
+ * L'INTERRUPTEUR D'URGENCE DE L'ASSISTANT IA (Greg, 7 décembre 2026 : « allumé par défaut, en prod comme sur le test ; un
+ * interrupteur dans l'admin pour l'éteindre, panne IA ou coûts »). Éteint, le code seul répond, rien n'est dépensé, et une
+ * photo de chantier reçoit la même phrase qu'avec l'assistant. Appliqué en quinze secondes, sans redéploiement.
+ */
+function ReglageAssistantIa() {
+  const charger = useCallback((signal: AbortSignal) => api<{ actif: boolean; source: "admin" | "defaut" }>("/v1/admin/vue/reglages/assistant-ia", { signal }), []);
+  const { data, error, reload } = useResource(charger);
+  const [occupe, setOccupe] = useState(false);
+  const [confirmer, setConfirmer] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  async function regler(actif: boolean) {
+    if (occupe) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await api("/v1/admin/vue/reglages/assistant-ia", { method: "POST", body: { actif } });
+      setMessage({ ok: true, texte: actif ? "L'assistant IA est rallumé." : "L'assistant IA est éteint : le code seul répond, rien n'est dépensé." });
+      setConfirmer(false);
+      reload();
+    } catch (x) {
+      setMessage({ ok: false, texte: `Rien n'est changé : ${messageErreur(x)}` });
+    } finally {
+      setOccupe(false);
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <SectionTitle>Assistant IA du quantitatif</SectionTitle>
+      {error ? <ErrorNotice error={error} onRetry={reload} /> : !data ? <Spinner /> : (
+        <>
+          <p className="text-[16px]">
+            L&apos;assistant IA est <strong>{data.actif ? "allumé" : "éteint"}</strong>
+            {data.actif ? "." : " : le code seul lit les phrases et les photos, sans rien dépenser."}
+          </p>
+          <p className="text-[15px] text-muted">Interrupteur d&apos;urgence : à éteindre en cas de panne de l&apos;IA ou de coûts anormaux. Rallumé d&apos;un clic, rien n&apos;est perdu.</p>
+          {confirmer ? (
+            <div role="alertdialog" aria-label={data.actif ? "Éteindre l'assistant IA ?" : "Rallumer l'assistant IA ?"} className="flex flex-col gap-2 rounded-xl bg-warn-bg p-3">
+              <p className="text-[15px] font-semibold text-warn">{data.actif ? "Éteindre l'assistant IA pour tous les artisans ?" : "Rallumer l'assistant IA pour tous les artisans ?"}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => void regler(!data.actif)} disabled={occupe}>
+                  {data.actif ? "Oui, éteindre" : "Oui, rallumer"}
+                </Button>
+                <Button variant="secondary" onClick={() => setConfirmer(false)} disabled={occupe}>
+                  Annuler
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant={data.actif ? "secondary" : "primary"} onClick={() => setConfirmer(true)}>
+              {data.actif ? "Éteindre l'assistant IA" : "Rallumer l'assistant IA"}
             </Button>
           )}
         </>

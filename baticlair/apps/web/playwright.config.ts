@@ -32,6 +32,8 @@ export const apiEnv = {
   FACTURE_EMETTEUR_ADRESSE: "1 rue de l'Exemple, 22000 Ville",
   FACTURE_EMETTEUR_TVA: "FR00000000000",
   AI_PROVIDER: "fake",
+  // Allumé par défaut depuis le 7 décembre 2026 : les parcours d'avant le gardent éteint (les parcours activés l'allument).
+  ASSISTANT_IA: "off",
   PLAN_ACTIVATION_CODES: "E2E-SOLO-CODE:solo",
   // Le paywall est en pause en production (fondateur, 2026-10-11) ; les parcours gardent son écran prêt pour plus tard.
   PAYWALL: "on",

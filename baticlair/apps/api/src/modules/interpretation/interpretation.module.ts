@@ -1,3 +1,4 @@
+import { ReglageAssistantIa } from "../../platform/reglages/reglage-assistant-ia.js";
 import { Module } from "@nestjs/common";
 import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
@@ -116,10 +117,9 @@ export function budgetInterpretation(
       inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder],
     },
     {
-      // L'assistant connecté à l'IA (Greg, 12 novembre 2026) : éteint par défaut (`ASSISTANT_IA`), plafonné, journalisé.
+      // L'assistant connecté à l'IA (Greg, 12 novembre 2026) : allumé par défaut depuis le 7 décembre 2026 (`ASSISTANT_IA`), interrupteur d'urgence dans l'admin, plafonné, journalisé.
       provide: AssistantIaService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter) => {
-        if (!config.ai.assistant) return new AssistantIaService(null);
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa) => {
         const ia = fabriqueIa(config);
         const decoupeur = ia ? new IaDecoupeur(ia, config.ai.assistantModel) : config.ai.provider === "fake" ? new FakeDecoupeur() : null;
         return new AssistantIaService(
@@ -133,17 +133,17 @@ export function budgetInterpretation(
             titre: "Crédit IA indisponible : l'assistant connecté à l'IA est coupé",
           }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
           // Greg, 15 novembre 2026 : analyses offertes prises, plafond de l'abonné atteint ou e-mail non vérifié : le code seul.
-          (qui) => meter.iaPermise(qui.companyId, qui.userId),
+          // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
+          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
         );
       },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter],
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa],
     },
     {
       // La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) : allumée avec l'assistant (`ASSISTANT_IA`), le modèle le
       // plus capable (`AI_COMPREHENSION_MODEL`), dans le budget du jour et les droits du compte ; sinon le code seul.
       provide: ComprehensionService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter) => {
-        if (!config.ai.assistant) return new ComprehensionService(null);
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa) => {
         const ia = fabriqueIa(config);
         const comprehenseur = ia ? new IaComprehenseur(ia, config.ai.comprehensionModel) : config.ai.provider === "fake" ? new FakeComprehenseur() : null;
         return new ComprehensionService(
@@ -156,17 +156,17 @@ export function budgetInterpretation(
             cle: "credit-ia-comprehension",
             titre: "Crédit IA indisponible : la conversation sur la liste comprend sans l'IA",
           }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
-          (qui) => meter.iaPermise(qui.companyId, qui.userId),
+          // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
+          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
         );
       },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter],
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa],
     },
     {
       // LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026) : allumé avec l'assistant (`ASSISTANT_IA`), le modèle le plus capable
       // (`AI_COMPREHENSION_MODEL`, Opus 5.5) avec ses outils, dans le budget du jour et les droits du compte ; sinon le code.
       provide: CerveauService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter) => {
-        if (!config.ai.assistant) return new CerveauService(null);
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa) => {
         // Le faux couvreur (tests en local seulement) : le cerveau joué par un agent, par un dossier de relais.
         const relais = process.env.CERVEAU_RELAIS && process.env.NODE_ENV !== "production" ? new RelaisCerveau(process.env.CERVEAU_RELAIS) : null;
         const modele = relais ?? (config.ai.provider === "anthropic" && config.ai.apiKey ? new AnthropicCerveau(config.ai.apiKey, config.ai.comprehensionModel) : config.ai.provider === "fake" ? new FakeCerveau() : null);
@@ -180,10 +180,11 @@ export function budgetInterpretation(
             cle: "credit-ia-cerveau",
             titre: "Crédit IA indisponible : la conversation du quantitatif répond sans l'IA",
           }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
-          (qui) => meter.iaPermise(qui.companyId, qui.userId),
+          // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
+          async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
         );
       },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter],
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa],
     },
   ],
 })

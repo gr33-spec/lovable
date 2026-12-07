@@ -2,6 +2,7 @@ import { Global, Module } from "@nestjs/common";
 import type { AppConfig } from "../config/config.js";
 import type { AppLogger } from "../logging/logger.js";
 import { AdresseAlerte } from "../alerts/adresse-alerte.js";
+import { ReglageAssistantIa } from "../reglages/reglage-assistant-ia.js";
 import { ReglageMissions } from "../reglages/reglage-missions.js";
 import { RegistreParrainage } from "../reglages/registre-parrainage.js";
 import { ReglagePlafondsIa } from "../reglages/reglage-plafonds-ia.js";
@@ -77,6 +78,8 @@ export const lieuDesAlertes = (env: string, vercel: string | undefined = process
     },
     // L'interrupteur des missions (admin › Réglages) : lu par la route de santé, les missions et la boîte.
     { provide: ReglageMissions, useFactory: (p: PrismaService, c: AppConfig) => new ReglageMissions(p, c.missionsV1), inject: [PrismaService, CONFIG] },
+    // L'interrupteur d'urgence de l'assistant IA (Greg, 7 décembre 2026) : allumé par défaut, éteint d'un clic dans l'admin.
+    { provide: ReglageAssistantIa, useFactory: (p: PrismaService, c: AppConfig) => new ReglageAssistantIa(p, c.ai.assistant), inject: [PrismaService, CONFIG] },
     // Les plafonds cachés des abonnés (Greg, 15 novembre 2026), réglés dans l'admin.
     { provide: ReglagePlafondsIa, useFactory: (p: PrismaService) => new ReglagePlafondsIa(p), inject: [PrismaService] },
     // Le parrainage (Greg, 29 novembre 2026) : le réglage de l'admin et le registre des paiements des filleuls.
@@ -85,6 +88,6 @@ export const lieuDesAlertes = (env: string, vercel: string | undefined = process
     { provide: JournalEntrants, useFactory: (p: PrismaService, a: Alerter, l: AppLogger) => new JournalEntrants(p, a, l), inject: [PrismaService, ALERTER, LOGGER] },
     { provide: AdresseAlerte, useFactory: (p: PrismaService, c: AppConfig, e: TransactionalEmailSender) => new AdresseAlerte(p, c, e), inject: [PrismaService, CONFIG, EMAIL_SENDER] },
   ],
-  exports: [EMAIL_SENDER, ALERTER, EMAIL_RECU, RELAIS_EMAIL, AdresseAlerte, ReglageMissions, ReglagePlafondsIa, RegistreParrainage, JournalEntrants],
+  exports: [EMAIL_SENDER, ALERTER, EMAIL_RECU, RELAIS_EMAIL, AdresseAlerte, ReglageMissions, ReglageAssistantIa, ReglagePlafondsIa, RegistreParrainage, JournalEntrants],
 })
 export class EmailModule {}

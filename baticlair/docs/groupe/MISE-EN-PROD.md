@@ -53,7 +53,8 @@ Note : la branche de test contient 12 commits signés « Codex » (2 et 3 décem
   - le passage du lancement au prix normal : pour qui, à partir de quand, avec 30 jours de préavis (CGU) ;
   - Pro Max masqué ;
   - le modèle d'IA de lecture (le site de test est en Sonnet ; le code par défaut est en Opus) ;
-  - `ASSISTANT_IA` allumé ou non en production ;
+  - (fait, 7 décembre 2026) l'assistant IA du quantitatif est ALLUMÉ PAR DÉFAUT, en production comme sur le test :
+    rien à poser ; un interrupteur d'urgence l'éteint dans Admin › Réglages (panne IA, coûts) ;
   - les achats groupés par sessions : le catalogue de départ validé (`docs/achats-groupes-sessions/catalogue-de-depart.md`),
     les familles activées dans Admin › Achats groupés (en pause par défaut), la durée de conservation de la ligne 26 du
     registre RGPD. La relecture de leurs textes par l'avocat vient après le lancement (section 3).
@@ -299,7 +300,7 @@ Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont po
 | `LECTURES_IA_GRATUIT_TOTAL` | absent (3) | Analyses offertes ; le site de test en a 60 |
 | `BUDGET_IA_JOUR` | décision de Greg (2 € par défaut) | Alerte au-delà |
 | `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` | décision de Greg (étape 1) | Lecture des devis |
-| `ASSISTANT_IA` | décision de Greg | L'assistant |
+| `ASSISTANT_IA` | absent (= allumé, décision de Greg du 7 décembre 2026) | L'assistant IA ; interrupteur d'urgence dans Admin › Réglages |
 | `PAIEMENT` | `stripe` | Jamais `simule` en production (refusé au démarrage) |
 | `STRIPE_PRIX_*` | rendus par le script Stripe (étape 9) | Prix des formules |
 | `EMAIL_PROVIDER`, `EMAIL_DOMAINE`, `EMAIL_EXPEDITEUR`, `CONTACT_RENVOI_VERS` | Resend, `mobiiz.fr`, `contact` | Envoi et réception (`EMAILS.md`) |
@@ -316,6 +317,31 @@ Projet **baticlair** (le site), Production : `API_URL`, `PHOTOS_BLOB_URL`, `NEXT
 - `CHANTIER_FICTIF=on` ;
 - `EMAILS_AUTORISES` et `EMAIL_REDIRECTION` (prévisualisation) ;
 - les anciennes `STRIPE_PRICE_ID_*`.
+
+### Ce qui diffère aujourd'hui entre le site de test et la production (mis à jour le 7 décembre 2026)
+
+Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au lancement » = ce qui sera en production.
+
+| Réglage | Site de test | Au lancement (production) |
+|---|---|---|
+| `ASSISTANT_IA` (assistant IA du quantitatif) | allumé | allumé (absent = allumé) ; interrupteur d'urgence dans l'admin |
+| `SITE_PUBLICATION_PAYANTE` (+ `_DEPUIS`) | absent : publier un site est libre (les testeurs essaient tout) | `on`, date du lancement (étape 16) |
+| `LECTURES_IA_GRATUIT_TOTAL` (analyses offertes) | 60 | absent (3) |
+| `BUDGET_IA_JOUR` | 10 € | 2 € (défaut), ou la décision de Greg |
+| `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` (lecture des devis) | Sonnet 5.5, effort moyen | décision de Greg à l'étape 1 (défaut du code : Opus 5.5, effort haut) |
+| `METIERS_OUVERTS` | `tous` | absent (Couverture et Peinture) ou la liste de Greg |
+| `SIRETS_DE_TEST` | posé (SIRET partagé des comptes de test) | jamais (refusé au démarrage) |
+| `PAIEMENT` et prix Stripe (`STRIPE_PRIX_*`) | Stripe en mode test, prix de test | `stripe`, prix de production (étape 9) |
+| E-mails | détournés vers Greg (sauf e-mails de compte) | envoyés aux vrais destinataires |
+| `INDEXATION_SITE` (moteurs de recherche) | absent : `noindex` partout | `on` sur mobiiz.fr à l'étape 17 |
+| Turnstile (anti-robot) | sans clés : coupé | clés posées (étape 3 bis) |
+| `CHIFFREMENT_CLE` (chiffrement des fichiers) | à vérifier dans Vercel | posée par Greg |
+| `GROUPE_ADMINS` | comprend l'admin de test | l'adresse de Greg seulement |
+| Missions (Admin › Réglages) | au choix de Greg | coupées (« Bientôt ») tant que les CGU ne sont pas relues |
+| Offre de lancement (Admin › Réglages) | allumée | allumée |
+| `PRO_MAX` | coupé | coupé |
+| `CHANTIER_FICTIF`, `ACCES_DEMO`, `DEMO_PUBLIQUE` | coupés | coupés (les deux derniers refusés au démarrage) |
+| Tâches planifiées (rappels, purges, sessions groupées) | ne tournent pas (Vercel ne les lance qu'en production) | tournent |
 
 ## 2. Retour arrière
 

@@ -321,3 +321,13 @@ Ancien supprimé :
 | Une photo de toit, de chantier ou de bâtiment donnait ses matériaux « vus sur la photo », à confirmer, avec les questions du modèle (carte « Vu sur ta photo », pastille « Vu sur ta photo · à confirmer ») | `montrerLeChantier` et `vuSurPhoto` (`nouveau-quantitatif.tsx`), `vuSurPhoto` (`assistant-ia.ts`), champ `vu` (`assistant-ia.service.ts`) supprimés ; consigne `assistant_description` v4 | domaine `assistant-ia` (« PHOTO DE CHANTIER » : aucune ligne), API `assistant-ia` (« PHOTO DE TOIT »), e2e `assistant-ia.spec.ts` (« J'ai compris » : 0) |
 | La suite de la conversation après une photo de chantier (échange `de: "photo"` renvoyé au serveur) | `interpretation.controller.ts`, `fake-decoupeur.ts` | API `assistant-ia` : un échange `photo` est refusé (400) |
 | « Photo », « Partir d'une photo », « Prendre une photo », « À partir d'une photo… » | accueil, feuille « Ajouter », « Mobiiz m'aide », aides | remplacés par « Photo de ton devis ou de tes notes » |
+
+## Assistant IA allumé par défaut, filet photo, Velux sourcés (7 décembre 2026, soir)
+
+| Ancien | Où c'était | Preuve qu'il n'existe plus |
+| --- | --- | --- |
+| L'assistant IA éteint par défaut, à allumer par une variable (`ASSISTANT_IA=on`) le jour du lancement | `config.ts` (défaut `off`), `interpretation.module.ts` (services construits sans modèle), étape 1 de `MISE-EN-PROD.md` | API `assistant-ia-interrupteur` (sans réglage : allumé) ; l'étape « `ASSISTANT_IA` allumé ou non » est retirée de `MISE-EN-PROD.md` |
+| Une photo illisible, assistant éteint : « Je n'ai rien lu sur ce fichier. Reprends la photo… » seul, sans suite | `nouveau-quantitatif.tsx` (`analyser`) | e2e « Cas limites » : la phrase de la photo de chantier, puis la saisie à la voix |
+| Sur un toit en zinc, aucun article pour l'étanchéité de la fenêtre | `roofing.ts` (`raccord_couverture` = 4 pour bac acier ET zinc) | domaine `velux-raccords` (« SOURCES VELUX ») : profilés de dormant ZWC |
+| « Raccords d'étanchéité pour tuiles plates » sans type | `roofing.ts` | domaine `velux-raccords`, `lot-couverture-2` : « (type EDP) » |
+| Plus de 2 fenêtres côte à côte : un raccord combiné pour deux, calculé (4 fenêtres → 2 EKL) | `roofing.ts` (`arrondi_sup(nb_fenetres / 2)`) | domaine `velux-raccords` : une ligne « à voir avec ton négoce » |
