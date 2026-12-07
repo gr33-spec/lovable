@@ -12,8 +12,8 @@ const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64");
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 
@@ -311,8 +311,8 @@ test("9, 13, 16 : avec une demande envoyée, l'aperçu est « Ta dernière deman
   // 13 : une autre entreprise, son propre exemple, jamais la demande ni le nom de la première.
   const autre = await browser.newContext({ ...(info.project.name === "telephone" ? { viewport: { width: 412, height: 915 } } : {}) });
   const p2 = await autre.newPage();
-  await p2.addLocatorHandler(p2.getByRole("dialog", { name: "Guide" }), async () => {
-    await p2.getByRole("button", { name: "Passer le guide" }).click();
+  await p2.addLocatorHandler(p2.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await p2.getByRole("button", { name: "Passer", exact: true }).click();
   });
   await inscrire(p2, "Couverture Le Gall E2E");
   await p2.goto("/compte/apparence");

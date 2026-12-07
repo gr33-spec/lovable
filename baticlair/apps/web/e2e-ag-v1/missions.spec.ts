@@ -45,7 +45,7 @@ async function inscrire(page: Page, prenom: string, entreprise: string): Promise
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: "3 rue des Ajoncs, 22300 Lannion", siret: "73282932000074", phone: "06 12 34 56 78", email: null })).status).toBe(200);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   await confirmerEmail(page, email);
@@ -55,15 +55,15 @@ async function inscrire(page: Page, prenom: string, entreprise: string): Promise
 async function nouvelArtisan(browser: Browser, prenom: string, entreprise: string) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   return { ctx, page, ...(await inscrire(page, prenom, entreprise)) };
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 
@@ -458,9 +458,9 @@ test("page publique, missions ouvertes : la section « Missions » à part enti�
   await page.screenshot({ path: `${CAPTURES}/${info.project.name}/landing-entier.png`, fullPage: true });
 });
 
-test("guide d'accueil, missions ouvertes : quatre écrans, un par usage (négoces, collectif, site, missions), « Accéder à Mobiiz »", async ({ page }, info) => {
+test("petit tour, missions ouvertes : quatre vignettes (quantitatif, groupés, site, missions), « Passer »", async ({ page }, info) => {
   // Ici, le guide se regarde : les autres parcours le passent d'office.
-  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Guide" }));
+  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }));
   await page.goto("/inscription");
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
@@ -470,24 +470,25 @@ test("guide d'accueil, missions ouvertes : quatre écrans, un par usage (négoce
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  const guide = page.getByRole("dialog", { name: "Guide" });
+  const guide = page.getByRole("dialog", { name: "Petit tour" });
   const ecrans: [string, RegExp][] = [
-    ["Compare tes négoces", /Donne ton devis, une photo ou dicte ta liste de matériaux, puis envoie-la jusqu'à 5 négoces\./],
-    ["Achète en collectif", /Mets tes articles dans le prochain achat groupé de ton métier, dans ton département\./],
-    ["Crée ton site", /Avec « Mon site », la page de ton entreprise se prépare en quelques touches\./],
-    ["Publie ou trouve une mission", /Recherche une entreprise ou indique tes disponibilités et ton tarif indicatif\./],
+    ["Ton quantitatif", /Dépose un devis, une photo ou décris ton chantier : Mobiiz fait ta liste de matériaux\./],
+    ["Achats groupés", /Achète avec les artisans de ton département : plus on est, moins on paie\./],
+    ["Ton site", /La page de ton entreprise, prête en quelques minutes/],
+    ["Missions", /Trouve du renfort, ou propose tes disponibilités/],
   ];
+  // Greg, 7 décembre 2026 : « On fait un essai ? » et « Passer » dès la première vignette ; les points mènent à chacune.
+  await expect(guide.getByRole("link", { name: "On fait un essai ?" })).toBeVisible();
+  await expect(guide.getByRole("button", { name: "Passer", exact: true })).toBeVisible();
   for (const [i, [titre, texte]] of ecrans.entries()) {
-    await expect(guide.getByRole("heading", { name: titre, exact: true })).toBeVisible();
-    await expect(guide.getByText(texte)).toBeVisible();
-    await expect(guide.getByText(`${i + 1} sur ${ecrans.length}`)).toBeVisible();
+    await guide.getByRole("tab", { name: new RegExp(`^${titre} \\(${i + 1} sur ${ecrans.length}\\)$`) }).click();
+    await expect(guide.getByRole("heading", { name: titre, exact: true })).toBeInViewport();
+    await expect(guide.getByText(texte)).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     await page.screenshot({ path: `${CAPTURES}/${info.project.name}/guide-${i + 1}.png` });
-    if (i < ecrans.length - 1) await guide.getByRole("button", { name: "Suivant" }).click();
   }
-  await guide.getByRole("link", { name: "Accéder à Mobiiz" }).click();
+  await guide.getByRole("button", { name: "Passer", exact: true }).click();
   await expect(guide).toHaveCount(0);
-  await expect(page).toHaveURL(/\/$/);
   // Sur téléphone, Missions passe par le ＋ (Greg, 18 novembre 2026) ; sur ordinateur, l'entrée de la colonne.
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   if ((page.viewportSize()?.width ?? 0) < 1024) {

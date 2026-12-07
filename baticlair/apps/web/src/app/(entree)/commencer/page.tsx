@@ -247,8 +247,8 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
       await api("/v1/me/cgu", { method: "POST", body: { version: VERSION_CGU } });
       if (enAttente && prevenir) await api("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }).catch(() => undefined);
       await suivreInvitationGardee();
-      // Le premier essai d'abord : le guide ne s'ouvre pas par-dessus (il reste dans le menu, « Revoir le guide »).
-      await api("/v1/me/guide/vu", { method: "POST" }).catch(() => undefined);
+      // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : le petit tour s'ouvre à la toute première connexion, avant le premier essai
+      // (« On fait un essai ? » ouvre le quantitatif) ; avant, il était noté « vu » ici et ne s'ouvrait jamais.
       onFait(email.trim());
     } catch (x) {
       setErreur(x instanceof ApiError ? x : new ApiError("internal_error", 500));

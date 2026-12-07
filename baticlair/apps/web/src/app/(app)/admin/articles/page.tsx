@@ -39,7 +39,7 @@ export default function AdminArticlesPage() {
 }
 
 function Articles() {
-  const charger = useCallback((signal: AbortSignal) => api<{ depuis: string; listes: number; articles: Article[] }>("/v1/admin/vue/articles", { signal }), []);
+  const charger = useCallback((signal: AbortSignal) => api<{ depuis: string; listes: number; articles: Article[]; propositions?: { texte: string; departement: string | null; le: string }[] }>("/v1/admin/vue/articles", { signal }), []);
   const { data, error, reload } = useResource(charger);
   const [q, setQ] = useState("");
   const visibles = useMemo(() => {
@@ -48,8 +48,31 @@ function Articles() {
   }, [data, q]);
   if (error) return <ErrorNotice error={error} onRetry={reload} />;
   if (!data) return <Spinner />;
+  const propositions = data.propositions ?? [];
   return (
     <>
+      {/* « Proposer un article » (Greg, 7 décembre 2026) : ce que les artisans demandent, avec leur département, jamais leur nom. */}
+      <section aria-label="Articles proposés par les artisans" className="flex flex-col gap-2">
+        <h2 className="text-[18px] font-extrabold">Proposés par les artisans</h2>
+        {propositions.length === 0 ? (
+          <p className="text-[15px] text-muted">Aucun article proposé pour le moment.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {propositions.map((p, i) => (
+              <li key={`${p.le}-${i}`}>
+                <Card className="flex flex-col gap-0.5 p-4">
+                  <p className="text-[16px] font-bold break-words">{p.texte}</p>
+                  <p className="text-[14px] text-muted">
+                    Le {jour(p.le)}
+                    {p.departement ? ` · département ${p.departement}` : ""}
+                  </p>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <h2 className="pt-2 text-[18px] font-extrabold">Dans les listes envoyées</h2>
       <p className="text-[15px] text-muted">
         Tirés des listes envoyées aux négoces depuis le {jour(data.depuis)} : {data.listes} chantier{data.listes > 1 ? "s" : ""}. Un article compte une fois par chantier.
       </p>

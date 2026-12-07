@@ -17,8 +17,8 @@ const CAPTURES = process.env.CAPTURES_MON_SITE;
 test.use({ serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 
@@ -185,8 +185,8 @@ test("5. « Réduire les animations » : le carrousel ne bouge jamais tout seul"
   test.setTimeout(120_000);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce", baseURL: "http://localhost:3000" });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   await inscrire(page, `Toits Calme ${unique()}`);
   await page.goto("/mon-site");

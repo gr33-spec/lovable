@@ -1,15 +1,16 @@
 "use client";
 
 import { Check, Plus, Package, Search, Sparkles, Timer, X } from "lucide-react";
+import { AjoutRapide, type ReferenceCatalogue } from "@/components/ag-v1-ajout-rapide";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARTE, LigneZone } from "@/components/ag-v1-commun";
 import { lignesMesBesoins, MesBesoinsEnCours } from "@/components/ag-v1-mes-besoins";
-import { PageTitle, Skeleton } from "@/components/ui";
+import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
-import { api } from "@/lib/api";
-import { dansNJours, dateCourte, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
+import { api, messageErreur, newActionKey } from "@/lib/api";
+import { dansNJours, dateCourte, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 /**
@@ -17,7 +18,7 @@ import { useResource } from "@/lib/use-resource";
  * (Greg, 8 novembre 2026 : « je dois pouvoir ajouter des choses mais pas les modifier si c'étaient de vraies demandes
  * d'autres artisans ») : on ajoute sa quantité, on ne change jamais le produit des autres.
  */
-export const lienAchat = (a: AchatV1) => `/achats-groupes/nouveau?type=${encodeURIComponent(a.type)}&${Object.entries(a.attributs).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&")}&reception=${a.reception}&achat=${encodeURIComponent(a.id)}`;
+export const lienAchat = (a: AchatV1) => `/achats-groupes?ajouter=1&type=${encodeURIComponent(a.type)}&${Object.entries(a.attributs).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&")}&reception=${a.reception}&achat=${encodeURIComponent(a.id)}`;
 
 /** Au-delà de 15 articles au catalogue, une recherche (Greg, 5 décembre 2026) ; en dessous, la liste suffit. */
 export const RECHERCHE_DES = 15;
@@ -27,40 +28,60 @@ export function monBesoinPour(r: { type: string; attributs: Record<string, strin
   return besoins.find((b) => b.achat.type === r.type && Object.entries(r.attributs).every(([k, v]) => b.achat.attributs[k] === v)) ?? null;
 }
 
-const lienReference = (r: { type: string; attributs: Record<string, string> }) => `/achats-groupes/nouveau?type=${encodeURIComponent(r.type)}&${Object.entries(r.attributs).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&")}`;
 
 /**
- * L'ONGLET « GROUPÉS » (Greg, 5 décembre 2026, captures iPhone : « rendre les écrans simples ») : en tête, le prochain achat
- * groupé et le département, en petit ; UNE phrase d'explication ; puis la liste des articles du catalogue actif, chacun avec
- * « Ajouter », ou « Déjà ajouté · 2 500 ardoises » qui ouvre la fiche. Une recherche seulement à partir de 15 articles.
- * RÈGLE CHANGÉE : avant, « Prochaines sessions » puis « Regroupements ouverts » (la même liste : un seul regroupement par
- * article et par session), un filtre « Métier », une recherche et la phrase sur l'adresse du profil.
+ * L'ONGLET « GROUPÉS », ULTRA SIMPLE (Greg, 7 décembre 2026 : « trop de texte » ; « pouvoir modifier mes quantités » ; « voir
+ * mes besoins en haut »). Dans l'ordre : mes besoins (la quantité sur place), une phrase honnête et « Proposer un article »,
+ * puis un petit catalogue rangé par famille (Ardoise, Bois…) : chaque article a sa photo, son nom, le prochain groupé
+ * (« dans 9 jours ») et « Ajouter », qui ouvre UN écran (combien, où, la case). Le fonctionnement se lit dans « Comment ça
+ * marche ? », replié. RÈGLE CHANGÉE : avant, « Prochain achat groupé : … » et sa phrase en tête, une liste sans photo, et
+ * « Ajouter » ouvrait le parcours en cinq écrans. Les règles du serveur ne changent pas (sessions, minimum, anonymat).
  */
 export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
   const [choix, setChoix] = useState(false);
   const [cherche, setCherche] = useState("");
+  const [ajout, setAjout] = useState<{ reference: ReferenceCatalogue; cloture: string | null; precisions?: Record<string, string> } | null>(null);
+  const [proposer, setProposer] = useState(false);
+  const [ajoute, setAjoute] = useState<string | null>(null);
   const fetcher = useCallback((s: AbortSignal) => api<{ achats: AchatV1[]; sessions?: SessionFamille[] }>("/v1/ag/achats", { signal: s }), []);
   const { data } = useResource(fetcher);
   const { data: mes, reload: rechargerMes } = useResource(useCallback((s: AbortSignal) => api<{ aFaire: BesoinV1[]; enCours: BesoinV1[] }>("/v1/ag/besoins", { signal: s }).catch(() => ({ aFaire: [], enCours: [] })), []));
   const mesBesoins = useMemo(() => (mes ? [...mes.aFaire, ...mes.enCours] : []), [mes]);
   const mesLignes = lignesMesBesoins(mesBesoins);
-  const ajoutes = useSearchParams().get("ajoutes");
+  const params = useSearchParams();
+  const ajoutes = params.get("ajoutes");
   const [confirmation, setConfirmation] = useState(true);
   useEffect(() => {
-    if (!ajoutes) return;
-    const t = window.setTimeout(() => setConfirmation(false), 6000);
+    if (!ajoutes && !ajoute) return;
+    const t = window.setTimeout(() => {
+      setConfirmation(false);
+      setAjoute(null);
+    }, 6000);
     return () => window.clearTimeout(t);
-  }, [ajoutes]);
+  }, [ajoutes, ajoute]);
   const fermerChoix = useCallback(() => setChoix(false), []);
+  const fermerAjout = useCallback(() => setAjout(null), []);
+  const fermerProposer = useCallback(() => setProposer(false), []);
   const familles = data?.sessions ?? [];
   const references = familles.flatMap((f) => f.references.map((r) => ({ ...r, famille: f })));
   const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const mots = sansAccent(cherche).split(/\s+/).filter(Boolean);
   const avecRecherche = references.length >= RECHERCHE_DES;
-  const prochaine = familles.map((f) => f.prochaineCloture).sort()[0] ?? null;
   // Une phrase pour toutes les familles quand elles ont le même rythme et le même minimum ; sinon, une par famille.
   const unePhrase = familles.length > 0 && familles.every((f) => f.rythme === familles[0]!.rythme && f.minimum === familles[0]!.minimum);
   const phraseDe = (f: SessionFamille) => `${f.rythme}. Les négoces sont consultés dès ${f.minimum} artisans, sinon ton besoin passe à la session suivante.`;
+  const lieuConnu = mesBesoins.find((b) => b.etat !== "retire")?.lieu ?? null;
+  // Venu d'un lien vers un article (« Rejoindre » de l'accueil, une ancienne adresse) : l'écran « Combien ? » s'ouvre sur lui.
+  const [lienLu, setLienLu] = useState(false);
+  const [horsCatalogue, setHorsCatalogue] = useState(false);
+  const typeDuLien = params.get("ajouter") === "1" ? params.get("type") : null;
+  if (typeDuLien && !lienLu && data) {
+    setLienLu(true);
+    const f = familles.find((x) => x.references.some((r) => r.type === typeDuLien && Object.entries(r.attributs).every(([k, v]) => params.get(k) === v)));
+    const r = f?.references.find((x) => x.type === typeDuLien && Object.entries(x.attributs).every(([k, v]) => params.get(k) === v));
+    if (f && r && !monBesoinPour(r, mesBesoins)) setAjout({ reference: r, cloture: f.prochaineCloture, precisions: Object.fromEntries(params.entries()) });
+    else if (!r) setHorsCatalogue(true);
+  }
 
   return (
     <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-[44rem] lg:pb-24">
@@ -74,29 +95,32 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
         </div>
         {etat.zone ? <p className="text-[13px] text-muted">{zoneLisible(etat.zone)}</p> : null}
       </div>
-      {ajoutes && confirmation ? (
-        <p role="status" className="inline-flex items-center gap-2 self-start rounded-full bg-ok-bg px-3 py-1.5 text-[14px] font-semibold text-ok">
-          <Check size={16} aria-hidden="true" /> {Number(ajoutes) > 1 ? `${ajoutes} besoins publiés` : "Besoin publié"} · tu décides à la réception de l&apos;offre
+      {(ajoutes && confirmation) || ajoute ? (
+        <p role="status" className="inline-flex items-center gap-2 self-start rounded-2xl bg-ok-bg px-3 py-1.5 text-[14px] font-semibold text-ok">
+          <Check size={16} aria-hidden="true" className="shrink-0" /> {ajoute ?? (Number(ajoutes) > 1 ? `${ajoutes} besoins ajoutés` : "Besoin ajouté")}
+        </p>
+      ) : null}
+      {horsCatalogue ? (
+        <p role="status" className="rounded-2xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">
+          Cet article n&apos;est pas dans le prochain groupé de ton département. Tu peux le proposer plus bas.
         </p>
       ) : null}
       {!etat.zone ? <LigneZone zone={null} /> : null}
-      {/* Greg, 5 décembre 2026 : mes besoins en cours TOUJOURS en haut, une ligne par article, la quantité sur place. */}
+      {/* Greg, 5 puis 7 décembre 2026 : mes besoins TOUJOURS en haut, une ligne par article, la quantité sur place. */}
       <MesBesoinsEnCours besoins={mesBesoins} onChange={rechargerMes} />
+      {/* Greg, 7 décembre 2026 : le message honnête, et de quoi demander ce qui manque. */}
+      <section aria-label="Le catalogue grandit" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-3">
+        <p className="min-w-0 flex-1 text-[15px] leading-snug font-semibold">Mobiiz est tout neuf : le catalogue grandit avec vous.</p>
+        <button type="button" onClick={() => setProposer(true)} className="pressable min-h-11 shrink-0 rounded-full border border-ink/20 px-4 text-[14px] font-extrabold">
+          Proposer un article
+        </button>
+      </section>
       {data === null ? (
         <Skeleton card="h-24" lines={0} label="Chargement des achats groupés…" />
       ) : etat.zone && references.length === 0 ? (
         <p className={`${CARTE} p-4 text-[15px] text-muted`}>Aucun achat groupé n&apos;est ouvert dans ton département pour l&apos;instant.</p>
       ) : references.length ? (
         <>
-          {prochaine ? (
-            <section aria-label="Prochain achat groupé" className="flex flex-col gap-1">
-              <p className="flex items-center gap-2 text-[18px] leading-snug font-extrabold">
-                <Timer size={18} aria-hidden="true" className="shrink-0" />
-                Prochain achat groupé : {dateCourte(prochaine)} ({dansNJours(prochaine)})
-              </p>
-              {unePhrase ? <p className="text-[15px] leading-relaxed text-muted">{phraseDe(familles[0]!)}</p> : null}
-            </section>
-          ) : null}
           {avecRecherche ? (
             <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-surface px-4 focus-within:border-accent">
               <Search size={20} aria-hidden="true" className="shrink-0 text-muted" />
@@ -109,34 +133,49 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
             if (!refs.length) return null;
             return (
               <section key={f.id} aria-label={f.nom} className="flex flex-col gap-1.5">
-                {familles.length > 1 ? (
-                  <h2 className="flex flex-wrap items-baseline justify-between gap-x-2 text-[16px] font-extrabold">
-                    {f.nom}
-                    {f.prochaineCloture !== prochaine ? <span className="text-[13px] font-semibold text-muted">le {dateCourte(f.prochaineCloture)}</span> : null}
-                  </h2>
-                ) : null}
+                <h2 className="flex flex-wrap items-baseline justify-between gap-x-2 text-[17px] font-extrabold">
+                  {f.nom}
+                  <span className="flex items-center gap-1 text-[13.5px] font-semibold text-muted">
+                    <Timer size={15} aria-hidden="true" className="shrink-0" />
+                    {`Groupé du ${dateCourte(f.prochaineCloture)}`}
+                  </span>
+                </h2>
                 <ul aria-label={`Articles : ${f.nom}`} className={`${CARTE} flex flex-col divide-y divide-line`}>
                   {refs.map((r) => {
                     const mien = monBesoinPour(r, mesBesoins);
                     const totalMien = mien ? (mesLignes.find((l) => l.achatId === mien.achat.id)?.total ?? mien.quantite.saisie) : 0;
+                    const photo = photoArticle(r.type);
+                    const contenu = (
+                      <>
+                        {photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- photo locale déjà réduite (800 px), sans optimiseur
+                          <img src={photo} alt="" width={56} height={56} loading="lazy" className="size-14 shrink-0 rounded-2xl object-cover" />
+                        ) : (
+                          <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-ground text-muted">
+                            <Package size={22} />
+                          </span>
+                        )}
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="text-[16px] leading-snug font-bold break-words">{titreCourt(r.libelle)}</span>
+                          <span className="text-[13.5px] text-muted">{mien ? `Déjà ajouté · ${totalMien.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} ${mien.quantite.reference.pluriel}` : `Prochaine session ${dansNJours(f.prochaineCloture)}`}</span>
+                        </span>
+                      </>
+                    );
                     return (
                       <li key={r.id}>
-                        <Link href={mien ? `/achats-groupes/besoins/${mien.id}` : lienReference(r)} className="pressable flex min-h-14 items-center gap-3 px-4 py-2.5">
-                          <span className="min-w-0 flex-1 text-[16px] leading-snug font-bold break-words">{titreCourt(r.libelle)}</span>
-                          {mien ? (
-                            <span className="flex shrink-0 items-center gap-1 text-right text-[13.5px] leading-snug font-bold text-ok">
-                              <Check size={15} aria-hidden="true" className="shrink-0" />
-                              <span>
-                                Déjà ajouté
-                                <span className="block font-semibold text-ink">
-                                  {totalMien.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {mien.quantite.reference.pluriel}
-                                </span>
-                              </span>
-                            </span>
-                          ) : (
-                            <span className="shrink-0 rounded-full bg-accent px-4 py-2 text-[14px] font-extrabold text-on-accent">Ajouter</span>
-                          )}
-                        </Link>
+                        {mien ? (
+                          <Link href={`/achats-groupes/besoins/${mien.id}`} className="pressable flex min-h-16 items-center gap-3 px-3 py-2.5">
+                            {contenu}
+                            <Check size={20} aria-label="Déjà ajouté" className="shrink-0 text-ok" />
+                          </Link>
+                        ) : (
+                          <div className="flex min-h-16 items-center gap-3 px-3 py-2.5">
+                            {contenu}
+                            <button type="button" onClick={() => setAjout({ reference: r, cloture: f.prochaineCloture })} aria-label={`Ajouter : ${titreCourt(r.libelle)}`} className="pressable inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent">
+                              <Plus size={16} aria-hidden="true" /> Ajouter
+                            </button>
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -145,10 +184,110 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
               </section>
             );
           })}
+          <details className="group rounded-2xl border border-line bg-surface px-4">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] font-bold">
+              Comment ça marche ?
+              <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-45">
+                <Plus size={18} />
+              </span>
+            </summary>
+            <ul className="flex list-disc flex-col gap-1.5 pb-4 pl-5 text-[14.5px] leading-relaxed">
+              {unePhrase ? <li>{phraseDe(familles[0]!)}</li> : null}
+              <li>Tu mets ta quantité. Personne ne voit ton nom, ni ta quantité.</li>
+              <li>Mobiiz consulte les négoces pour tout le monde, puis tu reçois l&apos;offre. Tu décides à ce moment-là.</li>
+            </ul>
+          </details>
         </>
       ) : null}
       <p className="pt-2 text-center text-[13px] text-muted">{SIGNATURE}</p>
       {choix ? <ChoixAjout onFermer={fermerChoix} /> : null}
+      {ajout ? (
+        <AjoutRapide
+          reference={ajout.reference}
+          cloture={ajout.cloture}
+          {...(ajout.precisions ? { precisions: ajout.precisions } : {})}
+          etat={etat}
+          lieuConnu={lieuConnu}
+          onFermer={fermerAjout}
+          onAjoute={(_b, texte) => {
+            setAjout(null);
+            setAjoute(texte);
+            rechargerMes();
+          }}
+        />
+      ) : null}
+      {proposer ? <ProposerArticle onFermer={fermerProposer} /> : null}
+    </div>
+  );
+}
+
+/**
+ * « PROPOSER UN ARTICLE » (Greg, 7 décembre 2026) : quelques mots, et c'est tout. L'admin les lit (Articles les plus
+ * fréquents), avec le département seulement.
+ */
+function ProposerArticle({ onFermer }: { onFermer: () => void }) {
+  const [texte, setTexte] = useState("");
+  const [pending, setPending] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [envoye, setEnvoye] = useState(false);
+  const [cle] = useState(newActionKey);
+  const champ = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    champ.current?.focus();
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onFermer();
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [onFermer]);
+  async function envoyer() {
+    if (texte.trim().length < 2) return;
+    setPending(true);
+    setErreur(null);
+    try {
+      await api("/v1/ag/propositions", { method: "POST", body: { texte: texte.trim() }, idempotencyKey: cle });
+      setEnvoye(true);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
+      <div role="dialog" aria-modal="true" aria-label="Proposer un article" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-lg flex-col gap-3 rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[18px] font-extrabold">Proposer un article</p>
+          <button type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        {envoye ? (
+          <>
+            <p role="status" className="text-[16px] font-semibold">
+              Merci ! On regarde pour l&apos;ajouter.
+            </p>
+            <Button className="w-full" onClick={onFermer}>
+              Fermer
+            </Button>
+          </>
+        ) : (
+          <>
+            <label htmlFor="ag-proposition" className="text-[15px] font-semibold">
+              Quel article veux-tu acheter en groupé ?
+            </label>
+            <input ref={champ} id="ag-proposition" value={texte} maxLength={200} onChange={(e) => setTexte(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void envoyer()} enterKeyHint="send" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] outline-none focus:border-accent" />
+            {erreur ? (
+              <p role="alert" className="text-[15px] font-semibold text-danger">
+                {erreur}
+              </p>
+            ) : null}
+            <Button className="w-full" pending={pending} disabled={texte.trim().length < 2} onClick={() => void envoyer()}>
+              Envoyer
+            </Button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

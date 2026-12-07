@@ -288,3 +288,15 @@ Ancien supprimé :
 | Le tableau des ardoises « format + crochet → pureau » | `docs/tableau-ardoises.md` (régénéré : format, pente, zone → recouvrement du DTU) | domaine `tableau-ardoises` |
 | « Je ne sais pas » aux crochets de gouttière → 40 cm (`inconnu`), et la constante « 40 cm en zone 3 » (§15) | `roofing.ts` (`espacement_crochets`, `espacement_crochet_littoral` retirée) | API `lecture-51-5` (une gouttière ne fait plus demander la zone) |
 | Une taille de crochets calculée figée en réponse au calcul (elle ne suivait plus une pente changée) | `quantitatifs.service.ts` (valeurs `computed` / `shownOnly` jamais figées) | API `fiche-chantier-conversation` (« finalement la pente est à 45° ») |
+
+## Achats groupés ultra simples et petit tour (7 décembre 2026, nuit)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Le parcours d'ajout en cinq écrans (« Choisis précisément le produit », « Livraison ou retrait », « Un achat groupé correspond / Aucun achat compatible », « Pourquoi ne te convient pas ? », « Confirmer mon besoin ») | `ag-v1-direct.tsx` supprimé ; `/achats-groupes/nouveau?type=…` ouvre l'écran unique « Combien ? » (`ag-v1-ajout-rapide.tsx`) | e2e `achats-groupes-v1` (« entrée directe »), `sessions-groupees` (« Paimpol : 7 000 ardoises », ancienne adresse) |
+| « Prochain achat groupé : … » et sa phrase en tête de l'onglet, liste sans photo | `ag-v1-accueil.tsx` | e2e `achats-groupes-v1` (`Prochain achat groupé` : 0) |
+| La question au clic sur « Demander les prix » (« … peuvent partir dans l'achat groupé. Tu les ajoutes ? », « Oui, les ajouter » / « Non, tout demander à mes négoces ») et l'ouverture automatique de la demande au retour | `PropositionGroupe`, `cleEnvoiApresGroupe` supprimés (`proposition-groupe.tsx`, `project-takeoff.tsx`) | e2e « groupé depuis la liste » (dialogue « Achat groupé » : 0) |
+| La carte « Achats groupés » de la fiche (« N articles peuvent rejoindre… », « Articles déjà engagés », « Ajouter aux achats groupés ») | `CircuitsDeLaListe` remplacée par `CarteGroupeDuChantier` | e2e « depuis un quantitatif tapé » (liste « Articles déjà engagés » : 0) |
+| La longue case « Je confirme que cette quantité correspond à un besoin réel… » et « Je confirme qu'il s'agit de besoins réels… » | `CASE_UNE_LIGNE`, `CASE_UNE_LIGNE_SESSION`, `CASE_PLUSIEURS_LIGNES` supprimées ; une seule case `CASE_BESOIN_REEL` | e2e (cases par leur nouveau texte) |
+| Sur « Vérifie et valide » : « Mobiiz met chaque article… », « Pas de date à choisir… », « Ton adresse exacte n'est jamais montrée… », « lot … », « Zone … », « Rejoint un achat groupé ouvert / Entre dans la session », « Clôture de la session le … » | `ag-v1-quantitatif.tsx` (`PHRASE_ADRESSE_PRIVEE` supprimée) | e2e `lot-ux-15-novembre` (« Pas de date à choisir » : 0) |
+| Le guide en trois écrans (« Compare tes négoces », « Achète en collectif », « Crée ton site », « Suivant », « Accéder à Mobiiz », « Passer le guide ») et le guide marqué « vu » à l'inscription `/commencer` | `guide-premier-lancement.tsx`, `commencer/page.tsx` | e2e « Petit tour de la première connexion », `onboarding` (le tour s'ouvre après `/commencer`), `missions` |

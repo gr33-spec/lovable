@@ -23,11 +23,11 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * LE GUIDE DU PREMIER LANCEMENT (Greg, 24 octobre 2026) s'ouvre par-dessus l'app une fois par compte : chaque parcours le
- * passe dès qu'il paraît (« Passer le guide »), sauf le test du guide, qui retire ce réflexe.
+ * passe dès qu'il paraît (« Passer »), sauf le test du guide, qui retire ce réflexe.
  */
 async function passeGuide(page: Page): Promise<Page> {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   return page;
 }
@@ -69,7 +69,7 @@ async function signUp(page: Page, email = `artisan-${unique()}@example.fr`) {
   await expect(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).toBeVisible();
   await page.getByRole("button", { name: "C'est compris" }).click();
   // L'accueil, ou d'abord le guide du premier lancement (qui rend la page derrière inerte).
-  await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   return email;
 }
 
@@ -2209,64 +2209,48 @@ test("Aide « ? » : sur chaque écran, trois lignes au plus, tutoiement, un tap
   await expect(page.getByRole("dialog", { name: "Aide : Ton chantier" })).toBeVisible();
 });
 
-test("Guide du premier lancement (Greg, 24 octobre 2026) : trois écrans une fois inscrit, sautable, plus de clôture (ancien groupé supprimé le 30 novembre 2026), « Déposer ma première liste », une seule fois, « Revoir le guide » dans le menu", async ({ page }) => {
-  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Guide" }));
+test("Petit tour de la première connexion (Greg, 7 décembre 2026) : trois vignettes qu'on fait glisser, « On fait un essai ? » et « Passer » dès la première, une seule fois, « Revoir le guide » dans le menu", async ({ page }) => {
+  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }));
   await signUp(page);
-  const guide = page.getByRole("dialog", { name: "Guide" });
-  await expect(guide).toBeVisible();
-  await expect(guide.getByRole("heading", { name: "Compare tes négoces" })).toBeVisible();
-  // L'ancien groupé (commande du mois) est supprimé le 30 novembre 2026 : plus de « Prochaine clôture » dans le guide.
-  await expect(guide.getByText(/Prochaine clôture/)).toHaveCount(0);
-  await expect(guide.getByRole("button", { name: "Passer le guide" })).toBeVisible();
+  const tour = page.getByRole("dialog", { name: "Petit tour" });
+  await expect(tour).toBeVisible();
+  await expect(tour.getByRole("heading", { name: "Ton quantitatif" })).toBeVisible();
+  await expect(tour.getByText("Dépose un devis, une photo ou décris ton chantier : Mobiiz fait ta liste de matériaux.")).toBeVisible();
+  // Les deux sorties dès la première vignette.
+  await expect(tour.getByRole("link", { name: "On fait un essai ?" })).toBeVisible();
+  await expect(tour.getByRole("button", { name: "Passer", exact: true })).toBeVisible();
   // La page derrière est inerte.
   await expect(page.getByRole("button", { name: "Mon menu" })).toHaveCount(0);
-  // RÈGLE CHANGÉE (Greg, 11 novembre 2026) : un écran par grand usage, jamais deux pour le même parcours. Missions
-  // coupées ici : deux écrans, les deux services d'achat ; aucun mot des missions ; « Accéder à Mobiiz » mène à l'accueil.
-  await expect(guide.getByText("1 sur 3")).toBeVisible();
-  // Sur ordinateur (Greg, 11 novembre 2026), la fenêtre fait de 560 à 620 px de large ; sur téléphone, elle reste compacte.
-  const largeurGuide = (await guide.locator("section").boundingBox())!.width;
-  if (page.viewportSize()!.width >= 1024) {
-    expect(largeurGuide).toBeGreaterThanOrEqual(560);
-    expect(largeurGuide).toBeLessThanOrEqual(620);
-  } else expect(largeurGuide).toBeLessThanOrEqual(page.viewportSize()!.width);
-  const photoGuide = async (n: number) => {
-    if (!process.env.GUIDE_CAPTURES) return;
-    const nom = test.info().project.name, taille = page.viewportSize()!;
-    await page.screenshot({ path: `${process.env.GUIDE_CAPTURES}/${nom}/guide-sans-missions-${n}.png` });
-    if (taille.width < 900) {
-      await page.setViewportSize({ width: 320, height: 568 });
-      await page.screenshot({ path: `${process.env.GUIDE_CAPTURES}/petit-telephone/guide-sans-missions-${n}.png` });
-      await page.setViewportSize(taille);
-    }
-  };
-  await photoGuide(1);
-  // Textes à jour (Greg, 23 novembre 2026) : devis, photo ou dictée, Messages, puis « Mon site ».
-  await expect(guide.getByText(/dicte ta liste de matériaux, puis envoie-la jusqu'à 5 négoces\. Leurs réponses arrivent dans Messages/)).toBeVisible();
-  await guide.getByRole("button", { name: "Suivant" }).click();
-  await expect(guide.getByRole("heading", { name: "Achète en collectif" })).toBeVisible();
-  await expect(guide.getByText("2 sur 3")).toBeVisible();
-  await photoGuide(2);
-  await guide.getByRole("button", { name: "Suivant" }).click();
-  await expect(guide.getByRole("heading", { name: "Crée ton site" })).toBeVisible();
-  await expect(guide.getByText("3 sur 3")).toBeVisible();
-  await expect(guide.getByText(/mission/i)).toHaveCount(0);
-  await expect(guide.getByRole("button", { name: "Suivant" })).toHaveCount(0);
+  // Missions coupées ici : trois vignettes, aucun mot des missions.
+  await expect(tour.getByRole("tab")).toHaveCount(3);
+  await expect(tour.getByText(/mission/i)).toHaveCount(0);
+  const largeur = (await tour.locator("section").first().boundingBox())!.width;
+  if (page.viewportSize()!.width >= 1024) expect(largeur).toBeLessThanOrEqual(620);
+  else expect(largeur).toBeLessThanOrEqual(page.viewportSize()!.width);
+  // On fait glisser : la vignette suivante arrive, le point suit.
+  const piste = tour.getByLabel("Vignettes : fais glisser");
+  await piste.evaluate((el) => el.scrollTo({ left: el.clientWidth, behavior: "auto" }));
+  await expect(tour.getByRole("tab", { name: /^Achats groupés/ })).toHaveAttribute("aria-selected", "true");
+  await expect(tour.getByRole("heading", { name: "Achats groupés" })).toBeVisible();
+  await tour.getByRole("tab", { name: /^Ton site/ }).click();
+  await expect(tour.getByRole("heading", { name: "Ton site" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-  await guide.getByRole("link", { name: "Accéder à Mobiiz" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(guide).toHaveCount(0);
+  // « On fait un essai ? » ouvre le quantitatif.
+  await tour.getByRole("link", { name: "On fait un essai ?" }).click();
+  await expect(page).toHaveURL(/\/chantiers\/nouveau/);
+  await expect(tour).toHaveCount(0);
   // Une seule fois : ni au rechargement, ni ailleurs.
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ })).toBeVisible();
-  await expect(guide).toHaveCount(0);
-  // « Revoir le guide » dans le menu le rouvre ; « Passer le guide » le referme.
+  await expect(tour).toHaveCount(0);
+  // « Revoir le guide » dans le menu le rouvre ; « Passer » le referme.
   await menuArtisan(page, "Revoir le guide");
-  await expect(guide.getByRole("heading", { name: "Compare tes négoces" })).toBeVisible();
-  await guide.getByRole("button", { name: "Passer le guide" }).click();
-  await expect(guide).toHaveCount(0);
+  await expect(tour.getByRole("heading", { name: "Ton quantitatif" })).toBeVisible();
+  await tour.getByRole("button", { name: "Passer", exact: true }).click();
+  await expect(tour).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("button", { name: "Mon menu" })).toBeVisible();
-  await expect(guide).toHaveCount(0);
+  await expect(tour).toHaveCount(0);
 });
 
 test("La page d'accueil publique : un visiteur la voit à la racine, un artisan connecté garde l'app", async ({ page }) => {
@@ -3143,7 +3127,7 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   // Le guide du premier passage se ferme avant qu'on tape (même précaution que `catalogue-rayons.spec.ts`).
   await expect(ecran.getByText("Chargement du catalogue…")).toHaveCount(0);
   await ecran.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" }).click();
-  await expect(page.getByRole("dialog", { name: "Guide" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
   await expect(ecran.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" })).toBeVisible();
   // Rien de l'achat groupé : ni étapes, ni commune, ni négoces, ni engagement.
   await expect(ecran.getByText(/Achat groupé de ton métier|Commune de livraison|négoces|Je m'engage/)).toHaveCount(0);
@@ -3218,7 +3202,7 @@ test("« Saisir ma liste » : les intitulés déjà écrits par l'artisan revien
   // Le guide du premier passage se ferme avant qu'on tape (même précaution que `catalogue-rayons.spec.ts`).
   await expect(ecran.getByText("Chargement du catalogue…")).toHaveCount(0);
   await ecran.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" }).click();
-  await expect(page.getByRole("dialog", { name: "Guide" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
   await ecran.getByLabel("Rechercher un matériau").fill("crochet band");
   await expect(ecran.getByRole("button", { name: "Crochet gouttière bandeau 25 (déjà écrit par toi)" })).toBeVisible();
   await page.context().clearCookies();

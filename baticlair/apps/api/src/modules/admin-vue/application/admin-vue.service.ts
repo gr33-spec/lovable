@@ -110,9 +110,9 @@ export class AdminVueService {
    * chaque demande) : un article compte une fois par chantier. Chantiers de démonstration et comptes de visite exclus.
    * Des comptes seulement : jamais un nom d'entreprise, de chantier ni de client, ni une quantité, ni un prix.
    */
-  async articlesFrequents(maintenant = this.now()): Promise<{ depuis: string; listes: number; articles: ArticleFrequent[] }> {
+  async articlesFrequents(maintenant = this.now()): Promise<{ depuis: string; listes: number; articles: ArticleFrequent[]; propositions: { texte: string; departement: string | null; le: string }[] }> {
     const depuis = new Date(maintenant.getTime() - 365 * JOUR);
-    const [demandes, references] = await Promise.all([
+    const [demandes, references, propositions] = await Promise.all([
       this.prisma.priceRequest.findMany({
         where: { createdAt: { gte: depuis }, project: { demo: false }, company: this.vrais },
         select: { projectId: true, companyId: true, lines: true },
@@ -120,6 +120,8 @@ export class AdminVueService {
         take: 20_000,
       }),
       this.prisma.agReference.findMany({ select: { type: true, attributs: true, actif: true, famille: { select: { actif: true } } } }),
+      // « Proposer un article » (Greg, 7 décembre 2026) : les mots de l'artisan et son département, jamais son nom.
+      this.prisma.agPropositionArticle.findMany({ where: { createdAt: { gte: depuis } }, select: { texte: true, departement: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 200 }),
     ]);
     const r = articlesLesPlusFrequents(
       demandes.map((d) => ({
@@ -129,7 +131,7 @@ export class AdminVueService {
       })),
       references.map((x) => ({ type: x.type, attributs: (x.attributs ?? {}) as Record<string, string>, active: x.actif && x.famille.actif })),
     );
-    return { depuis: depuis.toISOString(), ...r };
+    return { depuis: depuis.toISOString(), ...r, propositions: propositions.map((x) => ({ texte: x.texte, departement: x.departement, le: x.createdAt.toISOString() })) };
   }
 
   async accueil(): Promise<{ cartes: CarteAccueil[]; problemes: Probleme[] }> {

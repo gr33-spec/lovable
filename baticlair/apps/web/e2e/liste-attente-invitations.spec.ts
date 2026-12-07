@@ -59,8 +59,8 @@ async function admin(browser: Browser) {
   const mails = await emailsDe(page, email);
   const code = /(\d{6})/.exec([...mails].reverse().find((m) => /code d'accès au pilotage/.test(m.subject))!.text)![1]!;
   expect((await page.request.post("/v1/admin/pilotage/code/verifier", { data: { code } })).status()).toBe(200);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   // Un compte créé ici par l'API n'a pas accepté les conditions : il les accepte comme à l'écran, pour que les autres
   // parcours qui reprennent ce compte (l'espace admin de `parcours-artisan`) trouvent l'accueil.

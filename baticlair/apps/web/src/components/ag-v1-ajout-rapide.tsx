@@ -1,0 +1,160 @@
+"use client";
+
+import { Minus, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AgLieuPrive } from "@/components/ag-lieu-prive";
+import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
+import { VerificationEntreprise } from "@/components/ag-v1-commun";
+import { pasDuType } from "@/components/ag-v1-mes-besoins";
+import { Button } from "@/components/ui";
+import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
+import { CASE_BESOIN_REEL, dansNJours, dateCourte, jourDans, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
+
+const nf = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
+
+/** Une référence du catalogue actif, telle que l'onglet « Groupés » la reçoit. */
+export interface ReferenceCatalogue {
+  id: string;
+  libelle: string;
+  type: string;
+  attributs: Record<string, string>;
+  unite: string;
+}
+
+/**
+ * AJOUTER SA QUANTITÉ, EN UN ÉCRAN (Greg, 7 décembre 2026 : « moins de texte, moins d'étapes, aucune usine à gaz »).
+ * L'article vient du catalogue : il est déjà précis, rien à choisir. On dit combien (– / + ou au clavier), où livrer (la
+ * commune, jamais montrée aux autres), on coche « besoin réel », et c'est ajouté. RÈGLE CHANGÉE : avant, le parcours en
+ * cinq écrans (caractéristiques, livraison, « un achat groupé correspond », raison, confirmation). Le serveur ne change
+ * pas : la même compatibilité, puis la même confirmation (la session, son minimum, l'anonymat restent les siens).
+ */
+export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precisions = {}, onFermer, onAjoute }: { reference: ReferenceCatalogue; cloture: string | null; etat: EtatV1; lieuConnu: string | null; /** Les caractéristiques venues d'un lien (« Rejoindre »), pour une référence ouverte. */ precisions?: Record<string, string>; onFermer: () => void; onAjoute: (b: BesoinV1, texte: string) => void }) {
+  const [etat, setEtat] = useState(etat0);
+  const produit = etat.produits.find((p) => p.type === reference.type) ?? null;
+  const unite = produit?.unite ?? { code: reference.unite, singulier: reference.unite, pluriel: reference.unite };
+  const pas = pasDuType(reference.type);
+  // Une référence du catalogue fixe d'habitude tout le produit ; une référence « ouverte » (sans valeur) laisse choisir ce
+  // qui manque, et seulement ça.
+  const [attributs, setAttributs] = useState<Record<string, string>>(() => {
+    const venus = Object.fromEntries((produit?.caracteristiques ?? []).map((c) => [c.attribut, precisions[c.attribut] ?? ""]).filter(([, v]) => v));
+    return { ...venus, ...reference.attributs };
+  });
+  const aChoisir = !!produit && produit.caracteristiques.some((c) => c.importance !== "recommandee" && !reference.attributs[c.attribut]);
+  const complet = !produit || produit.caracteristiques.every((c) => c.importance === "recommandee" || attributs[c.attribut]);
+  const [saisie, setSaisie] = useState("");
+  const [reception, setReception] = useState<"livraison" | "retrait">("livraison");
+  const [lieu, setLieu] = useState(lieuConnu ?? "");
+  const [reel, setReel] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [cle] = useState(newActionKey);
+  const fermer = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    fermer.current?.focus();
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onFermer();
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [onFermer]);
+
+  const q = Number(saisie.replace(/\s/g, "").replace(",", "."));
+  const qOk = Number.isFinite(q) && q > 0;
+  const lieuOk = lieu.trim().length >= 3;
+  const photo = photoArticle(reference.type);
+  const manque = !complet ? "Choisis les caractéristiques." : !qOk ? "Écris ta quantité." : !lieuOk ? (reception === "retrait" ? "Écris où tu récupères." : "Écris où livrer.") : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
+
+  async function ajouter() {
+    if (manque) return;
+    setPending(true);
+    setErreur(null);
+    const dateBesoin = jourDans(30);
+    try {
+      // La même suite que le parcours d'avant, sans ses écrans : le regroupement de la session (ou l'ouverture), puis l'ajout.
+      const c = await api<CompatibiliteV1>("/v1/ag/compatibilite", { method: "POST", body: { type: reference.type, attributs, reception, dateBesoin } });
+      if (!c.compatible && !c.ouverture.possible) {
+        setErreur(c.ouverture.message);
+        setPending(false);
+        return;
+      }
+      const r = await api<{ besoins: BesoinV1[] }>("/v1/ag/besoins", {
+        method: "POST",
+        idempotencyKey: cle,
+        body: { confirmation: true, cleIdempotence: cle, besoins: [{ type: reference.type, attributs, quantite: q, unite: unite.code, parUnite: null, conversionConfirmee: false, reception, lieu: lieu.trim(), contraintes: null, dateBesoin, achatId: c.compatible?.id ?? null, clotureAttendue: c.session?.clotureLe ?? null }] },
+      });
+      onAjoute(r.besoins[0]!, `Ajouté : ${nf(q)} ${q >= 2 ? unite.pluriel : unite.singulier}. Tu peux changer la quantité jusqu'à la clôture.`);
+    } catch (e) {
+      setErreur(e instanceof ApiError && e.reason === "besoin_identique" ? "Tu as déjà cet article dans le groupé : change sa quantité dans « Mes besoins »." : messageErreur(e));
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
+      <div role="dialog" aria-modal="true" aria-label={`Ajouter : ${titreCourt(reference.libelle)}`} onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
+        <div className="flex items-start gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- photo locale déjà réduite (800 px), sans optimiseur */}
+          {photo ? <img src={photo} alt="" width={56} height={56} className="size-14 shrink-0 rounded-2xl object-cover" /> : null}
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="text-[18px] leading-snug font-extrabold break-words">{titreCourt(reference.libelle)}</p>
+            {cloture ? <p className="text-[14px] text-muted">{`Groupé du ${dateCourte(cloture)} · ${dansNJours(cloture)}`}</p> : null}
+          </div>
+          <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+
+        {aChoisir && produit ? <ChoixCaracteristiques produit={produit} attributs={attributs} onChange={setAttributs} /> : null}
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="ag-rapide-quantite" className="text-[15px] font-bold">
+            Combien ?
+          </label>
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label={`Enlever ${nf(pas)}`} onClick={() => setSaisie(nf(Math.max(0, (qOk ? q : 0) - pas)))} className="pressable grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface">
+              <Minus size={20} aria-hidden="true" />
+            </button>
+            <span className="flex min-w-0 flex-1 items-baseline gap-1.5 rounded-xl border border-line bg-surface px-3 focus-within:border-accent">
+              <input id="ag-rapide-quantite" inputMode="decimal" enterKeyHint="done" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="0" className="min-h-12 w-full min-w-0 bg-transparent text-[20px] font-extrabold tabular-nums outline-none" />
+              <span className="shrink-0 text-[14px] font-semibold text-muted">{unite.pluriel}</span>
+            </span>
+            <button type="button" aria-label={`Ajouter ${nf(pas)}`} onClick={() => setSaisie(nf((qOk ? q : 0) + pas))} className="pressable grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface">
+              <Plus size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div role="radiogroup" aria-label="Réception" className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
+            {(["livraison", "retrait"] as const).map((r) => (
+              <button key={r} type="button" role="radio" aria-checked={reception === r} onClick={() => setReception(r)} className={`min-h-11 rounded-xl px-2 text-[14px] font-bold ${reception === r ? "bg-ink text-surface" : "text-muted"}`}>
+                {r === "livraison" ? "Livré sur chantier" : "Retrait au dépôt"}
+              </button>
+            ))}
+          </div>
+          <AgLieuPrive id="ag-rapide-lieu" valeur={lieu} onChange={setLieu} retrait={reception === "retrait"} />
+        </div>
+
+        {!etat.verification.complete ? <VerificationEntreprise etat={etat} onChange={setEtat} /> : null}
+
+        <label className="flex items-start gap-3 text-[15px] leading-snug">
+          <input type="checkbox" checked={reel} onChange={(e) => setReel(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-accent" />
+          {CASE_BESOIN_REEL}
+        </label>
+
+        {erreur ? (
+          <p role="alert" className="text-[15px] font-semibold text-danger">
+            {erreur}
+          </p>
+        ) : manque && saisie ? (
+          <p role="status" className="text-center text-[14px] font-semibold">
+            {manque}
+          </p>
+        ) : null}
+        <Button className="w-full" pending={pending} disabled={!!manque} onClick={() => void ajouter()}>
+          {qOk ? `Ajouter ${nf(q)} ${q >= 2 ? unite.pluriel : unite.singulier}` : "Ajouter au groupé"}
+        </Button>
+      </div>
+    </div>
+  );
+}

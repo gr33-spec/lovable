@@ -35,6 +35,7 @@ const quantiteBody = z.object({ quantite: z.number().positive().max(10_000_000),
 const retraitBody = z.object({ motif: z.enum(["annule", "autrement", "autre"]), precision: z.string().trim().max(300).nullable().optional() });
 const habilitationBody = z.object({ role: z.enum(["dirigeant", "autorise"]) });
 const lotBody = z.object({ lot: z.string().min(1).max(30) });
+const propositionBody = z.object({ texte: z.string().trim().min(2).max(200) });
 
 /** ACHATS GROUPÉS V1 (V5.2), côté artisan : tout passe par l'entreprise courante (isolation stricte). */
 @Controller("v1/ag")
@@ -72,6 +73,14 @@ export class AchatsGroupesV1Controller {
       cleIdempotence: b.cleIdempotence,
       besoins: b.besoins.map((x) => ({ ...x, dateBesoin: x.dateBesoin!, parUnite: x.parUnite ?? null, conversionConfirmee: x.conversionConfirmee === true, contraintes: x.contraintes ?? null, achatId: x.achatId ?? null, projectId: x.projectId ?? null, articleKey: x.articleKey ?? null })),
     });
+  }
+
+  /** « Proposer un article » (Greg, 7 décembre 2026) : quelques mots, lus par l'admin. */
+  @Post("propositions")
+  @HttpCode(201)
+  @Idempotent()
+  proposer(@Tenant() t: TenantContext, @Body(new ZodPipe(propositionBody)) b: z.infer<typeof propositionBody>) {
+    return this.ag.proposerArticle(t, b.texte);
   }
 
   @Get("besoins")

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CARTE } from "@/components/ag-v1-commun";
 import { Button } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
-import { titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
+import { CASE_BESOIN_REEL, titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 const nombre = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
@@ -18,7 +18,8 @@ const deChantier = (nom: string) => (/^Chantier /.test(nom) ? `c${nom.slice(1)}`
  * le reste. Un geste d'écran, jamais une quantité proposée : la saisie directe reste possible.
  */
 const PAS_PAR_TYPE: Record<string, number> = { ardoise: 100, liteau: 10, "contre-liteau": 10, volige: 1 };
-const pasDe = (b: BesoinV1) => PAS_PAR_TYPE[b.achat.type] ?? 1;
+export const pasDuType = (type: string) => PAS_PAR_TYPE[type] ?? 1;
+const pasDe = (b: BesoinV1) => pasDuType(b.achat.type);
 
 /** Les besoins de l'entreprise pour un même article (même regroupement) : un chantier ajouté s'additionne sur la même ligne. */
 export interface LigneMesBesoins {
@@ -314,7 +315,7 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
             ) : null}
             <label className="flex items-start gap-3 text-[15px]">
               <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={reel} onChange={(e) => setReel(e.target.checked)} />
-              Je confirme que cette quantité correspond à un besoin réel de mon entreprise.
+              {CASE_BESOIN_REEL}
             </label>
             {erreur ? (
               <p role="alert" className="text-[15px] font-semibold text-danger">

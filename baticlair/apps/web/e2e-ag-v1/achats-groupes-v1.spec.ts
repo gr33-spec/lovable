@@ -46,7 +46,7 @@ async function inscrire(page: Page, prenom = "Jean"): Promise<{ email: string }>
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: `3 rue des Ajoncs, ${zone().cp} ${zone().ville}`, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
   await ouvrirCatalogueDeTest(page, zone().cp);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
@@ -57,8 +57,8 @@ async function inscrire(page: Page, prenom = "Jean"): Promise<{ email: string }>
 async function nouvelArtisan(browser: Browser, prenom: string) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const qui = await inscrire(page, prenom);
   return { ctx, page, ...qui };
@@ -66,8 +66,8 @@ async function nouvelArtisan(browser: Browser, prenom: string) {
 
 /** L'admin Mobiiz (double authentification par le code reçu dans la boîte de test). */
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 
@@ -95,8 +95,17 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // liste des articles du catalogue. Ancien supprimé : « Regroupements ouverts », le filtre « Métier », la recherche sous 15
   // articles, la phrase sur l'adresse du profil.
   await expect(page.getByRole("heading", { name: "Mes besoins", exact: true })).toHaveCount(0);
-  await expect(page.getByText(/^Prochain achat groupé : \d+ \S+ \((dans \d+ jours|demain|aujourd'hui)\)$/)).toBeVisible();
+  // ULTRA SIMPLE (Greg, 7 décembre 2026) : un petit catalogue par famille (photo, nom, « Prochaine session dans … »,
+  // « Ajouter »), le message honnête et « Proposer un article » ; le fonctionnement replié dans « Comment ça marche ? ».
+  await expect(page.getByText(/^Prochain achat groupé/)).toHaveCount(0);
+  await expect(page.getByText("Mobiiz est tout neuf : le catalogue grandit avec vous.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Proposer un article" })).toBeVisible();
+  await expect(page.getByText(/^Groupé du \d+ \S+$/).first()).toBeVisible();
+  await expect(page.getByText(/^Prochaine session (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
+  await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans/)).toBeHidden();
+  await page.getByText("Comment ça marche ?").click();
   await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans, sinon ton besoin passe à la session suivante\./).first()).toBeVisible();
+  await expect(page.getByText("Tu mets ta quantité. Personne ne voit ton nom, ni ta quantité.")).toBeVisible();
   await expect(page.getByText(zone().nom)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Regroupements ouverts" })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Filtrer par métier" })).toHaveCount(0);
@@ -130,66 +139,47 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   for (const lien of await page.getByRole("link").all()) expect((await lien.innerText()).trim()).not.toBe("+");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await capture(page, "01-accueil");
-  // 1. Choisir précisément le produit (le produit arrive choisi, comme depuis Mobiiz ou la carte d'un achat).
-  await page.goto("/achats-groupes/nouveau?type=ardoise");
-  await expect(page.getByRole("heading", { name: "Choisis précisément le produit" })).toBeVisible();
-  await page.getByLabel("Format").selectOption("32x22");
-  await page.getByLabel("Origine").selectOption("espagne");
-  await page.getByLabel("Choix").selectOption("1");
-  // RÈGLE CHANGÉE (Greg, 15 novembre 2026, lot D) : l'épaisseur est facultative, elle ne bloque plus ; sans réponse, « À
-  // préciser », jamais une valeur inventée. Avant : « Précise l'épaisseur pour rejoindre un achat groupé. »
-  await expect(page.getByText("· facultatif")).toBeVisible();
-  await expect(page.getByText("Précise l'épaisseur pour rejoindre un achat groupé.")).toHaveCount(0);
-  await expect(page.getByLabel("Épaisseur")).toHaveValue("apreciser");
-  await expect(page.getByLabel("Épaisseur").getByRole("option", { name: "Standard fabricant" })).toBeAttached();
-  await capture(page, "02-produit-a-preciser");
-  await page.getByLabel("Épaisseur").selectOption("5");
-  // RÈGLE CHANGÉE (Greg, 30 novembre 2026 : « Combien de palettes de 480 pièces ? » est faux) : l'ardoise se compte en
-  // ARDOISES ; plus de « Je compte en » ni de conditionnement écrit par Mobiiz : le négoce dit le sien dans son offre.
-  await expect(page.getByText("Écris ta quantité pour continuer.")).toBeVisible();
-  await expect(page.getByRole("group", { name: "Je compte en" })).toHaveCount(0);
-  await expect(page.getByText(/palette|480/)).toHaveCount(0);
-  await expect(page.getByText("Le négoce indique son conditionnement dans son offre.")).toBeVisible();
-  const combien = page.getByLabel("Combien d’ardoises ?");
-  await combien.fill("4800");
-  // Pendant la saisie, la barre « Continuer » se range ; le clavier refermé (« Terminé »), elle revient.
-  await combien.blur();
-  await expect(page.getByText(/^4\s?800 ardoises$/).first()).toBeVisible();
-  await capture(page, "03-produit-precis");
-  await page.getByRole("button", { name: "Continuer" }).click();
-  // 2. Livraison ou retrait (sessions : plus de date, le titre ne dit plus « pour quand »).
-  await expect(page.getByRole("heading", { name: "Livraison ou retrait" })).toBeVisible();
-  await expect(page.getByText("Ardoise naturelle 32 × 22 · Espagne · 1er choix · 5 mm").or(page.getByText("Ardoise naturelle", { exact: true })).first()).toBeVisible();
-  await expect(page.getByText(/^4\s?800 ardoises$/).first()).toBeVisible();
-  await page.getByText("Livraison sur chantier").click();
-  await page.getByLabel("Lieu de livraison (privé)").fill(`12 rue du Port, ${zone().cp} ${zone().ville}`);
-  // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
-  await page.getByLabel("Lieu de livraison (privé)").blur();
-  // Sessions (Greg, 29 novembre 2026) : plus de date de besoin à choisir.
-  await expect(page.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);
-  await expect(page.getByText(/^Pas de date à choisir/)).toBeVisible();
-  await expect(page.getByText("Ton adresse exacte n'est jamais montrée aux autres entreprises.")).toBeVisible();
-  await capture(page, "04-quantite-date");
-  await page.getByRole("button", { name: "Continuer" }).click();
-  // 3. Aucun achat compatible : l'ouvrir.
-  await expect(page.getByRole("heading", { name: "Aucun achat groupé compatible pour le moment" })).toBeVisible();
-  await expect(page.getByText(/^Ton besoin rejoint la session .*Sans engagement d'achat/)).toBeVisible();
-  await capture(page, "05-aucun-compatible");
-  await page.getByRole("button", { name: "Ouvrir cet achat groupé" }).click();
-  // La vérification de l'entreprise, la première fois seulement.
-  await expect(page.getByRole("heading", { name: "Ton entreprise" })).toBeVisible();
-  await page.getByText("Dirigeant", { exact: true }).click();
-  await page.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.getByText("Tu as déclaré être : Dirigeant.")).toBeVisible();
-  await capture(page, "06-entreprise");
-  await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page.getByText("Rejoindra la session après confirmation")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Confirmer mon besoin" })).toBeDisabled();
-  await page.getByRole("checkbox", { name: /Je confirme que cette quantité correspond à un besoin réel de mon entreprise/ }).check();
+  // « Proposer un article » : quelques mots, « Merci ! », lu par l'admin.
+  await page.getByRole("button", { name: "Proposer un article" }).click();
+  const proposition = page.getByRole("dialog", { name: "Proposer un article" });
+  await proposition.getByLabel("Quel article veux-tu acheter en groupé ?").fill("Écran sous-toiture");
+  await proposition.getByRole("button", { name: "Envoyer" }).click();
+  await expect(proposition.getByText("Merci ! On regarde pour l'ajouter.")).toBeVisible();
+  await capture(page, "01b-proposer-un-article");
+  await proposition.getByRole("button", { name: "Fermer", exact: true }).last().click();
+  // AJOUTER, EN UN ÉCRAN (Greg, 7 décembre 2026) : combien, où, la case, « Ajouter ». Ancien supprimé : le parcours en
+  // cinq écrans (« Choisis précisément le produit », « Livraison ou retrait », « Aucun achat groupé compatible »…).
+  await page.getByRole("button", { name: /^Ajouter : Ardoise/ }).first().click();
+  const feuille = page.getByRole("dialog", { name: /^Ajouter : Ardoise/ });
+  await expect(feuille).toBeVisible();
+  // Référence ouverte du catalogue de test : on choisit ce qui manque (le vrai catalogue fixe tout).
+  await feuille.getByLabel("Format").selectOption("32x22");
+  await feuille.getByLabel("Origine").selectOption("espagne");
+  await feuille.getByLabel("Choix").selectOption("1");
+  await feuille.getByLabel("Épaisseur").selectOption("5");
+  await expect(feuille.getByText(/palette|480/)).toHaveCount(0);
+  await feuille.getByLabel("Combien ?").fill("4800");
+  await feuille.getByRole("button", { name: "Ajouter 100" }).click();
+  await expect(feuille.getByLabel("Combien ?")).toHaveValue("4 900");
+  await feuille.getByRole("button", { name: "Enlever 100" }).click();
+  await feuille.getByLabel("Lieu de livraison (privé)").fill(`12 rue du Port, ${zone().cp} ${zone().ville}`);
+  await feuille.getByLabel("Lieu de livraison (privé)").blur();
+  await expect(feuille.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);
+  // La vérification de l'entreprise, la première fois seulement, dans le même écran.
+  await feuille.getByText("Dirigeant", { exact: true }).click();
+  await feuille.getByRole("button", { name: "Enregistrer" }).click();
+  // Vérifiée : le bloc se referme, l'écran reste court.
+  await expect(feuille.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
+  await expect(feuille.getByRole("button", { name: "Ajouter 4 800 ardoises" })).toBeDisabled();
+  await feuille.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   // ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026) : plus de case « Rester anonyme ».
-  await expect(page.getByRole("checkbox", { name: /Rester anonyme/ })).toHaveCount(0);
-  await capture(page, "07-confirmer");
-  await page.getByRole("button", { name: "Confirmer mon besoin" }).click();
+  await expect(feuille.getByRole("checkbox", { name: /Rester anonyme/ })).toHaveCount(0);
+  await capture(page, "07-ajout-rapide");
+  await feuille.getByRole("button", { name: "Ajouter 4 800 ardoises" }).click();
+  await expect(feuille).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Ajouté : 4 800 ardoises" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Mes besoins en cours" }).getByLabel("Quantité (ardoises)")).toHaveValue("4 800");
+  await page.getByRole("region", { name: "Mes besoins en cours" }).getByRole("link", { name: "Voir" }).first().click();
   await expect(page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
   await expect(page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
   // Sous 3 entreprises, « En cours de regroupement » à la place du volume (les trois appareils partagent la base : à la
@@ -223,45 +213,30 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await b.page.goto("/achats-groupes");
   // Greg, 5 décembre 2026 : la liste des articles du catalogue, chacun avec « Ajouter » (un seul regroupement par article
   // et par session : plus de liste « Regroupements ouverts » à part).
-  await expect(b.page.getByRole("list", { name: /^Articles : / }).getByRole("link").filter({ hasText: "Ajouter" }).first()).toBeVisible();
+  await expect(b.page.getByRole("list", { name: /^Articles : / }).getByRole("button", { name: /^Ajouter : / }).first()).toBeVisible();
   await capture(b.page, "08b-liste-compacte");
-  // Le catalogue de test a des références ouvertes (sans valeurs) : on rejoint donc le regroupement de A avec son produit
-  // précis, produit verrouillé (l'identifiant du regroupement vient du serveur).
+  // « Rejoindre » d'un achat ouvert (l'accueil) : l'écran unique s'ouvre sur SON produit, qu'on ne choisit pas.
   const achats = (await apiJson<{ achats: { id: string; type: string }[] }>(b.page, "GET", "/v1/ag/achats")).body.achats;
   const achatId = achats.find((a) => a.type === "ardoise")!.id;
   await b.page.goto(`/achats-groupes/nouveau?type=ardoise&format=32x22&origine=espagne&qualite=1&epaisseur=5&reception=livraison&achat=${achatId}`);
-  // Greg, 8 novembre 2026 : le produit d'un achat ouvert par d'autres ne se modifie pas ; on ajoute sa quantité.
-  await expect(b.page.getByRole("heading", { name: "Ajoute ta quantité" })).toBeVisible();
-  await expect(b.page.getByText("Achat groupé ouvert par d'autres entreprises : tu ajoutes ta quantité, le produit ne se modifie pas.")).toBeVisible();
-  await expect(b.page.getByRole("combobox")).toHaveCount(0);
-  await expect(b.page.getByRole("definition").filter({ hasText: "32 × 22" })).toBeVisible();
-  await capture(b.page, "08c-produit-verrouille");
-  // Rejoindre : la même unité pour tous, les ardoises (30 novembre 2026).
-  await b.page.getByLabel("Combien d’ardoises ?").fill("1920");
-  await b.page.getByLabel("Combien d’ardoises ?").blur();
-  await b.page.getByRole("button", { name: "Continuer" }).click();
-  await b.page.getByText("Retrait au dépôt").click();
-  await b.page.getByText("Livraison sur chantier").click();
-  await b.page.getByLabel("Lieu de livraison (privé)").fill("Perros-Guirec");
-  // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
-  await b.page.getByLabel("Lieu de livraison (privé)").blur();
-  await b.page.getByRole("button", { name: "Continuer" }).click();
-  await expect(b.page.getByRole("heading", { name: "Un achat groupé correspond" })).toBeVisible();
-  await expect(b.page.getByText(zone().ville)).toHaveCount(0);
-  // Sessions : une autre date ou une autre réception ne font plus un autre achat ; seule une caractéristique différente.
-  await b.page.getByRole("button", { name: "Cet achat groupé ne me convient pas" }).click();
-  await expect(b.page.getByText("Une caractéristique du produit est différente")).toBeVisible();
-  for (const r of ["Ma zone est différente", "Ma date de besoin est différente", "Livraison ou retrait différent"]) await expect(b.page.getByText(r)).toHaveCount(0);
-  await capture(b.page, "09-ne-convient-pas");
-  await b.page.getByRole("button", { name: "Revenir à cet achat groupé" }).click();
-  await capture(b.page, "10-un-achat-correspond");
-  await b.page.getByRole("button", { name: "Rejoindre cet achat groupé" }).click();
-  await b.page.getByText("Dirigeant", { exact: true }).click();
-  await b.page.getByRole("button", { name: "Enregistrer" }).click();
-  await b.page.getByRole("button", { name: "Continuer" }).click();
-  await expect(b.page.getByText("Rejoindra la session après confirmation")).toBeVisible();
-  await b.page.getByRole("checkbox", { name: /Je confirme que cette quantité/ }).check();
-  await b.page.getByRole("button", { name: "Confirmer mon besoin" }).click();
+  const feuilleB = b.page.getByRole("dialog", { name: /^Ajouter : Ardoise/ });
+  await expect(feuilleB).toBeVisible();
+  await expect(feuilleB.getByLabel("Format")).toHaveValue("32x22");
+  await capture(b.page, "08c-rejoindre");
+  await feuilleB.getByLabel("Combien ?").fill("1920");
+  await feuilleB.getByRole("radio", { name: "Retrait au dépôt" }).click();
+  await feuilleB.getByRole("radio", { name: "Livré sur chantier" }).click();
+  await feuilleB.getByLabel("Lieu de livraison (privé)").fill("Perros-Guirec");
+  await feuilleB.getByLabel("Lieu de livraison (privé)").blur();
+  await feuilleB.getByText("Dirigeant", { exact: true }).click();
+  await feuilleB.getByRole("button", { name: "Enregistrer" }).click();
+  await feuilleB.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
+  await feuilleB.getByRole("button", { name: "Ajouter 1 920 ardoises" }).click();
+  await expect(feuilleB).toHaveCount(0);
+  // Les deux artisans sont dans le même regroupement (un seul par article et par session).
+  const mesB = (await apiJson<{ aFaire: { achat: { id: string } }[]; enCours: { achat: { id: string } }[] }>(b.page, "GET", "/v1/ag/besoins")).body;
+  expect([...mesB.aFaire, ...mesB.enCours][0]!.achat.id).toBe(achatId);
+  await b.page.getByRole("region", { name: "Mes besoins en cours" }).getByRole("link", { name: "Voir" }).first().click();
   await expect(b.page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
 
   // Modifier : la quantité, puis la date ; le besoin reste confirmé.
@@ -285,7 +260,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await page.goto("/achats-groupes");
   const mesEnCours = page.getByRole("region", { name: "Mes besoins en cours" });
   await expect(mesEnCours).toBeVisible();
-  expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText(/^Prochain achat groupé/).evaluate((el) => el.getBoundingClientRect().top));
+  expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText("Mobiiz est tout neuf : le catalogue grandit avec vous.").evaluate((el) => el.getBoundingClientRect().top));
   await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().click();
   await expect(mesEnCours.getByText("Enregistré : 5 760 ardoises.")).toBeVisible();
   // « Ajouter depuis un autre chantier » : les ardoises d'un autre quantitatif s'additionnent sur la même ligne.
@@ -296,7 +271,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await ajout.getByRole("button", { name: "Chantier Lannion" }).click();
   await expect(ajout.getByText(/1 200 ardoises dans « Chantier Lannion »/)).toBeVisible();
   await capture(page, "11b-ajouter-depuis-un-chantier");
-  await ajout.getByRole("checkbox", { name: /besoin réel de mon entreprise/ }).check();
+  await ajout.getByRole("checkbox", { name: /vrai besoin de mon entreprise/ }).check();
   await ajout.getByRole("button", { name: "Ajouter 1 200 ardoises" }).click();
   await expect(mesEnCours.getByText("+ 1 200 ardoises ajoutées (chantier Lannion). Total : 6 960.")).toBeVisible();
   // La même ligne (un seul article), le total des deux chantiers.
@@ -400,10 +375,10 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
     courant = (await apiJson<typeof courant>(page, "POST", `/v1/quantitatifs/${q.body.id}/reponses`, { reponses: [{ question: question.id, valeur: question.boutons[0]?.valeur ?? "ok" }] })).body;
   }
   expect((await apiJson(page, "POST", `/v1/quantitatifs/${q.body.id}/validation`)).status).toBe(200);
-  // UX simplifiée (Greg, 8 novembre 2026) : depuis la fiche du quantitatif, « Ajouter aux achats groupés ».
+  // Depuis la fiche du quantitatif, la carte du groupé (Greg, 7 décembre 2026) ; ici, l'écran de choix d'une liste.
   await page.goto(`/chantiers/${q.body.projetId}`);
-  const carteAg = page.getByRole("region", { name: "Achats groupés" });
-  await carteAg.getByRole("link", { name: "Ajouter aux achats groupés" }).click();
+  await expect(page.getByRole("region", { name: "Achat groupé" }).getByRole("link", { name: "Ajouter au groupé" })).toBeVisible();
+  await page.goto(`/achats-groupes/quantitatif/${q.body.projetId}`);
   await expect(page.getByRole("heading", { name: "Quels articles grouper ?" })).toBeVisible();
   for (const lot of ["Couverture", "Zinguerie", "Électricité"]) await expect(page.getByRole("heading", { name: lot, exact: true })).toBeVisible();
   // RÈGLE CHANGÉE (Greg, 13 novembre 2026) : la zinguerie est un lot à part, plus une sous-partie du lot Couverture.
@@ -450,19 +425,19 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   await capture(page, "19-selection-2-lignes");
   await page.getByRole("button", { name: "Continuer avec 2 articles" }).click();
   await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
-  await page.getByText("Livraison sur chantier").click();
+  await page.getByRole("radio", { name: "Livré sur chantier" }).click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
   // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
   await page.getByLabel("Lieu de livraison (privé)").blur();
-  // Mobiiz dit pour chaque article s'il rejoint un achat ouvert ou en ouvre un.
-  await expect(page.getByText(/^(Rejoint un achat groupé ouvert|Entre dans la session de ton département)$/)).toHaveCount(2);
+  // Chaque article dit son groupé (Greg, 7 décembre 2026 : « trop de texte »).
+  await expect(page.getByText(/^Groupé du \d{1,2} \S+$/)).toHaveCount(2);
   // ANCIEN SUPPRIMÉ (30 novembre 2026) : plus aucun conditionnement à confirmer ; chaque article dans son unité de base.
   await expect(page.getByRole("button", { name: /^Confirmer \d+ .* par / })).toHaveCount(0);
   await expect(page.getByText(/palette|Conditionnement/)).toHaveCount(0);
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
-  await page.getByRole("checkbox", { name: /Je confirme qu'il s'agit de besoins réels de mon entreprise/ }).check();
+  await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   await capture(page, "20-confirmer-2-besoins");
   await page.getByRole("button", { name: "Publier mes 2 articles" }).click();
   // Greg, 18 novembre 2026 : ce que j'ai lancé se retrouve dans Demandes › Groupées, avec la confirmation.
@@ -470,15 +445,15 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   await expect(page.getByRole("status").filter({ hasText: "Tes besoins sont confirmés" })).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: "Groupées" }).getByText(/Session ouverte/)).toHaveCount(2);
   await capture(page, "21-mes-besoins-2");
-  // La fiche le dit : ces articles ne partent pas chez les négoces.
+  // Ancien supprimé (Greg, 7 décembre 2026) : la carte « Articles déjà engagés » (« … ne partent pas chez tes négoces »).
   await page.goto(`/chantiers/${q.body.projetId}`);
-  await expect(page.getByRole("list", { name: "Articles déjà engagés" })).toContainText("2 articles dans les achats groupés : ils ne partent pas chez tes négoces.");
-  // Les deux lignes ne partent plus en demande individuelle.
+  await expect(page.getByRole("list", { name: "Articles déjà engagés" })).toHaveCount(0);
+  // Les deux lignes sont au groupé.
   const lignes = await apiJson<{ lignes: { texte: string }[] }>(page, "GET", `/v1/ag/projects/${q.body.projetId}/lignes`);
   expect(lignes.body.lignes.filter((l) => l.texte === "Déjà dans un achat groupé")).toHaveLength(2);
 });
 
-test("groupé depuis la liste (test réel de Greg, 5 décembre 2026) : « Précise… » seulement sur le catalogue actif ; « Demander les prix » propose le groupé ; « Oui » groupe, le reste part aux négoces ; « Non » envoie tout", async ({ page }) => {
+test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seulement sur le catalogue actif ; la carte « Ton chantier n'est pas pressé ? » ; la demande aux négoces n'est jamais bloquée", async ({ page }) => {
   test.setTimeout(300_000);
   await inscrire(page);
   for (const n of [1, 2]) expect((await apiJson(page, "POST", "/v1/suppliers", { name: `Négoce ${n}`, email: `negoce-${n}-${unique()}@example.fr`, specialites: [] })).status).toBe(201);
@@ -508,49 +483,50 @@ test("groupé depuis la liste (test réel de Greg, 5 décembre 2026) : « Préci
     return q.body;
   };
 
-  // Liste 1 : « Non, tout demander à mes négoces » : la demande de prix s'ouvre, rien n'est groupé.
+  // Liste 1 : la carte propose le groupé ; « Demander les prix » part tout de suite (plus de question avant).
   await ouvrirListe();
-  // Défaut 1 : « Précise pour l'ajouter au regroupement » seulement sur l'ardoise du catalogue actif qui attend son choix ;
-  // jamais sur l'écran sous-toiture, que le groupé ne prend pas.
+  // « Précise pour l'ajouter au regroupement » seulement sur l'ardoise du catalogue actif qui attend son choix ; jamais sur
+  // l'écran sous-toiture, que le groupé ne prend pas.
   await expect(page.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(1);
   await expect(page.locator('[id^="ligne-"]').filter({ hasText: /Écran sous-toiture/ }).getByText("Précise pour l'ajouter au regroupement")).toHaveCount(0);
-  await capture(page, "30-liste-precise-catalogue-actif");
-  // Défaut 2 : « Demander les prix » propose d'abord le groupé (ardoises et volige), avec la date de la session.
+  const carte = page.getByRole("region", { name: "Achat groupé" });
+  await expect(carte.getByText(/^Ton chantier n'est pas pressé \? Mets tes ardoises et ta volige dans le groupé du \d{1,2} \S+\.$/)).toBeVisible();
+  await capture(page, "30-carte-groupe");
+  // Ancien supprimé : la question « … peuvent partir dans l'achat groupé. Tu les ajoutes ? » au clic sur « Demander les prix ».
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
-  const proposition = page.getByRole("dialog", { name: "Achat groupé" });
-  await expect(proposition.getByText(/^Tes ardoises et ta volige peuvent partir dans l'achat groupé du \d{1,2} \S+\. Tu les ajoutes \?$/)).toBeVisible();
-  await capture(page, "31-proposition-groupe");
-  await proposition.getByRole("button", { name: "Non, tout demander à mes négoces" }).click();
-  await expect(proposition).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Achat groupé" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "À qui j'envoie la liste ?" })).toBeVisible();
   expect((await apiJson<{ enCours: unknown[] }>(page, "GET", "/v1/ag/besoins")).body.enCours).toHaveLength(0);
 
-  // Liste 2 : « Oui, les ajouter » : les deux lignes arrivent cochées, à « Vérifie et valide ».
+  // Liste 2 : « Ajouter au groupé » : les deux lignes arrivent cochées, à « Vérifie et valide ».
   const q = await ouvrirListe();
-  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
-  await page.getByRole("dialog", { name: "Achat groupé" }).getByRole("button", { name: "Oui, les ajouter" }).click();
+  await page.getByRole("region", { name: "Achat groupé" }).getByRole("link", { name: "Ajouter au groupé" }).click();
   await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Besoins à confirmer" }).getByRole("listitem")).toHaveCount(2);
-  await page.getByText("Livraison sur chantier").click();
+  await page.getByRole("radio", { name: "Livré sur chantier" }).click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
   await page.getByLabel("Lieu de livraison (privé)").blur();
-  await expect(page.getByText(/^(Rejoint un achat groupé ouvert|Entre dans la session de ton département)$/)).toHaveCount(2);
+  await expect(page.getByText(/^Groupé du \d{1,2} \S+$/)).toHaveCount(2);
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
-  await page.getByRole("checkbox", { name: /Je confirme qu'il s'agit de besoins réels de mon entreprise/ }).check();
+  await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
+  await capture(page, "31-verifie-et-valide");
   await page.getByRole("button", { name: "Publier mes 2 articles" }).click();
-  // Retour au chantier : la demande de prix du reste s'ouvre d'elle-même ; le groupé tient les deux lignes.
+  // Retour au chantier : la carte dit que c'est au groupé ; la demande aux négoces reste libre.
   await expect(page).toHaveURL(new RegExp(`/chantiers/${q.projetId}$`));
-  await expect(page.getByRole("heading", { name: "À qui j'envoie la liste ?" })).toBeVisible();
-  await capture(page, "32-reste-aux-negoces");
+  await expect(page.getByText(/^Tes ardoises et ta volige sont dans le groupé du \d{1,2} \S+\.$/)).toBeVisible();
+  await capture(page, "32-deja-au-groupe");
   expect((await apiJson<{ enCours: unknown[] }>(page, "GET", "/v1/ag/besoins")).body.enCours).toHaveLength(2);
-  // Le tri « Qui reçoit quoi » ne prend que le reste : jamais les ardoises ni la volige déjà au groupé.
+  // La demande aux négoces part toujours, pour le reste : rien ne la bloque.
+  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  await expect(page.getByRole("heading", { name: "À qui j'envoie la liste ?" })).toBeVisible();
   const negoces = (await apiJson<{ items?: { id: string }[] } | { id: string }[]>(page, "GET", "/v1/suppliers")).body;
   const ids = (Array.isArray(negoces) ? negoces : (negoces.items ?? [])).map((n) => n.id);
   const tri = await apiJson<{ groupes: { lignes: string[] }[] }>(page, "POST", `/v1/projects/${q.projetId}/price-requests/repartition`, { supplierIds: ids });
   expect(tri.status).toBe(200);
   const lignes = tri.body.groupes.flatMap((g) => g.lignes).join(" | ");
+  // Une ligne, un seul circuit (règle du serveur, gardée) : les ardoises et la volige au groupé ne partent pas en même temps.
   expect(lignes).not.toMatch(/32 ?[x×] ?22|Volige/);
   expect(lignes).toMatch(/Crochets/);
   // Plus rien à proposer : les deux lignes sont déjà au groupé.
@@ -577,8 +553,8 @@ test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste co
   expect((await apiJson(page, "POST", `/v1/price-request-recipients/${demande.body.recipients[0]!.id}/send`)).status).toBe(200);
   // RÈGLE CHANGÉE : avant, un article déjà envoyé à un négoce ne se groupait jamais ; maintenant, après un « oui ».
   await page.goto(`/chantiers/${q.body.projetId}`);
-  await expect(page.getByRole("list", { name: "Articles déjà engagés" })).toContainText("1 article déjà envoyé à tes négoces : tu peux quand même le mettre en achat groupé.");
-  await page.getByRole("region", { name: "Achats groupés" }).getByRole("link", { name: "Ajouter aux achats groupés" }).click();
+  // Déjà parti chez les négoces : il se groupe depuis « Choisir une liste », après la question.
+  await page.goto(`/achats-groupes/quantitatif/${q.body.projetId}`);
   await expect(page.getByRole("heading", { name: "Quels articles grouper ?" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Articles qui ne peuvent pas être groupés" })).toHaveCount(0);
   await expect(page.getByText("Déjà envoyé à tes négoces", { exact: true })).toBeVisible();
@@ -603,14 +579,14 @@ test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste co
   await expect(caseArticle).toBeChecked();
   await page.getByRole("button", { name: "Continuer avec 1 article" }).click();
   await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
-  await page.getByText("Livraison sur chantier").click();
+  await page.getByRole("radio", { name: "Livré sur chantier" }).click();
   await page.getByLabel("Lieu de livraison (privé)").fill(`3 rue des Ajoncs, ${zone().cp} ${zone().ville}`);
   // Sessions : plus de date après le lieu ; on referme le clavier pour rendre la barre « Continuer ».
   await page.getByLabel("Lieu de livraison (privé)").blur();
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
-  await page.getByRole("checkbox", { name: /Je confirme/ }).check();
+  await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   await page.getByRole("button", { name: "Publier mon besoin", exact: true }).click();
   await expect(page).toHaveURL(/\/demandes\?type=groupees&ajoutes=1$/);
   // La ligne reste dans sa demande individuelle (toujours envoyée), et elle est dans le besoin groupé.

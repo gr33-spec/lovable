@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 
-import { ArrowLeft, ChevronRight, CircleCheck, Plus } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleCheck, Plus, Users } from "lucide-react";
+import Link from "next/link";
 import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssistantMessage, Say } from "@/components/chat";
@@ -17,7 +18,8 @@ import { AssistantMobiiz, assistantDejaOuvert, marquerAssistantOuvert } from "@/
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
-import { cleEnvoiApresGroupe, lireGroupeDeLaListe, lignesAPreciserPourGroupe, lignesAProposer, lignesAuGroupe, PropositionGroupe, useGroupeDeLaListe } from "@/components/proposition-groupe";
+import { lignesAPreciserPourGroupe, lignesAProposer, lignesAuGroupe, nomsDesLignes, useGroupeDeLaListe, type GroupeDeLaListe } from "@/components/proposition-groupe";
+import { dateCourte } from "@/lib/ag-v1";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
@@ -190,28 +192,7 @@ export function ProjectTakeoff({
   }, [hasList, onHasList]);
 
   // Groupé depuis la liste (Greg, 5 décembre 2026) : les lignes que le catalogue actif du département peut prendre.
-  const router = useRouter();
   const groupe = useGroupeDeLaListe(projectId, data?.takeoff);
-  const [proposition, setProposition] = useState(false);
-  const [proposes, setProposes] = useState<ReturnType<typeof lignesAProposer> | null>(null);
-  // Retour de « Oui, les ajouter » : les lignes sont au groupé, le reste part en demande de prix (une seule fois).
-  useEffect(() => {
-    if (!data?.takeoff || !groupe) return;
-    let retour: string | null = null;
-    try {
-      retour = window.sessionStorage.getItem(cleEnvoiApresGroupe(projectId));
-      window.sessionStorage.removeItem(cleEnvoiApresGroupe(projectId));
-    } catch {
-      retour = null;
-    }
-    if (retour !== "1") return;
-    const ouvrir = () => {
-      setShowList(false);
-      setOverview(true);
-      setSendSignal((n) => n + 1);
-    };
-    ouvrir();
-  }, [data, groupe, projectId]);
   // Une discussion de questions finie (la liste calculée, ou envoyée) : son brouillon « Quantitatif en cours » s'efface, pour
   // que l'accueil ne propose jamais de reprendre ce qui est fini.
   const takeoffId = data?.takeoff?.id ?? null;
@@ -419,29 +400,11 @@ export function ProjectTakeoff({
     if (draft) void call("validation").then(() => (bloqueParLeControle.current ? undefined : setSendSignal((n) => n + 1)));
     else setSendSignal((n) => n + 1);
   };
-  // GROUPÉ DEPUIS LA LISTE (test réel de Greg, 5 décembre 2026) : au clic sur « Demander les prix », si la liste a des
-  // articles du catalogue actif du département, Mobiiz propose d'abord de les mettre au groupé ; le reste part chez les négoces.
-  const aProposer = proposes ?? lignesAProposer(groupe);
-  const demanderLesPrix = async () => {
-    if (!editable || sent) return send();
-    // Un toucher rapide n'attend pas la lecture en arrière-plan : on la fait ici, au besoin (jamais de proposition oubliée).
-    const g = groupe ?? (await lireGroupeDeLaListe(projectId));
-    const l = lignesAProposer(g);
-    if (l.length > 0) {
-      setProposes(l);
-      setProposition(true);
-    } else send();
-  };
-  const ouiAuGroupe = async () => {
-    setProposition(false);
-    if (draft) {
-      bloqueParLeControle.current = false;
-      await call("validation").catch(() => undefined);
-      if (bloqueParLeControle.current) return;
-    }
-    // Le groupé confirmé, l'écran revient ici et la demande du reste s'ouvre (`cleEnvoiApresGroupe`).
-    router.push(`/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(aProposer.map((l) => l.key).join(","))}&puis=negoces`);
-  };
+  // RÈGLE CHANGÉE (Greg, 7 décembre 2026 : « ajouter au groupé n'empêche JAMAIS d'envoyer aussi la demande aux négoces ») :
+  // avant, « Demander les prix » ouvrait d'abord « … peuvent partir dans l'achat groupé. Tu les ajoutes ? » ; maintenant, la
+  // demande part tout de suite, et le groupé se propose sur une carte du chantier (`CarteGroupeDuChantier`). Une ligne déjà
+  // au groupé ne part pas en même temps chez les négoces (règle du serveur du 7 novembre, gardée) ; le reste, toujours.
+  const demanderLesPrix = () => send();
   // « Aperçu » : le mail et le PDF tels qu'ils partiraient, liste validée ou non (lignes orange comprises) ; rien ne part.
   const preview = () => setPreviewing(true);
   // Mettre une ligne de côté : un article de la liste sort de la liste (la liste validée le reste) ; une ligne du devis
@@ -536,23 +499,6 @@ export function ProjectTakeoff({
       </>
     );
   }
-  if (proposition) {
-    body = (
-      <>
-        {body}
-        <PropositionGroupe
-          lignes={aProposer}
-          prochaine={groupe?.prochaine ?? null}
-          onOui={() => void ouiAuGroupe()}
-          onNon={() => {
-            setProposition(false);
-            send();
-          }}
-          onFermer={() => setProposition(false)}
-        />
-      </>
-    );
-  }
   if (previewing) {
     body = (
       <>
@@ -579,7 +525,7 @@ export function ProjectTakeoff({
   // une seule fois (business model final, 25 octobre 2026 : l'e2e ne les trouvait pas sous la liste).
   // « Qui reçoit quoi » (Greg, 1er novembre 2026) : les lots de la liste, chacun avec la spécialité qui le chiffre. Un devis
   // à plusieurs lots donne un lot par section ; une ligne hors section rejoint le premier lot (rien ne disparaît).
-  // Une ligne déjà au groupé ne part pas chez les négoces (une ligne, un seul circuit).
+  // Une ligne déjà au groupé ne part pas chez les négoces (une ligne, un seul circuit : règle du serveur, gardée).
   const auGroupe = lignesAuGroupe(groupe);
   const aAcheter = takeoff.purchase.toBuy.map((i) => i.key).filter((k) => !auGroupe.has(k));
   const lotsEnvoi: LotAEnvoyer[] = (() => {
@@ -603,7 +549,6 @@ export function ProjectTakeoff({
   const persoEtGroupe = quantitatif ? (
     <div className="flex flex-col gap-4">
       <DemandesPerso projectId={projectId} articles={aAcheter} lots={lotsEnvoi} canCreate archived={archived} dejaEnvoye={sent} principal={!listShown} bouton={false} />
-      {!archived ? <CircuitsDeLaListe projectId={projectId} revision={takeoff} /> : null}
     </div>
   ) : null;
   return (
@@ -647,6 +592,7 @@ export function ProjectTakeoff({
               ))}
             </div>
           ) : null}
+          {!archived ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} /> : null}
           {body}
           {persoEtGroupe}
         </section>
@@ -684,6 +630,7 @@ export function ProjectTakeoff({
             </button>
             {actionError && !listShown ? <ErrorNotice error={actionError} /> : null}
           </section>
+          {!archived && !listShown ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} /> : null}
           <div className={sent ? "order-first" : undefined}>
             <ProjectPriceRequests projectId={projectId} archived={archived} canCreate={!draft} quantitatifId={quantitatif?.id ?? null} openSignal={sendSignal} refreshSignal={requestsSignal} onSentChange={setSent} onPreviewClosed={() => setOverview(false)} />
           </div>
@@ -877,38 +824,44 @@ function GrosDevis({ phrase, pending, disabled, onLancer, onAnnuler }: { phrase:
 }
 
 /**
- * « UNE LIGNE, UN SEUL CIRCUIT » dit sur la fiche (Greg, 8 novembre 2026) : combien d'articles sont déjà dans les achats
- * groupés (ils ne partent pas chez les négoces) et combien sont déjà partis chez les négoces. RÈGLE CHANGÉE (Greg, 16 novembre
- * 2026) : ces derniers peuvent quand même être groupés, après confirmation.
+ * « TON CHANTIER N'EST PAS PRESSÉ ? » (Greg, 7 décembre 2026) : une carte, seulement quand la liste a un article du
+ * catalogue actif du département. « Ajouter au groupé » ouvre « Vérifie et valide » avec ces lignes cochées, puis revient au
+ * chantier. La demande de prix aux négoces reste libre, avant comme après, pour tout ce qui n'est pas au groupé. RÈGLE CHANGÉE : avant, la carte « Achats groupés »
+ * (« N articles peuvent rejoindre… », « … ne partent pas chez tes négoces ») et la question au clic sur « Demander les prix ».
  */
-function CircuitsDeLaListe({ projectId, revision }: { projectId: string; revision: Takeoff }) {
-  const { data } = useResource(useCallback((s: AbortSignal) => {
-    if (!revision.purchase.toBuy.length) return Promise.resolve(null);
-    return api<{ lignes: { mention: string; confirmation?: string; opportunite?: "rejoindre" | "proposer" | "preciser" | null }[] }>(`/v1/ag/projects/${projectId}/lignes`, { signal: s }).catch(() => null);
-  }, [projectId, revision]));
-  const lignes = data?.lignes ?? [];
-  if (!lignes.length) return null;
-  const groupes = lignes.filter((l) => l.mention === "deja_groupe").length;
-  const envoyes = lignes.filter((l) => !!l.confirmation).length;
-  const joindre = lignes.filter((l) => l.opportunite === "rejoindre").length;
-  const proposer = lignes.filter((l) => l.opportunite === "proposer").length;
-  const preciser = lignes.filter((l) => l.opportunite === "preciser").length;
-  if (!groupes && !envoyes && !joindre && !proposer && !preciser) return null;
-  const s = (n: number) => (n > 1 ? "s" : "");
-  return (
-    <section aria-label="Achats groupés" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
-      <p className="text-[17px] font-extrabold">Achats groupés</p>
-      {joindre ? <p className="text-[14px] text-muted">{joindre} article{s(joindre)} de ta liste {joindre === 1 ? "peut" : "peuvent"} rejoindre un achat ouvert dans ton département.</p> : null}
-      {proposer ? <p className="text-[14px] text-muted">Tu peux proposer {proposer} article{s(proposer)} dans une prochaine session.</p> : null}
-      {preciser ? <p className="text-[14px] text-muted">{preciser} article{s(preciser)} à préciser avant de pouvoir les grouper.</p> : null}
-      {groupes || envoyes ? (
-        <ul aria-label="Articles déjà engagés" className="text-[14px] text-muted">
-          {groupes ? <li>{`${groupes} article${s(groupes)} dans les achats groupés : il${s(groupes)} ne part${groupes > 1 ? "ent" : ""} pas chez tes négoces.`}</li> : null}
-          {envoyes ? <li>{`${envoyes} article${s(envoyes)} déjà envoyé${s(envoyes)} à tes négoces : tu peux quand même le${s(envoyes)} mettre en achat groupé.`}</li> : null}
-        </ul>
-      ) : null}
-      {joindre || proposer || preciser || envoyes ? <ButtonLink href={`/achats-groupes/quantitatif/${projectId}`} variant="secondary" className="self-start">Ajouter aux achats groupés</ButtonLink> : null}
-    </section>
-  );
+function CarteGroupeDuChantier({ projectId, groupe }: { projectId: string; groupe: GroupeDeLaListe | null }) {
+  const aProposer = lignesAProposer(groupe);
+  const dedans = (groupe?.lignes ?? []).filter((l) => l.mention === "deja_groupe");
+  const date = groupe?.prochaine ? ` du ${dateCourte(groupe.prochaine)}` : "";
+  if (aProposer.length) {
+    const { texte } = nomsDesLignes(aProposer);
+    return (
+      <section aria-label="Achat groupé" className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4">
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-black">
+          <Users size={20} />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <p className="text-[16px] leading-snug font-bold">{`Ton chantier n'est pas pressé ? Mets ${texte.charAt(0).toLowerCase()}${texte.slice(1)} dans le groupé${date}.`}</p>
+          <p className="text-[14px] leading-snug text-muted">Le reste de ta liste part chez tes négoces, comme d&apos;habitude.</p>
+          <ButtonLink href={`/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(aProposer.map((l) => l.key).join(","))}&puis=chantier`} variant="secondary" className="self-start">
+            Ajouter au groupé
+          </ButtonLink>
+        </div>
+      </section>
+    );
+  }
+  if (dedans.length) {
+    const { texte, pluriel } = nomsDesLignes(dedans);
+    return (
+      <p className="flex items-center gap-2 rounded-2xl bg-ok-bg px-4 py-3 text-[14.5px] font-semibold text-ok">
+        <Users size={18} aria-hidden="true" className="shrink-0" />
+        <span className="min-w-0 flex-1">{`${texte} ${pluriel ? "sont" : "est"} dans le groupé${date}.`}</span>
+        <Link href="/achats-groupes" className="shrink-0 underline underline-offset-4">
+          Voir
+        </Link>
+      </p>
+    );
+  }
+  return null;
 }
 

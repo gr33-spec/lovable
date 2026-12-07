@@ -118,6 +118,29 @@ export class AchatsGroupesV1Service {
     private readonly sessions: SessionsGroupeesService | null = null,
   ) {}
 
+  private alerte: (message: string) => void = () => undefined;
+  brancherAlerte(f: (message: string) => void): void {
+    this.alerte = f;
+  }
+
+  /**
+   * « PROPOSER UN ARTICLE » (Greg, 7 décembre 2026 : « Mobiiz est tout neuf : le catalogue grandit avec vous ») : quelques
+   * mots de l'artisan, gardés pour l'admin (Admin › Articles les plus fréquents) avec le département, jamais le nom de
+   * l'entreprise ; une alerte à Greg (sans le texte : jamais de donnée d'un client dans une alerte). 5 propositions par
+   * jour et par entreprise au plus ; supprimées 12 mois après (registre RGPD ligne 31).
+   */
+  async proposerArticle(tenant: TenantContext, texte: string): Promise<{ ok: true }> {
+    const propre = texte.replace(/\s+/g, " ").trim();
+    if (propre.length < 2) throw new DomainError("validation_failed", "Empty proposal", { reason: "proposition_vide", phrase: "Écris le nom de l'article." });
+    const depuis = new Date(this.now().getTime() - 86_400_000);
+    const deja = await this.prisma.agPropositionArticle.count({ where: { companyId: tenant.companyId, createdAt: { gte: depuis } } });
+    if (deja >= 5) throw new DomainError("too_many_requests", "Too many proposals", { reason: "propositions_du_jour", phrase: "Tu as déjà proposé 5 articles aujourd'hui. Merci ! Reviens demain pour en proposer d'autres." });
+    const zone = await this.zone(tenant.companyId);
+    await this.prisma.agPropositionArticle.create({ data: { companyId: tenant.companyId, texte: propre.slice(0, 200), departement: zone?.code ?? null } });
+    this.alerte(`un artisan${zone ? ` du ${zone.code}` : ""} propose un article pour les achats groupés. À lire dans l'espace admin, Articles les plus fréquents.`);
+    return { ok: true };
+  }
+
   /** Toujours allumé depuis le 30 novembre 2026 (le réglage ACHATS_GROUPES_V1 n'est plus lu) ; gardé pour les tests. */
   exigerActif(): void {
     if (!this.options.actif) throw notFound("Route");

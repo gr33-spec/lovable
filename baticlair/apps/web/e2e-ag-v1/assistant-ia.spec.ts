@@ -13,8 +13,8 @@ const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const DICTEE = "J'aurais besoin de 52 m² d'ardoise 32 22 premier choix d'Espagne j'ai besoin d'une gouttière de 25 gouttières à braise";
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
 
@@ -44,7 +44,7 @@ async function pret(page: Page) {
   await chat.getByText(/Donne-moi ce que tu as/).click();
   await page.waitForTimeout(800);
   await chat.getByText(/Donne-moi ce que tu as/).click();
-  await expect(page.getByRole("dialog", { name: "Guide" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
 }
 
 test("la phrase dictée de la capture : une surface à calculer, elle passe par le moteur comme un devis (jamais « 52 m² » recopiés)", async ({ page }) => {

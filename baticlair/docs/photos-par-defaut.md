@@ -70,6 +70,13 @@ Aucune photo de cuivre n'a pu être vérifiée comme telle (seulement des flèch
 Les candidates écartées et leurs raisons (visages, marques, pose douteuse) : gardées hors du dépôt, dans le rapport de recherche.
 
 
+## Photos du catalogue des achats groupés (Greg, 7 décembre 2026)
+
+Aucune photo nouvelle : l'onglet « Groupés » reprend deux photos déjà dans l'appli, comme illustration de la famille, jamais
+comme photo du produit exact (`photoArticle`, `lib/ag-v1.ts`). Ardoises : `couverture-ardoise-lucarnes` (Mark Stuckey,
+licence Unsplash). Bois (volige, liteaux, contre-liteaux) : `carpentry-1` des réalisations d'exemple (Nate Johnston,
+licence Unsplash). Un autre article n'a pas de photo : une icône.
+
 ## Réalisations d'exemple (Greg, 29 novembre 2026)
 
 Tant qu'un artisan n'a mis aucun chantier, l'aperçu de son site (éditeur, « Voir mon site ») montre deux ou trois chantiers de son métier, marqués « Exemple ». Ils ne sont JAMAIS publiés : à la publication, l'éditeur dit ce qui reste à remplacer, et le site en ligne ne montre que ce que l'artisan a rempli. Même chose pour la présentation « À propos » (texte d'exemple par métier, `PRESENTATIONS_EXEMPLE`).

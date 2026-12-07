@@ -197,12 +197,20 @@ export const libelleLot = (id: string) => {
   return l.dans ? `${LOTS_V1.find((x) => x.id === l.dans)?.libelle ?? l.dans} › ${l.libelle}` : l.libelle;
 };
 
-export const CASE_UNE_LIGNE = (date: string) =>
-  `Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Je la maintiendrai à jour jusqu'au ${date}. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale.`;
-/** Sessions (29 novembre 2026) : plus de date de besoin choisie, donc plus de date dans la case. */
-export const CASE_UNE_LIGNE_SESSION = "Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale.";
-export const CASE_PLUSIEURS_LIGNES = "Je confirme qu'il s'agit de besoins réels de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser séparément chaque offre finale.";
-export const PHRASE_ADRESSE_PRIVEE = "Ton adresse exacte n'est jamais montrée aux autres entreprises. Elles voient seulement la zone de regroupement.";
+/** La case « besoin réel », en une ligne (Greg, 7 décembre 2026 : « trop de texte ») ; le sens ne change pas. Avant : « Je confirme que cette quantité correspond à un besoin réel de mon entreprise. Ce n'est pas encore une commande : je pourrai accepter ou refuser l'offre finale. » */
+export const CASE_BESOIN_REEL = "C'est un vrai besoin de mon entreprise. Pas encore une commande : je déciderai à l'offre.";
+/**
+ * LA PHOTO D'UN ARTICLE DU CATALOGUE (Greg, 7 décembre 2026 : « un petit catalogue, chaque article avec sa photo »). Une
+ * illustration de la famille, jamais une photo du produit exact : toit d'ardoise pour les ardoises, charpente pour le bois.
+ * Photos déjà dans l'appli, licence Unsplash (sources : `docs/photos-par-defaut.md`). Aucune pour un autre article : une icône.
+ */
+const PHOTOS_ARTICLE: Record<string, string> = {
+  ardoise: "/site/photos/couverture-ardoise-lucarnes-800.webp",
+  volige: "/site/exemples/carpentry-1-800.webp",
+  liteau: "/site/exemples/carpentry-1-800.webp",
+  "contre-liteau": "/site/exemples/carpentry-1-800.webp",
+};
+export const photoArticle = (type: string): string | null => PHOTOS_ARTICLE[type] ?? null;
 export const SIGNATURE = "Mobiiz. Plus on est, moins on paie.";
 
 export const dateLongue = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });

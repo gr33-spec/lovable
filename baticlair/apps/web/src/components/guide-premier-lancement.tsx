@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, ClipboardList, Globe, Users } from "lucide-react";
+import { ArrowRight, Briefcase, FileText, HardHat, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,21 +22,22 @@ const dejaVuIci = (userId: string) => {
 };
 
 /**
- * LES ÉCRANS DU GUIDE (Greg, 11 novembre 2026) : un écran par grand usage du produit, jamais deux pour le même parcours,
- * et jamais un tutoriel. Comparer ses négoces, acheter en collectif, puis les missions SEULEMENT quand le serveur les a
- * ouvertes : sans elles, le guide tient en deux écrans, les deux services d'achat.
+ * LE PETIT TOUR (Greg, 7 décembre 2026) : trois vignettes courtes qu'on fait glisser, une phrase chacune ; Missions
+ * seulement quand le serveur les a ouvertes. RÈGLE CHANGÉE : avant, « Compare tes négoces », « Achète en collectif »,
+ * « Crée ton site », un écran à la fois avec « Suivant » puis « Accéder à Mobiiz ».
  */
-const etapesDuGuide = (missions: boolean) => [
-  // Textes à jour (Greg, 23 novembre 2026) : le devis, la photo ou la dictée, Messages, « Mon site ».
-  { titre: "Compare tes négoces", texte: "Donne ton devis, une photo ou dicte ta liste de matériaux, puis envoie-la jusqu'à 5 négoces. Leurs réponses arrivent dans Messages, rangées par chantier.", Icone: ClipboardList },
-  { titre: "Achète en collectif", texte: "Mets tes articles dans le prochain achat groupé de ton métier, dans ton département. Plus on est, moins on paie.", Icone: Users },
-  { titre: "Crée ton site", texte: "Avec « Mon site », la page de ton entreprise se prépare en quelques touches. Tu la partages ensuite à tes clients.", Icone: Globe },
-  ...(missions ? [{ titre: "Publie ou trouve une mission", texte: "Recherche une entreprise ou indique tes disponibilités et ton tarif indicatif.", Icone: Briefcase }] : []),
+type Vignette = { titre: string; texte: string; dessin: "quantitatif" | "groupes" | "site" | "missions" };
+const vignettesDuTour = (missions: boolean): Vignette[] => [
+  { titre: "Ton quantitatif", texte: "Dépose un devis, une photo ou décris ton chantier : Mobiiz fait ta liste de matériaux.", dessin: "quantitatif" },
+  { titre: "Achats groupés", texte: "Achète avec les artisans de ton département : plus on est, moins on paie.", dessin: "groupes" },
+  { titre: "Ton site", texte: "La page de ton entreprise, prête en quelques minutes, à partager à tes clients.", dessin: "site" },
+  ...(missions ? [{ titre: "Missions", texte: "Trouve du renfort, ou propose tes disponibilités à d'autres entreprises.", dessin: "missions" as const }] : []),
 ];
 
 /**
- * LE GUIDE DU PREMIER LANCEMENT (Greg, 24 octobre 2026) : une fois inscrit, trois écrans plein écran, sautables à chaque
- * étape (« Passer le guide »), et pour finir « Accéder à Mobiiz ». Vu ou
+ * LE PETIT TOUR DE LA PREMIÈRE CONNEXION (Greg, 24 octobre puis 7 décembre 2026) : à la toute première connexion, trois
+ * vignettes qu'on fait glisser ; « On fait un essai ? » (ouvre le quantitatif) et « Passer » dès la première. RÈGLE
+ * CHANGÉE (7 décembre 2026) : il s'ouvre aussi après l'inscription `/commencer`, avant le premier essai (avant : jamais). Vu ou
  * passé, il est noté sur le compte (`POST /v1/me/guide/vu`) et ne revient plus d'office ; « Revoir le guide », dans le
  * menu, le rouvre. Rien d'autre ne s'ouvre par-dessus tant qu'il est là.
  * Il ne s'ouvre jamais tout seul dans « Mon site » : l'éditeur y prend tout l'écran (une vraie fenêtre), le guide
@@ -88,8 +89,9 @@ export function GuidePremierLancement() {
 }
 
 function Fenetre({ etape, setEtape, fermer, missions }: { etape: number; setEtape: (n: number) => void; fermer: () => void; missions: boolean }) {
-  const ETAPES = etapesDuGuide(missions);
+  const VIGNETTES = vignettesDuTour(missions);
   const cadre = useRef<HTMLDivElement>(null);
+  const piste = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Une vraie fenêtre : la page derrière est figée et inerte.
     const avant = document.body.style.overflow;
@@ -114,46 +116,120 @@ function Fenetre({ etape, setEtape, fermer, missions }: { etape: number; setEtap
     };
   }, [fermer]);
 
-  const e = ETAPES[etape]!;
-  const derniere = etape === ETAPES.length - 1;
+  // On fait glisser (défilement accroché, natif) ; les points et les flèches du clavier y mènent aussi.
+  const aller = (n: number) => {
+    const p = piste.current;
+    const i = Math.max(0, Math.min(VIGNETTES.length - 1, n));
+    setEtape(i);
+    if (!p) return;
+    const doux = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    p.scrollTo({ left: i * p.clientWidth, behavior: doux ? "smooth" : "auto" });
+  };
+  const suivre = () => {
+    const p = piste.current;
+    if (!p || !p.clientWidth) return;
+    const i = Math.round(p.scrollLeft / p.clientWidth);
+    if (i !== etape) setEtape(i);
+  };
+
   return createPortal(
-    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Guide" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full justify-center overflow-y-auto overscroll-contain bg-ground px-4 py-4 outline-none sm:items-center sm:py-8">
-      <section aria-labelledby="guide-titre" className="flex min-h-[calc(100dvh-2rem)] w-full max-w-md flex-col gap-6 rounded-[20px] bg-surface p-5 text-ink shadow-card sm:min-h-0 sm:p-6 lg:min-h-[460px] lg:max-w-[600px] lg:gap-8 lg:rounded-[28px] lg:p-10">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] font-bold tracking-[0.04em] text-muted">
-            {etape + 1} sur {ETAPES.length}
-          </span>
-          <button type="button" onClick={fermer} className="pressable inline-flex min-h-11 items-center rounded-full border border-line px-4 text-[15px] font-semibold">
-            Passer le guide
-          </button>
+    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Petit tour" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full justify-center overflow-y-auto overscroll-contain bg-ground px-4 py-4 outline-none sm:items-center sm:py-8">
+      <section aria-roledescription="carrousel" aria-label="Petit tour de Mobiiz" className="flex min-h-[calc(100dvh-2rem)] w-full max-w-md flex-col gap-5 rounded-[20px] bg-surface p-5 text-ink shadow-card sm:min-h-0 sm:p-6 lg:min-h-[460px] lg:max-w-[600px] lg:rounded-[28px] lg:p-10">
+        <div
+          ref={piste}
+          onScroll={suivre}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") aller(etape + 1);
+            if (e.key === "ArrowLeft") aller(etape - 1);
+          }}
+          tabIndex={0}
+          aria-label="Vignettes : fais glisser"
+          className="-mx-1 flex flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {VIGNETTES.map((v, i) => (
+            <div key={v.titre} role="group" aria-roledescription="vignette" aria-label={`${i + 1} sur ${VIGNETTES.length}`} aria-hidden={i !== etape} className="flex w-full shrink-0 snap-center flex-col gap-5 px-1">
+              <Dessin sorte={v.dessin} />
+              <div className="flex flex-col gap-2">
+                <h2 className="text-[28px] leading-[1.08] font-extrabold tracking-[-0.03em] lg:text-[36px]">{v.titre}</h2>
+                <p className="text-[17px] leading-relaxed text-muted lg:max-w-[42ch] lg:text-[18px]">{v.texte}</p>
+              </div>
+            </div>
+          ))}
         </div>
-        <span className="flex size-14 items-center justify-center rounded-[16px] bg-accent text-on-accent lg:size-16 lg:rounded-[18px]" aria-hidden="true">
-          <e.Icone size={28} />
-        </span>
-        <div className="flex flex-col gap-3">
-          <h2 id="guide-titre" className="text-[28px] leading-[1.08] font-extrabold tracking-[-0.03em] lg:text-[38px]">
-            {e.titre}
-          </h2>
-          <p className="text-[16px] leading-relaxed text-muted lg:max-w-[46ch] lg:text-[18px]">{e.texte}</p>
-        </div>
-        <div className="mt-auto flex flex-col gap-4 pt-2 lg:gap-5">
-          <ol aria-label="Étapes du guide" className="flex justify-center gap-1.5">
-            {ETAPES.map((x, i) => (
-              <li key={x.titre} aria-current={i === etape ? "step" : undefined} className={`size-2.5 rounded-full ${i === etape ? "bg-ink" : "bg-line"}`} />
+        <div className="mt-auto flex flex-col gap-4">
+          <div role="tablist" aria-label="Vignettes du tour" className="flex justify-center gap-1">
+            {VIGNETTES.map((v, i) => (
+              <button key={v.titre} type="button" role="tab" aria-selected={i === etape} aria-label={`${v.titre} (${i + 1} sur ${VIGNETTES.length})`} onClick={() => aller(i)} className="grid size-8 place-items-center">
+                <span aria-hidden="true" className={`h-2.5 rounded-full transition-[width] motion-reduce:transition-none ${i === etape ? "w-6 bg-ink" : "w-2.5 bg-line"}`} />
+              </button>
             ))}
-          </ol>
-          {derniere ? (
-            <Link href="/" onClick={fermer} className="pressable inline-flex min-h-13 w-full items-center justify-center rounded-full bg-accent px-6 text-[16px] font-semibold text-on-accent active:bg-accent-hover">
-              Accéder à Mobiiz
-            </Link>
-          ) : (
-            <button type="button" onClick={() => setEtape(etape + 1)} className="pressable inline-flex min-h-13 w-full items-center justify-center rounded-full bg-accent px-6 text-[16px] font-semibold text-on-accent active:bg-accent-hover">
-              Suivant
-            </button>
-          )}
+          </div>
+          {/* Greg, 7 décembre 2026 : « On fait un essai ? » et « Passer », visibles dès la première vignette. */}
+          <Link href="/chantiers/nouveau" onClick={fermer} className="pressable inline-flex min-h-13 w-full items-center justify-center rounded-full bg-accent px-6 text-[16px] font-extrabold text-on-accent active:bg-accent-hover">
+            On fait un essai ?
+          </Link>
+          <button type="button" onClick={fermer} className="pressable inline-flex min-h-12 w-full items-center justify-center rounded-full border border-line px-6 text-[16px] font-semibold">
+            Passer
+          </button>
         </div>
       </section>
     </div>,
     document.body,
+  );
+}
+
+/** Une illustration simple, dans le style de l'appli (jaune, surfaces, traits), sans image ni texte inventé. */
+function Dessin({ sorte }: { sorte: Vignette["dessin"] }) {
+  const ligne = (w: string, point = "bg-ok") => (
+    <span className="flex items-center gap-2">
+      <span className={`size-2 shrink-0 rounded-full ${point}`} />
+      <span className={`h-2 rounded-full bg-line ${w}`} />
+    </span>
+  );
+  return (
+    <div aria-hidden="true" className="grid h-44 place-items-center rounded-[20px] bg-ground lg:h-52">
+      {sorte === "quantitatif" ? (
+        <div className="flex items-center gap-3">
+          <span className="grid size-20 place-items-center rounded-2xl bg-surface shadow-card">
+            <FileText size={34} className="text-muted" />
+          </span>
+          <ArrowRight size={24} className="text-muted" />
+          <span className="flex w-28 flex-col gap-2.5 rounded-2xl bg-surface p-3 shadow-card">
+            {ligne("w-16")}
+            {ligne("w-12")}
+            {ligne("w-14", "bg-accent")}
+            {ligne("w-10")}
+          </span>
+        </div>
+      ) : sorte === "groupes" ? (
+        <div className="flex items-center gap-3">
+          <span className="flex -space-x-3">
+            {[0, 1, 2].map((k) => (
+              <span key={k} className="grid size-12 place-items-center rounded-full border-2 border-ground bg-surface shadow-card">
+                <HardHat size={22} className="text-muted" />
+              </span>
+            ))}
+          </span>
+          <ArrowRight size={24} className="text-muted" />
+          <span className="grid size-20 place-items-center rounded-2xl bg-accent text-on-accent shadow-card">
+            <Users size={34} />
+          </span>
+        </div>
+      ) : sorte === "site" ? (
+        <span className="flex h-36 w-24 flex-col overflow-hidden rounded-[18px] border-4 border-ink bg-surface shadow-card lg:h-40 lg:w-28">
+          <span className="h-4 bg-ink" />
+          <span className="flex flex-1 flex-col gap-1.5 p-2">
+            <span className="h-10 rounded-md bg-line" />
+            <span className="h-1.5 w-12 rounded-full bg-line" />
+            <span className="h-1.5 w-9 rounded-full bg-line" />
+            <span className="mt-auto h-4 rounded-full bg-accent" />
+          </span>
+        </span>
+      ) : (
+        <span className="grid size-20 place-items-center rounded-2xl bg-accent text-on-accent shadow-card">
+          <Briefcase size={34} />
+        </span>
+      )}
+    </div>
   );
 }

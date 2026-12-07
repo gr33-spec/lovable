@@ -2,7 +2,8 @@ import { Module } from "@nestjs/common";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../platform/email/email.port.js";
-import { CONFIG, EMAIL_SENDER } from "../../platform/tokens.js";
+import { ALERTER, CONFIG, EMAIL_SENDER } from "../../platform/tokens.js";
+import type { Alerter } from "../../platform/alerts/alerter.js";
 import { GroupeModule } from "../groupe/index.js";
 import { TakeoffModule, TakeoffService } from "../takeoff/index.js";
 import { toutesLesLignes } from "./application/lignes-de-liste.js";
@@ -32,8 +33,8 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     },
     {
       provide: AchatsGroupesV1Service,
-      useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService) =>
-        new AchatsGroupesV1Service(
+      useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter) => {
+        const ag = new AchatsGroupesV1Service(
           p,
           {
             // Greg, 15 novembre 2026 : voir le négoce retenu et commander demande Pro (la première commande est offerte).
@@ -52,8 +53,12 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
           { actif: c.achatsGroupesV1, webAppUrl: c.webAppUrl, env: c.previewOriginPattern ? "preview" : c.env, metiersOuverts: c.metiersOuverts },
           undefined,
           sessions,
-        ),
-      inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService],
+        );
+        // « Proposer un article » (Greg, 7 décembre 2026) : Greg le sait par les alertes de Mobiiz.
+        ag.brancherAlerte((m) => alerter.alert("article_propose", m));
+        return ag;
+      },
+      inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService, ALERTER],
     },
   ],
   exports: [AchatsGroupesV1Service, SessionsGroupeesService],

@@ -63,8 +63,8 @@ const adresse = (zone: string, n = 3) => `${n} rue de la Gare, ${VILLES[zone] ??
 
 async function passeGuide(page: Page): Promise<void> {
   await continuerQuandLesSuggestionsSOuvrent(page);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 }
 test.beforeEach(async ({ page }) => {
@@ -105,7 +105,7 @@ async function couvreur(page: Page, zone: string, lignes: { libelle: string; qua
   // R7 (Greg, 27 octobre 2026) : l'écran dédié « Voici ton adresse Mobiiz : … » avant l'accueil.
   await expect(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).toBeVisible();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour Jean/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { name: entreprise, address: adresse(zone), siret: "73282932000074", phone: null, email: null })).status).toBe(200);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes });

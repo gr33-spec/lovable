@@ -41,8 +41,8 @@ async function capture(page: Page, nom: string) {
 async function artisan(browser: Browser, prenom: string) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const email = `artisan-${unique()}@example.fr`;
   await page.goto("/inscription");
@@ -54,7 +54,7 @@ async function artisan(browser: Browser, prenom: string) {
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Guide" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: zone().adresse, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   await confirmerEmail(page, email);
@@ -73,8 +73,8 @@ async function admin(browser: Browser) {
   const mails = (await (await page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(email)}`, { headers: SECRET })).json()) as { emails: { subject: string; text: string }[] };
   const code = /(\d{6})/.exec([...mails.emails].reverse().find((m) => /code d'accès au pilotage/.test(m.subject))!.text)![1]!;
   expect((await page.request.post("/v1/admin/pilotage/code/verifier", { data: { code } })).status()).toBe(200);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Guide" }), async () => {
-    await page.getByRole("button", { name: "Passer le guide" }).click();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   // Un compte admin sans entreprise passe d'abord par « Bienvenue » (l'application s'ouvre toujours sur une entreprise).
   await page.goto("/");
@@ -129,7 +129,7 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await a.page.goto("/achats-groupes");
   // Greg, 5 décembre 2026 : la liste des articles ; l'article de A dit « Déjà ajouté » et sa quantité, et ouvre sa fiche.
   const articles = a.page.getByRole("list", { name: `Articles : Ardoise ${dep}` });
-  await expect(articles.getByRole("link", { name: /Déjà ajouté\s*4\s800 ardoises/ })).toHaveAttribute("href", `/achats-groupes/besoins/${ba.id}`);
+  await expect(articles.getByRole("link", { name: /Déjà ajouté · 4\s800 ardoises/ })).toHaveAttribute("href", `/achats-groupes/besoins/${ba.id}`);
   await capture(a.page, "groupes");
 
   await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
@@ -251,13 +251,16 @@ test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participati
   await g.page.request.post(`/v1/admin/ag/sessions/familles/${doublon.id}/references`, { data: { type: "ardoise", attributs: { format: "40x25", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } });
   expect((await g.page.request.patch(`/v1/admin/ag/sessions/familles/${doublon.id}`, { data: { actif: true } })).status()).toBe(409);
 
+  // L'ancienne adresse du parcours ouvre l'écran unique « Combien ? » sur l'article (Greg, 7 décembre 2026).
   await a.page.goto("/achats-groupes/nouveau?type=ardoise&format=40x25&origine=espagne&qualite=1&epaisseur=5");
-  const combien = a.page.getByLabel("Combien d’ardoises ?");
+  await expect(a.page).toHaveURL(/\/achats-groupes\?/);
+  const feuille = a.page.getByRole("dialog", { name: /^Ajouter : / });
+  await expect(feuille).toBeVisible();
+  const combien = feuille.getByLabel("Combien ?");
   await combien.fill("7000");
   await combien.blur();
-  await a.page.getByRole("button", { name: "Continuer" }).click();
-  await a.page.getByText("Livraison sur chantier").click();
-  const lieu = a.page.getByLabel("Lieu de livraison (privé)");
+  await expect(feuille.getByRole("radio", { name: "Livré sur chantier" })).toHaveAttribute("aria-checked", "true");
+  const lieu = feuille.getByLabel("Lieu de livraison (privé)");
   const communes = a.page.getByRole("list", { name: "Communes proposées" });
   await lieu.fill("22500");
   await expect(communes.getByRole("button", { name: "Paimpol (22500)" })).toBeVisible();
@@ -271,12 +274,14 @@ test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participati
   await expect(lieu).toHaveValue("Paimpol (22500)");
   await lieu.blur();
   await capture(a.page, "paimpol-communes");
-  await a.page.getByRole("button", { name: "Continuer" }).click();
-  await a.page.getByRole("button", { name: /^(Ouvrir|Rejoindre) cet achat groupé$/ }).click();
-  await a.page.getByRole("checkbox", { name: /Je confirme que cette quantité/ }).check();
-  await a.page.getByRole("button", { name: "Confirmer mon besoin" }).click();
-  await expect(a.page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
-  const idBesoin = new URL(a.page.url()).pathname.split("/").at(-1)!;
+  await feuille.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
+  await feuille.getByRole("button", { name: "Ajouter 7 000 ardoises" }).click();
+  await expect(feuille).toHaveCount(0);
+  await expect(a.page.getByRole("status").filter({ hasText: /Ajouté : 7 000 ardoises/ })).toBeVisible();
+  // Mes besoins, tout en haut : la ligne et sa quantité.
+  await expect(a.page.getByRole("region", { name: "Mes besoins en cours" })).toBeVisible();
+  const mes = await apiJson<{ aFaire: { id: string }[]; enCours: { id: string }[] }>(a.page, "GET", "/v1/ag/besoins");
+  const idBesoin = [...mes.body.aFaire, ...mes.body.enCours][0]!.id;
   const besoin = await apiJson<{ quantite: { valeur: number }; lieu: string; reception: string; achat: { zone: { code: string } } }>(a.page, "GET", `/v1/ag/besoins/${idBesoin}`);
   expect(besoin.status).toBe(200);
   expect(besoin.body).toMatchObject({ quantite: { valeur: 7000 }, lieu: "Paimpol (22500)", reception: "livraison", achat: { zone: { code: dep } } });
