@@ -4,6 +4,7 @@
  * `POST /v1/assistant/description`. Éteint par défaut : le code seul lit la phrase, rien ne coûte. Allumé : le modèle
  * découpe et questionne, le code revalide (règle numéro un). Ici le modèle est joué par son double : zéro appel payant.
  */
+import { PHRASE_PHOTO_CHANTIER } from "@baticlair/domain";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
@@ -108,28 +109,14 @@ describe("l'assistant connecté à l'IA", () => {
   // Les premiers octets d'un JPEG : le double de test ne regarde que le nom du fichier.
   const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
 
-  it("PHOTO DE CHANTIER : les matériaux vus, sans quantité ni format inventés, avec les questions ; la suite complète", async () => {
+  it("PHOTO DE TOIT (Greg, 7 décembre 2026, « éviter le malentendu ») : la phrase de Mobiiz, aucune ligne, aucune question", async () => {
     const agent = await artisan("on");
+    // Le double de test nomme des ardoises et une gouttière, invente 12 m et pose une question : rien ne doit passer.
     const r = (await agent.post("/v1/assistant/photo").attach("file", JPEG, { filename: "toiture.jpg", contentType: "image/jpeg" }).expect(200)).body;
-    expect(r).toMatchObject({ ia: true, nature: "chantier", vu: "Ardoise naturelle ; Gouttière zinc demi-ronde", message: expect.stringContaining("Je vois une couverture en ardoises") });
-    // Le double invente « 12 m » et « 32×22 » : la quantité tombe, la ligne au format inventé est écartée.
-    expect(r.lignes).toEqual([
-      { libelle: "Ardoise naturelle", quantite: null, unite: null, vuSurPhoto: true },
-      { libelle: "Gouttière zinc demi-ronde", quantite: null, unite: null, vuSurPhoto: true },
-    ]);
-    // UNE question à la fois (Greg, 14 novembre 2026 ; avant : toutes ensemble).
-    expect(r.questions.map((q: { texte: string }) => q.texte)).toEqual(["Tu refais toute la couverture ou une partie ?"]);
-    // La suite, sans renvoyer la photo : ce qui a été vu reste nommé, les mesures viennent de l'artisan.
-    const suite = (
-      await agent
-        .post("/v1/assistant/description")
-        .send({ echanges: [{ de: "artisan", texte: "Voici une photo." }, { de: "photo", texte: r.vu }, { de: "assistant", texte: "Quelle surface de couverture, en m² ?" }, { de: "artisan", texte: "85 m² en 32 22 et 14 mètres de gouttière" }] })
-        .expect(200)
-    ).body;
-    expect(suite.lignes).toEqual([
-      { libelle: "Ardoise naturelle 32×22", quantite: "85", unite: "m²", vuSurPhoto: true },
-      { libelle: "Gouttière zinc demi-ronde", quantite: "14", unite: "m" },
-    ]);
+    expect(r).toEqual({ ia: true, nature: "chantier", lignes: [], questions: [], message: PHRASE_PHOTO_CHANTIER });
+    expect(r.message).toBe("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.");
+    // L'ancienne suite (« ce qui a été vu » renvoyé au serveur) n'existe plus : refusée.
+    await agent.post("/v1/assistant/description").send({ echanges: [{ de: "photo", texte: "Ardoise naturelle" }, { de: "artisan", texte: "85 m²" }] }).expect(400);
   });
 
   it("PHOTO d'une liste, d'un devis ou d'autre chose : rien n'est recopié, l'écran sait quoi en faire ; éteint : comme avant", async () => {
@@ -145,7 +132,7 @@ describe("l'assistant connecté à l'IA", () => {
     expect(await appels()).toBe(avant);
     await ctx!.app.close();
     const eteint = await artisan("off");
-    expect((await eteint.post("/v1/assistant/photo").attach("file", JPEG, { filename: "toiture.jpg", contentType: "image/jpeg" }).expect(200)).body).toEqual({ ia: false, nature: null, vu: null, lignes: [], questions: [], message: "" });
+    expect((await eteint.post("/v1/assistant/photo").attach("file", JPEG, { filename: "toiture.jpg", contentType: "image/jpeg" }).expect(200)).body).toEqual({ ia: false, nature: null, lignes: [], questions: [], message: "" });
     expect(await appels()).toBe(0);
   });
 

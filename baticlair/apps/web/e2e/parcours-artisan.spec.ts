@@ -218,7 +218,7 @@ test("un artisan crée son compte et son premier chantier depuis le +", async ({
   await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
   // Deux parcours reliés (Greg, 7 novembre 2026) : une conversation ; le « + » ouvre « Ajouter » (photo, document,
   // catalogue), avec l'information de l'analyse en une phrase et son détail dans une fenêtre.
-  await page.getByRole("button", { name: "Ajouter : photo ou document" }).click();
+  await page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" }).click();
   await expect(page.getByText("Choisir un document", { exact: true })).toBeVisible();
   await expect(page.getByText("MOBIIZ prépare une première liste. Tu pourras tout vérifier et modifier.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Besoin d'un coup de main ?" })).toHaveCount(0);
@@ -1582,7 +1582,7 @@ test("§50 : trois écrans, et rien de ce que le §50.4 a retiré", async ({ pag
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   // 1. Le document par le « + » de la conversation (Greg, 7 novembre 2026).
-  await expect(page.getByRole("button", { name: "Ajouter : photo ou document" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" })).toBeVisible();
   await clean();
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
   // 2. Les questions : une discussion, une question à la fois avec ses boutons, puis « Calculer ma liste » dans le fil.
@@ -2486,9 +2486,9 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
   await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
   // Deux parcours reliés (Greg, 7 novembre 2026) : une seule porte, la conversation ; le « + » ouvre « Ajouter ».
-  await page.getByRole("button", { name: "Ajouter : photo ou document" }).click();
+  await page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" }).click();
   const feuille = page.getByRole("dialog", { name: "Ajouter" });
-  for (const o of ["Prendre une photo", "Choisir un document"]) await expect(feuille.getByText(o, { exact: true })).toBeVisible();
+  for (const o of ["Photo de ton devis ou de tes notes", "Choisir un document"]) await expect(feuille.getByText(o, { exact: true })).toBeVisible();
   // Le catalogue n'est pas dans les pièces jointes de l'assistant (Greg, 13 novembre 2026) : il reste dans « Je saisis ma liste ».
   await expect(feuille.getByText("Parcourir le catalogue")).toHaveCount(0);
   await feuille.getByRole("button", { name: "Fermer" }).click();
@@ -2650,7 +2650,7 @@ test("« Ma liste de matériaux » sur téléphone : rien sous la barre du bas, 
   await apiJson(page, "POST", "/v1/me/guide/vu");
   await page.goto("/chantiers/nouveau?mode=assistant");
   // Deux parcours reliés (Greg, 7 novembre 2026) : la conversation prend tout l'écran ; sa barre reste dans l'écran.
-  const plus = page.getByRole("button", { name: "Ajouter : photo ou document" });
+  const plus = page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" });
   const p = (await plus.boundingBox())!;
   expect(p.y + p.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   // La saisie à la main (le catalogue) : son bouton du bas reste entier, lui aussi.

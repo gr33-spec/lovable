@@ -43,12 +43,10 @@ export interface ReponseAssistantIa {
   /** Le modèle a-t-il répondu ? (false : éteint, plafond atteint ou panne ; le code seul a lu la phrase.) */
   ia: boolean;
   /**
-   * Ce que montre la photo jointe : « chantier » (matériaux proposés ici), « liste » ou « devis » (à lire comme un document),
+   * Ce que montre la photo jointe : « chantier » (rien n'est calculé : la phrase `PHRASE_PHOTO_CHANTIER`), « liste » ou « devis » (à lire comme un document),
    * « autre » ; « texte » sans photo ; null quand le modèle n'a pas répondu (l'écran fait comme avant).
    */
   nature: NatureAssistant | null;
-  /** Les matériaux retenus d'une photo de chantier, à renvoyer tels quels dans la suite de la conversation (`de: "photo"`). */
-  vu: string | null;
   lignes: LigneAssistantIa[];
   questions: { texte: string; choix: string[]; ligne: number | null }[];
   message: string;
@@ -76,10 +74,10 @@ export class AssistantIaService {
   /** Le code seul : la dernière phrase de l'artisan, lue comme avant. */
   private parLeCode(echanges: readonly EchangeAssistant[], photo = false): ReponseAssistantIa {
     // Une photo sans le modèle : rien n'est lu ici, l'écran la traite comme avant (lecture d'une liste ou d'un devis).
-    if (photo) return { ia: false, nature: null, vu: null, lignes: [], questions: [], message: "" };
+    if (photo) return { ia: false, nature: null, lignes: [], questions: [], message: "" };
     const dernier = [...echanges].reverse().find((e) => e.de === "artisan")?.texte ?? "";
     const r = lireDescription(dernier);
-    return { ia: false, nature: "texte", vu: null, lignes: [...r.lignes, ...r.aConfirmer], questions: [], message: "" };
+    return { ia: false, nature: "texte", lignes: [...r.lignes, ...r.aConfirmer], questions: [], message: "" };
   }
 
   async decrire(echanges: readonly EchangeAssistant[], qui: { companyId: string; userId: string | null }, photos: readonly PhotoAssistant[] = [], surEtape: (e: EtapeAssistant) => void = () => undefined): Promise<ReponseAssistantIa> {
@@ -118,18 +116,19 @@ export class AssistantIaService {
     const v = validerAssistantIa(echanges, r.output, { photo });
     this.journal({ provider: this.decoupeur.provider, model: r.model, status: r.status, microUsd, lignes: v.lignes.length, ecartees: v.ecartees });
     // Une photo de liste, de devis, ou sans rien d'utile : rien n'est recopié ici, l'écran sait quoi en faire.
-    if (v.nature !== "texte" && v.nature !== "chantier") return fini({ ia: true, nature: v.nature, vu: null, lignes: [], questions: [], message: v.message }, v.nature === "autre" ? "Rien d'utile sur cette photo." : "C'est un document : il sera lu à part.");
+    // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : une photo de toit, de chantier ou de bâtiment ne donne rien non plus (avant :
+    // ses matériaux « vus sur la photo ») ; la phrase est celle du code (`PHRASE_PHOTO_CHANTIER`).
+    if (v.nature !== "texte") return fini({ ia: true, nature: v.nature, lignes: [], questions: [], message: v.message }, v.nature === "autre" ? "Rien d'utile sur cette photo." : v.nature === "chantier" ? "Une photo de chantier : je lis les devis et les notes, pas les toitures." : "C'est un document : il sera lu à part.");
     // Ni ligne ni question : le modèle n'a rien rendu d'utilisable ; le code relit la phrase (jamais moins bien qu'avant).
     if (v.lignes.length === 0 && v.questions.length === 0) {
-      if (photo) return fini({ ia: true, nature: "autre", vu: null, lignes: [], questions: [], message: v.message }, "Rien d'utile sur cette photo.");
+      if (photo) return fini({ ia: true, nature: "autre", lignes: [], questions: [], message: v.message }, "Rien d'utile sur cette photo.");
       const code = this.parLeCode(echanges);
       const rendu = code.lignes.length > 0 ? code : { ...code, message: v.message };
       return fini(rendu, bilan(rendu));
     }
     // Une ligne écartée d'une photo (un format que la photo ne peut pas donner) n'est pas à redire : l'artisan dira ses mesures.
     const message = v.ecartees > 0 && !photo ? [v.message, "Je n'ai pas tout retenu : redis ce qui manque, avec ses mesures."].filter(Boolean).join(" ") : v.message;
-    const vus = v.lignes.filter((l) => l.vuSurPhoto).map((l) => l.libelle);
-    const rendu: ReponseAssistantIa = { ia: true, nature: v.nature, vu: photo && vus.length ? vus.join(" ; ") : null, lignes: v.lignes, questions: v.questions, message };
+    const rendu: ReponseAssistantIa = { ia: true, nature: v.nature, lignes: v.lignes, questions: v.questions, message };
     return fini(rendu, `${bilan(rendu)}${v.ecartees > 0 ? ` ${v.ecartees} ligne${v.ecartees > 1 ? "s" : ""} écartée${v.ecartees > 1 ? "s" : ""} : je ne l'avais pas entendue de ta part.` : ""}`);
   }
 }

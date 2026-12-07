@@ -22,7 +22,7 @@ const question = z.object({
 });
 const body = z.object({ questions: z.array(question).min(1).max(30), texte: z.string().max(2000) });
 /** La conversation en cours de l'assistant : ce que l'artisan a dit et les questions posées, dans l'ordre ; le dernier est de l'artisan. */
-const echange = z.object({ de: z.enum(["artisan", "assistant", "photo"]), texte: z.string().min(1).max(2000) });
+const echange = z.object({ de: z.enum(["artisan", "assistant"]), texte: z.string().min(1).max(2000) });
 const description = z.object({ echanges: z.array(echange).min(1).max(20) }).refine((d) => d.echanges[d.echanges.length - 1]!.de === "artisan", { message: "Le dernier message est celui de l'artisan." });
 
 const MAX_PHOTOS = 3;
@@ -86,8 +86,8 @@ export class InterpretationController {
    * `POST /v1/assistant/photo` (Greg, 12 novembre 2026 : « un artisan doit pouvoir donner une photo pour aider l'IA à
    * comprendre le contexte du chantier […] La partie photo servira aussi à prendre en photo une liste de matériaux. L'IA
    * devra s'adapter ») : une à trois photos (JPEG, PNG ou WebP, réduites par l'écran) et la conversation en cours. Le modèle
-   * dit ce qu'elles montrent ; un chantier donne ses matériaux à confirmer, une liste ou un devis repartent à la lecture de
-   * document. Rien n'est gardé ici. Éteint : `nature` null, l'écran fait comme avant.
+   * dit ce qu'elles montrent ; une liste ou un devis repartent à la lecture de document ; un toit, un chantier ou un bâtiment
+   * ne donne rien (Greg, 7 décembre 2026 : la phrase `PHRASE_PHOTO_CHANTIER`, aucune ligne). Rien n'est gardé ici. Éteint : `nature` null, l'écran fait comme avant.
    */
   @Throttle({ default: HOURLY(40) })
   @Post("photo")

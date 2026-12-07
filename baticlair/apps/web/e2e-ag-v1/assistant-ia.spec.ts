@@ -62,32 +62,25 @@ test("la phrase dictée de la capture : une surface à calculer, elle passe par 
   await expect(page.getByText("52 m²")).toHaveCount(0);
 });
 
-test("une photo de chantier : ce que l'assistant voit, les matériaux à confirmer sans quantité, ses questions ; les mesures dites complètent", async ({ page }) => {
-  // Greg, 12 novembre 2026 (feuille « Ajouter ») : « un artisan doit pouvoir donner une photo pour aider l'IA à comprendre le
-  // contexte du chantier et analyser les matériaux […] et poser les questions nécessaires ».
+test("une photo de toit (Greg, 7 décembre 2026, « éviter le malentendu ») : la phrase de Mobiiz, aucune ligne, puis la saisie à la voix ou au clavier", async ({ page }) => {
   await inscrire(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   const chat = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   await pret(page);
+  // Le double de test nomme des ardoises, une gouttière et 12 m : rien de tout cela ne doit apparaître.
   await page.getByLabel("Choisir une photo").setInputFiles(path.join(__dirname, "fixtures", "toiture.jpg"));
-  await expect(chat.getByRole("img", { name: "Photo du chantier" })).toBeVisible();
-  await expect(chat.getByText("Je vois une couverture en ardoises et une gouttière en zinc.")).toBeVisible();
-  const compris = chat.getByRole("region", { name: "J'ai compris" });
-  await expect(compris).toContainText("Vu sur ta photo · 2 articles");
-  await expect(compris).toContainText(/Ardoise naturelle/);
-  await expect(compris).toContainText(/Gouttière/);
-  // Une photo ne mesure rien : ni la quantité ni le format inventés par le modèle ne passent.
-  await expect(compris).not.toContainText(/12\s?m\b/);
-  await expect(compris).not.toContainText(/32\s?×\s?22/);
-  // UNE question à la fois (Greg, 14 novembre 2026) : d'abord ce qu'il veut faire ; la surface viendra ensuite.
-  await expect(chat.getByText("Tu refais toute la couverture ou une partie ?")).toBeVisible();
-  await expect(chat.getByText("Quelle surface de couverture, en m² ?")).toHaveCount(0);
-  // L'artisan dit ses mesures : la carte se complète, toujours une seule.
-  await chat.getByRole("textbox", { name: "Ton message" }).fill("85 m² en 32 22 et 14 mètres de gouttière");
+  await expect(chat.getByText("Je vois une photo de chantier. Pour l'instant, je lis les devis et les notes. Décris-moi ton toit à la voix ou par écrit (surface, pente, ardoise ou zinc…), et je te fais la liste.")).toBeVisible();
+  await expect(chat.getByRole("region", { name: "J'ai compris" })).toHaveCount(0);
+  await expect(chat.getByText(/Ardoise naturelle|Gouttière|Vu sur ta photo/)).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /Analyser/ })).toHaveCount(0);
+  // La saisie s'ouvre d'elle-même : la voix, ou « Écrire plutôt ».
+  const voix = chat.getByRole("region", { name: "À la voix" });
+  await expect(voix.getByRole("button", { name: "Parler" })).toBeVisible();
+  await voix.getByRole("button", { name: "Écrire plutôt" }).click();
+  await chat.getByRole("textbox", { name: "Ton message" }).fill("Couverture ardoise 32 22 de 85 m², pente 45°");
   await chat.getByRole("button", { name: "Envoyer le message" }).click();
-  // Les mesures dites : un quantitatif à calculer, par le moteur (Greg, 28 novembre 2026 ; avant : « 85 m² » recopiés).
+  // Le toit décrit : un quantitatif calculé par le moteur.
   await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}/, { timeout: 60_000 });
-  await expect(page.getByRole("region", { name: "Les questions" })).toBeVisible({ timeout: 60_000 });
 });
 
 test("une photo d'une liste écrite : l'assistant la reconnaît et propose la lecture du document, comme avant", async ({ page }) => {
@@ -112,7 +105,7 @@ test("« Ardoise 5 et fruitier » : une question avant d'ajouter, une à la fois
   await pret(page);
   // Comme dans Claude ou ChatGPT : aucun gros bouton dans le fil, tout est dans la barre du bas.
   await expect(chat.getByRole("group", { name: "Donne à Mobiiz ce que tu as" })).toHaveCount(0);
-  await expect(chat.getByRole("button", { name: "Ajouter : photo ou document" })).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" })).toBeVisible();
   await expect(chat.getByRole("button", { name: "Dicter" })).toBeVisible();
   await expect(chat.getByText(/Analyses disponibles/)).toHaveCount(0);
   const dossier = process.env.CAPTURES_ASSISTANT;

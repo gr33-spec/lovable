@@ -8,7 +8,7 @@ import type { Decoupeur, PhotoAssistant } from "../application/assistant-ia.serv
  * gouttière tant qu'elle n'est pas dite, et, pour prouver la validation, AJOUTE des crochets jamais dits quand la phrase
  * contient « invente » : le code doit les écarter.
  * UNE PHOTO : il ne voit rien ; le NOM du fichier joue l'image (« liste… » ou « bon-negoce… » → liste, « devis… » → devis, « chat… » → autre,
- * sinon un chantier : ardoises et gouttière zinc, avec une quantité et un format inventés que le code doit retirer).
+ * sinon un chantier : ardoises et gouttière zinc, avec une quantité et un format inventés ; le code ne doit RIEN en garder).
  */
 export class FakeDecoupeur implements Decoupeur {
   readonly provider = "fake";
@@ -37,19 +37,6 @@ export class FakeDecoupeur implements Decoupeur {
       .filter((e) => e.de === "artisan")
       .map((e) => e.texte)
       .join(" ");
-    // La suite d'une photo de chantier : les matériaux vus, complétés par ce que l'artisan dit ensuite.
-    const vu = echanges.find((e) => e.de === "photo")?.texte;
-    if (vu) {
-      const surface = /(\d+(?:[.,]\d+)?)\s*m²/i.exec(dit)?.[1] ?? null;
-      const longueur = /(\d+(?:[.,]\d+)?)\s*m(?:ètres?)?\s+de\s+goutti/i.exec(dit)?.[1] ?? null;
-      const format = /(\d{2})\s*[x× ]\s*(\d{2})/.exec(dit);
-      return rendre({
-        nature: "texte",
-        message: "",
-        lignes: vu.split(" ; ").map((d) => (/ardoise/i.test(d) ? { designation: `${d}${format ? ` ${format[1]}×${format[2]}` : ""}`, quantite: surface, unite: surface ? "m²" : null } : { designation: d, quantite: longueur, unite: longueur ? "m" : null })),
-        questions: surface ? [] : [{ texte: "Quelle surface de couverture, en m² ?", choix: [], ligne: 0 }],
-      });
-    }
     // Greg, 14 novembre 2026 (« Ardoise 5 et fruitier ») : un article flou ou inconnu n'entre pas avant sa réponse, et les
     // questions viennent UNE à la fois : l'ardoise d'abord, puis le mot inconnu.
     if (/fruitier/i.test(dit)) {
