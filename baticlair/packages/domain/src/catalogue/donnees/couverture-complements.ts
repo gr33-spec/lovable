@@ -1,4 +1,5 @@
 import { croiser, produit, type ArticleCatalogue } from "../catalogue.js";
+import { CODES_FENETRES, FENETRES_TOIT } from "./couverture.js";
 
 /**
  * COUVERTURE, COMPLÉMENTS (Greg, 12 novembre 2026 : « continue d'alimenter la base en couverture, zinguerie,
@@ -58,7 +59,7 @@ export const COUVERTURE_COMPLEMENTS: readonly ArticleCatalogue[] = [
   ...produit(M, "Sorties de toit", "Abergement souple pour conduit", "pièces", [null], { synonymes: ["abergement", "embase souple", "manchon de toiture"] }),
   ...produit(M, "Sorties de toit", "Conduit de lumière", "pièces", ["Ø 250", "Ø 350"], { synonymes: ["conduit de lumiere", "puits de lumiere", "tube solaire"] }),
   // Fenêtres de toit : compléments
-  ...produit(M, "Fenêtres de toit", "Fenêtre de toit à projection", "pièces", ["78×98", "78×118", "114×118"], { synonymes: ["fenetre de toit", "projection", "chassis de toit"] }),
+  ...produit(M, "Fenêtres de toit", "Fenêtre de toit à projection", "pièces", FENETRES_TOIT, { synonymes: ["fenetre de toit", "projection", "chassis de toit", "gpl", "gpu", ...CODES_FENETRES] }),
   ...produit(M, "Fenêtres de toit", "Volet roulant pour fenêtre de toit", "pièces", ["78×98", "78×118", "114×118"], { synonymes: ["volet roulant", "volet fenetre de toit"] }),
   ...produit(M, "Fenêtres de toit", "Store d'occultation pour fenêtre de toit", "pièces", ["78×98", "78×118", "114×118"], { synonymes: ["store", "store occultant", "rideau"] }),
   ...produit(M, "Fenêtres de toit", "Collerette d'étanchéité pour fenêtre de toit", "pièces", [null], { synonymes: ["collerette", "sous toiture fenetre", "kit d isolation"] }),

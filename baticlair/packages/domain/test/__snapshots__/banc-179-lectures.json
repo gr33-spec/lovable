@@ -1477,9 +1477,17 @@
     "unite": "pièces",
     "etat": "check",
     "raison": "Fenêtre à préciser"
+   },
+   {
+    "designation": "Raccords d'étanchéité à la taille de la fenêtre de toit",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "check",
+    "raison": "Raccord à préciser"
    }
   ],
   "questions": [
+   "param:raccord_couverture@couverture-des-fenetres",
    "fiche:fenetre_de_toit_quelle_taille"
   ],
   "aChiffrer": []
@@ -1631,6 +1639,13 @@
    },
    {
     "designation": "Fenêtre de toit Velux GGL MK04 tout confort",
+    "quantite": "2 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Raccords d'étanchéité pour tuiles (type EDW), MK04 (78 × 98)",
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "ok",
@@ -2465,9 +2480,24 @@
     "unite": "pièces",
     "etat": "ok",
     "raison": null
+   },
+   {
+    "designation": "Raccords d'étanchéité",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "check",
+    "raison": "Raccord, taille à préciser"
+   },
+   {
+    "designation": "Raccords d'étanchéité à la taille de la fenêtre de toit",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "check",
+    "raison": "Raccord, taille à préciser"
    }
   ],
   "questions": [
+   "param:raccord_couverture@couverture-des-fenetres",
    "param:taille_fenetre@fenetre-de-toit__a"
   ],
   "aChiffrer": []
@@ -3241,6 +3271,13 @@
     "unite": "pièces",
     "etat": "ok",
     "raison": null
+   },
+   {
+    "designation": "Raccords d'étanchéité pour tuiles (type EDW), MK04 (78 × 98)",
+    "quantite": "2 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
   "questions": [
@@ -3751,11 +3788,26 @@
     "unite": "pièces",
     "etat": "ok",
     "raison": null
+   },
+   {
+    "designation": "Raccords d'étanchéité SK06 (114 × 118)",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "check",
+    "raison": "Raccord à préciser"
+   },
+   {
+    "designation": "Raccords d'étanchéité MK04 (78 × 98)",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "check",
+    "raison": "Raccord à préciser"
    }
   ],
   "questions": [
    "param:developpe_gouttiere",
-   "param:fixation_crochet"
+   "param:fixation_crochet",
+   "param:raccord_couverture@couverture-des-fenetres"
   ],
   "aChiffrer": []
  },
@@ -3859,6 +3911,13 @@
     "designation": "Fenêtre de toit 114x118 sur tuiles plates",
     "quantite": "1 pièce",
     "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Raccords d'étanchéité pour tuiles plates, SK06 (114 × 118)",
+    "quantite": "1 pièce",
+    "unite": "pièce",
     "etat": "ok",
     "raison": null
    }
@@ -4633,6 +4692,13 @@
     "unite": "pièces",
     "etat": "check",
     "raison": "Fenêtre à préciser"
+   },
+   {
+    "designation": "Raccords d'étanchéité pour ardoises (type EDL), à la taille de la fenêtre de toit",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "ok",
+    "raison": null
    }
   ],
   "questions": [
@@ -4981,6 +5047,24 @@
   ],
   "questions": [
    "param:faconnage"
+  ],
+  "aChiffrer": []
+ },
+ {
+  "fichier": "roofing-de7716e11fe6.json",
+  "metier": "roofing",
+  "lignes": [
+   {
+    "designation": "Ardoises naturelles d'Angers 32×22",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Égout et coupes à préciser"
+   }
+  ],
+  "questions": [
+   "param:egout_compris",
+   "param:type_crochet@crochets-ardoise"
   ],
   "aChiffrer": []
  },

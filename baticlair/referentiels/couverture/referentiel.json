@@ -159,6 +159,23 @@
       "retrievedAt": "2026-11-20"
     },
     {
+      "id": "velux-raccords-2026-12-07",
+      "kind": "manufacturer",
+      "title": "Raccords d'étanchéité VELUX : EDW « Raccord simple pour tuiles - Pose standard » (tuiles jusqu'à 120 mm d'épaisseur), EDL « Raccord simple pour ardoises - Pose standard » (ardoises jusqu'à 8 mm), EKW et EKL « Raccord combinaison » pour tuiles et pour ardoises (JUMO côte à côte, DUO superposées)",
+      "publisher": "VELUX France",
+      "url": "https://documentation.velux.fr/produits/raccords-combinaisons-et-produits-dinstallation/",
+      "retrievedAt": "2026-12-07"
+    },
+    {
+      "id": "velux-tailles-2026-12-07",
+      "kind": "manufacturer",
+      "title": "Fenêtre de toit GGL VELUX, « Tailles disponibles » (grille des codes BK04 à UK10, en mm) ; anciens codes : brochure « Quand, comment et pourquoi remplacer votre ancienne fenêtre de toit VELUX ? » (304 et M04 → MK04…)",
+      "publisher": "VELUX France",
+      "url": "https://contenthub.velux.com/api/public/content/d98f2-6f25c-aa41c_downloadOriginal",
+      "documentRef": "Brochure remplacement VELUX France (anciens codes, adresse ci-dessus) ; fiche GGL triple vitrage, « Tailles disponibles », téléchargée depuis velux.fr (créée le 03/12/2026)",
+      "retrievedAt": "2026-12-07"
+    },
+    {
       "id": "fondateur-skill-regles-metier-2026-11-18",
       "kind": "trade_practice",
       "title": "Règles métier du fondateur (couvreur, 20-25 ans de terrain) : skill regles-metier, interview du 18/11/2026",
@@ -8002,12 +8019,20 @@
                 "1er choix",
                 "premier choix"
               ]
+            },
+            {
+              "value": "4",
+              "keywords": [
+                "angers",
+                "trelaze"
+              ]
             }
           ],
           "display": {
             "1": "Espagne 1er choix",
             "2": "NF (type Cupa)",
-            "3": "Espagne 2e choix"
+            "3": "Espagne 2e choix",
+            "4": "Espagne 1er choix (équivalent de l'ardoise d'Angers, plus produite)"
           },
           "named": true
         },
@@ -14406,6 +14431,10 @@
           "unit": "u",
           "kind": "site_data",
           "question": "Raccord de fenêtre de toit : pour tuiles, pour ardoises ou pour tuiles plates ?",
+          "groupe": {
+            "id": "couverture-des-fenetres",
+            "question": "Ton toit est en tuiles, en ardoises ou en tuiles plates ? (pour le raccord de tes fenêtres de toit)"
+          },
           "choices": [
             {
               "label": "Pour tuiles (mécaniques, canal)",
@@ -14462,14 +14491,24 @@
             {
               "value": "2",
               "workItems": [
-                "couverture-ardoises-crochet"
+                "couverture-ardoises-crochet",
+                "couverture-ardoises-fibres-ciment"
+              ]
+            },
+            {
+              "value": "4",
+              "workItems": [
+                "couverture-bac-acier",
+                "couverture-zinc-joint-debout",
+                "couverture-zinc-tasseaux"
               ]
             }
           ],
           "display": {
             "1": "pour tuiles",
             "2": "pour ardoises",
-            "3": "pour tuiles plates"
+            "3": "pour tuiles plates",
+            "4": "pour couverture métallique"
           }
         },
         {
@@ -14492,6 +14531,28 @@
           },
           "textValues": [
             {
+              "value": "4798",
+              "keywords": [
+                "47x98",
+                "47 x 98",
+                "47*98",
+                "47 × 98",
+                "47×98",
+                "bk04"
+              ]
+            },
+            {
+              "value": "5570",
+              "keywords": [
+                "55x70",
+                "55 x 70",
+                "55*70",
+                "55 × 70",
+                "55×70",
+                "ck01"
+              ]
+            },
+            {
               "value": "5578",
               "keywords": [
                 "55x78",
@@ -14499,7 +14560,63 @@
                 "55*78",
                 "55 × 78",
                 "55×78",
-                "ck02"
+                "ck02",
+                "ggl c02",
+                "ggl-c02",
+                "ggl - c02",
+                "gglc02",
+                "ggu c02",
+                "ggu-c02",
+                "ggu - c02",
+                "gguc02",
+                "gpl c02",
+                "gpl-c02",
+                "gpl - c02",
+                "gplc02",
+                "gpu c02",
+                "gpu-c02",
+                "gpu - c02",
+                "gpuc02",
+                "ghl c02",
+                "ghl-c02",
+                "ghl - c02",
+                "ghlc02",
+                "gfl c02",
+                "gfl-c02",
+                "gfl - c02",
+                "gflc02",
+                "velux c02",
+                "velux-c02",
+                "velux - c02",
+                "veluxc02",
+                "ggl 102",
+                "ggl-102",
+                "ggl - 102",
+                "ggl102",
+                "ggu 102",
+                "ggu-102",
+                "ggu - 102",
+                "ggu102",
+                "gpl 102",
+                "gpl-102",
+                "gpl - 102",
+                "gpl102",
+                "gpu 102",
+                "gpu-102",
+                "gpu - 102",
+                "gpu102",
+                "ghl 102",
+                "ghl-102",
+                "ghl - 102",
+                "ghl102",
+                "gfl 102",
+                "gfl-102",
+                "gfl - 102",
+                "gfl102",
+                "velux 102",
+                "velux-102",
+                "velux - 102",
+                "velux102"
               ]
             },
             {
@@ -14510,7 +14627,85 @@
                 "55*98",
                 "55 × 98",
                 "55×98",
-                "ck04"
+                "ck04",
+                "ggl c04",
+                "ggl-c04",
+                "ggl - c04",
+                "gglc04",
+                "ggu c04",
+                "ggu-c04",
+                "ggu - c04",
+                "gguc04",
+                "gpl c04",
+                "gpl-c04",
+                "gpl - c04",
+                "gplc04",
+                "gpu c04",
+                "gpu-c04",
+                "gpu - c04",
+                "gpuc04",
+                "ghl c04",
+                "ghl-c04",
+                "ghl - c04",
+                "ghlc04",
+                "gfl c04",
+                "gfl-c04",
+                "gfl - c04",
+                "gflc04",
+                "velux c04",
+                "velux-c04",
+                "velux - c04",
+                "veluxc04",
+                "ggl 104",
+                "ggl-104",
+                "ggl - 104",
+                "ggl104",
+                "ggu 104",
+                "ggu-104",
+                "ggu - 104",
+                "ggu104",
+                "gpl 104",
+                "gpl-104",
+                "gpl - 104",
+                "gpl104",
+                "gpu 104",
+                "gpu-104",
+                "gpu - 104",
+                "gpu104",
+                "ghl 104",
+                "ghl-104",
+                "ghl - 104",
+                "ghl104",
+                "gfl 104",
+                "gfl-104",
+                "gfl - 104",
+                "gfl104",
+                "velux 104",
+                "velux-104",
+                "velux - 104",
+                "velux104"
+              ]
+            },
+            {
+              "value": "55118",
+              "keywords": [
+                "55x118",
+                "55 x 118",
+                "55*118",
+                "55 × 118",
+                "55×118",
+                "ck06"
+              ]
+            },
+            {
+              "value": "6698",
+              "keywords": [
+                "66x98",
+                "66 x 98",
+                "66*98",
+                "66 × 98",
+                "66×98",
+                "fk04"
               ]
             },
             {
@@ -14525,6 +14720,28 @@
               ]
             },
             {
+              "value": "66140",
+              "keywords": [
+                "66x140",
+                "66 x 140",
+                "66*140",
+                "66 × 140",
+                "66×140",
+                "fk08"
+              ]
+            },
+            {
+              "value": "7862",
+              "keywords": [
+                "78x62",
+                "78 x 62",
+                "78*62",
+                "78 × 62",
+                "78×62",
+                "mk27"
+              ]
+            },
+            {
               "value": "7898",
               "keywords": [
                 "78x98",
@@ -14532,7 +14749,63 @@
                 "78*98",
                 "78 × 98",
                 "78×98",
-                "mk04"
+                "mk04",
+                "ggl m04",
+                "ggl-m04",
+                "ggl - m04",
+                "gglm04",
+                "ggu m04",
+                "ggu-m04",
+                "ggu - m04",
+                "ggum04",
+                "gpl m04",
+                "gpl-m04",
+                "gpl - m04",
+                "gplm04",
+                "gpu m04",
+                "gpu-m04",
+                "gpu - m04",
+                "gpum04",
+                "ghl m04",
+                "ghl-m04",
+                "ghl - m04",
+                "ghlm04",
+                "gfl m04",
+                "gfl-m04",
+                "gfl - m04",
+                "gflm04",
+                "velux m04",
+                "velux-m04",
+                "velux - m04",
+                "veluxm04",
+                "ggl 304",
+                "ggl-304",
+                "ggl - 304",
+                "ggl304",
+                "ggu 304",
+                "ggu-304",
+                "ggu - 304",
+                "ggu304",
+                "gpl 304",
+                "gpl-304",
+                "gpl - 304",
+                "gpl304",
+                "gpu 304",
+                "gpu-304",
+                "gpu - 304",
+                "gpu304",
+                "ghl 304",
+                "ghl-304",
+                "ghl - 304",
+                "ghl304",
+                "gfl 304",
+                "gfl-304",
+                "gfl - 304",
+                "gfl304",
+                "velux 304",
+                "velux-304",
+                "velux - 304",
+                "velux304"
               ]
             },
             {
@@ -14543,7 +14816,63 @@
                 "78*118",
                 "78 × 118",
                 "78×118",
-                "mk06"
+                "mk06",
+                "ggl m06",
+                "ggl-m06",
+                "ggl - m06",
+                "gglm06",
+                "ggu m06",
+                "ggu-m06",
+                "ggu - m06",
+                "ggum06",
+                "gpl m06",
+                "gpl-m06",
+                "gpl - m06",
+                "gplm06",
+                "gpu m06",
+                "gpu-m06",
+                "gpu - m06",
+                "gpum06",
+                "ghl m06",
+                "ghl-m06",
+                "ghl - m06",
+                "ghlm06",
+                "gfl m06",
+                "gfl-m06",
+                "gfl - m06",
+                "gflm06",
+                "velux m06",
+                "velux-m06",
+                "velux - m06",
+                "veluxm06",
+                "ggl 306",
+                "ggl-306",
+                "ggl - 306",
+                "ggl306",
+                "ggu 306",
+                "ggu-306",
+                "ggu - 306",
+                "ggu306",
+                "gpl 306",
+                "gpl-306",
+                "gpl - 306",
+                "gpl306",
+                "gpu 306",
+                "gpu-306",
+                "gpu - 306",
+                "gpu306",
+                "ghl 306",
+                "ghl-306",
+                "ghl - 306",
+                "ghl306",
+                "gfl 306",
+                "gfl-306",
+                "gfl - 306",
+                "gfl306",
+                "velux 306",
+                "velux-306",
+                "velux - 306",
+                "velux306"
               ]
             },
             {
@@ -14554,7 +14883,107 @@
                 "78*140",
                 "78 × 140",
                 "78×140",
-                "mk08"
+                "mk08",
+                "ggl m08",
+                "ggl-m08",
+                "ggl - m08",
+                "gglm08",
+                "ggu m08",
+                "ggu-m08",
+                "ggu - m08",
+                "ggum08",
+                "gpl m08",
+                "gpl-m08",
+                "gpl - m08",
+                "gplm08",
+                "gpu m08",
+                "gpu-m08",
+                "gpu - m08",
+                "gpum08",
+                "ghl m08",
+                "ghl-m08",
+                "ghl - m08",
+                "ghlm08",
+                "gfl m08",
+                "gfl-m08",
+                "gfl - m08",
+                "gflm08",
+                "velux m08",
+                "velux-m08",
+                "velux - m08",
+                "veluxm08",
+                "ggl 308",
+                "ggl-308",
+                "ggl - 308",
+                "ggl308",
+                "ggu 308",
+                "ggu-308",
+                "ggu - 308",
+                "ggu308",
+                "gpl 308",
+                "gpl-308",
+                "gpl - 308",
+                "gpl308",
+                "gpu 308",
+                "gpu-308",
+                "gpu - 308",
+                "gpu308",
+                "ghl 308",
+                "ghl-308",
+                "ghl - 308",
+                "ghl308",
+                "gfl 308",
+                "gfl-308",
+                "gfl - 308",
+                "gfl308",
+                "velux 308",
+                "velux-308",
+                "velux - 308",
+                "velux308"
+              ]
+            },
+            {
+              "value": "78160",
+              "keywords": [
+                "78x160",
+                "78 x 160",
+                "78*160",
+                "78 × 160",
+                "78×160",
+                "mk10"
+              ]
+            },
+            {
+              "value": "78180",
+              "keywords": [
+                "78x180",
+                "78 x 180",
+                "78*180",
+                "78 × 180",
+                "78×180",
+                "mk12"
+              ]
+            },
+            {
+              "value": "9455",
+              "keywords": [
+                "94x55",
+                "94 x 55",
+                "94*55",
+                "94 × 55",
+                "94×55",
+                "pk25"
+              ]
+            },
+            {
+              "value": "9498",
+              "keywords": [
+                "94x98",
+                "94 x 98",
+                "94*98",
+                "94 × 98",
+                "94×98",
+                "pk04"
               ]
             },
             {
@@ -14580,6 +15009,84 @@
               ]
             },
             {
+              "value": "94160",
+              "keywords": [
+                "94x160",
+                "94 x 160",
+                "94*160",
+                "94 × 160",
+                "94×160",
+                "pk10",
+                "ggl p10",
+                "ggl-p10",
+                "ggl - p10",
+                "gglp10",
+                "ggu p10",
+                "ggu-p10",
+                "ggu - p10",
+                "ggup10",
+                "gpl p10",
+                "gpl-p10",
+                "gpl - p10",
+                "gplp10",
+                "gpu p10",
+                "gpu-p10",
+                "gpu - p10",
+                "gpup10",
+                "ghl p10",
+                "ghl-p10",
+                "ghl - p10",
+                "ghlp10",
+                "gfl p10",
+                "gfl-p10",
+                "gfl - p10",
+                "gflp10",
+                "velux p10",
+                "velux-p10",
+                "velux - p10",
+                "veluxp10",
+                "ggl 410",
+                "ggl-410",
+                "ggl - 410",
+                "ggl410",
+                "ggu 410",
+                "ggu-410",
+                "ggu - 410",
+                "ggu410",
+                "gpl 410",
+                "gpl-410",
+                "gpl - 410",
+                "gpl410",
+                "gpu 410",
+                "gpu-410",
+                "gpu - 410",
+                "gpu410",
+                "ghl 410",
+                "ghl-410",
+                "ghl - 410",
+                "ghl410",
+                "gfl 410",
+                "gfl-410",
+                "gfl - 410",
+                "gfl410",
+                "velux 410",
+                "velux-410",
+                "velux - 410",
+                "velux410"
+              ]
+            },
+            {
+              "value": "11470",
+              "keywords": [
+                "114x70",
+                "114 x 70",
+                "114*70",
+                "114 × 70",
+                "114×70",
+                "sk01"
+              ]
+            },
+            {
               "value": "114118",
               "keywords": [
                 "114x118",
@@ -14587,7 +15094,63 @@
                 "114*118",
                 "114 × 118",
                 "114×118",
-                "sk06"
+                "sk06",
+                "ggl s06",
+                "ggl-s06",
+                "ggl - s06",
+                "ggls06",
+                "ggu s06",
+                "ggu-s06",
+                "ggu - s06",
+                "ggus06",
+                "gpl s06",
+                "gpl-s06",
+                "gpl - s06",
+                "gpls06",
+                "gpu s06",
+                "gpu-s06",
+                "gpu - s06",
+                "gpus06",
+                "ghl s06",
+                "ghl-s06",
+                "ghl - s06",
+                "ghls06",
+                "gfl s06",
+                "gfl-s06",
+                "gfl - s06",
+                "gfls06",
+                "velux s06",
+                "velux-s06",
+                "velux - s06",
+                "veluxs06",
+                "ggl 606",
+                "ggl-606",
+                "ggl - 606",
+                "ggl606",
+                "ggu 606",
+                "ggu-606",
+                "ggu - 606",
+                "ggu606",
+                "gpl 606",
+                "gpl-606",
+                "gpl - 606",
+                "gpl606",
+                "gpu 606",
+                "gpu-606",
+                "gpu - 606",
+                "gpu606",
+                "ghl 606",
+                "ghl-606",
+                "ghl - 606",
+                "ghl606",
+                "gfl 606",
+                "gfl-606",
+                "gfl - 606",
+                "gfl606",
+                "velux 606",
+                "velux-606",
+                "velux - 606",
+                "velux606"
               ]
             },
             {
@@ -14598,7 +15161,74 @@
                 "114*140",
                 "114 × 140",
                 "114×140",
-                "sk08"
+                "sk08",
+                "ggl s08",
+                "ggl-s08",
+                "ggl - s08",
+                "ggls08",
+                "ggu s08",
+                "ggu-s08",
+                "ggu - s08",
+                "ggus08",
+                "gpl s08",
+                "gpl-s08",
+                "gpl - s08",
+                "gpls08",
+                "gpu s08",
+                "gpu-s08",
+                "gpu - s08",
+                "gpus08",
+                "ghl s08",
+                "ghl-s08",
+                "ghl - s08",
+                "ghls08",
+                "gfl s08",
+                "gfl-s08",
+                "gfl - s08",
+                "gfls08",
+                "velux s08",
+                "velux-s08",
+                "velux - s08",
+                "veluxs08",
+                "ggl 608",
+                "ggl-608",
+                "ggl - 608",
+                "ggl608",
+                "ggu 608",
+                "ggu-608",
+                "ggu - 608",
+                "ggu608",
+                "gpl 608",
+                "gpl-608",
+                "gpl - 608",
+                "gpl608",
+                "gpu 608",
+                "gpu-608",
+                "gpu - 608",
+                "gpu608",
+                "ghl 608",
+                "ghl-608",
+                "ghl - 608",
+                "ghl608",
+                "gfl 608",
+                "gfl-608",
+                "gfl - 608",
+                "gfl608",
+                "velux 608",
+                "velux-608",
+                "velux - 608",
+                "velux608"
+              ]
+            },
+            {
+              "value": "114160",
+              "keywords": [
+                "114x160",
+                "114 x 160",
+                "114*160",
+                "114 × 160",
+                "114×160",
+                "sk10"
               ]
             },
             {
@@ -14609,23 +15239,239 @@
                 "134*98",
                 "134 × 98",
                 "134×98",
-                "uk04"
+                "uk04",
+                "ggl u04",
+                "ggl-u04",
+                "ggl - u04",
+                "gglu04",
+                "ggu u04",
+                "ggu-u04",
+                "ggu - u04",
+                "gguu04",
+                "gpl u04",
+                "gpl-u04",
+                "gpl - u04",
+                "gplu04",
+                "gpu u04",
+                "gpu-u04",
+                "gpu - u04",
+                "gpuu04",
+                "ghl u04",
+                "ghl-u04",
+                "ghl - u04",
+                "ghlu04",
+                "gfl u04",
+                "gfl-u04",
+                "gfl - u04",
+                "gflu04",
+                "velux u04",
+                "velux-u04",
+                "velux - u04",
+                "veluxu04",
+                "ggl 804",
+                "ggl-804",
+                "ggl - 804",
+                "ggl804",
+                "ggu 804",
+                "ggu-804",
+                "ggu - 804",
+                "ggu804",
+                "gpl 804",
+                "gpl-804",
+                "gpl - 804",
+                "gpl804",
+                "gpu 804",
+                "gpu-804",
+                "gpu - 804",
+                "gpu804",
+                "ghl 804",
+                "ghl-804",
+                "ghl - 804",
+                "ghl804",
+                "gfl 804",
+                "gfl-804",
+                "gfl - 804",
+                "gfl804",
+                "velux 804",
+                "velux-804",
+                "velux - 804",
+                "velux804"
+              ]
+            },
+            {
+              "value": "134140",
+              "keywords": [
+                "134x140",
+                "134 x 140",
+                "134*140",
+                "134 × 140",
+                "134×140",
+                "uk08",
+                "ggl u08",
+                "ggl-u08",
+                "ggl - u08",
+                "gglu08",
+                "ggu u08",
+                "ggu-u08",
+                "ggu - u08",
+                "gguu08",
+                "gpl u08",
+                "gpl-u08",
+                "gpl - u08",
+                "gplu08",
+                "gpu u08",
+                "gpu-u08",
+                "gpu - u08",
+                "gpuu08",
+                "ghl u08",
+                "ghl-u08",
+                "ghl - u08",
+                "ghlu08",
+                "gfl u08",
+                "gfl-u08",
+                "gfl - u08",
+                "gflu08",
+                "velux u08",
+                "velux-u08",
+                "velux - u08",
+                "veluxu08",
+                "ggl 808",
+                "ggl-808",
+                "ggl - 808",
+                "ggl808",
+                "ggu 808",
+                "ggu-808",
+                "ggu - 808",
+                "ggu808",
+                "gpl 808",
+                "gpl-808",
+                "gpl - 808",
+                "gpl808",
+                "gpu 808",
+                "gpu-808",
+                "gpu - 808",
+                "gpu808",
+                "ghl 808",
+                "ghl-808",
+                "ghl - 808",
+                "ghl808",
+                "gfl 808",
+                "gfl-808",
+                "gfl - 808",
+                "gfl808",
+                "velux 808",
+                "velux-808",
+                "velux - 808",
+                "velux808"
+              ]
+            },
+            {
+              "value": "134160",
+              "keywords": [
+                "134x160",
+                "134 x 160",
+                "134*160",
+                "134 × 160",
+                "134×160",
+                "uk10"
               ]
             }
           ],
           "display": {
             "0": "à la taille de la fenêtre de toit",
-            "5578": "fenêtre 55 × 78",
-            "5598": "fenêtre 55 × 98",
-            "7898": "fenêtre 78 × 98",
-            "13498": "fenêtre 134 × 98",
-            "66118": "fenêtre 66 × 118",
-            "78118": "fenêtre 78 × 118",
-            "78140": "fenêtre 78 × 140",
-            "94118": "fenêtre 94 × 118",
-            "94140": "fenêtre 94 × 140",
-            "114118": "fenêtre 114 × 118",
-            "114140": "fenêtre 114 × 140"
+            "4798": "BK04 (47 × 98)",
+            "5570": "CK01 (55 × 70)",
+            "5578": "CK02 (55 × 78)",
+            "5598": "CK04 (55 × 98)",
+            "6698": "FK04 (66 × 98)",
+            "7862": "MK27 (78 × 62)",
+            "7898": "MK04 (78 × 98)",
+            "9455": "PK25 (94 × 55)",
+            "9498": "PK04 (94 × 98)",
+            "11470": "SK01 (114 × 70)",
+            "13498": "UK04 (134 × 98)",
+            "55118": "CK06 (55 × 118)",
+            "66118": "FK06 (66 × 118)",
+            "66140": "FK08 (66 × 140)",
+            "78118": "MK06 (78 × 118)",
+            "78140": "MK08 (78 × 140)",
+            "78160": "MK10 (78 × 160)",
+            "78180": "MK12 (78 × 180)",
+            "94118": "PK06 (94 × 118)",
+            "94140": "PK08 (94 × 140)",
+            "94160": "PK10 (94 × 160)",
+            "114118": "SK06 (114 × 118)",
+            "114140": "SK08 (114 × 140)",
+            "114160": "SK10 (114 × 160)",
+            "134140": "UK08 (134 × 140)",
+            "134160": "UK10 (134 × 160)"
+          }
+        },
+        {
+          "key": "pose_fenetres",
+          "label": "Fenêtres posées ensemble",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Tes fenêtres de toit : séparées, côte à côte ou l'une au-dessus de l'autre ?",
+          "neverAsk": true,
+          "default": {
+            "value": "0",
+            "source": "velux-raccords-2026-12-07",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-12-07",
+              "verifiedBy": "Greg (couvreur)"
+            },
+            "version": 1,
+            "note": "sans un mot du devis, chaque fenêtre a son raccord"
+          },
+          "choices": [
+            {
+              "label": "Séparées",
+              "value": "0"
+            },
+            {
+              "label": "Côte à côte",
+              "value": "1"
+            },
+            {
+              "label": "L'une au-dessus de l'autre",
+              "value": "2"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "cote a cote",
+                "cote-a-cote",
+                "jumelee",
+                "jumelees",
+                "jumele",
+                "jumeles",
+                "jumo",
+                "accolee",
+                "accolees",
+                "en batterie"
+              ]
+            },
+            {
+              "value": "2",
+              "keywords": [
+                "superposee",
+                "superposees",
+                "superpose",
+                "superposes",
+                "l une au dessus",
+                "l'une au-dessus",
+                "duo"
+              ]
+            }
+          ],
+          "display": {
+            "0": "séparées",
+            "1": "côte à côte",
+            "2": "superposées"
           }
         }
       ],
@@ -14645,6 +15491,7 @@
             "raccords"
           ],
           "label": "Raccords d'étanchéité",
+          "indissociable": true,
           "usual": {
             "text": "Un raccord par fenêtre, adapté à la couverture (§11).",
             "source": "fondateur-referentiel-2026-10-03",
@@ -14735,20 +15582,173 @@
         {
           "id": "raccords",
           "slot": "raccord",
+          "when": "raccord_couverture < 1",
+          "ligneEnAttente": true,
+          "formula": "si(pose_fenetres > 0, arrondi_sup(nb_fenetres / 2), nb_fenetres)",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "designation": "Raccords d'étanchéité {raccord_couverture}, {taille_fenetre}",
+          "hypothese": "Raccord ajouté avec la fenêtre : {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "velux-raccords-2026-12-07",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "raccords-tuiles",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 0.5, 1.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
           "formula": "nb_fenetres",
           "unit": "u",
           "core": true,
-          "exclusions": "Un raccord par fenêtre ; fenêtres jumelées : un raccord combiné par groupe, à corriger d'un tap.",
-          "designation": "Raccords d'étanchéité {raccord_couverture}, {taille_fenetre}",
+          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "designation": "Raccords d'étanchéité pour tuiles (type EDW), {taille_fenetre}",
+          "hypothese": "Raccord tuile ajouté avec la fenêtre : {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "velux-raccords-2026-12-07",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "raccords-ardoises",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 1.5, 2.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          "formula": "nb_fenetres",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "designation": "Raccords d'étanchéité pour ardoises (type EDL), {taille_fenetre}",
+          "hypothese": "Raccord ardoise ajouté avec la fenêtre : {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "velux-raccords-2026-12-07",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "raccords-tuiles-plates",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 2.5, 3.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          "formula": "nb_fenetres",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "designation": "Raccords d'étanchéité pour tuiles plates, {taille_fenetre}",
+          "hypothese": "Raccord tuile plate ajouté avec la fenêtre : {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
           "precisionRequires": [
             "raccord_couverture"
           ],
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "raccords-combines-tuiles",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 10.5, 11.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          "formula": "arrondi_sup(nb_fenetres / 2)",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "designation": "Raccords combinés pour tuiles (type EKW), {taille_fenetre}",
+          "hypothese": "Un raccord combiné pour 2 fenêtres {pose_fenetres} : {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "velux-raccords-2026-12-07",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "raccords-combines-ardoises",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 11.5, 12.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          "formula": "arrondi_sup(nb_fenetres / 2)",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "designation": "Raccords combinés pour ardoises (type EKL), {taille_fenetre}",
+          "hypothese": "Un raccord combiné pour 2 fenêtres {pose_fenetres} : {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "velux-raccords-2026-12-07",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "raccords-combines-tuiles-plates",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 12.5, 13.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          "formula": "arrondi_sup(nb_fenetres / 2)",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          "designation": "Raccords combinés pour tuiles plates, {taille_fenetre}",
+          "hypothese": "Un raccord combiné pour 2 fenêtres {pose_fenetres} : {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
           },
           "version": 1
         },

@@ -507,6 +507,10 @@ const ACCESSOIRES_TUILES_VERIFIE = { status: "verified", verifiedAt: "2026-11-20
 const FIXATIONS_VERIFIE = { status: "verified", verifiedAt: "2026-11-20", verifiedBy: "Recherche base couverture (fixations.json) : deux sources indépendantes" } as const;
 /** Le skill « regles-metier » du fondateur (interview du 18/11/2026). */
 const SKILL_FONDATEUR = "fondateur-skill-regles-metier-2026-11-18";
+const VELUX_RACCORDS = "velux-raccords-2026-12-07";
+const VELUX_TAILLES = "velux-tailles-2026-12-07";
+/** Greg, 7 décembre 2026 : « toute fenêtre Velux entraîne automatiquement son raccord d'étanchéité, de la même taille ». */
+const GREG_VELUX = { status: "verified", verifiedAt: "2026-12-07", verifiedBy: "Greg (couvreur)" } as const;
 const FOUNDER_SKILL = { status: "verified", verifiedAt: "2026-11-18", verifiedBy: "Fondateur (couvreur), interview du skill regles-metier" } as const;
 const FOUNDER_REPLY_TASSEAUX = { status: "verified", verifiedAt: "2026-11-18", verifiedBy: "Fondateur (couvreur)" } as const;
 /**
@@ -831,8 +835,11 @@ const QUALITE_ARDOISE_PARAM: ParamDef = {
     { value: "2", keywords: ["cupa", "nf", "marque nf"] },
     { value: "3", keywords: ["2e choix", "2eme choix", "deuxieme choix", "second choix"] },
     { value: "1", keywords: ["espagne", "1er choix", "premier choix"] },
+    // Greg, 7 décembre 2026 : l'ardoise d'Angers n'est plus produite (Trélazé fermé en 2014) ; lue sur un devis, Mobiiz
+    // propose l'équivalent en ardoise d'Espagne 1er choix et le dit sur la ligne. Avant « espagne » : « Angers » l'emporte.
+    { value: "4", keywords: ["angers", "trelaze"] },
   ],
-  display: { "1": "Espagne 1er choix", "2": "NF (type Cupa)", "3": "Espagne 2e choix" },
+  display: { "1": "Espagne 1er choix", "2": "NF (type Cupa)", "3": "Espagne 2e choix", "4": "Espagne 1er choix (équivalent de l'ardoise d'Angers, plus produite)" },
   named: true,
 };
 const FACONNAGE_BANDES_PARAM: ParamDef = {
@@ -1310,6 +1317,8 @@ const RACCORD_COUVERTURE_PARAM: ParamDef = {
   unit: "u",
   kind: "site_data",
   question: "Raccord de fenêtre de toit : pour tuiles, pour ardoises ou pour tuiles plates ?",
+  // Une seule question pour toutes les fenêtres du chantier (Greg, 7 décembre 2026 : « sinon, une seule question »).
+  groupe: { id: "couverture-des-fenetres", question: "Ton toit est en tuiles, en ardoises ou en tuiles plates ? (pour le raccord de tes fenêtres de toit)" },
   choices: [
     { label: "Pour tuiles (mécaniques, canal)", value: "1" },
     { label: "Pour ardoises", value: "2" },
@@ -1322,28 +1331,81 @@ const RACCORD_COUVERTURE_PARAM: ParamDef = {
   ],
   fromWorks: [
     { value: "1", workItems: ["couverture-tuiles-emboitement", "couverture-tuiles-canal"] },
-    { value: "2", workItems: ["couverture-ardoises-crochet"] },
+    { value: "2", workItems: ["couverture-ardoises-crochet", "couverture-ardoises-fibres-ciment"] },
+    // Couverture métallique (bac acier, zinc) : VELUX ne liste aucun raccord simple pour elle (documentation.velux.fr,
+    // raccords EDW tuiles, EDL ardoises) ; jamais « pour tuiles ou pour ardoises ? » sur un toit déjà connu (Greg,
+    // 7 décembre 2026). Aucun raccord d'office : l'étanchéité se fait au chantier (D-2022-071 : tôles au-dessus du velux).
+    { value: "4", workItems: ["couverture-bac-acier", "couverture-zinc-joint-debout", "couverture-zinc-tasseaux"] },
   ],
-  display: { "1": "pour tuiles", "2": "pour ardoises", "3": "pour tuiles plates" },
+  display: { "1": "pour tuiles", "2": "pour ardoises", "3": "pour tuiles plates", "4": "pour couverture métallique" },
+};
+/**
+ * Fenêtres posées ensemble (Greg, 7 décembre 2026) : deux fenêtres côte à côte ou superposées prennent UN raccord combiné
+ * (VELUX EKW pour tuiles, EKL pour ardoises : « combinaison de 2 fenêtres … raccord JUMO », « superposition … raccord DUO »).
+ * Lu dans la ligne ; jamais demandé (sans un mot, chaque fenêtre a son raccord simple).
+ */
+const POSE_FENETRES_PARAM: ParamDef = {
+  key: "pose_fenetres",
+  label: "Fenêtres posées ensemble",
+  unit: "u",
+  kind: "site_data",
+  question: "Tes fenêtres de toit : séparées, côte à côte ou l'une au-dessus de l'autre ?",
+  neverAsk: true,
+  default: { value: "0", source: VELUX_RACCORDS, verification: GREG_VELUX, version: 1, note: "sans un mot du devis, chaque fenêtre a son raccord" },
+  choices: [
+    { label: "Séparées", value: "0" },
+    { label: "Côte à côte", value: "1" },
+    { label: "L'une au-dessus de l'autre", value: "2" },
+  ],
+  textValues: [
+    { value: "1", keywords: ["cote a cote", "cote-a-cote", "jumelee", "jumelees", "jumele", "jumeles", "jumo", "accolee", "accolees", "en batterie"] },
+    { value: "2", keywords: ["superposee", "superposees", "superpose", "superposes", "l une au dessus", "l'une au-dessus", "duo"] },
+  ],
+  display: { "0": "séparées", "1": "côte à côte", "2": "superposées" },
 };
 /**
  * Taille de la fenêtre (§11 : « dimensions nominales ex. 78×98, 78×118, 114×118 ») : lue dans la ligne, en cm ou par la
- * référence du fabricant (codes de taille Velux : MK04 = 78 × 98…). Sinon le raccord est « à la taille de la fenêtre » :
- * la taille est demandée une fois, sur la ligne de la fenêtre (question du comptoir), et le vendeur assortit le raccord.
+ * référence du fabricant. Sinon le raccord est « à la taille de la fenêtre » : la taille est demandée une fois, sur la ligne
+ * de la fenêtre (question du comptoir), et le vendeur assortit le raccord.
+ * Greg, 7 décembre 2026 : Mobiiz connaît toutes les tailles Velux, et les anciens codes encore cités sur les devis.
+ *  - Tailles : grille « Tailles disponibles » de la fiche VELUX GGL (Velux France, velux.fr, créée le 03/12/2026) ; largeurs
+ *    472 / 550 / 660 / 780 / 942 / 1140 / 1340 mm (B, C, F, M, P, S, U), hauteurs 550 / 624 / 698 / 778 / 978 / 1178 /
+ *    1398 / 1600 / 1800 mm (25, 27, 01, 02, 04, 06, 08, 10, 12) ; le nom commercial arrondit au cm (78 × 98 pour 780 × 978).
+ *  - Anciens codes : brochure Velux France « Quand, comment et pourquoi remplacer votre ancienne fenêtre de toit VELUX ? »
+ *    (tableau « de 1991 à 2001 » et « de 2001 à 2012 » → nouvelle génération : 304 et M04 → MK04…). Les codes d'avant 1991
+ *    (« GGL - 1 », « GGL - 6 ») ne sont pas lus : un chiffre seul se confond avec un nombre de fenêtres.
  */
-const FENETRES: [string, string, string[]][] = [
-  ["5578", "55 × 78", ["ck02"]],
-  ["5598", "55 × 98", ["ck04"]],
-  ["66118", "66 × 118", ["fk06"]],
-  ["7898", "78 × 98", ["mk04"]],
-  ["78118", "78 × 118", ["mk06"]],
-  ["78140", "78 × 140", ["mk08"]],
-  ["94118", "94 × 118", ["pk06"]],
-  ["94140", "94 × 140", ["pk08"]],
-  ["114118", "114 × 118", ["sk06"]],
-  ["114140", "114 × 140", ["sk08"]],
-  ["13498", "134 × 98", ["uk04"]],
+const FENETRES: [string, string, string, string[]][] = [
+  // [valeur, taille en cm, code actuel, anciens codes]
+  ["4798", "47 × 98", "BK04", []],
+  ["5570", "55 × 70", "CK01", []],
+  ["5578", "55 × 78", "CK02", ["c02", "102"]],
+  ["5598", "55 × 98", "CK04", ["c04", "104"]],
+  ["55118", "55 × 118", "CK06", []],
+  ["6698", "66 × 98", "FK04", []],
+  ["66118", "66 × 118", "FK06", []],
+  ["66140", "66 × 140", "FK08", []],
+  ["7862", "78 × 62", "MK27", []],
+  ["7898", "78 × 98", "MK04", ["m04", "304"]],
+  ["78118", "78 × 118", "MK06", ["m06", "306"]],
+  ["78140", "78 × 140", "MK08", ["m08", "308"]],
+  ["78160", "78 × 160", "MK10", []],
+  ["78180", "78 × 180", "MK12", []],
+  ["9455", "94 × 55", "PK25", []],
+  ["9498", "94 × 98", "PK04", []],
+  ["94118", "94 × 118", "PK06", []],
+  ["94140", "94 × 140", "PK08", []],
+  ["94160", "94 × 160", "PK10", ["p10", "410"]],
+  ["11470", "114 × 70", "SK01", []],
+  ["114118", "114 × 118", "SK06", ["s06", "606"]],
+  ["114140", "114 × 140", "SK08", ["s08", "608"]],
+  ["114160", "114 × 160", "SK10", []],
+  ["13498", "134 × 98", "UK04", ["u04", "804"]],
+  ["134140", "134 × 140", "UK08", ["u08", "808"]],
+  ["134160", "134 × 160", "UK10", []],
 ];
+/** Un ancien code ne se lit que collé à la gamme ou à la marque (« GGL 304 », « Velux M04 ») : jamais un nombre seul. */
+const ANCIENS_PREFIXES = ["ggl", "ggu", "gpl", "gpu", "ghl", "gfl", "velux"];
 const TAILLE_FENETRE_PARAM: ParamDef = {
   key: "taille_fenetre",
   label: "Taille de la fenêtre de toit",
@@ -1351,11 +1413,12 @@ const TAILLE_FENETRE_PARAM: ParamDef = {
   kind: "site_data",
   question: "Fenêtre de toit : quelle taille ?",
   default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "le raccord suit la taille de la fenêtre commandée" },
-  textValues: FENETRES.map(([value, text, codes]) => {
+  textValues: FENETRES.map(([value, text, code, anciens]) => {
     const [l, h] = text.split(" × ");
-    return { value, keywords: [`${l}x${h}`, `${l} x ${h}`, `${l}*${h}`, `${l} × ${h}`, `${l}×${h}`, ...codes] };
+    const vieux = anciens.flatMap((a) => ANCIENS_PREFIXES.flatMap((p) => [`${p} ${a}`, `${p}-${a}`, `${p} - ${a}`, `${p}${a}`]));
+    return { value, keywords: [`${l}x${h}`, `${l} x ${h}`, `${l}*${h}`, `${l} × ${h}`, `${l}×${h}`, code.toLowerCase(), ...vieux] };
   }),
-  display: { "0": "à la taille de la fenêtre de toit", ...Object.fromEntries(FENETRES.map(([value, text]) => [value, `fenêtre ${text}`])) },
+  display: { "0": "à la taille de la fenêtre de toit", ...Object.fromEntries(FENETRES.map(([value, text, code]) => [value, `${code} (${text})`])) },
 };
 /** Gouttière PVC ou aluminium (§15) : la matière se lit dans la ligne (c'est elle qui choisit l'ouvrage). */
 const MATIERE_GOUTTIERE_PARAM: ParamDef = {
@@ -1919,6 +1982,23 @@ export const ROOFING_REFERENTIAL: Referential = {
       title: "Pointes de liteaux : une par croisement avec le chevron (NF DTU 40.11 §4.2.1.4, DTU 40.21, Koramic, guide du ministère de la Culture) ; pointes au kg (Alsafix, ArcelorMittal)",
       documentRef: "referentiels/couverture/recherche/fixations.json",
       retrievedAt: "2026-11-20",
+    },
+    {
+      id: VELUX_RACCORDS,
+      kind: "manufacturer",
+      title: "Raccords d'étanchéité VELUX : EDW « Raccord simple pour tuiles - Pose standard » (tuiles jusqu'à 120 mm d'épaisseur), EDL « Raccord simple pour ardoises - Pose standard » (ardoises jusqu'à 8 mm), EKW et EKL « Raccord combinaison » pour tuiles et pour ardoises (JUMO côte à côte, DUO superposées)",
+      publisher: "VELUX France",
+      url: "https://documentation.velux.fr/produits/raccords-combinaisons-et-produits-dinstallation/",
+      retrievedAt: "2026-12-07",
+    },
+    {
+      id: VELUX_TAILLES,
+      kind: "manufacturer",
+      title: "Fenêtre de toit GGL VELUX, « Tailles disponibles » (grille des codes BK04 à UK10, en mm) ; anciens codes : brochure « Quand, comment et pourquoi remplacer votre ancienne fenêtre de toit VELUX ? » (304 et M04 → MK04…)",
+      publisher: "VELUX France",
+      url: "https://contenthub.velux.com/api/public/content/d98f2-6f25c-aa41c_downloadOriginal",
+      documentRef: "Brochure remplacement VELUX France (anciens codes, adresse ci-dessus) ; fiche GGL triple vitrage, « Tailles disponibles », téléchargée depuis velux.fr (créée le 03/12/2026)",
+      retrievedAt: "2026-12-07",
     },
     {
       id: SKILL_FONDATEUR,
@@ -3979,10 +4059,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "nb_fenetres", label: "Nombre de fenêtres de toit", unit: "u", kind: "site_data", question: "Combien de fenêtres de toit ?", fromLineQuantity: true },
         RACCORD_COUVERTURE_PARAM,
         TAILLE_FENETRE_PARAM,
+        POSE_FENETRES_PARAM,
       ],
       slots: [
         { key: "fenetre", family: "roof_window", label: "Fenêtres de toit", measureOnly: true, orderedAsWritten: true },
-        { key: "raccord", family: "roof_window_flashing", keywords: ["raccord", "raccords"], label: "Raccords d'étanchéité", usual: { text: "Un raccord par fenêtre, adapté à la couverture (§11).", source: F, productId: "raccord-fenetre-toit" } },        { key: "isolation", family: "roof_window_insulation", label: "Kits d'isolation (type BDX)", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "kit-isolation-fenetre" }, suggested: { label: "Kits d'isolation de fenêtre de toit (type BDX)" } },
+        { key: "raccord", family: "roof_window_flashing", keywords: ["raccord", "raccords"], label: "Raccords d'étanchéité", indissociable: true, usual: { text: "Un raccord par fenêtre, adapté à la couverture (§11).", source: F, productId: "raccord-fenetre-toit" } },        { key: "isolation", family: "roof_window_insulation", label: "Kits d'isolation (type BDX)", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "kit-isolation-fenetre" }, suggested: { label: "Kits d'isolation de fenêtre de toit (type BDX)" } },
         { key: "pare_vapeur", family: "roof_window_vapour", label: "Pare-vapeur de fenêtre (type BBX)", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "pare-vapeur-fenetre" }, suggested: { label: "Pare-vapeur de fenêtre de toit (type BBX)" } },
         { key: "collerette", family: "roof_window_collar", label: "Collerettes d'écran (type BFX)", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "collerette-ecran-fenetre" }, suggested: { label: "Collerettes d'écran de fenêtre de toit (type BFX)" } },
         { key: "volet", family: "roof_window_shutter", label: "Volets roulants de fenêtre de toit", usual: { text: "Un par fenêtre, à sa taille (skill du fondateur).", source: SKILL_FONDATEUR, productId: "volet-fenetre-toit" }, suggested: { label: "Volets roulants de fenêtre de toit" } },
@@ -3991,17 +4072,126 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       ],
       constants: {},
       needs: [
+        // Greg, 7 décembre 2026 : le raccord d'étanchéité vient d'office avec la fenêtre (indissociable), à sa taille, choisi
+        // selon la couverture du chantier (VELUX : EDW pour tuiles, EDL pour ardoises ; EKW / EKL combinés). Couverture inconnue :
+        // la ligne reste, orange, avec UNE question (« pour tuiles, pour ardoises ou pour tuiles plates ? »).
         {
           id: "raccords",
           slot: "raccord",
+          when: "raccord_couverture < 1",
+          ligneEnAttente: true,
+          formula: "si(pose_fenetres > 0, arrondi_sup(nb_fenetres / 2), nb_fenetres)",
+          unit: "u",
+          core: true,
+          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          designation: "Raccords d'étanchéité {raccord_couverture}, {taille_fenetre}",
+          hypothese: "Raccord ajouté avec la fenêtre : {taille_fenetre}",
+          hypotheseCle: "raccord_couverture",
+          precisionRequires: ["raccord_couverture"],
+          source: VELUX_RACCORDS,
+          verification: GREG_VELUX,
+          version: 1,
+        },
+        {
+          id: "raccords-tuiles",
+          slot: "raccord",
+          requires: ["raccord_couverture"],
+          when: "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 0.5, 1.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
           formula: "nb_fenetres",
           unit: "u",
           core: true,
-          exclusions: "Un raccord par fenêtre ; fenêtres jumelées : un raccord combiné par groupe, à corriger d'un tap.",
-          designation: "Raccords d'étanchéité {raccord_couverture}, {taille_fenetre}",
+          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          designation: "Raccords d'étanchéité pour tuiles (type EDW), {taille_fenetre}",
+          hypothese: "Raccord tuile ajouté avec la fenêtre : {taille_fenetre}",
+          hypotheseCle: "raccord_couverture",
+          precisionRequires: ["raccord_couverture"],
+          source: VELUX_RACCORDS,
+          verification: GREG_VELUX,
+          version: 1,
+        },
+        {
+          id: "raccords-ardoises",
+          slot: "raccord",
+          requires: ["raccord_couverture"],
+          when: "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 1.5, 2.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          formula: "nb_fenetres",
+          unit: "u",
+          core: true,
+          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          designation: "Raccords d'étanchéité pour ardoises (type EDL), {taille_fenetre}",
+          hypothese: "Raccord ardoise ajouté avec la fenêtre : {taille_fenetre}",
+          hypotheseCle: "raccord_couverture",
+          precisionRequires: ["raccord_couverture"],
+          source: VELUX_RACCORDS,
+          verification: GREG_VELUX,
+          version: 1,
+        },
+        {
+          id: "raccords-tuiles-plates",
+          slot: "raccord",
+          requires: ["raccord_couverture"],
+          when: "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 2.5, 3.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          formula: "nb_fenetres",
+          unit: "u",
+          core: true,
+          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          designation: "Raccords d'étanchéité pour tuiles plates, {taille_fenetre}",
+          hypothese: "Raccord tuile plate ajouté avec la fenêtre : {taille_fenetre}",
+          hypotheseCle: "raccord_couverture",
           precisionRequires: ["raccord_couverture"],
           source: F,
-          verification: FOUNDER_DOC,
+          verification: GREG_VELUX,
+          version: 1,
+        },
+        {
+          id: "raccords-combines-tuiles",
+          slot: "raccord",
+          requires: ["raccord_couverture"],
+          when: "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 10.5, 11.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          formula: "arrondi_sup(nb_fenetres / 2)",
+          unit: "u",
+          core: true,
+          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          designation: "Raccords combinés pour tuiles (type EKW), {taille_fenetre}",
+          hypothese: "Un raccord combiné pour 2 fenêtres {pose_fenetres} : {taille_fenetre}",
+          hypotheseCle: "raccord_couverture",
+          precisionRequires: ["raccord_couverture"],
+          source: VELUX_RACCORDS,
+          verification: GREG_VELUX,
+          version: 1,
+        },
+        {
+          id: "raccords-combines-ardoises",
+          slot: "raccord",
+          requires: ["raccord_couverture"],
+          when: "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 11.5, 12.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          formula: "arrondi_sup(nb_fenetres / 2)",
+          unit: "u",
+          core: true,
+          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          designation: "Raccords combinés pour ardoises (type EKL), {taille_fenetre}",
+          hypothese: "Un raccord combiné pour 2 fenêtres {pose_fenetres} : {taille_fenetre}",
+          hypotheseCle: "raccord_couverture",
+          precisionRequires: ["raccord_couverture"],
+          source: VELUX_RACCORDS,
+          verification: GREG_VELUX,
+          version: 1,
+        },
+        {
+          id: "raccords-combines-tuiles-plates",
+          slot: "raccord",
+          requires: ["raccord_couverture"],
+          when: "min(raccord_couverture + 10 * min(pose_fenetres, 1) - 12.5, 13.5 - (raccord_couverture + 10 * min(pose_fenetres, 1))) > 0",
+          formula: "arrondi_sup(nb_fenetres / 2)",
+          unit: "u",
+          core: true,
+          exclusions: "Un raccord par fenêtre, à sa taille ; deux fenêtres côte à côte ou superposées : un raccord combiné.",
+          designation: "Raccords combinés pour tuiles plates, {taille_fenetre}",
+          hypothese: "Un raccord combiné pour 2 fenêtres {pose_fenetres} : {taille_fenetre}",
+          hypotheseCle: "raccord_couverture",
+          precisionRequires: ["raccord_couverture"],
+          source: F,
+          verification: GREG_VELUX,
           version: 1,
         },
         {

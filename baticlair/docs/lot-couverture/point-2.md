@@ -7,9 +7,9 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Tuiles et deux fenêtres Velux MK04 | 1 | 1 | 0 | 1 |
-| Ardoises et une fenêtre de toit sans taille | 0 | 2 | 0 | 4 |
-| Une fenêtre de toit seule, sur tuiles plates | 1 | 0 | 0 | 0 |
+| Tuiles et deux fenêtres Velux MK04 | 2 | 1 | 0 | 1 |
+| Ardoises et une fenêtre de toit sans taille | 1 | 2 | 0 | 4 |
+| Une fenêtre de toit seule, sur tuiles plates | 2 | 0 | 0 | 0 |
 
 ## Tuiles et deux fenêtres Velux MK04
 
@@ -20,7 +20,7 @@ Devis de test :
 | 1 | Couverture tuiles HP10 terre cuite | 120 m² |
 | 2 | Fenêtre de toit Velux GGL MK04 tout confort | 2 u |
 
-**À l'ouverture : 1 verte · 1 orange · 0 grise.**
+**À l'ouverture : 2 vertes · 1 orange · 0 grise.**
 
 Questions du comptoir :
 - J'ai identifié : Tuiles HP10. C'est bien ce modèle ? (Oui / Modifier)
@@ -35,6 +35,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | --- | --- | --- | --- |
 | Tuiles HP10 | 1 283 pièces (≈ 6 palettes) |  | chiffrable |
 | Fenêtre de toit Velux GGL MK04 tout confort | 2 pièces |  | chiffrable |
+| Raccords d'étanchéité pour tuiles (type EDW), MK04 (78 × 98) | 2 pièces |  | chiffrable |
 
 ## Ardoises et une fenêtre de toit sans taille
 
@@ -45,7 +46,7 @@ Devis de test :
 | 1 | Couverture en ardoises naturelles 30x22 posées au crochet | 150 m² |
 | 2 | Fourniture et pose fenêtre de toit | 1 u |
 
-**À l'ouverture : 0 verte · 2 orange · 0 grise.**
+**À l'ouverture : 1 verte · 2 orange · 0 grise.**
 
 Questions du comptoir :
 - Tes m² d'ardoise comprennent déjà l'égout et les coupes ? (Oui / Non)
@@ -66,6 +67,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 11 boîtes de 500 (5 356 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
 | Crochets d'ardoise inox à pointe standard, longueur 10 cm | 1 400 crochets |  | chiffrable |
 | Fenêtre de toit | 1 pièce | 55 × 78 | chiffrable |
+| Raccords d'étanchéité pour ardoises (type EDL), à la taille de la fenêtre de toit | 1 pièce |  | chiffrable |
 
 ## Une fenêtre de toit seule, sur tuiles plates
 
@@ -75,7 +77,7 @@ Devis de test :
 | --- | --- | --- |
 | 1 | Fenêtre de toit 114x118 sur tuiles plates | 1 u |
 
-**À l'ouverture : 1 verte · 0 orange · 0 grise.**
+**À l'ouverture : 2 vertes · 0 orange · 0 grise.**
 
 Questions du comptoir : aucune.
 
@@ -84,6 +86,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
 | Fenêtre de toit 114x118 sur tuiles plates | 1 pièce |  | chiffrable |
+| Raccords d'étanchéité pour tuiles plates, SK06 (114 × 118) | 1 pièce |  | chiffrable |
 
 ## Le tableau de Brest (couverture), inchangé
 

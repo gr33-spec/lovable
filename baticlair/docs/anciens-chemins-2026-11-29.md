@@ -294,3 +294,10 @@ Ancien supprimé :
 Ancien supprimé :
 - Crochets d'ardoise à pointe en « boîtes de 700 » (moteur) : en pièces, arrondies à la centaine. Tests : `devis-d2026-020`, `jamais-de-quantite-demandee`, banc conversationnel.
 - « Boîtes de 1000 » des crochets d'ardoise inox, « boîtes de 250 » du crochet de tuile, « boîtes de 2000 » des pointes annelées, boîtes sans source (25, 50, 100, 200, 500) et « couronnes de 100 m » du catalogue : remplacées dans le code et dans la base (migration `20261207100000_conditionnements_sources`). Test : `catalogues-par-metier` (CSV du catalogue).
+
+## Velux et ardoise d'Angers (7 décembre 2026)
+
+Ancien supprimé :
+- « Raccord de fenêtre de toit : pour tuiles, pour ardoises ou pour tuiles plates ? » posé fenêtre par fenêtre, et posé sur un toit en bac acier ou en zinc : une seule question pour toutes les fenêtres, seulement si la couverture n'est pas connue (`groupe` `couverture-des-fenetres`). Tests : domaine `velux-raccords`, `deux-fenetres-de-toit`, `lot-couverture-2`.
+- Le raccord sans type ni code (« Raccords d'étanchéité pour tuiles, fenêtre 78 × 98 ») : « … pour tuiles (type EDW), MK04 (78 × 98) ». Tests : `lot-couverture-2`, `suggestions-velux`.
+- « Angers (France) 1er choix » (ardoise) et « Angers (France) » (lignolet) au catalogue : retirés du code, articles en base masqués (migration `20261207110000_catalogue_angers_velux`). Une ardoise d'Angers lue au devis ou dictée devient « Espagne 1er choix (équivalent de l'ardoise d'Angers, plus produite) ». Test : domaine `ardoise-angers`, `catalogues-par-metier`.

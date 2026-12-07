@@ -81,6 +81,7 @@ export const CONVERSATIONS: Conversation[] = [
       "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 800 crochets",
       "Feuilles zinc naturel 2 × 1 m, 0,65 mm = 1 pièce",
       "Velux 78x98 = 1 pièce",
+      "Raccords d'étanchéité pour ardoises (type EDL), MK04 (78 × 98) = 1 pièce", // Greg, 7 décembre 2026 : le raccord vient avec la fenêtre
     ],
   },
   {

@@ -6,7 +6,15 @@ import { croiser, produit, type ArticleCatalogue, type Fiche } from "../catalogu
  */
 const M = "couverture" as const;
 const ARDOISES = ["32×22", "30×22", "35×25", "40×22", "40×25", "45×30", "50×25", "30×20", "27×18", "22×32 trapézoïdale"];
-const CHOIX = ["Espagne 1er choix", "Espagne 2e choix", "Angers (France) 1er choix", "Pays de Galles 1er choix", "Brésil 1er choix"];
+// Greg, 7 décembre 2026 : l'ardoise d'Angers n'est plus proposée (Trélazé fermé en 2014) ; ses articles déjà en base sont
+// masqués (migration `20261207110000_catalogue_angers_velux`), jamais supprimés.
+const CHOIX = ["Espagne 1er choix", "Espagne 2e choix", "Pays de Galles 1er choix", "Brésil 1er choix"];
+/**
+ * Fenêtres de toit VELUX vendues en France (fiche GGL, VELUX France, 3 décembre 2026 ; codes de volets VELUX France 2023) :
+ * largeur × hauteur en cm, code dimensionnel en synonyme. Les anciens codes (M04, 304, GGL-1…) se lisent dans le quantitatif.
+ */
+export const FENETRES_TOIT = ["47×98", "55×70", "55×78", "55×98", "55×118", "66×98", "66×118", "66×140", "78×62", "78×98", "78×118", "78×140", "78×160", "78×180", "94×55", "94×98", "94×118", "94×140", "94×160", "114×70", "114×118", "114×140", "114×160", "134×98", "134×140", "134×160"];
+export const CODES_FENETRES = ["bk04", "ck01", "ck02", "ck04", "ck06", "fk04", "fk06", "fk08", "mk27", "mk04", "mk06", "mk08", "mk10", "mk12", "pk25", "pk04", "pk06", "pk08", "pk10", "sk01", "sk06", "sk08", "sk10", "uk04", "uk08", "uk10"];
 
 /**
  * LE CATALOGUE MÉTIER, COUVERTURE D'ABORD (Greg, 31 octobre 2026 : « une base fiable plutôt qu'un catalogue immense et
@@ -37,7 +45,7 @@ export const COUVERTURE: readonly ArticleCatalogue[] = [
   // Ardoises
   ...produit(M, "Ardoises", "Ardoise naturelle", "pièces", croiser(ARDOISES, CHOIX), { synonymes: ["ardoise", "ardoises", "schiste", "ardoise naturelle"] }),
   ...produit(M, "Ardoises", "Ardoise fibres-ciment", "pièces", croiser(["60×30", "40×40", "40×24", "60×40"], ["gris ardoise", "noir bleuté"]), { synonymes: ["ardoise synthétique", "ardoise fibro", "fibro ciment", "eternit"] }),
-  ...produit(M, "Ardoises", "Ardoise de faîtage (lignolet)", "pièces", ["Espagne", "Angers (France)"], { synonymes: ["lignolet", "faîtage ardoise"] }),
+  ...produit(M, "Ardoises", "Ardoise de faîtage (lignolet)", "pièces", ["Espagne"], { synonymes: ["lignolet", "faîtage ardoise"] }),
   // Tuiles terre cuite : les modèles vérifiés chez le fabricant d'abord (Edilians), puis les désignations génériques.
   ...tuileEdilians("Tuile H 14 Huguenot", "204", EDILIANS_H14, ["h14", "h 14", "huguenot", "grand moule faiblement galbee"], "https://edilians.com/h-14-huguenot.html", [["Flammé Rustique", "3661223030822"], ["Rouge", "3661223024425"], ["Vieilli Masse", "3661223069723"]]),
   ...tuileEdilians("Tuile HP 10 Huguenot", "205", EDILIANS_HP10, ["hp10", "hp 10", "huguenot"], "https://edilians.com/hp-10-huguenot.html", [["Ardoisé", "3661223312263"], ["Flammé Rustique", "3661223022551"], ["Argentique", "3661223165999"], ["Gris Quartz", "3661223312270"], ["Rouge", "3661223311839"], ["Vieilli Masse", "3661223314571"]]),
@@ -82,10 +90,10 @@ export const COUVERTURE: readonly ArticleCatalogue[] = [
   ...produit(M, "Bois de couverture", "Liteau", "m", croiser(SECTIONS_LITEAU, ["sapin traité classe 2"]), { synonymes: ["latte", "liteaux", "lattes", "litonnage"], fiche: { statut: "generique", source: REFERENTIEL("§200 et §760") } }),
   ...produit(M, "Bois de couverture", "Liteau", "m", croiser(["27×38", "25×38", "30×40", "38×38", "18×38"], ["sapin traité classe 2", "sapin non traité"]), { synonymes: ["latte", "liteaux", "lattes", "litonnage"] }),
   ...produit(M, "Bois de couverture", "Contre-latte", "m", croiser(["27×38", "38×38", "40×40"], ["traité classe 2"]), { synonymes: ["contre liteau", "contre lattage", "contre-liteau", "contrelatte"] }),
-  ...produit(M, "Bois de couverture", "Volige", "m²", croiser(["18×100", "18×120", "18×150", "22×100", "27×150"], ["sapin brut", "peuplier brut", "sapin traité"]), { synonymes: ["voliges", "voligeage", "planche de couverture"] }),
+  ...produit(M, "Bois de couverture", "Volige", "m²", croiser(["18×100", "18×120", "18×150", "18×200", "22×100", "27×150"], ["sapin brut", "peuplier brut", "sapin traité"]), { synonymes: ["voliges", "voligeage", "planche de couverture"] }),
   ...produit(M, "Bois de couverture", "Chanlatte", "m", ["traité classe 2"], { synonymes: ["chanlate", "tringle d'égout"] }),
   // Fixations
-  ...produit(M, "Fixations", "Crochet d'ardoise inox", "pièces", ["à pointe 80 mm", "à pointe 100 mm", "à pointe 110 mm", "à agrafe 80 mm", "à agrafe 100 mm"], { synonymes: ["crochet", "crochets ardoise", "crochet inox", "agrafe"] }),
+  ...produit(M, "Fixations", "Crochet d'ardoise inox", "pièces", ["à pointe 80 mm", "à pointe 90 mm", "à pointe 100 mm", "à pointe 110 mm", "à agrafe 80 mm", "à agrafe 90 mm", "à agrafe 100 mm"], { synonymes: ["crochet", "crochets ardoise", "crochet inox", "agrafe"] }),
   ...produit(M, "Fixations", "Crochet d'ardoise inox teinté noir", "pièces", ["à pointe 80 mm", "à pointe 100 mm"], { synonymes: ["crochet noir", "crochet teinté"] }),
   ...produit(M, "Fixations", "Clou d'ardoisier cuivre", "kg", ["2,7 × 30 mm"], { synonymes: ["clou cuivre", "clous ardoise"] }),
   ...produit(M, "Fixations", "Pointe tête plate galvanisée", "kg", ["2,5 × 50 mm", "2,8 × 60 mm", "3,1 × 70 mm"], { synonymes: ["pointe", "clou", "clous"] }),
@@ -108,8 +116,10 @@ export const COUVERTURE: readonly ArticleCatalogue[] = [
   ...produit(M, "Étanchéité", "Mastic d'étanchéité toiture", "cartouches", ["310 ml"], { synonymes: ["mastic", "colle mastic", "silicone toiture"] }),
   ...produit(M, "Étanchéité", "Mortier de solin", "sacs", ["25 kg"], { synonymes: ["mortier solin", "solin"] }),
   // Fenêtres de toit (génériques)
-  ...produit(M, "Fenêtres de toit", "Fenêtre de toit à rotation", "pièces", ["55×78", "66×98", "78×98", "78×118", "78×140", "114×118"], { synonymes: ["velux", "fenetre de toit", "chassis de toit", "vasistas", "ck02", "ck04", "fk04", "fk06", "mk04", "mk06", "mk08", "sk06"] }),
-  ...produit(M, "Fenêtres de toit", "Raccord d'étanchéité fenêtre de toit", "pièces", croiser(["55×78", "66×98", "78×98", "78×118", "114×118"], ["tuiles", "ardoises"]), { synonymes: ["raccord velux", "raccord fenetre"] }),
+  ...produit(M, "Fenêtres de toit", "Fenêtre de toit à rotation", "pièces", FENETRES_TOIT, { synonymes: ["velux", "fenetre de toit", "chassis de toit", "vasistas", "ggl", "ggu", "gfl", ...CODES_FENETRES] }),
+  ...produit(M, "Fenêtres de toit", "Raccord d'étanchéité fenêtre de toit", "pièces", croiser(FENETRES_TOIT, ["tuiles", "ardoises"]), { synonymes: ["raccord velux", "raccord fenetre", "edw", "edl"] }),
+  // Deux fenêtres côte à côte ou superposées : un raccord combiné (VELUX EKW tuiles, EKL ardoises, documentation.velux.fr).
+  ...produit(M, "Fenêtres de toit", "Raccord combiné fenêtres de toit", "pièces", croiser(FENETRES_TOIT, ["tuiles", "ardoises"]), { synonymes: ["raccord combine", "raccord jumo", "raccord duo", "ekw", "ekl"] }),
   ...produit(M, "Fenêtres de toit", "Châssis de toit tabatière", "pièces", ["45×55", "45×73"], { synonymes: ["tabatiere", "chassis tabatière"] }),
   // Sécurité
   ...produit(M, "Sécurité et accès", "Crochet de sécurité", "pièces", ["ardoise", "tuile"], { synonymes: ["crochet securite", "point d'ancrage"] }),

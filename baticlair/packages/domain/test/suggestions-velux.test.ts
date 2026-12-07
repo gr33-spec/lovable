@@ -21,10 +21,10 @@ describe("Velux : kits proposés en Suggestion, jamais d'office", () => {
   it("kit d'isolation et collerette cochés : un par fenêtre, chacun à sa taille", () => {
     const l = noms({ [SUGGESTIONS_KEY]: "fenetre-de-toit/isolation,fenetre-de-toit/collerette" });
     expect(l.filter((x) => /BDX|BFX/.test(x))).toEqual([
-      "Kits d'isolation (type BDX), fenêtre 114 × 118 : 1 pièce",
-      "Collerettes d'écran (type BFX), fenêtre 114 × 118 : 1 pièce",
-      "Kits d'isolation (type BDX), fenêtre 78 × 98 : 1 pièce", // MK04 = 78 × 98 (Velux, Fakro, Kingspan)
-      "Collerettes d'écran (type BFX), fenêtre 78 × 98 : 1 pièce",
+      "Kits d'isolation (type BDX), SK06 (114 × 118) : 1 pièce",
+      "Collerettes d'écran (type BFX), SK06 (114 × 118) : 1 pièce",
+      "Kits d'isolation (type BDX), MK04 (78 × 98) : 1 pièce", // MK04 = 78 × 98 (Velux, Fakro, Kingspan)
+      "Collerettes d'écran (type BFX), MK04 (78 × 98) : 1 pièce",
     ]);
     expect(l.join(" | ")).not.toMatch(/BBX|volet|store|habillage/i);
   });

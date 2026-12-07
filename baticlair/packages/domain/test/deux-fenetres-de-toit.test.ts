@@ -47,7 +47,20 @@ describe("deux fenêtres de toit de tailles différentes (fondateur, 2026-10-11)
       ],
       { "param:taille_fenetre@fenetre-de-toit__a": "114118" },
     );
-    expect(answered.questions.filter((q) => /fenêtre/i.test(q.question?.text ?? ""))).toEqual([]);
+    expect(answered.questions.filter((q) => /taille de la fenêtre/i.test(q.question?.text ?? ""))).toEqual([]);
+    // Greg, 7 décembre 2026 : la couverture n'est pas au devis, UNE question pour le raccord de toutes les fenêtres.
+    expect(answered.questions.map((q) => q.question?.key).filter((k) => /raccord/.test(k ?? ""))).toEqual(["param:raccord_couverture@couverture-des-fenetres"]);
+    const ardoises = readQuote(
+      [
+        { ref: "a", designation: "Fenêtre de toit Velux MK04 114x118", quantity: "1", unit: "u" },
+        { ref: "b", designation: "Fenêtre de toit 78x98", quantity: "1", unit: "u" },
+      ],
+      { "param:taille_fenetre@fenetre-de-toit__a": { value: "114118", unit: "u" }, "param:raccord_couverture@couverture-des-fenetres": { value: "2", unit: "u" } },
+    );
+    expect(ardoises.toBuy.map((b) => b.label).filter((l) => /^Raccords/.test(l)).sort()).toEqual([
+      "Raccords d'étanchéité pour ardoises (type EDL), SK06 (114 × 118)",
+      "Raccords d'étanchéité pour ardoises (type EDL), à la taille de la fenêtre de toit", // la lecture enregistrée ne donne pas la taille de « 78x98 »
+    ]);
   });
 
   it("une vraie contradiction se dit avec les mots du comptoir et le texte cité, jamais un identifiant de ligne", () => {
