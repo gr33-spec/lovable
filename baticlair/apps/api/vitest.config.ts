@@ -11,6 +11,8 @@ export default defineConfig({
     setupFiles: ["test/support/sans-ia-reelle.ts", "test/support/horloge-decalee.ts"],
     // Les tests d'intégration partagent une base : exécution séquentielle.
     fileParallelism: false,
+    // Les plus gros tests (verrous simultanés, devis de 324 lignes) passent 5 s sur une machine chargée : la limite, pas la règle.
+    testTimeout: 20_000,
     env: {
       NODE_ENV: "test",
       DATABASE_URL: databaseUrl,

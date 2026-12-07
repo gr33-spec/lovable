@@ -86,7 +86,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
 | Fenêtre de toit 114x118 sur tuiles plates | 1 pièce |  | chiffrable |
-| Raccords d'étanchéité pour tuiles plates, SK06 (114 × 118) | 1 pièce |  | chiffrable |
+| Raccords d'étanchéité pour tuiles plates (type EDP), SK06 (114 × 118) | 1 pièce |  | chiffrable |
 
 ## Le tableau de Brest (couverture), inchangé
 
