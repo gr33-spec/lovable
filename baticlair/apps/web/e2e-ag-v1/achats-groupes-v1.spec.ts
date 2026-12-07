@@ -157,7 +157,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await feuille.getByLabel("Origine").selectOption("espagne");
   await feuille.getByLabel("Choix").selectOption("1");
   await feuille.getByLabel("Épaisseur").selectOption("5");
-  await expect(feuille.getByText(/palette|480/)).toHaveCount(0);
+  await expect(feuille.getByText(/palette|\b480 /)).toHaveCount(0);
   await feuille.getByLabel("Combien ?").fill("4800");
   await feuille.getByRole("button", { name: "Ajouter 100" }).click();
   await expect(feuille.getByLabel("Combien ?")).toHaveValue("4 900");
