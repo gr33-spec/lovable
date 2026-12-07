@@ -97,6 +97,11 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   if (!dep) return;
   const parrain = await couvreurQuiInvite(browser);
 
+  // Le petit tour de la première connexion (Greg, 7 décembre 2026) : passé d'office, ce test ne le regarde pas.
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+  });
+
   // 1. Le plaquiste ouvre le lien partagé : Mobiiz se présente, rien sur celui qui invite.
   await page.goto(`/invitation/${parrain.code}`);
   await expect(page.getByRole("heading", { name: "Un artisan t'invite à découvrir Mobiiz." })).toBeVisible();
