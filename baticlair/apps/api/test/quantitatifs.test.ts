@@ -267,9 +267,9 @@ describe("POST /v1/quantitatifs en PDF", () => {
     await egoutCompris(agent, res.body.id);
     const repondu = await crochetsAAgrafe<{ lignes: Ligne[]; hypotheses: { cle: string }[]; questions: { id: string }[] }>(agent, res.body.id);
     // Les crochets se partagent (Greg, 22 novembre 2026), sur les 10 306 ardoises de ce devis : à agrafe ⌈10 306 × 0,8⌉ = 8 245
-    // → 8 245 ÷ 500 = 16,5 → 17 boîtes ; à pointe ⌈10 306 × 0,2⌉ = 2 062 → 2 062 ÷ 700 = 2,9 → 3 boîtes.
+    // → 8 245 ÷ 500 = 16,5 → 17 boîtes ; à pointe ⌈10 306 × 0,2⌉ = 2 062 → 2 062 → 2 100 crochets à la pièce, arrondis à la centaine (Greg, 7 décembre 2026 ; avant : 3 boîtes de 700).
     expect(ligne(repondu, "Crochets d'ardoise inox à agrafe Ø 2,7, longueur 12 cm").quantite).toBe(17);
-    expect(ligne(repondu, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 12 cm").quantite).toBe(3);
+    expect(ligne(repondu, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 12 cm").quantite).toBe(2100);
     const ardoises = ligne(repondu, "Ardoises naturelles Espagne 1er choix 30×22");
     // À 35° le recouvrement passe de 95 à 105 mm (région III, §34) : plus d'ardoises qu'à 45°, sans question posée.
     expect(ardoises.quantite).toBeGreaterThan(9200);
