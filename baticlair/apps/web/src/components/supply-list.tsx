@@ -1,5 +1,6 @@
 "use client";
 
+import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import { AideBouton } from "@/components/aide";
 import { Check, ChevronDown, Eye, Info, ListChecks, Mic, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
@@ -44,9 +45,12 @@ export function SupplyList({
   onMobiiz = null,
   error = null,
   groupePreciser,
+  auGroupe,
 }: {
-  /** Les lignes du catalogue ACTIF du groupé qui attendent leur référence (Greg, 5 décembre 2026) : seules elles disent « Précise pour l'ajouter au regroupement ». */
+  /** Les lignes du catalogue ACTIF du groupé qui attendent leur référence (Greg, 5 décembre 2026) : seules elles disent « Précise pour l'ajouter au groupé ». */
   groupePreciser?: ReadonlySet<string>;
+  /** Les lignes déjà au groupé, avec la date de clôture de leur session (« Aussi dans le groupé du 22 décembre »). */
+  auGroupe?: ReadonlyMap<string, string | null>;
   /** « Modifier avec Mobiiz » (Greg, 5 décembre 2026) : dans la barre d'envoi collée en bas, avec « Aperçu » ; il ne recouvre
    *  jamais une ligne ni « Ajouter un article ». */
   onMobiiz?: (() => void) | null;
@@ -165,6 +169,7 @@ export function SupplyList({
           <Row
             key={r.key}
             pourLeGroupe={Boolean(r.itemKey && groupePreciser?.has(r.itemKey))}
+            {...(r.itemKey && auGroupe?.has(r.itemKey) ? { auGroupe: auGroupe.get(r.itemKey) ?? null } : {})}
             {...(selection && articleOf(r) && selection.sent.has(articleOf(r)!) ? { sentTo: selection.sent.get(articleOf(r)!)! } : {})}
             {...(selecting
               ? {
@@ -748,9 +753,15 @@ function Row({
   sketchHandlers,
   selectMode,
   sentTo,
+  auGroupe,
   error = null,
 }: {
   error?: ApiError | null;
+  /**
+   * La ligne est AUSSI au groupé (Greg, 7 décembre 2026 : une ligne au groupé part aussi chez les négoces ; l'artisan compare
+   * et choisit) : la date de clôture de sa session, ou null si elle n'est pas connue.
+   */
+  auGroupe?: string | null;
   /** §48.5 : mode sélection, une case à cocher à la place du point ; toucher la ligne la coche. */
   selectMode?: { checked: boolean; disabled: boolean; onToggle: () => void; /** Ce que la case fait (« Proposer au groupé »), « Envoyer à part » sinon. */ label?: string; /** Pourquoi la case est grisée. */ note?: string };
   /** §48.5 : déjà envoyée à part (« Envoyé · fournisseur »), toujours visible dans la liste. */
@@ -908,6 +919,7 @@ function Row({
             <span className={`min-w-0 truncate ${sentTo ? "font-bold text-muted" : "font-bold text-warn"}`}>{sub}</span>
           </span>
         ) : null}
+        {auGroupe !== undefined ? <span className="text-[13px] leading-snug font-semibold text-muted">{auGroupe ? `Aussi dans le groupé du ${dateCourte(auGroupe)}` : "Aussi dans le groupé"}</span> : null}
       </span>
       {quantity ? (
         <span className="flex max-w-[45%] shrink-0 items-center gap-1.5 self-center text-right text-[15px] leading-tight font-extrabold tabular-nums">

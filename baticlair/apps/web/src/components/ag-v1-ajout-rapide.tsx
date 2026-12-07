@@ -8,7 +8,7 @@ import { VerificationEntreprise } from "@/components/ag-v1-commun";
 import { pasDuType } from "@/components/ag-v1-mes-besoins";
 import { Button } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
-import { CASE_BESOIN_REEL, dansNJours, dateCourte, jourDans, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
+import { CASE_BESOIN_REEL, dansNJours, dateCourte, jourDans, nomDArticle, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
 
 const nf = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
 
@@ -61,7 +61,8 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
   const q = Number(saisie.replace(/\s/g, "").replace(",", "."));
   const qOk = Number.isFinite(q) && q > 0;
   const lieuOk = lieu.trim().length >= 3;
-  const photo = photoArticle(reference.type);
+  const photo = photoArticle(reference.type, reference.attributs);
+  const nom = nomDArticle(reference.libelle);
   const manque = !complet ? "Choisis les caractéristiques." : !qOk ? "Écris ta quantité." : !lieuOk ? (reception === "retrait" ? "Écris où tu récupères." : "Écris où livrer.") : !etat.verification.complete ? "Complète ton entreprise ci-dessus." : !reel ? "Coche la case pour ajouter." : null;
 
   async function ajouter() {
@@ -93,11 +94,12 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
     <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
       <div role="dialog" aria-modal="true" aria-label={`Ajouter : ${titreCourt(reference.libelle)}`} onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
         <div className="flex items-start gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element -- photo locale déjà réduite (800 px), sans optimiseur */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- photo locale déjà réduite, sans optimiseur */}
           {photo ? <img src={photo} alt="" width={56} height={56} className="size-14 shrink-0 rounded-2xl object-cover" /> : null}
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <p className="text-[18px] leading-snug font-extrabold break-words">{titreCourt(reference.libelle)}</p>
-            {cloture ? <p className="text-[14px] text-muted">{`Groupé du ${dateCourte(cloture)} · ${dansNJours(cloture)}`}</p> : null}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <p className="text-[22px] leading-tight font-extrabold tracking-[-0.02em] break-words">{nom.materiau}</p>
+            {nom.precision ? <p className="mt-0.5 text-[15px] font-semibold">{nom.precision}</p> : null}
+            {cloture ? <p className="mt-1 text-[14px] text-muted">{`Groupé du ${dateCourte(cloture)} · ${dansNJours(cloture)}`}</p> : null}
           </div>
           <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
             <X size={20} aria-hidden="true" />

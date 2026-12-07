@@ -558,7 +558,7 @@ export function quantiteAvecConversion(p: ProduitV1, quantite: number, condition
   return `${quantiteLisible(quantite, c.unite)} = ${quantiteLisible(quantiteReference(quantite, conditionnement.parUnite), p.unite)}`;
 }
 
-/* ------------------------------------------------------------------------- une ligne, un seul circuit */
+/* ------------------------------------------------------------------------------- le circuit d'une ligne */
 
 export const CIRCUITS = ["libre", "surveillee", "demande_individuelle", "achat_groupe", "commandee"] as const;
 export type CircuitLigne = (typeof CIRCUITS)[number];
@@ -581,29 +581,23 @@ export function circuitDeLigne(f: FaitsCircuit): CircuitLigne {
 }
 
 export type ActionCircuit = "rejoindre_achat_groupe" | "envoyer_demande_individuelle";
-export type VerdictCircuit = { permis: true; arreterSurveillance?: boolean } | { permis: false; raison: CircuitLigne; message: string; /** Un « oui » de l'artisan suffit à lever ce refus. */ aConfirmer?: boolean };
-
-/** La question posée avant de grouper un article déjà parti en demande de prix (Greg, 16 novembre 2026, mot pour mot). */
-export const QUESTION_DEJA_ENVOYE = "Déjà envoyé à tes négoces. Tu veux quand même le mettre en achat groupé ?";
+export type VerdictCircuit = { permis: true; arreterSurveillance?: boolean } | { permis: false; raison: CircuitLigne; message: string };
 
 /**
- * Le tableau « Une ligne, un seul circuit » de la V5.2 : une ligne déjà dans un achat groupé n'en rejoint pas un second et
- * ne part pas en même temps en demande individuelle ; une ligne commandée n'a plus aucun autre circuit ; la surveillance
- * est une simple veille (elle s'arrête, expliquée, quand la ligne rejoint un achat groupé).
- * RÈGLE CHANGÉE (Greg, 16 novembre 2026) : avant, une ligne déjà envoyée aux négoces n'entrait jamais dans un achat groupé ;
- * maintenant, elle y entre si l'artisan le confirme (« Déjà envoyé à tes négoces. Tu veux quand même le mettre en achat
- * groupé ? »). Elle reste dans sa demande individuelle et s'ajoute simplement au besoin groupé.
+ * LES DEUX CIRCUITS SONT LIBRES (RÈGLE CHANGÉE, Greg, 7 décembre 2026 : « une ligne mise au groupé peut AUSSI partir chez
+ * les négoces », fin de la règle « une ligne, un seul circuit » du 7 novembre et de la question du 16 novembre « Déjà
+ * envoyé à tes négoces. Tu veux quand même… ? »). Une ligne peut être au groupé ET dans une demande de prix : l'artisan
+ * compare et choisit ; retirer la ligne d'un circuit ne touche pas à l'autre. Restent refusés : une ligne commandée (plus
+ * aucun autre circuit) et une ligne déjà dans un achat groupé qui en rejoindrait un second.
  */
-export function peutCircuit(f: FaitsCircuit, action: ActionCircuit, designation = "Cette ligne", o: { /** L'artisan a répondu « oui » à la question ci-dessus. */ dejaEnvoyeConfirme?: boolean } = {}): VerdictCircuit {
+export function peutCircuit(f: FaitsCircuit, action: ActionCircuit, designation = "Cette ligne"): VerdictCircuit {
   const c = circuitDeLigne(f);
   const nom = `« ${designation} »`;
   if (c === "commandee") return { permis: false, raison: c, message: `${nom} est déjà commandée : plus aucun autre circuit.` };
   if (action === "rejoindre_achat_groupe") {
-    if (c === "achat_groupe") return { permis: false, raison: c, message: `${nom} est déjà dans un achat groupé : une ligne ne rejoint qu'un seul achat groupé.` };
-    if (c === "demande_individuelle") return o.dejaEnvoyeConfirme ? { permis: true } : { permis: false, raison: c, message: QUESTION_DEJA_ENVOYE, aConfirmer: true };
+    if (c === "achat_groupe") return { permis: false, raison: c, message: `${nom} est déjà dans le groupé : une ligne ne rejoint qu'un seul groupé.` };
     return c === "surveillee" ? { permis: true, arreterSurveillance: true } : { permis: true };
   }
-  if (c === "achat_groupe") return { permis: false, raison: c, message: `${nom} est dans un achat groupé : elle ne part pas en même temps en demande individuelle. Retire d'abord ton besoin de l'achat groupé.` };
   return { permis: true };
 }
 
@@ -631,8 +625,6 @@ export interface LigneClasseeV1 {
   texte: string;
   pourquoi: string;
   selectionnable: boolean;
-  /** La question à laquelle l'artisan doit répondre « oui » avant que la ligne ne se coche (déjà envoyée aux négoces). */
-  confirmation?: string;
 }
 
 /**
@@ -643,8 +635,7 @@ export function classerLigneV1(l: { designation: string; quantite: number; unite
   const lotLu = lotDeLaLigne(l.designation);
   const lot = l.lotChoisi ?? lotLu;
   const circuit = circuitDeLigne(l.faits);
-  // Déjà envoyée aux négoces (16 novembre 2026) : quelle que soit sa mention, la question est posée avant de la cocher.
-  const base = { lot, lotLu, ...(circuit === "demande_individuelle" ? { confirmation: QUESTION_DEJA_ENVOYE } : {}) };
+  const base = { lot, lotLu };
   const lu = lireProduitV1(l.designation);
   const p = lu ? produitV1(lu.type) : null;
   const manquantes = p && lu ? manquantesV1(p.type, lu.attributs) : [];
@@ -661,11 +652,11 @@ export function classerLigneV1(l: { designation: string; quantite: number; unite
         : null;
   const non = (mention: MentionLigneV1, pourquoi: string, texte = TEXTES_MENTION[mention]): LigneClasseeV1 => ({ ...base, produit, quantite, mention, texte, pourquoi, selectionnable: false });
   if (circuit === "commandee") return non("commandee", "Cette ligne est déjà commandée.");
-  if (circuit === "achat_groupe") return non("deja_groupe", "Une ligne ne rejoint qu'un seul achat groupé.");
+  if (circuit === "achat_groupe") return non("deja_groupe", "Une ligne ne rejoint qu'un seul groupé.");
   if (!p || !produit) return non("non_ouvert", "Cette famille n'a pas encore ses caractéristiques indispensables définies : la ligne reste dans ton quantitatif.");
   if (manquantes.length) return non("a_preciser", "Tant qu'une caractéristique indispensable manque, le produit ne peut rejoindre aucun achat groupé.", phraseAPreciser(manquantes));
   if (!quantite) return non("a_preciser", `La quantité doit être en ${p.unite.pluriel}${p.conditionnements.length ? ` ou en ${p.conditionnements.map((c) => c.unite.pluriel).join(", ")}` : ""}.`, `À préciser : quantité en ${p.unite.pluriel}`);
-  // Déjà envoyée aux négoces (16 novembre 2026) : elle se coche, après un « oui » à la question ; elle garde sa mention.
+  // Déjà envoyée aux négoces : elle se coche comme une autre (7 décembre 2026, les deux circuits sont libres) ; elle garde sa mention.
   if (circuit === "demande_individuelle")
     return { ...base, produit, quantite, mention: "demande_individuelle", texte: TEXTES_MENTION.demande_individuelle, pourquoi: "Elle reste dans ta demande de prix et s'ajoute simplement à ton besoin groupé.", selectionnable: true };
   const enReference = quantiteReference(quantite.valeur, quantite.conditionnement ? (quantite.conditionnement.parDefaut ?? 0) : 1);
@@ -676,7 +667,7 @@ export function classerLigneV1(l: { designation: string; quantite: number; unite
     quantite,
     mention: recommande ? "recommande" : "compatible",
     texte: TEXTES_MENTION[recommande ? "recommande" : "compatible"],
-    pourquoi: recommande ? "Produit suffisamment précis et quantité adaptée à un regroupement." : "Produit précis, mais quantité modeste.",
+    pourquoi: recommande ? "Produit suffisamment précis et quantité adaptée au groupé." : "Produit précis, mais quantité modeste.",
     selectionnable: true,
   };
 }
@@ -804,7 +795,7 @@ export function statutAfficheV1(a: { statut: EtatAchatV1 }, b: { statut: EtatBes
 // place du volume (à une ou deux, le total laisserait deviner la quantité de l'autre). Avant (15 novembre) : dès la
 // première publication ; avant encore : 5 entreprises. Le nombre d'entreprises se voit toujours, jamais leurs noms (28 novembre 2026).
 export const SEUIL_ENTREPRISES_VOLUMES = 3;
-export const PHRASE_REGROUPEMENT = "En cours de regroupement";
+export const PHRASE_REGROUPEMENT = "Groupé en cours";
 
 /**
  * QUI PARTICIPE : ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le 16 novembre, les noms se voyaient, sauf

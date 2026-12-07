@@ -1,13 +1,14 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
-import { captcha, magicLink } from "better-auth/plugins";
+import { captcha } from "better-auth/plugins";
 import { ENDPOINTS_TURNSTILE } from "../../../platform/http/turnstile.js";
 import { PREVIEW_ORIGIN_JOKER, type AppConfig } from "../../../platform/config/config.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
-import { magicLinkEmail, resetPasswordEmail, verificationEmail } from "./emails.js";
+import { resetPasswordEmail, verificationEmail } from "./emails.js";
 import { NOM_APP } from "@baticlair/domain";
 import { Logger } from "@nestjs/common";
 
@@ -26,9 +27,39 @@ export const AUTH_BASE_PATH = "/v1/auth";
 /** La clé du réglage admin « couper les inscriptions gratuites » (`parametre_groupe`). */
 export const CLE_INSCRIPTIONS_FERMEES = "inscriptions:fermees";
 
+/**
+ * MOT DE PASSE OUBLIÉ, RECONNECTÉ DIRECTEMENT (Greg, 7 décembre 2026 ; RÈGLE CHANGÉE : avant, après le nouveau mot de
+ * passe, retour à l'écran Connexion pour le retaper ; et « Recevoir un lien de connexion » à part, retiré). Le lien de
+ * l'e-mail mène au choix du nouveau mot de passe ; une fois enregistré, la personne est connectée sur cet appareil (les
+ * autres sessions restent coupées). Le jeton est lu AVANT d'être consommé (avant : l'utilisateur ; après : la session).
+ */
+const ATTENTE_RESET = new Map<string, string>();
+
 export function createAuth(config: AppConfig, prisma: PrismaService, email: TransactionalEmailSender) {
   const { google, microsoft } = config.oauth;
   return betterAuth({
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/reset-password") return;
+        const jeton = (ctx.body as { token?: unknown } | undefined)?.token;
+        if (typeof jeton !== "string" || !jeton) return;
+        const v = await ctx.context.internalAdapter.findVerificationValue(`reset-password:${jeton}`);
+        if (v && v.expiresAt > new Date()) ATTENTE_RESET.set(jeton, v.value);
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/reset-password") return;
+        const jeton = (ctx.body as { token?: unknown } | undefined)?.token;
+        if (typeof jeton !== "string") return;
+        const userId = ATTENTE_RESET.get(jeton);
+        ATTENTE_RESET.delete(jeton);
+        const rendu = ctx.context.returned;
+        if (!userId || rendu instanceof Error) return;
+        const user = await ctx.context.internalAdapter.findUserById(userId);
+        if (!user) return;
+        const session = await ctx.context.internalAdapter.createSession(user.id);
+        if (session) await setSessionCookie(ctx, { session, user });
+      }),
+    },
     appName: NOM_APP,
     baseURL: config.apiPublicUrl,
     basePath: AUTH_BASE_PATH,
@@ -40,17 +71,6 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
     // Turnstile (Cloudflare) sur l'inscription et le mot de passe oublié, dès que la clé secrète est posée.
     plugins: [
       ...(config.motsDePasseFuites ? [haveIBeenPwned({ customPasswordCompromisedMessage: "Ce mot de passe a déjà fuité sur Internet. Choisis-en un autre." })] : []),
-      // LE LIEN DE CONNEXION (Greg, 19 novembre 2026) : « Recevoir un lien de connexion », la façon normale de se reconnecter
-      // sans mot de passe. Usage unique (le jeton est consommé à la première ouverture), 15 minutes, jamais une création de
-      // compte (`disableSignUp`), jeton haché en base. Le mot de passe reste possible pour qui en a un.
-      magicLink({
-        expiresIn: 15 * 60,
-        disableSignUp: true,
-        storeToken: "hashed",
-        sendMagicLink: async ({ email: adresse, url }) => {
-          await email.send(magicLinkEmail(adresse, url));
-        },
-      }),
       ...(config.turnstileSecret ? [captcha({ provider: "cloudflare-turnstile", secretKey: config.turnstileSecret, endpoints: [...ENDPOINTS_TURNSTILE] })] : []),
     ],
     // Recentrage (Greg, 25 octobre 2026) : l'admin peut couper temporairement les inscriptions gratuites (coût IA) ;
@@ -112,8 +132,6 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-up/email": { window: 3600, max: 5 },
-        // Le lien de connexion : cinq demandes par heure et par adresse IP (chaque demande envoie un e-mail).
-        "/sign-in/magic-link": { window: 3600, max: 5 },
         "/request-password-reset": { window: 3600, max: 3 },
         "/forget-password": { window: 3600, max: 3 },
         "/send-verification-email": { window: 3600, max: 3 },

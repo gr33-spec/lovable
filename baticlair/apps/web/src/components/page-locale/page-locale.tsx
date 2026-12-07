@@ -505,7 +505,7 @@ export function PageLocale({ fiche, origine, nonce }: { fiche: FichePageLocale; 
               {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette */}
               <img className="mzr-logo-sombre" src="/landing/v3/logo-mobiiz.png" alt="Mobiiz" width={115} height={34} loading="lazy" />
               {/* eslint-disable-next-line @next/next/no-img-element -- le logo aux lettres noires, pour le thème clair */}
-              <img className="mzr-logo-clair" src="/marque/logo-clair.png" alt="" aria-hidden="true" width={127} height={34} loading="lazy" />
+              <img className="mzr-logo-clair" src="/marque/logo-actuel-clair.png" alt="" aria-hidden="true" width={115} height={34} loading="lazy" />
             </Link>
             <nav className="footer-links" aria-label="Informations et liens légaux">
               <Link href="/">Mobiiz</Link>

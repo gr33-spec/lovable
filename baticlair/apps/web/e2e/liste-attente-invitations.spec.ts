@@ -59,7 +59,7 @@ async function admin(browser: Browser) {
   const mails = await emailsDe(page, email);
   const code = /(\d{6})/.exec([...mails].reverse().find((m) => /code d'accès au pilotage/.test(m.subject))!.text)![1]!;
   expect((await page.request.post("/v1/admin/pilotage/code/verifier", { data: { code } })).status()).toBe(200);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   // Un compte créé ici par l'API n'a pas accepté les conditions : il les accepte comme à l'écran, pour que les autres
@@ -98,7 +98,7 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   const parrain = await couvreurQuiInvite(browser);
 
   // Le petit tour de la première connexion (Greg, 7 décembre 2026) : passé d'office, ce test ne le regarde pas.
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 

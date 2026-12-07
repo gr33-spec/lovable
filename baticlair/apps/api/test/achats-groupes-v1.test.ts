@@ -184,11 +184,11 @@ describe("isolation entre entreprises", () => {
     expect(Number((await ctx.prisma.besoinGroupeV1.findUniqueOrThrow({ where: { id: ra.id } })).quantiteSaisie)).toBe(7);
     // Ce que B voit de l'achat : produit, zone, période. ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le
     // 16 novembre, le nom se voyait sauf case « rester anonyme ») : JAMAIS le nom d'une autre entreprise, ni sa quantité ;
-    // sous 3 entreprises, « En cours de regroupement » ; aucune adresse, aucun e-mail, aucune contrainte.
+    // sous 3 entreprises, « Groupé en cours » ; aucune adresse, aucun e-mail, aucune contrainte.
     const vu = (await b.agent.get("/v1/ag/achats").expect(200)).body;
     const texte = JSON.stringify(vu) + JSON.stringify((await b.agent.post("/v1/ag/compatibilite").send({ ...ARDOISE, reception: "livraison", dateBesoin: jour(40) })).body);
     expect(texte).not.toMatch(/Lannion|12 rue du Port|Camion|"A"|a@toitures|companyId|"lieu"|3 360|7 palettes|Toitures|"noms"|anonyme/);
-    expect(vu.achats[0].volumes.principale).toBe("En cours de regroupement");
+    expect(vu.achats[0].volumes.principale).toBe("Groupé en cours");
     expect(vu.achats[0].resume).toEqual({ entreprises: 1, volume: null, regroupement: true, derniereEvolution: expect.any(String), verifiees: true });
     // La case « rester anonyme » n'existe plus : sa route non plus.
     expect((await a.agent.post(`/v1/ag/besoins/${ra.id}/anonymat`).send({ anonyme: false })).status).toBe(404);
@@ -204,9 +204,9 @@ describe("isolation entre entreprises", () => {
     for (const i of [1, 2, 3, 4, 5]) agents.push(await entreprise(`e${i}@toitures.fr`, `Toitures E${i}`));
     const premier = (await confirmer(agents[0]!.agent, [besoin()]).expect(201)).body.besoins[0];
     await confirmer(agents[1]!.agent, [besoin({ quantite: 1920, achatId: premier.achat.id })]).expect(201);
-    // À deux entreprises : toujours « En cours de regroupement », et « depuis ta publication » ne dit aucune quantité.
+    // À deux entreprises : toujours « Groupé en cours », et « depuis ta publication » ne dit aucune quantité.
     const aDeux = (await agents[0]!.agent.get(`/v1/ag/besoins/${premier.id}`).expect(200)).body;
-    expect(aDeux.achat.volumes.principale).toBe("En cours de regroupement");
+    expect(aDeux.achat.volumes.principale).toBe("Groupé en cours");
     expect(aDeux.depuisPublication).toEqual({ entreprises: 1, quantite: null });
     for (const e of agents.slice(2)) await confirmer(e.agent, [besoin({ quantite: 1920, achatId: premier.achat.id })]).expect(201);
     const vu = (await agents[1]!.agent.get("/v1/ag/achats").expect(200)).body.achats[0];
@@ -223,7 +223,7 @@ describe("isolation entre entreprises", () => {
     expect(alertes[0]!.detail).not.toMatch(/Toitures E/);
     // Recette du 18 novembre 2026 (bloquant) : écrite à 2 entreprises, l'alerte ne dit aucun volume (sinon le créateur
     // déduirait la quantité de l'autre).
-    expect(alertes[0]!.detail).toMatch(/ · 2 entreprises · en cours de regroupement$/);
+    expect(alertes[0]!.detail).toMatch(/ · 2 entreprises · groupé en cours$/);
     // Lot G : le message de Mobiiz est aussi dans la boîte unique ; le lire là le marque lu dans la cloche (un seul état).
     const boite = (await agents[0]!.agent.get("/v1/boite").expect(200)).body.items as { cle: string; sorte: string; titre: string; sujet: string; nonLu: boolean; href: string }[];
     const message = boite.find((i) => i.sorte === "mobiiz")!;
@@ -239,8 +239,10 @@ describe("isolation entre entreprises", () => {
   });
 });
 
-describe("depuis un quantitatif : une ligne, un seul circuit", () => {
-  it("une ligne d'achat groupé ne part pas en demande individuelle ; une ligne envoyée rejoint un achat groupé seulement après un « oui »", async () => {
+describe("depuis un quantitatif : les deux circuits sont libres (RÈGLE CHANGÉE, Greg, 7 décembre 2026)", () => {
+  it("une ligne au groupé part AUSSI chez les négoces ; une ligne envoyée rejoint le groupé sans question ; retirer de l'un ne touche pas l'autre", async () => {
+    // Avant : « une ligne, un seul circuit » (7 novembre, 409 « dans_un_achat_groupe ») et la question du 16 novembre
+    // (« Déjà envoyé à tes négoces. Tu veux quand même… ? », 409 « aConfirmer »). Les deux anciens refus ne doivent plus exister.
     const a = await entreprise("a@toitures.fr");
     const { projectId, lignes } = await liste(a.agent, [
       { libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" },
@@ -248,58 +250,38 @@ describe("depuis un quantitatif : une ligne, un seul circuit", () => {
     ]);
     const ardoise = lignes.find((l) => /Ardoise/.test(l.designation))!;
     const gouttiere = lignes.find((l) => /Gouttière/.test(l.designation))!;
-    // L'ardoise rejoint un achat groupé.
-    await confirmer(a.agent, [besoin({ projectId, articleKey: ardoise.key })]).expect(201);
+    // L'ardoise rejoint le groupé…
+    const besoinArdoise = (await confirmer(a.agent, [besoin({ projectId, articleKey: ardoise.key })]).expect(201)).body.besoins[0];
     const s = (await a.agent.post("/v1/suppliers").send({ name: "Kerbrat", email: "devis@kerbrat.example" }).expect(201)).body;
-    const seule = await a.agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s.id], articles: [ardoise.key] });
-    expect(seule.status).toBe(409);
-    expect(seule.body.error.details).toMatchObject({ reason: "dans_un_achat_groupe" });
-    expect(seule.body.error.details.message).toMatch(/ne part pas en même temps en demande individuelle/);
-    expect((await a.agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s.id] })).status).toBe(409);
-    expect(await ctx.prisma.priceRequest.count()).toBe(0);
-    // La gouttière part en demande individuelle (envoyée). RÈGLE CHANGÉE (Greg, 16 novembre 2026) : elle reste cochable
-    // en achat groupé, après un « oui » à la question ; sans ce « oui », le serveur refuse et pose la question.
+    // … et part aussi chez le négoce, seule ou avec toute la liste.
+    const seule = (await a.agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s.id], articles: [ardoise.key] }).expect(201)).body;
+    await a.agent.post(`/v1/price-request-recipients/${seule.recipients[0].id}/send`).expect(200);
+    expect((await ctx.prisma.priceRequestRecipient.findUniqueOrThrow({ where: { id: seule.recipients[0].id } })).sentAt).not.toBeNull();
+    // « Qui reçoit quoi » la garde dans le tri (avant : retirée).
+    const tri = (await a.agent.post(`/v1/projects/${projectId}/price-requests/repartition`).send({ supplierIds: [s.id] }).expect(200)).body as { groupes: { articles: string[] }[] };
+    expect(tri.groupes.flatMap((g) => g.articles)).toContain(ardoise.key);
+    // La gouttière, envoyée aux négoces, se coche au groupé sans question, et rejoint le groupé du premier coup.
     const demande = (await a.agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s.id], articles: [gouttiere.key] }).expect(201)).body;
     await a.agent.post(`/v1/price-request-recipients/${demande.recipients[0].id}/send`).expect(200);
-    const vue = (await a.agent.get(`/v1/ag/projects/${projectId}/lignes`).expect(200)).body.lignes as { key: string; texte: string; selectionnable: boolean }[];
-    expect(vue.find((l) => l.key === gouttiere.key)).toMatchObject({ texte: "Déjà envoyé à tes négoces", selectionnable: true, confirmation: "Déjà envoyé à tes négoces. Tu veux quand même le mettre en achat groupé ?" });
-    expect(vue.find((l) => l.key === ardoise.key)).toMatchObject({ texte: "Déjà dans un achat groupé", selectionnable: false });
-    const refus = await confirmer(a.agent, [besoin({ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", parUnite: null, projectId, articleKey: gouttiere.key })]);
-    expect(refus.status).toBe(409);
-    expect(refus.body.error.details).toMatchObject({ reason: "circuit_demande_individuelle", aConfirmer: true, message: "Déjà envoyé à tes négoces. Tu veux quand même le mettre en achat groupé ?" });
-    expect(await ctx.prisma.besoinGroupeV1.count({ where: { articleKey: gouttiere.key } })).toBe(0);
-    // Avec le « oui » : le besoin groupé est créé, et la ligne RESTE dans sa demande individuelle (rien n'y est touché).
-    const oui = await confirmer(a.agent, [{ ...besoin({ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", parUnite: null, projectId, articleKey: gouttiere.key }), dejaEnvoyeConfirme: true }]);
-    expect(oui.status).toBe(201);
-    expect(await ctx.prisma.besoinGroupeV1.count({ where: { articleKey: gouttiere.key, statut: { not: "retire" } } })).toBe(1);
-    const apres = await ctx.prisma.priceRequestRecipient.findUniqueOrThrow({ where: { id: demande.recipients[0].id } });
-    expect(apres.sentAt).not.toBeNull();
-    expect((await a.agent.get(`/v1/projects/${projectId}/price-requests`).expect(200)).body.requests ?? []).toBeDefined();
-    // Elle ne rejoint pas un second achat groupé pour autant.
-    const second = await confirmer(a.agent, [{ ...besoin({ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", parUnite: null, projectId, articleKey: gouttiere.key, dateBesoin: jour(80) }), dejaEnvoyeConfirme: true }]);
-    expect(second.status).toBe(409);
-    // Une ligne ne rejoint qu'un seul achat groupé, même en double clic.
-    const [d1, d2] = await Promise.all([confirmer(a.agent, [besoin({ dateBesoin: jour(80), projectId, articleKey: ardoise.key })]), confirmer(a.agent, [besoin({ dateBesoin: jour(80), projectId, articleKey: ardoise.key })])]);
+    const vue = (await a.agent.get(`/v1/ag/projects/${projectId}/lignes`).expect(200)).body.lignes as Record<string, unknown>[];
+    const vueGouttiere = vue.find((l) => l.key === gouttiere.key)!;
+    expect(vueGouttiere).toMatchObject({ texte: "Déjà envoyé à tes négoces", selectionnable: true });
+    expect(vueGouttiere.confirmation).toBeUndefined();
+    await confirmer(a.agent, [besoin({ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", parUnite: null, projectId, articleKey: gouttiere.key })]).expect(201);
+    // Retirer l'ardoise du groupé ne touche pas sa demande aux négoces.
+    await a.agent.post(`/v1/ag/besoins/${besoinArdoise.id}/retrait`).send({ motif: "autrement" }).expect(200);
+    expect((await ctx.prisma.priceRequestRecipient.findUniqueOrThrow({ where: { id: seule.recipients[0].id } })).sentAt).not.toBeNull();
+    // Une ligne ne rejoint toujours qu'un seul groupé, même en double clic.
+    const [d1, d2] = await Promise.all([confirmer(a.agent, [besoin({ dateBesoin: jour(80), projectId, articleKey: gouttiere.key, type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", parUnite: null })]), confirmer(a.agent, [besoin({ dateBesoin: jour(80), projectId, articleKey: gouttiere.key, type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", parUnite: null })])]);
     expect([d1.status, d2.status]).toEqual([409, 409]);
-    expect(await ctx.prisma.besoinGroupeV1.count({ where: { articleKey: ardoise.key, statut: { not: "retire" } } })).toBe(1);
-  });
-
-  it("une demande d'une ligne retirée de l'achat groupé redevient possible", async () => {
-    const a = await entreprise("a@toitures.fr");
-    const { projectId, lignes } = await liste(a.agent, [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" }]);
-    const b = (await confirmer(a.agent, [besoin({ projectId, articleKey: lignes[0]!.key })]).expect(201)).body.besoins[0];
-    await a.agent.post(`/v1/ag/besoins/${b.id}/retrait`).send({ motif: "autrement" }).expect(200);
-    const s = (await a.agent.post("/v1/suppliers").send({ name: "Kerbrat", email: "devis@kerbrat.example" }).expect(201)).body;
-    await a.agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s.id], articles: [lignes[0]!.key] }).expect(201);
+    expect(await ctx.prisma.besoinGroupeV1.count({ where: { articleKey: gouttiere.key, statut: { not: "retire" } } })).toBe(1);
   });
 });
 
-describe("double engagement simultané : demande individuelle contre achat groupé (verrou commun en base)", () => {
+describe("envoi et groupé au même instant sur la même ligne (verrou du chantier, en base)", () => {
   /**
-   * Greg, 7 novembre 2026 : « La création d'un achat groupé et l'envoi d'une demande individuelle pour la même ligne
-   * doivent partager une protection atomique côté base de données… Ajoute un test réellement concurrent qui lance les
-   * deux opérations simultanément et vérifie qu'une seule réussit, dans les deux ordres possibles. » L'e-mail est
-   * ralenti (300 ms) pour ouvrir la fenêtre où l'envoi est en cours : sans verrou commun, les deux réussissaient.
+   * Le verrou du 7 novembre ne refuse plus rien (RÈGLE CHANGÉE, 7 décembre 2026) : lancés ensemble, l'envoi aux négoces ET
+   * l'entrée au groupé réussissent tous les deux, sans blocage. L'e-mail est ralenti (300 ms) pour ouvrir la fenêtre.
    */
   async function preparer(n: number) {
     const a = await entreprise(`course${n}@toitures.fr`, `Toitures Course ${n}`);
@@ -309,33 +291,26 @@ describe("double engagement simultané : demande individuelle contre achat group
     const demande = (await a.agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [s.id], articles: [key] }).expect(201)).body;
     return { a, projectId, key, recipientId: demande.recipients[0].id as string };
   }
-  const envoyer = (x: Awaited<ReturnType<typeof preparer>>) => x.a.agent.post(`/v1/price-request-recipients/${x.recipientId}/send`);
-  const rejoindre = (x: Awaited<ReturnType<typeof preparer>>) => confirmer(x.a.agent, [besoin({ projectId: x.projectId, articleKey: x.key })]);
-
-  for (const ordre of ["envoi d'abord", "achat groupé d'abord"] as const)
-    it(`une seule des deux opérations réussit (${ordre}, 3 fois)`, async () => {
-      const envoi = ctx.emails.send.bind(ctx.emails);
-      ctx.emails.send = async (m) => {
-        await new Promise((r) => setTimeout(r, 300));
-        return envoi(m);
-      };
-      try {
-        for (let i = 0; i < 3; i++) {
-          const x = await preparer(i + (ordre === "envoi d'abord" ? 0 : 10));
-          const [r1, r2] = ordre === "envoi d'abord" ? await Promise.all([envoyer(x), rejoindre(x)]) : await Promise.all([rejoindre(x), envoyer(x)]).then(([g, e]) => [e, g] as const);
-          // r1 : l'envoi, r2 : l'achat groupé.
-          const reussis = [r1.status === 200, r2.status === 201].filter(Boolean).length;
-          expect(reussis, `envoi ${r1.status}, achat groupé ${r2.status}`).toBe(1);
-          expect([r1.status, r2.status]).toContain(409);
-          const envoye = (await ctx.prisma.priceRequestRecipient.findUniqueOrThrow({ where: { id: x.recipientId } })).sentAt !== null;
-          const tenue = (await ctx.prisma.besoinGroupeV1.count({ where: { projectId: x.projectId, articleKey: x.key, statut: { not: "retire" } } })) > 0;
-          expect(envoye && tenue).toBe(false);
-          expect(envoye || tenue).toBe(true);
-        }
-      } finally {
-        ctx.emails.send = envoi;
+  it("les deux réussissent (deux ordres)", async () => {
+    const envoi = ctx.emails.send.bind(ctx.emails);
+    ctx.emails.send = async (m) => {
+      await new Promise((r) => setTimeout(r, 300));
+      return envoi(m);
+    };
+    try {
+      for (const [i, envoiDabord] of [[0, true], [1, false]] as const) {
+        const x = await preparer(i);
+        const envoyer = () => x.a.agent.post(`/v1/price-request-recipients/${x.recipientId}/send`);
+        const rejoindre = () => confirmer(x.a.agent, [besoin({ projectId: x.projectId, articleKey: x.key })]);
+        const [r1, r2] = envoiDabord ? await Promise.all([envoyer(), rejoindre()]) : await Promise.all([rejoindre(), envoyer()]).then(([g, e]) => [e, g] as const);
+        expect([r1.status, r2.status]).toEqual([200, 201]);
+        expect((await ctx.prisma.priceRequestRecipient.findUniqueOrThrow({ where: { id: x.recipientId } })).sentAt).not.toBeNull();
+        expect(await ctx.prisma.besoinGroupeV1.count({ where: { projectId: x.projectId, articleKey: x.key, statut: { not: "retire" } } })).toBe(1);
       }
-    });
+    } finally {
+      ctx.emails.send = envoi;
+    }
+  });
 });
 
 /**

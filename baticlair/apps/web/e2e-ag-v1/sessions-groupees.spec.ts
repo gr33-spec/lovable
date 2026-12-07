@@ -41,7 +41,7 @@ async function capture(page: Page, nom: string) {
 async function artisan(browser: Browser, prenom: string) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const email = `artisan-${unique()}@example.fr`;
@@ -54,7 +54,7 @@ async function artisan(browser: Browser, prenom: string) {
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: zone().adresse, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   await confirmerEmail(page, email);
@@ -73,7 +73,7 @@ async function admin(browser: Browser) {
   const mails = (await (await page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(email)}`, { headers: SECRET })).json()) as { emails: { subject: string; text: string }[] };
   const code = /(\d{6})/.exec([...mails.emails].reverse().find((m) => /code d'accès au pilotage/.test(m.subject))!.text)![1]!;
   expect((await page.request.post("/v1/admin/pilotage/code/verifier", { data: { code } })).status()).toBe(200);
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   // Un compte admin sans entreprise passe d'abord par « Bienvenue » (l'application s'ouvre toujours sur une entreprise).

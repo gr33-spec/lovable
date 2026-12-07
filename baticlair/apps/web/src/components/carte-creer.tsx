@@ -10,17 +10,16 @@ interface Tuile {
   titre: string;
   sous: string;
   Icone: LucideIcon;
-  bientot?: boolean;
 }
 
 /**
  * LA CARTE DU ＋ (Greg, 18 novembre 2026, navigation définitive du téléphone) : trois grandes tuiles pour créer.
  * « Nouveau quantitatif » ouvre la création ; « Besoin groupé », « Publier un besoin groupé » ; « Mission », l'écran
- * Missions (grisée avec « Bientôt » tant que Mission est coupée : l'écran explique alors le principe). Fond voilé avec un
+ * Missions (seulement quand Mission est ouverte par l'admin, 7 décembre 2026). Fond voilé avec un
  * léger flou (clair ou sombre selon le thème), la carte monte en douceur, le ＋ de la barre tourne en croix. Elle se ferme
  * par la croix, le voile, Échap ou le bouton retour du téléphone.
  */
-export function CarteCreer({ missionsBientot, groupe, onFermer }: { missionsBientot: boolean; groupe: boolean; onFermer: () => void }) {
+export function CarteCreer({ missions, groupe, onFermer }: { missions: boolean; groupe: boolean; onFermer: () => void }) {
   const router = useRouter();
   const theme = useTheme();
   const premier = useRef<HTMLButtonElement>(null);
@@ -63,7 +62,8 @@ export function CarteCreer({ missionsBientot, groupe, onFermer }: { missionsBien
   const tuiles: Tuile[] = [
     { href: "/chantiers/nouveau", titre: "Nouveau quantitatif", sous: "Faire une liste de matériaux", Icone: ClipboardList },
     ...(groupe ? [{ href: "/achats-groupes/publier", titre: "Besoin groupé", sous: "Acheter à plusieurs, moins cher", Icone: Users }] : []),
-    { href: "/missions", titre: "Mission", sous: "Trouver ou proposer du renfort", Icone: Briefcase, bientot: missionsBientot },
+    // Mission n'apparaît que si elle est ouverte (Greg, 7 décembre 2026 ; avant : grisée avec « Bientôt »).
+    ...(missions ? [{ href: "/missions", titre: "Mission", sous: "Trouver ou proposer du renfort", Icone: Briefcase }] : []),
   ];
   const sombre = theme !== "clair";
   return (
@@ -92,15 +92,14 @@ export function CarteCreer({ missionsBientot, groupe, onFermer }: { missionsBien
             ref={i === 0 ? premier : undefined}
             type="button"
             onClick={() => ouvrir(t.href)}
-            className={`pressable flex min-h-[76px] items-center gap-4 rounded-[20px] bg-ground px-4 py-3 text-left ring-1 ring-line ${t.bientot ? "opacity-60" : ""}`}
+            className={`pressable flex min-h-[76px] items-center gap-4 rounded-[20px] bg-ground px-4 py-3 text-left ring-1 ring-line`}
           >
-            <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full ${t.bientot ? "bg-(--voile-3) text-muted" : "bg-accent text-on-accent"}`}>
+            <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent`}>
               <t.Icone size={23} strokeWidth={2.3} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-center gap-2 text-[17px] leading-tight font-extrabold">
                 {t.titre}
-                {t.bientot ? <span className="rounded-full bg-accent px-2 text-[11px] leading-5 font-extrabold text-on-accent">Bientôt</span> : null}
               </span>
               <span className="text-[14px] leading-snug text-muted">{t.sous}</span>
             </span>

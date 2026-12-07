@@ -1,0 +1,26 @@
+/**
+ * LES JOURS À PARIS (Greg, 7 décembre 2026 : « Groupé du 22 décembre » affichait « dans 16 jours » alors qu'on était le 7).
+ * Avant : l'écart en millisecondes divisé par 24 h, arrondi au-dessus, dans le fuseau de l'appareil ; une clôture à 23 h 59
+ * comptait un jour de trop dès l'après-midi. Maintenant : le nombre de JOURS DU CALENDRIER entre aujourd'hui et la date,
+ * tous les deux lus à Paris. Une seule fonction, pour l'écran et pour le serveur.
+ */
+export const FUSEAU_PARIS = "Europe/Paris";
+
+/** « 2026-12-22 » : le jour, lu à Paris, d'un instant (ou d'une date « AAAA-MM-JJ », prise telle quelle). */
+export function jourAParis(d: Date | string): string {
+  if (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  return new Intl.DateTimeFormat("fr-CA", { timeZone: FUSEAU_PARIS, year: "numeric", month: "2-digit", day: "2-digit" }).format(typeof d === "string" ? new Date(d) : d);
+}
+
+/** Le nombre de jours du calendrier, à Paris, entre `maintenant` et `cible` (0 : aujourd'hui, 1 : demain, négatif : passé). */
+export function joursAParis(cible: Date | string, maintenant: Date = new Date()): number {
+  const a = Date.parse(`${jourAParis(maintenant)}T00:00:00Z`);
+  const b = Date.parse(`${jourAParis(cible)}T00:00:00Z`);
+  return Math.round((b - a) / 86_400_000);
+}
+
+/** « aujourd'hui », « demain », « dans 15 jours » (jamais « dans 0 jour »). */
+export function dansNJoursAParis(cible: Date | string, maintenant: Date = new Date()): string {
+  const j = joursAParis(cible, maintenant);
+  return j <= 0 ? "aujourd'hui" : j === 1 ? "demain" : `dans ${j} jours`;
+}

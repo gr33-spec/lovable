@@ -168,7 +168,7 @@ export class SessionsGroupeesService {
     if (!familles.length) return null;
     const toutes = familles.flatMap((f) => f.references.map((r) => ({ ...r, attributs: r.attributs as Record<string, string>, famille: f })));
     const correspondances = referencesDuBesoin(toutes, besoin);
-    if (correspondances.length > 1) throw conflit("catalogue_ambigu", "Plusieurs regroupements correspondent à ce matériau. Ton besoin reste disponible pour une demande individuelle.");
+    if (correspondances.length > 1) throw conflit("catalogue_ambigu", "Plusieurs articles du groupé correspondent à ce matériau. Ton besoin reste disponible pour une demande individuelle.");
     const ref = correspondances[0];
     return ref ? { famille: ref.famille, reference: ref } : { famille: familles[0]!, reference: null };
   }
@@ -195,7 +195,7 @@ export class SessionsGroupeesService {
       if (!prise || prise.statut === "ouverte") return cloture;
       cloture = clotureSuivante(cloture, famille.rythmeJours);
     }
-    throw conflit("calendrier_indisponible", "Le calendrier de ce regroupement est indisponible. Réessaie plus tard.");
+    throw conflit("calendrier_indisponible", "Le calendrier de ce groupé est indisponible. Réessaie plus tard.");
   }
 
   /** Le groupement d'une référence dans une session (un seul : index unique partiel), créé au premier besoin. */

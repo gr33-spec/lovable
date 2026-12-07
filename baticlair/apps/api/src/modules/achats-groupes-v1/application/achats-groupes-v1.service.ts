@@ -47,6 +47,7 @@ import {
   type ProduitV1,
   referencesDuBesoin,
   referencesPossibles,
+  joursAParis,
 } from "@baticlair/domain";
 import { cleVerrouCircuit, faitsDesLignes } from "../../../platform/cycle/lignes.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -82,8 +83,6 @@ export interface BesoinSaisi {
   clotureAttendue?: string | null;
   projectId: string | null;
   articleKey: string | null;
-  /** La ligne est déjà partie en demande de prix et l'artisan a répondu « oui » à la question (16 novembre 2026). */
-  dejaEnvoyeConfirme?: boolean;
 }
 
 type Tx = Parameters<Extract<Parameters<PrismaService["$transaction"]>[0], (...a: never[]) => unknown>>[0];
@@ -328,7 +327,7 @@ export class AchatsGroupesV1Service {
   async compatibilite(tenant: TenantContext, b: { type: string; attributs: Record<string, string>; reception: "livraison" | "retrait"; dateBesoin: Date }) {
     this.exigerActif();
     const zone = await this.zone(tenant.companyId);
-    if (!zone) throw validationFailed("Company address required", { reason: "zone_inconnue", message: "Indique l'adresse de ton entreprise avec son code postal (Profil) : la zone de regroupement est ton département." });
+    if (!zone) throw validationFailed("Company address required", { reason: "zone_inconnue", message: "Indique l'adresse de ton entreprise avec son code postal (Profil) : la zone du groupé est ton département." });
     const { cle, nom } = this.produitValide(b.type, b.attributs);
     // SESSIONS (29 novembre 2026) : un seul groupement par référence, département et session ; la clôture est celle de la
     // session (plus de date choisie par l'artisan), et un produit hors catalogue reste dans le quantitatif.
@@ -358,7 +357,7 @@ export class AchatsGroupesV1Service {
   /**
    * « Confirmer mon besoin » / « Confirmer mes 2 besoins » : tout ou rien, dans une transaction. Chaque ligne rejoint
    * l'achat compatible (jamais un second achat identique) ou en ouvre un ; une ligne de quantitatif n'entre que si elle
-   * est libre (une ligne, un seul circuit) ; la conversion de conditionnement est confirmée ; rien n'est dupliqué.
+   * n'est ni commandée ni déjà dans un groupé (elle peut aussi être chez les négoces) ; la conversion de conditionnement est confirmée ; rien n'est dupliqué.
    */
   async confirmer(tenant: TenantContext, input: { besoins: BesoinSaisi[]; confirmation: boolean; cleIdempotence: string }) {
     this.exigerActif();
@@ -390,7 +389,7 @@ export class AchatsGroupesV1Service {
     const ids: string[] = [];
     try {
       await this.prisma.$transaction(async (tx) => {
-        // Le verrou commun « une ligne, un seul circuit » de chaque chantier concerné, pris d'abord et dans un ordre fixe
+        // Le verrou de chaque chantier concerné (le même que l'envoi d'une demande), pris d'abord et dans un ordre fixe
         // (jamais d'interblocage) : un envoi de demande individuelle en cours sur ce chantier se termine avant.
         for (const projectId of [...new Set(prepares.map((x) => x.b.projectId).filter((p): p is string => !!p && isUuid(p)))].sort())
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${cleVerrouCircuit(projectId)}))`;
@@ -413,16 +412,16 @@ export class AchatsGroupesV1Service {
             // Le verrou de la ligne : deux confirmations simultanées ne la font jamais entrer deux fois.
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-ligne:${b.projectId}:${b.articleKey}`}))`;
             const f = (await faitsDesLignes(tx as unknown as PrismaService, tenant.companyId, b.projectId, maintenant))(b.articleKey);
-            const v = peutCircuit({ demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: false, dansUnAchatGroupe: !!f.groupe }, "rejoindre_achat_groupe", nom, { dejaEnvoyeConfirme: b.dejaEnvoyeConfirme === true });
+            const v = peutCircuit({ demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: false, dansUnAchatGroupe: !!f.groupe }, "rejoindre_achat_groupe", nom);
             if (!v.permis) {
-              const r = v as { raison: string; message: string; aConfirmer?: boolean };
-              throw conflit(`circuit_${r.raison}`, r.message, { articleKey: b.articleKey, ...(r.aConfirmer ? { aConfirmer: true } : {}) });
+              const r = v as { raison: string; message: string };
+              throw conflit(`circuit_${r.raison}`, r.message, { articleKey: b.articleKey });
             }
           }
           const session = await this.sessions!.sessionOuverte(tx, famille, zone.code);
           const achat: AchatRow = await this.sessions!.groupement(tx, session, reference);
           if ((b.achatId && b.achatId !== achat.id) || (b.clotureAttendue && b.clotureAttendue !== session.clotureLe.toISOString()))
-            throw conflit("regroupement_modifie", "Ce regroupement a changé ou a clôturé. Vérifie le nouvel aperçu avant de confirmer.");
+            throw conflit("regroupement_modifie", "Ce groupé a changé ou a clôturé. Vérifie le nouvel aperçu avant de confirmer.");
           const besoin = await tx.besoinGroupeV1.create({
             data: {
               achatId: achat.id,
@@ -478,7 +477,7 @@ export class AchatsGroupesV1Service {
   /**
    * UNE LIGNE PAR ARTICLE ET PAR SESSION (Greg, 5 décembre 2026) : les besoins actifs d'une entreprise dans un même
    * groupement sont UNE ligne pour l'artisan (un total, une offre). Chaque chantier garde sa rangée en interne : son lieu
-   * de livraison (vu du négoce par commune) et le verrou « une ligne, un seul circuit » de sa ligne de quantitatif.
+   * de livraison (vu du négoce par commune) et le verrou de sa ligne de quantitatif.
    */
   private groupeActif(db: Db, companyId: string, achatId: string) {
     return db.besoinGroupeV1.findMany({ where: { companyId, achatId, statut: { in: ["indicatif", "confirme", "reconfirme"] } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
@@ -647,6 +646,12 @@ export class AchatsGroupesV1Service {
       select: { referenceId: true },
     }) : [];
     const groupesOuverts = new Set(achats.map((g) => g.referenceId));
+    // « Aussi dans le groupé du [date] » (Greg, 7 décembre 2026) : la clôture de la session où la ligne est déjà.
+    const tenues = await this.prisma.besoinGroupeV1.findMany({
+      where: { companyId: tenant.companyId, projectId, articleKey: { not: null }, statut: { not: "retire" }, achat: { statut: { not: "annule" } } },
+      select: { articleKey: true, achat: { select: { ouvertJusquau: true, session: { select: { clotureLe: true } } } } },
+    });
+    const clotureDe = new Map(tenues.map((t) => [t.articleKey!, (t.achat.session?.clotureLe ?? t.achat.ouvertJusquau)?.toISOString() ?? null]));
     const sorties = [];
     for (const l of lignes) {
       const f = faits(l.key);
@@ -661,12 +666,13 @@ export class AchatsGroupesV1Service {
       if (!ref && !possibles.length) continue;
       // Une ligne encore à régler dans la liste (question, quantité à vérifier) : à préciser d'abord.
       const aRegler = l.aRegler && c.selectionnable ? { mention: "a_preciser" as const, texte: "À préciser : ligne à régler dans ta liste", pourquoi: "Réponds d'abord à la question de cette ligne dans ta liste.", selectionnable: false } : {};
-      const aChoisir = !ref && c.mention !== "demande_individuelle" && c.mention !== "deja_groupe" && c.mention !== "commandee" ? { mention: "a_preciser" as const, texte: "À préciser", pourquoi: "Précise l'article : choisis la référence du prochain achat groupé.", selectionnable: false } : {};
-      const libre = !f.demandeEnvoyee && !f.commandeeSeule && !f.groupe;
+      const aChoisir = !ref && c.mention !== "deja_groupe" && c.mention !== "commandee" ? { mention: "a_preciser" as const, texte: "À préciser", pourquoi: "Précise l'article : choisis la référence du prochain achat groupé.", selectionnable: false } : {};
+      // Une ligne déjà envoyée aux négoces peut aussi rejoindre le groupé (RÈGLE CHANGÉE, 7 décembre 2026).
+      const libre = !f.commandeeSeule && !f.groupe;
       const opportunite = !libre ? null : aRegler.mention || aChoisir.mention || c.mention === "a_preciser"
         ? "preciser"
         : ref && c.selectionnable ? (groupesOuverts.has(ref.id) ? "rejoindre" : "proposer") : null;
-      sorties.push({ key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...aChoisir, opportunite, references: possibles.map((r) => ({ libelle: r.libelle, attributs: r.attributs })) });
+      sorties.push({ key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...aChoisir, opportunite, auGroupe: f.groupe ? { cloture: clotureDe.get(l.key) ?? null } : null, references: possibles.map((r) => ({ libelle: r.libelle, attributs: r.attributs })) });
     }
     return { projectId, nom, familles: catalogue.familles, lignes: sorties };
   }
@@ -709,9 +715,9 @@ export class AchatsGroupesV1Service {
           categorie: "groupe",
           genre: "information",
           titre: "Une entreprise vient de rejoindre ton besoin",
-          // Sous 3 entreprises, jamais de volume (sinon chacun déduit la quantité de l'autre) : « en cours de regroupement »
+          // Sous 3 entreprises, jamais de volume (sinon chacun déduit la quantité de l'autre) : « groupé en cours »
           // (recette du 18 novembre 2026, bloquant).
-          detail: `${nv.achat.nom} · ${v.entreprises} entreprises · ${v.visibles ? quantiteLisible(v.confirmes, p.unite) : "en cours de regroupement"}`.slice(0, 120),
+          detail: `${nv.achat.nom} · ${v.entreprises} entreprises · ${v.visibles ? quantiteLisible(v.confirmes, p.unite) : "groupé en cours"}`.slice(0, 120),
           action: "Voir mon besoin",
           href: `/achats-groupes/besoins/${b.id}`,
           cle: `ag-rejoint:${nv.achatId}:${tranche}`,
@@ -725,7 +731,7 @@ export class AchatsGroupesV1Service {
     const bientot = await this.prisma.besoinGroupeV1.findMany({ where: { statut: { in: ["confirme", "reconfirme"] }, achat: { statut: "ouvert", ouvertJusquau: { gt: maintenant, lte: new Date(maintenant.getTime() + 3 * 86_400_000) } } }, include: { achat: true } });
     let n = 0;
     for (const b of bientot) {
-      const jours = Math.max(1, Math.ceil((b.achat.ouvertJusquau.getTime() - maintenant.getTime()) / 86_400_000));
+      const jours = Math.max(1, joursAParis(b.achat.ouvertJusquau, maintenant));
       const ecrite = await ecrireAlerte(this.prisma, b.companyId, {
         categorie: "groupe",
         genre: "information",

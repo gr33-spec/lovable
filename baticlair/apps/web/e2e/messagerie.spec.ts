@@ -25,7 +25,7 @@ const API = "http://localhost:4000";
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
@@ -78,7 +78,7 @@ async function inscrire(page: Page): Promise<{ entreprise: string; adresse: stri
   await expect(page.getByText("C'est elle qui envoie tes demandes de prix. Les réponses des négoces arrivent ici, dans Mobiiz.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Copier l'adresse" })).toBeVisible();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   return { entreprise, adresse };
 }
 

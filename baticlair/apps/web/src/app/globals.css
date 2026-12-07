@@ -102,6 +102,9 @@
   --nav-height: 66px;
   --nav-gap: max(12px, env(safe-area-inset-bottom));
   --nav-space: calc(var(--nav-height) + var(--nav-gap) + 30px);
+  /* Le « + » jaune dépasse de la barre : la page laisse en plus cette place sous son dernier contenu (Greg, 7 décembre 2026 :
+     « Ardoise 30 × 20 » coupée par le bouton). */
+  --plus-space: 40px;
   /* « Calculer ma liste », figé en bas de l'écran des questions : bouton (52 px), fondu au-dessus (24 px), zone du geste. */
   --calc-space: calc(52px + 24px + max(14px, env(safe-area-inset-bottom)) + 8px);
 }
@@ -532,7 +535,7 @@ html[data-theme="clair"] {
 /* Recette du 18 novembre 2026 : faire défiler jusqu'à un élément le laisse au-dessus de la barre du bas et du ＋. */
 @media (max-width: 1023px) {
   html {
-    scroll-padding-bottom: calc(var(--nav-space) + var(--barre-action, 0px));
+    scroll-padding-bottom: calc(var(--nav-space) + var(--plus-space) + var(--barre-action, 0px));
   }
 }
 

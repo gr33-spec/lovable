@@ -13,7 +13,7 @@ import { confirmerEmail } from "./confirmer-email";
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
@@ -41,7 +41,7 @@ async function inscrire(page: Page, prenom = "Jean") {
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   // Greg, 1er novembre 2026 : un e-mail confirmé pour ajouter des quantités à un achat groupé (boîte de test).
   await confirmerEmail(page, email);
   return entreprise;
@@ -411,33 +411,27 @@ test("Dossier d'une demande (Greg, 6 novembre 2026) : Suivi, Offres, Documents ;
   }
 });
 
-test("Missions coupées : l'onglet reste dans le menu, l'écran dit « Bientôt » et explique le principe, aucune fonction n'est proposée", async ({ page }) => {
-  // Greg, 16 novembre 2026 : « affiche "Bientôt" avec une courte explication du concept […]. Fonctions désactivées. »
+test("Mission éteinte : invisible partout (menu, ＋, accueil, onboarding), une adresse de Mission ramène à l'accueil, le serveur refuse", async ({ page }) => {
+  // RÈGLE CHANGÉE (Greg, 7 décembre 2026 : « invisible partout quand elle est éteinte ») : avant (16 et 18 novembre), l'onglet
+  // et la tuile du ＋ restaient avec « Bientôt » et un écran expliquait le principe. Ancien supprimé : ces entrées et cet écran.
   await inscrire(page);
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
-  // Greg, 18 novembre 2026 : sur téléphone, Missions passe par le ＋, tuile grisée « Bientôt » ; l'ordinateur garde l'entrée.
+  await expect(nav.getByRole("link", { name: /Missions/ })).toHaveCount(0);
   if ((page.viewportSize()?.width ?? 0) < 1024) {
     await nav.getByRole("button", { name: "Créer" }).click();
-    const tuile = page.getByRole("dialog", { name: "Créer" }).getByRole("button", { name: /^Mission/ });
-    await expect(tuile).toContainText("Bientôt");
-    await tuile.click();
-  } else await nav.getByRole("link", { name: "Missions", exact: true }).click();
-  await expect(page).toHaveURL(/\/missions$/);
-  const bientot = page.getByRole("region", { name: "Missions : bientôt" });
-  await expect(bientot.getByText("Bientôt", { exact: true })).toBeVisible();
-  await expect(bientot).toContainText("tu proposes tes services");
-  await expect(bientot).toContainText("tu trouves du renfort");
-  await expect(bientot).toContainText("Mobiiz fait uniquement la mise en relation.");
-  // Jamais d'intérim, de recrutement ni de mission garantie ; aucune action des missions.
-  await expect(page.getByRole("main")).not.toContainText(/intérim|recrutement|garanti/i);
-  await expect(page.getByText(/Je propose une mission|Je propose mes services/)).toHaveCount(0);
-  await expect(page.getByPlaceholder("Rechercher un métier ou une ville")).toHaveCount(0);
-  // Les écrans profonds ne s'ouvrent pas non plus, et le serveur refuse.
-  await page.goto("/missions/nouvelle");
-  await expect(page.getByRole("region", { name: "Missions : bientôt" })).toBeVisible();
-  expect((await apiJson(page, "GET", "/v1/missions/annonces?type=mission")).status).toBe(404);
-  // Pas de débordement, et l'accueil ne montre aucune section Missions.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  await page.goto("/");
+    const creer = page.getByRole("dialog", { name: "Créer" });
+    await expect(creer.getByRole("button", { name: /^Nouveau quantitatif/ })).toBeVisible();
+    await expect(creer.getByText(/Mission|Bientôt/)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  }
+  await expect(page.getByText("Bientôt", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Missions près de toi" })).toHaveCount(0);
+  // Une adresse de Mission ouverte à la main ramène à l'accueil ; l'écran « Bientôt » n'existe plus.
+  for (const adresse of ["/missions", "/missions/nouvelle"]) {
+    await page.goto(adresse);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("region", { name: "Missions : bientôt" })).toHaveCount(0);
+  }
+  expect((await apiJson(page, "GET", "/v1/missions/annonces?type=mission")).status).toBe(404);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

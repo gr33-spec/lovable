@@ -100,9 +100,9 @@ export function AppNav() {
   const pathname = usePathname();
   const theme = useTheme();
   const groupe = useGroupeActif();
-  // Greg, 16 novembre 2026 : l'onglet Missions reste toujours là ; tant que l'admin n'a pas ouvert les missions, il porte
-  // « Bientôt » et mène à l'écran qui explique le principe.
-  const missionsBientot = useMissionsActif() === false;
+  // RÈGLE CHANGÉE (Greg, 7 décembre 2026 : « invisible partout quand elle est éteinte ») : avant, l'entrée Missions restait
+  // avec « Bientôt » ; maintenant elle n'existe que quand l'interrupteur de l'admin a ouvert Mission.
+  const missionsActif = useMissionsActif() === true;
   // Profil, Apparence (Greg, 1er novembre 2026) : un écran d'édition, l'aperçu du PDF et « Enregistrer » ont besoin de la
   // place ; la flèche retour ramène à Profil et paramètres. RÈGLE CHANGÉE (Greg, 19 novembre 2026 : « l'artisan ne doit
   // jamais être coincé dans un écran ») : avant, la fiche d'un chantier (/chantiers/<id>) cachait aussi la barre ; elle
@@ -126,8 +126,7 @@ export function AppNav() {
    * l'élément actif sur un verre clair avec l'icône jaune ; « Profil » ne s'allume plus sur « Mes négoces », qui a son lien.
    */
   const link = (item: NavItem, ordinateurSeulement = false, telephoneSeulement = false) => {
-    // Missions coupées (« Bientôt ») : « Messages et réponses » n'allume pas l'onglet Missions (Greg, 18 novembre 2026).
-    const active = item.match(pathname) && !(item === missionsItem && missionsBientot && pathname.startsWith("/messages"));
+    const active = item.match(pathname);
     const activeOrdinateur = active && !(item === profilItem && negocesItem.match(pathname));
     const Icon = item.icon;
     return (
@@ -146,21 +145,11 @@ export function AppNav() {
               {nonLus > 9 ? "9+" : nonLus}
             </span>
           ) : null}
-          {item === missionsItem && missionsBientot ? (
-            <span aria-hidden="true" className="absolute -top-1.5 left-1/2 -translate-x-1/2 rounded-full bg-accent px-1.5 text-[9px] leading-[14px] font-extrabold whitespace-nowrap text-on-accent lg:hidden">
-              Bientôt
-            </span>
-          ) : null}
         </span>
         {/* Cinq onglets (16 novembre 2026) : sur un très petit écran (moins de 360 px), un rien plus serré pour que rien ne déborde. */}
         {/* Greg, 17 novembre 2026 : chaque libellé sur UNE ligne (« Achats groupés » ne passe plus à la ligne) ; les colonnes
             prennent la largeur de leur libellé, les icônes restent alignées. */}
         <span className="text-center leading-[1.1] whitespace-nowrap max-lg:text-[11px] max-[389px]:text-[10.5px] max-[389px]:tracking-[-0.015em] max-[359px]:text-[9.5px] max-[359px]:tracking-[-0.025em]">{item.label}</span>
-        {item === missionsItem && missionsBientot ? (
-          <span aria-hidden="true" className="ml-auto hidden rounded-full bg-accent px-2 text-[11px] leading-5 font-extrabold text-on-accent lg:inline">
-            Bientôt
-          </span>
-        ) : null}
       </Link>
     );
   };
@@ -210,7 +199,7 @@ export function AppNav() {
         {/* Ordinateur (Greg, 27 novembre 2026) : « Messages » dans la colonne aussi, avec ses non-lus, comme Gmail. */}
         {link(messagesItem)}
         {/* Prompt maître (Greg, 10 novembre 2026) : quatre entrées fixes, Accueil, Quantitatifs, Achats groupés, Missions. */}
-        {link(missionsItem, true)}
+        {missionsActif ? link(missionsItem, true) : null}
         {/* « Mon site » (Greg, 18 novembre 2026, RÈGLE CHANGÉE : avant, cinquième onglet de la barre du bas) : sur téléphone,
             le globe de l'en-tête (`MenuArtisan`) ; sur ordinateur, il reste ici, dans la colonne, où il y a la place. */}
         {link(siteItem, true)}
@@ -220,7 +209,7 @@ export function AppNav() {
       </div>
     </nav>
     {/* Hors de la barre (elle bouge pendant la saisie) : la carte du ＋ passe sous la barre, le ＋ reste visible en croix. */}
-    {creer ? <CarteCreer missionsBientot={missionsBientot} groupe={groupe} onFermer={() => setCreer(false)} /> : null}
+    {creer ? <CarteCreer missions={missionsActif} groupe={groupe} onFermer={() => setCreer(false)} /> : null}
     </>
   );
 }

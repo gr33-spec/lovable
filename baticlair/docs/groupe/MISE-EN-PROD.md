@@ -325,7 +325,7 @@ Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au
 | Réglage | Site de test | Au lancement (production) |
 |---|---|---|
 | `ASSISTANT_IA` (assistant IA du quantitatif) | allumé | allumé (absent = allumé) ; interrupteur d'urgence dans l'admin |
-| `SITE_PUBLICATION_PAYANTE` (+ `_DEPUIS`) | absent : publier un site est libre (les testeurs essaient tout) | `on`, date du lancement (étape 16) |
+| `SITE_PUBLICATION_PAYANTE` (+ `_DEPUIS`) | `on` depuis le 7 décembre 2026 (projet baticlair-api, Preview), `_DEPUIS` non posé | `on`, date du lancement (étape 16) |
 | `LECTURES_IA_GRATUIT_TOTAL` (analyses offertes) | 60 | absent (3) |
 | `BUDGET_IA_JOUR` | 10 € | 2 € (défaut), ou la décision de Greg |
 | `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` (lecture des devis) | Sonnet 5.5, effort moyen | décision de Greg à l'étape 1 (défaut du code : Opus 5.5, effort haut) |
@@ -337,7 +337,7 @@ Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au
 | Turnstile (anti-robot) | sans clés : coupé | clés posées (étape 3 bis) |
 | `CHIFFREMENT_CLE` (chiffrement des fichiers) | à vérifier dans Vercel | posée par Greg |
 | `GROUPE_ADMINS` | comprend l'admin de test | l'adresse de Greg seulement |
-| Missions (Admin › Réglages) | au choix de Greg | coupées (« Bientôt ») tant que les CGU ne sont pas relues |
+| Missions (Admin › Réglages) | allumées par l'interrupteur de l'admin (7 décembre 2026) | coupées (« Bientôt ») tant que les CGU ne sont pas relues |
 | Offre de lancement (Admin › Réglages) | allumée | allumée |
 | `PRO_MAX` | coupé | coupé |
 | `CHANTIER_FICTIF`, `ACCES_DEMO`, `DEMO_PUBLIQUE` | coupés | coupés (les deux derniers refusés au démarrage) |

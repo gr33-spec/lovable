@@ -135,6 +135,17 @@ describe("Pro ou Pro Max", () => {
 });
 
 describe("Stripe : deux prix", () => {
+  it("annuler la résiliation : cancel_at_period_end=false sur l'abonnement, rien d'autre (aucun paiement)", async () => {
+    const appels: { url: string; method: string; body?: string }[] = [];
+    const fetcher = async (url: string, init: { method: string; body?: string }) => {
+      appels.push({ url, method: init.method, ...(init.body !== undefined ? { body: init.body } : {}) });
+      return { ok: true, status: 200, json: async () => ({}) };
+    };
+    const c = new HttpStripeClient({ secretKey: "sk_test_x", prix: { pro: "price_2900", promax: "price_4900" }, taxRateId: null }, fetcher);
+    await c.reprendre("sub_1");
+    expect(appels).toEqual([{ url: "https://api.stripe.com/v1/subscriptions/sub_1", method: "POST", body: "cancel_at_period_end=false" }]);
+  });
+
   it("le client HTTP : Checkout au prix de la formule, passage à Pro Max au prorata, formule d'un prix", async () => {
     const appels: { url: string; method: string; body?: string }[] = [];
     const fetcher = async (url: string, init: { method: string; body?: string }) => {

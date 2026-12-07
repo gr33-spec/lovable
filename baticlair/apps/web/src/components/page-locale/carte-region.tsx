@@ -1,5 +1,6 @@
 "use client";
 
+import { joursAParis } from "@baticlair/domain";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { choisirDepartement, lienInscription, useDepartementChoisi } from "@/lib/regions/departement-choisi";
@@ -113,7 +114,7 @@ interface Achat {
 }
 
 function finDans(iso: string): string {
-  const jours = Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+  const jours = Math.max(0, joursAParis(iso));
   if (jours <= 1) return "Se termine demain";
   return `Se termine dans ${jours} jours`;
 }
@@ -285,7 +286,7 @@ export function EnteteLocale({
           {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette, déjà à la bonne taille */}
           <img className="mzr-logo-sombre" src="/landing/v3/logo-mobiiz.png" alt="Mobiiz" width={151} height={44} />
           {/* eslint-disable-next-line @next/next/no-img-element -- le logo aux lettres noires, pour le thème clair */}
-          <img className="mzr-logo-clair" src="/marque/logo-clair.png" alt="" aria-hidden="true" width={163} height={44} />
+          <img className="mzr-logo-clair" src="/marque/logo-actuel-clair.png" alt="" aria-hidden="true" width={149} height={44} />
         </Link>
         <nav className={`nav-links${ouvert ? " open" : ""}`} id="navMenu" aria-label="Navigation de la page">
           {ancres.map((a) => (

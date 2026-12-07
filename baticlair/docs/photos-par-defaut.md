@@ -72,10 +72,12 @@ Les candidates écartées et leurs raisons (visages, marques, pose douteuse) : g
 
 ## Photos du catalogue des achats groupés (Greg, 7 décembre 2026)
 
-Aucune photo nouvelle : l'onglet « Groupés » reprend deux photos déjà dans l'appli, comme illustration de la famille, jamais
-comme photo du produit exact (`photoArticle`, `lib/ag-v1.ts`). Ardoises : `couverture-ardoise-lucarnes` (Mark Stuckey,
-licence Unsplash). Bois (volige, liteaux, contre-liteaux) : `carpentry-1` des réalisations d'exemple (Nate Johnston,
-licence Unsplash). Un autre article n'a pas de photo : une icône.
+RÈGLE CHANGÉE (Greg, 7 décembre 2026, soir : « plus aucune photo dans le catalogue du groupé, ni ardoise, ni volige, ni
+icône ; elles ne sont pas assez belles, on verra plus tard ») : avant, une photo (un toit d'ardoise, une charpente) ou une
+icône à gauche de chaque article → le nom seul, en typographie : le matériau en gros (« Ardoise 32 × 22 »), dessous sa
+précision (« Espagne · 1er choix »), puis la session. Les photos essayées le même jour (gros plans d'ardoises de Jacob
+McGowin, licence Unsplash) sont retirées du dépôt. La place reste : un fichier dans `public/site/groupe/` et sa ligne dans
+`PHOTOS_ARTICLE` (`lib/ag-v1.ts`) suffisent à remettre une photo.
 
 ## Réalisations d'exemple (Greg, 29 novembre 2026)
 

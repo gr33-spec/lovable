@@ -331,3 +331,25 @@ Ancien supprimé :
 | Sur un toit en zinc, aucun article pour l'étanchéité de la fenêtre | `roofing.ts` (`raccord_couverture` = 4 pour bac acier ET zinc) | domaine `velux-raccords` (« SOURCES VELUX ») : profilés de dormant ZWC |
 | « Raccords d'étanchéité pour tuiles plates » sans type | `roofing.ts` | domaine `velux-raccords`, `lot-couverture-2` : « (type EDP) » |
 | Plus de 2 fenêtres côte à côte : un raccord combiné pour deux, calculé (4 fenêtres → 2 EKL) | `roofing.ts` (`arrondi_sup(nb_fenetres / 2)`) | domaine `velux-raccords` : une ligne « à voir avec ton négoce » |
+
+## Quatre sujets du 7 décembre 2026 (soir)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Une ligne, un seul circuit » : 409 `dans_un_achat_groupe` à l'envoi, lignes du groupé retirées de « Qui reçoit quoi » et de la demande | `gardeDemandeIndividuelle`, `lignesTenuesParUnGroupe` supprimées (`platform/cycle/lignes.ts`), `brancherGardeCircuit`, `brancherLignesTenues` (`price-requests.service.ts`), `achatGroupeV1` (`peut`) | API `achats-groupes-v1` (« les deux circuits sont libres », « les deux réussissent »), e2e « groupé depuis la liste » |
+| La question « Déjà envoyé à tes négoces. Tu veux quand même le mettre en achat groupé ? » (16 novembre), `dejaEnvoyeConfirme`, `confirmation` | `QUESTION_DEJA_ENVOYE` supprimée (domaine), fenêtre de `ag-v1-quantitatif.tsx`, case de `ag-v1-mes-besoins.tsx`, champ de l'API | e2e « article déjà envoyé aux négoces : il se coche sans question », domaine `achats-groupes-v1` |
+| « regroupement » à l'écran (« Précise pour l'ajouter au regroupement », « En cours de regroupement », « Zone de regroupement », messages) | `precision.ts`, `cap-22-octobre.ts`, `mon-activite.ts`, `ag-v1-commun.tsx`, `ag-v1-besoins.tsx`, `lib/nom.ts`, services du groupé | e2e « groupé depuis la liste » (`/regroupement/i` : 0) |
+| « dans N jours » en heures arrondies, fuseau de l'appareil | `dansNJours` (`lib/ag-v1.ts`), alerte de clôture (API), carte de région | domaine `jours-a-paris` |
+| Les photos et l'icône du catalogue du groupé (toit d'ardoise, charpente, gros plans essayés, icône « paquet ») ; la date de session en tête de famille | `photoArticle` vide, fichiers `public/site/groupe/` retirés, `ag-v1-accueil.tsx`, `ag-v1-ajout-rapide.tsx` | e2e `accueil-groupes` (aucune image dans la liste des articles) |
+| Le petit tour blanc (3 vignettes dessinées, « On fait un essai ? », « Vignettes : fais glisser ») | `guide-premier-lancement.tsx` réécrit | e2e « Onboarding de la première connexion » (`On fait un essai ?` : 0), `missions` (4 écrans), `onboarding` |
+| L'ancien logo (casques de `logo-clair.png`, `logo-sombre.png`) dans l'appli et les e-mails | `logo.tsx`, `mise-en-page.ts`, pages régionales | API `logo-mobiiz` (les deux logos reconnus) |
+| Mission éteinte : entrée « Missions » avec « Bientôt » (ordinateur), tuile grisée du « + », écran « Missions : bientôt » | `app-nav.tsx`, `carte-creer.tsx`, `MissionsIndisponibles` supprimé (`missions.tsx`) | e2e « Mission éteinte : invisible partout » |
+
+## Deux retouches du 7 décembre 2026 (nuit) : résiliation, connexion
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| « Résilié : … Pour reprendre un abonnement, reviens ici après cette date et choisis ta formule. » (aucun bouton) | `abonnement/page.tsx` → « Ton abonnement s'arrête le … » + « Annuler la résiliation » | e2e « Abonnement … Annuler la résiliation » (phrase absente) |
+| « Recevoir un lien de connexion » et « ou avec ton mot de passe » sur Connexion | `connexion/page.tsx` | e2e « connexion (Greg, 7 décembre 2026) » |
+| Le lien de connexion artisan : plugin `magicLink`, route `/v1/auth/sign-in/magic-link`, e-mail « Ton lien de connexion Mobiiz », message « lien expiré » | `auth.ts`, `emails.ts` | API `onboarding-essai` et e2e (la route répond 404) |
+| Après un nouveau mot de passe, retour à Connexion pour le retaper | `nouveau-mot-de-passe/page.tsx`, crochet `/reset-password` (`auth.ts`) | API `onboarding-essai`, e2e « connexion » (connecté directement) |

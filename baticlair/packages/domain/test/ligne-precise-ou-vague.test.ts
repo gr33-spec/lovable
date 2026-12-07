@@ -61,7 +61,7 @@ describe("une ligne précise ou vague", () => {
   });
 
   it("la pastille dit pourquoi préciser (décision de Greg, 22 octobre) : pour entrer dans le regroupement", () => {
-    expect(phrasePrecision("roofing")).toBe("Précise pour l'ajouter au regroupement");
-    expect(phrasePrecision("masonry")).toBe("Précise pour l'ajouter au regroupement");
+    expect(phrasePrecision("roofing")).toBe("Précise pour l'ajouter au groupé");
+    expect(phrasePrecision("masonry")).toBe("Précise pour l'ajouter au groupé");
   });
 });

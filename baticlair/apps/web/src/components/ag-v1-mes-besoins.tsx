@@ -214,7 +214,7 @@ function ligneDeLArticle(lignes: readonly LigneQuantitatifV1[], b: BesoinV1): Li
 /**
  * « AJOUTER DEPUIS UN AUTRE CHANTIER » (Greg, 5 décembre 2026) : les ardoises ou le bois d'un autre quantitatif s'additionnent
  * sur la même ligne (« + 1 200 ardoises ajoutées (chantier Lannion). Total : 3 700. »). La ligne de ce chantier entre dans le
- * groupé comme depuis « Choisir une liste » (le serveur garde « une ligne, un seul circuit ») ; même lieu, même réception.
+ * groupé comme depuis « Choisir une liste » ; même lieu, même réception.
  */
 function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesBesoins; onFermer: () => void; onAjoute: (texte: string) => void }) {
   const ref = ligne.besoins[0]!;
@@ -222,7 +222,6 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
   const [projet, setProjet] = useState<{ id: string; name: string } | null>(null);
   const [trouvee, setTrouvee] = useState<LigneQuantitatifV1 | null | undefined>(undefined);
   const [reel, setReel] = useState(false);
-  const [dejaEnvoye, setDejaEnvoye] = useState(false);
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const fermer = useRef<HTMLButtonElement>(null);
@@ -254,7 +253,7 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
         body: {
           confirmation: true,
           cleIdempotence: `ajout-${newActionKey()}`.slice(0, 80),
-          besoins: [{ type: l.produit!.type, attributs: l.produit!.attributs, quantite: l.quantite!.valeur, unite: l.quantite!.unite, parUnite: null, reception: ref.reception, lieu: ref.lieu, contraintes: ref.contraintes, dateBesoin: (ref.dateBesoin ?? ref.achat.dateBesoin).slice(0, 10), projectId: p.id, articleKey: l.key, ...(l.confirmation && dejaEnvoye ? { dejaEnvoyeConfirme: true } : {}) }],
+          besoins: [{ type: l.produit!.type, attributs: l.produit!.attributs, quantite: l.quantite!.valeur, unite: l.quantite!.unite, parUnite: null, reception: ref.reception, lieu: ref.lieu, contraintes: ref.contraintes, dateBesoin: (ref.dateBesoin ?? ref.achat.dateBesoin).slice(0, 10), projectId: p.id, articleKey: l.key }],
         },
       });
       // « + 1 200 ardoises ajoutées (chantier Lannion). Total : 3 700. » ; l'accord suit l'unité (ardoises, mètres…).
@@ -307,12 +306,6 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
             <p className="text-[16px]">
               <strong>{enUnite(trouvee.quantite!.valeur, ref)}</strong> dans « {projet.name} ». Total après ajout : <strong>{enUnite(ligne.total + trouvee.quantite!.valeur, ref)}</strong>.
             </p>
-            {trouvee.confirmation ? (
-              <label className="flex items-start gap-3 text-[15px]">
-                <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={dejaEnvoye} onChange={(e) => setDejaEnvoye(e.target.checked)} />
-                {trouvee.confirmation}
-              </label>
-            ) : null}
             <label className="flex items-start gap-3 text-[15px]">
               <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={reel} onChange={(e) => setReel(e.target.checked)} />
               {CASE_BESOIN_REEL}
@@ -322,7 +315,7 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
                 {erreur}
               </p>
             ) : null}
-            <Button pending={pending} disabled={!reel || (!!trouvee.confirmation && !dejaEnvoye)} onClick={() => void ajouter(trouvee, projet)} className="w-full">
+            <Button pending={pending} disabled={!reel} onClick={() => void ajouter(trouvee, projet)} className="w-full">
               Ajouter {enUnite(trouvee.quantite!.valeur, ref)}
             </Button>
             <Button variant="secondary" onClick={() => setProjet(null)}>

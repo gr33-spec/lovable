@@ -4,7 +4,7 @@ import { FileText, Paperclip, Trash2 } from "lucide-react";
 import { AvatarEntreprise } from "./image-profil";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   EQUIPES,
   EXPERIENCES,
@@ -32,42 +32,18 @@ const typesLisibles = (types: string[]) => types.map((t) => libelleDe(TYPES_MISS
 const quand = (a: AnnonceVue) => (a.type === "mission" ? `du ${periodeLisible(a.debut, a.fin)}` : `à partir du ${jourLisible(a.debut)}`);
 
 /**
- * Missions coupées (interrupteur de l'admin) : « Bientôt », avec le principe en trois lignes (Greg, 16 novembre 2026 : « un
- * artisan indépendant propose ses services, une entreprise surchargée trouve du renfort ; Mobiiz fait uniquement la mise
- * en relation »). Aucune fonction n'est proposée ici ; jamais une page cassée.
+ * Garde : rend `children` quand Mission est ouverte, un squelette pendant la lecture. RÈGLE CHANGÉE (Greg, 7 décembre 2026 :
+ * « invisible partout quand elle est éteinte ») : avant, l'écran « Bientôt » et son principe ; maintenant, une adresse de
+ * Mission ouverte à la main ramène à l'accueil.
  */
-export function MissionsIndisponibles() {
-  return (
-    <>
-      <GrandTitre sous="Mise en relation entre entreprises du bâtiment.">Missions</GrandTitre>
-      <section aria-label="Missions : bientôt" className={`flex flex-col gap-4 p-5 ${CARTE}`}>
-        <p className="flex items-center gap-2">
-          <Etiquette ton="jaune">Bientôt</Etiquette>
-        </p>
-        <p className="text-[18px] leading-snug font-extrabold">Du renfort entre artisans, quand le planning déborde.</p>
-        <ul className="flex flex-col gap-3 text-[15px] leading-snug text-[#5c5648]">
-          <li>
-            <strong className="text-[#16140f]">Tu es indépendant</strong> (tu te lances, ou un chantier est décalé) : tu proposes tes services, avec tes compétences et tes diplômes.
-          </li>
-          <li>
-            <strong className="text-[#16140f]">Ton entreprise est surchargée</strong> : tu trouves du renfort près de chez toi, pour le métier et le nombre de personnes qu&apos;il te faut.
-          </li>
-          <li>
-            <strong className="text-[#16140f]">Mobiiz fait uniquement la mise en relation.</strong> Vous vous arrangez entre vous : contrat, assurances, attestations.
-          </li>
-        </ul>
-        <p className="text-[14px] text-[#5c5648]">On ouvre les missions dès qu&apos;il y a assez d&apos;artisans inscrits près de chez toi. Tes quantitatifs et tes achats groupés, eux, marchent déjà.</p>
-      </section>
-      <LienContour href="/">Revenir à l&apos;accueil</LienContour>
-    </>
-  );
-}
-
-/** Garde : rend `children` quand les missions sont allumées, l'écran « bientôt » sinon, un squelette pendant la lecture. */
 export function SiMissions({ children }: { children: React.ReactNode }) {
   const actif = useMissionsActif();
-  if (actif === undefined) return <EtatEcran erreur={null} />;
-  return actif ? <>{children}</> : <MissionsIndisponibles />;
+  const router = useRouter();
+  useEffect(() => {
+    if (actif === false) router.replace("/");
+  }, [actif, router]);
+  if (actif !== true) return <EtatEcran erreur={null} />;
+  return <>{children}</>;
 }
 
 export function CarteAnnonce({ a, href }: { a: AnnonceVue; href?: string }) {

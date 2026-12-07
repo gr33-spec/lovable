@@ -102,7 +102,7 @@ export function MesBesoinsV1({ integre = false }: { integre?: boolean } = {}) {
             <Plus size={20} aria-hidden="true" /> {integre ? "Publier un besoin groupé" : "Saisir un nouveau besoin"}
           </Link>
           <Link href="/achats-groupes" className="min-h-11 py-2 text-[15px] font-semibold underline underline-offset-4">
-            {integre ? "Rejoindre un regroupement près de toi" : "Voir les achats groupés"}
+            {integre ? "Rejoindre un groupé près de toi" : "Voir les achats groupés"}
           </Link>
         </div>
       ) : null}

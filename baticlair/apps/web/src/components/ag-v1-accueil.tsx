@@ -10,7 +10,7 @@ import { lignesMesBesoins, MesBesoinsEnCours } from "@/components/ag-v1-mes-beso
 import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
-import { dansNJours, dateCourte, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
+import { dansNJours, dateCourte, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 /**
@@ -133,43 +133,41 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
             if (!refs.length) return null;
             return (
               <section key={f.id} aria-label={f.nom} className="flex flex-col gap-1.5">
-                <h2 className="flex flex-wrap items-baseline justify-between gap-x-2 text-[17px] font-extrabold">
-                  {f.nom}
-                  <span className="flex items-center gap-1 text-[13.5px] font-semibold text-muted">
-                    <Timer size={15} aria-hidden="true" className="shrink-0" />
-                    {`Groupé du ${dateCourte(f.prochaineCloture)}`}
-                  </span>
-                </h2>
+                <h2 className="text-[15px] font-bold text-muted">{f.nom}</h2>
                 <ul aria-label={`Articles : ${f.nom}`} className={`${CARTE} flex flex-col divide-y divide-line`}>
                   {refs.map((r) => {
                     const mien = monBesoinPour(r, mesBesoins);
                     const totalMien = mien ? (mesLignes.find((l) => l.achatId === mien.achat.id)?.total ?? mien.quantite.saisie) : 0;
-                    const photo = photoArticle(r.type);
+                    // Greg, 7 décembre 2026 : plus de photo ; le matériau en gros et en gras, dessous sa précision, puis la session
+                    // (une photo revient seulement si elle est ajoutée à `photoArticle`).
+                    const photo = photoArticle(r.type, r.attributs);
+                    const nom = nomDArticle(r.libelle);
                     const contenu = (
                       <>
                         {photo ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- photo locale déjà réduite (800 px), sans optimiseur
+                          // eslint-disable-next-line @next/next/no-img-element -- photo locale déjà réduite, sans optimiseur
                           <img src={photo} alt="" width={56} height={56} loading="lazy" className="size-14 shrink-0 rounded-2xl object-cover" />
-                        ) : (
-                          <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-ground text-muted">
-                            <Package size={22} />
+                        ) : null}
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="text-[21px] leading-tight font-extrabold tracking-[-0.02em] break-words">{nom.materiau}</span>
+                          {nom.precision ? <span className="mt-0.5 text-[15px] leading-snug font-semibold">{nom.precision}</span> : null}
+                          <span className="mt-1 flex items-center gap-1 text-[13.5px] text-muted">
+                            <Timer size={14} aria-hidden="true" className="shrink-0" />
+                            {`Groupé du ${dateCourte(f.prochaineCloture)} · ${dansNJours(f.prochaineCloture)}`}
                           </span>
-                        )}
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span className="text-[16px] leading-snug font-bold break-words">{titreCourt(r.libelle)}</span>
-                          <span className="text-[13.5px] text-muted">{mien ? `Déjà ajouté · ${totalMien.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} ${mien.quantite.reference.pluriel}` : `Session ${dansNJours(f.prochaineCloture)}`}</span>
+                          {mien ? <span className="mt-0.5 text-[13.5px] font-semibold text-ok">{`Déjà ajouté · ${totalMien.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} ${mien.quantite.reference.pluriel}`}</span> : null}
                         </span>
                       </>
                     );
                     return (
                       <li key={r.id}>
                         {mien ? (
-                          <Link href={`/achats-groupes/besoins/${mien.id}`} className="pressable flex min-h-16 items-center gap-3 px-3 py-2.5">
+                          <Link href={`/achats-groupes/besoins/${mien.id}`} className="pressable flex min-h-20 items-center gap-3 px-4 py-3.5">
                             {contenu}
                             <Check size={20} aria-label="Déjà ajouté" className="shrink-0 text-ok" />
                           </Link>
                         ) : (
-                          <div className="flex min-h-16 items-center gap-3 px-3 py-2.5">
+                          <div className="flex min-h-20 items-center gap-3 px-4 py-3.5">
                             {contenu}
                             <button type="button" onClick={() => setAjout({ reference: r, cloture: f.prochaineCloture })} aria-label={`Ajouter : ${titreCourt(r.libelle)}`} className="pressable inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent">
                               <Plus size={16} aria-hidden="true" /> Ajouter

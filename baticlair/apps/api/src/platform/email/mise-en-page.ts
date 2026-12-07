@@ -48,7 +48,7 @@ export function miseEnPage(email: TransactionalEmail, webAppUrl: string): Transa
   const html = [
     `<!doctype html><html lang="fr"><body style="margin:0;background:#F4F4F2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0E0E0E">`,
     `<div style="max-width:560px;margin:0 auto;padding:24px 16px">`,
-    `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-clair.png" alt="${NOM_APP}" height="32" style="height:32px;width:auto;display:block"></div>`,
+    `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-actuel-clair.png" alt="${NOM_APP}" height="32" style="height:32px;width:auto;display:block"></div>`,
     `<div style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:15px;line-height:1.5">${corps}</div>`,
     `<div style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#555555">`,
     `<p style="margin:0 0 8px;font-weight:700;color:#0E0E0E">${echapper(SIGNATURE_APP)}</p>`,

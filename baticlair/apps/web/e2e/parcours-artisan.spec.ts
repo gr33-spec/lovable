@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
  * passe dès qu'il paraît (« Passer »), sauf le test du guide, qui retire ce réflexe.
  */
 async function passeGuide(page: Page): Promise<Page> {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   return page;
@@ -69,7 +69,7 @@ async function signUp(page: Page, email = `artisan-${unique()}@example.fr`) {
   await expect(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).toBeVisible();
   await page.getByRole("button", { name: "C'est compris" }).click();
   // L'accueil, ou d'abord le guide du premier lancement (qui rend la page derrière inerte).
-  await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   return email;
 }
 
@@ -530,10 +530,10 @@ test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et c
   // le profil passe par l'avatar.
   // Revue UX (8 novembre 2026) : sur téléphone, trois onglets égaux, plus de bouton de création dans la barre ; sur
   // ordinateur, « Créer un quantitatif » reste en tête de la colonne.
-  // 16 novembre 2026 : l'onglet Missions est toujours là ; fonctions coupées, il porte la pastille « Bientôt ».
+  // 7 décembre 2026 : Mission éteinte, son entrée n'existe pas (avant, 16 novembre : toujours là avec « Bientôt »).
   // 16 novembre 2026 (soir) : cinquième onglet, « Mon site ». 18 novembre 2026 : sur téléphone, il passe dans l'en-tête (le
   // globe) et la barre du bas revient à quatre onglets ; sur ordinateur, il reste dans la colonne.
-  await expect(nav.getByRole("link")).toHaveText(ordinateur ? ["Créer un quantitatif", "Accueil", "Quantitatifs", "Achats groupés", /Messages/, /Missions/, "Mon site", "Mes négoces", "Profil"] : ["Accueil", "Demandes", "Groupés", "Messages"]);
+  await expect(nav.getByRole("link")).toHaveText(ordinateur ? ["Créer un quantitatif", "Accueil", "Quantitatifs", "Achats groupés", /Messages/, "Mon site", "Mes négoces", "Profil"] : ["Accueil", "Demandes", "Groupés", "Messages"]);
   if (!ordinateur) await expect(page.getByRole("main").getByRole("link", { name: "Mon site", exact: true })).toHaveAttribute("href", "/mon-site");
   if (ordinateur) await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
   await menuArtisan(page, "Mon compte");
@@ -2209,43 +2209,53 @@ test("Aide « ? » : sur chaque écran, trois lignes au plus, tutoiement, un tap
   await expect(page.getByRole("dialog", { name: "Aide : Ton chantier" })).toBeVisible();
 });
 
-test("Petit tour de la première connexion (Greg, 7 décembre 2026) : trois vignettes qu'on fait glisser, « On fait un essai ? » et « Passer » dès la première, une seule fois, « Revoir le guide » dans le menu", async ({ page }) => {
-  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }));
+test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes validées) : Quantitatif, Achats groupés, Site web (Mission coupée), « Passer » sur chaque écran, « Par quoi tu veux commencer ? », une seule fois, « Revoir le guide »", async ({ page }) => {
+  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
   await signUp(page);
-  const tour = page.getByRole("dialog", { name: "Petit tour" });
+  const tour = page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" });
   await expect(tour).toBeVisible();
-  await expect(tour.getByRole("heading", { name: "Ton quantitatif" })).toBeVisible();
-  await expect(tour.getByText("Dépose un devis, une photo ou décris ton chantier : Mobiiz fait ta liste de matériaux.")).toBeVisible();
-  // Les deux sorties dès la première vignette.
-  await expect(tour.getByRole("link", { name: "On fait un essai ?" })).toBeVisible();
-  await expect(tour.getByRole("button", { name: "Passer", exact: true })).toBeVisible();
+  // Ancien supprimé : le petit tour blanc (« On fait un essai ? », vignettes dessinées).
+  await expect(tour.getByRole("link", { name: "On fait un essai ?" })).toHaveCount(0);
+  // Écran 1 : vrai texte (titre, phrase), le logo de Mobiiz, « Exemple fictif », « Passer » et « Suivant ».
+  await expect(tour.getByRole("heading", { name: "Ton quantitatif, simple et rapide." })).toBeInViewport();
+  await expect(tour.getByText(/^Importe ton devis, prends une photo de ta liste ou dicte tes besoins\./)).toBeInViewport();
+  await expect(tour.getByRole("img", { name: "Mobiiz" }).first()).toBeInViewport();
+  await expect(tour.getByText("Exemple fictif", { exact: true }).first()).toBeInViewport();
+  await expect(tour.getByRole("button", { name: "Passer", exact: true })).toBeInViewport();
+  await expect(tour.getByRole("button", { name: "Suivant" })).toBeInViewport();
   // La page derrière est inerte.
   await expect(page.getByRole("button", { name: "Mon menu" })).toHaveCount(0);
-  // Missions coupées ici : trois vignettes, aucun mot des missions.
-  await expect(tour.getByRole("tab")).toHaveCount(3);
+  // Mission coupée ici : trois écrans, trois points, aucun mot de Mission.
+  await expect(tour.getByRole("button", { name: /^Écran \d sur 3$/ })).toHaveCount(3);
   await expect(tour.getByText(/mission/i)).toHaveCount(0);
-  const largeur = (await tour.locator("section").first().boundingBox())!.width;
-  if (page.viewportSize()!.width >= 1024) expect(largeur).toBeLessThanOrEqual(620);
-  else expect(largeur).toBeLessThanOrEqual(page.viewportSize()!.width);
-  // On fait glisser : la vignette suivante arrive, le point suit.
-  const piste = tour.getByLabel("Vignettes : fais glisser");
+  // L'illustration n'est jamais coupée : entière à l'écran.
+  const illustration = tour.locator("figure img").first();
+  await expect(illustration).toBeInViewport({ ratio: 1 });
+  // On fait glisser : l'écran suivant arrive, le point suit.
+  const piste = tour.getByLabel("Découvrir Mobiiz");
   await piste.evaluate((el) => el.scrollTo({ left: el.clientWidth, behavior: "auto" }));
-  await expect(tour.getByRole("tab", { name: /^Achats groupés/ })).toHaveAttribute("aria-selected", "true");
-  await expect(tour.getByRole("heading", { name: "Achats groupés" })).toBeVisible();
-  await tour.getByRole("tab", { name: /^Ton site/ }).click();
-  await expect(tour.getByRole("heading", { name: "Ton site" })).toBeVisible();
+  await expect(tour.getByRole("heading", { name: "Achats groupés, plus on est, moins on paie." })).toBeInViewport();
+  await expect(tour.getByRole("button", { name: "Écran 2 sur 3" }).first()).toHaveAttribute("aria-current", "step");
+  await expect(tour.getByRole("button", { name: "Passer", exact: true })).toBeVisible();
+  // « Suivant » : le site web, puis l'écran final.
+  await tour.getByRole("button", { name: "Suivant" }).click();
+  await expect(tour.getByRole("heading", { name: "Ton site web, à ton image." })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-  // « On fait un essai ? » ouvre le quantitatif.
-  await tour.getByRole("link", { name: "On fait un essai ?" }).click();
+  await tour.getByRole("button", { name: "Suivant" }).click();
+  await expect(tour.getByRole("heading", { name: "Par quoi tu veux commencer ?" })).toBeInViewport();
+  for (const n of ["Faire mon premier quantitatif", "Voir les achats groupés", "Créer mon site"]) await expect(tour.getByRole("button", { name: new RegExp(`^${n}`) })).toBeInViewport();
+  await expect(tour.getByText("Conseillé")).toBeInViewport();
+  // « Faire mon premier quantitatif » ouvre le quantitatif ; la fin est mémorisée.
+  await tour.getByRole("button", { name: /^Faire mon premier quantitatif/ }).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau/);
   await expect(tour).toHaveCount(0);
   // Une seule fois : ni au rechargement, ni ailleurs.
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ })).toBeVisible();
   await expect(tour).toHaveCount(0);
-  // « Revoir le guide » dans le menu le rouvre ; « Passer » le referme.
+  // « Revoir le guide » le rouvre au premier écran ; « Passer » le referme, et il ne revient pas.
   await menuArtisan(page, "Revoir le guide");
-  await expect(tour.getByRole("heading", { name: "Ton quantitatif" })).toBeVisible();
+  await expect(tour.getByRole("heading", { name: "Ton quantitatif, simple et rapide." })).toBeVisible();
   await tour.getByRole("button", { name: "Passer", exact: true }).click();
   await expect(tour).toHaveCount(0);
   await page.reload();
@@ -2513,7 +2523,7 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
 
   // RÈGLE CHANGÉE (test réel de Greg, 5 décembre 2026) : avant, toute ligne vague portait « Précise pour l'ajouter au
   // regroupement » ; maintenant seulement une ligne du catalogue ACTIF du groupé dans le département (aucun ici).
-  await expect(liste.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(0);
+  await expect(liste.getByText("Précise pour l'ajouter au groupé")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Préciser : Tuile romane canal rouge" })).toHaveCount(0);
   await expect(liste.getByRole("button", { name: /Liteau sapin 27x38/ }).first()).toBeVisible();
   // Nouveau cap (22 octobre) : le suivi façon colis, en haut du chantier.
@@ -2889,7 +2899,12 @@ test("Cas limites (plan « finition », bloc 6) : fichier trop lourd, réseau co
  */
 
 
-test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « Tarifs » depuis la landing, Gratuit et Pro (Pro Max masqué), prix normal barré et prix garanti, paiement simulé de Pro, facture TEST, résiliation en deux clics", async ({ page }) => {
+/** Une capture de l'écran (relue par Greg), rangée par appareil : test-results/captures-retouches. */
+async function capture(page: Page, nom: string) {
+  await page.screenshot({ path: `test-results/captures-retouches/${test.info().project.name}-${nom}.png` });
+}
+
+test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « Tarifs » depuis la landing, Gratuit et Pro (Pro Max masqué), prix normal barré et prix garanti, paiement simulé de Pro, facture TEST, résiliation en deux clics, puis « Annuler la résiliation » et « Me réabonner » (Greg, 7 décembre 2026)", async ({ page }) => {
   // La landing mène aux tarifs : la phrase, les trois formules et leurs prix, trois étapes, gratuit pour les négoces, la FAQ.
   await page.goto("/");
   // Landing premium V3 (30 octobre 2026) : « Tarifs » dans le pied de page.
@@ -2987,7 +3002,38 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await page.getByRole("button", { name: "Résilier" }).click();
   await expect(page.getByText(/puis rien ne sera plus prélevé\.$/)).toBeVisible();
   await page.getByRole("button", { name: "Oui, résilier" }).click();
-  await expect(page.getByText(/^Résilié : ton accès reste jusqu'au/)).toBeVisible();
+  // Greg, 7 décembre 2026 : plus d'impasse. La date de fin, et « Annuler la résiliation » en jaune.
+  await expect(page.getByText(/^Ton abonnement s'arrête le \d{1,2}(er)? \S+ \d{4}\.$/)).toBeVisible();
+  await expect(page.getByText(/reviens ici après cette date/)).toHaveCount(0);
+  const reprendre = page.getByRole("button", { name: "Annuler la résiliation" });
+  expect(await reprendre.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(254, 210, 6)");
+  await capture(page, "abonnement-resilie");
+  await reprendre.click();
+  await expect(page.getByRole("status").filter({ hasText: "C'est reparti, ton abonnement continue." })).toBeVisible();
+  await expect(page.getByText(/^Prochain renouvellement le/)).toBeVisible();
+  await expect(page.getByText("19,90 € HT par mois (23,88 € TTC), sans engagement.")).toBeVisible();
+  await capture(page, "abonnement-reparti");
+  // Toujours une seule facture : reprendre ne fait rien payer.
+  await page.getByRole("tab", { name: "Mes factures" }).click();
+  await expect(page.getByRole("list", { name: "Mes factures" }).getByText(/^TEST-\d{6}/)).toHaveCount(1);
+
+  // Après la fin de l'accès (l'état « terminé » relu du serveur) : « Ton abonnement est terminé. » et « Me réabonner », qui
+  // ouvre le choix de la formule au prix de lancement.
+  // (Un nouvel onglet sans le service worker de l'application, pour que la réponse du serveur puisse être relue.)
+  const fin = await page.context().browser()!.newContext({ ...(test.info().project.use as object), serviceWorkers: "block", storageState: await page.context().storageState() });
+  const apres = await fin.newPage();
+  await apres.route(/\/v1\/abonnement(\?.*)?$/, async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), acces: "gratuit", statut: "resilie", resiliationProgrammee: false } });
+  });
+  await apres.goto("/abonnement");
+  await expect(apres.getByText("Ton abonnement est terminé.", { exact: true })).toBeVisible();
+  await capture(apres, "abonnement-termine");
+  await apres.getByRole("button", { name: "Me réabonner" }).click();
+  await expect(apres.getByRole("radiogroup", { name: "Facturation" })).toBeVisible();
+  await expect(apres.getByText(/19,90 € HT/).first()).toBeVisible();
+  await capture(apres, "abonnement-reabonner");
+  await fin.close();
 });
 
 test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une fois en simulation, dix mois facturés pour douze, facture TEST, résiliation en fin d'année", async ({ page }) => {
@@ -3018,7 +3064,7 @@ test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une
   await page.getByRole("tab", { name: "Mon abonnement" }).click();
   await page.getByRole("button", { name: "Résilier" }).click();
   await page.getByRole("button", { name: "Oui, résilier" }).click();
-  await expect(page.getByText(new RegExp(`^Résilié : ton accès reste jusqu'au \\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Ton abonnement s'arrête le \\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}`))).toBeVisible();
 });
 
 test("Abonnement : un paiement refusé met le bandeau rouge, avec la date limite", async ({ page }) => {
@@ -3131,7 +3177,7 @@ test("« Saisir ma liste » (Greg, 31 octobre 2026) : le sélecteur de l'achat g
   // Le guide du premier passage se ferme avant qu'on tape (même précaution que `catalogue-rayons.spec.ts`).
   await expect(ecran.getByText("Chargement du catalogue…")).toHaveCount(0);
   await ecran.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" }).click();
-  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   await expect(ecran.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" })).toBeVisible();
   // Rien de l'achat groupé : ni étapes, ni commune, ni négoces, ni engagement.
   await expect(ecran.getByText(/Achat groupé de ton métier|Commune de livraison|négoces|Je m'engage/)).toHaveCount(0);
@@ -3206,7 +3252,7 @@ test("« Saisir ma liste » : les intitulés déjà écrits par l'artisan revien
   // Le guide du premier passage se ferme avant qu'on tape (même précaution que `catalogue-rayons.spec.ts`).
   await expect(ecran.getByText("Chargement du catalogue…")).toHaveCount(0);
   await ecran.getByRole("heading", { name: "Quels matériaux veux-tu ajouter ?" }).click();
-  await expect(page.getByRole("dialog", { name: "Petit tour" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   await ecran.getByLabel("Rechercher un matériau").fill("crochet band");
   await expect(ecran.getByRole("button", { name: "Crochet gouttière bandeau 25 (déjà écrit par toi)" })).toBeVisible();
   await page.context().clearCookies();

@@ -45,7 +45,7 @@ async function inscrire(page: Page, prenom: string, entreprise: string): Promise
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: "3 rue des Ajoncs, 22300 Lannion", siret: "73282932000074", phone: "06 12 34 56 78", email: null })).status).toBe(200);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
   await confirmerEmail(page, email);
@@ -55,14 +55,14 @@ async function inscrire(page: Page, prenom: string, entreprise: string): Promise
 async function nouvelArtisan(browser: Browser, prenom: string, entreprise: string) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   return { ctx, page, ...(await inscrire(page, prenom, entreprise)) };
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
@@ -458,9 +458,9 @@ test("page publique, missions ouvertes : la section « Missions » à part enti�
   await page.screenshot({ path: `${CAPTURES}/${info.project.name}/landing-entier.png`, fullPage: true });
 });
 
-test("petit tour, missions ouvertes : quatre vignettes (quantitatif, groupés, site, missions), « Passer »", async ({ page }, info) => {
+test("onboarding, Mission ouverte : quatre écrans (Quantitatif, Achats groupés, Mission, Site web), « Passer »", async ({ page }, info) => {
   // Ici, le guide se regarde : les autres parcours le passent d'office.
-  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }));
+  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
   await page.goto("/inscription");
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
@@ -470,18 +470,17 @@ test("petit tour, missions ouvertes : quatre vignettes (quantitatif, groupés, s
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  const guide = page.getByRole("dialog", { name: "Petit tour" });
+  const guide = page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" });
+  // Mission ouverte : quatre écrans, dans l'ordre des maquettes (Greg, 7 décembre 2026), Mission en troisième.
   const ecrans: [string, RegExp][] = [
-    ["Ton quantitatif", /Dépose un devis, une photo ou décris ton chantier : Mobiiz fait ta liste de matériaux\./],
-    ["Achats groupés", /Achète avec les artisans de ton département : plus on est, moins on paie\./],
-    ["Ton site", /La page de ton entreprise, prête en quelques minutes/],
-    ["Missions", /Trouve du renfort, ou propose tes disponibilités/],
+    ["Ton quantitatif, simple et rapide.", /^Importe ton devis/],
+    ["Achats groupés, plus on est, moins on paie.", /^Plusieurs artisans regroupent leurs besoins/],
+    ["Mission, trouve un renfort ou propose ton aide.", /^Tu cherches un coup de main/],
+    ["Ton site web, à ton image.", /^Mobiiz crée ton site vitrine professionnel/],
   ];
-  // Greg, 7 décembre 2026 : « On fait un essai ? » et « Passer » dès la première vignette ; les points mènent à chacune.
-  await expect(guide.getByRole("link", { name: "On fait un essai ?" })).toBeVisible();
   await expect(guide.getByRole("button", { name: "Passer", exact: true })).toBeVisible();
   for (const [i, [titre, texte]] of ecrans.entries()) {
-    await guide.getByRole("tab", { name: new RegExp(`^${titre} \\(${i + 1} sur ${ecrans.length}\\)$`) }).click();
+    await guide.getByRole("button", { name: `Écran ${i + 1} sur ${ecrans.length}` }).first().click();
     await expect(guide.getByRole("heading", { name: titre, exact: true })).toBeInViewport();
     await expect(guide.getByText(texte)).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

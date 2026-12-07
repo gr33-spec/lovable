@@ -1,5 +1,4 @@
 import type { MessageArtisan } from "./notifications.js";
-import { auNom } from "./nom.js";
 import { NOM_APP } from "./marque.js";
 
 /**
@@ -172,7 +171,7 @@ export function suiviDuChantier(e: EtatDuChantier): Suivi {
   if (etape === 0) {
     return e.lignesARegler > 0
       ? { etape, etapes, phrase: "Ta liste est là.", aFaire: `Règle ${pluriel(e.lignesARegler, "point", "points")} à valider, puis envoie-la à tes négoces.` }
-      : { etape, etapes, phrase: "Ta liste est prête.", aFaire: `Envoie-la à tes négoces, ou ajoute-la ${auNom()}.` };
+      : { etape, etapes, phrase: "Ta liste est prête.", aFaire: "Envoie-la à tes négoces, ou ajoute-la au groupé." };
   }
   if (etape === 1) return { etape, etapes, phrase: `Demande envoyée à ${pluriel(e.demandes, "négoce", "négoces")}. Tu seras prévenu à chaque réponse.`, aFaire: null };
   if (etape === 2) {

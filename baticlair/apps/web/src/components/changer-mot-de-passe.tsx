@@ -154,7 +154,7 @@ export function ChangerMotDePasse() {
           >
             Modifier mon mot de passe
           </Button>
-          {/* Greg, 19 novembre 2026 : un compte créé par la carte n'a pas de mot de passe connu (il se connecte par lien). Pour
+          {/* Greg, 19 novembre 2026 : un compte créé par la carte n'a pas de mot de passe connu (Greg, 7 décembre 2026 : le lien de connexion est retiré). Pour
               en choisir un : un lien par e-mail, le même chemin sûr que « Mot de passe oublié » (anti-robot compris). */}
           <Link
             href="/mot-de-passe-oublie?choisir=1"
@@ -162,7 +162,7 @@ export function ChangerMotDePasse() {
           >
             Choisir un mot de passe
           </Link>
-          <p className="text-[13px] text-muted">Tu te connectes par lien et tu veux aussi un mot de passe ? On t&apos;envoie un lien pour le choisir.</p>
+          <p className="text-[13px] text-muted">Pas encore de mot de passe ? On t&apos;envoie un lien pour le choisir.</p>
         </>
       ) : (
         <form onSubmit={(e) => void envoyer(e)} noValidate className="flex flex-col gap-3" aria-label="Modifier mon mot de passe">

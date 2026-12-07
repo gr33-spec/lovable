@@ -46,7 +46,7 @@ async function inscrire(page: Page, prenom = "Jean"): Promise<{ email: string }>
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByRole("button", { name: "C'est compris" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Petit tour" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
   expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: `3 rue des Ajoncs, ${zone().cp} ${zone().ville}`, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
   await ouvrirCatalogueDeTest(page, zone().cp);
   expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
@@ -57,7 +57,7 @@ async function inscrire(page: Page, prenom = "Jean"): Promise<{ email: string }>
 async function nouvelArtisan(browser: Browser, prenom: string) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const qui = await inscrire(page, prenom);
@@ -66,7 +66,7 @@ async function nouvelArtisan(browser: Browser, prenom: string) {
 
 /** L'admin Mobiiz (double authentification par le code reçu dans la boîte de test). */
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Petit tour" }), async () => {
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
 });
@@ -95,13 +95,16 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // liste des articles du catalogue. Ancien supprimé : « Regroupements ouverts », le filtre « Métier », la recherche sous 15
   // articles, la phrase sur l'adresse du profil.
   await expect(page.getByRole("heading", { name: "Mes besoins", exact: true })).toHaveCount(0);
-  // ULTRA SIMPLE (Greg, 7 décembre 2026) : un petit catalogue par famille (photo, nom, « Prochaine session dans … »,
+  // ULTRA SIMPLE (Greg, 7 décembre 2026) : un petit catalogue par famille (nom en typographie, « Groupé du … »,
   // « Ajouter »), le message honnête et « Proposer un article » ; le fonctionnement replié dans « Comment ça marche ? ».
   await expect(page.getByText(/^Prochain achat groupé/)).toHaveCount(0);
   await expect(page.getByText("Mobiiz est tout neuf : le catalogue grandit avec vous.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Proposer un article" })).toBeVisible();
-  await expect(page.getByText(/^Groupé du \d+ \S+$/).first()).toBeVisible();
-  await expect(page.getByText(/^Session (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
+  // Greg, 7 décembre 2026 (soir) : plus aucune photo ni icône ; le matériau en gros, sa précision, puis la session.
+  const articles = page.getByRole("list", { name: /^Articles : / }).first();
+  await expect(articles.locator("img, svg.lucide-package")).toHaveCount(0);
+  await expect(articles.getByText(/^Ardoise( \d+ × \d+)?$/).first()).toBeVisible();
+  await expect(articles.getByText(/^Groupé du \d+ \S+ · (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
   await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans/)).toBeHidden();
   await page.getByText("Comment ça marche ?").click();
   await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans, sinon ton besoin passe à la session suivante\./).first()).toBeVisible();
@@ -182,7 +185,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await page.getByRole("region", { name: "Mes besoins en cours" }).getByRole("link", { name: "Voir" }).first().click();
   await expect(page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);
   await expect(page.getByText("Session ouverte", { exact: true }).first()).toBeVisible();
-  // Sous 3 entreprises, « En cours de regroupement » à la place du volume (les trois appareils partagent la base : à la
+  // Sous 3 entreprises, « Groupé en cours » à la place du volume (les trois appareils partagent la base : à la
   // troisième entreprise, le total s'affiche). ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : le 16 novembre,
   // les noms se voyaient) : jamais le nom d'une entreprise, ni de case « Rester anonyme ».
   // Fiche en une carte (Greg, 5 décembre 2026) : la ligne d'avancement de la session ; ancien supprimé : « Entreprises
@@ -206,7 +209,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   const idees = b.page.getByRole("region", { name: "Achats groupés" });
   await expect(idees.getByRole("link", { name: /^Rejoins les couvreurs /i })).toHaveAttribute("href", "/achats-groupes");
   await expect(idees.getByRole("link", { name: "Rejoindre", exact: true })).toBeVisible();
-  await expect(idees.getByText(/^En cours de regroupement$|^\d+ entreprises · .+ au total$/)).toBeVisible();
+  await expect(idees.getByText(/^Groupé en cours$|^\d+ entreprises · .+ au total$/)).toBeVisible();
   await expect(idees).not.toContainText("Toitures");
   await expect(idees.getByRole("link", { name: "Voir tous les achats groupés" })).toHaveAttribute("href", "/achats-groupes");
   expect(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -485,10 +488,11 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
 
   // Liste 1 : la carte propose le groupé ; « Demander les prix » part tout de suite (plus de question avant).
   await ouvrirListe();
-  // « Précise pour l'ajouter au regroupement » seulement sur l'ardoise du catalogue actif qui attend son choix ; jamais sur
-  // l'écran sous-toiture, que le groupé ne prend pas.
-  await expect(page.getByText("Précise pour l'ajouter au regroupement")).toHaveCount(1);
-  await expect(page.locator('[id^="ligne-"]').filter({ hasText: /Écran sous-toiture/ }).getByText("Précise pour l'ajouter au regroupement")).toHaveCount(0);
+  // « Précise pour l'ajouter au groupé » seulement sur l'ardoise du catalogue actif qui attend son choix ; jamais sur
+  // l'écran sous-toiture, que le groupé ne prend pas. Le mot « regroupement » n'est plus à l'écran (Greg, 7 décembre 2026).
+  await expect(page.getByText("Précise pour l'ajouter au groupé")).toHaveCount(1);
+  await expect(page.locator('[id^="ligne-"]').filter({ hasText: /Écran sous-toiture/ }).getByText("Précise pour l'ajouter au groupé")).toHaveCount(0);
+  await expect(page.getByText(/regroupement/i)).toHaveCount(0);
   const carte = page.getByRole("region", { name: "Achat groupé" });
   await expect(carte.getByText(/^Ton chantier n'est pas pressé \? Mets tes ardoises et ta volige dans le groupé du \d{1,2} \S+\.$/)).toBeVisible();
   await capture(page, "30-carte-groupe");
@@ -516,6 +520,8 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
   // Retour au chantier : la carte dit que c'est au groupé ; la demande aux négoces reste libre.
   await expect(page).toHaveURL(new RegExp(`/chantiers/${q.projetId}$`));
   await expect(page.getByText(/^Tes ardoises et ta volige sont dans le groupé du \d{1,2} \S+\.$/)).toBeVisible();
+  // Chaque ligne au groupé le dit dans la liste (Greg, 7 décembre 2026) : « Aussi dans le groupé du [date] ».
+  await expect(page.getByText(/^Aussi dans le groupé du \d{1,2} \S+$/)).toHaveCount(2);
   await capture(page, "32-deja-au-groupe");
   expect((await apiJson<{ enCours: unknown[] }>(page, "GET", "/v1/ag/besoins")).body.enCours).toHaveLength(2);
   // La demande aux négoces part toujours, pour le reste : rien ne la bloque.
@@ -526,8 +532,10 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
   const tri = await apiJson<{ groupes: { lignes: string[] }[] }>(page, "POST", `/v1/projects/${q.projetId}/price-requests/repartition`, { supplierIds: ids });
   expect(tri.status).toBe(200);
   const lignes = tri.body.groupes.flatMap((g) => g.lignes).join(" | ");
-  // Une ligne, un seul circuit (règle du serveur, gardée) : les ardoises et la volige au groupé ne partent pas en même temps.
-  expect(lignes).not.toMatch(/32 ?[x×] ?22|Volige/);
+  // RÈGLE CHANGÉE (Greg, 7 décembre 2026, fin de « une ligne, un seul circuit ») : les ardoises et la volige au groupé
+  // partent AUSSI chez les négoces ; l'artisan compare et choisit.
+  expect(lignes).toMatch(/32 ?[x×] ?22/);
+  expect(lignes).toMatch(/Volige/);
   expect(lignes).toMatch(/Crochets/);
   // Plus rien à proposer : les deux lignes sont déjà au groupé.
   const apres = await apiJson<{ lignes: { opportunite?: string | null; mention: string }[] }>(page, "GET", `/v1/ag/projects/${q.projetId}/lignes`);
@@ -535,7 +543,7 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
   expect(apres.body.lignes.filter((l) => l.opportunite === "rejoindre" || l.opportunite === "proposer")).toHaveLength(0);
 });
 
-test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste cochable, la question est posée, « Non » ne change rien, « Oui » l'ajoute au besoin groupé", async ({ page }) => {
+test("article déjà envoyé aux négoces : il se coche sans question et rejoint le groupé (RÈGLE CHANGÉE, Greg, 7 décembre 2026)", async ({ page }) => {
   test.setTimeout(180_000);
   await inscrire(page);
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32x22 Espagne 1er choix 5 mm", quantite: "4800", unite: "pièces" }] });
@@ -551,32 +559,18 @@ test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste co
   const demande = await apiJson<{ recipients: { id: string }[] }>(page, "POST", `/v1/projects/${q.body.projetId}/price-requests`, { supplierIds: [negoce.id] });
   expect(demande.status).toBe(201);
   expect((await apiJson(page, "POST", `/v1/price-request-recipients/${demande.body.recipients[0]!.id}/send`)).status).toBe(200);
-  // RÈGLE CHANGÉE : avant, un article déjà envoyé à un négoce ne se groupait jamais ; maintenant, après un « oui ».
-  await page.goto(`/chantiers/${q.body.projetId}`);
-  // Déjà parti chez les négoces : il se groupe depuis « Choisir une liste », après la question.
+  // Avant : la question « Déjà envoyé à tes négoces. Tu veux quand même… ? » (16 novembre). Ancien supprimé : plus de question.
   await page.goto(`/achats-groupes/quantitatif/${q.body.projetId}`);
   await expect(page.getByRole("heading", { name: "Quels articles grouper ?" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Articles qui ne peuvent pas être groupés" })).toHaveCount(0);
   await expect(page.getByText("Déjà envoyé à tes négoces", { exact: true })).toBeVisible();
   const caseArticle = page.getByRole("checkbox");
   await expect(caseArticle).toHaveCount(1);
-  // La question, mot pour mot ; « Non » : rien n'est coché.
   await caseArticle.click();
-  const question = page.getByRole("alertdialog", { name: "Déjà envoyé à tes négoces" });
-  await expect(question).toContainText("Déjà envoyé à tes négoces. Tu veux quand même le mettre en achat groupé ?");
-  await capture(page, "22-deja-envoye-question");
-  await question.getByRole("button", { name: "Non", exact: true }).click();
-  await expect(question).toHaveCount(0);
-  await expect(caseArticle).not.toBeChecked();
-  await expect(page.getByRole("button", { name: "Choisis des articles" })).toBeDisabled();
-  // Sans le « oui », le serveur refuse et pose la même question, quoi qu'envoie l'écran.
-  const corps = { type: "ardoise", attributs: { format: "32x22", origine: "espagne", choix: "1", epaisseur: "5" }, quantite: 4800, unite: "piece", reception: "livraison", lieu: `3 rue des Ajoncs, ${zone().cp} ${zone().ville}`, dateBesoin: jourDans(40), projectId: q.body.projetId, articleKey: (await apiJson<{ lignes: { key: string }[] }>(page, "GET", `/v1/ag/projects/${q.body.projetId}/lignes`)).body.lignes[0]!.key };
-  const refus = await apiJson<{ error: { details?: { reason?: string; message?: string; aConfirmer?: boolean; verification?: unknown } } }>(page, "POST", "/v1/ag/besoins", { confirmation: true, cleIdempotence: unique(), besoins: [corps] });
-  expect(refus.status).toBeGreaterThanOrEqual(400);
-  // « Oui » : l'article est coché, puis le parcours habituel jusqu'à la validation.
-  await caseArticle.click();
-  await question.getByRole("button", { name: "Oui", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByText(/Tu veux quand même/)).toHaveCount(0);
   await expect(caseArticle).toBeChecked();
+  await capture(page, "22-deja-envoye-sans-question");
+  // Le parcours habituel jusqu'à la validation.
   await page.getByRole("button", { name: "Continuer avec 1 article" }).click();
   await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
   await page.getByRole("radio", { name: "Livré sur chantier" }).click();
@@ -592,6 +586,7 @@ test("article déjà envoyé aux négoces (Greg, 16 novembre 2026) : il reste co
   // La ligne reste dans sa demande individuelle (toujours envoyée), et elle est dans le besoin groupé.
   const apres = (await apiJson<{ lignes: { texte: string }[] }>(page, "GET", `/v1/ag/projects/${q.body.projetId}/lignes`)).body.lignes;
   expect(apres[0]!.texte).toBe("Déjà dans un achat groupé");
+  // La liste du chantier le dit sur la ligne, et la demande au négoce reste telle quelle.
   await page.goto(`/chantiers/${q.body.projetId}`);
   await expect(page.getByText(negoceNom).first()).toBeVisible();
 });

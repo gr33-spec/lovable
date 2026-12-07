@@ -1,5 +1,4 @@
 import { normalizeText } from "../trades/trade-profile.js";
-import { auNom } from "./nom.js";
 
 /**
  * LA LIGNE PRÉCISE OU VAGUE (nouveau cap du 22 octobre 2026, décidé avec Greg) : « Liste ultra simple : une carte par
@@ -38,7 +37,7 @@ export interface PrecisionDeLigne {
  * nom suit la constante unique ; le métier ne change plus la phrase (gardé pour l'appel).
  */
 export function phrasePrecision(_metier?: string | null): string {
-  return `Précise pour l'ajouter ${auNom()}`;
+  return "Précise pour l'ajouter au groupé";
 }
 
 interface Donnee {
