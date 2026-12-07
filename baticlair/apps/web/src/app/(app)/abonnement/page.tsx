@@ -97,7 +97,7 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
   if (a.acces === "bloque" || a.acces === "gratuit") {
     const termine = a.statut === "resilie";
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex w-full flex-col gap-4 lg:max-w-[560px]">
         {termine ? (
           <Card className="flex flex-col gap-3 p-5">
             <p className="text-[20px] font-extrabold">Ton abonnement est terminé.</p>
