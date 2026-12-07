@@ -43,7 +43,7 @@ export const COUVERTURE_COMPLEMENTS: readonly ArticleCatalogue[] = [
   ...produit(M, "Bacs et plaques", "Faîtière pour plaque fibres-ciment", "pièces", [null], { synonymes: ["faitiere fibro", "faitage plaque ondulee"] }),
   ...produit(M, "Bacs et plaques", "Faîtière pour plaque bitumée", "pièces", ["noir", "rouge", "vert", "brun"], { synonymes: ["faitiere plaque bitumee", "faitage plaque ondulee"] }),
   ...produit(M, "Bacs et plaques", "Tire-fond pour plaque ondulée", "boîtes de 100", [null], { synonymes: ["tire fond", "tirefond", "fixation plaque"] }),
-  ...produit(M, "Bacs et plaques", "Pointe à tête plastique pour plaque bitumée", "boîtes de 100", ["noir", "rouge", "vert", "brun"], { synonymes: ["pointe plaque", "clou plaque bitumee"] }),
+  ...produit(M, "Bacs et plaques", "Pointe à tête plastique pour plaque bitumée", "pièces", ["noir", "rouge", "vert", "brun"], { synonymes: ["pointe plaque", "clou plaque bitumee"] }),
   ...produit(M, "Bacs et plaques", "Bande d'étanchéité mousse pour plaque ondulée", "m", [null], { synonymes: ["closoir mousse", "bande mousse", "closoir plaque"] }),
   // Écrans et sous-toiture
   ...produit(M, "Écrans et pare-vapeur", "Écran sous-toiture bitumé", "rouleaux", [null], { synonymes: ["ecran", "feutre bitume", "ecran bitume", "sous toiture"] }),
@@ -64,7 +64,7 @@ export const COUVERTURE_COMPLEMENTS: readonly ArticleCatalogue[] = [
   ...produit(M, "Fenêtres de toit", "Collerette d'étanchéité pour fenêtre de toit", "pièces", [null], { synonymes: ["collerette", "sous toiture fenetre", "kit d isolation"] }),
   ...produit(M, "Fenêtres de toit", "Habillage intérieur pour fenêtre de toit", "pièces", [null], { synonymes: ["habillage", "embrasure", "kit d habillage"] }),
   // Fixations
-  ...produit(M, "Fixations", "Crochet d'ardoise galvanisé", "boîtes de 500", ["70 mm", "80 mm", "90 mm", "100 mm"], { synonymes: ["crochet", "crochets ardoise", "crochet galva"] }),
+  ...produit(M, "Fixations", "Crochet d'ardoise galvanisé", "pièces", ["70 mm", "80 mm", "90 mm", "100 mm"], { synonymes: ["crochet", "crochets ardoise", "crochet galva"] }),
   ...produit(M, "Fixations", "Crochet d'ardoise à agrafe", "boîtes de 500", [null], { synonymes: ["crochet agrafe", "crochet a agrafer", "crochet sur liteau"] }),
   ...produit(M, "Fixations", "Vis de fixation de tuile", "boîtes", [null], { synonymes: ["vis tuile", "fixation tuile"] }),
   ...produit(M, "Fixations", "Agrafe pour agrafeuse de couvreur", "boîtes", [null], { synonymes: ["agrafe", "agrafes", "agrafe ecran"] }),

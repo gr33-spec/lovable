@@ -21,7 +21,7 @@ export const MENUISERIE: readonly ArticleCatalogue[] = [
   ...produit("menuiserie", "Quincaillerie", "Paumelle", "pièces", ["110 mm", "140 mm"], { synonymes: ["charniere", "gond"] }),
   ...produit("menuiserie", "Quincaillerie", "Serrure à larder", "pièces", ["bec de cane", "clé I", "condamnation"], { synonymes: ["serrure"] }),
   ...produit("menuiserie", "Quincaillerie", "Ensemble de poignées sur rosace", "pièces", ["inox", "noir"], { synonymes: ["poignee", "béquille"] }),
-  ...produit("menuiserie", "Fixations", "Vis bois agglo", "boîtes de 200", ["4 × 30", "4 × 40", "5 × 50", "5 × 70"], { synonymes: ["vis", "vis agglo"] }),
+  ...produit("menuiserie", "Fixations", "Vis bois agglo", "pièces", ["4 × 30", "4 × 40", "5 × 50", "5 × 70"], { synonymes: ["vis", "vis agglo"] }),
   ...produit("menuiserie", "Fixations", "Mousse expansive", "aérosols", ["750 ml"], { synonymes: ["mousse", "mousse pu"] }),
   ...produit("menuiserie", "Fixations", "Mastic acrylique", "cartouches", ["310 ml blanc"], { synonymes: ["mastic", "acrylique", "joint"] }),
 ];
@@ -103,7 +103,7 @@ export const CARRELAGE: readonly ArticleCatalogue[] = [
   ...produit("carrelage", "Préparation", "Ragréage autolissant", "sacs", ["25 kg"], { synonymes: ["ragreage", "autolissant"] }),
   ...produit("carrelage", "Préparation", "Primaire d'accrochage", "bidons", ["5 L"], { synonymes: ["primaire"] }),
   ...produit("carrelage", "Préparation", "Système d'étanchéité sous carrelage (SPEC)", "kits", ["douche 4 m²", "pièce 10 m²"], { synonymes: ["spec", "etancheite"] }),
-  ...produit("carrelage", "Profilés", "Profilé de finition", "longueurs de 2,50 m", ["alu 10 mm", "alu 12,5 mm", "inox 10 mm"], { synonymes: ["profile", "baguette", "nez de marche"] }),
+  ...produit("carrelage", "Profilés", "Profilé de finition", "m", ["alu 10 mm", "alu 12,5 mm", "inox 10 mm"], { synonymes: ["profile", "baguette", "nez de marche"] }),
   ...produit("carrelage", "Profilés", "Croisillons", "sachets", ["2 mm", "3 mm", "5 mm"], { synonymes: ["croisillon"] }),
 ];
 
@@ -122,20 +122,20 @@ export const PLOMBERIE: readonly ArticleCatalogue[] = [
   ...produit("plomberie", "Robinetterie", "Mitigeur lavabo", "pièces", ["chromé"], { synonymes: ["mitigeur", "robinet"] }),
   ...produit("plomberie", "Robinetterie", "Mitigeur thermostatique douche", "pièces", ["chromé"], { synonymes: ["thermostatique", "mitigeur douche"] }),
   ...produit("plomberie", "Eau chaude", "Chauffe-eau électrique vertical", "pièces", ["100 L", "150 L", "200 L"], { synonymes: ["ballon", "cumulus", "chauffe eau"] }),
-  ...produit("plomberie", "Fixations et étanchéité", "Collier simple", "boîtes de 50", ["Ø 14", "Ø 16", "Ø 20"], { synonymes: ["collier", "fixation tube"] }),
+  ...produit("plomberie", "Fixations et étanchéité", "Collier simple", "pièces", ["Ø 14", "Ø 16", "Ø 20"], { synonymes: ["collier", "fixation tube"] }),
   ...produit("plomberie", "Fixations et étanchéité", "Filasse et pâte à joint", "kits", [null], { synonymes: ["filasse", "pate a joint"] }),
   ...produit("plomberie", "Fixations et étanchéité", "Silicone sanitaire", "cartouches", ["310 ml blanc", "310 ml transparent"], { synonymes: ["silicone", "joint sanitaire"] }),
 ];
 
 export const ELECTRICITE: readonly ArticleCatalogue[] = [
-  ...produit("electricite", "Câbles", "Câble R2V", "couronnes de 100 m", ["3G1,5", "3G2,5", "3G6", "5G1,5", "5G2,5"], { synonymes: ["cable", "r2v", "fil"] }),
-  ...produit("electricite", "Câbles", "Fil H07V-U", "couronnes de 100 m", croiser(["1,5 mm²", "2,5 mm²"], ["bleu", "rouge", "vert-jaune", "noir"]), { synonymes: ["fil", "h07vu", "conducteur"] }),
-  ...produit("electricite", "Câbles", "Câble RJ45 catégorie 6", "couronnes de 100 m", [null], { synonymes: ["rj45", "cable reseau", "ethernet"] }),
-  ...produit("electricite", "Gaines", "Gaine ICTA préfilée", "couronnes de 100 m", croiser(["Ø 20"], ["3G1,5", "3G2,5"]), { synonymes: ["gaine prefilee", "icta"] }),
-  ...produit("electricite", "Gaines", "Gaine ICTA", "couronnes de 100 m", ["Ø 16", "Ø 20", "Ø 25"], { synonymes: ["gaine", "icta"] }),
+  ...produit("electricite", "Câbles", "Câble R2V", "m", ["3G1,5", "3G2,5", "3G6", "5G1,5", "5G2,5"], { synonymes: ["cable", "r2v", "fil"] }),
+  ...produit("electricite", "Câbles", "Fil H07V-U", "m", croiser(["1,5 mm²", "2,5 mm²"], ["bleu", "rouge", "vert-jaune", "noir"]), { synonymes: ["fil", "h07vu", "conducteur"] }),
+  ...produit("electricite", "Câbles", "Câble RJ45 catégorie 6", "m", [null], { synonymes: ["rj45", "cable reseau", "ethernet"] }),
+  ...produit("electricite", "Gaines", "Gaine ICTA préfilée", "m", croiser(["Ø 20"], ["3G1,5", "3G2,5"]), { synonymes: ["gaine prefilee", "icta"] }),
+  ...produit("electricite", "Gaines", "Gaine ICTA", "m", ["Ø 16", "Ø 20", "Ø 25"], { synonymes: ["gaine", "icta"] }),
   ...produit("electricite", "Appareillage", "Interrupteur va-et-vient", "pièces", ["blanc", "anthracite"], { synonymes: ["interrupteur", "va et vient"] }),
   ...produit("electricite", "Appareillage", "Prise de courant 2P+T", "pièces", ["blanc", "anthracite"], { synonymes: ["prise", "pc"] }),
-  ...produit("electricite", "Appareillage", "Boîte d'encastrement", "boîtes de 25", ["Ø 67 simple", "Ø 67 double"], { synonymes: ["boite", "boite encastrement", "boite placo"] }),
+  ...produit("electricite", "Appareillage", "Boîte d'encastrement", "pièces", ["Ø 67 simple", "Ø 67 double"], { synonymes: ["boite", "boite encastrement", "boite placo"] }),
   ...produit("electricite", "Appareillage", "Boîte DCL avec douille", "pièces", [null], { synonymes: ["dcl", "point lumineux"] }),
   ...produit("electricite", "Tableau", "Tableau électrique pré-équipé", "pièces", ["1 rangée", "2 rangées", "3 rangées", "4 rangées"], { synonymes: ["tableau", "coffret"] }),
   ...produit("electricite", "Tableau", "Disjoncteur divisionnaire", "pièces", ["10 A", "16 A", "20 A", "32 A"], { synonymes: ["disjoncteur", "disjoncteurs"] }),

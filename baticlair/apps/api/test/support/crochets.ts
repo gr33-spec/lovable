@@ -5,7 +5,7 @@ import type { Agent } from "./test-app.js";
  * LA QUESTION DES CROCHETS D'ARDOISE (Greg, 22 novembre 2026, fiche `roofing-2026.11.22-78`) : sans type de crochet écrit
  * au devis, UNE question pour tout le devis, « Tes crochets d'ardoise : à agrafe ou à pointe ? » (À agrafe / À pointe).
  * « À agrafe » : 4 crochets sur 5 à agrafe (⌈ardoises × 0,8⌉, boîtes de 500), le cinquième à pointe (⌈ardoises × 0,2⌉,
- * boîtes de 700). « À pointe » : un crochet à pointe par ardoise, boîtes de 700. Le nombre d'ardoises ne bouge pas.
+ * comptés en pièces, arrondis à la centaine). « À pointe » : un crochet à pointe par ardoise, en pièces arrondies à la centaine. Le nombre d'ardoises ne bouge pas.
  */
 export const QUESTION_CROCHETS = "engine:param:type_crochet@crochets-ardoise";
 export const CROCHETS_A_AGRAFE = { question: QUESTION_CROCHETS, valeur: "1" } as const;

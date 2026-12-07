@@ -53,3 +53,7 @@ Retirés (Greg, 30 novembre 2026 : « aucun chiffre sans source, même en décor
   de 100 » → « 60 pièces » ; « Vis TTPC, 2 boîtes de 1 000 » → « 1 500 pièces ».
 Gardés : les longueurs de 2 m et de 4 m (zinc façonné, gouttières, descentes), écrites dans le référentiel du fondateur.
 Test : `apps/web/scripts/decors-sans-conditionnement.test.mjs` (`pnpm test` dans `apps/web`).
+
+## Suite (Greg, 7 décembre 2026)
+
+Tranché et appliqué : voir `docs/conditionnements-bretagne-2026-12-07.md` (crochets d'ardoise en pièces arrondies à la centaine, crochet de tuile 400, pointes annelées au kilo, le reste sans source en unité de base). Restent tels quels : le moteur électricité (point 3) et les conditionnements confirmés.

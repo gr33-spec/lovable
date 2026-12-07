@@ -153,6 +153,12 @@ export interface SellingUnit {
   contains: Fact;
   /** Unité de commande principale (une seule par produit) ; les autres donnent un ordre de grandeur. */
   primary?: boolean;
+  /**
+   * Compte arrondi au multiple supérieur de ce nombre d'unités (crochets d'ardoise
+   * comptés en pièces, arrondis à la centaine : le négoce donne sa boîte, Greg,
+   * 7 décembre 2026).
+   */
+  arrondi?: number;
 }
 
 export interface Product {

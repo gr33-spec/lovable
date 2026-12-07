@@ -35,7 +35,7 @@ const family = z.object({
   dominant: z.literal(true).optional(),
   warning: z.string().optional(),
 });
-const sellingUnit = z.object({ id: str, label: z.object({ one: str, many: str }), contains: fact, primary: z.boolean().optional() });
+const sellingUnit = z.object({ id: str, label: z.object({ one: str, many: str }), contains: fact, primary: z.boolean().optional(), arrondi: z.number().int().positive().optional() });
 const product = z.object({
   id: str,
   family: str,

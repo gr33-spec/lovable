@@ -79,8 +79,8 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       // question : 2 192 ÷ 500 = 4,4 → 5 boîtes de 500). Répondu « À agrafe » (premier bouton) : les crochets se partagent.
       // À agrafe : ⌈2 192 × 0,8⌉ = 1 754 → 1 754 ÷ 500 = 3,5 → 4 boîtes de 500.
       ["Crochets d'ardoise inox à agrafe Ø 2,7, longueur 14 cm", "4 boîtes de 500"],
-      // À pointe : ⌈2 192 × 0,2⌉ = 439 → 439 ÷ 700 = 0,6 → 1 boîte de 700.
-      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 14 cm", "1 boîte de 700"],
+      // À pointe : ⌈2 192 × 0,2⌉ = 439, comptés en pièces et arrondis à la centaine : 500 crochets (Greg, 7 décembre 2026 ; avant : 1 boîte de 700).
+      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 14 cm", "500 crochets"],
       ["Gouttière havraise zinc dév. 25", "3 longueurs de 4 m"],
       ["Naissances dév. 25 Ø80", "2 pièces"],
       ["Crochets de gouttière havraise, acier galvanisé ou zinc", "20 pièces"],

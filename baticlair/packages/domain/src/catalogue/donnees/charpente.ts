@@ -32,13 +32,13 @@ export const CHARPENTE: readonly ArticleCatalogue[] = [
   ...produit(M, "Connecteurs et ferrures", "Étrier à visser", "pièces", ["75", "100"], { synonymes: ["etrier"] }),
   ...produit(M, "Connecteurs et ferrures", "Platine de pied de poteau", "pièces", ["réglable", "à sceller"], { synonymes: ["pied de poteau", "platine"] }),
   ...produit(M, "Connecteurs et ferrures", "Tige filetée galvanisée", "pièces", croiser(["M10", "M12", "M16"], ["1 m"]), { synonymes: ["tige filetée", "tige", "boulonnage"] }),
-  ...produit(M, "Connecteurs et ferrures", "Boulon tête hexagonale galvanisé", "boîtes de 25", croiser(["M12", "M16"], ["160 mm", "200 mm", "260 mm"]), { synonymes: ["boulon", "boulons"] }),
+  ...produit(M, "Connecteurs et ferrures", "Boulon tête hexagonale galvanisé", "pièces", croiser(["M12", "M16"], ["160 mm", "200 mm", "260 mm"]), { synonymes: ["boulon", "boulons"] }),
   ...produit(M, "Connecteurs et ferrures", "Feuillard perforé", "rouleaux", ["rouleau 10 m largeur 40 mm"], { synonymes: ["feuillard", "contreventement"] }),
   // Fixations
-  ...produit(M, "Fixations", "Vis charpente tête fraisée", "boîtes de 100", ["6 × 120", "6 × 160", "8 × 200", "8 × 240"], { synonymes: ["vis", "vis bois", "tirefond"] }),
-  ...produit(M, "Fixations", "Tire-fond", "boîtes de 50", ["8 × 80", "10 × 120", "10 × 160"], { synonymes: ["tirefond", "tire fond"] }),
+  ...produit(M, "Fixations", "Vis charpente tête fraisée", "pièces", ["6 × 120", "6 × 160", "8 × 200", "8 × 240"], { synonymes: ["vis", "vis bois", "tirefond"] }),
+  ...produit(M, "Fixations", "Tire-fond", "pièces", ["8 × 80", "10 × 120", "10 × 160"], { synonymes: ["tirefond", "tire fond"] }),
   ...produit(M, "Fixations", "Pointe torsadée galvanisée", "kg", ["3,1 × 80", "3,4 × 90", "4,0 × 100"], { synonymes: ["pointe", "clou", "pointes crantées"] }),
-  ...produit(M, "Fixations", "Pointe annelée pour cloueur", "boîtes de 2000", ["2,8 × 50", "3,1 × 90"], { synonymes: ["clou cloueur", "pointes en bande"] }),
+  ...produit(M, "Fixations", "Pointe annelée pour cloueur", "kg", ["2,8 × 50", "3,1 × 90"], { synonymes: ["clou cloueur", "pointes en bande"] }),
   // Traitement
   ...produit(M, "Traitement du bois", "Traitement insecticide fongicide", "bidons", ["5 L", "20 L"], { synonymes: ["xylophene", "traitement charpente", "anti termite", "capricorne"] }),
   ...produit(M, "Traitement du bois", "Produit de traitement des coupes", "pots", ["1 L"], { synonymes: ["traitement coupe", "badigeon"] }),

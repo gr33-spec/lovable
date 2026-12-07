@@ -3,9 +3,9 @@
 Écrit par `packages/domain/test/catalogues-par-metier.test.ts` (ne pas modifier à la main). Les articles ne changent pas :
 un catalogue est une vue sur les mêmes fiches (même clé, même désignation, même unité).
 
-Articles de l'amorce : 2142. Catalogues au sélecteur : 12.
+Articles de l'amorce : 2145. Catalogues au sélecteur : 12.
 
-## Couverture (896 articles)
+## Couverture (899 articles)
 
 | Famille | Sous-famille | Produits | Articles | Plus long produit | Caractéristiques à choisir |
 |---|---|---:|---:|---|---|
@@ -23,7 +23,7 @@ Articles de l'amorce : 2142. Catalogues au sélecteur : 12.
 | Écrans et pare-vapeur | Écrans et pare-vapeur | 10 | 12 | Écran sous-toiture HPV (2) | Conditionnement |
 | Isolation de toiture | Isolation de toiture | 9 | 29 | Laine de verre en rouleau (5) | Modèle, Épaisseur |
 | Bois de couverture | Bois de couverture | 8 | 70 | Volige (39) | Format, Modèle, Longueur |
-| Faîtage et ventilation | Faîtage et ventilation | 5 | 8 | Closoir ventilé souple (2) | Largeur, Modèle |
+| Faîtage et ventilation | Faîtage et ventilation | 6 | 11 | Closoir ventilé souple (3) | Largeur, Finition, Modèle |
 | Fenêtres et sorties de toit | Fenêtres et sorties de toit | 13 | 40 | Raccord d'étanchéité fenêtre de toit (10) | Format, Modèle, Diamètre |
 | Solins et raccords | Solins et raccords | 4 | 8 | Plomb laminé (4) | Épaisseur, Largeur |
 | Fixations | Fixations | 17 | 37 | Crochet d'ardoise inox (5) | Modèle, Format, Finition, Épaisseur |

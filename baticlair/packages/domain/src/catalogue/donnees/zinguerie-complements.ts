@@ -19,7 +19,7 @@ export const ZINGUERIE_COMPLEMENTS: readonly ArticleCatalogue[] = [
   ...produit(M, "Zinc", "Tôle inox étamé 2 × 1 m", "pièces", [null], { synonymes: ["inox", "inox etame", "feuille inox"] }),
   ...produit(M, "Zinc", "Couvre-joint zinc pour tasseaux", "longueurs de 2 m", ZINC.slice(0, 2), { synonymes: ["couvre joint", "tasseau", "zinc a tasseaux"] }),
   ...produit(M, "Zinc", "Tasseau bois trapézoïdal", "m", [null], { synonymes: ["tasseau", "tasseaux", "zinc a tasseaux"] }),
-  ...produit(M, "Zinc", "Patte à tasseau", "boîtes de 100", [null], { synonymes: ["patte", "pattes", "patte tasseau"] }),
+  ...produit(M, "Zinc", "Patte à tasseau", "pièces", [null], { synonymes: ["patte", "pattes", "patte tasseau"] }),
   ...produit(M, "Zinc", "Natte de désolidarisation sous zinc", "rouleaux", [null], { synonymes: ["natte", "sous couche zinc", "membrane a excroissances", "nappe sous zinc", "delta"] }),
   ...produit(M, "Zinc", "Feutre bitumé sous zinc", "rouleaux", [null], { synonymes: ["feutre", "papier bitume", "sous couche zinc"] }),
   // Gouttières
