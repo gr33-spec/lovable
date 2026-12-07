@@ -2943,36 +2943,39 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(page.getByRole("link", { name: /Essai gratuit : encore/ })).toHaveCount(0);
   await page.goto("/abonnement");
   await expect(page.getByText("Mode test : aucun paiement réel")).toBeVisible();
-  await expect(page.getByText("Gratuit", { exact: true })).toBeVisible();
   await expect(page.getByText("Essai gratuit", { exact: true })).toHaveCount(0);
 
-  // Greg, 12 novembre 2026 (dossier de corrections UX, point 13) : un bouton par formule, rien de choisi d'office, et
-  // le choix « au mois » ou « à l'année ». Tant qu'aucune formule n'est choisie, on ne va pas au paiement.
-  const cartes = page.getByRole("list", { name: "Formules" });
-  const versPaiement = page.getByRole("button", { name: "Continuer vers le paiement" });
-  await expect(versPaiement).toBeDisabled();
-  await expect(cartes.getByRole("button", { name: "Choisir Pro", exact: true })).toHaveAttribute("aria-pressed", "false");
-  await expect(cartes.getByRole("button", { name: /Pro Max/ })).toHaveCount(0);
-  await expect(cartes).toContainText("Offre de lancement");
-  await expect(cartes).toContainText("19,90 € HT par mois");
-  await expect(cartes).toContainText("Prix normal 29,90 € HT par mois");
-  await expect(cartes).toContainText("Ton prix de lancement est garanti tant que tu restes abonné.");
-  // À l'année : le montant réellement facturé, son équivalent par mois, les deux mois offerts, sans autre remise.
-  const facturation = page.getByRole("radiogroup", { name: "Facturation" });
-  await expect(facturation.getByRole("radio", { name: "Au mois" })).toHaveAttribute("aria-checked", "true");
-  await facturation.getByRole("radio", { name: /À l'année/ }).click();
-  await expect(cartes).toContainText("199 € HT par an");
-  await expect(cartes).toContainText("Prix normal 299 € HT par an");
-  await expect(cartes).toContainText("soit 16,58 € HT par mois");
-  await expect(cartes).toContainText("2 mois offerts : 39,80 € HT de moins que douze mois payés au mois.");
-  await cartes.getByRole("button", { name: "Choisir Pro", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Pro, à l'année" })).toContainText("199 € HT par an (238,80 € TTC), prélevés en une fois aujourd'hui pour douze mois");
+  // MOBIIZ PRO (Greg, 7 décembre 2026) : un seul composant, un seul message. Annuel mis en avant et choisi d'office.
+  const offre = page.getByTestId("offre-pro");
+  await expect(offre.getByText("Mobiiz Pro", { exact: true })).toBeVisible();
+  await expect(offre.getByRole("heading", { name: "Débloque tout Mobiiz." })).toBeVisible();
+  expect(await offre.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(17, 17, 17)");
+  const paiement = offre.getByRole("radiogroup", { name: "Paiement" });
+  await expect(paiement.getByRole("radio", { name: /^Annuel/ })).toHaveAttribute("aria-checked", "true");
+  await expect(paiement.getByRole("radio", { name: /^Annuel/ })).toContainText("2 mois offerts");
+  const prix = offre.getByTestId("prix-pro");
+  await expect(prix).toContainText("199 €");
+  await expect(prix).toContainText("HT/an");
+  await expect(prix.locator("s")).toHaveText("299 € HT/an");
+  await expect(offre.getByText("Prix de lancement garanti à vie, tant que tu restes abonné", { exact: true })).toBeVisible();
+  const debloque = offre.getByRole("list", { name: "Ce que débloque le Pro" });
+  await expect(debloque.getByText("Le quantitatif par l'IA : tes devis et photos de devis lus pour toi", { exact: true })).toBeVisible();
+  await expect(debloque.getByText("Tout l'historique de « Mes prix »", { exact: true })).toBeVisible();
+  await expect(offre.getByText("Toujours gratuit : achats groupés et quantitatif saisi à la main", { exact: true })).toBeVisible();
+  await expect(offre.getByText("Sans engagement, résiliable à tout moment.", { exact: true })).toBeVisible();
+  const passerPro = offre.getByRole("button", { name: "Passer en Pro" });
+  expect(await passerPro.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(254, 210, 6)");
+  // Ancien supprimé : les cartes de formules, « Choisir Pro », « Continuer vers le paiement », le récapitulatif.
+  await expect(page.getByRole("button", { name: /Choisir Pro|Continuer vers le paiement|Je continue/ })).toHaveCount(0);
+  await expect(page.getByText("Gratuit", { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  // Retour au mois : le récapitulatif suit, sans ambiguïté sur ce qui sera prélevé, et dit la garantie.
-  await facturation.getByRole("radio", { name: "Au mois" }).click();
-  const recap = page.getByRole("status").filter({ hasText: "Pro, au mois" });
-  await expect(recap).toContainText("19,90 € HT par mois (23,88 € TTC), prélevés aujourd'hui puis chaque mois. Sans engagement");
-  await expect(recap).toContainText("Ton prix de lancement est garanti tant que tu restes abonné.");
+  await capture(page, "offre-pro-annuel");
+  // Mensuel : 19,90 € HT/mois, 29,90 € barré.
+  await paiement.getByRole("radio", { name: "Mensuel" }).click();
+  await expect(prix).toContainText("19,90 €");
+  await expect(prix).toContainText("HT/mois");
+  await expect(prix.locator("s")).toHaveText("29,90 € HT/mois");
+  const versPaiement = passerPro;
   // La page de paiement simulée, au prix de Pro, puis « Payer ».
   await versPaiement.click();
   await expect(page).toHaveURL(/\/paiement-simule\?session=sim_/);
@@ -3030,8 +3033,8 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(apres.getByText("Ton abonnement est terminé.", { exact: true })).toBeVisible();
   await capture(apres, "abonnement-termine");
   await apres.getByRole("button", { name: "Me réabonner" }).click();
-  await expect(apres.getByRole("radiogroup", { name: "Facturation" })).toBeVisible();
-  await expect(apres.getByText(/19,90 € HT/).first()).toBeVisible();
+  await expect(apres.getByTestId("offre-pro").getByRole("heading", { name: "Débloque tout Mobiiz." })).toBeVisible();
+  await expect(apres.getByTestId("prix-pro")).toContainText("199 €");
   await capture(apres, "abonnement-reabonner");
   await fin.close();
 });
@@ -3039,10 +3042,10 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
 test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une fois en simulation, dix mois facturés pour douze, facture TEST, résiliation en fin d'année", async ({ page }) => {
   await signUp(page);
   await menuArtisan(page, "Mon abonnement");
-  await page.getByRole("radiogroup", { name: "Facturation" }).getByRole("radio", { name: /À l'année/ }).click();
-  await page.getByRole("button", { name: "Choisir Pro", exact: true }).click();
+  // Annuel : choisi d'office dans « Mobiiz Pro » (Greg, 7 décembre 2026).
+  await expect(page.getByRole("radiogroup", { name: "Paiement" }).getByRole("radio", { name: /^Annuel/ })).toHaveAttribute("aria-checked", "true");
   // Double appui : une seule session de paiement suit.
-  await page.getByRole("button", { name: "Continuer vers le paiement" }).dblclick();
+  await page.getByRole("button", { name: "Passer en Pro" }).dblclick();
   await expect(page).toHaveURL(/\/paiement-simule\?session=sim_/);
   await expect(page.getByText("Mode test : aucun paiement réel")).toBeVisible();
   await expect(page.getByText("Abonnement Pro annuel : 199 € HT par an (238,80 € TTC), payés en une fois pour douze mois.")).toBeVisible();
@@ -3070,8 +3073,8 @@ test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une
 test("Abonnement : un paiement refusé met le bandeau rouge, avec la date limite", async ({ page }) => {
   await signUp(page);
   await menuArtisan(page, "Mon abonnement");
-  await page.getByRole("button", { name: "Choisir Pro", exact: true }).click();
-  await page.getByRole("button", { name: "Continuer vers le paiement" }).click();
+  await page.getByRole("radiogroup", { name: "Paiement" }).getByRole("radio", { name: "Mensuel" }).click();
+  await page.getByRole("button", { name: "Passer en Pro" }).click();
   await page.getByRole("button", { name: "Échec du paiement" }).click();
   await expect(page).toHaveURL(/\/abonnement$/);
   await expect(page.getByText("Paiement refusé")).toBeVisible();

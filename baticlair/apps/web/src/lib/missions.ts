@@ -88,6 +88,13 @@ export function useMissionsActif(): boolean | undefined {
   return error ? false : data === null ? undefined : data.features.missions === true;
 }
 
+/** La mise en ligne du site est-elle réservée au Pro (`SITE_PUBLICATION_PAYANTE`) ? Faux pendant le chargement. */
+export function useSitePayant(): boolean {
+  const fetcher = useCallback(() => santeUneFois(), []);
+  const { data } = useResource(fetcher);
+  return data?.features.sitePayant === true;
+}
+
 /**
  * Les rubriques sorties de l'interface du MVP (Greg, 12 novembre 2026) : « Mémoire de Mobiiz » et « Connexions ».
  * Vrai seulement si le réglage de l'API les rallume ; pendant le chargement et en cas d'erreur, elles restent cachées.

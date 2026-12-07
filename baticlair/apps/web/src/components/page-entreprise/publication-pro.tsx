@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, Copy, ExternalLink, Globe, X } from "lucide-react";
+import { Check, Copy, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAbonnement } from "@/components/abonnement";
+import { OffrePro } from "@/components/offre-pro";
 import { Button } from "@/components/ui";
-import { api, ApiError, type Periodicite } from "@/lib/api";
 
 /**
  * PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026). Sans payer, l'artisan construit tout son site ; seul « Publier » est
@@ -17,7 +17,7 @@ import { api, ApiError, type Periodicite } from "@/lib/api";
  */
 
 /** Une feuille qui monte du bas (téléphone) ou s'ouvre au centre (ordinateur), toujours visible tout de suite. */
-function Feuille({ titre, onFermer, children, fermable = true }: { titre: string; onFermer: () => void; children: React.ReactNode; fermable?: boolean }) {
+function Feuille({ titre, onFermer, children, fermable = true, nu = false }: { titre: string; onFermer: () => void; children: React.ReactNode; fermable?: boolean; nu?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -32,11 +32,11 @@ function Feuille({ titre, onFermer, children, fermable = true }: { titre: string
         e.preventDefault();
         if (fermable) onFermer();
       }}
-      className="feuille-publication m-0 mt-auto w-full max-w-none rounded-t-[28px] border border-line bg-surface p-0 text-ink shadow-float backdrop:bg-black/55 sm:m-auto sm:max-w-md sm:rounded-[28px]"
+      className={`feuille-publication m-0 mt-auto w-full max-w-none rounded-t-[28px] p-0 shadow-float backdrop:bg-black/55 sm:m-auto sm:max-w-md sm:rounded-[28px] ${nu ? "bg-[#111111] text-[#FBF8F3]" : "border border-line bg-surface text-ink"}`}
     >
-      <div className="relative grid gap-4 px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className={nu ? "relative pb-[env(safe-area-inset-bottom)]" : "relative grid gap-4 px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]"}>
         {fermable ? (
-          <button type="button" onClick={onFermer} aria-label="Fermer" className="pressable absolute top-3 right-3 grid size-11 place-items-center rounded-full text-muted">
+          <button type="button" onClick={onFermer} aria-label="Fermer" className={`pressable absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full ${nu ? "text-[#FBF8F3]/70" : "text-muted"}`}>
             <X size={20} aria-hidden="true" />
           </button>
         ) : null}
@@ -46,69 +46,15 @@ function Feuille({ titre, onFermer, children, fermable = true }: { titre: string
   );
 }
 
-export function PasserPro({ adresse, onFermer }: { adresse: string; onFermer: () => void }) {
+/**
+ * « Publier » sans Pro : le composant unique « Mobiiz Pro » (Greg, 7 décembre 2026 ; avant : « Ton site est prêt ! », son
+ * adresse, trois coches et « Passer en Pro et publier » / « Plus tard »). Au retour du paiement, le site se publie seul.
+ */
+export function PasserPro({ onFermer }: { adresse?: string; onFermer: () => void }) {
   const { data } = useAbonnement();
-  const pro = data?.offres.find((o) => o.formule === "pro") ?? null;
-  const annuelOuvert = !!data?.annuelDisponible && !!pro?.annuel;
-  const [periodicite, setPeriodicite] = useState<Periodicite>("mensuel");
-  const [envoi, setEnvoi] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const annuel = periodicite === "annuel" && annuelOuvert ? pro!.annuel! : null;
-  const prix = annuel ? annuel.prix : pro?.prix;
-  const barre = annuel ? annuel.prixBarre : pro?.prixBarre;
-
-  async function payer() {
-    setEnvoi(true);
-    setErreur(null);
-    try {
-      const { url } = await api<{ url: string }>("/v1/abonnement/payer", { method: "POST", body: { formule: "pro", periodicite, retour: "mon-site" } });
-      window.location.assign(url);
-    } catch (e) {
-      setErreur((e as ApiError).phrase ?? "Le paiement n'a pas pu s'ouvrir. Ton site n'a pas bougé : réessaie dans un instant.");
-      setEnvoi(false);
-    }
-  }
-
   return (
-    <Feuille titre="Passer en Pro" onFermer={onFermer} fermable={!envoi}>
-      <div className="grid gap-1 pr-10">
-        <h2 className="text-[22px] leading-tight font-extrabold">Ton site est prêt !</h2>
-        <p className="text-[16px] text-muted">Passe en Pro pour le mettre en ligne.</p>
-      </div>
-      <p className="truncate rounded-2xl bg-[color-mix(in_srgb,var(--color-ink)_6%,transparent)] px-4 py-3 text-[15px] font-bold" title={adresse}>
-        <Globe size={16} aria-hidden="true" className="mr-2 inline align-[-2px]" />
-        {adresse.replace(/^https?:\/\//, "")}
-      </p>
-      {annuelOuvert ? (
-        <div role="radiogroup" aria-label="Paiement" className="grid grid-cols-2 gap-2 rounded-2xl border border-line p-1">
-          {(["mensuel", "annuel"] as const).map((p) => (
-            <button key={p} type="button" role="radio" aria-checked={periodicite === p} onClick={() => setPeriodicite(p)} className={`pressable min-h-11 rounded-xl text-[15px] font-bold ${periodicite === p ? "bg-ink text-surface" : "text-ink"}`}>
-              {p === "mensuel" ? "Au mois" : "À l'année"}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <div className="grid gap-1" data-testid="prix-pro">
-        {pro?.badge ? <span className="w-fit rounded-full bg-[#FED206] px-3 py-1 text-[13px] font-extrabold text-[#17150F]">{pro.badge}</span> : null}
-        <p className="text-[26px] leading-tight font-extrabold">{prix ?? " "}</p>
-        {barre ? (
-          <p className="text-[15px] text-muted">
-            Prix normal <s>{barre}</s>
-          </p>
-        ) : null}
-        {pro?.garantie ? <p className="text-[14px] text-muted">{pro.garantie}</p> : null}
-      </div>
-      <ul className="grid gap-1.5 text-[15px]">
-        <li className="flex gap-2"><Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />Ton site en ligne, tel que tu l&apos;as construit</li>
-        <li className="flex gap-2"><Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />Tes changements publiés quand tu veux</li>
-        <li className="flex gap-2"><Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />Sans engagement</li>
-      </ul>
-      {erreur ? <p role="alert" className="text-[15px] font-bold text-danger">{erreur}</p> : null}
-      {data?.modeTest ? <p className="text-[13px] text-muted">Mode test : aucun paiement réel.</p> : null}
-      <div className="grid gap-2">
-        <Button pending={envoi} disabled={!pro} onClick={() => void payer()} className="w-full">Passer en Pro et publier</Button>
-        <Button variant="secondary" disabled={envoi} onClick={onFermer} className="w-full">Plus tard</Button>
-      </div>
+    <Feuille titre="Mobiiz Pro" onFermer={onFermer} nu>
+      {data ? <OffrePro abonnement={data} retour="mon-site" titreId="passer-pro-titre" /> : <div className="h-[560px] rounded-[28px] bg-[#111111]" aria-busy="true" />}
     </Feuille>
   );
 }
