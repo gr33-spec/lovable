@@ -334,3 +334,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **LIBRE** (7 décembre 2026, « quantitatif », session_01Pqq8eTTYn5JndM5gS15GiQ) : 82787ff7 en ligne (site et API) : Velux complets, ardoise d'Angers, photo devis et notes. Retour arrière possible sur 45780f64. La branche de test est libre.
 - 2026-12-07T17:13:53Z · SaaS achat artisans · JE POUSSE (4 sujets)
 - 2026-12-07T17:16:24Z · SaaS achat artisans · LIBRE
+- 2026-12-07T17:54:19Z · SaaS achat artisans · JE POUSSE (résiliation, connexion)
