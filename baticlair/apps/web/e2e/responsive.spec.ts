@@ -60,6 +60,8 @@ async function fits(page: Page, label: string) {
       .filter((el) => {
         const r = el.getBoundingClientRect();
         const style = getComputedStyle(el);
+        // Un écran du guide qui n'est pas affiché (rangé à côté, dans sa piste qui défile) est inerte : hors de portée.
+        if (el.closest("[inert]")) return false;
         return r.width > 0 && r.height > 0 && style.visibility !== "hidden" && (r.right > width + 1 || r.left < -1);
       })
       .map((el) => (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40));

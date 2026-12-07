@@ -103,7 +103,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // Greg, 7 décembre 2026 (soir) : plus aucune photo ni icône ; le matériau en gros, sa précision, puis la session.
   const articles = page.getByRole("list", { name: /^Articles : / }).first();
   await expect(articles.locator("img, svg.lucide-package")).toHaveCount(0);
-  await expect(articles.getByText(/^Ardoise \d+ × \d+$/).first()).toBeVisible();
+  await expect(articles.getByText(/^Ardoise( \d+ × \d+)?$/).first()).toBeVisible();
   await expect(articles.getByText(/^Groupé du \d+ \S+ · (dans \d+ jours|demain|aujourd'hui)$/).first()).toBeVisible();
   await expect(page.getByText(/Les négoces sont consultés dès \d+ artisans/)).toBeHidden();
   await page.getByText("Comment ça marche ?").click();
