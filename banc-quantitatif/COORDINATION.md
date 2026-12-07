@@ -333,3 +333,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - **JE POUSSE** (7 décembre 2026, « quantitatif », session_01Pqq8eTTYn5JndM5gS15GiQ) : Velux complets (raccord d'office selon la couverture, 26 tailles et anciens codes), ardoise d'Angers → Espagne 1er choix (migration additive `20261207110000_catalogue_angers_velux`), photo : devis et notes seulement. Chaîne complète verte sur 07e7de4e (fusion de 45780f64 : COORDINATION.md seul). « LIBRE » écrit ici après /version.
 - **LIBRE** (7 décembre 2026, « quantitatif », session_01Pqq8eTTYn5JndM5gS15GiQ) : 82787ff7 en ligne (site et API) : Velux complets, ardoise d'Angers, photo devis et notes. Retour arrière possible sur 45780f64. La branche de test est libre.
 - 2026-12-07T17:13:53Z · SaaS achat artisans · JE POUSSE (4 sujets)
+- 2026-12-07T17:16:24Z · SaaS achat artisans · LIBRE
