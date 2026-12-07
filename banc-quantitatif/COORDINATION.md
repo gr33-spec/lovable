@@ -341,3 +341,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-07T19:17:19Z · SaaS achat artisans · JE POUSSE (Mobiiz Pro, largeur)
 - 2026-12-07T19:19:18Z · SaaS achat artisans · LIBRE
 - 2026-12-07T21:44:00Z · Quantitatif · JE POUSSE (assistant IA allumé par défaut, filet photo, Velux sourcés ; chaîne verte sur 02cc2fc8)
+- 2026-12-07T21:46:30Z · Quantitatif · LIBRE (d0686543 en ligne, site et API ; retour arrière possible sur 17192c6d)
