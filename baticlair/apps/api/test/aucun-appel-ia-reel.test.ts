@@ -15,7 +15,9 @@ describe("aucun test automatique n'appelle l'API Anthropic réelle", () => {
   it("la vraie lecture ne part qu'à la main (workflow_dispatch), jamais sur une étiquette, un push ou une PR", () => {
     const wf = lire(".github/workflows/lecture-reelle.yml");
     const declencheurs = /^on:\n((?:\s{2}.*\n)+)/m.exec(wf)?.[1] ?? "";
-    expect(declencheurs.trim()).toBe("workflow_dispatch:");
+    // Le seul déclencheur est workflow_dispatch (ses champs à remplir à la main, rejeu compris, ne sont pas des déclencheurs).
+    const premiers = declencheurs.split("\n").filter((l) => /^ {2}\S/.test(l)).map((l) => l.trim());
+    expect(premiers).toEqual(["workflow_dispatch:"]);
   });
 
   it("aucun autre workflow ne reçoit une clé Anthropic", () => {

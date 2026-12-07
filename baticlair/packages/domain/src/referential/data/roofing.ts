@@ -709,8 +709,9 @@ const ESPACEMENT_CROCHETS_PARAM: ParamDef = {
   question: "Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ?",
   siEmplacement: ["crochet"],
   neverAsk: true,
-  // Greg, 30 novembre 2026 : « Je ne sais pas » → 40 cm, le plus prudent, « À vérifier » (jamais la question de la zone).
-  inconnu: { valeur: "0.4", aVerifier: true },
+  // La valeur de la région tient lieu de zone : une gouttière seule ne fait jamais demander l'exposition. Avant (30 novembre),
+  // « Je ne sais pas » → 40 cm (retiré : la question n'existe plus).
+  remplaceExposition: true,
   display: { "0.5": "un tous les 50 cm", "0.4": "un tous les 40 cm" },
   choices: [
     { label: "Tous les 50 cm", value: "0.5" },
@@ -1637,7 +1638,6 @@ const MORTIER_SOLIN_PAR_ML = condition("2", "kg/m", F, FOUNDER_DOC, "« sacs de 
 const MARGE_ZINC_LINEAIRE = condition("1.05", "u", F, FOUNDER_DOC, "« ml noue × 1,05 », « ml égout × 1,05 », « ml faîtage × 1,05 » (§7).");
 const CROCHETS_GOUTTIERE = {
   espacement_crochet: condition("0.5", "m", F, FOUNDER_DOC, "« 1 tous les 50 cm » (§15)."),
-  espacement_crochet_littoral: condition("0.4", "m", F, FOUNDER_DOC, "« 40 cm en zone 3 » (§15)."),
   zone_littorale: ZONE_LITTORALE,
 };
 /**

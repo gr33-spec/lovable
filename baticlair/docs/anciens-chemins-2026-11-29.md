@@ -274,3 +274,5 @@ Ancien supprimé :
 | La question « Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ? » et le 40 cm de la zone 3 | `roofing.ts` (`espacement_crochets` : `neverAsk`, valeur de la région) | domaine `crochets-gouttiere-espacement` |
 | La pente et l'espacement « Valeur par défaut à confirmer » (un « C'est bon » chacun) | `purchase-view.ts` (`DEFAUTS_AFFICHES`), `roofing.ts` | domaine `faux-couvreur-r3` (r3-G2), `crochets-gouttiere-espacement` |
 | Le tableau des ardoises « format + crochet → pureau » | `docs/tableau-ardoises.md` (régénéré : format, pente, zone → recouvrement du DTU) | domaine `tableau-ardoises` |
+| « Je ne sais pas » aux crochets de gouttière → 40 cm (`inconnu`), et la constante « 40 cm en zone 3 » (§15) | `roofing.ts` (`espacement_crochets`, `espacement_crochet_littoral` retirée) | API `lecture-51-5` (une gouttière ne fait plus demander la zone) |
+| Une taille de crochets calculée figée en réponse au calcul (elle ne suivait plus une pente changée) | `quantitatifs.service.ts` (valeurs `computed` / `shownOnly` jamais figées) | API `fiche-chantier-conversation` (« finalement la pente est à 45° ») |

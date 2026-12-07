@@ -17,7 +17,9 @@ type Takeoff = { id: string; purchase?: { canValidate?: boolean }; view?: { deci
  * LE COUVREUR CHOISIT (Greg, 30 novembre 2026) : la taille des crochets, la bobine, l'épaisseur, l'espacement des crochets
  * de gouttière se demandent. Les tests écrits avant répondent « Je ne sais pas » : la règle de secours calcule, comme avant.
  */
-export const CHOIX = ["param:longueur_crochet", "param:largeur_bobine", "param:epaisseur_zinc", "param:espacement_crochets"];
+// RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets d'ardoise et l'espacement des crochets de gouttière ne se
+// demandent plus (valeurs de la région, ⓘ) ; ils sortent de cette liste.
+export const CHOIX = ["param:largeur_bobine", "param:epaisseur_zinc"];
 /**
  * Crochets d'ardoise d'office (Greg, 4 décembre 2026) : « agrafe ou pointe ? » se pose aussi sur les devis qui n'écrivent
  * pas les crochets. Les tests d'avant répondent « À agrafe » quand la question est là.
@@ -54,8 +56,8 @@ export function attendreLaQuestionDeLExposition(questions: { id: string; boutons
 
 /** Répond par la porte /v1/quantitatifs (l'écran des questions). */
 export async function expositionDuQuantitatif<T = unknown>(agent: Agent, quantitatifId: string, valeur: Exposition = "3"): Promise<T> {
-  // « Je ne sais pas » à la taille des crochets : c'est alors seulement que la zone se demande (Greg, 30 novembre 2026).
-  await agent.post(`/v1/quantitatifs/${quantitatifId}/reponses`).send({ reponses: [{ question: "engine:param:longueur_crochet", valeur: null }] });
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus ; la zone se demande d'emblée (elle règle
+  // le recouvrement du NF DTU 40.11). Avant : « Je ne sais pas » aux crochets, puis la zone.
   const res = await agent.post(`/v1/quantitatifs/${quantitatifId}/reponses`).send({ reponses: [{ question: QUESTION_EXPOSITION, valeur }] });
   if (res.status !== 200 && res.status !== 201) throw new Error(`Exposition : ${res.status} ${JSON.stringify(res.body).slice(0, 300)}`);
   expect((res.body as { questions: { id: string }[] }).questions.map((q) => q.id)).not.toContain(QUESTION_EXPOSITION);

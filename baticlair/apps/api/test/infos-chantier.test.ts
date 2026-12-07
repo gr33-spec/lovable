@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
-import { expositionDuQuantitatif } from "./support/exposition.js";
+import { expositionDuQuantitatif, QUESTION_EXPOSITION } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris, QUESTION_EGOUT } from "./support/egout.js";
 import { makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
@@ -39,7 +39,8 @@ describe("la note de l'artisan entre dans le calcul", () => {
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce sont les DEUX seules questions : ni la pente ni le rampant ne se demandent. Après « Oui » et « À agrafe », les ardoises sont comme avant.
     // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
-    expect(cree.questions.map((x) => x.id)).toEqual(["engine:param:longueur_crochet", QUESTION_EGOUT, QUESTION_CROCHETS]);
+    expect(cree.questions.map((x) => x.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS, QUESTION_EXPOSITION]);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus ; la zone (exposition) règle le recouvrement.
     attendreLaQuestionDeLEgout(cree.questions);
     attendreLaQuestionDesCrochets(cree.questions);
     await expositionDuQuantitatif<Q>(agent, cree.id, "4");
@@ -56,9 +57,9 @@ describe("la note de l'artisan entre dans le calcul", () => {
     expect(ardoises(q).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:longueur_rampant", valeur: "6", confiance: "artisan" }));
     expect(q.hypotheses.map((h) => h.cle)).not.toContain("param:pente");
     expect(q.hypotheses.map((h) => h.cle)).not.toContain("param:longueur_rampant");
-    // Faux couvreur G2-r20 (Greg, 29 novembre 2026 : « Je ne sais pas » laisse la ligne à vérifier jusqu'à son « C'est bon ») :
-    // la taille de crochet prise par défaut est la seule chose qui reste à confirmer ; ni pente ni rampant.
-    expect(q.questions.map((x) => x.texte)).toEqual(["Quantité à confirmer : Taille des crochets : 13 cm, pris par défaut (tu ne savais pas)"]);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus, elle n'est plus « à confirmer » ;
+    // avant (29 novembre), « Taille des crochets : 13 cm, pris par défaut » restait à confirmer. Plus rien à confirmer.
+    expect(q.questions.map((x) => x.texte)).toEqual([]);
   });
 
   it("la note se change après coup (chat) : elle est gardée et montrée ; le calcul ne bouge pas sans relecture (aucune règle de lecture en code, §51.5)", async () => {

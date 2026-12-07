@@ -596,6 +596,10 @@ export class QuantitatifsService {
       // Greg, 30 novembre 2026 : la zone (« bord de mer ») n'est JAMAIS confirmée en silence : elle vient de la commune du
       // chantier ; sans commune, elle reste une hypothèse « À vérifier », jamais un fait du PDF.
       if (a.key === "param:zone" || a.key === "param:situation") return [];
+      // Greg, 6 décembre 2026 : une valeur tirée du chantier (taille des crochets d'après le recouvrement, `computed`) ou une
+      // valeur de la région dite par une ⓘ (`shownOnly`) n'est jamais figée en réponse : elle suit la pente ou la zone quand
+      // elles changent. Avant : figée au calcul, la pente changée en conversation laissait les crochets à l'ancienne taille.
+      if (a.computed || a.shownOnly) return [];
       if (!a.key.startsWith("param:") || (a.choices?.length ?? 0) < 2 || a.key in seen.takeoff.answers) return [];
       const choice = a.choices!.find((c) => plain(c.label) === plain(a.value) || plain(c.value) === plain(a.value) || plain(c.label).startsWith(`${plain(a.value)} `));
       return choice && /^\d+(?:[.,]\d+)?$/.test(choice.value) ? [{ question: a.key, valeur: choice.value, unite: a.unit }] : [];

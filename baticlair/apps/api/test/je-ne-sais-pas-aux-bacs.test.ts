@@ -52,7 +52,9 @@ describe("la longueur des bacs laissée sans réponse", () => {
     const liste = b.ecran.purchase.toBuy.map((x) => [x.label, x.quantity]);
     // Greg, 4 décembre 2026 : crochets d'ardoise d'office ; leur Ø 2,7 (inox) entre dans la formule Cupa, comme sur un devis
     // qui les écrit (avant : 5 121, sans crochets).
-    expect(liste).toContainEqual(["Ardoises naturelles Espagne 1er choix 32×22", "5 264 pièces"]);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau vient du recouvrement du NF DTU 40.11, plus jamais du crochet ni de son Ø :
+    // 5 264 → 5 121.
+    expect(liste).toContainEqual(["Ardoises naturelles Espagne 1er choix 32×22", "5 121 pièces"]);
     const bacs = liste.find(([label]) => /joint debout/i.test(label ?? ""))!;
     expect(bacs[1]).toBeNull();
     // La question reste sur la ligne des bacs : elle se règle dans la liste.
@@ -66,7 +68,8 @@ describe("la longueur des bacs laissée sans réponse", () => {
       // Greg, 30 novembre 2026 : les pattes du joint debout, d'office, dès que le rampant est connu.
       ["Pattes coulissantes joint debout", "208 pièces"],
       ["Pattes fixes joint debout", "116 pièces"],
-      ["Ardoises naturelles Espagne 1er choix 32×22", "5 264 pièces"],
+      // Pureau du NF DTU 40.11 (Greg, 6 décembre 2026) : 5 264 → 5 121.
+      ["Ardoises naturelles Espagne 1er choix 32×22", "5 121 pièces"],
       ["Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm", "9 boîtes de 500"],
       ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm", "2 boîtes de 700"],
     ]);

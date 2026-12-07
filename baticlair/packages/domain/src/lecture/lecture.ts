@@ -1407,7 +1407,9 @@ function ecranDeLectureBrut(input: {
     if (remplacants.length === 0) return true;
     // Un choix qui a sa propre valeur prudente sur « Je ne sais pas » (`inconnu` : 40 cm de crochets de gouttière) ne fait
     // jamais demander la zone.
-    return remplacants.some((p) => !p.inconnu && (answers[`param:${p.key}`] === null || answers[scopedKey(p.key, l.workItemId)] === null));
+    // Un choix jamais demandé (`neverAsk` : la valeur de la région, l'espacement des crochets de gouttière) ne fait jamais
+    // demander la zone non plus.
+    return remplacants.some((p) => !p.inconnu && !p.neverAsk && (answers[`param:${p.key}`] === null || answers[scopedKey(p.key, l.workItemId)] === null));
   };
   const dependDeLExposition = ref.trade === "roofing" && plan.lines.some(exposeMesure);
   const expositionDite =

@@ -114,8 +114,10 @@ describe("l'apprentissage des corrections", () => {
  */
 describe("l'apprentissage validé des réponses", () => {
   type Q = { id: string; texte: string; boutons?: { valeur: string }[] };
-  const CROCHET = "engine:param:longueur_crochet";
-  /** Une dictée d'ardoise, menée jusqu'à la question de la taille des crochets. */
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus (tirée du recouvrement du NF DTU 40.11) ;
+  // l'exemple passe à la qualité de l'ardoise, une autre question de choix de l'artisan. Le mécanisme ne change pas.
+  const CROCHET = "engine:param:qualite_ardoise";
+  /** Une dictée d'ardoise, menée jusqu'à la question de la qualité de l'ardoise. */
   async function jusquAuCrochet(agent: Agent) {
     const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: "54 m² d'ardoise 32x22 pente 45°" }).expect(201);
     let e = res.body as { id: string; questions: Q[] };
@@ -132,7 +134,7 @@ describe("l'apprentissage validé des réponses", () => {
     for (const nom of ["a", "b", "c"]) {
       const X = await signUpWithCompany(ctx.app, `${nom}@toitures.fr`, `Toitures ${nom}`, ["roofing"]);
       const e = await jusquAuCrochet(X.agent);
-      await X.agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: CROCHET, valeur: "11" }] }).expect((r) => expect(r.status).toBeLessThan(300));
+      await X.agent.post(`/v1/quantitatifs/${e.id}/reponses?ecran=1`).send({ reponses: [{ question: CROCHET, valeur: "3" }] }).expect((r) => expect(r.status).toBeLessThan(300));
     }
     const D = await signUpWithCompany(ctx.app, "d@toitures.fr", "Toitures D", ["roofing"]);
     const avant = await jusquAuCrochet(D.agent);
@@ -142,12 +144,12 @@ describe("l'apprentissage validé des réponses", () => {
     const greg = await signUpWithCompany(ctx.app, "greg@example.fr", "Bati Invest", ["roofing"]);
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
     const admin = (await greg.agent.get("/v1/admin/pilotage/apprentissage").expect(200)).body;
-    const regle = admin.aValider.find((r: { phrase: string }) => r.phrase === "Réponse la plus donnée : Taille des crochets : 11 cm");
+    const regle = admin.aValider.find((r: { phrase: string }) => r.phrase === "Réponse la plus donnée : Qualité de l'ardoise : Espagne 2e choix");
     expect(regle).toMatchObject({ metier: "roofing", artisans: 3 });
     await greg.agent.post(`/v1/admin/pilotage/apprentissage/${regle.id}`).send({ decision: "valider" }).expect(200);
-    // Validée : le bouton « 11 cm » est proposé (« le plus courant ») ; la question reste posée, l'artisan choisit.
+    // Validée : le bouton « Espagne 2e choix » est proposé (« le plus courant ») ; la question reste posée, l'artisan choisit.
     const apres = (await D.agent.get(`/v1/projects/${ouvert.projectId}/takeoff`).expect(200)).body.takeoff;
-    expect(apres.courants).toEqual({ [CROCHET]: "11" });
+    expect(apres.courants).toEqual({ [CROCHET]: "3" });
     expect(apres.view.decisions.map((d: { key: string }) => d.key)).toContain(CROCHET);
     expect(Object.keys(apres.view.decisions.find((d: { key: string }) => d.key === CROCHET) ?? {})).not.toContain("answer");
   }, 120_000);

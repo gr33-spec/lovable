@@ -42,10 +42,12 @@ describe("« Décris ton chantier » passe par le moteur", () => {
       e = r.body as Ecran;
     }
     expect(posees.join(" | ")).toMatch(/agrafe ou à pointe/);
-    // Il a choisi ses crochets : la zone ne se demande pas (seulement sur « Je ne sais pas »).
-    expect(posees.join(" | ")).not.toMatch(/dans quelle zone/);
-    expect(posees.join(" | ")).toMatch(/Tes crochets d'ardoise font quelle taille \?/);
-    expect(posees.join(" | ")).toMatch(/Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm \?/);
+    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : ni la taille des crochets d'ardoise ni l'espacement des crochets de gouttière ne se
+    // demandent (valeurs de la région, ⓘ) ; le lieu se demande une fois, il règle le recouvrement du NF DTU 40.11. Avant (30 novembre) :
+    // « Tes crochets d'ardoise font quelle taille ? », « 50 ou 40 cm ? », et la zone seulement sur « Je ne sais pas ».
+    expect(posees.filter((t) => /dans quelle zone|Ton chantier est où/.test(t))).toHaveLength(1);
+    expect(posees.join(" | ")).not.toMatch(/Tes crochets d'ardoise font quelle taille/);
+    expect(posees.join(" | ")).not.toMatch(/tous les 40 cm/);
     expect(posees.join(" | ")).toMatch(/Longueur de gouttière/);
     expect(posees.join(" | ")).not.toMatch(/Gouttière de 25, de 28|bandeau\) \?/);
     const fin = await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] });
@@ -53,11 +55,12 @@ describe("« Décris ton chantier » passe par le moteur", () => {
     const liste = ((fin.body as Ecran).lignes ?? []).map((l) => `${l.libelle} = ${l.texte ?? l.quantite}`);
     const texte = liste.join(" | ");
     expect(texte).toMatch(/Ardoises naturelles .*32×22 = [\d  ]+ pièces/);
-    expect(texte).toMatch(/Crochets d'ardoise inox à agrafe standard, longueur 11 cm/);
+    expect(texte).toMatch(/Crochets d'ardoise inox à agrafe standard, longueur \d+ cm/);
     // Faux couvreur G2-r21 : le modèle de la gouttière se demande (la dictée ne le dit pas), et le négoce le lit.
     expect(posees.join(" | ")).toMatch(/Ta gouttière : zinc demi-ronde, zinc nantaise, zinc havraise ou PVC \?/);
     expect(texte).toMatch(/Gouttière zinc demi-ronde dév\. 25 = 4 longueurs de 4 m/);
-    expect(texte).toMatch(/Crochets de gouttière bandeau dév\. 25 = 31 pièces/);
+    // Un tous les 50 cm (défaut de la région) : 12 m ÷ 0,5 + 1 = 25 (avant : 40 cm choisi, 31).
+    expect(texte).toMatch(/Crochets de gouttière bandeau dév\. 25 = 25 pièces/);
     expect(texte).toMatch(/Chatières = 2 pièces/);
     expect(texte).not.toMatch(/m²/);
     // Le relevé du test, pour le compte rendu (aucune donnée de personne).

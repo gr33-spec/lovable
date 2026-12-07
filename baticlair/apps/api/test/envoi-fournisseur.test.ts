@@ -50,8 +50,9 @@ async function chantierPret(agent: Agent) {
   // Le devis écrit « posées au crochet », sans type : la question est posée ; le premier bouton répond « À agrafe ».
   attendreLaQuestionDesCrochets(current.questions);
   // La zone (Greg, 30 novembre 2026) : jamais devinée par la ville ; Brest, l'artisan répond « Site exposé ».
-  // Le couvreur choisit (Greg, 30 novembre 2026) : la taille des crochets se demande ; « Je ne sais pas » fait demander la zone.
-  expect(current.questions.map((q: { id: string }) => q.id)).toContain("engine:param:longueur_crochet");
+  // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus (tirée du recouvrement du NF DTU 40.11) ;
+  // avant (30 novembre), elle se demandait.
+  expect(current.questions.map((q: { id: string }) => q.id)).not.toContain("engine:param:longueur_crochet");
   for (let i = 0; i < 10 && current.questions.length > 0; i++) {
     const question = current.questions[0];
     current = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur: question.id === QUESTION_EXPOSITION ? "4" : ((CHOIX.includes(question.id.replace(/^engine:/, "")) ? null : question.boutons[0]?.valeur ?? "ok")) }] })).body;

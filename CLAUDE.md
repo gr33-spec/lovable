@@ -778,6 +778,7 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Banc conversationnel : 4 chantiers témoins de plus (C30 tuile, C31 ardoise avec croupe, C32 réparation, C33 gouttières seules).
 - Toutes les questions encore posées en couverture, avec « garder » ou une valeur par défaut proposée et sa source : `baticlair/docs/questions-restantes-2026-12-06.md`, à valider par Greg (§3) avant tout autre changement.
 - Rejeu de stabilité avec la vraie lecture (D-2026-020, D-2026-024, D.2026.105) : bloqué, le secret GitHub `BATICLAIR_ANTHROPIC_KEY` est refusé (401) ; 0 $ dépensé. À relancer (workflow « Rejeu de stabilité ») une fois le secret mis à jour par Greg.
+- Corrigé en route : une valeur calculée (taille des crochets) ou une valeur de la région n'est plus figée en réponse au calcul ; « finalement la pente est à 45° » refait les crochets. Une gouttière seule ne fait plus demander la zone.
 - Ensuite, le quantitatif est figé jusqu'aux retours terrain.
 
 ## Décisions du 6 décembre 2026 : santé de la sauvegarde, liste d'attente, avocat après le lancement
