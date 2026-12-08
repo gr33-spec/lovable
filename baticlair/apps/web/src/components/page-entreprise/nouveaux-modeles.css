@@ -48,7 +48,7 @@
 .pe.pe-nouveau-modele .pe-accueil h1 {
   font-size: clamp(36px, 8cqi, 86px);
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .pe.pe-nouveau-modele .pe-preuves {

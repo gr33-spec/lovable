@@ -59,7 +59,8 @@ async function revenirALEntree(page: Page) {
     await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
     await expect(rubrique).toHaveCount(0);
   }
-  const ok = page.locator("#reglages-site").getByRole("button", { name: "OK", exact: true });
+  // Couleurs se ferme par « OK », Modèles par « Choisir ce modèle » (barre noire, Greg, 8 décembre 2026).
+  const ok = page.locator("#reglages-site").getByRole("button", { name: /^(OK|Choisir ce modèle)$/ });
   if (await ok.isVisible()) {
     await ok.click();
     await expect(ok).toHaveCount(0);
@@ -168,7 +169,7 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await page.getByRole("textbox", { name: /^Présentation/ }).fill("Couvreur depuis 15 ans, nous refaisons vos toitures avec soin.");
   await toucher(page.getByRole("button", { name: "Assurance décennale" }));
   await onglet(page, "Contact");
-  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
+  await page.getByRole("textbox", { name: /^Téléphone/ }).first().fill("02 96 11 22 33");
   await page.getByLabel("Ta commune").fill("Lannion");
   await page.getByRole("list", { name: "Communes proposées" }).getByRole("button", { name: "Lannion (22300)" }).click();
   await enregistre(page);
@@ -221,7 +222,8 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await expect.poll(() => cadre.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
   await toucher(plein.getByRole("button", { name: "Retour" }));
   await expect(plein).toHaveCount(0);
-  await toucher(page.getByRole("button", { name: "Partager" }));
+  // « Partager » de l'éditeur (le site de l'aperçu a aussi le sien, qui marche depuis le 8 décembre 2026).
+  await toucher(page.getByRole("button", { name: "Partager" }).and(page.locator(":not([data-testid=apercu-page] *)")).first());
   await expect(page.getByRole("dialog", { name: "Partager mon site" }).getByRole("img", { name: /QR code/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Envoyer sur WhatsApp" })).toHaveAttribute("href", /wa\.me/);
   await page.getByRole("dialog", { name: "Partager mon site" }).getByRole("button", { name: "Fermer", exact: true }).click();
@@ -417,7 +419,7 @@ test("Mon site : dans l'aperçu Téléphone, la barre « Appeler » reste collé
   await inscrire(page, `Toits Martin ${unique()}`);
   await page.goto("/mon-site");
   await onglet(page, "Contact");
-  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("06 47 10 04 99");
+  await page.getByRole("textbox", { name: /^Téléphone/ }).first().fill("06 47 10 04 99");
   await enregistre(page);
   await voirApercu(page);
   const tel = apercu(page);
@@ -648,46 +650,67 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     await bandeau.getByRole("button", { name: "OK" }).click();
     await expect(p.getByRole("tabpanel", { name: "Couleurs" })).toHaveCount(0);
     await onglet(p, "Modèles");
+    // LA BARRE NOIRE DES MODÈLES (maquette de Greg, 8 décembre 2026) : « Modèles » et « 2 sur 10 », les 10 pastilles qui
+    // défilent au doigt (la choisie en crème avec un point jaune, centrée), « Choisir ce modèle » ; l'aperçu n'est pas caché.
     const modeles = p.getByRole("tabpanel", { name: "Modèles" });
-    await expect(modeles.getByRole("heading", { name: "10 modèles" })).toBeAttached();
-    expect((await modeles.boundingBox())!.height).toBeLessThanOrEqual(125);
+    await expect(modeles).toHaveCSS("background-color", "rgb(13, 6, 1)");
+    await expect(modeles.getByRole("heading", { name: "Modèles" })).toBeVisible();
     const roue = modeles.getByTestId("roue-modeles");
+    await expect(roue.getByRole("radio")).toHaveText(["Original", "Horizon", "Héritage", "Ancrage", "Impact", "Matière", "Ligne", "Trame", "Relief", "Perspective"]);
+    const bm = (await modeles.boundingBox())!;
+    expect(bm.y + bm.height).toBeGreaterThanOrEqual(667 - 1);
+    expect((await apercu(p).boundingBox())!.y + (await apercu(p).boundingBox())!.height).toBeLessThanOrEqual(bm.y + 25);
+    const choisi = roue.getByRole("radio", { checked: true });
+    await expect(choisi).toHaveCSS("background-color", "rgb(251, 248, 243)");
+    const centre = async () => {
+      const c = (await choisi.boundingBox())!;
+      return Math.abs(c.x + c.width / 2 - largeur / 2);
+    };
+    await expect.poll(centre).toBeLessThanOrEqual(4);
+    // Un glissement de la rangée : la pastille arrêtée au centre devient le modèle choisi, et se centre.
     await roue.evaluate((element) => {
-      const carte = element.querySelector<HTMLElement>('[role="radio"]')!;
-      element.scrollLeft = 4 * carte.getBoundingClientRect().width;
+      const cible = element.querySelectorAll<HTMLElement>('[role="radio"]')[4]!;
+      element.scrollLeft = cible.offsetLeft - (element.clientWidth - cible.offsetWidth) / 2;
     });
     await expect(roue.getByRole("radio", { name: "Impact" })).toHaveAttribute("aria-checked", "true");
-    await expect(modeles.getByText("5/10", { exact: true })).toBeVisible();
+    await expect(modeles.getByText("5 sur 10", { exact: true })).toBeVisible();
     await expect(apercu(p).locator("[data-modele=impact]")).toHaveCount(1);
+    await expect.poll(centre).toBeLessThanOrEqual(4);
     await roue.getByRole("radio", { name: "Impact" }).press("ArrowRight");
     await expect(roue.getByRole("radio", { name: "Matière" })).toHaveAttribute("aria-checked", "true");
-    await modeles.getByRole("button", { name: "Voir les 10 modèles" }).click();
-    const choix = modeles.getByRole("radio");
-    await expect(choix).toHaveText([
-      "Original", "Horizon", "Héritage", "Ancrage", "Impact", "Matière", "Ligne", "Trame", "Relief", "Perspective",
-    ]);
-    const panneau = (await modeles.boundingBox())!;
-    for (const bouton of await choix.all()) {
-      const cadre = (await bouton.boundingBox())!;
-      expect(cadre.x).toBeGreaterThanOrEqual(0);
-      expect(cadre.x + cadre.width).toBeLessThanOrEqual(largeur + 1);
-      expect(cadre.y + cadre.height).toBeLessThanOrEqual(panneau.y + panneau.height + 1);
-    }
+    // Glisser l'aperçu lui-même vers la gauche : le modèle suivant ; vers la droite : le précédent.
+    const glisser = async (de: number, a: number) => {
+      const b = (await apercu(p).boundingBox())!;
+      const y = b.y + b.height / 2;
+      await apercu(p).dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: de, clientY: y }], changedTouches: [{ identifier: 1, clientX: de, clientY: y }] });
+      await apercu(p).dispatchEvent("touchend", { touches: [], changedTouches: [{ identifier: 1, clientX: a, clientY: y + 4 }] });
+    };
+    await glisser(300, 120);
+    await expect(roue.getByRole("radio", { name: "Ligne" })).toHaveAttribute("aria-checked", "true");
+    await expect(apercu(p).locator("[data-modele=ligne]")).toHaveCount(1);
+    await glisser(100, 300);
+    await expect(roue.getByRole("radio", { name: "Matière" })).toHaveAttribute("aria-checked", "true");
+    // Chaque modèle d'un toucher : même titre, « Demander un devis » dans l'écran.
+    const choix = roue.getByRole("radio");
     const titreVitrine = await apercu(p).locator("h1").innerText();
     for (const [i, id] of ["atelier", "horizon", "heritage", "ancrage", "impact", "matiere", "ligne", "trame", "relief", "perspective"].entries()) {
       await choix.nth(i).click();
       const vitrine = apercu(p).locator(`[data-modele=${id}]`);
       await expect(vitrine).toHaveCount(1);
+      // Le site arrive en douceur (0,32 s) : on le mesure une fois arrivé.
+      await p.waitForTimeout(450);
       await expect(vitrine.locator("h1")).toHaveText(titreVitrine.replace(/\s+/g, " ").trim());
       const boutonDevis = vitrine.locator('#accueil a[href="#contact"]');
       await expect(boutonDevis).toBeVisible();
       const cadreDevis = (await boutonDevis.boundingBox())!;
       expect(cadreDevis.x, id).toBeGreaterThanOrEqual(0);
       expect(cadreDevis.x + cadreDevis.width, id).toBeLessThanOrEqual(largeur + 1);
+      // Jamais un mot coupé par un tiret (Greg, 8 décembre 2026 : « Ploubaz- ») : aucune coupure automatique.
+      expect(await vitrine.evaluate((el) => [...el.querySelectorAll("*")].filter((e) => getComputedStyle(e).hyphens === "auto").length), id).toBe(0);
     }
-    await modeles.getByRole("button", { name: "Revenir à la roue" }).click();
     await expect(roue.getByRole("radio", { name: "Perspective" })).toHaveAttribute("aria-checked", "true");
-    await modeles.getByRole("button", { name: "OK" }).click();
+    await modeles.getByRole("button", { name: "Choisir ce modèle" }).click();
+    await expect(p.getByRole("tabpanel", { name: "Modèles" })).toHaveCount(0);
     // Les autres rubriques : plus d'aperçu, le contenu prend toute la hauteur ; « Voir mon site » reste en haut.
     await onglet(p, "À propos");
     await expect(p.locator("[data-testid=apercu-page]:visible")).toHaveCount(0);
@@ -791,7 +814,7 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   await capture("accueil-1-rien");
   await carte.getByRole("link", { name: "Faire mon site" }).click();
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
-  await expect(guide.getByText("Choisis ton modèle")).toBeVisible();
+  await expect(guide.getByRole("heading", { name: "Modèles", exact: true })).toBeVisible();
   await guide.getByRole("button", { name: "Retour" }).click();
   await expect(guide).toHaveCount(0);
   await expect(page).toHaveURL(/\/mon-site$/);
@@ -826,14 +849,14 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   const haut = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 4)?.closest("[role=dialog]")?.getAttribute("aria-label"));
   expect(haut).toBe("Rubrique Contact");
   // « Retour » tout de suite après la saisie : rien n'est perdu (le brouillon part avant).
-  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
+  await page.getByRole("textbox", { name: /^Téléphone/ }).first().fill("02 96 11 22 33");
   await capture("rubrique-plein-ecran");
   await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(rubrique).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Couleurs", exact: true })).toBeVisible();
   await expect.poll(() => api(page, "GET", "/v1/ma-page").then((r) => (r.body as { reglages: { telephone: string | null } }).reglages.telephone)).toBe("02 96 11 22 33");
   await onglet(page, "Contact");
-  await expect(page.getByRole("textbox", { name: /^Téléphone/ })).toHaveValue("02 96 11 22 33");
+  await expect(page.getByRole("textbox", { name: /^Téléphone/ }).first()).toHaveValue("02 96 11 22 33");
 
   // Couleurs : l'aperçu prend tout l'écran, le bandeau de pastilles en bas, « OK » pour revenir.
   await onglet(page, "Couleurs");
@@ -912,7 +935,7 @@ test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 dé
   await carte.scrollIntoViewIfNeeded();
   await carte.getByRole("link", { name: "Faire mon site" }).click();
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
-  await expect(guide.getByText("Choisis ton modèle")).toBeVisible();
+  await expect(info.project.name === "telephone" ? guide.getByRole("heading", { name: "Modèles", exact: true }) : guide.getByText("Choisis ton modèle")).toBeVisible();
   // Ancien supprimé : plus de bouton « Aperçu », plus de liste « Rubriques », plus de « Terminer ».
   await expect(guide.getByRole("button", { name: "Aperçu", exact: true })).toHaveCount(0);
   await expect(guide.getByRole("combobox", { name: "Rubriques" })).toHaveCount(0);
@@ -1024,7 +1047,7 @@ test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 dé
   await guide.getByRole("button", { name: "Étape 5 : Photos" }).click();
   await expect(guide.getByRole("region", { name: "Photos" }).getByText("Ajouter mon logo")).toHaveCount(0);
   await guide.getByRole("button", { name: "Étape 1 : Modèle" }).click();
-  await expect(guide.getByText("Choisis ton modèle")).toBeVisible();
+  await expect(info.project.name === "telephone" ? guide.getByRole("heading", { name: "Modèles", exact: true }) : guide.getByText("Choisis ton modèle")).toBeVisible();
   expect(await couleur()).toBe(choisie);
 });
 /** Rien de l'éditeur supprimé (« Modifier / Aperçu » et sa barre « Titre, Photo, Téléphone… ») n'est à l'écran. */

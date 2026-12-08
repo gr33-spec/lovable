@@ -100,7 +100,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(page.getByText(/^Prochain achat groupé/)).toHaveCount(0);
   // Greg, 8 décembre 2026 : « Ajouter » partout, plus de « Publier un besoin ».
   await expect(page.getByText(/Publier un besoin/)).toHaveCount(0);
-  await expect(page.getByText("Mobiiz est tout neuf : le catalogue grandit avec toi.")).toBeVisible();
+  await expect(page.getByText("On démarre avec l'ardoise et le bois. D'autres articles arrivent bientôt : dis-nous lesquels tu veux voir.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Proposer un article" })).toBeVisible();
   // Greg, 7 décembre 2026 (soir) : plus aucune photo ni icône ; le matériau en gros, sa précision, puis la session.
   const articles = page.getByRole("list", { name: /^Articles : / }).first();
@@ -147,9 +147,9 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // « Proposer un article » : quelques mots, « Merci ! », lu par l'admin.
   await page.getByRole("button", { name: "Proposer un article" }).click();
   const proposition = page.getByRole("dialog", { name: "Proposer un article" });
-  await proposition.getByLabel("Quel article veux-tu acheter en groupé ?").fill("Écran sous-toiture");
+  await proposition.getByLabel("Quel article aimerais-tu voir dans les prochains groupés ?").fill("Écran sous-toiture");
   await proposition.getByRole("button", { name: "Envoyer" }).click();
-  await expect(proposition.getByText("Merci ! On regarde pour l'ajouter.")).toBeVisible();
+  await expect(proposition.getByText("Merci pour ton retour ! On s'en sert pour choisir les prochains articles.")).toBeVisible();
   await capture(page, "01b-proposer-un-article");
   await proposition.getByRole("button", { name: "Fermer", exact: true }).last().click();
   // AJOUTER, EN UN ÉCRAN (Greg, 7 décembre 2026) : combien, où, la case, « Ajouter ». Ancien supprimé : le parcours en
@@ -263,7 +263,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await page.goto("/achats-groupes");
   const mesEnCours = page.getByRole("region", { name: "Mes besoins en cours" });
   await expect(mesEnCours).toBeVisible();
-  expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText("Mobiiz est tout neuf : le catalogue grandit avec toi.").evaluate((el) => el.getBoundingClientRect().top));
+  expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText("On démarre avec l'ardoise et le bois. D'autres articles arrivent bientôt : dis-nous lesquels tu veux voir.").evaluate((el) => el.getBoundingClientRect().top));
   await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().click();
   await expect(mesEnCours.getByText("Enregistré : 5 760 ardoises.")).toBeVisible();
   // « Ajouter depuis un autre chantier » : les ardoises d'un autre quantitatif s'additionnent sur la même ligne.
@@ -663,4 +663,45 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   await page.getByText("Besoin annulé").click();
   await page.getByRole("button", { name: "Confirmer le retrait" }).click();
   await expect(page.getByText("Besoin retiré. Ton historique est conservé.")).toBeVisible();
+});
+
+test("le bas de chaque page reste visible au-dessus de la barre et du « + » (Greg, 8 décembre 2026, iPhone dans Safari)", async ({ page }, info) => {
+  test.skip(info.project.name === "ordinateur", "la barre du bas est celle du téléphone");
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+  });
+  await inscrire(page);
+  for (const chemin of ["/", "/achats-groupes", "/demandes", "/messages", "/compte"]) {
+    await page.goto(chemin);
+    await expect(page.getByRole("button", { name: "Créer" })).toBeVisible();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(400);
+    // Le bas du dernier contenu de la page, et le haut du « + » (qui dépasse de la barre).
+    const mesure = await page.evaluate(() => {
+      const main = document.querySelector("main")!;
+      let bas = 0;
+      let qui = "";
+      for (const el of main.querySelectorAll("*")) {
+        const s = getComputedStyle(el);
+        if (s.position === "fixed" || s.visibility === "hidden" || s.display === "none" || el.closest("[data-barre-action], [role=dialog]")) continue;
+        // Le contenu d'un bloc replié (« Comment ça marche ? » fermé) n'est pas affiché.
+        const replie = el.closest("details:not([open])");
+        if (replie && !el.closest("summary")) continue;
+        const r = el.getBoundingClientRect();
+        // Un contenu replié (masqué par un parent qui coupe ce qui dépasse) ne compte que pour sa partie visible.
+        let fin = r.bottom;
+        for (let p = el.parentElement; p && p !== main; p = p.parentElement) {
+          if (getComputedStyle(p).overflowY !== "visible") fin = Math.min(fin, p.getBoundingClientRect().bottom);
+        }
+        if (r.height > 0 && r.width > 0 && fin > r.top && fin > bas) {
+          bas = fin;
+          qui = `${el.tagName}.${String(el.className).slice(0, 80)} « ${(el.textContent ?? "").trim().slice(0, 40)} »`;
+        }
+      }
+      const plus = document.querySelector('[aria-label="Créer"]')!.getBoundingClientRect();
+      return { bas: Math.round(bas), plus: Math.round(plus.top), qui, haut: document.documentElement.scrollHeight, y: window.scrollY, vh: window.innerHeight };
+    });
+    expect(mesure.bas, `dernier contenu caché sous le « + » sur ${chemin} : ${JSON.stringify(mesure)}`).toBeLessThanOrEqual(mesure.plus - 16);
+  }
 });

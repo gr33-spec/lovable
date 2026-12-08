@@ -7,7 +7,6 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
-  ChevronsLeftRight,
   Copy,
   ExternalLink,
   Eye,
@@ -35,7 +34,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { lienGooglePropre, PALETTES_SITE, phraseZone, type ZoneIntervention, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -47,6 +46,8 @@ import { AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type C
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { AttentePaiement, NomEntreprise, PasserPro, SiteEnLigne } from "./publication-pro";
 import { rafraichirPagePublique } from "./rafraichir";
+import { BarreModeles, useGlisserModele } from "./barre-modeles";
+import { lienDeLApercu } from "./navigation";
 import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
 
@@ -260,7 +261,7 @@ function BoutonFichier({ libelle, actif, onFichier, multiple = false }: { libell
 }
 
 /** Le site dans son cadre : il défile au doigt, il se dessine à la taille choisie (téléphone ou ordinateur). */
-function CadreApercu({ contenu, ecran, hauteur = "100%", interactif = false, testid = "apercu-page", ajuste = false, cible = null }: { contenu: ContenuPage; ecran: "telephone" | "ordinateur"; hauteur?: string; interactif?: boolean; testid?: string; ajuste?: boolean; cible?: string | null }) {
+function CadreApercu({ contenu, ecran, hauteur = "100%", testid = "apercu-page", ajuste = false, cible = null }: { contenu: ContenuPage; ecran: "telephone" | "ordinateur"; hauteur?: string; testid?: string; ajuste?: boolean; cible?: string | null }) {
   const cadre = useRef<HTMLDivElement>(null);
   const defile = useRef<HTMLDivElement>(null);
   const [largeur, setLargeur] = useState(360);
@@ -275,25 +276,20 @@ function CadreApercu({ contenu, ecran, hauteur = "100%", interactif = false, tes
   // Le site d'ordinateur se dessine sur 1440 px (Greg, 27 novembre 2026 : un écran d'ordinateur courant), puis se réduit ;
   // sur un téléphone, c'est une miniature entière, jamais une page coupée.
   const echelle = ordinateur ? Math.min(1, largeur / LARGEUR_ORDINATEUR) : 1;
-  /** Un lien interne défile dans l'aperçu ; rien ne part. */
-  const clic = (e: React.MouseEvent) => {
-    const a = (e.target as HTMLElement).closest("a");
-    if (!a) return;
-    e.preventDefault();
-    const cible = a.getAttribute("href");
-    if (cible?.startsWith("#") && cible.length > 1) defile.current?.querySelector(cible)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  /** Un lien dans l'aperçu : comme sur le site en ligne (Greg, 8 décembre 2026). */
+  const clic = lienDeLApercu;
   if (ajuste) return <TelephoneEntier contenu={contenu} testid={testid} clic={clic} defile={defile} cible={cible} />;
   return (
     <div ref={cadre} className={`mx-auto w-full overflow-hidden rounded-[20px] border-[5px] border-black/85 bg-black/85 ${ordinateur ? "" : "max-w-[430px]"}`}>
-      {/* Le `transform` fait du cadre le repère de la barre d'appel (position fixe) : elle reste dans l'aperçu. Le défilement
-          est sur ce cadre, jamais rendu inerte : le doigt fait défiler le site (Greg, 17 novembre 2026). */}
-      <div ref={defile} className="overscroll-contain overflow-y-auto bg-white" style={{ height: hauteur, transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }} data-testid={testid} onClickCapture={clic}>
+      {/* Le défilement est sur ce cadre ; le site y marche comme en ligne : menu, carrousel, visionneuse, formulaire, appel
+          (Greg, 8 décembre 2026). Avant : un `transform` qui servait de repère à une barre fixe (elle est collée depuis le
+          18 novembre) et que Safari gérait mal pour les touchers. */}
+      <div ref={defile} className="overscroll-contain overflow-y-auto bg-white" style={{ height: hauteur }} data-testid={testid} onClickCapture={clic}>
         {/* Ordinateur : le site se dessine sur 1200 px puis se RÉDUIT par `zoom` (Greg, 18 novembre 2026 : sur iPhone, l'aperçu
             « Ordinateur » restait blanc un long moment). Avant : `transform: scale`, qui faisait de la page entière une
             image géante que Safari met du temps à peindre ; `zoom` se dessine comme une page normale, et le défilement
             suit la vraie hauteur. */}
-        <div style={ordinateur ? { width: LARGEUR_ORDINATEUR, zoom: echelle } : undefined} {...(interactif ? {} : { inert: true, "aria-hidden": true })}>
+        <div style={ordinateur ? { width: LARGEUR_ORDINATEUR, zoom: echelle } : undefined}>
           <VuePage contenu={contenu} apercu />
         </div>
       </div>
@@ -353,9 +349,7 @@ function TelephoneEntier({ contenu, testid, clic, defile, cible }: { contenu: Co
                 figée au milieu du petit téléphone) : Safari colle mal une barre `sticky` dans un cadre transformé. Avec
                 `zoom`, la barre se colle au bas du cadre qui défile, comme sur la vraie page. */}
             <div ref={defile} data-testid={testid} data-reglage={cible ? "" : undefined} onClickCapture={clic} className="relative overscroll-contain overflow-y-auto bg-white [scrollbar-width:none]" style={{ width: TEL_L, height: hauteurEcran / echelle, zoom: echelle, WebkitOverflowScrolling: "touch" }}>
-              <div inert aria-hidden>
-                <VuePage contenu={contenu} apercu />
-              </div>
+              <VuePage contenu={contenu} apercu />
             </div>
           </div>
         </div>
@@ -436,7 +430,7 @@ function ApercuPlein({ contenu, onFermer }: { contenu: ContenuPage; onFermer: ()
         <ChoixEcran ecran={ecran} onChange={setEcran} sombre />
       </div>
       <div className="min-h-0 flex-1">
-        <CadreApercu contenu={contenu} ecran={ecran} hauteur="calc(100dvh - 90px)" interactif />
+        <CadreApercu contenu={contenu} ecran={ecran} hauteur="calc(100dvh - 90px)" />
       </div>
     </div>
   );
@@ -1015,6 +1009,11 @@ export function EditeurMaPage() {
     setGalerie(false);
   };
 
+  // La barre noire des modèles (Greg, 8 décembre 2026) : sa hauteur réservée sous l'aperçu ; le sens du dernier changement,
+  // pour que le site arrive du bon côté ; et le glissement de l'aperçu lui-même (modèle suivant ou précédent).
+  const [hauteurBarreModeles, setHauteurBarreModeles] = useState(0);
+  const [sensModele, setSensModele] = useState<1 | -1>(1);
+  const glisser = useGlisserModele();
   if (chargement && !data) return <p className="text-[15px] text-muted">Ton site ne s&apos;est pas chargé. Vérifie ta connexion et réessaie.</p>;
   if (!data || !r || !contenu) return <Skeleton lines={6} label="Chargement de ton site…" />;
 
@@ -1593,6 +1592,16 @@ export function EditeurMaPage() {
   // Téléphone (Greg, 28 novembre 2026) : Modèles et Couleurs se règlent dans le bandeau du bas, sur l'aperçu en grand ; les
   // autres rubriques prennent toute la hauteur, sans aperçu.
   const bandeau = !ordinateur && (actif === "modeles" || actif === "couleurs");
+  const listeModeles = data?.choix.modeles ?? [];
+  const indexModele = Math.max(0, listeModeles.findIndex((m) => m.id === (data?.reglages.modele ?? null)));
+  const choisirModele = (i: number) => {
+    const m = listeModeles[i];
+    if (!m || i === indexModele) return;
+    setSensModele(i > indexModele ? 1 : -1);
+    changer("modele", i === 0 ? null : m.id);
+    remonterApercu();
+  };
+  const glisserModele = { onTouchStart: glisser.onTouchStart, onTouchEnd: (e: React.TouchEvent) => glisser.onTouchEnd(e, bandeau && actif === "modeles" ? (pas) => choisirModele(Math.max(0, Math.min(listeModeles.length - 1, indexModele + pas))) : null) };
   // Téléphone (Greg, 29 novembre 2026, version finale) : une rubrique à remplir s'ouvre EN PLEIN ÉCRAN, par-dessus l'écran
   // d'entrée (colonne, en-tête et barre du bas disparaissent) ; l'écran d'entrée reste tel quel dessous.
   const pleinEcran = !ordinateur && !!actif && !bandeau;
@@ -1734,23 +1743,32 @@ export function EditeurMaPage() {
       ) : null}
       {bandeau ? (
         // Modèles et Couleurs : l'aperçu du site prend tout l'écran, le bandeau de choix est en bas.
-        <div className="fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]" aria-label="Aperçu de mon site" role="region">
-          {/* Le site à la vraie taille de l'écran (sans cadre ni réduction) ; il défile au doigt. */}
-          <div data-testid="apercu-page" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white" style={{ transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }}>
-            <div inert aria-hidden>
+        <div className={`fixed top-0 left-0 z-[60] flex h-dvh w-full flex-col bg-ground pt-[env(safe-area-inset-top)] ${actif === "modeles" ? "" : "pb-[calc(100px+env(safe-area-inset-bottom))]"}`} style={actif === "modeles" ? { paddingBottom: Math.max(0, hauteurBarreModeles - 24) } : undefined} aria-label="Aperçu de mon site" role="region">
+          {/* Le site à la vraie taille de l'écran (sans cadre ni réduction) ; il défile au doigt. Modèles : un glissement
+              horizontal passe au modèle suivant ou précédent ; le site arrive du bon côté, en douceur. La barre noire
+              recouvre seulement ses coins arrondis (24 px). */}
+          <div data-testid="apercu-page" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white" onClickCapture={lienDeLApercu} {...glisserModele}>
+            <div key={actif === "modeles" ? `m-${r.modele ?? "atelier"}` : "c"} className={actif === "modeles" ? "modele-arrive" : undefined} style={{ "--modele-dx": `${sensModele * 36}px` } as React.CSSProperties}>
               <VuePage contenu={contenu} apercu />
             </div>
           </div>
         </div>
       ) : null}
       {bandeau && actif === "modeles" ? (
-        <RoueModeles
-          modeles={data.choix.modeles ?? []}
-          modele={r.modele}
-          onChoisir={(modele) => { changer("modele", modele); remonterApercu(); }}
-          onOk={fermerRubrique}
-          statut={<Statut etat={etat} erreur={erreur} compact />}
-          afficherStatut={Boolean(erreur) || etat === "enregistrement"}
+        <BarreModeles
+          id="reglages-site"
+          role="tabpanel"
+          ariaLabel="Modèles"
+          nomGroupe="Modèle du site"
+          testId="roue-modeles"
+          modeles={listeModeles}
+          index={indexModele}
+          onChoisir={choisirModele}
+          onAction={fermerRubrique}
+          onHauteur={setHauteurBarreModeles}
+          haut={<Statut etat={etat} erreur={erreur} compact />}
+          hautVisible={Boolean(erreur) || etat === "enregistrement"}
+          className="fixed inset-x-0 bottom-0 z-[61] mx-auto max-w-xl"
         />
       ) : null}
       {bandeau && actif === "couleurs" ? (
@@ -1830,82 +1848,6 @@ export function EditeurMaPage() {
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}
     </>
-  );
-}
-
-const LARGEUR_CRAN = 34;
-
-function RoueModeles({ modeles, modele, onChoisir, onOk, statut, afficherStatut }: {
-  modeles: NonNullable<MaPage["choix"]["modeles"]>;
-  modele: string | null | undefined;
-  onChoisir: (modele: string | null) => void;
-  onOk: () => void;
-  statut: React.ReactNode;
-  afficherStatut: boolean;
-}) {
-  const [liste, setListe] = useState(false);
-  const piste = useRef<HTMLDivElement>(null);
-  const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const index = Math.max(0, modeles.findIndex((m) => m.id === modele));
-
-  useLayoutEffect(() => {
-    const element = piste.current;
-    if (element) element.scrollTo({ left: index * element.clientWidth * LARGEUR_CRAN / 100, behavior: "instant" });
-    return () => {
-      if (attente.current !== null) clearTimeout(attente.current);
-    };
-  }, [index, liste]);
-
-  function choisir(position: number) {
-    if (attente.current !== null) clearTimeout(attente.current);
-    const choix = modeles[position];
-    if (choix && position !== index) onChoisir(position === 0 ? null : choix.id);
-  }
-
-  return (
-    <div id="reglages-site" role="tabpanel" aria-label="Modèles" className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[61] mx-auto grid max-h-[60dvh] max-w-md grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 overflow-y-auto overscroll-contain rounded-[1.65rem] border border-white/75 bg-surface p-1.5 shadow-float supports-backdrop-filter:bg-surface/85 supports-backdrop-filter:backdrop-blur-xl">
-      <h2 className="sr-only">{modeles.length} modèles</h2>
-      <button type="button" aria-expanded={liste} aria-controls="choix-modeles-site" aria-label={liste ? "Revenir à la roue" : `Voir les ${modeles.length} modèles`} onClick={() => setListe(!liste)} className="pressable flex min-h-11 w-fit items-center gap-2 rounded-full px-3 text-ink">
-        <LayoutTemplate size={16} aria-hidden="true" />
-        <span className="text-[13px] font-extrabold">{liste ? "Retour au carrousel" : "Modèles"}</span>
-        <span className="rounded-full bg-ink/8 px-2 py-0.5 text-[11px] font-bold text-ink tabular-nums">{index + 1}/{modeles.length}</span>
-      </button>
-      <div
-        key={liste ? "liste" : "roue"}
-        ref={liste ? undefined : piste}
-        id="choix-modeles-site"
-        data-testid={liste ? undefined : "roue-modeles"}
-        role="radiogroup"
-        aria-label="Modèle du site"
-        aria-description={liste ? undefined : "Glisse vers la gauche ou la droite pour changer de modèle"}
-        style={liste ? undefined : { "--cran": `${LARGEUR_CRAN}%` } as React.CSSProperties}
-        className={liste ? "col-span-2 row-start-2 grid grid-cols-3 gap-1.5 min-[500px]:grid-cols-5" : "col-span-2 row-start-2 flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[1.25rem] bg-ink/5 py-0.5 before:shrink-0 before:basis-[calc((100%-var(--cran))/2)] after:shrink-0 after:basis-[calc((100%-var(--cran))/2)] [scrollbar-width:none]"}
-        onScroll={liste ? undefined : (event) => {
-          const element = event.currentTarget;
-          if (attente.current !== null) clearTimeout(attente.current);
-          attente.current = setTimeout(() => choisir(Math.round(element.scrollLeft / (element.clientWidth * LARGEUR_CRAN / 100))), 130);
-        }}
-        onKeyDown={(event) => {
-          const directions: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
-          const pas = directions[event.key];
-          const suivant = event.key === "Home" ? 0 : event.key === "End" ? modeles.length - 1 : pas === undefined ? undefined : Math.max(0, Math.min(modeles.length - 1, index + pas));
-          if (suivant === undefined) return;
-          event.preventDefault();
-          choisir(suivant);
-          event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus({ preventScroll: true });
-        }}
-      >
-        {modeles.map((m, i) => (
-          <button key={m.id} type="button" role="radio" aria-checked={i === index} tabIndex={i === index ? 0 : -1} onClick={() => choisir(i)}
-            className={`pressable min-h-11 min-w-0 rounded-xl px-1 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:-outline-offset-2 ${liste ? "border" : "flex shrink-0 basis-(--cran) snap-center items-center justify-center gap-1.5 motion-safe:transition-colors"} ${i === index ? "border-accent bg-accent text-on-accent shadow-sm" : liste ? "border-line text-ink" : "text-muted"}`}>
-            {m.nom}
-            {!liste && i === index ? <ChevronsLeftRight size={14} aria-hidden="true" className="shrink-0" /> : null}
-          </button>
-        ))}
-      </div>
-      <button type="button" onClick={onOk} className="pressable col-start-2 row-start-1 min-h-11 min-w-11 rounded-full bg-ink px-3 text-[14px] font-extrabold text-ground">OK</button>
-      <div className={afficherStatut ? "col-span-2 bg-surface/90 px-2 py-1" : "sr-only"}>{statut}</div>
-    </div>
   );
 }
 

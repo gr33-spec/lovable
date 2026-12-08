@@ -3,6 +3,8 @@
 import { ArrowLeft, ArrowRight, Check, Eye } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ContenuPage } from "@baticlair/domain/page-entreprise";
+import { BarreModeles } from "./barre-modeles";
+import { gesteDuSite, lienDeLApercu } from "./navigation";
 import { VuePage } from "./vue-page";
 
 /**
@@ -73,6 +75,8 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
   const geste = useRef<{ x: number; y: number } | null>(null);
   const large = useEcranLarge();
   const [index, setIndex] = useState(() => Math.max(0, modeles.findIndex((m) => m.id === contenu.modele)));
+  // Le sens du dernier changement de modèle : le site arrive du côté où l'on a glissé (Greg, 8 décembre 2026).
+  const [sens, setSens] = useState<1 | -1>(1);
   const [fin, setFin] = useState(false);
   // « Voir mon site » : null fermé ; sinon la zone à montrer (null = le haut du site).
   const [voir, setVoir] = useState<{ zone: string | null } | null>(null);
@@ -158,7 +162,14 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
   }, [voir]);
 
   function defiler(pas: number) {
+    setSens(pas > 0 ? 1 : -1);
     setIndex((i) => Math.min(modeles.length - 1, Math.max(0, i + pas)));
+    cadre?.scrollTo({ top: 0 });
+  }
+  function allerAuModele(i: number) {
+    if (i === index) return;
+    setSens(i > index ? 1 : -1);
+    setIndex(i);
     cadre?.scrollTo({ top: 0 });
   }
 
@@ -212,37 +223,24 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
   );
   const annuler = onAnnuler ? <button type="button" className={`${bouton} self-center text-muted underline underline-offset-2`} onClick={onAnnuler}>{libelleAnnuler}</button> : null;
 
-  // Le choix du modèle : les noms qui défilent (téléphone), ou les flèches (ordinateur).
+  // Le choix du modèle sur ordinateur : les flèches (sur téléphone et tablette, la barre noire des modèles, `BarreModeles`).
   const choixModele = modele ? (
     <div className="grid gap-2">
       <div className="flex items-center justify-between gap-2" aria-live="polite">
-        {large ? null : <p className="font-extrabold">{TITRES.modeles}</p>}
         <p className="text-xs text-muted">{modele.nom} · Modèle {index + 1} sur {modeles.length}</p>
       </div>
-      {large ? (
-        <div className="flex items-center gap-2">
-          <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle précédent" onClick={() => defiler(-1)} disabled={index === 0}><ArrowLeft size={18} aria-hidden="true" /></button>
-          <p className="flex-1 text-center font-bold">{modele.nom}</p>
-          <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle suivant" onClick={() => defiler(1)} disabled={index === modeles.length - 1}><ArrowRight size={18} aria-hidden="true" /></button>
-        </div>
-      ) : (
-        <div role="radiogroup" aria-label="Modèles" className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-1">
-          {modeles.map((m, i) => (
-            <button key={m.id} type="button" role="radio" aria-checked={i === index}
-              ref={(b) => { if (b && i === index) b.scrollIntoView({ block: "nearest", inline: "center" }); }}
-              onClick={() => { setIndex(i); cadre?.scrollTo({ top: 0 }); }}
-              className={`min-h-11 shrink-0 snap-center rounded-full px-4 text-[14px] font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 ${i === index ? "bg-[#FED206] text-[#17150F]" : "border border-line bg-surface"}`}>
-              {m.nom}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="flex items-center gap-2">
+        <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle précédent" onClick={() => defiler(-1)} disabled={index === 0}><ArrowLeft size={18} aria-hidden="true" /></button>
+        <p className="flex-1 text-center font-bold">{modele.nom}</p>
+        <button type="button" className={`${bouton} border border-line disabled:opacity-30`} aria-label="Modèle suivant" onClick={() => defiler(1)} disabled={index === modeles.length - 1}><ArrowRight size={18} aria-hidden="true" /></button>
+      </div>
     </div>
   ) : null;
 
   const apercuSite = (classe: string, petit: boolean) => (
     <div ref={setCadre} tabIndex={0} aria-label="Aperçu de la vitrine" data-testid="parcours-vitrine-apercu"
-      className={`touch-pan-y overflow-auto overscroll-contain bg-white [transform:translateZ(0)] ${classe}`}
+      className={`touch-pan-y overflow-auto overscroll-contain bg-white ${classe}`}
+      onClickCapture={lienDeLApercu}
       onKeyDown={(e) => {
         if (!choix || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
         e.preventDefault();
@@ -250,7 +248,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
       }}
       onTouchStart={(e) => {
         const t = e.touches[0];
-        geste.current = choix && e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+        geste.current = choix && e.touches.length === 1 && t && !gesteDuSite(e.target) ? { x: t.clientX, y: t.clientY } : null;
       }}
       onTouchEnd={(e) => {
         const debut = geste.current;
@@ -261,7 +259,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
         if (Math.abs(dx) >= 55 && Math.abs(dx) > 1.4 * Math.abs(finGeste.clientY - debut.y)) defiler(dx < 0 ? 1 : -1);
       }}>
       {/* Le petit téléphone dessine le site à 390 px, réduit par `zoom` (jamais `transform` : Safari figeait la barre). */}
-      <div inert aria-hidden="true" style={petit && largeur > 0 ? { width: 390, zoom: largeur / 390 } : undefined}>
+      <div key={choix ? `m-${index}` : "site"} className={choix ? "modele-arrive" : undefined} style={{ ...(petit && largeur > 0 ? { width: 390, zoom: largeur / 390 } : {}), "--modele-dx": `${sens * 36}px` } as React.CSSProperties}>
         <VuePage contenu={afficher} apercu />
       </div>
     </div>
@@ -316,13 +314,28 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
               {apercuSite("h-full w-full rounded-[28px]", true)}
             </div>
           </div>
-          <section aria-label={rubrique} className="flex max-h-[46dvh] shrink-0 flex-col gap-2 rounded-t-3xl border-t border-line bg-ground px-3 pt-3 pb-2">
-            <div id="reglages-parcours-vitrine" className="min-h-0 overflow-y-auto overscroll-contain">
-              {etape === "modeles" ? choixModele : panneau}
-            </div>
-            {annuler}
-            {navigation}
-          </section>
+          {etape === "modeles" && modele ? (
+            // La barre noire des modèles (Greg, 8 décembre 2026), la même que dans la rubrique « Modèles » de Mon site.
+            <BarreModeles
+              id="reglages-parcours-vitrine"
+              ariaLabel={rubrique}
+              nomGroupe="Modèles"
+              modeles={modeles}
+              index={index}
+              onChoisir={allerAuModele}
+              onAction={() => { onModele(modele.id); changerEtape("couleurs"); }}
+              bas={annuler}
+              className="shrink-0 -mb-[env(safe-area-inset-bottom)]"
+            />
+          ) : (
+            <section aria-label={rubrique} className="flex max-h-[46dvh] shrink-0 flex-col gap-2 rounded-t-3xl border-t border-line bg-ground px-3 pt-3 pb-2">
+              <div id="reglages-parcours-vitrine" className="min-h-0 overflow-y-auto overscroll-contain">
+                {panneau}
+              </div>
+              {annuler}
+              {navigation}
+            </section>
+          )}
         </>
       ) : !large ? (
         // ON ÉCRIT : l'étape en plein écran, un grand titre, une seule chose à la fois, pas d'aperçu pendant la saisie.
@@ -377,13 +390,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
           </div>
           <div className="flex min-h-0 flex-1 justify-center bg-[#e9e6df]">
             <div ref={site} data-testid="parcours-voir-site" className={`h-full w-full overflow-auto overscroll-contain bg-white ${large && telephone ? "max-w-[390px]" : ""}`}
-              onClickCapture={(e) => {
-                const lien = (e.target as Element).closest("a");
-                if (!lien) return;
-                e.preventDefault();
-                const ancre = lien.getAttribute("href");
-                if (ancre?.startsWith("#") && ancre.length > 1) site.current?.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView();
-              }}>
+              onClickCapture={lienDeLApercu}>
               <VuePage contenu={contenu} apercu />
             </div>
           </div>

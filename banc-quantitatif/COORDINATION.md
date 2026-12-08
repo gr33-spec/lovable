@@ -354,3 +354,9 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-08T12:37Z · Quantitatif · LIBRE (491fcbb7 en ligne, site et API)
 - 2026-12-08T15:48:49Z · SaaS achat artisans · JE POUSSE (check UX étape 2)
 - 2026-12-08 · SaaS achat artisans · LIBRE
+- 2026-12-08 · SaaS achat artisans · JE POUSSE (retouches Groupés et réalisations)
+- 2026-12-08 · SaaS achat artisans · LIBRE
+- 2026-12-08 · SaaS achat artisans · JE POUSSE (barre des modèles)
+- 2026-12-08 · SaaS achat artisans · LIBRE
+- 2026-12-08 · SaaS achat artisans · JE POUSSE (aperçu comme le site)
+- 2026-12-08 · SaaS achat artisans · LIBRE

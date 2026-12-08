@@ -94,7 +94,7 @@
   line-height: 0.98;
   color: var(--ht-encre);
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .pe.pe-m-heritage .ht-titre-ligne {
   display: block;

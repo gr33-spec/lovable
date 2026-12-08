@@ -1489,7 +1489,7 @@ body:has(.pe:not(.pe-apercu)) {
   font-size: 14.5px;
   font-weight: 750;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* --------------------------------------------------------------------- Réalisations : quatre sur une ligne */
@@ -1839,8 +1839,7 @@ body:has(.pe:not(.pe-apercu)) {
   padding: 4px 6px;
   text-align: center;
   font-size: 12.5px;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  overflow-wrap: break-word;
 }
 .pe .pe-preuves li:nth-child(3n + 1) {
   border-left: 0;
@@ -2304,39 +2303,35 @@ body:has(.pe:not(.pe-apercu)) {
   transform: scaleX(1);
 }
 
-/* Le carrousel des chantiers (téléphone) : des points sous les photos disent où l'on est. */
+/* Le carrousel des chantiers : des points sous les photos disent où l'on est. Depuis le 8 décembre 2026 (Greg), sur tous
+   les écrans : ils n'existent que quand les chantiers défilent (plus de chantiers que de places à l'écran). */
 .pe-points {
-  display: none;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 6px;
 }
-@container pe (max-width: 639px) {
-  .pe-points {
-    display: flex;
-    justify-content: center;
-    gap: 2px;
-    margin-top: 6px;
-  }
-  .pe-point {
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-  }
-  .pe-point::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--encre) 22%, transparent);
-    transition: width 0.25s ease, background-color 0.25s ease;
-  }
-  .pe-point-actif::before {
-    width: 20px;
-    background: var(--pe-teinte, var(--encre));
-  }
+.pe-point {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.pe-point::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--encre) 22%, transparent);
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+.pe-point-actif::before {
+  width: 20px;
+  background: var(--pe-teinte, var(--encre));
 }
 
 /* La visionneuse dit « 2 / 6 ». */

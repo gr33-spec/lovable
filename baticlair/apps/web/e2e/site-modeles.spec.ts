@@ -53,7 +53,8 @@ async function revenirALEntree(page: Page) {
     await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
     await expect(rubrique).toHaveCount(0);
   }
-  const ok = page.locator("#reglages-site").getByRole("button", { name: "OK", exact: true });
+  // Couleurs se ferme par « OK », Modèles par « Choisir ce modèle » (barre noire, Greg, 8 décembre 2026).
+  const ok = page.locator("#reglages-site").getByRole("button", { name: /^(OK|Choisir ce modèle)$/ });
   if (await ok.isVisible()) {
     await ok.click();
     await expect(ok).toHaveCount(0);
@@ -105,7 +106,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await page.getByRole("textbox", { name: /^Présentation/ }).fill("Couvreur depuis 15 ans. Nous refaisons vos toitures en ardoise naturelle et en zinc, de Lannion à Paimpol.");
   await toucher(page.getByRole("button", { name: "Assurance décennale" }));
   await onglet(page, "Contact");
-  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
+  await page.getByRole("textbox", { name: /^Téléphone/ }).first().fill("02 96 11 22 33");
   await page.getByLabel("Ta commune").fill("Lannion");
   await page.getByRole("list", { name: "Communes proposées" }).getByRole("button", { name: "Lannion (22300)" }).click();
   await page.getByRole("textbox", { name: /^Horaires/ }).fill("Du lundi au vendredi, 8 h à 18 h");
@@ -193,7 +194,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await onglet(page, "Modèles");
   await toucher(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Héritage/ }));
   await enregistre(page);
-  await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Héritage/ })).toHaveCSS("background-color", "rgb(254, 210, 6)");
+  await expect(page.getByRole("radiogroup", { name: "Modèle du site" }).getByRole("radio", { name: /Héritage/ })).toHaveCSS("background-color", info.project.name === "telephone" ? "rgb(251, 248, 243)" : "rgb(254, 210, 6)");
   await expect(apercu(page).locator("[data-modele=heritage]")).toHaveCount(1);
   await revenirALEntree(page);
   if (info.project.name === "telephone") await onglet(page, "Publier");

@@ -2,8 +2,10 @@
 
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Images, Mail, Menu, Phone, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { lienAppel, ligneDetailsRealisation, type RealisationPublique } from "@baticlair/domain/page-entreprise";
 import { Photo } from "./photo";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
 
 /**
@@ -32,7 +34,32 @@ export function SuiviDefilement() {
       { root: cadre, rootMargin: `-${racine.querySelector<HTMLElement>(".pe-entete")?.offsetHeight ?? 0}px 0px 0px 0px` },
     );
     io.observe(accueil);
-    return () => io.disconnect();
+    // LES LIENS DE LA PAGE (Greg, 8 décembre 2026 : dans l'aperçu, le menu ne faisait rien). Un lien vers une rubrique
+    // (menu, « Demander un devis », « En savoir plus ») fait défiler en douceur jusqu'à elle, sous la barre du haut, dans
+    // le cadre qui défile : l'écran sur la page en ligne, le téléphone ou l'ordinateur de l'aperçu. Le même geste partout,
+    // donc l'aperçu se comporte comme le site. Le menu du téléphone se referme d'abord (`EnTeteSite`), puis on défile.
+    const aller = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href^='#']");
+      if (!a || !racine.contains(a)) return;
+      const id = a.getAttribute("href")!.slice(1);
+      const cible = id ? racine.querySelector<HTMLElement>(`#${CSS.escape(id)}`) : null;
+      if (!cible) return;
+      e.preventDefault();
+      const calme = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          cible.style.scrollMarginTop = `${(racine.querySelector<HTMLElement>(".pe-entete")?.offsetHeight ?? 0) + 8}px`;
+          cible.scrollIntoView({ behavior: calme ? "auto" : "smooth", block: "start" });
+          // Sur la page en ligne, l'adresse garde la rubrique (un lien partagé y mène) ; jamais dans l'aperçu.
+          if (!cadre) window.history.replaceState(window.history.state, "", `#${id}`);
+        }),
+      );
+    };
+    racine.addEventListener("click", aller);
+    return () => {
+      io.disconnect();
+      racine.removeEventListener("click", aller);
+    };
   }, []);
   return <span ref={repere} hidden />;
 }
@@ -148,6 +175,10 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
   const [ouvert, setOuvert] = useState<number | null>(null);
   const [vue, setVue] = useState(0);
   const bande = useRef<HTMLDivElement>(null);
+  // La visionneuse s'ouvre en plein écran, à la vraie taille, même depuis l'aperçu réduit de « Mon site » (Greg,
+  // 8 décembre 2026) : elle est rendue à la racine du document, habillée comme le site (classes et couleurs du modèle).
+  const carte = useRef<HTMLButtonElement>(null);
+  const [hote, setHote] = useState<{ classe: string; style: string; modele: string | null } | null>(null);
   const suivre = () => {
     const b = bande.current;
     if (b && b.clientWidth) setVue(Math.round(b.scrollLeft / b.clientWidth));
@@ -163,7 +194,11 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
       if (b) b.scrollBy({ left: pas * b.clientWidth, behavior: "smooth" });
     };
     const touche = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOuvert(null);
+      if (e.key === "Escape") {
+        // Échap ferme la visionneuse seulement (pas l'aperçu de « Mon site » qui la contient).
+        e.stopPropagation();
+        setOuvert(null);
+      }
       if (e.key === "ArrowRight") allerDe(1);
       if (e.key === "ArrowLeft") allerDe(-1);
     };
@@ -176,6 +211,8 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
       document.body.style.overflow = avant;
     };
   }, [ouvert]);
+  // La visionneuse se ferme aussi au retour (flèche du navigateur, geste du téléphone), sans quitter le site (Greg, 8 décembre 2026).
+  useFermerAuRetour(ouvert !== null, () => setOuvert(null));
   const premiere = r.photos[0];
   if (!premiere) return null;
   // La fiche du chantier (Greg, 5 décembre 2026) : titre, puis commune, année, type de travaux et court descriptif s'ils sont
@@ -183,7 +220,9 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
   const details = ligneDetailsRealisation(r);
   return (
     <>
-      <button type="button" className="pe-chantier" data-chantier={r.id} onClick={() => {
+      <button type="button" ref={carte} className="pe-chantier" data-chantier={r.id} onClick={() => {
+          const racine = carte.current?.closest<HTMLElement>(".pe");
+          setHote(racine ? { classe: racine.className, style: racine.getAttribute("style") ?? "", modele: racine.getAttribute("data-modele") } : null);
           setVue(0);
           setOuvert(0);
         }} aria-label={`${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>
@@ -204,7 +243,8 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
           </span>
         </span>
       </button>
-      {ouvert !== null ? (
+      {ouvert !== null && typeof document !== "undefined" ? createPortal(
+        <div className={`${hote?.classe ?? "pe"} pe-portail`} style={styleDe(hote?.style)} data-modele={hote?.modele ?? undefined}>
         <div className="pe-visionneuse" role="dialog" aria-modal="true" aria-label={`${r.titre}, photos de ${nom}`}>
           <div className="pe-visionneuse-haut">
             <p>
@@ -245,19 +285,56 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
             </div>
           ) : null}
         </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
 }
 
 /**
- * Les chantiers (modèle de Greg, 17 novembre 2026) : quatre sur une ligne, puis « Voir toutes nos réalisations » quand il y
- * en a davantage ; le bouton n'existe que s'il montre vraiment quelque chose de plus.
+ * Un lien touché dans l'aperçu de « Mon site » (Greg, 8 décembre 2026 : l'aperçu marche comme le site) : une rubrique
+ * (« #contact »…) est gérée par le site lui-même (`SuiviDefilement`) ; un appel, un e-mail, un lien vers un autre site
+ * marchent comme en ligne ; une page de Mobiiz (mentions légales, confidentialité) s'ouvre dans un nouvel onglet, pour ne
+ * jamais quitter l'éditeur.
+ */
+export function lienDeLApercu(e: React.MouseEvent) {
+  const a = (e.target as Element | null)?.closest?.("a");
+  const href = a?.getAttribute("href");
+  if (!a || !href || href.startsWith("#") || /^(tel|mailto|sms):/i.test(href) || a.getAttribute("target") === "_blank") return;
+  e.preventDefault();
+  window.open(href, "_blank", "noopener");
+}
+
+/** Un toucher qui commence dans le carrousel des chantiers ou la visionneuse leur appartient (jamais un changement de modèle). */
+export const gesteDuSite = (cible: EventTarget | null) => !!(cible as Element | null)?.closest?.(".pe-chantiers, .pe-visionneuse, .pe-menu-tel");
+
+/** Le style écrit sur la racine du site (couleurs du modèle), relu pour habiller la visionneuse. */
+function styleDe(texte: string | undefined): React.CSSProperties | undefined {
+  if (!texte) return undefined;
+  const style: Record<string, string> = {};
+  for (const regle of texte.split(";")) {
+    const i = regle.indexOf(":");
+    if (i <= 0) continue;
+    const nom = regle.slice(0, i).trim();
+    const valeur = regle.slice(i + 1).trim();
+    if (!nom) continue;
+    style[nom.startsWith("--") ? nom : nom.replace(/-([a-z])/g, (_, l: string) => l.toUpperCase())] = valeur;
+  }
+  return style as React.CSSProperties;
+}
+
+/**
+ * Les chantiers (modèle de Greg, 17 novembre 2026) : quatre d'abord, puis « Voir toutes nos réalisations » quand il y en a
+ * davantage ; le bouton n'existe que s'il montre vraiment quelque chose de plus. Depuis le 8 décembre 2026 (Greg), un
+ * carrousel dans les 10 modèles : 1 à la fois sur téléphone, 2 sur tablette, 3 sur ordinateur (`vitrines-agence.css`).
  */
 export const CHANTIERS_VISIBLES = 4;
 export function ListeChantiers({ realisations, nom, titre }: { realisations: RealisationPublique[]; nom: string; titre: React.ReactNode }) {
   const [tout, setTout] = useState(false);
   const [vu, setVu] = useState(0);
+  // Combien de chantiers tiennent à l'écran (1 téléphone, 2 tablette, 3 ordinateur) : un point par position du carrousel.
+  const [parVue, setParVue] = useState(1);
   const liste = useRef<HTMLUListElement>(null);
   const montres = tout ? realisations : realisations.slice(0, CHANTIERS_VISIBLES);
   const reste = realisations.length - CHANTIERS_VISIBLES;
@@ -267,8 +344,20 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
     const premier = l?.firstElementChild as HTMLElement | null;
     if (!l || !premier) return;
     const pas = premier.offsetWidth + parseFloat(getComputedStyle(l).columnGap || "0");
-    if (pas > 0) setVu(Math.min(montres.length - 1, Math.round(l.scrollLeft / pas)));
+    if (pas <= 0) return;
+    const places = Math.max(1, Math.round((l.clientWidth + 2) / pas));
+    setParVue(places);
+    setVu(Math.min(Math.max(0, montres.length - places), Math.round(l.scrollLeft / pas)));
   };
+  useEffect(() => {
+    const l = liste.current;
+    if (!l || typeof ResizeObserver === "undefined") return;
+    const taille = new ResizeObserver(() => suivre());
+    taille.observe(l);
+    return () => taille.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [montres.length]);
+  const positions = Math.max(1, montres.length - parVue + 1);
   const allerA = (i: number) => {
     const l = liste.current;
     const cible = l?.children[i] as HTMLElement | undefined;
@@ -336,9 +425,9 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
           </li>
         ))}
       </ul>
-      {montres.length > 1 ? (
+      {positions > 1 ? (
         <div className="pe-points" aria-hidden="true">
-          {montres.map((r, i) => (
+          {montres.slice(0, positions).map((r, i) => (
             <button key={r.id} type="button" tabIndex={-1} className={i === vu ? "pe-point pe-point-actif" : "pe-point"} onClick={() => allerA(i)} />
           ))}
         </div>

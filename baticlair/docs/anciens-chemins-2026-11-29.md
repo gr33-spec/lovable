@@ -425,3 +425,9 @@ Ancien supprimé :
 | Retrait sans « Annuler » (§50.4) | `supply-list.tsx` (`putAside`) | e2e `parcours-artisan` (« Ligne retirée : Écran sous-toiture » › Annuler) |
 | Cartes du choix qui remplaçaient l'écran dans l'historique | `choix-creation.tsx` (`remplace`) | e2e `parcours-artisan` (« À la voix » : la flèche revient au choix) |
 | « Nouveau chantier » gardé quand le devis dit la commune | `takeoff.module.ts`, `quantitatifs.service.ts` | API `titre-par-la-commune` |
+## 8 décembre 2026 (soir) : Groupés et « Nos réalisations »
+
+- Ancien supprimé : le texte « Mobiiz est tout neuf : le catalogue grandit avec toi. » et « Merci ! On regarde pour l'ajouter. » (plus nulle part dans le code ni les tests).
+- Ancien supprimé : les grilles propres à chaque modèle pour les réalisations (grande photo d'abord, Héritage asymétrique, Impact sur deux colonnes, Perspective décalée) ne s'appliquent plus ; le carrousel commun passe devant (test : les 10 modèles mesurés au même format 4:3 sur le site publié).
+- Ancien supprimé (8 décembre 2026, soir) : la roue grise des modèles (« 2/10 », « Voir les 10 modèles », « Retour au carrousel », « OK ») et les pastilles jaunes du parcours en 8 étapes sur téléphone ; une seule barre noire des modèles à la place (`barre-modeles.tsx`).
+- Ancien supprimé (8 décembre 2026, soir) : l'aperçu inerte de « Mon site » (`inert` sur le petit téléphone, l'aperçu des Modèles et le parcours), les liens vidés dans l'aperçu (`lien()`), le formulaire, « Signaler », « Enregistrer le contact » et « Partager » désactivés dans l'aperçu, la phrase « Dans l'aperçu, rien ne part. Pour essayer le formulaire, publie ton site… », les gestionnaires de liens propres à chaque aperçu (remplacés par `lienDeLApercu` et `SuiviDefilement`).

@@ -134,7 +134,9 @@ export function preparerSite(c: ContenuPage, apercu: boolean, annee: number) {
   const dansLeBandeau = new Set(garanties.map((g) => g.texte.toLowerCase()));
   for (const x of c.certifications) if (confiance.length < 4 && !dansLeBandeau.has(x.toLowerCase())) confiance.push({ etiquette: /assurance|d[ée]cennale/i.test(x) ? "Assurance déclarée" : "Certification déclarée", valeur: x, Icone: iconeDePreuve(x) });
   if (confiance.length < 4 && c.creeeEn && !garanties.some((g) => /ans d'exp/i.test(g.texte))) confiance.push({ etiquette: "Expérience", valeur: `Depuis ${c.creeeEn}`, Icone: CalendarDays });
-  const lien = (href: string) => (apercu ? undefined : href);
+  // L'aperçu se comporte comme le site en ligne (Greg, 8 décembre 2026) : les liens y marchent aussi ; une page de Mobiiz
+  // (mentions, confidentialité) s'ouvre dans un nouvel onglet depuis l'aperçu (`ouvrirLienDeLApercu`), sans quitter l'éditeur.
+  const lien = (href: string) => href;
 
   return { visibles, menu, accueil, titreHaut, titreBas, activite, style, ville, garanties, premierePhrase, suitePresentation, zone, confiance, lien };
 }
