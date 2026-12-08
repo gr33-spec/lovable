@@ -8,7 +8,7 @@ import { gesteDuSite } from "./navigation";
  * celle du navigateur, et « OK ». Maintenant, la même barre dans la rubrique « Modèles » de Mon site et dans l'étape 1 du
  * parcours en 8 étapes :
  * - noir Mobiiz, coins arrondis en haut, collée en bas (au-dessus de la barre de Safari, zone du geste comprise) ;
- * - « Modèles » à gauche, « 3 sur 10 » à droite ;
+ * - « Modèles » et « 3 sur 10 » en petit, à gauche du bouton (barre presque deux fois moins haute, 8 décembre 2026) ;
  * - les 10 modèles en pastilles qui défilent au doigt ; le choisi en crème avec un point jaune, les autres en gris foncé ;
  *   le choisi se centre tout seul ; une pastille arrêtée au centre après un glissement devient le modèle choisi ;
  * - un grand bouton jaune « Choisir ce modèle ».
@@ -127,15 +127,9 @@ export function BarreModeles({
       id={id}
       role={role}
       aria-label={ariaLabel}
-      className={`flex flex-col gap-3 rounded-t-[28px] bg-[#0D0601] px-4 pt-4 pb-[max(env(safe-area-inset-bottom),14px)] text-white shadow-[0_-12px_32px_-12px_rgba(0,0,0,0.55)] ${className}`}
+      className={`flex flex-col gap-1.5 rounded-t-[20px] bg-[#0D0601] px-3 pt-2 pb-[max(env(safe-area-inset-bottom),8px)] text-white shadow-[0_-12px_32px_-12px_rgba(0,0,0,0.55)] ${className}`}
     >
-      <div className="flex items-center justify-between gap-3 px-1">
-        <h2 className="text-[18px] font-extrabold">Modèles</h2>
-        <p aria-live="polite" className="text-[15px] font-semibold text-white/85 tabular-nums">
-          {index + 1} sur {total}
-        </p>
-      </div>
-      {haut ? <div className={hautVisible ? "-mt-2 px-1 text-[13px] text-white/75" : "sr-only"}>{haut}</div> : null}
+      {haut ? <div className={hautVisible ? "px-1 text-[12px] text-white/75" : "sr-only"}>{haut}</div> : null}
       <div
         ref={piste}
         data-testid={testId}
@@ -150,7 +144,7 @@ export function BarreModeles({
           onChoisir(suivant);
           event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus({ preventScroll: true });
         }}
-        className="-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain px-[calc(50%-60px)] py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-3 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-50px)] py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {modeles.map((m, i) => {
           const choisi = i === index;
@@ -162,24 +156,34 @@ export function BarreModeles({
               aria-checked={choisi}
               tabIndex={choisi ? 0 : -1}
               onClick={() => onChoisir(i)}
-              className={`pressable flex min-h-12 shrink-0 snap-center items-center gap-2 rounded-full px-6 text-[16px] font-extrabold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FED206] motion-safe:transition-colors motion-safe:duration-200 ${
+              className={`pressable flex min-h-9 shrink-0 snap-center items-center gap-1.5 rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FED206] motion-safe:transition-colors motion-safe:duration-200 ${
                 choisi ? "bg-[#FBF8F3] text-[#130901]" : "bg-white/10 text-white"
               }`}
             >
-              {choisi ? <span aria-hidden="true" className="size-2.5 rounded-full bg-[#FED206]" /> : null}
+              {choisi ? <span aria-hidden="true" className="size-2 rounded-full bg-[#FED206]" /> : null}
               {m.nom}
             </button>
           );
         })}
       </div>
       {bas}
-      <button
-        type="button"
-        onClick={onAction}
-        className="pressable min-h-14 w-full rounded-full bg-[#FED206] px-5 text-[18px] font-extrabold text-[#130901] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        {action}
-      </button>
+      {/* Greg, 8 décembre 2026 : la barre presque deux fois moins haute, pour voir le site ; « Modèles » et « 7 sur 10 » en
+          petit à gauche du bouton, qui reste bien visible. */}
+      <div className="flex items-center gap-3">
+        <div className="shrink-0 pl-1 leading-tight">
+          <h2 className="text-[14px] font-extrabold">Modèles</h2>
+          <p aria-live="polite" className="text-[12.5px] font-semibold text-white/75 tabular-nums">
+            {index + 1} sur {total}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onAction}
+          className="pressable min-h-11 flex-1 rounded-full bg-[#FED206] px-4 text-[16px] font-extrabold text-[#130901] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          {action}
+        </button>
+      </div>
     </section>
   );
 }
