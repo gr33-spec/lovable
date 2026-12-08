@@ -287,7 +287,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
   const panneau = etape === "modeles" ? null : <div key={etape} className="grid gap-3 motion-safe:animate-rise">{panneaux[etape]}</div>;
 
   return (
-    <dialog ref={dialog} aria-label="Créer ou modifier mon site" className="fixed inset-0 m-0 h-[var(--hauteur-editeur,100dvh)] max-h-none w-full max-w-none flex-col overflow-hidden bg-ground pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink open:flex" onCancel={(event) => {
+    <dialog ref={dialog} data-zone-visible="" aria-label="Créer ou modifier mon site" className="fixed inset-0 m-0 h-[var(--hauteur-editeur,100dvh)] max-h-none w-full max-w-none flex-col overflow-hidden bg-ground pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink open:flex" onCancel={(event) => {
       event.preventDefault();
       if (voir) revenir();
       else onRetour();

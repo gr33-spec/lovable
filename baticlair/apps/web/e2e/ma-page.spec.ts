@@ -1180,3 +1180,56 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await expect(cadrage.getByRole("img", { name: "Aperçu du logo recadré" })).toBeVisible();
   await cadrage.getByRole("button", { name: "Annuler" }).click();
 });
+
+test("CLAVIER DANS UNE FENÊTRE (Greg, 8 décembre 2026, capture iPhone « Nouveau chantier ») : avec le clavier ouvert, la fiche prend la zone visible, « Annuler / Enregistrer » reste juste au-dessus du clavier, le champ actif reste visible au-dessus d'eux jusqu'au dernier champ, et la fiche reprend sa taille quand le clavier se ferme", async ({ page }, info) => {
+  test.skip(info.project.name !== "telephone", "le téléphone seulement");
+  test.setTimeout(120_000);
+  // Le clavier de l'iPhone, simulé : il rétrécit la zone visible (`visualViewport`) et Safari la décale (offsetTop).
+  await page.addInitScript(() => {
+    const vv = new EventTarget() as EventTarget & { height: number; width: number; offsetTop: number; offsetLeft: number; scale: number; pageTop: number; pageLeft: number };
+    Object.assign(vv, { height: window.innerHeight, width: window.innerWidth, offsetTop: 0, offsetLeft: 0, scale: 1, pageTop: 0, pageLeft: 0 });
+    Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+    (window as unknown as { clavier: (h: number, haut: number) => void }).clavier = (h, haut) => {
+      vv.height = h;
+      vv.offsetTop = haut;
+      vv.dispatchEvent(new Event("resize"));
+      vv.dispatchEvent(new Event("scroll"));
+    };
+  });
+  const clavier = (h: number, haut = 0) => page.evaluate(([a, b]) => (window as unknown as { clavier: (h: number, haut: number) => void }).clavier(a, b), [h, haut] as const);
+  await inscrire(page, `Toits Clavier ${unique()}`);
+  await page.goto("/mon-site");
+  await onglet(page, "Chantiers");
+  await page.getByRole("tabpanel", { name: "Chantiers" }).getByRole("button", { name: "Nouveau chantier" }).click();
+  const fiche = page.getByRole("dialog", { name: "Fiche du chantier" });
+  await expect(fiche.getByRole("heading", { name: "Nouveau chantier" })).toBeVisible();
+  const ecran = await page.evaluate(() => window.innerHeight);
+  const visible = ecran - 330;
+  const enregistrer = fiche.getByRole("button", { name: "Enregistrer" });
+
+  // Le champ « Année » (celui de la capture) : le clavier s'ouvre, Safari décale la zone de 90 px.
+  await fiche.getByRole("textbox", { name: "Année" }).click();
+  await clavier(visible, 90);
+  await expect.poll(async () => Math.round((await fiche.boundingBox())!.height)).toBe(visible);
+  await expect.poll(async () => Math.round((await fiche.boundingBox())!.y)).toBe(90);
+  const barre = (await enregistrer.boundingBox())!;
+  expect(barre.y + barre.height).toBeLessThanOrEqual(90 + visible);
+  const sousLeChamp = async (nom: string) => {
+    const r = (await fiche.getByRole("textbox", { name: nom }).boundingBox())!;
+    const b = (await enregistrer.boundingBox())!;
+    return r.y >= 90 && r.y + r.height <= b.y;
+  };
+  await expect.poll(() => sousLeChamp("Année")).toBe(true);
+
+  // Le dernier champ se rejoint et reste au-dessus de la barre de boutons.
+  await fiche.getByRole("textbox", { name: "Court descriptif" }).focus();
+  await clavier(visible, 90);
+  await expect.poll(() => sousLeChamp("Court descriptif")).toBe(true);
+  await fiche.getByRole("textbox", { name: "Court descriptif" }).fill("Réfection complète en ardoise.");
+
+  // Clavier fermé, champ quitté : la fiche reprend tout l'écran.
+  await clavier(ecran, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect.poll(async () => Math.round((await fiche.boundingBox())!.height)).toBe(ecran);
+  await expect.poll(async () => Math.round((await fiche.boundingBox())!.y)).toBe(0);
+});
