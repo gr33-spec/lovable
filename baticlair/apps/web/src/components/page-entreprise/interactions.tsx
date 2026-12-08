@@ -1,7 +1,8 @@
 "use client";
 
 import { lienAppel } from "@baticlair/domain";
-import { Camera, Check, Flag, Phone, Send, Share2, UserPlus, X } from "lucide-react";
+import { villeLisible } from "@baticlair/domain/page-entreprise";
+import { Camera, Check, Flag, MapPin, Phone, Send, Share2, UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PhotoRefusee, reduireImage } from "@/lib/reduire-image";
 import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
@@ -270,5 +271,24 @@ export function GarderLeContact({ adresse, nom, activite, telephone, adressePost
         {copie ? <Check size={18} strokeWidth={2.4} aria-hidden="true" /> : <Share2 size={18} strokeWidth={2.1} aria-hidden="true" />} {copie ? "Lien copié" : "Partager"}
       </button>
     </div>
+  );
+}
+
+/**
+ * « Afficher mon adresse » (Greg, 8 décembre 2026 : « rien ne se passe avec le curseur ») : avant, l'adresse ne paraissait
+ * que dans les mentions légales repliées du pied de page et dans la fiche contact ; maintenant, quand l'artisan l'allume,
+ * elle est dans la rubrique Contact de chaque modèle, écrite lisiblement (« 6 Impasse du Ouipoure 22620 Ploubazlanec »),
+ * et ouvre la carte pour s'y rendre.
+ */
+export function AdresseEntreprise({ adresse, className = "" }: { adresse: string; className?: string }) {
+  const texte = villeLisible(adresse.trim());
+  return (
+    <a className={`pe-adresse ${className}`.trim()} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(texte)}`} target="_blank" rel="noopener nofollow">
+      <MapPin size={20} strokeWidth={2} aria-hidden="true" />
+      <span>
+        <span className="pe-adresse-etiquette">Adresse</span>
+        <span className="pe-adresse-texte">{texte}</span>
+      </span>
+    </a>
   );
 }

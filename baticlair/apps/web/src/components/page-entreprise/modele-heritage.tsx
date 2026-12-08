@@ -3,7 +3,7 @@ import { lienAppel } from "@baticlair/domain/page-entreprise";
 import { EnTeteSite, ListeChantiers, RetourMonSite, SuiviDefilement } from "./navigation";
 import { iconeDePrestation } from "./icones";
 import { Photo } from "./photo";
-import { ContactPage } from "./interactions";
+import { AdresseEntreprise, ContactPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
 import { cormorant, dmSans } from "./polices-modeles";
 import { BarreAppel, PiedSite, initiales, preparerSite, type VuePageProps } from "./vue-page";
@@ -182,6 +182,7 @@ export function ModeleHeritage({ contenu: c, apercu = false, annee = new Date().
                   <Phone size={22} strokeWidth={1.8} aria-hidden="true" /> {c.telephone}
                 </a>
               ) : null}
+              {c.adressePostale ? <AdresseEntreprise adresse={c.adressePostale} /> : null}
               {confiance.length ? (
                 <ul id="zone" className="ht-confiance" aria-label="Zone d'intervention, horaires et certifications">
                   {confiance.map(({ etiquette, valeur, Icone }) => (

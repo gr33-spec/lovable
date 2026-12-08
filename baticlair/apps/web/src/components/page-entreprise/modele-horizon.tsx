@@ -3,7 +3,7 @@ import { lienAppel } from "@baticlair/domain/page-entreprise";
 import { EnTeteSite, ListeChantiers, RetourMonSite, SuiviDefilement } from "./navigation";
 import { iconeDePrestation } from "./icones";
 import { Photo } from "./photo";
-import { ContactPage } from "./interactions";
+import { AdresseEntreprise, ContactPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
 import { inter, manrope } from "./polices-modeles";
 import { BarreAppel, PiedSite, initiales, preparerSite, type VuePageProps } from "./vue-page";
@@ -199,6 +199,7 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
                   <Phone size={22} strokeWidth={2.2} aria-hidden="true" /> {c.telephone}
                 </a>
               ) : null}
+              {c.adressePostale ? <AdresseEntreprise adresse={c.adressePostale} /> : null}
             </div>
             <div className="ph-contact-carte">
               <ContactPage adresse={c.adresse} nom={c.nom} telephone={c.telephone} apercu={apercu} />
