@@ -551,7 +551,7 @@ function ZoneQuantitatif({
             {acces.map(({ id, icone: Icone, texte, label, ...a }) => (
               <Link
                 key={id}
-                href={`/chantiers/nouveau?mode=assistant&entree=${id}`}
+                href={`/chantiers/nouveau?mode=assistant&entree=${id}&depuis=accueil`}
                 aria-label={label}
                 className={`pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/30 px-2 text-[14px] font-bold text-ink ${"large" in a ? "col-span-full" : "whitespace-nowrap"}`}
               >
