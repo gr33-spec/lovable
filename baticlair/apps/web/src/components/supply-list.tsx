@@ -14,6 +14,7 @@ import { Button, ErrorNotice } from "@/components/ui";
 import type { ApiError, ItemSketch, PurchaseItem, ScreenRow, Takeoff, TakeoffDecision } from "@/lib/api";
 import { nombreDuCalcul, origineDeLaLigne } from "@/lib/origine-ligne";
 import { enMetres, parseQuantity, shortName } from "@/lib/labels";
+import { COMMENCER_LES_POINTS } from "@/lib/points-a-verifier";
 
 /**
  * §50.7 L'ÉCRAN 3 EST LE DOCUMENT (fondateur, 2026-10-10) : « Ton chantier », ce que le fournisseur recevra.
@@ -109,6 +110,27 @@ export function SupplyList({
   const toCheck = rows.filter((r) => r.status === "check");
   // « Demander les prix » avec un point non réglé : « 1 point n'est pas encore réglé : il ne partira pas au négoce. »
   const [avertir, setAvertir] = useState(false);
+  // « N points à vérifier », puis « Commencer » (Greg, 8 décembre 2026) : la liste ouvre le premier point, et à chaque ligne
+  // refermée, le suivant encore à régler ; rien de plus à régler, le parcours s'arrête.
+  const [enCours, setEnCours] = useState<string | null>(null);
+  const aParcourir = [...points, ...toCheck].map((r) => r.key);
+  const aParcourirRef = useRef(aParcourir);
+  useEffect(() => {
+    aParcourirRef.current = aParcourir;
+  });
+  useEffect(() => {
+    const commencer = () => setEnCours(aParcourirRef.current[0] ?? null);
+    window.addEventListener(COMMENCER_LES_POINTS, commencer);
+    return () => window.removeEventListener(COMMENCER_LES_POINTS, commencer);
+  }, []);
+  const suivant = (ferme: string) => {
+    if (enCours !== ferme) return;
+    // La ligne refermée est peut-être encore là (« Fermer » sans rien régler) : on passe à celle d'après.
+    const reste = aParcourir;
+    const i = reste.indexOf(ferme);
+    const apres = i >= 0 ? reste.slice(i + 1) : reste;
+    setEnCours(apres[0] ?? null);
+  };
   // La seconde disposition de la barre d'envoi, pour la montrer à Greg (`?barre=deux`) : il choisit, l'autre disparaît.
   const [barreDeuxLignes] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("barre") === "deux");
   const baseLabel = (r: ScreenRow) =>
@@ -122,16 +144,59 @@ export function SupplyList({
     return line ? `${label} · ${shortName(line.article ?? line.designation)}` : label;
   };
 
-  // Retirer une ligne (glisser à gauche, ou « Retirer » dans sa fiche) : cachée tout de suite, retirée pour de bon ; jamais de
-  // message flottant (§50.4). Un retrait après l'autre : la dernière réponse du serveur les contient tous.
+  // Retirer une ligne (glisser à gauche, ou « Retirer » dans sa fiche) : cachée tout de suite. Un retrait après l'autre : la
+  // dernière réponse du serveur les contient tous.
+  // RÈGLE CHANGÉE (Greg, 8 décembre 2026, check UX point 12 ; avant §50.4 : « plus d'Annuler après un retrait ») : pendant
+  // 5 secondes, « Ligne retirée · Annuler » la remet, rien n'est parti au serveur ; ensuite le retrait part pour de bon. Un
+  // second retrait, ou l'écran qui se ferme, envoie tout de suite celui qui attendait.
   const queue = useRef<Promise<void>>(Promise.resolve());
-  const putAside = (r: ScreenRow) => {
-    setRemoving((keys) => [...keys, r.key]);
+  const [annulable, setAnnulable] = useState<{ row: ScreenRow; label: string } | null>(null);
+  const attente = useRef<{ row: ScreenRow; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const envoyerRetrait = (r: ScreenRow) => {
     queue.current = queue.current
       .then(() => onSetAside(r))
       .catch(() => undefined)
       .finally(() => setRemoving((keys) => keys.filter((k) => k !== r.key)));
   };
+  const envoyerLAttente = () => {
+    const a = attente.current;
+    if (!a) return;
+    clearTimeout(a.timer);
+    attente.current = null;
+    envoyerRetrait(a.row);
+  };
+  const putAside = (r: ScreenRow) => {
+    envoyerLAttente();
+    setRemoving((keys) => [...keys, r.key]);
+    setAnnulable({ row: r, label: labelOf(r) });
+    attente.current = {
+      row: r,
+      timer: setTimeout(() => {
+        attente.current = null;
+        setAnnulable(null);
+        envoyerRetrait(r);
+      }, 5_000),
+    };
+  };
+  const annulerRetrait = () => {
+    const a = attente.current;
+    if (!a) return;
+    clearTimeout(a.timer);
+    attente.current = null;
+    setAnnulable(null);
+    setRemoving((keys) => keys.filter((k) => k !== a.row.key));
+  };
+  // Envoyer, l'aperçu, Mobiiz ou une partie partent après le retrait en attente : le serveur doit voir la liste telle qu'à l'écran.
+  const apresLesRetraits = (fn: () => void) => {
+    envoyerLAttente();
+    setAnnulable(null);
+    void queue.current.then(fn);
+  };
+  const envoyerLAttenteRef = useRef(envoyerLAttente);
+  useEffect(() => {
+    envoyerLAttenteRef.current = envoyerLAttente;
+  });
+  useEffect(() => () => envoyerLAttenteRef.current(), []);
 
   // §50.3 : une liste, comme un bon de commande : les oranges d'abord, puis les vertes, chacune dans l'ordre du devis.
   // §48.5 : entrer en sélection coche chaque ligne prête et pas encore envoyée à part (« je dois tout avoir de coché ») ;
@@ -198,6 +263,8 @@ export function SupplyList({
             decision={r.decisionKey ? decisions.get(r.decisionKey) : undefined}
             onEdit={onEditItem}
             onSetAside={() => putAside(r)}
+            ouvrir={enCours === r.key}
+            onFerme={() => suivant(r.key)}
             error={error}
             sketches={sketches.filter((s) => r.itemKey && s.article === r.itemKey)}
             {...(sketchHandlers ? { sketchHandlers } : {})}
@@ -207,6 +274,14 @@ export function SupplyList({
 
   return (
     <section aria-label="Liste des fournitures" className="flex flex-col">
+      {annulable ? (
+        <div role="status" className="mb-2 flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 shadow-card">
+          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{`Ligne retirée : ${annulable.label}`}</span>
+          <button type="button" onClick={annulerRetrait} className="pressable inline-flex min-h-11 shrink-0 items-center text-[15px] font-extrabold text-accent-text underline underline-offset-4">
+            Annuler
+          </button>
+        </div>
+      ) : null}
       {editable && !selecting && toCheck.length > 0 ? (
         // Greg, 28 octobre 2026 (point 2) : « N lignes à vérifier », un tap amène à la première.
         // Greg, 6 décembre 2026 (iPhone) : « il reste collé en haut et recouvre le début des lignes ». RÈGLE CHANGÉE : avant,
@@ -408,6 +483,9 @@ export function SupplyList({
             alreadyServed={selection.parts.map((p) => p.supplierId)}
             onCancel={stopSelecting}
             onSend={async (supplierIds) => {
+              envoyerLAttente();
+              setAnnulable(null);
+              await queue.current;
               await selection.send([...checked], supplierIds);
               setSelecting(false);
               setChecked(new Set());
@@ -436,7 +514,7 @@ export function SupplyList({
               className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
               {sent ? (
-                <Button className="min-w-0 flex-1 px-3" variant="secondary" onClick={onSend}>
+                <Button className="min-w-0 flex-1 px-3" variant="secondary" onClick={() => apresLesRetraits(onSend)}>
                   <Send size={18} aria-hidden="true" />
                   Voir la demande envoyée
                 </Button>
@@ -453,7 +531,7 @@ export function SupplyList({
                     }
                     // Rien de prêt : pas d'« Envoyer sans » (rien ne partirait) ; le contrôle du serveur dit ce qui bloque.
                     if (points.length > 0 && rows.length > 0) return setAvertir(true);
-                    onSend();
+                    apresLesRetraits(onSend);
                   }}
                 >
                   {/* Sur un iPhone étroit, l'icône cède sa place. Revue UX (8 novembre 2026) : le texte débordait du bouton
@@ -463,13 +541,13 @@ export function SupplyList({
                 </Button>
               )}
               {onPreview ? (
-                <button type="button" aria-label="Aperçu" onClick={onPreview} className={`pressable flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold text-ink ${barreDeuxLignes ? "flex-1" : "shrink-0 flex-col gap-0.5 px-2.5 text-[12px]"}`}>
+                <button type="button" aria-label="Aperçu" onClick={() => apresLesRetraits(onPreview)} className={`pressable flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold text-ink ${barreDeuxLignes ? "flex-1" : "shrink-0 flex-col gap-0.5 px-2.5 text-[12px]"}`}>
                   <Eye size={18} aria-hidden="true" className="shrink-0" />
                   Aperçu
                 </button>
               ) : null}
               {onMobiiz ? (
-                <button type="button" aria-label="Modifier avec Mobiiz" onClick={onMobiiz} className={`pressable flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold text-ink ${barreDeuxLignes ? "flex-1" : "shrink-0 flex-col gap-0.5 px-2.5 text-[12px]"}`}>
+                <button type="button" aria-label="Modifier avec Mobiiz" onClick={() => apresLesRetraits(onMobiiz)} className={`pressable flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold text-ink ${barreDeuxLignes ? "flex-1" : "shrink-0 flex-col gap-0.5 px-2.5 text-[12px]"}`}>
                   <Mic size={18} aria-hidden="true" className="shrink-0 text-accent-text" />
                   {barreDeuxLignes ? "Modifier avec Mobiiz" : "Mobiiz"}
                 </button>
@@ -500,7 +578,7 @@ export function SupplyList({
                         // est prêt part comme « une partie » (même contrôle avant l'envoi). Une ligne à chiffrer seule
                         // n'empêche rien : l'envoi normal part sans elle.
                         if (selection && points.some((r) => r.status === "check")) startSelecting();
-                        else onSend();
+                        else apresLesRetraits(onSend);
                       }}
                     >
                       Envoyer sans
@@ -538,12 +616,29 @@ function Stepper({ label, value, unit, pending, onChange }: { label: string; val
     setN(value);
   }
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  // La quantité qui attend sa seconde part quand même si la fiche se ferme avant (« + » puis « Enregistrer » tout de suite :
+  // check UX du 8 décembre 2026, la quantité était perdue).
+  const enAttente = useRef<number | null>(null);
+  const envoyer = useRef(onChange);
+  useEffect(() => {
+    envoyer.current = onChange;
+  });
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (enAttente.current !== null) void envoyer.current(enAttente.current);
+    },
+    [],
+  );
   const bump = (d: number) => {
     const next = Math.max(0, Math.round((n + d) * 100) / 100);
     setN(next);
+    enAttente.current = next;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void onChange(next), 1000);
+    timer.current = setTimeout(() => {
+      enAttente.current = null;
+      void onChange(next);
+    }, 1000);
   };
   const [saisie, setSaisie] = useState<string | null>(null);
   const valider = () => {
@@ -552,6 +647,7 @@ function Stepper({ label, value, unit, pending, onChange }: { label: string; val
     if (!Number.isFinite(v) || v < 0 || v === n) return;
     setN(v);
     if (timer.current) clearTimeout(timer.current);
+    enAttente.current = null;
     void onChange(v);
   };
   const btn = "flex size-11 items-center justify-center rounded-full bg-ground text-[20px] font-extrabold leading-none active:scale-90 disabled:opacity-40";
@@ -754,9 +850,14 @@ function Row({
   selectMode,
   sentTo,
   auGroupe,
+  ouvrir = false,
+  onFerme,
   error = null,
 }: {
   error?: ApiError | null;
+  /** « Commencer » (Greg, 8 décembre 2026) : la ligne s'ouvre d'elle-même ; refermée, elle passe au point suivant. */
+  ouvrir?: boolean;
+  onFerme?: () => void;
   /**
    * La ligne est AUSSI au groupé (Greg, 7 décembre 2026 : une ligne au groupé part aussi chez les négoces ; l'artisan compare
    * et choisit) : la date de clôture de sa session, ou null si elle n'est pas connue.
@@ -784,6 +885,20 @@ function Row({
 }) {
   const [open, setOpen] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [demande, setDemande] = useState(false);
+  if (ouvrir !== demande) {
+    setDemande(ouvrir);
+    if (ouvrir) setOpen(true);
+  }
+  const ouverteRef = useRef(open);
+  const onFermeRef = useRef(onFerme);
+  useEffect(() => {
+    onFermeRef.current = onFerme;
+  });
+  useEffect(() => {
+    if (ouverteRef.current && !open && ouvrir) onFermeRef.current?.();
+    ouverteRef.current = open;
+  }, [open, ouvrir]);
   /** Le glissement en cours sur le voile d'une ligne ouverte (voir plus bas). */
   const voile = useRef<{ y: number; glisse: boolean } | null>(null);
   // Greg, 22 novembre 2026 : le crayon ouvre une feuille qui monte du bas (la ligne reste à sa place, la page ne défile plus).
@@ -816,6 +931,16 @@ function Row({
   // « Précise pour trouver d'autres couvreurs » ; ses questions en boutons. Elle part quand même chez le négoce.
   // Test réel de Greg (5 décembre 2026) : seulement sur une ligne du catalogue ACTIF du département (jamais une naissance).
   const vague = !sentTo && editable && row.status !== "check" && pourLeGroupe && (item?.aPreciserPourGroupe?.length ?? 0) > 0;
+  // « Préciser » (Greg, 8 décembre 2026) : la fiche a pour titre la question elle-même, en haut.
+  const questionBrute =
+    row.status === "check"
+      ? decision?.question?.options.length
+        ? texteDeQuestion(decision)
+        : item?.asks?.[0]?.text
+      : vague
+        ? item?.aPreciserPourGroupe?.[0]?.question
+        : undefined;
+  const questionTitre = questionBrute ? avecPoint(questionBrute) : undefined;
   // Achat groupé par métier (Greg, 27 octobre 2026, point 31) : une ligne préparée depuis le devis ou la photo reste « à
   // vérifier » tant que l'artisan ne l'a ni confirmée ni corrigée et que la liste n'est pas validée.
   // Règle changée (Greg, 22 novembre 2026) : une ligne qui dit « Calculé » ou « Dit par toi » n'est plus « à vérifier » en plus ;
@@ -1046,12 +1171,14 @@ function Row({
         ) : (
           <div className="flex min-h-11 w-full min-w-0 items-start gap-2.5">{body}</div>
         )}
-        {hypothese && !open && !dot.ok ? (
+        {/* Check UX, point 6 (Greg, 8 décembre 2026) : une règle marquée visible (agrafe et pointe) se lit aussi sur une ligne
+            prête, sans l'ouvrir ; elle s'y lit seulement (le choix se change dans la discussion ou en ouvrant la ligne). */}
+        {hypothese && !open && (!dot.ok || item?.hypotheseVisible) ? (
           <LigneHypothese
             compacte
             label={label}
             texte={hypothese.texte}
-            modifiable={editable}
+            modifiable={editable && !dot.ok}
             onModifier={() => {
               if (hypothese.cle) setModifierHypothese(!modifierHypothese);
               else {
@@ -1118,7 +1245,7 @@ function Row({
           <span aria-hidden="true" className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full bg-line" />
           {/* Un ✕ dans la fiche même (6 décembre 2026) : quand la fiche est haute, elle recouvre la ligne et son ✕. */}
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">{item ? "Modifier la quantité" : "Modifier la ligne"}</h3>
+            <h3 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">{questionTitre ?? (item ? "Modifier la quantité" : "Modifier la ligne")}</h3>
             <button
               type="button"
               onClick={() => {
@@ -1132,6 +1259,10 @@ function Row({
             </button>
           </div>
           <p className="-mt-1 text-[16px] leading-snug font-semibold text-muted">{label}</p>
+          {/* §51.6 (retour du fondateur, 2026-10-12) : une ligne orange se règle là où on l'ouvre : sa question d'abord.
+              Greg, 8 décembre 2026 : la question EST le titre de la fiche, ses boutons juste dessous ; le calcul vient après. */}
+          {row.status === "check" ? <CardActions label={label} titre={questionTitre} decision={decision} item={item} pending={pending} handlers={handlers} onEdit={onEdit} /> : null}
+          {vague && item ? <PrecisionActions label={label} titre={questionTitre} questions={item.aPreciserPourGroupe ?? []} pending={pending} onAnswer={preciser} /> : null}
           {/* Le détail de la ligne compacte (Greg, 5 décembre 2026) : ce qui ne tient plus sur la ligne fermée. */}
           {item?.precision ? <p className="text-[14px] leading-snug text-muted">{item.precision}</p> : null}
           {item && reunies(item).length > 1 ? <p className="text-[13px] leading-snug text-muted">Réunit : {reunies(item).join(" ; ")}</p> : null}
@@ -1165,9 +1296,6 @@ function Row({
           {postes.length > 0 ? (
             <CalculPropose label={label} postes={postes} raisons={raisons} brouillon={brouillon} onChange={(cle, v) => setBrouillon((b) => ({ ...b, [cle]: v }))} />
           ) : null}
-          {/* §51.6 (retour du fondateur, 2026-10-12) : une ligne orange se règle là où on l'ouvre : sa question d'abord. */}
-          {row.status === "check" ? <CardActions label={label} decision={decision} item={item} pending={pending} handlers={handlers} onEdit={onEdit} /> : null}
-          {vague && item ? <PrecisionActions label={label} questions={item.aPreciserPourGroupe ?? []} pending={pending} onAnswer={preciser} /> : null}
           {renamable ? (
             naming ? (
               <InlineText label={`Nom : ${label}`} value={item?.label ?? nameLine?.article ?? nameLine?.designation ?? label} pending={pending} onCancel={() => setNaming(false)} onSave={rename} />
@@ -1333,6 +1461,10 @@ function CalculPropose({
   );
 }
 
+/** Le texte d'une question de décision, sans la suite « Cela change la commande » ni son point d'interrogation. */
+const texteDeQuestion = (d: TakeoffDecision) => d.text.replace(/ Cela change la commande :.*$/, "").replace(/\s*\?$/, "");
+const avecPoint = (t: string) => (/\?\s*$/.test(t) ? t.trim() : `${t.trim()} ?`);
+
 /** Une quantité tapée par l'artisan, au format du serveur (« 1 234,5 » → « 1234.5 »). */
 const plainNumber = (q: string) => q.replace(/[\s  ]/g, "").replace(",", ".");
 const OPTION = "pressable inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-surface px-4 text-[14px] font-semibold active:border-accent active:bg-accent/10 disabled:opacity-60";
@@ -1343,6 +1475,7 @@ const OPTION = "pressable inline-flex min-h-11 items-center justify-center round
  */
 function CardActions({
   label,
+  titre,
   decision: d,
   item,
   pending,
@@ -1350,6 +1483,8 @@ function CardActions({
   onEdit,
 }: {
   label: string;
+  /** La question déjà dite en titre de la fiche : elle ne se répète pas au-dessus de ses boutons. */
+  titre?: string | undefined;
   decision: TakeoffDecision | undefined;
   item: PurchaseItem | undefined;
   pending: boolean;
@@ -1363,7 +1498,7 @@ function CardActions({
   const q = d?.question;
   // Une question encore ouverte (avant le calcul) répond à sa décision ; après, la ligne porte ses propres choix.
   const asks: { key: string; text: string; unit: string | null; options: { label: string; value: string }[] }[] =
-    d && q?.options.length ? [{ key: d.key, text: d.text.replace(/ Cela change la commande :.*$/, "").replace(/\s*\?$/, ""), unit: null, options: q.options }] : (item?.asks ?? []);
+    d && q?.options.length ? [{ key: d.key, text: texteDeQuestion(d), unit: null, options: q.options }] : (item?.asks ?? []);
   const answer = (key: string, unit: string | null, v: string) => handlers.onAnswer(key, unit ? { value: v, unit } : v);
   const gap = d && item?.gap ? item.gap : null;
   const parsed = item?.quantity ? parseQuantity(item.quantity) : null;
@@ -1376,7 +1511,7 @@ function CardActions({
         // question en toutes lettres, puis ses réponses ; une question partagée avec d'autres lignes est posée sur chacune
         // (une réponse les règle toutes).
         <div key={a.key} role="group" aria-label={a.text} className="flex flex-col gap-1.5">
-          <p className="text-[15px] leading-snug font-extrabold">{`${a.text} ?`}</p>
+          {titre && avecPoint(a.text) === titre ? null : <p className="text-[15px] leading-snug font-extrabold">{`${a.text} ?`}</p>}
           <div className="flex flex-wrap gap-1.5">
             {a.options.map((o) => (
               <button key={o.value || "aucun"} type="button" disabled={pending} onClick={() => void answer(a.key, a.unit, o.value)} className={`${OPTION} grow`}>
@@ -1495,14 +1630,14 @@ function CardActions({
  * NOUVEAU CAP (22 octobre 2026) : « Ligne vague → question en boutons (format, origine, choix, marque). » Chaque donnée qui
  * manque, ses boutons et « Autre » ; la réponse s'écrit dans la désignation, la question suivante vient ensuite.
  */
-function PrecisionActions({ label, questions, pending, onAnswer }: { label: string; questions: readonly { cle: string; question: string; options: string[] }[]; pending: boolean; onAnswer: (cle: string, valeur: string) => Promise<void> }) {
+function PrecisionActions({ label, titre, questions, pending, onAnswer }: { label: string; titre?: string | undefined; questions: readonly { cle: string; question: string; options: string[] }[]; pending: boolean; onAnswer: (cle: string, valeur: string) => Promise<void> }) {
   const [written, setWritten] = useState<string | null>(null);
   const [other, setOther] = useState("");
   return (
     <div role="group" aria-label={`Préciser : ${label}`} aria-busy={pending || undefined} className="flex flex-col gap-3">
       {questions.map((q) => (
         <div key={q.cle} role="group" aria-label={q.question} className="flex flex-col gap-1.5">
-          <p className="text-[15px] leading-snug font-extrabold">{q.question}</p>
+          {titre && avecPoint(q.question) === titre ? null : <p className="text-[15px] leading-snug font-extrabold">{q.question}</p>}
           <div className="flex flex-wrap gap-1.5">
             {q.options.map((o) => (
               <button key={o} type="button" disabled={pending} onClick={() => void onAnswer(q.cle, o)} className={`${OPTION} grow`}>

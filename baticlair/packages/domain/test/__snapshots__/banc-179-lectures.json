@@ -735,6 +735,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "product:tuile"
   ],
   "aChiffrer": []
@@ -873,10 +874,10 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 283 pièces",
-    "unite": "pièces",
-    "etat": "ok",
-    "raison": null
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Arêtiers",
@@ -894,6 +895,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:faconnage@pieces-pliees",
    "product:tuile"
   ],
@@ -908,14 +910,14 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
-    "designation": "Liteaux 27×40",
-    "quantite": "2 086 ml",
-    "unite": "ml",
-    "etat": "ok",
-    "raison": null
+    "designation": "Liteaux 27×40 sapin",
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Ardoises pour jouées de lucarnes",
@@ -940,8 +942,9 @@
    }
   ],
   "questions": [
-   "param:egout_compris",
+   "param:longueur_rampant",
    "param:perimetre_cheminee",
+   "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
@@ -970,17 +973,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 018 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 10 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc demi-ronde",
@@ -991,9 +987,10 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
-   "param:qualite_ardoise",
-   "param:developpe_gouttiere"
+   "param:developpe_gouttiere",
+   "param:qualite_ardoise"
   ],
   "aChiffrer": []
  },
@@ -1168,10 +1165,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -1187,10 +1185,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -1416,7 +1415,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Embase plomb de sortie de toit",
@@ -1441,6 +1440,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -1461,9 +1461,9 @@
   ],
   "questions": [
    "param:pente",
+   "param:longueur_rampant",
    "param:egout_compris",
-   "param:type_crochet@crochets-ardoise",
-   "param:qualite_ardoise"
+   "param:type_crochet@crochets-ardoise"
   ],
   "aChiffrer": []
  },
@@ -1578,7 +1578,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Embase plomb de sortie de toit",
@@ -1603,6 +1603,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -1699,10 +1700,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -1790,14 +1792,14 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Liteaux 18×40",
-    "quantite": "2 086 ml",
-    "unite": "ml",
-    "etat": "ok",
-    "raison": null
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Ardoises pour jouées de lucarnes",
@@ -1822,8 +1824,9 @@
    }
   ],
   "questions": [
-   "param:egout_compris",
+   "param:longueur_rampant",
    "param:perimetre_cheminee",
+   "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
@@ -2016,10 +2019,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2102,10 +2106,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2160,10 +2165,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2183,6 +2189,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise",
@@ -2203,6 +2210,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "product:tuile"
   ],
   "aChiffrer": []
@@ -2234,14 +2242,14 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Liteaux 18×40",
-    "quantite": "2 086 ml",
-    "unite": "ml",
-    "etat": "ok",
-    "raison": null
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Ardoises pour jouées de lucarnes",
@@ -2266,8 +2274,9 @@
    }
   ],
   "questions": [
-   "param:egout_compris",
+   "param:longueur_rampant",
    "param:perimetre_cheminee",
+   "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
@@ -2281,17 +2290,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 112 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Marque, qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Marque, crochet à préciser"
+    "raison": "Marque à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2358,11 +2360,11 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:qualite_ardoise",
    "param:developpe_gouttiere",
+   "param:qualite_ardoise",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc",
    "fiche:marque_des_ardoises"
@@ -2375,17 +2377,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 356 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2452,11 +2447,11 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:qualite_ardoise",
    "param:developpe_gouttiere",
+   "param:qualite_ardoise",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -2549,10 +2544,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2635,10 +2631,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2654,10 +2651,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2750,7 +2748,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Crochets d'ardoise inox standard",
@@ -2761,7 +2759,7 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2807,10 +2805,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2823,17 +2822,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 30×22",
-    "quantite": "9 040 pièces",
-    "unite": "pièces",
-    "etat": "ok",
-    "raison": null
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 10 cm",
-    "quantite": "19 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc demi-ronde dév. 33",
@@ -2851,6 +2843,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise"
   ],
   "aChiffrer": []
@@ -2864,7 +2857,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Sortie de toit Poujoulat",
@@ -2889,8 +2882,9 @@
    }
   ],
   "questions": [
-   "param:egout_compris",
+   "param:longueur_rampant",
    "param:diametre_sortie",
+   "param:egout_compris",
    "param:usage_sortie",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -2903,17 +2897,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 356 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2980,11 +2967,11 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:qualite_ardoise",
    "param:developpe_gouttiere",
+   "param:qualite_ardoise",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -3014,17 +3001,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 112 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -3091,11 +3071,11 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:qualite_ardoise",
    "param:developpe_gouttiere",
+   "param:qualite_ardoise",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -3110,7 +3090,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Embase plomb de sortie de toit",
@@ -3135,6 +3115,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -3319,24 +3300,17 @@
   "lignes": [
    {
     "designation": "Liteaux 18×40",
-    "quantite": "2 086 ml",
-    "unite": "ml",
-    "etat": "ok",
-    "raison": null
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Ardoises naturelles Espagne 1er choix 30×22",
-    "quantite": "9 088 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 10 cm",
-    "quantite": "19 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc dév. 25",
@@ -3375,6 +3349,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:perimetre_cheminee",
    "param:developpe",
    "param:feuilles_cheminee",
@@ -3397,6 +3372,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "product:tuile"
   ],
   "aChiffrer": []
@@ -3434,10 +3410,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -3467,17 +3444,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 30×22",
-    "quantite": "9 040 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
     "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 10 cm",
-    "quantite": "19 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Qualité, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc demi-ronde dév. 33",
@@ -3488,6 +3458,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
   ],
@@ -3651,7 +3622,6 @@
   ],
   "questions": [
    "param:diametre_sortie",
-   "param:usage_sortie",
    "param:fixation_crochet",
    "product:tuile"
   ],
@@ -3703,9 +3673,9 @@
   ],
   "questions": [
    "param:surface",
+   "param:longueur_rampant",
    "param:egout_compris",
-   "param:type_crochet@crochets-ardoise",
-   "param:qualite_ardoise"
+   "param:type_crochet@crochets-ardoise"
   ],
   "aChiffrer": []
  },
@@ -3860,17 +3830,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 30×22",
-    "quantite": "9 040 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
     "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 10 cm",
-    "quantite": "19 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Qualité, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc demi-ronde dév. 33",
@@ -3881,6 +3844,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
   ],
@@ -3900,9 +3864,9 @@
   ],
   "questions": [
    "param:pente",
+   "param:longueur_rampant",
    "param:egout_compris",
-   "param:type_crochet@crochets-ardoise",
-   "param:qualite_ardoise"
+   "param:type_crochet@crochets-ardoise"
   ],
   "aChiffrer": []
  },
@@ -3979,7 +3943,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Tubes de descente zinc Ø80, longueur 2 m",
@@ -3990,6 +3954,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -4123,10 +4088,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -4287,10 +4253,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -4474,7 +4441,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Tuiles HP10",
@@ -4485,6 +4452,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "product:tuile",
@@ -4744,6 +4712,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise",
@@ -4775,7 +4744,7 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Sortie de toit Poujoulat",
@@ -4800,8 +4769,9 @@
    }
   ],
   "questions": [
-   "param:egout_compris",
+   "param:longueur_rampant",
    "param:diametre_sortie",
+   "param:egout_compris",
    "param:usage_sortie",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -4930,9 +4900,9 @@
   ],
   "questions": [
    "param:pente",
+   "param:longueur_rampant",
    "param:egout_compris",
-   "param:type_crochet@crochets-ardoise",
-   "param:qualite_ardoise"
+   "param:type_crochet@crochets-ardoise"
   ],
   "aChiffrer": []
  },
@@ -4960,17 +4930,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 32×22",
-    "quantite": "2 112 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
     "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Qualité, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5037,11 +5000,11 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:qualite_ardoise",
    "param:developpe_gouttiere",
+   "param:qualite_ardoise",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5101,10 +5064,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise"
   ],
@@ -5116,17 +5080,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 112 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5193,11 +5150,11 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:qualite_ardoise",
    "param:developpe_gouttiere",
+   "param:qualite_ardoise",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5216,6 +5173,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -5270,17 +5228,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles Espagne 1er choix 32×22",
-    "quantite": "2 356 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Longueur à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5347,11 +5298,11 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:qualite_ardoise",
    "param:developpe_gouttiere",
+   "param:qualite_ardoise",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5366,11 +5317,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -5383,17 +5334,10 @@
   "lignes": [
    {
     "designation": "Ardoises naturelles 32×22",
-    "quantite": "2 356 pièces",
-    "unite": "pièces",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
     "raison": "Qualité à préciser"
-   },
-   {
-    "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
-    "etat": "check",
-    "raison": "Qualité, crochet à préciser"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5460,11 +5404,11 @@
    }
   ],
   "questions": [
-   "param:longueur_crochet",
+   "param:longueur_rampant",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
-   "param:qualite_ardoise",
    "param:developpe_gouttiere",
+   "param:qualite_ardoise",
    "param:developpe@bande-porte-solin",
    "param:developpe@bandes-zinc"
   ],
@@ -5618,10 +5562,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -5652,10 +5597,11 @@
     "quantite": null,
     "unite": null,
     "etat": "check",
-    "raison": "Égout et coupes à préciser"
+    "raison": "Longueur à préciser"
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"
@@ -5707,6 +5653,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:faconnage@pieces-pliees",
@@ -5742,6 +5689,7 @@
    }
   ],
   "questions": [
+   "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
    "param:qualite_ardoise"

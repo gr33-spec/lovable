@@ -7,8 +7,8 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Tuiles et deux fenêtres Velux MK04 | 2 | 1 | 0 | 1 |
-| Ardoises et une fenêtre de toit sans taille | 1 | 2 | 0 | 4 |
+| Tuiles et deux fenêtres Velux MK04 | 1 | 2 | 0 | 1 |
+| Ardoises et une fenêtre de toit sans taille | 1 | 2 | 0 | 5 |
 | Une fenêtre de toit seule, sur tuiles plates | 2 | 0 | 0 | 0 |
 
 ## Tuiles et deux fenêtres Velux MK04
@@ -20,7 +20,7 @@ Devis de test :
 | 1 | Couverture tuiles HP10 terre cuite | 120 m² |
 | 2 | Fenêtre de toit Velux GGL MK04 tout confort | 2 u |
 
-**À l'ouverture : 2 vertes · 1 orange · 0 grise.**
+**À l'ouverture : 1 verte · 2 orange · 0 grise.**
 
 Questions du comptoir :
 - J'ai identifié : Tuiles HP10. C'est bien ce modèle ? (Oui / Modifier)
@@ -28,6 +28,7 @@ Questions du comptoir :
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
 | Tuiles HP10 | 1 283 pièces | Valeur par défaut à confirmer |
+| Raccords d'étanchéité pour tuiles (type EDW), MK04 (78 × 98) | 2 pièces | Valeur par défaut à confirmer |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
@@ -49,6 +50,7 @@ Devis de test :
 **À l'ouverture : 1 verte · 2 orange · 0 grise.**
 
 Questions du comptoir :
+- Longueur du rampant (de l'égout au faîtage) ? (Jusqu'à 5,5 m / 5,5 à 8 m / Plus de 8 m / Plus de 11 m)
 - Tes m² d'ardoise comprennent déjà l'égout et les coupes ? (Oui / Non)
 - Tes crochets d'ardoise : à agrafe ou à pointe ? (À agrafe / À pointe)
 - Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ? (Espagne 1er choix / Espagne 2e choix / Ardoise NF (type Cupa))

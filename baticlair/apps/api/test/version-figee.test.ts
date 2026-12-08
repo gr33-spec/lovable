@@ -20,7 +20,7 @@ beforeEach(async () => {
   await ctx.prisma.referentialSnapshot.deleteMany();
 });
 
-const BREST = { adresse: "29200 Brest", lignes: [{ libelle: "Couverture en ardoises naturelles d'Espagne 1er choix 30x22 posées au crochet", quantite: "200", unite: "m²" }] };
+const BREST = { adresse: "29200 Brest", lignes: [{ libelle: "Couverture en ardoises naturelles d'Espagne 1er choix 30x22 posées au crochet, rampant 5,5 m", quantite: "200", unite: "m²" }] };
 type Q = { id: string; version_referentiel: string; questions: { id: string }[]; lignes: { libelle: string; quantite: number | null }[] };
 const ardoises = (q: Q) => q.lignes.find((l) => l.libelle === "Ardoises naturelles Espagne 1er choix 30×22")!.quantite;
 // Règle changée (Greg, 21 novembre 2026) : sans gouttière écrite, l'égout se demande (avant : aucune question).

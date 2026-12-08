@@ -4,7 +4,7 @@ import { titreCourt } from "@/lib/titres";
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MapPin, MoreHorizontal } from "lucide-react";
-import { Suspense, useCallback, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ProjectDocuments } from "@/components/project-documents";
 import { AnalysisScreen, lectureAnnoncee } from "@/components/journey";
 import { DemandesLaterales } from "@/components/demandes-laterales";
@@ -17,9 +17,11 @@ import { ActionsChantierProvider, useActionsChantier } from "@/lib/actions-chant
 import { openDocument } from "@/lib/open-document";
 import { fr } from "@/lib/fr";
 import { useResource } from "@/lib/use-resource";
+import { noterChantierVu } from "@/lib/history";
 
 export default function ChantierPage() {
   const { id } = useParams<{ id: string }>();
+  useEffect(() => noterChantierVu(), [id]);
   // Ordinateur (6 novembre 2026) : la liste des demandes à gauche, le détail à droite ; téléphone : inchangé.
   // Revue UX (8 novembre 2026) : à 1280 px, trois colonnes écrasaient la liste (boutons coupés) ; la colonne des demandes
   // n'apparaît qu'à partir de 1536 px.

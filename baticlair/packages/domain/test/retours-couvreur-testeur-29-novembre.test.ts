@@ -29,6 +29,8 @@ const fourniture = (nom: string, quantite: string | null, unite: string | null, 
   aPreciser: [],
   precision: null,
 });
+// Le rampant répondu « Jusqu'à 5,5 m » (Greg, 8 décembre 2026 : jamais supposé) ; une réponse du test passe devant.
+const ecranR = (a: Parameters<typeof ecranDeLecture>[0]) => ecranDeLecture({ ...a, answers: { "param:longueur_rampant": { value: "5.5", unit: "m" }, ...a.answers } });
 const lecture = (lignes: LectureDevis["lignes"]): LectureDevis => ({ metier: "roofing", lots: [], fiche: { donnees: [] }, bref: [], questions: [], lignes, contexte: null, notes: [] });
 
 /**
@@ -48,7 +50,7 @@ const tout = (e: ReturnType<typeof ecranDeLecture>) => JSON.stringify({ q: e.que
 
 describe("1. une dimension écrite au devis n'est jamais changée", () => {
   it("« Liteaux sapin traité 18x38 » reste 18x38 : jamais 27×40, jamais 18×40", () => {
-    const e = ecranDeLecture({ ref, lecture: ARDOISES, answers: {}, preferences: {} });
+    const e = ecranR({ ref, lecture: ARDOISES, answers: {}, preferences: {} });
     const liteaux = e.purchase.toBuy.filter((b) => /liteau/i.test(b.label));
     expect(liteaux.length).toBeGreaterThan(0);
     for (const l of liteaux) expect(l.label).toContain("18x38");
@@ -57,7 +59,7 @@ describe("1. une dimension écrite au devis n'est jamais changée", () => {
 
   it("même rangés dans la couverture en ardoises (section courante 18×40), les liteaux gardent le 18x38 du devis", () => {
     const bien = lecture(ARDOISES.lignes.map((l) => ({ ...l, fournitures: l.fournitures.map((f) => (f.emplacement === "liteau" ? { ...f, ouvrage: "couverture-ardoises-crochet" } : f)) })));
-    const e = ecranDeLecture({ ref, lecture: bien, answers: {}, preferences: {} });
+    const e = ecranR({ ref, lecture: bien, answers: {}, preferences: {} });
     const liteaux = e.purchase.toBuy.find((b) => /liteau/i.test(b.label));
     expect(liteaux?.label).toBe("Liteaux sapin traité 18x38");
     expect(liteaux?.quantity).toMatch(/ml$/);
@@ -66,7 +68,7 @@ describe("1. une dimension écrite au devis n'est jamais changée", () => {
 
 describe("2. un article ne va jamais dans un ouvrage absent du devis", () => {
   it("devis d'ardoises : ni bac acier, ni tuiles ; le faîtage zinc est un faîtage zinc", () => {
-    const e = ecranDeLecture({ ref, lecture: ARDOISES, answers: {}, preferences: {} });
+    const e = ecranR({ ref, lecture: ARDOISES, answers: {}, preferences: {} });
     expect(tout(e)).not.toMatch(/bac acier|tuile/i);
     expect(e.plan.inputs.map((i) => i.workItemId.split("__")[0])).not.toContain("couverture-bac-acier");
     expect(e.plan.inputs.map((i) => i.workItemId.split("__")[0])).toContain("faitage-zinc");
@@ -77,7 +79,7 @@ describe("2. un article ne va jamais dans un ouvrage absent du devis", () => {
       { ref: "1:002", designation: "Couverture en tuiles mécaniques HP10", quantite: "120", unite: "m2", role: "fourniture_et_pose", fournitures: [fourniture("Couverture en tuiles mécaniques HP10", "120", "m2", "couverture-tuiles-emboitement", "tuile")] },
       { ref: "1:003", designation: "Faîtage à sec avec closoir", quantite: "12", unite: "ml", role: "fourniture", fournitures: [fourniture("Faîtage à sec avec closoir", "12", "ml", "couverture-bac-acier", "faitiere"), fourniture("Closoirs", null, null, "couverture-bac-acier", "closoir")] },
     ]);
-    const e = ecranDeLecture({ ref, lecture: TUILES, answers: {}, preferences: {} });
+    const e = ecranR({ ref, lecture: TUILES, answers: {}, preferences: {} });
     expect(tout(e)).not.toMatch(/bac acier/i);
     expect(e.plan.inputs.map((i) => i.workItemId.split("__")[0])).toContain("faitage");
   });
@@ -96,7 +98,7 @@ describe("2. un article ne va jamais dans un ouvrage absent du devis", () => {
     const complete = avecLesLignesOubliees(ref, lue, texte);
     expect(complete.lignes.map((l) => l.ref)).toEqual(["1:003", "1:004"]);
     expect(complete.lignes[0]).toMatchObject({ designation: "Couverture zinc joint debout 0,65 prépatiné, bacs de 4 m", quantite: "45", unite: "m2" });
-    const e = ecranDeLecture({ ref, lecture: complete, answers: {}, preferences: {} });
+    const e = ecranR({ ref, lecture: complete, answers: {}, preferences: {} });
     expect(e.questions.map((q) => q.key)).toContain("param:faconnage@couverture-zinc-joint-debout");
     // Une ligne déjà lue n'est jamais reprise deux fois, une ligne de main-d'œuvre jamais.
     expect(avecLesLignesOubliees(ref, complete, texte).lignes).toHaveLength(2);
@@ -111,10 +113,10 @@ describe("décisions de Greg du 29 novembre 2026", () => {
   const cle = (e: ReturnType<typeof ecranDeLecture>) => e.questions.find((q) => /^param:egout_compris/.test(q.key))!.key;
 
   it("« Je ne sais pas » à l'égout et aux coupes : les ardoises sont calculées (valeur courante : compris) et la ligne est « À vérifier »", () => {
-    const e0 = ecranDeLecture({ ref, lecture: TOIT(), answers: {}, preferences: {} });
+    const e0 = ecranR({ ref, lecture: TOIT(), answers: {}, preferences: {} });
     const k = cle(e0);
-    const jnsp = ecranDeLecture({ ref, lecture: TOIT(), answers: { [k]: null }, preferences: {} });
-    const oui = ecranDeLecture({ ref, lecture: TOIT(), answers: { [k]: { value: "1", unit: "u" } }, preferences: {} });
+    const jnsp = ecranR({ ref, lecture: TOIT(), answers: { [k]: null }, preferences: {} });
+    const oui = ecranR({ ref, lecture: TOIT(), answers: { [k]: { value: "1", unit: "u" } }, preferences: {} });
     const ardoise = (e: typeof jnsp) => e.purchase.toBuy.find((b) => /^Ardoises/.test(b.label));
     expect(ardoise(jnsp)?.quantity).toMatch(/pièces$/);
     expect(ardoise(jnsp)?.quantity).toBe(ardoise(oui)?.quantity);
@@ -124,10 +126,10 @@ describe("décisions de Greg du 29 novembre 2026", () => {
 
   it("« toit compliqué » : 10 % de perte sur les ardoises au lieu de 5 %, et ces mots ne vont pas au négoce", () => {
     const reponses = (e: ReturnType<typeof ecranDeLecture>): Record<string, EngineAnswer> => ({ [cle(e)]: { value: "1", unit: "u" } });
-    const simple0 = ecranDeLecture({ ref, lecture: TOIT(), answers: {}, preferences: {} });
-    const simple = ecranDeLecture({ ref, lecture: TOIT(), answers: reponses(simple0), preferences: {} });
-    const complique0 = ecranDeLecture({ ref, lecture: TOIT(", toit compliqué"), answers: {}, preferences: {} });
-    const complique = ecranDeLecture({ ref, lecture: TOIT(", toit compliqué"), answers: reponses(complique0), preferences: {} });
+    const simple0 = ecranR({ ref, lecture: TOIT(), answers: {}, preferences: {} });
+    const simple = ecranR({ ref, lecture: TOIT(), answers: reponses(simple0), preferences: {} });
+    const complique0 = ecranR({ ref, lecture: TOIT(", toit compliqué"), answers: {}, preferences: {} });
+    const complique = ecranR({ ref, lecture: TOIT(", toit compliqué"), answers: reponses(complique0), preferences: {} });
     const n = (e: typeof simple) => Number(e.purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity!.replace(/\D/g, ""));
     // Même besoin, 1,10 au lieu de 1,05 : arrondi à l'ardoise près.
     expect(n(complique) / n(simple)).toBeCloseTo(1.1 / 1.05, 2);
@@ -136,27 +138,27 @@ describe("décisions de Greg du 29 novembre 2026", () => {
 
   it("à la voix aussi : « …, toit compliqué » fait 10 % de perte", () => {
     const l = lectureDeLaDictee(ref, dicteeAuPropre(ref, "une couverture ardoise 30x20 de 60 m2, crochet de 90, toit compliqué").texte);
-    const e = ecranDeLecture({ ref, lecture: l, answers: {}, preferences: {} });
+    const e = ecranR({ ref, lecture: l, answers: {}, preferences: {} });
     const besoin = e.plan.inputs.find((i) => i.workItemId.startsWith("couverture-ardoises-crochet"));
     expect(besoin?.params.toit_complique?.value).toBe("1");
   });
 
   it("la question du développé nomme la pièce, même quand elle est seule", () => {
-    const e = ecranDeLecture({ ref, lecture: ARDOISES, answers: {}, preferences: {} });
+    const e = ecranR({ ref, lecture: ARDOISES, answers: {}, preferences: {} });
     const q = e.questions.find((x) => /developpe/.test(x.key));
     expect(q?.text).toMatch(/^Faîtage[^:]* : développé/);
   });
 
   it("une ligne que le calcul ne chiffre pas encore garde les mots du devis, comme le PDF du négoce (jamais « Ardoises » seul)", () => {
     const l = lectureDeLaDictee(ref, dicteeAuPropre(ref, "ardoise 32x22 crochet 100").texte);
-    const e = ecranDeLecture({ ref, lecture: l, answers: {}, preferences: {} });
+    const e = ecranR({ ref, lecture: l, answers: {}, preferences: {} });
     const ardoise = e.purchase.toBuy.find((b) => /rdoise/.test(b.label) && !/rochet/.test(b.label.split(" ")[0]!));
     expect(ardoise?.label).toBe(l.lignes[0]!.designation);
   });
 
   it("faîtage en tuiles canal à la voix : des faîtières, les abouts, le mortier ; ni « Surface du toit ? » ni tuiles à emboîtement", () => {
     const l = lectureDeLaDictee(ref, dicteeAuPropre(ref, "remplacement du faîtage 14 m en tuiles faîtières scellées au mortier, tuiles romanes canal, et 2 abouts de faîtage").texte);
-    const e = ecranDeLecture({ ref, lecture: l, answers: { "suggestions:choisies": "aucune" }, preferences: {} });
+    const e = ecranR({ ref, lecture: l, answers: { "suggestions:choisies": "aucune" }, preferences: {} });
     expect(e.questions.map((q) => q.text).join(" ")).not.toMatch(/Surface du toit|Quel produit pour : tuiles|HP10|Volnay/);
     const liste = e.purchase.toBuy.map((b) => `${b.label} = ${b.quantity}`);
     expect(liste.join(" ; ")).toMatch(/Faîtières = \d+ pièces/);

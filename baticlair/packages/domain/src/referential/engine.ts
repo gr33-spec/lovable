@@ -318,6 +318,8 @@ export interface NeedResult {
   hypotheseCle?: string;
   /** La dimension est supposée (`NeedRule.hypotheseSupposee`) : l'hypothèse part aussi chez le négoce. */
   hypotheseSupposee?: true;
+  /** La règle se lit sur la ligne fermée (`NeedRule.hypotheseVisible`). */
+  hypotheseVisible?: true;
   /** Données encore inconnues, sans effet sur la commande (le développé des feuilles) : la ligne attend leur réponse. */
   unknownParams?: string[];
   trace: TraceLine[];
@@ -1343,7 +1345,7 @@ function computeNeed(
       ...(precision !== undefined ? { precision } : {}),
       ...(basis !== undefined ? { basis } : {}),
       ...(postes ? { postes } : {}),
-      ...(hypothese ? { hypothese, ...(rule.hypotheseCle ? { hypotheseCle: `param:${rule.hypotheseCle}` } : {}), ...(rule.hypotheseSupposee ? { hypotheseSupposee: true as const } : {}) } : {}),
+      ...(hypothese ? { hypothese, ...(rule.hypotheseCle ? { hypotheseCle: `param:${rule.hypotheseCle}` } : {}), ...(rule.hypotheseSupposee ? { hypotheseSupposee: true as const } : {}), ...(rule.hypotheseVisible ? { hypotheseVisible: true as const } : {}) } : {}),
       ...(rule.partage && exact ? { partage: need.lo.toDecimalPlaces(6).toFixed() } : {}),
       ...(unknownParams.length > 0 ? { unknownParams } : {}),
       status: "calculated",

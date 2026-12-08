@@ -27,16 +27,19 @@ const ARDOISE_SANS_REPONSE: WorkItemInput = {
 // Répondu « Oui » (les m² comprennent déjà l'égout et les coupes) : rien n'est ajouté, les quantités d'avant restent.
 // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un
 // crochet par ardoise). Répondu « À agrafe ».
-const ARDOISE: WorkItemInput = { ...ARDOISE_SANS_REPONSE, params: { ...ARDOISE_SANS_REPONSE.params, egout_compris: { value: "1", unit: "u", origin: "artisan" }, type_crochet: { value: "1", unit: "u", origin: "artisan" } } };
+// Règle changée (Greg, 8 décembre 2026, check UX point 9) : le rampant n'est plus supposé à 5,5 m ; il se demande. Répondu
+// « Jusqu'à 5,5 m ».
+const ARDOISE: WorkItemInput = { ...ARDOISE_SANS_REPONSE, params: { ...ARDOISE_SANS_REPONSE.params, egout_compris: { value: "1", unit: "u", origin: "artisan" }, type_crochet: { value: "1", unit: "u", origin: "artisan" }, longueur_rampant: { value: "5.5", unit: "m", origin: "artisan" } } };
 
 describe("hypothèses par défaut : utilisées sans question, dites, modifiables", () => {
   it("pente 45°, zone littorale, rampant ≤ 5,5 m, entraxe 60 cm : le devis ne dit rien, tout se calcule quand même", () => {
     // Règle changée (Greg, 21 novembre 2026) : avant, aucune question → l'égout se demande quand aucune gouttière n'est écrite.
     const ouverture = computeWorkItem(REFERENTIEL_COMPLET, ARDOISE_SANS_REPONSE);
-    expect(ouverture.nextQuestion).toMatchObject({ key: "param:egout_compris", text: "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?", options: [{ label: "Oui", value: "1" }, { label: "Non", value: "2" }] });
-    // Deux questions : tout ce qui attend, attend l'une ou l'autre. Règle changée (Greg, 22 novembre 2026) : sans type de
-    // crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un crochet par ardoise).
-    expect([...new Set(ouverture.needs.filter((n) => n.status !== "calculated").map((n) => n.question?.key))]).toEqual(["param:egout_compris", "param:type_crochet"]);
+    expect(ouverture.needs.find((n) => n.question?.key === "param:egout_compris")!.question).toMatchObject({ text: "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?", options: [{ label: "Oui", value: "1" }, { label: "Non", value: "2" }] });
+    // Trois questions : tout ce qui attend, attend l'une d'elles. Règle changée (Greg, 22 novembre 2026) : sans type de
+    // crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un crochet par ardoise). Règle changée (Greg, 8 décembre
+    // 2026) : le rampant se demande (avant : 5,5 m supposés).
+    expect([...new Set(ouverture.needs.filter((n) => n.status !== "calculated").map((n) => n.question?.key))].sort()).toEqual(["param:egout_compris", "param:longueur_rampant", "param:type_crochet"]);
     expect(ouverture.needs.find((n) => n.question?.key === "param:type_crochet")!.question).toMatchObject({ options: [{ label: "À agrafe", value: "1" }, { label: "À pointe", value: "2" }] });
     // « Oui » et « À agrafe » : tout se calcule.
     const r = computeWorkItem(REFERENTIEL_COMPLET, ARDOISE);
@@ -50,8 +53,7 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
       ["Pente du toit", "45", "°"],
       // Pour l'ardoise, la région ardoise (DTU 40.11), pas la zone climatique des tuiles.
       ["Région ardoise", "3", "u"],
-      // Le rampant choisit la table du DTU (≤ 5,50 m, 5,50 à 11 m, au-delà).
-      ["Longueur du rampant", "5,5", "m"],
+      // Le rampant (il choisit la table du DTU) n'est plus une hypothèse : répondu (Greg, 8 décembre 2026).
       // Situation normale par défaut ; exposée quand la commune du chantier est au bord de mer (fiche couverture).
       ["Situation du chantier", "1", "u"],
       // NF DTU 40.11 (fiche couverture) : 45°, région III → recouvrement 89 mm → pureau (300 − 89) / 2.
@@ -60,7 +62,7 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
       ["Crochets", "1", "mm"],
     ]);
     expect(ardoises.trace.find((t) => t.label === "Région ardoise")).toMatchObject({ value: "3", shown: "III" });
-    expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:pente", "param:zone", "param:longueur_rampant", "param:situation", "derived:recouvrement", "param:pureau", "param:diametre_crochet"]);
+    expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:pente", "param:zone", "param:situation", "derived:recouvrement", "param:pureau", "param:diametre_crochet"]);
     // Les hypothèses à boutons gardent leurs réponses proposées (l'artisan ne tape rien).
     expect(ardoises.assumptions.find((a) => a.key === "param:pente")?.choices?.map((c) => c.label)).toEqual(["30°", "35°", "45°"]);
     expect(need(r, "contre-liteaux-ardoise").assumptions.map((a) => a.key)).toEqual(["product:contre_liteau", "param:entraxe_supports"]);
@@ -72,7 +74,7 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
     // Pente 100 % (une ancienne réponse en %) = 45°, zone 1 : recouvrement 73 mm (NF DTU 40.11), dans la table Cupa :
     // 39,5/m² × 200 = 7 900 + 5 % = 8 295 (avant, ancien tableau : 80 mm, 8 547).
     expect(ardoises.quantity).toEqual({ value: "8295", unit: "u" });
-    expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:longueur_rampant", "param:situation", "derived:recouvrement", "param:pureau", "param:diametre_crochet"]);
+    expect(ardoises.assumptions.map((a) => a.key)).toEqual(["param:situation", "derived:recouvrement", "param:pureau", "param:diametre_crochet"]);
     expect(ardoises.trace.find((t) => t.label === "Pente du toit")).toMatchObject({ origin: "project", value: "45", unit: "°" });
   });
 
@@ -103,14 +105,15 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
   it("un besoin qui exige une donnée absente (tuiles de rive sans longueur de rives) n'existe pas : ni chiffre, ni question", () => {
     const tuiles: WorkItemInput = {
       workItemId: "couverture-tuiles-emboitement",
-      params: { surface: { value: "120", unit: "m2", origin: "devis" } },
+      // Le rampant écrit au devis (Greg, 8 décembre 2026 : jamais supposé).
+      params: { surface: { value: "120", unit: "m2", origin: "devis" }, longueur_rampant: { value: "5.5", unit: "m", origin: "devis" } },
       products: { tuile: { productId: "edilians-hp10-huguenot", origin: "artisan" } },
       mentioned: ["tuile"],
     };
     // Les chatières (A-INTEGRER §1, 22 novembre 2026) : elles ont leurs données (surface, pente, modèle) ; seules les rives manquent.
     expect(computeWorkItem(REFERENTIEL_COMPLET, tuiles).needs.map((n) => n.needId)).toEqual(["tuiles", "liteaux", "pointes-liteaux", "chatieres", "fixation-tuiles", "contre-liteaux", "ecran"]);
     const withRives = computeWorkItem(REFERENTIEL_COMPLET, { ...tuiles, params: { ...tuiles.params, longueur_rives: { value: "24", unit: "m", origin: "devis" } } });
-    // Pureau : rampant 5,5 m (hypothèse) partagé en 15 rangs entiers au pureau maxi de 0,376 m → 0,3667 m (fiche couverture,
+    // Pureau : rampant 5,5 m (écrit au devis) partagé en 15 rangs entiers au pureau maxi de 0,376 m → 0,3667 m (fiche couverture,
     // 2026-11-19 ; avant : pureau mini 0,31 m en zone littorale). 24 m / 0,3667 m = 65,45 tuiles de rive → 66 (avant 78).
     // Greg, 21 novembre 2026 : deux lignes, gauches et droites (12 m de chaque côté) : 12 / 0,3667 = 32,7 → 33 de chaque (avant : une ligne de 66).
     expect(need(withRives, "tuiles-de-rive-gauches")).toMatchObject({ status: "calculated", purchase: { order: { count: "33" } } });

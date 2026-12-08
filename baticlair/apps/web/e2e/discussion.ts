@@ -144,6 +144,13 @@ export async function repondreAuxQuestions(
       await expect(reponses).toHaveCount(avant + 1);
       continue;
     }
+    // Le rampant (check UX, point 9, Greg, 8 décembre 2026) : une mesure n'est jamais devinée ; « Je ne sais pas » laisse les
+    // ardoises à préciser. Sans choix du parcours, l'artisan donne la sienne (le premier bouton).
+    if (!voulu && /^Longueur du rampant/.test(question)) {
+      await boutons.getByRole("button").first().click();
+      await expect(reponses).toHaveCount(avant + 1);
+      continue;
+    }
     // La commune (Greg, 6 décembre 2026 : plus de « Je ne sais pas ») : elle ne sert qu'à la livraison ; sans choix du
     // parcours, l'artisan l'écrit.
     if (!voulu && question === "Commune du chantier ?") {

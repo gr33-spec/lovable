@@ -146,7 +146,7 @@ export interface ReadingOptions {
    * Parcours §48 : le chantier créé par le seul dépôt du PDF prend le nom lu dans le devis (« Chantier Dupont »), et
    * l'adresse ou le client s'ils sont vides. Jamais un nom que l'artisan a déjà donné.
    */
-  nameProject?: (tenant: TenantContext, projectId: string, read: { client: string | null; address: string | null }) => Promise<void>;
+  nameProject?: (tenant: TenantContext, projectId: string, read: { client: string | null; address: string | null; commune?: string | null }) => Promise<void>;
   /** Coût estimé au-delà duquel un document n'est pas un devis normal (micro-dollars). */
   maxAnalysisMicroUsd?: number;
   now?: () => Date;
@@ -222,10 +222,12 @@ export const REPERAGE_MAX_MS = 25 * 1000;
  * Le client et l'adresse lus dans l'en-tête du devis (prompt A, « contexte ») : clés libres, on prend la première qui
  * ressemble (« client », « nom du client », « maître d'ouvrage » ; « adresse », « adresse du chantier »).
  */
-export function quoteIdentity(context: Record<string, string> | null): { client: string | null; address: string | null } {
+export function quoteIdentity(context: Record<string, string> | null): { client: string | null; address: string | null; commune?: string | null } {
   const entries = Object.entries(context ?? {}).map(([k, v]) => [normalizeText(k), String(v ?? "").trim()] as const).filter(([, v]) => v.length > 0 && v.length <= 160);
   const pick = (re: RegExp) => entries.find(([k]) => re.test(k))?.[1] ?? null;
-  return { client: pick(/\b(client|maitre d.?ouvrage|proprietaire|destinataire)\b/), address: pick(/\badresse\b/) };
+  // Check UX, point 12 (Greg, 8 décembre 2026) : sans adresse lue, la commune ou la ville du chantier nomme le chantier
+  // (avant : « Nouveau chantier » restait).
+  return { client: pick(/\b(client|maitre d.?ouvrage|proprietaire|destinataire)\b/), address: pick(/\badresse\b/), commune: pick(/\b(commune|ville|localite|lieu)\b/) };
 }
 
 /** Où en est la lecture du devis client d'un chantier, tant que la liste n'existe pas. */

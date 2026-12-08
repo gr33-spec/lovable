@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, ChevronRight, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnalysisScreen } from "@/components/journey";
@@ -13,7 +14,7 @@ import { PHRASE_PHOTO_CHANTIER } from "../../../../packages/domain/src/assistant
 import { texteDuPdf } from "@/components/pdf-pages";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
 import { InfoAnalyse } from "@/components/coup-de-main-ia";
-import { api, ApiError, apiEnDirect, MAX_DOCUMENT_BYTES, messageErreur, newActionKey, type Project, type Quantitatif } from "@/lib/api";
+import { api, ApiError, apiEnDirect, EVENEMENT_ABONNEMENT_REQUIS, MAX_DOCUMENT_BYTES, messageErreur, newActionKey, type Project, type Quantitatif } from "@/lib/api";
 import { PHRASES_DICTEE, useDictee } from "@/lib/dictee";
 import { NEW_PROJECT_NAME } from "@/lib/project-name";
 import { useSession } from "@/lib/session";
@@ -912,6 +913,7 @@ function QuestionArticle({ c, ligne, onCompris }: { c: ArticleCompris; ligne: Li
 
 /** « Ajouter » : photos (plusieurs), document ; les champs de fichier restent dans la page. */
 function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids: { photo: string; document: string }; onListe?: (() => void) | undefined; onFermer: () => void }) {
+  useFermerAuRetour(true, onFermer);
   const option = "pressable flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-[#111111]/10 px-4 text-[17px] font-bold active:bg-black/5";
   return (
     <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
@@ -955,6 +957,7 @@ function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids
 
 /** Avant de consommer une analyse (Greg, 1er novembre 2026) : le type reconnu et son coût ; « Annuler » ne décompte rien. */
 function ConfirmerAnalyse({ nature, nombre, onChanger, onAnnuler, onAnalyser }: { nature: "devis" | "liste"; nombre: number; onChanger: () => void; onAnnuler: () => void; onAnalyser: () => void }) {
+  useFermerAuRetour(true, onAnnuler);
   const devis = nature === "devis";
   // Greg, 15 novembre 2026 : ni compteur ni barre. Seul un compte GRATUIT lit ici ce qui reste de ses analyses offertes,
   // au moment où l'une d'elles va servir ; un abonné n'a aucun nombre (`jauge` nulle).
@@ -989,9 +992,25 @@ function ConfirmerAnalyse({ nature, nombre, onChanger, onAnnuler, onAnalyser }: 
           <button type="button" onClick={onAnnuler} className="pressable min-h-12 rounded-xl border border-[#111111]/20 px-3 text-[15px] font-semibold">
             Annuler
           </button>
-          <button type="button" onClick={onAnalyser} className="pressable min-h-12 rounded-xl px-3 text-[15px] font-bold" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
-            Analyser le document
-          </button>
+          {/* Check UX, point 10 (Greg, 8 décembre 2026) : plus d'analyse offerte, « Analyser » devient « Passer en Pro », qui ouvre
+              la même fenêtre Pro que partout (`OffrePro`, par l'événement de l'abonnement requis). */}
+          {restantes === 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                onAnnuler();
+                window.dispatchEvent(new CustomEvent(EVENEMENT_ABONNEMENT_REQUIS, { detail: { phrase: null } }));
+              }}
+              className="pressable min-h-12 rounded-xl px-3 text-[15px] font-bold"
+              style={{ backgroundColor: COULEURS_CHAT.jaune }}
+            >
+              Passer en Pro
+            </button>
+          ) : (
+            <button type="button" onClick={onAnalyser} className="pressable min-h-12 rounded-xl px-3 text-[15px] font-bold" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
+              Analyser le document
+            </button>
+          )}
         </div>
       </div>
     </div>

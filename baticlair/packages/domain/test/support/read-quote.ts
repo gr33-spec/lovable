@@ -32,6 +32,13 @@ export const EGOUT_COMPRIS_OUI: Record<string, EngineAnswer> = { "param:egout_co
 export const CROCHETS_A_AGRAFE: Record<string, EngineAnswer> = { "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" } };
 export const CROCHETS_A_POINTE: Record<string, EngineAnswer> = { "param:type_crochet@crochets-ardoise": { value: "2", unit: "u" } };
 
+/**
+ * Règle changée (Greg, 8 décembre 2026, check UX point 9) : le rampant de l'ardoise et des tuiles n'est plus supposé à 5,5 m ;
+ * lu au devis, sinon demandé. Ces bancs mesurent le calcul : ils y répondent d'avance « Jusqu'à 5,5 m », comme l'artisan au
+ * bouton, sauf quand le banc donne sa propre réponse. La question elle-même a son test : `rampant-jamais-devine.test.ts`.
+ */
+export const RAMPANT_DU_BANC: Record<string, EngineAnswer> = { "param:longueur_rampant": { value: "5.5", unit: "m" } };
+
 /** Tout le parcours d'un devis de couvreur jusqu'à la liste, comme l'API (§51.5) : la lecture enregistrée du devis, puis le calcul. */
 export function readQuote(
   bench: readonly QuoteLineInput[],
@@ -43,5 +50,10 @@ export function readQuote(
   readings?: ReadonlyMap<string, QuoteLineReading>,
 ): PurchaseView {
   const lecture = lectureEnregistree(ROOFING_REFERENTIAL, bench, extraFacts, preferences, options, readings, answers);
-  return ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture, answers: { [SUGGESTIONS_KEY]: SUGGESTIONS_DU_BANC, ...answers }, preferences, options, extraFacts, interdits: false }).purchase;
+  const ecran = (r: Record<string, EngineAnswer>) =>
+    ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture, answers: { [SUGGESTIONS_KEY]: SUGGESTIONS_DU_BANC, ...r, ...answers }, preferences, options, extraFacts, interdits: false }).purchase;
+  const vue = ecran({});
+  // Seulement quand la question du rampant (ardoise, tuiles) est posée : un rampant écrit au devis n'est jamais remplacé.
+  const demande = vue.questions.some((d) => d.question?.key === "param:longueur_rampant" && !/bacs/i.test(d.question.text ?? ""));
+  return demande ? ecran(RAMPANT_DU_BANC) : vue;
 }

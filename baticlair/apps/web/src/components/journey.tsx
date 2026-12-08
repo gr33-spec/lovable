@@ -1,6 +1,8 @@
 "use client";
 
 import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, Puce, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "@/components/chat-mobiiz";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { useBack } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, phraseNotee, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
@@ -651,6 +653,9 @@ function cardErrors(error: ApiError | null, sent: readonly string[]): Map<string
   return out;
 }
 
+/** Annoncée une seule fois dans le fil, avant la première question du zinc. */
+const PHRASE_ZINC = "Je vais calculer tes feuilles de zinc, pièce par pièce.";
+
 /** « Environ 7 feuilles de zinc 2 × 1 m » au récapitulatif (Greg, 28 novembre 2026), quand la liste en compte. */
 function feuillesDeZinc(articles: readonly { label: string; quantity: string | null }[]): string {
   const f = articles.find((a) => /^Feuilles .*zinc|^Feuilles zinc/i.test(a.label));
@@ -680,22 +685,26 @@ function suiteDeReponses<M extends { de: string; cle?: string; id?: string }>(me
 }
 
 /** « Agrafe · zinc havraise · 11 cm · 50 cm » : une bulle, chaque morceau se rouvre d'un toucher. */
-function BulleDeReponses({ reponses, onReprendre }: { reponses: { texte: string; cle: string; ouvrable: boolean }[]; onReprendre: (cle: string) => void }) {
+function BulleDeReponses({ reponses, onReprendre }: { reponses: { texte: string; cle: string; ouvrable: boolean; question?: string | null }[]; onReprendre: (cle: string) => void }) {
+  // Check UX, point 11 (Greg, 8 décembre 2026) : chaque réponse rappelle à quoi elle répond (la question courte, en petit),
+  // et une réponse passée ne ressemble plus à un bouton : le texte est un message, « Modifier » un petit lien à côté.
+  // Avant : « Agrafe · zinc havraise · 11 cm », chaque morceau étant lui-même le bouton.
   return (
-    <p className="max-w-[82%] self-end rounded-[22px] rounded-br-md px-4 py-2.5 text-left text-[16px] leading-snug whitespace-pre-line text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
+    <div data-reponses className="flex max-w-[82%] flex-col gap-1.5 self-end rounded-[22px] rounded-br-md px-4 py-2.5 text-left text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
       {reponses.map((r, k) => (
-        <span key={`${r.cle}:${k}`}>
-          {k > 0 ? <span aria-hidden="true"> · </span> : null}
-          {r.ouvrable ? (
-            <button type="button" onClick={() => onReprendre(r.cle)} aria-label={`Modifier ma réponse : ${r.texte}`} className="pressable inline text-left">
-              {r.texte}
-            </button>
-          ) : (
-            r.texte
-          )}
-        </span>
+        <p key={`${r.cle}:${k}`} className="flex flex-col leading-snug">
+          {r.question ? <span className="text-[13px] font-medium text-[#111111]/70">{r.question.replace(/\s*\?$/, "")} ?</span> : null}
+          <span className="flex flex-wrap items-baseline gap-x-2 text-[16px] whitespace-pre-line">
+            <span>{r.texte}</span>
+            {r.ouvrable ? (
+              <button type="button" onClick={() => onReprendre(r.cle)} aria-label={`Modifier ma réponse : ${r.texte}`} className="inline-flex min-h-8 items-center text-[13px] font-semibold underline underline-offset-2">
+                Modifier
+              </button>
+            ) : null}
+          </span>
+        </p>
       ))}
-    </p>
+    </div>
   );
 }
 
@@ -717,7 +726,8 @@ const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m)
  * répondu, « Calculer ma liste » est proposé dans le fil. Le serveur revalide tout au calcul.
  */
 export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId }: { projectId?: string; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null>; /** Le cerveau de Mobiiz a déjà répondu (après une dictée) : sa phrase ouvre la discussion, avec les boutons de sa question. */ ouverture?: { message: string | null; boutons: string[] } }) {
-  const router = useRouter();
+  // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
+  const retourDuChat = useBack("/demandes");
   const duServeur = useMemo(() => counterQuestions(takeoff), [takeoff]);
   // Une question déjà répondue et partie au serveur n'est plus dans sa liste : on la garde ici, pour que « toucher une de
   // ses réponses la rouvre » marche jusqu'au calcul (Greg, 16 novembre 2026).
@@ -759,6 +769,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const aConfirmer = useMemo(() => ordonnees.filter((q) => (q.kind === "habit" || q.kind === "assumption") && q.usual !== null && q.options.some((o) => o.value === q.usual) && !horsCarte.has(q.key)), [ordonnees, horsCarte]);
   const [habitudesOk, setHabitudesOk] = useState(false);
   const [aModifier, setAModifier] = useState<string | null>(null);
+  const aDesHabitudes = aConfirmer.some((q) => q.kind === "habit");
   const carteEnAttente = !habitudesOk && aConfirmer.some((q) => !retired.has(q.key));
   const [messages, setMessages] = useState<MessageQuestions[]>(() => {
     const aPoser = questions.length - questions.filter((q) => (q.kind === "habit" || q.kind === "assumption") && q.usual !== null).length;
@@ -773,6 +784,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // « Ma liste · 5 articles » (Greg, 16 novembre 2026) : la liste se construit sous les yeux de l'artisan ; le bandeau
   // l'ouvre à tout moment, chaque article avec son origine.
   const [listeOuverte, setListeOuverte] = useState(false);
+  useFermerAuRetour(listeOuverte, () => setListeOuverte(false));
   const articles = takeoff.purchase.toBuy;
   const champ = useChampDicte();
   // LA DICTÉE DANS LA CASE (Greg, 27 novembre 2026, essai sur iPhone : « on répond aux questions en un toucher ») :
@@ -874,7 +886,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     setGiven((prev) => ({ ...prev, ...prises }));
     setHabitudesOk(true);
     setAModifier(null);
-    setMessages((m) => [...m, { de: "mobiiz", texte: "Je pars sur tes habitudes :", carte: lignes.map((q) => ({ cle: q.key, texte: ligneHabitude(q) })) }, { de: "moi", texte: "Oui, c'est bon" }]);
+    setMessages((m) => [...m, { de: "mobiiz", texte: aDesHabitudes ? "Je pars sur tes habitudes :" : "Je pars sur ces valeurs courantes :", carte: lignes.map((q) => ({ cle: q.key, texte: ligneHabitude(q) })) }, { de: "moi", texte: "Oui, c'est bon" }]);
   };
   /** Toucher une de ses réponses la rouvre : la question revient dans le fil. */
   const reprendre = (cle: string) => {
@@ -987,10 +999,12 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   };
   // ZINGUERIE ANNONCÉE ET GUIDÉE (Greg, 28 novembre 2026) : avant la première question du zinc (pliage, développé, feuilles),
   // une phrase : « Je vais calculer tes feuilles de zinc, pièce par pièce. » Une seule fois.
+  // Check UX, point 11 (Greg, 8 décembre 2026) : la phrase revenait (discussion rouverte, deuxième vague) ; elle n'est dite
+  // que si le fil ne la contient pas déjà.
   const [zincAnnonce, setZincAnnonce] = useState(false);
   if (!zincAnnonce && courante && /faconnage@pieces-pliees|developpe|feuilles_/.test(courante.key)) {
     setZincAnnonce(true);
-    setMessages((m) => [...m, { de: "mobiiz", texte: "Je vais calculer tes feuilles de zinc, pièce par pièce." }]);
+    setMessages((m) => (m.some((x) => x.texte === PHRASE_ZINC) ? m : [...m, { de: "mobiiz", texte: PHRASE_ZINC }]));
   }
   // Greg, 28 novembre 2026 : « Si rien ne manque, la liste s'ouvre directement. » Les cases « Suggestions » passées et plus
   // aucune question : le calcul part tout seul (avant : il fallait encore toucher « Calculer ma liste »).
@@ -1035,7 +1049,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   return (
     <div ref={zone} role="dialog" aria-modal="true" aria-label="Questions de Mobiiz" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
       <EnTeteChat
-        onFermer={() => router.push("/chantiers")}
+        onFermer={retourDuChat}
         apres={
           articles.length > 0 ? (
             <button
@@ -1082,7 +1096,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             estReponseSimple(m) && i > 0 && estReponseSimple(messages[i - 1]!) ? null : estReponseSimple(m) ? (
               <BulleDeReponses
                 key={i}
-                reponses={suiteDeReponses(messages, i).map(({ m: r, i: j }) => ({ texte: r.texte, cle: r.cle!, ouvrable: Boolean((given[r.cle!] || retired.has(r.cle!)) && !pending && questions.some((q) => q.key === r.cle) && messages.findLastIndex((x) => x.cle === r.cle) === j) }))}
+                reponses={suiteDeReponses(messages, i).map(({ m: r, i: j }) => ({ texte: r.texte, cle: r.cle!, question: questions.find((q) => q.key === r.cle)?.text ?? null, ouvrable: Boolean((given[r.cle!] || retired.has(r.cle!)) && !pending && questions.some((q) => q.key === r.cle) && messages.findLastIndex((x) => x.cle === r.cle) === j) }))}
                 onReprendre={reprendre}
               />
             ) : m.carte ? (
@@ -1128,7 +1142,9 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
           ) : carteEnAttente && !doute ? (
             <>
               <Bulle de="mobiiz" label="Question de MOBIIZ">
-                <TexteMobiiz>Je pars sur tes habitudes, tu confirmes ?</TexteMobiiz>
+                {/* Check UX, point 8 (Greg, 8 décembre 2026) : « Je pars sur tes habitudes » jamais pour un compte sans habitude ;
+                    sans habitude, la carte ne dit que les valeurs courantes. */}
+                <TexteMobiiz>{aDesHabitudes ? "Je pars sur tes habitudes, tu confirmes ?" : "Je pars sur ces valeurs courantes, tu confirmes ?"}</TexteMobiiz>
               </Bulle>
               <ul aria-label="Mes habitudes" className="ml-10 flex flex-col overflow-hidden rounded-2xl border" style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: COULEURS_CHAT.bulle }}>
                 {aConfirmer
@@ -1422,10 +1438,11 @@ function CasesSuggestions({ options, pending, error, onContinuer }: { options: r
  * serveur), sans limite de nombre (skill du fondateur) ; aucune proposition : pas d'étape.
  */
 export function SuggestionsCard({ options, pending, error, onContinuer, devisLu = true }: { options: readonly { label: string; value: string; categorie?: string }[]; pending: boolean; error: ApiError | null; devisLu?: boolean; onContinuer: (valeur: string) => void }) {
-  const router = useRouter();
+  // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
+  const retourDuChat = useBack("/demandes");
   return (
     <div role="dialog" aria-modal="true" aria-label="Questions de Mobiiz" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
-      <EnTeteChat onFermer={() => router.push("/chantiers")} />
+      <EnTeteChat onFermer={retourDuChat} />
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         <section aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
           <Bulle de="mobiiz" label="Message de MOBIIZ">

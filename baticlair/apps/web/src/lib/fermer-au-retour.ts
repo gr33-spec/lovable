@@ -11,6 +11,9 @@ import { useEffect, useRef } from "react";
  * (« Fermer », Échap, une action), l'étape est retirée en douce (`history.back()`). Plusieurs ouverts l'un sur l'autre : seul
  * le dernier se ferme à chaque retour. Pour quitter l'écran depuis l'élément (un lien), `quitter()` puis `router.replace` :
  * l'écran suivant remplace l'étape, et le retour ramène à l'écran d'avant.
+ *
+ * L'étape est posée tout de suite (un retour aussitôt après l'ouverture ferme bien l'élément) ; une feuille ouverte dès
+ * l'arrivée sur l'écran est remarquée un instant après, si la navigation a réécrit l'étape.
  */
 const pile: string[] = [];
 
@@ -35,7 +38,14 @@ export function useFermerAuRetour(ouvert: boolean, onFermer: () => void): { quit
       fermerRef.current();
     };
     window.addEventListener("popstate", retour);
+    // Une feuille ouverte dès l'arrivée sur l'écran : la navigation peut réécrire l'étape juste après ; on la remarque.
+    const minuterie = window.setTimeout(() => {
+      if (actif.current !== marque) return;
+      const courant = (window.history.state ?? {}) as Record<string, unknown>;
+      if (courant.feuille !== marque) window.history.replaceState({ ...courant, feuille: marque }, "");
+    }, 120);
     return () => {
+      window.clearTimeout(minuterie);
       window.removeEventListener("popstate", retour);
       const i = pile.indexOf(marque);
       if (i >= 0) pile.splice(i, 1);

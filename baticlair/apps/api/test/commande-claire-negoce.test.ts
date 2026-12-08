@@ -59,9 +59,9 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
     const { q, posees, projectId, id } = await chantierDeGreg(agent);
     // Point 12 : le pureau ne se demande jamais ; les ardoises et les crochets sont chiffrés d'après le format et les crochets.
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le crochet écrit (11 cm) ne va pas avec le pureau du NF DTU 40.11 à Ploubazlanec
-    // (bord de mer) : UNE question, « Avec ce pureau, il faut des crochets de X. Je garde X ou tes crochets de Y ? ». Le pureau
+    // (bord de mer) : UNE question, « Le devis dit Y, le calcul donne X. Je garde lequel ? ». Le pureau
     // lui-même ne se demande toujours pas.
-    const coherence = posees.filter((t) => /^Avec ce pureau, il faut des crochets de \d+ cm\. Je garde \d+ cm ou tes crochets de 11 cm \?$/.test(t));
+    const coherence = posees.filter((t) => /^Le devis dit 11 cm, le calcul donne \d+ cm\. Je garde lequel \?$/.test(t));
     expect(coherence).toHaveLength(1);
     expect(posees.filter((t) => !coherence.includes(t)).join(" | ")).not.toMatch(/pureau/i);
     // Le devis écrit « crochet inox de 11 cm », sans type : la question des crochets est posée, une fois pour tout le devis.
@@ -93,6 +93,17 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       ["Coudes zinc Ø 80", "4 pièces"],
     ]);
     expect(q.a_chiffrer).toEqual([]);
+    // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, point 5) : les crochets gardés à 14 cm, le bref de l'écran ne dit plus
+    // les 11 cm du devis.
+    const brefEcran = JSON.stringify((await agent.get(`/v1/projects/${projectId}/takeoff`)).body.takeoff.bref);
+    expect(brefEcran).not.toMatch(/\b11\b/);
+    expect(brefEcran).toMatch(/crochets de 14 cm/);
+    // Point 6 (Greg, 8 décembre 2026) : la règle agrafe et pointe se lit sur la ligne, sans l'ouvrir.
+    const toBuy = (await agent.get(`/v1/projects/${projectId}/takeoff`)).body.takeoff.purchase.toBuy as { label: string; hypothese: { texte: string; cle: string | null } | null; hypotheseVisible: boolean }[];
+    const pointe = toBuy.find((b) => /à pointe/.test(b.label))!;
+    expect(pointe.hypothese?.texte).toBe("1 crochet à pointe pour 5 ardoises, au droit des chevrons");
+    expect(pointe.hypotheseVisible).toBe(true);
+    expect(pointe.hypothese?.cle).toBe("param:type_crochet");
     // Greg, 17 novembre 2026 : le nombre de feuilles est une estimation, il s'ajuste d'un toucher. L'écran reçoit le repère
     // « estimation » pour cette ligne seulement, et une quantité ajustée reste dans la liste.
     const ecran = async () => ((await agent.get(`/v1/quantitatifs/${id}?ecran=1`)).body.ecran.purchase.toBuy as { key: string; label: string; quantity: string | null; estimation: boolean }[]);

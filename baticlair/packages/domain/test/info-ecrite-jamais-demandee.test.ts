@@ -110,15 +110,11 @@ describe("« Je ne sais pas » à la longueur des bacs ne bloque pas un autre ou
   const voir = (answers: Record<string, EngineAnswer>) => ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture: mixte, answers: { "param:faconnage@pieces-pliees": { value: "1", unit: "u" }, ...JE_PLIE, ...answers }, preferences: {} });
   const ardoises = (e: ReturnType<typeof voir>) => e.purchase.toBuy.find((b) => /^Ardoises/.test(b.label));
 
-  it("les ardoises reprennent leur rampant courant (il ne règle que leur recouvrement) et sont chiffrées ; les bacs restent à préciser", () => {
+  it("RÈGLE CHANGÉE (Greg, 8 décembre 2026) : rien n'est deviné, les ardoises comme les bacs restent à préciser", () => {
+    // Avant : les ardoises reprenaient un rampant courant de 5,5 m (2 356 pièces). « Une mesure n'est jamais devinée » : le
+    // rampant règle leur recouvrement, elles l'attendent, et rien d'incertain ne part au négoce.
     const e = voir({ "param:longueur_rampant": null });
-    // D-2026-020, crochet 11 : pureau (320 − 110) ÷ 2 + 2,5 mm = 10,75 cm (fiche couverture ; avant 11 cm, 2 052).
-    // Règle changée (Greg, 21 novembre 2026) : un rang d'ardoises au faîtage (8 m écrits) et à l'égout (10 m de gouttière écrits),
-    // avant 2 122 → 2 208 : 48 m² × 42,09 = 2 020,4 ; + (8 + 10) m ÷ 0,22 m = 81,8 ; 2 102,2 + 5 % = 2 207,4 → 2 208.
-    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau vient du recouvrement du NF DTU 40.11 (pente 30° écrite, zone par
-    // défaut III), plus du crochet écrit : recouvrement 113 mm, pureau 10,35 cm → 2 356 (avant 2 208, d'après le crochet de 11).
-    expect(ardoises(e)?.quantity).toBe("2 356 pièces");
-    expect((ardoises(e)?.waitsOn ?? []).join(" ")).not.toMatch(/rampant/);
+    expect(ardoises(e)?.quantity ?? null).toBeNull();
     expect(e.purchase.toBuy.filter((b) => /^Bobine/.test(b.label) && b.quantity)).toEqual([]);
   });
 

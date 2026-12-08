@@ -142,7 +142,7 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
               const address = project.address ?? lue?.slice(0, 300) ?? null;
               // RGPD (Greg, 24 octobre 2026 ; RÈGLE CHANGÉE §48, avant : « Chantier Dupont ») : le chantier prend le nom de sa
               // commune, jamais celui du client lu dans le devis, et le nom du client n'est plus recopié.
-              const name = project.name === NEW_PROJECT_NAME ? siteNameFromQuote({ client: null, commune: communeOf(address) }) : null;
+              const name = project.name === NEW_PROJECT_NAME ? siteNameFromQuote({ client: null, commune: communeOf(address) ?? communeOf(read.commune ?? null) }) : null;
               const data = {
                 ...(name ? { name } : {}),
                 ...(!project.address && lue ? { address: lue.slice(0, 300) } : {}),

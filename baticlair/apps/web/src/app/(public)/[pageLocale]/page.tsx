@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PageLocale } from "@/components/page-locale/page-locale";
 import { metadonneesPubliques } from "@/lib/partage";
-import { origineDuSite } from "@/lib/origine";
+import { origineCanonique } from "@/lib/origine";
+import { indexationActive, PAGES_INDEXABLES } from "@/lib/indexation";
 import { pageLocale, PAGES_LOCALES } from "@/lib/regions/pages";
 import "../decouvrir/premium.css";
 import "@/components/page-locale/page-locale.css";
@@ -20,7 +21,9 @@ export const dynamicParams = false;
  * ne part PAS en production. En production (`VERCEL_ENV=production`), toute page locale répond « Page introuvable » ; sur
  * le site de test, elle reste visible, hors des moteurs de recherche.
  */
-const enProduction = () => process.env.VERCEL_ENV === "production";
+// RÈGLE CHANGÉE (Greg, 8 décembre 2026) : avant, aucune page locale en production → seules les fiches marquées
+// `enProduction` (Côtes-d'Armor) y sont servies ; la Bretagne reste « Page introuvable » en production.
+const cachee = (fiche: { enProduction?: boolean }) => process.env.VERCEL_ENV === "production" && !fiche.enProduction;
 export function generateStaticParams() {
   return PAGES_LOCALES.map((p) => ({ pageLocale: p.slug }));
 }
@@ -29,7 +32,7 @@ type Props = { params: Promise<{ pageLocale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const fiche = pageLocale((await params).pageLocale);
-  if (!fiche || enProduction()) return {};
+  if (!fiche || cachee(fiche)) return {};
   const base = metadonneesPubliques(fiche.seo.titre, fiche.seo.description);
   const image = {
     url: fiche.emblematique.photo.src,
@@ -42,13 +45,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/${fiche.slug}` },
     openGraph: { ...base.openGraph, url: `/${fiche.slug}`, images: [image] },
     twitter: { ...base.twitter, images: [image.url] },
-    robots: { index: false, follow: false },
+    // Ouverte aux moteurs seulement si elle est dans `PAGES_INDEXABLES` et sur mobiiz.fr en production (en-tête aussi).
+    robots: indexationActive(process.env) && PAGES_INDEXABLES.includes(`/${fiche.slug}`) ? { index: true, follow: true } : { index: false, follow: false },
   };
 }
 
 export default async function Page({ params }: Props) {
   const fiche = pageLocale((await params).pageLocale);
-  if (!fiche || enProduction()) notFound();
+  if (!fiche || cachee(fiche)) notFound();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  return <PageLocale fiche={fiche} origine={await origineDuSite()} nonce={nonce} />;
+  return <PageLocale fiche={fiche} origine={await origineCanonique()} nonce={nonce} />;
 }

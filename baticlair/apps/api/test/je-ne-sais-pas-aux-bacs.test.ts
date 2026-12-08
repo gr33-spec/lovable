@@ -30,8 +30,8 @@ async function chantier(rampant: string | null) {
   const agent = await signUp(ctx.app, "greg@toitures.fr", "Greg");
   await agent.post("/v1/companies").send({ name: "Toitures Greg", trades: ["roofing"] }).expect(201);
   const q = (await agent.post("/v1/quantitatifs").send({ reference: "Deux couvertures", adresse: "2 rue du Port, 56100 Lorient", lignes: LIGNES }).expect(201)).body as { id: string } & Corps;
-  // La longueur des bacs se demande, en mètres, avec ses mots.
-  expect(q.questions.find((x) => x.id === "engine:param:longueur_rampant")?.texte).toBe("Longueur des bacs (le rampant, de l'égout au faîtage) ?");
+  // Le rampant se demande une fois pour le toit (les bacs et les ardoises en dépendent).
+  expect(q.questions.find((x) => x.id === "engine:param:longueur_rampant")?.texte).toMatch(/^Longueur (du rampant|des bacs)/);
   // Règle changée (Greg, 21 novembre 2026) : sans gouttière écrite, l'égout se demande (avant : aucune question).
   // Ce devis n'a ni gouttière ni égout : l'artisan répond « Oui » (rien n'est ajouté), les 5 121 ardoises d'avant restent.
   attendreLaQuestionDeLEgout(q.questions);
@@ -47,14 +47,13 @@ async function chantier(rampant: string | null) {
 
 // Trois chantiers calculés de bout en bout par l'API : plus de 5 s quand la machine est chargée (chaîne complète).
 describe("la longueur des bacs laissée sans réponse", () => {
-  it("« Je ne sais pas » : les ardoises sont chiffrées avec leur rampant courant ; les bacs restent à préciser", async () => {
+  it("« Je ne sais pas » : rien n'est deviné, les bacs ET les ardoises restent à préciser", async () => {
     const b = await chantier(null);
     const liste = b.ecran.purchase.toBuy.map((x) => [x.label, x.quantity]);
-    // Greg, 4 décembre 2026 : crochets d'ardoise d'office ; leur Ø 2,7 (inox) entre dans la formule Cupa, comme sur un devis
-    // qui les écrit (avant : 5 121, sans crochets).
-    // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau vient du recouvrement du NF DTU 40.11, plus jamais du crochet ni de son Ø :
-    // 5 264 → 5 121.
-    expect(liste).toContainEqual(["Ardoises naturelles Espagne 1er choix 32×22", "5 121 pièces"]);
+    // RÈGLE CHANGÉE (check UX, point 9, Greg, 8 décembre 2026 : « une mesure n'est jamais devinée ») : avant, les ardoises
+    // reprenaient un rampant courant de 5,5 m (5 121 ardoises) ; maintenant elles attendent la réponse, comme les bacs.
+    expect(liste).not.toContainEqual(["Ardoises naturelles Espagne 1er choix 32×22", "5 121 pièces"]);
+    expect(liste.filter(([label]) => /ardoise/i.test(label ?? "") && !/crochet/i.test(label ?? "")).every(([, q]) => q === null)).toBe(true);
     const bacs = liste.find(([label]) => /joint debout/i.test(label ?? ""))!;
     expect(bacs[1]).toBeNull();
     // La question reste sur la ligne des bacs : elle se règle dans la liste.
@@ -95,7 +94,7 @@ describe("la longueur des bacs laissée sans réponse", () => {
     // Règle changée (Greg, 21 novembre 2026) : sans gouttière écrite, l'égout se demande (avant : aucune question).
     // Posée à la création ; « Oui » part avec la réponse sur les bacs, et la désignation « Ardoise d'Angers » revient dans la liste.
     // (Le façonnage répondu, seule la longueur des bacs reste affichée jusqu'à sa réponse : la question de l'égout revient ensuite.)
-    expect((await agent.post(`/v1/quantitatifs/${q.id}/calcul?ecran=1`).send({ reponses: [EGOUT_COMPRIS, { question: "engine:param:longueur_rampant", valeur: null }], ajouts: [], retraits: [] })).status).toBe(200);
+    expect((await agent.post(`/v1/quantitatifs/${q.id}/calcul?ecran=1`).send({ reponses: [EGOUT_COMPRIS, { question: "engine:param:longueur_rampant", valeur: "5", unite: "m" }], ajouts: [], retraits: [] })).status).toBe(200);
     const b = (await agent.get(`/v1/quantitatifs/${q.id}?ecran=1`).expect(200)).body as Corps;
     expect(b.ecran.purchase.toBuy.map((x) => x.label).join(" | ")).toMatch(/Ardoise d'Angers/);
   }, 30_000);

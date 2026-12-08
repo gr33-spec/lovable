@@ -30,12 +30,14 @@ const premierBouton = () => (_cle: string, _boutons: string[], valeurs: string[]
 describe("le quantitatif à la voix passe par le moteur, comme un devis", () => {
   it("la phrase exacte de Greg : « châtia » remis au propre, aucune surface envoyée, crochets comptés, rien d'inventé", () => {
     const brut = "je dois environ 50 m² d'ardoise 32x22, j'ai une gouttière bandeau avec les crochets, gouttière bandeau de 25, et je dois prévoir également deux châtia";
-    const r = discussion(brut, (cle, boutons) => (/longueur_gouttiere/.test(cle) ? { value: "12", unit: "m" } : /qualite_ardoise/.test(cle) ? { value: "1", unit: "u" } : boutons.length ? { value: "1", unit: "u" } : null));
+    const r = discussion(brut, (cle, boutons) => (/longueur_rampant/.test(cle) ? { value: "5.5", unit: "m" } : /longueur_gouttiere/.test(cle) ? { value: "12", unit: "m" } : /qualite_ardoise/.test(cle) ? { value: "1", unit: "u" } : boutons.length ? { value: "1", unit: "u" } : null));
     expect(r.propre.texte).toBe("je dois environ 50 m² d'ardoise 32x22, j'ai une gouttière bandeau avec les crochets, gouttière bandeau de 25, et je dois prévoir également deux chatières");
     expect(r.lecture.lignes.map((l) => `${l.designation} [${l.quantite} ${l.unite}]`)).toEqual(["Ardoise 32x22 [50 m²]", "Gouttière bandeau avec les crochets, gouttière bandeau de 25 [null ml]", "Chatières [2 u]"]);
     // Les questions du comptoir, rien de plus : « de 25 » et « bandeau » sont dits, donc jamais redemandés ; la longueur de
     // gouttière, oui (Greg : « c'est correct, garde ça »).
+    // RÈGLE CHANGÉE (Greg, 8 décembre 2026) : le rampant n'est pas dit, il se demande (avant : 5,5 m supposés).
     expect(r.posees).toEqual([
+      "Longueur du rampant (de l'égout au faîtage) ?",
       "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?",
       "Tes crochets d'ardoise : à agrafe ou à pointe ?",
       "Longueur de gouttière ?",
@@ -90,7 +92,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
     // l'artisan garde ses crochets de 11.
     const r = discussion("100 m² d'ardoise 32 22 au crocher de 11, 40 mètres de litos", (cle, boutons, valeurs, unite) => (/longueur_crochet/.test(cle) ? { value: valeurs[1]!, unit: unite } : premierBouton()(cle, boutons, valeurs, unite)));
     expect(r.propre.texte).toBe("100 m² d'ardoise 32x22 au crochet de 11, 40 mètres de liteaux");
-    expect(r.posees.filter((q) => /^Avec ce pureau, il faut des crochets de .* Je garde .* ou tes crochets de 11 cm \?$/.test(q))).toHaveLength(1);
+    expect(r.posees.filter((q) => /^Le devis dit 11 cm, le calcul donne .* Je garde lequel \?$/.test(q))).toHaveLength(1);
     expect(r.liste.filter((x) => /^Crochets d'ardoise/.test(x)).every((x) => /longueur 11 cm/.test(x))).toBe(true);
     expect(r.liste).toContain("Liteaux = 40 ml");
   });

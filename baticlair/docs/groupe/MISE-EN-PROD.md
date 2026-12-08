@@ -268,7 +268,17 @@ Il pose ensuite `STRIPE_WEBHOOK_SECRET` (`whsec_…` du point de terminaison liv
   - envoie le sitemap ;
   - importe le tout dans Bing Webmaster Tools ;
   - lance « Inspection de l'URL » sur `/` et `/tarifs`.
-- `PAGES_ENTREPRISES_INDEXEES` reste éteint tant que Greg n'ouvre pas les sites des artisans aux moteurs.
+  - crée la fiche Google Business Profile de Mobiiz (pas à pas : `docs/referencement/lancement-greg.md`).
+- `PAGES_ENTREPRISES_INDEXEES` reste éteint tant que Greg n'ouvre pas les sites des artisans aux moteurs. Pour les
+  ouvrir : `PAGES_ENTREPRISES_INDEXEES=on` en Production sur LES DEUX projets (baticlair : balise `index` des pages
+  `/e/…` ; baticlair-api : liste `GET /v1/public/sitemap-sites`). Chaque site publié entre alors seul dans
+  `sitemap.xml` (relu toutes les heures) ; un site dépublié ou masqué en sort.
+- Vérifié le 8 décembre 2026 (code et tests `apps/web/scripts/indexation.test.mjs`, `apps/api/test/referencement-sitemap.test.ts`) :
+  - site de test et adresses Vercel : `noindex` sur toutes les pages (en-tête), `robots.txt` sans `Sitemap:`, sitemap vide,
+    même si `INDEXATION_SITE` y était posé (l'hôte doit être `mobiiz.fr`) ;
+  - production sur `mobiiz.fr` avec `INDEXATION_SITE=on` : ouvertes la landing, `/tarifs`, `/couvreurs-cotes-d-armor`,
+    `/cgu`, `/confidentialite`, `/conditions-negoce` ; tout le reste `noindex` ; robots « recherche oui, entraînement non » ;
+    adresse officielle `https://mobiiz.fr`.
 
 ### Dans la semaine
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { calculerAvecLeRampant } from "./support/rampant.js";
 import { referentialFor } from "../src/index.js";
 import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-chantier/fiche-de-chantier.js";
 import { executerOutil, nouveauTour, type TourDuCerveau } from "../src/cerveau/cerveau.js";
@@ -14,7 +15,7 @@ import { readFileSync } from "node:fs";
  */
 const ref = referentialFor("roofing")!;
 const vide = (): FicheDeChantier => ficheDe({ source: "dictee", metier: "roofing", lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: null, notes: [], lignes: [] }, {});
-const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { validated: new Set(), demanderLaCommune: true });
+const calc = (f: FicheDeChantier) => calculerAvecLeRampant(ref, f, { validated: new Set(), demanderLaCommune: true });
 function jouer(appels: [string, unknown][], tour: TourDuCerveau = nouveauTour(vide())): TourDuCerveau {
   for (const [nom, entree] of appels) tour = executerOutil(ref, tour, nom, entree, calc).tour;
   return tour;
@@ -198,7 +199,7 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     ]);
     expect(calc(ardoise()).purchase.canValidate).toBe(false);
     expect(calc(ardoise()).purchase.toBuy.flatMap((b) => (b.rules ?? []).map((r) => r.text)).join(" ")).not.toMatch(/supposé/);
-  });
+  }, 20_000); // le rampant répondu d'avance : deux calculs par appel
 
   it("Greg, 30 novembre (soir) : chaque réponse règle le calcul ; « Je ne sais pas » prend le plus prudent (zone 3, site exposé), « À vérifier »", () => {
     const crochets = (r: unknown) => calc(ardoise({ [EXPOSITION_KEY]: r })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!;
@@ -221,7 +222,7 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     // Jamais un défaut moins prudent en attendant : la zone 1 donne moins d'ardoises.
     const n = (q: string | null | undefined) => Number(String(q ?? "").replace(/\D/g, ""));
     expect(n(ardoises.quantity)).toBeGreaterThan(n(calc(ardoise({ [EXPOSITION_KEY]: "1" })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity));
-  });
+  }, 20_000); // le rampant répondu d'avance : deux calculs par appel
 
   // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant (30 novembre), la taille des crochets se demandait en boutons et, choisie,
   // l'exposition ne se demandait jamais → la taille ne se demande plus : le pureau vient du recouvrement du NF DTU 40.11

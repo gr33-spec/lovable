@@ -16,7 +16,7 @@ describe("une habitude de l'entreprise n'est jamais redemandée", () => {
     const e = calculerLaFiche(ref, fiche, { demanderLaCommune: true, preferences: { params: { longueur_crochet: "9" } } });
     const cles = e.purchase.questions.map((q) => q.question?.key ?? q.key);
     expect(cles.filter((k) => /param:longueur_crochet/.test(k))).toEqual([]);
-    const repondue = { ...fiche, donnees: { ...fiche.donnees, "param:egout_compris": { value: "1", unit: "u" }, "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" }, "suggestions:choisies": "aucune" } };
+    const repondue = { ...fiche, donnees: { ...fiche.donnees, "param:egout_compris": { value: "1", unit: "u" }, "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" }, "param:longueur_rampant": { value: "5.5", unit: "m" }, "suggestions:choisies": "aucune" } };
     const fin = calculerLaFiche(ref, repondue, { demanderLaCommune: true, preferences: { params: { longueur_crochet: "9" } } });
     const crochets = fin.purchase.toBuy.find((b) => /^Crochets d'ardoise/.test(b.label));
     expect(crochets?.label ?? "").toMatch(/9 cm/);

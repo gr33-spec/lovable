@@ -891,7 +891,9 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(page.getByRole("group", { name: /^Ligne ouverte : Ardoises naturelles/ }).getByText(/arêtiers, noues, faîtage et égout du devis compris, \+ 5 % de marge/)).toBeVisible();
   // La fiche haute recouvre la ligne : on la ferme par son propre ✕ (6 décembre 2026).
   await page.getByRole("button", { name: /^Fermer la fiche : Ardoises naturelles/ }).click();
-  await expect(list.getByText(/Écran|Liteaux|Pattes|Faîtage|égout/i).filter({ hasNotText: "arêtiers, noues, faîtage et égout du devis compris" })).toHaveCount(0);
+  // Check UX, point 9 (Greg, 8 décembre 2026) : le rampant se donne ; donné, il sert aussi aux bacs du joint debout ÉCRIT au
+  // devis, qui sortent avec leurs pattes (l'ouvrage écrit, jamais un article absent).
+  await expect(list.getByText(/Écran|Liteaux|Faîtage|égout/i).filter({ hasNotText: "arêtiers, noues, faîtage et égout du devis compris" })).toHaveCount(0);
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ }).first()).toBeVisible();
   // §52 : la couverture est relue (référentiel du fondateur) : pas de « Ratios en cours de validation ».
   await expect(list.getByText("Ratios en cours de validation")).toHaveCount(0);
@@ -903,6 +905,7 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await ardoises.getByRole("button", { name: /^Modifier : Ardoises naturelles/ }).click();
   await ardoises.getByRole("button", { name: "Retirer de la liste" }).click();
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Ligne retirée" })).toHaveCount(0, { timeout: 10_000 }); // le retrait part après 5 s
   // Un tap sur le nom le corrige (« gouttière zinc demi-ronde rouge ») ; la quantité ne bouge pas.
   const gouttiere = list.getByRole("listitem").filter({ hasText: /Gouttière zinc demi-ronde/ }).first();
   await gouttiere.getByRole("button", { name: /^Modifier : Gouttière zinc demi-ronde/ }).click();
@@ -1051,7 +1054,9 @@ test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quanti
   // Le crayon : la feuille du bas, le nom, l'origine, la quantité (− / +), « Calcul proposé », « Enregistrer ».
   await crayon.click();
   const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
-  await expect(feuille.getByRole("heading", { name: "Modifier la quantité" })).toBeVisible();
+  // Check UX, point 2 (Greg, 8 décembre 2026) : une ligne qui attend une réponse a sa question pour titre ; sinon
+  // « Modifier la quantité ».
+  await expect(feuille.getByRole("heading", { level: 3 }).first()).toHaveText(/^(Modifier la quantité|.+\?)$/);
   // La précision du calcul, sous le nom, dans la ligne ouverte.
   await expect(feuille.getByText(/ardoises\/m²/).first()).toBeVisible();
   await expect(feuille.getByRole("heading", { name: "Calcul proposé" })).toBeVisible();
@@ -1270,7 +1275,8 @@ test("§49.8 : une info qui manque se demande en clair sur la ligne qu'elle conc
   await liteaux.getByRole("button", { name: /^Modifier la ligne : / }).click();
   // La question, en toutes lettres, et ses réponses : rien à deviner.
   const question = liteaux.getByRole("group", { name: "Traitement des liteaux" });
-  await expect(question.getByText("Traitement des liteaux ?")).toBeVisible();
+  // Check UX, point 2 (Greg, 8 décembre 2026) : la question est le titre de la fiche ouverte.
+  await expect(liteaux.getByRole("heading", { name: "Traitement des liteaux ?" })).toBeVisible();
   await question.getByRole("button", { name: "Classe 2" }).click();
   await settle(page);
   await expect(list.getByText("Traitement à préciser")).toHaveCount(0);
@@ -1333,10 +1339,12 @@ test("§49.8 : chaque ligne orange passe au vert dans sa carte, un geste par lig
       await champ.first().fill("5");
       await card.getByRole("button", { name: "OK", exact: true }).click();
       choices++;
-    } else if ((await asks.count()) === 1) {
+    } else if ((await asks.count()) === 1 && !/^Modifier/.test(await asks.getByRole("button").first().innerText()) && (await card.getByRole("button", { name: /^C'est bon/ }).count()) === 0) {
+      // Un seul choix et rien d'autre à confirmer. (Un choix ET « C'est bon » : une valeur par défaut de plus, par exemple
+      // la largeur de la bobine une fois le rampant donné ; « C'est bon » confirme tout d'un geste.)
       await asks.getByRole("button").first().click();
       choices++;
-    } else await card.getByRole("button", { name: /^(Garder|C'est bon|Oui)/ }).first().click();
+    } else await card.getByRole("button", { name: /^(Garder|C'est bon|Oui|Valider)/ }).first().click();
     gestures++;
     await settle(page);
     // Jamais un autre écran : pas de fenêtre, pas de changement d'adresse.
@@ -1420,6 +1428,13 @@ test("zinguerie : une seule question de pliage pour le devis, une pièce se chan
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
   await expect.poll(async () => (await bar.boundingBox())?.y ?? 999).toBeLessThan(40);
   expect((await bar.boundingBox())!.height).toBeLessThan(64);
+  // Check UX, point 3 (Greg, 8 décembre 2026) : « N points à vérifier » et « Commencer », qui ouvre le premier point.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const suivi = page.getByRole("region", { name: "Suivi du chantier" });
+  await expect(suivi).toContainText(/\d+ points? à vérifier/);
+  await expect(suivi).not.toContainText(/à valider/);
+  await suivi.getByRole("button", { name: "Commencer" }).click();
+  await expect(page.getByRole("group", { name: /^Ligne ouverte : / })).toBeVisible();
 });
 
 test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans la ligne ouverte", async ({ page }) => {
@@ -1924,6 +1939,20 @@ test("les habitudes sur UNE carte (Greg, 6 décembre 2026, iPhone) : « Je pars 
   await expect(questions.getByText("Je pars sur tes habitudes :")).toBeVisible();
   const posees = await repondreAuxQuestions(page, () => null, true);
   expect(posees.filter((q) => /façonn|Pliage des pièces/i.test(q) && !/pièces zinc/.test(q))).toEqual([]);
+});
+
+test("check UX, point 8 (Greg, 8 décembre 2026) : « Je pars sur tes habitudes » jamais pour un compte sans habitude", async ({ page }) => {
+  await signUp(page);
+  const { makePdf } = await import("../../api/test/support/pdf-fixtures");
+  const pdf = Buffer.from(
+    await makePdf(["devis"], [["1", "Couverture en ardoise naturelle 32x22 au crochet", "40 m2", "95,00", "3 800,00"], ["2", "Noue zinc", "6 ml", "50,00", "300,00"], ["3", "Abergement de cheminée zinc", "1 u", "300,00", "300,00"]], "Total HT 4 400,00", "DEVIS"),
+  );
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
+  const questions = zoneDesQuestions(page);
+  await expect(questions).toBeVisible({ timeout: 60_000 });
+  await expect(questions.getByRole("group").first()).toBeVisible();
+  await expect(questions.getByText(/tes habitudes/)).toHaveCount(0);
 });
 
 test("temps deux (2026-10-12) : « Autre » partout où il y a des boutons, consommables compris", async ({ page }) => {
@@ -2539,9 +2568,16 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await confirmDoubts(page);
   await expect(liste.getByRole("button", { name: /^(Modifier|Fermer) : Pointes inox 2,8x40/ })).toBeVisible();
   await closeOpenLine(page);
+  // Check UX, point 12 (Greg, 8 décembre 2026) : « Ligne retirée · Annuler » pendant quelques secondes remet la ligne.
   await liste.getByRole("button", { name: "Modifier : Écran sous-toiture" }).click();
   await liste.getByRole("button", { name: "Retirer de la liste" }).click();
   await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toHaveCount(0);
+  await page.getByRole("status").filter({ hasText: "Ligne retirée : Écran sous-toiture" }).getByRole("button", { name: "Annuler" }).click();
+  await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toBeVisible();
+  await liste.getByRole("button", { name: "Modifier : Écran sous-toiture" }).click();
+  await liste.getByRole("button", { name: "Retirer de la liste" }).click();
+  await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Ligne retirée" })).toHaveCount(0, { timeout: 10_000 }); // le retrait part après 5 s
   await page.getByRole("button", { name: "Ajouter un article" }).click();
   await page.getByLabel("Désignation").fill("Chatière tuile");
   await page.getByLabel("Quantité").fill("6");
@@ -2613,6 +2649,30 @@ test("« Importer un document » (Greg, 31 octobre 2026) : une capture d'écran 
   const apres = (await apiJson<{ jauge: { utilisees: number; limite: number; restantes: number } }>(page, "GET", "/v1/ai-usage/jauge")).body;
   expect(apres.jauge.utilisees).toBe((avant as { jauge: { utilisees: number } }).jauge.utilisees);
   expect(apres.jauge).toMatchObject({ limite: 1, restantes: 1 });
+});
+
+test.describe("analyses épuisées", () => {
+  // La jauge est simulée par le test : le service worker de l'app ne doit pas servir la requête à sa place.
+  test.use({ serviceWorkers: "block" });
+  test("check UX, point 10 (Greg, 8 décembre 2026) : plus d'analyse offerte, « Analyser » devient « Passer en Pro », qui ouvre la fenêtre Pro", async ({ page }) => {
+    await garderFenetreAnalyse(page);
+    await signUp(page);
+    // La jauge d'un compte gratuit qui a pris ses 3 analyses offertes (le serveur refuserait la 4e).
+    await page.route(/\/v1\/ai-usage\/jauge/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const r = await route.fetch();
+      await route.fulfill({ response: r, json: { jauge: { utilisees: 3, limite: 3, restantes: 0 } } });
+    });
+    await page.goto("/chantiers/nouveau?mode=assistant");
+    await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
+    const fenetre = page.getByRole("alertdialog", { name: "Analyser ce document ?" });
+    await expect(fenetre.getByRole("button", { name: "Passer en Pro" })).toBeVisible();
+    await expect(fenetre.getByRole("button", { name: "Analyser le document" })).toHaveCount(0);
+    await fenetre.getByRole("button", { name: "Passer en Pro" }).click();
+    await expect(fenetre).toHaveCount(0);
+    await expect(page.getByRole("dialog").getByText("Mobiiz Pro").first()).toBeVisible();
+  });
+
 });
 
 test("« Importer un document » (Greg, 1er novembre 2026) : avant toute analyse, le type reconnu et son coût ; « Annuler » ne crée et ne décompte rien ; une photo de devis part à l'analyse de devis", async ({ page }) => {
@@ -3401,6 +3461,12 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await page.getByRole("link", { name: "Retour aux demandes" }).click();
   await expect(page).toHaveURL(/\/chantiers$/);
   await page.goto("/chantiers/nouveau");
+  // Check UX (Greg, 8 décembre 2026) : la flèche du navigateur revient aussi à « Comment veux-tu le préparer ? ».
+  await entreeVoix.click();
+  await expect(ecran).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
+  await expect(page.getByText("Comment veux-tu le préparer ?")).toBeVisible();
   await entreeVoix.click();
   const voix = ecran.getByRole("region", { name: "À la voix" });
   await expect(voix).toBeVisible();
@@ -3799,8 +3865,13 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
     await boutons.getByRole("button").first().click();
     await expect.poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label"))).not.toBe(avant);
   }
-  const bulle = questions.locator("p").filter({ has: page.getByRole("button", { name: /^Modifier ma réponse/ }) });
-  await expect(bulle.first().getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
+  // Une phrase de Mobiiz entre deux réponses (« Je vais calculer tes feuilles de zinc… ») les range dans deux bulles.
+  const bulle = questions.locator("[data-reponses]");
+  await expect(bulle.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
+  // Check UX, point 11 (Greg, 8 décembre 2026) : chaque réponse rappelle sa question (en petit, finie par « ? »), et la
+  // réponse n'est plus le bouton : un petit « Modifier » à côté.
+  await expect(bulle.getByText(/\?$/)).toHaveCount(2);
+  await expect(bulle.first().getByRole("button", { name: /^Modifier ma réponse/ }).first()).toHaveText("Modifier");
   // Le brouillon part au serveur ; l'artisan revient à l'accueil.
   await page.waitForTimeout(1_000);
   await page.goto("/");
@@ -3826,4 +3897,43 @@ test("accueil → « Photo de ton devis ou de tes notes » → fermer la feuille
   await page.getByRole("button", { name: "Fermer l'assistant" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
+});
+
+/**
+ * Check UX du 8 décembre 2026 (bugs évidents) : 1) « + » puis « Enregistrer » tout de suite garde la quantité (avant : la
+ * fiche se fermait avant la seconde d'attente et la quantité était perdue) ; 2) une feuille ouverte se ferme d'abord au
+ * retour du navigateur ; 3) la flèche des questions ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
+ */
+test("check UX : « + » puis « Enregistrer » tout de suite garde la quantité", async ({ page }) => {
+  await signUp(page);
+  await createProject(page, "Toiture Morel", "Mme Morel", "3 impasse des Lilas, Lorient");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
+  await passQuestions(page);
+  await confirmDoubts(page);
+  await closeOpenLine(page);
+  const tuile = "Tuile romane canal rouge 12,5 u/m²";
+  await page.getByRole("button", { name: `Modifier : ${tuile}` }).click();
+  const chiffre = page.getByRole("button", { name: `Taper la quantité : ${tuile}` });
+  const avant = Number((await chiffre.innerText()).replace(/\s/g, ""));
+  await page.getByRole("button", { name: `Plus : ${tuile}` }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await settle(page);
+  await page.reload();
+  await openList(page);
+  await page.getByRole("button", { name: new RegExp(`^Modifier : ${tuile.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).first().click();
+  await expect(page.getByRole("button", { name: `Taper la quantité : ${tuile}` })).toHaveText(new RegExp(`^${(avant + 1).toLocaleString("fr-FR").replace(/\s/g, "\\s?")}$`));
+});
+
+test("check UX : la feuille « Ajouter » se ferme d'abord au retour du navigateur, puis on revient à l'accueil", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
+  const fermer = page.getByRole("button", { name: "Fermer", exact: true });
+  await expect(fermer).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect(fermer).toHaveCount(0);
+  await expect(page).toHaveURL(/entree=photo/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
 });

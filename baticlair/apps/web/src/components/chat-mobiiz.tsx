@@ -30,6 +30,7 @@ export function useZoneVisible(surChangement?: () => void) {
     const vv = window.visualViewport;
     const el = ref.current;
     if (!vv || !el) return;
+    el.dataset.zoneVisible = "";
     const maj = () => {
       el.style.height = `${vv.height}px`;
       el.style.transform = vv.offsetTop ? `translateY(${vv.offsetTop}px)` : "";
