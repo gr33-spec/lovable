@@ -2648,7 +2648,10 @@ test("check UX, point 10 (Greg, 8 décembre 2026) : plus d'analyse offerte, « A
   await garderFenetreAnalyse(page);
   await signUp(page);
   // La jauge d'un compte gratuit qui a pris ses 3 analyses offertes (le serveur refuserait la 4e).
-  await page.route("**/v1/ai-usage/jauge", (r) => r.fulfill({ json: { jauge: { utilisees: 3, limite: 3, restantes: 0 } } }));
+  await page.route("**/v1/ai-usage/jauge", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { jauge: { utilisees: 3, limite: 3, restantes: 0 } } });
+  });
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
   const fenetre = page.getByRole("alertdialog", { name: "Analyser ce document ?" });
@@ -3847,11 +3850,12 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
     await boutons.getByRole("button").first().click();
     await expect.poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label"))).not.toBe(avant);
   }
+  // Une phrase de Mobiiz entre deux réponses (« Je vais calculer tes feuilles de zinc… ») les range dans deux bulles.
   const bulle = questions.locator("[data-reponses]");
-  await expect(bulle.first().getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
+  await expect(bulle.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
   // Check UX, point 11 (Greg, 8 décembre 2026) : chaque réponse rappelle sa question (en petit, finie par « ? »), et la
   // réponse n'est plus le bouton : un petit « Modifier » à côté.
-  await expect(bulle.first().getByText(/\?$/)).toHaveCount(2);
+  await expect(bulle.getByText(/\?$/)).toHaveCount(2);
   await expect(bulle.first().getByRole("button", { name: /^Modifier ma réponse/ }).first()).toHaveText("Modifier");
   // Le brouillon part au serveur ; l'artisan revient à l'accueil.
   await page.waitForTimeout(1_000);
