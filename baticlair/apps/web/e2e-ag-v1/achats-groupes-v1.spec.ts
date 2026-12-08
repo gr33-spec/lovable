@@ -77,8 +77,8 @@ async function ouvrirPublier(page: Page) {
     await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("button", { name: "Créer" }).click();
     await page.getByRole("dialog", { name: "Créer" }).getByRole("button", { name: /^Besoin groupé/ }).click();
   } else {
-    await page.getByRole("button", { name: "Publier un besoin" }).click();
-    const ajout = page.getByRole("dialog", { name: "Publier un besoin" });
+    await page.getByRole("button", { name: "Ajouter au groupé" }).click();
+    const ajout = page.getByRole("dialog", { name: "Ajouter au groupé" });
     for (const nom of [/^Choisir une liste/, /^Créer mon besoin/]) await expect(ajout.getByRole("link", { name: nom })).toBeVisible();
     await expect(ajout.getByRole("link")).toHaveCount(2);
     await ajout.getByRole("link", { name: /^Créer mon besoin/ }).click();
@@ -98,6 +98,8 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // ULTRA SIMPLE (Greg, 7 décembre 2026) : un petit catalogue par famille (nom en typographie, « Groupé du … »,
   // « Ajouter »), le message honnête et « Proposer un article » ; le fonctionnement replié dans « Comment ça marche ? ».
   await expect(page.getByText(/^Prochain achat groupé/)).toHaveCount(0);
+  // Greg, 8 décembre 2026 : « Ajouter » partout, plus de « Publier un besoin ».
+  await expect(page.getByText(/Publier un besoin/)).toHaveCount(0);
   await expect(page.getByText("Mobiiz est tout neuf : le catalogue grandit avec vous.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Proposer un article" })).toBeVisible();
   // Greg, 7 décembre 2026 (soir) : plus aucune photo ni icône ; le matériau en gros, sa précision, puis la session.
@@ -118,14 +120,14 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // PUBLIER UN BESOIN : sur téléphone, le ＋ de la barre du bas, « Besoin groupé » (RÈGLE CHANGÉE le 18 novembre 2026 :
   // avant, un bouton flottant) ; sur ordinateur, le bouton de l'en-tête et ses deux chemins.
   const telephone = (page.viewportSize()?.width ?? 0) < 1024;
-  await expect(page.getByRole("button", { name: "Publier un besoin" }).filter({ visible: true })).toHaveCount(telephone ? 0 : 1);
+  await expect(page.getByRole("button", { name: "Ajouter au groupé" }).filter({ visible: true })).toHaveCount(telephone ? 0 : 1);
   await expect(page.getByRole("button", { name: "Ajouter un matériau sans quantitatif" })).toHaveCount(0);
   const brouillonsAvant = await page.evaluate(async () => (await (await fetch("/v1/brouillons", { headers: { "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" } })).text()));
   await ouvrirPublier(page);
   // UN SEUL OUTIL (Greg, 16 novembre 2026) : le même écran que « Nouveau quantitatif », ses deux mêmes choix. Lot E (15
   // novembre 2026) : il vit sous « Achats groupés » : son adresse, son titre et l'onglet allumé le disent.
   await expect(page).toHaveURL(/\/achats-groupes\/publier$/);
-  await expect(page.getByRole("heading", { name: "Publier un besoin groupé", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ajouter au groupé", level: 1 })).toBeVisible();
   await expect(page.getByText("Prépare les matériaux que tu souhaites acheter avec d'autres artisans. Tu vérifieras tout avant la publication.")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   await expect(nav.getByRole("link", { name: telephone ? "Groupés" : "Achats groupés", exact: true })).toHaveAttribute("aria-current", "page");
@@ -309,7 +311,7 @@ test("« Saisir un nouveau besoin » (Greg, 16 novembre 2026) : le même outil q
   await apiJson(page, "POST", "/v1/me/guide/vu");
   await page.goto("/achats-groupes");
   await ouvrirPublier(page);
-  await expect(page.getByRole("heading", { name: "Publier un besoin groupé", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ajouter au groupé", level: 1 })).toBeVisible();
   await capture(page, "22-meme-outil");
   // « Je saisis ma liste » : l'écran de saisie habituel, rien de propre aux achats groupés.
   await page.getByRole("main").getByRole("link", { name: /^Je saisis ma liste/ }).click();
@@ -589,4 +591,76 @@ test("article déjà envoyé aux négoces : il se coche sans question et rejoint
   // La liste du chantier le dit sur la ligne, et la demande au négoce reste telle quelle.
   await page.goto(`/chantiers/${q.body.projetId}`);
   await expect(page.getByText(negoceNom).first()).toBeVisible();
+});
+
+test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e-mail, le prochain groupé sur l'accueil, le SIRET vérifié DANS la feuille « Ajouter » sans perdre la quantité ni le lieu, une phrase sous le bouton grisé, puis modifier et retirer", async ({ page }) => {
+  test.setTimeout(240_000);
+  const dep = zone().cp.slice(0, 2);
+  await ouvrirCatalogueDeTest(page, zone().cp);
+  // Inscription comme un couvreur qui découvre : la carte, le métier, l'e-mail et le portable.
+  await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
+  const email = `neuf-${unique()}@example.fr`;
+  await page.goto("/commencer");
+  await page.locator('path[data-region="53"]').click();
+  await page.locator(`g[data-departement="${dep}"]`).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByLabel("Ton e-mail").fill(email);
+  await page.getByLabel("Ton portable").fill("06 12 34 56 78");
+  await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
+  await page.getByRole("button", { name: "Essayer Mobiiz" }).click();
+  await expect(page.getByRole("heading", { name: "Vérifie ton e-mail." })).toBeVisible();
+  await confirmerEmail(page, email);
+  // L'onboarding s'ouvre sur l'accueil, avant tout autre écran (plus par-dessus « Nouveau quantitatif »).
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+  const tour = page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" });
+  await expect(tour).toBeVisible();
+  await capture(page, "neuf-1-onboarding-accueil");
+  await tour.getByRole("button", { name: "Passer", exact: true }).filter({ visible: true }).first().click();
+  // L'accueil : le prochain groupé du catalogue du département, plus « Aucun achat groupé en cours ».
+  const carte = page.getByRole("region", { name: "Achats groupés" });
+  // Le prochain groupé du catalogue (« Groupé du 23 déc. · Ardoise… ») ; si un groupé est déjà en cours dans le
+  // département (même base que les autres parcours), la carte invite à le rejoindre.
+  await expect(carte.getByText(/^Groupé du \d+ \S+$/).or(carte.getByText(/^Rejoins les couvreurs/)).first()).toBeVisible();
+  await expect(carte.getByText(/Aucun achat groupé en cours|Publie ton besoin/)).toHaveCount(0);
+  await capture(page, "neuf-2-accueil");
+  await page.goto("/achats-groupes");
+  // Sur petit écran, le mois abrégé.
+  if ((page.viewportSize()?.width ?? 1000) <= 430) await expect(page.getByText(/^Groupé du \d+ \S+\. · /).first()).toBeVisible();
+  // « Ajouter » : la quantité et le lieu, puis l'entreprise à vérifier ; le bouton grisé dit ce qui manque.
+  await page.getByRole("list", { name: /^Articles : / }).first().getByRole("button", { name: /^Ajouter/ }).first().click();
+  const feuille = page.getByRole("dialog").last();
+  for (const sel of await feuille.locator("select").all()) await sel.selectOption({ index: 1 });
+  await feuille.getByRole("textbox", { name: /Combien/ }).or(feuille.getByRole("spinbutton")).first().fill("500");
+  await feuille.getByPlaceholder(/Commune/).fill(zone().ville);
+  await feuille.getByRole("checkbox").last().check();
+  const ajouter = feuille.getByRole("button", { name: /^Ajouter 500/ });
+  await expect(ajouter).toBeDisabled();
+  await expect(feuille.getByRole("status").filter({ hasText: "Complète ton entreprise ci-dessus." })).toBeVisible();
+  await expect(feuille.getByRole("link", { name: "Vérifier mon SIRET" })).toHaveCount(0);
+  await feuille.getByRole("button", { name: "Vérifier mon SIRET" }).click();
+  await feuille.getByLabel("SIRET de ton entreprise").fill("73282932000074");
+  const prenom = feuille.getByLabel("Ton prénom");
+  if (await prenom.isVisible()) await prenom.fill("Yann");
+  await capture(page, "neuf-3-siret-dans-la-feuille");
+  await feuille.getByRole("button", { name: /^C'est bien mon (entreprise|numéro)$/ }).click();
+  await expect(feuille.getByText(/vérifié auprès de l'INSEE/)).toBeVisible({ timeout: 15_000 });
+  // Rien de perdu : la quantité et le lieu sont toujours là.
+  await expect(feuille.getByRole("textbox", { name: /Combien/ }).or(feuille.getByRole("spinbutton")).first()).toHaveValue("500");
+  await expect(feuille.getByPlaceholder(/Commune/)).toHaveValue(new RegExp(zone().ville));
+  await feuille.getByRole("radio", { name: "Dirigeant" }).check();
+  await feuille.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(ajouter).toBeEnabled();
+  await ajouter.click();
+  await expect(page.getByText("Ajouté : 500 ardoises", { exact: false }).first()).toBeVisible();
+  await capture(page, "neuf-4-ajoute");
+  // Modifier sur place, puis retirer.
+  const mesBesoins = page.getByRole("region", { name: "Mes besoins en cours" });
+  await mesBesoins.getByRole("button", { name: /^Ajouter 100/ }).first().click();
+  await expect(mesBesoins.getByRole("textbox").first()).toHaveValue("600");
+  await mesBesoins.getByRole("link", { name: /^Voir/ }).first().click();
+  await page.getByRole("button", { name: "Retirer", exact: true }).click();
+  await page.getByText("Besoin annulé").click();
+  await page.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await expect(page.getByText("Besoin retiré. Ton historique est conservé.")).toBeVisible();
 });

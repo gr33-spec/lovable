@@ -30,7 +30,9 @@ import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe }
  */
 type Etape = "carte" | "metier" | "compte" | "email";
 const ETAPES: readonly Etape[] = ["carte", "metier", "compte"];
-const APRES_VERIFICATION = "/chantiers/nouveau";
+// ONBOARDING AVANT TOUT (Greg, 8 décembre 2026 ; avant : le nouveau quantitatif, et l'onboarding par-dessus) : l'e-mail
+// confirmé mène à l'accueil, où l'onboarding s'ouvre avant tout autre écran ; son dernier écran propose le premier quantitatif.
+const APRES_VERIFICATION = "/";
 
 function motDePasseAleatoire(): string {
   const octets = new Uint8Array(24);
@@ -361,8 +363,7 @@ function EtapeEmail({ email }: { email: string }) {
         Vérifie ton e-mail.
       </h1>
       <p className="text-[16px] leading-relaxed">
-        On vient d&apos;envoyer un lien à <strong className="break-all">{email}</strong>. Ouvre-le : tu arrives directement sur ton premier quantitatif, prêt à
-        déposer ton devis, une photo ou ta liste.
+        On vient d&apos;envoyer un lien à <strong className="break-all">{email}</strong>. Ouvre-le : tu arrives sur ton accueil, et Mobiiz te montre en quelques écrans ce qu&apos;il fait pour toi.
       </p>
       <p className="text-[15px] text-muted">La vérification protège tes analyses de devis. Tu peux déjà saisir une liste à la main en attendant.</p>
       <Button variant="secondary" onClick={() => router.replace(APRES_VERIFICATION)}>

@@ -110,16 +110,17 @@ test("Achats groupés de l'accueil : « Rejoindre », la règle des 3, le chrono
   await b.ctx.close();
 });
 
-test("Achats groupés de l'accueil : aucun groupé, « Sois le premier dans ton département » mène au parcours « Besoin groupé »", async ({ browser }) => {
+test("Achats groupés de l'accueil : aucun catalogue dans le département, « Pas encore de groupé dans ton département » mène aux achats groupés (Greg, 8 décembre 2026)", async ({ browser }) => {
   test.setTimeout(120_000);
   // Sans adresse ni département : aucun regroupement ne peut se montrer.
   const c = await artisan(browser, "Chloé", false);
   await c.page.goto("/");
   const groupes = c.page.getByRole("region", { name: "Achats groupés" });
-  await expect(groupes.getByText("Sois le premier dans ton département")).toBeVisible();
+  await expect(groupes.getByText("Pas encore de groupé dans ton département")).toBeVisible();
+  await expect(groupes.getByText(/Aucun achat groupé en cours|Publie ton besoin/)).toHaveCount(0);
   await expect(groupes.getByRole("link", { name: "Rejoindre" })).toHaveCount(0);
   await capture(c.page, "aucun-groupe");
-  await groupes.getByRole("link", { name: "Publier un besoin groupé" }).click();
-  await expect(c.page).toHaveURL(/\/achats-groupes\/publier$/);
+  await groupes.getByRole("link", { name: "Voir les achats groupés" }).click();
+  await expect(c.page).toHaveURL(/\/achats-groupes$/);
   await c.ctx.close();
 });

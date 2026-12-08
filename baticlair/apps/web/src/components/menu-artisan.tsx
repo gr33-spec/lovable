@@ -92,7 +92,7 @@ export function MenuArtisan() {
         <Cloche />
       </span>
       <button ref={bouton} type="button" aria-label="Mon menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="pressable bouton-nuit ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-[14px] font-extrabold">
-        {initials(me.user.name)}
+        {initials(me.user.name) || <UserRound size={20} aria-hidden="true" />}
       </button>
       {/* La fenêtre de signalement vit hors du menu : elle reste ouverte quand il se referme. */}
       <SignalerProbleme connecte sansBouton ref={signalement} />
@@ -102,13 +102,13 @@ export function MenuArtisan() {
             <span aria-hidden="true" className="mx-auto mb-3 h-1.5 w-16 shrink-0 rounded-full bg-black/15 lg:hidden" />
             <div className="flex items-center gap-3 pb-3">
               <span aria-hidden="true" className="flex size-13 shrink-0 items-center justify-center rounded-full bg-accent text-[15px] font-extrabold text-on-accent">
-                {initials(me.user.name)}
+                {initials(me.user.name) || <UserRound size={24} aria-hidden="true" />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[20px] leading-tight font-extrabold">{me.user.name.split(" ")[0]}</span>
+                <span className="truncate text-[20px] leading-tight font-extrabold">{me.user.name.split(" ")[0] || "Mon compte"}</span>
                 <span className="truncate text-[13px] text-[#5c5648]">
-                  {company?.name}
-                  {me.user.emailVerified ? " · compte vérifié" : " · e-mail à confirmer"}
+                  {/* Un compte « essai » n'a pas encore de nom d'entreprise : pas de « · » seul en tête. */}
+                  {[company?.name, me.user.emailVerified ? "compte vérifié" : "e-mail à confirmer"].filter(Boolean).join(" · ")}
                 </span>
               </span>
               <button type="button" aria-label="Fermer le menu" onClick={() => setOpen(false)} className="pressable flex size-11 shrink-0 items-center justify-center rounded-full">

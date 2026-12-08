@@ -100,14 +100,14 @@ test("couvreur : carte, métier, e-mail et portable, l'e-mail vérifié ouvre le
   // L'e-mail se vérifie comme avant ; l'écran suit tout seul et ouvre le nouveau quantitatif.
   await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
   await confirmerEmail(page, email);
-  await expect(page).toHaveURL(/\/chantiers\/nouveau/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
   // Greg, 7 décembre 2026 : l'onboarding s'ouvre à la première connexion (après l'inscription aussi) ; « Passer » le ferme
   // et laisse sur le nouveau quantitatif.
   const tour = page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" });
   await expect(tour).toBeVisible();
   await tour.getByRole("button", { name: "Passer", exact: true }).click();
   await expect(tour).toHaveCount(0);
-  await expect(page).toHaveURL(/\/chantiers\/nouveau/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByLabel("SIRET de ton entreprise")).toHaveCount(0);
   // Les analyses offertes sont celles d'avant (3, jamais affichées en compteur ailleurs que dans la fenêtre d'analyse).
   const jauge = await appel(page, "GET", "/v1/ai-usage/jauge");
@@ -146,7 +146,7 @@ test("le SIRET : rien ne part avant ; l'entreprise trouvée se confirme ; le dé
   test.setTimeout(90_000);
   const { email } = await onboarding(page, { metier: "Électricien", region: "53", departement: "22" });
   await confirmerEmail(page, email);
-  await expect(page).toHaveURL(/\/chantiers\/nouveau/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
   // Rien ne part chez un négoce tant que l'entreprise n'est pas confirmée (le serveur le refuse, avec sa phrase).
   const refus = await appel(page, "POST", "/v1/projects/00000000-0000-7000-8000-000000000000/demandes-perso", {});
   expect(refus.status).toBe(403);
@@ -209,7 +209,7 @@ async function dernierMail(page: Page, email: string, sujet: RegExp): Promise<st
 test("connexion (Greg, 7 décembre 2026) : e-mail, mot de passe, « Se connecter » jaune, plus de lien de connexion ; « Mot de passe oublié » reconnecte directement", async ({ page, browser }) => {
   const { email } = await onboarding(page);
   await confirmerEmail(page, email);
-  await expect(page).toHaveURL(/\/chantiers\/nouveau/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
   // Un autre appareil, sans session.
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const autre = await ctx.newPage();
@@ -251,7 +251,7 @@ test("aucun nom d'entreprise avant le SIRET ; « Voici ton adresse Mobiiz » au 
   test.setTimeout(120_000);
   const { email } = await onboarding(page);
   await confirmerEmail(page, email);
-  await expect(page).toHaveURL(/\/chantiers\/nouveau/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
   await expect(page.getByText("Mon entreprise", { exact: true })).toHaveCount(0);
   // Une liste saisie (aucune IA), validée, et un négoce au carnet.
   const q = await appel(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32×22", quantite: "900", unite: "pièces" }] });

@@ -65,7 +65,7 @@ export default function ConnexionPage() {
       </Suspense>
       <p className="text-center text-[15px]">
         Pas encore de compte ?{" "}
-        <Link href="/commencer" className="font-semibold text-accent-text">
+        <Link href="/commencer" className="font-semibold whitespace-nowrap text-accent-text">
           Créer un compte
         </Link>
       </p>

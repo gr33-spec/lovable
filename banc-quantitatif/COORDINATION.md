@@ -344,4 +344,8 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-07T21:46:30Z · Quantitatif · LIBRE (d0686543 en ligne, site et API ; retour arrière possible sur 17192c6d)
 - 2026-12-08T06:11Z · Quantitatif · JE POUSSE (bac acier, lecture Sonnet par défaut, « Pose ta question » ; tests concernés verts sur 4699edf9)
 - 2026-12-08T06:13Z · Quantitatif · LIBRE (bbfd54fa en ligne, site et API)
+- 2026-12-08T06:52:20Z · SaaS achat artisans · JE POUSSE (peaufinage)
+- 2026-12-08T06:54:02Z · SaaS achat artisans · LIBRE
+- 2026-12-08T08:17:34Z · SaaS achat artisans · JE POUSSE (décisions du 8 décembre)
+- 2026-12-08T08:19:40Z · SaaS achat artisans · LIBRE
 - 2026-12-08T09:51Z · Quantitatif · JE POUSSE (lot du 8 décembre : budget IA, Couverture seule, e-mails, bref des gouttières, « À terminer » ; tests domaine 1690, API 1040, parcours 340+111 verts sur cff554c4)

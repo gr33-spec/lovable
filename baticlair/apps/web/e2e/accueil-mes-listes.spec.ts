@@ -175,7 +175,7 @@ test("Mes listes : le nom, la recherche, les filtres, la carte ; supprimer un br
   const brouillon = await liste(page, "Liste de test à jeter");
   await page.goto("/chantiers?vue=suivi");
   await expect(page.getByRole("heading", { name: "Mes demandes", level: 1 })).toBeVisible();
-  await expect(page.getByRole("searchbox")).toHaveAttribute("placeholder", "Rechercher un quantitatif");
+  await expect(page.getByRole("searchbox")).toHaveAttribute("placeholder", "Rechercher un chantier");
   await expect(page.getByRole("group", { name: "Filtrer" }).getByRole("button")).toHaveText(["Toutes", "À préparer", "Envoyées", "Réponses reçues", "Terminées"]);
   await expect(page.getByRole("button", { name: "Toutes" })).toHaveAttribute("aria-pressed", "true");
   // Les brouillons vivent repliés, « À terminer (N) » (Greg, 22 novembre 2026) : on les déplie. RÈGLE CHANGÉE (retour de Greg

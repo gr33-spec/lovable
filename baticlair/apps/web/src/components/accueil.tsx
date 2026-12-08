@@ -21,7 +21,7 @@ import { CommunauteAccueil } from "@/components/communaute-accueil";
 import { BandeauReprises } from "@/components/reprises";
 import { useGroupeActif } from "@/components/app-nav";
 import { lienAchat } from "@/components/ag-v1-accueil";
-import type { AchatV1, BesoinV1 } from "@/lib/ag-v1";
+import { dateAbregee, nomDArticle, type AchatV1, type BesoinV1 } from "@/lib/ag-v1";
 import { api, type NextAction, type ProjectPage } from "@/lib/api";
 import type { Brouillon } from "@/lib/brouillon";
 import { CarteQuantitatifEnCours, quantitatifsEnCours } from "@/components/carte-quantitatif-en-cours";
@@ -328,6 +328,7 @@ export function AccueilMaquette() {
           ? api<{
               zone: { code: string; nom: string } | null;
               achats: AchatV1[];
+              sessions?: SessionAccueil[];
             }>("/v1/ag/achats", { signal: s }).catch(() => ({
               zone: null,
               achats: [],
@@ -710,7 +711,24 @@ function useChrono(clotureIso: string | null) {
     : null;
 }
 
-/** C. « Achats groupés » : son métier et son département ; un groupé ouvert avec « Rejoindre », ou « Sois le premier ». */
+/** Une famille du catalogue des sessions, telle que l'API la donne (date de clôture, références). */
+interface SessionAccueil {
+  prochaineCloture: string;
+  references: { libelle: string }[];
+}
+
+/**
+ * Le prochain groupé du catalogue du département (Greg, 8 décembre 2026 ; avant : « Aucun achat groupé en cours. Publie ton
+ * besoin »), en une ligne : « Groupé du 23 déc. · Ardoise 32 × 22, Volige ». Rien si le catalogue est vide.
+ */
+export function prochainGroupe(sessions: readonly SessionAccueil[] | undefined): { cloture: string; articles: string[] } | null {
+  if (!sessions?.length) return null;
+  const cloture = [...sessions].map((f) => f.prochaineCloture).sort()[0]!;
+  const articles = [...new Set(sessions.filter((f) => f.prochaineCloture === cloture).flatMap((f) => f.references.map((r) => nomDArticle(r.libelle).materiau)))];
+  return articles.length ? { cloture, articles } : null;
+}
+
+/** C. « Achats groupés » : son métier et son département ; un groupé ouvert avec « Rejoindre », ou le prochain du catalogue. */
 function ZoneGroupes({
   ouverts,
   metiers,
@@ -718,6 +736,7 @@ function ZoneGroupes({
   ouverts: {
     zone: { code: string; nom: string } | null;
     achats: AchatV1[];
+    sessions?: SessionAccueil[];
   } | null;
   metiers: string[];
 }) {
@@ -745,6 +764,38 @@ function ZoneGroupes({
       />
     );
 
+  const prochain = prochainGroupe(ouverts.sessions);
+  if (!achat && prochain)
+    return (
+      <section
+        aria-labelledby="zone-groupes"
+        className="accueil-apparait flex flex-col gap-3"
+      >
+        <EnTeteZone id="zone-groupes" titre="Achats groupés" />
+        <div className="flex items-center gap-4 rounded-[20px] bg-surface p-4 shadow-card">
+          <Photo
+            photo={PHOTO_GROUPES}
+            prioritaire={false}
+            tailles="80px"
+            className="size-20 shrink-0 rounded-2xl object-cover"
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="text-[17px] leading-tight font-extrabold text-balance">
+              {`Groupé du ${dateAbregee(prochain.cloture)}`}
+            </p>
+            <p className="text-[15px] leading-snug">{prochain.articles.slice(0, 4).join(", ")}</p>
+            <Link
+              href="/achats-groupes"
+              onClick={vu}
+              className="pressable flex min-h-12 items-center self-start rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent"
+            >
+              Ajouter
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+
   if (!achat)
     return (
       <section
@@ -761,18 +812,17 @@ function ZoneGroupes({
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <p className="text-[17px] leading-tight font-extrabold text-balance">
-              Sois le premier dans ton département
+              Pas encore de groupé dans ton département
             </p>
             <p className="text-[14px] leading-snug text-muted">
-              Aucun achat groupé en cours. Publie ton besoin : les autres{" "}
-              {artisans} pourront le rejoindre.
+              Le catalogue grandit avec les {artisans} : propose l&apos;article qui te manque.
             </p>
             <Link
-              href="/achats-groupes/publier"
+              href="/achats-groupes"
               onClick={vu}
               className="pressable flex min-h-12 items-center self-start rounded-full bg-accent px-4 text-[14px] font-extrabold text-on-accent"
             >
-              Publier un besoin groupé
+              Voir les achats groupés
             </Link>
           </div>
         </div>

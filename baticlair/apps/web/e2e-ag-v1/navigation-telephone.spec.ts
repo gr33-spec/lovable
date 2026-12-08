@@ -126,7 +126,7 @@ test("Demandes (Négoces / Groupées), Groupés sans bouton flottant, Messages e
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   if (telephone()) {
     await expect(nav.getByRole("link", { name: "Groupés" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("button", { name: /Publier un besoin/ }).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Ajouter au groupé/ }).filter({ visible: true })).toHaveCount(0);
   }
 
   // Messages : une demande reçue sur mon site allume la pastille ; l'ouvrir l'éteint.

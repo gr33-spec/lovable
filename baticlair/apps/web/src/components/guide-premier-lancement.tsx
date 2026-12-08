@@ -93,10 +93,14 @@ export function GuidePremierLancement() {
   const userId = me.user.id;
   const [ouvert, setOuvert] = useState(false);
   const pathname = usePathname();
-  const dansMonSite = pathname.startsWith("/mon-site") || pathname.startsWith("/compte/ma-page");
+  // Il s'ouvre tout seul sur l'accueil seulement (Greg, 8 décembre 2026 ; avant : partout sauf Mon site, donc aussi par-dessus
+  // « Nouveau quantitatif »). « Revoir le guide » l'ouvre où que l'on soit.
+  const surAccueil = pathname === "/";
 
   useEffect(() => {
-    if (dansMonSite) return;
+    const revoir = () => setOuvert(true);
+    window.addEventListener(EVENEMENT_REVOIR_GUIDE, revoir);
+    if (!surAccueil) return () => window.removeEventListener(EVENEMENT_REVOIR_GUIDE, revoir);
     const controle = new AbortController();
     // Fini sur ce navigateur juste avant un rechargement : la note du serveur n'est peut-être pas encore arrivée ; on la
     // renvoie, et le guide ne se rouvre pas.
@@ -107,13 +111,11 @@ export function GuidePremierLancement() {
           if (r.aMontrer && !dejaVuIci(userId)) setOuvert(true);
         })
         .catch(() => undefined);
-    const revoir = () => setOuvert(true);
-    window.addEventListener(EVENEMENT_REVOIR_GUIDE, revoir);
     return () => {
       controle.abort();
       window.removeEventListener(EVENEMENT_REVOIR_GUIDE, revoir);
     };
-  }, [userId, dansMonSite]);
+  }, [userId, surAccueil]);
 
   const fermer = useCallback(() => {
     setOuvert(false);

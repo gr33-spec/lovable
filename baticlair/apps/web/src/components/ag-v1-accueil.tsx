@@ -1,5 +1,6 @@
 "use client";
 
+import { useDateSession } from "@/lib/date-session";
 import { Check, Plus, Package, Search, Sparkles, Timer, X } from "lucide-react";
 import { AjoutRapide, type ReferenceCatalogue } from "@/components/ag-v1-ajout-rapide";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { lignesMesBesoins, MesBesoinsEnCours } from "@/components/ag-v1-mes-beso
 import { Button, PageTitle, Skeleton } from "@/components/ui";
 import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
-import { dansNJours, dateCourte, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
+import { dansNJours, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 
 /**
@@ -38,6 +39,7 @@ export function monBesoinPour(r: { type: string; attributs: Record<string, strin
  * « Ajouter » ouvrait le parcours en cinq écrans. Les règles du serveur ne changent pas (sessions, minimum, anonymat).
  */
 export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
+  const dateSession = useDateSession();
   const [choix, setChoix] = useState(false);
   const [cherche, setCherche] = useState("");
   const [ajout, setAjout] = useState<{ reference: ReferenceCatalogue; cloture: string | null; precisions?: Record<string, string> } | null>(null);
@@ -90,7 +92,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
           <PageTitle>Achats groupés</PageTitle>
           {/* Sur ordinateur : un bouton normal dans l'en-tête (Greg, 15 novembre 2026). */}
           <button type="button" onClick={() => setChoix(true)} className="pressable hidden min-h-12 items-center gap-2 rounded-full bg-accent px-5 text-[16px] font-extrabold text-on-accent lg:inline-flex">
-            <Plus size={20} aria-hidden="true" /> Publier un besoin
+            <Plus size={20} aria-hidden="true" /> Ajouter au groupé
           </button>
         </div>
         {etat.zone ? <p className="text-[13px] text-muted">{zoneLisible(etat.zone)}</p> : null}
@@ -153,7 +155,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
                           {nom.precision ? <span className="mt-0.5 text-[15px] leading-snug font-semibold">{nom.precision}</span> : null}
                           <span className="mt-1 flex items-center gap-1 text-[13.5px] text-muted">
                             <Timer size={14} aria-hidden="true" className="shrink-0" />
-                            {`Groupé du ${dateCourte(f.prochaineCloture)} · ${dansNJours(f.prochaineCloture)}`}
+                            {`Groupé du ${dateSession(f.prochaineCloture)} · ${dansNJours(f.prochaineCloture)}`}
                           </span>
                           {mien ? <span className="mt-0.5 text-[13.5px] font-semibold text-ok">{`Déjà ajouté · ${totalMien.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} ${mien.quantite.reference.pluriel}`}</span> : null}
                         </span>
@@ -304,9 +306,9 @@ function ChoixAjout({ onFermer }: { onFermer: () => void }) {
   }, [onFermer]);
   return (
     <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div role="dialog" aria-modal="true" aria-label="Publier un besoin" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-lg flex-col gap-3 rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
+      <div role="dialog" aria-modal="true" aria-label="Ajouter au groupé" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-lg flex-col gap-3 rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
         <div className="flex items-center justify-between">
-          <p className="text-[18px] font-extrabold">Publier un besoin</p>
+          <p className="text-[18px] font-extrabold">Ajouter au groupé</p>
           <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 place-items-center rounded-full">
             <X size={20} aria-hidden="true" />
           </button>
