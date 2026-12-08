@@ -1421,6 +1421,13 @@ test("zinguerie : une seule question de pliage pour le devis, une pièce se chan
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
   await expect.poll(async () => (await bar.boundingBox())?.y ?? 999).toBeLessThan(40);
   expect((await bar.boundingBox())!.height).toBeLessThan(64);
+  // Check UX, point 3 (Greg, 8 décembre 2026) : « N points à vérifier » et « Commencer », qui ouvre le premier point.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const suivi = page.getByRole("region", { name: "Suivi du chantier" });
+  await expect(suivi).toContainText(/\d+ points? à vérifier/);
+  await expect(suivi).not.toContainText(/à valider/);
+  await suivi.getByRole("button", { name: "Commencer" }).click();
+  await expect(page.getByRole("group", { name: /^Ligne ouverte : / })).toBeVisible();
 });
 
 test("feuilles de zinc : le nombre, une estimation, s'ajuste d'un toucher dans la ligne ouverte", async ({ page }) => {
@@ -3436,6 +3443,12 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await page.getByRole("link", { name: "Retour aux demandes" }).click();
   await expect(page).toHaveURL(/\/chantiers$/);
   await page.goto("/chantiers/nouveau");
+  // Check UX (Greg, 8 décembre 2026) : la flèche du navigateur revient aussi à « Comment veux-tu le préparer ? ».
+  await entreeVoix.click();
+  await expect(ecran).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
+  await expect(page.getByText("Comment veux-tu le préparer ?")).toBeVisible();
   await entreeVoix.click();
   const voix = ecran.getByRole("region", { name: "À la voix" });
   await expect(voix).toBeVisible();

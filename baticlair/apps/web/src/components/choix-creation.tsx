@@ -21,6 +21,8 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
     useCallback((s: AbortSignal) => api<{ brouillon: { donnees: { lignes?: unknown[] } } | null }>(`/v1/brouillons/un?cle=${encodeURIComponent("liste:saisie")}`, { signal: s }).catch(() => ({ brouillon: null })), []),
   );
   const enCours = data?.brouillon?.donnees.lignes?.length ?? 0;
+  // Règle des retours (Greg, 8 décembre 2026 ; RÈGLE CHANGÉE : avant, chaque carte remplaçait cet écran dans l'historique, et
+  // la flèche du navigateur sautait par-dessus) : une carte AJOUTE une étape ; « Retour » et la flèche reviennent ici.
   return (
     <div className="flex flex-col gap-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:w-full lg:max-w-[68rem] lg:gap-6 lg:pb-0">
       <Link
@@ -39,12 +41,12 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
       {/* Ordinateur (Greg, 27 novembre 2026) : les choix côte à côte, en grandes cartes ; le téléphone garde sa colonne. */}
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-4">
         {enCours > 0 ? (
-          <div className="lg:col-span-3"><CarteLien remplace href={`${base}?mode=manuel`} icone={ClipboardList} titre={`Reprendre ma liste en cours · ${enCours} matériau${enCours > 1 ? "x" : ""}`} sous="Tu la retrouves comme tu l'as laissée." /></div>
+          <div className="lg:col-span-3"><CarteLien href={`${base}?mode=manuel`} icone={ClipboardList} titre={`Reprendre ma liste en cours · ${enCours} matériau${enCours > 1 ? "x" : ""}`} sous="Tu la retrouves comme tu l'as laissée." /></div>
         ) : null}
-        <CarteLien remplace jaune href={`${base}?mode=manuel`} icone={PencilLine} colonne titre="Je saisis ma liste" sous="Je choisis mes matériaux par métier et par famille, ou je les écris." />
-        <CarteLien remplace href={`${base}?mode=assistant`} icone={Sparkles} colonne titre="Mobiiz m'aide" sous="À partir d'un devis, d'une photo de ton devis ou de tes notes, d'un PDF ou de ce que je dis. Je vérifie tout." />
+        <CarteLien jaune href={`${base}?mode=manuel`} icone={PencilLine} colonne titre="Je saisis ma liste" sous="Je choisis mes matériaux par métier et par famille, ou je les écris." />
+        <CarteLien href={`${base}?mode=assistant`} icone={Sparkles} colonne titre="Mobiiz m'aide" sous="À partir d'un devis, d'une photo de ton devis ou de tes notes, d'un PDF ou de ce que je dis. Je vérifie tout." />
         {/* « À la voix » (Greg, 27 novembre 2026) : décrire son chantier en parlant, à côté de la photo et du texte. */}
-        <CarteLien remplace href={`${base}?mode=assistant&entree=voix`} icone={Mic} colonne titre="À la voix" sous="Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer." />
+        <CarteLien href={`${base}?mode=assistant&entree=voix`} icone={Mic} colonne titre="À la voix" sous="Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer." />
       </div>
       <p className="text-[13px] leading-relaxed text-muted">Tu peux changer en cours de route : l&apos;aide de Mobiiz reste disponible depuis ta liste, et rien n&apos;est ajouté sans ton accord.</p>
     </div>

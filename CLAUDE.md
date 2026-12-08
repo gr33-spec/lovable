@@ -898,3 +898,18 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Grand test (agents Sonnet, serveur local, plafond 800 000 jetons) : « Le chantier en bref » d'un chantier de gouttières disait « Couverture (gouttière) et (descente) » → « Gouttière et descente… » (`site-brief.ts`, API `bref-du-negoce`) ; « Ta liste est prête » seule pendant qu'une question attend est retirée (`cerveau.ts`, domaine `faux-couvreur-g2-r8`).
 - Retours de Greg du 6 décembre : RÈGLE CHANGÉE, « À terminer » vient EN PREMIER dans Demandes (avant : replié en bas) ; l'écran « À la voix » dit « Décris ton chantier au maximum : surfaces, pente, matériaux, longueurs, commune. » avec un exemple (avant : « Les matériaux, les quantités, les mesures, comme au comptoir. »).
 
+
+## Décisions du 8 décembre 2026 : check UX du quantitatif, réponses de Greg
+
+- Envoi (point 1) : la fenêtre « Avant d'envoyer » (SIRET, prénom, portable) lit la même fiche que Profil › Mon entreprise, ne s'ouvre que s'il manque quelque chose, dit où trouver le SIRET (« sur ton Kbis ou sur une de tes factures »), puis l'envoi continue tout seul.
+- RÈGLE CHANGÉE (point 2) : la fiche d'une ligne à préciser a pour titre la question elle-même ; le calcul vient dessous.
+- RÈGLE CHANGÉE (point 3) : « Règle N points à valider » → « N points à vérifier » et « Commencer », qui mène au premier point, puis au suivant.
+- Bug corrigé (point 4) : une réponse de la discussion (« Espagne 1er choix ») met la ligne à jour aussitôt, jamais redemandée. Test domaine `reponse-de-la-discussion-sur-la-ligne`.
+- RÈGLE CHANGÉE (point 5) : un crochet écrit au devis qui ne va pas avec le calcul → UNE question « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? » ; tant qu'elle attend, la ligne reste dans le bloc rouge ; une seule valeur partout (liste, bref, PDF), le négoce n'en reçoit jamais deux. Corrigé en route : « crochets 110 mm » n'est plus lu « 110 cm ». Test API `commande-claire-negoce`.
+- RÈGLE CHANGÉE (point 6) : la règle agrafe / pointe se lit sur la ligne fermée, sans l'ouvrir : « 1 crochet à pointe pour 5 ardoises, au droit des chevrons » (source : manuel du CAP couvreur ; Greg avait écrit « en rives et à l'égout » : à trancher). Drapeau `hypotheseVisible` de la fiche.
+- RÈGLE CHANGÉE (point 8) : avant, « Je pars sur tes habitudes » même sans habitude → « Je pars sur ces valeurs courantes » pour un compte sans habitude.
+- RÈGLE CHANGÉE (point 9) : avant, rampant de l'ardoise et des bacs à 5,5 m par défaut → jamais deviné : demandé ; rien d'incertain ne part dans le PDF.
+- RÈGLE CHANGÉE (point 10) : analyses épuisées, avant « Analyser » grisé → « Passer en Pro », la même fenêtre « Mobiiz Pro » que partout.
+- RÈGLES CHANGÉES (point 11) : la phrase « Je vais calculer tes feuilles de zinc, pièce par pièce. » n'est dite qu'une fois dans le fil ; chaque réponse rappelle sa question en petit au-dessus ; une réponse passée n'est plus un bouton (petit « Modifier » à côté).
+- RÈGLES CHANGÉES (point 12) : le chantier prend le nom de la commune du devis (« Chantier Paimpol ») au lieu de « Nouveau chantier », jamais le nom du client (RGPD, 24 octobre) ; « Retirer de la liste » laisse 5 secondes « Ligne retirée · Annuler » (avant, §50.4 : aucun « Annuler » ; un envoi, un aperçu ou un second retrait pendant ce temps envoie d'abord le retrait) ; le bandeau orange est lisible en sombre.
+- RÈGLE CHANGÉE (Retour) : avant, les cartes de « Comment veux-tu le préparer ? » remplaçaient l'écran dans l'historique (la flèche du navigateur sautait par-dessus) → « Retour » et la flèche y reviennent tous les deux.

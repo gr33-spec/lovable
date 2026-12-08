@@ -175,6 +175,8 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
         placeholder="14 chiffres"
         value={siret}
         onChange={(e) => setSiret(e.target.value)}
+        // Check UX, point 1 (Greg, 8 décembre 2026) : la fenêtre dit où trouver ce qu'elle demande.
+        hint="Il est sur ton Kbis ou sur une de tes factures."
       />
       {montrerFiche ? (
         <Card className="flex flex-col gap-1 p-4 text-[15px]" aria-label="L'entreprise trouvée">
@@ -225,7 +227,7 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
           {erreur}
         </p>
       ) : null}
-      <p className="text-[13px] text-muted">Demandé une seule fois. Tu le changes quand tu veux dans Profil.</p>
+      <p className="text-[13px] text-muted">Demandé une seule fois. Tu les retrouves et les changes dans Profil › Mon entreprise.</p>
     </form>
   );
 }

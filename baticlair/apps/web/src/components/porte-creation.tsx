@@ -35,7 +35,9 @@ export function PorteCreation({ pour = null }: { pour?: "achat-groupe" | null })
   // Règle des retours (Greg, 8 décembre 2026) : ouvert depuis l'accueil (« Photo », « Mon devis », « À la voix »), « Retour »
   // ramène à l'accueil ; depuis l'écran de choix (qui se remplace), à l'écran de choix, comme avant.
   const versAccueil = useBack("/");
-  const fermer = params.get("depuis") === "accueil" ? versAccueil : () => router.replace(retour);
+  // Depuis l'écran de choix (Greg, 8 décembre 2026) : « Retour » fait comme la flèche du navigateur, il y revient.
+  const versChoix = useBack(retour);
+  const fermer = params.get("depuis") === "accueil" ? versAccueil : versChoix;
   if (ancienne) return null;
   if (mode === "manuel") return <SaisirMaListe onFermer={fermer} versListe={versListe} pourGroupe={pour === "achat-groupe"} />;
   if (mode === "assistant") return <NouveauQuantitatif onFermer={fermer} versListe={versListe} />;

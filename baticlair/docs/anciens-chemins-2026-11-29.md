@@ -396,3 +396,17 @@ Ancien supprimé :
 | Feuille « Ajouter », fenêtre « Analyser ce document ? » et panneau « Ma liste » qui ne se fermaient pas au retour du navigateur (on quittait l'écran) | `nouveau-quantitatif.tsx`, `journey.tsx` | e2e `parcours-artisan` (« check UX : la feuille « Ajouter » se ferme d'abord ») |
 | Flèche des questions qui menait toujours à « Quantitatifs » | `journey.tsx` (`router.push("/chantiers")`) | `useBack` (même chemin que les autres retours) |
 
+
+## Check UX du quantitatif, réponses de Greg (8 décembre 2026)
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| Rampant de 5,5 m pris par défaut (ardoise, bacs) | `roofing.ts` (`RAMPANT_PARAM.default`, rampant de l'ardoise) | domaine `devis-d2026-020` (le rampant est demandé) |
+| Deux valeurs de crochet (devis et calcul) dans la liste, le bref et le PDF | `lecture.ts`, `site-brief.ts` | API `commande-claire-negoce` (une seule valeur, question à deux boutons) |
+| « Je pars sur tes habitudes » pour un compte sans habitude | `journey.tsx` | e2e `parcours-artisan` (« check UX, point 8 ») |
+| Bouton « Analyser » quand il ne reste aucune analyse | `nouveau-quantitatif.tsx` | e2e `parcours-artisan` (« check UX, point 10 ») |
+| « Règle N points à valider » | `cap-22-octobre.ts`, `suivi-chantier.tsx` | domaine `cap-22-octobre` |
+| Réponses passées dessinées comme des boutons | `journey.tsx` (`BulleDeReponses`) | e2e `parcours-artisan` (bulle `data-reponses`) |
+| Retrait sans « Annuler » (§50.4) | `supply-list.tsx` (`putAside`) | e2e `parcours-artisan` (« Ligne retirée : Écran sous-toiture » › Annuler) |
+| Cartes du choix qui remplaçaient l'écran dans l'historique | `choix-creation.tsx` (`remplace`) | e2e `parcours-artisan` (« À la voix » : la flèche revient au choix) |
+| « Nouveau chantier » gardé quand le devis dit la commune | `takeoff.module.ts`, `quantitatifs.service.ts` | API `titre-par-la-commune` |
