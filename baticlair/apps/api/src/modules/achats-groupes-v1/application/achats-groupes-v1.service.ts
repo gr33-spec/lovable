@@ -460,7 +460,7 @@ export class AchatsGroupesV1Service {
       throw e;
     }
     // Le récapitulatif par e-mail (complémentaire : un échec ne change rien au besoin, ni à « À faire »).
-    await this.envoyer(tenant.companyId, `Ton besoin est confirmé dans un achat groupé`, [`${ids.length > 1 ? `${ids.length} besoins confirmés` : "Besoin confirmé"}.`, "Ce n'est pas encore une commande : tu décideras après réception d'une offre complète.", "", `Suivi : ${this.options.webAppUrl}/demandes?type=groupees`]).catch(() => undefined);
+    await this.envoyer(tenant.companyId, `C'est ajouté au groupé`, ["Bonjour,", "", `${ids.length > 1 ? `${ids.length} articles sont ajoutés` : "Ton article est ajouté"} au prochain groupé.`, "Ce n'est pas une commande : tu décides quand l'offre arrive.", "", `Voir mes besoins : ${this.options.webAppUrl}/demandes?type=groupees`]).catch(() => undefined);
     await this.prevenirLesParticipants(tenant.companyId, ids).catch(() => undefined);
     return { besoins: await Promise.all(ids.map((id) => this.vueBesoin(tenant, id))) };
   }

@@ -68,7 +68,7 @@ describe("identité", () => {
     expect(asked.status).toBe(200);
 
     const email = ctx.emails.lastTo("paul@example.fr");
-    expect(email?.subject).toBe("Ton nouveau mot de passe");
+    expect(email?.subject).toBe("Choisis ton mot de passe");
     // Le lien pointe vers l'API, qui redirige vers l'app web avec le jeton.
     const link = new URL(linkIn(email!.text));
     const redirect = await request(server).get(link.pathname + link.search);

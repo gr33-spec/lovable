@@ -115,6 +115,31 @@ async function verifierCartes(page: Page, site: Locator, horsApercu: boolean) {
   }
 }
 
+/**
+ * LE PARTAGE ET LE RÉFÉRENCEMENT (Greg, 8 décembre 2026) : titre « Couvreur à Ploubazlanec · Nom », description, carte de
+ * partage (titre, description, photo JPEG ou PNG 1200 × 630 qui se télécharge vraiment), adresse officielle propre, UN seul
+ * titre H1, icône d'onglet de l'artisan (jamais celle de Mobiiz).
+ */
+async function verifierPartage(v: Page, adresse: string, modele: string) {
+  const meta = (sel: string) => v.locator(sel).first().getAttribute("content");
+  await expect(v).toHaveTitle(/^Couvreur à Ploubazlanec · Toitures Le Goff /);
+  expect((await meta('meta[name="description"]'))?.length ?? 0, `${modele} : description`).toBeGreaterThan(20);
+  expect(await meta('meta[property="og:title"]')).toMatch(/^Couvreur à Ploubazlanec · /);
+  expect((await meta('meta[property="og:description"]'))?.length ?? 0).toBeGreaterThan(20);
+  expect(await meta('meta[property="og:url"]')).toMatch(new RegExp(`/e/${adresse}$`));
+  expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
+  const image = (await meta('meta[property="og:image"]'))!;
+  expect(image, `${modele} : image absolue`).toMatch(/^https?:\/\//);
+  const r = await v.request.get(image.replace(/^https?:\/\/[^/]+/, ""));
+  expect(r.status(), `${modele} : image de partage`).toBe(200);
+  expect(r.headers()["content-type"]).toMatch(/image\/(jpeg|png)/);
+  expect(await v.locator('link[rel="canonical"]').getAttribute("href")).toMatch(new RegExp(`/e/${adresse}$`));
+  await expect(v.locator("h1"), `${modele} : un seul H1`).toHaveCount(1);
+  const icones = await v.locator('link[rel="icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute("href") ?? ""));
+  expect(icones.length, `${modele} : icône`).toBeGreaterThan(0);
+  expect(icones.every((h) => h.includes(`/e/${adresse}/icone.png`)), `${modele} : jamais l'icône de Mobiiz (${icones.join(", ")})`).toBe(true);
+}
+
 test("les 10 modèles : site publié et aperçu, menu, réalisations, visionneuse, appel et formulaire", async ({ browser, baseURL }, info) => {
   test.setTimeout(900_000);
   const telephone = info.project.name === "telephone";
@@ -146,6 +171,7 @@ test("les 10 modèles : site publié et aperçu, menu, réalisations, visionneus
     await v.goto(`/e/${adresse}`);
     const site = v.locator(`.pe[data-modele=${modele}]`).first();
     await expect(site).toBeVisible();
+    await verifierPartage(v, adresse, modele);
     const ids = await verifierMenu(v, site, async () => 0, telephone);
     await verifierCartes(v, site, true);
     const appel = site.locator('a[href^="tel:"]');
@@ -246,4 +272,18 @@ test("« Afficher mon adresse » (Greg, 8 décembre 2026 : « rien ne se passe �
   await fermerApercu();
   expect(((await (await p.request.get("/v1/ma-page", { headers: h })).json()) as { reglages: { afficherAdresse: boolean } }).reglages.afficherAdresse).toBe(false);
   await ctx.close();
+});
+
+test("Mobiiz lui-même : la carte de partage (logo et image Mobiiz) et son icône sur l'accueil et la landing", async ({ page }) => {
+  for (const chemin of ["/", "/decouvrir"]) {
+    await page.goto(chemin);
+    const meta = (sel: string) => page.locator(sel).first().getAttribute("content");
+    expect(await meta('meta[property="og:image"]'), chemin).toMatch(/\/marque\/partage\.png$/);
+    expect(await meta('meta[property="og:title"]')).toContain("Mobiiz");
+    expect((await meta('meta[property="og:description"]'))?.length ?? 0).toBeGreaterThan(20);
+    expect((await page.request.get("/marque/partage.png")).headers()["content-type"]).toBe("image/png");
+    const icones = await page.locator('link[rel="icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute("href") ?? ""));
+    expect(icones.some((h) => h.startsWith("/favicon.ico")), chemin).toBe(true);
+    expect((await page.request.get("/favicon.ico")).status()).toBe(200);
+  }
 });

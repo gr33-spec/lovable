@@ -236,7 +236,7 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await expect(v.getByText("Ardoise, zinc et tuile autour de Lannion")).toBeVisible();
   await expect(v.getByText("Décennale", { exact: true })).toBeVisible();
   await expect(v.getByRole("navigation", { name: "Navigation principale" })).toHaveCount(0);
-  await expect(v).toHaveTitle(`Couvreur à Lannion – ${nom}`);
+  await expect(v).toHaveTitle(`Couvreur à Lannion · ${nom}`);
   // « Retour à Mon site » seulement quand l'artisan vient de l'app, jamais pour un visiteur.
   await expect(v.getByRole("link", { name: "Retour à Mon site" })).toHaveCount(0);
   await v.goto(`/e/${adresse}?depuis=mon-site`);

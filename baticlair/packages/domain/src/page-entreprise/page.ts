@@ -285,14 +285,17 @@ const TYPES_SCHEMA: Record<string, string> = {
 
 /** Le titre de l'onglet et de Google : « Couvreur à Lannion – Toits Martin ». */
 export function titreDeLaPage(c: Pick<ContenuPage, "nom" | "metierPrincipal" | "zone">): string {
+  // RÈGLE CHANGÉE (Greg, 8 décembre 2026) : « Couvreur à Ploubazlanec · BATI INVEST » (la ville seule, lisible, et un
+  // point médian). Avant : « Couvreur à <zone telle qu'écrite> – Nom » (une zone « 30 km autour de … » y passait entière).
   const theme = themeDuMetier(c.metierPrincipal);
-  return `${theme.nom}${c.zone?.trim() ? ` à ${c.zone.trim()}` : ""} – ${c.nom}`;
+  const ville = villeDeLaZone(c.zone);
+  return `${theme.nom}${ville ? ` à ${ville}` : ""} · ${c.nom}`;
 }
 
 /** La description pour Google et les réseaux : l'accroche ou la présentation, coupée proprement à 160 caractères. */
 export function descriptionDeLaPage(c: Pick<ContenuPage, "nom" | "metierPrincipal" | "zone" | "accroche" | "presentation" | "metiers">, libelles: Record<string, string>): string {
   const theme = themeDuMetier(c.metierPrincipal);
-  const base = [c.accroche?.trim(), c.presentation?.trim()].filter(Boolean).join(". ") || `${c.nom}, ${theme.nom.toLowerCase()}${c.zone ? ` à ${c.zone}` : ""}. ${c.metiers.map((m) => libelles[m] ?? m).join(", ")}.`;
+  const base = [c.accroche?.trim(), c.presentation?.trim()].filter(Boolean).join(". ") || `${c.nom}, ${theme.nom.toLowerCase()}${villeDeLaZone(c.zone) ? ` à ${villeDeLaZone(c.zone)}` : ""}. ${c.metiers.map((m) => libelles[m] ?? m).join(", ")}.`;
   const plat = base.replace(/\s+/g, " ").trim();
   if (plat.length <= 160) return plat;
   const coupe = plat.slice(0, 157);

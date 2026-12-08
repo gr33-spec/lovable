@@ -96,7 +96,9 @@ export function photoPubliqueDefaut(p: PhotoDefaut): PhotoPublique {
       { largeur: 800, avif: `${DOSSIER}/${p.id}-800.avif`, webp: `${DOSSIER}/${p.id}-800.webp` },
       { largeur: Math.min(1920, p.largeur), avif: `${DOSSIER}/${p.id}.avif`, webp: `${DOSSIER}/${p.id}.webp` },
     ],
-    partage: null,
+    // L'image du lien partagé (WhatsApp, SMS, Facebook) : la photo en JPEG 1200 × 630 (Greg, 8 décembre 2026 ; avant,
+    // aucune, et le lien montrait une carte de texte sans photo). Fichiers faits une fois (`scripts/photos-partage.mjs`).
+    partage: `${DOSSIER}/${p.id}-partage.jpg`,
   };
 }
 

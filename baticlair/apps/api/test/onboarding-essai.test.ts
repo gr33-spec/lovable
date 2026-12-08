@@ -119,7 +119,7 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     ctx.emails.sent.length = 0;
     const visiteur = request.agent(ctx.app.getHttpServer());
     await visiteur.post("/v1/auth/request-password-reset").set("origin", WEB_ORIGIN).send({ email: "yann@toitures.fr", redirectTo: `${WEB_ORIGIN}/nouveau-mot-de-passe` }).expect(200);
-    const mail = ctx.emails.sent.find((m) => m.to === "yann@toitures.fr" && /nouveau mot de passe/i.test(m.subject));
+    const mail = ctx.emails.sent.find((m) => m.to === "yann@toitures.fr" && /mot de passe/i.test(m.subject));
     expect(mail?.text).toMatch(/te reconnecter/);
     const lien = new URL(/https?:\/\/\S+/.exec(mail!.text)![0]);
     const ouvre = await visiteur.get(`${lien.pathname}${lien.search}`);

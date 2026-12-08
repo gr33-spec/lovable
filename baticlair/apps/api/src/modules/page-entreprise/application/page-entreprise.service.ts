@@ -972,14 +972,15 @@ export class PageEntrepriseService {
         await this.emails
           .send({
             to: dest,
-            subject: "Votre page Mobiiz a été masquée",
+            // Tutoiement, comme tous les e-mails à l'artisan (8 décembre 2026 ; avant : « Votre page … »).
+            subject: "Ton site Mobiiz a été masqué",
             text: [
               "Bonjour,",
               "",
-              `Votre page ${this.config.webAppUrl}/e/${p.adresse} a été masquée par l'équipe Mobiiz : elle n'est plus visible du public.`,
+              `Ton site ${this.config.webAppUrl}/e/${p.adresse} a été masqué par l'équipe Mobiiz : il n'est plus visible du public.`,
               `Motif : ${nettoyer(motif, 300) ?? "non respect des conditions d'utilisation"}.`,
               "",
-              "Si vous pensez que c'est une erreur, répondez à cet e-mail ou écrivez à contact@mobiiz.fr : nous réexaminerons la décision.",
+              "Si tu penses que c'est une erreur, réponds à cet e-mail ou écris à contact@mobiiz.fr : nous réexaminerons la décision.",
               "",
               "L'équipe Mobiiz",
             ].join("\n"),
@@ -1024,15 +1025,15 @@ export class PageEntrepriseService {
           await this.emails
             .send({
               to: dest,
-              subject: `Votre site Mobiiz sera retiré le ${date}`,
+              subject: `Ton site Mobiiz sera retiré le ${date}`,
               text: [
                 "Bonjour,",
                 "",
-                `Votre abonnement Mobiiz est terminé. Votre site (${this.config.webAppUrl}/e/${page.adresse}) reste en ligne jusqu'au ${date}, puis il sera retiré.`,
+                `Ton abonnement Mobiiz est terminé. Ton site (${this.config.webAppUrl}/e/${page.adresse}) reste en ligne jusqu'au ${date}, puis il sera retiré.`,
                 "",
-                "Vos textes, vos photos et votre adresse sont gardés : en vous réabonnant, vous le republiez d'un toucher depuis « Mon site ».",
+                "Tes textes, tes photos et ton adresse sont gardés : en te réabonnant, tu le republies d'un toucher depuis « Mon site ».",
                 "",
-                `${this.config.webAppUrl}/mon-site`,
+                `Ouvrir Mon site : ${this.config.webAppUrl}/mon-site`,
               ].join("\n"),
             })
             .catch(() => undefined);

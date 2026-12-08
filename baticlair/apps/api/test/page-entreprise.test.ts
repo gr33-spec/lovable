@@ -572,7 +572,7 @@ describe("Ma page : visiteurs", () => {
     expect(liste.signalements[0]).toMatchObject({ adresse: "toits-martin", motif: "Cette page usurpe une entreprise", precision: "Ce n'est pas lui" });
     expect((await admin.agent.put("/v1/admin/pages-publiques/toits-martin/masquage").send({ masquer: true, motif: "Usurpation" }).expect(200)).body.adresses).toEqual(["toits-martin"]);
     // DSA, art. 17 : l'artisan est prévenu du masquage, avec le motif et le moyen de contester.
-    const prevenu = ctx.emails.sent.find((m) => m.to === "a@exemple.fr" && m.subject === "Votre page Mobiiz a été masquée")!;
+    const prevenu = ctx.emails.sent.find((m) => m.to === "a@exemple.fr" && m.subject === "Ton site Mobiiz a été masqué")!;
     expect(prevenu.text).toContain("Motif : Usurpation.");
     expect(prevenu.text).toContain("contact@mobiiz.fr");
     await anon().get("/v1/public/pages/toits-martin").expect(404);

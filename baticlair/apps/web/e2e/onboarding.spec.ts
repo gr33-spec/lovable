@@ -236,7 +236,7 @@ test("connexion (Greg, 7 décembre 2026) : e-mail, mot de passe, « Se connecter
   await autre.getByLabel("E-mail du compte").fill(email);
   await autre.getByRole("button", { name: "Recevoir un lien" }).click();
   await expect(autre.getByRole("status")).toContainText("te reconnecte");
-  const lien = await dernierMail(autre, email, /nouveau mot de passe/i);
+  const lien = await dernierMail(autre, email, /mot de passe/i);
   await autre.goto(lien);
   await expect(autre).toHaveURL(/\/nouveau-mot-de-passe\?token=/);
   await autre.getByLabel("Nouveau mot de passe").fill("un-nouveau-mot-de-passe-solide");

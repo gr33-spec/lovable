@@ -619,7 +619,7 @@ export class SessionsGroupeesService {
       if (resultat.etat === "reportee") {
         const phrase = phraseReport(resultat.suivante!.clotureLe);
         await this.alerter(companyId, { titre: "Session reportée", detail: phrase, action: "Voir mon besoin", href, cle: `ags-report:${s.id}` });
-        await this.envoyer(companyId, `Achats groupés : ta session passe au ${dateCourte(resultat.suivante!.clotureLe)}`, [phrase, "", `${this.options.webAppUrl}${href}`]);
+        await this.envoyer(companyId, `Groupé : ton besoin passe à la session du ${dateCourte(resultat.suivante!.clotureLe)}`, ["Bonjour,", "", phrase, "", `Voir mon besoin : ${this.options.webAppUrl}${href}`]);
       } else if (resultat.etat === "consultation") {
         await this.alerter(companyId, { titre: "Session close : les négoces chiffrent", detail: `${s.famille.nom} · résultat attendu le ${dateCourte(resultat.reponsesAvant!)}`, action: "Voir mon besoin", href, cle: `ags-close:${s.id}` });
       } else {
@@ -930,7 +930,7 @@ export class SessionsGroupeesService {
       if (!gagnante) {
         await this.prisma.achatGroupeV1.updateMany({ where: { sessionId, statut: "consultation" }, data: { statut: "annule", annuleLe: maintenant } });
         await this.alerter(companyId, { titre: "Aucune offre complète cette fois", detail: s.famille.nom, action: "Voir mon besoin", href, cle: `ags-sans-offre:${sessionId}` });
-        await this.envoyer(companyId, `Achats groupés : pas d'offre complète cette fois (${s.famille.nom.toLowerCase()})`, [PHRASE_SANS_OFFRE, "", `${this.options.webAppUrl}${href}`]);
+        await this.envoyer(companyId, `Groupé : pas d'offre complète cette fois (${s.famille.nom.toLowerCase()})`, ["Bonjour,", "", PHRASE_SANS_OFFRE, "", `Voir mon besoin : ${this.options.webAppUrl}${href}`]);
         continue;
       }
       const invites = new Set((await this.prisma.agInvitation.findMany({ where: { sessionId, companyId }, select: { email: true } })).map((i) => i.email));
@@ -961,7 +961,7 @@ export class SessionsGroupeesService {
       await this.alerter(companyId, { genre: "action", titre: "Ton offre groupée est disponible", detail: `${s.famille.nom} · ${gagnante.c.nom}`, action: "Voir mon offre", href, cle: `ags-offre:${sessionId}` });
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : l'offre est un message de l'achat groupé, annoncé par l'e-mail unique de
       // notification de message (avant : un e-mail à part « Bonne nouvelle ! Ton offre groupée Mobiiz est disponible. »).
-      await this.options.messages?.signaler(companyId, `ags-offre:${sessionId}`, { sorte: "groupe", expediteur: `Achat groupé · ${s.famille.nom}`, extrait: extraitOffreGroupee(s.famille.nom, gagnante.o.validiteJusquau), href }).catch(() => undefined);
+      await this.options.messages?.signaler(companyId, `ags-offre:${sessionId}`, { sorte: "groupe", expediteur: `Groupé · ${s.famille.nom}`, extrait: extraitOffreGroupee(s.famille.nom, gagnante.o.validiteJusquau), href }).catch(() => undefined);
       transmises++;
     }
     return { transmises, statut: gagnante ? "transmise" : "sans_offre" };

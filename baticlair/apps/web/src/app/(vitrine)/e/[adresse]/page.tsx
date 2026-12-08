@@ -10,7 +10,7 @@ import { absolue, lirePage } from "@/lib/page-entreprise";
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026) : `mobiiz.fr/e/<adresse>`. Un visiteur sans compte voit la page, rien d'autre de
  * Mobiiz ; une page privée, masquée ou inconnue répond « Page introuvable » ; une ancienne adresse redirige (308). Titre
- * « Métier à Ville – Nom », description, données structurées LocalBusiness, image d'aperçu 1200 × 630 (photo de couverture,
+ * « Métier à Ville · Nom » (8 décembre 2026), description, données structurées LocalBusiness, image d'aperçu 1200 × 630 (photo de couverture,
  * sinon une image composée aux couleurs de la page). Indexée seulement sur mobiiz.fr en production avec
  * `PAGES_ENTREPRISES_INDEXEES=on` (`sitesArtisansIndexes`, `lib/indexation.ts`) : le site de test reste hors des moteurs.
  */
@@ -45,7 +45,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: { type: "website", locale: "fr_FR", siteName: c.nom, title: titre, description, url, images },
     twitter: { card: "summary_large_image", title: titre, description, images: images.map((i) => i.url) },
     appleWebApp: null,
-    icons: c.logo ? { icon: [{ url: c.logo }], apple: [{ url: c.logo }] } : undefined,
+    // L'icône d'onglet : le logo de l'artisan, sinon ses initiales sur sa teinte (jamais l'icône de Mobiiz sur son site).
+    icons: c.logo ? { icon: [{ url: absolue(c.logo, origine) }], apple: [{ url: absolue(c.logo, origine) }] } : { icon: [{ url: `${url}/icone.png`, type: "image/png", sizes: "180x180" }], apple: [{ url: `${url}/icone.png`, sizes: "180x180" }] },
   };
 }
 
