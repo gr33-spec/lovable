@@ -512,6 +512,8 @@ const VELUX_TAILLES = "velux-tailles-2026-12-07";
 const VELUX_FAQ_RACCORDS = "velux-faq-raccords-2026-12-07";
 /** Greg, 7 décembre 2026 : « toute fenêtre Velux entraîne automatiquement son raccord d'étanchéité, de la même taille ». */
 const GREG_VELUX = { status: "verified", verifiedAt: "2026-12-07", verifiedBy: "Greg (couvreur)" } as const;
+/** Greg, 8 décembre 2026 : « Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac) ». */
+const GREG_VELUX_BAC = { status: "verified", verifiedAt: "2026-12-08", verifiedBy: "Greg (couvreur)" } as const;
 const FOUNDER_SKILL = { status: "verified", verifiedAt: "2026-11-18", verifiedBy: "Fondateur (couvreur), interview du skill regles-metier" } as const;
 const FOUNDER_REPLY_TASSEAUX = { status: "verified", verifiedAt: "2026-11-18", verifiedBy: "Fondateur (couvreur)" } as const;
 /**
@@ -1337,7 +1339,7 @@ const RACCORD_COUVERTURE_PARAM: ParamDef = {
     // raccords EDW tuiles, EDL ardoises) ; jamais « pour tuiles ou pour ardoises ? » sur un toit déjà connu (Greg,
     // 7 décembre 2026). Aucun raccord d'office : l'étanchéité se fait au chantier (D-2022-071 : tôles au-dessus du velux).
     // Bac acier : VELUX donne trois voies (zinc façonné avec profilés ZWC, costière du fabricant du bac, EDW au-delà de 15°,
-    // FAQ VELUX) ; c'est un choix de couvreur, rien d'office tant que Greg n'a pas tranché.
+    // FAQ VELUX) ; tranché par Greg le 8 décembre 2026 : une ligne « à voir avec ton négoce », jamais de question.
     { value: "4", workItems: ["couverture-bac-acier"] },
     // Zinc (joint debout, tasseaux) : « façonnage intégral », le jeu de profilés de dormant ZWC à commander (FAQ VELUX).
     { value: "5", workItems: ["couverture-zinc-joint-debout", "couverture-zinc-tasseaux"] },
@@ -1849,7 +1851,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.07-104",
+  version: "roofing-2026.12.08-105",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -4224,6 +4226,25 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precisionRequires: ["raccord_couverture"],
           source: VELUX_FAQ_RACCORDS,
           verification: GREG_VELUX,
+          version: 1,
+        },
+        {
+          // Bac acier : VELUX donne trois voies (zinc façonné avec profilés ZWC, costière du fabricant du bac, EDW au-delà de
+          // 15°, FAQ VELUX) ; tranché par Greg le 8 décembre 2026 : une ligne par fenêtre, à voir avec le négoce, sans calcul.
+          id: "raccord-bac-acier",
+          slot: "raccord",
+          requires: ["raccord_couverture"],
+          when: "min(raccord_couverture - 3.5, 4.5 - raccord_couverture) > 0",
+          formula: "nb_fenetres",
+          unit: "u",
+          core: true,
+          exclusions: "Sur bac acier, le raccord se choisit avec le négoce : EDW au-delà de 15°, ou la pièce du fabricant du bac.",
+          designation: "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), {taille_fenetre}",
+          hypothese: "Sur bac acier, le raccord se choisit avec ton négoce, {taille_fenetre}",
+          hypotheseCle: "raccord_couverture",
+          precisionRequires: ["raccord_couverture"],
+          source: VELUX_FAQ_RACCORDS,
+          verification: GREG_VELUX_BAC,
           version: 1,
         },
         {

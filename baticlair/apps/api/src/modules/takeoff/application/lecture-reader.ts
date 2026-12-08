@@ -7,7 +7,7 @@ import { NOM_APP } from "@baticlair/domain";
 
 /**
  * §51.5 (décision du fondateur, 2026-10-11) : LA LECTURE EST FAITE PAR L'IA, PAS PAR DES RÈGLES DE MOTS. Un seul appel au
- * modèle le plus capable (AI_EXTRACTION_MODEL, Opus par défaut), qui reçoit le devis complet en PDF (et son texte) et
+ * modèle le plus capable (AI_EXTRACTION_MODEL, Sonnet 5.5 effort moyen par défaut depuis le 8 décembre 2026), qui reçoit le devis complet en PDF (et son texte) et
  * l'export du référentiel du métier, et rend en JSON structuré : la fiche de chantier (lue, déduite, manquante), le
  * bref, les questions (une par donnée manquante, aucune sur une donnée lue), et pour chaque ligne du devis la fourniture
  * nommée ou « sans fourniture ». Le code calcule ensuite (ratios, conversions) : jamais une règle de mots.

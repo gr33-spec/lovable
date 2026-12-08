@@ -1985,6 +1985,20 @@
     "unite": "",
     "etat": "ok",
     "raison": null
+   },
+   {
+    "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), SK06 (114 × 118)",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), MK04 (78 × 98)",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "ok",
+    "raison": null
    }
   ],
   "questions": [
@@ -2588,6 +2602,20 @@
     "designation": "Tôles bacs acier pour étanchéité du dessus de velux",
     "quantite": "10",
     "unite": "",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), SK06 (114 × 118)",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), MK04 (78 × 98)",
+    "quantite": "1 pièce",
+    "unite": "pièce",
     "etat": "ok",
     "raison": null
    }
@@ -4369,6 +4397,20 @@
     "unite": "pièces",
     "etat": "ok",
     "raison": null
+   },
+   {
+    "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), SK06 (114 × 118)",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), MK04 (78 × 98)",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "ok",
+    "raison": null
    }
   ],
   "questions": [
@@ -5465,6 +5507,20 @@
     "designation": "Fenêtre de toit Velux GGL MK04",
     "quantite": "1 pièce",
     "unite": "pièces",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), SK06 (114 × 118)",
+    "quantite": "1 pièce",
+    "unite": "pièce",
+    "etat": "ok",
+    "raison": null
+   },
+   {
+    "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), MK04 (78 × 98)",
+    "quantite": "1 pièce",
+    "unite": "pièce",
     "etat": "ok",
     "raison": null
    }

@@ -52,7 +52,9 @@ Note : la branche de test contient 12 commits signés « Codex » (2 et 3 décem
     par an ;
   - le passage du lancement au prix normal : pour qui, à partir de quand, avec 30 jours de préavis (CGU) ;
   - Pro Max masqué ;
-  - le modèle d'IA de lecture (le site de test est en Sonnet ; le code par défaut est en Opus) ;
+  - (fait, 8 décembre 2026) le modèle d'IA de lecture des devis : Sonnet 5.5, effort moyen, comme sur le test ; c'est
+    la valeur par défaut du code (jamais Opus par défaut) : rien à poser ;
+  - le budget IA par jour (`BUDGET_IA_JOUR`) et les métiers ouverts (`METIERS_OUVERTS`) : à décider ;
   - (fait, 7 décembre 2026) l'assistant IA du quantitatif est ALLUMÉ PAR DÉFAUT, en production comme sur le test :
     rien à poser ; un interrupteur d'urgence l'éteint dans Admin › Réglages (panne IA, coûts) ;
   - les achats groupés par sessions : le catalogue de départ validé (`docs/achats-groupes-sessions/catalogue-de-depart.md`),
@@ -295,11 +297,11 @@ Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont po
 | `GROUPE_DEPARTEMENTS` | `22` au lancement, puis élargir (`22,29,35,56`) | Départements ouverts |
 | `GROUPE_ADMINS` | l'adresse de Greg seulement | L'admin |
 | `ACHATS_GROUPES_V1` | plus lu (30 novembre 2026) | Le groupé par sessions est toujours allumé ; les anciens groupés sont supprimés (`docs/anciens-chemins-2026-11-29.md`). Rien à poser. |
-| `METIERS_OUVERTS` | absent (Couverture et Peinture) ou la liste de Greg | Métiers ouverts à l'inscription |
+| `METIERS_OUVERTS` | à décider (Greg) ; absent = Couverture et Peinture | Métiers ouverts à l'inscription |
 | `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production |
 | `LECTURES_IA_GRATUIT_TOTAL` | absent (3) | Analyses offertes ; le site de test en a 60 |
-| `BUDGET_IA_JOUR` | décision de Greg (2 € par défaut) | Alerte au-delà |
-| `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` | décision de Greg (étape 1) | Lecture des devis |
+| `BUDGET_IA_JOUR` | à décider (Greg) ; 2 € par défaut | Alerte au-delà |
+| `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` | rien à poser : Sonnet 5.5, effort moyen, par défaut (Greg, 8 décembre 2026) | Lecture des devis |
 | `ASSISTANT_IA` | absent (= allumé, décision de Greg du 7 décembre 2026) | L'assistant IA ; interrupteur d'urgence dans Admin › Réglages |
 | `PAIEMENT` | `stripe` | Jamais `simule` en production (refusé au démarrage) |
 | `STRIPE_PRIX_*` | rendus par le script Stripe (étape 9) | Prix des formules |
@@ -318,7 +320,7 @@ Projet **baticlair** (le site), Production : `API_URL`, `PHOTOS_BLOB_URL`, `NEXT
 - `EMAILS_AUTORISES` et `EMAIL_REDIRECTION` (prévisualisation) ;
 - les anciennes `STRIPE_PRICE_ID_*`.
 
-### Ce qui diffère aujourd'hui entre le site de test et la production (mis à jour le 7 décembre 2026)
+### Ce qui diffère aujourd'hui entre le site de test et la production (mis à jour le 8 décembre 2026)
 
 Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au lancement » = ce qui sera en production.
 
@@ -327,9 +329,9 @@ Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au
 | `ASSISTANT_IA` (assistant IA du quantitatif) | allumé | allumé (absent = allumé) ; interrupteur d'urgence dans l'admin |
 | `SITE_PUBLICATION_PAYANTE` (+ `_DEPUIS`) | `on` depuis le 7 décembre 2026 (projet baticlair-api, Preview), `_DEPUIS` non posé | `on`, date du lancement (étape 16) |
 | `LECTURES_IA_GRATUIT_TOTAL` (analyses offertes) | 60 | absent (3) |
-| `BUDGET_IA_JOUR` | 10 € | 2 € (défaut), ou la décision de Greg |
-| `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` (lecture des devis) | Sonnet 5.5, effort moyen | décision de Greg à l'étape 1 (défaut du code : Opus 5.5, effort haut) |
-| `METIERS_OUVERTS` | `tous` | absent (Couverture et Peinture) ou la liste de Greg |
+| `BUDGET_IA_JOUR` | 10 € | à décider (Greg) ; 2 € par défaut |
+| `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` (lecture des devis) | Sonnet 5.5, effort moyen | Sonnet 5.5, effort moyen : valeur par défaut du code depuis le 8 décembre 2026, rien à poser (les deux variables du test peuvent rester ou partir) |
+| `METIERS_OUVERTS` | `tous` | à décider (Greg) ; absent = Couverture et Peinture |
 | `SIRETS_DE_TEST` | posé (SIRET partagé des comptes de test) | jamais (refusé au démarrage) |
 | `PAIEMENT` et prix Stripe (`STRIPE_PRIX_*`) | Stripe en mode test, prix de test | `stripe`, prix de production (étape 9) |
 | E-mails | détournés vers Greg (sauf e-mails de compte) | envoyés aux vrais destinataires |

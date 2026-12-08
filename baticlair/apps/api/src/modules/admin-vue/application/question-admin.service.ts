@@ -25,7 +25,7 @@ const schema = z.object({ reponse: z.string().max(1200) });
  * « POSE TA QUESTION » (Greg, 14 novembre 2026 : « je demande en langage normal […] il répond avec les chiffres. Lecture
  * seule, jamais de modification ; chiffres agrégés, pas le détail des chantiers »). Le CODE calcule les chiffres ; le modèle ne
  * reçoit qu'eux et la question, et ne peut donc rien lire d'autre ni rien changer. Éteint, plafond atteint ou panne : le code
- * répond seul (`repondreParLeCode`).
+ * répond seul (`repondreParLeCode`). L'interrupteur d'urgence de l'admin (Admin › Réglages) l'éteint comme l'assistant.
  */
 export class QuestionAdminService {
   constructor(
@@ -33,12 +33,15 @@ export class QuestionAdminService {
     private readonly prisma: PrismaService,
     private readonly lecteur: LecteurIa | null,
     private readonly budget: BudgetInterpretation | null,
+    /** L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, Greg, 8 décembre 2026 : « comme le reste ») : éteint, le code seul. */
+    private readonly interrupteur: { actif(): Promise<boolean> } | null = null,
   ) {}
 
   async repondre(question: string, userId: string): Promise<{ reponse: string; ia: boolean }> {
     const chiffres = await this.vue.chiffres();
     const parLeCode = () => ({ reponse: repondreParLeCode(question, chiffres), ia: false });
     if (!this.lecteur) return parLeCode();
+    if (this.interrupteur && !(await this.interrupteur.actif().catch(() => false))) return parLeCode();
     if (this.budget && !(await this.budget.autorise().catch(() => false))) return parLeCode();
     const r = await this.lecteur
       .read({

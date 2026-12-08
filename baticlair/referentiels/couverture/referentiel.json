@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.07-104",
+  "version": "roofing-2026.12.08-105",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -15788,6 +15788,31 @@
           "verification": {
             "status": "verified",
             "verifiedAt": "2026-12-07",
+            "verifiedBy": "Greg (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "raccord-bac-acier",
+          "slot": "raccord",
+          "requires": [
+            "raccord_couverture"
+          ],
+          "when": "min(raccord_couverture - 3.5, 4.5 - raccord_couverture) > 0",
+          "formula": "nb_fenetres",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Sur bac acier, le raccord se choisit avec le négoce : EDW au-delà de 15°, ou la pièce du fabricant du bac.",
+          "designation": "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), {taille_fenetre}",
+          "hypothese": "Sur bac acier, le raccord se choisit avec ton négoce, {taille_fenetre}",
+          "hypotheseCle": "raccord_couverture",
+          "precisionRequires": [
+            "raccord_couverture"
+          ],
+          "source": "velux-faq-raccords-2026-12-07",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-08",
             "verifiedBy": "Greg (couvreur)"
           },
           "version": 1

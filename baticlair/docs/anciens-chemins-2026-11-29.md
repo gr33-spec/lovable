@@ -362,3 +362,11 @@ Ancien supprimé :
 | Le paywall « Je continue » / « Pas maintenant » et ses cartes (quantitatif IA, toute action payante refusée) | `ContenuPaywall` supprimé, `offres-abonnement.tsx` supprimé (plus utilisé) | e2e-ag-v1 `creation-quantitatif` |
 | Le panneau « Ton site est prêt ! » (adresse, trois coches, « Passer en Pro et publier », « Plus tard ») | `PasserPro` (`publication-pro.tsx`) | e2e `mon-site-6-corrections` (textes absents) |
 | « Pour changer de formule ou changer de rythme… résilie… » sur la page d'un abonné | `abonnement/page.tsx` | e2e « Abonnement … » |
+
+## Trois décisions du 8 décembre 2026 : bac acier, modèle de lecture, « Pose ta question »
+
+| Ancien | Où | Preuve qu'il n'est plus là |
+|---|---|---|
+| Fenêtre de toit sur bac acier : aucune ligne de raccord (« question à Greg ; rien d'office en attendant ») | `roofing.ts` (règle `raccord-bac-acier`) | domaine `velux-raccords` (« bac acier → une ligne « à voir avec ton négoce » ») |
+| Opus 5.5, effort haut, valeur par défaut de la lecture des devis | `config.ts` (`AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT`) | défaut du code : Sonnet 5.5, effort moyen |
+| « Pose ta question » de l'admin branché sur `ASSISTANT_IA` seul, sans l'interrupteur d'urgence | `admin-vue.module.ts`, `question-admin.service.ts` | API `assistant-ia-interrupteur` (« Pose ta question » suit l'interrupteur) |

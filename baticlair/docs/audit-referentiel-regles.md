@@ -1,8 +1,8 @@
 # Audit du référentiel couverture : une règle, une section, un test
 
-Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.07-104`.
+Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.08-105`.
 
-264 règles de calcul : 104 constantes, 8 tables, 30 valeurs intermédiaires, 122 besoins. Règles sans test qui les cite : 6.
+265 règles de calcul : 104 constantes, 8 tables, 30 valeurs intermédiaires, 123 besoins. Règles sans test qui les cite : 6.
 
 Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à défaut, ceux qui citent sa section (« par §x »).
 
@@ -272,6 +272,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Besoin | `profil` | `(arrondi_inf(longueur_gouttiere / regle.longueur_barre_gouttiere) + 1) * regle.longueur_barre_gouttiere` | §7, §25 | gouttiere | image-profil.test.ts, lecture-de00000071.test.ts, lot-couverture-4.test.ts, postes-du-calcul.test.ts, rampant-long-panneaux-habitudes.test.ts, temps-deux-questions.test.ts, trades.test.ts, velux-raccords.test.ts, zone-intervention.test.ts, chiffrement-fichiers.test.ts, cle-partenaire-quantitatifs-seuls.test.ts, demande-de-devis-45.test.ts, demandes-clients-notifications.test.ts, email-artisan-jamais-imprime.test.ts, image-profil.test.ts, isolation-toutes-routes.test.ts, lecture-51-5.test.ts, logo-mobiiz.test.ts, missions-coupees.test.ts, missions.test.ts, page-entreprise.test.ts, prompt-lecture.test.ts, rgpd.test.ts, zone-intervention.test.ts |
 | Besoin | `profil` | `longueur_gouttiere` | §15 | gouttiere-pvc-alu | image-profil.test.ts, lecture-de00000071.test.ts, lot-couverture-4.test.ts, postes-du-calcul.test.ts, rampant-long-panneaux-habitudes.test.ts, temps-deux-questions.test.ts, trades.test.ts, velux-raccords.test.ts, zone-intervention.test.ts, chiffrement-fichiers.test.ts, cle-partenaire-quantitatifs-seuls.test.ts, demande-de-devis-45.test.ts, demandes-clients-notifications.test.ts, email-artisan-jamais-imprime.test.ts, image-profil.test.ts, isolation-toutes-routes.test.ts, lecture-51-5.test.ts, logo-mobiiz.test.ts, missions-coupees.test.ts, missions.test.ts, page-entreprise.test.ts, prompt-lecture.test.ts, rgpd.test.ts, zone-intervention.test.ts |
 | Besoin | `profiles-dormant-zinc` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
+| Besoin | `raccord-bac-acier` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
 | Besoin | `raccords` | `si(pose_fenetres > 0, arrondi_sup(nb_fenetres / 2), nb_fenetres)` | §11 | fenetre-de-toit | catalogues-par-metier.test.ts, lecture-de00000071.test.ts, velux-raccords.test.ts, catalogues-par-metier.test.ts, fiches-epreuves-faux-lecteur.test.ts, lecture-51-5.test.ts |
 | Besoin | `raccords-ardoises` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
 | Besoin | `raccords-combines-ardoises` | `arrondi_sup(nb_fenetres / 2)` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |

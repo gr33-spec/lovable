@@ -1,4 +1,7 @@
 import { loadConfig } from "../src/platform/config/config.js";
+import { AdminVueService } from "../src/modules/admin-vue/application/admin-vue.service.js";
+import { QuestionAdminService } from "../src/modules/admin-vue/application/question-admin.service.js";
+import type { LecteurIa } from "../src/platform/ai/lecteur-ia.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { doubleAuthentification } from "./support/admin.js";
 import { couvreurAvecListe } from "./support/cycle.js";
@@ -58,5 +61,26 @@ describe("l'assistant IA du quantitatif : allumé par défaut, interrupteur d'ur
     // Rallumé d'un clic : le modèle répond de nouveau.
     await greg.agent.post("/v1/admin/vue/reglages/assistant-ia").send({ actif: true }).expect(200);
     expect((await artisan.agent.post("/v1/assistant/description").send(dit).expect(200)).body.ia).toBe(true);
+  });
+
+  it("« Pose ta question » de l'admin suit le même interrupteur (Greg, 8 décembre 2026) : éteint, le code répond seul, aucun appel", async () => {
+    let lectures = 0;
+    const lecteur = {
+      provider: "fake",
+      model: "double",
+      read: async () => {
+        lectures += 1;
+        return { provider: "fake", model: "double", usage: { inputTokens: 1, outputTokens: 1 }, status: "success", output: { reponse: "Réponse du modèle." }, errorCode: null, durationMs: 1 };
+      },
+    } as unknown as LecteurIa;
+    let actif = true;
+    const service = new QuestionAdminService(ctx.app.get(AdminVueService), ctx.prisma, lecteur, null, { actif: async () => actif });
+    expect(await service.repondre("Combien d'inscrits ?", "inconnu")).toEqual({ reponse: "Réponse du modèle.", ia: true });
+    expect(lectures).toBe(1);
+    actif = false;
+    const r = await service.repondre("Combien d'inscrits ?", "inconnu");
+    expect(r.ia).toBe(false);
+    expect(r.reponse.length).toBeGreaterThan(0);
+    expect(lectures).toBe(1);
   });
 });

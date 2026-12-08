@@ -107,10 +107,11 @@ const envSchema = z
     BATICLAIR_ANTHROPIC_KEY: z.string().min(1).optional(),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     /**
-     * Modèle de LECTURE du devis (appel IA n° 1). Décision du fondateur (2026-10-05) : l'IA la plus puissante pour
-     * lire ; on redescendra quand les tiroirs seront bien entraînés.
+     * Modèle de LECTURE du devis (appel IA n° 1). Règle changée (Greg, 8 décembre 2026) : avant, Opus 5.5 effort haut par
+     * défaut → Sonnet 5.5 effort moyen, au lancement comme sur le test, même sans réglage (jamais Opus par défaut).
+     * Mesure du devis zinc : 34 s au lieu de 72, 0,13 $ au lieu de 0,33 $, même liste (docs/quantitatif-ia-mesures.md).
      */
-    AI_EXTRACTION_MODEL: z.string().min(1).default("claude-opus-5-5"),
+    AI_EXTRACTION_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
     /**
      * Appel IA n° 2, le quantitatif en un passage (décision du fondateur, 2026-10-06 : 2 appels IA max par devis) :
      * `on` par défaut, `off` pour ne garder que la lecture et le moteur.
@@ -138,7 +139,8 @@ const envSchema = z
     AI_COMPREHENSION_MODEL: z.string().min(1).default("claude-opus-5-5"),
     ASSISTANT_IA_PLAFOND_USD: z.coerce.number().min(0).max(1000).default(2),
     ASSISTANT_IA_PLAFOND_APPELS: z.coerce.number().int().min(0).max(1_000_000).default(300),
-    AI_EXTRACTION_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("high"),
+    // Effort moyen par défaut (Greg, 8 décembre 2026), avec Sonnet 5.5 : avant, « high ».
+    AI_EXTRACTION_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
     /**
      * La réflexion du modèle avant d'écrire la lecture d'un devis (Greg, 17 novembre 2026 : « 24 secondes, c'est trop long.
      * Mesure où part le temps »). Mesure : le temps est celui des mots écrits par le modèle, réflexion comprise.

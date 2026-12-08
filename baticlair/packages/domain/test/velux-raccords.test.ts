@@ -56,7 +56,7 @@ describe("Velux : le raccord vient avec la fenêtre, à sa taille, selon la couv
     expect(z.posees.filter((k) => /raccord/.test(k))).toEqual([]);
   });
 
-  it("SOURCES VELUX (Greg, 7 décembre 2026 : « trouve ce qui manque ») : zinc → profilés de dormant ZWC ; tuiles plates → EDP ; bac acier → rien d'office ; INTEGRA est une fenêtre de toit", () => {
+  it("SOURCES VELUX (Greg, 7 décembre 2026 : « trouve ce qui manque ») : zinc → profilés de dormant ZWC ; tuiles plates → EDP ; bac acier → une ligne « à voir avec ton négoce » ; INTEGRA est une fenêtre de toit", () => {
     // FAQ VELUX : sur zinc, « façonnage intégral », « penser à commander le jeu de profilés dormant ZWC ».
     const z = liste("le chantier est à Paimpol, 60 m² de zinc joint debout, un velux MK04");
     expect(z.lignes.filter((x) => /ZWC/.test(x))).toEqual(["Jeux de profilés de dormant (type ZWC), MK04 (78 × 98) = 1 pièce"]);
@@ -64,9 +64,11 @@ describe("Velux : le raccord vient avec la fenêtre, à sa taille, selon la couv
     // FAQ VELUX : EDP pour tuile plate de pays.
     const t = liste("le chantier est à Paimpol, deux velux MK04 et un velux SK06", { "param:raccord_couverture": { value: "3", unit: "u" } });
     expect(raccords(t.lignes).every((x) => /\(type EDP\)/.test(x))).toBe(true);
-    // Bac acier : trois voies chez VELUX (choix du couvreur, à trancher par Greg) : ni raccord, ni question.
+    // Bac acier (Greg, 8 décembre 2026) : une ligne « à voir avec ton négoce » par fenêtre, sans question.
     const b = liste("le chantier est à Paimpol, 80 m² de bac acier, un velux MK04");
-    expect(raccords(b.lignes)).toEqual([]);
+    expect(b.lignes.filter((x) => /bac acier :/.test(x))).toEqual([
+      "Raccord sur bac acier : à voir avec ton négoce (raccord EDW au-delà de 15°, ou pièce du fabricant du bac), MK04 (78 × 98) = 1 pièce",
+    ]);
     expect(b.posees.filter((k) => /raccord/.test(k))).toEqual([]);
     // INTEGRA (fenêtre motorisée) : une fenêtre de toit, avec son raccord comme les autres.
     const i = liste("le chantier est à Paimpol, 80 m² d'ardoise 32x22, une fenêtre Integra MK06");
