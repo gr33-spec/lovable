@@ -1280,7 +1280,7 @@ export function EditeurMaPage() {
       <>
         {/* Les modèles de site (Greg, 27 novembre 2026) : même contenu, autre habillage, un toucher. Le site à côté change
             aussitôt ; rien n'est en ligne avant « Publier ». */}
-        <Bloc titre="Modèle du site" aide="Ton contenu reste le même : seul l'habillage change. Rien ne part en ligne avant « Publier ».">
+        <Bloc titre="Modèle du site" aide="Ton contenu reste le même : seul l'habillage change. Rien ne change en ligne avant « Publier ».">
           <div
             role="radiogroup"
             aria-label="Modèle du site"

@@ -37,7 +37,7 @@ function Paiement() {
     try {
       await api(`/v1/abonnement/simulation/${encodeURIComponent(session)}`, { method: "POST", body: { issue } });
       // Lancé depuis « Publier » de « Mon site » (Greg, 7 décembre 2026) : le retour y ramène, où le site se publie.
-      router.push(choix?.retour === "mon-site" ? `/mon-site?paiement=${issue === "payer" ? "ok" : "echec"}` : "/abonnement");
+      router.replace(choix?.retour === "mon-site" ? `/mon-site?paiement=${issue === "payer" ? "ok" : "echec"}` : "/abonnement");
     } catch (e) {
       setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
       setPending(null);

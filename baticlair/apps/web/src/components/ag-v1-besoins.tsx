@@ -3,8 +3,9 @@
 import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CARTE, ligneRegroupement, PastilleStatut } from "@/components/ag-v1-commun";
+import { reveler } from "@/components/reveler-apres-toucher";
 import { InviterNegoces, OffreDeLaSession } from "@/components/ag-sessions";
 import { QuantiteEnLigne } from "@/components/ag-v1-mes-besoins";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
@@ -204,6 +205,13 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   const [motif, setMotif] = useState<string | null>(null);
   const [precision, setPrecision] = useState("");
   const [pending, setPending] = useState(false);
+  // Le motif choisi fait apparaître « Confirmer le retrait » sous « Garder mon besoin » : on l'amène en vue, au-dessus de la
+  // barre du bas (check UX du 8 décembre 2026 : il restait caché, on croyait ne pas pouvoir confirmer).
+  useEffect(() => {
+    if (!motif) return;
+    const b = document.getElementById("ag-confirmer-retrait");
+    if (b) reveler(b);
+  }, [motif]);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fait, setFait] = useState<string | null>(params.get("nouveau") ? "Ton besoin est confirmé. Ce n'est pas encore une commande : tu décideras après réception d'une offre complète." : null);
 
@@ -351,7 +359,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
               Garder mon besoin
             </Button>
             {m ? (
-              <Button variant="secondary" pending={pending} onClick={() => void agir("retrait", { motif, precision: precision || null }, "Besoin retiré. Ton historique est conservé.")} className="w-full">
+              <Button id="ag-confirmer-retrait" variant="secondary" pending={pending} onClick={() => void agir("retrait", { motif, precision: precision || null }, "Besoin retiré. Ton historique est conservé.")} className="w-full">
                 Confirmer le retrait
               </Button>
             ) : null}

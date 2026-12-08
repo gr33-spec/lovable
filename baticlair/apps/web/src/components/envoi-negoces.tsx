@@ -97,7 +97,7 @@ export function EtapeIdentite({ identite, onFait, onPending }: { identite: Ident
       return;
     }
     if (montrerFiche && !parLeBouton) {
-      setErreur("Dis-nous si c'est bien ton entreprise : « C'est bien mon entreprise » ou « Ce n'est pas la mienne ».");
+      setErreur(`Dis-nous si c'est bien ton entreprise : « ${annuaire?.entreprise ? "C'est bien mon entreprise" : "C'est bien mon numéro"} » ou « Ce n'est pas la mienne ».`);
       return;
     }
     onPending(true);

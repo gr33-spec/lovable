@@ -23,6 +23,7 @@ function MotDePasseOublie() {
   const [error, setError] = useState<ApiError | null>(null);
   const [emailAvailable, setEmailAvailable] = useState<boolean | null>(null);
   const [captcha, setCaptcha] = useState<string | null>(null);
+  const [vide, setVide] = useState(false);
 
   useEffect(() => {
     api<Health>("/v1/health")
@@ -33,8 +34,14 @@ function MotDePasseOublie() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setPending(true);
     setError(null);
+    setVide(false);
+    // Un e-mail vide ou incomplet se dit tout de suite (check UX du 8 décembre 2026 : avant, « Un problème est survenu »).
+    if (!/^\S+@\S+\.\S+$/.test(String(form.get("email") ?? "").trim())) {
+      setVide(true);
+      return;
+    }
+    setPending(true);
     try {
       await api("/v1/auth/request-password-reset", {
         method: "POST",
@@ -66,6 +73,11 @@ function MotDePasseOublie() {
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           {error ? <ErrorNotice error={error} /> : null}
+          {vide ? (
+            <p role="alert" className="text-[15px] font-semibold text-danger">
+              Écris l&apos;e-mail de ton compte, par exemple nom@exemple.fr.
+            </p>
+          ) : null}
           <Field id="email" name="email" type="email" label="E-mail du compte" autoComplete="email" inputMode="email" required />
           <Turnstile onToken={setCaptcha} />
           <Button type="submit" pending={pending} disabled={TURNSTILE_ACTIF && !captcha}>
