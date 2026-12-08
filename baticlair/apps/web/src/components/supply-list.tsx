@@ -538,12 +538,29 @@ function Stepper({ label, value, unit, pending, onChange }: { label: string; val
     setN(value);
   }
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  // La quantité qui attend sa seconde part quand même si la fiche se ferme avant (« + » puis « Enregistrer » tout de suite :
+  // check UX du 8 décembre 2026, la quantité était perdue).
+  const enAttente = useRef<number | null>(null);
+  const envoyer = useRef(onChange);
+  useEffect(() => {
+    envoyer.current = onChange;
+  });
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (enAttente.current !== null) void envoyer.current(enAttente.current);
+    },
+    [],
+  );
   const bump = (d: number) => {
     const next = Math.max(0, Math.round((n + d) * 100) / 100);
     setN(next);
+    enAttente.current = next;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void onChange(next), 1000);
+    timer.current = setTimeout(() => {
+      enAttente.current = null;
+      void onChange(next);
+    }, 1000);
   };
   const [saisie, setSaisie] = useState<string | null>(null);
   const valider = () => {
@@ -552,6 +569,7 @@ function Stepper({ label, value, unit, pending, onChange }: { label: string; val
     if (!Number.isFinite(v) || v < 0 || v === n) return;
     setN(v);
     if (timer.current) clearTimeout(timer.current);
+    enAttente.current = null;
     void onChange(v);
   };
   const btn = "flex size-11 items-center justify-center rounded-full bg-ground text-[20px] font-extrabold leading-none active:scale-90 disabled:opacity-40";

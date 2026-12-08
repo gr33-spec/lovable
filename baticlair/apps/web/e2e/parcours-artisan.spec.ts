@@ -3825,3 +3825,42 @@ test("accueil → « Photo de ton devis ou de tes notes » → fermer la feuille
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
 });
+
+/**
+ * Check UX du 8 décembre 2026 (bugs évidents) : 1) « + » puis « Enregistrer » tout de suite garde la quantité (avant : la
+ * fiche se fermait avant la seconde d'attente et la quantité était perdue) ; 2) une feuille ouverte se ferme d'abord au
+ * retour du navigateur ; 3) la flèche des questions ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
+ */
+test("check UX : « + » puis « Enregistrer » tout de suite garde la quantité", async ({ page }) => {
+  await signUp(page);
+  await createProject(page, "Toiture Morel", "Mme Morel", "3 impasse des Lilas, Lorient");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
+  await passQuestions(page);
+  await confirmDoubts(page);
+  await closeOpenLine(page);
+  const tuile = "Tuile romane canal rouge 12,5 u/m²";
+  await page.getByRole("button", { name: `Modifier : ${tuile}` }).click();
+  const chiffre = page.getByRole("button", { name: `Taper la quantité : ${tuile}` });
+  const avant = Number((await chiffre.innerText()).replace(/\s/g, ""));
+  await page.getByRole("button", { name: `Plus : ${tuile}` }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await settle(page);
+  await page.reload();
+  await openList(page);
+  await page.getByRole("button", { name: new RegExp(`^Modifier : ${tuile.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).first().click();
+  await expect(page.getByRole("button", { name: `Taper la quantité : ${tuile}` })).toHaveText(new RegExp(`^${(avant + 1).toLocaleString("fr-FR").replace(/\s/g, "\\s?")}$`));
+});
+
+test("check UX : la feuille « Ajouter » se ferme d'abord au retour du navigateur, puis on revient à l'accueil", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
+  const fermer = page.getByRole("button", { name: "Fermer", exact: true });
+  await expect(fermer).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect(fermer).toHaveCount(0);
+  await expect(page).toHaveURL(/entree=photo/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+});

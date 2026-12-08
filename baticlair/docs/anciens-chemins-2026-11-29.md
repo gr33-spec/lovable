@@ -392,4 +392,7 @@ Ancien supprimé :
 | « À terminer » replié en bas de Demandes | `mes-demandes-negoces.tsx` | e2e `accueil-mes-listes` (« À terminer » juste sous les filtres) |
 | « Les matériaux, les quantités, les mesures, comme au comptoir. » (écran « À la voix ») | `nouveau-quantitatif.tsx` | e2e `parcours-artisan` (« Décris ton chantier au maximum », exemple) |
 | « Retour » de l'assistant ouvert depuis l'accueil (« Photo », « Mon devis », « À la voix ») qui menait toujours à « Nouveau quantitatif » | `porte-creation.tsx` (`router.replace`) | e2e `parcours-artisan` (« accueil → Photo … → Retour : de nouveau sur l'accueil ») |
+| Quantité perdue après « + » ou « − » puis « Enregistrer » tout de suite (la fiche jetait la seconde d'attente) | `supply-list.tsx` (`Stepper`) | e2e `parcours-artisan` (« check UX : « + » puis « Enregistrer » ») |
+| Feuille « Ajouter », fenêtre « Analyser ce document ? » et panneau « Ma liste » qui ne se fermaient pas au retour du navigateur (on quittait l'écran) | `nouveau-quantitatif.tsx`, `journey.tsx` | e2e `parcours-artisan` (« check UX : la feuille « Ajouter » se ferme d'abord ») |
+| Flèche des questions qui menait toujours à « Quantitatifs » | `journey.tsx` (`router.push("/chantiers")`) | `useBack` (même chemin que les autres retours) |
 

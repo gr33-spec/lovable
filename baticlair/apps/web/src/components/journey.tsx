@@ -1,6 +1,8 @@
 "use client";
 
 import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, Puce, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "@/components/chat-mobiiz";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { useBack } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, phraseNotee, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
@@ -717,7 +719,8 @@ const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m)
  * répondu, « Calculer ma liste » est proposé dans le fil. Le serveur revalide tout au calcul.
  */
 export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses, onDire, ouverture, projectId }: { projectId?: string; takeoff: Takeoff; pending: boolean; error: ApiError | null; onSubmit: (answers: CounterAnswers) => void; onReponses?: (reponses: NonNullable<CounterAnswers["reponses"]>) => void; /** « Ajoute un Velux », « retire les chatières » : à tout moment (Greg, 28 novembre 2026). Rend la phrase de ce qui est fait. */ onDire?: (texte: string) => Promise<ReponseDire | null>; /** Le cerveau de Mobiiz a déjà répondu (après une dictée) : sa phrase ouvre la discussion, avec les boutons de sa question. */ ouverture?: { message: string | null; boutons: string[] } }) {
-  const router = useRouter();
+  // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
+  const retourDuChat = useBack("/demandes");
   const duServeur = useMemo(() => counterQuestions(takeoff), [takeoff]);
   // Une question déjà répondue et partie au serveur n'est plus dans sa liste : on la garde ici, pour que « toucher une de
   // ses réponses la rouvre » marche jusqu'au calcul (Greg, 16 novembre 2026).
@@ -773,6 +776,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // « Ma liste · 5 articles » (Greg, 16 novembre 2026) : la liste se construit sous les yeux de l'artisan ; le bandeau
   // l'ouvre à tout moment, chaque article avec son origine.
   const [listeOuverte, setListeOuverte] = useState(false);
+  useFermerAuRetour(listeOuverte, () => setListeOuverte(false));
   const articles = takeoff.purchase.toBuy;
   const champ = useChampDicte();
   // LA DICTÉE DANS LA CASE (Greg, 27 novembre 2026, essai sur iPhone : « on répond aux questions en un toucher ») :
@@ -1035,7 +1039,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   return (
     <div ref={zone} role="dialog" aria-modal="true" aria-label="Questions de Mobiiz" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
       <EnTeteChat
-        onFermer={() => router.push("/chantiers")}
+        onFermer={retourDuChat}
         apres={
           articles.length > 0 ? (
             <button
@@ -1422,10 +1426,11 @@ function CasesSuggestions({ options, pending, error, onContinuer }: { options: r
  * serveur), sans limite de nombre (skill du fondateur) ; aucune proposition : pas d'étape.
  */
 export function SuggestionsCard({ options, pending, error, onContinuer, devisLu = true }: { options: readonly { label: string; value: string; categorie?: string }[]; pending: boolean; error: ApiError | null; devisLu?: boolean; onContinuer: (valeur: string) => void }) {
-  const router = useRouter();
+  // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
+  const retourDuChat = useBack("/demandes");
   return (
     <div role="dialog" aria-modal="true" aria-label="Questions de Mobiiz" className="fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
-      <EnTeteChat onFermer={() => router.push("/chantiers")} />
+      <EnTeteChat onFermer={retourDuChat} />
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
         <section aria-label="Les questions" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
           <Bulle de="mobiiz" label="Message de MOBIIZ">

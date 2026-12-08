@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, ChevronRight, ClipboardList, FileText, Layers, Mic, PencilLine, Tag, Package, X } from "lucide-react";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnalysisScreen } from "@/components/journey";
@@ -912,6 +913,7 @@ function QuestionArticle({ c, ligne, onCompris }: { c: ArticleCompris; ligne: Li
 
 /** « Ajouter » : photos (plusieurs), document ; les champs de fichier restent dans la page. */
 function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids: { photo: string; document: string }; onListe?: (() => void) | undefined; onFermer: () => void }) {
+  useFermerAuRetour(true, onFermer);
   const option = "pressable flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-[#111111]/10 px-4 text-[17px] font-bold active:bg-black/5";
   return (
     <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
@@ -955,6 +957,7 @@ function FeuilleAjouter({ liste, ids, onListe, onFermer }: { liste: boolean; ids
 
 /** Avant de consommer une analyse (Greg, 1er novembre 2026) : le type reconnu et son coût ; « Annuler » ne décompte rien. */
 function ConfirmerAnalyse({ nature, nombre, onChanger, onAnnuler, onAnalyser }: { nature: "devis" | "liste"; nombre: number; onChanger: () => void; onAnnuler: () => void; onAnalyser: () => void }) {
+  useFermerAuRetour(true, onAnnuler);
   const devis = nature === "devis";
   // Greg, 15 novembre 2026 : ni compteur ni barre. Seul un compte GRATUIT lit ici ce qui reste de ses analyses offertes,
   // au moment où l'une d'elles va servir ; un abonné n'a aucun nombre (`jauge` nulle).
