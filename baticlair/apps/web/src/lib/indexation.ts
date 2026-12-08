@@ -24,11 +24,13 @@ export const ORIGINE_PRODUCTION = `https://${HOTE_PRODUCTION}`;
  * RÈGLE CHANGÉE (Greg, 28 novembre 2026, discrétion des infos société) : `/mentions-legales` n'y est plus, elle dit
  * `noindex` (l'adresse du siège y figure) ; elle reste lisible par le lien en bas de chaque page.
  */
-export const PAGES_INDEXABLES: readonly string[] = ["/", "/tarifs", "/cgu", "/confidentialite", "/conditions-negoce"];
+// « Couvreurs des Côtes-d'Armor » (Greg, 8 décembre 2026 : « une page propre, prête à être indexée ») : la seule page
+// locale ouverte ; la page Bretagne reste de côté.
+export const PAGES_INDEXABLES: readonly string[] = ["/", "/tarifs", "/couvreurs-cotes-d-armor", "/cgu", "/confidentialite", "/conditions-negoce"];
 
 /** Ce qui accompagne les pages ouvertes et ne doit jamais dire « noindex » : robots, sitemap, logo et images de la landing. */
 const FICHIERS_OUVERTS = ["robots.txt", "sitemap.xml", "favicon.ico", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
-const DOSSIERS_OUVERTS = ["marque/", "landing/", "accueil/", "_next/"];
+const DOSSIERS_OUVERTS = ["marque/", "landing/", "accueil/", "regions/", "_next/"];
 
 /**
  * Les robots d'ENTRAÎNEMENT des modèles, refusés (Greg, 28 novembre 2026 : « recherche oui, entraînement non »). Les

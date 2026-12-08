@@ -4,7 +4,7 @@
  * aucun avis, aucune note, aucune promesse. Google s'en sert pour le nom du site et le logo dans ses résultats. Aucun
  * import : lu par la landing et par le test `scripts/indexation.test.mjs`.
  */
-export function donneesOrganisation(origine: string, d: { nom: string; editeur: string; email: string; accroche: string }) {
+export function donneesOrganisation(origine: string, d: { nom: string; editeur: string; email: string; accroche: string; description: string }) {
   const racine = `${origine}/`;
   return {
     "@context": "https://schema.org",
@@ -19,6 +19,20 @@ export function donneesOrganisation(origine: string, d: { nom: string; editeur: 
         email: d.email,
         slogan: d.accroche,
         areaServed: "FR",
+      },
+      {
+        // L'application elle-même (Greg, 8 décembre 2026, référencement de lancement) : ce qu'elle fait, en mots simples,
+        // sans prix (la landing n'en montre aucun) ni note.
+        "@type": "WebApplication",
+        "@id": `${racine}#application`,
+        name: d.nom,
+        url: racine,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web, iPhone, Android",
+        inLanguage: "fr-FR",
+        description: d.description,
+        audience: { "@type": "BusinessAudience", audienceType: "Artisans du bâtiment" },
+        publisher: { "@id": `${racine}#organisation` },
       },
       {
         "@type": "WebSite",

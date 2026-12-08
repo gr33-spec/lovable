@@ -134,3 +134,14 @@ test("la page Bretagne n'est pas indexée et n'est liée nulle part", async ({ p
     await expect(page.locator('a[href*="couvreurs-bretagne"]')).toHaveCount(0);
   }
 });
+
+test("la page Côtes-d'Armor (8 décembre 2026) : son titre, son H1, son adresse officielle ; noindex hors de mobiiz.fr", async ({ page }) => {
+  const reponse = await page.goto("/couvreurs-cotes-d-armor");
+  expect(reponse?.status()).toBe(200);
+  await expect(page).toHaveTitle("Couvreurs des Côtes-d'Armor : quantitatif et achats groupés · Mobiiz");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Côtes-d[’']Armor/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/couvreurs-cotes-d-armor$/);
+  // Ici (site de test, localhost), les moteurs restent bloqués.
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  expect(reponse?.headers()["x-robots-tag"] ?? "").toMatch(/noindex/);
+});

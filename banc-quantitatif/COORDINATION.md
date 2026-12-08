@@ -361,3 +361,8 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-08 · SaaS achat artisans · JE POUSSE (aperçu comme le site)
 - 2026-12-08 · SaaS achat artisans · LIBRE
 - 2026-12-08 · SaaS achat artisans · JE POUSSE (adresse dans Contact)
+- 2026-12-08 · SaaS achat artisans · LIBRE
+- 2026-12-08 · SaaS achat artisans · JE POUSSE (barre des modèles compacte)
+- 2026-12-08 · SaaS achat artisans · LIBRE
+- 2026-12-08T21:43Z · Référencement · JE POUSSE (plan du site, page Côtes-d'Armor, données de l'appli)
+- 2026-12-08T21:46Z · Référencement · LIBRE (61f05519 en ligne, site et API)
