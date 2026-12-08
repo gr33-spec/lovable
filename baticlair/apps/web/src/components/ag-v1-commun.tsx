@@ -2,7 +2,7 @@
 
 import { PHRASE_POURQUOI_SIRET } from "../../../../packages/domain/src/inscription/essai";
 
-import { BadgeCheck, ChevronRight, Info, MapPin } from "lucide-react";
+import { BadgeCheck, ChevronRight, CircleDashed, Info, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui";
@@ -168,7 +168,8 @@ export function VerificationEntreprise({ etat, onChange, sansTitre = false }: { 
     <section aria-label="Ton entreprise" className={`${CARTE} flex flex-col gap-4 p-4`}>
       {sansTitre ? null : <h2 className="text-[20px] font-extrabold">Ton entreprise</h2>}
       <p className="flex items-start gap-2 text-[15px]">
-        <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
+        {/* La coche seulement pour ce qui est fait (check UX du 8 décembre 2026 : une coche devant « pas encore vérifié »). */}
+        {v.siretVerifie ? <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" /> : <CircleDashed size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />}
         {v.siretVerifie ? (
           <span>
             {v.entreprise ? <><strong>{v.entreprise}</strong> · </> : null}SIRET {v.siret} vérifié auprès de l&apos;INSEE{v.siretVerifieLe ? ` le ${dateLongue(v.siretVerifieLe)}` : ""}.
@@ -195,7 +196,7 @@ export function VerificationEntreprise({ etat, onChange, sansTitre = false }: { 
         />
       ) : null}
       <p className="flex items-start gap-2 text-[15px]">
-        <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
+        {v.emailVerifie ? <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" /> : <CircleDashed size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />}
         {v.emailVerifie ? (
           <span>E-mail vérifié : {v.email}</span>
         ) : lien ? (

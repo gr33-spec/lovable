@@ -28,7 +28,7 @@ export function ChoixCaracteristiques({ produit, attributs, onChange }: { produi
               ))}
               {attributs[c.attribut] && !c.options.some((o) => o.valeur === attributs[c.attribut]) ? <option value={attributs[c.attribut]}>{attributs[c.attribut]}</option> : null}
             </select>
-            {manque ? <p className="text-[14px] font-semibold text-warn">Précise {c.libelle.toLowerCase() === "choix" ? "le choix" : `${/^[aeéiou]/i.test(c.libelle) ? "l'" : "la "}${c.libelle.toLowerCase()}`} pour rejoindre un achat groupé.</p> : null}
+            {manque ? <p className="text-[14px] font-semibold text-warn">{c.libelle.charAt(0).toUpperCase() + c.libelle.slice(1).toLowerCase()} à préciser pour rejoindre un achat groupé.</p> : null}
           </div>
         );
       })}
