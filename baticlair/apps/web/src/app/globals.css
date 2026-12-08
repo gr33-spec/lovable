@@ -599,3 +599,49 @@ dialog.feuille-publication[open] {
     animation: none;
   }
 }
+
+/* LA BARRE DU HAUT EN VERRE DÉPOLI (Greg, 8 décembre 2026, check UX) : une couche derrière la barre, floutée, à 85 % de la
+   couleur du fond (contraste du texte gardé, même sur une photo). Sans transparence demandée par le téléphone : fond plein. */
+.barre-haut::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-ground) 85%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .barre-haut::before {
+    background: var(--color-ground);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* FINITIONS 2026 (Greg, 8 décembre 2026, check UX) : peu, mais bien placé. Une feuille monte en douceur (0,3 s) sur un voile
+   qui s'assombrit ; une action réussie fait « éclore » sa coche. Tout est coupé quand le téléphone demande moins
+   d'animations (règle générale `prefers-reduced-motion` plus haut). */
+@keyframes feuille-monte {
+  from { transform: translateY(28px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.feuille-monte {
+  animation: feuille-monte 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes voile-fondu {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.voile-fondu {
+  animation: voile-fondu 200ms ease-out both;
+}
+@keyframes reussite {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.reussite {
+  animation: reussite 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}

@@ -184,7 +184,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
             aria-current={i === position && !fin ? "step" : undefined}
             disabled={i > plusLoin || (i === position && !fin)}
             onClick={() => changerEtape(id)}
-            className={`grid size-8 place-items-center rounded-full text-[13px] font-extrabold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 ${i === position && !fin ? "bg-[#FED206] text-[#17150F]" : i <= plusLoin ? "border border-line bg-surface text-ink" : "text-muted opacity-50"}`}
+            className={`relative grid size-8 place-items-center rounded-full text-[13px] font-extrabold tabular-nums after:absolute after:-inset-1.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 ${i === position && !fin ? "bg-[#FED206] text-[#17150F]" : i <= plusLoin ? "border border-line bg-surface text-ink" : "text-muted opacity-50"}`}
           >
             {i + 1}
           </button>

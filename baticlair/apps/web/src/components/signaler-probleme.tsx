@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { LifeBuoy } from "lucide-react";
 import { Button, INPUT } from "@/components/ui";
@@ -87,7 +88,7 @@ export function SignalerProbleme({ connecte, className = "", sansBouton = false,
           <LifeBuoy size={18} aria-hidden="true" className="shrink-0" /> Signaler un problème
         </button>
       )}
-      {ouvert ? (
+      {ouvert ? createPortal(
         <div data-hors-capture className="fixed top-0 left-0 z-[90] flex h-[100dvh] w-full items-end justify-center bg-black/60 p-3 sm:items-center" onClick={(e) => (e.target === e.currentTarget ? fermer() : undefined)}>
           <div ref={boite} role="dialog" aria-modal="true" aria-label="Signaler un problème" className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-[20px] bg-surface p-5 text-ink shadow-card">
             {fait ? (
@@ -152,7 +153,7 @@ export function SignalerProbleme({ connecte, className = "", sansBouton = false,
             )}
           </div>
         </div>
-      ) : null}
+      , document.body) : null}
     </>
   );
 }

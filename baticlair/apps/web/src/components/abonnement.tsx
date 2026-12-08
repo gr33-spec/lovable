@@ -8,6 +8,7 @@ import { Card } from "@/components/ui";
 import { api, EVENEMENT_ABONNEMENT_REQUIS, type Abonnement, type Formule, type Periodicite } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { TARIFS } from "../../../../packages/domain/src/groupe/tarifs";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 /**
  * L'ABONNEMENT ARTISAN (Greg, 24 octobre 2026) côté écran : le bandeau « Essai gratuit : encore 12 jours » (rouge après un
@@ -63,6 +64,7 @@ export function PaywallAbonnement() {
     window.addEventListener(EVENEMENT_ABONNEMENT_REQUIS, ouvrir);
     return () => window.removeEventListener(EVENEMENT_ABONNEMENT_REQUIS, ouvrir);
   }, []);
+  useFermerAuRetour(!!data, () => setData(null));
   useEffect(() => {
     if (!data) return;
     const echap = (e: KeyboardEvent) => e.key === "Escape" && setData(null);

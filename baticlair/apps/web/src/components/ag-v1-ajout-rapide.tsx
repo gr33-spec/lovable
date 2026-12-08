@@ -10,6 +10,7 @@ import { pasDuType } from "@/components/ag-v1-mes-besoins";
 import { Button } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
 import { CASE_BESOIN_REEL, dansNJours, jourDans, nomDArticle, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 const nf = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
 
@@ -30,6 +31,7 @@ export interface ReferenceCatalogue {
  * pas : la même compatibilité, puis la même confirmation (la session, son minimum, l'anonymat restent les siens).
  */
 export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precisions = {}, onFermer, onAjoute }: { reference: ReferenceCatalogue; cloture: string | null; etat: EtatV1; lieuConnu: string | null; /** Les caractéristiques venues d'un lien (« Rejoindre »), pour une référence ouverte. */ precisions?: Record<string, string>; onFermer: () => void; onAjoute: (b: BesoinV1, texte: string) => void }) {
+  useFermerAuRetour(true, onFermer);
   const dateSession = useDateSession();
   const [etat, setEtat] = useState(etat0);
   const produit = etat.produits.find((p) => p.type === reference.type) ?? null;
@@ -93,8 +95,8 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
   }
 
   return (
-    <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div role="dialog" aria-modal="true" aria-label={`Ajouter : ${titreCourt(reference.libelle)}`} onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
+    <div className="voile-fondu fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
+      <div role="dialog" aria-modal="true" aria-label={`Ajouter : ${titreCourt(reference.libelle)}`} onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
         <div className="flex items-start gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- photo locale déjà réduite, sans optimiseur */}
           {photo ? <img src={photo} alt="" width={56} height={56} className="size-14 shrink-0 rounded-2xl object-cover" /> : null}
@@ -107,6 +109,9 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
             <X size={20} aria-hidden="true" />
           </button>
         </div>
+
+        {/* Ce qu'engage « Ajouter », en une phrase, en tête (Greg, 8 décembre 2026 ; avant : tout en bas, sous la case). */}
+        <p className="text-[15px] leading-snug text-muted">Tu ne commandes rien : tu dis ce qu&apos;il te faut, les négoces font un prix pour le groupe, et tu décides à l&apos;offre.</p>
 
         {aChoisir && produit ? <ChoixCaracteristiques produit={produit} attributs={attributs} onChange={setAttributs} /> : null}
 
@@ -141,8 +146,8 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
 
         {!etat.verification.complete ? <VerificationEntreprise etat={etat} onChange={setEtat} /> : null}
 
-        <label className="flex items-start gap-3 text-[15px] leading-snug">
-          <input type="checkbox" checked={reel} onChange={(e) => setReel(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-accent" />
+        <label className="flex min-h-11 items-start gap-3 py-1 text-[15px] leading-snug">
+          <input type="checkbox" checked={reel} onChange={(e) => setReel(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-accent" />
           {CASE_BESOIN_REEL}
         </label>
 

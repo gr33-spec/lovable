@@ -43,10 +43,11 @@ export class TenancyService {
     const dep = departement ? (departementConnu(departement)?.code ?? null) : null;
     // Le nouvel onboarding : le portable est exigé (06 ou 07), il sert ensuite de numéro de l'entreprise.
     if (essai.parcours === PARCOURS_ESSAI && !portableValide(essai.telephone)) throw new DomainError("validation_failed", "Mobile phone expected", { reason: "portable_invalide" });
-    // Nouvel onboarding (Greg, 19 novembre 2026) : AUCUN nom d'entreprise tant que le SIRET n'est pas validé ; c'est
-    // l'annuaire qui le donne à la confirmation. L'adresse Mobiiz attend aussi ce nom (créée au premier envoi).
+    // RÈGLE CHANGÉE (Greg, 8 décembre 2026 ; avant, 19 novembre : aucun nom tant que le SIRET n'était pas validé) : le nom
+    // de l'entreprise est demandé à l'inscription et gardé tel quel ; il remplit le site, les PDF et les demandes. Un ancien
+    // écran sans nom reste accepté (nom vide, demandé ensuite dans Mon site). L'adresse Mobiiz se crée au premier besoin.
     const essaiOuvert = essai.parcours === PARCOURS_ESSAI;
-    const vue = await this.companies.createWithOwner(essaiOuvert ? "" : normalizeCompanyName(rawName), userId, normalizeTrades(trades), dep, {
+    const vue = await this.companies.createWithOwner(essaiOuvert && !rawName.trim() ? "" : normalizeCompanyName(rawName), userId, normalizeTrades(trades), dep, {
       phone: essai.telephone && portableValide(essai.telephone) ? portableLisible(essai.telephone) : null,
       parcoursInscription: essai.parcours === PARCOURS_ESSAI ? PARCOURS_ESSAI : null,
     });

@@ -32,7 +32,8 @@ function decouper(prix: string | null | undefined): { montant: string; unite: st
 export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offre-pro-titre", bandeauTest = true }: { abonnement: Abonnement; retour?: "abonnement" | "mon-site"; titreId?: string; /** Faux là où l'écran dit déjà « Mode test » (Mon abonnement). */ bandeauTest?: boolean }) {
   const pro = a.offres.find((o) => o.formule === "pro") ?? null;
   const annuelOuvert = a.annuelDisponible !== false && !!pro?.annuel;
-  const [periodicite, setPeriodicite] = useState<Periodicite>(annuelOuvert ? "annuel" : "mensuel");
+  // « Mensuel » choisi d'office (Greg, 8 décembre 2026 ; avant : « Annuel »), « Annuel · 2 mois offerts » juste à côté.
+  const [periodicite, setPeriodicite] = useState<Periodicite>("mensuel");
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const missions = useMissionsActif() === true;
@@ -42,8 +43,9 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
   const barre = decouper(annuel ? annuel.prixBarre : pro?.prixBarre);
 
   const debloque = [
-    "Le quantitatif par l'IA : tes devis et photos de devis lus pour toi",
-    "Tes corrections, dites ou écrites, comprises par l'IA",
+    // Les mots de l'artisan (Greg, 8 décembre 2026) : « IA » → « Mobiiz lit… », « quantitatif » → « ta liste de matériaux ».
+    "Mobiiz lit tes devis et ta voix, et prépare ta liste de matériaux",
+    "Mobiiz comprend tes corrections, dites ou écrites",
     ...(sitePayant ? ["Ton site web en ligne"] : []),
     "Tout l'historique de « Mes prix »",
   ];
@@ -133,7 +135,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
         ))}
       </ul>
       <p className="mt-5 text-[14px] leading-snug" style={{ color: `${CREME}8C` }}>
-        Toujours gratuit : achats groupés{missions ? ", Mission" : ""} et quantitatif saisi à la main
+        Toujours gratuit : achats groupés{missions ? ", Mission" : ""} et ta liste de matériaux tapée à la main
       </p>
 
       {erreur ? (

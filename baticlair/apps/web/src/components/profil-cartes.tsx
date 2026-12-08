@@ -448,11 +448,9 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
     .join(" · ");
   return (
     <Card id="coordonnees" className="flex scroll-mt-4 flex-col gap-3 p-4" aria-busy={!charge}>
-      <h2 className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">
-        COORDONNÉES ET SIGNATURE
-      </h2>
-      <p className="text-sm text-muted">
-        En tête du PDF envoyé au fournisseur, et en signature du mail.
+      <h2 className="text-[20px] font-extrabold">Mon entreprise</h2>
+      <p className="text-[15px] text-muted">
+        Une seule fiche : ton site, tes PDF et tes demandes aux négoces la reprennent. Un changement ici se voit partout.
       </p>
       <Field
         id={ids.name}
@@ -505,7 +503,7 @@ export function CompanyProfileCard({ signatureName }: { signatureName: string })
       {error ? <ErrorNotice error={error} /> : null}
       {saved && !changed ? (
         <p role="status" className="text-sm font-semibold text-ok">
-          Coordonnées enregistrées.
+          Enregistré : ton site, tes PDF et tes demandes sont à jour.
         </p>
       ) : null}
       {changed ? (

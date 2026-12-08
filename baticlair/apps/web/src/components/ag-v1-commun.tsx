@@ -22,7 +22,7 @@ export function PastilleStatut({ code, libelle }: { code: string; libelle: strin
       : code === "besoin_retire" || code === "achat_annule"
         ? "bg-ground text-muted"
         : code === "renegociation" || code === "offre_verification"
-          ? "bg-warn-bg text-warn"
+          ? "bg-warn-bg text-ink"
           : "bg-ok-bg text-ok";
   return <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[13px] font-bold ${ton}`}>{libelle}</span>;
 }
@@ -50,7 +50,7 @@ export function Volumes({ achat }: { achat: AchatV1 }) {
   return (
     <div className="flex flex-col gap-1">
       <p className="text-[16px] font-bold">{ligne}</p>
-      {achat.urgent ? <p className="text-[14px] font-semibold text-warn">{achat.urgent}</p> : null}
+      {achat.urgent ? <p className="flex items-start gap-2 text-[14px] font-semibold text-muted"><span aria-hidden="true" className="mt-[7px] size-2 shrink-0 rounded-full bg-[#F59E0B]" />{achat.urgent}</p> : null}
     </div>
   );
 }
@@ -141,13 +141,14 @@ export function VerificationEntreprise({ etat, onChange, sansTitre = false }: { 
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [lien, setLien] = useState(false);
-  const [verifier, setVerifier] = useState(false);
-  async function declarer() {
-    if (!role) return;
+  // UNE SEULE ÉTAPE (Greg, 8 décembre 2026, check UX ; avant : « Vérifier mon SIRET » à ouvrir, puis « Je déclare être » et
+  // son bouton « Enregistrer ») : le SIRET se tape tout de suite, et le choix « Dirigeant » s'enregistre d'un toucher.
+  async function declarer(choisi: string) {
+    setRole(choisi);
     setPending(true);
     setErreur(null);
     try {
-      const verification = await api<EtatV1["verification"]>("/v1/ag/habilitation", { method: "POST", body: { role } });
+      const verification = await api<EtatV1["verification"]>("/v1/ag/habilitation", { method: "POST", body: { role: choisi } });
       onChange({ ...etat, verification });
     } catch (e) {
       setErreur(messageErreur(e));
@@ -167,34 +168,24 @@ export function VerificationEntreprise({ etat, onChange, sansTitre = false }: { 
   return (
     <section aria-label="Ton entreprise" className={`${CARTE} flex flex-col gap-4 p-4`}>
       {sansTitre ? null : <h2 className="text-[20px] font-extrabold">Ton entreprise</h2>}
-      <p className="flex items-start gap-2 text-[15px]">
-        {/* La coche seulement pour ce qui est fait (check UX du 8 décembre 2026 : une coche devant « pas encore vérifié »). */}
-        {v.siretVerifie ? <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" /> : <CircleDashed size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />}
-        {v.siretVerifie ? (
+      {v.siretVerifie ? (
+        <p className="flex items-start gap-2 text-[15px]">
+          <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>
             {v.entreprise ? <><strong>{v.entreprise}</strong> · </> : null}SIRET {v.siret} vérifié auprès de l&apos;INSEE{v.siretVerifieLe ? ` le ${dateLongue(v.siretVerifieLe)}` : ""}.
           </span>
-        ) : (
-          <span>
-            {PHRASE_POURQUOI_SIRET} Ton SIRET n&apos;est pas encore vérifié.{" "}
-            {/* Dans la feuille même (Greg, 8 décembre 2026 ; avant : un lien vers le profil, qui faisait perdre la quantité et
-                le lieu déjà saisis) : la même étape que pour un premier envoi aux négoces. */}
-            {!verifier ? (
-              <button type="button" onClick={() => setVerifier(true)} className="min-h-11 font-semibold underline underline-offset-4">
-                Vérifier mon SIRET
-              </button>
-            ) : null}
-          </span>
-        )}
-      </p>
-      {verifier && !v.siretVerifie ? (
-        <SiretDansLaFeuille
-          onVerifie={(e) => {
-            setVerifier(false);
-            onChange(e);
-          }}
-        />
-      ) : null}
+        </p>
+      ) : (
+        // Dans la feuille même (Greg, 8 décembre 2026 ; avant : un lien vers le profil, qui faisait perdre la quantité et le
+        // lieu déjà saisis) : la même étape que pour un premier envoi aux négoces.
+        <>
+          <p className="flex items-start gap-2 text-[15px]">
+            <CircleDashed size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />
+            <span>{PHRASE_POURQUOI_SIRET}</span>
+          </p>
+          <SiretDansLaFeuille onVerifie={onChange} />
+        </>
+      )}
       <p className="flex items-start gap-2 text-[15px]">
         {v.emailVerifie ? <BadgeCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0" /> : <CircleDashed size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />}
         {v.emailVerifie ? (
@@ -215,13 +206,10 @@ export function VerificationEntreprise({ etat, onChange, sansTitre = false }: { 
           <legend className="mb-1 text-[16px] font-bold">Je déclare être :</legend>
           {etat.habilitations.map((h) => (
             <label key={h.id} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 ${role === h.id ? "border-ink" : "border-line"}`}>
-              <input type="radio" name="habilitation" value={h.id} checked={role === h.id} onChange={() => setRole(h.id)} className="size-5 accent-accent" />
+              <input type="radio" name="habilitation" value={h.id} checked={role === h.id} disabled={pending} onChange={() => void declarer(h.id)} className="size-5 accent-accent" />
               <span className="text-[16px]">{h.libelle}</span>
             </label>
           ))}
-          <Button variant="secondary" pending={pending} disabled={!role} onClick={() => void declarer()} className="self-start">
-            Enregistrer
-          </Button>
         </fieldset>
       ) : (
         <p className="flex items-start gap-2 text-[15px]">

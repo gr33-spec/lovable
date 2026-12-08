@@ -368,7 +368,7 @@ function ChoixCouleur({ choix, onChange }: { choix: Choix | null; onChange: (c: 
 }
 
 /** Le logo du compte (les mêmes routes que l'ancienne carte) : Remplacer, Retirer (avec confirmation). */
-function Logo({ onChange }: { onChange: () => void }) {
+export function Logo({ onChange }: { onChange: () => void }) {
   const id = useId();
   const [hasLogo, setHasLogo] = useState<boolean | null>(null);
   const [logoMobiiz, setLogoMobiiz] = useState(false);

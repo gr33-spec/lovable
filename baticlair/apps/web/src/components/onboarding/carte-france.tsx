@@ -3,6 +3,7 @@
 import { ArrowLeft, Check } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OUTRE_MER, REGIONS_CARTE, VUE_FRANCE, type RegionCarte } from "@/lib/carte/france-regions";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 /**
  * LA CARTE DE L'ONBOARDING (Greg, 19 novembre 2026) : la France découpée en régions ; un toucher sur une région la zoome
@@ -90,6 +91,8 @@ export function CarteFrance({
   onZoom?: (departementsVisibles: readonly string[] | null) => void;
 }) {
   const [choix, setChoix] = useState<ChoixRegion | null>(null);
+  // Une région ouverte : le retour ramène d'abord à la France entière (Greg, 8 décembre 2026).
+  useFermerAuRetour(!!choix, () => setChoix(null));
   const [deps, setDeps] = useState<DepartementCarte[] | null>(null);
   const [erreur, setErreur] = useState(false);
   const region = choix?.type === "metropole" ? choix.region : null;

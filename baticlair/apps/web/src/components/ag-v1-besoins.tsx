@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CARTE, ligneRegroupement, PastilleStatut } from "@/components/ag-v1-commun";
 import { reveler } from "@/components/reveler-apres-toucher";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { InviterNegoces, OffreDeLaSession } from "@/components/ag-sessions";
 import { QuantiteEnLigne } from "@/components/ag-v1-mes-besoins";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
@@ -205,6 +206,11 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
   const [motif, setMotif] = useState<string | null>(null);
   const [precision, setPrecision] = useState("");
   const [pending, setPending] = useState(false);
+  // « Pourquoi le retirer ? » ouvert : le retour le referme d'abord (Greg, 8 décembre 2026).
+  useFermerAuRetour(geste === "retirer", () => {
+    setGeste(null);
+    setMotif(null);
+  });
   // Le motif choisi fait apparaître « Confirmer le retrait » sous « Garder mon besoin » : on l'amène en vue, au-dessus de la
   // barre du bas (check UX du 8 décembre 2026 : il restait caché, on croyait ne pas pouvoir confirmer).
   useEffect(() => {
@@ -352,7 +358,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
                   Précision (facultatif)
                 </label>
                 <input id="ag-precision" value={precision} onChange={(e) => setPrecision(e.target.value)} className={INPUT} />
-                {b.avertissements ? <p className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-warn">{b.avertissements.retrait}</p> : null}
+                {b.avertissements ? <p className="rounded-xl bg-warn-bg p-3 text-[15px] font-semibold text-ink">{b.avertissements.retrait}</p> : null}
               </>
             ) : null}
             <Button onClick={() => { setGeste(null); setMotif(null); }} className="w-full">

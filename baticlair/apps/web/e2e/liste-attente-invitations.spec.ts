@@ -119,7 +119,9 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   await page.getByRole("button", { name: "Plaquiste", exact: true }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   const email = `placo-${unique()}@example.fr`;
+  await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   await page.getByLabel("Ton e-mail").fill(email);
+  await page.getByLabel("Choisis ton mot de passe").fill("un-mot-de-passe-solide");
   await page.getByLabel("Ton portable").fill("06 12 34 56 78");
   const prevenir = page.getByRole("checkbox", { name: new RegExp(`Préviens-moi quand Mobiiz ouvre pour les plaquistes du ${dep.code}`) });
   await expect(prevenir).not.toBeChecked();

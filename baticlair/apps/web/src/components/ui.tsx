@@ -210,10 +210,12 @@ export function Chrono({ children, className = "" }: { children: React.ReactNode
 /** Retour : suit l'historique réel, sinon remonte au parent logique. */
 export function BackButton({ fallback, label = fr.actions.back, compact = false }: { fallback: string; label?: string; compact?: boolean }) {
   const back = useBack(fallback);
+  // « Retour » écrit en toutes lettres, même en version compacte (Greg, 8 décembre 2026 ; avant : la flèche seule).
   if (compact) {
     return (
-      <button type="button" onClick={back} aria-label={label} className="pressable bouton-nuit flex size-11 shrink-0 items-center justify-center rounded-full">
-        <ChevronLeft size={20} aria-hidden="true" />
+      <button type="button" onClick={back} className="pressable bouton-nuit inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full pr-3.5 pl-2 text-[14px] font-semibold">
+        <ChevronLeft size={18} aria-hidden="true" />
+        {label}
       </button>
     );
   }

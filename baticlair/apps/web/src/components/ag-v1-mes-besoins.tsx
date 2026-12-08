@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { CASE_BESOIN_REEL, titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 const nombre = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
 const enUnite = (n: number, b: BesoinV1) => `${nombre(n)} ${n > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}`;
@@ -217,6 +218,7 @@ function ligneDeLArticle(lignes: readonly LigneQuantitatifV1[], b: BesoinV1): Li
  * groupé comme depuis « Choisir une liste » ; même lieu, même réception.
  */
 function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesBesoins; onFermer: () => void; onAjoute: (texte: string) => void }) {
+  useFermerAuRetour(true, onFermer);
   const ref = ligne.besoins[0]!;
   const { data: projets } = useResource(useCallback((s: AbortSignal) => api<{ items: { id: string; name: string }[] }>("/v1/projects?limit=30", { signal: s }), []));
   const [projet, setProjet] = useState<{ id: string; name: string } | null>(null);
@@ -268,8 +270,8 @@ function AjouterDepuisChantier({ ligne, onFermer, onAjoute }: { ligne: LigneMesB
 
   const autres = (projets?.items ?? []).filter((p) => !ligne.besoins.some((b) => (b.chantiers ?? [{ projectId: b.projectId }]).some((c) => c.projectId === p.id)));
   return (
-    <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div role="dialog" aria-modal="true" aria-label="Ajouter depuis un autre chantier" onClick={(e) => e.stopPropagation()} className="flex max-h-[85dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
+    <div className="voile-fondu fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
+      <div role="dialog" aria-modal="true" aria-label="Ajouter depuis un autre chantier" onClick={(e) => e.stopPropagation()} className="feuille-monte flex max-h-[85dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[18px] font-extrabold">Ajouter depuis un autre chantier</p>
           <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">

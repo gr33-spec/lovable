@@ -56,6 +56,8 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
         if (!userId || rendu instanceof Error) return;
         const user = await ctx.context.internalAdapter.findUserById(userId);
         if (!user) return;
+        // A3 (Greg, 8 décembre 2026) : la personne a maintenant choisi son mot de passe.
+        await prisma.user.update({ where: { id: user.id }, data: { motDePasseChoisi: true } }).catch(() => undefined);
         const session = await ctx.context.internalAdapter.createSession(user.id);
         if (session) await setSessionCookie(ctx, { session, user });
       }),

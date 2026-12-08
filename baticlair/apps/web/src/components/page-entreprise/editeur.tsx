@@ -45,7 +45,7 @@ import { ChampZone } from "./champ-zone";
 import { CadrageLogo, envoyerLogoRecadre, logoActuel } from "./cadrage-logo";
 import { AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type ChantierEditeur } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
-import { AttentePaiement, PasserPro, SiteEnLigne } from "./publication-pro";
+import { AttentePaiement, NomEntreprise, PasserPro, SiteEnLigne } from "./publication-pro";
 import { rafraichirPagePublique } from "./rafraichir";
 import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
@@ -285,7 +285,7 @@ function CadreApercu({ contenu, ecran, hauteur = "100%", interactif = false, tes
   };
   if (ajuste) return <TelephoneEntier contenu={contenu} testid={testid} clic={clic} defile={defile} cible={cible} />;
   return (
-    <div ref={cadre} className={`mx-auto w-full overflow-hidden rounded-[22px] border-[5px] border-black/85 bg-black/85 ${ordinateur ? "" : "max-w-[430px]"}`}>
+    <div ref={cadre} className={`mx-auto w-full overflow-hidden rounded-[20px] border-[5px] border-black/85 bg-black/85 ${ordinateur ? "" : "max-w-[430px]"}`}>
       {/* Le `transform` fait du cadre le repère de la barre d'appel (position fixe) : elle reste dans l'aperçu. Le défilement
           est sur ce cadre, jamais rendu inerte : le doigt fait défiler le site (Greg, 17 novembre 2026). */}
       <div ref={defile} className="overscroll-contain overflow-y-auto bg-white" style={{ height: hauteur, transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }} data-testid={testid} onClickCapture={clic}>
@@ -347,7 +347,7 @@ function TelephoneEntier({ contenu, testid, clic, defile, cible }: { contenu: Co
   return (
     <div ref={zone} className="flex h-full min-h-0 w-full items-start justify-center">
       {echelle ? (
-        <div className="overflow-hidden rounded-[26px] bg-black shadow-card" style={{ padding: bord, width: TEL_L * echelle + 2 * bord, height: hauteurEcran + 2 * bord }}>
+        <div className="overflow-hidden rounded-[20px] bg-black shadow-card" style={{ padding: bord, width: TEL_L * echelle + 2 * bord, height: hauteurEcran + 2 * bord }}>
           <div className="overflow-hidden rounded-[20px] bg-white" style={{ width: TEL_L * echelle, height: hauteurEcran }}>
             {/* Réduit par `zoom`, jamais par `transform` (Greg, 18 novembre 2026 : sur iPhone, la barre « Appeler » restait
                 figée au milieu du petit téléphone) : Safari colle mal une barre `sticky` dans un cadre transformé. Avec
@@ -474,7 +474,7 @@ function Partager({ url, nom, onFermer }: { url: string; nom: string; onFermer: 
   }, []);
   return (
     <dialog ref={fenetre} aria-label="Partager mon site" className="fixed top-0 left-0 m-0 flex h-dvh max-h-none w-full max-w-none items-end justify-center bg-black/60 p-0 text-ink backdrop:bg-transparent sm:items-center" onClick={onFermer} onCancel={(e) => { e.preventDefault(); onFermer(); }}>
-      <div className="w-full max-w-md rounded-t-[24px] bg-surface p-5 sm:rounded-[24px]" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-md rounded-t-[28px] bg-surface p-5 sm:rounded-[20px]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[20px] font-extrabold">Partager mon site</h2>
           <button type="button" onClick={onFermer} aria-label="Fermer" className="flex size-11 items-center justify-center rounded-full bg-black/10">
@@ -722,7 +722,7 @@ export function EditeurMaPage() {
   // panneau « Passe en Pro » ; au retour du paiement, l'attente puis « Ton site est en ligne ».
   // Le retour du paiement lancé depuis « Publier » (`?paiement=ok|annule|echec`) ouvre l'attente, ou dit ce qui s'est passé.
   const retourPaiement = parametres.get("paiement");
-  const [panneau, setPanneau] = useState<null | "pro" | "en-ligne" | "attente">(() => (retourPaiement === "ok" ? "attente" : null));
+  const [panneau, setPanneau] = useState<null | "pro" | "en-ligne" | "attente" | "nom" | "nom-publier">(() => (retourPaiement === "ok" ? "attente" : null));
   const [attenteLente, setAttenteLente] = useState(false);
   const [avisPaiement, setAvisPaiement] = useState<string | null>(() =>
     retourPaiement === "echec" ? "Le paiement n'est pas passé. Ton site n'a pas bougé : tu peux réessayer quand tu veux." : retourPaiement === "annule" ? "Paiement annulé. Ton site n'a pas bougé." : null,
@@ -870,6 +870,7 @@ export function EditeurMaPage() {
     } catch (e) {
       // Pas (ou plus) Pro : le panneau « Passe en Pro », le brouillon intact.
       if ((e as ApiError).reason === "publication_reservee") setPanneau("pro");
+      else if ((e as ApiError).reason === "nom_entreprise_requis") setPanneau("nom-publier");
       else setErreur((e as ApiError).phrase ?? "Ton site n'a pas été publié. Réessaie.");
     } finally {
       setPublication("repos");
@@ -877,6 +878,11 @@ export function EditeurMaPage() {
   }, [enregistrer]);
   /** « Publier » : en ligne tout de suite pour un Pro ; sinon le panneau « Passe en Pro » (le brouillon enregistré d'abord). */
   const demanderPublication = useCallback(async () => {
+    // Un site sans nom ne se publie pas : le nom d'abord (Greg, 8 décembre 2026).
+    if (data && !data.profil.nom.trim()) {
+      setPanneau("nom-publier");
+      return;
+    }
     if (data?.publication?.autorisee === false) {
       if (minuteur.current) clearTimeout(minuteur.current);
       await enregistrer();
@@ -884,8 +890,19 @@ export function EditeurMaPage() {
       return;
     }
     await publier();
-  }, [data?.publication?.autorisee, enregistrer, publier]);
+  }, [data, enregistrer, publier]);
+  // Un compte d'avant (sans nom) : le nom est demandé au premier passage dans Mon site, une fois par visite.
+  const nomDemande = useRef(false);
+  useEffect(() => {
+    if (!data || nomDemande.current || data.profil.nom.trim() || panneau) return;
+    nomDemande.current = true;
+    setPanneau("nom");
+  }, [data, panneau]);
 
+  const demanderPublicationRef = useRef(demanderPublication);
+  useEffect(() => {
+    demanderPublicationRef.current = demanderPublication;
+  }, [demanderPublication]);
   // Lu une seule fois : l'adresse est nettoyée ; abandonné ou refusé, rien ne se publiera plus tard tout seul.
   const retourLu = useRef(false);
   useEffect(() => {
@@ -1614,7 +1631,7 @@ export function EditeurMaPage() {
     ) : (
       // Téléphone (Greg, 18 novembre 2026) : un tiroir qui monte du bas, la moitié de l'écran au plus ; le téléphone reste
       // visible au-dessus, en entier, et change en direct. Il ne recouvre rien : il prend sa place sous l'aperçu.
-      <section key={actif} id="reglages-site" role="tabpanel" aria-label={libelleActif} className={`flex min-h-0 animate-rise flex-col overflow-hidden rounded-[22px] bg-surface shadow-float ring-1 ring-ink/5 ${rubriqueSeule ? "flex-1" : "max-h-[min(50dvh,58%)] shrink"}`}>
+      <section key={actif} id="reglages-site" role="tabpanel" aria-label={libelleActif} className={`flex min-h-0 animate-rise flex-col overflow-hidden rounded-[20px] bg-surface shadow-float ring-1 ring-ink/5 ${rubriqueSeule ? "flex-1" : "max-h-[min(50dvh,58%)] shrink"}`}>
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line py-1.5 pr-1.5 pl-4">
           <h2 className="text-[17px] font-extrabold">{libelleActif}</h2>
           <button type="button" onClick={() => setOnglet(null)} aria-label={`Fermer les réglages ${libelleActif}`} className="pressable flex min-h-11 items-center gap-1 rounded-full bg-black/5 px-3 text-[14px] font-bold">
@@ -1794,6 +1811,20 @@ export function EditeurMaPage() {
         </div>
       ) : null}
       {panneau === "pro" ? <PasserPro adresse={url} onFermer={() => setPanneau(null)} /> : null}
+      {panneau === "nom" || panneau === "nom-publier" ? (
+        <NomEntreprise
+          pourPublier={panneau === "nom-publier"}
+          onFermer={() => setPanneau(null)}
+          onFait={() => {
+            const publierEnSuite = panneau === "nom-publier";
+            setPanneau(null);
+            void charger().then(() => {
+              void rafraichirPagePublique();
+              if (publierEnSuite) void demanderPublicationRef.current();
+            });
+          }}
+        />
+      ) : null}
       {panneau === "en-ligne" ? <SiteEnLigne url={url} adresse={r.adresse} exemples={exemples.length ? phraseExemples(exemples) : null} onFermer={() => setPanneau(null)} /> : null}
       {panneau === "attente" ? <AttentePaiement lent={attenteLente} onReessayer={() => { setAttenteLente(false); setPanneau(null); setTimeout(() => setPanneau("attente"), 0); }} /> : null}
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}

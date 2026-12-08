@@ -19,7 +19,7 @@ export function ChoixCaracteristiques({ produit, attributs, onChange }: { produi
               {c.libelle}
               {recommandee ? <span className="font-normal"> · facultatif</span> : null}
             </label>
-            <select id={id} value={attributs[c.attribut] ?? (recommandee ? "apreciser" : "")} onChange={(e) => onChange({ ...attributs, [c.attribut]: e.target.value })} className={`${INPUT} ${manque ? "border-warn" : ""}`}>
+            <select id={id} value={attributs[c.attribut] ?? (recommandee ? "apreciser" : "")} onChange={(e) => onChange({ ...attributs, [c.attribut]: e.target.value })} className={`${INPUT} ${manque ? "border-[#F59E0B]" : ""}`}>
               {recommandee ? null : <option value="">À préciser</option>}
               {c.options.map((o) => (
                 <option key={o.valeur} value={o.valeur}>
@@ -28,7 +28,7 @@ export function ChoixCaracteristiques({ produit, attributs, onChange }: { produi
               ))}
               {attributs[c.attribut] && !c.options.some((o) => o.valeur === attributs[c.attribut]) ? <option value={attributs[c.attribut]}>{attributs[c.attribut]}</option> : null}
             </select>
-            {manque ? <p className="text-[14px] font-semibold text-warn">{c.libelle.charAt(0).toUpperCase() + c.libelle.slice(1).toLowerCase()} à préciser pour rejoindre un achat groupé.</p> : null}
+            {manque ? <p className="flex items-start gap-2 text-[14px] font-semibold text-muted"><span aria-hidden="true" className="mt-[7px] size-2 shrink-0 rounded-full bg-[#F59E0B]" />{c.libelle.charAt(0).toUpperCase() + c.libelle.slice(1).toLowerCase()} à préciser pour rejoindre un achat groupé.</p> : null}
           </div>
         );
       })}

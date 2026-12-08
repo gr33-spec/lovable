@@ -3,34 +3,64 @@
 import { useEffect, useRef } from "react";
 
 /**
- * RÈGLE DES RETOURS (Greg, 8 décembre 2026) : « Une fenêtre ou une feuille qui s'ouvre se ferme d'abord. » Tant que
- * `ouverte` est vrai, une étape est ajoutée à l'historique : le retour du téléphone ou du navigateur ferme la fenêtre au
- * lieu de quitter l'écran. Fermée autrement (croix, bouton), l'étape ajoutée est retirée, sans changer d'écran.
+ * RÈGLE DES RETOURS (Greg, 8 décembre 2026, check UX) : une fenêtre, une feuille ou un menu ouvert se ferme D'ABORD au
+ * retour (flèche du navigateur, geste de retour du téléphone), sans quitter l'écran ; un second retour ramène à l'écran
+ * d'avant. Avant : seule la carte « Créer » le faisait (`carte-creer.tsx`, même principe, gardé tel quel).
+ *
+ * Ouvert, l'élément ajoute une étape à l'historique (même adresse). Le retour la retire et le ferme. Fermé autrement
+ * (« Fermer », Échap, une action), l'étape est retirée en douce (`history.back()`). Plusieurs ouverts l'un sur l'autre : seul
+ * le dernier se ferme à chaque retour. Pour quitter l'écran depuis l'élément (un lien), `quitter()` puis `router.replace` :
+ * l'écran suivant remplace l'étape, et le retour ramène à l'écran d'avant.
+ *
+ * L'étape est posée un instant après l'affichage : la navigation qui ouvre l'écran (feuille ouverte d'office) a fini
+ * d'écrire son adresse.
  */
-export function useFermerAuRetour(ouverte: boolean, fermer: () => void): void {
-  const surFermer = useRef(fermer);
+const pile: string[] = [];
+
+export function useFermerAuRetour(ouvert: boolean, onFermer: () => void): { quitter: () => void } {
+  const fermerRef = useRef(onFermer);
+  const actif = useRef<string | null>(null);
   useEffect(() => {
-    surFermer.current = fermer;
+    fermerRef.current = onFermer;
   });
   useEffect(() => {
-    if (!ouverte) return;
-    let parRetour = false;
+    if (!ouvert) return;
+    const marque = Math.random().toString(36).slice(2);
     let posee = false;
     const retour = () => {
-      parRetour = true;
-      surFermer.current();
+      if (pile[pile.length - 1] !== marque) return;
+      if ((window.history.state as { feuille?: string } | null)?.feuille === marque) return;
+      pile.pop();
+      actif.current = null;
+      fermerRef.current();
     };
-    // Un instant après l'affichage : la navigation qui ouvre l'écran (feuille ouverte d'office) a fini d'écrire son adresse.
     const minuterie = window.setTimeout(() => {
-      window.history.pushState({ ...(window.history.state as object | null), fenetreMobiiz: true }, "");
+      const etat = (window.history.state ?? {}) as Record<string, unknown>;
+      window.history.pushState({ ...etat, feuille: marque }, "");
+      pile.push(marque);
+      actif.current = marque;
       posee = true;
       window.addEventListener("popstate", retour);
     }, 120);
     return () => {
       window.clearTimeout(minuterie);
+      if (!posee) return;
       window.removeEventListener("popstate", retour);
-      // Fermée par la croix : on retire l'étape ajoutée (sans changer d'écran). Jamais si l'écran a déjà changé d'adresse.
-      if (posee && !parRetour && (window.history.state as { fenetreMobiiz?: boolean } | null)?.fenetreMobiiz) window.history.back();
+      const i = pile.indexOf(marque);
+      if (i >= 0) pile.splice(i, 1);
+      if (actif.current === marque) {
+        actif.current = null;
+        if ((window.history.state as { feuille?: string } | null)?.feuille === marque) window.history.back();
+      }
     };
-  }, [ouverte]);
+  }, [ouvert]);
+  return {
+    quitter: () => {
+      if (actif.current) {
+        const i = pile.indexOf(actif.current);
+        if (i >= 0) pile.splice(i, 1);
+      }
+      actif.current = null;
+    },
+  };
 }

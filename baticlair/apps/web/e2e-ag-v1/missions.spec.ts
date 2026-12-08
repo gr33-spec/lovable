@@ -86,7 +86,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   // Greg, 18 novembre 2026 : sur téléphone, Accueil · Demandes · ＋ · Groupés · Messages, et Missions passe par le ＋ ;
   // l'ordinateur garde sa colonne.
   const telephone = (page.viewportSize()?.width ?? 0) < 1024;
-  for (const onglet of telephone ? ["Accueil", "Demandes", "Groupés", "Messages"] : ["Accueil", "Quantitatifs", "Achats groupés", "Missions"]) await expect(nav.getByRole("link", { name: onglet, exact: true })).toBeVisible();
+  for (const onglet of telephone ? ["Accueil", "Demandes", "Groupés", "Messages"] : ["Accueil", "Demandes", "Groupés", "Missions"]) await expect(nav.getByRole("link", { name: onglet, exact: true })).toBeVisible();
   await capture(page, "01-accueil");
 
   // MISSIONS (capture 06), puis « Je propose une mission » (captures 07, 13, 49, aperçu).
