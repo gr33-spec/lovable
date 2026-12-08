@@ -352,3 +352,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-08T09:54:54Z · SaaS achat artisans · LIBRE
 - 2026-12-08T10:50Z · Quantitatif · JE POUSSE (lot du 8 décembre fusionné ; parcours en cours sur la fusion, ne pas pousser avant LIBRE)
 - 2026-12-08T12:37Z · Quantitatif · LIBRE (491fcbb7 en ligne, site et API)
+- 2026-12-08T15:48:49Z · SaaS achat artisans · JE POUSSE (check UX étape 2)
