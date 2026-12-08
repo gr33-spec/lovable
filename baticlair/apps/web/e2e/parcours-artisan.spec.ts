@@ -891,7 +891,9 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(page.getByRole("group", { name: /^Ligne ouverte : Ardoises naturelles/ }).getByText(/arêtiers, noues, faîtage et égout du devis compris, \+ 5 % de marge/)).toBeVisible();
   // La fiche haute recouvre la ligne : on la ferme par son propre ✕ (6 décembre 2026).
   await page.getByRole("button", { name: /^Fermer la fiche : Ardoises naturelles/ }).click();
-  await expect(list.getByText(/Écran|Liteaux|Pattes|Faîtage|égout/i).filter({ hasNotText: "arêtiers, noues, faîtage et égout du devis compris" })).toHaveCount(0);
+  // Check UX, point 9 (Greg, 8 décembre 2026) : le rampant se donne ; donné, il sert aussi aux bacs du joint debout ÉCRIT au
+  // devis, qui sortent avec leurs pattes (l'ouvrage écrit, jamais un article absent).
+  await expect(list.getByText(/Écran|Liteaux|Faîtage|égout/i).filter({ hasNotText: "arêtiers, noues, faîtage et égout du devis compris" })).toHaveCount(0);
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ }).first()).toBeVisible();
   // §52 : la couverture est relue (référentiel du fondateur) : pas de « Ratios en cours de validation ».
   await expect(list.getByText("Ratios en cours de validation")).toHaveCount(0);
@@ -1052,7 +1054,9 @@ test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quanti
   // Le crayon : la feuille du bas, le nom, l'origine, la quantité (− / +), « Calcul proposé », « Enregistrer ».
   await crayon.click();
   const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
-  await expect(feuille.getByRole("heading", { name: "Modifier la quantité" })).toBeVisible();
+  // Check UX, point 2 (Greg, 8 décembre 2026) : une ligne qui attend une réponse a sa question pour titre ; sinon
+  // « Modifier la quantité ».
+  await expect(feuille.getByRole("heading", { level: 3 }).first()).toHaveText(/^(Modifier la quantité|.+\?)$/);
   // La précision du calcul, sous le nom, dans la ligne ouverte.
   await expect(feuille.getByText(/ardoises\/m²/).first()).toBeVisible();
   await expect(feuille.getByRole("heading", { name: "Calcul proposé" })).toBeVisible();
@@ -1271,7 +1275,8 @@ test("§49.8 : une info qui manque se demande en clair sur la ligne qu'elle conc
   await liteaux.getByRole("button", { name: /^Modifier la ligne : / }).click();
   // La question, en toutes lettres, et ses réponses : rien à deviner.
   const question = liteaux.getByRole("group", { name: "Traitement des liteaux" });
-  await expect(question.getByText("Traitement des liteaux ?")).toBeVisible();
+  // Check UX, point 2 (Greg, 8 décembre 2026) : la question est le titre de la fiche ouverte.
+  await expect(liteaux.getByRole("heading", { name: "Traitement des liteaux ?" })).toBeVisible();
   await question.getByRole("button", { name: "Classe 2" }).click();
   await settle(page);
   await expect(list.getByText("Traitement à préciser")).toHaveCount(0);
@@ -1334,10 +1339,12 @@ test("§49.8 : chaque ligne orange passe au vert dans sa carte, un geste par lig
       await champ.first().fill("5");
       await card.getByRole("button", { name: "OK", exact: true }).click();
       choices++;
-    } else if ((await asks.count()) === 1) {
+    } else if ((await asks.count()) === 1 && !/^Modifier/.test(await asks.getByRole("button").first().innerText()) && (await card.getByRole("button", { name: /^C'est bon/ }).count()) === 0) {
+      // Un seul choix et rien d'autre à confirmer. (Un choix ET « C'est bon » : une valeur par défaut de plus, par exemple
+      // la largeur de la bobine une fois le rampant donné ; « C'est bon » confirme tout d'un geste.)
       await asks.getByRole("button").first().click();
       choices++;
-    } else await card.getByRole("button", { name: /^(Garder|C'est bon|Oui)/ }).first().click();
+    } else await card.getByRole("button", { name: /^(Garder|C'est bon|Oui|Valider)/ }).first().click();
     gestures++;
     await settle(page);
     // Jamais un autre écran : pas de fenêtre, pas de changement d'adresse.
@@ -2644,22 +2651,28 @@ test("« Importer un document » (Greg, 31 octobre 2026) : une capture d'écran 
   expect(apres.jauge).toMatchObject({ limite: 1, restantes: 1 });
 });
 
-test("check UX, point 10 (Greg, 8 décembre 2026) : plus d'analyse offerte, « Analyser » devient « Passer en Pro », qui ouvre la fenêtre Pro", async ({ page }) => {
-  await garderFenetreAnalyse(page);
-  await signUp(page);
-  // La jauge d'un compte gratuit qui a pris ses 3 analyses offertes (le serveur refuserait la 4e).
-  await page.route("**/v1/ai-usage/jauge", async (route) => {
-    const r = await route.fetch();
-    await route.fulfill({ response: r, json: { jauge: { utilisees: 3, limite: 3, restantes: 0 } } });
+test.describe("analyses épuisées", () => {
+  // La jauge est simulée par le test : le service worker de l'app ne doit pas servir la requête à sa place.
+  test.use({ serviceWorkers: "block" });
+  test("check UX, point 10 (Greg, 8 décembre 2026) : plus d'analyse offerte, « Analyser » devient « Passer en Pro », qui ouvre la fenêtre Pro", async ({ page }) => {
+    await garderFenetreAnalyse(page);
+    await signUp(page);
+    // La jauge d'un compte gratuit qui a pris ses 3 analyses offertes (le serveur refuserait la 4e).
+    await page.route(/\/v1\/ai-usage\/jauge/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const r = await route.fetch();
+      await route.fulfill({ response: r, json: { jauge: { utilisees: 3, limite: 3, restantes: 0 } } });
+    });
+    await page.goto("/chantiers/nouveau?mode=assistant");
+    await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
+    const fenetre = page.getByRole("alertdialog", { name: "Analyser ce document ?" });
+    await expect(fenetre.getByRole("button", { name: "Passer en Pro" })).toBeVisible();
+    await expect(fenetre.getByRole("button", { name: "Analyser le document" })).toHaveCount(0);
+    await fenetre.getByRole("button", { name: "Passer en Pro" }).click();
+    await expect(fenetre).toHaveCount(0);
+    await expect(page.getByRole("dialog").getByText("Mobiiz Pro").first()).toBeVisible();
   });
-  await page.goto("/chantiers/nouveau?mode=assistant");
-  await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
-  const fenetre = page.getByRole("alertdialog", { name: "Analyser ce document ?" });
-  await expect(fenetre.getByRole("button", { name: "Passer en Pro" })).toBeVisible();
-  await expect(fenetre.getByRole("button", { name: "Analyser le document" })).toHaveCount(0);
-  await fenetre.getByRole("button", { name: "Passer en Pro" }).click();
-  await expect(fenetre).toHaveCount(0);
-  await expect(page.getByRole("dialog").getByText("Mobiiz Pro").first()).toBeVisible();
+
 });
 
 test("« Importer un document » (Greg, 1er novembre 2026) : avant toute analyse, le type reconnu et son coût ; « Annuler » ne crée et ne décompte rien ; une photo de devis part à l'analyse de devis", async ({ page }) => {

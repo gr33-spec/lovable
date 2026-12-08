@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback } from "react";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { useSauterApresChantier } from "@/lib/history";
 import { CarteLien } from "./ux-kit";
 
 /**
@@ -15,6 +16,7 @@ import { CarteLien } from "./ux-kit";
  */
 export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoin » (achats groupés) : le même outil, puis l'écran où l'on coche les lignes à grouper. */ pour?: "achat-groupe" | null } = {}) {
   // Lot E : venu des achats groupés, tout le parcours reste sous « Achats groupés » (`/achats-groupes/publier`).
+  useSauterApresChantier();
   const base = pour ? "/achats-groupes/publier" : "/chantiers/nouveau";
   // Le brouillon de la saisie à la main (gardé sur le serveur) : s'il existe, il se reprend en premier.
   const { data } = useResource(
