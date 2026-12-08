@@ -3809,3 +3809,19 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
   await expect(questions).toBeVisible({ timeout: 30_000 });
   await expect(questions.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
 });
+
+/**
+ * RÈGLE DES RETOURS (Greg, 8 décembre 2026 : « partir de l'accueil vers « photo », revenir, et ne pas retomber au bon
+ * endroit ») : la feuille se ferme d'abord, puis « Retour » ramène à l'accueil (avant : à l'écran « Nouveau quantitatif »).
+ */
+test("accueil → « Photo de ton devis ou de tes notes » → fermer la feuille → Retour : de nouveau sur l'accueil", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
+  await expect(page).toHaveURL(/entree=photo/);
+  await page.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Fermer", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Fermer l'assistant" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
+});
