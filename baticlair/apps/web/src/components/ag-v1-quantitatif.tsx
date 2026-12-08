@@ -19,8 +19,8 @@ const nf = (n: number) => n.toLocaleString("fr-FR").replace(/ | /g, " ");
 const TON: Record<LigneQuantitatifV1["mention"], string> = {
   recommande: "bg-ok-bg text-ok",
   compatible: "bg-ground text-ink",
-  a_preciser: "bg-warn-bg text-warn",
-  demande_individuelle: "bg-warn-bg text-warn",
+  a_preciser: "bg-warn-bg text-ink",
+  demande_individuelle: "bg-warn-bg text-ink",
   deja_groupe: "bg-ground text-muted",
   commandee: "bg-ground text-muted",
   non_ouvert: "bg-ground text-muted",
@@ -287,7 +287,7 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
                       </span>
                     </label>
                     {blocage === l.key && !l.selectionnable ? (
-                      <p id={`blocage-${l.key}`} role="status" className="ml-9 rounded-xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">
+                      <p id={`blocage-${l.key}`} role="status" className="ml-9 rounded-xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-ink">
                         {produit && (l.references?.length || l.produit?.manquantes.length) ? "Précise d'abord l'article : il deviendra cochable." : "Cet article ne peut pas encore être coché. La raison est juste en dessous."}
                       </p>
                     ) : null}

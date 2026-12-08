@@ -8,7 +8,8 @@ import { api, type ApiError } from "@/lib/api";
 import { titreCourt, coupeAuMot } from "@/lib/titres";
 import { useResource } from "@/lib/use-resource";
 import { Conversation, EtiquetteClient, MessageDuSite, ReponseNegoce } from "./messages";
-import { CARTE, EtatEcran, GrandTitre, Puces, Recherche, TitreSection } from "./ux-kit";
+import { CARTE, EtatEcran, Puces, Recherche, TitreSection } from "./ux-kit";
+import { PageTitle } from "@/components/ui";
 
 /**
  * LA MESSAGERIE, COMME GMAIL ET OUTLOOK (Greg, 22 novembre 2026, maquettes validées : « Messages pour lire, Demandes pour
@@ -189,7 +190,7 @@ export function Messagerie() {
   return (
     <div className="flex flex-col gap-4 lg:grid lg:h-[calc(100dvh-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-stretch lg:gap-6 xl:grid-cols-[12.5rem_minmax(0,26rem)_minmax(0,1fr)]">
       <div className="hidden min-w-0 flex-col gap-5 xl:flex">
-        <GrandTitre>Messages</GrandTitre>
+        <PageTitle>Messages</PageTitle>
         <div role="group" aria-label="Dossiers" className="flex flex-col gap-1">
           {DOSSIERS.map((d) => {
             const Icone = d.id === "recus" ? Inbox : d.id === "envoyes" ? Send : ShieldAlert;
@@ -206,7 +207,7 @@ export function Messagerie() {
       </div>
       <div className="flex min-w-0 flex-col gap-4 lg:min-h-0">
         <div className="contents xl:hidden">
-          <GrandTitre>Messages</GrandTitre>
+          <PageTitle>Messages</PageTitle>
           <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} entieres />
         </div>
         <Recherche valeur={q} onChange={setQ} placeholder="Chercher un chantier, un négoce, un mot" />

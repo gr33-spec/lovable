@@ -4,7 +4,9 @@ import { Check, Copy, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAbonnement } from "@/components/abonnement";
 import { OffrePro } from "@/components/offre-pro";
-import { Button } from "@/components/ui";
+import { Button, Field } from "@/components/ui";
+import { api, messageErreur } from "@/lib/api";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 /**
  * PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026). Sans payer, l'artisan construit tout son site ; seul « Publier » est
@@ -19,6 +21,7 @@ import { Button } from "@/components/ui";
 /** Une feuille qui monte du bas (téléphone) ou s'ouvre au centre (ordinateur), toujours visible tout de suite. */
 function Feuille({ titre, onFermer, children, fermable = true, nu = false }: { titre: string; onFermer: () => void; children: React.ReactNode; fermable?: boolean; nu?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useFermerAuRetour(fermable, onFermer);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
@@ -73,7 +76,7 @@ export function SiteEnLigne({ url, adresse, exemples, onFermer }: { url: string;
   return (
     <Feuille titre="Ton site est en ligne" onFermer={onFermer}>
       <div className="grid gap-1 pr-10" role="status">
-        <span className="grid size-12 place-items-center rounded-full bg-[#FED206] text-[#17150F]">
+        <span className="reussite grid size-12 place-items-center rounded-full bg-[#FED206] text-[#17150F]">
           <Check size={24} aria-hidden="true" strokeWidth={2.5} />
         </span>
         <h2 className="mt-2 text-[22px] leading-tight font-extrabold">Ton site est en ligne</h2>
@@ -102,6 +105,44 @@ export function AttentePaiement({ lent, onReessayer }: { lent: boolean; onReessa
         <p className="text-[15px] text-muted">{lent ? "Le paiement met un peu de temps à nous arriver. Ton brouillon est gardé tel quel." : "Je mets ton site en ligne…"}</p>
       </div>
       {lent ? <Button onClick={onReessayer} className="w-full">Réessayer</Button> : null}
+    </Feuille>
+  );
+}
+
+/**
+ * LE NOM DE L'ENTREPRISE (Greg, 8 décembre 2026 : plus aucun site « Couvreur ») : un compte créé avant que le nom soit
+ * demandé à l'inscription le donne ici, au premier passage dans Mon site, et au plus tard au moment de publier. Il est
+ * enregistré dans « Mon entreprise » (la seule source) et remplit le site, les PDF et les demandes aux négoces.
+ */
+export function NomEntreprise({ onFait, onFermer, pourPublier = false }: { onFait: () => void; onFermer: () => void; pourPublier?: boolean }) {
+  const [nom, setNom] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  async function enregistrer(e: React.FormEvent) {
+    e.preventDefault();
+    if (!nom.trim()) return setErreur("Écris le nom de ton entreprise.");
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      await api("/v1/company/profile", { method: "PATCH", body: { name: nom.trim() } });
+      onFait();
+    } catch (x) {
+      setErreur(messageErreur(x));
+      setEnvoi(false);
+    }
+  }
+  return (
+    <Feuille titre="Le nom de ton entreprise" onFermer={onFermer}>
+      <form onSubmit={(e) => void enregistrer(e)} className="grid gap-4" noValidate>
+        <h2 className="pr-10 text-[24px] leading-tight font-extrabold">Comment s&apos;appelle ton entreprise ?</h2>
+        <p className="text-[15px] text-muted">
+          {pourPublier ? "Il faut un nom pour mettre ton site en ligne : il s'affiche en haut de ton site." : "Il s'affiche en haut de ton site, sur tes PDF et dans tes demandes aux négoces."} Tu pourras le changer dans Profil › Mon entreprise.
+        </p>
+        <Field id="nom-entreprise-site" label="Nom de l'entreprise" autoComplete="organization" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Toitures Martin" error={erreur ?? undefined} />
+        <Button type="submit" pending={envoi}>
+          Enregistrer
+        </Button>
+      </form>
     </Feuille>
   );
 }

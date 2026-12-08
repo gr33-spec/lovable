@@ -109,14 +109,14 @@ export function Recherche({ valeur, onChange, placeholder }: { valeur: string; o
 /** L'encart sombre d'information (« Mise en relation uniquement. ») : un titre court et une phrase. */
 export function Encart({ titre, children }: { titre: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-[18px] border border-line bg-(--voile-2) px-4 py-3">
+    <div className="rounded-[20px] border border-line bg-(--voile-2) px-4 py-3">
       <p className="text-[14px] font-extrabold">{titre}</p>
       {children ? <p className="text-[13px] leading-snug text-muted">{children}</p> : null}
     </div>
   );
 }
 
-const BOUTON = "pressable inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] px-5 text-center text-[17px] leading-tight font-extrabold disabled:cursor-not-allowed disabled:opacity-50";
+const BOUTON = "pressable inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[20px] px-5 text-center text-[17px] leading-tight font-extrabold disabled:cursor-not-allowed disabled:opacity-50";
 /** Le bouton principal d'un écran : jaune, pleine largeur ; son texte passe à la ligne plutôt que d'être coupé. */
 export function BoutonJaune({ children, pending = false, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { pending?: boolean }) {
   return (
@@ -201,7 +201,7 @@ export function ChampLong({ label, erreur, ...reste }: React.TextareaHTMLAttribu
 /** Une case à cocher en carte (« J'accepte de partager mes coordonnées… ») : une vraie case, toute la carte la coche. */
 export function Coche({ coche, onChange, titre, sous, sombre = false }: { coche: boolean; onChange: (v: boolean) => void; titre: string; sous?: string; sombre?: boolean }) {
   return (
-    <label className={`relative flex cursor-pointer items-start gap-3 rounded-[18px] p-4 ${sombre ? "border border-line bg-(--voile-2)" : `${CARTE}`}`}>
+    <label className={`relative flex cursor-pointer items-start gap-3 rounded-[20px] p-4 ${sombre ? "border border-line bg-(--voile-2)" : `${CARTE}`}`}>
       {/* La vraie case couvre toute la carte (invisible) : un tap n'importe où la coche, au clavier comme au doigt. */}
       <input type="checkbox" checked={coche} onChange={(e) => onChange(e.target.checked)} className="peer absolute inset-0 size-full cursor-pointer opacity-0" />
       <span aria-hidden="true" className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${coche ? "border-accent bg-accent text-on-accent" : sombre ? "border-ink/50" : "border-[#8a8474]"}`}>

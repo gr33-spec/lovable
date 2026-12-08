@@ -169,7 +169,7 @@ export class PageEntrepriseService {
   /** La page de l'entreprise, créée privée à la première ouverture, à une adresse libre tirée de son nom. */
   private async pageDe(companyId: string): Promise<PageRow> {
     const deja = await this.prisma.pageEntreprise.findUnique({ where: { companyId } });
-    if (deja) return deja;
+    if (deja) return this.adresseDuNom(deja);
     const e = await this.entreprise(companyId);
     for (const adresse of adressesCandidates(e.name, villeDeLAdresse(e.address) ?? e.profilPublic?.ville ?? null)) {
       if (await this.adressePrise(adresse)) continue;
@@ -185,6 +185,34 @@ export class PageEntrepriseService {
       }
     }
     return this.prisma.pageEntreprise.create({ data: { companyId, adresse: `entreprise-${companyId.slice(0, 8)}`, modele: MODELE_DES_NOUVELLES_PAGES } });
+  }
+
+  /**
+   * Plus aucun site « entreprise-2 » (Greg, 8 décembre 2026) : une page créée avant que le nom soit connu reçoit l'adresse
+   * tirée du nom dès qu'il l'est, tant qu'elle n'a jamais été publiée (rien n'a pu être partagé). Une page publiée garde son
+   * adresse (son changement reste le geste unique de l'artisan).
+   */
+  private async adresseDuNom(page: PageRow): Promise<PageRow> {
+    // Les adresses données faute de nom : « entreprise », « entreprise-2 »… (tirées d'un nom vide) ou « entreprise-<id> ».
+    if (!/^entreprise(-\d{1,3}|-[0-9a-f]{8})?$/.test(page.adresse) || page.publie || page.adresseChangeeLe) return page;
+    const e = await this.entreprise(page.companyId);
+    if (!e.name.trim()) return page;
+    for (const adresse of adressesCandidates(e.name, villeDeLAdresse(e.address) ?? e.profilPublic?.ville ?? null)) {
+      if (adresse === page.adresse) return page;
+      if (await this.adressePrise(adresse)) continue;
+      try {
+        return await this.prisma.pageEntreprise.update({ where: { companyId: page.companyId }, data: { adresse } });
+      } catch {
+        // L'adresse vient d'être prise ailleurs : on essaie la suivante.
+      }
+    }
+    return page;
+  }
+
+  /** Un site sans nom d'entreprise ne se publie pas (Greg, 8 décembre 2026 : plus aucun site « Couvreur »). */
+  private async exigerLeNom(companyId: string): Promise<void> {
+    const e = await this.entreprise(companyId);
+    if (!e.name.trim()) throw new DomainError("validation_failed", "Company name required", { reason: "nom_entreprise_requis", phrase: "Écris d'abord le nom de ton entreprise : il s'affiche en haut de ton site.", field: "name" });
   }
 
   private async adressePrise(adresse: string): Promise<boolean> {
@@ -410,6 +438,7 @@ export class PageEntrepriseService {
   /** « Publier » : le brouillon devient le site en ligne (et la page devient visible). */
   async publier(t: TenantContext) {
     assertCanWrite(t);
+    await this.exigerLeNom(t.companyId);
     const page = await this.pageDe(t.companyId);
     if (!(await this.publicationAutorisee(t.companyId))) throw new DomainError("forbidden", "Publishing requires a subscription", { reason: "publication_reservee", phrase: "Mettre ton site en ligne fait partie de l'abonnement Pro." });
     const instantane = await this.instantane(page);
@@ -427,7 +456,8 @@ export class PageEntrepriseService {
     const page = await this.prisma.pageEntreprise.findUnique({ where: { companyId } });
     if (!page?.publierApresPaiement) return false;
     const recente = this.now().getTime() - page.publierApresPaiement.getTime() <= 24 * 3600_000;
-    if (!recente || page.masqueeLe || !(await this.publicationAutorisee(companyId))) {
+    const sansNom = !(await this.entreprise(companyId)).name.trim();
+    if (!recente || page.masqueeLe || sansNom || !(await this.publicationAutorisee(companyId))) {
       await this.prisma.pageEntreprise.update({ where: { companyId }, data: { publierApresPaiement: null } });
       return false;
     }

@@ -211,7 +211,7 @@ export function CentreNotifications() {
         .
       </p>
       {retiree ? (
-        <div role="status" className="fixed inset-x-4 bottom-[calc(var(--nav-height)+var(--nav-gap)+12px)] z-30 mx-auto flex max-w-[30rem] items-center gap-3 rounded-[18px] bg-ink px-4 py-2 text-ground shadow-card lg:bottom-6">
+        <div role="status" className="fixed inset-x-4 bottom-[calc(var(--nav-height)+var(--nav-gap)+12px)] z-30 mx-auto flex max-w-[30rem] items-center gap-3 rounded-[20px] bg-ink px-4 py-2 text-ground shadow-card lg:bottom-6">
           <span className="min-w-0 flex-1 text-[14px] font-semibold">Notification supprimée. Ta demande n&apos;est pas touchée.</span>
           <button type="button" onClick={() => void annuler(retiree)} className="pressable min-h-11 shrink-0 rounded-full px-3 text-[15px] font-extrabold underline underline-offset-4">
             Annuler

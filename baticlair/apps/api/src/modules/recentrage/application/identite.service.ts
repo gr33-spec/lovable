@@ -59,15 +59,17 @@ export class IdentiteService {
     const prenom = b.prenom.trim();
     if (!prenom) throw validationFailed("First name required", { reason: "prenom_requis" });
     const f = await this.annuaire.fiche(siret);
-    const c = await this.prisma.company.findUniqueOrThrow({ where: { id: tenant.companyId }, select: { siret: true } });
+    const c = await this.prisma.company.findUniqueOrThrow({ where: { id: tenant.companyId }, select: { siret: true, name: true, address: true } });
     await this.prisma.company.update({
       where: { id: tenant.companyId },
       data: {
         siret,
         prenom,
         phone: portableLisible(b.telephone),
-        ...(f?.trouvee && f.nom ? { name: f.nom } : {}),
-        ...(f?.trouvee && f.adresse ? { address: f.adresse } : {}),
+        // « Mon entreprise » est la seule source (Greg, 8 décembre 2026) : l'annuaire ne remplit que ce qui est vide, il
+        // n'écrase jamais le nom ni l'adresse que l'artisan a écrits (avant : le nom de l'annuaire remplaçait le sien).
+        ...(f?.trouvee && f.nom && !c.name.trim() ? { name: f.nom } : {}),
+        ...(f?.trouvee && f.adresse && !c.address?.trim() ? { address: f.adresse } : {}),
         ...(c.siret !== siret ? { siretVerifieLe: null } : {}),
         // « C'est bien mon entreprise » : l'écran n'enregistre qu'après ce bouton (nouvel onboarding, 19 novembre 2026).
         identiteConfirmeeLe: new Date(),

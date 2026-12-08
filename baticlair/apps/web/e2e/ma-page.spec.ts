@@ -586,7 +586,7 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     // L'en-tête tient sur la largeur : nom (coupé proprement), globe, jour/nuit, cloche, profil, sans déborder.
     const globe = p.getByRole("main").getByRole("link", { name: "Mon site", exact: true });
     const enTete = await p.evaluate(() => {
-      const nom = document.querySelector("main span.truncate.uppercase") as HTMLElement;
+      const nom = document.querySelector("main span.min-w-0.truncate") as HTMLElement;
       const boutons = [...document.querySelectorAll<HTMLElement>('main a[aria-label="Mon site"], main button[aria-label^="Apparence"], main [aria-label="Mon menu"]')];
       const r = (e: HTMLElement) => e.getBoundingClientRect();
       return { nomFin: r(nom).right, boutons: boutons.map((b) => [r(b).left, r(b).right, r(b).top]), largeur: innerWidth, deborde: document.documentElement.scrollWidth - innerWidth };

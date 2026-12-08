@@ -85,8 +85,9 @@ test("1. Publier sans Pro : le panneau « Passe en Pro », le prix barré, le pa
   const panneau = page.getByRole("dialog", { name: "Mobiiz Pro" });
   await expect(panneau.getByRole("heading", { name: "Débloque tout Mobiiz." })).toBeVisible();
   const prix = panneau.getByTestId("prix-pro");
-  await expect(prix).toContainText("199 €");
-  await expect(prix.locator("s")).toHaveText("299 € HT/an");
+  // Mensuel choisi d'office (Greg, 8 décembre 2026).
+  await expect(prix).toContainText("19,90 €");
+  await expect(prix.locator("s")).toHaveText("29,90 € HT/mois");
   await panneau.getByRole("button", { name: "Passer en Pro" }).scrollIntoViewIfNeeded();
   await expect(panneau.getByRole("button", { name: "Passer en Pro" })).toBeInViewport();
   await expect(panneau.getByText(/Ton site est prêt|Plus tard/)).toHaveCount(0);

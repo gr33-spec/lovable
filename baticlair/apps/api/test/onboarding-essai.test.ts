@@ -57,24 +57,61 @@ describe("nouvel onboarding", { timeout: 120_000 }, () => {
     expect(r.body.error.details).toMatchObject({ reason: "portable_invalide" });
   });
 
-  it("aucun nom d'entreprise avant le SIRET : ni en base, ni dans Mon site, ni dans l'aperçu du PDF ; l'adresse Mobiiz attend le vrai nom", async () => {
+  it("RÈGLE CHANGÉE (Greg, 8 décembre 2026) : le nom donné à l'inscription est celui de l'entreprise, partout ; l'annuaire ne l'écrase pas", async () => {
     const { agent, companyId } = await essai("yann@toitures.fr");
-    expect((await ctx.prisma.company.findUniqueOrThrow({ where: { id: companyId } })).name).toBe("");
+    expect((await ctx.prisma.company.findUniqueOrThrow({ where: { id: companyId } })).name).toBe("Mon entreprise");
+    // L'adresse Mobiiz se fabrique toujours au premier besoin.
     expect(await ctx.prisma.adresseMobiiz.count({ where: { companyId } })).toBe(0);
     const me = (await agent.get("/v1/me").expect(200)).body;
-    expect(me.companies[0].name).toBe("");
-    const page = await agent.get("/v1/ma-page");
-    expect(page.status).toBe(200);
-    expect(JSON.stringify(page.body)).not.toMatch(/Mon entreprise/);
-    const pdf = await agent.get("/v1/price-requests/settings/apercu.pdf");
-    expect(pdf.status).toBe(200);
-    // Confirmée : le nom vient de l'annuaire (ici, le faux annuaire des tests ne donne pas de nom : il reste vide), et
-    // l'adresse Mobiiz se fabrique au premier besoin.
+    expect(me.companies[0].name).toBe("Mon entreprise");
+    // Mon site : le nom, et une adresse tirée du nom (plus jamais « entreprise-… »).
+    const page = (await agent.get("/v1/ma-page").expect(200)).body;
+    expect(page.profil.nom).toBe("Mon entreprise");
+    expect(page.reglages.adresse).not.toMatch(/^entreprise-/);
     await agent.put("/v1/company/identite").send({ siret: SIRET, prenom: "Yann", telephone: "06 12 34 56 78" }).expect(200);
+    expect((await ctx.prisma.company.findUniqueOrThrow({ where: { id: companyId } })).name).toBe("Mon entreprise");
     const a = (await agent.get("/v1/company/adresse-mobiiz").expect(200)).body;
     expect(a.vueLe).toBeNull();
-    await agent.post("/v1/company/adresse-mobiiz/vue").expect(200);
-    expect((await agent.get("/v1/company/adresse-mobiiz").expect(200)).body.vueLe).not.toBeNull();
+  });
+
+  it("un compte d'avant sans nom : Mon site refuse de publier sans le nom ; le nom donné, l'adresse du site suit le nom", async () => {
+    const { agent, companyId } = await essai("ancien-essai@toitures.fr");
+    await ctx.prisma.company.update({ where: { id: companyId }, data: { name: "" } });
+    await ctx.prisma.pageEntreprise.deleteMany({ where: { companyId } });
+    const vide = (await agent.get("/v1/ma-page").expect(200)).body;
+    expect(vide.reglages.adresse).toMatch(/^entreprise/);
+    const refus = await agent.post("/v1/ma-page/publication");
+    expect(refus.status).toBe(400);
+    expect(refus.body.error.details).toMatchObject({ reason: "nom_entreprise_requis" });
+    await agent.patch("/v1/company/profile").send({ name: "Toitures Le Goff" }).expect(200);
+    const apres = (await agent.get("/v1/ma-page").expect(200)).body;
+    expect(apres.profil.nom).toBe("Toitures Le Goff");
+    expect(apres.reglages.adresse).toMatch(/goff/);
+  });
+
+  it("A3 (Greg, 8 décembre 2026) : un compte de l'ancien parcours sans mot de passe reçoit le lien pour le créer ; le lien le reconnecte et le note choisi", async () => {
+    await essai("sans-mdp@toitures.fr");
+    const neutre = await request(ctx.app.getHttpServer()).post("/v1/public/connexion/sans-mot-de-passe").set("origin", WEB_ORIGIN).send({ email: "sans-mdp@toitures.fr" });
+    expect(neutre.status, neutre.text).toBe(200);
+    // Un compte qui a choisi son mot de passe : réponse neutre, aucun e-mail.
+    expect(neutre.body).toEqual({ sansMotDePasse: false });
+    await ctx.prisma.user.update({ where: { email: "sans-mdp@toitures.fr" }, data: { motDePasseChoisi: false } });
+    ctx.emails.sent.length = 0;
+    const r = await request(ctx.app.getHttpServer()).post("/v1/public/connexion/sans-mot-de-passe").set("origin", WEB_ORIGIN).send({ email: "Sans-Mdp@toitures.fr" }).expect(200);
+    expect(r.body).toEqual({ sansMotDePasse: true });
+    // Une adresse inconnue : la même réponse neutre qu'un compte avec mot de passe.
+    expect((await request(ctx.app.getHttpServer()).post("/v1/public/connexion/sans-mot-de-passe").set("origin", WEB_ORIGIN).send({ email: "inconnu@toitures.fr" }).expect(200)).body).toEqual({ sansMotDePasse: false });
+    const mails = ctx.emails.sent.filter((m) => m.to === "sans-mdp@toitures.fr");
+    expect(mails).toHaveLength(1);
+    // Une seconde saisie dans les 10 minutes ne renvoie pas d'e-mail.
+    await request(ctx.app.getHttpServer()).post("/v1/public/connexion/sans-mot-de-passe").set("origin", WEB_ORIGIN).send({ email: "sans-mdp@toitures.fr" }).expect(200);
+    expect(ctx.emails.sent.filter((m) => m.to === "sans-mdp@toitures.fr")).toHaveLength(1);
+    const visiteur = request.agent(ctx.app.getHttpServer());
+    const lien = new URL(/https?:\/\/\S+/.exec(mails[0]!.text)![0]);
+    const jeton = new URL((await visiteur.get(`${lien.pathname}${lien.search}`)).headers.location!).searchParams.get("token")!;
+    await visiteur.post("/v1/auth/reset-password").set("origin", WEB_ORIGIN).send({ token: jeton, newPassword: "mon-mot-de-passe-solide" }).expect(200);
+    expect((await visiteur.get("/v1/me").expect(200)).body.user.email).toBe("sans-mdp@toitures.fr");
+    expect((await ctx.prisma.user.findUniqueOrThrow({ where: { email: "sans-mdp@toitures.fr" } })).motDePasseChoisi).toBe(true);
   });
 
   it("mot de passe oublié : le lien de l'e-mail mène au nouveau mot de passe, puis la personne est connectée ; le lien ne sert qu'une fois ; plus de lien de connexion", async () => {

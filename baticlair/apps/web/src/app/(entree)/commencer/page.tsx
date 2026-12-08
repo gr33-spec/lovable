@@ -22,7 +22,7 @@ import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe }
  * formulaire nom, entreprise, métier, e-mail, mot de passe) :
  *   1. la carte de France : il touche sa région, puis son département (zoom animé, retour à la France possible) ;
  *   2. son métier, « Couvreur » en premier ; un autre métier entre aussi, avec le message « en rodage » ;
- *   3. juste avant le premier essai : e-mail et portable, rien d'autre (les CGU à cocher et l'anti-robot restent) ;
+ *   3. juste avant le premier essai : le nom de l'entreprise, l'e-mail, le mot de passe choisi et le portable (Greg, 8 décembre 2026 ; avant : e-mail et portable seuls, mot de passe aléatoire) ;
  *   4. l'e-mail à vérifier, comme avant (il protège les analyses), puis le nouveau quantitatif.
  * Le SIRET n'est demandé qu'au moment d'envoyer aux négoces, de grouper ou de commander. Le compte n'a pas de mot de
  * passe choisi : un mot de passe aléatoire, jamais montré, et « Mot de passe oublié » pour se reconnecter ailleurs.
@@ -33,12 +33,6 @@ const ETAPES: readonly Etape[] = ["carte", "metier", "compte"];
 // ONBOARDING AVANT TOUT (Greg, 8 décembre 2026 ; avant : le nouveau quantitatif, et l'onboarding par-dessus) : l'e-mail
 // confirmé mène à l'accueil, où l'onboarding s'ouvre avant tout autre écran ; son dernier écran propose le premier quantitatif.
 const APRES_VERIFICATION = "/";
-
-function motDePasseAleatoire(): string {
-  const octets = new Uint8Array(24);
-  crypto.getRandomValues(octets);
-  return `Mz-${Array.from(octets, (o) => o.toString(16).padStart(2, "0")).join("")}`;
-}
 
 export default function Commencer() {
   const router = useRouter();
@@ -67,6 +61,27 @@ export default function Commencer() {
     garderInvitation(code);
   }, []);
 
+  /**
+   * RETOURS (Greg, 8 décembre 2026 ; avant : la flèche du navigateur quittait l'inscription et revenir remettait l'étape 1 à
+   * vide) : chaque étape est une étape de l'historique ; le retour ramène à l'étape d'avant, avec ce qui était choisi. Après
+   * la création du compte, l'écran « Vérifie ton e-mail » remplace l'étape (on ne revient pas au formulaire).
+   */
+  const allerA = (suivante: Etape, remplacer = false) => {
+    const { feuille: _feuille, ...etat } = (window.history.state ?? {}) as Record<string, unknown>;
+    void _feuille;
+    if (remplacer) window.history.replaceState({ ...etat, etapeCommencer: suivante }, "");
+    else window.history.pushState({ ...etat, etapeCommencer: suivante }, "");
+    setEtape(suivante);
+  };
+  useEffect(() => {
+    const retour = () => {
+      const e = (window.history.state as { etapeCommencer?: Etape } | null)?.etapeCommencer ?? "carte";
+      setEtape((avant) => (avant === "email" ? avant : e));
+    };
+    window.addEventListener("popstate", retour);
+    return () => window.removeEventListener("popstate", retour);
+  }, []);
+
   // Chaque étape remonte en haut de l'écran.
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -81,7 +96,7 @@ export default function Commencer() {
           {numero > 0 ? (
             <button
               type="button"
-              onClick={() => setEtape(ETAPES[numero - 1]!)}
+              onClick={() => window.history.back()}
               className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[14px] font-semibold"
             >
               <ArrowLeft size={16} aria-hidden="true" /> Retour
@@ -114,13 +129,13 @@ export default function Commencer() {
                 </span>
                 {departement.nom} ({departement.code})
               </p>
-              <Button onClick={() => setEtape("metier")}>Continuer</Button>
+              <Button onClick={() => allerA("metier")}>Continuer</Button>
             </div>
           ) : null}
         </section>
       ) : null}
 
-      {etape === "metier" ? <EtapeMetier metier={metier} onMetier={setMetier} onContinuer={() => setEtape("compte")} choisi={choisi} /> : null}
+      {etape === "metier" ? <EtapeMetier metier={metier} onMetier={setMetier} onContinuer={() => allerA("compte")} choisi={choisi} /> : null}
 
       {etape === "compte" && departement ? (
         <EtapeCompte
@@ -128,7 +143,7 @@ export default function Commencer() {
           metier={metier}
           onFait={(e) => {
             setEmail(e);
-            setEtape("email");
+            allerA("email", true);
           }}
         />
       ) : null}
@@ -209,7 +224,9 @@ function EtapeMetier({
 }
 
 function EtapeCompte({ departement, metier, onFait }: { departement: string; metier: string; onFait: (email: string) => void }) {
+  const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
+  const [motDePasseSaisi, setMotDePasseSaisi] = useState("");
   const [telephone, setTelephone] = useState("");
   const [cgu, setCgu] = useState(false);
   // Chantier 05 : la liste d'attente, sur un choix explicite (jamais cochée d'office), seulement si pas encore ouvert.
@@ -218,31 +235,33 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<ApiError | null>(null);
-  const [faute, setFaute] = useState<"email" | "portable" | null>(null);
-  const motDePasse = useRef<string | null>(null);
+  const [faute, setFaute] = useState<"nom" | "email" | "motDePasse" | "portable" | null>(null);
   const compteCree = useRef(false);
   const cle = useRef(newActionKey());
 
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();
     setErreur(null);
+    if (!nom.trim()) return setFaute("nom");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setFaute("email");
+    if (motDePasseSaisi.length < 10) return setFaute("motDePasse");
     if (!portableValide(telephone)) return setFaute("portable");
     setFaute(null);
     setPending(true);
     try {
       if (!compteCree.current) {
-        motDePasse.current ??= motDePasseAleatoire();
+        // RÈGLE CHANGÉE (Greg, 8 décembre 2026) : l'artisan choisit son mot de passe ici (avant : un mot de passe aléatoire,
+        // jamais montré, et « Mot de passe oublié » pour revenir).
         await api("/v1/auth/sign-up/email", {
           method: "POST",
-          body: { name: "", email: email.trim(), password: motDePasse.current, callbackURL: APRES_VERIFICATION },
+          body: { name: "", email: email.trim(), password: motDePasseSaisi, callbackURL: APRES_VERIFICATION },
           captcha,
         });
         compteCree.current = true;
       }
       const c = await api<{ id: string }>("/v1/companies", {
         method: "POST",
-        body: { name: "", trades: [metier], departement, telephone: telephone.trim(), parcours: "essai" },
+        body: { name: nom.trim(), trades: [metier], departement, telephone: telephone.trim(), parcours: "essai" },
         idempotencyKey: cle.current,
       });
       setActiveCompanyId(c.id);
@@ -265,7 +284,7 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
         Et on essaie.
       </h1>
       <p className="text-[16px] leading-relaxed text-muted">
-        Ton e-mail et ton portable, rien d&apos;autre. Ton SIRET ne te sera demandé qu&apos;au moment d&apos;envoyer une liste à tes négoces.
+        Quatre infos, rien d&apos;autre. Ton SIRET ne te sera demandé qu&apos;au moment d&apos;envoyer une liste à tes négoces ou d&apos;entrer dans un groupé.
       </p>
       <form onSubmit={(e) => void envoyer(e)} className="flex flex-col gap-4" noValidate>
         {erreur ? <ErrorNotice error={erreur} /> : null}
@@ -274,6 +293,16 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
             Me connecter
           </Link>
         ) : null}
+        <Field
+          id="nom-entreprise"
+          autoComplete="organization"
+          label="Nom de ton entreprise"
+          placeholder="Toitures Martin"
+          value={nom}
+          onChange={(e) => setNom(e.target.value)}
+          error={faute === "nom" ? "Écris le nom de ton entreprise." : undefined}
+          hint="Il s'affiche sur ton site, tes PDF et tes demandes aux négoces."
+        />
         <Field
           id="email"
           type="email"
@@ -284,6 +313,16 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
           onChange={(e) => setEmail(e.target.value)}
           error={faute === "email" ? "Vérifie ton adresse e-mail." : undefined}
           hint="Pour te connecter. On t'envoie un lien pour le vérifier."
+        />
+        <Field
+          id="mot-de-passe"
+          type="password"
+          autoComplete="new-password"
+          label="Choisis ton mot de passe"
+          value={motDePasseSaisi}
+          onChange={(e) => setMotDePasseSaisi(e.target.value)}
+          error={faute === "motDePasse" ? "10 caractères au moins." : undefined}
+          hint="10 caractères au moins. Tu t'en sers pour te connecter."
         />
         <Field
           id="portable"
@@ -297,8 +336,8 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
           error={faute === "portable" ? "Il me faut un portable (06 ou 07)." : undefined}
           hint="Pour que tes négoces puissent t'appeler. Jamais donné à un autre artisan."
         />
-        <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-snug">
-          <input type="checkbox" checked={cgu} onChange={(e) => setCgu(e.target.checked)} className="mt-0.5 size-5 shrink-0 rounded accent-accent" />
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] leading-snug">
+          <input type="checkbox" checked={cgu} onChange={(e) => setCgu(e.target.checked)} className="mt-0.5 size-6 shrink-0 rounded accent-accent" />
           <span>
             J&apos;accepte les{" "}
             <Link href="/cgu" className="font-semibold text-accent-text underline">
@@ -312,8 +351,8 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
           </span>
         </label>
         {enAttente ? (
-          <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-snug">
-            <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="mt-0.5 size-5 shrink-0 rounded accent-accent" />
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] leading-snug">
+            <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="mt-0.5 size-6 shrink-0 rounded accent-accent" />
             <span>
               <strong>Préviens-moi quand Mobiiz ouvre pour {publicDe(metier, departement)}.</strong> {CONSENTEMENT_LISTE_ATTENTE.texte}
             </span>

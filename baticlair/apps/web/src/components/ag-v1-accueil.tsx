@@ -4,7 +4,7 @@ import { useDateSession } from "@/lib/date-session";
 import { Check, Plus, Package, Search, Sparkles, Timer, X } from "lucide-react";
 import { AjoutRapide, type ReferenceCatalogue } from "@/components/ag-v1-ajout-rapide";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARTE, LigneZone } from "@/components/ag-v1-commun";
 import { lignesMesBesoins, MesBesoinsEnCours } from "@/components/ag-v1-mes-besoins";
@@ -13,6 +13,7 @@ import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { dansNJours, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 /**
  * Le lien de « Rejoindre » d'un achat : le parcours direct prérempli avec SON produit exact. `achat` verrouille le produit
@@ -99,11 +100,11 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
       </div>
       {(ajoutes && confirmation) || ajoute ? (
         <p role="status" className="inline-flex items-center gap-2 self-start rounded-2xl bg-ok-bg px-3 py-1.5 text-[14px] font-semibold text-ok">
-          <Check size={16} aria-hidden="true" className="shrink-0" /> {ajoute ?? (Number(ajoutes) > 1 ? `${ajoutes} besoins ajoutés` : "Besoin ajouté")}
+          <Check size={16} aria-hidden="true" className="reussite shrink-0" /> {ajoute ?? (Number(ajoutes) > 1 ? `${ajoutes} besoins ajoutés` : "Besoin ajouté")}
         </p>
       ) : null}
       {horsCatalogue ? (
-        <p role="status" className="rounded-2xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">
+        <p role="status" className="rounded-2xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-ink">
           Cet article n&apos;est pas dans le prochain groupé de ton département. Tu peux le proposer plus bas.
         </p>
       ) : null}
@@ -112,7 +113,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
       <MesBesoinsEnCours besoins={mesBesoins} onChange={rechargerMes} />
       {/* Greg, 7 décembre 2026 : le message honnête, et de quoi demander ce qui manque. */}
       <section aria-label="Le catalogue grandit" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="min-w-0 text-[15px] leading-snug font-semibold">Mobiiz est tout neuf{"\u00a0"}: le catalogue grandit avec vous.</p>
+        <p className="min-w-0 text-[15px] leading-snug font-semibold">Mobiiz est tout neuf{"\u00a0"}: le catalogue grandit avec toi.</p>
         <button type="button" onClick={() => setProposer(true)} className="pressable min-h-11 shrink-0 self-start rounded-full border border-ink/20 px-4 text-[14px] font-extrabold sm:self-auto">
           Proposer un article
         </button>
@@ -226,6 +227,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
  * fréquents), avec le département seulement.
  */
 function ProposerArticle({ onFermer }: { onFermer: () => void }) {
+  useFermerAuRetour(true, onFermer);
   const [texte, setTexte] = useState("");
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -254,8 +256,8 @@ function ProposerArticle({ onFermer }: { onFermer: () => void }) {
     }
   }
   return (
-    <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div role="dialog" aria-modal="true" aria-label="Proposer un article" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-lg flex-col gap-3 rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
+    <div className="voile-fondu fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
+      <div role="dialog" aria-modal="true" aria-label="Proposer un article" onClick={(e) => e.stopPropagation()} className="feuille-monte flex w-full max-w-lg flex-col gap-3 rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[18px] font-extrabold">Proposer un article</p>
           <button type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
@@ -294,6 +296,16 @@ function ProposerArticle({ onFermer }: { onFermer: () => void }) {
 
 /** Les deux façons d'ajouter un matériau (Greg, 8 novembre 2026 : « soit par la liste, soit par l'IA » ; le catalogue est retiré, il y manquera toujours des produits). */
 function ChoixAjout({ onFermer }: { onFermer: () => void }) {
+  const routeur = useRouter();
+  const { quitter } = useFermerAuRetour(true, onFermer);
+  // Un choix remplace l'étape de la feuille : le retour ramène à l'écran d'avant, pas à la feuille.
+  const ouvrir = (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement).closest("a");
+    if (!a?.getAttribute("href")) return;
+    e.preventDefault();
+    quitter();
+    routeur.replace(a.getAttribute("href")!);
+  };
   // Au clavier (passe mobile, 15 novembre 2026) : « Échap » ferme, le premier bouton prend le focus à l'ouverture.
   const fermer = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -305,8 +317,8 @@ function ChoixAjout({ onFermer }: { onFermer: () => void }) {
     return () => window.removeEventListener("keydown", touche);
   }, [onFermer]);
   return (
-    <div className="fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
-      <div role="dialog" aria-modal="true" aria-label="Ajouter au groupé" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-lg flex-col gap-3 rounded-t-[24px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[24px]">
+    <div className="voile-fondu fixed top-0 left-0 z-[60] flex h-[100dvh] w-full items-end justify-center bg-black/50 lg:items-center" onClick={onFermer}>
+      <div role="dialog" aria-modal="true" aria-label="Ajouter au groupé" onClickCapture={ouvrir} onClick={(e) => e.stopPropagation()} className="feuille-monte flex w-full max-w-lg flex-col gap-3 rounded-t-[28px] bg-ground p-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-ink lg:rounded-[28px]">
         <div className="flex items-center justify-between">
           <p className="text-[18px] font-extrabold">Ajouter au groupé</p>
           <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 place-items-center rounded-full">

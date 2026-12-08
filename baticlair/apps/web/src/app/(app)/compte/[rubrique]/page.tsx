@@ -6,7 +6,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ResumeAbonnement } from "@/components/abonnement";
 import { AdresseMobiizCard } from "@/components/adresse-mobiiz";
-import { EditeurApparence } from "@/components/apparence-editeur";
+import { EditeurApparence, Logo } from "@/components/apparence-editeur";
+import { rafraichirPagePublique } from "@/components/page-entreprise/rafraichir";
 import { ChangerMotDePasse } from "@/components/changer-mot-de-passe";
 import { DossierProfessionnel, GuideEtChantierFictif, OuLireLesReponses, ProfilPublicEditeur, ReglagesNotifications } from "@/components/compte-missions";
 import { ButtonLink } from "@/components/ui";
@@ -72,8 +73,10 @@ function Contenu({ id }: { id: Exclude<RubriqueProfil, "apparence"> }) {
       return (
         <>
           <ChoixEntreprise />
-          <CarteIdentite />
+          {/* « Mon entreprise » d'abord (Greg, 8 décembre 2026) : nom, adresse, SIRET, téléphone, e-mail et logo, une seule source. */}
           {editeur ? <CompanyProfileCard signatureName={me.user.name} /> : null}
+          {editeur ? <Logo onChange={() => void rafraichirPagePublique()} /> : null}
+          <CarteIdentite />
           <CarteSiretAchatGroupe />
           {editeur && company ? <TradesCard initial={company.trades} /> : null}
           <MetiersCard />

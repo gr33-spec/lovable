@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { BoutonTheme } from "@/components/bouton-theme";
 import { SignalerProbleme, type SignalementHandle } from "@/components/signaler-probleme";
 import { usePathname, useRouter } from "next/navigation";
@@ -61,6 +63,16 @@ export function MenuArtisan() {
     return () => document.removeEventListener("keydown", clavier);
   }, [open]);
 
+  // Le retour ferme le menu d'abord (Greg, 8 décembre 2026) ; un choix du menu remplace son étape d'historique.
+  const { quitter } = useFermerAuRetour(open, () => setOpen(false));
+  const aller = (e: React.MouseEvent, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    quitter();
+    setOpen(false);
+    router.replace(href);
+  };
+
   async function signOut() {
     setLeaving(true);
     try {
@@ -72,7 +84,7 @@ export function MenuArtisan() {
   }
 
   const ligne = (href: string, Icone: LucideIcon, titre: string, pastille?: React.ReactNode) => (
-    <Link role="menuitem" href={href} onClick={() => setOpen(false)} className="flex min-h-14 items-center gap-4 px-2 text-[16px] font-extrabold transition-[background-color] duration-150 hover:bg-black/5 active:bg-black/5">
+    <Link role="menuitem" href={href} onClick={(e) => aller(e, href)} className="flex min-h-14 items-center gap-4 px-2 text-[16px] font-extrabold transition-[background-color] duration-150 hover:bg-black/5 active:bg-black/5">
       <Icone size={22} aria-hidden="true" className="shrink-0 text-[#6b5300]" />
       <span className="min-w-0 flex-1">{titre}</span>
       {pastille}
@@ -80,13 +92,18 @@ export function MenuArtisan() {
     </Link>
   );
   return (
-    <div className="relative flex items-center justify-between">
-      <span className="min-w-0 truncate text-[16px] font-extrabold tracking-[0.01em] uppercase">{company?.name}</span>
+    // La barre du haut reste en haut au défilement, en verre dépoli (Greg, 8 décembre 2026, check UX ; avant : elle partait
+    // avec la page). Le verre est sur une couche à part (`barre-haut`, globals.css) : le menu, lui, s'ouvre par-dessus tout.
+    <div className="barre-haut sticky top-0 z-[25] -mx-4 -mt-4 flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 lg:-mx-0 lg:-mt-8 lg:px-0 lg:pt-6 lg:pb-3">
+      {/* Le nom tel qu'écrit, sans capitales forcées : il tient en entier (Greg, 8 décembre 2026 ; avant : coupé « TEST COUVERTU… »). */}
+      <span className="min-w-0 truncate text-[17px] font-extrabold tracking-[-0.01em]">{company?.name}</span>
       <span className="ml-auto flex shrink-0 items-center gap-2 pl-2 max-[389px]:gap-1.5">
         {/* « Mon site » (Greg, 18 novembre 2026) : sur téléphone, le globe de l'en-tête, à gauche du jour/nuit, sur tous les
             écrans (la barre du bas revient à quatre onglets) ; sur ordinateur, il reste dans la colonne de gauche. */}
-        <Link href="/mon-site" aria-label="Mon site" aria-current={surMonSite ? "page" : undefined} className={`pressable bouton-nuit flex size-11 shrink-0 items-center justify-center rounded-full lg:hidden ${surMonSite ? "ring-2 ring-accent" : ""}`}>
-          <Globe size={19} aria-hidden="true" />
+        <Link href="/mon-site" aria-label="Mon site" aria-current={surMonSite ? "page" : undefined} className={`pressable bouton-nuit flex h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-px rounded-2xl px-1 lg:hidden ${surMonSite ? "ring-2 ring-accent" : ""}`}>
+          {/* Le mot sous le globe (Greg, 8 décembre 2026, check UX : le globe seul n'était pas compris). */}
+          <Globe size={17} aria-hidden="true" />
+          <span className="text-[10px] leading-none font-bold whitespace-nowrap">Mon site</span>
         </Link>
         <BoutonTheme />
         <Cloche />
@@ -96,7 +113,7 @@ export function MenuArtisan() {
       </button>
       {/* La fenêtre de signalement vit hors du menu : elle reste ouverte quand il se referme. */}
       <SignalerProbleme connecte sansBouton ref={signalement} />
-      {open ? (
+      {open && typeof document !== "undefined" ? createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 lg:items-start lg:justify-end lg:p-6" onPointerDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div ref={box} role="menu" aria-label="Mon menu" className="animate-rise flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-y-auto rounded-[28px] bg-surface p-4 text-[#130901] shadow-float lg:mt-14">
             <span aria-hidden="true" className="mx-auto mb-3 h-1.5 w-16 shrink-0 rounded-full bg-black/15 lg:hidden" />
@@ -115,7 +132,7 @@ export function MenuArtisan() {
                 <X size={22} aria-hidden="true" />
               </button>
             </div>
-            <Link role="menuitem" href="/compte" onClick={() => setOpen(false)} className="pressable mb-2 flex min-h-14 items-center gap-4 rounded-[18px] bg-accent bg-[linear-gradient(135deg,#ffe45c_0%,#fed206_45%,#f1c400_100%)] px-4 text-[16px] font-extrabold text-on-accent shadow-card">
+            <Link role="menuitem" href="/compte" onClick={(e) => aller(e, "/compte")} className="pressable mb-2 flex min-h-14 items-center gap-4 rounded-[20px] bg-accent bg-[linear-gradient(135deg,#ffe45c_0%,#fed206_45%,#f1c400_100%)] px-4 text-[16px] font-extrabold text-on-accent shadow-card">
               <UserRound size={22} aria-hidden="true" className="shrink-0" />
               <span className="flex-1">Profil et paramètres</span>
               <ChevronRight size={18} aria-hidden="true" className="shrink-0" />
@@ -128,7 +145,7 @@ export function MenuArtisan() {
               {ligne("/abonnement", CreditCard, "Abonnement, factures et reçus")}
             </div>
             {admin ? (
-              <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className="pressable mt-3 flex min-h-14 items-center gap-4 rounded-[18px] bg-[#0b0b0c] px-4 text-[16px] font-extrabold text-white">
+              <Link role="menuitem" href="/admin" onClick={(e) => aller(e, "/admin")} className="pressable mt-3 flex min-h-14 items-center gap-4 rounded-[20px] bg-[#0b0b0c] px-4 text-[16px] font-extrabold text-white">
                 <LayoutGrid size={22} aria-hidden="true" className="shrink-0 text-accent" />
                 <span className="flex-1">Espace administration</span>
                 <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-accent" />
@@ -151,7 +168,7 @@ export function MenuArtisan() {
             </button>
           </div>
         </div>
-      ) : null}
+        , document.body) : null}
     </div>
   );
 }

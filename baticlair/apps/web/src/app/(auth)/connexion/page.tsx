@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Button, ErrorNotice, Field, PageTitle } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { safeReturnPath } from "@/lib/safe-return";
@@ -17,6 +17,21 @@ function LoginForm() {
   const params = useSearchParams();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [sansMotDePasse, setSansMotDePasse] = useState(false);
+  const verifie = useRef("");
+
+  /**
+   * A3 (Greg, 8 décembre 2026) : un compte de l'ancien parcours « essai » n'a pas de mot de passe. Dès l'e-mail tapé (ou
+   * après un refus), le serveur le dit et envoie le lien pour le créer ; ce lien reconnecte directement.
+   */
+  async function verifierMotDePasse(email: string): Promise<boolean> {
+    const e = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || verifie.current === e) return sansMotDePasse;
+    verifie.current = e;
+    const r = await api<{ sansMotDePasse: boolean }>("/v1/public/connexion/sans-mot-de-passe", { method: "POST", body: { email: e } }).catch(() => ({ sansMotDePasse: false }));
+    setSansMotDePasse(r.sansMotDePasse);
+    return r.sansMotDePasse;
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,6 +45,10 @@ function LoginForm() {
       });
       router.replace(safeReturnPath(params.get("retour")));
     } catch (e) {
+      if (await verifierMotDePasse(String(form.get("email")))) {
+        setPending(false);
+        return;
+      }
       setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
       setPending(false);
     }
@@ -43,7 +62,12 @@ function LoginForm() {
         </p>
       ) : null}
       {error ? <ErrorNotice error={error} /> : null}
-      <Field id="email" name="email" type="email" label="E-mail" autoComplete="email" inputMode="email" required />
+      <Field id="email" name="email" type="email" label="E-mail" autoComplete="email" inputMode="email" required onBlur={(e) => void verifierMotDePasse(e.currentTarget.value)} onChange={() => { setSansMotDePasse(false); verifie.current = ""; }} />
+      {sansMotDePasse ? (
+        <p role="status" className="rounded-xl bg-ok-bg p-4 text-[15px] font-semibold text-ok">
+          Tu n&apos;as pas encore de mot de passe : on t&apos;envoie un lien pour le créer. Ouvre l&apos;e-mail, choisis ton mot de passe, et tu es connecté.
+        </p>
+      ) : null}
       <Field id="password" name="password" type="password" label="Mot de passe" autoComplete="current-password" required />
       <Button type="submit" variant="accent" pending={pending}>
         Se connecter

@@ -380,3 +380,18 @@ Ancien supprimé :
 | Bouton grisé sans explication dans la feuille « Ajouter » | `ag-v1-ajout-rapide.tsx` | e2e « COMPTE NEUF » (« Complète ton entreprise ci-dessus. ») |
 | « Aucun achat groupé en cours » sur l'accueil quand un groupé du catalogue existe | `accueil.tsx` | e2e `accueil-groupes.spec.ts` |
 | Après la confirmation de l'e-mail, arrivée sur « Nouveau quantitatif » avec le guide par-dessus | `commencer/page.tsx`, `guide-premier-lancement.tsx` | e2e `onboarding.spec.ts` (arrivée sur l'accueil, guide seulement sur `/`) |
+
+## Check UX, étape 2 (Greg, 8 décembre 2026)
+
+| Ancien | Où | Preuve qu'il n'est plus là |
+|---|---|---|
+| Mot de passe aléatoire jamais montré à l'inscription (`motDePasseAleatoire`) | `commencer/page.tsx` | e2e `onboarding.spec.ts` (« Choisis ton mot de passe ») |
+| Aucun nom d'entreprise tant que le SIRET n'était pas validé ; le nom de l'annuaire écrasait celui de l'artisan | `tenancy.service.ts`, `identite.service.ts` | API `onboarding-essai.test.ts` (« le nom donné à l'inscription… ») |
+| Site publiable sans nom (« Couvreur », adresse « entreprise-2 ») | `page-entreprise.service.ts` | API `onboarding-essai.test.ts` (« un compte d'avant sans nom… ») |
+| « Vérifier mon SIRET » à ouvrir, puis « Je déclare être » et son bouton « Enregistrer » dans la feuille « Ajouter » | `ag-v1-commun.tsx` | e2e « COMPTE NEUF » (aucun « Vérifier mon SIRET », aucun « Enregistrer ») |
+| « Annuel » choisi d'office dans « Mobiiz Pro » ; « quantitatif par l'IA » | `offre-pro.tsx` | e2e `parcours-artisan.spec.ts` (Mensuel coché) |
+| Flèche « Retour » sans le mot | `ui.tsx` (`BackButton compact`) | e2e `responsive.spec.ts` |
+| Ordinateur : « Quantitatifs » et « Achats groupés » dans la colonne | `app-nav.tsx` | e2e `navigation-telephone.spec.ts` |
+| Fiche d'un besoin groupé sous l'onglet « Demandes » | `app-nav.tsx` | e2e `achats-groupes-v1.spec.ts` |
+| Nom d'entreprise en capitales forcées dans l'en-tête | `menu-artisan.tsx` | capture avant / après |
+| Texte brun (marron) des consignes du groupé | `ag-v1-choix.tsx`, `ag-v1-commun.tsx`, `ag-v1-quantitatif.tsx` | capture avant / après |

@@ -100,7 +100,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(page.getByText(/^Prochain achat groupé/)).toHaveCount(0);
   // Greg, 8 décembre 2026 : « Ajouter » partout, plus de « Publier un besoin ».
   await expect(page.getByText(/Publier un besoin/)).toHaveCount(0);
-  await expect(page.getByText("Mobiiz est tout neuf : le catalogue grandit avec vous.")).toBeVisible();
+  await expect(page.getByText("Mobiiz est tout neuf : le catalogue grandit avec toi.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Proposer un article" })).toBeVisible();
   // Greg, 7 décembre 2026 (soir) : plus aucune photo ni icône ; le matériau en gros, sa précision, puis la session.
   const articles = page.getByRole("list", { name: /^Articles : / }).first();
@@ -130,14 +130,14 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(page.getByRole("heading", { name: "Ajouter au groupé", level: 1 })).toBeVisible();
   await expect(page.getByText("Prépare les matériaux que tu souhaites acheter avec d'autres artisans. Tu vérifieras tout avant la publication.")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
-  await expect(nav.getByRole("link", { name: telephone ? "Groupés" : "Achats groupés", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: telephone ? "Demandes" : "Quantitatifs", exact: true })).not.toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Groupés", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Demandes", exact: true })).not.toHaveAttribute("aria-current", "page");
   for (const nom of [/^Je saisis ma liste/, /^Mobiiz m'aide/]) await expect(page.getByRole("main").getByRole("link", { name: nom })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Achats groupés", level: 1 })).toBeVisible();
   expect(await page.evaluate(async () => (await (await fetch("/v1/brouillons", { headers: { "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" } })).text()))).toBe(brouillonsAvant);
   const menu = page.getByRole("navigation", { name: "Navigation principale" });
-  await expect(menu.getByRole("link", { name: telephone ? "Groupés" : "Achats groupés", exact: true })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Groupés", exact: true })).toBeVisible();
   // Sur téléphone, la création passe par le ＋ (Greg, 18 novembre 2026) ; sur ordinateur, « Créer un quantitatif » en tête.
   if (test.info().project.name === "ordinateur") await expect(menu.getByRole("link", { name: "Créer un quantitatif" })).toBeVisible();
   else await expect(menu.getByRole("link", { name: "Créer un quantitatif" })).toHaveCount(0);
@@ -172,7 +172,6 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await expect(feuille.getByLabel("J'ai besoin de ces matériaux avant le")).toHaveCount(0);
   // La vérification de l'entreprise, la première fois seulement, dans le même écran.
   await feuille.getByText("Dirigeant", { exact: true }).click();
-  await feuille.getByRole("button", { name: "Enregistrer" }).click();
   // Vérifiée : le bloc se referme, l'écran reste court.
   await expect(feuille.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
   await expect(feuille.getByRole("button", { name: "Ajouter 4 800 ardoises" })).toBeDisabled();
@@ -234,7 +233,6 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await feuilleB.getByLabel("Lieu de livraison (privé)").fill("Perros-Guirec");
   await feuilleB.getByLabel("Lieu de livraison (privé)").blur();
   await feuilleB.getByText("Dirigeant", { exact: true }).click();
-  await feuilleB.getByRole("button", { name: "Enregistrer" }).click();
   await feuilleB.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   await feuilleB.getByRole("button", { name: "Ajouter 1 920 ardoises" }).click();
   await expect(feuilleB).toHaveCount(0);
@@ -265,7 +263,7 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   await page.goto("/achats-groupes");
   const mesEnCours = page.getByRole("region", { name: "Mes besoins en cours" });
   await expect(mesEnCours).toBeVisible();
-  expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText("Mobiiz est tout neuf : le catalogue grandit avec vous.").evaluate((el) => el.getBoundingClientRect().top));
+  expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText("Mobiiz est tout neuf : le catalogue grandit avec toi.").evaluate((el) => el.getBoundingClientRect().top));
   await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().click();
   await expect(mesEnCours.getByText("Enregistré : 5 760 ardoises.")).toBeVisible();
   // « Ajouter depuis un autre chantier » : les ardoises d'un autre quantitatif s'additionnent sur la même ligne.
@@ -441,7 +439,6 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   await expect(page.getByText(/palette|Conditionnement/)).toHaveCount(0);
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
-  await page.getByRole("button", { name: "Enregistrer" }).click();
   await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   await capture(page, "20-confirmer-2-besoins");
   await page.getByRole("button", { name: "Publier mes 2 articles" }).click();
@@ -515,7 +512,6 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
   await expect(page.getByText(/^Groupé du \d{1,2} \S+$/)).toHaveCount(2);
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
-  await page.getByRole("button", { name: "Enregistrer" }).click();
   await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   await capture(page, "31-verifie-et-valide");
   await page.getByRole("button", { name: "Publier mes 2 articles" }).click();
@@ -581,7 +577,6 @@ test("article déjà envoyé aux négoces : il se coche sans question et rejoint
   await page.getByLabel("Lieu de livraison (privé)").blur();
   await page.getByText("Ton entreprise").waitFor();
   await page.getByText("Dirigeant", { exact: true }).click();
-  await page.getByRole("button", { name: "Enregistrer" }).click();
   await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
   await page.getByRole("button", { name: "Publier mon besoin", exact: true }).click();
   await expect(page).toHaveURL(/\/demandes\?type=groupees&ajoutes=1$/);
@@ -605,7 +600,9 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   await page.locator(`g[data-departement="${dep}"]`).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   await page.getByLabel("Ton e-mail").fill(email);
+  await page.getByLabel("Choisis ton mot de passe").fill("un-mot-de-passe-solide");
   await page.getByLabel("Ton portable").fill("06 12 34 56 78");
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Essayer Mobiiz" }).click();
@@ -637,8 +634,10 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   const ajouter = feuille.getByRole("button", { name: /^Ajouter 500/ });
   await expect(ajouter).toBeDisabled();
   await expect(feuille.getByRole("status").filter({ hasText: "Complète ton entreprise ci-dessus." })).toBeVisible();
+  // Une seule étape (Greg, 8 décembre 2026) : le SIRET se tape tout de suite, sans « Vérifier mon SIRET » à ouvrir.
   await expect(feuille.getByRole("link", { name: "Vérifier mon SIRET" })).toHaveCount(0);
-  await feuille.getByRole("button", { name: "Vérifier mon SIRET" }).click();
+  await expect(feuille.getByRole("button", { name: "Vérifier mon SIRET" })).toHaveCount(0);
+  await expect(feuille.getByText("Tu ne commandes rien", { exact: false })).toBeVisible();
   await feuille.getByLabel("SIRET de ton entreprise").fill("73282932000074");
   const prenom = feuille.getByLabel("Ton prénom");
   if (await prenom.isVisible()) await prenom.fill("Yann");
@@ -648,8 +647,9 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   // Rien de perdu : la quantité et le lieu sont toujours là.
   await expect(feuille.getByRole("textbox", { name: /Combien/ }).or(feuille.getByRole("spinbutton")).first()).toHaveValue("500");
   await expect(feuille.getByPlaceholder(/Commune/)).toHaveValue(new RegExp(zone().ville));
+  // « Dirigeant » s'enregistre d'un toucher, sans bouton « Enregistrer ».
   await feuille.getByRole("radio", { name: "Dirigeant" }).check();
-  await feuille.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(feuille.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
   await expect(ajouter).toBeEnabled();
   await ajouter.click();
   await expect(page.getByText("Ajouté : 500 ardoises", { exact: false }).first()).toBeVisible();

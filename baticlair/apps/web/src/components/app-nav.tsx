@@ -55,13 +55,14 @@ const demandesItem: NavItem = {
   href: "/demandes",
   label: "Demandes",
   icon: FolderOpen,
-  match: (p: string) => p.startsWith("/demandes") || p.startsWith("/chantiers") || p.startsWith("/achats-groupes/besoins") || p.startsWith("/achats-groupes/mes-besoins") || p.startsWith("/recus"),
+  match: (p: string) => p.startsWith("/demandes") || p.startsWith("/chantiers") || p.startsWith("/recus"),
 };
 const groupesTelItem: NavItem = {
   href: "/achats-groupes",
   label: "Groupés",
   icon: Users,
-  match: (p: string) => (p.startsWith("/achats-groupes") && !p.startsWith("/achats-groupes/besoins") && !p.startsWith("/achats-groupes/mes-besoins")) || p.startsWith("/regroupements") || p.startsWith("/groupe"),
+  // RÈGLE CHANGÉE (Greg, 8 décembre 2026, check UX) : la fiche d'un besoin groupé allume « Groupés » (avant : « Demandes »).
+  match: (p: string) => p.startsWith("/achats-groupes") || p.startsWith("/regroupements") || p.startsWith("/groupe"),
 };
 const messagesItem: NavItem = { href: "/messages", label: "Messages", icon: MessagesSquare, match: (p: string) => p.startsWith("/messages") };
 
@@ -181,7 +182,8 @@ export function AppNav() {
           <span>Créer un quantitatif</span>
         </Link>
         {link(accueilItem)}
-        {link(demandesItem, false, true)}
+        {/* Mêmes mots sur téléphone et ordinateur (Greg, 8 décembre 2026 ; avant, ordinateur : « Quantitatifs », « Achats groupés »). */}
+        {link(demandesItem)}
         {/* Le ＋ : gros rond jaune au centre, légèrement surélevé ; ouvert, il tourne en croix (Greg, 18 novembre 2026). */}
         <button
           type="button"
@@ -193,9 +195,7 @@ export function AppNav() {
         >
           <Plus size={30} strokeWidth={2.6} aria-hidden="true" className={`transition-transform duration-300 ease-out ${creer ? "rotate-45" : ""}`} />
         </button>
-        {link(listesItem, true)}
-        {groupe ? link(groupeItem, true) : null}
-        {groupe ? link(groupesTelItem, false, true) : null}
+        {groupe ? link(groupesTelItem) : null}
         {/* Ordinateur (Greg, 27 novembre 2026) : « Messages » dans la colonne aussi, avec ses non-lus, comme Gmail. */}
         {link(messagesItem)}
         {/* Prompt maître (Greg, 10 novembre 2026) : quatre entrées fixes, Accueil, Quantitatifs, Achats groupés, Missions. */}

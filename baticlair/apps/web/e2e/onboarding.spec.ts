@@ -48,9 +48,12 @@ async function onboarding(page: Page, { metier = "Couvreur", region = "53", depa
   if (metier !== "Couvreur") await page.getByRole("button", { name: metier, exact: true }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { name: "Et on essaie." })).toBeVisible();
-  // E-mail et portable, rien d'autre (les CGU à cocher restent).
-  await expect(page.getByRole("textbox")).toHaveCount(2);
+  // Nom de l'entreprise, e-mail, mot de passe et portable, rien d'autre (Greg, 8 décembre 2026 ; les CGU à cocher restent).
+  await expect(page.getByRole("textbox")).toHaveCount(4);
+  await expect(page.getByLabel("Choisis ton mot de passe")).toBeVisible();
+  await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   await page.getByLabel("Ton e-mail").fill(email);
+  await page.getByLabel("Choisis ton mot de passe").fill("un-mot-de-passe-solide");
   await page.getByLabel("Ton portable").fill("06 12 34 56 78");
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   const creation = page.waitForRequest((r) => r.url().endsWith("/v1/companies") && r.method() === "POST");
@@ -134,7 +137,9 @@ test("e-mail et portable : un portable fixe est refusé, sur sa ligne", async ({
   await choisirDepartement(page, "53", "56");
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   await page.getByLabel("Ton e-mail").fill(`fixe-${unique()}@example.fr`);
+  await page.getByLabel("Choisis ton mot de passe").fill("un-mot-de-passe-solide");
   await page.getByLabel("Ton portable").fill("02 96 00 00 00");
   await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
   await page.getByRole("button", { name: "Essayer Mobiiz" }).click();
@@ -247,12 +252,11 @@ test("connexion (Greg, 7 décembre 2026) : e-mail, mot de passe, « Se connecter
   await ctx2.close();
 });
 
-test("aucun nom d'entreprise avant le SIRET ; « Voici ton adresse Mobiiz » au premier envoi, une seule fois", async ({ page }) => {
+test("le nom donné à l'inscription reste, même après le SIRET (RÈGLE CHANGÉE, Greg, 8 décembre 2026) ; « Voici ton adresse Mobiiz » au premier envoi, une seule fois", async ({ page }) => {
   test.setTimeout(120_000);
   const { email } = await onboarding(page);
   await confirmerEmail(page, email);
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
-  await expect(page.getByText("Mon entreprise", { exact: true })).toHaveCount(0);
   // Une liste saisie (aucune IA), validée, et un négoce au carnet.
   const q = await appel(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32×22", quantite: "900", unite: "pièces" }] });
   expect(q.status).toBe(201);
@@ -263,9 +267,8 @@ test("aucun nom d'entreprise avant le SIRET ; « Voici ton adresse Mobiiz » au 
   expect((await appel(page, "POST", `/v1/quantitatifs/${id}/validation`)).status).toBe(200);
   expect((await appel(page, "POST", "/v1/suppliers", { name: "Négoce du Trieux", email: `trieux-${unique()}@negoce.example` })).status).toBe(201);
   await page.goto(`/chantiers/${projetId}`);
-  await expect(page.getByText("Mon entreprise", { exact: true })).toHaveCount(0);
-  // Avant aucune adresse : elle se fabrique au premier envoi.
-  expect((await appel(page, "GET", "/v1/company/identite")).body.entreprise).toBe("");
+  // Le nom tapé à l'inscription est celui de l'entreprise (avant : vide jusqu'au SIRET).
+  expect((await appel(page, "GET", "/v1/company/identite")).body.entreprise).toBe("Toitures Martin");
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
   const avant = page.getByRole("dialog", { name: "Avant d'envoyer" });
   await expect(avant.getByText("Pour que les négoces sachent à qui ils répondent")).toBeVisible();
@@ -276,6 +279,8 @@ test("aucun nom d'entreprise avant le SIRET ; « Voici ton adresse Mobiiz » au 
   const adresse = page.getByRole("dialog", { name: "Voici ton adresse Mobiiz :" });
   await expect(adresse).toBeVisible();
   await expect(adresse.getByText("Les réponses des négoces arrivent ici", { exact: false })).toBeVisible();
+  // L'annuaire ne remplace pas le nom que l'artisan a écrit (« Mon entreprise », la seule source).
+  expect((await appel(page, "GET", "/v1/company/identite")).body.entreprise).toBe("Toitures Martin");
   await adresse.getByRole("button", { name: "C'est compris" }).click();
   await expect(page.getByRole("dialog", { name: "À qui j'envoie ?" })).toBeVisible();
   // Rouvert : plus jamais l'écran de l'adresse.

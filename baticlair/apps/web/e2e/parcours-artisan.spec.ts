@@ -533,7 +533,7 @@ test("le menu : cinq onglets (recentrage du 25 octobre 2026) ; fournisseurs et c
   // 7 décembre 2026 : Mission éteinte, son entrée n'existe pas (avant, 16 novembre : toujours là avec « Bientôt »).
   // 16 novembre 2026 (soir) : cinquième onglet, « Mon site ». 18 novembre 2026 : sur téléphone, il passe dans l'en-tête (le
   // globe) et la barre du bas revient à quatre onglets ; sur ordinateur, il reste dans la colonne.
-  await expect(nav.getByRole("link")).toHaveText(ordinateur ? ["Créer un quantitatif", "Accueil", "Quantitatifs", "Achats groupés", /Messages/, "Mon site", "Mes négoces", "Profil"] : ["Accueil", "Demandes", "Groupés", "Messages"]);
+  await expect(nav.getByRole("link")).toHaveText(ordinateur ? ["Créer un quantitatif", "Accueil", "Demandes", "Groupés", /Messages/, "Mon site", "Mes négoces", "Profil"] : ["Accueil", "Demandes", "Groupés", "Messages"]);
   if (!ordinateur) await expect(page.getByRole("main").getByRole("link", { name: "Mon site", exact: true })).toHaveAttribute("href", "/mon-site");
   if (ordinateur) await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
   await menuArtisan(page, "Mon compte");
@@ -2945,23 +2945,24 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(page.getByText("Mode test : aucun paiement réel")).toBeVisible();
   await expect(page.getByText("Essai gratuit", { exact: true })).toHaveCount(0);
 
-  // MOBIIZ PRO (Greg, 7 décembre 2026) : un seul composant, un seul message. Annuel mis en avant et choisi d'office.
+  // MOBIIZ PRO (Greg, 7 décembre 2026) : un seul composant, un seul message. Mensuel choisi d'office (Greg, 8 décembre 2026).
   const offre = page.getByTestId("offre-pro");
   await expect(offre.getByText("Mobiiz Pro", { exact: true })).toBeVisible();
   await expect(offre.getByRole("heading", { name: "Débloque tout Mobiiz." })).toBeVisible();
   expect(await offre.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(17, 17, 17)");
   const paiement = offre.getByRole("radiogroup", { name: "Paiement" });
-  await expect(paiement.getByRole("radio", { name: /^Annuel/ })).toHaveAttribute("aria-checked", "true");
+  await expect(paiement.getByRole("radio", { name: "Mensuel" })).toHaveAttribute("aria-checked", "true");
   await expect(paiement.getByRole("radio", { name: /^Annuel/ })).toContainText("2 mois offerts");
+  await paiement.getByRole("radio", { name: /^Annuel/ }).click();
   const prix = offre.getByTestId("prix-pro");
   await expect(prix).toContainText("199 €");
   await expect(prix).toContainText("HT/an");
   await expect(prix.locator("s")).toHaveText("299 € HT/an");
   await expect(offre.getByText("Prix de lancement garanti à vie, tant que tu restes abonné", { exact: true })).toBeVisible();
   const debloque = offre.getByRole("list", { name: "Ce que débloque le Pro" });
-  await expect(debloque.getByText("Le quantitatif par l'IA : tes devis et photos de devis lus pour toi", { exact: true })).toBeVisible();
+  await expect(debloque.getByText("Mobiiz lit tes devis et ta voix, et prépare ta liste de matériaux", { exact: true })).toBeVisible();
   await expect(debloque.getByText("Tout l'historique de « Mes prix »", { exact: true })).toBeVisible();
-  await expect(offre.getByText("Toujours gratuit : achats groupés et quantitatif saisi à la main", { exact: true })).toBeVisible();
+  await expect(offre.getByText("Toujours gratuit : achats groupés et ta liste de matériaux tapée à la main", { exact: true })).toBeVisible();
   await expect(offre.getByText("Sans engagement, résiliable à tout moment.", { exact: true })).toBeVisible();
   const passerPro = offre.getByRole("button", { name: "Passer en Pro" });
   expect(await passerPro.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(254, 210, 6)");
@@ -3034,7 +3035,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await capture(apres, "abonnement-termine");
   await apres.getByRole("button", { name: "Me réabonner" }).click();
   await expect(apres.getByTestId("offre-pro").getByRole("heading", { name: "Débloque tout Mobiiz." })).toBeVisible();
-  await expect(apres.getByTestId("prix-pro")).toContainText("199 €");
+  await expect(apres.getByTestId("prix-pro")).toContainText("19,90 €");
   await capture(apres, "abonnement-reabonner");
   await fin.close();
 });
@@ -3042,7 +3043,8 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
 test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une fois en simulation, dix mois facturés pour douze, facture TEST, résiliation en fin d'année", async ({ page }) => {
   await signUp(page);
   await menuArtisan(page, "Mon abonnement");
-  // Annuel : choisi d'office dans « Mobiiz Pro » (Greg, 7 décembre 2026).
+  // Annuel : un toucher (Mensuel est choisi d'office depuis le 8 décembre 2026).
+  await page.getByRole("radiogroup", { name: "Paiement" }).getByRole("radio", { name: /^Annuel/ }).click();
   await expect(page.getByRole("radiogroup", { name: "Paiement" }).getByRole("radio", { name: /^Annuel/ })).toHaveAttribute("aria-checked", "true");
   // Double appui : une seule session de paiement suit.
   await page.getByRole("button", { name: "Passer en Pro" }).dblclick();

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Bell, Briefcase, CreditCard, FileText, Globe, Mail, MoreHorizontal, Paperclip, Phone } from "lucide-react";
+import { ArrowUp, Bell, Briefcase, CheckCircle2, CreditCard, FileText, Globe, Mail, MoreHorizontal, Paperclip, Phone } from "lucide-react";
 import { AvatarEntreprise } from "./image-profil";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -201,7 +201,7 @@ export function Conversation({ id }: { id: string }) {
             {c.entreprise.verifiee ? <Etiquette ton="vert">Compte vérifié</Etiquette> : null}
           </div>
         </div>
-        <div className="rounded-[18px] border border-line bg-(--voile-2) p-4">
+        <div className="rounded-[20px] border border-line bg-(--voile-2) p-4">
           <p className="pb-1 text-[14px] font-extrabold">Après accord mutuel</p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] text-muted">
             <li>Nom et coordonnées professionnelles</li>
@@ -290,7 +290,7 @@ export function Conversation({ id }: { id: string }) {
       <ul aria-label="Messages" className="flex flex-col gap-3">
         {c.messages.length === 0 ? <li className="text-[14px] text-muted">Aucun message pour l&apos;instant. Écris le premier.</li> : null}
         {c.messages.map((m) => (
-          <li key={m.id} className={`flex max-w-[86%] flex-col gap-1 rounded-[18px] px-4 py-3 text-[#130901] ${m.deMoi ? "self-end bg-[#ffe98a]" : "self-start bg-surface"}`}>
+          <li key={m.id} className={`flex max-w-[86%] flex-col gap-1 rounded-[20px] px-4 py-3 text-[#130901] ${m.deMoi ? "self-end bg-[#ffe98a]" : "self-start bg-surface"}`}>
             <span className="text-[12px] font-extrabold">{m.deMoi ? "Toi" : c.entreprise.nom}</span>
             <span className="text-[15px] leading-snug break-words whitespace-pre-line">{m.texte}</span>
             {m.fichiers.map((f) => (
@@ -356,6 +356,14 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
   const [texte, setTexte] = useState("");
   const [envoi, setEnvoi] = useState<"repos" | "envoi" | "parti">("repos");
   const [refus, setRefus] = useState<string | null>(null);
+  const ouvertSurReponse = useRef(false);
+  // Il s'ouvre sur la dernière réponse du négoce (Greg, 8 décembre 2026 ; avant : en haut, sur sa propre demande, longue).
+  const versLaReponse = useCallback((li: HTMLLIElement | null) => {
+    if (li && !ouvertSurReponse.current) {
+      ouvertSurReponse.current = true;
+      li.scrollIntoView({ block: "start" });
+    }
+  }, []);
   const titre = panneau ? null : <EcranTitre titre={e?.indesirable ? "Indésirable" : "Message du négoce"} retour="/messages" />;
   if (!e) {
     return (
@@ -388,12 +396,14 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
     }
   };
   // Le fil : les messages reçus et envoyés à ce négoce ; sans demande, le message seul.
+
   const messages: FilNegoce["items"] = fil?.items.length ? fil.items : [{ sens: "recu", id: e.id, libelle: e.demande?.negoce ?? e.expediteur, objet: e.objet, texte: e.texte ?? "", le: e.recuLe, fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type })) }];
+  const dernierRecu = fil ? messages.map((m) => m.sens).lastIndexOf("recu") : -1;
   return (
     <>
       {titre}
       <header className="flex flex-col gap-1">
-        {e.demande ? <p className="text-[14px] font-bold text-muted">Négoce · {titreCourt(e.demande.chantier ?? "", 56)}</p> : null}
+        {e.demande ? <p className="text-[14px] font-bold text-muted">Chantier {titreCourt(e.demande.chantier ?? "", 56)}</p> : null}
         <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{e.demande?.negoce ?? e.expediteur}</h1>
         <p className="text-[15px] break-words text-muted">{e.objet || "Sans objet"}</p>
       </header>
@@ -401,12 +411,16 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
         <Encart titre="Ce message est dans les indésirables">Mobiiz l&apos;a mis de côté, ou tu l&apos;as signalé. Ses liens ne sont pas cliquables et ses pièces dangereuses n&apos;ont pas été gardées.</Encart>
       ) : null}
       <ol aria-label="Fil des messages" className="flex flex-col gap-3">
-        {messages.map((m) => (
-          <li key={`${m.sens}-${m.id}`} className={`flex flex-col gap-2 p-4 ${CARTE} ${m.sens === "envoye" ? "ml-6 border-accent/60" : "mr-6"}`}>
+        {messages.map((m, i) => (
+          <li
+            key={`${m.sens}-${m.id}`}
+            ref={i === dernierRecu ? versLaReponse : undefined}
+            className={`flex scroll-mt-24 flex-col gap-2 p-4 ${CARTE} ${m.sens === "envoye" ? "ml-6 border-accent/60" : "mr-6"}`}
+          >
             <p className="text-[13px] text-muted">
               <span className="font-extrabold text-ink">{m.sens === "envoye" ? `Toi · ${m.libelle}` : m.libelle}</span> · {quand(m.le)}
             </p>
-            <p className="text-[16px] leading-snug break-words whitespace-pre-line">{m.texte.trim() || "Ce message n'a pas de texte."}</p>
+            <TexteSansCitation texte={m.texte} />
             {m.fichiers.length ? (
               <ul aria-label="Pièces jointes" className="flex flex-col gap-2">
                 {m.fichiers.map((f) =>
@@ -439,7 +453,8 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
           <textarea id="repondre-negoce" value={texte} onChange={(ev) => { setTexte(ev.target.value); if (envoi === "parti") setEnvoi("repos"); }} rows={4} maxLength={10_000} placeholder="Ta réponse" className="min-h-28 w-full rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink" />
           {refus ? <Refus>{refus}</Refus> : null}
           {envoi === "parti" ? (
-            <p role="status" className="text-[15px] font-bold text-[#0b6b43]">
+            <p role="status" className="flex items-center gap-2 text-[15px] font-bold text-[#0b6b43]">
+              <CheckCircle2 size={18} aria-hidden="true" className="reussite shrink-0" />
               Réponse envoyée. Elle est dans « Envoyés ».
             </p>
           ) : null}
@@ -613,7 +628,8 @@ export function MessageDuSite({ id }: { id: string }) {
           <textarea id="repondre-client" value={texte} onChange={(ev) => { setTexte(ev.target.value); if (envoi === "parti") setEnvoi("repos"); }} rows={4} maxLength={10_000} placeholder="Ta réponse" className="min-h-28 w-full rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink" />
           {refus ? <Refus>{refus}</Refus> : null}
           {envoi === "parti" ? (
-            <p role="status" className="text-[15px] font-bold text-[#0b6b43]">
+            <p role="status" className="flex items-center gap-2 text-[15px] font-bold text-[#0b6b43]">
+              <CheckCircle2 size={18} aria-hidden="true" className="reussite shrink-0" />
               Réponse envoyée. Elle est dans « Envoyés ».
             </p>
           ) : null}
@@ -648,5 +664,31 @@ function ConfirmerAvantDeRepondre({ onFait }: { onFait: () => void }) {
         Confirmer et envoyer
       </button>
     </section>
+  );
+}
+
+/**
+ * Le texte d'un e-mail sans la citation de l'échange d'avant (« Le 8 décembre … a écrit : », « > … », « Message d'origine »),
+ * qui répétait toute la demande dans chaque bulle (Greg, 8 décembre 2026). La citation reste lisible d'un toucher.
+ */
+export function sansCitation(texte: string): string {
+  const lignes = texte.split(/\r?\n/);
+  const debut = lignes.findIndex((l) => /^\s*(Le .{3,120}a écrit\s*:|On .{3,120}wrote\s*:|-{2,}\s*(Message d'origine|Original Message)|De\s*:.+@|From\s*:.+@|>)/i.test(l));
+  return (debut > 0 ? lignes.slice(0, debut) : debut === 0 ? [] : lignes).join("\n").trim();
+}
+
+function TexteSansCitation({ texte }: { texte: string }) {
+  const [tout, setTout] = useState(false);
+  const court = sansCitation(texte);
+  const coupe = court !== texte.trim();
+  return (
+    <>
+      <p className="text-[16px] leading-snug break-words whitespace-pre-line">{(tout || !coupe ? texte.trim() : court) || "Ce message n'a pas de texte."}</p>
+      {coupe ? (
+        <button type="button" onClick={() => setTout((v) => !v)} className="min-h-11 self-start text-[14px] font-semibold text-muted underline underline-offset-4">
+          {tout ? "Masquer le message d'avant" : "Voir le message d'avant"}
+        </button>
+      ) : null}
+    </>
   );
 }

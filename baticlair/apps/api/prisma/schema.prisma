@@ -39,6 +39,10 @@ model User {
   /// Le guide en trois écrans du premier lancement (Greg, 24 octobre 2026) : vu ou passé une fois, il ne revient plus
   /// d'office, sur aucun appareil ; « Revoir le guide » dans le menu le rouvre.
   guideVuLe                DateTime?
+  /// A3 du check UX (Greg, 8 décembre 2026) : faux pour un compte du parcours « essai » d'avant, créé avec un mot de passe
+  /// aléatoire jamais montré ; il devient vrai dès que la personne choisit le sien (lien de l'e-mail). À la connexion, un
+  /// compte qui n'en a pas reçoit le lien pour le créer.
+  motDePasseChoisi         Boolean   @default(true) @map("mot_de_passe_choisi")
 
   sessions          Session[]
   accounts          Account[]
