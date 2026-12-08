@@ -33,7 +33,7 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
       </Link>
       <div className="flex flex-col gap-1">
         {/* Sur petit téléphone, le titre tient sur une ligne : les deux choix restent entiers au-dessus du menu. */}
-        <h1 className="font-display text-[28px] leading-[1.05] font-extrabold tracking-[-0.03em] min-[400px]:text-[36px]">{pour ? "Publier un besoin groupé" : "Nouveau quantitatif"}</h1>
+        <h1 className="font-display text-[28px] leading-[1.05] font-extrabold tracking-[-0.03em] min-[400px]:text-[36px]">{pour ? "Ajouter au groupé" : "Nouveau quantitatif"}</h1>
         <p className="text-[15px] text-muted">{pour ? "Prépare les matériaux que tu souhaites acheter avec d'autres artisans. Tu vérifieras tout avant la publication." : "Comment veux-tu le préparer ?"}</p>
       </div>
       {/* Ordinateur (Greg, 27 novembre 2026) : les choix côte à côte, en grandes cartes ; le téléphone garde sa colonne. */}

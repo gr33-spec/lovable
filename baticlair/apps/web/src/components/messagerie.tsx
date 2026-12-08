@@ -4,11 +4,11 @@ import { Bell, ChevronDown, FileText, Handshake, Inbox, Mail, MailOpen, Send, Sh
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { quandBoite, type ElementBoite } from "../../../../packages/domain/src/missions/missions";
-import { api } from "@/lib/api";
+import { api, type ApiError } from "@/lib/api";
 import { titreCourt, coupeAuMot } from "@/lib/titres";
 import { useResource } from "@/lib/use-resource";
 import { Conversation, EtiquetteClient, MessageDuSite, ReponseNegoce } from "./messages";
-import { CARTE, EtatEcran, GrandTitre, Puces, TitreSection } from "./ux-kit";
+import { CARTE, EtatEcran, GrandTitre, Puces, Recherche, TitreSection } from "./ux-kit";
 
 /**
  * LA MESSAGERIE, COMME GMAIL ET OUTLOOK (Greg, 22 novembre 2026, maquettes validées : « Messages pour lire, Demandes pour
@@ -71,6 +71,24 @@ interface IndesirableVue {
   piecesBloquees: string[];
 }
 
+/** La recherche simple (Greg, 8 décembre 2026) : sans accents ni majuscules, sur le chantier, le négoce et les mots du message. */
+const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function correspond(q: string, ...textes: (string | null | undefined)[]): boolean {
+  const mots = sansAccent(q).split(/\s+/).filter(Boolean);
+  if (!mots.length) return true;
+  const tout = sansAccent(textes.filter(Boolean).join(" "));
+  return mots.every((m) => tout.includes(m));
+}
+/** Les non-lus du dossier Reçus : chaque réponse de négoce non lue, et les autres messages non lus. */
+export const nonLusRecus = (v: VueMessagerie | null | undefined) =>
+  v ? v.chantiers.reduce((n, c) => n + c.negoces.filter((x) => x.nonLu).length, 0) + v.autres.filter((i) => i.nonLu).length : 0;
+const RienNeCorrespond = ({ q }: { q: string }) => (
+  <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
+    <p className="text-[17px] font-extrabold">Aucun message ne correspond à « {q.trim()} »</p>
+    <p className="text-[15px] text-muted">Essaie le nom du chantier, du négoce, ou un mot du message.</p>
+  </div>
+);
+
 /** Ce qui est ouvert à droite sur ordinateur. */
 type Ouvert = { sorte: "negoce" | "envoye" | "mission" | "site"; id: string } | null;
 
@@ -129,7 +147,12 @@ export function Messagerie() {
   const [ouverts, setOuverts] = useState<string[]>([]);
   const [ouvert, setOuvert] = useState<Ouvert>(null);
   const [pret, setPret] = useState(false);
+  const [q, setQ] = useState("");
   const ordi = useOrdinateur();
+  // Reçus, lu ici une fois : la liste et le nombre de non-lus à côté du dossier (Greg, 8 décembre 2026).
+  const vue = useResource(useCallback((signal: AbortSignal) => api<VueMessagerie>("/v1/messagerie", { signal }), []));
+  const nonLus = nonLusRecus(vue.data);
+  const dossiers = DOSSIERS.map((d) => ({ ...d, libelle: d.id === "recus" && nonLus ? `${d.libelle} (${nonLus})` : d.libelle }));
   // Retour ramène exactement où l'on était (Greg, 22 novembre 2026).
   useLayoutEffect(() => {
     const e = lireEtat();
@@ -155,6 +178,8 @@ export function Messagerie() {
   const choisirDossier = (d: Dossier) => {
     setDossier(d);
     setOuvert(null);
+    // Reçus relu à chaque retour sur le dossier : un message arrivé entre-temps s'y voit (et le compte des non-lus suit).
+    if (d === "recus") vue.reload();
   };
   /**
    * ORDINATEUR (Greg, 27 novembre 2026 : « la liste à gauche et le détail à droite, comme Gmail ») : trois volets sur toute
@@ -170,9 +195,10 @@ export function Messagerie() {
             const Icone = d.id === "recus" ? Inbox : d.id === "envoyes" ? Send : ShieldAlert;
             const actif = dossier === d.id;
             return (
-              <button key={d.id} type="button" aria-pressed={actif} onClick={() => choisirDossier(d.id)} className={`pressable flex min-h-11 items-center gap-3 rounded-full px-4 text-left text-[15px] font-bold ${actif ? "bg-accent text-on-accent" : "text-ink/75 hover:bg-(--voile-1) hover:text-ink"}`}>
+              <button key={d.id} type="button" aria-pressed={actif} aria-label={d.id === "recus" && nonLus ? `${d.libelle}, ${nonLus} non lu${nonLus > 1 ? "s" : ""}` : undefined} onClick={() => choisirDossier(d.id)} className={`pressable flex min-h-11 items-center gap-3 rounded-full px-4 text-left text-[15px] font-bold ${actif ? "bg-accent text-on-accent" : "text-ink/75 hover:bg-(--voile-1) hover:text-ink"}`}>
                 <Icone size={18} aria-hidden="true" className="shrink-0" />
-                {d.libelle}
+                <span className="flex-1">{d.libelle}</span>
+                {d.id === "recus" && nonLus ? <span className="text-[14px] font-extrabold tabular-nums">{nonLus}</span> : null}
               </button>
             );
           })}
@@ -181,15 +207,16 @@ export function Messagerie() {
       <div className="flex min-w-0 flex-col gap-4 lg:min-h-0">
         <div className="contents xl:hidden">
           <GrandTitre>Messages</GrandTitre>
-          <Puces label="Dossiers" choix={DOSSIERS} valeur={dossier} onChange={choisirDossier} entieres />
+          <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} entieres />
         </div>
+        <Recherche valeur={q} onChange={setQ} placeholder="Chercher un chantier, un négoce, un mot" />
         <div className="flex min-w-0 flex-col gap-4 lg:-mx-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-1 lg:pb-2">
           {!pret ? null : dossier === "recus" ? (
-            <Recus ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} />
+            <Recus vue={vue} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} />
           ) : dossier === "envoyes" ? (
-            <Envoyes ouvrir={ouvrir} actif={ouvert} />
+            <Envoyes q={q} ouvrir={ouvrir} actif={ouvert} />
           ) : (
-            <Indesirables ouvrir={ouvrir} actif={ouvert} />
+            <Indesirables q={q} ouvrir={ouvrir} actif={ouvert} />
           )}
         </div>
       </div>
@@ -236,12 +263,22 @@ const ouvertDe = (href: string): NonNullable<Ouvert> | null => {
   return m.length === 3 ? { sorte: m[1] as "negoce" | "envoye" | "site", id: m[2]! } : { sorte: "mission", id: m[1]! };
 };
 
-function Recus({ ouverts, setOuverts, ouvrir, actif }: { ouverts: string[]; setOuverts: (v: string[]) => void; ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
-  const fetcher = useCallback((signal: AbortSignal) => api<VueMessagerie>("/v1/messagerie", { signal }), []);
-  const { data, error, reload } = useResource(fetcher);
-  useDefilementRetrouve(!!data);
+function Recus({ vue, q, ouverts, setOuverts, ouvrir, actif }: { vue: { data: VueMessagerie | null; error: ApiError | null; reload: () => void }; q: string; ouverts: string[]; setOuverts: (v: string[]) => void; ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
+  const { data: tout, error, reload } = vue;
+  useDefilementRetrouve(!!tout);
+  // La recherche : un chantier reste s'il correspond, ou avec ses seuls négoces qui correspondent (déplié d'office).
+  const data = tout
+    ? {
+        ...tout,
+        chantiers: tout.chantiers
+          .map((c) => (correspond(q, c.nom, c.sujet) ? c : { ...c, negoces: c.negoces.filter((n) => correspond(q, n.negoce, n.extrait)) }))
+          .filter((c) => c.negoces.length > 0 || correspond(q, c.nom, c.sujet)),
+        autres: tout.autres.filter((i) => correspond(q, i.titre, i.sujet, i.extrait)),
+      }
+    : null;
   if (!data) return <EtatEcran erreur={error} onReessayer={reload} />;
   const maintenant = new Date();
+  if (q.trim() && data.chantiers.length === 0 && data.autres.length === 0) return <RienNeCorrespond q={q} />;
   if (data.chantiers.length === 0 && data.autres.length === 0)
     return (
       <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
@@ -270,7 +307,7 @@ function Recus({ ouverts, setOuverts, ouvrir, actif }: { ouverts: string[]; setO
           <TitreSection>Négoces</TitreSection>
           <ul className="flex flex-col gap-3">
             {data.chantiers.map((c) => {
-              const deplie = ouverts.includes(c.projectId);
+              const deplie = ouverts.includes(c.projectId) || (!!q.trim() && !correspond(q, c.nom, c.sujet));
               return (
                 <li key={c.projectId} className={`overflow-hidden ${CARTE}`}>
                   <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-3 p-4 text-left">
@@ -378,12 +415,14 @@ function Recus({ ouverts, setOuverts, ouvrir, actif }: { ouverts: string[]; setO
   );
 }
 
-function Envoyes({ ouvrir, actif }: { ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
+function Envoyes({ q, ouvrir, actif }: { q: string; ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
   const fetcher = useCallback((signal: AbortSignal) => api<{ items: EnvoiVue[] }>("/v1/messagerie/envoyes", { signal }), []);
   const { data, error, reload } = useResource(fetcher);
   useDefilementRetrouve(!!data);
   if (!data) return <EtatEcran erreur={error} onReessayer={reload} />;
   const maintenant = new Date();
+  const items = data.items.filter((m) => correspond(q, m.destinataire, m.chantier, m.objet, m.extrait, m.libelle));
+  if (q.trim() && data.items.length && !items.length) return <RienNeCorrespond q={q} />;
   if (data.items.length === 0)
     return (
       <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
@@ -393,7 +432,7 @@ function Envoyes({ ouvrir, actif }: { ouvrir: (o: NonNullable<Ouvert>) => (ev: R
     );
   return (
     <ul aria-label="Messages envoyés" className="flex flex-col gap-3">
-      {data.items.map((m) => (
+      {items.map((m) => (
         <li key={m.id}>
           <Link href={`/messages/envoye/${m.id}`} onClick={ouvrir({ sorte: "envoye", id: m.id })} aria-current={actif?.sorte === "envoye" && actif.id === m.id ? "true" : undefined} className={`pressable flex items-start gap-3 p-4 aria-[current]:outline-2 aria-[current]:outline-accent ${CARTE}`}>
             <Pastille sorte="envoye" />
@@ -412,7 +451,7 @@ function Envoyes({ ouvrir, actif }: { ouvrir: (o: NonNullable<Ouvert>) => (ev: R
 
 const nomSeul = (d: string) => /^\s*"?([^"<]+?)"?\s*</.exec(d)?.[1]?.trim() || d;
 
-function Indesirables({ ouvrir, actif }: { ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
+function Indesirables({ q, ouvrir, actif }: { q: string; ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
   const fetcher = useCallback((signal: AbortSignal) => api<{ items: IndesirableVue[] }>("/v1/recus/indesirables", { signal }), []);
   const { data, error, reload } = useResource(fetcher);
   useDefilementRetrouve(!!data);
@@ -425,9 +464,11 @@ function Indesirables({ ouvrir, actif }: { ouvrir: (o: NonNullable<Ouvert>) => (
         <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
           <p className="text-[17px] font-extrabold">Aucun indésirable</p>
         </div>
+      ) : q.trim() && !data.items.some((m) => correspond(q, m.expediteur, m.objet, m.extrait)) ? (
+        <RienNeCorrespond q={q} />
       ) : (
         <ul aria-label="Messages indésirables" className="flex flex-col gap-3">
-          {data.items.map((m) => (
+          {data.items.filter((m) => correspond(q, m.expediteur, m.objet, m.extrait)).map((m) => (
             <li key={m.id}>
               <Link href={`/messages/negoce/${m.id}`} onClick={ouvrir({ sorte: "negoce", id: m.id })} aria-current={actif?.sorte === "negoce" && actif.id === m.id ? "true" : undefined} className={`pressable flex items-start gap-3 p-4 aria-[current]:outline-2 aria-[current]:outline-accent ${CARTE}`}>
                 <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--voile-2)">

@@ -128,7 +128,7 @@ test("invitation, liste d'attente, prévenir les inscrits : de bout en bout, une
   await page.getByRole("button", { name: "Essayer Mobiiz" }).click();
   await expect(page.getByRole("heading", { name: "Vérifie ton e-mail." })).toBeVisible();
   await confirmerEmail(page, email);
-  await expect(page).toHaveURL(/\/chantiers\/nouveau/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
 
   // 3. L'accueil : il voit clairement qu'il est sur la liste ; il a son propre lien d'invitation (jamais celui du parrain).
   await page.goto("/");

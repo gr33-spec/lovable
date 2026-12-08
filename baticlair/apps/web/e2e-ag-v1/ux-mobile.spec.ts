@@ -104,7 +104,7 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   await page.goto("/achats-groupes");
   // La liste arrive après l'en-tête : on mesure la page une fois remplie (sinon elle grandit après la mesure).
   await expect(page.getByRole("list", { name: /^Articles : / }).or(page.getByText(/^Aucun achat groupé n'est ouvert/)).or(page.getByText(/^Indique l'adresse de ton entreprise/)).first()).toBeVisible();
-  const publier = page.getByRole("button", { name: /Publier un besoin/ }).filter({ visible: true });
+  const publier = page.getByRole("button", { name: /Ajouter au groupé/ }).filter({ visible: true });
   await expect(publier).toHaveCount(telephone() ? 0 : 1);
   await tientSurLEcran(page, "Achats groupés");
   if (telephone()) {
@@ -119,7 +119,7 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   } else {
     await publier.focus();
     await page.keyboard.press("Enter");
-    const feuille = page.getByRole("dialog", { name: "Publier un besoin" });
+    const feuille = page.getByRole("dialog", { name: "Ajouter au groupé" });
     await expect(feuille.getByRole("link", { name: /Choisir une liste/ })).toHaveAttribute("href", "/achats-groupes/quantitatif");
     await expect(feuille.getByRole("link", { name: /Créer mon besoin/ })).toHaveAttribute("href", "/achats-groupes/publier");
     await page.keyboard.press("Escape");

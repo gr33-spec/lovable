@@ -1,5 +1,6 @@
 "use client";
 
+import { useDateSession } from "@/lib/date-session";
 import { Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AgLieuPrive } from "@/components/ag-lieu-prive";
@@ -8,7 +9,7 @@ import { VerificationEntreprise } from "@/components/ag-v1-commun";
 import { pasDuType } from "@/components/ag-v1-mes-besoins";
 import { Button } from "@/components/ui";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
-import { CASE_BESOIN_REEL, dansNJours, dateCourte, jourDans, nomDArticle, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
+import { CASE_BESOIN_REEL, dansNJours, jourDans, nomDArticle, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
 
 const nf = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/ | /g, " ");
 
@@ -29,6 +30,7 @@ export interface ReferenceCatalogue {
  * pas : la même compatibilité, puis la même confirmation (la session, son minimum, l'anonymat restent les siens).
  */
 export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precisions = {}, onFermer, onAjoute }: { reference: ReferenceCatalogue; cloture: string | null; etat: EtatV1; lieuConnu: string | null; /** Les caractéristiques venues d'un lien (« Rejoindre »), pour une référence ouverte. */ precisions?: Record<string, string>; onFermer: () => void; onAjoute: (b: BesoinV1, texte: string) => void }) {
+  const dateSession = useDateSession();
   const [etat, setEtat] = useState(etat0);
   const produit = etat.produits.find((p) => p.type === reference.type) ?? null;
   const unite = produit?.unite ?? { code: reference.unite, singulier: reference.unite, pluriel: reference.unite };
@@ -99,7 +101,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="text-[22px] leading-tight font-extrabold tracking-[-0.02em] break-words">{nom.materiau}</p>
             {nom.precision ? <p className="mt-0.5 text-[15px] font-semibold">{nom.precision}</p> : null}
-            {cloture ? <p className="mt-1 text-[14px] text-muted">{`Groupé du ${dateCourte(cloture)} · ${dansNJours(cloture)}`}</p> : null}
+            {cloture ? <p className="mt-1 text-[14px] text-muted">{`Groupé du ${dateSession(cloture)} · ${dansNJours(cloture)}`}</p> : null}
           </div>
           <button ref={fermer} type="button" onClick={onFermer} aria-label="Fermer" className="grid size-11 shrink-0 place-items-center rounded-full">
             <X size={20} aria-hidden="true" />
@@ -148,7 +150,8 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
           <p role="alert" className="text-[15px] font-semibold text-danger">
             {erreur}
           </p>
-        ) : manque && saisie ? (
+        ) : manque ? (
+          // Sous un bouton grisé, toujours une phrase qui dit ce qui manque (Greg, 8 décembre 2026).
           <p role="status" className="text-center text-[14px] font-semibold">
             {manque}
           </p>

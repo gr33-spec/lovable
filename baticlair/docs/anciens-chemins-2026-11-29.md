@@ -370,3 +370,13 @@ Ancien supprimé :
 | Fenêtre de toit sur bac acier : aucune ligne de raccord (« question à Greg ; rien d'office en attendant ») | `roofing.ts` (règle `raccord-bac-acier`) | domaine `velux-raccords` (« bac acier → une ligne « à voir avec ton négoce » ») |
 | Opus 5.5, effort haut, valeur par défaut de la lecture des devis | `config.ts` (`AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT`) | défaut du code : Sonnet 5.5, effort moyen |
 | « Pose ta question » de l'admin branché sur `ASSISTANT_IA` seul, sans l'interrupteur d'urgence | `admin-vue.module.ts`, `question-admin.service.ts` | API `assistant-ia-interrupteur` (« Pose ta question » suit l'interrupteur) |
+
+## Décisions de Greg du 8 décembre 2026 (groupé, accueil, onboarding, messages)
+
+| Ancien | Où | Preuve qu'il n'est plus là |
+|---|---|---|
+| Bouton « Publier un besoin » (en-tête des achats groupés, feuille de choix, création, fiche des besoins) | `ag-v1-accueil.tsx`, `choix-creation.tsx`, `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (« Publier un besoin » absent, « Ajouter au groupé » présent) |
+| Lien « Vérifier mon SIRET » qui quittait la feuille « Ajouter » pour le profil | `ag-v1-commun.tsx` | e2e « COMPTE NEUF » (SIRET vérifié dans la feuille, quantité et lieu gardés) |
+| Bouton grisé sans explication dans la feuille « Ajouter » | `ag-v1-ajout-rapide.tsx` | e2e « COMPTE NEUF » (« Complète ton entreprise ci-dessus. ») |
+| « Aucun achat groupé en cours » sur l'accueil quand un groupé du catalogue existe | `accueil.tsx` | e2e `accueil-groupes.spec.ts` |
+| Après la confirmation de l'e-mail, arrivée sur « Nouveau quantitatif » avec le guide par-dessus | `commencer/page.tsx`, `guide-premier-lancement.tsx` | e2e `onboarding.spec.ts` (arrivée sur l'accueil, guide seulement sur `/`) |

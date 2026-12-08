@@ -880,3 +880,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (Greg) : lecture des devis, avant Opus 5.5 effort haut par défaut dans le code (Sonnet seulement par les variables du test) → Sonnet 5.5, effort moyen, PAR DÉFAUT, sans réglage, en production comme sur le test (`AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT`, `config.ts`) ; jamais Opus par défaut. L'effort moyen vaut aussi pour la lecture des listes et des offres (même réglage). La compréhension des phrases sur la fiche chantier (`AI_COMPREHENSION_MODEL`) reste Opus 5.5 : Greg n'a parlé que de la lecture des devis.
 - RÈGLE CHANGÉE (Greg) : Admin › « Pose ta question », avant branché sur `ASSISTANT_IA` seul → il suit l'interrupteur d'urgence d'Admin › Réglages comme le reste (éteint, le code répond seul, rien n'est dépensé). Test API `assistant-ia-interrupteur`.
 - Budget IA par jour (`BUDGET_IA_JOUR`) et métiers ouverts (`METIERS_OUVERTS`) au lancement : à décider par Greg (`MISE-EN-PROD.md`, section 1).
+
+## Décisions du 8 décembre 2026 : groupé sans quitter la feuille, accueil, onboarding, messages
+
+- RÈGLE CHANGÉE : un compte sans SIRET vérifié quittait la feuille « Ajouter » pour le profil → il vérifie son SIRET DANS la feuille (« C'est bien mon entreprise », comme à l'envoi aux négoces), sans perdre la quantité ni le lieu. Sous un bouton grisé, une phrase dit toujours ce qui manque.
+- RÈGLE CHANGÉE : « Publier un besoin » → « Ajouter au groupé » partout. La carte « Achats groupés » de l'accueil montre le prochain groupé du catalogue du département (« Groupé du 23 déc. · Ardoise 32 × 22, Volige ») ; sans catalogue, « Pas encore de groupé dans ton département » (avant : « Aucun achat groupé en cours »).
+- Petit écran (430 px au plus) : mois abrégé dans les dates des sessions (`lib/date-session.ts`).
+- RÈGLE CHANGÉE : après la confirmation de l'e-mail, l'artisan arrive sur l'ACCUEIL et le guide s'y ouvre, avant tout autre écran (avant : « Nouveau quantitatif », guide par-dessus). Le guide ne s'ouvre tout seul que sur l'accueil.
+- Messages : le nombre de non-lus à côté de « Reçus », et une recherche simple (chantier, négoce, mot du message). Pas d'archivage ni de « marquer comme non lu » pour l'instant.
+- Ancien supprimé : `baticlair/docs/anciens-chemins-2026-11-29.md`. Test : e2e « COMPTE NEUF » (`e2e-ag-v1/achats-groupes-v1.spec.ts`).
