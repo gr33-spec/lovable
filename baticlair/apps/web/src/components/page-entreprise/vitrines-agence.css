@@ -101,3 +101,64 @@
   overflow-wrap: break-word;
   hyphens: manual;
 }
+
+/* ---------------------------------------------------------------- Les réalisations : une seule mise en page */
+/*
+ * RÈGLE CHANGÉE (Greg, 8 décembre 2026, aperçu « Ordinateur » : une photo prenait presque toute la largeur). Avant, chaque
+ * modèle avait sa grille (une grande photo d'abord, des colonnes inégales, des hauteurs fixes de 260 à 520 px). Maintenant,
+ * dans les 10 modèles, un carrousel : 1 chantier à la fois sur téléphone, 2 sur tablette, 3 côte à côte sur ordinateur, au
+ * format 4:3 (environ 260 à 350 px de haut selon l'écran, 400 au plus), photo recadrée au centre. Le défilement doux, les
+ * points et l'arrêt au survol sont ceux du carrousel (`ListeChantiers`). Chaque modèle garde son habillage (bords, rayons,
+ * ombres, légende). Les `!important` passent devant les grilles propres à chaque modèle, plus précises.
+ */
+.pe[data-modele] .pe-chantiers {
+  --pe-real-gap: 12px;
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-template-columns: none !important;
+  grid-template-rows: none !important;
+  grid-auto-columns: 78% !important;
+  gap: var(--pe-real-gap) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.pe[data-modele] .pe-chantiers > li {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  margin: 0 !important;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.pe[data-modele] .pe-chantier {
+  display: block;
+  width: 100%;
+  height: auto !important;
+  aspect-ratio: auto !important;
+}
+.pe[data-modele] .pe-chantier img,
+.pe[data-modele] .pe-chantiers > li:first-child:not(:only-child) img {
+  display: block;
+  width: 100%;
+  height: auto !important;
+  max-height: 400px;
+  aspect-ratio: 4 / 3 !important;
+  object-fit: cover;
+  object-position: center;
+}
+@container pe (min-width: 640px) {
+  .pe[data-modele] .pe-chantiers {
+    --pe-real-gap: 18px;
+    grid-auto-columns: calc((100% - var(--pe-real-gap)) / 2) !important;
+    margin-inline: 0 !important;
+    padding: 4px 0 18px !important;
+  }
+}
+@container pe (min-width: 1024px) {
+  .pe[data-modele] .pe-chantiers {
+    --pe-real-gap: 24px;
+    grid-auto-columns: calc((100% - 2 * var(--pe-real-gap)) / 3) !important;
+  }
+}

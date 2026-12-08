@@ -103,8 +103,9 @@
   --nav-gap: max(12px, env(safe-area-inset-bottom));
   --nav-space: calc(var(--nav-height) + var(--nav-gap) + 30px);
   /* Le « + » jaune dépasse de la barre : la page laisse en plus cette place sous son dernier contenu (Greg, 7 décembre 2026 :
-     « Ardoise 30 × 20 » coupée par le bouton). */
-  --plus-space: 40px;
+     « Ardoise 30 × 20 » coupée par le bouton). Puis 56 px (Greg, 8 décembre 2026, iPhone dans Safari : la dernière ligne
+     « Déjà ajouté · 2 500 ardoises » encore cachée) : le haut du « + » laisse toujours au moins 24 px de marge. */
+  --plus-space: 56px;
   /* « Calculer ma liste », figé en bas de l'écran des questions : bouton (52 px), fondu au-dessus (24 px), zone du geste. */
   --calc-space: calc(52px + 24px + max(14px, env(safe-area-inset-bottom)) + 8px);
 }

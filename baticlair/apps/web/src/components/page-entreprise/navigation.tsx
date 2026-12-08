@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Images, Mail, Menu, P
 import { useEffect, useRef, useState } from "react";
 import { lienAppel, ligneDetailsRealisation, type RealisationPublique } from "@baticlair/domain/page-entreprise";
 import { Photo } from "./photo";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
 
 /**
@@ -176,6 +177,8 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
       document.body.style.overflow = avant;
     };
   }, [ouvert]);
+  // La visionneuse se ferme aussi au retour (flèche du navigateur, geste du téléphone), sans quitter le site (Greg, 8 décembre 2026).
+  useFermerAuRetour(ouvert !== null, () => setOuvert(null));
   const premiere = r.photos[0];
   if (!premiere) return null;
   // La fiche du chantier (Greg, 5 décembre 2026) : titre, puis commune, année, type de travaux et court descriptif s'ils sont
@@ -251,13 +254,16 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
 }
 
 /**
- * Les chantiers (modèle de Greg, 17 novembre 2026) : quatre sur une ligne, puis « Voir toutes nos réalisations » quand il y
- * en a davantage ; le bouton n'existe que s'il montre vraiment quelque chose de plus.
+ * Les chantiers (modèle de Greg, 17 novembre 2026) : quatre d'abord, puis « Voir toutes nos réalisations » quand il y en a
+ * davantage ; le bouton n'existe que s'il montre vraiment quelque chose de plus. Depuis le 8 décembre 2026 (Greg), un
+ * carrousel dans les 10 modèles : 1 à la fois sur téléphone, 2 sur tablette, 3 sur ordinateur (`vitrines-agence.css`).
  */
 export const CHANTIERS_VISIBLES = 4;
 export function ListeChantiers({ realisations, nom, titre }: { realisations: RealisationPublique[]; nom: string; titre: React.ReactNode }) {
   const [tout, setTout] = useState(false);
   const [vu, setVu] = useState(0);
+  // Combien de chantiers tiennent à l'écran (1 téléphone, 2 tablette, 3 ordinateur) : un point par position du carrousel.
+  const [parVue, setParVue] = useState(1);
   const liste = useRef<HTMLUListElement>(null);
   const montres = tout ? realisations : realisations.slice(0, CHANTIERS_VISIBLES);
   const reste = realisations.length - CHANTIERS_VISIBLES;
@@ -267,8 +273,20 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
     const premier = l?.firstElementChild as HTMLElement | null;
     if (!l || !premier) return;
     const pas = premier.offsetWidth + parseFloat(getComputedStyle(l).columnGap || "0");
-    if (pas > 0) setVu(Math.min(montres.length - 1, Math.round(l.scrollLeft / pas)));
+    if (pas <= 0) return;
+    const places = Math.max(1, Math.round((l.clientWidth + 2) / pas));
+    setParVue(places);
+    setVu(Math.min(Math.max(0, montres.length - places), Math.round(l.scrollLeft / pas)));
   };
+  useEffect(() => {
+    const l = liste.current;
+    if (!l || typeof ResizeObserver === "undefined") return;
+    const taille = new ResizeObserver(() => suivre());
+    taille.observe(l);
+    return () => taille.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [montres.length]);
+  const positions = Math.max(1, montres.length - parVue + 1);
   const allerA = (i: number) => {
     const l = liste.current;
     const cible = l?.children[i] as HTMLElement | undefined;
@@ -336,9 +354,9 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
           </li>
         ))}
       </ul>
-      {montres.length > 1 ? (
+      {positions > 1 ? (
         <div className="pe-points" aria-hidden="true">
-          {montres.map((r, i) => (
+          {montres.slice(0, positions).map((r, i) => (
             <button key={r.id} type="button" tabIndex={-1} className={i === vu ? "pe-point pe-point-actif" : "pe-point"} onClick={() => allerA(i)} />
           ))}
         </div>

@@ -408,3 +408,8 @@ Ancien supprimé :
 | « Les matériaux, les quantités, les mesures, comme au comptoir. » (écran « À la voix ») | `nouveau-quantitatif.tsx` | e2e `parcours-artisan` (« Décris ton chantier au maximum », exemple) |
 | « Retour » de l'assistant ouvert depuis l'accueil (« Photo », « Mon devis », « À la voix ») qui menait toujours à « Nouveau quantitatif » | `porte-creation.tsx` (`router.replace`) | e2e `parcours-artisan` (« accueil → Photo … → Retour : de nouveau sur l'accueil ») |
 
+
+## 8 décembre 2026 (soir) : Groupés et « Nos réalisations »
+
+- Ancien supprimé : le texte « Mobiiz est tout neuf : le catalogue grandit avec toi. » et « Merci ! On regarde pour l'ajouter. » (plus nulle part dans le code ni les tests).
+- Ancien supprimé : les grilles propres à chaque modèle pour les réalisations (grande photo d'abord, Héritage asymétrique, Impact sur deux colonnes, Perspective décalée) ne s'appliquent plus ; le carrousel commun passe devant (test : les 10 modèles mesurés au même format 4:3 sur le site publié).

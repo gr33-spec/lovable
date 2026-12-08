@@ -111,9 +111,9 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
       {!etat.zone ? <LigneZone zone={null} /> : null}
       {/* Greg, 5 puis 7 décembre 2026 : mes besoins TOUJOURS en haut, une ligne par article, la quantité sur place. */}
       <MesBesoinsEnCours besoins={mesBesoins} onChange={rechargerMes} />
-      {/* Greg, 7 décembre 2026 : le message honnête, et de quoi demander ce qui manque. */}
+      {/* Greg, 7 puis 8 décembre 2026 : le message honnête (ce qu'il y a, ce qui arrive), et de quoi demander ce qui manque. */}
       <section aria-label="Le catalogue grandit" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="min-w-0 text-[15px] leading-snug font-semibold">Mobiiz est tout neuf{"\u00a0"}: le catalogue grandit avec toi.</p>
+        <p className="min-w-0 text-[15px] leading-snug font-semibold">On démarre avec l&apos;ardoise et le bois. D&apos;autres articles arrivent bientôt{"\u00a0"}: dis-nous lesquels tu veux voir.</p>
         <button type="button" onClick={() => setProposer(true)} className="pressable min-h-11 shrink-0 self-start rounded-full border border-ink/20 px-4 text-[14px] font-extrabold sm:self-auto">
           Proposer un article
         </button>
@@ -267,7 +267,7 @@ function ProposerArticle({ onFermer }: { onFermer: () => void }) {
         {envoye ? (
           <>
             <p role="status" className="text-[16px] font-semibold">
-              Merci ! On regarde pour l&apos;ajouter.
+              Merci pour ton retour{"\u00a0"}! On s&apos;en sert pour choisir les prochains articles.
             </p>
             <Button className="w-full" onClick={onFermer}>
               Fermer
@@ -276,7 +276,7 @@ function ProposerArticle({ onFermer }: { onFermer: () => void }) {
         ) : (
           <>
             <label htmlFor="ag-proposition" className="text-[15px] font-semibold">
-              Quel article veux-tu acheter en groupé ?
+              Quel article aimerais-tu voir dans les prochains groupés{"\u00a0"}?
             </label>
             <input ref={champ} id="ag-proposition" value={texte} maxLength={200} onChange={(e) => setTexte(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void envoyer()} enterKeyHint="send" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] outline-none focus:border-accent" />
             {erreur ? (
