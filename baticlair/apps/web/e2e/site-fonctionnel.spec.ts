@@ -193,3 +193,57 @@ test("les 10 modèles : site publié et aperçu, menu, réalisations, visionneus
   await artisan.close();
 });
 
+
+test("« Afficher mon adresse » (Greg, 8 décembre 2026 : « rien ne se passe ») : allumé, l'adresse est dans « Contact » de l'aperçu et du site ; éteint, elle n'y est plus", async ({ browser, baseURL }, info) => {
+  test.setTimeout(240_000);
+  const telephone = info.project.name === "telephone";
+  const ctx = await browser.newContext({ baseURL, viewport: telephone ? { width: 375, height: 667 } : { width: 1280, height: 800 }, isMobile: telephone, hasTouch: telephone });
+  const p = await ctx.newPage();
+  const cid = await inscrire(p);
+  const h = { "x-company-id": cid };
+  expect((await p.request.patch("/v1/company/profile", { headers: h, data: { address: "6 IMPASSE DU OUIPOURE 22620 PLOUBAZLANEC" } })).status()).toBe(200);
+  expect((await p.request.patch("/v1/ma-page", { headers: h, data: { telephone: "06 47 10 04 99", visible: true } })).status()).toBe(200);
+  const adresse = ((await (await p.request.get("/v1/ma-page", { headers: h })).json()) as { reglages: { adresse: string } }).reglages.adresse;
+  await p.goto("/mon-site");
+  await p.getByRole("tab", { name: "Contact", exact: true }).click();
+  const interrupteur = p.getByRole("switch", { name: /Afficher mon adresse/ });
+  await expect(interrupteur).toHaveAttribute("aria-checked", "false");
+  const lisible = "6 Impasse du Ouipoure 22620 Ploubazlanec";
+  // Sur téléphone, une rubrique s'écrit en plein écran, sans aperçu : on regarde par « Voir mon site ».
+  const contactDeLApercu = () => (telephone ? p.getByRole("dialog", { name: "Aperçu de mon site" }) : p).locator("[data-testid=apercu-page] #contact").first();
+  const ouvrirApercu = async () => {
+    if (telephone) await p.getByRole("button", { name: "Voir mon site" }).first().click();
+  };
+  const fermerApercu = async () => {
+    if (telephone) await p.getByRole("dialog", { name: "Aperçu de mon site" }).getByRole("button", { name: "Retour" }).click();
+  };
+  // Allumé : enregistré, et l'adresse est dans « Contact » de l'aperçu, lien vers la carte.
+  await interrupteur.click();
+  await expect(interrupteur).toHaveAttribute("aria-checked", "true");
+  await expect(p.getByText("Enregistré dans ton brouillon.").filter({ visible: true }).first()).toBeVisible();
+  await ouvrirApercu();
+  await expect(contactDeLApercu().locator(".pe-adresse")).toContainText(lisible);
+  expect(await contactDeLApercu().locator(".pe-adresse").getAttribute("href")).toContain("google.com/maps/search");
+  await fermerApercu();
+  // Publié : sur le site en ligne aussi.
+  expect((await p.request.post("/v1/ma-page/publication", { headers: h, data: {} })).status()).toBeLessThan(300);
+  await p.request.post("/api/pages-entreprises/rafraichir", { headers: h, data: {} });
+  const v = await (await browser.newContext({ baseURL })).newPage();
+  await v.goto(`/e/${adresse}`);
+  await expect(v.locator("#contact .pe-adresse")).toContainText(lisible);
+  if (CAPTURES) {
+    await v.locator("#contact .pe-adresse").evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await v.waitForTimeout(500);
+    await v.screenshot({ path: `${CAPTURES}/${info.project.name}-adresse.png` });
+  }
+  // Éteint : enregistré, plus d'adresse (seule la zone reste).
+  await interrupteur.click();
+  await expect(interrupteur).toHaveAttribute("aria-checked", "false");
+  await expect(p.getByText("Enregistré dans ton brouillon.").filter({ visible: true }).first()).toBeVisible();
+  await ouvrirApercu();
+  await expect(contactDeLApercu()).toBeVisible();
+  await expect(contactDeLApercu().locator(".pe-adresse")).toHaveCount(0);
+  await fermerApercu();
+  expect(((await (await p.request.get("/v1/ma-page", { headers: h })).json()) as { reglages: { afficherAdresse: boolean } }).reglages.afficherAdresse).toBe(false);
+  await ctx.close();
+});

@@ -15,6 +15,7 @@ import {
   villeDeLaZone,
   decouperPresentation,
   zoneLisible,
+  villeLisible,
   type ContenuPage,
 } from "@baticlair/domain/page-entreprise";
 import { EDITEUR, HEBERGEUR } from "@/lib/legal";
@@ -24,7 +25,7 @@ import { iconeDePrestation } from "./icones";
 import { Photo } from "./photo";
 
 export { Photo };
-import { ContactPage, GarderLeContact, SignalerPage } from "./interactions";
+import { AdresseEntreprise, ContactPage, GarderLeContact, SignalerPage } from "./interactions";
 import { EntrePros } from "./entre-pros";
 import { ModeleHorizon } from "./modele-horizon";
 import { ModeleHeritage } from "./modele-heritage";
@@ -345,6 +346,7 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
                   <Phone size={21} strokeWidth={2.2} aria-hidden="true" /> {c.telephone}
                 </a>
               ) : null}
+              {c.adressePostale ? <AdresseEntreprise adresse={c.adressePostale} /> : null}
             </div>
             <div className="pe-contact-form">
               <ContactPage adresse={c.adresse} nom={c.nom} telephone={c.telephone} apercu={apercu} />
@@ -391,7 +393,7 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
             <p>
               Page éditée par {c.nom}
               {c.siret ? ` (SIRET ${c.siret})` : ""}, responsable de son contenu, de ses photos et des informations déclarées.{" "}
-              {c.adressePostale ? `Adresse : ${c.adressePostale}. ` : zone ? `Zone : ${c.zoneIntervention?.court ?? zone}. ` : ""}Contact : le formulaire de cette page{c.telephone ? ` ou le ${c.telephone}` : ""}. Responsable de la publication : le représentant légal de {c.nom}.
+              {c.adressePostale ? `Adresse : ${villeLisible(c.adressePostale)}. ` : zone ? `Zone : ${c.zoneIntervention?.court ?? zone}. ` : ""}Contact : le formulaire de cette page{c.telephone ? ` ou le ${c.telephone}` : ""}. Responsable de la publication : le représentant légal de {c.nom}.
             </p>
             <p>
               {/* Discrétion (Greg, 28 novembre 2026) : comme Wix ou Jimdo, l'hébergeur se nomme et renvoie à ses mentions légales
