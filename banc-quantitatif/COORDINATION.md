@@ -347,3 +347,5 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-08T06:52:20Z · SaaS achat artisans · JE POUSSE (peaufinage)
 - 2026-12-08T06:54:02Z · SaaS achat artisans · LIBRE
 - 2026-12-08T08:17:34Z · SaaS achat artisans · JE POUSSE (décisions du 8 décembre)
+- 2026-12-08T08:19:40Z · SaaS achat artisans · LIBRE
+- 2026-12-08T09:53:11Z · SaaS achat artisans · JE POUSSE (check UX : bugs évidents)
