@@ -12,8 +12,8 @@ import { useEffect, useRef } from "react";
  * le dernier se ferme à chaque retour. Pour quitter l'écran depuis l'élément (un lien), `quitter()` puis `router.replace` :
  * l'écran suivant remplace l'étape, et le retour ramène à l'écran d'avant.
  *
- * L'étape est posée un instant après l'affichage : la navigation qui ouvre l'écran (feuille ouverte d'office) a fini
- * d'écrire son adresse.
+ * L'étape est posée tout de suite (un retour aussitôt après l'ouverture ferme bien l'élément) ; une feuille ouverte dès
+ * l'arrivée sur l'écran est remarquée un instant après, si la navigation a réécrit l'étape.
  */
 const pile: string[] = [];
 
@@ -26,7 +26,10 @@ export function useFermerAuRetour(ouvert: boolean, onFermer: () => void): { quit
   useEffect(() => {
     if (!ouvert) return;
     const marque = Math.random().toString(36).slice(2);
-    let posee = false;
+    const etat = (window.history.state ?? {}) as Record<string, unknown>;
+    window.history.pushState({ ...etat, feuille: marque }, "");
+    pile.push(marque);
+    actif.current = marque;
     const retour = () => {
       if (pile[pile.length - 1] !== marque) return;
       if ((window.history.state as { feuille?: string } | null)?.feuille === marque) return;
@@ -34,17 +37,15 @@ export function useFermerAuRetour(ouvert: boolean, onFermer: () => void): { quit
       actif.current = null;
       fermerRef.current();
     };
+    window.addEventListener("popstate", retour);
+    // Une feuille ouverte dès l'arrivée sur l'écran : la navigation peut réécrire l'étape juste après ; on la remarque.
     const minuterie = window.setTimeout(() => {
-      const etat = (window.history.state ?? {}) as Record<string, unknown>;
-      window.history.pushState({ ...etat, feuille: marque }, "");
-      pile.push(marque);
-      actif.current = marque;
-      posee = true;
-      window.addEventListener("popstate", retour);
+      if (actif.current !== marque) return;
+      const courant = (window.history.state ?? {}) as Record<string, unknown>;
+      if (courant.feuille !== marque) window.history.replaceState({ ...courant, feuille: marque }, "");
     }, 120);
     return () => {
       window.clearTimeout(minuterie);
-      if (!posee) return;
       window.removeEventListener("popstate", retour);
       const i = pile.indexOf(marque);
       if (i >= 0) pile.splice(i, 1);
