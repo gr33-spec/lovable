@@ -638,3 +638,21 @@ dialog.feuille-publication[open] {
 .reussite {
   animation: reussite 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+
+/* Mon site, choix du modèle (Greg, 8 décembre 2026) : le site du nouveau modèle arrive en douceur, du côté où l'on a glissé
+   (`--modele-dx`) ; aucun mouvement sous « réduire les animations ». */
+@media (prefers-reduced-motion: no-preference) {
+  .modele-arrive {
+    animation: modele-arrive 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards; /* `backwards` : une fois arrivé, plus aucun déplacement (la barre « Appeler » du site reste collée en bas). */
+  }
+}
+@keyframes modele-arrive {
+  from {
+    opacity: 0.3;
+    translate: var(--modele-dx, 0) 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

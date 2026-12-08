@@ -6,7 +6,7 @@
 
 .pe[data-modele] #accueil h1 {
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .pe[data-modele] .pe-accueil-accroche {
@@ -202,7 +202,7 @@
 /* Un rythme commun, avec les contrastes propres à chaque modèle. */
 .pe[data-modele] .pe-marque-texte {
   min-inline-size: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .pe[data-modele] .pe-marque-nom {
@@ -211,7 +211,7 @@
 
 .pe[data-modele] :is(#prestations, #realisations, #a-propos, #contact) h2 {
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .pe[data-modele] :is(.pe-prestations, .ph-prestations, .ht-prestations) li p {

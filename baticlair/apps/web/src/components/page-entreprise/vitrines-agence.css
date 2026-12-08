@@ -14,7 +14,7 @@
 }
 .pe .pe-chantier-titre {
   max-inline-size: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .pe .pe-chantier-meta {
   display: flex;
@@ -161,4 +161,16 @@
     --pe-real-gap: 24px;
     grid-auto-columns: calc((100% - 2 * var(--pe-real-gap)) / 3) !important;
   }
+}
+
+/* ---------------------------------------------------------------- Jamais un mot coupé par un tiret */
+/*
+ * RÈGLE (Greg, 8 décembre 2026 : « 30 km autour de Ploubaz- » coupé en plein mot) : dans les 10 modèles, un mot passe entier
+ * à la ligne ; il n'est jamais coupé avec un tiret. Avant : `hyphens: auto` sur le bandeau des garanties et
+ * `overflow-wrap: anywhere` (qui laisse couper un mot pour rétrécir une colonne). Seul un mot plus long que toute sa ligne
+ * (une adresse e-mail) peut encore passer à la ligne, sans tiret.
+ */
+.pe,
+.pe * {
+  hyphens: manual !important;
 }

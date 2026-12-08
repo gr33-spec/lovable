@@ -413,3 +413,4 @@ Ancien supprimé :
 
 - Ancien supprimé : le texte « Mobiiz est tout neuf : le catalogue grandit avec toi. » et « Merci ! On regarde pour l'ajouter. » (plus nulle part dans le code ni les tests).
 - Ancien supprimé : les grilles propres à chaque modèle pour les réalisations (grande photo d'abord, Héritage asymétrique, Impact sur deux colonnes, Perspective décalée) ne s'appliquent plus ; le carrousel commun passe devant (test : les 10 modèles mesurés au même format 4:3 sur le site publié).
+- Ancien supprimé (8 décembre 2026, soir) : la roue grise des modèles (« 2/10 », « Voir les 10 modèles », « Retour au carrousel », « OK ») et les pastilles jaunes du parcours en 8 étapes sur téléphone ; une seule barre noire des modèles à la place (`barre-modeles.tsx`).
