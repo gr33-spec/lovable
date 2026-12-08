@@ -21,7 +21,7 @@ beforeEach(async () => {
   await resetDatabase(ctx.prisma);
 });
 
-const BREST = { adresse: "12 rue de Siam, 29200 Brest", lignes: [{ libelle: "Couverture en ardoises naturelles d'Espagne 1er choix 30x22 posées au crochet", quantite: "200", unite: "m²" }] };
+const BREST = { adresse: "12 rue de Siam, 29200 Brest", lignes: [{ libelle: "Couverture en ardoises naturelles d'Espagne 1er choix 30x22 posées au crochet, rampant 5,5 m", quantite: "200", unite: "m²" }] };
 type Ligne = { libelle: string; quantite: number | null; explication: { morceaux: { texte: string; cle?: string; valeur?: string; confiance: string }[] } };
 type Q = { id: string; projetId: string; questions: { id: string; texte: string; boutons: { label: string; valeur: string }[] }[]; lignes: Ligne[]; hypotheses: { cle: string }[]; infos: { texte: string | null; croquis: { id: string; nom: string }[] } };
 const ardoises = (q: Q) => q.lignes.find((l) => l.libelle === "Ardoises naturelles Espagne 1er choix 30×22")!;
@@ -96,8 +96,9 @@ describe("la note de l'artisan entre dans le calcul", () => {
     expect(res.body).toEqual({ id: expect.any(String), nom: "croquis.png" });
     const after = (await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q;
     expect(after.infos).toEqual({ texte: "Croquis (croquis.png) : Les deux traits rouges sont les rampants : 6,50 m chacun. Noue : 8 m.", croquis: [{ id: res.body.id, nom: "croquis.png" }] });
-    // Le commentaire n'est pas lu par le code (§51.5) : le rampant reste l'hypothèse, modifiable sur la fiche.
-    expect(ardoises(after).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:longueur_rampant", confiance: "hypothese" }));
+    // Le commentaire n'est pas lu par le code (§51.5) : le rampant reste celui du devis (5,5 m), jamais les 6,50 m du croquis.
+    // (Check UX, point 9, Greg, 8 décembre 2026 : plus de rampant supposé ; le devis de test l'écrit.)
+    expect(ardoises(after).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:longueur_rampant", confiance: "devis" }));
     // Le fichier se relit tel quel, avec son vrai type ; aucune analyse IA n'a été lancée pour lui.
     const file = await agent.get(`/v1/documents/${res.body.id}/file`);
     expect(file.headers["content-type"]).toMatch(/^image\/png/);
@@ -110,7 +111,7 @@ describe("la note de l'artisan entre dans le calcul", () => {
 describe("deux documents qui se contredisent : une question avec les deux valeurs", () => {
   it("la ligne dit « pente 40° », l'en-tête lu par l'IA dit « Pente 35° » : question à deux boutons, ardoises en attente ; la réponse tranche", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
-    const rows: FixtureRow[] = [["ARD", "Ardoises Espagne 30x22, pente 40°", "200 m²", "85,00", "17 000,00"]];
+    const rows: FixtureRow[] = [["ARD", "Ardoises Espagne 30x22, pente 40°, rampant 5 m", "200 m²", "85,00", "17 000,00"]];
     const pdf = await makePdf(["devis"], rows, "Total HT 17 000,00", "DEVIS N° 2026-120 – Toitures Martin  ·  Pente 35°");
     const res = await agent.post("/v1/quantitatifs").field("adresse", "29200 Brest").attach("file", Buffer.from(pdf), { filename: "devis.pdf", contentType: "application/pdf" });
     expect(res.status).toBe(201);

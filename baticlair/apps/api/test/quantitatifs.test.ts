@@ -54,7 +54,7 @@ const RAPPIDOS = {
   reference: "Dupont — réfection toiture",
   adresse: "12 rue de Siam, 29200 Brest",
   lignes: [
-    { libelle: "Couverture en ardoises naturelles d'Espagne 1er choix 30x22 posées au crochet", quantite: "200", unite: "m²", prix: "85,00" },
+    { libelle: "Couverture en ardoises naturelles d'Espagne 1er choix 30x22 posées au crochet, rampant 5,5 m", quantite: "200", unite: "m²", prix: "85,00" },
     { libelle: "Gouttière zinc demi-ronde 25, crochets bandeau, descentes Ø80", quantite: 24, unite: "ml", prix: "42" },
   ],
 };

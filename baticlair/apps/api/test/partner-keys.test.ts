@@ -18,7 +18,7 @@ beforeEach(async () => {
   await resetDatabase(ctx.prisma);
 });
 
-const RAPPIDOS = { reference: "Dupont", adresse: "29200 Brest", lignes: [{ libelle: "Couverture en ardoises naturelles d'Espagne 1er choix 30x22 posées au crochet", quantite: "200", unite: "m²" }] };
+const RAPPIDOS = { reference: "Dupont", adresse: "29200 Brest", lignes: [{ libelle: "Couverture en ardoises naturelles d'Espagne 1er choix 30x22 posées au crochet, rampant 5,5 m", quantite: "200", unite: "m²" }] };
 const raw = () => request(ctx.app.getHttpServer());
 
 describe("une clé API partenaire", () => {
