@@ -111,7 +111,7 @@ export class AchatsGroupesV1Service {
     private readonly prisma: PrismaService,
     private readonly ports: PortsAchatsV1,
     private readonly email: TransactionalEmailSender,
-    private readonly options: { actif: boolean; webAppUrl: string; env: string; /** Lot C : les métiers utilisables. */ metiersOuverts?: MetiersOuverts },
+    private readonly options: { actif: boolean; webAppUrl: string; env: string; /** Lot C : les métiers utilisables (l'interrupteur de l'admin depuis le 8 décembre 2026). */ metiersOuverts?: MetiersOuverts | (() => MetiersOuverts) },
     private readonly now: () => Date = () => new Date(),
     /** Les sessions (29 novembre 2026) : seul le catalogue actif de l'admin se groupe (l'ancien parcours libre est supprimé). */
     private readonly sessions: SessionsGroupeesService | null = null,
@@ -203,7 +203,8 @@ export class AchatsGroupesV1Service {
   }
 
   private lotOuvert(lot: string): boolean {
-    return lotOuvertV1(lot, this.options.metiersOuverts ?? "tous");
+    const o = this.options.metiersOuverts;
+    return lotOuvertV1(lot, (typeof o === "function" ? o() : o) ?? "tous");
   }
   /** Le nom du métier derrière un lot (« Plâtrerie et isolation », « Charpente ») : jamais « Isolation » ni « Bois » seuls. */
   private libelleDuLot(lot: string): string {

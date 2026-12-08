@@ -1,4 +1,5 @@
 import { ReglageAssistantIa } from "../../platform/reglages/reglage-assistant-ia.js";
+import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { AbonnementModule } from "../abonnement/index.js";
 import { Module } from "@nestjs/common";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
@@ -20,17 +21,17 @@ import { AdminVueController, AdminVuePublicController } from "./http/admin-vue.c
     { provide: AdminVueService, useFactory: (p: PrismaService) => new AdminVueService(p), inject: [PrismaService] },
     {
       provide: QuestionAdminService,
-      useFactory: (vue: AdminVueService, p: PrismaService, config: AppConfig, recorder: AiUsageRecorder, interrupteur: ReglageAssistantIa) => {
+      useFactory: (vue: AdminVueService, p: PrismaService, config: AppConfig, recorder: AiUsageRecorder, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
         // Le même interrupteur d'urgence que l'assistant des artisans (`ReglageAssistantIa`, défaut `ASSISTANT_IA`, Greg,
         // 8 décembre 2026) : éteint dans Admin › Réglages, le code répond seul, sans aucun appel.
         const ia = fabriqueIa(config);
         const lecteur = ia ? ia({ model: config.ai.assistantModel, effort: "low" }) : null;
         const budget = lecteur
-          ? budgetInterpretation(p, recorder, { appels: 200, microUsd: 1_000_000 }, { nom: TACHE_QUESTION_ADMIN, prompt: QUESTION_ADMIN_PROMPT, modele: config.ai.assistantModel, cle: "credit-ia-admin", titre: "Crédit IA indisponible : « Pose ta question » répond sans l'IA" }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) })
+          ? budgetInterpretation(p, recorder, { appels: 200, microUsd: 1_000_000 }, { nom: TACHE_QUESTION_ADMIN, prompt: QUESTION_ADMIN_PROMPT, modele: config.ai.assistantModel, cle: "credit-ia-admin", titre: "Crédit IA indisponible : « Pose ta question » répond sans l'IA" }, veille)
           : null;
         return new QuestionAdminService(vue, p, lecteur, budget, interrupteur);
       },
-      inject: [AdminVueService, PrismaService, CONFIG, AiUsageRecorder, ReglageAssistantIa],
+      inject: [AdminVueService, PrismaService, CONFIG, AiUsageRecorder, ReglageAssistantIa, VeilleBudgetIa],
     },
   ],
 })

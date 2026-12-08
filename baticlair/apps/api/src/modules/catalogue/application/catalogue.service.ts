@@ -144,7 +144,8 @@ export class CatalogueService {
   constructor(
     private readonly prisma: PrismaService,
     /** Lot C (15 novembre 2026) : les métiers utilisables ; les autres restent visibles, « Bientôt ». */
-    private readonly ouverts: MetiersOuverts = "tous",
+    /** Les métiers ouverts : une valeur fixe, ou l'interrupteur de l'admin (`ReglageMetiers`, Greg, 8 décembre 2026). */
+    private readonly ouverts: MetiersOuverts | (() => Promise<MetiersOuverts>) = "tous",
   ) {}
 
   /**
@@ -218,7 +219,11 @@ export class CatalogueService {
   /** Les métiers du sélecteur : ceux du profil d'abord (« Métier : Couverture ▾ »), puis les autres. */
   private async metiers(tenant: TenantContext) {
     const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { trades: true } });
-    return this.metiersDe(c?.trades ?? []);
+    return this.metiersDe(c?.trades ?? [], await this.ouvertsMaintenant());
+  }
+
+  private async ouvertsMaintenant(): Promise<MetiersOuverts> {
+    return typeof this.ouverts === "function" ? this.ouverts() : this.ouverts;
   }
 
   /** La région du §26.2 de l'entreprise (code postal de son adresse), pour proposer d'abord ses matériaux. */
@@ -227,11 +232,11 @@ export class CatalogueService {
     return regionDuDepartement(departementDeLAdresse(c?.address));
   }
 
-  private metiersDe(trades: string[]) {
+  private metiersDe(trades: string[], ouverts: MetiersOuverts) {
     const miens = metiersCatalogueDuCompte(trades);
     const ordre = [...miens, ...METIERS_DU_SELECTEUR.filter((m) => !miens.includes(m))];
     // Les métiers ouverts d'abord : un métier « Bientôt » reste visible, jamais devant un métier utilisable.
-    return ouvertsDAbord(ordre.map((m) => ({ code: m, libelle: LIBELLES_CATALOGUES[m] ?? LIBELLES_METIERS_CATALOGUE[m], mien: miens.includes(m), familleAchat: FAMILLE_DU_METIER_CATALOGUE[m], enEnrichissement: catalogueEnEnrichissement(m), ouvert: metierOuvert(m, this.ouverts) })));
+    return ouvertsDAbord(ordre.map((m) => ({ code: m, libelle: LIBELLES_CATALOGUES[m] ?? LIBELLES_METIERS_CATALOGUE[m], mien: miens.includes(m), familleAchat: FAMILLE_DU_METIER_CATALOGUE[m], enEnrichissement: catalogueEnEnrichissement(m), ouvert: metierOuvert(m, ouverts) })));
   }
 
   /**
@@ -291,7 +296,7 @@ export class CatalogueService {
     const metiers = await this.metiers(tenant);
     // Un métier « Bientôt » ne s'ouvre pas, même demandé par son adresse : on revient au premier métier utilisable.
     const voulu = metierDemande && estMetier(metierDemande) ? rayonDuMetierCatalogue(metierDemande) : null;
-    const metier = voulu && metierOuvert(voulu, this.ouverts) ? voulu : (metiers[0]?.code ?? "couverture");
+    const metier = voulu && metierOuvert(voulu, await this.ouvertsMaintenant()) ? voulu : (metiers[0]?.code ?? "couverture");
     const recherche = (q ?? "").trim();
     if (recherche) {
       const tous = await this.articles(null);

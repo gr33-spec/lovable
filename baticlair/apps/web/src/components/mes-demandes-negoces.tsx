@@ -262,6 +262,32 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
           }}
         />
       ) : null}
+      {/* Les brouillons, repliés (Greg, 22 novembre 2026) : ils ne noient plus les demandes envoyées. RÈGLE CHANGÉE (retour de
+          Greg du 6 décembre 2026) : « À terminer » vient EN PREMIER, au-dessus des demandes envoyées ; avant, en bas. */}
+      {avecBrouillons && brouillons.length > 0 ? (
+        <details open={selection ? true : undefined} className="group rounded-[20px] border border-line bg-surface">
+          <summary className="pressable flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[16px] font-extrabold [&::-webkit-details-marker]:hidden">
+            <span>
+              À terminer ({brouillons.length}
+              {brouillonsPage?.nextCursor ? "+" : ""})
+            </span>
+            <span aria-hidden="true" className="text-[20px] transition-transform group-open:rotate-180">
+              ⌄
+            </span>
+          </summary>
+          <ul className="grid grid-cols-1 gap-2.5 px-3 pb-3 lg:grid-cols-2 2xl:grid-cols-3">
+            {brouillons.map((p) => (
+              <li key={p.id}>
+                <CarteListe
+                  projet={p}
+                  selection={selection ? { coche: selection.has(p.id), basculer: () => setSelection((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; }) } : null}
+                  occupe={verif} onSupprimer={() => void demanderSuppression([p])} onTerminer={() => void basculerTerminee(p).then(rechargerBrouillons)} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
       {items === null && !error ? <Skeleton lines={4} label="Chargement des listes…" /> : null}
       {items && items.length > 0 ? (
         <>
@@ -298,31 +324,6 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
             {filter === "toutes" || filter === "a-preparer" ? <ButtonLink href="/chantiers/nouveau">Créer un quantitatif</ButtonLink> : null}
           </EmptyState>
         )
-      ) : null}
-
-      {/* Les brouillons, repliés en bas (Greg, 22 novembre 2026) : ils ne noient plus les demandes envoyées. */}
-      {avecBrouillons && brouillons.length > 0 ? (
-        <details open={selection ? true : undefined} className="group rounded-[20px] border border-line bg-surface">
-          <summary className="pressable flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[16px] font-extrabold [&::-webkit-details-marker]:hidden">
-            <span>
-              À terminer ({brouillons.length}
-              {brouillonsPage?.nextCursor ? "+" : ""})
-            </span>
-            <span aria-hidden="true" className="text-[20px] transition-transform group-open:rotate-180">
-              ⌄
-            </span>
-          </summary>
-          <ul className="grid grid-cols-1 gap-2.5 px-3 pb-3 lg:grid-cols-2 2xl:grid-cols-3">
-            {brouillons.map((p) => (
-              <li key={p.id}>
-                <CarteListe
-                  projet={p}
-                  selection={selection ? { coche: selection.has(p.id), basculer: () => setSelection((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; }) } : null}
-                  occupe={verif} onSupprimer={() => void demanderSuppression([p])} onTerminer={() => void basculerTerminee(p).then(rechargerBrouillons)} />
-              </li>
-            ))}
-          </ul>
-        </details>
       ) : null}
 
       {/* La barre de la sélection : au-dessus de la barre du menu sur téléphone, jamais dessous. */}

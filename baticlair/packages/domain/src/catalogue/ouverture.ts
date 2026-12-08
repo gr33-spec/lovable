@@ -7,13 +7,17 @@ import { METIERS_CATALOGUE, type MetierCatalogue } from "./catalogue.js";
  * Étanchéité restent des métiers à part, même « Bientôt ».
  */
 export type MetiersOuverts = "tous" | readonly MetierCatalogue[];
-export const METIERS_OUVERTS_AU_LANCEMENT: readonly MetierCatalogue[] = ["couverture", "peinture"];
+/**
+ * RÈGLE CHANGÉE (Greg, 8 décembre 2026 : « Couverture seule au lancement ; les autres restent dans le code, fermés, et
+ * s'ouvrent depuis l'admin ») : avant, Couverture et Peinture. Admin › Réglages › Métiers ouverts (`ReglageMetiers`).
+ */
+export const METIERS_OUVERTS_AU_LANCEMENT: readonly MetierCatalogue[] = ["couverture"];
 export const BADGE_BIENTOT = "Bientôt";
 export const PHRASE_METIER_BIENTOT = "Ce métier arrive bientôt sur Mobiiz.";
 
 /**
  * Le réglage, lu une fois : « tous », ou des codes de métier séparés par des virgules. Sans réglage : la production ouvre
- * Couverture et Peinture ; ailleurs (site de test, développement), tout est ouvert. Un code inconnu est ignoré ; un
+ * la Couverture seule ; ailleurs (site de test, développement), tout est ouvert. Un code inconnu est ignoré ; un
  * réglage qui n'ouvre rien retombe sur le lancement (jamais une application sans métier).
  */
 export function lireMetiersOuverts(valeur: string | undefined | null, production: boolean): MetiersOuverts {

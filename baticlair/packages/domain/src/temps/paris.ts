@@ -24,3 +24,11 @@ export function dansNJoursAParis(cible: Date | string, maintenant: Date = new Da
   const j = joursAParis(cible, maintenant);
   return j <= 0 ? "aujourd'hui" : j === 1 ? "demain" : `dans ${j} jours`;
 }
+
+/** Minuit à Paris, le jour de `d` (l'instant UTC où le jour de Paris commence). */
+export function debutDuJourAParis(d: Date = new Date()): Date {
+  const jour = jourAParis(d);
+  const midi = new Date(`${jour}T12:00:00Z`);
+  const heure = Number(new Intl.DateTimeFormat("en-GB", { timeZone: FUSEAU_PARIS, hour: "2-digit", hourCycle: "h23" }).format(midi));
+  return new Date(Date.parse(`${jour}T00:00:00Z`) - (heure - 12) * 3_600_000);
+}

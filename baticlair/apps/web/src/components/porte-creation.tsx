@@ -1,5 +1,6 @@
 "use client";
 
+import { useBack } from "@/lib/history";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { ChoixCreation } from "@/components/choix-creation";
@@ -28,11 +29,14 @@ export function PorteCreation({ pour = null }: { pour?: "achat-groupe" | null })
   useEffect(() => {
     if (ancienne) router.replace(`${PUBLIER_BESOIN}${mode ? `?mode=${mode}` : ""}`);
   }, [ancienne, mode, router]);
-  if (ancienne) return null;
   const retour = pour ? PUBLIER_BESOIN : "/chantiers/nouveau";
   // Greg, 19 novembre 2026 : `nouvelle=1` fait marquer la liste « achat-groupe » (elle vit dans Demandes › Groupées).
   const versListe = pour ? (id: string) => `/achats-groupes/quantitatif/${id}?nouvelle=1` : undefined;
-  const fermer = () => router.replace(retour);
+  // Règle des retours (Greg, 8 décembre 2026) : ouvert depuis l'accueil (« Photo », « Mon devis », « À la voix »), « Retour »
+  // ramène à l'accueil ; depuis l'écran de choix (qui se remplace), à l'écran de choix, comme avant.
+  const versAccueil = useBack("/");
+  const fermer = params.get("depuis") === "accueil" ? versAccueil : () => router.replace(retour);
+  if (ancienne) return null;
   if (mode === "manuel") return <SaisirMaListe onFermer={fermer} versListe={versListe} pourGroupe={pour === "achat-groupe"} />;
   if (mode === "assistant") return <NouveauQuantitatif onFermer={fermer} versListe={versListe} />;
   return <ChoixCreation pour={pour} />;

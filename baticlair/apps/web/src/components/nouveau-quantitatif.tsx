@@ -715,7 +715,9 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire }: { occupe: boolean; onEnvoyer: 
       ) : (
         <section aria-label="À la voix" className="flex flex-col items-center gap-3 rounded-[28px] px-4 py-4" style={{ backgroundColor: "var(--chat-carte)" }}>
           <h2 className="text-center text-[20px] font-extrabold text-[#111111]">Décris ton chantier</h2>
-          <p className="text-center text-[15px] leading-snug text-[#111111]/80">Les matériaux, les quantités, les mesures, comme au comptoir.</p>
+          {/* Retour de Greg du 6 décembre 2026 : la consigne dit d'en dire le plus possible, avec un mini-exemple. */}
+          <p className="text-center text-[15px] leading-snug text-[#111111]/80">Décris ton chantier au maximum : surfaces, pente, matériaux, longueurs, commune.</p>
+          <p className="text-center text-[14px] italic leading-snug text-[#111111]/70">Par exemple : « 54 m² d&apos;ardoise 32×22, pente 45°, 12 m de gouttière zinc de 25, chantier à Paimpol. »</p>
           <button type="button" onClick={parler} aria-label="Parler" className="pressable flex size-16 items-center justify-center rounded-full text-[#111111] shadow-card" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
             <Mic size={28} aria-hidden="true" />
           </button>

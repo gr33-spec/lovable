@@ -395,3 +395,16 @@ Ancien supprimé :
 | Fiche d'un besoin groupé sous l'onglet « Demandes » | `app-nav.tsx` | e2e `achats-groupes-v1.spec.ts` |
 | Nom d'entreprise en capitales forcées dans l'en-tête | `menu-artisan.tsx` | capture avant / après |
 | Texte brun (marron) des consignes du groupé | `ag-v1-choix.tsx`, `ag-v1-commun.tsx`, `ag-v1-quantitatif.tsx` | capture avant / après |
+
+## Lot du 8 décembre 2026 : lancement, grand test du quantitatif
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| Budget IA du jour à 2 € par défaut, sans alerte à 80 % | `config.ts`, `interpretation.module.ts` | API `lancement-budget-metiers` (alertes à 80 % puis au dépassement, refus au-delà) |
+| Peinture ouverte d'office au lancement (`METIERS_OUVERTS_AU_LANCEMENT` = couverture et peinture) | `catalogue/ouverture.ts` | domaine `ouverture-metiers` (couverture seule) |
+| Négoce qui refuse affiché « En attente » dans Messages | `boite.service.ts` | API `emails-bout-en-bout` (état « refuse ») |
+| « Couverture (gouttière) et (descente) » dans « Le chantier en bref » | `site-brief.ts` (`nomDe`) | API `bref-du-negoce` (« gouttières seules ») |
+| « À terminer » replié en bas de Demandes | `mes-demandes-negoces.tsx` | e2e `accueil-mes-listes` (« À terminer » juste sous les filtres) |
+| « Les matériaux, les quantités, les mesures, comme au comptoir. » (écran « À la voix ») | `nouveau-quantitatif.tsx` | e2e `parcours-artisan` (« Décris ton chantier au maximum », exemple) |
+| « Retour » de l'assistant ouvert depuis l'accueil (« Photo », « Mon devis », « À la voix ») qui menait toujours à « Nouveau quantitatif » | `porte-creation.tsx` (`router.replace`) | e2e `parcours-artisan` (« accueil → Photo … → Retour : de nouveau sur l'accueil ») |
+

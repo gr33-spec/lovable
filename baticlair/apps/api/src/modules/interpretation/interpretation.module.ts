@@ -1,6 +1,7 @@
 import { ReglageAssistantIa } from "../../platform/reglages/reglage-assistant-ia.js";
+import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
 import { Module } from "@nestjs/common";
-import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT } from "@baticlair/domain";
+import { ASSISTANT_IA_PROMPT, CERVEAU_PROMPT, COMPREHENSION_PROMPT, INTERPRETATION_PROMPT, debutDuJourAParis } from "@baticlair/domain";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import { estRequeteDemo } from "../../platform/logging/request-context.js";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -50,7 +51,7 @@ export function budgetInterpretation(
    * toutes tâches confondues, ne dépassent pas `BUDGET_IA_JOUR`. RÈGLE CHANGÉE pour l'assistant : avant, 300 appels et
    * 2 $ cumulés depuis toujours (l'assistant se serait coupé pour de bon).
    */
-  jour?: { budgetEur: number; usdToEur: number },
+  jour?: VeilleBudgetIa,
 ): BudgetInterpretation {
   let creditEpuise = false;
   return {
@@ -58,18 +59,16 @@ export function budgetInterpretation(
       // Accès démo (Greg, 7 novembre 2026) : un visiteur fictif ne consomme jamais d'IA ; le code seul répond.
       if (creditEpuise || estRequeteDemo()) return false;
       if (jour) {
-        const debut = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
-        const [tout, tacheDuJour] = await Promise.all([
-          prisma.aiExecution.aggregate({ where: { createdAt: { gte: debut } }, _sum: { costMicroUsd: true } }),
-          prisma.aiExecution.aggregate({ where: { task: tache.nom, createdAt: { gte: debut } }, _count: { _all: true }, _sum: { costMicroUsd: true } }),
-        ]);
-        const eurDuJour = (Number(tout._sum.costMicroUsd ?? 0) / 1_000_000) * jour.usdToEur;
-        return eurDuJour < jour.budgetEur && tacheDuJour._count._all < plafond.appels && Number(tacheDuJour._sum.costMicroUsd ?? 0) < plafond.microUsd;
+        // Greg, 8 décembre 2026 : le jour de Paris ; alerte à 80 %, puis au dépassement ; au-delà, le code seul jusqu'à minuit.
+        if (!(await jour.autorise())) return false;
+        const tacheDuJour = await prisma.aiExecution.aggregate({ where: { task: tache.nom, createdAt: { gte: debutDuJourAParis() } }, _count: { _all: true }, _sum: { costMicroUsd: true } });
+        return tacheDuJour._count._all < plafond.appels && Number(tacheDuJour._sum.costMicroUsd ?? 0) < plafond.microUsd;
       }
       const agg = await prisma.aiExecution.aggregate({ where: { task: tache.nom }, _count: { _all: true }, _sum: { costMicroUsd: true } });
       return agg._count._all < plafond.appels && Number(agg._sum.costMicroUsd ?? 0) < plafond.microUsd;
     },
     async enregistrer({ companyId, userId, attempt, provider }) {
+      jour?.oublier();
       const statut = !attempt ? "provider_error" : attempt.status === "success" ? "success" : attempt.status === "timeout" ? "timeout" : attempt.status === "invalid_output" ? "invalid_output" : attempt.status === "refused" ? "refused" : "provider_error";
       await recorder.record({
         companyId,
@@ -119,7 +118,7 @@ export function budgetInterpretation(
     {
       // L'assistant connecté à l'IA (Greg, 12 novembre 2026) : allumé par défaut depuis le 7 décembre 2026 (`ASSISTANT_IA`), interrupteur d'urgence dans l'admin, plafonné, journalisé.
       provide: AssistantIaService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa) => {
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
         const ia = fabriqueIa(config);
         const decoupeur = ia ? new IaDecoupeur(ia, config.ai.assistantModel) : config.ai.provider === "fake" ? new FakeDecoupeur() : null;
         return new AssistantIaService(
@@ -131,19 +130,19 @@ export function budgetInterpretation(
             modele: config.ai.assistantModel,
             cle: "credit-ia-assistant",
             titre: "Crédit IA indisponible : l'assistant connecté à l'IA est coupé",
-          }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
+          }, veille),
           // Greg, 15 novembre 2026 : analyses offertes prises, plafond de l'abonné atteint ou e-mail non vérifié : le code seul.
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
         );
       },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa],
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
     },
     {
       // La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) : allumée avec l'assistant (`ASSISTANT_IA`), le modèle le
       // plus capable (`AI_COMPREHENSION_MODEL`), dans le budget du jour et les droits du compte ; sinon le code seul.
       provide: ComprehensionService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa) => {
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
         const ia = fabriqueIa(config);
         const comprehenseur = ia ? new IaComprehenseur(ia, config.ai.comprehensionModel) : config.ai.provider === "fake" ? new FakeComprehenseur() : null;
         return new ComprehensionService(
@@ -155,18 +154,18 @@ export function budgetInterpretation(
             modele: config.ai.comprehensionModel,
             cle: "credit-ia-comprehension",
             titre: "Crédit IA indisponible : la conversation sur la liste comprend sans l'IA",
-          }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
+          }, veille),
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
         );
       },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa],
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
     },
     {
       // LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026) : allumé avec l'assistant (`ASSISTANT_IA`), le modèle le plus capable
       // (`AI_COMPREHENSION_MODEL`, Opus 5.5) avec ses outils, dans le budget du jour et les droits du compte ; sinon le code.
       provide: CerveauService,
-      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa) => {
+      useFactory: (config: AppConfig, logger: AppLogger, prisma: PrismaService, recorder: AiUsageRecorder, meter: AnalysisMeter, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {
         // Le faux couvreur (tests en local seulement) : le cerveau joué par un agent, par un dossier de relais.
         const relais = process.env.CERVEAU_RELAIS && process.env.NODE_ENV !== "production" ? new RelaisCerveau(process.env.CERVEAU_RELAIS) : null;
         const modele = relais ?? (config.ai.provider === "anthropic" && config.ai.apiKey ? new AnthropicCerveau(config.ai.apiKey, config.ai.comprehensionModel) : config.ai.provider === "fake" ? new FakeCerveau() : null);
@@ -179,12 +178,12 @@ export function budgetInterpretation(
             modele: config.ai.comprehensionModel,
             cle: "credit-ia-cerveau",
             titre: "Crédit IA indisponible : la conversation du quantitatif répond sans l'IA",
-          }, { budgetEur: config.groupe.negocie.budgetIaJourEur, usdToEur: Number(config.aiCost.usdToEur) }),
+          }, veille),
           // L'interrupteur d'urgence de l'admin (`ReglageAssistantIa`, `ASSISTANT_IA` allumé par défaut) passe avant les droits.
           async (qui) => (await interrupteur.actif()) && (await meter.iaPermise(qui.companyId, qui.userId)),
         );
       },
-      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa],
+      inject: [CONFIG, LOGGER, PrismaService, AiUsageRecorder, AnalysisMeter, ReglageAssistantIa, VeilleBudgetIa],
     },
   ],
 })

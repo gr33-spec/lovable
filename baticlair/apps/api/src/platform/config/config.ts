@@ -327,7 +327,7 @@ const envSchema = z
     ALERTES_ACHATS_GROUPES_JOUR: z.coerce.number().int().min(0).max(20).default(2),
     COMMISSION_LANCEMENT: z.coerce.number().min(0).max(20).optional(),
     COMMISSION_LANCEMENT_PREMIERS: z.coerce.number().int().min(0).max(10_000).default(20),
-    BUDGET_IA_JOUR: z.string().regex(/^\d+(\.\d+)?$/).default("2"),
+    BUDGET_IA_JOUR: z.string().regex(/^\d+(\.\d+)?$/).default("20"),
     /** Achat groupé par métier (Greg, 27 octobre 2026, 2e message) : 0 par défaut ; à 0, rien n'est calculé ni dit. */
     COMMISSION_DEFAUT: z.coerce.number().min(0).max(20).default(0),
     /** « oui » : l'admin valide les offres avant publication (point 14). */

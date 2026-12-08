@@ -16,8 +16,14 @@ switch (commande) {
     sortir(`${CERVEAU_SYSTEME}\n\nOUTILS (nom : description ; schéma d'entrée) :\n${OUTILS_CERVEAU.map((o) => `- ${o.name} : ${o.description}\n  ${JSON.stringify(o.input_schema)}`).join("\n")}`);
     break;
   case "etat": {
-    for (let i = 0; i < 2000 && !existsSync(f("tour")); i++) await attendre(300);
-    if (!existsSync(f("tour"))) throw new Error("Aucun tour en attente (l'artisan n'a rien envoyé ?).");
+    const projetPret = () => existsSync(join(couvreur, `${conv.replace(/[^\w-]/g, "_")}.projet`));
+    for (let i = 0; i < 2000 && !projetPret(); i++) await attendre(300);
+    const fini = () => existsSync(join(couvreur, `${conv.replace(/[^\w-]/g, "_")}.termine`));
+    for (let i = 0; i < 2000 && !existsSync(f("tour")) && !fini(); i++) await attendre(300);
+    if (!existsSync(f("tour"))) {
+      sortir("FIN : l'artisan a terminé, plus aucun tour. Arrête-toi et rends « ok ».");
+      break;
+    }
     sortir(JSON.parse(readFileSync(f("tour"), "utf8")).message);
     break;
   }

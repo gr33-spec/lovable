@@ -1,3 +1,5 @@
+import { ReglageMetiers } from "../../../platform/reglages/reglage-metiers.js";
+import { METIERS_CATALOGUE } from "@baticlair/domain";
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { z } from "zod";
@@ -22,6 +24,7 @@ const filtresArtisans = z.object({ q: court, metier: court, departement: court, 
 const filtresNegoces = z.object({ q: court, verifie: z.enum(["oui", "non"]).optional(), famille: court });
 const questionBody = z.object({ question: z.string().trim().min(2).max(400) });
 const missionsBody = z.object({ actif: z.boolean() });
+const metiersBody = z.object({ ouverts: z.union([z.literal("tous"), z.array(z.enum(METIERS_CATALOGUE)).min(1)]) });
 /** Les plafonds cachés, en euros par mois d'abonnement : de 0 (tout refuser) à 500 €, au centime. */
 const euros = z.number().min(0).max(500).multipleOf(0.01);
 const plafondsBody = z.object({ pro: euros, promax: euros }).refine((p) => p.promax >= p.pro, { message: "Le plafond de Pro Max ne peut pas être plus bas que celui de Pro." });
@@ -42,6 +45,7 @@ export class AdminVueController {
     @Inject(AdresseAlerte) private readonly adresse: AdresseAlerte,
     @Inject(ReglageMissions) private readonly missions: ReglageMissions,
     @Inject(ReglageAssistantIa) private readonly assistantIa: ReglageAssistantIa,
+    @Inject(ReglageMetiers) private readonly metiersOuverts: ReglageMetiers,
     @Inject(ReglagePlafondsIa) private readonly plafonds: ReglagePlafondsIa,
     @Inject(RegistreParrainage) private readonly parrainage: RegistreParrainage,
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
@@ -147,6 +151,23 @@ export class AdminVueController {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, b.actif ? "missions_ouvertes" : "missions_coupees", null);
     return this.missions.regler(b.actif);
+  }
+
+  /** Les métiers ouverts (Greg, 8 décembre 2026) : Couverture seule par défaut en production ; les autres s'ouvrent ici. */
+  @Get("reglages/metiers")
+  async etatMetiers(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    return this.metiersOuverts.etat();
+  }
+
+  /** Un clic, confirmé à l'écran : la liste des métiers ouverts, sans redéploiement. La couverture reste toujours ouverte. Noté au journal. */
+  @Post("reglages/metiers")
+  @HttpCode(200)
+  async reglerMetiers(@CurrentUser() user: AuthenticatedUser, @Body(new ZodPipe(metiersBody)) b: z.infer<typeof metiersBody>) {
+    await this.pilotage.exiger(user);
+    const r = await this.metiersOuverts.regler(b.ouverts);
+    await this.pilotage.journal(user, "metiers_ouverts", null);
+    return r;
   }
 
   /** L'interrupteur d'urgence de l'assistant IA (Greg, 7 décembre 2026) : allumé par défaut, éteint d'un clic. */

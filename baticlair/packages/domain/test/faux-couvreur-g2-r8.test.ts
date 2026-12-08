@@ -69,6 +69,14 @@ describe("faux couvreur G2, passage 8", () => {
     expect(r).toMatch(/Le compte exact arrive dans ta liste/);
   });
 
+  it("grand test du 8 décembre 2026 : « Ta liste est prête » seule, pendant qu'une question attend, est retirée", () => {
+    const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "ardoise 32x22", quantite: "54", unite: "m²" }] }]]);
+    const p = calc(tour.fiche).purchase;
+    expect(p.questions.some((q) => q.question)).toBe(true);
+    const r = reponseConforme("C'est retiré. Ta liste est prête.", { ...tour, modifications: [] }, p, "retire les chatières");
+    expect(r).not.toMatch(/Ta liste est prête/);
+  });
+
   it("G2-r10 : ce que la réponse dit déjà (« 4 longueurs ») ne se redit pas dans « Dans ta liste »", () => {
     const avant = nouveauTour(vide());
     const vue = vueDeLaFiche(ref, avant.fiche);
