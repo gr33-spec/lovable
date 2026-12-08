@@ -345,3 +345,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-08T06:11Z · Quantitatif · JE POUSSE (bac acier, lecture Sonnet par défaut, « Pose ta question » ; tests concernés verts sur 4699edf9)
 - 2026-12-08T06:13Z · Quantitatif · LIBRE (bbfd54fa en ligne, site et API)
 - 2026-12-08T06:52:20Z · SaaS achat artisans · JE POUSSE (peaufinage)
+- 2026-12-08T06:54:02Z · SaaS achat artisans · LIBRE
