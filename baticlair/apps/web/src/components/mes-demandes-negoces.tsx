@@ -210,7 +210,7 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
               enterKeyHint="search"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Rechercher un quantitatif"
+              placeholder="Rechercher un chantier"
               className="min-h-11 grow bg-transparent text-[16px] outline-none placeholder:text-muted"
             />
           </div>

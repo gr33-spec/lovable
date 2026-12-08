@@ -1649,7 +1649,9 @@ export function EditeurMaPage() {
           <section className="sticky top-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2" aria-label="Aperçu de mon site">
             {/* Tablette : l'état sur sa propre ligne, les boutons dessous (rien ne se chevauche). */}
             <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2">
-              <div className="flex min-w-0 max-lg:basis-full lg:flex-1">
+              {/* Tour d'un artisan (8 décembre 2026) : à 1280 px, la phrase de l'état s'écrasait sur un mot de large ; elle garde
+                  au moins 14 rem et les boutons passent à la ligne. */}
+              <div className="flex min-w-0 max-lg:basis-full lg:min-w-[14rem] lg:flex-1">
                 <Statut etat={etat} erreur={erreur} />
               </div>
               <ChoixEcran ecran={ecran} onChange={setEcran} />
@@ -1686,10 +1688,11 @@ export function EditeurMaPage() {
                 et Couleurs, l'aperçu prend tout l'écran et le bandeau de choix remplace la barre du bas. */}
             <section className={`flex min-h-0 flex-col gap-1.5 ${rubriqueSeule ? "shrink-0" : "flex-1"}`} aria-label={rubriqueSeule ? "Mon site" : "Aperçu de mon site"}>
               <div className="flex min-h-11 shrink-0 items-center gap-1.5">
-                <button type="button" onClick={ouvrirGuide} className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-accent px-2 text-[13px] font-extrabold text-on-accent shadow-card">
-                  <PencilLine size={15} className="shrink-0" aria-hidden="true" /> Modifier en 8 étapes
+                <button type="button" onClick={ouvrirGuide} className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-accent px-2 text-center text-[13px] leading-tight font-extrabold text-on-accent shadow-card max-[389px]:px-3 max-[389px]:text-[12.5px]">
+                  {/* Petit iPhone (tour du 8 décembre 2026) : le texte tenait sur trois lignes ; sans le crayon, deux au plus. */}
+                  <PencilLine size={15} className="shrink-0 max-[389px]:hidden" aria-hidden="true" /> Modifier en 8 étapes
                 </button>
-                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-extrabold text-[#14110F] shadow-card ring-1 ring-[#14110F]/15">
+                <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-extrabold whitespace-nowrap text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 max-[389px]:px-2 max-[389px]:text-[12px]">
                   <Eye size={14} aria-hidden="true" /> Voir mon site
                 </button>
               </div>
