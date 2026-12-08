@@ -75,7 +75,7 @@ describe("D-2026-020 : la longueur de crochet écrite au devis fait foi, et le r
     expect(pointes(v)?.label).toBe("Crochets d'ardoise inox à pointe standard, longueur 11 cm");
     expect(v.assumptions.find((a) => a.key === "param:pureau")?.value).toBe("12,35");
     expect(slates(v)!.quantity).toBe(slates(sans)!.quantity);
-    expect(v.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual(["Avec ce pureau, il faut des crochets de 8 cm. Je garde 8 cm ou tes crochets de 11 cm ?"]);
+    expect(v.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual(["Le devis dit 11 cm, le calcul donne 8 cm. Je garde lequel ?"]);
     // « inox » qualifie le crochet, pas l'ardoise.
     expect(slates(v)?.label).toBe("Ardoises naturelles Espagne 1er choix 32×22");
   });
@@ -123,7 +123,9 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
       // pureau 11,15 cm, 40,2 au m²), plus du crochet de 11 écrit (avant 42,09 au m², 2 208) : 48 × 40,2 = 1 929,6 ; + 81,8 ;
       // 2 011,4 + 5 % = 2 112.
       ["Ardoises naturelles Espagne 1er choix 32×22", "2 112 pièces"],
-      ["Crochets d'ardoise inox standard, longueur 11 cm", "5 boîtes de 500"], // 2 208 pièces, en boîtes de 500 (Greg, 21 novembre 2026)
+      // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, check UX point 5) : le devis dit 11 cm, le calcul 10 cm ; tant que
+      // « Je garde lequel ? » attend, la ligne n'a pas de quantité (avant : « 5 boîtes de 500 » sur les 11 cm du devis).
+      ["Crochets d'ardoise inox standard, longueur 11 cm", null],
       ["Gouttière zinc Havraise", "3 longueurs de 4 m"],
       ["Naissances Ø80", "2 pièces"],
       ["Crochets de gouttière Havraise", "20 pièces"],
@@ -154,11 +156,12 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un
     // crochet par ardoise). Tant qu'elle attend : la ligne sans le type, un par ardoise, orange, avec sa question.
     expect(row(v.toBuy[1]!.key)).toMatchObject({ status: "check", decisionKey: "engine:param:type_crochet@crochets-ardoise" });
-    expect(v.toBuy[1]!.asks).toEqual([{ key: "param:type_crochet@crochets-ardoise", text: "Tes crochets d'ardoise : à agrafe ou à pointe", unit: "u", options: [{ label: "À agrafe", value: "1" }, { label: "À pointe", value: "2" }] }]);
+    // Point 5 (Greg, 8 décembre 2026) : la question de cohérence passe d'abord.
+    expect(v.toBuy[1]!.asks).toEqual([{ key: "param:longueur_crochet", text: "Le devis dit 11 cm, le calcul donne 10 cm. Je garde lequel", unit: "cm", options: [{ label: "10 cm (le calcul)", value: "10" }, { label: "11 cm (le devis)", value: "11" }] }, { key: "param:type_crochet@crochets-ardoise", text: "Tes crochets d'ardoise : à agrafe ou à pointe", unit: "u", options: [{ label: "À agrafe", value: "1" }, { label: "À pointe", value: "2" }] }]);
     // « À agrafe » : 2 112 × 0,8 = 1 689,6 → 1 690 agrafes, 1 690 / 500 = 3,38 → 4 boîtes de 500 ; 2 112 × 0,2 = 422,4 → 423
     // pointes, comptées en pièces et arrondies à la centaine : 500 crochets (Greg, 7 décembre 2026 : la boîte dépend du modèle ;
     // avant : 1 boîte de 700). 1 690 + 423 = 2 113 ≥ 2 112. Avant (pureau d'après le crochet) : 1 767 et 442.
-    const agrafe = read(CROCHETS_A_AGRAFE);
+    const agrafe = read({ ...CROCHETS_A_AGRAFE, "param:longueur_crochet": "11" }); // point 5 : l'artisan garde les 11 cm du devis
     expect(liste(agrafe).slice(1, 3)).toEqual([
       ["Crochets d'ardoise inox à agrafe standard, longueur 11 cm", "4 boîtes de 500"],
       ["Crochets d'ardoise inox à pointe standard, longueur 11 cm", "500 crochets"],
@@ -254,7 +257,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     for (const k of ["diametre_descente", "hauteur_descente", "nb_descentes", "pente"]) expect(keys(lu)).not.toContain(`engine:param:${k}`);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la longueur n'est jamais demandée, mais un crochet écrit qui ne va pas avec le
     // pureau du DTU (30°, zone 1 : crochets de 10 cm) fait UNE question de cohérence, avec les deux valeurs.
-    expect(lu.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual(["Avec ce pureau, il faut des crochets de 10 cm. Je garde 10 cm ou tes crochets de 11 cm ?"]);
+    expect(lu.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual(["Le devis dit 11 cm, le calcul donne 10 cm. Je garde lequel ?"]);
     // Le tiroir pose déjà le développé de la gouttière : « manque » ne le redemande pas.
     expect(textes.filter((t) => /d[ée]velopp|de 25, de 28/i.test(t) && /goutti/i.test(t))).toEqual(["Gouttière de 25, de 28, de 33 ou de 40 ?"]);
   });

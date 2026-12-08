@@ -464,7 +464,11 @@ const DIAMETRE_CROCHET_PARAM: ParamDef = {
   // Dans une désignation : « crochets d'ardoise inox standard » ou « inox Ø 2,7 mm ».
   display: { "1": "standard", "2.7": "Ø 2,7" },
 };
-/** Rampant : jusqu'à 5,5 m par défaut (référentiel du fondateur), partagé par l'ardoise et le joint debout. */
+/**
+ * Rampant, partagé par les tuiles. RÈGLE CHANGÉE (Greg, 8 décembre 2026, check UX point 9 : « Rampant à 5,5 m par défaut :
+ * interdit. Une mesure n'est jamais devinée : on la demande, et rien d'incertain ne part dans le PDF. ») : avant, 5,5 m
+ * supposés quand le devis ne disait rien ; maintenant lu au devis ou à la voix, sinon demandé.
+ */
 const RAMPANT_PARAM: ParamDef = {
   key: "longueur_rampant",
   label: "Longueur du rampant",
@@ -472,7 +476,6 @@ const RAMPANT_PARAM: ParamDef = {
   kind: "site_data",
   question: "Longueur du rampant (de l'égout au faîtage) ?",
   textLabels: ["rampant"],
-  default: { value: "5.5", source: F, verification: FOUNDER_DOC, version: 1, note: "rampant courant, jusqu'à 5,5 m" },
   choices: [
     { label: "Jusqu'à 5,5 m", value: "5.5" },
     { label: "5,5 à 8 m", value: "8" },
@@ -3295,9 +3298,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             derivee: "recouvrement",
             marge: "marge_crochet",
             pas: "pas_crochet",
-            question: "Avec ce pureau, il faut des crochets de {calcul}. Je garde {calcul} ou tes crochets de {ecrit} ?",
-            garder: "Crochets de {calcul}",
-            changer: "Mes crochets de {ecrit}",
+            // Greg, 8 décembre 2026 (check UX, point 5) : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ».
+            // Avant : « Avec ce pureau, il faut des crochets de X. Je garde X ou tes crochets de Y ? ».
+            question: "Le devis dit {ecrit}, le calcul donne {calcul}. Je garde lequel ?",
+            garder: "{calcul} (le calcul)",
+            changer: "{ecrit} (le devis)",
           },
           default: {
             formula: "arrondi_sup((recouvrement_pose + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
@@ -3331,7 +3336,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           kind: "site_data",
           question: "Longueur du rampant (de l'égout au faîtage) ?",
           textLabels: ["rampant"],
-          default: { value: "5.5", source: F, verification: FOUNDER_DOC, version: 1, note: "rampant courant, jusqu'à 5,5 m" },
+          // Greg, 8 décembre 2026 (check UX point 9) : plus de 5,5 m par défaut ; lu, sinon demandé.
           choices: [
             { label: "Jusqu'à 5,5 m", value: "5.5" },
             { label: "5,5 à 8 m", value: "8" },
@@ -3521,6 +3526,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             { id: "agrafe", libelle: "1 ardoise sur 5, au droit des chevrons (les 4 autres sont à agrafe)", formule: "si(type_crochet < 1.5, arrondi_sup(commande.ardoises * regle.part_crochets_pointe), 0)" },
             { id: "pointe", libelle: "un crochet à pointe par ardoise", formule: "si(type_crochet < 2, 0, commande.ardoises)" },
           ],
+          // Greg, 8 décembre 2026 (check UX, point 6) : la règle se lit sur la ligne, sans l'ouvrir (même source : manuel du CAP
+          // couvreur, ch. 21, `part_crochets_pointe`). « Modifier » rouvre « Agrafe ou pointe ? ». En pose à pointe, rien à dire.
+          // La division par zéro (pose à pointe) laisse la phrase muette.
+          hypothese: "1 crochet à pointe pour {= 1 / regle.part_crochets_pointe / si(type_crochet < 1.5, 1, 0)} ardoises, au droit des chevrons",
+          hypotheseCle: "type_crochet",
+          hypotheseVisible: true,
           designation: "Crochets d'ardoise inox à pointe {diametre_crochet}, longueur {longueur_crochet|cm}",
           source: F,
           verification: FOUNDER_DOC,

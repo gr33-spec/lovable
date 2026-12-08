@@ -620,6 +620,11 @@ export interface NeedRule extends Provenance {
    */
   hypotheseSupposee?: true;
   /**
+   * La règle se lit sur la ligne FERMÉE, même verte (Greg, 8 décembre 2026, check UX point 6 : « 1 crochet à pointe pour 5 »,
+   * visible sans l'ouvrir). Sans ce drapeau, l'hypothèse d'une ligne prête ne se lit qu'en l'ouvrant.
+   */
+  hypotheseVisible?: true;
+  /**
    * Calculateur de feuilles (Greg, 22 novembre 2026) : le besoin est une PART de feuille (bandes ÷ bandes par feuille), pas
    * encore arrondie. La liste additionne les parts de toutes les pièces du même article et n'arrondit qu'une fois : les
    * pièces de plusieurs ouvrages partagent les mêmes feuilles.

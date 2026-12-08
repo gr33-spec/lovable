@@ -161,6 +161,8 @@ export interface Suivi {
   phrase: string;
   /** Ce qu'il faut faire, ou null quand il n'y a qu'à attendre. */
   aFaire: string | null;
+  /** Les points à vérifier avant l'envoi (Greg, 8 décembre 2026 : « Commencer » mène au premier, puis au suivant). */
+  aVerifier?: number;
 }
 
 export function suiviDuChantier(e: EtatDuChantier): Suivi {
@@ -170,7 +172,7 @@ export function suiviDuChantier(e: EtatDuChantier): Suivi {
   if (etape === -1) return { etape, etapes, phrase: "Ta liste se prépare.", aFaire: "Donne ta liste de matériaux : une photo, un PDF ou une capture." };
   if (etape === 0) {
     return e.lignesARegler > 0
-      ? { etape, etapes, phrase: "Ta liste est là.", aFaire: `Règle ${pluriel(e.lignesARegler, "point", "points")} à valider, puis envoie-la à tes négoces.` }
+      ? { etape, etapes, phrase: "Ta liste est là.", aFaire: `${pluriel(e.lignesARegler, "point", "points")} à vérifier, puis envoie-la à tes négoces.`, aVerifier: e.lignesARegler }
       : { etape, etapes, phrase: "Ta liste est prête.", aFaire: "Envoie-la à tes négoces, ou ajoute-la au groupé." };
   }
   if (etape === 1) return { etape, etapes, phrase: `Demande envoyée à ${pluriel(e.demandes, "négoce", "négoces")}. Tu seras prévenu à chaque réponse.`, aFaire: null };

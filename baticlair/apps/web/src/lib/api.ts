@@ -459,6 +459,8 @@ export interface PurchaseItem {
   /** HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Estimé sur une cheminée de 1 × 1 m », et la question que « Modifier » rouvre. */
   hypothese?: { texte: string; cle: string | null } | null;
   hypotheses?: string[];
+  /** La règle se lit sur la ligne fermée, même verte (Greg, 8 décembre 2026 : agrafe et pointe). */
+  hypotheseVisible?: boolean;
   /** Le détail du calcul sous la flèche, poste par poste ; jamais dans le PDF ni l'e-mail. */
   postes?: { id: string; texte: string; valeur: string; unite: string; cle: string | null; perte: boolean; info: boolean; mesure: { valeur: string; unite: string } | null; modifie: boolean }[];
   /** « 1 488 pièces », « 547 ml », « 2 rouleaux » ; null si la quantité n'est pas établie. */

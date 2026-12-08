@@ -868,8 +868,10 @@ const enCm = (mm: number) => `${String(Math.round(mm) / 10).replace(".", ",")} c
 
 /**
  * Une valeur écrite (devis, voix) qui ne va pas avec ce que le calcul tire de la fiche (`ParamDef.controleEcrit`) : UNE
- * question à deux boutons (Greg, 6 décembre 2026 : « Avec ce pureau, il faut des crochets de X. Je garde X ou tes crochets
- * de Y ? »). Répondue, la réponse passe devant l'écrit ; rien n'est changé en silence.
+ * question à deux boutons, « Le devis dit Y, le calcul donne X. Je garde lequel ? » (Greg, 8 décembre 2026 ; avant :
+ * « Avec ce pureau, il faut des crochets de X. Je garde X ou tes crochets de Y ? »). Répondue, la réponse passe devant
+ * l'écrit ; rien n'est changé en silence. Tant qu'elle attend, les lignes de cette donnée n'ont pas de quantité : elles
+ * restent dans le bloc rouge « À valider avant l'envoi », et le négoce ne reçoit jamais deux versions.
  */
 function valeursEcritesIncoherentes(ref: Referential, e: EcranDeLecture, donnees: Answers): EcranDeLecture["questions"] {
   const questions: EcranDeLecture["questions"] = [];
@@ -884,7 +886,9 @@ function valeursEcritesIncoherentes(ref: Referential, e: EcranDeLecture, donnees
       const pas = nombreDe(w!.constants?.[c.pas]?.value);
       if (![derivee, marge, pas].every(Number.isFinite) || pas <= 0) continue;
       const calculMm = Math.ceil((derivee + marge) / pas) * pas;
-      const ecritMm = nombreDe(ecrit.value) * (p.unit === "cm" ? 10 : 1);
+      // « crochets 110 mm » lus « 110 » en cm : au-delà de la plage du référentiel (`textRange`, 20 cm), c'est des millimètres.
+      const brut = nombreDe(ecrit.value);
+      const ecritMm = p.unit === "cm" && !(brut > nombreDe(p.textRange?.max)) ? brut * 10 : brut;
       if (!Number.isFinite(ecritMm) || Math.abs(ecritMm - calculMm) < 0.5) continue;
       const calcul = enCm(calculMm);
       const dit = enCm(ecritMm);
@@ -895,6 +899,41 @@ function valeursEcritesIncoherentes(ref: Referential, e: EcranDeLecture, donnees
     }
   }
   return questions;
+}
+
+/**
+ * Une mesure sans chiffre ne s'écrit jamais (Greg, 8 décembre 2026, check UX point 12 : « Crochets d'ardoise inox de 11
+ * standard, longueur cm ») : « , longueur cm », « dév. mm » tombent tant que la valeur n'est pas connue.
+ */
+export const sansMesureVide = (label: string) =>
+  label
+    .replace(/,?\s*\b(?:longueur|largeur|épaisseur|hauteur|développé|dév\.|Ø)\s+(?:cm|mm|m)\b(?![\d²])/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+/**
+ * Les lignes que règle une donnée écrite contestée : celles de son ouvrage (par le calcul ou par la ligne lue) dont le nom
+ * porte un mot de la donnée (« crochet » pour la longueur des crochets). Les crochets de gouttière, d'un autre ouvrage,
+ * ne sont jamais touchés.
+ */
+function lignesDeLaDonnee(ref: Referential, e: EcranDeLecture, controles: readonly Question[]): Map<string, Question> {
+  const out = new Map<string, Question>();
+  for (const q of controles) {
+    const cle = q.key.replace(/^param:/, "").split("@")[0]!;
+    for (const input of e.plan?.inputs ?? []) {
+      const w = ref.workItems.find((x) => x.id === baseOf(input.workItemId));
+      const p = w?.params.find((x) => x.key === cle);
+      if (!w || !p?.controleEcrit) continue;
+      const mots = (p.textLabels ?? []).map(normalizeText);
+      const besoins = new Set(w.needs.map((n) => n.id));
+      for (const b of e.purchase.toBuy) {
+        const duCalcul = b.needIds.some((id) => besoins.has(id));
+        const deLaLigne = b.lineIds.some((id) => e.lignes.find((l) => l.id === id)?.fourniture?.ouvrage === w.id);
+        if ((duCalcul || deLaLigne) && mots.some((m) => normalizeText(b.label).includes(m))) out.set(b.key, q);
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -928,15 +967,32 @@ export function ecranDeLecture(input: {
    */
   demanderLaCommune?: boolean;
 }): EcranDeLecture {
-  const e = ecranDeLectureBrut(input);
+  const brut = ecranDeLectureBrut(input);
+  const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
   const controles = valeursEcritesIncoherentes(input.ref, e, input.answers ?? {});
   if (!controles.length) return e;
   // L'écran de l'appli lit `purchase.questions` : la même question y entre, en premier, et la liste attend sa réponse.
   const decisions: Decision[] = controles.map((q) => ({ key: `engine:${q.key}`, state: "missing", title: q.text, text: q.text, lineIds: [], primary: null, secondary: [], question: q }));
+  // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, point 5) : tant que l'artisan n'a pas tranché, les lignes de la donnée
+  // (les crochets d'ardoise de l'ouvrage) n'ont ni quantité ni taille : elles attendent la question, dans le bloc rouge.
+  const enAttente = lignesDeLaDonnee(input.ref, e, controles);
+  const toBuy = e.purchase.toBuy.map((b) => {
+    const q = enAttente.get(b.key);
+    if (!q) return b;
+    return { ...b, quantity: null, order: null, approx: null, state: "to_confirm" as const, waitsOn: [...new Set([q.key, ...(b.waitsOn ?? [])])], asks: [{ key: q.key, text: q.text.replace(/\s*\?$/, ""), unit: q.unit ?? null, options: q.options ?? [] }, ...(b.asks ?? []).filter((a) => a.key !== q.key)] };
+  });
+  const raison = (q: Question) => {
+    const [calcul, ecrit] = (q.options ?? []).map((o) => o.label.replace(/\s*\(.*\)$/, ""));
+    return ecrit && calcul ? `Devis ${ecrit}, calcul ${calcul}` : "Taille à choisir";
+  };
+  const screen = {
+    ...e.purchase.screen,
+    groups: e.purchase.screen.groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r.itemKey && enAttente.has(r.itemKey) ? { ...r, status: "check" as const, reason: raison(enAttente.get(r.itemKey)!) } : r)) })),
+  };
   return {
     ...e,
     questions: [...controles, ...e.questions.filter((q) => !controles.some((c) => c.key === q.key))],
-    purchase: { ...e.purchase, canValidate: false, questions: [...decisions, ...e.purchase.questions.filter((d) => !controles.some((c) => c.key === d.question?.key))] },
+    purchase: { ...e.purchase, toBuy, screen, canValidate: false, questions: [...decisions, ...e.purchase.questions.filter((d) => !controles.some((c) => c.key === d.question?.key))] },
   };
 }
 
@@ -1383,7 +1439,7 @@ function ecranDeLectureBrut(input: {
   const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: input.lines?.get(l.id)?.enteredByArtisan ?? false, ...(proposeDe(l.ligne.ref) ? { propose: proposeDe(l.ligne.ref)! } : {}) }));
   const view = artisanView(viewLines, validation, { needs: engine.needs, questions, declined: engine.declined }, { plan, roles: roleOf, ref });
   const raw = purchaseView(view, { ...engine, questions }, { plan, roles: roleOf, ref, validation });
-  const purchase = finishPurchase(raw, { ref, plan, lignes, asked: live, posees: asked, answers, validated: input.validated, interdits: input.interdits !== false, customProducts: engine.customProducts, engine: [...engine.needs, ...(engine.unknowns ?? [])], precisionWaits, answers_: answers, notes: lecture.notes, points });
+  const purchase = finishPurchase(raw, { ref, plan, lignes, asked: live, posees: asked, connues: donneesConnues(ref, answers, input.preferences), answers, validated: input.validated, interdits: input.interdits !== false, customProducts: engine.customProducts, engine: [...engine.needs, ...(engine.unknowns ?? [])], precisionWaits, answers_: answers, notes: lecture.notes, points });
   // Une question close sans réponse (null) qu'aucune ligne n'attend (le calcul a sa valeur par défaut) ne bloque pas l'envoi :
   // elle n'a plus de ligne orange où se régler. Celle qu'une ligne attend reste, avec ses boutons sur la ligne (§51.6).
   const waited = new Set(purchase.toBuy.flatMap((b) => b.waitsOn ?? []));
@@ -1746,6 +1802,8 @@ function finishPurchase(
     asked: readonly Asked[];
     /** Toutes les questions posées (les deux vagues), répondues comprises, même celles que le calcul n'attend plus. */
     posees: readonly Asked[];
+    /** Les données du calcul déjà connues (réponse de la discussion ou habitude) : elles ferment le sujet qu'elles tranchent. */
+    connues: readonly (Asked & { ouvrages: ReadonlySet<string> })[];
     answers: Answers;
     validated: ReadonlySet<string> | undefined;
     interdits: boolean;
@@ -1867,7 +1925,10 @@ function finishPurchase(
     // « Finition à préciser », « Épaisseur à préciser ») : les réponses de la ligne sont celles de TOUTES les questions
     // posées, des deux vagues, même celles que le calcul n'attend plus ; chacune ferme le sujet « à préciser » qu'elle
     // tranche et s'écrit dans la ligne.
-    const reponses = reponsesDeLaLigne(ctx.posees, ctx.answers, line, f, lignes);
+    // POINT 4 DU CHECK UX (Greg, 8 décembre 2026 : « ce qui est répondu dans la discussion met à jour la ligne aussitôt ») :
+    // une donnée du calcul répondue (« Espagne 1er choix ») ou retenue en habitude ferme aussi le sujet « qualité » de la
+    // lecture. Avant : la désignation disait « Espagne 1er choix » et la ligne redemandait la qualité.
+    const reponses = [...reponsesDeLaLigne(ctx.posees, ctx.answers, line, f, lignes), ...ctx.connues.filter((a) => f.ouvrage !== null && a.ouvrages.has(baseOf(f.ouvrage)) && f.aPreciser.some((t) => tranche(a, t))).map((a) => ({ a, valeur: a.q.boutons[0]?.label ?? "" }))];
     const fournisseur = ctx.answers[preciserKey] === undefined ? f.aPreciser.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t))) : [];
     const preciserAsk = fournisseur.length > 0 ? { key: preciserKey, text: raisonCourte(fournisseur).replace(/ à préciser$/, ""), unit: null, options: [...choixDuReferentiel(ctx.ref, workOfLine(line.id)?.workItemId, fournisseur), { label: "Au choix du fournisseur", value: "ok" }] } : null;
     const subjects = [...waits.map((a) => a.q.donnee), ...fournisseur];
@@ -2045,6 +2106,31 @@ function motsDeDonnee(t: string): string[] {
     .split(/[^a-z0-9]+/)
     .filter((w) => w.length >= 3 && !MOTS_CREUX.has(w))
     .map((w) => SYNONYMES[w] ?? w.replace(/s$/, ""));
+}
+
+/**
+ * Les données du calcul connues (réponse `param:<clé>`, portée ou non, ou habitude d'entreprise), sous la forme d'une
+ * question répondue : leur nom et leur question disent quel sujet « à préciser » elles tranchent. Une portée (« @ouvrage »)
+ * se garde dans `ligne` : la donnée ne vaut que pour cet ouvrage.
+ */
+function donneesConnues(ref: Referential, answers: Answers, preferences: CompanyPreferences | undefined): (Asked & { ouvrages: ReadonlySet<string> })[] {
+  const out: (Asked & { ouvrages: ReadonlySet<string> })[] = [];
+  const vus = new Set<string>();
+  const ajouter = (cle: string, brut: unknown) => {
+    if (brut === undefined || brut === null || vus.has(cle)) return;
+    const [base, portee] = cle.split("@") as [string, string | undefined];
+    const ouvrages = ref.workItems.filter((w) => w.params.some((p) => p.key === base) && (!portee || w.id === baseOf(portee)));
+    const def = ouvrages[0]?.params.find((p) => p.key === base);
+    if (!def) return;
+    const v = typeof brut === "string" ? brut : String((brut as { value?: unknown }).value ?? "");
+    const label = def.display?.[v] ?? def.choices?.find((c) => c.value === v)?.label ?? v;
+    if (!label || label === "ok") return;
+    vus.add(cle);
+    out.push({ key: `param:${cle}`, question: { key: `param:${cle}`, text: def.question ?? def.label } as never, q: { cle: base, donnee: def.label, texte: def.question ?? def.label, ligne: null, boutons: [{ label, valeur: v }] } as never, ouvrages: new Set(ouvrages.map((w) => w.id)) });
+  };
+  for (const [k, v] of Object.entries(answers)) if (k.startsWith("param:")) ajouter(k.slice("param:".length), v);
+  for (const [k, v] of Object.entries(preferences?.params ?? {})) ajouter(k, v);
+  return out;
 }
 
 /** La question répondue tranche-t-elle ce sujet « à préciser » (« teinte » ↔ « Teinte et référence de la tuile ») ? */

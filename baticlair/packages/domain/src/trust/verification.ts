@@ -45,7 +45,10 @@ export function verificationDeLaLigne(item: Pick<PurchaseItem, "kind" | "state" 
  * raison de la vérification, dite comme une hypothèse (« Pris par défaut : épaisseur du zinc 0,65 mm »). `cle` : la question
  * que « Modifier » rouvre, quand il y en a une.
  */
-export function phraseDHypothese(item: Pick<PurchaseItem, "hypotheses" | "hypotheseCle">, raisons: readonly string[]): { texte: string; cle: string | null } | null {
+export function phraseDHypothese(item: Pick<PurchaseItem, "hypotheses" | "hypotheseCle" | "hypotheseVisible">, raisons: readonly string[]): { texte: string; cle: string | null } | null {
+  // Une règle toujours visible (agrafe et pointe, Greg, 8 décembre 2026) ne cache jamais une vraie raison de vérifier
+  // (« Taille des crochets : 10 cm, pris par défaut ») : la raison d'abord, la règle se lit sur la ligne prête.
+  if (item.hypotheseVisible && raisons.length > 0) return phraseDHypothese(item.hypotheseCle ? { hypotheseCle: item.hypotheseCle } : {}, raisons);
   // Une ligne qui sert à plusieurs pièces (les feuilles : cheminée et faîtage) dit chaque part, « Compté pour… » d'abord.
   const dites = [...(item.hypotheses ?? [])].sort((a, b) => Number(!a.startsWith("Compté")) - Number(!b.startsWith("Compté")));
   if (dites.length) return { texte: dites.map((d, i) => (i === 0 ? d : d.charAt(0).toLocaleLowerCase("fr-FR") + d.slice(1))).join(" ; "), cle: item.hypotheseCle ?? null };

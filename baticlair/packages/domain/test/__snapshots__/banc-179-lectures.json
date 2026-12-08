@@ -2288,10 +2288,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Marque, crochet à préciser"
+    "raison": "Devis 11 cm, calcul 10 cm"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2382,10 +2382,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Devis 11 cm, calcul 13 cm"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -2754,10 +2754,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard",
-    "quantite": "1 lot",
-    "unite": "lot",
-    "etat": "ok",
-    "raison": null
+    "quantite": null,
+    "unite": null,
+    "etat": "check",
+    "raison": "Devis 11 cm, calcul 8 cm"
    }
   ],
   "questions": [
@@ -2910,10 +2910,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Devis 11 cm, calcul 13 cm"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -3021,10 +3021,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Devis 11 cm, calcul 10 cm"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -4967,10 +4967,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité, crochet à préciser"
+    "raison": "Devis 11 cm, calcul 10 cm"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5123,10 +5123,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Devis 11 cm, calcul 10 cm"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5277,10 +5277,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Crochet à préciser"
+    "raison": "Devis 11 cm, calcul 13 cm"
    },
    {
     "designation": "Gouttière zinc Havraise",
@@ -5390,10 +5390,10 @@
    },
    {
     "designation": "Crochets d'ardoise inox standard, longueur 11 cm",
-    "quantite": "5 boîtes de 500",
-    "unite": "boîtes de 500",
+    "quantite": null,
+    "unite": null,
     "etat": "check",
-    "raison": "Qualité, crochet à préciser"
+    "raison": "Devis 11 cm, calcul 13 cm"
    },
    {
     "designation": "Gouttière zinc Havraise",

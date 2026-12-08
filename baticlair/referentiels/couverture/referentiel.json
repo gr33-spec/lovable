@@ -8110,9 +8110,9 @@
             "derivee": "recouvrement",
             "marge": "marge_crochet",
             "pas": "pas_crochet",
-            "question": "Avec ce pureau, il faut des crochets de {calcul}. Je garde {calcul} ou tes crochets de {ecrit} ?",
-            "garder": "Crochets de {calcul}",
-            "changer": "Mes crochets de {ecrit}"
+            "question": "Le devis dit {ecrit}, le calcul donne {calcul}. Je garde lequel ?",
+            "garder": "{calcul} (le calcul)",
+            "changer": "{ecrit} (le devis)"
           },
           "default": {
             "formula": "arrondi_sup((recouvrement_pose + regle.marge_crochet) / regle.pas_crochet) * regle.pas_crochet",
@@ -10885,6 +10885,9 @@
               "formule": "si(type_crochet < 2, 0, commande.ardoises)"
             }
           ],
+          "hypothese": "1 crochet à pointe pour {= 1 / regle.part_crochets_pointe / si(type_crochet < 1.5, 1, 0)} ardoises, au droit des chevrons",
+          "hypotheseCle": "type_crochet",
+          "hypotheseVisible": true,
           "designation": "Crochets d'ardoise inox à pointe {diametre_crochet}, longueur {longueur_crochet|cm}",
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {

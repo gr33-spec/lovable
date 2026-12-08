@@ -5,7 +5,7 @@ import { Decimal } from "../shared/decimal.js";
 import { evaluateInterval, formulaVariables, parseFormula, type IntervalValue } from "../referential/expression.js";
 import type { Referential } from "../referential/model.js";
 import type { QuotePlan } from "../referential/plan.js";
-import { METIER_NAMES, tradeIdOf } from "../referential/registry.js";
+import { METIER_NAMES, REFERENTIALS, tradeIdOf } from "../referential/registry.js";
 import { parseRefUnit } from "../referential/units.js";
 
 /**
@@ -380,6 +380,29 @@ export const briefKey = (text: string) =>
     .slice(0, 60);
 
 /**
+ * UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, check UX point 5) : une donnée écrite contestée par le calcul
+ * (`ParamDef.controleEcrit`, les crochets d'ardoise) et tranchée par l'artisan s'écrit dans le bref avec la valeur retenue
+ * (« crochets de 14 cm »), jamais avec celle du devis : le négoce ne reçoit jamais deux versions.
+ */
+export function brefAvecValeursRetenues(texte: string, answers: Readonly<Record<string, unknown>>): string {
+  let out = texte;
+  for (const ref of REFERENTIALS)
+    for (const w of ref.workItems)
+      for (const p of w.params) {
+        const brute = answers[`param:${p.key}`];
+        // Une réponse est rangée telle quelle (« 14 ») ou avec son unité (`{ value: "14", unit: "cm" }`).
+        const retenue = typeof brute === "string" ? brute : brute && typeof brute === "object" && typeof (brute as { value?: unknown }).value === "string" ? (brute as { value: string }).value : null;
+        if (!p.controleEcrit || !retenue?.trim()) continue;
+        for (const mot of p.textLabels ?? []) {
+          const re = new RegExp(`(\\b${mot}s?\\b[^\\d.;,]{0,40}?)(\\d+(?:[,.]\\d+)?)(\\s*(?:${p.unit}\\b)?)`, "gi");
+          // Les mots d'un autre article entre les deux (« crochets de gouttière tous les 50 cm ») : on n'y touche pas.
+          out = out.replace(re, (m: string, avant: string) => (/goutti|chéneau|descente/i.test(avant) ? m : `${avant}${retenue.replace(".", ",")} ${p.unit}`));
+        }
+      }
+  return out;
+}
+
+/**
  * §50.7 « LE CHANTIER EN BREF », le même à l'écran et chez le fournisseur (§45.3 bloc 1) : les faits confirmés, la note de
  * l'artisan (deux lignes au plus, ni prix ni mesures, déjà lues comme faits), la ville qui ferme le bloc ; huit lignes au
  * plus. Chaque ligne garde sa clé et suit la correction de l'artisan (`bref:<clé>` : le texte réécrit, ou vide = retirée).
@@ -402,7 +425,7 @@ export function briefResume(
       .filter((l) => withClient || !IDENTITE.test(l.cle.replace(/^fiche-/, "")));
     return lines.flatMap((l) => {
       // Une ligne de la fiche suit sa correction par la fiche elle-même (`ficheCorrigee`) ; la ville, par son texte.
-      if (l.cle.startsWith("fiche-")) return [l];
+      if (l.cle.startsWith("fiche-")) return [{ cle: l.cle, texte: brefAvecValeursRetenues(l.texte, answers) }];
       const said = answers[`bref:${l.cle}`];
       if (typeof said !== "string") return [l];
       return said.trim() ? [{ cle: l.cle, texte: said.trim() }] : [];

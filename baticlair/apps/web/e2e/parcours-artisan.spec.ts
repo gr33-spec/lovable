@@ -903,6 +903,7 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await ardoises.getByRole("button", { name: /^Modifier : Ardoises naturelles/ }).click();
   await ardoises.getByRole("button", { name: "Retirer de la liste" }).click();
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Ligne retirée" })).toHaveCount(0, { timeout: 10_000 }); // le retrait part après 5 s
   // Un tap sur le nom le corrige (« gouttière zinc demi-ronde rouge ») ; la quantité ne bouge pas.
   const gouttiere = list.getByRole("listitem").filter({ hasText: /Gouttière zinc demi-ronde/ }).first();
   await gouttiere.getByRole("button", { name: /^Modifier : Gouttière zinc demi-ronde/ }).click();
@@ -1926,6 +1927,20 @@ test("les habitudes sur UNE carte (Greg, 6 décembre 2026, iPhone) : « Je pars 
   expect(posees.filter((q) => /façonn|Pliage des pièces/i.test(q) && !/pièces zinc/.test(q))).toEqual([]);
 });
 
+test("check UX, point 8 (Greg, 8 décembre 2026) : « Je pars sur tes habitudes » jamais pour un compte sans habitude", async ({ page }) => {
+  await signUp(page);
+  const { makePdf } = await import("../../api/test/support/pdf-fixtures");
+  const pdf = Buffer.from(
+    await makePdf(["devis"], [["1", "Couverture en ardoise naturelle 32x22 au crochet", "40 m2", "95,00", "3 800,00"], ["2", "Noue zinc", "6 ml", "50,00", "300,00"], ["3", "Abergement de cheminée zinc", "1 u", "300,00", "300,00"]], "Total HT 4 400,00", "DEVIS"),
+  );
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
+  const questions = zoneDesQuestions(page);
+  await expect(questions).toBeVisible({ timeout: 60_000 });
+  await expect(questions.getByRole("group").first()).toBeVisible();
+  await expect(questions.getByText(/tes habitudes/)).toHaveCount(0);
+});
+
 test("temps deux (2026-10-12) : « Autre » partout où il y a des boutons, consommables compris", async ({ page }) => {
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
@@ -2539,9 +2554,16 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await confirmDoubts(page);
   await expect(liste.getByRole("button", { name: /^(Modifier|Fermer) : Pointes inox 2,8x40/ })).toBeVisible();
   await closeOpenLine(page);
+  // Check UX, point 12 (Greg, 8 décembre 2026) : « Ligne retirée · Annuler » pendant quelques secondes remet la ligne.
   await liste.getByRole("button", { name: "Modifier : Écran sous-toiture" }).click();
   await liste.getByRole("button", { name: "Retirer de la liste" }).click();
   await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toHaveCount(0);
+  await page.getByRole("status").filter({ hasText: "Ligne retirée : Écran sous-toiture" }).getByRole("button", { name: "Annuler" }).click();
+  await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toBeVisible();
+  await liste.getByRole("button", { name: "Modifier : Écran sous-toiture" }).click();
+  await liste.getByRole("button", { name: "Retirer de la liste" }).click();
+  await expect(liste.getByRole("button", { name: /^Modifier : Écran sous-toiture/ })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Ligne retirée" })).toHaveCount(0, { timeout: 10_000 }); // le retrait part après 5 s
   await page.getByRole("button", { name: "Ajouter un article" }).click();
   await page.getByLabel("Désignation").fill("Chatière tuile");
   await page.getByLabel("Quantité").fill("6");
@@ -2613,6 +2635,21 @@ test("« Importer un document » (Greg, 31 octobre 2026) : une capture d'écran 
   const apres = (await apiJson<{ jauge: { utilisees: number; limite: number; restantes: number } }>(page, "GET", "/v1/ai-usage/jauge")).body;
   expect(apres.jauge.utilisees).toBe((avant as { jauge: { utilisees: number } }).jauge.utilisees);
   expect(apres.jauge).toMatchObject({ limite: 1, restantes: 1 });
+});
+
+test("check UX, point 10 (Greg, 8 décembre 2026) : plus d'analyse offerte, « Analyser » devient « Passer en Pro », qui ouvre la fenêtre Pro", async ({ page }) => {
+  await garderFenetreAnalyse(page);
+  await signUp(page);
+  // La jauge d'un compte gratuit qui a pris ses 3 analyses offertes (le serveur refuserait la 4e).
+  await page.route("**/v1/ai-usage/jauge", (r) => r.fulfill({ json: { jauge: { utilisees: 3, limite: 3, restantes: 0 } } }));
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
+  const fenetre = page.getByRole("alertdialog", { name: "Analyser ce document ?" });
+  await expect(fenetre.getByRole("button", { name: "Passer en Pro" })).toBeVisible();
+  await expect(fenetre.getByRole("button", { name: "Analyser le document" })).toHaveCount(0);
+  await fenetre.getByRole("button", { name: "Passer en Pro" }).click();
+  await expect(fenetre).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByText("Mobiiz Pro").first()).toBeVisible();
 });
 
 test("« Importer un document » (Greg, 1er novembre 2026) : avant toute analyse, le type reconnu et son coût ; « Annuler » ne crée et ne décompte rien ; une photo de devis part à l'analyse de devis", async ({ page }) => {
@@ -3797,8 +3834,12 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
     await boutons.getByRole("button").first().click();
     await expect.poll(async () => ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label"))).not.toBe(avant);
   }
-  const bulle = questions.locator("p").filter({ has: page.getByRole("button", { name: /^Modifier ma réponse/ }) });
+  const bulle = questions.locator("[data-reponses]");
   await expect(bulle.first().getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
+  // Check UX, point 11 (Greg, 8 décembre 2026) : chaque réponse rappelle sa question (en petit, finie par « ? »), et la
+  // réponse n'est plus le bouton : un petit « Modifier » à côté.
+  await expect(bulle.first().getByText(/\?$/)).toHaveCount(2);
+  await expect(bulle.first().getByRole("button", { name: /^Modifier ma réponse/ }).first()).toHaveText("Modifier");
   // Le brouillon part au serveur ; l'artisan revient à l'accueil.
   await page.waitForTimeout(1_000);
   await page.goto("/");

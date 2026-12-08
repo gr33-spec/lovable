@@ -102,7 +102,7 @@ describe("le tableau des ardoises : format, pente et zone → recouvrement du DT
       "- On ne demande ni le pureau, ni la pente, ni la taille des crochets. La pente vient du devis ou de la voix, sinon de la valeur de la région (Bretagne : 45°) ; la zone vient de la commune.",
       "- Recouvrement : le tableau du NF DTU 40.11 (annexe B, relu chez Cupa et Rathscheck), selon la pente, la zone et le rampant (ici ≤ 5,50 m).",
       "- Pureau = (hauteur de l'ardoise − recouvrement) ÷ 2. Il ne se tire jamais du crochet.",
-      "- Crochet = recouvrement + 3 mm, arrondi au centimètre supérieur (Cupa, Frénéhard). Un crochet écrit qui ne va pas avec ce pureau fait une seule question : « Avec ce pureau, il faut des crochets de X. Je garde X ou tes crochets de Y ? ».",
+      "- Crochet = recouvrement + 3 mm, arrondi au centimètre supérieur (Cupa, Frénéhard). Un crochet écrit qui ne va pas avec ce pureau fait une seule question : « Le devis dit Y, le calcul donne X. Je garde lequel ? ».",
       "- Ardoises au m² : la valeur de la table des fabricants (Cupa) quand elle existe pour ce format et ce recouvrement ; sinon la formule 1 ÷ (pureau × (largeur + épaisseur du crochet)).",
       "- Ardoises à commander = surface × ardoises au m² + **5 % de chutes**.",
       "- Crochets = un par ardoise commandée. Pose à agrafe : 4 sur 5 à agrafe, le cinquième à pointe (au droit des chevrons), chacun arrondi au-dessus. Le tableau compte une pose à agrafe.",

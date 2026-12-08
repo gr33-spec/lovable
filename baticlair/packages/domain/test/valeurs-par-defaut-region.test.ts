@@ -45,8 +45,8 @@ describe("valeurs par défaut logiques, réglées par région", () => {
   it("le pureau ne se tire jamais du crochet ; un crochet écrit incohérent fait UNE question", () => {
     const c = calc("60 m² d'ardoise 32x22 avec crochets de 13", ARDOISE);
     expect(c.questions).toHaveLength(1);
-    expect(c.questions[0]!.text).toBe("Avec ce pureau, il faut des crochets de 10 cm. Je garde 10 cm ou tes crochets de 13 cm ?");
-    expect(c.questions[0]!.options!.map((o) => o.label)).toEqual(["Crochets de 10 cm", "Mes crochets de 13 cm"]);
+    expect(c.questions[0]!.text).toBe("Le devis dit 13 cm, le calcul donne 10 cm. Je garde lequel ?");
+    expect(c.questions[0]!.options!.map((o) => o.label)).toEqual(["10 cm (le calcul)", "13 cm (le devis)"]);
     // L'écran de l'appli lit `purchase.questions` : elle y est, la première, et la liste attend sa réponse.
     expect(c.purchase.questions[0]!.question!.key).toBe("param:longueur_crochet");
     expect(c.purchase.canValidate).toBe(false);

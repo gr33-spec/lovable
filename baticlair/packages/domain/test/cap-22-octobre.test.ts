@@ -50,7 +50,9 @@ describe("le suivi façon colis", () => {
   const vide = { liste: false, lignesARegler: 0, demandes: 0, devis: 0, commande: false };
   it("Liste prête → Prix demandés → Prix reçus → Commandé, avec une phrase et ce qu'il faut faire", () => {
     // Règle changée (Greg, 5 décembre 2026) : « lignes orange » → « points à valider », comme le bloc rouge de la liste.
-    expect(suiviDuChantier({ ...vide, liste: true, lignesARegler: 2 })).toMatchObject({ etape: 0, phrase: "Ta liste est là.", aFaire: "Règle 2 points à valider, puis envoie-la à tes négoces." });
+    // RÈGLE CHANGÉE (Greg, 8 décembre 2026) : « Règle 2 points à valider » se lisait « une règle » → « 2 points à vérifier »,
+    // avec le nombre pour le bouton « Commencer ».
+    expect(suiviDuChantier({ ...vide, liste: true, lignesARegler: 2 })).toMatchObject({ etape: 0, phrase: "Ta liste est là.", aFaire: "2 points à vérifier, puis envoie-la à tes négoces.", aVerifier: 2 });
     expect(suiviDuChantier({ ...vide, liste: true })).toMatchObject({ etape: 0, aFaire: "Envoie-la à tes négoces, ou ajoute-la au groupé." });
     // Plan « finition », bloc 5 : devis lu, questions en attente : rien n'est coché, et on dit quoi faire.
     expect(suiviDuChantier({ ...vide, questions: true })).toMatchObject({ etape: -1, phrase: "Ta liste se prépare.", aFaire: "Réponds aux questions, puis « Calculer ma liste »." });

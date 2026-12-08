@@ -252,6 +252,14 @@ body:has(.app-nuit) {
   background: #0b0b0c;
   color-scheme: dark;
 }
+/*
+ * CHECK UX, POINT 12 (Greg, 8 décembre 2026 : « bandeau orange lisible en mode sombre ») : le fond ambre translucide
+ * (#F4DB5C59) devenait un olive sombre sous l'encre noire des surfaces claires. Sur la nuit, il est plein, ambre pâle :
+ * l'encre noire et l'ambre foncé (--color-warn) s'y lisent au contraste AA.
+ */
+.app-nuit [class*="bg-warn-bg"] {
+  background-color: #fbeba5;
+}
 /* Les voiles (surfaces translucides de l'accueil ordinateur) et le fond du menu ordinateur, propres à chaque thème. */
 .app-nuit {
   --voile-1: rgba(251, 248, 243, 0.03);

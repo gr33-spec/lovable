@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useCallback, useContext, useEffect, useRef } from "react";
 import { ProgressTickContext } from "@/components/project-progress";
+import { COMMENCER_LES_POINTS } from "@/lib/points-a-verifier";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -12,6 +13,7 @@ interface Suivi {
   etapes: { nom: string; fait: boolean }[];
   phrase: string;
   aFaire: string | null;
+  aVerifier?: number;
 }
 
 /**
@@ -64,6 +66,16 @@ export function SuiviChantier({ projectId }: { projectId: string }) {
       </ol>
       <p className="text-[16px] leading-snug font-semibold">{data.phrase}</p>
       {data.aFaire ? <p className="text-[14px] leading-snug text-muted">{data.aFaire}</p> : null}
+      {/* Greg, 8 décembre 2026 : « N points à vérifier », et « Commencer » mène au premier, puis au suivant. */}
+      {data.aVerifier ? (
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent(COMMENCER_LES_POINTS))}
+          className="pressable inline-flex min-h-11 items-center justify-center self-start rounded-full bg-accent px-5 text-[15px] font-extrabold text-on-accent"
+        >
+          Commencer
+        </button>
+      ) : null}
     </section>
   );
 }

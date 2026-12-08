@@ -90,7 +90,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
     // l'artisan garde ses crochets de 11.
     const r = discussion("100 m² d'ardoise 32 22 au crocher de 11, 40 mètres de litos", (cle, boutons, valeurs, unite) => (/longueur_crochet/.test(cle) ? { value: valeurs[1]!, unit: unite } : premierBouton()(cle, boutons, valeurs, unite)));
     expect(r.propre.texte).toBe("100 m² d'ardoise 32x22 au crochet de 11, 40 mètres de liteaux");
-    expect(r.posees.filter((q) => /^Avec ce pureau, il faut des crochets de .* Je garde .* ou tes crochets de 11 cm \?$/.test(q))).toHaveLength(1);
+    expect(r.posees.filter((q) => /^Le devis dit 11 cm, le calcul donne .* Je garde lequel \?$/.test(q))).toHaveLength(1);
     expect(r.liste.filter((x) => /^Crochets d'ardoise/.test(x)).every((x) => /longueur 11 cm/.test(x))).toBe(true);
     expect(r.liste).toContain("Liteaux = 40 ml");
   });

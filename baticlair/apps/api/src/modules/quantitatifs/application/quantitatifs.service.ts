@@ -15,7 +15,7 @@ import type { ProjectsService } from "../../projects/index.js";
 import { takeoffDto, type ReviewedTakeoff, type TakeoffService } from "../../takeoff/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { quantitatifView } from "./quantitatif-view.js";
-import { COMMUNE_KEY, NOM_APP, nomDeListe } from "@baticlair/domain";
+import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nomDeListe } from "@baticlair/domain";
 
 export interface LigneEntree {
   libelle: string;
@@ -787,9 +787,10 @@ export class QuantitatifsService {
       this.prisma.document.findMany({ where: { projectId: row.projectId, companyId: row.companyId, purpose: "sketch" }, select: { id: true, originalName: true, itemKey: true, note: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
     ]);
     // LA COMMUNE DANS LE TITRE (Greg, 5 décembre 2026) : « Chantier Paimpol (22500) », jamais « Liste du 5 décembre », dès que la
-    // commune est dite (dictée, réponse) ; un nom choisi par l'artisan n'est jamais touché.
+    // commune est dite (dictée, réponse) ; un nom choisi par l'artisan n'est jamais touché. Check UX, point 12 (Greg, 8 décembre
+    // 2026) : « Nouveau chantier » aussi (un devis déposé sans adresse lisible), jamais le nom du client (RGPD).
     const commune = reviewed.takeoff.answers[COMMUNE_KEY];
-    if (project && typeof commune === "string" && commune.trim() && /^Liste du /.test(project.name)) {
+    if (project && typeof commune === "string" && commune.trim() && (/^Liste du /.test(project.name) || project.name === NEW_PROJECT_NAME)) {
       await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: `Chantier ${commune.trim()}`.slice(0, 120) } });
     }
     return {
