@@ -178,8 +178,13 @@ test("Mes listes : le nom, la recherche, les filtres, la carte ; supprimer un br
   await expect(page.getByRole("searchbox")).toHaveAttribute("placeholder", "Rechercher un quantitatif");
   await expect(page.getByRole("group", { name: "Filtrer" }).getByRole("button")).toHaveText(["Toutes", "À préparer", "Envoyées", "Réponses reçues", "Terminées"]);
   await expect(page.getByRole("button", { name: "Toutes" })).toHaveAttribute("aria-pressed", "true");
-  // Les brouillons vivent repliés en bas, « À terminer (N) » (Greg, 22 novembre 2026) : on les déplie.
+  // Les brouillons vivent repliés, « À terminer (N) » (Greg, 22 novembre 2026) : on les déplie. RÈGLE CHANGÉE (retour de Greg
+  // du 6 décembre 2026) : « À terminer » vient EN PREMIER, juste sous les filtres, avant les demandes envoyées.
   const brouillons = page.getByText(/^À terminer \(\d+\+?\)$/);
+  const filtres = (await page.getByRole("group", { name: "Filtrer" }).boundingBox())!;
+  const haut = (await brouillons.boundingBox())!;
+  expect(haut.y).toBeGreaterThan(filtres.y);
+  expect(haut.y - (filtres.y + filtres.height)).toBeLessThan(120);
   await brouillons.click();
   const carte = page.getByRole("link", { name: /^Liste de test à jeter/ });
   await expect(carte).toContainText("1 ligne");

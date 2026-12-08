@@ -6,6 +6,7 @@ import { jourEtHeure, RaccourcisAdmin } from "@/components/admin-vue";
 import { BackButton, Button, Card, ErrorNotice, INPUT, PageTitle, SectionTitle, Spinner } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { LIBELLES_METIERS_CATALOGUE } from "@baticlair/domain";
 
 interface Etat {
   adresse: string | null;
@@ -85,6 +86,7 @@ function Reglages() {
       </Card>
       <ReglageOffreLancement />
       <ReglageAssistantIa />
+      <ReglageMetiers />
       <ReglageMissions />
       <ReglagePlafonds />
     </>
@@ -208,6 +210,82 @@ function ReglageAssistantIa() {
             <Button variant={data.actif ? "secondary" : "primary"} onClick={() => setConfirmer(true)}>
               {data.actif ? "Éteindre l'assistant IA" : "Rallumer l'assistant IA"}
             </Button>
+          )}
+        </>
+      )}
+      {message ? (
+        <p role={message.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
+          {message.texte}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+/**
+ * LES MÉTIERS OUVERTS (Greg, 8 décembre 2026 : « Couverture seule au lancement ; les autres restent dans le code, fermés,
+ * et s'ouvrent depuis l'admin »). Un métier fermé se lit « Bientôt » ; la couverture reste toujours ouverte. Appliqué en
+ * quinze secondes, sans redéploiement ; confirmation avant chaque changement, noté au journal de l'admin.
+ */
+function ReglageMetiers() {
+  const charger = useCallback((signal: AbortSignal) => api<{ ouverts: "tous" | string[]; source: "admin" | "defaut"; metiers: string[] }>("/v1/admin/vue/reglages/metiers", { signal }), []);
+  const { data, error, reload } = useResource(charger);
+  const [choix, setChoix] = useState<string[] | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [confirmer, setConfirmer] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const nom = (m: string) => (LIBELLES_METIERS_CATALOGUE as Record<string, string>)[m] ?? m;
+  const actuels = data ? (data.ouverts === "tous" ? data.metiers : data.ouverts) : [];
+  const coches = choix ?? actuels;
+  const change = data !== undefined && data !== null && (coches.length !== actuels.length || coches.some((m) => !actuels.includes(m)));
+  function basculer(m: string) {
+    if (m === "couverture") return;
+    setMessage(null);
+    setChoix(coches.includes(m) ? coches.filter((x) => x !== m) : [...coches, m]);
+  }
+  async function enregistrer() {
+    if (occupe || !data) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      const ouverts = data.metiers.every((m) => coches.includes(m)) ? "tous" : coches;
+      await api("/v1/admin/vue/reglages/metiers", { method: "POST", body: { ouverts } });
+      setMessage({ ok: true, texte: "C'est enregistré : les métiers cochés sont ouverts, les autres se lisent « Bientôt »." });
+      setConfirmer(false);
+      setChoix(null);
+      reload();
+    } catch (x) {
+      setMessage({ ok: false, texte: `Rien n'est changé : ${messageErreur(x)}` });
+    } finally {
+      setOccupe(false);
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <SectionTitle>Métiers ouverts</SectionTitle>
+      {error ? <ErrorNotice error={error} onRetry={reload} /> : !data ? <Spinner /> : (
+        <>
+          <p className="text-[15px] text-muted">Un métier fermé reste visible avec « Bientôt ». La couverture reste toujours ouverte.</p>
+          <ul className="flex flex-col gap-1">
+            {data.metiers.map((m) => (
+              <li key={m}>
+                <label className="flex min-h-11 items-center gap-3 text-[16px]">
+                  <input type="checkbox" className="size-5" checked={coches.includes(m)} disabled={m === "couverture" || occupe} onChange={() => basculer(m)} />
+                  {nom(m)}
+                </label>
+              </li>
+            ))}
+          </ul>
+          {confirmer ? (
+            <div role="alertdialog" aria-label="Changer les métiers ouverts ?" className="flex flex-col gap-2 rounded-xl bg-warn-bg p-3">
+              <p className="text-[15px] font-semibold text-warn">Ouvrir pour tous les artisans : {coches.map(nom).join(", ")} ?</p>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => void enregistrer()} disabled={occupe}>Oui, enregistrer</Button>
+                <Button variant="secondary" onClick={() => setConfirmer(false)} disabled={occupe}>Annuler</Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="secondary" disabled={!change} onClick={() => setConfirmer(true)}>Enregistrer les métiers ouverts</Button>
           )}
         </>
       )}

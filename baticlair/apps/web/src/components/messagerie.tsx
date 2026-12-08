@@ -27,7 +27,7 @@ const DOSSIERS: readonly { id: Dossier; libelle: string }[] = [
 interface NegoceDuChantier {
   recipientId: string;
   negoce: string;
-  etat: "repondu" | "attente" | "commande";
+  etat: "repondu" | "attente" | "commande" | "refuse";
   le: string;
   extrait: string;
   pdf: boolean;

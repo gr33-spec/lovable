@@ -370,3 +370,15 @@ Ancien supprimé :
 | Fenêtre de toit sur bac acier : aucune ligne de raccord (« question à Greg ; rien d'office en attendant ») | `roofing.ts` (règle `raccord-bac-acier`) | domaine `velux-raccords` (« bac acier → une ligne « à voir avec ton négoce » ») |
 | Opus 5.5, effort haut, valeur par défaut de la lecture des devis | `config.ts` (`AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT`) | défaut du code : Sonnet 5.5, effort moyen |
 | « Pose ta question » de l'admin branché sur `ASSISTANT_IA` seul, sans l'interrupteur d'urgence | `admin-vue.module.ts`, `question-admin.service.ts` | API `assistant-ia-interrupteur` (« Pose ta question » suit l'interrupteur) |
+
+## Lot du 8 décembre 2026 : lancement, grand test du quantitatif
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| Budget IA du jour à 2 € par défaut, sans alerte à 80 % | `config.ts`, `interpretation.module.ts` | API `lancement-budget-metiers` (alertes à 80 % puis au dépassement, refus au-delà) |
+| Peinture ouverte d'office au lancement (`METIERS_OUVERTS_AU_LANCEMENT` = couverture et peinture) | `catalogue/ouverture.ts` | domaine `ouverture-metiers` (couverture seule) |
+| Négoce qui refuse affiché « En attente » dans Messages | `boite.service.ts` | API `emails-bout-en-bout` (état « refuse ») |
+| « Couverture (gouttière) et (descente) » dans « Le chantier en bref » | `site-brief.ts` (`nomDe`) | API `bref-du-negoce` (« gouttières seules ») |
+| « À terminer » replié en bas de Demandes | `mes-demandes-negoces.tsx` | e2e `accueil-mes-listes` (« À terminer » juste sous les filtres) |
+| « Les matériaux, les quantités, les mesures, comme au comptoir. » (écran « À la voix ») | `nouveau-quantitatif.tsx` | e2e `parcours-artisan` (« Décris ton chantier au maximum », exemple) |
+

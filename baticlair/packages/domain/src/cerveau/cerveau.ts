@@ -651,7 +651,9 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
     // « Ta liste est prête » pendant qu'une question attend : faux (G2-r12) ; l'écran pose la question.
     const phrases = texte.split(/(?<=[.!?])\s+/).filter((x) => !/^Ta liste est prête\b/i.test(x.trim()));
     const gardees = phrases.map(sansAnnonce).filter(Boolean);
-    if (gardees.join(" ") !== phrases.join(" ")) texte = gardees.join(" ").trim() || "C'est noté.";
+    // Comparé au texte d'origine : sans cela, une phrase « Ta liste est prête » retirée seule restait (grand test du
+    // 8 décembre 2026, G2 : « Ta liste est prête » avec cinq questions ouvertes).
+    if (gardees.join(" ") !== texte.split(/(?<=[.!?])\s+/).join(" ")) texte = gardees.join(" ").trim() || "C'est noté.";
   }
   const annonces = annoncesDe(texte);
   const pairesDeLaListe = purchase.toBuy.flatMap((b) => paires(`${b.quantity ?? ""} ${b.label}`));

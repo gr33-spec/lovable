@@ -171,6 +171,12 @@ switch (commande) {
     await ecran();
     break;
   }
+  case "termine": {
+    await attendre();
+    writeFileSync(f("termine"), "1");
+    sortir("Terminé.");
+    break;
+  }
   case "fin": {
     await attendre();
     const id = lire("id");

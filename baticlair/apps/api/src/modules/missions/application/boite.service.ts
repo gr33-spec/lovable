@@ -124,7 +124,7 @@ export class BoiteService {
         where: { priceRequest: { companyId: t.companyId }, status: { not: "to_send" } },
         orderBy: { createdAt: "desc" },
         take: 400,
-        select: { id: true, status: true, sentAt: true, createdAt: true, reponduLe: true, commandeLe: true, supplierId: true, supplier: { select: { name: true } }, priceRequest: { select: { projectId: true, project: { select: { name: true } } } } },
+        select: { id: true, status: true, sentAt: true, createdAt: true, reponduLe: true, commandeLe: true, refuseLe: true, refusMotif: true, supplierId: true, supplier: { select: { name: true } }, priceRequest: { select: { projectId: true, project: { select: { name: true } } } } },
       }),
       this.prisma.emailRecuArtisan.findMany({
         where: { companyId: t.companyId, indesirable: false, recipientId: { not: null } },
@@ -138,7 +138,7 @@ export class BoiteService {
     const dejaLues = new Set(lues.map((l) => l.cle));
     const parDestinataire = new Map<string, typeof emails>();
     for (const e of emails) parDestinataire.set(e.recipientId!, [...(parDestinataire.get(e.recipientId!) ?? []), e]);
-    type Negoce = { recipientId: string; negoce: string; etat: "repondu" | "attente" | "commande"; le: string; extrait: string; pdf: boolean; nonLu: boolean; href: string | null };
+    type Negoce = { recipientId: string; negoce: string; etat: "repondu" | "attente" | "commande" | "refuse"; le: string; extrait: string; pdf: boolean; nonLu: boolean; href: string | null };
     const chantiers = new Map<string, { projectId: string; nom: string; negoces: Map<string, Negoce> }>();
     for (const r of destinataires) {
       const projet = r.priceRequest.projectId;
@@ -147,20 +147,21 @@ export class BoiteService {
       const recus = parDestinataire.get(r.id) ?? [];
       const dernier = recus[0];
       const repondu = !!dernier || !!r.reponduLe || r.status === "received";
-      const le = (dernier?.recuLe ?? r.reponduLe ?? r.sentAt ?? r.createdAt).toISOString();
+      const refuse = !r.commandeLe && !repondu && !!r.refuseLe;
+      const le = (dernier?.recuLe ?? r.reponduLe ?? r.refuseLe ?? r.sentAt ?? r.createdAt).toISOString();
       const n: Negoce = {
         recipientId: r.id,
         negoce: r.supplier.name,
-        etat: r.commandeLe ? "commande" : repondu ? "repondu" : "attente",
+        etat: r.commandeLe ? "commande" : repondu ? "repondu" : refuse ? "refuse" : "attente",
         le,
-        extrait: dernier ? (dernier.texte ?? "").replace(/\s+/g, " ").trim().slice(0, 140) || (dernier.fichiers[0]?.nom ?? "") : r.reponduLe ? "Prix donnés ligne par ligne." : repondu ? "Devis reçu." : "En attente",
+        extrait: dernier ? (dernier.texte ?? "").replace(/\s+/g, " ").trim().slice(0, 140) || (dernier.fichiers[0]?.nom ?? "") : r.reponduLe ? "Prix donnés ligne par ligne." : repondu ? "Devis reçu." : refuse ? `Ne peut pas chiffrer${r.refusMotif ? ` : ${r.refusMotif.replace(/\s+/g, " ").trim().slice(0, 110)}` : "."}` : "En attente",
         pdf: recus.some((e) => e.fichiers.some((f) => /\.pdf$/i.test(f.nom))),
         nonLu: recus.some((e) => !e.luLe) || (!!r.reponduLe && !dejaLues.has(`reponse:${r.id}`) && !r.commandeLe),
-        href: dernier ? `/messages/negoce/${dernier.id}` : r.reponduLe || repondu ? `/chantiers/${projet}#fournisseurs` : null,
+        href: dernier ? `/messages/negoce/${dernier.id}` : r.reponduLe || repondu || refuse ? `/chantiers/${projet}#fournisseurs` : null,
       };
       // Un négoce une seule fois par chantier (plusieurs demandes d'un même lot) : on garde son état le plus avancé.
       const deja = c.negoces.get(r.supplierId);
-      const rang = (x: Negoce) => (x.etat === "commande" ? 2 : x.etat === "repondu" ? 1 : 0);
+      const rang = (x: Negoce) => (x.etat === "commande" ? 3 : x.etat === "repondu" ? 2 : x.etat === "refuse" ? 1 : 0);
       if (!deja || rang(n) > rang(deja) || (rang(n) === rang(deja) && n.le > deja.le)) c.negoces.set(r.supplierId, deja ? { ...n, nonLu: n.nonLu || deja.nonLu } : n);
       else if (n.nonLu) deja.nonLu = true;
     }

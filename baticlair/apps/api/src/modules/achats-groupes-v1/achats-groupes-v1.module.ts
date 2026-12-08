@@ -1,3 +1,4 @@
+import { ReglageMetiers } from "../../platform/reglages/reglage-metiers.js";
 import { Module } from "@nestjs/common";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
@@ -33,7 +34,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     },
     {
       provide: AchatsGroupesV1Service,
-      useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter) => {
+      useFactory: (p: PrismaService, takeoff: TakeoffService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, observatoire: ObservatoireService, sessions: SessionsGroupeesService, alerter: Alerter, metiers: ReglageMetiers) => {
         const ag = new AchatsGroupesV1Service(
           p,
           {
@@ -50,7 +51,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
           e,
           // La prévisualisation (test.mobiiz.fr) tourne en NODE_ENV=production : la clôture anticipée de test y reste permise
           // (recette en ligne, Greg, 7 novembre 2026) ; la vraie production la refuse toujours.
-          { actif: c.achatsGroupesV1, webAppUrl: c.webAppUrl, env: c.previewOriginPattern ? "preview" : c.env, metiersOuverts: c.metiersOuverts },
+          { actif: c.achatsGroupesV1, webAppUrl: c.webAppUrl, env: c.previewOriginPattern ? "preview" : c.env, metiersOuverts: () => metiers.dernier() },
           undefined,
           sessions,
         );
@@ -58,7 +59,7 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
         ag.brancherAlerte((m) => alerter.alert("article_propose", m));
         return ag;
       },
-      inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService, ALERTER],
+      inject: [PrismaService, TakeoffService, EMAIL_SENDER, CONFIG, DroitsService, ObservatoireService, SessionsGroupeesService, ALERTER, ReglageMetiers],
     },
   ],
   exports: [AchatsGroupesV1Service, SessionsGroupeesService],

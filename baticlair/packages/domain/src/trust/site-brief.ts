@@ -176,14 +176,18 @@ export function siteBrief(input: {
     norm([...planned.filter((l) => ouvrageDe(l) === w).map((l) => input.lines.find((x) => x.id === l.ref)?.designation ?? ""), ...Object.values(input.context ?? {})].join(" \n "));
   const nomDe = (w: Referential["workItems"][number]) => {
     const ecrit = libelleEcrit(w.label, metier, textesDe(w));
-    return ecrit ? (norm(ecrit).startsWith(norm(metier).slice(0, 6)) ? ecrit.toLowerCase() : `${metier} (${ecrit.toLowerCase()})`) : null;
+    // Un ouvrage qui n'est pas une couverture (gouttière, descente) se dit par ses mots seuls : « Couverture (gouttière) et
+    // (descente) » sortait dans le PDF d'un chantier de gouttières (grand test du 8 décembre 2026).
+    return ecrit ? (norm(ecrit).startsWith(norm(metier).slice(0, 6)) || w.section !== "principal" ? ecrit.toLowerCase() : `${metier} (${ecrit.toLowerCase()})`) : null;
   };
   let label: string | null = work ? nomDe(work) : null;
   if (!work && candidats.length > 1) {
     const noms = candidats.map(nomDe);
     // Un ouvrage dont le nom n'est pas écrit ne peut pas être cité : plutôt que de le masquer, le bref reste neutre.
     if (noms.every((n): n is string => n !== null)) {
-      const premier = noms[0]!.split(" ")[0]!;
+      // Le mot commun ne se retire que s'il est le métier (« couverture en tuiles et en ardoises »), jamais un mot qui laisse
+      // un morceau entre parenthèses.
+      const premier = norm(noms[0]!).startsWith(norm(metier).slice(0, 6)) ? noms[0]!.split(" ")[0]! : "\u0000";
       const parts = candidats.map((w, k) => {
         const nom = noms[k]!;
         // « Couverture en tuiles et en ardoises » : le mot commun n'est dit qu'une fois.

@@ -54,7 +54,7 @@ Note : la branche de test contient 12 commits signés « Codex » (2 et 3 décem
   - Pro Max masqué ;
   - (fait, 8 décembre 2026) le modèle d'IA de lecture des devis : Sonnet 5.5, effort moyen, comme sur le test ; c'est
     la valeur par défaut du code (jamais Opus par défaut) : rien à poser ;
-  - le budget IA par jour (`BUDGET_IA_JOUR`) et les métiers ouverts (`METIERS_OUVERTS`) : à décider ;
+  - le budget IA par jour (`BUDGET_IA_JOUR`) et les métiers ouverts (`METIERS_OUVERTS`) : tranchés par Greg le 8 décembre 2026, NE RIEN POSER (20 € par jour et Couverture seule sont les valeurs du code ; les autres métiers s'ouvrent dans Admin › Réglages › Métiers ouverts) ;
   - (fait, 7 décembre 2026) l'assistant IA du quantitatif est ALLUMÉ PAR DÉFAUT, en production comme sur le test :
     rien à poser ; un interrupteur d'urgence l'éteint dans Admin › Réglages (panne IA, coûts) ;
   - les achats groupés par sessions : le catalogue de départ validé (`docs/achats-groupes-sessions/catalogue-de-depart.md`),
@@ -297,10 +297,10 @@ Projet **baticlair-api**, environnement Production. Les clés (étape 3) sont po
 | `GROUPE_DEPARTEMENTS` | `22` au lancement, puis élargir (`22,29,35,56`) | Départements ouverts |
 | `GROUPE_ADMINS` | l'adresse de Greg seulement | L'admin |
 | `ACHATS_GROUPES_V1` | plus lu (30 novembre 2026) | Le groupé par sessions est toujours allumé ; les anciens groupés sont supprimés (`docs/anciens-chemins-2026-11-29.md`). Rien à poser. |
-| `METIERS_OUVERTS` | à décider (Greg) ; absent = Couverture et Peinture | Métiers ouverts à l'inscription |
+| `METIERS_OUVERTS` | ne pas poser : absent = Couverture seule (Greg, 8 décembre 2026) | Valeur de départ ; ensuite Admin › Réglages › Métiers ouverts, sans redéploiement |
 | `SIRET_VERIFICATION` | `insee` (ou absent) | Seule valeur admise en production |
 | `LECTURES_IA_GRATUIT_TOTAL` | absent (3) | Analyses offertes ; le site de test en a 60 |
-| `BUDGET_IA_JOUR` | à décider (Greg) ; 2 € par défaut | Alerte au-delà |
+| `BUDGET_IA_JOUR` | ne pas poser : 20 € par défaut (Greg, 8 décembre 2026) | Alerte e-mail à 80 % puis au dépassement ; au-delà, l'IA coupée jusqu'à minuit (Paris), le code seul répond |
 | `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` | rien à poser : Sonnet 5.5, effort moyen, par défaut (Greg, 8 décembre 2026) | Lecture des devis |
 | `ASSISTANT_IA` | absent (= allumé, décision de Greg du 7 décembre 2026) | L'assistant IA ; interrupteur d'urgence dans Admin › Réglages |
 | `PAIEMENT` | `stripe` | Jamais `simule` en production (refusé au démarrage) |
@@ -329,9 +329,9 @@ Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au
 | `ASSISTANT_IA` (assistant IA du quantitatif) | allumé | allumé (absent = allumé) ; interrupteur d'urgence dans l'admin |
 | `SITE_PUBLICATION_PAYANTE` (+ `_DEPUIS`) | `on` depuis le 7 décembre 2026 (projet baticlair-api, Preview), `_DEPUIS` non posé | `on`, date du lancement (étape 16) |
 | `LECTURES_IA_GRATUIT_TOTAL` (analyses offertes) | 60 | absent (3) |
-| `BUDGET_IA_JOUR` | 10 € | à décider (Greg) ; 2 € par défaut |
+| `BUDGET_IA_JOUR` | 10 € | 20 € (valeur du code, rien à poser) |
 | `AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT` (lecture des devis) | Sonnet 5.5, effort moyen | Sonnet 5.5, effort moyen : valeur par défaut du code depuis le 8 décembre 2026, rien à poser (les deux variables du test peuvent rester ou partir) |
-| `METIERS_OUVERTS` | `tous` | à décider (Greg) ; absent = Couverture et Peinture |
+| `METIERS_OUVERTS` | `tous` | Couverture seule (valeur du code, rien à poser) ; les autres dans Admin › Réglages |
 | `SIRETS_DE_TEST` | posé (SIRET partagé des comptes de test) | jamais (refusé au démarrage) |
 | `PAIEMENT` et prix Stripe (`STRIPE_PRIX_*`) | Stripe en mode test, prix de test | `stripe`, prix de production (étape 9) |
 | E-mails | détournés vers Greg (sauf e-mails de compte) | envoyés aux vrais destinataires |

@@ -255,7 +255,7 @@ test("un artisan crée son compte et son premier chantier depuis le +", async ({
   await page.getByRole("button", { name: "Retour" }).click();
   await expect(page).not.toHaveURL(/\/chantiers\/nouveau/);
   await page.goto("/chantiers?vue=suivi");
-  // Les brouillons sont repliés en bas de « Mes demandes », « À terminer (N) » (Greg, 22 novembre 2026).
+  // Les brouillons sont repliés en tête de « Mes demandes », « À terminer (N) » (Greg, 22 novembre puis 6 décembre 2026).
   await page.getByText(/^À terminer \(\d+\+?\)$/).click();
   await expect(page.getByRole("link", { name: /Toiture Dupont/ })).toBeVisible();
 });
@@ -3440,6 +3440,9 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   const voix = ecran.getByRole("region", { name: "À la voix" });
   await expect(voix.getByRole("heading", { name: "Décris ton chantier" })).toBeVisible();
+  // Retour de Greg du 6 décembre 2026 : la consigne dit d'en dire le plus possible, avec un mini-exemple.
+  await expect(voix.getByText(/^Décris ton chantier au maximum/)).toBeVisible();
+  await expect(voix.getByText(/^Par exemple : « 54 m²/)).toBeVisible();
   await voix.getByRole("button", { name: "Parler" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
