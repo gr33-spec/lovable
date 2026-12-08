@@ -106,7 +106,7 @@ test("trois modèles, mêmes données : Horizon (le modèle des nouvelles pages)
   await page.getByRole("textbox", { name: /^Présentation/ }).fill("Couvreur depuis 15 ans. Nous refaisons vos toitures en ardoise naturelle et en zinc, de Lannion à Paimpol.");
   await toucher(page.getByRole("button", { name: "Assurance décennale" }));
   await onglet(page, "Contact");
-  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
+  await page.getByRole("textbox", { name: /^Téléphone/ }).first().fill("02 96 11 22 33");
   await page.getByLabel("Ta commune").fill("Lannion");
   await page.getByRole("list", { name: "Communes proposées" }).getByRole("button", { name: "Lannion (22300)" }).click();
   await page.getByRole("textbox", { name: /^Horaires/ }).fill("Du lundi au vendredi, 8 h à 18 h");

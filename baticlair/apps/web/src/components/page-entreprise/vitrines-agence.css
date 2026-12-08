@@ -174,3 +174,35 @@
 .pe * {
   hyphens: manual !important;
 }
+
+/* ---------------------------------------------------------------- Une carte de chantier : toujours lisible, toujours touchable */
+/*
+ * Greg, 8 décembre 2026 (iPhone) : la 2e réalisation perdait son titre et « Voir le chantier », et une photo touchée ne
+ * faisait rien. Cause : la photo qui zoome doucement passe sur un calque à part ; Safari la dessinait par-dessus la légende
+ * et lui donnait le toucher. Maintenant la carte entière est le bouton : la photo et la légende laissent passer le toucher,
+ * la légende reste toujours au-dessus de la photo, quelle que soit la position du carrousel.
+ */
+.pe .pe-chantier {
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+.pe .pe-chantier > * {
+  pointer-events: none;
+}
+.pe .pe-chantier-legende,
+.pe .pe-chantier-exemple {
+  z-index: 2;
+  transform: translateZ(0);
+}
+
+/* La visionneuse rendue à la racine du document (8 décembre 2026) : son enveloppe ne prend aucune place, et elle passe
+   au-dessus de tout, aperçu de « Mon site » compris. */
+.pe.pe-portail {
+  position: static;
+  min-height: 0;
+  background: none;
+  container-type: normal;
+}
+.pe.pe-portail .pe-visionneuse {
+  z-index: 95;
+}

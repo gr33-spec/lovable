@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { gesteDuSite } from "./navigation";
 
 /**
  * LA BARRE DES MODÈLES SUR TÉLÉPHONE (maquette de Greg, 8 décembre 2026). Avant : une barre grise, qui se confondait avec
@@ -193,7 +194,8 @@ export function useGlisserModele() {
   return {
     onTouchStart: (e: React.TouchEvent) => {
       const t = e.touches[0];
-      debut.current = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+      // Un glissement dans le carrousel des chantiers, la visionneuse ou le menu du site leur appartient.
+      debut.current = e.touches.length === 1 && t && !gesteDuSite(e.target) ? { x: t.clientX, y: t.clientY } : null;
     },
     onTouchEnd: (e: React.TouchEvent, onPas: ((pas: 1 | -1) => void) | null) => {
       const d = debut.current;

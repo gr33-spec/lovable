@@ -39,6 +39,7 @@ export function ContactPage({ adresse, nom, telephone = null, apercu = false }: 
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [photoEnCours, setPhotoEnCours] = useState(false);
+  const [essai, setEssai] = useState(false);
   useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo]);
   if (etat === "envoye") {
     return (
@@ -65,7 +66,11 @@ export function ContactPage({ adresse, nom, telephone = null, apercu = false }: 
       className="pe-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (apercu) return;
+        // L'aperçu se comporte comme le site (Greg, 8 décembre 2026), mais rien ne part.
+        if (apercu) {
+          setEssai(true);
+          return;
+        }
         const f = new FormData(e.currentTarget);
         const v = (k: string) => String(f.get(k) ?? "").trim() || null;
         if (!v("telephone") && !v("email")) {
@@ -125,7 +130,7 @@ export function ContactPage({ adresse, nom, telephone = null, apercu = false }: 
         <label className="pe-form-photo">
           <Camera size={20} aria-hidden="true" />
           <span>{photoEnCours ? "Préparation de la photo…" : "Ajouter une photo (facultatif)"}</span>
-          <input type="file" accept="image/*" disabled={apercu || photoEnCours} onChange={(e) => void choisirPhoto(e.target.files?.[0])} aria-label="Ajouter une photo (facultatif)" />
+          <input type="file" accept="image/*" disabled={photoEnCours} onChange={(e) => void choisirPhoto(e.target.files?.[0])} aria-label="Ajouter une photo (facultatif)" />
         </label>
       )}
       {TURNSTILE_ACTIF && !apercu ? <Turnstile onToken={setCaptcha} /> : null}
@@ -135,23 +140,23 @@ export function ContactPage({ adresse, nom, telephone = null, apercu = false }: 
         </p>
       ) : null}
       <div className="pe-form-actions">
-        <button type="submit" className="pe-btn pe-btn-plein" disabled={etat === "envoi" || photoEnCours || apercu} aria-busy={etat === "envoi" || undefined}>
+        <button type="submit" className="pe-btn pe-btn-plein" disabled={etat === "envoi" || photoEnCours} aria-busy={etat === "envoi" || undefined}>
           <Send size={18} aria-hidden="true" /> {etat === "envoi" ? "Envoi…" : "Envoyer ma demande"}
         </button>
         {telephone ? (
-          <a href={apercu ? undefined : lienAppel(telephone)} className="pe-btn pe-form-appeler" aria-disabled={apercu || undefined}>
+          <a href={lienAppel(telephone)} className="pe-btn pe-form-appeler">
             <Phone size={18} aria-hidden="true" /> Appeler
           </a>
         ) : null}
       </div>
-      {apercu ? (
-        <p className="pe-note pe-note-apercu" role="note">
-          Dans l&apos;aperçu, rien ne part. Pour essayer le formulaire, publie ton site et ouvre-le en ligne.
+      {essai ? (
+        <p className="pe-note pe-note-apercu" role="status">
+          Ceci est un aperçu, rien n&apos;est envoyé.
         </p>
       ) : null}
       <p className="pe-note">
         Vos coordonnées, votre message et votre photo vont à {nom} seulement, pour vous répondre, et sont gardés 12 mois dans son espace Mobiiz. Contre les abus, nous gardons 30 jours l&apos;heure de l&apos;envoi et une empreinte chiffrée de votre adresse IP.{" "}
-        {apercu ? "En savoir plus" : <Link href="/confidentialite">En savoir plus</Link>}.
+        <Link href="/confidentialite">En savoir plus</Link>.
       </p>
     </form>
   );
@@ -168,6 +173,7 @@ const MOTIFS = [
 export function SignalerPage({ adresse, apercu = false }: { adresse: string; apercu?: boolean }) {
   const [fait, setFait] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [essai, setEssai] = useState(false);
   if (fait) return <p className="pe-note" role="status">Merci, l&apos;équipe Mobiiz va regarder cette page.</p>;
   return (
     <details className="pe-signaler">
@@ -177,7 +183,10 @@ export function SignalerPage({ adresse, apercu = false }: { adresse: string; ape
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if (apercu) return;
+          if (apercu) {
+            setEssai(true);
+            return;
+          }
           const f = new FormData(e.currentTarget);
           const r = await envoyer(`/v1/public/pages/${adresse}/signalement`, { motif: f.get("motif"), precision: String(f.get("precision") ?? "").trim() || null }, null);
           if (r.ok) setFait(true);
@@ -197,7 +206,8 @@ export function SignalerPage({ adresse, apercu = false }: { adresse: string; ape
           <textarea name="precision" maxLength={1000} rows={2} />
         </label>
         {erreur ? <p className="pe-erreur">{erreur}</p> : null}
-        <button type="submit" className="pe-btn pe-btn-contour" disabled={apercu}>
+        {essai ? <p className="pe-note pe-note-apercu" role="status">Ceci est un aperçu, rien n&apos;est envoyé.</p> : null}
+        <button type="submit" className="pe-btn pe-btn-contour">
           Envoyer le signalement
         </button>
       </form>
@@ -213,13 +223,12 @@ const vc = (t: string) => t.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").re
  * le visiteur garde l'entreprise dans les contacts de son téléphone (fiche .vcf faite dans son navigateur : le nom, le
  * métier, le téléphone, l'adresse seulement si l'artisan l'affiche, le lien de la page ; jamais l'e-mail), ou l'envoie à un
  * proche (le partage du téléphone, sinon le lien copié). Rien ne passe par le serveur, rien à entretenir. Dans l'aperçu de
- * l'éditeur, les boutons se montrent mais rien ne part.
+ * l'éditeur, ils marchent aussi (Greg, 8 décembre 2026 : l'aperçu se comporte comme le site).
  */
-export function GarderLeContact({ adresse, nom, activite, telephone, adressePostale, apercu = false }: { adresse: string; nom: string; activite: string | null; telephone: string | null; adressePostale: string | null; apercu?: boolean }) {
+export function GarderLeContact({ adresse, nom, activite, telephone, adressePostale }: { adresse: string; nom: string; activite: string | null; telephone: string | null; adressePostale: string | null; /** Gardé pour les appels existants : l'aperçu marche comme le site. */ apercu?: boolean }) {
   const [copie, setCopie] = useState(false);
   const lienPage = () => `${window.location.origin}/e/${adresse}`;
   const enregistrer = () => {
-    if (apercu) return;
     const lignes = ["BEGIN:VCARD", "VERSION:3.0", `FN:${vc(nom)}`, `ORG:${vc(nom)}`];
     if (activite) lignes.push(`TITLE:${vc(activite)}`);
     if (telephone) lignes.push(`TEL;TYPE=WORK,VOICE:${telephone.replace(/[^\d+]/g, "")}`);
@@ -233,7 +242,6 @@ export function GarderLeContact({ adresse, nom, activite, telephone, adressePost
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const partager = async () => {
-    if (apercu) return;
     const lien = lienPage();
     if (navigator.share) {
       try {

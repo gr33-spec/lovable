@@ -169,7 +169,7 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await page.getByRole("textbox", { name: /^Présentation/ }).fill("Couvreur depuis 15 ans, nous refaisons vos toitures avec soin.");
   await toucher(page.getByRole("button", { name: "Assurance décennale" }));
   await onglet(page, "Contact");
-  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
+  await page.getByRole("textbox", { name: /^Téléphone/ }).first().fill("02 96 11 22 33");
   await page.getByLabel("Ta commune").fill("Lannion");
   await page.getByRole("list", { name: "Communes proposées" }).getByRole("button", { name: "Lannion (22300)" }).click();
   await enregistre(page);
@@ -222,7 +222,8 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await expect.poll(() => cadre.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
   await toucher(plein.getByRole("button", { name: "Retour" }));
   await expect(plein).toHaveCount(0);
-  await toucher(page.getByRole("button", { name: "Partager" }));
+  // « Partager » de l'éditeur (le site de l'aperçu a aussi le sien, qui marche depuis le 8 décembre 2026).
+  await toucher(page.getByRole("button", { name: "Partager" }).and(page.locator(":not([data-testid=apercu-page] *)")).first());
   await expect(page.getByRole("dialog", { name: "Partager mon site" }).getByRole("img", { name: /QR code/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Envoyer sur WhatsApp" })).toHaveAttribute("href", /wa\.me/);
   await page.getByRole("dialog", { name: "Partager mon site" }).getByRole("button", { name: "Fermer", exact: true }).click();
@@ -418,7 +419,7 @@ test("Mon site : dans l'aperçu Téléphone, la barre « Appeler » reste collé
   await inscrire(page, `Toits Martin ${unique()}`);
   await page.goto("/mon-site");
   await onglet(page, "Contact");
-  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("06 47 10 04 99");
+  await page.getByRole("textbox", { name: /^Téléphone/ }).first().fill("06 47 10 04 99");
   await enregistre(page);
   await voirApercu(page);
   const tel = apercu(page);
@@ -848,14 +849,14 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   const haut = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight - 4)?.closest("[role=dialog]")?.getAttribute("aria-label"));
   expect(haut).toBe("Rubrique Contact");
   // « Retour » tout de suite après la saisie : rien n'est perdu (le brouillon part avant).
-  await page.getByRole("textbox", { name: /^Téléphone/ }).fill("02 96 11 22 33");
+  await page.getByRole("textbox", { name: /^Téléphone/ }).first().fill("02 96 11 22 33");
   await capture("rubrique-plein-ecran");
   await rubrique.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(rubrique).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Couleurs", exact: true })).toBeVisible();
   await expect.poll(() => api(page, "GET", "/v1/ma-page").then((r) => (r.body as { reglages: { telephone: string | null } }).reglages.telephone)).toBe("02 96 11 22 33");
   await onglet(page, "Contact");
-  await expect(page.getByRole("textbox", { name: /^Téléphone/ })).toHaveValue("02 96 11 22 33");
+  await expect(page.getByRole("textbox", { name: /^Téléphone/ }).first()).toHaveValue("02 96 11 22 33");
 
   // Couleurs : l'aperçu prend tout l'écran, le bandeau de pastilles en bas, « OK » pour revenir.
   await onglet(page, "Couleurs");

@@ -47,6 +47,7 @@ import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos
 import { AttentePaiement, NomEntreprise, PasserPro, SiteEnLigne } from "./publication-pro";
 import { rafraichirPagePublique } from "./rafraichir";
 import { BarreModeles, useGlisserModele } from "./barre-modeles";
+import { lienDeLApercu } from "./navigation";
 import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
 
@@ -260,7 +261,7 @@ function BoutonFichier({ libelle, actif, onFichier, multiple = false }: { libell
 }
 
 /** Le site dans son cadre : il défile au doigt, il se dessine à la taille choisie (téléphone ou ordinateur). */
-function CadreApercu({ contenu, ecran, hauteur = "100%", interactif = false, testid = "apercu-page", ajuste = false, cible = null }: { contenu: ContenuPage; ecran: "telephone" | "ordinateur"; hauteur?: string; interactif?: boolean; testid?: string; ajuste?: boolean; cible?: string | null }) {
+function CadreApercu({ contenu, ecran, hauteur = "100%", testid = "apercu-page", ajuste = false, cible = null }: { contenu: ContenuPage; ecran: "telephone" | "ordinateur"; hauteur?: string; testid?: string; ajuste?: boolean; cible?: string | null }) {
   const cadre = useRef<HTMLDivElement>(null);
   const defile = useRef<HTMLDivElement>(null);
   const [largeur, setLargeur] = useState(360);
@@ -275,25 +276,20 @@ function CadreApercu({ contenu, ecran, hauteur = "100%", interactif = false, tes
   // Le site d'ordinateur se dessine sur 1440 px (Greg, 27 novembre 2026 : un écran d'ordinateur courant), puis se réduit ;
   // sur un téléphone, c'est une miniature entière, jamais une page coupée.
   const echelle = ordinateur ? Math.min(1, largeur / LARGEUR_ORDINATEUR) : 1;
-  /** Un lien interne défile dans l'aperçu ; rien ne part. */
-  const clic = (e: React.MouseEvent) => {
-    const a = (e.target as HTMLElement).closest("a");
-    if (!a) return;
-    e.preventDefault();
-    const cible = a.getAttribute("href");
-    if (cible?.startsWith("#") && cible.length > 1) defile.current?.querySelector(cible)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  /** Un lien dans l'aperçu : comme sur le site en ligne (Greg, 8 décembre 2026). */
+  const clic = lienDeLApercu;
   if (ajuste) return <TelephoneEntier contenu={contenu} testid={testid} clic={clic} defile={defile} cible={cible} />;
   return (
     <div ref={cadre} className={`mx-auto w-full overflow-hidden rounded-[20px] border-[5px] border-black/85 bg-black/85 ${ordinateur ? "" : "max-w-[430px]"}`}>
-      {/* Le `transform` fait du cadre le repère de la barre d'appel (position fixe) : elle reste dans l'aperçu. Le défilement
-          est sur ce cadre, jamais rendu inerte : le doigt fait défiler le site (Greg, 17 novembre 2026). */}
-      <div ref={defile} className="overscroll-contain overflow-y-auto bg-white" style={{ height: hauteur, transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }} data-testid={testid} onClickCapture={clic}>
+      {/* Le défilement est sur ce cadre ; le site y marche comme en ligne : menu, carrousel, visionneuse, formulaire, appel
+          (Greg, 8 décembre 2026). Avant : un `transform` qui servait de repère à une barre fixe (elle est collée depuis le
+          18 novembre) et que Safari gérait mal pour les touchers. */}
+      <div ref={defile} className="overscroll-contain overflow-y-auto bg-white" style={{ height: hauteur }} data-testid={testid} onClickCapture={clic}>
         {/* Ordinateur : le site se dessine sur 1200 px puis se RÉDUIT par `zoom` (Greg, 18 novembre 2026 : sur iPhone, l'aperçu
             « Ordinateur » restait blanc un long moment). Avant : `transform: scale`, qui faisait de la page entière une
             image géante que Safari met du temps à peindre ; `zoom` se dessine comme une page normale, et le défilement
             suit la vraie hauteur. */}
-        <div style={ordinateur ? { width: LARGEUR_ORDINATEUR, zoom: echelle } : undefined} {...(interactif ? {} : { inert: true, "aria-hidden": true })}>
+        <div style={ordinateur ? { width: LARGEUR_ORDINATEUR, zoom: echelle } : undefined}>
           <VuePage contenu={contenu} apercu />
         </div>
       </div>
@@ -353,9 +349,7 @@ function TelephoneEntier({ contenu, testid, clic, defile, cible }: { contenu: Co
                 figée au milieu du petit téléphone) : Safari colle mal une barre `sticky` dans un cadre transformé. Avec
                 `zoom`, la barre se colle au bas du cadre qui défile, comme sur la vraie page. */}
             <div ref={defile} data-testid={testid} data-reglage={cible ? "" : undefined} onClickCapture={clic} className="relative overscroll-contain overflow-y-auto bg-white [scrollbar-width:none]" style={{ width: TEL_L, height: hauteurEcran / echelle, zoom: echelle, WebkitOverflowScrolling: "touch" }}>
-              <div inert aria-hidden>
-                <VuePage contenu={contenu} apercu />
-              </div>
+              <VuePage contenu={contenu} apercu />
             </div>
           </div>
         </div>
@@ -436,7 +430,7 @@ function ApercuPlein({ contenu, onFermer }: { contenu: ContenuPage; onFermer: ()
         <ChoixEcran ecran={ecran} onChange={setEcran} sombre />
       </div>
       <div className="min-h-0 flex-1">
-        <CadreApercu contenu={contenu} ecran={ecran} hauteur="calc(100dvh - 90px)" interactif />
+        <CadreApercu contenu={contenu} ecran={ecran} hauteur="calc(100dvh - 90px)" />
       </div>
     </div>
   );
@@ -1753,8 +1747,8 @@ export function EditeurMaPage() {
           {/* Le site à la vraie taille de l'écran (sans cadre ni réduction) ; il défile au doigt. Modèles : un glissement
               horizontal passe au modèle suivant ou précédent ; le site arrive du bon côté, en douceur. La barre noire
               recouvre seulement ses coins arrondis (24 px). */}
-          <div data-testid="apercu-page" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white" style={{ transform: "translateZ(0)", WebkitOverflowScrolling: "touch" }} {...glisserModele}>
-            <div inert aria-hidden key={actif === "modeles" ? `m-${r.modele ?? "atelier"}` : "c"} className={actif === "modeles" ? "modele-arrive" : undefined} style={{ "--modele-dx": `${sensModele * 36}px` } as React.CSSProperties}>
+          <div data-testid="apercu-page" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white" onClickCapture={lienDeLApercu} {...glisserModele}>
+            <div key={actif === "modeles" ? `m-${r.modele ?? "atelier"}` : "c"} className={actif === "modeles" ? "modele-arrive" : undefined} style={{ "--modele-dx": `${sensModele * 36}px` } as React.CSSProperties}>
               <VuePage contenu={contenu} apercu />
             </div>
           </div>

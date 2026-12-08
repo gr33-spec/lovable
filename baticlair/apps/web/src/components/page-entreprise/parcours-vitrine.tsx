@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Eye } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ContenuPage } from "@baticlair/domain/page-entreprise";
 import { BarreModeles } from "./barre-modeles";
+import { gesteDuSite, lienDeLApercu } from "./navigation";
 import { VuePage } from "./vue-page";
 
 /**
@@ -238,7 +239,8 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
 
   const apercuSite = (classe: string, petit: boolean) => (
     <div ref={setCadre} tabIndex={0} aria-label="Aperçu de la vitrine" data-testid="parcours-vitrine-apercu"
-      className={`touch-pan-y overflow-auto overscroll-contain bg-white [transform:translateZ(0)] ${classe}`}
+      className={`touch-pan-y overflow-auto overscroll-contain bg-white ${classe}`}
+      onClickCapture={lienDeLApercu}
       onKeyDown={(e) => {
         if (!choix || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
         e.preventDefault();
@@ -246,7 +248,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
       }}
       onTouchStart={(e) => {
         const t = e.touches[0];
-        geste.current = choix && e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+        geste.current = choix && e.touches.length === 1 && t && !gesteDuSite(e.target) ? { x: t.clientX, y: t.clientY } : null;
       }}
       onTouchEnd={(e) => {
         const debut = geste.current;
@@ -257,7 +259,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
         if (Math.abs(dx) >= 55 && Math.abs(dx) > 1.4 * Math.abs(finGeste.clientY - debut.y)) defiler(dx < 0 ? 1 : -1);
       }}>
       {/* Le petit téléphone dessine le site à 390 px, réduit par `zoom` (jamais `transform` : Safari figeait la barre). */}
-      <div inert aria-hidden="true" key={choix ? `m-${index}` : "site"} className={choix ? "modele-arrive" : undefined} style={{ ...(petit && largeur > 0 ? { width: 390, zoom: largeur / 390 } : {}), "--modele-dx": `${sens * 36}px` } as React.CSSProperties}>
+      <div key={choix ? `m-${index}` : "site"} className={choix ? "modele-arrive" : undefined} style={{ ...(petit && largeur > 0 ? { width: 390, zoom: largeur / 390 } : {}), "--modele-dx": `${sens * 36}px` } as React.CSSProperties}>
         <VuePage contenu={afficher} apercu />
       </div>
     </div>
@@ -388,13 +390,7 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
           </div>
           <div className="flex min-h-0 flex-1 justify-center bg-[#e9e6df]">
             <div ref={site} data-testid="parcours-voir-site" className={`h-full w-full overflow-auto overscroll-contain bg-white ${large && telephone ? "max-w-[390px]" : ""}`}
-              onClickCapture={(e) => {
-                const lien = (e.target as Element).closest("a");
-                if (!lien) return;
-                e.preventDefault();
-                const ancre = lien.getAttribute("href");
-                if (ancre?.startsWith("#") && ancre.length > 1) site.current?.querySelector(`#${CSS.escape(ancre.slice(1))}`)?.scrollIntoView();
-              }}>
+              onClickCapture={lienDeLApercu}>
               <VuePage contenu={contenu} apercu />
             </div>
           </div>

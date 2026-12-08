@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Images, Mail, Menu, Phone, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { lienAppel, ligneDetailsRealisation, type RealisationPublique } from "@baticlair/domain/page-entreprise";
 import { Photo } from "./photo";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
@@ -33,7 +34,32 @@ export function SuiviDefilement() {
       { root: cadre, rootMargin: `-${racine.querySelector<HTMLElement>(".pe-entete")?.offsetHeight ?? 0}px 0px 0px 0px` },
     );
     io.observe(accueil);
-    return () => io.disconnect();
+    // LES LIENS DE LA PAGE (Greg, 8 décembre 2026 : dans l'aperçu, le menu ne faisait rien). Un lien vers une rubrique
+    // (menu, « Demander un devis », « En savoir plus ») fait défiler en douceur jusqu'à elle, sous la barre du haut, dans
+    // le cadre qui défile : l'écran sur la page en ligne, le téléphone ou l'ordinateur de l'aperçu. Le même geste partout,
+    // donc l'aperçu se comporte comme le site. Le menu du téléphone se referme d'abord (`EnTeteSite`), puis on défile.
+    const aller = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href^='#']");
+      if (!a || !racine.contains(a)) return;
+      const id = a.getAttribute("href")!.slice(1);
+      const cible = id ? racine.querySelector<HTMLElement>(`#${CSS.escape(id)}`) : null;
+      if (!cible) return;
+      e.preventDefault();
+      const calme = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          cible.style.scrollMarginTop = `${(racine.querySelector<HTMLElement>(".pe-entete")?.offsetHeight ?? 0) + 8}px`;
+          cible.scrollIntoView({ behavior: calme ? "auto" : "smooth", block: "start" });
+          // Sur la page en ligne, l'adresse garde la rubrique (un lien partagé y mène) ; jamais dans l'aperçu.
+          if (!cadre) window.history.replaceState(window.history.state, "", `#${id}`);
+        }),
+      );
+    };
+    racine.addEventListener("click", aller);
+    return () => {
+      io.disconnect();
+      racine.removeEventListener("click", aller);
+    };
   }, []);
   return <span ref={repere} hidden />;
 }
@@ -149,6 +175,10 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
   const [ouvert, setOuvert] = useState<number | null>(null);
   const [vue, setVue] = useState(0);
   const bande = useRef<HTMLDivElement>(null);
+  // La visionneuse s'ouvre en plein écran, à la vraie taille, même depuis l'aperçu réduit de « Mon site » (Greg,
+  // 8 décembre 2026) : elle est rendue à la racine du document, habillée comme le site (classes et couleurs du modèle).
+  const carte = useRef<HTMLButtonElement>(null);
+  const [hote, setHote] = useState<{ classe: string; style: string; modele: string | null } | null>(null);
   const suivre = () => {
     const b = bande.current;
     if (b && b.clientWidth) setVue(Math.round(b.scrollLeft / b.clientWidth));
@@ -164,7 +194,11 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
       if (b) b.scrollBy({ left: pas * b.clientWidth, behavior: "smooth" });
     };
     const touche = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOuvert(null);
+      if (e.key === "Escape") {
+        // Échap ferme la visionneuse seulement (pas l'aperçu de « Mon site » qui la contient).
+        e.stopPropagation();
+        setOuvert(null);
+      }
       if (e.key === "ArrowRight") allerDe(1);
       if (e.key === "ArrowLeft") allerDe(-1);
     };
@@ -186,7 +220,9 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
   const details = ligneDetailsRealisation(r);
   return (
     <>
-      <button type="button" className="pe-chantier" data-chantier={r.id} onClick={() => {
+      <button type="button" ref={carte} className="pe-chantier" data-chantier={r.id} onClick={() => {
+          const racine = carte.current?.closest<HTMLElement>(".pe");
+          setHote(racine ? { classe: racine.className, style: racine.getAttribute("style") ?? "", modele: racine.getAttribute("data-modele") } : null);
           setVue(0);
           setOuvert(0);
         }} aria-label={`${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>
@@ -207,7 +243,8 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
           </span>
         </span>
       </button>
-      {ouvert !== null ? (
+      {ouvert !== null && typeof document !== "undefined" ? createPortal(
+        <div className={`${hote?.classe ?? "pe"} pe-portail`} style={styleDe(hote?.style)} data-modele={hote?.modele ?? undefined}>
         <div className="pe-visionneuse" role="dialog" aria-modal="true" aria-label={`${r.titre}, photos de ${nom}`}>
           <div className="pe-visionneuse-haut">
             <p>
@@ -248,9 +285,43 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
             </div>
           ) : null}
         </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
+}
+
+/**
+ * Un lien touché dans l'aperçu de « Mon site » (Greg, 8 décembre 2026 : l'aperçu marche comme le site) : une rubrique
+ * (« #contact »…) est gérée par le site lui-même (`SuiviDefilement`) ; un appel, un e-mail, un lien vers un autre site
+ * marchent comme en ligne ; une page de Mobiiz (mentions légales, confidentialité) s'ouvre dans un nouvel onglet, pour ne
+ * jamais quitter l'éditeur.
+ */
+export function lienDeLApercu(e: React.MouseEvent) {
+  const a = (e.target as Element | null)?.closest?.("a");
+  const href = a?.getAttribute("href");
+  if (!a || !href || href.startsWith("#") || /^(tel|mailto|sms):/i.test(href) || a.getAttribute("target") === "_blank") return;
+  e.preventDefault();
+  window.open(href, "_blank", "noopener");
+}
+
+/** Un toucher qui commence dans le carrousel des chantiers ou la visionneuse leur appartient (jamais un changement de modèle). */
+export const gesteDuSite = (cible: EventTarget | null) => !!(cible as Element | null)?.closest?.(".pe-chantiers, .pe-visionneuse, .pe-menu-tel");
+
+/** Le style écrit sur la racine du site (couleurs du modèle), relu pour habiller la visionneuse. */
+function styleDe(texte: string | undefined): React.CSSProperties | undefined {
+  if (!texte) return undefined;
+  const style: Record<string, string> = {};
+  for (const regle of texte.split(";")) {
+    const i = regle.indexOf(":");
+    if (i <= 0) continue;
+    const nom = regle.slice(0, i).trim();
+    const valeur = regle.slice(i + 1).trim();
+    if (!nom) continue;
+    style[nom.startsWith("--") ? nom : nom.replace(/-([a-z])/g, (_, l: string) => l.toUpperCase())] = valeur;
+  }
+  return style as React.CSSProperties;
 }
 
 /**
