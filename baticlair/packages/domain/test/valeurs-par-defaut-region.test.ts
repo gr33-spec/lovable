@@ -7,6 +7,8 @@ const ARDOISE: Record<string, EngineAnswer> = {
   "param:egout_compris": { value: "1", unit: "u" },
   "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" },
   "param:qualite_ardoise": { value: "1", unit: "u" },
+  // Règle changée (Greg, 8 décembre 2026) : le rampant est une mesure, jamais une valeur par défaut ; ici répondu.
+  "param:longueur_rampant": { value: "5.5", unit: "m" },
 };
 const GOUTTIERE: Record<string, EngineAnswer> = { "param:fixation_crochet": { value: "1", unit: "u" } };
 const calc = (texte: string, donnees: Record<string, EngineAnswer>) => {

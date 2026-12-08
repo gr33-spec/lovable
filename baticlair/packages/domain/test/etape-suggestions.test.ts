@@ -11,7 +11,8 @@ import { D2026_020_LECTURE, ecranDeLecture, ROOFING_REFERENTIAL, SUGGESTIONS_AUC
  * Le devis : le chantier ardoise et zinguerie de Greg (D-2026-020, lecture réelle enregistrée) ; sa gouttière Havraise
  * a ses crochets écrits, pas ses naissances.
  */
-const ecran = (answers: Record<string, EngineAnswer> = {}) => ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture: D2026_020_LECTURE, answers, preferences: {} });
+// Le rampant répondu « Jusqu'à 5,5 m » (Greg, 8 décembre 2026 : jamais supposé).
+const ecran = (answers: Record<string, EngineAnswer> = {}) => ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture: D2026_020_LECTURE, answers: { "param:longueur_rampant": { value: "5.5", unit: "m" }, ...answers }, preferences: {} });
 const cles = (e: ReturnType<typeof ecran>) => e.purchase.questions.map((d) => d.question?.key ?? d.key);
 const noms = (e: ReturnType<typeof ecran>) => e.purchase.toBuy.map((b) => b.label);
 

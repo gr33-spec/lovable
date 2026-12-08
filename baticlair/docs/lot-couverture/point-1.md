@@ -7,8 +7,8 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Tuiles, quatre arêtiers et une noue | 1 | 2 | 0 | 2 |
-| Ardoises, arêtier zinc et noue de 66 | 1 | 2 | 0 | 4 |
+| Tuiles, quatre arêtiers et une noue | 1 | 2 | 0 | 3 |
+| Ardoises, arêtier zinc et noue de 66 | 1 | 2 | 0 | 5 |
 
 ## Tuiles, quatre arêtiers et une noue
 
@@ -23,12 +23,13 @@ Devis de test :
 **À l'ouverture : 1 verte · 2 orange · 0 grise.**
 
 Questions du comptoir :
+- Longueur du rampant (de l'égout au faîtage) ? (Jusqu'à 5,5 m / 5,5 à 8 m / Plus de 8 m)
 - Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ? (Je façonne (feuilles ou bobineau) / Je commande façonné)
 - J'ai identifié : Tuiles HP10. C'est bien ce modèle ? (Oui / Modifier)
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Tuiles HP10 | 1 283 pièces | Valeur par défaut à confirmer |
+| Tuiles HP10 | — | Longueur à préciser |
 | Noue zinc | — | Façonnage à préciser |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
@@ -52,6 +53,7 @@ Devis de test :
 **À l'ouverture : 1 verte · 2 orange · 0 grise.**
 
 Questions du comptoir :
+- Longueur du rampant (de l'égout au faîtage) ? (Jusqu'à 5,5 m / 5,5 à 8 m / Plus de 8 m / Plus de 11 m)
 - Tes m² d'ardoise comprennent déjà l'égout et les coupes ? (Oui / Non)
 - Tes crochets d'ardoise : à agrafe ou à pointe ? (À agrafe / À pointe)
 - Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ? (Je façonne (feuilles ou bobineau) / Je commande façonné)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { calculerAvecLeRampant } from "./support/rampant.js";
 import { referentialFor } from "../src/index.js";
 import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-chantier/fiche-de-chantier.js";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,7 @@ import { executerOutil, explicationDuCode, nouveauTour, reponseConforme, type To
  */
 const ref = referentialFor("roofing")!;
 const vide = (): FicheDeChantier => ficheDe({ source: "dictee", metier: "roofing", lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: null, notes: [], lignes: [] }, {});
-const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { validated: new Set(), demanderLaCommune: true });
+const calc = (f: FicheDeChantier) => calculerAvecLeRampant(ref, f, { validated: new Set(), demanderLaCommune: true });
 function jouer(appels: [string, unknown][], tour: TourDuCerveau = nouveauTour(vide())): TourDuCerveau {
   for (const [nom, entree] of appels) tour = executerOutil(ref, tour, nom, entree, calc).tour;
   return tour;

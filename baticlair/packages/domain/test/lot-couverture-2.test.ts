@@ -20,7 +20,9 @@ const CAS: Metier[] = [
       { ref: "2", designation: "Fenêtre de toit Velux GGL MK04 tout confort", quantity: "2", unit: "u" },
     ],
     questions: ["J'ai identifié : Tuiles HP10. C'est bien ce modèle ?"],
-    couleurs: { vert: 2, orange: 1, gris: 0 }, // + le raccord, d'office avec la fenêtre (Greg, 7 décembre 2026)
+    // + le raccord, d'office avec la fenêtre (Greg, 7 décembre 2026). Les tuiles attendent leur rampant (Greg, 8 décembre 2026 :
+    // jamais supposé), demandé une fois le modèle confirmé.
+    couleurs: { vert: 1, orange: 2, gris: 0 },
   },
   {
     nom: "Ardoises et une fenêtre de toit sans taille",
@@ -36,7 +38,7 @@ const CAS: Metier[] = [
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un
     // crochet par ardoise). Répondu « À agrafe » (premier bouton) : 6 694 × 0,8 = 5 355,2 → 5 356 agrafes, / 500 = 10,7 → 11
     // boîtes ; 6 694 × 0,2 = 1 338,8 → 1 339 pointes, / 700 = 1,91 → 2 boîtes (avant : 6 694 crochets, 14 boîtes de 500).
-    questions: ["Tes m² d'ardoise comprennent déjà l'égout et les coupes ?", "Tes crochets d'ardoise : à agrafe ou à pointe ?", "Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?", "Fenêtre de toit : quelle taille ?"],
+    questions: ["Longueur du rampant (de l'égout au faîtage) ?", "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?", "Tes crochets d'ardoise : à agrafe ou à pointe ?", "Ton ardoise : 1er choix, 2e choix, ou NF (type Cupa) ?", "Fenêtre de toit : quelle taille ?"],
     couleurs: { vert: 1, orange: 2, gris: 0 },
   },
   {

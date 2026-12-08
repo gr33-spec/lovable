@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { calculerAvecLeRampant, RAMPANT_REPONDU } from "./support/rampant.js";
 import { referentialFor } from "../src/index.js";
 import { calculerLaFiche, ficheDe, phraseDeCompris, validerModifications, vueDeLaFiche, type FicheDeChantier, type VueDeFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
 import { executerOutil, nouveauTour, reponseConforme, type TourDuCerveau } from "../src/cerveau/cerveau.js";
@@ -11,7 +12,7 @@ import { briefTexte } from "../src/trust/site-brief.js";
  */
 const ref = referentialFor("roofing")!;
 const vide = (): FicheDeChantier => ficheDe({ source: "dictee", metier: "roofing", lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: null, notes: [], lignes: [] }, {});
-const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f);
+const calc = (f: FicheDeChantier) => calculerAvecLeRampant(ref, f);
 function jouer(tour: TourDuCerveau, appels: [string, unknown][]) {
   const resultats: string[] = [];
   for (const [nom, entree] of appels) {
@@ -345,7 +346,8 @@ describe("faux couvreur G2, passage 8", () => {
   });
 
   it("G2-r14 : « enlève les crochets à pointe, j'en veux qu'à agrafe » : tout à agrafe, un crochet par ardoise", () => {
-    const pret = { "param:egout_compris": { value: "1", unit: "u" }, "param:qualite_ardoise": "Espagne 1er choix", "param:longueur_crochet": { value: "11", unit: "cm" } };
+    // Le rampant répondu (Greg, 8 décembre 2026 : jamais supposé).
+    const pret = { "param:egout_compris": { value: "1", unit: "u" }, "param:qualite_ardoise": "Espagne 1er choix", "param:longueur_crochet": { value: "11", unit: "cm" }, ...RAMPANT_REPONDU };
     const t0 = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:type_crochet", valeur: "1" }] }]]).tour;
     const tour = { ...t0, fiche: { ...t0.fiche, donnees: { ...t0.fiche.donnees, ...pret } } } as TourDuCerveau;
     const avant = calc(tour.fiche).purchase.toBuy;
@@ -365,7 +367,7 @@ describe("faux couvreur G2, passage 8", () => {
 describe("faux couvreur G2-r15", () => {
   it("le retrait des pointes se dit en mots : jamais « type de crochet 1,5 »", () => {
     const t0 = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "ajouter", texte: "54 m² d'ardoise 32x22, pente 45°" }] }], ["modifier_fiche", { modifications: [{ type: "donnee", cle: "param:type_crochet", valeur: "1" }] }]]).tour;
-    const tour = { ...t0, fiche: { ...t0.fiche, donnees: { ...t0.fiche.donnees, "param:egout_compris": { value: "1", unit: "u" }, "param:qualite_ardoise": "Espagne 1er choix", "param:longueur_crochet": { value: "11", unit: "cm" } } } } as TourDuCerveau;
+    const tour = { ...t0, fiche: { ...t0.fiche, donnees: { ...t0.fiche.donnees, "param:egout_compris": { value: "1", unit: "u" }, "param:qualite_ardoise": "Espagne 1er choix", "param:longueur_crochet": { value: "11", unit: "cm" }, ...RAMPANT_REPONDU } } } as TourDuCerveau;
     const vue = vueDeLaFiche(ref, tour.fiche);
     const pointe = vue.articles.find((a) => /à pointe/.test(a.libelle))!;
     const { valides } = validerModifications(ref, vue, [{ type: "retirer_article", article: pointe.cle }]);

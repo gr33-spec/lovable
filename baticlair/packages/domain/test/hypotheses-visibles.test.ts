@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { calculerAvecLeRampant } from "./support/rampant.js";
 import { readFileSync } from "node:fs";
 import { phraseDHypothese, referentialFor, reponsesDuRectangle, type EngineAnswer } from "../src/index.js";
 import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-chantier/fiche-de-chantier.js";
@@ -9,7 +10,7 @@ import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-cha
  * ligne (« Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin »).
  */
 const ref = referentialFor("roofing")!;
-const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { validated: new Set(), demanderLaCommune: false });
+const calc = (f: FicheDeChantier) => calculerAvecLeRampant(ref, f, { validated: new Set(), demanderLaCommune: false });
 const def = ref.workItems.flatMap((w) => w.params).find((p) => p.key === "perimetre_cheminee")!;
 const devis = (plus: Record<string, EngineAnswer> = {}) => {
   const d = JSON.parse(readFileSync(new URL("./lectures/roofing-84ad3b9a4e3b.json", import.meta.url), "utf8"));

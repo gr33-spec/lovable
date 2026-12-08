@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { calculerAvecLeRampant } from "./support/rampant.js";
 import { readFileSync } from "node:fs";
 import { referentialFor, SUGGESTIONS_DITES, SUGGESTIONS_KEY, type EngineAnswer } from "../src/index.js";
 import { calculerLaFiche, ficheDe, type FicheDeChantier } from "../src/fiche-chantier/fiche-de-chantier.js";
@@ -11,7 +12,7 @@ import { vueDeLaFiche } from "../src/fiche-chantier/fiche-de-chantier.js";
  * « Suggestions » ne propose plus que les autres, et y répondre ne les efface jamais.
  */
 const ref = referentialFor("roofing")!;
-const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f);
+const calc = (f: FicheDeChantier) => calculerAvecLeRampant(ref, f);
 const devis = (plus: Record<string, EngineAnswer> = {}) => {
   const d = JSON.parse(readFileSync(new URL("./lectures/roofing-84ad3b9a4e3b.json", import.meta.url), "utf8"));
   return ficheDe({ metier: null, lots: [], ...d.lecture, source: "devis" }, { "param:longueur_crochet": { value: "11", unit: "cm" }, "param:type_crochet@crochets-ardoise": { value: "1", unit: "u" }, ...plus });

@@ -61,9 +61,9 @@ const COMPTOIR: Record<string, string> = {
   matiere_gouttiere: "« PVC ou alu ? » (toujours lu : c'est lui qui choisit l'ouvrage)",
   teinte_gouttiere: "« grise, blanche ou sable ? »",
   nb_angles: "« combien d'angles ? »",
-  // Jamais demandée pour l'ardoise ou la tuile (hypothèse dite, ci-dessous) ; pour le bac acier, c'est la longueur des
-  // plaques fabriquées : le comptoir ne la devine pas.
-  longueur_rampant: "« tes plaques font quelle longueur ? » (bac acier seulement)",
+  // RÈGLE CHANGÉE (Greg, 8 décembre 2026, check UX point 9 : « une mesure n'est jamais devinée ») : avant, une hypothèse dite
+  // pour l'ardoise et la tuile (5,5 m) ; maintenant lue au devis, sinon demandée, comme la longueur des plaques ou des bacs.
+  longueur_rampant: "« ton rampant fait combien ? » (ardoise, tuile) ; « tes plaques font quelle longueur ? » (bac acier)",
   teinte_bac: "« quel RAL ? »",
   feutre_bac: "« avec ou sans anti-condensation ? »",
   teinte_fc: "« bleu-noir ou noir ? »",
@@ -80,7 +80,7 @@ const COMPTOIR: Record<string, string> = {
   faitage_sur_fc: "le faîtage est-il sur une couverture fibres-ciment (lu au devis, jamais demandé)",
 };
 /** Ce que le comptoir ne demande jamais : une hypothèse, dite et modifiable d'un tap. */
-const JAMAIS: readonly string[] = ["zone", "entraxe_supports", "pureau", "pente", "longueur_rampant", "epaisseur_zinc", "diametre_crochet", "coudes_par_descente"];
+const JAMAIS: readonly string[] = ["zone", "entraxe_supports", "pureau", "pente", "epaisseur_zinc", "diametre_crochet", "coudes_par_descente"];
 
 const u = (value: string, unit = "u") => ({ value, unit });
 const TEST = [

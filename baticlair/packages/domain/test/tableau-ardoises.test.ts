@@ -30,6 +30,8 @@ const input = (h: number, l: number, pente: number, zone: number): WorkItemInput
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un
     // crochet par ardoise). Le tableau compte une pose à agrafe : 4 crochets sur 5 à agrafe, le cinquième à pointe.
     type_crochet: { value: "1", unit: "u", origin: "artisan" },
+    // Règle changée (Greg, 8 décembre 2026) : le rampant n'est plus supposé ; le tableau compte un rampant jusqu'à 5,5 m.
+    longueur_rampant: { value: "5.5", unit: "m", origin: "artisan" },
   },
   products: { ardoise: { productId: `ardoise-${h}x${l}`, origin: "devis" } },
   mentioned: ["ardoise", "crochet", "liteau"],

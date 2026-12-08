@@ -35,6 +35,8 @@ const input = (params: WorkItemInput["params"] = {}, format = "ardoise-30x22", w
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : aucune question, un
     // crochet par ardoise). Ici l'artisan a répondu « À agrafe ».
     type_crochet: { value: "1", unit: "u", origin: "artisan" },
+    // Règle changée (Greg, 8 décembre 2026) : le rampant n'est plus supposé à 5,5 m. Ici l'artisan a répondu « Jusqu'à 5,5 m ».
+    longueur_rampant: { value: "5.5", unit: "m", origin: "artisan" },
     ...params,
   },
   products: { ardoise: { productId: format, origin: "devis" } },
