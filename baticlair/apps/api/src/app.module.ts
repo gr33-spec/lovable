@@ -19,6 +19,7 @@ import { AchatsGroupesV1Module } from "./modules/achats-groupes-v1/index.js";
 import { MissionsModule } from "./modules/missions/missions.module.js";
 import { SignalementsModule } from "./modules/signalements/index.js";
 import { SauvegardeModule } from "./modules/sauvegarde/index.js";
+import { ReferencementModule } from "./modules/referencement/index.js";
 import { PriceRequestsModule } from "./modules/price-requests/index.js";
 import { PrivacyModule } from "./modules/privacy/index.js";
 import { ProjectsModule } from "./modules/projects/index.js";
@@ -77,6 +78,7 @@ import { CommunauteModule } from "./modules/communaute/communaute.module.js";
     MissionsModule,
     SignalementsModule,
     SauvegardeModule,
+    ReferencementModule,
     ReprisesModule,
     BrouillonsModule,
     CatalogueModule,

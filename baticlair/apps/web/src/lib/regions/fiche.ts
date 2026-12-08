@@ -51,6 +51,8 @@ export interface Paragraphe {
 export interface FichePageLocale {
   /** L'adresse de la page (`/couvreurs-bretagne`). */
   slug: string;
+  /** Servie en production (Greg, 8 décembre 2026 : Côtes-d'Armor oui, Bretagne non) ; absente : test seulement. */
+  enProduction?: boolean;
   metier: {
     /** Identifiant de `TRADES` (rempli à l'inscription). */
     id: string;

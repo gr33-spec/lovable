@@ -24,7 +24,7 @@ function noindex(env, hote, chemin) {
 
 const PROD = { INDEXATION_SITE: "on", VERCEL_ENV: "production" };
 const PRIVEES = ["/connexion", "/inscription", "/commencer", "/compte", "/chantiers/abc", "/admin", "/admin/reglages", "/chiffrer/jeton123", "/reponse/xyz", "/grille/j", "/achat-groupe/j", "/negoce", "/negoce/connexion", "/couvreurs", "/couvreurs-bretagne", "/decouvrir", "/version", "/v1/projects", "/v1/public/pages/dupont", "/photos/a.jpg", "/e/dupont-couverture", "/mon-site", "/messages", "/tarifs/x", "/cgu-bis", "/peintres"];
-const OUVERTES = [...PAGES_INDEXABLES, "/robots.txt", "/sitemap.xml", "/marque/icone-1024.png", "/landing/v3/ecran.webp", "/_next/static/chunks/a.js", "/favicon.ico"];
+const OUVERTES = [...PAGES_INDEXABLES, "/regions/bretagne/toit-ardoise.webp", "/robots.txt", "/sitemap.xml", "/marque/icone-1024.png", "/landing/v3/ecran.webp", "/_next/static/chunks/a.js", "/favicon.ico"];
 
 test("le site de test et toute adresse hors production : tout est noindex", () => {
   for (const env of [{}, { INDEXATION_SITE: "on" }, { VERCEL_ENV: "production" }, { INDEXATION_SITE: "on", VERCEL_ENV: "preview" }, { PAGES_ENTREPRISES_INDEXEES: "on", VERCEL_ENV: "preview" }]) {
@@ -58,6 +58,13 @@ test("les sites des artisans : ouverts seulement sur mobiiz.fr en production ET 
   assert.ok(noindex(avecSites, "mobiiz.fr", "/compte"));
 });
 
+test("la page « Couvreurs des Côtes-d'Armor » est ouverte ; la page Bretagne reste fermée (Greg, 8 décembre 2026)", () => {
+  assert.ok(PAGES_INDEXABLES.includes("/couvreurs-cotes-d-armor"));
+  assert.equal(noindex(PROD, "mobiiz.fr", "/couvreurs-cotes-d-armor"), false);
+  assert.ok(noindex(PROD, "mobiiz.fr", "/couvreurs-bretagne"));
+  assert.ok(noindex({}, "test.mobiiz.fr", "/couvreurs-cotes-d-armor"));
+});
+
 test("l'en-tête est bien noindex, nofollow ; les robots d'entraînement sont nommés", () => {
   assert.deepEqual(NOINDEX, [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]);
   for (const r of ["GPTBot", "ClaudeBot", "Google-Extended"]) assert.ok(ROBOTS_ENTRAINEMENT.includes(r), r);
@@ -66,9 +73,9 @@ test("l'en-tête est bien noindex, nofollow ; les robots d'entraînement sont no
 });
 
 test("données structurées : Organization et WebSite, sans avis ni note", () => {
-  const d = donneesOrganisation("https://mobiiz.fr", { nom: "Mobiiz", editeur: "BATI INVEST", email: "contact@mobiiz.fr", accroche: "Par des artisans, pour les artisans." });
+  const d = donneesOrganisation("https://mobiiz.fr", { nom: "Mobiiz", editeur: "BATI INVEST", email: "contact@mobiiz.fr", accroche: "Par des artisans, pour les artisans.", description: "Mobiiz : prépare tes listes de matériaux." });
   const types = d["@graph"].map((n) => n["@type"]);
-  assert.deepEqual(types, ["Organization", "WebSite"]);
+  assert.deepEqual(types, ["Organization", "WebApplication", "WebSite"]);
   assert.equal(d["@graph"][0].url, "https://mobiiz.fr/");
   assert.doesNotMatch(JSON.stringify(d), /aggregateRating|review|ratingValue/i);
 });
