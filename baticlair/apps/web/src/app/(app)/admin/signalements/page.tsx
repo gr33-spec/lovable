@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { BackButton, Button, Card, ErrorNotice, INPUT, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Button, Card, ErrorNotice, INPUT, Spinner } from "@/components/ui";
 import { api, getActiveCompanyId, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -40,7 +41,7 @@ export default function AdminSignalementsPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin/pilotage" />
-      <PageTitle>Signalements</PageTitle>
+      <EnteteAdmin href="/admin/signalements" />
       <PorteAdmin>
         <Liste />
       </PorteAdmin>
@@ -158,7 +159,7 @@ function Ligne({ s, onFait }: { s: Signalement; onFait: () => void }) {
           </Button>
         ) : null}
         {s.statut !== "corrige" ? (
-          <Button variant="ink" disabled={envoi !== null || !s.correctionValidee} onClick={() => void suivre("corrige", { statut: "corrige" })}>
+          <Button variant="ink" disabled={envoi !== null || !s.correctionValidee} onClick={() => window.confirm("Marquer corrigé ? L'utilisateur reçoit « C'est corrigé, merci » par e-mail.") && void suivre("corrige", { statut: "corrige" })}>
             Marquer corrigé
           </Button>
         ) : (

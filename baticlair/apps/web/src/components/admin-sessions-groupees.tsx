@@ -258,6 +258,7 @@ function LigneReference({ r, reload }: { r: Reference; reload: () => void }) {
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   async function basculer() {
+    if (!window.confirm(r.actif ? `Retirer « ${r.libelle} » ? La session en cours va jusqu'au bout ; elle ne sera plus proposée ensuite.` : `Remettre « ${r.libelle} » ?`)) return;
     setPending(true);
     setErreur(null);
     try {

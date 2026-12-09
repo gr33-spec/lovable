@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import { jour } from "@/components/admin-vue";
-import { BackButton, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -30,7 +31,7 @@ export default function AdminArticlesPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Articles les plus fréquents</PageTitle>
+      <EnteteAdmin href="/admin/articles" />
       <PorteAdmin>
         <Articles />
       </PorteAdmin>

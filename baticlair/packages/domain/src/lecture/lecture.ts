@@ -1357,7 +1357,9 @@ function ecranDeLectureBrut(input: {
     // Greg, 21 novembre 2026 : « Chaque case vide que la fiche métier exige devient une question. » L'article que le calcul ne
     // peut pas compter sans son modèle (« ardoises identiques à l'existant », banc du calcul C08) a sa question, posée par le
     // code avec les modèles de la fiche ; avant : seulement si le modèle la posait.
-    const articleACHoisir = q.key.startsWith("product:") && q.kind === "choose_product";
+    // Un produit habituel PROPOSÉ (un seul chantier, « Tuiles habituelles : HP10. On le garde ? ») se confirme aussi : avant
+    // (grand test du 9 décembre 2026), la question tombait et la ligne restait « Tuiles · ? », jamais réglable.
+    const articleACHoisir = q.key.startsWith("product:") && (q.kind === "choose_product" || q.kind === "confirm_product");
     if (asked.some((a) => a.key === q.key) || !(q.key.startsWith("param:") || articleACHoisir)) continue;
     const m = /^param:([a-z0-9_]+)(?:@([a-z0-9_-]+))?$/.exec(q.key) ?? /^product:([a-z0-9_]+)$/.exec(q.key);
     const cle = m ? (q.key.startsWith("product:") ? `produit_${m[1]!}` : m[1]!) : q.key.replace(/[^a-z0-9_]/g, "_");

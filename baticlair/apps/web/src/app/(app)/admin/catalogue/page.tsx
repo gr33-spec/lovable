@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { BackButton, Button, Card, ErrorNotice, Field, PageTitle, SectionTitle, Spinner } from "@/components/ui";
+import { BackButton, Button, Card, ErrorNotice, Field, SectionTitle, Spinner } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -48,7 +49,7 @@ export default function AdminCataloguePage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin/pilotage" />
-      <PageTitle>Catalogue</PageTitle>
+      <EnteteAdmin href="/admin/catalogue" />
       <PorteAdmin>
         <Synchronisation />
         <Propositions />
@@ -115,6 +116,7 @@ function Synchronisation() {
             variant="ink"
             disabled={pending}
             onClick={async () => {
+              if (!window.confirm("Ajouter au catalogue les articles qui manquent ? Rien n'est modifié ni supprimé.")) return;
               setPending(true);
               setErreur(null);
               try {
@@ -211,6 +213,7 @@ function Propositions() {
               <Button
                 variant="secondary"
                 onClick={() =>
+                  window.confirm("Écarter cette proposition ? Elle ne sera plus proposée.") &&
                   void api("/v1/admin/catalogue/propositions/ecarter", { method: "POST", body: { cle: p.cle } }).then(
                     () => reload(),
                     (e: unknown) => setErreur(messageErreur(e)),

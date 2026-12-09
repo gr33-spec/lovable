@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import {
   BackButton,
   Button,
   Card,
-  PageTitle,
   Skeleton,
 } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
@@ -18,7 +18,7 @@ import { useResource } from "@/lib/use-resource";
  */
 type Onglet = "exceptions" | "negoces";
 const ONGLETS: { value: Onglet; label: string }[] = [
-  { value: "exceptions", label: "Exceptions" },
+  { value: "exceptions", label: "Cas à trancher" },
   { value: "negoces", label: "Négoces" },
 ];
 
@@ -27,11 +27,11 @@ export default function AdminSupervisionPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin/pilotage" />
-      <PageTitle>Supervision</PageTitle>
+      <EnteteAdmin href="/admin/supervision" />
       <PorteAdmin>
         <div
           role="tablist"
-          aria-label="Supervision"
+          aria-label="Cas à trancher"
           className="flex flex-wrap gap-1.5"
         >
           {ONGLETS.map((o) => (
@@ -110,7 +110,7 @@ function Exceptions() {
     }
   };
   return (
-    <section aria-label="File d'exceptions" className="flex flex-col gap-3">
+    <section aria-label="Cas à trancher" className="flex flex-col gap-3">
       <p className="text-[14px] text-muted">
         Le parcours normal fonctionne seul ; ne remontent ici que les cas qui
         demandent une décision. Un même cas ne remonte qu&apos;une fois tant
@@ -124,8 +124,8 @@ function Exceptions() {
             onChange={(e) => setStatut(e.target.value as "ouverte" | "resolue")}
             className="min-h-11 w-full rounded-lg border border-line bg-surface px-2 text-[15px] font-normal"
           >
-            <option value="ouverte">Ouvertes</option>
-            <option value="resolue">Résolues</option>
+            <option value="ouverte">À trancher</option>
+            <option value="resolue">Tranchés</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[13px] font-semibold">
@@ -151,13 +151,13 @@ function Exceptions() {
         </p>
       ) : null}
       {!data && !error ? (
-        <Skeleton card="h-32" lines={2} label="Chargement des exceptions…" />
+        <Skeleton card="h-32" lines={2} label="Chargement des cas…" />
       ) : null}
       {data && data.items.length === 0 ? (
         <p className="text-[15px] text-muted">
           {statut === "ouverte"
-            ? "Aucune exception ouverte."
-            : "Aucune exception résolue."}
+            ? "Aucun cas à trancher."
+            : "Aucun cas tranché."}
         </p>
       ) : null}
       {data?.items.map((e) => (
@@ -238,7 +238,7 @@ function Negoces() {
       {data ? <p className="text-[14px] font-semibold">{data.phrase}</p> : null}
       <p className="text-[14px] text-muted">
         Score sur 100 : réponses (un « ne peut pas chiffrer » compte moitié),
-        complétude des offres, délai. Pas de score sous trois demandes.
+        complétude des offres, délai. Pas de note sous trois demandes.
       </p>
       {error ? (
         <p role="alert" className="text-[14px] font-semibold text-danger">
@@ -246,7 +246,7 @@ function Negoces() {
         </p>
       ) : null}
       {!data && !error ? (
-        <Skeleton card="h-32" lines={2} label="Calcul des scores…" />
+        <Skeleton card="h-32" lines={2} label="Calcul de la fiabilité…" />
       ) : null}
       {data && data.negoces.length === 0 ? (
         <p className="text-[15px] text-muted">

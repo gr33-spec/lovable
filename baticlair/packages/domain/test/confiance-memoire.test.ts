@@ -129,7 +129,7 @@ describe("fiche d'un besoin calculé : origines séparées, jamais mélangées",
 
   it("préférence à reconfirmer : une question, jamais un ✓ silencieux", () => {
     const n = need({ ...ROOF, preferences: { proposals: { ecran: "soprema-sop-ecran-hpv-r2-150x50" } } }, "ecran");
-    expect(n.question).toMatchObject({ kind: "confirm_product", text: "Écran sous-toiture habituel de votre entreprise : Écran HPV Soprema R2, rouleau 1,50 × 50 m. On le garde pour ce chantier ?" });
+    expect(n.question).toMatchObject({ kind: "confirm_product", text: "D'habitude, tu prends : Écran HPV Soprema R2, rouleau 1,50 × 50 m. On garde pour ce chantier ?" });
     expect(assessNeed(n)).toMatchObject({ state: "to_confirm" });
   });
 

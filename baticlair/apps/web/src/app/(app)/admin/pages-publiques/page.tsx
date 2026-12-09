@@ -2,8 +2,9 @@
 
 import { ExternalLink, Flag } from "lucide-react";
 import { useCallback, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { BackButton, Button, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Button, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api, getActiveCompanyId, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -41,7 +42,7 @@ export default function AdminPagesPubliques() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Pages publiques</PageTitle>
+      <EnteteAdmin href="/admin/pages-publiques" />
       <PorteAdmin>
         <Liste />
       </PorteAdmin>

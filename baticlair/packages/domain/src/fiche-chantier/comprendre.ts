@@ -17,6 +17,11 @@ import { donneesDuChantierDites, type Comprehension, type DouteDeFiche, type Mod
  * supposition. Ce qui n'est pas compris n'est jamais ajouté tel quel.
  */
 export function comprendreEnCode(ref: Referential, vue: VueDeFiche, phrase: string): Comprehension {
+  // « -5 ardoises » (grand test du 9 décembre 2026) : le signe moins se perdait et la phrase ajoutait 5 ardoises. Une
+  // quantité négative ne veut rien dire : Mobiiz demande ce que l'artisan veut, rien n'est touché.
+  if (/(?:^|[\s(:,])[-−–]\s*\d/.test(phrase)) {
+    return { modifications: [], doute: { question: "Une quantité ne peut pas être négative. Tu veux en retirer, ou dire la bonne quantité (par exemple « mets 300 ardoises ») ?", boutons: [] } };
+  }
   const texte = dicteeAuPropre(ref, phrase).texte;
   // Un bouton touché (« 20 m² en plus ») revient comme une phrase : il se comprend comme les autres.
   const modifications: Modification[] = [];

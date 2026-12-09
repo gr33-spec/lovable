@@ -3190,7 +3190,7 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   await page.goto("/");
   await page.getByRole("button", { name: "Mon menu" }).click();
   await page.getByRole("menuitem", { name: "Espace admin" }).click();
-  await expect(page.getByRole("heading", { name: "Espace admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vue d'ensemble" })).toBeVisible();
   // Sans le code, rien : la double authentification d'abord.
   expect(await page.evaluate(async () => (await fetch("/v1/admin/pilotage")).status)).toBe(403);
   await page.getByRole("button", { name: "Recevoir mon code" }).click();
@@ -3199,12 +3199,20 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   const mail = (await emailsVers(page, "admin-groupe@example.fr")).filter((m) => /code d'accès au pilotage/.test(m.subject)).at(-1)!;
   await page.getByLabel("Code reçu par e-mail").fill(/(\d{6})/.exec(mail.text)![1]!);
   await page.getByRole("button", { name: "Ouvrir l'espace admin" }).click();
-  // Greg, 14 novembre 2026 : le menu ouvre le NOUVEL accueil (six cartes) ; l'ancien tableau de bord est à un clic.
-  await expect(page.getByRole("list", { name: "Chiffres clés" }).getByRole("listitem")).toHaveCount(6);
+  // Greg, 9 décembre 2026 : le menu ouvre la VUE D'ENSEMBLE (dix cartes, période au choix ; remplace les six cartes du
+  // 14 novembre) ; le menu par thème est en haut ; l'ancien tableau de bord est à un clic.
+  await expect(page.getByRole("list", { name: "Chiffres clés" }).getByRole("listitem")).toHaveCount(10);
+  await expect(page.getByRole("navigation", { name: "Menu de l'admin" }).getByRole("link")).toHaveText(["Vue d'ensemble", "Artisans", "Groupé", "Négoces", "Réglages", "Signalements"]);
+  await page.getByRole("link", { name: /^Nouveaux inscrits : / }).click();
+  await expect(page.getByRole("heading", { name: "Nouveaux inscrits" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Courbe : / })).toBeVisible();
+  await page.getByRole("navigation", { name: "Période" }).getByRole("link", { name: "7 derniers jours" }).click();
+  await expect(page).toHaveURL(/\/admin\/tableau\/inscrits\?periode=7j$/);
+  await page.getByRole("link", { name: "Chiffres clés", exact: true }).click();
   // La carte « Santé » (Greg, 6 décembre 2026) : l'état de la sauvegarde de nuit, lu du serveur.
   const sante = page.getByRole("region", { name: "Santé : sauvegarde de nuit" });
   await expect(sante.getByText(/^(Pas encore branchée|Dernière nuit)/)).toBeVisible();
-  await page.getByRole("link", { name: "Tableau de bord détaillé" }).click();
+  await page.getByRole("link", { name: "Tableau détaillé" }).click();
   await expect(page).toHaveURL(/\/admin\/pilotage$/);
   const bref = page.getByRole("region", { name: "En bref" });
   for (const titre of ["Artisans actifs", "Artisans qui paient", "Argent par mois", "Coût de l'IA ce mois"]) await expect(bref.getByText(titre, { exact: true })).toBeVisible();

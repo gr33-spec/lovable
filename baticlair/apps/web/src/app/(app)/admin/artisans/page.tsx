@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { formule, jour, jourEtHeure, metier, PUCE, RaccourcisAdmin } from "@/components/admin-vue";
-import { BackButton, Card, ErrorNotice, INPUT, PageTitle, Spinner } from "@/components/ui";
+import { formule, jour, jourEtHeure, metier, PUCE } from "@/components/admin-vue";
+import { BackButton, Card, ErrorNotice, INPUT, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -32,7 +33,7 @@ export default function AdminArtisansPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Artisans</PageTitle>
+      <EnteteAdmin href="/admin/artisans" />
       <PorteAdmin>
         <Suspense fallback={<Spinner />}>
           <Liste />
@@ -60,7 +61,6 @@ function Liste() {
   const { data, error, reload } = useResource(charger);
   return (
     <>
-      <RaccourcisAdmin ici="/admin/artisans" />
       <input type="search" aria-label="Rechercher un artisan" placeholder="Rechercher : entreprise, département, code promo" value={q} onChange={(e) => setQ(e.target.value)} className={INPUT} />
       <div role="group" aria-label="Filtrer par formule" className="flex flex-wrap gap-2">
         {FILTRES.map((f) => (

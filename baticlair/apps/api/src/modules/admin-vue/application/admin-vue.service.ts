@@ -18,7 +18,7 @@ export function departementDe(adresse: string | null | undefined): string | null
   return m ? m[1]! : null;
 }
 
-export interface CarteAccueil {
+interface ChiffreDuMois {
   cle: "inscrits" | "payants" | "gratuit" | "revenus" | "inscriptions_semaine" | "negoces";
   valeur: number;
   /** La valeur de comparaison (début du mois, mois dernier ou semaine dernière) et ce qu'elle est. */
@@ -134,7 +134,33 @@ export class AdminVueService {
     return { depuis: depuis.toISOString(), ...r, propositions: propositions.map((x) => ({ texte: x.texte, departement: x.departement, le: x.createdAt.toISOString() })) };
   }
 
-  async accueil(): Promise<{ cartes: CarteAccueil[]; problemes: Probleme[] }> {
+  /**
+   * Le bandeau « À regarder » de la vue d'ensemble : seulement les problèmes. RÈGLE CHANGÉE (Greg, 9 décembre 2026) : les
+   * six cartes du 14 novembre (inscrits, payants, gratuit, revenus, inscriptions de la semaine, négoces) sont remplacées par
+   * la vue d'ensemble (`TableauDeBordService`, `GET /v1/admin/vue/tableau`).
+   */
+  async accueil(): Promise<{ problemes: Probleme[] }> {
+    const maintenant = this.now();
+    const p = this.prisma;
+    const [signalements, echecs, erreurs, aVerifier] = await Promise.all([
+      p.signalement.count({ where: { statut: "nouveau" } }),
+      p.abonnement.count({ where: { statut: "echec" } }),
+      p.exceptionSupervision.count({ where: { statut: "ouverte", dernierLe: { gte: new Date(maintenant.getTime() - JOUR) } } }),
+      p.compteNegoce.count({ where: { inscritLe: { not: null }, verification: "a_verifier" } }),
+    ]);
+    const problemes: Probleme[] = (
+      [
+        { type: "signalement", nombre: signalements, lien: "/admin/signalements" },
+        { type: "paiement_refuse", nombre: echecs, lien: "/admin/artisans?formule=echec" },
+        { type: "erreur_serveur", nombre: erreurs, lien: "/admin/supervision" },
+        { type: "negoce_a_verifier", nombre: aVerifier, lien: "/admin/negoces?verifie=non" },
+      ] as Probleme[]
+    ).filter((x) => x.nombre > 0);
+    return { problemes };
+  }
+
+  /** Les chiffres du mois (inscrits, payants, revenus…) que lit « Pose ta question » ; plus affichés en cartes depuis le 9 décembre 2026. */
+  private async chiffresDuMois(): Promise<{ cartes: ChiffreDuMois[]; problemes: Probleme[] }> {
     const maintenant = this.now();
     const mois = debutDuMois(maintenant);
     const moisDernier = moisAvant(maintenant);
@@ -158,7 +184,7 @@ export class AdminVueService {
       p.exceptionSupervision.count({ where: { statut: "ouverte", dernierLe: { gte: new Date(maintenant.getTime() - JOUR) } } }),
       p.compteNegoce.count({ where: { inscritLe: { not: null }, verification: "a_verifier" } }),
     ]);
-    const cartes: CarteAccueil[] = [
+    const cartes: ChiffreDuMois[] = [
       { cle: "inscrits", valeur: inscrits, avant: inscritsAvant, reference: "depuis le début du mois", lien: "/admin/artisans" },
       { cle: "payants", valeur: payants, avant: payantsAvant, reference: "par rapport au mois dernier", lien: "/admin/artisans?formule=payant" },
       { cle: "gratuit", valeur: Math.max(0, inscrits - payants), avant: Math.max(0, inscritsAvant - payantsAvant), reference: "depuis le début du mois", lien: "/admin/artisans?formule=gratuit" },
@@ -334,8 +360,8 @@ export class AdminVueService {
    */
   async chiffres() {
     const maintenant = this.now();
-    const { cartes, problemes } = await this.accueil();
-    const v = (cle: CarteAccueil["cle"]) => cartes.find((c) => c.cle === cle)!;
+    const { cartes, problemes } = await this.chiffresDuMois();
+    const v = (cle: ChiffreDuMois["cle"]) => cartes.find((c) => c.cle === cle)!;
     const mois: { mois: string; inscriptions: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const de = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth() - i, 1));

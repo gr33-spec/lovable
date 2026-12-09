@@ -131,4 +131,21 @@ it("demande, PDF, réponse, refus, relance, Répondre : de bout en bout", { time
   const parti = mailsVers(ctx, "alpha@negoce.test").at(-1)!;
   expect(parti.text).toContain("Merci, mardi c'est parfait.");
   expect(parti.replyTo).toContain(`+r${rAlpha.etiquette}@mobiiz.fr`);
+
+  // 6. Alpha répond à la réponse de l'artisan : le message revient dans le MÊME chantier, rien « à classer ».
+  const retour = (await webhook(`${adresse}+r${rAlpha.etiquette}@mobiiz.fr`, "Re: Re: votre demande")).body;
+  expect(retour.id, JSON.stringify(retour)).toBeTruthy();
+  const boite = (await A.agent.get("/v1/messagerie").expect(200)).body as { chantiers: { projectId: string; negoces: { negoce: string; etat: string; extrait: string }[] }[]; autres: unknown[]; envoyes: number };
+  expect(boite.chantiers).toHaveLength(1);
+  expect(boite.autres, "rien à classer").toHaveLength(0);
+  const parNegoce = Object.fromEntries(boite.chantiers[0]!.negoces.map((n) => [n.negoce, n]));
+  expect(parNegoce["Négoce Alpha"]).toMatchObject({ etat: "repondu" });
+  expect(parNegoce["Négoce Bêta"]).toMatchObject({ etat: "refuse", extrait: "Ne peut pas chiffrer : Pas d'ardoise d'Espagne en stock" });
+  expect(parNegoce["Négoce Gamma"]).toMatchObject({ etat: "attente" });
+  // « Envoyés » : les trois demandes, la relance de Gamma et la réponse de l'artisan.
+  expect(boite.envoyes).toBeGreaterThanOrEqual(5);
+  // La relance du négoce silencieux porte le lien de chiffrage, sans redire « plusieurs négoces ».
+  const relance = mailsVers(ctx, "gamma@negoce.test")[1]!;
+  expect(lien(relance.text), "lien dans la relance").toBeTruthy();
+  expect(relance.text).not.toMatch(/plusieurs négoces|autres négoces/i);
 });

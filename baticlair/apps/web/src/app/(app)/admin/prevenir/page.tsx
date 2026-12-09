@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Send } from "lucide-react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { BackButton, Button, Card, ErrorNotice, INPUT, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Button, Card, ErrorNotice, INPUT, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { METIERS_INSCRIPTION } from "@/lib/metiers-inscription";
 import { useResource } from "@/lib/use-resource";
@@ -55,7 +56,7 @@ export default function AdminPrevenir() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin/liste-attente" />
-      <PageTitle>Prévenir les inscrits</PageTitle>
+      <EnteteAdmin href="/admin/prevenir" />
       <PorteAdmin>
         <Prevenir />
       </PorteAdmin>
