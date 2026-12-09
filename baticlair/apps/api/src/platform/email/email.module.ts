@@ -1,3 +1,4 @@
+import { gardeAlertesEnBase } from "../alerts/garde-alertes.js";
 import { Global, Module } from "@nestjs/common";
 import type { AppConfig } from "../config/config.js";
 import type { AppLogger } from "../logging/logger.js";
@@ -75,8 +76,9 @@ export const lieuDesAlertes = (env: string, vercel: string | undefined = process
       // Alertes de production (B5) : à côté des e-mails, qu'elles peuvent emprunter.
       provide: ALERTER,
       // L'adresse des alertes se règle dans l'admin (Greg, 14 novembre 2026) : lue en base à chaque alerte, sans redéploiement.
-      useFactory: (config: AppConfig, email: TransactionalEmailSender, logger: AppLogger, adresse: AdresseAlerte) => new ChannelAlerter({ ...config.alerts, env: lieuDesAlertes(config.env) }, email, logger, fetch, () => Date.now(), () => adresse.actuelle(), () => adresse.connue()),
-      inject: [CONFIG, EMAIL_SENDER, LOGGER, AdresseAlerte],
+      useFactory: (config: AppConfig, email: TransactionalEmailSender, logger: AppLogger, adresse: AdresseAlerte, prisma: PrismaService) =>
+        new ChannelAlerter({ ...config.alerts, env: lieuDesAlertes(config.env) }, email, logger, fetch, () => Date.now(), () => adresse.actuelle(), () => adresse.connue(), adresse.copie(), gardeAlertesEnBase(prisma)),
+      inject: [CONFIG, EMAIL_SENDER, LOGGER, AdresseAlerte, PrismaService],
     },
     // L'interrupteur des missions (admin › Réglages) : lu par la route de santé, les missions et la boîte.
     { provide: ReglageMissions, useFactory: (p: PrismaService, c: AppConfig) => new ReglageMissions(p, c.missionsV1), inject: [PrismaService, CONFIG] },

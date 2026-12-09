@@ -18,6 +18,12 @@ export function departementDe(adresse: string | null | undefined): string | null
   return m ? m[1]! : null;
 }
 
+/** La ville lue dans l'adresse (après le code postal), sinon rien. */
+export function villeDe(adresse: string | null | undefined): string | null {
+  const m = /\b\d{5}\s+([^,\n]+)/.exec(adresse ?? "");
+  return m ? m[1]!.trim() : null;
+}
+
 interface ChiffreDuMois {
   cle: "inscrits" | "payants" | "gratuit" | "revenus" | "inscriptions_semaine" | "negoces";
   valeur: number;
@@ -216,36 +222,51 @@ export class AdminVueService {
     return sortie;
   }
 
-  async artisans(f: FiltresArtisans & { recents?: boolean } = {}) {
+  /**
+   * LA LISTE DES ARTISANS (Greg, 9 décembre 2026 : « pour aider un artisan au téléphone ») : une recherche sur le nom, l'e-mail,
+   * le téléphone, le SIRET et la ville ; des filtres Pro / gratuit, département et date d'inscription.
+   */
+  async artisans(f: FiltresArtisans & { recents?: boolean; inscrit?: string | undefined } = {}) {
+    const jours = f.recents ? 7 : f.inscrit === "7j" ? 7 : f.inscrit === "30j" ? 30 : f.inscrit === "90j" ? 90 : null;
     const lignes = await this.prisma.company.findMany({
-      where: { ...this.vrais, ...(f.recents ? { createdAt: { gte: new Date(this.now().getTime() - 7 * JOUR) } } : {}) },
+      where: { ...this.vrais, ...(jours ? { createdAt: { gte: new Date(this.now().getTime() - jours * JOUR) } } : f.inscrit === "plus" ? { createdAt: { lt: new Date(this.now().getTime() - 90 * JOUR) } } : {}) },
       orderBy: { createdAt: "desc" },
       take: 2000,
-      select: { id: true, name: true, trades: true, address: true, createdAt: true, siretVerifieLe: true, abonnement: { select: { statut: true, formule: true, periodicite: true, codePromo: true } } },
+      select: { id: true, name: true, trades: true, address: true, siret: true, phone: true, contactEmail: true, departement: true, createdAt: true, siretVerifieLe: true, suspenduLe: true, abonnement: { select: { statut: true, formule: true, periodicite: true, codePromo: true } }, memberships: { select: { user: { select: { email: true } } } } },
     });
     const connexions = await this.dernieresConnexions(lignes.map((l) => l.id));
     const q = (f.q ?? "").trim().toLowerCase();
+    const chiffres = q.replace(/\D/g, "");
     const items = lignes
       .map((c) => {
         const payant = !!c.abonnement && PAYANT.includes(c.abonnement.statut);
+        const emails = [...new Set([c.contactEmail, ...c.memberships.map((m) => m.user.email)].filter((e): e is string => !!e).map((e) => e.toLowerCase()))];
         return {
           id: c.id,
           entreprise: c.name,
           metiers: c.trades,
-          departement: departementDe(c.address),
+          departement: departementDe(c.address) ?? c.departement ?? null,
+          ville: villeDe(c.address),
+          email: emails[0] ?? null,
+          telephone: c.phone,
           formule: payant ? formuleDe(c.abonnement!.formule) : "gratuit",
           paiementRefuse: c.abonnement?.statut === "echec",
           codePromo: c.abonnement?.codePromo ?? null,
           inscritLe: c.createdAt.toISOString(),
           derniereConnexion: connexions.get(c.id)?.toISOString() ?? null,
           verifie: c.siretVerifieLe !== null,
+          suspendu: c.suspenduLe !== null,
+          _cherche: [c.name, c.address ?? "", c.siret ?? "", c.abonnement?.codePromo ?? "", ...emails].join(" ").toLowerCase(),
+          _chiffres: [c.phone ?? "", c.siret ?? ""].join(" ").replace(/\D/g, ""),
         };
       })
-      .filter((c) => !q || c.entreprise.toLowerCase().includes(q) || (c.codePromo ?? "").toLowerCase().includes(q) || (c.departement ?? "") === q)
+      .filter((c) => !q || c._cherche.includes(q) || (c.departement ?? "") === q || (chiffres.length >= 4 && (c._chiffres.includes(chiffres) || c._chiffres.includes(chiffres.replace(/^33/, "0")))))
       .filter((c) => !f.metier || c.metiers.includes(f.metier))
       .filter((c) => !f.departement || c.departement === f.departement)
       .filter((c) => !f.promo || (c.codePromo ?? "").toLowerCase() === f.promo.toLowerCase())
-      .filter((c) => !f.formule || (f.formule === "payant" ? c.formule !== "gratuit" : f.formule === "echec" ? c.paiementRefuse : c.formule === f.formule));
+      .filter((c) => !f.formule || (f.formule === "payant" ? c.formule !== "gratuit" : f.formule === "echec" ? c.paiementRefuse : c.formule === f.formule))
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- les deux champs de recherche ne sortent pas
+      .map(({ _cherche, _chiffres, ...c }) => c);
     return { total: items.length, items: items.slice(0, 500) };
   }
 
@@ -291,15 +312,21 @@ export class AdminVueService {
     return { total: items.length, items: items.slice(0, 500) };
   }
 
-  /** La fiche d'un artisan : infos, abonnement, activité en NOMBRES, connexions. Jamais le contenu d'un chantier. */
+  /**
+   * LA FICHE D'UN ARTISAN EN UN ÉCRAN (Greg, 9 décembre 2026 : pour l'aider au téléphone) : son entreprise, son abonnement
+   * (état, dates, factures), son site, ses derniers quantitatifs et demandes aux négoces (titre, date, nombre de négoces et
+   * de réponses : jamais une ligne ni un prix), ses participations au groupé, sa dernière connexion, toutes ses remontées
+   * (signalements et erreurs), la note interne de l'admin, les e-mails et alertes que Mobiiz lui a envoyés, et le journal
+   * des gestes de support. JAMAIS ses messages avec les négoces ni ses clients.
+   */
   async ficheArtisan(id: string) {
     const c = await this.prisma.company.findUnique({
       where: { id },
-      select: { id: true, name: true, trades: true, address: true, siret: true, siretVerifieLe: true, phone: true, contactEmail: true, prenom: true, createdAt: true, abonnement: { select: { statut: true, formule: true, periodicite: true, periodeFin: true, echecLe: true, resiliationDemandeeLe: true, codePromo: true, createdAt: true } }, memberships: { select: { role: true, user: { select: { id: true, name: true, email: true, createdAt: true } } } } },
+      select: { id: true, name: true, trades: true, address: true, departement: true, siret: true, siretVerifieLe: true, phone: true, contactEmail: true, prenom: true, createdAt: true, suspenduLe: true, abonnement: { select: { statut: true, formule: true, periodicite: true, periodeFin: true, echecLe: true, resiliationDemandeeLe: true, codePromo: true, createdAt: true } }, memberships: { orderBy: { createdAt: "asc" }, select: { role: true, user: { select: { id: true, name: true, email: true, emailVerified: true, motDePasseChoisi: true, createdAt: true } } } } },
     });
     if (!c) return null;
     const userIds = c.memberships.map((m) => m.user.id);
-    const [listes, demandes, demandesEnvoyees, besoinsGroupes, negoces, factures, sessions] = await Promise.all([
+    const [listes, demandes, demandesEnvoyees, besoinsGroupes, negoces, factures, sessions, page, projets, envois, besoins, signalements, erreurs, note, emails, cloche, gestes] = await Promise.all([
       this.prisma.project.count({ where: { companyId: id } }),
       this.prisma.priceRequest.count({ where: { companyId: id } }),
       this.prisma.priceRequestRecipient.count({ where: { priceRequest: { companyId: id }, sentAt: { not: null } } }),
@@ -307,23 +334,49 @@ export class AdminVueService {
       this.prisma.supplier.count({ where: { companyId: id, archivedAt: null } }),
       this.prisma.factureAbonnement.findMany({ where: { companyId: id }, orderBy: { emiseLe: "desc" }, take: 12, select: { numero: true, emiseLe: true, montantHtCentimes: true, formule: true } }),
       this.prisma.session.findMany({ where: { userId: { in: userIds } }, orderBy: { updatedAt: "desc" }, take: 15, select: { createdAt: true, updatedAt: true } }),
+      this.prisma.pageEntreprise.findUnique({ where: { companyId: id }, select: { adresse: true, visible: true, publieLe: true, masqueeLe: true, publie: true } }),
+      this.prisma.project.findMany({ where: { companyId: id }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, name: true, createdAt: true, status: true } }),
+      this.prisma.priceRequest.findMany({ where: { companyId: id }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, createdAt: true, project: { select: { name: true } }, recipients: { select: { sentAt: true, reponduLe: true, status: true } } } }),
+      this.prisma.besoinGroupeV1.findMany({ where: { companyId: id }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, designation: true, quantite: true, statut: true, createdAt: true, retireLe: true, achat: { select: { session: { select: { clotureLe: true } } } } } }),
+      this.prisma.signalement.findMany({ where: { OR: [{ companyId: id }, ...(userIds.length ? [{ userId: { in: userIds } }] : [])] }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, createdAt: true, statut: true, page: true, message: true, prevenuLe: true } }),
+      this.prisma.erreurArtisan.findMany({ where: { companyId: id }, orderBy: { derniereLe: "desc" }, take: 30, select: { id: true, sorte: true, page: true, message: true, nombre: true, premiereLe: true, derniereLe: true, statut: true } }),
+      this.prisma.noteAdminArtisan.findUnique({ where: { companyId: id } }),
+      this.prisma.emailMobiiz.findMany({ where: { companyId: id }, orderBy: { envoyeLe: "desc" }, take: 30, select: { objet: true, envoyeLe: true } }),
+      this.prisma.alerteCourte.findMany({ where: { companyId: id }, orderBy: { createdAt: "desc" }, take: 30, select: { titre: true, createdAt: true } }),
+      this.prisma.journalAdmin.findMany({ where: { cible: id, action: { startsWith: "support:" } }, orderBy: { createdAt: "desc" }, take: 30, select: { action: true, email: true, createdAt: true } }),
     ]);
     const payant = !!c.abonnement && PAYANT.includes(c.abonnement.statut);
+    const principal = c.memberships[0]?.user ?? null;
+    const messages = [...emails.map((e) => ({ canal: "email" as const, objet: e.objet, le: e.envoyeLe.toISOString() })), ...cloche.map((a) => ({ canal: "cloche" as const, objet: a.titre, le: a.createdAt.toISOString() }))].sort((x, y) => y.le.localeCompare(x.le)).slice(0, 40);
+    const remontees = [
+      ...signalements.map((x) => ({ id: x.id, type: "signalement" as const, le: x.createdAt.toISOString(), page: x.page, texte: x.message.slice(0, 300), nombre: 1, etat: x.prevenuLe ? "prevenu" : x.statut === "corrige" ? "regle" : x.statut, prevenuLe: x.prevenuLe?.toISOString() ?? null })),
+      ...erreurs.map((x) => ({ id: x.id, type: "erreur" as const, sorte: x.sorte, le: x.derniereLe.toISOString(), premiereLe: x.premiereLe.toISOString(), page: x.page, texte: x.message, nombre: x.nombre, etat: x.statut, prevenuLe: null })),
+    ].sort((x, y) => y.le.localeCompare(x.le));
     return {
       id: c.id,
-      infos: { entreprise: c.name, metiers: c.trades, departement: departementDe(c.address), adresse: c.address, siret: c.siret, verifie: c.siretVerifieLe !== null, telephone: c.phone, email: c.contactEmail ?? c.memberships[0]?.user.email ?? null, prenom: c.prenom, inscritLe: c.createdAt.toISOString(), comptes: c.memberships.map((m) => ({ nom: m.user.name, email: m.user.email, role: m.role })) },
+      infos: { entreprise: c.name, metiers: c.trades, departement: departementDe(c.address) ?? c.departement ?? null, adresse: c.address, siret: c.siret, verifie: c.siretVerifieLe !== null, telephone: c.phone, email: c.contactEmail ?? principal?.email ?? null, prenom: c.prenom, inscritLe: c.createdAt.toISOString(), comptes: c.memberships.map((m) => ({ nom: m.user.name, email: m.user.email, role: m.role })) },
+      compte: { email: principal?.email ?? null, emailConfirme: principal?.emailVerified ?? false, motDePasseChoisi: principal?.motDePasseChoisi ?? true, suspenduLe: c.suspenduLe?.toISOString() ?? null, derniereConnexion: sessions[0]?.updatedAt.toISOString() ?? null },
       abonnement: {
         formule: payant ? formuleDe(c.abonnement!.formule) : "gratuit",
         periodicite: payant ? c.abonnement!.periodicite : null,
         statut: c.abonnement?.statut ?? "aucun",
+        depuis: c.abonnement?.createdAt.toISOString() ?? null,
         periodeFin: c.abonnement?.periodeFin?.toISOString() ?? null,
         paiementRefuseLe: c.abonnement?.statut === "echec" ? (c.abonnement.echecLe?.toISOString() ?? null) : null,
         resiliationDemandeeLe: c.abonnement?.resiliationDemandeeLe?.toISOString() ?? null,
         codePromo: c.abonnement?.codePromo ?? null,
         factures: factures.map((x) => ({ numero: x.numero, emiseLe: x.emiseLe.toISOString(), ht: x.montantHtCentimes / 100, formule: x.formule })),
       },
+      site: page ? { adresse: page.adresse, enLigne: page.visible && !!page.publie && !page.masqueeLe, publieUneFois: !!page.publie, publieLe: page.publieLe?.toISOString() ?? null, masque: !!page.masqueeLe } : null,
       activite: { listes, demandes, demandesEnvoyees, besoinsGroupes, negoces },
-      connexions: sessions.map((s) => ({ debut: s.createdAt.toISOString(), derniereActivite: s.updatedAt.toISOString() })),
+      quantitatifs: projets.map((x) => ({ id: x.id, titre: x.name, le: x.createdAt.toISOString(), archive: x.status === "archived" })),
+      demandesNegoces: envois.map((x) => ({ id: x.id, titre: x.project?.name ?? "Demande", le: x.createdAt.toISOString(), negoces: x.recipients.filter((r) => r.sentAt).length, reponses: x.recipients.filter((r) => r.reponduLe || r.status === "received").length })),
+      groupe: besoins.map((x) => ({ id: x.id, article: x.designation, quantite: Number(x.quantite), statut: x.retireLe ? "retire" : x.statut, le: x.createdAt.toISOString(), session: x.achat.session?.clotureLe.toISOString() ?? null })),
+      remontees,
+      note: note ? { texte: note.texte, modifieLe: note.modifieLe.toISOString(), modifiePar: note.modifiePar } : null,
+      messages,
+      gestes: gestes.map((g) => ({ action: g.action.replace(/^support:/, ""), par: g.email, le: g.createdAt.toISOString() })),
+      connexions: sessions.map((x) => ({ debut: x.createdAt.toISOString(), derniereActivite: x.updatedAt.toISOString() })),
     };
   }
 

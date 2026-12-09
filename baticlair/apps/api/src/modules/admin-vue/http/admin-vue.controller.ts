@@ -17,11 +17,16 @@ import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/inde
 import { PilotageService } from "../../pilotage/index.js";
 import { AdminVueService } from "../application/admin-vue.service.js";
 import { QuestionAdminService } from "../application/question-admin.service.js";
+import { ACTIONS_SUPPORT, SupportArtisanService } from "../application/support-artisan.service.js";
+import { STATUTS_ERREUR_ARTISAN } from "../../../platform/support/erreurs-artisan.js";
 import { CARTES, PERIODES, TableauDeBordService } from "../application/tableau-de-bord.service.js";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const court = z.string().trim().max(80).optional();
-const filtresArtisans = z.object({ q: court, metier: court, departement: court, formule: z.enum(["payant", "gratuit", "pro", "promax", "echec"]).optional(), promo: court, recents: z.enum(["1"]).optional() });
+const filtresArtisans = z.object({ q: court, metier: court, departement: court, formule: z.enum(["payant", "gratuit", "pro", "promax", "echec"]).optional(), promo: court, recents: z.enum(["1"]).optional(), inscrit: z.enum(["7j", "30j", "90j", "plus"]).optional() });
+const noteBody = z.object({ texte: z.string().max(4000) });
+const supportBody = z.object({ action: z.enum(ACTIONS_SUPPORT) });
+const erreurBody = z.object({ statut: z.enum(STATUTS_ERREUR_ARTISAN) });
 const filtresNegoces = z.object({ q: court, verifie: z.enum(["oui", "non"]).optional(), famille: court });
 const questionBody = z.object({ question: z.string().trim().min(2).max(400) });
 const missionsBody = z.object({ actif: z.boolean() });
@@ -52,7 +57,49 @@ export class AdminVueController {
     @Inject(RegistreParrainage) private readonly parrainage: RegistreParrainage,
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
     @Inject(TableauDeBordService) private readonly tableau: TableauDeBordService,
+    @Inject(SupportArtisanService) private readonly support: SupportArtisanService,
   ) {}
+
+  /** La note interne de l'admin sur un artisan (jamais montrée à l'artisan). */
+  @Post("artisans/:id/note")
+  @HttpCode(200)
+  async noteArtisan(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string, @Body(new ZodPipe(noteBody)) b: z.infer<typeof noteBody>) {
+    await this.pilotage.exiger(user);
+    if (!uuid.test(id)) throw notFound("Artisan");
+    const r = await this.support.noter(id, b.texte, user.email);
+    await this.pilotage.journal(user, "support:note", id);
+    return r;
+  }
+
+  /** Un geste de support (confirmé à l'écran), noté au journal de l'admin : « support:<geste> », la cible est l'entreprise. */
+  @Throttle({ default: HOURLY(60) })
+  @Post("artisans/:id/support")
+  @HttpCode(200)
+  async gesteSupport(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string, @Body(new ZodPipe(supportBody)) b: z.infer<typeof supportBody>) {
+    await this.pilotage.exiger(user);
+    if (!uuid.test(id)) throw notFound("Artisan");
+    const r = await this.support.agir(id, b.action);
+    await this.pilotage.journal(user, `support:${b.action}`, id);
+    return r;
+  }
+
+  /** Les erreurs techniques rattachées aux artisans (écran, serveur, envoi), avec le lien vers leur fiche. */
+  @Get("erreurs")
+  async erreurs(@CurrentUser() user: AuthenticatedUser) {
+    await this.pilotage.exiger(user);
+    await this.pilotage.journal(user, "vue_erreurs", null);
+    return this.support.erreurs();
+  }
+
+  @Post("erreurs/:id")
+  @HttpCode(200)
+  async suivreErreur(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string, @Body(new ZodPipe(erreurBody)) b: z.infer<typeof erreurBody>) {
+    await this.pilotage.exiger(user);
+    if (!uuid.test(id)) throw notFound("Erreur");
+    const r = await this.support.suivreErreur(id, b.statut);
+    await this.pilotage.journal(user, `erreur:${b.statut}`, id);
+    return r;
+  }
 
   /** LA VUE D'ENSEMBLE (Greg, 9 décembre 2026) : les cartes chiffrées de la période (7 j, 28 j, 90 j ou 12 mois). Des nombres seulement. */
   @Get("tableau")
@@ -81,7 +128,7 @@ export class AdminVueController {
   async artisans(@CurrentUser() user: AuthenticatedUser, @Query(new ZodPipe(filtresArtisans)) f: z.infer<typeof filtresArtisans>) {
     await this.pilotage.exiger(user);
     await this.pilotage.journal(user, "vue_liste_artisans", f.q ?? null);
-    return this.vue.artisans({ q: f.q, metier: f.metier, departement: f.departement, formule: f.formule, promo: f.promo, recents: f.recents === "1" });
+    return this.vue.artisans({ q: f.q, metier: f.metier, departement: f.departement, formule: f.formule, promo: f.promo, recents: f.recents === "1", inscrit: f.inscrit });
   }
 
   @Get("artisans/:id")

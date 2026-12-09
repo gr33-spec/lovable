@@ -15,6 +15,7 @@ import { Logger } from "@nestjs/common";
 const journal = new Logger("Securite");
 
 export const AUTH_BASE_PATH = "/v1/auth";
+export const PHRASE_COMPTE_SUSPENDU = "Ton compte est suspendu. Écris à contact@mobiiz.fr pour en parler.";
 
 /**
  * Instance Better Auth (ADR-0007). Elle ne sort pas du module identity :
@@ -83,6 +84,15 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
         update: {
           after: async (compte) => {
             if (compte.providerId === "credential") journal.log(`mot_de_passe_modifie user=${compte.userId}`);
+          },
+        },
+      },
+      // Un compte suspendu par l'admin (Greg, 9 décembre 2026) ne peut plus se connecter : aucune session ne se crée.
+      session: {
+        create: {
+          before: async (session) => {
+            const suspendu = await prisma.membership.findFirst({ where: { userId: session.userId, company: { suspenduLe: { not: null } } }, select: { id: true } });
+            if (suspendu) throw new APIError("FORBIDDEN", { message: PHRASE_COMPTE_SUSPENDU, code: "COMPTE_SUSPENDU" });
           },
         },
       },

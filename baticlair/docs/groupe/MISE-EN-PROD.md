@@ -365,6 +365,53 @@ Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au
   départements, sans éteindre l'admin.
 - **Mission** : l'interrupteur de l'admin, sans redéploiement.
 
+## 2 bis. L'adresse contact@mobiiz.fr (Greg, 9 décembre 2026)
+
+**En clair : contact@mobiiz.fr reçoit déjà les e-mails aujourd'hui.** Vérifié le 9 décembre 2026 sans rien toucher aux DNS
+(lecture publique des enregistrements) :
+
+- Le MX de mobiiz.fr pointe vers `receive-euw1.forge.rmta.net` : c'est la **réception de Resend** (décision du 26 octobre
+  2026). Les DNS de mobiiz.fr sont chez Vercel.
+- Un e-mail écrit à contact@mobiiz.fr arrive chez Resend, qui prévient l'API (webhook `email.received`). L'API le passe au
+  filtre anti-arnaque (SPF, DKIM, DMARC), puis le **renvoie à l'adresse d'alerte réglée dans Admin › Réglages** (ta boîte
+  Hotmail). Les alertes (signalements, erreurs) partent elles aussi à cette adresse, avec une copie à contact@ (qui n'est
+  pas renvoyée une seconde fois : pas de doublon).
+- La ligne `forward-email=…` qu'on voit dans les DNS est un reste d'un ancien essai (Forward Email). Elle ne sert à rien et
+  ne gêne pas : ne pas y toucher.
+- **À faire au lancement** : aujourd'hui, le webhook de Resend pointe vers l'API du **site de test**. Le jour J, il doit
+  pointer vers l'API de production (étape 12).
+
+### Recevoir contact@mobiiz.fr dans ta boîte perso
+
+**C'est déjà le cas** : rien à faire. Pour changer de boîte : Admin › Réglages › « Adresse d'alerte » (double validation).
+
+**Pourquoi pas le transfert d'e-mails de Cloudflare (Email Routing) ?** Il est gratuit, mais il demande de **déplacer les
+DNS de mobiiz.fr chez Cloudflare** et de **remplacer le MX de Resend** par ceux de Cloudflare. Conséquence : les adresses
+Mobiiz des artisans (`…@mobiiz.fr`, où les négoces répondent) et le filtre anti-arnaque ne recevraient plus rien.
+**Ne pas le faire tant que Mobiiz reçoit les réponses des négoces sur mobiiz.fr.** Pour mémoire seulement, si un jour on
+change d'avis (après avoir déplacé ces réceptions ailleurs) : compte Cloudflare gratuit › « Add a site » mobiiz.fr ›
+changer les serveurs de noms chez Vercel › Email › Email Routing › « Get started » › adresse personnalisée `contact`,
+destination ta boîte perso › cliquer le lien de vérification reçu › Cloudflare ajoute lui-même ses MX et son SPF.
+
+### Répondre « en tant que » contact@mobiiz.fr
+
+**Depuis Gmail (ça marche)** : Gmail envoie par le serveur d'envoi de Resend, déjà autorisé pour mobiiz.fr (SPF, DKIM).
+
+1. Dans Resend : API Keys › « Create API Key », nom « Gmail contact », permission **Sending access** seulement, domaine
+   mobiiz.fr. Copie la clé (elle ne se montre qu'une fois). Ne la colle jamais dans une discussion.
+2. Dans Gmail (ordinateur) : roue › « Voir tous les paramètres » › « Comptes et importation » › « Envoyer des e-mails en
+   tant que » › « Ajouter une autre adresse e-mail ».
+3. Nom : « Mobiiz ». Adresse : `contact@mobiiz.fr`. Décocher « Traiter comme un alias ». « Étape suivante ».
+4. Serveur SMTP : `smtp.resend.com`, port `465`, nom d'utilisateur `resend`, mot de passe : la clé de l'étape 1,
+   « Connexion sécurisée SSL ». « Ajouter un compte ».
+5. Gmail envoie un code à contact@mobiiz.fr : il arrive dans ta boîte d'alerte (renvoi ci-dessus). Colle-le dans Gmail.
+6. Pour répondre : dans un e-mail, choisis « De : Mobiiz <contact@mobiiz.fr> ». Tu peux aussi le mettre par défaut.
+
+**Depuis Outlook.com / Hotmail (ne marche pas)** : la version gratuite d'Outlook ne sait pas envoyer depuis une adresse
+d'un autre domaine par un serveur extérieur. Choix possibles : un Gmail gratuit seulement pour ça (recommandé), ou plus
+tard une vraie boîte (Microsoft 365 ou Google Workspace, payants) ; dans ce cas, **d'abord** l'ajouter au SPF et au DKIM de
+mobiiz.fr, sinon tes messages seront refusés (`p=reject`), et ne pas toucher au MX sans régler les adresses des artisans.
+
 ## 3. Après le lancement : la relecture par l'avocat
 
 Règle changée (Greg, 28 novembre 2026, rappelée le 6 décembre) : avant, la relecture par l'avocat était à faire avant la

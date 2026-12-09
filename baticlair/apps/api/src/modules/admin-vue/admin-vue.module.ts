@@ -5,7 +5,10 @@ import { Module } from "@nestjs/common";
 import { fabriqueIa } from "../../platform/ai/fabrique-ia.js";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
-import { CONFIG } from "../../platform/tokens.js";
+import { AUTH, CONFIG } from "../../platform/tokens.js";
+import { IdentityModule } from "../identity/index.js";
+import type { Auth } from "../identity/index.js";
+import { SupportArtisanService } from "./application/support-artisan.service.js";
 import { AiUsageModule, AiUsageRecorder } from "../ai-usage/index.js";
 import { budgetInterpretation } from "../interpretation/index.js";
 import { PilotageModule } from "../pilotage/index.js";
@@ -16,10 +19,11 @@ import { AdminVueController, AdminVuePublicController } from "./http/admin-vue.c
 
 /** L'espace admin, vue globale (Greg, 14 novembre 2026) : accueil, listes, fiches, question, adresse d'alerte, codes promo. */
 @Module({
-  imports: [PilotageModule, AiUsageModule, AbonnementModule],
+  imports: [PilotageModule, AiUsageModule, AbonnementModule, IdentityModule],
   controllers: [AdminVueController, AdminVuePublicController],
   providers: [
     { provide: AdminVueService, useFactory: (p: PrismaService) => new AdminVueService(p), inject: [PrismaService] },
+    { provide: SupportArtisanService, useFactory: (p: PrismaService, auth: Auth, c: AppConfig) => new SupportArtisanService(p, auth, c), inject: [PrismaService, AUTH, CONFIG] },
     {
       provide: TableauDeBordService,
       useFactory: (p: PrismaService, c: AppConfig) => new TableauDeBordService(p, c.groupe.negocie.budgetIaJourEur, Number(c.aiCost.usdToEur)),

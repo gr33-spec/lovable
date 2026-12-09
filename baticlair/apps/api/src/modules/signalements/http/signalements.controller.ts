@@ -27,6 +27,8 @@ const corpsSuivi = z.object({
   resume: z.string().max(5000).optional(),
   gravite: z.enum(GRAVITES_SIGNALEMENT).optional(),
   validerLaCorrection: z.literal(true).optional(),
+  /** « C'est réglé » (Greg, 9 décembre 2026) : le message relu par l'admin, envoyé à l'artisan ; absent : il n'est pas prévenu. */
+  prevenir: z.string().trim().min(5).max(2000).optional(),
 });
 
 /** Le signalement d'un compte connecté : l'e-mail est celui du compte, jamais saisi. */
@@ -97,8 +99,8 @@ export class SignalementsAdminController {
   @Put(":id")
   async suivre(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(corpsSuivi)) b: z.infer<typeof corpsSuivi>) {
     const email = await this.garde(tenant);
-    const r = await this.signalements.suivre(id, { ...(b.statut ? { statut: b.statut } : {}), ...(b.resume !== undefined ? { resume: b.resume } : {}), ...(b.gravite ? { gravite: b.gravite } : {}), ...(b.validerLaCorrection ? { validerLaCorrection: true } : {}) });
-    await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: `signalement:${b.validerLaCorrection ? "correction validée" : (b.statut ?? "suivi")}`, cible: id } });
+    const r = await this.signalements.suivre(id, { ...(b.statut ? { statut: b.statut } : {}), ...(b.resume !== undefined ? { resume: b.resume } : {}), ...(b.gravite ? { gravite: b.gravite } : {}), ...(b.validerLaCorrection ? { validerLaCorrection: true } : {}), ...(b.prevenir ? { prevenir: b.prevenir } : {}) });
+    await this.prisma.journalAdmin.create({ data: { userId: tenant.userId, email, action: `signalement:${b.validerLaCorrection ? "correction validée" : (b.statut ?? "suivi")}${r.prevenu ? " · artisan prévenu" : ""}`, cible: id } });
     return r;
   }
 }

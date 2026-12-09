@@ -50,6 +50,8 @@ export class FileReprise {
     private readonly alerter: Alerter,
     private readonly logger: AppLogger,
     private readonly maintenant: () => Date = () => new Date(),
+    /** Greg, 9 décembre 2026 : un envoi abandonné est noté sur la fiche de l'artisan (et l'alerte donne le lien). */
+    private readonly support: { noter: (companyId: string, sorte: string, motif: string) => Promise<void>; lien: (companyId: string) => string } | null = null,
   ) {}
 
   /** Un module dit comment rejouer ses actions. */
@@ -89,7 +91,9 @@ export class FileReprise {
         const tentatives = r.tentatives + 1;
         if (tentatives >= ECHECS_MAX) {
           await this.store.reprise.update({ where: { id: r.id }, data: { etat: "abandonnee", tentatives, finiLe: now, derniereErreur: motif(e) } });
-          this.alerter.alert("reprise_echouee", `${r.sorte} abandonnée après ${tentatives} essais (${motif(e)}).`);
+          const cid = (r as { companyId?: string | null }).companyId ?? null;
+          if (cid && this.support) await this.support.noter(cid, r.sorte, motif(e)).catch(() => undefined);
+          this.alerter.alert("reprise_echouee", `${r.sorte} abandonnée après ${tentatives} essais (${motif(e)}).${cid && this.support ? `\nFiche de l'artisan : ${this.support.lien(cid)}` : ""}`, { cle: r.sorte });
           bilan.abandonnees++;
         } else {
           await this.store.reprise.update({ where: { id: r.id }, data: { tentatives, prochaineLe: new Date(now.getTime() + (DELAIS_MS[Math.min(tentatives - 1, DELAIS_MS.length - 1)] ?? DELAIS_MS[1])), derniereErreur: motif(e) } });
