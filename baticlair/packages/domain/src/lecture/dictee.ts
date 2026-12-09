@@ -4,6 +4,7 @@ import type { LectureDevis, LectureLigne } from "./lecture.js";
 import { cleDeSon, corrigerTexte, vocabulaireDuMetier, type Doute } from "./orthographe.js";
 import { donneesEcrites, ouvrageNomme, ouvragePorte } from "./par-le-code.js";
 import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
+import { baseDuMetier, zoneDeLaCommune } from "../referential/base/index.js";
 
 /**
  * LE QUANTITATIF À LA VOIX (Greg, 28 novembre 2026, test réel sur iPhone : « je dois environ 50 m² d'ardoise 32x22, j'ai une
@@ -53,7 +54,11 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
   // avant toute correction (« carrés » n'est jamais un mot du métier mal entendu ; Greg, 29 novembre 2026).
   const unites = brut
     .replace(/\b(\d+(?:[.,]\d+)?)\s*(?:m[eè]tres?\s+carr[ée]s?|m\s*carr[ée]s?|m2)(?![\p{L}\d])/giu, "$1 m²")
-    .replace(/\b(\d+(?:[.,]\d+)?)\s*m[eè]tres?\s+lin[ée]aires?(?![\p{L}])/giu, "$1 ml");
+    .replace(/\b(\d+(?:[.,]\d+)?)\s*m[eè]tres?\s+lin[ée]aires?(?![\p{L}])/giu, "$1 ml")
+    // Les erreurs d'écoute du couvreur que le son seul ne rattrape pas (grand test du 9 décembre 2026, dictée de Greg ;
+    // les mêmes que celles que l'IA corrige, prompt `cerveau`) : « juin debout » = joint debout, « zingue » = zinc.
+    .replace(/\bjuin(s?)\s+debout\b/giu, "joint$1 debout")
+    .replace(/\bzing(?:ue)?s?\b/giu, "zinc");
   const formats = unites.replace(/\s+/g, " ").trim().replace(/\b(\d{2})\s*(?:x|par|fois|×|\s)\s*(\d{2})\b(?!\s*(?:m²|m2|ml|m\b|mètres?|metres?|cm|mm|%))/giu, "$1x$2");
   const ecrit = corrigerTexte(formats, vocab, doutes, choix);
   const texte = ecrit.replace(/[\p{L}]+/gu, (mot) => {
@@ -192,9 +197,75 @@ function uniteDeLOuvrage(ref: Referential, id: string): string | null {
  * l'ouvrage (50 m² de couverture, jamais 50 m² d'ardoises) ; un ouvrage mesuré sans quantité garde son unité et le moteur
  * demande la mesure (« Longueur de gouttière ? »).
  */
-export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis {
+/**
+ * « le chantier est à Tréguier », « chantier a guingamp » (grand test du 9 décembre 2026, chemin sans IA) : la commune dite
+ * est celle du chantier, jamais un bout de la ligne d'avant (« Velux mk06 à poser le chantier est à Tréguier »), et jamais
+ * redemandée parce qu'elle était écrite sans majuscule ni accent. Seulement une commune que la carte connaît.
+ */
+export function communeDiteDansLaDictee(texte: string): { commune: string; reste: string } | null {
+  const carte = baseDuMetier("couverture")?.carte ?? null;
+  const re = /(?:^|[\s,;.])((?:et\s+)?(?:le\s+)?chantier\s+(?:est\s+|se\s+trouve\s+)?(?:situé\s+)?(?:à|a|au|sur)\s+)([\p{L}'’-]+(?:\s+[\p{L}'’-]+){0,3})/iu;
+  // « … 3 m de faîtage a paimpol », « ardoise 32x22 a paimpol rampant 5 m » : « à <commune> » vaut aussi le lieu du
+  // chantier, quand le nom est une commune connue (la carte départage : « il y a deux pans » n'en est pas une).
+  const candidats = [re.exec(texte), ...texte.matchAll(/(?:^|\s)((?:à|a)\s+)([\p{L}'’-]{4,}(?:\s+[\p{L}'’-]+){0,2})/giu)].filter((x): x is RegExpExecArray => !!x);
+  for (const m of candidats) {
+    const r = communeDuMorceau(texte, m, carte);
+    if (r) return r;
+  }
+  return null;
+}
+
+function communeDuMorceau(texte: string, m: RegExpExecArray | RegExpMatchArray, carte: ReturnType<typeof baseDuMetier> extends infer B ? (B extends { carte: infer C } ? C : null) | null : null): { commune: string; reste: string } | null {
+  const mots = m[2]!.split(/\s+/);
+  for (let n = mots.length; n >= 1; n--) {
+    const nom = mots.slice(0, n).join(" ");
+    const enMajuscules = nom.replace(/(^|[\s-])(\p{Ll})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+    const z = zoneDeLaCommune(carte, enMajuscules);
+    if (z) {
+      const debut = (m.index ?? 0) + m[0].indexOf(m[1]!);
+      const fin = debut + m[1]!.length + nom.length;
+      return { commune: /\p{Lu}/u.test(z.nom) ? z.nom : enMajuscules, reste: `${texte.slice(0, debut)} ${texte.slice(fin)}`.replace(/\s+/g, " ").trim() };
+    }
+  }
+  return null;
+}
+
+/**
+ * UNE PHRASE SANS VIRGULE, PLUSIEURS OUVRAGES (couvreur pressé, grand test du 9 décembre 2026 : « ardoize 30x20 70m2
+ * faitage 10m 2 rive de 7m goutiere zing 14m » devenait une seule ligne « Gouttière · 70 m² ») : un nouvel ouvrage qui suit
+ * une mesure (« … 70 m² faîtage 10 m »), ou un article (« … en zinc un faîtage zinc de 9 m »), ouvre sa ligne, quand la
+ * partie d'avant nomme déjà un AUTRE ouvrage. Ce qui ne nomme pas d'ouvrage (« rampant 6 m », « deux pans ») ne coupe rien.
+ */
+function couperParOuvrage(ref: Referential, s: string): string[] {
+  const coupes = /(?<=\d\s*(?:m²|m2|ml|m|mètres?|metres?))\s+(?=(?:\d+\s+)?\p{L})|\s+(?=(?:une|un|des|deux|trois|quatre)\s+\p{L})/giu;
+  for (const m of s.matchAll(coupes)) {
+    const gauche = s.slice(0, m.index).trim();
+    const droite = s.slice(m.index + m[0].length).trim();
+    // « 10 m de faîtage », « 5 m en 80 » : la suite d'une mesure, jamais un nouvel ouvrage.
+    if (/^(?:de|d['’]|du|des|en|sur|pour|à|a|au|avec)\b/i.test(droite)) continue;
+    // La partie d'avant peut nommer plusieurs ouvrages (« ardoise … 95 m² avec 14 m d'arêtiers ») : celui qui la termine.
+    const wg = ouvrageNomme(ref, gauche) ?? ouvrageNomme(ref, gauche.split(/\s+/).slice(-5).join(" "));
+    // « … faîtage 10 m 2 rives de 7 m » : un mot du métier compté (« 2 rives ») après une mesure ouvre aussi sa ligne.
+    const compte = /^\d+\s+(\p{L}{4,})/u.exec(droite);
+    if (wg && compte && /\d/.test(gauche) && vocabulaireDuMetier(ref).connus.has(sansAccent(compte[1]!.toLowerCase())) && !ouvrageNomme(ref, compte[1]!)) return [gauche, ...couperParOuvrage(ref, droite)];
+    // L'ouvrage de droite doit être dit dès ses premiers mots (« faîtage 10 m », « un velux mk06 »), jamais plus loin.
+    const tete = droite.replace(/^(?:une|un|des|deux|trois|quatre|\d+)\s+/i, "").split(/\s+/).slice(0, 2).join(" ");
+    const wd = ouvrageNomme(ref, tete);
+    // Sans ouvrage à gauche (« 2 rives de 7 m », « rampant 6 m ») : la coupe vaut seulement après une mesure.
+    if (!wd || (wg && wg.id === wd.id) || (!wg && !/\d/.test(gauche))) continue;
+    // « … de 6 m chacune sur une couverture d'ardoise » : ce qui suit « sur » dit le support, la coupe du « sur » s'en charge.
+    if (/\b(?:sur|de|d'|du|des|en|pour|avec|à|a|au)$/i.test(gauche)) continue;
+    return [gauche, ...couperParOuvrage(ref, droite)];
+  }
+  return [s];
+}
+
+export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDevis {
+  const lieu = communeDiteDansLaDictee(texteDit);
+  const texte = lieu?.reste ?? texteDit;
   const segments = texte
     .split(/[,;.\n](?!\d)|\s+(?:et|puis|ensuite|plus)\s+/i)
+    .flatMap((s) => couperParOuvrage(ref, s))
     // « deux noues de 6 m chacune sur une couverture ardoise de 60 m² » : deux ouvrages dans un même souffle, deux lignes.
     .flatMap((s) => {
       const m = /\s+(?:chacune?s?\s+)?sur\s+(?:une|un|la|le|l['’])\s*(?=\p{L})/iu.exec(s);
@@ -244,9 +315,13 @@ export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis
     // « deux noues de 6 m (chacune) » : un ouvrage qui se mesure au mètre, dit en pièces d'une longueur, fait N × L mètres.
     const auMetre = w ? w.params.some((x) => x.fromLineQuantity && x.unit === "m") && !w.params.some((x) => x.fromLineQuantity && x.unit === "u") : false;
     const longueur = /(?:^|\s)(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|ml|mètres?|metres?)(?![\p{L}\d²])/iu.exec(lu.reste);
-    if (w && auMetre && unite === "u" && quantite && longueur) {
+    // « 2 rives de 7 m » (le type de rive n'est pas dit : pas d'ouvrage) : 14 m de rives, jamais « 2 pièces ».
+    const lineaireSansOuvrage = !w && /^(?:rives?|noues?|arêtiers?|aretiers?|faîtages?|faitages?)\b/i.test(mots);
+    let motsDits = mots;
+    if ((w && auMetre || lineaireSansOuvrage) && unite === "u" && quantite && longueur) {
       quantite = String(Math.round(Number(quantite) * Number(longueur[1]!.replace(",", ".")) * 100) / 100);
       unite = "ml";
+      if (lineaireSansOuvrage) motsDits = mots.replace(longueur[0], "").trim();
     }
     // Ce qui ne nomme ni un ouvrage ni une quantité (« avec les crochets », « crochet de 90 », « toit compliqué ») précise la
     // ligne d'avant (celle dont l'ouvrage porte ce qui est dit, sinon la dernière) : jamais un article envoyé tel quel.
@@ -274,7 +349,7 @@ export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis
     // Ce qui n'est ni un ouvrage, ni une quantité, ni un mot du métier (« bonjour », « voilà ») n'est pas un article.
     const vocab = vocabulaireDuMetier(ref);
     if (!w && quantite === null && !mots.split(/[^\p{L}]+/u).some((x) => x.length >= 4 && vocab.connus.has(sansAccent(x.toLowerCase())))) continue;
-    lignes.push({ ouvrage: w?.id ?? null, mots: [mots], quantite, unite });
+    lignes.push({ ouvrage: w?.id ?? null, mots: [motsDits], quantite, unite });
   }
   // Une croupe (ou une demi-croupe) a des arêtiers (OQLF ; `VOCABULAIRE_COUVREUR`) : dits sans leur longueur, la ligne
   // « Arêtiers » attend sa mesure, que le moteur demande (jamais une croupe restée dans les mots de l'ardoise, sans calcul).
@@ -289,7 +364,7 @@ export function lectureDeLaDictee(ref: Referential, texte: string): LectureDevis
     fiche: { donnees: [] },
     bref: [],
     questions: [],
-    contexte: null,
+    contexte: lieu ? { chantier: `à ${lieu.commune}` } : null,
     notes: [],
     lignes: lignes.map((l, i): LectureLigne => {
       // Une quantité en pièces (« deux chatières ») reste en pièces ; un ouvrage mesuré dit sans sa mesure prend son unité.

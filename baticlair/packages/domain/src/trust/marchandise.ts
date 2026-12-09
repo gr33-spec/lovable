@@ -11,7 +11,8 @@ const LEADING = new RegExp(
   String.raw`(^|[-–—:;,]\s*)(?:fournitures?\s*(?:&|et|\+|\/)\s*poses?|fournitures?\s+et\s+mise\s+en\s+(?:place|œuvre|oeuvre)|mise\s+en\s+(?:place|œuvre|oeuvre)|poses?|fournitures?)\s+(?:de\s+la\s+|de\s+l['’]\s*|des\s+|du\s+|de\s+|d['’]\s*|d\s+)(?:une?\s+)?`,
   "gi",
 );
-const TRAILING = /[,;]?\s*(?:y\s+compris\s+(?:la\s+)?pose|pose\s+(?:comprise|incluse)|et\s+pose|(?:fourniture\s+)?(?:&|et)\s+pose)\b\.?/gi;
+// « Velux mk06 à poser » (grand test du 9 décembre 2026) : « à poser » / « à remplacer » en fin de ligne dit le geste.
+const TRAILING = /[,;]?\s*(?:y\s+compris\s+(?:la\s+)?pose|pose\s+(?:comprise|incluse)|et\s+pose|(?:fourniture\s+)?(?:&|et)\s+pose|à\s+(?:poser|reposer|installer|remplacer)$)\b\.?/gi;
 
 export function withoutLabour(designation: string): string {
   const text = designation

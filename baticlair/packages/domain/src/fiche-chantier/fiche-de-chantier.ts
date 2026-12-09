@@ -129,6 +129,10 @@ export function communeDeLaDictee(fiche: FicheDeChantier): FicheDeChantier {
     if (!designation || /^(?:le |mon |un )?chantier$/i.test(designation)) return [];
     return [{ ...l, designation, fournitures: l.fournitures.map((f) => (f.nom === l.designation ? { ...f, nom: designation } : f)) }];
   });
+  // La dictée a déjà sorti la commune de ses lignes (« … a paimpol rampant 5 m », `communeDiteDansLaDictee`) : le lieu du
+  // chantier lu (« à Paimpol ») la donne.
+  const dite = /^(?:à|au|aux|a)\s+(.+)$/iu.exec(fiche.lecture.contexte?.chantier ?? "")?.[1]?.trim();
+  if (!nom && dite && sansAcc(dite).replace(/^st\b/, "saint") === sansAcc(z.nom)) nom = dite;
   if (!nom) return fiche;
   const commune = `${nom}${z.codePostal ? ` (${z.codePostal})` : ""}`;
   return { lecture: { ...fiche.lecture, lignes }, donnees: { ...fiche.donnees, [COMMUNE_KEY]: commune } };

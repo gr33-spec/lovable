@@ -708,7 +708,8 @@ function computeNeed(
         question: {
           key: `product:${slot.key}`,
           kind: "confirm_product",
-          text: `${slot.label} habituel de votre entreprise : ${product.shortLabel}. On le garde pour ce chantier ?`,
+          // Le tutoiement de l'appli (avant : « … habituel de votre entreprise : X. On le garde … »).
+          text: `D'habitude, tu prends : ${product.shortLabel}. On garde pour ce chantier ?`,
           options: [
             { label: "Oui", value: product.id },
             { label: "Modifier", value: "" },
