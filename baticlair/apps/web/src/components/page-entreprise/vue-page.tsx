@@ -1,4 +1,4 @@
-import { ArrowRight, Award, BadgeCheck, CalendarDays, Car, Clock, FileCheck, Globe, Heart, Leaf, Mail, MapPin, Phone, ShieldCheck, Star, Zap, type LucideIcon } from "lucide-react";
+import { ArrowRight, Award, BadgeCheck, CalendarDays, Car, Clock, FileCheck, Leaf, Mail, MapPin, Phone, ShieldCheck, Star, Zap, type LucideIcon } from "lucide-react";
 import {
   lienAppel,
   menuDeLaPage,
@@ -33,6 +33,7 @@ import "./page-entreprise.css";
 import "./nouveaux-modeles.css";
 import "./finition-vitrines.css";
 import "./vitrines-agence.css";
+import "./pied-compact.css";
 
 /**
  * MA PAGE MOBIIZ (Greg, 16 novembre 2026, REFONTE du même jour : « quand un client ouvre le lien, il doit croire qu'il est
@@ -364,27 +365,22 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
 
 /** Le pied de page, le même pour tous les modèles (mentions légales, confidentialité, signalement : obligatoires). */
 export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; activite: string | null; zone: string | null; lien: (href: string) => string | undefined; apercu: boolean }) {
+  // LE PIED DE PAGE COMPACT (Greg, 9 décembre 2026 : « il prend presque tout l'écran du téléphone ») : une ligne pour
+  // l'entreprise, une pour « Enregistrer le contact » et « Partager », une pour les liens, puis « Site créé avec Mobiiz ».
+  // Le SIRET est dans les mentions légales. Chaque modèle garde ses couleurs (`pied-compact.css`, chargé en dernier).
   return (
-    <footer className="pe-pied">
+    <footer className="pe-pied pe-pied-compact">
       <div className="pe-cadre pe-pied-grille">
         <div className="pe-pied-marque">
           {/* Le logo de l'artisan, sinon rien : son nom suit (Greg, 28 novembre 2026 ; avant, ses initiales en carré). */}
           {c.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.logo} alt="" className="pe-logo" width={40} height={40} />
+            <img src={c.logo} alt="" className="pe-logo" width={32} height={32} />
           ) : null}
-          <div>
-            <p className="pe-pied-nom">{c.nom}</p>
-            {activite ? <p className="pe-pied-activite">{activite}</p> : null}
-            {c.siret ? <p>SIRET {c.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4")}</p> : null}
-            {c.siteWeb ? (
-              <p>
-                <a href={lien(c.siteWeb)} rel="noopener nofollow" target="_blank" className="pe-pied-site">
-                  <Globe size={16} aria-hidden="true" /> Voir mon site
-                </a>
-              </p>
-            ) : null}
-          </div>
+          <p className="pe-pied-identite">
+            <span className="pe-pied-nom">{c.nom}</span>
+            {activite ? <span className="pe-pied-activite"> · {activite}</span> : null}
+          </p>
         </div>
         <GarderLeContact adresse={c.adresse} nom={c.nom} activite={activite} telephone={c.telephone} adressePostale={c.adressePostale} apercu={apercu} />
         <div className="pe-pied-liens">
@@ -392,7 +388,7 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
             <summary>Mentions légales</summary>
             <p>
               Page éditée par {c.nom}
-              {c.siret ? ` (SIRET ${c.siret})` : ""}, responsable de son contenu, de ses photos et des informations déclarées.{" "}
+              {c.siret ? ` (SIRET ${c.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4")})` : ""}, responsable de son contenu, de ses photos et des informations déclarées.{" "}
               {c.adressePostale ? `Adresse : ${villeLisible(c.adressePostale)}. ` : zone ? `Zone : ${c.zoneIntervention?.court ?? zone}. ` : ""}Contact : le formulaire de cette page{c.telephone ? ` ou le ${c.telephone}` : ""}. Responsable de la publication : le représentant légal de {c.nom}.
             </p>
             <p>
@@ -408,16 +404,28 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
               Certifications et assurances : déclarées par l&apos;entreprise, non vérifiées par Mobiiz. « Entreprise vérifiée » : SIRET actif contrôlé à l&apos;INSEE, ce n&apos;est pas un label de qualité.
             </p>
           </details>
-          <span className="pe-pied-sep" aria-hidden="true">|</span>
+          <span className="pe-pied-sep" aria-hidden="true">·</span>
           <a href={lien("/confidentialite")} className="pe-pied-lien">
-            Politique de confidentialité
+            Confidentialité
           </a>
-          <span className="pe-pied-sep" aria-hidden="true">|</span>
-          <SignalerPage adresse={c.adresse} apercu={apercu} />
+          <span className="pe-pied-sep" aria-hidden="true">·</span>
+          <SignalerPage adresse={c.adresse} apercu={apercu} court />
+          {c.siteWeb ? (
+            <>
+              <span className="pe-pied-sep" aria-hidden="true">·</span>
+              <a href={lien(c.siteWeb)} rel="noopener nofollow" target="_blank" className="pe-pied-lien">
+                Autre site
+              </a>
+            </>
+          ) : null}
         </div>
         {c.creditPhoto ? <p className="pe-credit-photo">Photo d&apos;accueil : {c.creditPhoto}</p> : null}
-        <a href={lien("/")} className="pe-mobiiz">
-          Créé avec <strong>MOBIIZ</strong> <Heart size={15} strokeWidth={0} fill="currentColor" className="pe-coeur" aria-hidden="true" />
+        {/* UNE SEULE mention Mobiiz (Greg, 9 décembre 2026 ; avant : « Créé avec MOBIIZ » et un cœur) : en tout petit, centrée,
+            la petite icône et un lien vers mobiiz.fr. */}
+        <a href="https://mobiiz.fr" className="pe-mobiiz">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon-192.png" alt="" width={14} height={14} className="pe-mobiiz-icone" />
+          Site créé avec Mobiiz
         </a>
       </div>
     </footer>

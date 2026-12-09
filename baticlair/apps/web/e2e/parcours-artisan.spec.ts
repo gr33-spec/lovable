@@ -207,7 +207,9 @@ async function passQuestions(page: Page) {
 
 test("un artisan crée son compte et son premier chantier depuis le +", async ({ page }) => {
   await signUp(page);
-  await expect(page.getByText("Toitures Martin")).toBeVisible();
+  // En haut à gauche, le logo Mobiiz, plus le nom de l'entreprise (Greg, 9 décembre 2026) ; sur ordinateur, il est dans
+  // la colonne de gauche.
+  await expect(page.getByRole("img", { name: "Mobiiz" }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
 
   // Le « + » : un nouveau chantier = déposer un fichier, rien d'autre à remplir (§48).
@@ -256,7 +258,7 @@ test("un artisan crée son compte et son premier chantier depuis le +", async ({
   await expect(page).not.toHaveURL(/\/chantiers\/nouveau/);
   await page.goto("/chantiers?vue=suivi");
   // Les brouillons sont repliés en tête de « Mes demandes », « À terminer (N) » (Greg, 22 novembre puis 6 décembre 2026).
-  await page.getByText(/^À terminer \(\d+\+?\)$/).click();
+  await page.getByText(/^\d+\+? listes? à terminer$/).click();
   await expect(page.getByRole("link", { name: /Toiture Dupont/ })).toBeVisible();
 });
 
@@ -296,11 +298,11 @@ test("marquer terminé retire le chantier des « En cours » sans le perdre", as
   // « Mes demandes » (Greg, 1er novembre 2026) : Toutes / À préparer / Envoyées / Réponses reçues / Terminées.
   await page.goto("/chantiers?statut=a-preparer");
   await expect(page.getByRole("heading", { name: "Mes demandes" })).toBeVisible();
-  await expect(page.getByText("Rien à préparer")).toBeVisible();
+  await expect(page.getByText("Rien à terminer")).toBeVisible();
   await page.getByRole("button", { name: "Terminées" }).click();
   await expect(page.getByRole("link", { name: /Bardage Lefèvre/ })).toBeVisible();
   // Filtre « À préparer » choisi, puis recherche : la recherche voit tout (PD-022).
-  await page.getByRole("button", { name: "À préparer" }).click();
+  await page.getByRole("button", { name: "À terminer" }).click();
   await page.getByRole("searchbox").fill("lefevre");
   await expect(page.getByRole("link", { name: /Bardage Lefèvre/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Toutes" })).toHaveAttribute("aria-pressed", "true");
@@ -328,7 +330,7 @@ test("« Mes listes » (Greg, 1er novembre 2026) : le « … » de chaque carte,
   await page.getByRole("button", { name: "Actions : Toiture Le Bris" }).click();
   await page.getByRole("menuitem", { name: "Remettre en cours" }).click();
   await expect(bris).toHaveCount(0);
-  await page.getByRole("button", { name: "À préparer" }).click();
+  await page.getByRole("button", { name: "À terminer" }).click();
   await expect(bris).toBeVisible();
   // Un simple appui ouvre toujours la liste.
   await bris.click();
@@ -758,7 +760,7 @@ test("accueil : la prochaine action de chaque chantier ; plus de limite de chant
   await createProject(page, "Chantier 2", "", "");
   // « Client non renseigné » n'existe plus : un chantier sans client ni adresse n'a rien sous son nom.
   await page.goto("/chantiers?vue=suivi");
-  await page.getByText(/^À terminer \(\d+\+?\)$/).click();
+  await page.getByText(/^\d+\+? listes? à terminer$/).click();
   await expect(page.getByText("Chantier 2")).toBeVisible();
   await expect(page.getByText("Client non renseigné")).toHaveCount(0);
   await createProject(page, "Chantier 3", "", "");
@@ -3008,7 +3010,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   // MOBIIZ PRO (Greg, 7 décembre 2026) : un seul composant, un seul message. Mensuel choisi d'office (Greg, 8 décembre 2026).
   const offre = page.getByTestId("offre-pro");
   await expect(offre.getByText("Mobiiz Pro", { exact: true })).toBeVisible();
-  await expect(offre.getByRole("heading", { name: "Débloque tout Mobiiz." })).toBeVisible();
+  await expect(offre.getByRole("heading", { name: "Débloque tout Mobiiz", exact: true })).toBeVisible();
   expect(await offre.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(17, 17, 17)");
   const paiement = offre.getByRole("radiogroup", { name: "Paiement" });
   await expect(paiement.getByRole("radio", { name: "Mensuel" })).toHaveAttribute("aria-checked", "true");
@@ -3018,11 +3020,11 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(prix).toContainText("199 €");
   await expect(prix).toContainText("HT/an");
   await expect(prix.locator("s")).toHaveText("299 € HT/an");
-  await expect(offre.getByText("Prix de lancement garanti à vie, tant que tu restes abonné", { exact: true })).toBeVisible();
+  await expect(offre.getByText("Prix de lancement garanti à vie", { exact: true })).toBeVisible();
   const debloque = offre.getByRole("list", { name: "Ce que débloque le Pro" });
-  await expect(debloque.getByText("Mobiiz lit tes devis et ta voix, et prépare ta liste de matériaux", { exact: true })).toBeVisible();
-  await expect(debloque.getByText("Tout l'historique de « Mes prix »", { exact: true })).toBeVisible();
-  await expect(offre.getByText("Toujours gratuit : achats groupés et ta liste de matériaux tapée à la main", { exact: true })).toBeVisible();
+  // La liste courte (Greg, 9 décembre 2026).
+  await expect(debloque.getByRole("listitem")).toHaveText(["Mobiiz lit tes devis et ta voix", "Ton site en ligne", "Toutes les fonctions à venir"]);
+  await expect(offre.getByText("Toujours gratuit : achats groupés et ta liste de matériaux saisie à la main", { exact: true })).toBeVisible();
   await expect(offre.getByText("Sans engagement, résiliable à tout moment.", { exact: true })).toBeVisible();
   const passerPro = offre.getByRole("button", { name: "Passer en Pro" });
   expect(await passerPro.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(254, 210, 6)");
@@ -3046,9 +3048,15 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(page.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
   await page.getByRole("button", { name: "Payer", exact: true }).click();
   await expect(page).toHaveURL(/\/abonnement$/);
-  await expect(page.getByText("Abonné Pro", { exact: true })).toBeVisible();
-  await expect(page.getByText("19,90 € HT par mois (23,88 € TTC), sans engagement.")).toBeVisible();
-  await expect(page.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
+  // LA CARTE NOIRE (Greg, 9 décembre 2026) : « Mobiiz Pro », « Actif », le prix, le TTC, le prochain prélèvement.
+  const carte = page.getByTestId("carte-abonnement");
+  expect(await carte.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(17, 17, 17)");
+  await expect(carte.getByTestId("pastille-abonnement")).toHaveText("Actif");
+  await expect(carte).toContainText("19,90 €HT / mois");
+  await expect(carte.getByText("23,88 € TTC par mois · Sans engagement", { exact: true })).toBeVisible();
+  await expect(carte.getByText(/^Prochain prélèvement le$/)).toBeVisible();
+  await expect(carte.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
+  await capture(page, "abonnement-actif");
   // Pro Max masqué au lancement : aucun passage proposé.
   await expect(page.getByRole("button", { name: "Passer à Pro Max" })).toHaveCount(0);
 
@@ -3067,15 +3075,17 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(page.getByText(/puis rien ne sera plus prélevé\.$/)).toBeVisible();
   await page.getByRole("button", { name: "Oui, résilier" }).click();
   // Greg, 7 décembre 2026 : plus d'impasse. La date de fin, et « Annuler la résiliation » en jaune.
-  await expect(page.getByText(/^Ton abonnement s'arrête le \d{1,2}(er)? \S+ \d{4}\.$/)).toBeVisible();
+  await expect(carte.getByTestId("pastille-abonnement")).toHaveText("Résiliation programmée");
+  await expect(carte.getByText("Accès Pro jusqu'au", { exact: true })).toBeVisible();
+  await expect(carte.getByText(/^\d{1,2}(er)? \S+ \d{4}$/)).toBeVisible();
   await expect(page.getByText(/reviens ici après cette date/)).toHaveCount(0);
   const reprendre = page.getByRole("button", { name: "Annuler la résiliation" });
   expect(await reprendre.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(254, 210, 6)");
   await capture(page, "abonnement-resilie");
   await reprendre.click();
   await expect(page.getByRole("status").filter({ hasText: "C'est reparti, ton abonnement continue." })).toBeVisible();
-  await expect(page.getByText(/^Prochain renouvellement le/)).toBeVisible();
-  await expect(page.getByText("19,90 € HT par mois (23,88 € TTC), sans engagement.")).toBeVisible();
+  await expect(carte.getByTestId("pastille-abonnement")).toHaveText("Actif");
+  await expect(carte.getByText(/^Prochain prélèvement le$/)).toBeVisible();
   await capture(page, "abonnement-reparti");
   // Toujours une seule facture : reprendre ne fait rien payer.
   await page.getByRole("tab", { name: "Mes factures" }).click();
@@ -3091,10 +3101,11 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
     await route.fulfill({ response: r, json: { ...(await r.json()), acces: "gratuit", statut: "resilie", resiliationProgrammee: false } });
   });
   await apres.goto("/abonnement");
-  await expect(apres.getByText("Ton abonnement est terminé.", { exact: true })).toBeVisible();
+  await expect(apres.getByTestId("pastille-abonnement")).toHaveText("Terminé");
+  await expect(apres.getByText("Abonnement terminé le", { exact: true })).toBeVisible();
   await capture(apres, "abonnement-termine");
   await apres.getByRole("button", { name: "Me réabonner" }).click();
-  await expect(apres.getByTestId("offre-pro").getByRole("heading", { name: "Débloque tout Mobiiz." })).toBeVisible();
+  await expect(apres.getByTestId("offre-pro").getByRole("heading", { name: "Débloque tout Mobiiz", exact: true })).toBeVisible();
   await expect(apres.getByTestId("prix-pro")).toContainText("19,90 €");
   await capture(apres, "abonnement-reabonner");
   await fin.close();
@@ -3113,12 +3124,17 @@ test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une
   await expect(page.getByText("Abonnement Pro annuel : 199 € HT par an (238,80 € TTC), payés en une fois pour douze mois.")).toBeVisible();
   await page.getByRole("button", { name: "Payer", exact: true }).click();
   await expect(page).toHaveURL(/\/abonnement$/);
-  await expect(page.getByText("Abonné Pro", { exact: true })).toBeVisible();
-  await expect(page.getByText("199 € HT par an (238,80 € TTC), payés en une fois pour douze mois.")).toBeVisible();
+  // La carte noire, à l'année : « 199 € HT / an » (Greg, 9 décembre 2026).
+  const carte = page.getByTestId("carte-abonnement");
+  await expect(carte.getByTestId("pastille-abonnement")).toHaveText("Actif");
+  await expect(carte).toContainText("199 €HT / an");
+  await expect(carte.getByText("238,80 € TTC par an · Payé en une fois pour 12 mois", { exact: true })).toBeVisible();
+  await capture(page, "abonnement-annuel");
   // Le prochain renouvellement est dans un an ; un annuel ne propose pas le passage à Pro au prorata.
   const dansUnAn = new Date();
   dansUnAn.setFullYear(dansUnAn.getFullYear() + 1);
-  await expect(page.getByText(new RegExp(`Prochain renouvellement le \\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}`))).toBeVisible();
+  await expect(carte.getByText(/^Prochain prélèvement le$/)).toBeVisible();
+  await expect(carte.getByText(new RegExp(`^\\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}$`))).toBeVisible();
   await expect(page.getByRole("button", { name: "Passer à Pro Max" })).toHaveCount(0);
   // Une seule facture TEST, du montant annuel.
   await page.getByRole("tab", { name: "Mes factures" }).click();
@@ -3129,7 +3145,8 @@ test("Abonnement annuel (Greg, 12 novembre 2026) : choisi à l'année, payé une
   await page.getByRole("tab", { name: "Mon abonnement" }).click();
   await page.getByRole("button", { name: "Résilier" }).click();
   await page.getByRole("button", { name: "Oui, résilier" }).click();
-  await expect(page.getByText(new RegExp(`^Ton abonnement s'arrête le \\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}`))).toBeVisible();
+  await expect(carte.getByTestId("pastille-abonnement")).toHaveText("Résiliation programmée");
+  await expect(carte.getByText(new RegExp(`^\\d{1,2}(er)? \\S+ ${dansUnAn.getFullYear()}$`))).toBeVisible();
 });
 
 test("Abonnement : un paiement refusé met le bandeau rouge, avec la date limite", async ({ page }) => {
@@ -3139,7 +3156,9 @@ test("Abonnement : un paiement refusé met le bandeau rouge, avec la date limite
   await page.getByRole("button", { name: "Passer en Pro" }).click();
   await page.getByRole("button", { name: "Échec du paiement" }).click();
   await expect(page).toHaveURL(/\/abonnement$/);
-  await expect(page.getByText("Paiement refusé")).toBeVisible();
+  await expect(page.getByTestId("pastille-abonnement")).toHaveText("Paiement refusé");
+  await expect(page.getByTestId("carte-abonnement").getByRole("button", { name: "Mettre à jour ma carte" })).toBeVisible();
+  await capture(page, "abonnement-refuse");
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^Ton paiement n'est pas passé\. Mets à jour ta carte avant le \d{2}\/\d{2} pour garder l'accès\./ })).toBeVisible();
 });
@@ -3234,6 +3253,18 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   await onglets.getByRole("tab", { name: "Réglages" }).click();
   for (const bloc of ["Prix et durées", "Qui est venu ici"]) await expect(page.getByRole("heading", { name: bloc })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Qui négocie les regroupements ?" })).toHaveCount(0);
+  // Greg, 9 décembre 2026 : « Enregistrer » collé en bas, grisé tant que rien n'a changé, puis « Enregistré ».
+  const prix = page.getByRole("region", { name: "Réglages" });
+  const enregistrer = prix.getByRole("button", { name: "Enregistrer", exact: true });
+  await expect(enregistrer).toBeDisabled();
+  await expect(prix.getByText("Rien à enregistrer")).toBeVisible();
+  const hebergement = prix.getByRole("spinbutton", { name: /Coût de l'hébergement/ });
+  await hebergement.fill(String(Number(await hebergement.inputValue()) + 1));
+  await expect(enregistrer).toBeEnabled();
+  page.once("dialog", (d) => void d.accept());
+  await enregistrer.click();
+  await expect(prix.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
+  await expect(enregistrer).toBeDisabled();
   // Test : le jeu de démonstration de l'ancien groupé est supprimé (30 novembre 2026) ; restent l'échec de paiement
   // simulé et la purge des recettes.
   await onglets.getByRole("tab", { name: "Test" }).click();

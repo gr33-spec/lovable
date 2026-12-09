@@ -12,7 +12,7 @@ import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 /**
  * L'ABONNEMENT ARTISAN (Greg, 24 octobre 2026) côté écran : le bandeau « Essai gratuit : encore 12 jours » (rouge après un
- * paiement refusé), le paywall « Ton essai est terminé » ouvert par toute action payante refusée (`abonnement_requis`), et
+ * paiement refusé), la fenêtre « Mobiiz Pro » ouverte par toute action payante refusée (`abonnement_requis`), et
  * « Je continue » qui mène au paiement (simulé ou Stripe).
  */
 export function useAbonnement() {

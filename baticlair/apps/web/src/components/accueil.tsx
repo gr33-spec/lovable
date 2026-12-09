@@ -865,9 +865,14 @@ function ZoneGroupes({
         </div>
         <div className="flex flex-col gap-2 p-4">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="truncate text-[17px] leading-tight font-extrabold">
-              {achat.nom}
+            {/* Le titre en deux lignes, comme le catalogue (Greg, 9 décembre 2026 ; avant : « Ardoise naturelle 32 × 22 ·
+                Espagne · 1… » coupé) : « Ardoise 32 × 22 », puis « Espagne · 1er choix » plus petit. */}
+            <p className="text-[17px] leading-tight font-extrabold break-words">
+              {nomDArticle(achat.nom).materiau}
             </p>
+            {nomDArticle(achat.nom).precision ? (
+              <p className="text-[14px] leading-snug font-semibold">{nomDArticle(achat.nom).precision}</p>
+            ) : null}
             <p className="text-[14px] leading-snug text-muted">
               {phraseGroupe(achat.resume)}
             </p>

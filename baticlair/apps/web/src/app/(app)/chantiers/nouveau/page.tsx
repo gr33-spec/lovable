@@ -2,8 +2,6 @@
 
 import { Suspense } from "react";
 import { PorteCreation } from "@/components/porte-creation";
-import { Paywall, useBilling } from "@/components/paywall";
-import { BackButton } from "@/components/ui";
 
 /**
  * ACHAT GROUPÉ PAR MÉTIER (Greg, 27 octobre 2026, 2e message, point 31) : trois choix, « Depuis mon devis — on t'avance »,
@@ -15,15 +13,7 @@ import { BackButton } from "@/components/ui";
  * chemins arrivent sur le même écran de liste. Rien à taper.
  */
 export default function NouveauChantierPage() {
-  const billing = useBilling();
-  if (billing.data?.limitReached) {
-    return (
-      <>
-        <BackButton fallback="/chantiers" />
-        <Paywall status={billing.data} onChange={billing.setData} />
-      </>
-    );
-  }
+  // La limite de chantiers n'existe plus (règle du 15 novembre 2026) : plus d'ancien écran des formules ici (9 décembre 2026).
   return (
     <Suspense>
       <PorteCreation />

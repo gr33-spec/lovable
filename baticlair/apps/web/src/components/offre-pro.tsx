@@ -42,13 +42,9 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
   const prix = decouper(annuel ? annuel.prix : pro?.prix);
   const barre = decouper(annuel ? annuel.prixBarre : pro?.prixBarre);
 
-  const debloque = [
-    // Les mots de l'artisan (Greg, 8 décembre 2026) : « IA » → « Mobiiz lit… », « quantitatif » → « ta liste de matériaux ».
-    "Mobiiz lit tes devis et ta voix, et prépare ta liste de matériaux",
-    "Mobiiz comprend tes corrections, dites ou écrites",
-    ...(sitePayant ? ["Ton site web en ligne"] : []),
-    "Tout l'historique de « Mes prix »",
-  ];
+  // La liste courte (Greg, 9 décembre 2026 ; avant : quatre lignes dont « Mes prix » et les corrections).
+  const debloque = ["Mobiiz lit tes devis et ta voix", "Ton site en ligne", "Toutes les fonctions à venir"];
+  void sitePayant;
 
   async function passer() {
     if (envoi) return;
@@ -66,12 +62,12 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
   }
 
   return (
-    <section aria-labelledby={titreId} data-testid="offre-pro" className="flex flex-col rounded-[28px] px-6 pt-7 pb-6 sm:px-9 sm:pt-9 sm:pb-8" style={{ background: NOIR, color: CREME }}>
+    <section aria-labelledby={titreId} data-testid="offre-pro" className="flex flex-col rounded-[28px] px-6 pt-7 pb-6 sm:px-9 sm:pt-9 sm:pb-8" style={{ background: NOIR, color: CREME, boxShadow: `inset 0 0 0 1px ${CREME}14` }}>
       <p className="text-[15px] font-bold" style={{ color: `${CREME}B3` }}>
         Mobiiz Pro
       </p>
       <h2 id={titreId} className="mt-1 text-[clamp(32px,8vw,44px)] leading-[1.02] font-extrabold tracking-[-0.035em]" style={{ color: JAUNE }}>
-        Débloque tout Mobiiz.
+        Débloque tout Mobiiz
       </h2>
 
       {pro?.annuel ? (
@@ -119,7 +115,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
         {pro?.garantie ? (
           <p className="mt-3 flex items-center gap-2 text-[15px] font-bold" style={{ color: JAUNE }}>
             <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: JAUNE }} />
-            Prix de lancement garanti à vie, tant que tu restes abonné
+            Prix de lancement garanti à vie
           </p>
         ) : null}
       </div>
@@ -135,7 +131,7 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
         ))}
       </ul>
       <p className="mt-5 text-[14px] leading-snug" style={{ color: `${CREME}8C` }}>
-        Toujours gratuit : achats groupés{missions ? ", Mission" : ""} et ta liste de matériaux tapée à la main
+        Toujours gratuit : achats groupés{missions ? ", Mission" : ""} et ta liste de matériaux saisie à la main
       </p>
 
       {erreur ? (

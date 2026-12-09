@@ -671,3 +671,67 @@ select {
     translate: 0 0;
   }
 }
+
+/* LE CHOIX DU MODÈLE SE GLISSE (Greg, 9 décembre 2026, `apercu-glissable.tsx`) : l'aperçu laisse 12 px de chaque côté, où
+   dépasse un bout du modèle voisin, atténué ; les flèches en verre dépoli ; l'invitation de la première ouverture. */
+.apercu-centre {
+  margin-inline: 12px;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.apercu-voisin {
+  position: absolute;
+  top: 5%;
+  bottom: 5%;
+  width: 9px;
+  overflow: hidden;
+  border-radius: 6px;
+  opacity: 0.45;
+  pointer-events: none;
+  display: flex;
+}
+.apercu-voisin-gauche {
+  left: 0;
+  justify-content: flex-end;
+}
+.apercu-voisin-droite {
+  right: 0;
+  justify-content: flex-start;
+}
+.apercu-voisin > * {
+  flex: none;
+}
+.apercu-fleche,
+.apercu-invite-texte {
+  background: rgb(17 17 17 / 0.38);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .apercu-fleche,
+  .apercu-invite-texte {
+    background: rgb(17 17 17 / 0.82);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .apercu-invite {
+    animation: apercu-invite 1.1s cubic-bezier(0.45, 0, 0.25, 1) 0.4s both;
+  }
+  .apercu-invite-texte {
+    animation: apercu-texte 0.3s ease-out both;
+  }
+}
+@keyframes apercu-invite {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateX(-28px);
+  }
+}
+@keyframes apercu-texte {
+  from {
+    opacity: 0;
+  }
+}

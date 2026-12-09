@@ -87,7 +87,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-[44rem] lg:pb-24">
+    <div className="flex flex-col gap-4 lg:w-full lg:max-w-[44rem] lg:pb-24">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <PageTitle>Achats groupés</PageTitle>

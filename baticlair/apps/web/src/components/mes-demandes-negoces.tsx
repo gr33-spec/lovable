@@ -2,7 +2,7 @@
 
 import { AideBouton } from "@/components/aide";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ClipboardList, Mail, Search, Truck } from "lucide-react";
+import { ClipboardList, Mail, PencilLine, Search, Truck } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ConfirmerSuppression, CarteListe, ListeNonSupprimable, type Refus } from "@/components/mes-listes";
@@ -19,7 +19,7 @@ type Filter = "toutes" | "a-preparer" | "envoyees" | "reponses" | "terminees";
  */
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "toutes", label: "Toutes" },
-  { value: "a-preparer", label: "À préparer" },
+  { value: "a-preparer", label: "À terminer" },
   { value: "envoyees", label: "Envoyées" },
   { value: "reponses", label: "Réponses reçues" },
   { value: "terminees", label: "Terminées" },
@@ -28,7 +28,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 const ANCIENS: Record<string, Filter> = { tous: "toutes", termines: "terminees", "en-cours": "toutes", toutes: "toutes", terminees: "terminees", "a-preparer": "a-preparer", envoyees: "envoyees", reponses: "reponses" };
 const VIDES: Record<Filter, string> = {
   toutes: "Aucune demande pour l'instant",
-  "a-preparer": "Rien à préparer",
+  "a-preparer": "Rien à terminer",
   envoyees: "Aucune demande en attente de réponse",
   reponses: "Aucune réponse à lire",
   terminees: "Aucune demande terminée",
@@ -265,15 +265,23 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
       {/* Les brouillons, repliés (Greg, 22 novembre 2026) : ils ne noient plus les demandes envoyées. RÈGLE CHANGÉE (retour de
           Greg du 6 décembre 2026) : « À terminer » vient EN PREMIER, au-dessus des demandes envoyées ; avant, en bas. */}
       {avecBrouillons && brouillons.length > 0 ? (
-        <details open={selection ? true : undefined} className="group rounded-[20px] border border-line bg-surface">
-          <summary className="pressable flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[16px] font-extrabold [&::-webkit-details-marker]:hidden">
-            <span>
-              À terminer ({brouillons.length}
-              {brouillonsPage?.nextCursor ? "+" : ""})
+        // UN VRAI BANDEAU D'ACTION (Greg, 9 décembre 2026 ; avant : une ligne « À terminer (22) » discrète, qu'on comprenait
+        // mal) : liseré et fond jaune léger, un crayon, « 22 listes à terminer », ce que c'est, et « Voir ». Un seul mot pour
+        // une seule idée : le filtre « À préparer » s'appelle aussi « À terminer » (c'était la même chose).
+        <details open={selection ? true : undefined} className="group rounded-[20px] border-2 border-accent" style={{ background: "color-mix(in srgb, var(--color-accent) 12%, transparent)" }}>
+          <summary aria-label={`${brouillons.length}${brouillonsPage?.nextCursor ? "+" : ""} ${brouillons.length > 1 ? "listes" : "liste"} à terminer`} className="pressable flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent" aria-hidden="true">
+              <PencilLine size={20} />
             </span>
-            <span aria-hidden="true" className="text-[20px] transition-transform group-open:rotate-180">
-              ⌄
+            <span className="flex min-w-0 grow flex-col">
+              <span className="text-[17px] leading-tight font-extrabold">
+                {brouillons.length}
+                {brouillonsPage?.nextCursor ? "+" : ""} {brouillons.length > 1 ? "listes" : "liste"} à terminer
+              </span>
+              <span className="text-[14px] leading-snug text-muted">Commencées, pas encore envoyées à tes négoces</span>
             </span>
+            <span className="shrink-0 rounded-full bg-ink px-4 py-2 text-[14px] font-extrabold text-ground group-open:hidden">Voir</span>
+            <span className="hidden shrink-0 rounded-full border border-line px-4 py-2 text-[14px] font-extrabold group-open:inline">Replier</span>
           </summary>
           <ul className="grid grid-cols-1 gap-2.5 px-3 pb-3 lg:grid-cols-2 2xl:grid-cols-3">
             {brouillons.map((p) => (
@@ -281,7 +289,7 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
                 <CarteListe
                   projet={p}
                   selection={selection ? { coche: selection.has(p.id), basculer: () => setSelection((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; }) } : null}
-                  occupe={verif} onSupprimer={() => void demanderSuppression([p])} onTerminer={() => void basculerTerminee(p).then(rechargerBrouillons)} />
+                  occupe={verif} onSupprimer={() => void demanderSuppression([p])} onTerminer={() => void basculerTerminee(p).then(rechargerBrouillons)} reprendre />
               </li>
             ))}
           </ul>
@@ -301,6 +309,7 @@ export function MesListes({ integre = false }: { integre?: boolean } = {}) {
                   projet={p}
                   selection={selection ? { coche: selection.has(p.id), basculer: () => setSelection((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; }) } : null}
                   occupe={verif}
+                  reprendre={filter === "a-preparer"}
                   onSupprimer={() => void demanderSuppression([p])}
                   onTerminer={() => void basculerTerminee(p)}
                 />

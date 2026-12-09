@@ -382,3 +382,11 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-09T15:27Z · Quantitatif · LIBRE (4ec3acd5 en ligne, site et API)
 - 2026-12-09T17:34Z · Admin · JE POUSSE (vue d'ensemble de l'admin, menu par thème ; touche aussi components/champ-visible.tsx, commun à toute l'appli : bug de défilement iPhone)
 - 2026-12-09T17:36Z · Admin · LIBRE (fbb1f76a en ligne, site et API)
+- 2026-12-09 · SaaS achat artisans · JE POUSSE (retouches accueil, demandes, Mon site, pied de page des sites). Note pour Quantitatif : packages/domain/test/audit-regles-uniques.test.ts est rouge sur la branche (instantané au tiroir roofing-2026.12.08-105, le tiroir est en -106) ; je n'y touche pas.
+- 2026-12-09 · SaaS achat artisans · LIBRE (retouches en ligne, 04897d6a)
+- 2026-12-09T18:49Z · Admin · JE POUSSE (bouton « Enregistrer » collé en bas sur tous les formulaires de l'admin)
+- 2026-12-09 · SaaS achat artisans · JE POUSSE (ancien écran des formules supprimé)
+- 2026-12-09 · SaaS achat artisans · LIBRE (formules, 099e6816 en ligne)
+- 2026-12-09T18:59Z · Admin · LIBRE (a4585b41 en ligne, site et API, servi dans 5a280d78)
+- 2026-12-09 · SaaS achat artisans · JE POUSSE (carte noire de l'abonnement)
+- 2026-12-09 · SaaS achat artisans · LIBRE (abonnement, 860b6c97 en ligne)

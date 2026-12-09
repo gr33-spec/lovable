@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { continuerAbonnement, useAbonnement } from "@/components/abonnement";
 import { OffrePro } from "@/components/offre-pro";
@@ -92,6 +93,12 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
     }
   }
   if (!a.actif) return <Card className="p-5 text-[16px]">Tout est ouvert : aucun abonnement n&apos;est demandé pour l&apos;instant.</Card>;
+  const etat: EtatCarte =
+    a.resiliationProgrammee || (a.statut === "resilie" && a.acces !== "bloque" && a.acces !== "gratuit")
+      ? "programmee"
+      : a.acces === "grace" && !a.renouvellementEnCours
+        ? "refuse"
+        : "actif";
   // MOBIIZ PRO (Greg, 7 décembre 2026) : sans abonnement, la page est le composant unique « Débloque tout Mobiiz. » ; un
   // abonnement terminé le dit en une ligne, puis « Me réabonner » ouvre le même composant.
   if (a.acces === "bloque" || a.acces === "gratuit") {
@@ -99,160 +106,94 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
     return (
       <div className="flex w-full flex-col gap-4 lg:max-w-[560px]">
         {termine ? (
-          <Card className="flex flex-col gap-3 p-5">
-            <p className="text-[20px] font-extrabold">Ton abonnement est terminé.</p>
-            {!reabonner ? (
-              <Button onClick={() => setReabonner(true)} className="self-start">
-                Me réabonner
-              </Button>
-            ) : null}
-          </Card>
+          <CarteAbonnement a={a} etat="termine">
+            {!reabonner ? <BoutonJaune onClick={() => setReabonner(true)}>Me réabonner</BoutonJaune> : null}
+          </CarteAbonnement>
         ) : null}
         {!termine || reabonner ? <OffrePro abonnement={a} bandeauTest={false} /> : null}
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 pb-10 lg:max-w-[560px]">
       {error ? <ErrorNotice error={error} /> : null}
-      <Card className="flex flex-col gap-3 p-5">
-        {a.acces === "grace" ? (
-          <>
-            {/* Recette n° 2 du 14 novembre 2026 (G4) : une fois résilié, l'écran ne dit plus « Paiement refusé » en rouge. */}
-            {a.resiliationProgrammee || a.statut === "resilie" ? (
-              <p className="text-[20px] font-extrabold">Abonnement résilié</p>
-            ) : (
-              // Recette n° 2 du 14 novembre 2026 : entre la fin du mois et le renouvellement, rien n'a été refusé ; l'écran le
-              // dit calmement, sans rouge ni « Mettre à jour ma carte ».
-              a.renouvellementEnCours ? (
-                <>
-                  <p className="text-[20px] font-extrabold">Abonnement en cours de renouvellement</p>
-                  <p className="text-[16px]">Ton accès continue. Rien à faire de ton côté.</p>
-                </>
-              ) : (
-              <>
-                <p className="text-[20px] font-extrabold text-danger">Paiement refusé</p>
-                <p className="text-[16px]">{a.bandeau}</p>
-              </>
-              )
-            )}
-            {a.resiliationProgrammee || a.statut === "resilie" || a.renouvellementEnCours ? null : (
-              // « Mettre à jour ma carte » repart de la formule ET de la périodicité choisies (avant : la première formule, au mois).
-              <Button onClick={() => void run("payer", a.paiement === "stripe" ? async () => window.location.assign((await api<{ url: string }>("/v1/abonnement/portail", { method: "POST" })).url) : () => continuerAbonnement(a.formule, a.periodicite))} pending={pending === "payer"} className="self-start">
-                Mettre à jour ma carte
-              </Button>
-            )}
-            {/* Recette du 13 novembre 2026 (G4) : on peut résilier même quand le paiement est refusé, et l'écran le dit. */}
-            {a.resiliationProgrammee || a.statut === "resilie" ? (
-              <p className="text-[16px] font-semibold">Résiliation enregistrée : rien ne sera plus prélevé.</p>
-            ) : !confirmer ? (
-              <button type="button" onClick={() => setConfirmer(true)} className="min-h-11 self-start text-[15px] font-semibold text-muted underline">
+      <CarteAbonnement a={a} etat={etat}>
+        {etat === "programmee" && a.statut === "actif" ? (
+          <BoutonJaune
+            pending={pending === "reprendre"}
+            onClick={() =>
+              void run("reprendre", async () => {
+                const r = await api<Abonnement>("/v1/abonnement/annuler-resiliation", { method: "POST" });
+                setReparti(true);
+                setConfirmer(false);
+                return r;
+              })
+            }
+          >
+            Annuler la résiliation
+          </BoutonJaune>
+        ) : null}
+        {etat === "refuse" ? (
+          // « Mettre à jour ma carte » repart de la formule ET de la périodicité choisies.
+          <BoutonJaune pending={pending === "payer"} onClick={() => void run("payer", a.paiement === "stripe" ? async () => window.location.assign((await api<{ url: string }>("/v1/abonnement/portail", { method: "POST" })).url) : () => continuerAbonnement(a.formule, a.periodicite))}>
+            Mettre à jour ma carte
+          </BoutonJaune>
+        ) : null}
+        {reparti && etat === "actif" ? (
+          <p role="status" className="rounded-2xl px-4 py-3 text-[15px] font-bold" style={{ background: "#22C55E1F", color: "#86EFAC" }}>
+            C&apos;est reparti, ton abonnement continue.
+          </p>
+        ) : null}
+        {etat === "actif" || etat === "refuse" ? (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            {a.paiement === "stripe" && etat === "actif" ? (
+              <button type="button" onClick={() => void run("portail", async () => window.location.assign((await api<{ url: string }>("/v1/abonnement/portail", { method: "POST" })).url))} className="min-h-11 text-[15px] font-semibold underline underline-offset-4" style={{ color: `${CREME}B3` }}>
+                Changer de carte
+              </button>
+            ) : null}
+            {!confirmer ? (
+              <button type="button" onClick={() => setConfirmer(true)} className="min-h-11 text-[15px] font-semibold underline underline-offset-4" style={{ color: `${CREME}80` }}>
                 Résilier
               </button>
-            ) : (
-              <div className="flex flex-col gap-3 rounded-xl bg-ground p-4">
-                <p className="text-[15px]">Résilier ? Rien ne sera plus prélevé.</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="ink" onClick={() => void run("resilier", () => api<Abonnement>("/v1/abonnement/resilier", { method: "POST" }))} pending={pending === "resilier"}>
-                    Oui, résilier
-                  </Button>
-                  <Button variant="secondary" onClick={() => setConfirmer(false)}>
-                    Garder mon abonnement
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
+            ) : null}
+          </div>
         ) : null}
-        {a.acces === "abonne" ? (
-          <>
-            <p className="text-[20px] font-extrabold">{a.formule === "promax" ? "Abonné Pro Max" : "Abonné Pro"}</p>
-            <p className="text-[16px]">{a.periodicite === "annuel" ? `${a.prixHt} HT par an (${a.prixTtc} TTC), payés en une fois pour douze mois.` : `${a.prixHt} HT par mois (${a.prixTtc} TTC), sans engagement.`}</p>
-            {/* Offre de lancement (Greg, 28 novembre 2026) : l'abonné au prix de lancement lit qu'il le garde. */}
-            {a.garantie && !(a.resiliationProgrammee || a.statut === "resilie") ? <p className="text-[16px] font-semibold">{a.garantie}</p> : null}
-            {/* PENDANT LA PÉRIODE RESTANTE (Greg, 7 décembre 2026 ; RÈGLE CHANGÉE : avant, « reviens ici après cette date et
-                choisis ta formule », sans bouton) : « Annuler la résiliation », un toucher, l'abonnement continue tel quel. */}
-            {a.resiliationProgrammee || a.statut === "resilie" ? (
-              <>
-                <p className="text-[16px] font-semibold">Ton abonnement s&apos;arrête le {date(a.periodeFin)}.</p>
-                {a.statut === "actif" ? (
-                  <Button
-                    onClick={() =>
-                      void run("reprendre", async () => {
-                        const r = await api<Abonnement>("/v1/abonnement/annuler-resiliation", { method: "POST" });
-                        setReparti(true);
-                        setConfirmer(false);
-                        return r;
-                      })
-                    }
-                    pending={pending === "reprendre"}
-                    className="self-start"
-                  >
-                    Annuler la résiliation
-                  </Button>
-                ) : null}
-              </>
-            ) : (
-              <>
-                {reparti ? (
-                  <p role="status" className="rounded-xl bg-ok-bg p-4 text-[16px] font-semibold text-ok">
-                    C&apos;est reparti, ton abonnement continue.
-                  </p>
-                ) : null}
-                <p className="text-[16px] text-muted">
-                  Prochain renouvellement le {date(a.periodeFin)}.
-                </p>
-                {a.bascule ? (
-                  <div className="flex flex-col gap-3 rounded-xl bg-accent-soft p-4">
-                    <p className="text-[16px] font-bold">Passe à Pro Max : une limite d&apos;usage bien plus haute pour tes analyses.</p>
-                    <p className="text-[15px]">
-                      {a.offres.find((o) => o.formule === "promax")?.prix}. Ce qui reste de ton mois ({a.bascule.credit}) est déduit : tu paies {a.bascule.aPayerHt} HT ({a.bascule.aPayerTtc} TTC) aujourd&apos;hui, pour un mois de Pro Max jusqu&apos;au {date(a.bascule.jusquau)}.
-                    </p>
-                    {!passer ? (
-                      <Button variant="secondary" onClick={() => setPasser(true)} className="self-start">
-                        Passer à Pro Max
-                      </Button>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        <Button onClick={() => void run("promax", () => api<Abonnement>("/v1/abonnement/promax", { method: "POST" }))} pending={pending === "promax"}>
-                          Oui, payer {a.bascule.aPayerTtc} TTC
-                        </Button>
-                        <Button variant="secondary" onClick={() => setPasser(false)}>
-                          Rester en Pro
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ) : null}
-                {a.paiement === "stripe" ? (
-                  <Button variant="secondary" onClick={() => void run("portail", async () => window.location.assign((await api<{ url: string }>("/v1/abonnement/portail", { method: "POST" })).url))} className="self-start">
-                    Changer de carte
-                  </Button>
-                ) : null}
-                {!confirmer ? (
-                  <button type="button" onClick={() => setConfirmer(true)} className="min-h-11 self-start text-[15px] font-semibold text-muted underline">
-                    Résilier
-                  </button>
-                ) : (
-                  <div className="flex flex-col gap-3 rounded-xl bg-ground p-4">
-                    <p className="text-[15px]">
-                      Résilier ? Ton accès reste jusqu&apos;au {date(a.periodeFin)}, puis rien ne sera plus prélevé.
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="ink" onClick={() => void run("resilier", () => api<Abonnement>("/v1/abonnement/resilier", { method: "POST" }))} pending={pending === "resilier"}>
-                        Oui, résilier
-                      </Button>
-                      <Button variant="secondary" onClick={() => setConfirmer(false)}>
-                        Garder mon abonnement
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </>
+        {confirmer && (etat === "actif" || etat === "refuse") ? (
+          <div className="flex flex-col gap-3 rounded-2xl p-4" style={{ background: `${CREME}0F` }}>
+            <p className="text-[15px]">{etat === "actif" ? `Résilier ? Ton accès reste jusqu'au ${date(a.periodeFin)}, puis rien ne sera plus prélevé.` : "Résilier ? Rien ne sera plus prélevé."}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void run("resilier", () => api<Abonnement>("/v1/abonnement/resilier", { method: "POST" }))} disabled={pending === "resilier"} className="pressable min-h-12 rounded-full px-5 text-[15px] font-extrabold" style={{ background: CREME, color: NOIR }}>
+                {pending === "resilier" ? "Un instant…" : "Oui, résilier"}
+              </button>
+              <button type="button" onClick={() => setConfirmer(false)} className="pressable min-h-12 rounded-full px-5 text-[15px] font-extrabold" style={{ color: CREME, boxShadow: `inset 0 0 0 1.5px ${CREME}40` }}>
+                Garder mon abonnement
+              </button>
+            </div>
+          </div>
         ) : null}
-      </Card>
+      </CarteAbonnement>
+      {a.bascule && etat === "actif" ? (
+        <div className="flex flex-col gap-3 rounded-xl bg-accent-soft p-4">
+          <p className="text-[16px] font-bold">Passe à Pro Max : une limite d&apos;usage bien plus haute pour tes analyses.</p>
+          <p className="text-[15px]">
+            {a.offres.find((o) => o.formule === "promax")?.prix}. Ce qui reste de ton mois ({a.bascule.credit}) est déduit : tu paies {a.bascule.aPayerHt} HT ({a.bascule.aPayerTtc} TTC) aujourd&apos;hui, pour un mois de Pro Max jusqu&apos;au {date(a.bascule.jusquau)}.
+          </p>
+          {!passer ? (
+            <Button variant="secondary" onClick={() => setPasser(true)} className="self-start">
+              Passer à Pro Max
+            </Button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => void run("promax", () => api<Abonnement>("/v1/abonnement/promax", { method: "POST" }))} pending={pending === "promax"}>
+                Oui, payer {a.bascule.aPayerTtc} TTC
+              </Button>
+              <Button variant="secondary" onClick={() => setPasser(false)}>
+                Rester en Pro
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : null}
       <Card className="flex flex-col gap-3 p-5">
         <label htmlFor="tva" className="text-[15px] font-semibold">
           N° de TVA intracommunautaire (facultatif)
@@ -292,5 +233,76 @@ function Factures() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * LA CARTE NOIRE DE L'ABONNEMENT (Greg, 9 décembre 2026, maquette ; RÈGLE CHANGÉE : avant, une carte blanche « Abonné Pro »
+ * et des phrases) : « Mobiiz Pro » et sa pastille d'état, le prix en gros, le TTC, un trait fin, l'encadré de la date
+ * (prochain prélèvement, accès jusqu'au, terminé le), puis l'action de l'état. Le même noir, jaune et crème que la fenêtre
+ * « Mobiiz Pro » (`OffrePro`).
+ */
+const NOIR = "#111111";
+const JAUNE = "#FED206";
+const CREME = "#FBF8F3";
+type EtatCarte = "actif" | "programmee" | "termine" | "refuse";
+
+const PASTILLES: Record<EtatCarte, { texte: string; style: React.CSSProperties }> = {
+  actif: { texte: "Actif", style: { background: "#22C55E1F", color: "#86EFAC" } },
+  programmee: { texte: "Résiliation programmée", style: { color: JAUNE, boxShadow: `inset 0 0 0 1.5px ${JAUNE}` } },
+  termine: { texte: "Terminé", style: { background: `${CREME}14`, color: `${CREME}A6` } },
+  refuse: { texte: "Paiement refusé", style: { background: "#EF44441F", color: "#FCA5A5" } },
+};
+
+function CarteAbonnement({ a, etat, children }: { a: Abonnement; etat: EtatCarte; children?: React.ReactNode }) {
+  const annuel = a.periodicite === "annuel";
+  const pastille = PASTILLES[etat];
+  const libelleDate =
+    etat === "actif" ? (a.renouvellementEnCours ? "Renouvellement en cours" : "Prochain prélèvement le") : etat === "programmee" ? "Accès Pro jusqu'au" : etat === "termine" ? "Abonnement terminé le" : "Paiement à régulariser avant le";
+  const quand = etat === "refuse" ? a.graceFinLe ?? a.periodeFin : a.periodeFin;
+  return (
+    <section aria-label="Mon abonnement Mobiiz Pro" data-testid="carte-abonnement" className="flex flex-col gap-5 rounded-[28px] px-6 pt-6 pb-6 sm:px-8 sm:pt-8" style={{ background: NOIR, color: CREME, boxShadow: `inset 0 0 0 1px ${CREME}14, 0 18px 40px -22px rgba(0,0,0,.55)` }}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[22px] font-extrabold tracking-[-0.02em]">{a.formule === "promax" ? "Mobiiz Pro Max" : "Mobiiz Pro"}</p>
+        <span data-testid="pastille-abonnement" className="shrink-0 rounded-full px-3 py-1 text-[13px] font-bold whitespace-nowrap" style={pastille.style}>
+          {pastille.texte}
+        </span>
+      </div>
+      <div>
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="text-[clamp(44px,12vw,56px)] leading-none font-extrabold tracking-[-0.045em]">{a.prixHt}</span>
+          <span className="text-[18px] font-semibold" style={{ color: `${CREME}B3` }}>
+            HT / {annuel ? "an" : "mois"}
+          </span>
+        </p>
+        <p className="mt-2 text-[15px]" style={{ color: `${CREME}B3` }}>
+          {a.prixTtc} TTC par {annuel ? "an · Payé en une fois pour 12 mois" : "mois · Sans engagement"}
+        </p>
+        {a.garantie && etat === "actif" ? (
+          <p className="mt-2 flex items-center gap-2 text-[14px] font-bold" style={{ color: JAUNE }}>
+            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: JAUNE }} />
+            {a.garantie}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-4 rounded-2xl border-t px-4 py-4" style={{ background: `${CREME}0D`, borderColor: `${CREME}1A` }}>
+        <CalendarDays size={26} strokeWidth={1.6} aria-hidden="true" className="shrink-0" style={{ color: `${CREME}CC` }} />
+        <p className="flex flex-col">
+          <span className="text-[14px]" style={{ color: `${CREME}B3` }}>
+            {libelleDate}
+          </span>
+          {quand && !(etat === "actif" && a.renouvellementEnCours) ? <span className="text-[19px] font-extrabold">{date(quand)}</span> : null}
+        </p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function BoutonJaune({ onClick, pending = false, children }: { onClick: () => void; pending?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={pending} className="pressable min-h-14 w-full rounded-full px-6 text-[17px] font-extrabold disabled:opacity-60" style={{ background: JAUNE, color: NOIR }}>
+      {pending ? "Un instant…" : children}
+    </button>
   );
 }

@@ -45,6 +45,7 @@ import { CadrageLogo, envoyerLogoRecadre, logoActuel } from "./cadrage-logo";
 import { AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type ChantierEditeur } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { AttentePaiement, NomEntreprise, PasserPro, SiteEnLigne } from "./publication-pro";
+import { ApercuGlissable } from "./apercu-glissable";
 import { rafraichirPagePublique } from "./rafraichir";
 import { BarreModeles, useGlisserModele } from "./barre-modeles";
 import { lienDeLApercu } from "./navigation";
@@ -154,6 +155,9 @@ function useOrdinateur(): boolean {
     () => false,
   );
 }
+
+/** Le logo d'exemple de l'aperçu (jamais publié) : le logo Mobiiz officiel, sur une plaque blanche. */
+export const LOGO_EXEMPLE = "/marque/logo-email.png";
 
 /** Ce qui reste en exemple, dit avant de publier : jamais en ligne (Greg, 29 novembre 2026). */
 function phraseExemples(x: string[]): string {
@@ -791,7 +795,15 @@ export function EditeurMaPage() {
         const d = await api<MaPage>("/v1/ma-page", { method: "PATCH", body: corps });
         setData(d);
         // Les valeurs nettoyées par le serveur (site web, téléphone) reviennent, sauf un champ qu'on est en train de taper.
-        setR((avant) => (avant ? ({ ...d.reglages, ...enAttente.current } as Reglages) : d.reglages));
+        setR((avant) => {
+          if (!avant) return d.reglages;
+          const suite = { ...d.reglages, ...enAttente.current } as Reglages;
+          // « Autre prestation » (Greg, 9 décembre 2026 : « le bouton ne fonctionne pas ») : le serveur ne garde pas une
+          // prestation sans titre, et sa réponse effaçait la ligne vide qu'on venait d'ajouter. Elle reste à l'écran
+          // tant que son titre n'est pas écrit.
+          const vides = "prestations" in enAttente.current ? [] : avant.prestations.filter((x) => !x.titre.trim());
+          return vides.length ? { ...suite, prestations: [...suite.prestations, ...vides] } : suite;
+        });
         // « Enregistré : ton site est à jour » seulement quand la page publique est régénérée.
         await rafraichirPagePublique();
         if (refuse.current) setEtat("erreur");
@@ -971,6 +983,9 @@ export function EditeurMaPage() {
       // Greg, 29 novembre 2026 : sans chantier à lui, l'aperçu montre deux ou trois exemples de son métier, marqués
       // « Exemple » ; ils ne sont jamais publiés (le serveur ne les connaît pas).
       realisations: data.contenu.realisations.length ? data.contenu.realisations : realisationsExemple(data.contenu.metiers),
+      // LE LOGO D'EXEMPLE (Greg, 9 décembre 2026) : sans logo à lui, l'aperçu montre le logo Mobiiz (sur sa plaque blanche,
+      // lisible sur toutes les barres), pour que le site ait l'air fini. Comme les chantiers d'exemple, il n'existe que
+      // dans le navigateur : le serveur ne le connaît pas, le site publié montre le nom de l'entreprise.
       titrePersonnalise: vide(r.titrePersonnalise ?? null),
       accroche: vide(r.accroche),
       // Greg, 29 novembre 2026 : sans présentation à lui, l'aperçu montre un texte d'exemple de son métier, marqué « Exemple ».
@@ -989,7 +1004,10 @@ export function EditeurMaPage() {
       verifiee: data.profil.verifiee && !r.masquerBadgeVerifie,
       adressePostale: r.afficherAdresse ? data.profil.adressePostale : null,
       // La page privée n'a pas de logo public : l'aperçu lit celui du compte.
-      logo: data.profil.logo ? `/v1/company/logo?v=${versionLogo}` : null,
+      // LE LOGO D'EXEMPLE (Greg, 9 décembre 2026) : sans logo à lui (ou avec celui de Mobiiz, refusé), l'aperçu montre le
+      // logo Mobiiz sur sa plaque blanche, pour que le site ait l'air fini. Comme les chantiers d'exemple, il n'existe que
+      // dans le navigateur : le serveur ne le connaît pas, le site publié montre le nom de l'entreprise.
+      logo: data.profil.logo && !data.profil.logoMobiiz ? `/v1/company/logo?v=${versionLogo}` : LOGO_EXEMPLE,
     };
   }, [data, r, versionLogo]);
   const exemples = useMemo(() => {
@@ -998,6 +1016,7 @@ export function EditeurMaPage() {
     const chantiers = contenu.realisations.filter((c) => c.exemple).length;
     if (chantiers) x.push(`${chantiers} chantier${chantiers > 1 ? "s" : ""} d'exemple`);
     if (contenu.exemples?.presentation) x.push("la présentation d'exemple");
+    if (contenu.logo === LOGO_EXEMPLE) x.push("le logo d'exemple");
     return x;
   }, [contenu]);
 
@@ -1226,14 +1245,22 @@ export function EditeurMaPage() {
     const contenuLogo = (
       <>
       {data.profil.logoMobiiz ? <AvisLogoMobiiz /> : null}
-      {grand ? <p className="text-[15px] text-muted">Il s&apos;affiche en haut de ton site et sur tes demandes de prix. Pas de logo ? Ton nom s&apos;affiche à la place.</p> : null}
+      {grand ? (
+        <p className="text-[15px] text-muted">
+          {data.profil.logo
+            ? "Il s'affiche en haut de ton site et sur tes demandes de prix."
+            : "Le logo Mobiiz est là pour l'exemple. Mets le tien, ou ton nom s'affichera à la place."}
+        </p>
+      ) : null}
       <div className={grand ? "grid gap-3" : "flex flex-wrap items-center gap-3"}>
         {data.profil.logo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/v1/company/logo?v=${versionLogo}`} alt="Logo actuel" className={grand ? "h-48 w-full rounded-3xl border border-line bg-white object-contain p-6" : "size-16 rounded-xl border border-line bg-white object-contain"} />
         ) : grand ? (
-          <span className="grid h-48 w-full place-items-center rounded-3xl border border-dashed border-line bg-surface px-4 text-center text-[16px] font-extrabold" aria-label="Sans logo : ton nom">
-            {data.profil.nom}
+          <span className="relative grid h-48 w-full place-items-center rounded-3xl border border-dashed border-line bg-surface px-4" aria-label="Logo d'exemple : le logo Mobiiz">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={LOGO_EXEMPLE} alt="" className="h-16 w-auto" />
+            <span className="absolute top-3 left-3 rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-extrabold text-on-accent">Exemple</span>
           </span>
         ) : (
           <span className="flex size-16 items-center justify-center rounded-xl bg-[#1b2229] text-[18px] font-extrabold text-accent" aria-label="Sans logo : tes initiales">
@@ -1425,6 +1452,7 @@ export function EditeurMaPage() {
                 value={x.titre}
                 maxLength={60}
                 placeholder="Couverture ardoise"
+                autoFocus={!x.titre && i === r.prestations.length - 1}
                 onChange={(e) => changer("prestations", r.prestations.map((y, k) => (k === i ? { ...y, titre: e.target.value } : y)))}
                 className="min-h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[16px] font-bold"
               />
@@ -1437,9 +1465,15 @@ export function EditeurMaPage() {
               value={x.texte}
               maxLength={200}
               rows={2}
+              // La case prend la hauteur de son texte (avant : deux lignes, le reste coupé à l'écran).
+              ref={(el) => {
+                if (!el) return;
+                el.style.height = "auto";
+                el.style.height = `${el.scrollHeight + 2}px`;
+              }}
               placeholder="Une phrase pour dire ce que tu fais."
               onChange={(e) => changer("prestations", r.prestations.map((y, k) => (k === i ? { ...y, texte: e.target.value } : y)))}
-              className="w-full min-w-0 rounded-xl border border-line bg-surface px-3 py-2 text-[15px]"
+              className="w-full min-w-0 resize-none overflow-hidden rounded-xl border border-line bg-surface px-3 py-2 text-[15px]"
             />
           </div>
         ))}
@@ -1756,10 +1790,23 @@ export function EditeurMaPage() {
           {/* Le site à la vraie taille de l'écran (sans cadre ni réduction) ; il défile au doigt. Modèles : un glissement
               horizontal passe au modèle suivant ou précédent ; le site arrive du bon côté, en douceur. La barre noire
               recouvre seulement ses coins arrondis (24 px). */}
-          <div data-testid="apercu-page" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white" onClickCapture={lienDeLApercu} {...glisserModele}>
-            <div key={actif === "modeles" ? `m-${r.modele ?? "atelier"}` : "c"} className={actif === "modeles" ? "modele-arrive" : undefined} style={{ "--modele-dx": `${sensModele * 36}px` } as React.CSSProperties}>
-              <VuePage contenu={contenu} apercu />
-            </div>
+          <div className="relative min-h-0 flex-1">
+            <ApercuGlissable
+              actif={actif === "modeles"}
+              index={indexModele}
+              total={listeModeles.length}
+              onPas={(pas) => choisirModele(indexModele + pas)}
+              voisin={(pas) => {
+                const m = listeModeles[indexModele + pas];
+                return m ? <div style={{ width: 430 }}><VuePage contenu={{ ...contenu, modele: m.id as ContenuPage["modele"] }} apercu /></div> : null;
+              }}
+            >
+              <div data-testid="apercu-page" className="h-full overflow-y-auto overscroll-contain bg-white" onClickCapture={lienDeLApercu} {...glisserModele}>
+                <div key={actif === "modeles" ? `m-${r.modele ?? "atelier"}` : "c"} className={actif === "modeles" ? "modele-arrive" : undefined} style={{ "--modele-dx": `${sensModele * 36}px` } as React.CSSProperties}>
+                  <VuePage contenu={contenu} apercu />
+                </div>
+              </div>
+            </ApercuGlissable>
           </div>
         </div>
       ) : null}
