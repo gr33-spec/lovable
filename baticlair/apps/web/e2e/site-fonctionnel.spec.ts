@@ -227,14 +227,14 @@ test("« Afficher mon adresse » (Greg, 8 décembre 2026 : « rien ne se passe �
   const p = await ctx.newPage();
   const cid = await inscrire(p);
   const h = { "x-company-id": cid };
-  expect((await p.request.patch("/v1/company/profile", { headers: h, data: { address: "6 IMPASSE DU OUIPOURE 22620 PLOUBAZLANEC" } })).status()).toBe(200);
+  expect((await p.request.patch("/v1/company/profile", { headers: h, data: { address: "1 RUE DES ARDOISIERS 22500 PAIMPOL" } })).status()).toBe(200);
   expect((await p.request.patch("/v1/ma-page", { headers: h, data: { telephone: "06 47 10 04 99", visible: true } })).status()).toBe(200);
   const adresse = ((await (await p.request.get("/v1/ma-page", { headers: h })).json()) as { reglages: { adresse: string } }).reglages.adresse;
   await p.goto("/mon-site");
   await p.getByRole("tab", { name: "Contact", exact: true }).click();
   const interrupteur = p.getByRole("switch", { name: /Afficher mon adresse/ });
   await expect(interrupteur).toHaveAttribute("aria-checked", "false");
-  const lisible = "6 Impasse du Ouipoure 22620 Ploubazlanec";
+  const lisible = "1 Rue des Ardoisiers 22500 Paimpol";
   // Sur téléphone, une rubrique s'écrit en plein écran, sans aperçu : on regarde par « Voir mon site ».
   const contactDeLApercu = () => (telephone ? p.getByRole("dialog", { name: "Aperçu de mon site" }) : p).locator("[data-testid=apercu-page] #contact").first();
   const ouvrirApercu = async () => {

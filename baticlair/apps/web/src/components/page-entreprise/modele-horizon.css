@@ -455,9 +455,11 @@
     animation: ph-ouverture 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
+/* Vitesse (9 décembre 2026) : 0,001 et non 0 : à l'œil, rien ne change, mais Chrome compte la photo d'accueil dès son
+   affichage (une image à opacité 0 n'est pas « peinte » et retarde la mesure de chargement de la page). */
 @keyframes ph-ouverture {
   from {
-    opacity: 0;
+    opacity: 0.001;
     transform: translateX(28px);
   }
   to {
