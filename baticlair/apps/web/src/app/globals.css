@@ -735,3 +735,29 @@ select {
     opacity: 0;
   }
 }
+
+/* INSTALLER MOBIIZ (Greg, 9 décembre 2026) : la flèche jaune qui montre le bouton « Partager » du navigateur bat doucement
+   vers lui. Coupée quand le téléphone demande moins d'animations (règle générale). */
+@keyframes fleche-guide-bas {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(8px); }
+}
+@keyframes fleche-guide-haut {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.fleche-guide-bas {
+  animation: fleche-guide-bas 1.1s ease-in-out infinite;
+}
+.fleche-guide-haut {
+  animation: fleche-guide-haut 1.1s ease-in-out infinite;
+}
+
+/* LA VIGNETTE DU GROUPÉ : la pastille jaune respire une fois à l'arrivée, rien de plus. */
+@keyframes pastille-groupe {
+  0% { box-shadow: 0 0 0 0 rgba(254, 210, 6, 0.6); }
+  100% { box-shadow: 0 0 0 10px rgba(254, 210, 6, 0); }
+}
+.pastille-groupe {
+  animation: pastille-groupe 1.4s ease-out 2;
+}

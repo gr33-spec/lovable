@@ -8,6 +8,7 @@ import { CONFIG } from "../../../platform/tokens.js";
 import { Public } from "../../identity/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { AchatsGroupesV1Service } from "../application/achats-groupes-v1.service.js";
+import { SessionsGroupeesService } from "../application/sessions-groupees.service.js";
 
 const jour = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
 const attributs = z.record(z.string().max(40), z.string().trim().max(60));
@@ -131,6 +132,7 @@ export class AchatsGroupesV1Controller {
 export class AchatsGroupesV1TacheController {
   constructor(
     @Inject(AchatsGroupesV1Service) private readonly ag: AchatsGroupesV1Service,
+    @Inject(SessionsGroupeesService) private readonly sessions: SessionsGroupeesService,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -139,5 +141,13 @@ export class AchatsGroupesV1TacheController {
   rappels(@Headers("authorization") authorization: string | undefined) {
     if (!this.config.cronSecret || authorization !== `Bearer ${this.config.cronSecret}`) throw forbidden("Scheduled task only");
     return this.ag.rappels();
+  }
+
+  /** Les alertes du groupé du matin (Greg, 9 décembre 2026) : 7 h 30 à Paris (deux horaires UTC, été comme hiver). */
+  @Public()
+  @Get("achats-groupes-v1/alertes")
+  alertes(@Headers("authorization") authorization: string | undefined) {
+    if (!this.config.cronSecret || authorization !== `Bearer ${this.config.cronSecret}`) throw forbidden("Scheduled task only");
+    return this.sessions.alertesDuJour();
   }
 }

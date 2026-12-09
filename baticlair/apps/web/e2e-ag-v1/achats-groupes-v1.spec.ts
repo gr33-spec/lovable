@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ouvrirCatalogueDeTest } from "./catalogue-de-test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026 : « La V5.2 est validée »). Les parcours réellement codés, sur iPhone SE,
@@ -69,6 +70,7 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 /** « Publier un besoin groupé » : le ＋ de la barre du bas sur téléphone (Greg, 18 novembre 2026), l'en-tête sur ordinateur. */

@@ -117,7 +117,7 @@ test("nouveau compte : les zones dès l'inscription, l'accompagnement en trois �
   await expect(page.getByRole("main").getByText(/^Photos :/)).toHaveCount(0);
   // « Mets Mobiiz sur ton écran d'accueil » (Greg, 21 novembre 2026) : installée, l'appli ne le montre plus jamais.
   if (test.info().project.name === "telephone") {
-    const encart = page.getByRole("region", { name: "Ajouter à l'écran d'accueil" });
+    const encart = page.getByRole("region", { name: "Installer Mobiiz" });
     await expect(encart).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
     await expect(encart).toHaveCount(0);

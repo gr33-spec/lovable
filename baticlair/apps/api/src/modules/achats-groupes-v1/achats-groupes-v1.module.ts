@@ -3,7 +3,9 @@ import { Module } from "@nestjs/common";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../platform/email/email.port.js";
-import { ALERTER, CONFIG, EMAIL_SENDER } from "../../platform/tokens.js";
+import { ALERTER, CONFIG, EMAIL_SENDER, PUSH_SENDER } from "../../platform/tokens.js";
+import type { PushSender } from "../../platform/push/push.port.js";
+import { AlertesGroupeService } from "./application/alertes-groupe.service.js";
 import type { Alerter } from "../../platform/alerts/alerter.js";
 import { GroupeModule } from "../groupe/index.js";
 import { TakeoffModule, TakeoffService } from "../takeoff/index.js";
@@ -29,8 +31,15 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     {
       // ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : catalogue de l'admin, sessions, consultation des négoces.
       provide: SessionsGroupeesService,
-      useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService) => new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) }),
-      inject: [PrismaService, EMAIL_SENDER, CONFIG, DroitsService],
+      useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, push: PushSender) => {
+        const sessions = new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId) });
+        // LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : téléphone, appli, et l'e-mail du matin à l'adresse des notifications.
+        const lienStop = (companyId: string) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId);
+        const adresses = new NotificationsMessagesService(p, e, c.webAppUrl, lienStop, c.emailDomaine);
+        sessions.brancherAlertes(new AlertesGroupeService(p, push, e, { webAppUrl: c.webAppUrl, lienStop, adresseDe: (companyId) => adresses.adresseDe(companyId), actif: c.alertesGroupe }));
+        return sessions;
+      },
+      inject: [PrismaService, EMAIL_SENDER, CONFIG, DroitsService, PUSH_SENDER],
     },
     {
       provide: AchatsGroupesV1Service,

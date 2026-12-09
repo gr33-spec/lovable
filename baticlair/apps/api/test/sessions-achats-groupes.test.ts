@@ -241,10 +241,10 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     // B en retrait : pas de frais ; il n'avait invité que Breizh, le gagnant : pas de doublon.
     expect(vb.session.offre.offre).toMatchObject({ lignes: [{ quantite: 2, totalHt: 1800 }], livraisonHt: 0, totalHt: 1800 });
     expect(vb.session.offre.comparatives).toEqual([]);
-    const mail = ctx.emails.lastTo("a@toitures.fr");
-    // Greg, 6 décembre 2026 : l'offre passe par l'e-mail unique de notification de message (avant : un e-mail à part).
-    expect(mail?.subject).toBe("Tu as un nouveau message du groupé sur Mobiiz");
-    expect(mail?.text).toContain("Mobiiz a obtenu une offre pour tes matériaux");
+    // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : l'offre est l'alerte A5 « Ton offre est arrivée » (téléphone, appli, puis
+    // l'e-mail du matin « Ton groupé du jour ») ; plus d'e-mail de message à part au moment de la validation.
+    expect(ctx.emails.sent.some((e) => e.to === "a@toitures.fr" && /nouveau message du groupé/.test(e.subject))).toBe(false);
+    expect(await ctx.prisma.alerteGroupe.findFirst({ where: { companyId: a.companyId, type: "offre" } })).toMatchObject({ titre: "Ton offre est arrivée", texte: "Groupé ardoise : regarde le prix et décide.", href: `/achats-groupes/besoins/${ba.id}` });
     // Une seule transmission.
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: breizh.id })).status).toBe(409);
     // « J'ai commandé ✓ », facultatif, compté dans l'admin.
@@ -272,12 +272,12 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     const a = await entreprise("a@toitures.fr", "Toitures A");
     const b = await entreprise("b@couvreur.fr", "Couvreur B");
     const ba = (await confirmer(a.agent, [ARDOISE({ quantite: 2500, lieu: "Lannion (22300)" })]).expect(201)).body.besoins[0];
-    // B est prévenu qu'une entreprise rejoint ; le second chantier de A ne le prévient pas une seconde fois.
+    // Le second chantier de A n'est pas « un couvreur qui s'ajoute » : aucune alerte de plus, pour personne.
     await confirmer(b.agent, [ARDOISE({ quantite: 2000, reception: "retrait" })]).expect(201);
-    const alertesA = async () => ctx.prisma.alerteCourte.count({ where: { companyId: a.companyId, titre: "Une entreprise vient de rejoindre ton besoin" } });
-    const avantAlertes = await alertesA();
+    const alertes = async () => ctx.prisma.alerteGroupe.count();
+    const avantAlertes = await alertes();
     const ba2 = (await confirmer(a.agent, [ARDOISE({ quantite: 1200, lieu: "Paimpol (22500)" })]).expect(201)).body.besoins[0];
-    expect(await alertesA()).toBe(avantAlertes);
+    expect(await alertes()).toBe(avantAlertes);
     // Côté artisan : UNE ligne, le total, le détail par chantier (lui seul le voit), quel que soit le lien suivi.
     const mes = (await a.agent.get("/v1/ag/besoins").expect(200)).body;
     expect(mes.enCours).toHaveLength(1);
@@ -304,8 +304,9 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     const avantMails = ctx.emails.sent.filter((e) => e.to === "a@toitures.fr").length;
     const valide = await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: vue.offres[0].id });
     expect(valide.status, JSON.stringify(valide.body)).toBe(200);
-    // UNE offre (un e-mail) : une ligne de 4 mille au même prix unitaire, une livraison par lieu (50 € chacune).
-    expect(ctx.emails.sent.filter((e) => e.to === "a@toitures.fr").length).toBe(avantMails + 1);
+    // UNE offre (une alerte, pas d'e-mail sur le moment) : une ligne de 4 mille au même prix unitaire, une livraison par lieu.
+    expect(ctx.emails.sent.filter((e) => e.to === "a@toitures.fr").length).toBe(avantMails);
+    expect(await ctx.prisma.alerteGroupe.count({ where: { companyId: a.companyId, type: "offre" } })).toBe(1);
     const va = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body;
     expect(va.session.offre.offre).toMatchObject({
       lignes: [{ quantite: 4, prixUnitaireHt: 900, totalHt: 3600 }],

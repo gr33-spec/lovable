@@ -186,6 +186,7 @@ const envSchema = z
      * public. Coupé par défaut : routes en 404 et onglet absent ; allumé seulement sur la prévisualisation (test.mobiiz.fr).
      */
     MISSIONS_V1: z.enum(["on", "off"]).default("off"),
+    ALERTES_GROUPE: z.enum(["on", "off"]).default("on"),
     /**
      * MA PAGE MOBIIZ (Greg, 16 novembre 2026) : où vont les photos des pages publiques. `blob` : Vercel Blob (CDN,
      * `BLOB_READ_WRITE_TOKEN`) ; `local` : un dossier du serveur (développement et tests, servi par l'API) ; `off` : pas de
@@ -461,6 +462,11 @@ export interface AppConfig {
   demoPublique: boolean;
   /** Le groupé par sessions : toujours allumé depuis le 30 novembre 2026 (les anciens groupés sont supprimés). */
   achatsGroupesV1: true;
+  /**
+   * Les alertes du groupé (Greg, 9 décembre 2026) : allumées partout. `ALERTES_GROUPE=off` les coupe (parcours automatiques
+   * du site, dont le résultat ne doit pas dépendre de l'heure ; ils en posent une par leur route de test).
+   */
+  alertesGroupe: boolean;
   missionsV1: boolean;
   /** Ma page Mobiiz : le stockage des photos (jamais la base). */
   pagesEntreprises: { stockage: "blob" | "local" | "off"; blobToken: string | null; dossierLocal: string };
@@ -639,6 +645,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     accesDemo: e.ACCES_DEMO === "on",
     demoPublique: e.ACCES_DEMO === "on" && e.DEMO_PUBLIQUE === "on",
     achatsGroupesV1: true,
+    alertesGroupe: e.ALERTES_GROUPE !== "off",
     missionsV1: e.MISSIONS_V1 === "on",
     pagesEntreprises: {
       stockage: e.STOCKAGE_PHOTOS ?? (e.BLOB_READ_WRITE_TOKEN ? "blob" : e.NODE_ENV === "production" ? "off" : "local"),

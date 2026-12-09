@@ -9,7 +9,6 @@ import {
   dateCourte,
   departement as departementConnu,
   doublonsSiren,
-  extraitOffreGroupee,
   familleAtteintMinimum,
   fautesDeReference,
   INFORMATIONS_NEGOCE,
@@ -39,14 +38,15 @@ import {
   type OffrePerso,
   type ReglagesSessions,
   type StatutSession,
+  type TypeAlerteGroupe,
   type VolumeReference,
 } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
-import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
 import { isUuid } from "../../../platform/validation/ids.js";
+import type { AlertesGroupeService, SessionPourAlerte } from "./alertes-groupe.service.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 
 type Tx = Parameters<Extract<Parameters<PrismaService["$transaction"]>[0], (...a: never[]) => unknown>>[0];
@@ -101,9 +101,15 @@ export class SessionsGroupeesService {
     private readonly prisma: PrismaService,
     private readonly email: TransactionalEmailSender,
     /** `secret` : la clé qui signe les liens des négoces (le lien se refait à l'identique pour la relance, rien n'est gardé en clair). */
-    private readonly options: { webAppUrl: string; secret: string; abonne?: (companyId: string) => Promise<boolean>; messages?: NotificationsMessagesService },
+    private readonly options: { webAppUrl: string; secret: string; abonne?: (companyId: string) => Promise<boolean> },
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  private alertes: AlertesGroupeService | null = null;
+  /** Les alertes du groupé (Greg, 9 décembre 2026) : branchées par le module (et les tests). */
+  brancherAlertes(a: AlertesGroupeService): void {
+    this.alertes = a;
+  }
 
   /** Le jeton du lien d'une consultation : signé, refait à l'identique pour la relance ; seule son empreinte est en base. */
   private jetonDe(consultationId: string): string {
@@ -311,6 +317,16 @@ export class SessionsGroupeesService {
   }
 
   async modifierFamille(id: string, m: { nom?: string; departements?: string[]; rythmeJours?: number; minimumArtisans?: number; actif?: boolean; misEnAvant?: boolean }) {
+    const f = await this.modifierFamilleSeule(id, m);
+    // Une famille activée (ou un département ajouté) : « Groupé ouvert dans le 22 » aux artisans du métier.
+    if (f.actif && (m.actif === true || m.departements !== undefined)) {
+      await this.annoncerLesOuvertures().catch(() => 0);
+      await this.alertes?.distribuer().catch(() => 0);
+    }
+    return f;
+  }
+
+  private async modifierFamilleSeule(id: string, m: { nom?: string; departements?: string[]; rythmeJours?: number; minimumArtisans?: number; actif?: boolean; misEnAvant?: boolean }) {
     if (!isUuid(id)) throw notFound("Famille");
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('ag-catalogue'))`;
@@ -523,7 +539,152 @@ export class SessionsGroupeesService {
       const fait = await this.prisma.agSession.updateMany({ where: { id: s.id, statut: "consultation" }, data: { statut: "analyse", analyseLe: maintenant } });
       if (fait.count) analyses++;
     }
+    await this.alertesDuJour().catch(() => null);
     return { closes, reportees, relances, analyses, envois };
+  }
+
+  /* ------------------------------------------------------------------------------- les alertes du groupé */
+
+  private pourAlerte(s: { id: string; departement: string; clotureLe: Date; famille: { nom: string; metier: string } }): SessionPourAlerte {
+    return { id: s.id, departement: s.departement, clotureLe: s.clotureLe, famille: { nom: s.famille.nom, metier: s.famille.metier } };
+  }
+
+  /** Le lien qui ouvre l'écran Groupés sur un article (la feuille « Combien ? »), ou l'écran Groupés tout court. */
+  private lienArticle(r: { type: string; attributs: unknown } | null): string {
+    if (!r) return "/achats-groupes";
+    const attributs = Object.entries((r.attributs ?? {}) as Record<string, string>).map(([k, v]) => `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("");
+    return `/achats-groupes?ajouter=1&type=${encodeURIComponent(r.type)}${attributs}`;
+  }
+
+  /** Les entreprises qui ont un besoin actif dans la session (tous articles de la famille). */
+  private async participantsDe(sessionId: string): Promise<string[]> {
+    const bs = await this.prisma.besoinGroupeV1.findMany({ where: { achat: { sessionId }, statut: { in: BESOIN_ACTIF } }, select: { companyId: true }, distinct: ["companyId"] });
+    return bs.map((b) => b.companyId);
+  }
+
+  /**
+   * A1 « Groupé ouvert dans le 22 » : chaque famille active a sa session ouverte dans chacun de ses départements (créée au
+   * besoin : activation, nouvelle période) ; une session pas encore annoncée l'est une fois, aux artisans du métier du
+   * département qui n'y sont pas encore.
+   */
+  async annoncerLesOuvertures(): Promise<number> {
+    if (!this.alertes?.actif) return 0;
+    const maintenant = this.now();
+    for (const f of await this.prisma.agFamille.findMany({ where: { actif: true }, include: { references: { where: { actif: true }, select: { id: true } } } })) {
+      if (!f.references.length) continue;
+      for (const d of f.departements) await this.prisma.$transaction((tx) => this.sessionOuverte(tx, f, d)).catch(() => null);
+    }
+    const aAnnoncer = await this.prisma.agSession.findMany({ where: { statut: "ouverte", clotureLe: { gt: maintenant }, ouvertureAnnonceeLe: null, famille: { actif: true } }, include: { famille: { include: { references: { where: { actif: true }, orderBy: { ordre: "asc" } } } } } });
+    let posees = 0;
+    for (const s of aAnnoncer) {
+      const prise = await this.prisma.agSession.updateMany({ where: { id: s.id, ouvertureAnnonceeLe: null }, data: { ouvertureAnnonceeLe: maintenant } });
+      if (!prise.count) continue;
+      const dedans = new Set(await this.participantsDe(s.id));
+      const seule = s.famille.references.length === 1 ? s.famille.references[0]! : null;
+      for (const a of await this.alertes.artisansDuDepartement(s.famille.metier, s.departement)) {
+        if (dedans.has(a.id)) continue;
+        if (await this.alertes.poser(a.id, "ouverture", this.pourAlerte(s), { cle: `ouverture:${s.id}`, href: this.lienArticle(seule), article: seule?.libelle ?? null })) posees++;
+      }
+    }
+    return posees;
+  }
+
+  /**
+   * Après un ajout au groupé (`confirmer`) : A2 « Un couvreur du 22 vient de s'ajouter » aux artisans du métier qui ne sont
+   * pas dans cet article (pas pour un second chantier de la même entreprise), puis A3 « Le groupé part » quand la famille
+   * atteint son minimum d'artisans, puis l'annonce d'une session tout juste créée. Distribué tout de suite.
+   */
+  async apresAjout(companyId: string, besoinIds: readonly string[]): Promise<void> {
+    if (!this.alertes?.actif) return;
+    const nouveaux = await this.prisma.besoinGroupeV1.findMany({ where: { id: { in: [...besoinIds] } }, include: { achat: { include: { reference: true, session: { include: { famille: true } } } } } });
+    const touches = new Set<string>([companyId]);
+    const sessionsVues = new Set<string>();
+    for (const b of nouveaux) {
+      const s = b.achat.session;
+      if (!s || s.statut !== "ouverte") continue;
+      const autreChantier = await this.prisma.besoinGroupeV1.count({ where: { achatId: b.achatId, companyId, statut: { in: BESOIN_ACTIF }, id: { notIn: [...besoinIds] } } });
+      if (!autreChantier) {
+        const dansLArticle = new Set((await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, statut: { in: BESOIN_ACTIF } }, select: { companyId: true } })).map((x) => x.companyId));
+        for (const a of await this.alertes.artisansDuDepartement(s.famille.metier, s.departement)) {
+          if (a.id === companyId || dansLArticle.has(a.id)) continue;
+          if (!(await this.alertes.peutRecevoirAjout(a.id, s.id, a.derniereVisite))) continue;
+          if (await this.alertes.poser(a.id, "ajout", this.pourAlerte(s), { cle: `ajout:${b.achatId}:${companyId}`, href: this.lienArticle(b.achat.reference), article: b.achat.reference?.libelle ?? b.achat.nom })) touches.add(a.id);
+        }
+      }
+      if (sessionsVues.has(s.id)) continue;
+      sessionsVues.add(s.id);
+      const participants = await this.participantsDe(s.id);
+      if (participants.length >= s.minimumArtisans) {
+        for (const p of participants) {
+          const besoin = await this.prisma.besoinGroupeV1.findFirst({ where: { companyId: p, achat: { sessionId: s.id }, statut: { in: BESOIN_ACTIF } }, orderBy: { createdAt: "asc" }, select: { id: true } });
+          if (await this.alertes.poser(p, "depart", this.pourAlerte(s), { cle: `depart:${s.id}`, href: besoin ? `/achats-groupes/besoins/${besoin.id}` : "/achats-groupes", artisans: participants.length })) touches.add(p);
+        }
+      }
+    }
+    await this.annoncerLesOuvertures();
+    await this.alertes.distribuer([...touches]);
+  }
+
+  /** A4 « Clôture dans 48 h » : à chaque participant d'une session qui clôt dans 24 à 48 h, sur SON article. */
+  async rappelsDeCloture(): Promise<number> {
+    if (!this.alertes?.actif) return 0;
+    const maintenant = this.now();
+    const sessions = await this.prisma.agSession.findMany({ where: { statut: "ouverte", clotureLe: { gt: new Date(maintenant.getTime() + 24 * 3_600_000), lte: new Date(maintenant.getTime() + 48 * 3_600_000) } }, include: { famille: true } });
+    let posees = 0;
+    for (const s of sessions) {
+      const besoins = await this.prisma.besoinGroupeV1.findMany({ where: { achat: { sessionId: s.id }, statut: { in: BESOIN_ACTIF } }, include: { achat: { include: { reference: true } } }, orderBy: { createdAt: "asc" } });
+      const vus = new Set<string>();
+      for (const b of besoins) {
+        if (vus.has(b.companyId)) continue;
+        vus.add(b.companyId);
+        if (await this.alertes.poser(b.companyId, "rappel", this.pourAlerte(s), { cle: `rappel:${s.id}`, href: `/achats-groupes/besoins/${b.id}`, article: b.achat.reference?.libelle ?? b.achat.nom })) posees++;
+      }
+    }
+    return posees;
+  }
+
+  /**
+   * Les alertes du jour (tâche du matin à 7 h 30, la tâche des sessions, ou le bouton de l'admin du site de test) : les
+   * ouvertures, les rappels 48 h, la distribution de ce qui attend, puis l'e-mail « Ton groupé du jour ».
+   */
+  async alertesDuJour(force = false): Promise<{ ouvertures: number; rappels: number; parties: number; emails: number }> {
+    if (!this.alertes) return { ouvertures: 0, rappels: 0, parties: 0, emails: 0 };
+    const ouvertures = await this.annoncerLesOuvertures();
+    const rappels = await this.rappelsDeCloture();
+    const parties = await this.alertes.distribuer();
+    const emails = await this.alertes.emailDuMatin(force);
+    return { ouvertures, rappels, parties, emails };
+  }
+
+  /**
+   * Parcours automatiques (route de test, jamais en ligne) : une vraie alerte, posée et distribuée tout de suite pour une
+   * entreprise, quelle que soit l'heure, sur la session ouverte de la première famille active de son département.
+   */
+  async alerteDEssai(companyId: string, departement: string, type: TypeAlerteGroupe) {
+    if (!this.alertes) return { alerte: null };
+    const f = (await this.famillesActives(this.prisma, departement)).find((x) => x.references.length);
+    if (!f) throw notFound("Famille");
+    const s = await this.prisma.$transaction((tx) => this.sessionOuverte(tx, f, departement));
+    const ref = f.references[0]!;
+    await this.alertes.poser(companyId, type, this.pourAlerte({ ...s, famille: f }), { cle: `essai:${type}:${s.id}:${Date.now()}`, href: type === "ouverture" || type === "ajout" ? this.lienArticle(ref) : "/achats-groupes", article: ref.libelle, artisans: 2, essai: true });
+    await this.alertes.distribuer([companyId], true);
+    return { alerte: await this.alertes.vignette(companyId) };
+  }
+
+  /** La vignette de l'accueil et de l'onglet Groupés (une à la fois). */
+  async vignette(tenant: TenantContext) {
+    return { alerte: this.alertes ? await this.alertes.vignette(tenant.companyId) : null };
+  }
+
+  async fermerVignette(tenant: TenantContext, id: string) {
+    if (!isUuid(id)) throw notFound("Alerte");
+    return this.alertes ? this.alertes.fermerVignette(tenant.companyId, id) : { ok: true as const };
+  }
+
+  /** « Envoyer les alertes du groupé maintenant » (admin, site de test : les tâches planifiées n'y tournent pas). */
+  async alertesMaintenant(production: boolean) {
+    if (production) throw new DomainError("forbidden", "Not in production", { reason: "production" });
+    return this.alertesDuJour(true);
   }
 
   /**
@@ -958,12 +1119,12 @@ export class SessionsGroupeesService {
         await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId, type: "offre_session_transmise", detail: { session: s.numero, negoce: gagnante.c.nom } } });
       }
       await this.prisma.achatGroupeV1.updateMany({ where: { sessionId, statut: "consultation" }, data: { statut: "offre_a_examiner", offreAvant: new Date(`${jourIso(gagnante.o.validiteJusquau)}T22:59:00Z`) } });
-      await this.alerter(companyId, { genre: "action", titre: "Ton offre groupée est disponible", detail: `${s.famille.nom} · ${gagnante.c.nom}`, action: "Voir mon offre", href, cle: `ags-offre:${sessionId}` });
-      // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : l'offre est un message de l'achat groupé, annoncé par l'e-mail unique de
-      // notification de message (avant : un e-mail à part « Bonne nouvelle ! Ton offre groupée Mobiiz est disponible. »).
-      await this.options.messages?.signaler(companyId, `ags-offre:${sessionId}`, { sorte: "groupe", expediteur: `Groupé · ${s.famille.nom}`, extrait: extraitOffreGroupee(s.famille.nom, gagnante.o.validiteJusquau), href }).catch(() => undefined);
+      // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : A5 « Ton offre est arrivée » (téléphone, appli, puis l'e-mail du matin),
+      // une seule alerte pour l'offre. Avant : la cloche « Ton offre groupée est disponible » et un e-mail de message à part.
+      await this.alertes?.poser(companyId, "offre", this.pourAlerte({ ...s, clotureLe: s.clotureLe }), { cle: `offre:${sessionId}`, href }).catch(() => false);
       transmises++;
     }
+    await this.alertes?.distribuer([...parEntreprise.keys()]).catch(() => 0);
     return { transmises, statut: gagnante ? "transmise" : "sans_offre" };
   }
 

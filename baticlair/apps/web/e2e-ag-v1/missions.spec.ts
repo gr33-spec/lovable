@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * MISSIONS ENTRE ENTREPRISES, « MESSAGES ET RÉPONSES », CLOCHE, COMPTE (Greg, 10 novembre 2026, prompt maître et captures
@@ -65,6 +66,7 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 test("missions : publier, répondre avec un document, alerte, conversation, non-lus, pièce jointe, coordonnées après accord mutuel ; une troisième entreprise ne voit rien", async ({ page, browser }) => {

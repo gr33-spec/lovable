@@ -5,7 +5,7 @@ import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { CONFIG } from "../../../platform/tokens.js";
 import { ANNUAIRE_COMMUNES, type AnnuaireCommunes } from "../../../platform/communes/communes.js";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { FICHIER_MAX_OCTETS, IMAGE_PROFIL_MAX_OCTETS } from "@baticlair/domain";
+import { FICHIER_MAX_OCTETS, IMAGE_PROFIL_MAX_OCTETS, lireCanauxGroupe } from "@baticlair/domain";
 import { memoryStorage } from "multer";
 import { z } from "zod";
 import { forbidden, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -92,6 +92,8 @@ const reglagesBody = z.object({
   // Greg, 6 décembre 2026 : l'e-mail à chaque nouveau message (allumé par défaut) et l'adresse choisie (vide = l'inscription).
   emailsMessages: z.boolean().optional(),
   adresseNotifications: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : typeof v === "string" ? v.trim().toLowerCase() : v), z.email().max(200).nullish()),
+  // Greg, 9 décembre 2026 : la grille des alertes du groupé (relue par le domaine : une valeur inconnue prend la valeur par défaut).
+  groupeCanaux: z.record(z.string(), z.record(z.string(), z.boolean())).optional(),
 });
 
 type Televerse = { buffer: Buffer; originalname: string; mimetype: string } | undefined;
@@ -438,7 +440,7 @@ export class BoiteController {
   @Put("alertes/reglages")
   regler(@Tenant() t: TenantContext, @Body(new ZodPipe(reglagesBody)) b: z.infer<typeof reglagesBody>) {
     // Une ancienne application qui n'envoie pas « site » le laisse allumé.
-    return this.b.reglerAlertes(t, { prix: b.prix, site: b.site ?? true, groupe: b.groupe, missions: b.missions, conseils: b.conseils, email: b.email, push: b.push, emailsMessages: b.emailsMessages ?? true, adresseNotifications: b.adresseNotifications ?? null });
+    return this.b.reglerAlertes(t, { prix: b.prix, site: b.site ?? true, groupe: b.groupe, missions: b.missions, conseils: b.conseils, email: b.email, push: b.push, emailsMessages: b.emailsMessages ?? true, adresseNotifications: b.adresseNotifications ?? null, groupeCanaux: lireCanauxGroupe(b.groupeCanaux) });
   }
 }
 

@@ -207,7 +207,9 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await a.page.getByRole("button", { name: /J'ai commandé/ }).click();
   await expect(a.page.getByText("Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.")).toBeVisible();
   const mailA = (await (await a.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(a.email)}`, { headers: SECRET })).json()) as { emails: { subject: string }[] };
-  expect(mailA.emails.map((m) => m.subject)).toContain("Tu as un nouveau message du groupé sur Mobiiz");
+  // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : l'offre est l'alerte « Ton offre est arrivée », puis l'e-mail du matin
+  // « Ton groupé du jour » ; plus d'e-mail de message au moment de la validation.
+  expect(mailA.emails.map((m) => m.subject)).not.toContain("Tu as un nouveau message du groupé sur Mobiiz");
   await b.page.goto(`/achats-groupes/besoins/${bb.id}`);
   await expect(b.page.getByRole("heading", { name: "Ton offre groupée" })).toBeVisible();
   await expect(b.page.getByText(/1\s778/).first()).toBeVisible();

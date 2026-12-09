@@ -14,7 +14,7 @@ import { ButtonLink } from "@/components/ui";
 import { EnTeteRubrique } from "@/components/en-tete-rubrique";
 import { CarteIdentite } from "@/components/envoi-negoces";
 import { CommunauteProfil } from "@/components/communaute-accueil";
-import { NotificationsCard } from "@/components/notifications-card";
+import { CeTelephone } from "@/components/installation";
 import { PartnerKeysCard } from "@/components/partner-keys-card";
 import { CarteSiretAchatGroupe, LienMesPrix } from "@/components/profil-achat-groupe";
 import { CompanyProfileCard, EmailsActifs, MemoryCard, MetiersCard, MyData, TradesCard } from "@/components/profil-cartes";
@@ -102,7 +102,7 @@ function Contenu({ id }: { id: Exclude<RubriqueProfil, "apparence"> }) {
       return (
         <>
           <ReglagesNotifications />
-          <NotificationsCard />
+          <CeTelephone />
           <Card className="flex flex-col gap-1 p-4">
             <h2 className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">E-mails</h2>
             <EmailsActifs />

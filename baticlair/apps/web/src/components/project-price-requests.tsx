@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AssistantMessage, Say } from "@/components/chat";
 import { DemoAnswer, isDemoSupplier } from "@/components/demo";
-import { NotificationsPrompt } from "@/components/notifications-prompt";
+import { proposerInstallation } from "@/lib/installation";
 import { ContenuAdresseMobiiz, RappelAdresseMobiiz } from "@/components/adresse-mobiiz";
 import { OfferLines, ProjectComparison } from "@/components/project-offers";
 import { SupplierForm } from "@/components/supplier-form";
@@ -186,6 +186,11 @@ function SuiviDemande({
   const deliversEmail = useResource(fetchSettings).data?.deliversEmail ?? false;
   // § 43.4 : après un envoi (jamais avant), l'écran « Active tes notifications » peut se proposer.
   const [sentCount, setSentCount] = useState(0);
+  // LA PREMIÈRE ACTION UTILE (Greg, 9 décembre 2026) : le premier envoi aux négoces propose d'installer Mobiiz (une fois).
+  // Avant : « Active tes notifications… » (Activer / Plus tard), qui ne branchait pas le téléphone. Ancien supprimé.
+  useEffect(() => {
+    if (sentCount > 0) proposerInstallation("premiere-action");
+  }, [sentCount]);
   // §48.5 : la demande du chantier est celle de TOUTE la liste ; les sélections envoyées à part se suivent à côté.
   const requestId = focus?.id ?? null;
   // Devis déjà lus, par destinataire ; `version` fait suivre la comparaison.
@@ -478,7 +483,6 @@ function SuiviDemande({
       ) : null}
       <div id="ajouter-negoce">{!archived ? <AddRecipients request={request} open={ajout} onClose={() => setAjout(false)} onChange={replace} /> : null}</div>
       {hasOffers && retenus.length === 0 ? <ProjectComparison request={request} version={version} archived={archived} onRequestChange={replace} /> : null}
-      <NotificationsPrompt trigger={sentCount} />
       <ul className="flex flex-col gap-2" aria-label="Tes fournisseurs">
         {request.recipients.map((r) => (
           <li key={r.id}>
@@ -1027,7 +1031,8 @@ function NewRequest({
         if (deliversEmail) for (const r of request.recipients) request = await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" });
         creees.push(request);
       }
-      if (deliversEmail) onSent();
+      // Un envoi aux seuls négoces de démonstration (chantier fictif) n'est pas une « première action utile ».
+      if (deliversEmail && creees.some((c) => c.recipients.some((r) => !isDemoSupplier(r.supplier.email)))) onSent();
       b.effacer();
       setPreviewing(false);
       for (const request of creees) onCreated(request);
@@ -1262,7 +1267,7 @@ function RecipientCard({
     run(async () => {
       onChange(await api<PriceRequest>(`/v1/price-request-recipients/${r.id}/send`, { method: "POST" }));
       setNotice("Envoyé, avec la demande de devis en PDF.");
-      onSent();
+      if (!demo) onSent();
     });
   // Le PDF est préparé dès que la carte s'affiche : le partage doit partir au moment même de l'appui (téléphone).
   const manual = !deliversEmail && !archived && !demo && r.status === "to_send" && !!request.packet;

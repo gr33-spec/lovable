@@ -3,6 +3,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import { memoryStorage } from "multer";
 import { z } from "zod";
+import { TYPES_ALERTE_GROUPE } from "@baticlair/domain";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { forbidden, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
@@ -44,6 +45,19 @@ export class SessionsArtisanController {
   commande(@Tenant() t: TenantContext, @Param("id") id: string) {
     this.ag.exigerActif();
     return this.sessions.declarerCommande(t, id);
+  }
+
+  /** La vignette des alertes du groupé (accueil, onglet Groupés) : une seule à la fois. */
+  @Get("alerte")
+  alerte(@Tenant() t: TenantContext) {
+    this.ag.exigerActif();
+    return this.sessions.vignette(t);
+  }
+
+  @Post("alerte/:id/fermer")
+  @HttpCode(200)
+  fermerAlerte(@Tenant() t: TenantContext, @Param("id") id: string) {
+    return this.sessions.fermerVignette(t, id);
   }
 
   @Post("besoins/:id/session-suivante")
@@ -131,6 +145,14 @@ export class SessionsAdminController {
   async detail(@CurrentUser() u: AuthenticatedUser, @Param("id") id: string) {
     await this.pilotage.exiger(u);
     return this.sessions.adminSession(id);
+  }
+
+  /** « Envoyer les alertes du groupé maintenant » (site de test : les tâches planifiées n'y tournent pas). */
+  @Post("alertes/maintenant")
+  @HttpCode(200)
+  async alertesMaintenant(@CurrentUser() u: AuthenticatedUser) {
+    await this.pilotage.journal(u, "ags_alertes_maintenant", "alertes");
+    return this.sessions.alertesMaintenant(this.production);
   }
 
   @Post(":id/cloture")
@@ -243,5 +265,16 @@ export class CatalogueDeTestController {
     const secret = this.config.cronSecret;
     if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test catalogue");
     return this.sessions.catalogueDeTest(b.departement);
+  }
+
+  /** Une alerte du groupé, tout de suite, pour une entreprise (parcours automatiques ; jamais en ligne). */
+  @Public()
+  @Post("alerte-groupe")
+  @HttpCode(200)
+  async alerte(@Headers("authorization") authorization: string | undefined, @Body(new ZodPipe(z.object({ companyId: z.uuid(), departement: dep, type: z.enum(TYPES_ALERTE_GROUPE) }))) b: { companyId: string; departement: string; type: (typeof TYPES_ALERTE_GROUPE)[number] }) {
+    if (this.config.env !== "test") throw notFound("Route");
+    const secret = this.config.cronSecret;
+    if (!secret || authorization !== `Bearer ${secret}`) throw forbidden("Test alerte");
+    return this.sessions.alerteDEssai(b.companyId, b.departement, b.type);
   }
 }

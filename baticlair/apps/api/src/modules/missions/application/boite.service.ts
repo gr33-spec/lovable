@@ -1,4 +1,4 @@
-import { adresseNue, alertePropositionNegoce, REGLAGES_ALERTES_DEFAUT, type ElementBoite, type ReglagesAlertes } from "@baticlair/domain";
+import { adresseNue, alertePropositionNegoce, lireCanauxGroupe, REGLAGES_ALERTES_DEFAUT, type ElementBoite, type ReglagesAlertes } from "@baticlair/domain";
 import { memeExpediteur } from "../../adresse-mobiiz/index.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import { notFound, validationFailed } from "../../../platform/errors/domain-error.js";
@@ -332,7 +332,7 @@ export class BoiteService {
 
   async reglages(t: TenantContext): Promise<ReglagesAlertes> {
     const r = await this.prisma.reglageAlertes.findUnique({ where: { companyId: t.companyId } });
-    return r ? { prix: r.prix, site: r.site, groupe: r.groupe, missions: r.missions, conseils: r.conseils, email: r.email, push: r.push, emailsMessages: r.emailsMessages, adresseNotifications: r.adresseNotifications } : REGLAGES_ALERTES_DEFAUT;
+    return r ? { prix: r.prix, site: r.site, groupe: r.groupe, missions: r.missions, conseils: r.conseils, email: r.email, push: r.push, emailsMessages: r.emailsMessages, adresseNotifications: r.adresseNotifications, groupeCanaux: lireCanauxGroupe(r.groupeCanaux) } : REGLAGES_ALERTES_DEFAUT;
   }
 
   async reglerAlertes(t: TenantContext, r: ReglagesAlertes): Promise<ReglagesAlertes> {
@@ -341,7 +341,8 @@ export class BoiteService {
     if (r.adresseNotifications && this.domaineInterne && r.adresseNotifications.toLowerCase().endsWith(`@${this.domaineInterne}`)) {
       throw validationFailed("Internal address", { reason: "adresse_mobiiz", phrase: "Choisis ta propre adresse e-mail, pas une adresse Mobiiz.", fautes: [{ champ: "adresseNotifications", message: "Choisis ta propre adresse e-mail, pas une adresse Mobiiz." }] });
     }
-    await this.prisma.reglageAlertes.upsert({ where: { companyId: t.companyId }, create: { companyId: t.companyId, ...r }, update: r });
+    const data = { ...r, groupeCanaux: lireCanauxGroupe(r.groupeCanaux) as object };
+    await this.prisma.reglageAlertes.upsert({ where: { companyId: t.companyId }, create: { companyId: t.companyId, ...data }, update: data });
     return this.reglages(t);
   }
 }

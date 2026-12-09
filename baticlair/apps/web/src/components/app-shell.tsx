@@ -14,6 +14,7 @@ import {
   PaywallAbonnement,
 } from "./abonnement";
 import { GuidePremierLancement } from "./guide-premier-lancement";
+import { FeuilleInstallation, QuestionNotifications } from "./installation";
 import { BandeauDemo } from "./acces-demo";
 import { classeTheme, useTheme } from "@/lib/theme";
 
@@ -34,6 +35,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <FileViewer />
         {/* Greg (24 octobre 2026) : au premier lancement, une fois inscrit, le guide en trois écrans. */}
         <GuidePremierLancement />
+        {/* Greg, 9 décembre 2026 : installer Mobiiz (après la première action utile) et, installé, être prévenu des groupés. */}
+        <FeuilleInstallation />
+        <QuestionNotifications />
         {/* Sur grand écran, la place du menu (pl-72) s'ajoute à la colonne au lieu de la rogner : 48rem de contenu, 56rem au-delà de 1280 px. */}
         {/* Ordinateur (Greg, 31 octobre 2026, soir : « on a de la place sur l'écran ») : le contenu prend toute la largeur à
             droite du menu (16 rem), jusqu'à 76 rem, avec de vraies marges ; chaque page y pose sa grille. Greg, 27 novembre

@@ -8,6 +8,7 @@ import { CARTE, VerificationEntreprise } from "@/components/ag-v1-commun";
 import { AgLieuPrive } from "@/components/ag-lieu-prive";
 import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
 import { Button, INPUT, PageTitle, Skeleton } from "@/components/ui";
+import { proposerInstallation } from "@/lib/installation";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
 import { CASE_BESOIN_REEL, dateCourte, jourDans, libelleLot, LOTS_PRINCIPAUX_V1, LOTS_V1, type CompatibiliteV1, type EtatV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
@@ -249,6 +250,8 @@ export function DepuisQuantitatifV1({ etat: etat0, projectId }: { etat: EtatV1; 
           }),
         },
       });
+      // Le premier article ajouté au groupé propose d'installer Mobiiz (une fois ; Greg, 9 décembre 2026).
+      proposerInstallation("premiere-action", { apresNavigation: true });
       // UX simplifiée (Greg, 8 novembre 2026) : retour à l'onglet « Achats groupés », les besoins en tête.
       // Greg, 18 novembre 2026 : ce que j'ai lancé se retrouve dans Demandes › Groupées (avant : l'onglet des achats groupés).
       if (puisChantier) {

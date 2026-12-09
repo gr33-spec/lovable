@@ -1,11 +1,12 @@
 "use client";
 
-import { BellRing, CreditCard, FlaskConical, FolderOpen, Mail, Paperclip, RefreshCw } from "lucide-react";
+import { BellRing, Check, CreditCard, FlaskConical, FolderOpen, Mail, Paperclip, RefreshCw } from "lucide-react";
 import { AvatarEntreprise, ImageProfilEditeur, SignalerImage } from "./image-profil";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { CATEGORIES_ALERTE, CATEGORIES_DOCUMENT, PHRASE_FORMATS, type CategorieDocument, type ReglagesAlertes } from "../../../../packages/domain/src/missions/missions";
+import { LIGNES_REGLAGES_GROUPE, type CanalAlerte, type CanauxGroupe } from "@baticlair/domain";
 import { api } from "@/lib/api";
 import { phraseErreur, useMissionsActif, useRubriquesMasquees, type AnnonceVue, type EntrepriseVue, type FichierVue } from "@/lib/missions";
 import { useResource } from "@/lib/use-resource";
@@ -288,7 +289,10 @@ export function ReglagesNotifications() {
       ) : null}
       <TitreSection>Alertes</TitreSection>
       {CATEGORIES_ALERTE.filter((c) => c.id !== "missions" || missions !== false).map((c) => (
-        <Interrupteur key={c.id} titre={c.titre} sous={c.detail} actif={data[c.id]} onChange={(v) => void regler({ [c.id]: v })} />
+        <Fragment key={c.id}>
+          <Interrupteur titre={c.titre} sous={c.detail} actif={data[c.id]} onChange={(v) => void regler({ [c.id]: v })} />
+          {c.id === "groupe" && data.groupe ? <GrilleGroupe canaux={data.groupeCanaux} onChange={(groupeCanaux) => void regler({ groupeCanaux })} /> : null}
+        </Fragment>
       ))}
       <Refus>{refus}</Refus>
       <TitreSection>Canaux</TitreSection>
@@ -305,6 +309,76 @@ export function ReglagesNotifications() {
       <Interrupteur titre="Notifications push" sous="Sur les appareils autorisés" actif={data.push} onChange={(v) => void regler({ push: v })} />
       <p className="text-[13px] text-muted">Un bon de commande part toujours par e-mail, même e-mails coupés.</p>
     </>
+  );
+}
+
+const COLONNES: readonly { canal: CanalAlerte; libelle: string }[] = [
+  { canal: "telephone", libelle: "Téléphone" },
+  { canal: "appli", libelle: "Dans l'appli" },
+  { canal: "email", libelle: "E-mail" },
+];
+
+/**
+ * LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : une ligne par alerte, une colonne par canal. L'e-mail n'existe que pour
+ * l'ouverture, le rappel 48 h et l'offre (il part une fois par jour, à 7 h 30) ; « Dans l'appli » reste toujours pour
+ * l'offre (c'est le moment de décider).
+ */
+function GrilleGroupe({ canaux, onChange }: { canaux: CanauxGroupe; onChange: (c: CanauxGroupe) => void }) {
+  return (
+    <div className={`flex flex-col gap-1 p-4 ${CARTE}`}>
+      <table className="w-full border-collapse text-left" aria-label="Alertes du groupé, par canal">
+        <thead>
+          <tr>
+            <th scope="col" className="pb-2 text-[13px] font-bold text-muted">
+              <span className="sr-only">Alerte</span>
+            </th>
+            {COLONNES.map((c) => (
+              <th key={c.canal} scope="col" className="w-[4.25rem] pb-2 text-center text-[12px] leading-tight font-bold text-muted">
+                {c.libelle}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {LIGNES_REGLAGES_GROUPE.map((l) => (
+            <tr key={l.type} className="border-t border-line">
+              <th scope="row" className="py-2 pr-2 text-[15px] leading-snug font-semibold">
+                {l.libelle}
+              </th>
+              {COLONNES.map((c) => {
+                const sans = c.canal === "email" && !l.email;
+                const fixe = c.canal === "appli" && l.appliToujours;
+                const actif = canaux[l.type][c.canal];
+                return (
+                  <td key={c.canal} className="py-1 text-center">
+                    {sans ? (
+                      <span className="text-[15px] text-muted" aria-label={`${l.libelle} : pas d'e-mail`}>
+                        —
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={actif}
+                        aria-label={`${l.libelle} : ${c.libelle}${fixe ? " (toujours)" : ""}`}
+                        disabled={fixe}
+                        onClick={() => onChange({ ...canaux, [l.type]: { ...canaux[l.type], [c.canal]: !actif } })}
+                        className="mx-auto flex size-11 items-center justify-center rounded-xl disabled:opacity-60"
+                      >
+                        <span aria-hidden="true" className={`flex size-6 items-center justify-center rounded-md border-2 ${actif ? "border-ink bg-ink text-ground" : "border-line bg-transparent"}`}>
+                          {actif ? <Check size={15} strokeWidth={3} /> : null}
+                        </span>
+                      </button>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-[13px] text-muted">Une alerte par jour au plus, jamais entre 20 h et 7 h 30 ni le dimanche. L&apos;e-mail « Ton groupé du jour » part à 7 h 30.</p>
+    </div>
   );
 }
 

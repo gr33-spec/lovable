@@ -15,7 +15,8 @@ import {
   deDepartement,
   phraseGroupe,
 } from "../../../../packages/domain/src/accueil/mon-activite";
-import { InstallHint } from "@/components/install-hint";
+import { CarteInstallation } from "@/components/installation";
+import { VignetteGroupe } from "@/components/vignette-groupe";
 import { CarteMonSite } from "@/components/carte-mon-site";
 import { CommunauteAccueil } from "@/components/communaute-accueil";
 import { BandeauReprises } from "@/components/reprises";
@@ -384,6 +385,8 @@ export function AccueilMaquette() {
         Bonjour {prenom}
       </h1>
       <BandeauReprises />
+      {/* Greg, 9 décembre 2026 : l'alerte du groupé du jour, une à la fois, fermable. */}
+      <VignetteGroupe />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-6">
         <div className="flex flex-col gap-5 lg:row-span-2">
           <ZoneQuantitatif
@@ -416,6 +419,8 @@ export function AccueilMaquette() {
         ) : activite.length > 0 ? (
           <ZoneActivite cartes={activite} />
         ) : null}
+        {/* Greg, 9 décembre 2026 : « Mets Mobiiz sur ton écran d'accueil », sous « Mon activité », discrète et fermable. */}
+        <CarteInstallation />
         {groupe ? <ZoneGroupes ouverts={ouverts} metiers={metiers} /> : null}
       </div>
 
@@ -423,7 +428,6 @@ export function AccueilMaquette() {
       <CarteMonSite />
       {/* Chantier 05 : liste d'attente et invitation, discrètes, sous les actions prioritaires. */}
       <CommunauteAccueil />
-      <InstallHint />
     </div>
   );
 }

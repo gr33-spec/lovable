@@ -229,6 +229,7 @@ model Company {
   desistements              Desistement[]
   abonnement                Abonnement?
   reglesApprises            RegleApprise[]
+  alertesGroupe             AlerteGroupe[]
   facturesAbonnement        FactureAbonnement[]
   besoinsNegocies           BesoinNegocie[]
   brouillons                Brouillon[]
@@ -2816,31 +2817,34 @@ model AgReference {
 /// Une session : une famille, un département, une clôture. Statuts : ouverte | reportee | consultation | analyse |
 /// transmise | sans_offre | annulee. Les références sont figées à la clôture (`references`).
 model AgSession {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  numero          Int       @unique @default(autoincrement())
-  familleId       String    @map("famille_id") @db.Uuid
-  departement     String
-  clotureLe       DateTime  @map("cloture_le") @db.Timestamptz(3)
-  statut          String    @default("ouverte")
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  numero              Int       @unique @default(autoincrement())
+  familleId           String    @map("famille_id") @db.Uuid
+  departement         String
+  clotureLe           DateTime  @map("cloture_le") @db.Timestamptz(3)
+  statut              String    @default("ouverte")
   /// À la clôture : [{ referenceId, libelle, type, uniteComparaison, quantite }] (quantités totales, unité de comparaison).
-  references      Json      @default("[]")
-  minimumArtisans Int       @map("minimum_artisans")
-  artisans        Int?
-  reporteeVersId  String?   @map("reportee_vers_id") @db.Uuid
-  consultationLe  DateTime? @map("consultation_le") @db.Timestamptz(3)
-  reponsesAvant   DateTime? @map("reponses_avant") @db.Timestamptz(3)
-  relanceLe       DateTime? @map("relance_le") @db.Timestamptz(3)
-  relanceFaiteLe  DateTime? @map("relance_faite_le") @db.Timestamptz(3)
-  analyseLe       DateTime? @map("analyse_le") @db.Timestamptz(3)
-  gagnanteId      String?   @map("gagnante_id") @db.Uuid
-  valideLe        DateTime? @map("valide_le") @db.Timestamptz(3)
-  validePar       String?   @map("valide_par")
-  transmisLe      DateTime? @map("transmis_le") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  references          Json      @default("[]")
+  minimumArtisans     Int       @map("minimum_artisans")
+  artisans            Int?
+  reporteeVersId      String?   @map("reportee_vers_id") @db.Uuid
+  consultationLe      DateTime? @map("consultation_le") @db.Timestamptz(3)
+  reponsesAvant       DateTime? @map("reponses_avant") @db.Timestamptz(3)
+  relanceLe           DateTime? @map("relance_le") @db.Timestamptz(3)
+  relanceFaiteLe      DateTime? @map("relance_faite_le") @db.Timestamptz(3)
+  analyseLe           DateTime? @map("analyse_le") @db.Timestamptz(3)
+  gagnanteId          String?   @map("gagnante_id") @db.Uuid
+  valideLe            DateTime? @map("valide_le") @db.Timestamptz(3)
+  validePar           String?   @map("valide_par")
+  transmisLe          DateTime? @map("transmis_le") @db.Timestamptz(3)
+  /// L'alerte « Groupé ouvert » a été posée pour cette session (une fois).
+  ouvertureAnnonceeLe DateTime? @map("ouverture_annoncee_le") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   famille       AgFamille        @relation(fields: [familleId], references: [id], onDelete: Cascade)
   achats        AchatGroupeV1[]
+  alertes       AlerteGroupe[]
   invitations   AgInvitation[]
   consultations AgConsultation[]
 
@@ -3204,6 +3208,8 @@ model ReglageAlertes {
   emailsMessages       Boolean  @default(true) @map("emails_messages")
   /// L'adresse qui reçoit les e-mails de notification ; null : celle de l'inscription.
   adresseNotifications String?  @map("adresse_notifications")
+  /// LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : la grille type × canal (téléphone, appli, e-mail) ; null : par défaut.
+  groupeCanaux         Json?    @map("groupe_canaux")
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -3296,65 +3302,65 @@ model Signalement {
 /// Un champ nul = la valeur du profil (synchronisée : téléphone, zone) ou du thème du métier principal (couleur, fond) ;
 /// une valeur = ce que l'artisan a choisi lui-même, gardée quand le métier change.
 model PageEntreprise {
-  companyId           String    @id @map("company_id") @db.Uuid
+  companyId            String    @id @map("company_id") @db.Uuid
   /// L'adresse courante ; les anciennes sont dans `ancienne_adresse_page` et redirigent ici.
-  adresse             String    @unique
+  adresse              String    @unique
   /// L'artisan a déjà changé son adresse (une seule fois permise).
-  adresseChangeeLe    DateTime? @map("adresse_changee_le") @db.Timestamptz(3)
-  visible             Boolean   @default(false)
+  adresseChangeeLe     DateTime? @map("adresse_changee_le") @db.Timestamptz(3)
+  visible              Boolean   @default(false)
   /// Masquée par l'admin (modération) : plus visible, quel que soit le choix de l'artisan.
-  masqueeLe           DateTime? @map("masquee_le") @db.Timestamptz(3)
-  masqueeMotif        String?   @map("masquee_motif")
+  masqueeLe            DateTime? @map("masquee_le") @db.Timestamptz(3)
+  masqueeMotif         String?   @map("masquee_motif")
   /// Une des teintes (`TEINTES`), sinon nul : celle du métier.
-  couleur             String?
+  couleur              String?
   /// La couleur des boutons (`COULEURS_BOUTONS`, Greg, 17 novembre 2026), sinon nul : le jaune Mobiiz.
-  couleurBoutons      String?   @map("couleur_boutons")
+  couleurBoutons       String?   @map("couleur_boutons")
   /// La photo par défaut choisie dans la galerie (Greg, 17 novembre 2026) ; null : celle du métier principal.
-  photoDefaut         String?   @map("photo_defaut")
+  photoDefaut          String?   @map("photo_defaut")
   /// Le modèle de site (`MODELES_SITE`, Greg, 27 novembre 2026) : un habillage, jamais le contenu ; null : le modèle par défaut.
-  modele              String?
+  modele               String?
   /// Le modèle d'avant le dernier changement de modèle (« Revenir au modèle précédent »).
-  modelePrecedent     String?   @map("modele_precedent")
+  modelePrecedent      String?   @map("modele_precedent")
   /// L'instantané publié (`InstantanePublie`) : ce que lit le visiteur. Null : jamais publié depuis le 27 novembre 2026.
-  publie              Json?
-  publieLe            DateTime? @map("publie_le") @db.Timestamptz(3)
+  publie               Json?
+  publieLe             DateTime? @map("publie_le") @db.Timestamptz(3)
   /// L'e-mail « ton site sera retiré dans 7 jours » (après une résiliation, publication réservée à l'abonnement) : envoyé une fois.
-  retraitPrevenuLe    DateTime? @map("retrait_prevenu_le") @db.Timestamptz(3)
+  retraitPrevenuLe     DateTime? @map("retrait_prevenu_le") @db.Timestamptz(3)
   /// « Ton site est en ligne » (Greg, 9 décembre 2026) : l'e-mail de la PREMIÈRE publication, envoyé une seule fois.
-  enLignePrevenuLe    DateTime? @map("en_ligne_prevenu_le") @db.Timestamptz(3)
+  enLignePrevenuLe     DateTime? @map("en_ligne_prevenu_le") @db.Timestamptz(3)
   /// PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026) : l'artisan a lancé le paiement depuis « Publier » ; le site se publie
   /// dès que l'abonnement est actif (dans les 24 heures), puis la marque est effacée.
   publierApresPaiement DateTime? @map("publier_apres_paiement") @db.Timestamptz(3)
   /// LA ZONE EN CHOIX SIMPLES (Greg, 7 décembre 2026) : « ville » (une commune et un rayon) ou « departements » ; null :
   /// pas encore choisie (l'ancien texte `zone` est repris à la lecture, jamais réécrit).
-  zoneMode            String?   @map("zone_mode")
-  zoneVille           String?   @map("zone_ville")
-  zoneCodePostal      String?   @map("zone_code_postal")
-  zoneRayonKm         Int?      @map("zone_rayon_km")
-  zoneDepartements    String[]  @default([]) @map("zone_departements")
-  accroche            String?
-  presentation        String?
-  telephone           String?
-  zone                String?
-  horaires            String?
-  siteWeb             String?   @map("site_web")
+  zoneMode             String?   @map("zone_mode")
+  zoneVille            String?   @map("zone_ville")
+  zoneCodePostal       String?   @map("zone_code_postal")
+  zoneRayonKm          Int?      @map("zone_rayon_km")
+  zoneDepartements     String[]  @default([]) @map("zone_departements")
+  accroche             String?
+  presentation         String?
+  telephone            String?
+  zone                 String?
+  horaires             String?
+  siteWeb              String?   @map("site_web")
   /// Le lien de la fiche Google (bouton « Voir nos avis Google ») ; jamais une note recopiée (Greg, 18 novembre 2026).
-  lienGoogle          String?   @map("lien_google")
+  lienGoogle           String?   @map("lien_google")
   /// Les engagements cochés par l'artisan (« Devis gratuit », « Déplacement gratuit », « Intervention rapide »).
-  engagements         String[]  @default([])
-  creeeEn             Int?      @map("creee_en")
-  certifications      String[]  @default([])
+  engagements          String[]  @default([])
+  creeeEn              Int?      @map("creee_en")
+  certifications       String[]  @default([])
   /// Les prestations ({ titre, texte }[], 6 au plus), proposées d'après le métier à la création de la page.
-  prestations         Json      @default("[]")
+  prestations          Json      @default("[]")
   /// Choix EXPLICITE de l'artisan : montrer l'adresse postale de l'entreprise (jamais par défaut).
-  afficherAdresse     Boolean   @default(false) @map("afficher_adresse")
-  masquerBadgeVerifie Boolean?  @map("masquer_badge_verifie")
-  titrePersonnalise   String?   @map("titre_personnalise")
+  afficherAdresse      Boolean   @default(false) @map("afficher_adresse")
+  masquerBadgeVerifie  Boolean?  @map("masquer_badge_verifie")
+  titrePersonnalise    String?   @map("titre_personnalise")
   /// Relecture du juriste : « J'ai pris ces photos ou j'ai le droit de les utiliser… », coché avant la première photo.
-  photosAccordLe      DateTime? @map("photos_accord_le") @db.Timestamptz(3)
-  couvertureId        String?   @map("couverture_id") @db.Uuid
-  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  photosAccordLe       DateTime? @map("photos_accord_le") @db.Timestamptz(3)
+  couvertureId         String?   @map("couverture_id") @db.Uuid
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -3774,4 +3780,33 @@ model AgPropositionArticle {
   @@index([createdAt])
   @@index([companyId])
   @@map("ag_proposition_article")
+}
+
+/// LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : une ligne par alerte et par entreprise (`cle` unique : jamais deux fois).
+/// Types : ouverture | ajout | depart | rappel | offre. Prévue au prochain créneau permis (7 h 30 – 20 h, pas le dimanche) ;
+/// envoyée (`canaux` : téléphone, appli) ou perdue (une par jour) ; reprise dans l'e-mail du matin (`email_le`).
+model AlerteGroupe {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  companyId        String    @map("company_id") @db.Uuid
+  type             String
+  sessionId        String    @map("session_id") @db.Uuid
+  cle              String
+  titre            String
+  texte            String
+  href             String
+  prevueLe         DateTime  @map("prevue_le") @db.Timestamptz(3)
+  envoyeeLe        DateTime? @map("envoyee_le") @db.Timestamptz(3)
+  perdueLe         DateTime? @map("perdue_le") @db.Timestamptz(3)
+  canaux           Json      @default("{}")
+  emailLe          DateTime? @map("email_le") @db.Timestamptz(3)
+  vignetteFermeeLe DateTime? @map("vignette_fermee_le") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  session AgSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, cle])
+  @@index([companyId, envoyeeLe])
+  @@index([prevueLe])
+  @@map("alerte_groupe")
 }

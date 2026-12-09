@@ -2480,7 +2480,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(page.getByRole("region", { name: "Invite d'autres artisans" }).getByRole("link", { name: "WhatsApp" })).toBeVisible();
 });
 
-test("PWA : manifeste et icônes installables ; sur le téléphone, « Ajouter à l'écran d'accueil » expliqué une fois", async ({ page }) => {
+test("PWA : manifeste et icônes installables ; sur le téléphone, « Mets Mobiiz sur ton écran d'accueil », fermable", async ({ page }) => {
   const manifest = (await (await page.request.get("/manifest.webmanifest")).json()) as { display: string; start_url: string; icons: { src: string; sizes: string; purpose?: string }[] };
   expect(manifest.display).toBe("standalone");
   expect(manifest.start_url).toBe("/");
@@ -2491,11 +2491,12 @@ test("PWA : manifeste et icônes installables ; sur le téléphone, « Ajouter �
   await createProject(page, "Toiture Hint", "M. Hint", "3 rue du Port, Brest");
   await page.goto("/");
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", /apple-touch-icon\.png/);
-  const aide = page.getByRole("region", { name: "Ajouter à l'écran d'accueil" });
+  // Greg, 9 décembre 2026 : une petite carte « Mets Mobiiz sur ton écran d'accueil » ; ✕ = « Plus tard » (7 jours).
+  const aide = page.getByRole("region", { name: "Installer Mobiiz" });
   if (test.info().project.name === "telephone") {
     await expect(aide).toBeVisible();
-    await expect(aide.getByText(/Ajouter à l'écran d'accueil|Sur l'écran d'accueil/)).toBeVisible();
-    await aide.getByRole("button", { name: "Compris" }).click();
+    await expect(aide.getByText("Mets Mobiiz sur ton écran d'accueil")).toBeVisible();
+    await aide.getByRole("button", { name: "Plus tard" }).click();
     await expect(aide).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("heading", { name: /^Bonjour Jean/ })).toBeVisible();
@@ -3734,11 +3735,15 @@ test("un couvreur demande les prix à ses fournisseurs et range leurs devis", as
   await expect(mail).toContainText("Bonjour,");
   await recoit.getByRole("button", { name: "Envoyer", exact: true }).click();
   await expect(page.getByRole("list", { name: "Tes fournisseurs" })).toBeVisible();
-  // § 43.4 : juste après le premier envoi, et jamais avant, l'écran des notifications ; « Plus tard » le referme.
-  const prompt = page.getByRole("dialog", { name: "Activer les notifications" });
-  await expect(prompt).toBeVisible();
-  await prompt.getByRole("button", { name: "Plus tard" }).click();
-  await expect(prompt).toHaveCount(0);
+  // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : après le premier envoi, sur le téléphone, la feuille « Mobiiz sur ton écran
+  // d'accueil » (une fois) ; l'ancien « Activer les notifications » n'existe plus. Sur ordinateur : rien.
+  await expect(page.getByRole("dialog", { name: "Activer les notifications" })).toHaveCount(0);
+  const installer = page.getByRole("dialog", { name: "Mobiiz sur ton écran d'accueil" });
+  if (test.info().project.name === "telephone") {
+    await expect(installer).toBeVisible();
+    await installer.getByRole("button", { name: "Plus tard" }).click();
+  }
+  await expect(installer).toHaveCount(0);
 
   // Rechargement à chaque étape : rien ne se perd.
   await page.reload();

@@ -13,6 +13,7 @@ import { CarteAction } from "@/components/ux-kit";
 import { api, messageErreur, newActionKey } from "@/lib/api";
 import { dansNJours, nomDArticle, photoArticle, SIGNATURE, titreCourt, zoneLisible, type AchatV1, type BesoinV1, type EtatV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
+import { VignetteGroupe } from "@/components/vignette-groupe";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 /**
@@ -98,6 +99,7 @@ export function AccueilAchatsGroupesV1({ etat }: { etat: EtatV1 }) {
         </div>
         {etat.zone ? <p className="text-[13px] text-muted">{zoneLisible(etat.zone)}</p> : null}
       </div>
+      <VignetteGroupe />
       {(ajoutes && confirmation) || ajoute ? (
         <p role="status" className="inline-flex items-center gap-2 self-start rounded-2xl bg-ok-bg px-3 py-1.5 text-[14px] font-semibold text-ok">
           <Check size={16} aria-hidden="true" className="reussite shrink-0" /> {ajoute ?? (Number(ajoutes) > 1 ? `${ajoutes} besoins ajoutés` : "Besoin ajouté")}

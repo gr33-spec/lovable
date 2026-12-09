@@ -489,8 +489,16 @@ export const CATEGORIES_ALERTE: { id: CategorieAlerte; titre: string; detail: st
  * allumé par défaut ; `adresseNotifications` : l'adresse qui reçoit les e-mails de notification, sinon celle de
  * l'inscription (null).
  */
-export interface ReglagesAlertes { prix: boolean; site: boolean; groupe: boolean; missions: boolean; conseils: boolean; email: boolean; push: boolean; emailsMessages: boolean; adresseNotifications: string | null }
-export const REGLAGES_ALERTES_DEFAUT: ReglagesAlertes = { prix: true, site: true, groupe: true, missions: true, conseils: false, email: true, push: true, emailsMessages: true, adresseNotifications: null };
+/** La copie de `CANAUX_GROUPE_DEFAUT` (ce fichier n'importe rien : l'écran le lit tel quel) ; un test vérifie l'égalité. */
+const GROUPE_CANAUX_PAR_DEFAUT: ReglagesAlertes["groupeCanaux"] = {
+  ouverture: { telephone: true, appli: true, email: true },
+  ajout: { telephone: true, appli: true, email: false },
+  depart: { telephone: true, appli: true, email: false },
+  rappel: { telephone: true, appli: true, email: true },
+  offre: { telephone: true, appli: true, email: true },
+};
+export interface ReglagesAlertes { prix: boolean; site: boolean; groupe: boolean; missions: boolean; conseils: boolean; email: boolean; push: boolean; emailsMessages: boolean; adresseNotifications: string | null; /** Les alertes du groupé, type × canal (Greg, 9 décembre 2026 ; lue par `lireCanauxGroupe`). */ groupeCanaux: Record<"offre" | "rappel" | "depart" | "ouverture" | "ajout", { telephone: boolean; appli: boolean; email: boolean }> }
+export const REGLAGES_ALERTES_DEFAUT: ReglagesAlertes = { prix: true, site: true, groupe: true, missions: true, conseils: false, email: true, push: true, emailsMessages: true, adresseNotifications: null, groupeCanaux: GROUPE_CANAUX_PAR_DEFAUT };
 
 export interface AlerteCourte {
   categorie: CategorieAlerte;

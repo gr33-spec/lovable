@@ -47,7 +47,6 @@ import {
   type ProduitV1,
   referencesDuBesoin,
   referencesPossibles,
-  joursAParis,
 } from "@baticlair/domain";
 import { cleVerrouCircuit, faitsDesLignes } from "../../../platform/cycle/lignes.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -461,7 +460,8 @@ export class AchatsGroupesV1Service {
     }
     // Le récapitulatif par e-mail (complémentaire : un échec ne change rien au besoin, ni à « À faire »).
     await this.envoyer(tenant.companyId, `C'est ajouté au groupé`, ["Bonjour,", "", `${ids.length > 1 ? `${ids.length} articles sont ajoutés` : "Ton article est ajouté"} au prochain groupé.`, "Ce n'est pas une commande : tu décides quand l'offre arrive.", "", `Voir mes besoins : ${this.options.webAppUrl}/demandes?type=groupees`]).catch(() => undefined);
-    await this.prevenirLesParticipants(tenant.companyId, ids).catch(() => undefined);
+    // Les alertes du groupé (Greg, 9 décembre 2026) : « un couvreur du 22 vient de s'ajouter », « le groupé part ».
+    await this.sessions?.apresAjout(tenant.companyId, ids).catch(() => undefined);
     return { besoins: await Promise.all(ids.map((id) => this.vueBesoin(tenant, id))) };
   }
 
@@ -692,73 +692,16 @@ export class AchatsGroupesV1Service {
 
   /* ------------------------------------------------------------------- les alertes des participants */
 
-  /**
-   * LOT H (Greg, 15 novembre 2026) : quand une entreprise rejoint un achat, les AUTRES participants le lisent dans la
-   * cloche : « Une entreprise vient de rejoindre ton besoin », avec le volume atteint. Un fait réel, jamais un nom. Pas
-   * d'e-mail ni de notification poussée (pas de harcèlement) ; une alerte au plus par achat et par tranche de six heures :
-   * le volume à jour se lit de toute façon sur le besoin.
-   */
-  private async prevenirLesParticipants(auteur: string, besoinIds: string[]) {
-    const nouveaux = await this.prisma.besoinGroupeV1.findMany({ where: { id: { in: besoinIds } }, include: { achat: true } });
-    const maintenant = this.now();
-    for (const nv of nouveaux) {
-      const tous = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: nv.achatId, statut: { in: ["confirme", "reconfirme"] } }, select: { id: true, companyId: true, statut: true, quantite: true } });
-      // Un autre chantier de la même entreprise n'est pas « une entreprise qui rejoint » (une ligne par article).
-      if (tous.some((b) => b.companyId === nv.companyId && !besoinIds.includes(b.id))) continue;
-      const v = volumesV1(tous.map((b) => ({ companyId: b.companyId, statut: b.statut as EtatBesoinV1, quantite: Number(b.quantite) })), { statut: nv.achat.statut as EtatAchatV1 });
-      const p = produitV1(nv.achat.type)!;
-      const tranche = Math.floor(maintenant.getTime() / (6 * 3_600_000));
-      const vus = new Set<string>([auteur]);
-      for (const b of tous) {
-        if (vus.has(b.companyId)) continue;
-        vus.add(b.companyId);
-        await ecrireAlerte(this.prisma, b.companyId, {
-          categorie: "groupe",
-          genre: "information",
-          titre: "Une entreprise vient de rejoindre ton besoin",
-          // Sous 3 entreprises, jamais de volume (sinon chacun déduit la quantité de l'autre) : « groupé en cours »
-          // (recette du 18 novembre 2026, bloquant).
-          detail: `${nv.achat.nom} · ${v.entreprises} entreprises · ${v.visibles ? quantiteLisible(v.confirmes, p.unite) : "groupé en cours"}`.slice(0, 120),
-          action: "Voir mon besoin",
-          href: `/achats-groupes/besoins/${b.id}`,
-          cle: `ag-rejoint:${nv.achatId}:${tranche}`,
-        });
-      }
-    }
-  }
-
-  /** « Plus que 3 jours avant la clôture » : une fois par besoin, seulement quand c'est vrai. */
-  private async alertesDeCloture(maintenant: Date) {
-    const bientot = await this.prisma.besoinGroupeV1.findMany({ where: { statut: { in: ["confirme", "reconfirme"] }, achat: { statut: "ouvert", ouvertJusquau: { gt: maintenant, lte: new Date(maintenant.getTime() + 3 * 86_400_000) } } }, include: { achat: true } });
-    let n = 0;
-    for (const b of bientot) {
-      const jours = Math.max(1, joursAParis(b.achat.ouvertJusquau, maintenant));
-      const ecrite = await ecrireAlerte(this.prisma, b.companyId, {
-        categorie: "groupe",
-        genre: "information",
-        titre: jours > 1 ? `Plus que ${jours} jours avant la clôture` : "Dernier jour avant la clôture",
-        detail: b.achat.nom.slice(0, 120),
-        action: "Voir mon besoin",
-        href: `/achats-groupes/besoins/${b.id}`,
-        cle: `ag-cloture:${b.achatId}`,
-      });
-      if (ecrite) n++;
-    }
-    return n;
-  }
-
   /* ------------------------------------------------------------------------ les rappels (tâche) */
 
   /**
-   * Les e-mails de rappel : 24 h avant la fin de la reconfirmation, et une offre à examiner. Complémentaires : un e-mail
-   * qui échoue n'est pas marqué envoyé (il repartira) et l'action reste dans « À faire ».
+   * La tâche planifiée des sessions (clôture, relance, analyse), puis les alertes du groupé du jour. RÈGLE CHANGÉE (Greg,
+   * 9 décembre 2026) : « Plus que N jours avant la clôture » est remplacé par « Clôture dans 48 h » (alertes du groupé).
    */
-  /** La tâche planifiée : les alertes « plus que N jours avant la clôture », puis les sessions (clôture, relance, analyse). */
   async rappels() {
     if (!this.options.actif) return { alertes: 0, sessions: null };
-    const alertes = await this.alertesDeCloture(this.now()).catch(() => 0);
     const sessions = this.sessions ? await this.sessions.traiter() : null;
-    return { alertes, sessions };
+    return { alertes: 0, sessions };
   }
 
 

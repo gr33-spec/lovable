@@ -8,6 +8,7 @@ import { ChoixCaracteristiques } from "@/components/ag-v1-choix";
 import { VerificationEntreprise } from "@/components/ag-v1-commun";
 import { pasDuType } from "@/components/ag-v1-mes-besoins";
 import { Button } from "@/components/ui";
+import { proposerInstallation } from "@/lib/installation";
 import { api, ApiError, messageErreur, newActionKey } from "@/lib/api";
 import { CASE_BESOIN_REEL, dansNJours, jourDans, nomDArticle, photoArticle, titreCourt, type BesoinV1, type CompatibiliteV1, type EtatV1 } from "@/lib/ag-v1";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
@@ -87,6 +88,7 @@ export function AjoutRapide({ reference, cloture, etat: etat0, lieuConnu, precis
         idempotencyKey: cle,
         body: { confirmation: true, cleIdempotence: cle, besoins: [{ type: reference.type, attributs, quantite: q, unite: unite.code, parUnite: null, conversionConfirmee: false, reception, lieu: lieu.trim(), contraintes: null, dateBesoin, achatId: c.compatible?.id ?? null, clotureAttendue: c.session?.clotureLe ?? null }] },
       });
+      proposerInstallation("premiere-action");
       onAjoute(r.besoins[0]!, `Ajouté : ${nf(q)} ${q >= 2 ? unite.pluriel : unite.singulier}. Tu peux changer la quantité jusqu'à la clôture.`);
     } catch (e) {
       setErreur(e instanceof ApiError && e.reason === "besoin_identique" ? "Tu as déjà cet article dans le groupé : change sa quantité dans « Mes besoins »." : messageErreur(e));

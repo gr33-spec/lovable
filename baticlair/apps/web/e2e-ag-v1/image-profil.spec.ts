@@ -1,6 +1,7 @@
 import { crc32, deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 import { confirmerEmail } from "../e2e/confirmer-email";
+import { fermerLaFeuilleDInstallation } from "./installation";
 
 /**
  * LOGO OU PHOTO DU PROFIL MISSIONS (Greg, 12 novembre 2026, dossier de corrections UX, point 12). Les initiales par
@@ -33,6 +34,7 @@ test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
+  await fermerLaFeuilleDInstallation(page);
 });
 
 async function inscrire(page: Page) {
@@ -103,7 +105,7 @@ test("profil Missions : initiales par défaut, image recadrée et enregistrée e
   await expect(bloc.locator("img")).toHaveCount(1);
   await page.getByRole("link", { name: "Prévisualiser mon profil public" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator("main img").first()).toBeVisible();
+  await expect(page.locator("main img:visible").first()).toBeVisible();
   // Sur son propre profil, pas de « Signaler cette image ».
   await expect(page.getByRole("button", { name: "Signaler cette image" })).toHaveCount(0);
 
