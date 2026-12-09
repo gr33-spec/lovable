@@ -1,26 +1,10 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { PlansScreen, useBilling } from "@/components/paywall";
-import { BackButton } from "@/components/ui";
+import { redirect } from "next/navigation";
 
 /**
- * L'ancien écran des formules (par nombre de chantiers, `PAYWALL=on`) : remplacé par l'abonnement unique du 24 octobre
- * 2026 (« Mon abonnement »). Le code reste (« rien n'est supprimé ») : il ne s'affiche que si l'ancien paywall est rallumé ;
- * sinon l'adresse mène à « Mon abonnement ».
+ * L'ANCIEN ÉCRAN DES FORMULES EST SUPPRIMÉ (Greg, 9 décembre 2026 ; avant : « Ton essai est terminé », des formules par
+ * nombre de chantiers, montré seulement si l'ancien paiement `PAYWALL=on` était rallumé). L'adresse mène à « Mon
+ * abonnement », qui montre la fenêtre « Mobiiz Pro » (`OffrePro`, la même que partout). Aucun prix ne change.
  */
 export default function FormulesPage() {
-  const router = useRouter();
-  const { data } = useBilling();
-  const ancien = data?.payant === true;
-  useEffect(() => {
-    if (data && !ancien) router.replace("/abonnement");
-  }, [data, ancien, router]);
-  return ancien ? (
-    <>
-      <BackButton fallback="/compte" />
-      <PlansScreen />
-    </>
-  ) : null;
+  redirect("/abonnement");
 }

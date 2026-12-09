@@ -16,7 +16,6 @@ import { CarteIdentite } from "@/components/envoi-negoces";
 import { CommunauteProfil } from "@/components/communaute-accueil";
 import { NotificationsCard } from "@/components/notifications-card";
 import { PartnerKeysCard } from "@/components/partner-keys-card";
-import { PlanSummary } from "@/components/paywall";
 import { CarteSiretAchatGroupe, LienMesPrix } from "@/components/profil-achat-groupe";
 import { CompanyProfileCard, EmailsActifs, MemoryCard, MetiersCard, MyData, TradesCard } from "@/components/profil-cartes";
 import { viderCacheAppareil } from "@/components/service-worker";
@@ -115,7 +114,6 @@ function Contenu({ id }: { id: Exclude<RubriqueProfil, "apparence"> }) {
       return (
         <>
           <ResumeAbonnement />
-          <PlanSummary />
           {/* Greg, 10 novembre 2026 : l'abonnement, les factures et les reçus de paiement au même endroit. */}
           <ButtonLink href="/abonnement" variant="secondary">
             Voir mes factures et reçus de paiement

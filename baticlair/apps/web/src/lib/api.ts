@@ -102,7 +102,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const details = body.error?.details;
   const fieldErrors = Array.isArray(details) ? (details as { path: string; message: string }[]) : undefined;
   const reason = details && typeof details === "object" && "reason" in details ? String(details.reason) : undefined;
-  // Le paywall de l'abonnement (24 octobre 2026) : une action payante refusée ouvre l'écran « Ton essai est terminé ».
+  // Le paywall de l'abonnement (24 octobre 2026) : une action payante refusée ouvre la fenêtre « Mobiiz Pro ».
   // Recentrage (25 octobre 2026) : la phrase du geste refusé (« Jusqu'à 5 négoces par demande. ») suit.
   const phrase = details && typeof details === "object" && "phrase" in details ? String(details.phrase) : details && typeof details === "object" && "message" in details ? String(details.message) : null;
   if (code === "abonnement_requis" && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENEMENT_ABONNEMENT_REQUIS, { detail: { phrase } }));
