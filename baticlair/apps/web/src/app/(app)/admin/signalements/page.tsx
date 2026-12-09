@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { EnteteAdmin } from "@/components/admin-menu";
+import { BarreEnregistrer, EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import { BackButton, Button, Card, ErrorNotice, INPUT, Spinner } from "@/components/ui";
 import { api, getActiveCompanyId, messageErreur } from "@/lib/api";
@@ -88,11 +88,15 @@ function Ligne({ s, onFait }: { s: Signalement; onFait: () => void }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState<string | null>(null);
   const [image, setImage] = useState<string | null>(null);
+  const [enregistre, setEnregistre] = useState(false);
+  const changeResume = resume.trim() !== (s.resume ?? "").trim() || gravite !== (s.gravite ?? "");
   async function suivre(geste: string, body: Record<string, unknown>) {
     setErreur(null);
+    setEnregistre(false);
     setEnvoi(geste);
     try {
       await api(`/v1/admin/signalements/${s.id}`, { method: "PUT", body });
+      if (geste === "resume") setEnregistre(true);
       onFait();
     } catch (e) {
       setErreur(messageErreur(e, { correction_non_validee: "Valide d'abord la correction proposée." }));
@@ -134,17 +138,21 @@ function Ligne({ s, onFait }: { s: Signalement; onFait: () => void }) {
         Résumé du réparateur (ce qui se passe, pourquoi, la correction proposée)
       </label>
       <textarea id={`resume-${s.id}`} value={resume} onChange={(e) => setResume(e.target.value)} rows={4} maxLength={5000} className={`${INPUT} py-3`} />
-      <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Gravité" value={gravite} onChange={(e) => setGravite(e.target.value as typeof gravite)} className={INPUT}>
-          <option value="">Gravité à estimer</option>
-          <option value="bloquant">Bloquant</option>
-          <option value="genant">Gênant</option>
-          <option value="detail">Détail</option>
-        </select>
-        <Button variant="ink" disabled={envoi !== null || resume.trim().length === 0} onClick={() => void suivre("resume", { resume, ...(gravite ? { gravite } : {}) })}>
-          {envoi === "resume" ? "Enregistrement…" : "Enregistrer le résumé"}
-        </Button>
-      </div>
+      <select aria-label="Gravité" value={gravite} onChange={(e) => setGravite(e.target.value as typeof gravite)} className={`${INPUT} self-start`}>
+        <option value="">Gravité à estimer</option>
+        <option value="bloquant">Bloquant</option>
+        <option value="genant">Gênant</option>
+        <option value="detail">Détail</option>
+      </select>
+      <BarreEnregistrer
+        change={changeResume}
+        pending={envoi === "resume"}
+        invalide={envoi !== null || resume.trim().length === 0}
+        message={enregistre ? { ok: true, texte: "Enregistré." } : null}
+        onClick={() => void suivre("resume", { resume, ...(gravite ? { gravite } : {}) })}
+      >
+        Enregistrer le résumé
+      </BarreEnregistrer>
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
         {s.statut === "nouveau" ? (
           <Button variant="ink" disabled={envoi !== null} onClick={() => void suivre("en_cours", { statut: "en_cours" })}>

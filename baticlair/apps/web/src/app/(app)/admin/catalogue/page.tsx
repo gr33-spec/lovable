@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { EnteteAdmin } from "@/components/admin-menu";
+import { BarreEnregistrer, EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import { BackButton, Button, Card, ErrorNotice, Field, SectionTitle, Spinner } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
@@ -248,11 +248,16 @@ function Articles() {
   const [ajout, setAjout] = useState({ famille: "", produit: "", variante: "", unite: "pièces" });
   const [erreur, setErreur] = useState<string | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
-  const modifier = (cle: string, body: Record<string, unknown>) =>
-    api(`/v1/admin/catalogue?cle=${encodeURIComponent(cle)}`, { method: "PATCH", body }).then(
-      () => (setErreur(null), reload()),
+  const [enregistre, setEnregistre] = useState(false);
+  const [ajoute, setAjoute] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [ajoutEnCours, setAjoutEnCours] = useState(false);
+  const modifier = (cle: string, body: Record<string, unknown>) => {
+    setEnregistre(false);
+    return api(`/v1/admin/catalogue?cle=${encodeURIComponent(cle)}`, { method: "PATCH", body }).then(
+      () => (setErreur(null), setEnregistre(true), reload()),
       (e: unknown) => setErreur(messageErreur(e)),
     );
+  };
   if (error) return <ErrorNotice error={error} onRetry={reload} />;
   if (!data) return <Spinner />;
   const libelle = (code: string) => data.metiers.find((m) => m.code === code)?.libelle ?? code;
@@ -272,24 +277,30 @@ function Articles() {
         </select>
       </label>
       {erreur ? <p role="alert" className="text-[14px] font-semibold text-danger">{erreur}</p> : null}
+      {enregistre && !erreur ? <p role="status" className="sticky top-2 z-10 self-start rounded-full bg-ok-bg px-3 py-1 text-[14px] font-semibold text-ok shadow-card">Enregistré.</p> : null}
       <Card className="flex flex-col gap-2 p-3">
         <p className="text-[15px] font-bold">Ajouter un article</p>
         <Field id="ajout-famille" label="Famille" value={ajout.famille} onChange={(e) => setAjout({ ...ajout, famille: e.target.value })} />
         <Field id="ajout-produit" label="Produit" value={ajout.produit} onChange={(e) => setAjout({ ...ajout, produit: e.target.value })} />
         <Field id="ajout-variante" label="Format / dimension / qualité" value={ajout.variante} onChange={(e) => setAjout({ ...ajout, variante: e.target.value })} />
         <Field id="ajout-unite" label="Unité" value={ajout.unite} onChange={(e) => setAjout({ ...ajout, unite: e.target.value })} />
-        <Button
-          variant="secondary"
-          disabled={!ajout.famille.trim() || !ajout.produit.trim() || !ajout.unite.trim()}
-          onClick={() =>
-            void api("/v1/admin/catalogue", { method: "POST", body: { metier, famille: ajout.famille, produit: ajout.produit, variante: ajout.variante || null, designation: null, unite: ajout.unite, synonymes: [] } }).then(
-              () => (setAjout({ famille: "", produit: "", variante: "", unite: "pièces" }), reload()),
-              (e: unknown) => setErreur(messageErreur(e)),
-            )
-          }
+        <BarreEnregistrer
+          change={!!ajout.famille.trim() && !!ajout.produit.trim() && !!ajout.unite.trim()}
+          pending={ajoutEnCours}
+          message={ajoute}
+          onClick={() => {
+            setAjoutEnCours(true);
+            setAjoute(null);
+            void api("/v1/admin/catalogue", { method: "POST", body: { metier, famille: ajout.famille, produit: ajout.produit, variante: ajout.variante || null, designation: null, unite: ajout.unite, synonymes: [] } })
+              .then(
+                () => (setAjout({ famille: "", produit: "", variante: "", unite: "pièces" }), setAjoute({ ok: true, texte: "Enregistré : article ajouté." }), reload()),
+                (e: unknown) => setAjoute({ ok: false, texte: messageErreur(e) }),
+              )
+              .finally(() => setAjoutEnCours(false));
+          }}
         >
           Ajouter
-        </Button>
+        </BarreEnregistrer>
       </Card>
       <Field id="filtre" label="Chercher un article dans tous les métiers" value={q} onChange={(e) => setQ(e.target.value)} />
       <p role="status" className="text-[13px] text-muted">

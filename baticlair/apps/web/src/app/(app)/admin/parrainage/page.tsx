@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { EnteteAdmin, ENREGISTRER_VISIBLE } from "@/components/admin-menu";
+import { BarreEnregistrer, EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import { BackButton, Button, Card, ErrorNotice, INPUT, SectionTitle, Spinner } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
@@ -226,15 +226,10 @@ function Reglage({ vue, onEnregistre }: { vue: Vue; onEnregistre: () => void }) 
           </div>
         </div>
       ) : (
-        <Button className={ENREGISTRER_VISIBLE} pending={occupe} disabled={!change || fautes.length > 0} onClick={() => (ouvre ? setConfirmer(true) : void enregistrer())}>
+        <BarreEnregistrer change={change} pending={occupe} invalide={fautes.length > 0} message={message} onClick={() => (ouvre ? setConfirmer(true) : void enregistrer())}>
           Enregistrer une nouvelle version
-        </Button>
+        </BarreEnregistrer>
       )}
-      {message ? (
-        <p role={message.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
-          {message.texte}
-        </p>
-      ) : null}
     </Card>
   );
 }

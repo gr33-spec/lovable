@@ -3236,6 +3236,18 @@ test("Espace admin (24 octobre 2026, refait le 25 : « compréhensible pour un e
   await onglets.getByRole("tab", { name: "Réglages" }).click();
   for (const bloc of ["Prix et durées", "Qui est venu ici"]) await expect(page.getByRole("heading", { name: bloc })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Qui négocie les regroupements ?" })).toHaveCount(0);
+  // Greg, 9 décembre 2026 : « Enregistrer » collé en bas, grisé tant que rien n'a changé, puis « Enregistré ».
+  const prix = page.getByRole("region", { name: "Réglages" });
+  const enregistrer = prix.getByRole("button", { name: "Enregistrer", exact: true });
+  await expect(enregistrer).toBeDisabled();
+  await expect(prix.getByText("Rien à enregistrer")).toBeVisible();
+  const hebergement = prix.getByRole("spinbutton", { name: /Coût de l'hébergement/ });
+  await hebergement.fill(String(Number(await hebergement.inputValue()) + 1));
+  await expect(enregistrer).toBeEnabled();
+  page.once("dialog", (d) => void d.accept());
+  await enregistrer.click();
+  await expect(prix.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
+  await expect(enregistrer).toBeDisabled();
   // Test : le jeu de démonstration de l'ancien groupé est supprimé (30 novembre 2026) ; restent l'échec de paiement
   // simulé et la purge des recettes.
   await onglets.getByRole("tab", { name: "Test" }).click();

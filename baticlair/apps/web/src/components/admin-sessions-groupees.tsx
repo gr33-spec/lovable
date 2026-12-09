@@ -3,6 +3,7 @@
 import { Check, FileText } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { BarreEnregistrer } from "@/components/admin-menu";
 import { Button, Card, INPUT, Skeleton } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { TRADES } from "@/lib/trades";
@@ -119,16 +120,20 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
   const parametres = { nom: nom.trim(), departements: codes, rythmeJours: rythme, minimumArtisans: Number(minimum) };
   const champsValides = nom.trim().length >= 2 && codes.length > 0 && codes.length <= 30 && Number.isInteger(parametres.minimumArtisans) && parametres.minimumArtisans > 0 && parametres.minimumArtisans <= 50;
   const referencesActives = f.references.filter((reference) => reference.actif).length;
+  const change = parametres.nom !== f.nom || codes.join(",") !== f.departements.join(",") || rythme !== f.rythmeJours || parametres.minimumArtisans !== f.minimumArtisans;
+  const [msgEnregistre, setMsgEnregistre] = useState<{ ok: boolean; texte: string } | null>(null);
 
-  async function patch(body: Record<string, unknown>, ok: string) {
+  async function patch(body: Record<string, unknown>, ok: string, enregistrement = false) {
     setPending(true);
     setMsg(null);
+    setMsgEnregistre(null);
+    const dire = enregistrement ? setMsgEnregistre : setMsg;
     try {
       await api(`/v1/admin/ag/sessions/familles/${f.id}`, { method: "PATCH", body });
-      setMsg({ ok: true, texte: ok });
+      dire({ ok: true, texte: ok });
       reload();
     } catch (e) {
-      setMsg({ ok: false, texte: messageErreur(e) });
+      dire({ ok: false, texte: messageErreur(e) });
     } finally {
       setPending(false);
     }
@@ -164,9 +169,6 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
         </label>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" pending={pending} disabled={!champsValides} onClick={() => patch(parametres, f.actif ? "Enregistré. Effet à la prochaine session." : "Brouillon enregistré.")}>
-          Enregistrer
-        </Button>
         {f.actif ? (
           <Button variant="secondary" pending={pending} onClick={() => window.confirm(`Mettre « ${f.nom} » en pause ? La session en cours va jusqu'au bout ; aucune nouvelle ne s'ouvre.`) && patch({ actif: false }, "Famille en pause.")}>
             Mettre en pause
@@ -204,6 +206,9 @@ function CarteFamille({ f, data, reload }: { f: Famille; data: Catalogue; reload
       </div>
       {f.actif && referencesActives > 0 ? <OuvrirRegroupement key={f.departements.join(",")} famille={f} /> : null}
       <ApercuArtisan apercu={f.apercu} actif={f.actif} />
+      <BarreEnregistrer change={change} pending={pending} invalide={!champsValides} message={msgEnregistre} onClick={() => void patch(parametres, f.actif ? "Enregistré. Effet à la prochaine session." : "Enregistré (brouillon).", true)}>
+        Enregistrer
+      </BarreEnregistrer>
     </Card>
   );
 }
@@ -614,14 +619,19 @@ function DetailSession({ id, onChange }: { id: string; onChange: () => void }) {
 function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () => void }) {
   const [r, setR] = useState(reglages);
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [pending, setPending] = useState(false);
+  const change = r.acces !== reglages.acces || r.delaiNegocesJoursOuvres !== reglages.delaiNegocesJoursOuvres || r.maxNegoces !== reglages.maxNegoces;
   async function enregistrer() {
     setMsg(null);
+    setPending(true);
     try {
       await api("/v1/admin/ag/sessions/reglages", { method: "PUT", body: r });
-      setMsg({ ok: true, texte: "Réglages enregistrés." });
+      setMsg({ ok: true, texte: "Enregistré." });
       reload();
     } catch (e) {
       setMsg({ ok: false, texte: messageErreur(e) });
+    } finally {
+      setPending(false);
     }
   }
   return (
@@ -643,14 +653,9 @@ function OngletReglages({ reglages, reload }: { reglages: Reglages; reload: () =
         Négoces consultés au plus par session
         <input className={INPUT} inputMode="numeric" value={r.maxNegoces} onChange={(e) => setR({ ...r, maxNegoces: Number(e.target.value.replace(/\D/g, "")) || 1 })} />
       </label>
-      <Button className="self-start" onClick={() => window.confirm("Enregistrer ces réglages ? Ils valent pour les prochaines clôtures.") && enregistrer()}>
+      <BarreEnregistrer change={change} pending={pending} message={msg} onClick={() => void (window.confirm("Enregistrer ces réglages ? Ils valent pour les prochaines clôtures.") && enregistrer())}>
         Enregistrer
-      </Button>
-      {msg ? (
-        <p role={msg.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${msg.ok ? "text-ok" : "text-danger"}`}>
-          {msg.texte}
-        </p>
-      ) : null}
+      </BarreEnregistrer>
     </div>
   );
 }

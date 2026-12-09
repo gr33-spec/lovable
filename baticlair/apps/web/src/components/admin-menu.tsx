@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PageTitle } from "@/components/ui";
+import { Button, PageTitle } from "@/components/ui";
 
 /**
  * LE MENU DE L'ADMIN, RANGÉ PAR THÈME (Greg, 9 décembre 2026 : « Vue d'ensemble, Artisans, Groupé, Négoces, Réglages,
@@ -128,5 +128,41 @@ export function EnteteAdmin({ href, titre, phrase }: { href?: string; titre?: st
   );
 }
 
-/** Un bouton « Enregistrer » qui reste visible en bas de l'écran tant que son formulaire est à l'écran (Greg, 9 décembre 2026). */
-export const ENREGISTRER_VISIBLE = "sticky bottom-[calc(var(--nav-space)+0.5rem)] z-10 self-start shadow-card lg:bottom-6";
+
+/**
+ * LE BOUTON « ENREGISTRER » DE TOUS LES FORMULAIRES DE L'ADMIN (Greg, 9 décembre 2026, « comme sur Parrainage ») : collé en bas
+ * de l'écran tant que son formulaire est à l'écran, grisé tant que rien n'a changé, et le message (« Enregistré ») juste à côté,
+ * dans la même barre, pour qu'il se voie.
+ */
+export function BarreEnregistrer({
+  change,
+  pending = false,
+  invalide = false,
+  onClick,
+  type = "button",
+  message,
+  children = "Enregistrer",
+}: {
+  change: boolean;
+  pending?: boolean;
+  invalide?: boolean;
+  onClick?: () => void;
+  type?: "button" | "submit";
+  message?: { ok: boolean; texte: string } | null;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="sticky bottom-[calc(var(--nav-space)+0.5rem)] z-10 flex flex-wrap items-center gap-3 self-start rounded-2xl bg-surface/95 p-1.5 pr-3 shadow-card backdrop-blur lg:bottom-6">
+      <Button type={type} pending={pending} disabled={!change || invalide} onClick={onClick}>
+        {children}
+      </Button>
+      {message && !(message.ok && change) ? (
+        <p role={message.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
+          {message.texte}
+        </p>
+      ) : !change ? (
+        <p className="text-[14px] text-muted">Rien à enregistrer</p>
+      ) : null}
+    </div>
+  );
+}
