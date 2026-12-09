@@ -388,3 +388,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-09 · SaaS achat artisans · JE POUSSE (ancien écran des formules supprimé)
 - 2026-12-09 · SaaS achat artisans · LIBRE (formules, 099e6816 en ligne)
 - 2026-12-09T18:59Z · Admin · LIBRE (a4585b41 en ligne, site et API, servi dans 5a280d78)
+- 2026-12-09 · SaaS achat artisans · JE POUSSE (carte noire de l'abonnement)
