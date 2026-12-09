@@ -112,7 +112,7 @@ test("nouveau quantitatif : deux choix entiers, la liste à la main, Mobiiz depu
   await accord.getByRole("button", { name: "Analyser le document" }).click();
   await expect(chat.getByText(/Tes 3 analyses offertes sont utilisées\. .* Ta liste en cours n'a pas bougé/)).toBeVisible();
   // MOBIIZ PRO (Greg, 7 décembre 2026) : le même panneau que partout, « Débloque tout Mobiiz. » ; « Fermer » rend la liste.
-  const pro = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Débloque tout Mobiiz." }) });
+  const pro = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Débloque tout Mobiiz", exact: true }) });
   await expect(pro).toBeVisible();
   await expect(pro.getByRole("button", { name: "Passer en Pro" })).toBeVisible();
   await expect(pro.getByText(/Je continue|Pas maintenant/)).toHaveCount(0);
