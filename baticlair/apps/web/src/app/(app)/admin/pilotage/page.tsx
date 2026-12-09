@@ -1,12 +1,12 @@
 "use client";
 
-import { EnteteAdmin, ENREGISTRER_VISIBLE } from "@/components/admin-menu";
+import { BarreEnregistrer, EnteteAdmin } from "@/components/admin-menu";
 import Link from "next/link";
 import { CodeAdmin } from "@/components/code-admin";
 import { CoutIaGratuitsCarte, HypothesesCarte, InscriptionsCarte, NegocesAVerifierCarte } from "@/components/admin-hypotheses";
 import { useCallback, useEffect, useState } from "react";
 import { BackButton, Button, Card, ErrorNotice, Spinner } from "@/components/ui";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
 /**
@@ -360,8 +360,12 @@ function Apprentissage({ taux }: { taux: number | null }) {
 function ReglagesCarte() {
   const charger = useCallback((signal: AbortSignal) => api<Reglages>("/v1/admin/pilotage/reglages", { signal }), []);
   const { data, setData } = useResource(charger);
-  const [ok, setOk] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [base, setBase] = useState<string | null>(null);
+  if (data && base === null) setBase(JSON.stringify(data));
   if (!data) return null;
+  const change = base !== null && JSON.stringify(data) !== base;
   const champ = (label: string, aide: string, valeur: number, maj: (n: number) => void, pas = 1) => (
     <label className="flex items-center justify-between gap-3 text-[15px]">
       <span className="flex flex-col">
@@ -382,20 +386,25 @@ function ReglagesCarte() {
         {champ("Délai après une carte refusée", "en jours, avant de couper", a.joursGrace, (n) => majA({ joursGrace: n }))}
         {champ("Alerte si l'IA coûte plus de", "en € par jour", data.seuilIaJourEur, (n) => setData({ ...data, seuilIaJourEur: n }), 0.5)}
         {champ("Coût de l'hébergement", "en € par mois", data.coutServicesMensuelEur, (n) => setData({ ...data, coutServicesMensuelEur: n }))}
-        <Button
-          className={ENREGISTRER_VISIBLE}
-          onClick={() =>
-            window.confirm("Enregistrer ces prix et ces durées ? Ils s'appliquent tout de suite.") &&
-            void api<Reglages>("/v1/admin/pilotage/reglages", { method: "PUT", body: data }).then((r) => {
-              setData(r);
-              setOk(true);
-            })
-          }
-        >
-          Enregistrer
-        </Button>
-        {ok ? <p role="status" className="text-[14px] font-semibold text-ok">Enregistré.</p> : null}
         <p className="text-[13px] text-muted">Un nouveau prix doit être annoncé aux abonnés 30 jours avant, et changé aussi chez Stripe.</p>
+        <BarreEnregistrer
+          change={change}
+          pending={occupe}
+          message={message}
+          onClick={() => {
+            if (!window.confirm("Enregistrer ces prix et ces durées ? Ils s'appliquent tout de suite.")) return;
+            setOccupe(true);
+            setMessage(null);
+            api<Reglages>("/v1/admin/pilotage/reglages", { method: "PUT", body: data })
+              .then((r) => {
+                setData(r);
+                setBase(JSON.stringify(r));
+                setMessage({ ok: true, texte: "Enregistré." });
+              })
+              .catch((e: unknown) => setMessage({ ok: false, texte: messageErreur(e) }))
+              .finally(() => setOccupe(false));
+          }}
+        />
       </Card>
     </Bloc>
   );

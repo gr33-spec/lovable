@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { EnteteAdmin } from "@/components/admin-menu";
+import { BarreEnregistrer, EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import { jourEtHeure } from "@/components/admin-vue";
 import { BackButton, Button, Card, ErrorNotice, INPUT, SectionTitle, Spinner } from "@/components/ui";
@@ -74,15 +74,10 @@ function Reglages() {
             Nouvelle adresse
             <input type="email" required autoComplete="email" value={adresse} onChange={(e) => setAdresse(e.target.value)} placeholder="ton.adresse@exemple.fr" className={INPUT} />
           </label>
-          <Button type="submit" disabled={occupe || !adresse.trim()}>
+          <BarreEnregistrer type="submit" change={!!adresse.trim()} pending={occupe} message={message}>
             Envoyer l&apos;e-mail de confirmation
-          </Button>
+          </BarreEnregistrer>
         </form>
-        {message ? (
-          <p role={message.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
-            {message.texte}
-          </p>
-        ) : null}
       </Card>
       <ReglageOffreLancement />
       <ReglageAssistantIa />
@@ -250,7 +245,7 @@ function ReglageMetiers() {
     try {
       const ouverts = data.metiers.every((m) => coches.includes(m)) ? "tous" : coches;
       await api("/v1/admin/vue/reglages/metiers", { method: "POST", body: { ouverts } });
-      setMessage({ ok: true, texte: "C'est enregistré : les métiers cochés sont ouverts, les autres se lisent « Bientôt »." });
+      setMessage({ ok: true, texte: "Enregistré : les métiers cochés sont ouverts, les autres se lisent « Bientôt »." });
       setConfirmer(false);
       setChoix(null);
       reload();
@@ -285,15 +280,11 @@ function ReglageMetiers() {
               </div>
             </div>
           ) : (
-            <Button variant="secondary" disabled={!change} onClick={() => setConfirmer(true)}>Enregistrer les métiers ouverts</Button>
+            <BarreEnregistrer change={change} message={message} onClick={() => setConfirmer(true)}>Enregistrer les métiers ouverts</BarreEnregistrer>
           )}
         </>
       )}
-      {message ? (
-        <p role={message.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
-          {message.texte}
-        </p>
-      ) : null}
+      {message && confirmer ? <p role="alert" className="text-[15px] font-semibold text-danger">{message.texte}</p> : null}
     </Card>
   );
 }
@@ -375,6 +366,7 @@ function ReglagePlafonds() {
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const valeurs = saisie ?? (data ? { pro: String(data.pro).replace(".", ","), promax: String(data.promax).replace(".", ",") } : null);
   const nombre = (v: string) => Number(v.trim().replace(",", "."));
+  const changePlafonds = !!saisie && !!data && (nombre(saisie.pro) !== data.pro || nombre(saisie.promax) !== data.promax);
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
     if (occupe || !valeurs) return;
@@ -389,7 +381,7 @@ function ReglagePlafonds() {
     setMessage(null);
     try {
       await api("/v1/admin/vue/reglages/plafonds-ia", { method: "POST", body: { pro, promax } });
-      setMessage({ ok: true, texte: "C'est enregistré : les nouveaux plafonds s'appliquent tout de suite." });
+      setMessage({ ok: true, texte: "Enregistré : les nouveaux plafonds s'appliquent tout de suite." });
       setSaisie(null);
       reload();
     } catch (x) {
@@ -417,16 +409,12 @@ function ReglagePlafonds() {
               <input inputMode="decimal" required value={valeurs.promax} onChange={(e) => setSaisie({ ...valeurs, promax: e.target.value })} className={INPUT} />
             </label>
           </div>
-          <Button type="submit" disabled={occupe || !saisie}>
+          <BarreEnregistrer type="submit" change={changePlafonds} pending={occupe} message={message}>
             Enregistrer les plafonds
-          </Button>
+          </BarreEnregistrer>
         </form>
       )}
-      {message ? (
-        <p role={message.ok ? "status" : "alert"} className={`text-[15px] font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>
-          {message.texte}
-        </p>
-      ) : null}
+      {message && !valeurs ? <p role="alert" className="text-[15px] font-semibold text-danger">{message.texte}</p> : null}
     </Card>
   );
 }
