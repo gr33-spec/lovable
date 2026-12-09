@@ -312,17 +312,56 @@ export function donneesStructurees(c: ContenuPage, url: string, libelles: Record
     description: descriptionDeLaPage(c, libelles),
   };
   if (c.telephone) d.telephone = c.telephone;
-  if (c.zone) d.areaServed = c.zone;
-  if (c.adressePostale) d.address = { "@type": "PostalAddress", streetAddress: c.adressePostale, addressCountry: "FR" };
+  // Référencement (Greg, 8 décembre 2026) : la zone réglée (« 30 km autour de Ploubazlanec ») d'abord, sinon le texte.
+  const zone = c.zoneIntervention?.court ?? (c.zone ? zoneLisible(c.zone) : null);
+  if (zone) d.areaServed = zone;
+  const ville = villeDeLaZone(c.zone);
+  if (c.adressePostale) d.address = adresseStructuree(c.adressePostale);
+  // Sans « Afficher mon adresse », la ville seule (déjà dans le titre de la page), jamais la rue.
+  else if (ville) d.address = { "@type": "PostalAddress", addressLocality: ville, addressCountry: "FR" };
   if (c.logo) d.logo = c.logo;
   const image = photoAccueil(c)?.partage ?? null;
   if (image) d.image = image;
-  if (c.siteWeb) d.sameAs = [c.siteWeb];
+  const memes = [c.siteWeb, lienGooglePropre(c.lienGoogle)].filter((x): x is string => !!x);
+  if (memes.length) d.sameAs = memes;
   if (c.creeeEn) d.foundingDate = String(c.creeeEn);
   if (c.metiers.length) d.knowsAbout = c.metiers.map((m) => libelles[m] ?? m);
-  if (c.horaires) d.openingHours = c.horaires;
+  // Des horaires que Google comprend (« Mo-Fr 08:00-18:00 »), sinon rien : un texte libre n'est pas lu par les moteurs.
+  const heures = horairesStructures(c.horaires);
+  if (heures) d.openingHours = heures;
   if (c.prestations.length) d.makesOffer = c.prestations.map((x) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: x.titre, description: x.texte } }));
   return d;
+}
+
+/** L'adresse affichée par l'artisan, découpée pour Google : rue, code postal, ville (« 3 rue des Ardoises, 22300 Lannion »). */
+export function adresseStructuree(adresse: string): Record<string, string> {
+  const a = adresse.replace(/\s+/g, " ").trim();
+  const m = /^(.*?)[,\s]*\b(\d{5})\s+(.+)$/.exec(a);
+  if (!m || !m[1]) return { "@type": "PostalAddress", streetAddress: a, addressCountry: "FR" };
+  return { "@type": "PostalAddress", streetAddress: m[1].trim(), postalCode: m[2]!, addressLocality: villeLisible(m[3]!.trim()), addressCountry: "FR" };
+}
+
+const JOURS_SCHEMA: Record<string, string> = { lundi: "Mo", mardi: "Tu", mercredi: "We", jeudi: "Th", vendredi: "Fr", samedi: "Sa", dimanche: "Su" };
+
+/**
+ * Les horaires écrits par l'artisan, traduits pour Google quand ils sont simples : « Du lundi au vendredi, 8 h à 18 h »
+ * → « Mo-Fr 08:00-18:00 » ; « 8h-18h » seul → du lundi au vendredi. Sinon null (rien d'inventé).
+ */
+export function horairesStructures(texte: string | null | undefined): string | null {
+  const t = texte?.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  const h = /(\d{1,2})\s*h\s*(\d{2})?\s*(?:à|-|–|a)\s*(\d{1,2})\s*h\s*(\d{2})?/.exec(t);
+  if (!h) return null;
+  const debut = Number(h[1]), fin = Number(h[3]);
+  if (debut > 23 || fin > 24 || fin <= debut) return null;
+  const hh = (x: number, mm?: string) => `${String(x).padStart(2, "0")}:${mm ?? "00"}`;
+  const jours = Object.keys(JOURS_SCHEMA).filter((j) => t.includes(j));
+  let plage: string;
+  if (jours.length === 0) plage = "Mo-Fr";
+  else if (jours.length === 2 && /\b(?:du|de)\s+\w+\s+(?:au|à)\s+\w+/.test(t)) plage = `${JOURS_SCHEMA[jours[0]!]}-${JOURS_SCHEMA[jours[1]!]}`;
+  else if (jours.length === 2 && /\w+\s*-\s*\w+/.test(t.split(/\d/)[0]!)) plage = `${JOURS_SCHEMA[jours[0]!]}-${JOURS_SCHEMA[jours[1]!]}`;
+  else plage = jours.map((j) => JOURS_SCHEMA[j]).join(",");
+  return `${plage} ${hh(debut, h[2])}-${hh(fin, h[4])}`;
 }
 
 /* -------------------------------------------------------------------------------------------- Textes et coordonnées */

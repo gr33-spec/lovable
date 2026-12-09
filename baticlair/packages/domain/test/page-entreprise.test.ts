@@ -12,6 +12,8 @@ import {
   contraste,
   descriptionDeLaPage,
   donneesStructurees,
+  horairesStructures,
+  adresseStructuree,
   lienAppel,
   menuDeLaPage,
   photoAccueil,
@@ -183,15 +185,51 @@ describe("Google et partage", () => {
   it("LocalBusiness : type du métier, zone, téléphone ; jamais d'adresse sans le choix, jamais de note", () => {
     const sans = donneesStructurees(contenu({ zone: "Lannion", telephone: "02 96 00 00 00" }), "https://mobiiz.fr/e/toits-martin", libelles);
     expect(sans).toMatchObject({ "@type": "RoofingContractor", name: "Toits Martin", areaServed: "Lannion", telephone: "02 96 00 00 00" });
-    expect(sans).not.toHaveProperty("address");
+    // Sans « Afficher mon adresse » : la ville seule, jamais la rue.
+    expect(sans.address).toEqual({ "@type": "PostalAddress", addressLocality: "Lannion", addressCountry: "FR" });
     expect(sans).not.toHaveProperty("aggregateRating");
     const offres = donneesStructurees(contenu({ prestations: [{ titre: "Zinguerie", texte: "Gouttières." }], realisations: [{ id: "r", titre: "x", photos: [photo("a")] }] }), "u", libelles);
     expect(offres.makesOffer).toEqual([{ "@type": "Offer", itemOffered: { "@type": "Service", name: "Zinguerie", description: "Gouttières." } }]);
     expect(offres.image).toBe("/photos/a/partage.jpg");
     const avec = donneesStructurees(contenu({ adressePostale: "3 rue des Ardoises, 22300 Lannion" }), "u", libelles);
-    expect(avec.address).toMatchObject({ streetAddress: "3 rue des Ardoises, 22300 Lannion" });
+    expect(avec.address).toMatchObject({ streetAddress: "3 rue des Ardoises", postalCode: "22300", addressLocality: "Lannion" });
     expect(donneesStructurees(contenu({ metierPrincipal: "painting", metiers: ["painting"] }), "u", libelles)["@type"]).toBe("HousePainter");
     expect(donneesStructurees(contenu({ metierPrincipal: "tiling", metiers: ["tiling"] }), "u", libelles)["@type"]).toBe("HomeAndConstructionBusiness");
+  });
+});
+
+describe("référencement des sites (8 décembre 2026)", () => {
+  it("fiche Google et site dans sameAs, zone réglée, horaires lisibles par Google ; rien d'inventé", () => {
+    const d = donneesStructurees(
+      contenu({
+        zone: "PLOUBAZLANEC",
+        lienGoogle: "https://maps.app.goo.gl/abc",
+        siteWeb: "https://toits-martin.fr",
+        horaires: "Du lundi au vendredi, 8 h à 18 h",
+        zoneIntervention: { phrase: "Intervient dans un rayon de 30 km autour de Ploubazlanec", court: "30 km autour de Ploubazlanec" },
+      }),
+      "u",
+      libelles,
+    );
+    expect(d.sameAs).toEqual(["https://toits-martin.fr", "https://maps.app.goo.gl/abc"]);
+    expect(d.areaServed).toBe("30 km autour de Ploubazlanec");
+    expect(d.address).toMatchObject({ addressLocality: "Ploubazlanec" });
+    expect(d.openingHours).toBe("Mo-Fr 08:00-18:00");
+    // Un lien qui ne mène pas chez Google n'est jamais repris.
+    expect(donneesStructurees(contenu({ lienGoogle: "https://exemple.fr/avis" }), "u", libelles)).not.toHaveProperty("sameAs");
+  });
+
+  it("horaires : formes courantes traduites, le reste laissé de côté", () => {
+    expect(horairesStructures("8h-18h")).toBe("Mo-Fr 08:00-18:00");
+    expect(horairesStructures("Lundi-samedi 7h30 à 19h")).toBe("Mo-Sa 07:30-19:00");
+    expect(horairesStructures("Du lundi au vendredi, 8 h à 18 h")).toBe("Mo-Fr 08:00-18:00");
+    expect(horairesStructures("Sur rendez-vous")).toBeNull();
+    expect(horairesStructures(null)).toBeNull();
+  });
+
+  it("adresse affichée découpée : rue, code postal, ville", () => {
+    expect(adresseStructuree("6 Impasse du Ouipoure 22620 PLOUBAZLANEC")).toEqual({ "@type": "PostalAddress", streetAddress: "6 Impasse du Ouipoure", postalCode: "22620", addressLocality: "Ploubazlanec", addressCountry: "FR" });
+    expect(adresseStructuree("Lieu-dit Kerbors")).toMatchObject({ streetAddress: "Lieu-dit Kerbors" });
   });
 });
 

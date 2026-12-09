@@ -1,7 +1,8 @@
 "use client";
 
-import { lienAppel } from "@baticlair/domain";
-import { villeLisible } from "@baticlair/domain/page-entreprise";
+// VITESSE DES SITES (Greg, 9 décembre 2026) : jamais le paquet « @baticlair/domain » entier dans le code du visiteur
+// (référentiels, catalogue : 8 Mo) ; seulement son sous-paquet léger « page-entreprise ».
+import { lienAppel, villeLisible } from "@baticlair/domain/page-entreprise";
 import { Camera, Check, Flag, MapPin, Phone, Send, Share2, UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PhotoRefusee, reduireImage } from "@/lib/reduire-image";
@@ -277,7 +278,7 @@ export function GarderLeContact({ adresse, nom, activite, telephone, adressePost
 /**
  * « Afficher mon adresse » (Greg, 8 décembre 2026 : « rien ne se passe avec le curseur ») : avant, l'adresse ne paraissait
  * que dans les mentions légales repliées du pied de page et dans la fiche contact ; maintenant, quand l'artisan l'allume,
- * elle est dans la rubrique Contact de chaque modèle, écrite lisiblement (« 6 Impasse du Ouipoure 22620 Ploubazlanec »),
+ * elle est dans la rubrique Contact de chaque modèle, écrite lisiblement (« 1 rue des Ardoisiers 22500 Paimpol »),
  * et ouvre la carte pour s'y rendre.
  */
 export function AdresseEntreprise({ adresse, className = "" }: { adresse: string; className?: string }) {

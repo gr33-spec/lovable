@@ -42,7 +42,7 @@ test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", (
   const ordre = ['titre="Je saisis ma liste"', `titre="Mobiiz m'aide"`, 'titre="À la voix"'].map((t) => choix.indexOf(t));
   assert.ok(ordre.every((i) => i > 0), JSON.stringify(ordre));
   assert.deepEqual([...ordre].sort((a, b) => a - b), ordre);
-  for (const t of ["À partir d'une photo, d'un devis, d'un PDF, d'une liste ou de ce que je dis. Je vérifie tout.", "Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer."]) assert.ok(choix.includes(t), t);
+  for (const t of ["À partir d'un devis, d'une photo de ton devis ou de tes notes, d'un PDF ou de ce que je dis. Je vérifie tout.", "Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer."]) assert.ok(choix.includes(t), t);
   // Ce que voit l'artisan : jamais « IA », « automatique », « précis », « exact » (les commentaires sont retirés).
   assert.doesNotMatch(choix.replace(/^import .*$/gm, ""), INTERDITS);
   const tarifs = sansCommentaires(lire("app/(public)/tarifs/page.tsx"));
