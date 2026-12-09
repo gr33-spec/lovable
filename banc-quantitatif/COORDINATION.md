@@ -386,3 +386,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-09 · SaaS achat artisans · LIBRE (retouches en ligne, 04897d6a)
 - 2026-12-09T18:49Z · Admin · JE POUSSE (bouton « Enregistrer » collé en bas sur tous les formulaires de l'admin)
 - 2026-12-09 · SaaS achat artisans · JE POUSSE (ancien écran des formules supprimé)
+- 2026-12-09 · SaaS achat artisans · LIBRE (formules, 099e6816 en ligne)
