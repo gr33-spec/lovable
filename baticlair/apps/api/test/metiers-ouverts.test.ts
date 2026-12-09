@@ -24,13 +24,14 @@ afterAll(async () => {
 describe("métiers ouverts au lancement : Couverture et Peinture", () => {
   it("la santé dit le réglage ; le catalogue montre tous les métiers, les ouverts d'abord, les autres « Bientôt » ; un métier fermé ne s'ouvre pas par son adresse", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@toitures.fr", "Toitures", ["roofing"]);
-    expect((await agent.get("/v1/health").expect(200)).body.features.metiersOuverts).toEqual(["couverture", "peinture"]);
+    expect((await agent.get("/v1/health").expect(200)).body.features.metiersOuverts).toEqual(["couverture", "peinture", "zinguerie"]);
     const c = (await agent.get("/v1/catalogue").expect(200)).body;
     const metiers = c.metiers as { code: string; ouvert: boolean }[];
-    expect(metiers.filter((m) => m.ouvert).map((m) => m.code).sort()).toEqual(["couverture", "peinture"]);
+    // La zinguerie suit la couverture (Greg, 9 décembre 2026).
+    expect(metiers.filter((m) => m.ouvert).map((m) => m.code).sort()).toEqual(["couverture", "peinture", "zinguerie"]);
     expect(metiers.slice(0, 2).every((m) => m.ouvert)).toBe(true);
-    // Zinguerie et Étanchéité restent des métiers à part, visibles, « Bientôt ».
-    for (const code of ["zinguerie", "etancheite", "electricite", "plomberie"]) expect(metiers.find((m) => m.code === code), code).toMatchObject({ ouvert: false });
+    // L'Étanchéité reste un métier à part, visible, « Bientôt ».
+    for (const code of ["etancheite", "electricite", "plomberie"]) expect(metiers.find((m) => m.code === code), code).toMatchObject({ ouvert: false });
     expect(metiers.length).toBeGreaterThanOrEqual(12);
     // Aucun cul-de-sac : demander un métier fermé ramène au premier métier utilisable.
     expect((await agent.get("/v1/catalogue?metier=electricite").expect(200)).body.metier).toBe("couverture");
@@ -43,10 +44,11 @@ describe("métiers ouverts au lancement : Couverture et Peinture", () => {
     const etat = (await agent.get("/v1/ag/etat").expect(200)).body;
     const lots = new Set((etat.produits as { lot: string }[]).map((p) => p.lot));
     // Greg, 16 novembre 2026 : la peinture a ses produits en achat groupé (murs et plafonds, façade) ; métier ouvert, ils se publient.
-    expect([...lots].sort()).toEqual(["couverture", "peinture"]);
+    expect([...lots].sort()).toEqual(["couverture", "peinture", "zinguerie"]);
     const filtres = etat.filtres as { id: string; libelle: string; ouvert: boolean }[];
     expect(filtres[0]).toEqual({ id: "couverture", libelle: "Couverture", ouvert: true });
-    expect(filtres.find((f) => f.id === "zinguerie")).toEqual({ id: "zinguerie", libelle: "Zinguerie", ouvert: false });
+    expect(filtres.find((f) => f.id === "zinguerie")).toEqual({ id: "zinguerie", libelle: "Zinguerie", ouvert: true });
+    expect(filtres.find((f) => f.id === "electricite")?.ouvert).toBe(false);
     // Plus de libellé vague : « Isolation » et « Bois » portent le nom de leur métier.
     expect(filtres.find((f) => f.id === "isolation")?.libelle).toBe("Plâtrerie et isolation");
     expect(filtres.find((f) => f.id === "bois")?.libelle).toBe("Charpente");

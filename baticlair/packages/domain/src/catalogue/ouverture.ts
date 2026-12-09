@@ -11,7 +11,18 @@ export type MetiersOuverts = "tous" | readonly MetierCatalogue[];
  * RÈGLE CHANGÉE (Greg, 8 décembre 2026 : « Couverture seule au lancement ; les autres restent dans le code, fermés, et
  * s'ouvrent depuis l'admin ») : avant, Couverture et Peinture. Admin › Réglages › Métiers ouverts (`ReglageMetiers`).
  */
-export const METIERS_OUVERTS_AU_LANCEMENT: readonly MetierCatalogue[] = ["couverture"];
+/**
+ * RÈGLE CHANGÉE (Greg, 9 décembre 2026 : « la zinguerie fait partie de la couverture, ouverte au lancement avec elle ;
+ * l'étanchéité, jamais testée au banc, reste fermée ») : avant, la Couverture seule. La Zinguerie reste un métier à part
+ * dans le catalogue et le routage des négoces, mais elle s'ouvre et se ferme AVEC la Couverture (`avecLaZinguerie`).
+ */
+export const METIERS_OUVERTS_AU_LANCEMENT: readonly MetierCatalogue[] = ["couverture", "zinguerie"];
+/** Les métiers qui ne se ferment jamais : la couverture et sa zinguerie. */
+export const METIERS_TOUJOURS_OUVERTS: readonly MetierCatalogue[] = ["couverture", "zinguerie"];
+/** La zinguerie suit la couverture : une liste qui ouvre la couverture ouvre aussi la zinguerie. */
+export function avecLaZinguerie(codes: readonly MetierCatalogue[]): MetierCatalogue[] {
+  return codes.includes("couverture") && !codes.includes("zinguerie") ? [...codes, "zinguerie"] : [...codes];
+}
 export const BADGE_BIENTOT = "Bientôt";
 export const PHRASE_METIER_BIENTOT = "Ce métier arrive bientôt sur Mobiiz.";
 
@@ -25,7 +36,7 @@ export function lireMetiersOuverts(valeur: string | undefined | null, production
   if (!v) return production ? METIERS_OUVERTS_AU_LANCEMENT : "tous";
   if (v === "tous") return "tous";
   const codes = v.split(",").map((x) => x.trim()).filter((x): x is MetierCatalogue => (METIERS_CATALOGUE as readonly string[]).includes(x));
-  return codes.length ? codes : METIERS_OUVERTS_AU_LANCEMENT;
+  return codes.length ? avecLaZinguerie(codes) : METIERS_OUVERTS_AU_LANCEMENT;
 }
 
 export const metierOuvert = (m: string, ouverts: MetiersOuverts): boolean => ouverts === "tous" || (ouverts as readonly string[]).includes(m);

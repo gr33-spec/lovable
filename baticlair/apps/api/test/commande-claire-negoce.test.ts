@@ -101,7 +101,7 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
     // Point 6 (Greg, 8 décembre 2026) : la règle agrafe et pointe se lit sur la ligne, sans l'ouvrir.
     const toBuy = (await agent.get(`/v1/projects/${projectId}/takeoff`)).body.takeoff.purchase.toBuy as { label: string; hypothese: { texte: string; cle: string | null } | null; hypotheseVisible: boolean }[];
     const pointe = toBuy.find((b) => /à pointe/.test(b.label))!;
-    expect(pointe.hypothese?.texte).toBe("1 crochet à pointe pour 5 ardoises, au droit des chevrons");
+    expect(pointe.hypothese?.texte).toBe("1 crochet à pointe pour 5, au droit des chevrons");
     expect(pointe.hypotheseVisible).toBe(true);
     expect(pointe.hypothese?.cle).toBe("param:type_crochet");
     // Greg, 17 novembre 2026 : le nombre de feuilles est une estimation, il s'ajuste d'un toucher. L'écran reçoit le repère

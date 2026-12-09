@@ -1854,7 +1854,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.08-105",
+  version: "roofing-2026.12.09-106",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3529,7 +3529,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Greg, 8 décembre 2026 (check UX, point 6) : la règle se lit sur la ligne, sans l'ouvrir (même source : manuel du CAP
           // couvreur, ch. 21, `part_crochets_pointe`). « Modifier » rouvre « Agrafe ou pointe ? ». En pose à pointe, rien à dire.
           // La division par zéro (pose à pointe) laisse la phrase muette.
-          hypothese: "1 crochet à pointe pour {= 1 / regle.part_crochets_pointe / si(type_crochet < 1.5, 1, 0)} ardoises, au droit des chevrons",
+          hypothese: "1 crochet à pointe pour {= 1 / regle.part_crochets_pointe / si(type_crochet < 1.5, 1, 0)}, au droit des chevrons",
           hypotheseCle: "type_crochet",
           hypotheseVisible: true,
           designation: "Crochets d'ardoise inox à pointe {diametre_crochet}, longueur {longueur_crochet|cm}",

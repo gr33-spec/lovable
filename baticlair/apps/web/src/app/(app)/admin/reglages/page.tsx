@@ -224,7 +224,7 @@ function ReglageAssistantIa() {
 
 /**
  * LES MÉTIERS OUVERTS (Greg, 8 décembre 2026 : « Couverture seule au lancement ; les autres restent dans le code, fermés,
- * et s'ouvrent depuis l'admin »). Un métier fermé se lit « Bientôt » ; la couverture reste toujours ouverte. Appliqué en
+ * et s'ouvrent depuis l'admin »). Un métier fermé se lit « Bientôt » ; la couverture et sa zinguerie (Greg, 9 décembre 2026) restent toujours ouvertes. Appliqué en
  * quinze secondes, sans redéploiement ; confirmation avant chaque changement, noté au journal de l'admin.
  */
 function ReglageMetiers() {
@@ -239,7 +239,7 @@ function ReglageMetiers() {
   const coches = choix ?? actuels;
   const change = data !== undefined && data !== null && (coches.length !== actuels.length || coches.some((m) => !actuels.includes(m)));
   function basculer(m: string) {
-    if (m === "couverture") return;
+    if (m === "couverture" || m === "zinguerie") return;
     setMessage(null);
     setChoix(coches.includes(m) ? coches.filter((x) => x !== m) : [...coches, m]);
   }
@@ -265,12 +265,12 @@ function ReglageMetiers() {
       <SectionTitle>Métiers ouverts</SectionTitle>
       {error ? <ErrorNotice error={error} onRetry={reload} /> : !data ? <Spinner /> : (
         <>
-          <p className="text-[15px] text-muted">Un métier fermé reste visible avec « Bientôt ». La couverture reste toujours ouverte.</p>
+          <p className="text-[15px] text-muted">Un métier fermé reste visible avec « Bientôt ». La couverture et sa zinguerie restent toujours ouvertes.</p>
           <ul className="flex flex-col gap-1">
             {data.metiers.map((m) => (
               <li key={m}>
                 <label className="flex min-h-11 items-center gap-3 text-[16px]">
-                  <input type="checkbox" className="size-5" checked={coches.includes(m)} disabled={m === "couverture" || occupe} onChange={() => basculer(m)} />
+                  <input type="checkbox" className="size-5" checked={coches.includes(m)} disabled={m === "couverture" || m === "zinguerie" || occupe} onChange={() => basculer(m)} />
                   {nom(m)}
                 </label>
               </li>
