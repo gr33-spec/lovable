@@ -379,3 +379,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-09 · SaaS achat artisans · JE POUSSE (vitesse des sites)
 - 2026-12-09 · SaaS achat artisans · LIBRE (vitesse des sites, 4f7327b1 en ligne)
 - 2026-12-09T15:25Z · Quantitatif · JE POUSSE (grand test du 9 décembre : dictée, commune, habitude proposée)
+- 2026-12-09T15:27Z · Quantitatif · LIBRE (4ec3acd5 en ligne, site et API)
