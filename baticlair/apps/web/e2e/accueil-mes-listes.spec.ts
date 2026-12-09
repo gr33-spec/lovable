@@ -176,17 +176,20 @@ test("Mes listes : le nom, la recherche, les filtres, la carte ; supprimer un br
   await page.goto("/chantiers?vue=suivi");
   await expect(page.getByRole("heading", { name: "Mes demandes", level: 1 })).toBeVisible();
   await expect(page.getByRole("searchbox")).toHaveAttribute("placeholder", "Rechercher un chantier");
-  await expect(page.getByRole("group", { name: "Filtrer" }).getByRole("button")).toHaveText(["Toutes", "À préparer", "Envoyées", "Réponses reçues", "Terminées"]);
+  await expect(page.getByRole("group", { name: "Filtrer" }).getByRole("button")).toHaveText(["Toutes", "À terminer", "Envoyées", "Réponses reçues", "Terminées"]);
   await expect(page.getByRole("button", { name: "Toutes" })).toHaveAttribute("aria-pressed", "true");
   // Les brouillons vivent repliés, « À terminer (N) » (Greg, 22 novembre 2026) : on les déplie. RÈGLE CHANGÉE (retour de Greg
   // du 6 décembre 2026) : « À terminer » vient EN PREMIER, juste sous les filtres, avant les demandes envoyées.
-  const brouillons = page.getByText(/^À terminer \(\d+\+?\)$/);
+  const brouillons = page.getByText(/^\d+\+? listes? à terminer$/);
   const filtres = (await page.getByRole("group", { name: "Filtrer" }).boundingBox())!;
   const haut = (await brouillons.boundingBox())!;
   expect(haut.y).toBeGreaterThan(filtres.y);
   expect(haut.y - (filtres.y + filtres.height)).toBeLessThan(120);
   await brouillons.click();
   const carte = page.getByRole("link", { name: /^Liste de test à jeter/ });
+  // Le bandeau dit ce que c'est (Greg, 9 décembre 2026) ; chaque liste a son bouton « Reprendre ».
+  await expect(page.getByText("Commencées, pas encore envoyées à tes négoces")).toBeVisible();
+  await expect(carte).toContainText("Reprendre");
   await expect(carte).toContainText("1 ligne");
   await expect(carte).toContainText("Saisie");
   await expect(carte).toContainText(/Modifiée le/);
@@ -268,7 +271,7 @@ test("Accueil et Mes listes, thèmes clair et sombre : le titre et le texte des 
     {
       await page.goto(url);
       // Les brouillons de « Mes demandes » sont repliés en bas (Greg, 22 novembre 2026) : on les déplie.
-      if (url !== "/") await page.getByText(/^À terminer \(\d+\+?\)$/).click();
+      if (url !== "/") await page.getByText(/^\d+\+? listes? à terminer$/).click();
       await expect(page.locator("main").getByText(texte, { exact: true }).first()).toBeVisible();
       const ratios = await page.evaluate((cible) => {
         const toile = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
@@ -316,7 +319,7 @@ test("Audit UX (1er novembre 2026) : sur un iPhone SE, « Sélectionner » ne ch
   const s = (await selectionner.boundingBox())!;
   // Cinq filtres : la rangée défile au doigt ; seuls ceux visibles dans la rangée peuvent chevaucher « Sélectionner ».
   const rangee = (await page.getByRole("group", { name: "Filtrer" }).boundingBox())!;
-  for (const nom of ["Toutes", "À préparer", "Envoyées", "Réponses reçues", "Terminées"]) {
+  for (const nom of ["Toutes", "À terminer", "Envoyées", "Réponses reçues", "Terminées"]) {
     const brut = (await page.getByRole("group", { name: "Filtrer" }).getByRole("button", { name: nom }).boundingBox())!;
     const gauche = Math.max(brut.x, rangee.x);
     const droite = Math.min(brut.x + brut.width, rangee.x + rangee.width);

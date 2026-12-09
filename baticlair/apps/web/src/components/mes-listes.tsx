@@ -26,12 +26,15 @@ export function CarteListe({
   occupe,
   onSupprimer,
   onTerminer,
+  reprendre = false,
 }: {
   projet: Project;
   selection: { coche: boolean; basculer: () => void } | null;
   occupe: boolean;
   onSupprimer: () => void;
   onTerminer: () => void;
+  /** Une liste « à terminer » (Greg, 9 décembre 2026) : un vrai bouton « Reprendre », qui rouvre là où l'artisan s'était arrêté. */
+  reprendre?: boolean;
 }) {
   const r = projet.resume ?? null;
   const lieu = [projet.clientName, projet.address].filter(Boolean).join(" · ");
@@ -61,7 +64,11 @@ export function CarteListe({
     <div className="relative flex items-center rounded-2xl bg-surface text-ink shadow-card">
       <Link href={`/chantiers/${projet.id}`} className="pressable flex min-h-[4.5rem] min-w-0 grow items-center gap-3 rounded-2xl p-3.5 pr-1 focus-visible:outline-2 focus-visible:outline-accent">
         {corps}
-        <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted" />
+        {reprendre ? (
+          <span className="shrink-0 rounded-full bg-accent px-3.5 py-2 text-[14px] font-extrabold text-on-accent">Reprendre</span>
+        ) : (
+          <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted" />
+        )}
       </Link>
       <MenuListe projet={projet} occupe={occupe} onSupprimer={onSupprimer} onTerminer={onTerminer} />
     </div>

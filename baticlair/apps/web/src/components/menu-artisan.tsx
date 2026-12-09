@@ -10,6 +10,8 @@ import { ChevronRight, CreditCard, Globe, LayoutGrid, LifeBuoy, UserRound, X, ty
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { Logo } from "@/components/logo";
+import { useTheme } from "@/lib/theme";
 import { Cloche } from "./notifications";
 import { viderCacheAppareil } from "./service-worker";
 
@@ -30,6 +32,7 @@ export function initials(name: string): string {
  */
 export function MenuArtisan() {
   const { me, company } = useSession();
+  const theme = useTheme();
   const router = useRouter();
   const surMonSite = usePathname().startsWith("/mon-site");
   const [open, setOpen] = useState(false);
@@ -95,8 +98,12 @@ export function MenuArtisan() {
     // La barre du haut reste en haut au défilement, en verre dépoli (Greg, 8 décembre 2026, check UX ; avant : elle partait
     // avec la page). Le verre est sur une couche à part (`barre-haut`, globals.css) : le menu, lui, s'ouvre par-dessus tout.
     <div className="barre-haut sticky top-0 z-[25] -mx-4 -mt-4 flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 lg:-mx-0 lg:-mt-8 lg:px-0 lg:pt-6 lg:pb-3">
-      {/* Le nom tel qu'écrit, sans capitales forcées : il tient en entier (Greg, 8 décembre 2026 ; avant : coupé « TEST COUVERTU… »). */}
-      <span className="min-w-0 truncate text-[17px] font-extrabold tracking-[-0.01em]">{company?.name}</span>
+      {/* LE LOGO MOBIIZ EN HAUT À GAUCHE (Greg, 9 décembre 2026 ; RÈGLE CHANGÉE : avant, le nom de l'entreprise, « BATI invest »).
+          Le nom reste dans le Profil (« Mon entreprise ») et sur son site. Sur ordinateur, le logo est déjà en tête de la
+          colonne de gauche : il n'est pas répété. */}
+      <Link href="/" aria-label="Accueil" className="flex min-h-11 min-w-0 shrink items-center lg:hidden">
+        <Logo fond={theme === "clair" ? "clair" : "sombre"} hauteur={28} className="h-auto max-h-7 w-full max-w-[95px] min-w-[64px] object-contain object-left" />
+      </Link>
       <span className="ml-auto flex shrink-0 items-center gap-2 pl-2 max-[389px]:gap-1.5">
         {/* « Mon site » (Greg, 18 novembre 2026) : sur téléphone, le globe de l'en-tête, à gauche du jour/nuit, sur tous les
             écrans (la barre du bas revient à quatre onglets) ; sur ordinateur, il reste dans la colonne de gauche. */}

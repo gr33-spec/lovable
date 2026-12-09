@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Check, Eye } from "lucide-react";
+import { ApercuGlissable } from "./apercu-glissable";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ContenuPage } from "@baticlair/domain/page-entreprise";
 import { BarreModeles } from "./barre-modeles";
@@ -237,6 +238,16 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
     </div>
   ) : null;
 
+  // Le bord du modèle voisin, qui dépasse de chaque côté de l'aperçu (Greg, 9 décembre 2026) : le même site, l'autre modèle.
+  const voisinDuModele = (petit: boolean, pas: 1 | -1) => {
+    const m = modeles[index + pas];
+    if (!m) return null;
+    return (
+      <div style={petit && largeur > 0 ? { width: 390, zoom: largeur / 390 } : { width: 1200 }}>
+        <VuePage contenu={{ ...contenu, modele: m.id as ContenuPage["modele"] }} apercu />
+      </div>
+    );
+  };
   const apercuSite = (classe: string, petit: boolean) => (
     <div ref={setCadre} tabIndex={0} aria-label="Aperçu de la vitrine" data-testid="parcours-vitrine-apercu"
       className={`touch-pan-y overflow-auto overscroll-contain bg-white ${classe}`}
@@ -311,7 +322,9 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
         <>
           <div className="flex min-h-0 flex-1 items-center justify-center p-3">
             <div className="flex aspect-[390/844] h-full max-h-full max-w-full rounded-[34px] bg-[#111] p-1.5 shadow-float">
-              {apercuSite("h-full w-full rounded-[28px]", true)}
+              <ApercuGlissable actif={choix} index={index} total={modeles.length} onPas={defiler} voisin={(pas) => voisinDuModele(true, pas)}>
+                {apercuSite("h-full w-full rounded-[28px]", true)}
+              </ApercuGlissable>
             </div>
           </div>
           {etape === "modeles" && modele ? (
@@ -353,7 +366,11 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
       ) : (
         // Ordinateur : la logique d'avant, l'aperçu à côté qui suit l'étape.
         <div className="flex min-h-0 flex-1 flex-row">
-          <div className="flex min-h-0 min-w-0 flex-1 justify-center overflow-hidden">{apercuSite("w-full", false)}</div>
+          <div className="flex min-h-0 min-w-0 flex-1 justify-center overflow-hidden">
+            <ApercuGlissable actif={choix} index={index} total={modeles.length} onPas={defiler} voisin={(pas) => voisinDuModele(false, pas)}>
+              {apercuSite("h-full w-full", false)}
+            </ApercuGlissable>
+          </div>
           <section aria-label={fin ? "Fin du parcours" : rubrique} className="flex min-h-0 w-[min(34vw,380px)] shrink-0 flex-col border-l border-line bg-ground">
             {fin ? (
               <div className="min-h-0 flex-1 overflow-y-auto">{ecranFin}</div>

@@ -207,7 +207,9 @@ async function passQuestions(page: Page) {
 
 test("un artisan crée son compte et son premier chantier depuis le +", async ({ page }) => {
   await signUp(page);
-  await expect(page.getByText("Toitures Martin")).toBeVisible();
+  // En haut à gauche, le logo Mobiiz, plus le nom de l'entreprise (Greg, 9 décembre 2026) ; sur ordinateur, il est dans
+  // la colonne de gauche.
+  await expect(page.getByRole("img", { name: "Mobiiz" }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
 
   // Le « + » : un nouveau chantier = déposer un fichier, rien d'autre à remplir (§48).
@@ -256,7 +258,7 @@ test("un artisan crée son compte et son premier chantier depuis le +", async ({
   await expect(page).not.toHaveURL(/\/chantiers\/nouveau/);
   await page.goto("/chantiers?vue=suivi");
   // Les brouillons sont repliés en tête de « Mes demandes », « À terminer (N) » (Greg, 22 novembre puis 6 décembre 2026).
-  await page.getByText(/^À terminer \(\d+\+?\)$/).click();
+  await page.getByText(/^\d+\+? listes? à terminer$/).click();
   await expect(page.getByRole("link", { name: /Toiture Dupont/ })).toBeVisible();
 });
 
@@ -296,11 +298,11 @@ test("marquer terminé retire le chantier des « En cours » sans le perdre", as
   // « Mes demandes » (Greg, 1er novembre 2026) : Toutes / À préparer / Envoyées / Réponses reçues / Terminées.
   await page.goto("/chantiers?statut=a-preparer");
   await expect(page.getByRole("heading", { name: "Mes demandes" })).toBeVisible();
-  await expect(page.getByText("Rien à préparer")).toBeVisible();
+  await expect(page.getByText("Rien à terminer")).toBeVisible();
   await page.getByRole("button", { name: "Terminées" }).click();
   await expect(page.getByRole("link", { name: /Bardage Lefèvre/ })).toBeVisible();
   // Filtre « À préparer » choisi, puis recherche : la recherche voit tout (PD-022).
-  await page.getByRole("button", { name: "À préparer" }).click();
+  await page.getByRole("button", { name: "À terminer" }).click();
   await page.getByRole("searchbox").fill("lefevre");
   await expect(page.getByRole("link", { name: /Bardage Lefèvre/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Toutes" })).toHaveAttribute("aria-pressed", "true");
@@ -328,7 +330,7 @@ test("« Mes listes » (Greg, 1er novembre 2026) : le « … » de chaque carte,
   await page.getByRole("button", { name: "Actions : Toiture Le Bris" }).click();
   await page.getByRole("menuitem", { name: "Remettre en cours" }).click();
   await expect(bris).toHaveCount(0);
-  await page.getByRole("button", { name: "À préparer" }).click();
+  await page.getByRole("button", { name: "À terminer" }).click();
   await expect(bris).toBeVisible();
   // Un simple appui ouvre toujours la liste.
   await bris.click();
@@ -758,7 +760,7 @@ test("accueil : la prochaine action de chaque chantier ; plus de limite de chant
   await createProject(page, "Chantier 2", "", "");
   // « Client non renseigné » n'existe plus : un chantier sans client ni adresse n'a rien sous son nom.
   await page.goto("/chantiers?vue=suivi");
-  await page.getByText(/^À terminer \(\d+\+?\)$/).click();
+  await page.getByText(/^\d+\+? listes? à terminer$/).click();
   await expect(page.getByText("Chantier 2")).toBeVisible();
   await expect(page.getByText("Client non renseigné")).toHaveCount(0);
   await createProject(page, "Chantier 3", "", "");

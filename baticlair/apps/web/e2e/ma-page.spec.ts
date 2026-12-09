@@ -242,9 +242,16 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await v.goto(`/e/${adresse}?depuis=mon-site`);
   await expect(v.getByRole("link", { name: "Retour à Mon site" })).toHaveAttribute("href", "/mon-site");
   await v.goto(`/e/${adresse}`);
+  // Le logo d'exemple de l'aperçu n'est JAMAIS publié : sans logo à lui, le nom en titre (Greg, 9 décembre 2026).
+  await expect(v.locator(".pe-entete img.pe-logo")).toHaveCount(0);
+  await expect(v.locator('img[src="/marque/logo-email.png"]')).toHaveCount(0);
+  await expect(v.getByRole("link", { name: "Site créé avec Mobiiz" })).toHaveAttribute("href", "https://mobiiz.fr");
   const ld = JSON.parse((await v.locator('script[type="application/ld+json"]').textContent())!);
-  expect(ld).toMatchObject({ "@type": "RoofingContractor", name: nom, telephone: "02 96 11 22 33", areaServed: "Lannion" });
-  expect(ld).not.toHaveProperty("address");
+  expect(ld).toMatchObject({ "@type": "RoofingContractor", name: nom, telephone: "02 96 11 22 33" });
+  // La zone servie (données enrichies par le référencement, 9 décembre 2026) : la commune y est, sous la forme choisie.
+  expect(JSON.stringify(ld.areaServed)).toContain("Lannion");
+  // Jamais la rue (adresse non affichée) : la commune seule, ajoutée par le référencement le 9 décembre 2026.
+  expect(ld.address?.streetAddress).toBeUndefined();
   expect(await v.locator('meta[property="og:image"]').getAttribute("content")).toMatch(/partage\.jpg|apercu\.png/);
   // Le chantier : sa photo en grand, son titre dessus ; on le touche pour voir ses photos.
   await v.getByRole("button", { name: /Toiture ardoise · Paimpol/ }).click();
@@ -286,7 +293,8 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await v.getByRole("button", { name: "Envoyer ma demande" }).click();
   await expect(v.getByRole("status").filter({ hasText: "votre demande est bien partie" })).toBeVisible();
   // Signaler cette page.
-  await v.getByText("Signaler cette page").click();
+  // Le pied de page compact (Greg, 9 décembre 2026) : « Mentions légales · Confidentialité · Signaler ».
+  await v.locator("footer").getByText("Signaler", { exact: true }).click();
   await v.getByRole("radio", { name: "Cette page usurpe une entreprise" }).check();
   await v.getByRole("button", { name: "Envoyer le signalement" }).click();
   await expect(v.getByText("Merci, l'équipe Mobiiz va regarder cette page.")).toBeVisible();
@@ -341,7 +349,7 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   const couverture = apercu(page).locator("[data-site=photo-accueil] img");
   // Sans photo à lui, le plaquiste a la photo de son métier, jamais un chantier qu'il n'a pas fait.
   await expect(couverture).toHaveAttribute("src", /\/site\/photos\/drywall/);
-  await expect(couverture).toHaveAttribute("alt", "Photo d'illustration du métier");
+  await expect(couverture).toHaveAttribute("alt", /^Photo d'illustration/);
   await expect(apercu(page).locator(".pe-credit-photo")).toContainText("Asurnipal");
   await onglet(page, "Photos");
   await expect(page.getByText("Photo de la galerie")).toBeVisible();
@@ -373,11 +381,10 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   await page.goto("/mon-site");
   // L'aperçu est caché aux lecteurs d'écran (aria-hidden) : on le lit par sa classe.
   const garanties = apercu(page).locator("[data-site=garanties]");
-  // Sans logo envoyé : le nom seul, ni initiales en carré ni logo Mobiiz (Greg, 28 novembre 2026 ; avant : les initiales).
+  // Sans logo envoyé : ni initiales en carré ; dans l'APERÇU seulement, le logo Mobiiz d'exemple (Greg, 9 décembre 2026 ;
+  // avant : rien), jamais publié (le site en ligne montre le nom seul, vérifié dans « Ma page : réglée depuis le profil »).
   await expect(apercu(page).locator(".pe-entete .pe-initiales")).toHaveCount(0);
-  await expect(apercu(page).locator(".pe-entete .pe-logo")).toHaveCount(0);
-  await expect(apercu(page).locator(".pe-entete .pe-marque-nom")).toBeVisible();
-  await expect(apercu(page).locator(".pe-entete img")).toHaveCount(0);
+  await expect(apercu(page).locator(".pe-entete img.pe-logo")).toHaveAttribute("src", "/marque/logo-email.png");
   // Rien de coché : aucun engagement ni bouton Google.
   await expect(apercu(page).getByText("Devis gratuit")).toHaveCount(0);
   await expect(apercu(page).getByText("Voir nos avis Google")).toHaveCount(0);
@@ -445,7 +452,8 @@ test("Mon site : dans l'aperçu Téléphone, la barre « Appeler » reste collé
   await expect.poll(() => barrePlein.evaluate((b) => Math.round(b.getBoundingClientRect().top - b.closest("[data-testid=apercu-page]")!.getBoundingClientRect().bottom))).toBeGreaterThanOrEqual(0);
   for (const y of [900, 1500, 99999]) {
     await plein.evaluate((d, y) => d.scrollTo(0, y), y);
-    await expect.poll(ecartPlein).toBe(0);
+    // Collée en bas, au pixel près (arrondi des hauteurs à virgule du pied de page compact).
+    await expect.poll(ecartPlein).toBeLessThanOrEqual(1);
   }
 });
 
@@ -588,7 +596,8 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     // L'en-tête tient sur la largeur : nom (coupé proprement), globe, jour/nuit, cloche, profil, sans déborder.
     const globe = p.getByRole("main").getByRole("link", { name: "Mon site", exact: true });
     const enTete = await p.evaluate(() => {
-      const nom = document.querySelector("main span.min-w-0.truncate") as HTMLElement;
+      // En haut à gauche, le logo Mobiiz (Greg, 9 décembre 2026 ; avant : le nom de l'entreprise).
+      const nom = document.querySelector('main a[aria-label="Accueil"]') as HTMLElement;
       const boutons = [...document.querySelectorAll<HTMLElement>('main a[aria-label="Mon site"], main button[aria-label^="Apparence"], main [aria-label="Mon menu"]')];
       const r = (e: HTMLElement) => e.getBoundingClientRect();
       return { nomFin: r(nom).right, boutons: boutons.map((b) => [r(b).left, r(b).right, r(b).top]), largeur: innerWidth, deborde: document.documentElement.scrollWidth - innerWidth };
@@ -838,7 +847,7 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   }
   await plein.getByRole("button", { name: "Retour" }).click();
   await onglet(page, "Publier");
-  await expect(page.getByTestId("exemples-non-publies")).toHaveText(/3 chantiers d'exemple et la présentation d'exemple.*jamais publiés/);
+  await expect(page.getByTestId("exemples-non-publies")).toHaveText(/3 chantiers d'exemple, la présentation d'exemple et le logo d'exemple.*jamais publiés/);
 
   // PLEIN ÉCRAN : une rubrique cache la colonne, l'en-tête et la barre du bas ; en haut, Retour, son nom et Voir mon site.
   await onglet(page, "Contact");
@@ -1255,4 +1264,53 @@ test("CLAVIER DANS UNE FENÊTRE (Greg, 8 décembre 2026, capture iPhone « Nouve
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect.poll(async () => Math.round((await fiche.boundingBox())!.height)).toBe(ecran);
   await expect.poll(async () => Math.round((await fiche.boundingBox())!.y)).toBe(0);
+});
+
+test("CHOIX DU MODÈLE : flèches en verre de chaque côté (masquées au bout), les voisins qui dépassent, l'invitation à glisser une seule fois (Greg, 9 décembre 2026)", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await inscrire(page, `Toits Glisse ${unique()}`);
+  await page.goto("/mon-site?guide=1");
+  const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
+  await expect(guide).toBeVisible();
+  // L'invitation : une seule fois, la phrase, puis elle s'en va (premier changement de modèle ou 3 secondes).
+  await expect(guide.getByText("Glisse pour voir les autres modèles")).toBeVisible();
+  if (info.project.name === "telephone") await page.screenshot({ path: `test-results/telephone-glisser-invite.png` });
+  // Les flèches de l'aperçu (verre dépoli) ; un nouveau site démarre en Horizon (2e) : un voisin de chaque côté.
+  const fleche = (nom: string) => guide.locator(`.apercu-fleche[aria-label="${nom}"]`);
+  await expect(fleche("Modèle suivant")).toBeVisible();
+  await expect(guide.locator(".apercu-voisin-gauche")).toHaveCount(1);
+  await expect(guide.locator(".apercu-voisin-droite")).toHaveCount(1);
+  await fleche("Modèle précédent").click();
+  await expect(guide.getByText("Glisse pour voir les autres modèles")).toHaveCount(0);
+  // Premier modèle : ni flèche « précédent », ni voisin à gauche.
+  await expect(fleche("Modèle précédent")).toHaveCount(0);
+  await expect(guide.locator(".apercu-voisin-gauche")).toHaveCount(0);
+  await fleche("Modèle suivant").click();
+  await expect(fleche("Modèle précédent")).toBeVisible();
+  if (info.project.name === "ordinateur") await page.screenshot({ path: `test-results/ordinateur-glisser-fleches.png` });
+  // Rouvert : l'invitation ne revient plus.
+  await page.goto("/mon-site?guide=1");
+  await expect(guide).toBeVisible();
+  await expect(guide.locator(".apercu-voisin-droite")).toHaveCount(1);
+  await expect(guide.getByText("Glisse pour voir les autres modèles")).toHaveCount(0);
+});
+
+test("« Autre prestation » ajoute une ligne qui reste à l'écran, le curseur dans son titre, puis s'enregistre (Greg, 9 décembre 2026 : « le bouton ne fonctionne pas »)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await inscrire(page, `Toits Presta ${unique()}`);
+  await page.goto("/mon-site");
+  await onglet(page, "Prestations");
+  const panneau = page.getByRole("tabpanel", { name: "Prestations" });
+  const avant = await panneau.getByRole("textbox", { name: /^Titre de la prestation/ }).count();
+  await panneau.getByRole("button", { name: "Autre prestation" }).click();
+  const titre = panneau.getByRole("textbox", { name: `Titre de la prestation ${avant + 1}` });
+  // La ligne vide reste, même après la réponse du serveur (qui ne garde pas une prestation sans titre).
+  await page.waitForTimeout(1200);
+  await expect(titre).toBeVisible();
+  await expect(titre).toBeFocused();
+  await titre.fill("Pose de Velux");
+  await enregistre(page);
+  await page.reload();
+  await onglet(page, "Prestations");
+  await expect(page.getByRole("tabpanel", { name: "Prestations" }).getByRole("textbox", { name: `Titre de la prestation ${avant + 1}` })).toHaveValue("Pose de Velux");
 });

@@ -2415,3 +2415,15 @@ body:has(.pe:not(.pe-apercu)) {
   border-radius: 10px;
   box-shadow: 0 0 0 10px rgb(254 210 6 / 0.35);
 }
+
+/* « Site créé avec Mobiiz » (9 décembre 2026) : la petite icône à côté du texte. */
+.pe .pe-mobiiz {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pe .pe-mobiiz-icone {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}

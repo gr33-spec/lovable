@@ -172,7 +172,7 @@ const MOTIFS = [
   { id: "autre", libelle: "Autre" },
 ];
 
-export function SignalerPage({ adresse, apercu = false }: { adresse: string; apercu?: boolean }) {
+export function SignalerPage({ adresse, apercu = false, court = false }: { adresse: string; apercu?: boolean; court?: boolean }) {
   const [fait, setFait] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [essai, setEssai] = useState(false);
@@ -180,7 +180,7 @@ export function SignalerPage({ adresse, apercu = false }: { adresse: string; ape
   return (
     <details className="pe-signaler">
       <summary>
-        <Flag size={14} aria-hidden="true" /> Signaler cette page
+        {court ? "Signaler" : <><Flag size={14} aria-hidden="true" /> Signaler cette page</>}
       </summary>
       <form
         onSubmit={async (e) => {
