@@ -969,6 +969,7 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : « -5 ardoises » ne touche plus rien : « Une quantité ne peut pas être négative. Tu veux en retirer, ou dire la bonne quantité ? » (avant : 5 ardoises au lieu de 2 287).
 - Bug corrigé : un produit habituel PROPOSÉ (choisi sur un seul chantier) supprimait la question sans donner le produit (« Tuiles · ? », jamais réglable) ; la confirmation s'affiche, au tutoiement : « D'habitude, tu prends : Tuiles HP10. On garde pour ce chantier ? » (avant : « … habituel de votre entreprise … »).
 - « à poser », « à remplacer » en fin de désignation ne partent plus au négoce (`withoutLabour`). « juin debout » = joint debout, « zingue » = zinc dans la remise au propre sans IA.
+
 ## Décisions du 9 décembre 2026 : peaufinage (alertes, vitesse des sites)
 
 - Alertes du groupé et installation de Mobiiz : PROPOSITION seulement (textes, règles anti-harcèlement, canaux, réglages, guides par appareil, déclencheurs), à valider par Greg : `baticlair/docs/proposition-alertes-groupe-installation-2026-12-09.md`, maquettes `docs/maquettes/alertes-installation-2026-12-09.jpg`. Rien n'est codé.
