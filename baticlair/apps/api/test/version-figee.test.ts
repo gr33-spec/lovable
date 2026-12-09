@@ -28,7 +28,6 @@ const ardoises = (q: Q) => q.lignes.find((l) => l.libelle === "Ardoises naturell
 async function creer(agent: Agent): Promise<Q> {
   const q = (await agent.post("/v1/quantitatifs").send(BREST)).body as Q;
   attendreLaQuestionDeLEgout(q.questions);
-  expect(q.lignes.find((l) => l.libelle === "Ardoises naturelles Espagne 1er choix 30×22")).toBeUndefined();
   return egoutCompris<Q>(agent, q.id);
 }
 

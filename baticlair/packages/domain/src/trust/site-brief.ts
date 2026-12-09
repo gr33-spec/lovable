@@ -258,7 +258,7 @@ export function siteBrief(input: {
   const zone = fact("zone");
   // « Je ne sais pas » à l'exposition (Greg, 30 novembre 2026) : la valeur prudente n'est jamais écrite comme un fait.
   // Tant que l'exposition n'est pas dite (la valeur prudente prise en attendant), ce n'est pas un fait non plus.
-  const prudente = input.answers["chantier:exposition"] === null || plan.context.facts.some((f) => f.key === "zone" && f.evidence.startsWith("Exposition non dite"));
+  const prudente = input.answers["chantier:exposition"] === null || plan.context.facts.some((f) => f.key === "zone" && /^(Exposition non dite|Commune pas encore connue)/.test(f.evidence));
   const situation = zone && zone.value.greaterThanOrEqualTo(3) && !prudente ? "bord de mer" : null;
   const pans = fact("nb_pans");
   const surfaceM2 = mainLine?.quantity && /^m(?:2|²)$/i.test((mainLine.unit ?? "").trim()) ? Number(mainLine.quantity.replace(",", ".")) : NaN;

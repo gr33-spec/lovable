@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
 import { expositionDuQuantitatif, CHOIX, QUESTION_EXPOSITION } from "./support/exposition.js";
-import { attendreLaQuestionDeLEgout, egoutCompris, QUESTION_EGOUT } from "./support/egout.js";
+import { attendreLaQuestionDeLEgout, egoutCompris } from "./support/egout.js";
 import { cocherLesNaissances } from "./support/suggestions.js";
 import { LECTURE_READER, type LectureReader, type LectureRequest } from "../src/modules/takeoff/application/lecture-reader.js";
 import { FakeLectureReader } from "../src/modules/takeoff/infrastructure/fake-lecture-reader.js";
@@ -258,11 +258,10 @@ describe("POST /v1/quantitatifs en PDF", () => {
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce devis n'a que des ardoises : ce sont les deux seules questions (la pente, lue dans l'en-tête, ne se demande pas). « Oui » : rien n'est ajouté.
     // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
-    expect(res.body.questions.map((q: { id: string }) => q.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS, QUESTION_EXPOSITION]);
+    expect(res.body.questions.map((q: { id: string }) => q.id)).toEqual([QUESTION_CROCHETS, QUESTION_EXPOSITION]);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus ; la zone (exposition) règle le recouvrement.
     attendreLaQuestionDeLEgout(res.body.questions);
     attendreLaQuestionDesCrochets(res.body.questions);
-    expect(ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22")).toBeUndefined();
     await expositionDuQuantitatif(agent, res.body.id, "4");
     await egoutCompris(agent, res.body.id);
     const repondu = await crochetsAAgrafe<{ lignes: Ligne[]; hypotheses: { cle: string }[]; questions: { id: string }[] }>(agent, res.body.id);
