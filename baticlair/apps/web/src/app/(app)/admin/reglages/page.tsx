@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { jourEtHeure, RaccourcisAdmin } from "@/components/admin-vue";
-import { BackButton, Button, Card, ErrorNotice, INPUT, PageTitle, SectionTitle, Spinner } from "@/components/ui";
+import { jourEtHeure } from "@/components/admin-vue";
+import { BackButton, Button, Card, ErrorNotice, INPUT, SectionTitle, Spinner } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { LIBELLES_METIERS_CATALOGUE } from "@baticlair/domain";
@@ -22,7 +23,7 @@ export default function AdminReglagesPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Réglages</PageTitle>
+      <EnteteAdmin href="/admin/reglages" />
       <PorteAdmin>
         <Reglages />
       </PorteAdmin>
@@ -56,7 +57,6 @@ function Reglages() {
   if (!data) return <Spinner />;
   return (
     <>
-      <RaccourcisAdmin ici="/admin/reglages" />
       <Card className="flex flex-col gap-3 p-4">
         <SectionTitle>Adresse d&apos;alerte</SectionTitle>
         <p className="text-[16px]">
@@ -384,6 +384,7 @@ function ReglagePlafonds() {
       setMessage({ ok: false, texte: "Écris deux montants en euros ; celui de Pro Max ne peut pas être plus bas que celui de Pro." });
       return;
     }
+    if (!window.confirm(`Changer les plafonds cachés de l'IA : ${pro.toLocaleString("fr-FR")} € pour Pro, ${promax.toLocaleString("fr-FR")} € pour Pro Max ? Ils s'appliquent tout de suite à tous les abonnés.`)) return;
     setOccupe(true);
     setMessage(null);
     try {

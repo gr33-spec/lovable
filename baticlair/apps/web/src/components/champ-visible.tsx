@@ -2,8 +2,10 @@
 
 import { useEffect } from "react";
 
+// Une liste déroulante n'est pas suivie (Greg, 9 décembre 2026, admin sur iPhone) : après son choix, elle GARDE le focus
+// sans clavier ; chaque mouvement de la barre d'adresse de Safari pendant le défilement ramenait alors l'écran sur elle.
 const editable = (el: Element | null): el is HTMLElement =>
-  el instanceof HTMLElement && (el.isContentEditable || el.matches("textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])"));
+  el instanceof HTMLElement && (el.isContentEditable || el.matches("textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])"));
 
 /** La fenêtre ou la feuille plein écran (fixe, haute comme l'écran) qui contient le champ, s'il y en a une. */
 function fenetrePleinEcran(el: HTMLElement): HTMLElement | null {
@@ -53,8 +55,18 @@ export function ChampVisible() {
       calee.style.bottom = "auto";
       calee.style.height = `${vv.height}px`;
     };
-    const amener = () => {
+    // Le clavier est vraiment ouvert : la zone visible a perdu plus de 150 px. La barre d'adresse de Safari, qui se replie
+    // et se déplie pendant le défilement, n'en fait que 50 à 100 : elle ne doit jamais déplacer l'écran.
+    const clavierOuvert = () => !vv || vv.height < window.innerHeight - 150;
+    // L'artisan fait défiler lui-même : on cesse de suivre le champ jusqu'au prochain toucher d'un champ (sinon l'écran
+    // « remonte ou redescend tout seul » vers le champ encore actif).
+    let suivre = true;
+    const onToucheBouge = () => {
+      suivre = false;
+    };
+    const amener = (e?: Event) => {
       if (!courant || document.activeElement !== courant) return;
+      if (e?.type === "resize" && (!suivre || !clavierOuvert())) return;
       caler();
       const r = courant.getBoundingClientRect();
       const haut = vv?.offsetTop ?? 0;
@@ -65,6 +77,7 @@ export function ChampVisible() {
     const onFocusIn = (e: FocusEvent) => {
       if (!editable(e.target as Element | null)) return;
       courant = e.target as HTMLElement;
+      suivre = true;
       const fenetre = fenetrePleinEcran(courant);
       if (fenetre !== calee) {
         rendre();
@@ -74,8 +87,8 @@ export function ChampVisible() {
         }
       }
       // Le clavier met quelques dixièmes à s'ouvrir : on regarde tout de suite, puis une fois ouvert.
-      window.setTimeout(amener, 50);
-      window.setTimeout(amener, 350);
+      window.setTimeout(() => suivre && amener(), 50);
+      window.setTimeout(() => suivre && amener(), 350);
     };
     const onFocusOut = () => {
       courant = null;
@@ -86,11 +99,13 @@ export function ChampVisible() {
     };
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
+    window.addEventListener("touchmove", onToucheBouge, { passive: true });
     vv?.addEventListener("resize", amener);
     vv?.addEventListener("scroll", caler);
     return () => {
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
+      window.removeEventListener("touchmove", onToucheBouge);
       vv?.removeEventListener("resize", amener);
       vv?.removeEventListener("scroll", caler);
       rendre();

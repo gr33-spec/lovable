@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 /** Les pièces communes de l'espace admin (Greg, 14 novembre 2026) : libellés, dates, lignes de fiche. */
 export const METIERS_ADMIN: Record<string, string> = {
   roofing: "Couverture",
@@ -34,25 +32,5 @@ export function Info({ titre, children }: { titre: string; children: React.React
       <dt className="text-[14px] text-muted">{titre}</dt>
       <dd className="text-right text-[16px] font-semibold break-words">{children}</dd>
     </div>
-  );
-}
-
-/** Les raccourcis du haut de chaque écran admin : tout à trois clics au plus. */
-export function RaccourcisAdmin({ ici }: { ici: string }) {
-  const liens = [
-    { href: "/admin", texte: "Accueil" },
-    { href: "/admin/artisans", texte: "Artisans" },
-    { href: "/admin/negoces", texte: "Négoces" },
-    { href: "/admin/question", texte: "Pose ta question" },
-    { href: "/admin/reglages", texte: "Réglages" },
-  ];
-  return (
-    <nav aria-label="Espace admin" className="flex flex-wrap gap-2">
-      {liens.map((l) => (
-        <Link key={l.href} href={l.href} aria-current={ici === l.href ? "page" : undefined} className={`flex items-center ${PUCE(ici === l.href)}`}>
-          {l.texte}
-        </Link>
-      ))}
-    </nav>
   );
 }

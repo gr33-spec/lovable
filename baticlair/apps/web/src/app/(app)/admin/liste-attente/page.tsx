@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { BackButton, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -31,7 +32,7 @@ export default function AdminListeAttente() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Métiers et départements</PageTitle>
+      <EnteteAdmin href="/admin/liste-attente" />
       <PorteAdmin>
         <Liste />
       </PorteAdmin>

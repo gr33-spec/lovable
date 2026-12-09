@@ -10,6 +10,7 @@ import { AiUsageModule, AiUsageRecorder } from "../ai-usage/index.js";
 import { budgetInterpretation } from "../interpretation/index.js";
 import { PilotageModule } from "../pilotage/index.js";
 import { AdminVueService } from "./application/admin-vue.service.js";
+import { TableauDeBordService } from "./application/tableau-de-bord.service.js";
 import { QUESTION_ADMIN_PROMPT, QuestionAdminService, TACHE_QUESTION_ADMIN } from "./application/question-admin.service.js";
 import { AdminVueController, AdminVuePublicController } from "./http/admin-vue.controller.js";
 
@@ -19,6 +20,11 @@ import { AdminVueController, AdminVuePublicController } from "./http/admin-vue.c
   controllers: [AdminVueController, AdminVuePublicController],
   providers: [
     { provide: AdminVueService, useFactory: (p: PrismaService) => new AdminVueService(p), inject: [PrismaService] },
+    {
+      provide: TableauDeBordService,
+      useFactory: (p: PrismaService, c: AppConfig) => new TableauDeBordService(p, c.groupe.negocie.budgetIaJourEur, Number(c.aiCost.usdToEur)),
+      inject: [PrismaService, CONFIG],
+    },
     {
       provide: QuestionAdminService,
       useFactory: (vue: AdminVueService, p: PrismaService, config: AppConfig, recorder: AiUsageRecorder, interrupteur: ReglageAssistantIa, veille: VeilleBudgetIa) => {

@@ -102,6 +102,7 @@ export function InscriptionsCarte() {
   const [pending, setPending] = useState(false);
   if (!data) return null;
   async function basculer() {
+    if (!window.confirm(data!.gratuitesOuvertes ? "Fermer les inscriptions gratuites ? Les nouveaux visiteurs ne pourront plus s'inscrire en Gratuit." : "Rouvrir les inscriptions gratuites ?")) return;
     setPending(true);
     try {
       setData(await api<{ gratuitesOuvertes: boolean }>("/v1/admin/pilotage/inscriptions", { method: "PUT", body: { gratuitesOuvertes: !data!.gratuitesOuvertes } }));
@@ -143,6 +144,8 @@ export function NegocesAVerifierCarte() {
   if (!data) return null;
   const visibles = data.negoces.filter((n) => n.verification !== "valide" || n.nouveau);
   async function decider(id: string, geste: "valider" | "bloquer") {
+    const nom = data!.negoces.find((n) => n.id === id)?.enseigne ?? "ce négoce";
+    if (!window.confirm(geste === "valider" ? `Valider ${nom} ? Il pourra recevoir les demandes des artisans.` : `Bloquer ${nom} ? Il ne recevra plus aucune demande.`)) return;
     setPending(`${id}:${geste}`);
     try {
       await api(`/v1/admin/pilotage/negoces/${id}/${geste}`, { method: "POST" });

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { famille, jourEtHeure, PUCE, RaccourcisAdmin } from "@/components/admin-vue";
-import { BackButton, Card, ErrorNotice, INPUT, PageTitle, Spinner } from "@/components/ui";
+import { famille, jourEtHeure, PUCE } from "@/components/admin-vue";
+import { BackButton, Card, ErrorNotice, INPUT, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -30,7 +31,7 @@ export default function AdminNegocesPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Négoces</PageTitle>
+      <EnteteAdmin href="/admin/negoces" />
       <PorteAdmin>
         <Suspense fallback={<Spinner />}>
           <Liste />
@@ -56,7 +57,6 @@ function Liste() {
   const { data, error, reload } = useResource(charger);
   return (
     <>
-      <RaccourcisAdmin ici="/admin/negoces" />
       <input type="search" aria-label="Rechercher un négoce" placeholder="Rechercher : nom ou département" value={q} onChange={(e) => setQ(e.target.value)} className={INPUT} />
       <div role="group" aria-label="Filtrer par vérification" className="flex flex-wrap gap-2">
         {FILTRES.map((f) => (

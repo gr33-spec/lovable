@@ -1,127 +1,98 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, ArrowUpRight, DatabaseBackup, TriangleAlert } from "lucide-react";
+import { DatabaseBackup, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useCallback } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
+import { CarteChiffre, ChoixPeriode, PERIODES, periodeDe, type CarteTableau } from "@/components/admin-tableau";
 import { PorteAdmin } from "@/components/porte-admin";
-import { RaccourcisAdmin } from "@/components/admin-vue";
-import { BackButton, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Card, ErrorNotice, Skeleton, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
-interface Carte {
-  cle: string;
-  valeur: number;
-  avant: number;
-  reference: string;
-  lien: string;
-}
 interface Probleme {
   type: string;
   nombre: number;
   lien: string;
 }
-const TITRES: Record<string, string> = { inscrits: "Inscrits", payants: "Abonnés payants", gratuit: "En Gratuit", revenus: "Revenus du mois", inscriptions_semaine: "Inscriptions de la semaine", negoces: "Négoces inscrits" };
 const PROBLEMES: Record<string, (n: number) => string> = {
   signalement: (n) => `${n} bug${n > 1 ? "s" : ""} signalé${n > 1 ? "s" : ""} à regarder`,
   paiement_refuse: (n) => `${n} paiement${n > 1 ? "s" : ""} refusé${n > 1 ? "s" : ""}`,
   erreur_serveur: (n) => `${n} erreur${n > 1 ? "s" : ""} serveur depuis 24 heures`,
   negoce_a_verifier: (n) => `${n} négoce${n > 1 ? "s" : ""} en attente de vérification`,
 };
-const nombre = (cle: string, n: number) => (cle === "revenus" ? `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €` : n.toLocaleString("fr-FR"));
 
 /**
- * L'ACCUEIL DE L'ESPACE ADMIN (Greg, 14 novembre 2026 : « un écran d'accueil, tout accessible en 3 clics maximum ») : six
- * grosses cartes avec leur tendance, chacune mène à sa liste ; un bandeau rouge en haut UNIQUEMENT s'il y a un problème.
+ * LA VUE D'ENSEMBLE, PREMIÈRE PAGE DE L'ADMIN (Greg, 9 décembre 2026, « inspirée de RevenueCat ») : le bandeau rouge
+ * seulement s'il y a un problème, le choix de la période (7 j, 28 j, 90 j, 12 mois), dix cartes chiffrées avec leur courbe et
+ * leur évolution (un toucher ouvre le détail), puis la santé de la sauvegarde. REMPLACE les six cartes du 14 novembre et la
+ * liste « Le reste de l'espace admin » (le menu par thème, en haut de chaque page, la remplace).
  */
 export default function AdminAccueilPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/" />
-      <PageTitle>Espace admin</PageTitle>
+      <EnteteAdmin href="/admin" />
       <PorteAdmin>
-        <Accueil />
+        <Suspense fallback={<Spinner />}>
+          <VueDEnsemble />
+        </Suspense>
       </PorteAdmin>
     </div>
   );
 }
 
-function Tendance({ c }: { c: Carte }) {
-  const ecart = c.valeur - c.avant;
-  const pct = c.avant > 0 ? Math.round((ecart / c.avant) * 100) : null;
-  const Icone = ecart > 0 ? ArrowUpRight : ecart < 0 ? ArrowDownRight : ArrowRight;
-  const signe = ecart > 0 ? "+" : ecart < 0 ? "−" : "";
-  const texte = ecart === 0 ? "Pareil" : `${signe}${nombre(c.cle, Math.abs(ecart))}${pct !== null ? ` (${signe}${Math.abs(pct)} %)` : ""}`;
+function Problemes() {
+  const charger = useCallback((signal: AbortSignal) => api<{ problemes: Probleme[] }>("/v1/admin/vue/accueil", { signal }), []);
+  const { data } = useResource(charger);
+  if (!data || data.problemes.length === 0) return null;
   return (
-    <span className={`flex items-center gap-1 text-[14px] font-semibold ${ecart > 0 ? "text-ok" : ecart < 0 ? "text-danger" : "text-muted"}`}>
-      <Icone size={16} aria-hidden="true" />
-      {texte}
-      <span className="font-normal text-muted">{c.reference}</span>
-    </span>
-  );
-}
-
-function Accueil() {
-  const charger = useCallback((signal: AbortSignal) => api<{ cartes: Carte[]; problemes: Probleme[] }>("/v1/admin/vue/accueil", { signal }), []);
-  const { data, error, reload } = useResource(charger);
-  if (error) return <ErrorNotice error={error} onRetry={reload} />;
-  if (!data) return <Spinner />;
-  return (
-    <>
-      {data.problemes.length > 0 ? (
-        <section role="alert" aria-label="Problèmes à regarder" className="flex flex-col gap-1 rounded-[20px] bg-danger-bg p-4 text-danger">
-          <p className="flex items-center gap-2 text-[16px] font-extrabold">
-            <TriangleAlert size={20} aria-hidden="true" /> À regarder
-          </p>
-          <ul className="flex flex-col">
-            {data.problemes.map((p) => (
-              <li key={p.type}>
-                <Link href={p.lien} className="flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
-                  {PROBLEMES[p.type]?.(p.nombre) ?? `${p.nombre} à regarder`}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <RaccourcisAdmin ici="/admin" />
-      <ul aria-label="Chiffres clés" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {data.cartes.map((c) => (
-          <li key={c.cle}>
-            <Link href={c.lien} aria-label={`${TITRES[c.cle] ?? c.cle} : ${nombre(c.cle, c.valeur)}. Voir la liste`} className="pressable flex h-full flex-col gap-1 rounded-[20px] bg-surface p-5 shadow-card">
-              <span className="text-[15px] font-semibold text-muted">{TITRES[c.cle] ?? c.cle}</span>
-              <span className="font-display text-[40px] leading-none font-extrabold">{nombre(c.cle, c.valeur)}</span>
-              <Tendance c={c} />
+    <section role="alert" aria-label="Problèmes à regarder" className="flex flex-col gap-1 rounded-[20px] bg-danger-bg p-4 text-danger">
+      <p className="flex items-center gap-2 text-[16px] font-extrabold">
+        <TriangleAlert size={20} aria-hidden="true" /> À regarder
+      </p>
+      <ul className="flex flex-col">
+        {data.problemes.map((p) => (
+          <li key={p.type}>
+            <Link href={p.lien} className="flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
+              {PROBLEMES[p.type]?.(p.nombre) ?? `${p.nombre} à regarder`}
             </Link>
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+function VueDEnsemble() {
+  const periode = periodeDe(useSearchParams().get("periode"));
+  const charger = useCallback((signal: AbortSignal) => api<{ cartes: CarteTableau[] }>(`/v1/admin/vue/tableau?periode=${periode}`, { signal }), [periode]);
+  const { data, error, reload } = useResource(charger);
+  const long = PERIODES.find((p) => p.id === periode)!.long;
+  return (
+    <>
+      <Problemes />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ChoixPeriode periode={periode} lien={(p) => `/admin?periode=${p}`} />
+        <p className="text-[15px] text-muted">Évolution comparée aux {long} d&apos;avant.</p>
+      </div>
+      {error ? <ErrorNotice error={error} onRetry={reload} /> : null}
+      {/* La hauteur reste la même pendant le chargement (une case par carte) : l'écran ne saute pas quand on change de période. */}
+      <ul aria-label="Chiffres clés" aria-busy={!data} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {data
+          ? data.cartes.map((c) => (
+              <li key={c.cle}>
+                <CarteChiffre c={c} periode={periode} />
+              </li>
+            ))
+          : Array.from({ length: 10 }, (_, i) => (
+              <li key={i}>
+                <Skeleton card="h-[132px]" label={i === 0 ? "Chargement des chiffres…" : ""} />
+              </li>
+            ))}
+      </ul>
       <Sante />
-      <Card className="flex flex-col gap-1 p-4">
-        <p className="text-[15px] font-semibold text-muted">Le reste de l&apos;espace admin</p>
-        <div className="flex flex-wrap gap-x-5 gap-y-1">
-          {[
-            { href: "/admin/sessions-groupees", texte: "Achats groupés : catalogue et sessions" },
-            { href: "/admin/pilotage", texte: "Tableau de bord détaillé" },
-            { href: "/admin/signalements", texte: "Signalements" },
-            { href: "/admin/pages-publiques", texte: "Pages publiques" },
-            { href: "/admin/liste-attente", texte: "Métiers et départements des inscrits" },
-            { href: "/admin/prevenir", texte: "Prévenir les inscrits" },
-            { href: "/admin/invitations", texte: "Invitations" },
-            { href: "/admin/parrainage", texte: "Parrainage" },
-            { href: "/admin/supervision", texte: "Supervision" },
-            { href: "/admin/promos", texte: "Codes promo" },
-            { href: "/admin/articles", texte: "Articles les plus fréquents" },
-            { href: "/admin/corrections", texte: "Corrections les plus fréquentes" },
-            { href: "/admin/catalogue", texte: "Catalogue" },
-            { href: "/admin/emails", texte: "E-mails mis de côté" },
-          ].map((l) => (
-            <Link key={l.href} href={l.href} className="flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">
-              {l.texte}
-            </Link>
-          ))}
-        </div>
-      </Card>
     </>
   );
 }
