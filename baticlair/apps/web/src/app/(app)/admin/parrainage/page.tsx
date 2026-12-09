@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { EnteteAdmin, ENREGISTRER_VISIBLE } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { BackButton, Button, Card, ErrorNotice, INPUT, PageTitle, SectionTitle, Spinner } from "@/components/ui";
+import { BackButton, Button, Card, ErrorNotice, INPUT, SectionTitle, Spinner } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import {
@@ -51,7 +52,7 @@ export default function AdminParrainage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Parrainage</PageTitle>
+      <EnteteAdmin href="/admin/parrainage" />
       <PorteAdmin>
         <Contenu />
       </PorteAdmin>
@@ -225,7 +226,7 @@ function Reglage({ vue, onEnregistre }: { vue: Vue; onEnregistre: () => void }) 
           </div>
         </div>
       ) : (
-        <Button className="self-start" pending={occupe} disabled={!change || fautes.length > 0} onClick={() => (ouvre ? setConfirmer(true) : void enregistrer())}>
+        <Button className={ENREGISTRER_VISIBLE} pending={occupe} disabled={!change || fautes.length > 0} onClick={() => (ouvre ? setConfirmer(true) : void enregistrer())}>
           Enregistrer une nouvelle version
         </Button>
       )}

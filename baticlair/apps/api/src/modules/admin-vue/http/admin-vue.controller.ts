@@ -17,6 +17,7 @@ import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/inde
 import { PilotageService } from "../../pilotage/index.js";
 import { AdminVueService } from "../application/admin-vue.service.js";
 import { QuestionAdminService } from "../application/question-admin.service.js";
+import { CARTES, PERIODES, TableauDeBordService } from "../application/tableau-de-bord.service.js";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const court = z.string().trim().max(80).optional();
@@ -29,6 +30,7 @@ const metiersBody = z.object({ ouverts: z.union([z.literal("tous"), z.array(z.en
 const euros = z.number().min(0).max(500).multipleOf(0.01);
 const plafondsBody = z.object({ pro: euros, promax: euros }).refine((p) => p.promax >= p.pro, { message: "Le plafond de Pro Max ne peut pas être plus bas que celui de Pro." });
 const alerteBody = z.object({ adresse: z.string().trim().email().max(200) });
+const periodeQuery = z.object({ periode: z.enum(PERIODES).default("28j") });
 const jetonBody = z.object({ jeton: z.string().min(10).max(200) });
 
 /**
@@ -49,7 +51,25 @@ export class AdminVueController {
     @Inject(ReglagePlafondsIa) private readonly plafonds: ReglagePlafondsIa,
     @Inject(RegistreParrainage) private readonly parrainage: RegistreParrainage,
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
+    @Inject(TableauDeBordService) private readonly tableau: TableauDeBordService,
   ) {}
+
+  /** LA VUE D'ENSEMBLE (Greg, 9 décembre 2026) : les cartes chiffrées de la période (7 j, 28 j, 90 j ou 12 mois). Des nombres seulement. */
+  @Get("tableau")
+  async tableauDeBord(@CurrentUser() user: AuthenticatedUser, @Query(new ZodPipe(periodeQuery)) q: z.infer<typeof periodeQuery>) {
+    await this.pilotage.exiger(user);
+    return this.tableau.cartes(q.periode ?? "28j");
+  }
+
+  /** Le détail d'une carte : sa courbe et sa liste (noms d'entreprise, dates). Chaque ouverture est au journal de l'admin. */
+  @Get("tableau/:cle")
+  async detailTableau(@CurrentUser() user: AuthenticatedUser, @Param("cle") cle: string, @Query(new ZodPipe(periodeQuery)) q: z.infer<typeof periodeQuery>) {
+    await this.pilotage.exiger(user);
+    const carte = CARTES.find((c) => c === cle);
+    if (!carte) throw notFound("Carte");
+    await this.pilotage.journal(user, "vue_tableau_detail", carte);
+    return this.tableau.detail(carte, q.periode ?? "28j");
+  }
 
   @Get("accueil")
   async accueil(@CurrentUser() user: AuthenticatedUser) {

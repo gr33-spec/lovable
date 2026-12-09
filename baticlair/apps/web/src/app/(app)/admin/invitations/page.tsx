@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { BackButton, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { METIERS_INSCRIPTION } from "@/lib/metiers-inscription";
 import { useResource } from "@/lib/use-resource";
@@ -24,7 +25,7 @@ export default function AdminInvitations() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Invitations</PageTitle>
+      <EnteteAdmin href="/admin/invitations" />
       <PorteAdmin>
         <Liste />
       </PorteAdmin>

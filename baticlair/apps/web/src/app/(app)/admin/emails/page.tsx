@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
-import { BackButton, Button, Card, ErrorNotice, Field, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Button, Card, ErrorNotice, Field, Spinner } from "@/components/ui";
 import { api, messageErreur } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -24,7 +25,7 @@ export default function AdminEmailsPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin/pilotage" />
-      <PageTitle>E-mails mis de côté</PageTitle>
+      <EnteteAdmin href="/admin/emails" />
       <PorteAdmin>
         <Liste />
         <Bloques />
@@ -55,6 +56,7 @@ function Ligne({ m, onFait }: { m: MisDeCote; onFait: () => void }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   async function rattacher() {
+    if (!window.confirm(`Rattacher cet e-mail à ${adresse} ? L'artisan le retrouve dans ses reçus et il est prévenu.`)) return;
     setErreur(null);
     setEnvoi(true);
     try {
@@ -131,9 +133,11 @@ function Bloques() {
                     <li key={r}>{r}</li>
                   ))}
                 </ul>
-                <p className="text-[13px] text-muted">
+                {/* Les contrôles d'expéditeur, en mots simples (le détail technique reste replié pour qui veut le lire). */}
+                <details className="text-[13px] text-muted">
+                  <summary className="cursor-pointer">Contrôles de l&apos;expéditeur : {[m.spf, m.dkim, m.dmarc].every((v) => v === "pass") ? "tous réussis" : "au moins un n'est pas réussi"}</summary>
                   SPF : {m.spf ?? "inconnu"} · DKIM : {m.dkim ?? "inconnu"} · DMARC : {m.dmarc ?? "inconnu"}
-                </p>
+                </details>
               </Card>
             </li>
           ))}

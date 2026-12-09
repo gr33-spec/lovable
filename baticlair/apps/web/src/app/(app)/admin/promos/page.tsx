@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import { formule, jour } from "@/components/admin-vue";
-import { BackButton, Card, ErrorNotice, PageTitle, SectionTitle, Spinner } from "@/components/ui";
+import { BackButton, Card, ErrorNotice, SectionTitle, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -18,7 +19,7 @@ export default function AdminPromosPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Codes promo</PageTitle>
+      <EnteteAdmin href="/admin/promos" />
       <PorteAdmin>
         <Promos />
       </PorteAdmin>

@@ -1,10 +1,11 @@
 "use client";
 
+import { EnteteAdmin, ENREGISTRER_VISIBLE } from "@/components/admin-menu";
 import Link from "next/link";
 import { CodeAdmin } from "@/components/code-admin";
 import { CoutIaGratuitsCarte, HypothesesCarte, InscriptionsCarte, NegocesAVerifierCarte } from "@/components/admin-hypotheses";
 import { useCallback, useEffect, useState } from "react";
-import { BackButton, Button, Card, ErrorNotice, PageTitle, Spinner } from "@/components/ui";
+import { BackButton, Button, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -67,7 +68,7 @@ export default function PilotagePage() {
   return (
     <div className="flex flex-col gap-4">
       <BackButton fallback="/" />
-      <PageTitle>Espace admin</PageTitle>
+      <EnteteAdmin href="/admin/pilotage" />
       <p className="text-[16px] text-muted">Ici, tu vois si Mobiiz marche, ce qu&apos;il reste à faire, et tu règles l&apos;app.</p>
       {erreur ? <ErrorNotice error={erreur} /> : null}
       {!statut && !erreur ? <Spinner /> : null}
@@ -382,8 +383,9 @@ function ReglagesCarte() {
         {champ("Alerte si l'IA coûte plus de", "en € par jour", data.seuilIaJourEur, (n) => setData({ ...data, seuilIaJourEur: n }), 0.5)}
         {champ("Coût de l'hébergement", "en € par mois", data.coutServicesMensuelEur, (n) => setData({ ...data, coutServicesMensuelEur: n }))}
         <Button
-          className="self-start"
+          className={ENREGISTRER_VISIBLE}
           onClick={() =>
+            window.confirm("Enregistrer ces prix et ces durées ? Ils s'appliquent tout de suite.") &&
             void api<Reglages>("/v1/admin/pilotage/reglages", { method: "PUT", body: data }).then((r) => {
               setData(r);
               setOk(true);

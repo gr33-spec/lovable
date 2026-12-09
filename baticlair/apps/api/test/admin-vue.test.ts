@@ -51,14 +51,11 @@ describe("l'espace admin, vue globale", { timeout: 120_000 }, () => {
     await request(ctx.app.getHttpServer()).get("/v1/admin/vue/accueil").expect(401);
   });
 
-  it("l'accueil : six cartes avec leur comparaison, chacune mène à sa liste ; le bandeau n'existe que s'il y a un problème", async () => {
+  it("l'accueil : le bandeau seulement s'il y a un problème ; les six cartes du 14 novembre n'existent plus (vue d'ensemble du 9 décembre 2026)", async () => {
     const g = await admin();
     const a = await couvreurAvecListe(ctx, "artisan@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
     let r = (await g.agent.get("/v1/admin/vue/accueil").expect(200)).body;
-    expect(r.cartes.map((c: { cle: string }) => c.cle)).toEqual(["inscrits", "payants", "gratuit", "revenus", "inscriptions_semaine", "negoces"]);
-    expect(r.cartes[0]).toMatchObject({ valeur: 2, avant: 0, lien: "/admin/artisans" });
-    expect(r.cartes[2]).toMatchObject({ valeur: 2 });
-    for (const c of r.cartes) expect(c.lien).toMatch(/^\/admin\/(artisans|negoces)/);
+    expect(r.cartes).toBeUndefined();
     // Aucun problème : aucun bandeau.
     expect(r.problemes).toEqual([]);
     await a.agent.post("/v1/signalements").send({ message: "Le bouton ne répond pas.", page: "/" }).expect(201);

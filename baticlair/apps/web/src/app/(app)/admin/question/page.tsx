@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { EnteteAdmin } from "@/components/admin-menu";
 import { PorteAdmin } from "@/components/porte-admin";
 import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, TexteMobiiz, useChampDicte, useFil, useZoneVisible, type EtapeIa } from "@/components/chat-mobiiz";
-import { BackButton, PageTitle } from "@/components/ui";
+import { BackButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 
@@ -23,7 +24,7 @@ export default function AdminQuestionPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackButton fallback="/admin" />
-      <PageTitle>Pose ta question</PageTitle>
+      <EnteteAdmin href="/admin/question" />
       <PorteAdmin>
         <Conversation />
       </PorteAdmin>
