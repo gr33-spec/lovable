@@ -1114,9 +1114,12 @@ function ecranDeLectureBrut(input: {
   // La commune dite (réponse, devis ou dictée) donne la zone quand l'adresse du chantier ne l'a pas donnée.
   // RÈGLE CHANGÉE (Greg, 30 novembre 2026, le soir) : la commune ne sert qu'à la LIVRAISON, jamais à la zone ; l'adresse du
   // chantier garde ses faits (zone par commune, décision du 19 novembre).
-  const zoneParLAdresse = (input.extraFacts ?? []).some((f) => f.key === "zone");
+  // La zone que le serveur tire de la commune de l'adresse (« Zone 3, d'après Brest », Greg, 9 décembre 2026) : une zone
+  // déduite, dite par une ⓘ ; elle ne tranche jamais l'exposition, qui reste une question.
+  const zoneDApresLAdresse = (input.extraFacts ?? []).find((f) => f.key === "zone" && /^Zone \d, d'après /.test(f.evidence)) ?? null;
+  const zoneParLAdresse = (input.extraFacts ?? []).some((f) => f.key === "zone" && f !== zoneDApresLAdresse);
   // L'adresse du chantier dite à l'assistant de la liste (« chantier:adresse ») la donne aussi : jamais redemandée.
-  const communeConnue = zoneParLAdresse || typeof answers[COMMUNE_KEY] === "string" || (typeof answers["chantier:adresse"] === "string" && answers["chantier:adresse"].trim() !== "") || communeDansLaLecture(lecture) !== null;
+  const communeConnue = zoneParLAdresse || zoneDApresLAdresse !== null || typeof answers[COMMUNE_KEY] === "string" || (typeof answers["chantier:adresse"] === "string" && answers["chantier:adresse"].trim() !== "") || communeDansLaLecture(lecture) !== null;
   // L'exposition répondue (ou « Je ne sais pas ») : ses faits passent avant tout le reste.
   // Tant que la question n'a pas de réponse (Greg, 30 novembre 2026 : « jamais devinée ») : la liste montrée en attendant se
   // calcule avec la valeur la plus prudente, comme « Je ne sais pas » (zone 3, site exposé), « À vérifier » ; jamais avec un
@@ -1126,11 +1129,11 @@ function ecranDeLectureBrut(input: {
     ref.trade === "roofing" &&
     input.demanderLaCommune === true &&
     answers[EXPOSITION_KEY] === undefined &&
-    !(input.extraFacts ?? []).some((f) => f.key === "zone") &&
+    !(input.extraFacts ?? []).some((f) => f.key === "zone" && !/^Zone \d, d'après /.test(f.evidence)) &&
     !["param:zone", "param:situation", "param:region_ardoise"].some((k) => answers[k] !== undefined && answers[k] !== null);
   // LA ZONE VIENT DE LA COMMUNE (Greg, 9 décembre 2026) : ⓘ « Zone 2, d'après Paimpol » ; commune inconnue ou hors de la
   // carte : la valeur prudente (zone 3), dite et modifiable, tant que la commune n'est pas dite.
-  const zoneDeLaCommuneConnue = zoneParLAdresse || ref.trade !== "roofing" ? null : zoneDuChantier(answers, lecture);
+  const zoneDeLaCommuneConnue = zoneParLAdresse || ref.trade !== "roofing" ? null : (zoneDApresLAdresse ?? zoneDuChantier(answers, lecture));
   const zonePrudente: SiteFact = { key: "zone", value: "3", unit: "u", evidence: "Commune pas encore connue : zone 3, la plus prudente", origin: "artisan" };
   const avecFaits = (faits: SiteFact[] | null) => {
     const cles = new Set((faits ?? []).map((f) => f.key));

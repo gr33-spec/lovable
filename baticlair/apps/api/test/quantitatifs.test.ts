@@ -217,7 +217,9 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
   it("hors littoral (Grenoble, « Zone 2 » répondue) : crochet courant 1 mm, 8 662 ardoises (ligne de la table Cupa, plus le rang d'égout), toujours au moins autant de crochets", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "a@example.fr", "Toitures Martin");
     const cree = await agent.post("/v1/quantitatifs").send({ ...RAPPIDOS, adresse: "38000 Grenoble" });
-    expect(ligne(cree.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBeGreaterThan(8662);
+    // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la zone vient de nouveau de la commune (« Zone 2, d'après Grenoble », ⓘ) ; seule
+    // l'exposition attend sa réponse (site exposé en attendant, le plus prudent). Avant : zone 3 prudente, plus d'ardoises.
+    expect(ligne(cree.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBeGreaterThanOrEqual(8662);
     const res = { body: await expositionDuQuantitatif<{ lignes: Ligne[] }>(agent, cree.body.id, "2") };
     const ardoises = ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22");
     expect(ardoises.quantite).toBe(8662);
