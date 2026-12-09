@@ -53,10 +53,12 @@ describe("le chantier en bref d'une liste saisie à la main", () => {
       expect(r.tout, lignes.map((l) => l[0]).join(" + ")).not.toMatch(PAS_TUILE);
       expect(r.tout).not.toMatch(/zinc|joint debout/i);
       expect(r.texte).toMatch(/^Couverture en ardoises au crochet/);
-      // Greg, 30 novembre 2026 : la zone n'est jamais devinée par la ville ; tant qu'elle n'est pas dite, « bord de mer » n'est
-      // jamais écrit. Dite (« Zone 3 »), le bref le dit.
+      // Greg, 30 novembre 2026 (rappel du 9 décembre) : l'exposition n'est jamais déduite de la ville ni de la zone ; « bord de
+      // mer » ne s'écrit que sur la réponse « Exposé » de l'artisan. « Normal » : rien.
       expect(r.texte).toMatch(/Chantier à Lannion\.$/);
-      await expositionDuQuantitatif(agent, r.id, "3");
+      await expositionDuQuantitatif(agent, r.id, "normale");
+      expect((await agent.get(`/v1/projects/${r.projetId}/takeoff`).expect(200)).body.takeoff.brefTexte).toMatch(/Chantier à Lannion\.$/);
+      await expositionDuQuantitatif(agent, r.id, "exposee");
       expect((await agent.get(`/v1/projects/${r.projetId}/takeoff`).expect(200)).body.takeoff.brefTexte).toMatch(/Chantier à Lannion, bord de mer\.$/);
       // Le PDF envoyé aux négoces porte le même bref.
       const pdf = await agent.get(`/v1/projects/${r.projetId}/demande-de-devis.pdf?apercu=1`).buffer(true).expect(200);

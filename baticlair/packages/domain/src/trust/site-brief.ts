@@ -254,12 +254,11 @@ export function siteBrief(input: {
   const complements: string[] = [];
   const descentes = fact("nb_descentes");
   if (descentes && descentes.value.greaterThan(0)) complements.push(`${fr(descentes.value)} descente${descentes.value.greaterThan(1) ? "s" : ""}`);
-  // La situation, jamais la zone : zone 3 (et au-delà) = bord de mer (§7, §36.6).
-  const zone = fact("zone");
-  // « Je ne sais pas » à l'exposition (Greg, 30 novembre 2026) : la valeur prudente n'est jamais écrite comme un fait.
-  // Tant que l'exposition n'est pas dite (la valeur prudente prise en attendant), ce n'est pas un fait non plus.
-  const prudente = input.answers["chantier:exposition"] === null || plan.context.facts.some((f) => f.key === "zone" && /^(Exposition non dite|Commune pas encore connue)/.test(f.evidence));
-  const situation = zone && zone.value.greaterThanOrEqualTo(3) && !prudente ? "bord de mer" : null;
+  // RÈGLE (Greg, 30 novembre 2026, rappelée le 9 décembre) : l'exposition n'est JAMAIS déduite de la commune ni de la zone.
+  // « bord de mer » ne s'écrit que si l'artisan a répondu « Exposé » ; « Je ne sais pas », pas encore dite, ou une zone tirée
+  // de la ville : rien. Avant : zone 3 (lue, répondue ou d'après la commune) = « bord de mer ».
+  const exposition = input.answers["chantier:exposition"];
+  const situation = exposition === "exposee" || exposition === "4" ? "bord de mer" : null;
   const pans = fact("nb_pans");
   const surfaceM2 = mainLine?.quantity && /^m(?:2|²)$/i.test((mainLine.unit ?? "").trim()) ? Number(mainLine.quantity.replace(",", ".")) : NaN;
   const mesures: NonNullable<SiteBrief["mesures"]> = {

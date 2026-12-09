@@ -243,8 +243,10 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await expect(v.getByRole("link", { name: "Retour à Mon site" })).toHaveAttribute("href", "/mon-site");
   await v.goto(`/e/${adresse}`);
   const ld = JSON.parse((await v.locator('script[type="application/ld+json"]').textContent())!);
-  expect(ld).toMatchObject({ "@type": "RoofingContractor", name: nom, telephone: "02 96 11 22 33", areaServed: "Lannion" });
-  expect(ld).not.toHaveProperty("address");
+  expect(ld).toMatchObject({ "@type": "RoofingContractor", name: nom, telephone: "02 96 11 22 33", areaServed: expect.stringContaining("Lannion") });
+  // Référencement (8 décembre 2026) : la ville seule tant que « Afficher mon adresse » est coupé, jamais la rue.
+  expect(ld.address).toMatchObject({ addressLocality: "Lannion" });
+  expect(ld.address).not.toHaveProperty("streetAddress");
   expect(await v.locator('meta[property="og:image"]').getAttribute("content")).toMatch(/partage\.jpg|apercu\.png/);
   // Le chantier : sa photo en grand, son titre dessus ; on le touche pour voir ses photos.
   await v.getByRole("button", { name: /Toiture ardoise · Paimpol/ }).click();
@@ -341,7 +343,8 @@ test("Mon site : la photo par défaut du métier, remplacée d'un tap depuis la 
   const couverture = apercu(page).locator("[data-site=photo-accueil] img");
   // Sans photo à lui, le plaquiste a la photo de son métier, jamais un chantier qu'il n'a pas fait.
   await expect(couverture).toHaveAttribute("src", /\/site\/photos\/drywall/);
-  await expect(couverture).toHaveAttribute("alt", "Photo d'illustration du métier");
+  // Référencement (8 décembre 2026) : le texte dit le métier (et la ville quand elle est connue). Avant : « … du métier ».
+  await expect(couverture).toHaveAttribute("alt", /^Photo d'illustration : Plaquiste/);
   await expect(apercu(page).locator(".pe-credit-photo")).toContainText("Asurnipal");
   await onglet(page, "Photos");
   await expect(page.getByText("Photo de la galerie")).toBeVisible();
