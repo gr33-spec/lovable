@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.08-105",
+  "version": "roofing-2026.12.09-106",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -10861,7 +10861,7 @@
               "formule": "si(type_crochet < 2, 0, commande.ardoises)"
             }
           ],
-          "hypothese": "1 crochet à pointe pour {= 1 / regle.part_crochets_pointe / si(type_crochet < 1.5, 1, 0)} ardoises, au droit des chevrons",
+          "hypothese": "1 crochet à pointe pour {= 1 / regle.part_crochets_pointe / si(type_crochet < 1.5, 1, 0)}, au droit des chevrons",
           "hypotheseCle": "type_crochet",
           "hypotheseVisible": true,
           "designation": "Crochets d'ardoise inox à pointe {diametre_crochet}, longueur {longueur_crochet|cm}",

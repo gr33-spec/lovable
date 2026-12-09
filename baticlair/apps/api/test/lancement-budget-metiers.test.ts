@@ -57,26 +57,26 @@ describe("budget IA du jour : 20 €, alerte à 80 % puis au dépassement", () =
   });
 });
 
-describe("métiers ouverts : Couverture seule, les autres s'ouvrent dans l'admin", { timeout: 120_000 }, () => {
-  it("sans réglage, la production n'ouvre que la couverture ; l'admin ouvre la peinture d'un clic (au journal) ; la couverture reste ouverte ; un artisan ne peut pas", async () => {
-    expect(lireMetiersOuverts(undefined, true)).toEqual(["couverture"]);
+describe("métiers ouverts : Couverture et Zinguerie, les autres s'ouvrent dans l'admin", { timeout: 120_000 }, () => {
+  it("sans réglage, la production n'ouvre que la couverture et sa zinguerie (jamais l'étanchéité) ; l'admin ouvre la peinture d'un clic (au journal) ; la couverture reste ouverte ; un artisan ne peut pas", async () => {
+    expect(lireMetiersOuverts(undefined, true)).toEqual(["couverture", "zinguerie"]);
     expect(lireMetiersOuverts(undefined, false)).toBe("tous");
     const greg = await couvreurAvecListe(ctx, "greg@example.fr", "Bati Invest", "1 rue des Ardoisiers, 22500 Paimpol", [{ libelle: "Ardoise", quantite: "10", unite: "pièces" }]);
     const artisan = await couvreurAvecListe(ctx, "artisan@example.fr", "Toitures Martin", "8 rue du Port, 22500 Paimpol", [{ libelle: "Ardoise", quantite: "10", unite: "pièces" }]);
     const ouverts = async () => ((await artisan.agent.get("/v1/catalogue").expect(200)).body.metiers as { code: string; ouvert: boolean }[]).filter((m) => m.ouvert).map((m) => m.code).sort();
-    expect(await ouverts()).toEqual(["couverture"]);
+    expect(await ouverts()).toEqual(["couverture", "zinguerie"]);
     expect((await artisan.agent.get("/v1/catalogue?metier=peinture").expect(200)).body.metier).toBe("couverture");
 
     expect((await artisan.agent.post("/v1/admin/vue/reglages/metiers").send({ ouverts: ["peinture"] })).status).toBeGreaterThanOrEqual(401);
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
-    expect((await greg.agent.get("/v1/admin/vue/reglages/metiers").expect(200)).body).toMatchObject({ ouverts: ["couverture"], source: "defaut" });
-    // La couverture ne se ferme jamais : elle est remise d'office.
-    expect((await greg.agent.post("/v1/admin/vue/reglages/metiers").send({ ouverts: ["peinture"] }).expect(200)).body).toEqual({ ouverts: ["couverture", "peinture"], source: "admin" });
+    expect((await greg.agent.get("/v1/admin/vue/reglages/metiers").expect(200)).body).toMatchObject({ ouverts: ["couverture", "zinguerie"], source: "defaut" });
+    // La couverture et sa zinguerie ne se ferment jamais : elles sont remises d'office.
+    expect((await greg.agent.post("/v1/admin/vue/reglages/metiers").send({ ouverts: ["peinture"] }).expect(200)).body).toEqual({ ouverts: ["couverture", "zinguerie", "peinture"], source: "admin" });
     expect(await ctx.prisma.journalAdmin.count({ where: { action: "metiers_ouverts" } })).toBe(1);
     expect((await greg.agent.post("/v1/admin/vue/reglages/metiers").send({ ouverts: ["inconnu"] })).status).toBe(400);
 
-    expect(await ouverts()).toEqual(["couverture", "peinture"]);
+    expect(await ouverts()).toEqual(["couverture", "peinture", "zinguerie"]);
     expect((await artisan.agent.get("/v1/catalogue?metier=peinture").expect(200)).body.metier).toBe("peinture");
-    expect((await artisan.agent.get("/v1/health").expect(200)).body.features.metiersOuverts).toEqual(["couverture", "peinture"]);
+    expect((await artisan.agent.get("/v1/health").expect(200)).body.features.metiersOuverts).toEqual(["couverture", "zinguerie", "peinture"]);
   });
 });
