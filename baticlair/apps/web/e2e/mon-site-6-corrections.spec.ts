@@ -128,6 +128,14 @@ test("1. Déjà Pro (ou publication libre) : « Publier » met en ligne directem
   await expect(page.getByRole("dialog", { name: "Passer en Pro" })).toHaveCount(0);
   await enLigne.getByRole("button", { name: "Fermer" }).click();
   await expect(enLigne).toHaveCount(0);
+  // « Copier le lien » de l'e-mail « Ton site est en ligne » (Greg, 9 décembre 2026) : `/mon-site?partager=1` rouvre ce
+  // panneau, où le lien se copie d'un toucher ; l'adresse est nettoyée, et le fermer ne le rouvre pas.
+  await page.goto("/mon-site?partager=1");
+  await expect(enLigne.getByTestId("adresse-en-ligne")).toContainText(`/e/${adresse}`);
+  await expect(enLigne.getByRole("button", { name: "Copier le lien" })).toBeVisible();
+  await expect(page).toHaveURL(/\/mon-site$/);
+  await enLigne.getByRole("button", { name: "Fermer" }).click();
+  await expect(enLigne).toHaveCount(0);
 });
 
 test("4. La zone : « Autour de ma ville » (rayon en boutons) puis « Par départements » ; l'aperçu dit la phrase", async ({ page }, info) => {

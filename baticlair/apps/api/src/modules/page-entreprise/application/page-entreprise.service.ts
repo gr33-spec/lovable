@@ -444,6 +444,7 @@ export class PageEntrepriseService {
     const instantane = await this.instantane(page);
     const data: Record<string, unknown> = { visible: true, publie: instantane, publieLe: this.now(), retraitPrevenuLe: null };
     await this.prisma.pageEntreprise.update({ where: { companyId: t.companyId }, data });
+    await this.prevenirEnLigne(t.companyId);
     return this.maPage(t);
   }
 
@@ -464,7 +465,30 @@ export class PageEntrepriseService {
     const instantane = await this.instantane(page);
     const data: Record<string, unknown> = { visible: true, publie: instantane, publieLe: this.now(), retraitPrevenuLe: null, publierApresPaiement: null };
     await this.prisma.pageEntreprise.update({ where: { companyId }, data });
+    await this.prevenirEnLigne(companyId);
     return true;
+  }
+
+  /**
+   * « TON SITE EST EN LIGNE » (Greg, 9 décembre 2026) : juste après la PREMIÈRE publication, un e-mail court (bravo, le
+   * lien, « Voir mon site », l'astuce SMS ou WhatsApp et « Copier le lien », qui ouvre Mon site sur le panneau où le lien se
+   * copie d'un toucher : un e-mail ne peut pas copier lui-même). UNE SEULE FOIS : la marque `enLignePrevenuLe` est posée
+   * avant l'envoi (deux publications au même instant n'en envoient qu'un) ; un envoi raté l'efface, la publication
+   * suivante réessaie. Jamais bloquant pour la publication.
+   */
+  private async prevenirEnLigne(companyId: string): Promise<void> {
+    const pris = await this.prisma.pageEntreprise.updateMany({ where: { companyId, enLignePrevenuLe: null }, data: { enLignePrevenuLe: this.now() } });
+    if (pris.count !== 1) return;
+    try {
+      const page = await this.prisma.pageEntreprise.findUnique({ where: { companyId }, select: { adresse: true } });
+      const dest = await this.destinataire(companyId);
+      if (!page || !dest) return;
+      const nom = (await this.entreprise(companyId)).name.trim();
+      await this.emails.send(emailSiteEnLigne(this.config.webAppUrl, page.adresse, nom, dest));
+    } catch (err) {
+      await this.prisma.pageEntreprise.update({ where: { companyId }, data: { enLignePrevenuLe: null } }).catch(() => undefined);
+      this.logger.warn({ err: String(err) }, "site_en_ligne_email");
+    }
   }
 
   /** Paiement abandonné ou refusé : la marque est effacée, le brouillon ne bouge pas. */
@@ -1095,4 +1119,29 @@ const ZONE_VIDE: ZoneEnregistree = { zoneMode: null, zoneVille: null, zoneCodePo
 /** Les colonnes de la zone d'une page (ou d'une page fusionnée avec son instantané publié). */
 function zoneDe(p: { zoneMode?: string | null; zoneVille?: string | null; zoneCodePostal?: string | null; zoneRayonKm?: number | null; zoneDepartements?: readonly string[] | null }): ZoneEnregistree {
   return { zoneMode: p.zoneMode ?? null, zoneVille: p.zoneVille ?? null, zoneCodePostal: p.zoneCodePostal ?? null, zoneRayonKm: p.zoneRayonKm ?? null, zoneDepartements: p.zoneDepartements ?? null };
+}
+
+const echapperHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** L'e-mail « Ton site est en ligne » : le texte fait foi, le HTML reprend les boutons de tous les e-mails (clair et sombre). */
+export function emailSiteEnLigne(webAppUrl: string, adresse: string, nom: string, to: string) {
+  const site = `${webAppUrl}/e/${adresse}`;
+  const copier = `${webAppUrl}/mon-site?partager=1`;
+  const bravo = nom ? `Bravo, le site de ${nom} est en ligne. Tes clients peuvent le voir dès maintenant :` : "Bravo, ton site est en ligne. Tes clients peuvent le voir dès maintenant :";
+  const astuce = "Astuce : partage-le à tes clients par SMS ou WhatsApp. Copie le lien et colle-le dans ton message.";
+  const text = ["Bonjour,", "", bravo, site, "", `Voir mon site : ${site}`, "", astuce, `Copier le lien : ${copier}`].join("\n");
+  const bouton = (href: string, libelle: string, classe: "m-bouton" | "m-contour") =>
+    classe === "m-bouton"
+      ? `<a href="${href}" class="m-bouton" style="display:inline-block;margin:4px 0 6px;padding:12px 22px;border-radius:999px;background:#FED206;color:#130901;font-weight:700;text-decoration:none">${libelle}</a>`
+      : `<a href="${href}" class="m-contour" style="display:inline-block;margin:4px 0 6px;padding:10px 20px;border-radius:999px;border:2px solid #130901;color:#130901;font-weight:700;text-decoration:none">${libelle}</a>`;
+  const html = [
+    `<p style="margin:0 0 14px;font-size:22px;line-height:1.25;font-weight:800">Ton site est en ligne</p>`,
+    `<p style="margin:0 0 6px">Bonjour,</p>`,
+    `<p style="margin:0 0 10px">${echapperHtml(bravo)}</p>`,
+    `<p style="margin:0 0 14px;font-weight:700;word-break:break-all"><a href="${site}" class="m-lien" style="color:#0E0E0E">${echapperHtml(site.replace(/^https?:\/\//, ""))}</a></p>`,
+    `<p style="margin:0 0 18px">${bouton(site, "Voir mon site", "m-bouton")}</p>`,
+    `<p class="m-citation" style="margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#F4F4F2">${echapperHtml(astuce)}</p>`,
+    `<p style="margin:0">${bouton(copier, "Copier le lien", "m-contour")}</p>`,
+  ].join("");
+  return { to, subject: "Ton site est en ligne", text, html };
 }
