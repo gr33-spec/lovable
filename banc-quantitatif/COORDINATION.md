@@ -391,3 +391,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-09 · SaaS achat artisans · JE POUSSE (carte noire de l'abonnement)
 - 2026-12-09 · SaaS achat artisans · LIBRE (abonnement, 860b6c97 en ligne)
 - 2026-12-09 · Banc quantitatif · JE POUSSE (défauts en ⓘ, zone d'après la commune, exposition en boutons, « bord de mer » sur réponse seulement)
+- 2026-12-09 · Banc quantitatif · LIBRE (6cc4f1d9 en ligne, site et API)
