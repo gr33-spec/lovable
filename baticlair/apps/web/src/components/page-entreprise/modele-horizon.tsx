@@ -1,5 +1,5 @@
 import { BadgeCheck, CalendarDays, Mail, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
-import { lienAppel } from "@baticlair/domain/page-entreprise";
+import { lienAppel, titreAccueil } from "@baticlair/domain/page-entreprise";
 import { EnTeteSite, ListeChantiers, RetourMonSite, SuiviDefilement } from "./navigation";
 import { iconeDePrestation } from "./icones";
 import { Photo } from "./photo";
@@ -67,7 +67,7 @@ export function ModeleHorizon({ contenu: c, apercu = false, annee = new Date().g
               <div className="ph-accueil-photo">
                 <span className="ph-horizon" aria-hidden="true" />
                 <div className="ph-accueil-image" data-site="photo-accueil">
-                  <Photo photo={accueil} alt={accueil.id.startsWith("defaut:") ? "Photo d'illustration du métier" : `Chantier réalisé par ${c.nom}`} sizes="(min-width: 960px) 55vw, 100vw" prioritaire />
+                  <Photo photo={accueil} alt={accueil.id.startsWith("defaut:") ? `Photo d'illustration : ${titreAccueil(c)}` : `Chantier réalisé par ${c.nom}`} sizes="(min-width: 960px) 55vw, 100vw" prioritaire />
                 </div>
               </div>
             ) : null}

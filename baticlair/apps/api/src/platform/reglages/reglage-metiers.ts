@@ -1,4 +1,4 @@
-import { METIERS_CATALOGUE, type MetierCatalogue, type MetiersOuverts } from "@baticlair/domain";
+import { METIERS_CATALOGUE, METIERS_TOUJOURS_OUVERTS, type MetierCatalogue, type MetiersOuverts } from "@baticlair/domain";
 import type { PrismaService } from "../database/prisma.service.js";
 
 const CLE = "metiers_ouverts";
@@ -8,7 +8,7 @@ const CACHE_MS = 15_000;
  * LES MÉTIERS OUVERTS, RÉGLÉS DANS L'ADMIN (Greg, 8 décembre 2026 : « Couverture seule au lancement ; les autres restent
  * dans le code, fermés, et s'ouvrent depuis l'admin »). Le choix de l'admin vit en base (`parametre_groupe`) et s'applique
  * sans redéploiement (quinze secondes au plus, le temps du cache). Tant que l'admin n'a rien choisi, `METIERS_OUVERTS`
- * fait foi (production sans réglage : Couverture seule). Jamais une application sans métier : la couverture reste ouverte.
+ * fait foi (production sans réglage : Couverture seule). Jamais une application sans métier : la couverture et sa zinguerie restent ouvertes.
  */
 export class ReglageMetiers {
   private cache: { le: number; ouverts: MetiersOuverts } | null = null;
@@ -51,7 +51,7 @@ export class ReglageMetiers {
   }
 
   async regler(ouverts: MetiersOuverts): Promise<{ ouverts: MetiersOuverts; source: "admin" }> {
-    const propres: MetiersOuverts = ouverts === "tous" ? "tous" : [...new Set<MetierCatalogue>(["couverture", ...ouverts.filter((m) => (METIERS_CATALOGUE as readonly string[]).includes(m))])];
+    const propres: MetiersOuverts = ouverts === "tous" ? "tous" : [...new Set<MetierCatalogue>([...METIERS_TOUJOURS_OUVERTS, ...ouverts.filter((m) => (METIERS_CATALOGUE as readonly string[]).includes(m))])];
     await this.prisma.parametreGroupe.upsert({ where: { cle: CLE }, create: { cle: CLE, valeur: { ouverts: propres } as never }, update: { valeur: { ouverts: propres } as never } });
     this.cache = { le: this.now().getTime(), ouverts: propres };
     return { ouverts: propres, source: "admin" };

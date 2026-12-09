@@ -157,7 +157,7 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
         <section id="accueil" className="pe-accueil" data-site="accueil" aria-labelledby="pe-titre">
           {accueil ? (
             <div className="pe-accueil-photo" data-site="photo-accueil">
-              <Photo photo={accueil} alt={accueil.id.startsWith("defaut:") ? "Photo d'illustration du métier" : `Chantier réalisé par ${c.nom}`} sizes="100vw" prioritaire />
+              <Photo photo={accueil} alt={accueil.id.startsWith("defaut:") ? `Photo d'illustration : ${titreAccueil(c)}` : `Chantier réalisé par ${c.nom}`} sizes="100vw" prioritaire />
             </div>
           ) : null}
           <div className="pe-cadre pe-accueil-texte">
