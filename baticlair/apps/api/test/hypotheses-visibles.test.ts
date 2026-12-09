@@ -47,7 +47,10 @@ describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", (
     const res = await agent.post(`/v1/projects/${projectId}/price-requests`).send({ supplierIds: [supplier.id] });
     expect(res.status).toBe(201);
     const document = packetDocumentLines(packetDocument({ ...(res.body.packet as SupplierPacket), date: (res.body.packet as SupplierPacket).date ?? "2026-12-05" })).join("\n");
-    expect(document).toContain("Compté pour 2 cheminées de 1,5 m × 1 m, soit 10 m de solin");
+    // RÈGLE CHANGÉE (Greg, 9 décembre 2026, D46) : le négoce reçoit l'info utile pour façonner, jamais la note de calcul
+    // (« Compté pour…, soit 10 m de solin », « tour × 1,3 ») : elle reste dans l'appli.
+    expect(document).toContain("pour 2 cheminées de 1,5 × 1 m");
+    expect(document).not.toMatch(/Compté pour|soit 10 m de solin|× 1,3/);
     expect(document).not.toMatch(/Modifier|ⓘ|À vérifier/);
   });
 });

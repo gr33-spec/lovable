@@ -322,9 +322,14 @@ export function brefDuNegoce(brief: SiteBrief): string | null {
   if (m.voligeage) morceaux.push("pose sur voligeage");
   morceaux.push(...brief.complements);
   if (brief.situation) morceaux.push(brief.situation);
-  const propres = morceaux.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t && brefMorceauComplet(t));
+  // Greg, 9 décembre 2026 : jamais un mot répété (« zinc zinc », « ardoises, ardoises 32x22 ») : un mot doublé se dit une
+  // fois, un morceau que le suivant redit en plus précis tombe.
+  const sansDouble = (t: string) => t.replace(/(?<![\p{L}\d])(\p{L}[\p{L}'’-]*)(?:\s+\1)+(?![\p{L}\d])/giu, "$1");
+  const nets = morceaux.map((t) => sansDouble(t.replace(/\s+/g, " ").trim())).filter((t) => t && brefMorceauComplet(t));
+  const bas = (t: string) => t.toLocaleLowerCase("fr-FR");
+  const propres = nets.filter((t, n) => !nets.some((u, k) => k !== n && (bas(u) === bas(t) ? k < n : bas(u).startsWith(`${bas(t)} `) || bas(u).endsWith(` ${bas(t)}`))));
   if (propres.length === 0) return null;
-  const t = propres.join(", ");
+  const t = sansDouble(propres.join(", "));
   return `${t.charAt(0).toUpperCase()}${t.slice(1)}.`;
 }
 

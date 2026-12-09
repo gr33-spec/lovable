@@ -6,7 +6,7 @@ import { CONSUMABLES_KEY, CONSUMABLES_QUESTION, type CompanyPreferences, type En
 import { FICHE_PARAMS_CHANTIER, ficheFacts, paramOfDonnee, paramParNom, parseFiche, parseFicheEnregistree, type FicheChantier } from "../referential/fiche.js";
 import type { LineRole, RoleProposal } from "../referential/line-roles.js";
 import { baseOf, INSTANCE_SEP, type Referential, type Slot, type WorkItemType } from "../referential/model.js";
-import { baseDuMetier, zoneDeLaCommune, type ZoneCommune } from "../referential/base/index.js";
+import { baseDuMetier, zoneDeLAdresse, zoneDeLaCommune, type ZoneCommune } from "../referential/base/index.js";
 import { readDimension, type LinePlan, type QuotePlan } from "../referential/plan.js";
 import { parseRefUnit, sameDim } from "../referential/units.js";
 import type { LineValidation, TakeoffIssue, TakeoffValidation } from "../takeoff/validation.js";
@@ -745,37 +745,82 @@ export const COMMUNE_KEY = "chantier:commune";
  * « À vérifier », jamais écrite comme un fait au PDF). La commune ne sert jamais à la deviner.
  */
 export const EXPOSITION_KEY = "chantier:exposition";
-export const QUESTION_EXPOSITION = "Ton chantier est dans quelle zone (NF DTU 40.11) ?";
-export const CHOIX_EXPOSITION: readonly { label: string; value: string; zone: string; situation: string }[] = [
-  { label: "Zone 1 (intérieur, sous 200 m d'altitude)", value: "1", zone: "1", situation: "1" },
-  { label: "Zone 2 (de 20 à 40 km environ de la côte, ou de 200 à 500 m d'altitude)", value: "2", zone: "2", situation: "1" },
-  { label: "Zone 3 (moins de 20 km de la Manche ou de l'Atlantique jusqu'à Lorient)", value: "3", zone: "3", situation: "1" },
-  { label: "Site exposé (moins de 5 km de la mer, île, presqu'île, estuaire)", value: "4", zone: "3", situation: "2" },
+/**
+ * RÈGLE CHANGÉE (Greg, 9 décembre 2026) : avant, UNE question mêlait la zone et l'exposition (« Zone 1 / 2 / 3 / Site
+ * exposé ») → la ZONE se déduit de la commune (carte des régions de la fiche, ⓘ « Zone 2, d'après Paimpol »), demandée
+ * seulement par la commune quand elle est inconnue ; l'EXPOSITION reste une question à boutons (règle du 30 novembre :
+ * c'est une responsabilité), « Je ne sais pas » = la valeur prudente (site exposé). Le NF DTU 40.11 traite le site protégé
+ * comme le site normal (seul l'exposé majore le recouvrement) : « Protégé » et « Normal » donnent le même calcul.
+ * Les anciennes réponses (« 1 » à « 4 ») restent lues.
+ */
+export const QUESTION_EXPOSITION = "Exposition du chantier ?";
+export const CHOIX_EXPOSITION: readonly { label: string; value: string; situation: string }[] = [
+  { label: "Protégé (vallée, entouré de bâtiments ou d'arbres)", value: "protegee", situation: "1" },
+  { label: "Normal", value: "normale", situation: "1" },
+  { label: "Exposé (moins de 5 km de la mer, île, estuaire, hauteur)", value: "exposee", situation: "2" },
 ];
-/** Ce que la réponse donne au calcul ; « Je ne sais pas » (null) : la valeur la plus prudente (zone 3, site exposé). */
+const ANCIENS_CHOIX_EXPOSITION: readonly { label: string; value: string; zone: string; situation: string }[] = [
+  { label: "Zone 1", value: "1", zone: "1", situation: "1" },
+  { label: "Zone 2", value: "2", zone: "2", situation: "1" },
+  { label: "Zone 3", value: "3", zone: "3", situation: "1" },
+  { label: "Site exposé", value: "4", zone: "3", situation: "2" },
+];
+/** Ce que la réponse donne au calcul ; « Je ne sais pas » (null) : la valeur la plus prudente (site exposé). */
 export function faitsDeLExposition(reponse: unknown): SiteFact[] | null {
   if (reponse === undefined) return null;
-  const choix = reponse === null ? CHOIX_EXPOSITION[3]! : CHOIX_EXPOSITION.find((c) => c.value === (typeof reponse === "string" ? reponse : (reponse as { value?: string })?.value));
+  const valeur = reponse === null ? "exposee" : typeof reponse === "string" ? reponse : (reponse as { value?: string })?.value;
+  const ancien = ANCIENS_CHOIX_EXPOSITION.find((c) => c.value === valeur);
+  if (ancien) {
+    const preuve = `Ta réponse : ${ancien.label}`;
+    return [
+      { key: "zone", value: ancien.zone, unit: "u", evidence: preuve, origin: "artisan" },
+      { key: "situation", value: ancien.situation, unit: "u", evidence: preuve, origin: "artisan" },
+    ];
+  }
+  const choix = CHOIX_EXPOSITION.find((c) => c.value === valeur);
   if (!choix) return null;
-  const preuve = reponse === null ? "Exposition non dite : la valeur la plus prudente (zone 3, site exposé)" : `Ta réponse : ${choix.label}`;
-  return [
-    { key: "zone", value: choix.zone, unit: "u", evidence: preuve, origin: "artisan" },
-    { key: "situation", value: choix.situation, unit: "u", evidence: preuve, origin: "artisan" },
-  ];
+  const preuve = reponse === null ? "Exposition non dite : site exposé, le plus prudent" : `Exposition : ${choix.label.replace(/ \(.*$/, "").toLowerCase()}`;
+  return [{ key: "situation", value: choix.situation, unit: "u", evidence: preuve, origin: "artisan" }];
+}
+/** La zone du NF DTU 40.11 que donne la commune, dite « Zone 2, d'après Paimpol » (ⓘ sur la ligne, modifiable). */
+export function zoneDeLaCommuneDite(z: ZoneCommune, nom: string): SiteFact {
+  const zone = String(Math.max(z.zoneArdoise, z.zoneTuile));
+  return { key: "zone", value: zone, unit: "u", evidence: `Zone ${zone}, d'après ${nom}`, origin: "artisan" };
 }
 export const QUESTION_COMMUNE = "Dernière chose : ton chantier est dans quelle commune (pour la livraison) ?";
 
 /** La commune nommée dans le devis ou la dictée (« … à Perros-Guirec »), si la carte la connaît, une seule. */
 export function communeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): ZoneCommune | null {
+  return communeNommeeDansLaLecture(lecture, carte)?.z ?? null;
+}
+function communeNommeeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): { z: ZoneCommune; nom: string } | null {
   const textes = [...lecture.lignes.map((l) => l.designation), ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string")];
-  const trouvees = new Map<string, ZoneCommune>();
+  const trouvees = new Map<string, { z: ZoneCommune; nom: string }>();
   for (const t of textes) {
     for (const m of t.matchAll(/(?:^|[\s,(])(?:à|a|au|sur la commune de|commune de|chantier de)\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:sur|sous|en|le|la|les|de|du|des|aux|et|\p{Lu}[\p{L}'’]+))*)/gu)) {
       const z = zoneDeLaCommune(carte, m[1]!);
-      if (z) trouvees.set(z.insee, z);
+      if (z) trouvees.set(z.insee, { z, nom: m[1]! });
     }
   }
   return trouvees.size === 1 ? [...trouvees.values()][0]! : null;
+}
+
+/** La zone que donne la commune du chantier (réponse, adresse dite, devis ou dictée), avec son nom tel qu'il est dit. */
+export function zoneDuChantier(answers: Readonly<Record<string, unknown>>, lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): SiteFact | null {
+  const joli = (t: string) => t.trim().replace(/\s*\(\d{5}\)\s*$/, "").replace(/(^|[\s-])(\p{Ll})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+  const dite = answers[COMMUNE_KEY];
+  if (typeof dite === "string" && dite.trim()) {
+    const nom = dite.replace(/\s*\(\d{5}\)\s*$/, "").trim();
+    const z = zoneDeLaCommune(carte, nom) ?? zoneDeLAdresse(carte, dite);
+    if (z) return zoneDeLaCommuneDite(z, joli(nom));
+  }
+  const adresse = answers["chantier:adresse"];
+  if (typeof adresse === "string" && adresse.trim()) {
+    const z = zoneDeLAdresse(carte, adresse);
+    if (z) return zoneDeLaCommuneDite(z, joli(z.nom));
+  }
+  const lue = communeNommeeDansLaLecture(lecture, carte);
+  return lue ? zoneDeLaCommuneDite(lue.z, joli(lue.nom)) : null;
 }
 
 /** Les faits que donne la commune du chantier (zone, situation exposée), d'après la carte des régions de la fiche. */
@@ -1083,7 +1128,16 @@ function ecranDeLectureBrut(input: {
     answers[EXPOSITION_KEY] === undefined &&
     !(input.extraFacts ?? []).some((f) => f.key === "zone") &&
     !["param:zone", "param:situation", "param:region_ardoise"].some((k) => answers[k] !== undefined && answers[k] !== null);
-  const avecFaits = (faits: SiteFact[] | null) => [...(input.extraFacts ?? []).filter((f) => !faits || !["zone", "situation", "region_ardoise"].includes(f.key)), ...(faits ?? [])];
+  // LA ZONE VIENT DE LA COMMUNE (Greg, 9 décembre 2026) : ⓘ « Zone 2, d'après Paimpol » ; commune inconnue ou hors de la
+  // carte : la valeur prudente (zone 3), dite et modifiable, tant que la commune n'est pas dite.
+  const zoneDeLaCommuneConnue = zoneParLAdresse || ref.trade !== "roofing" ? null : zoneDuChantier(answers, lecture);
+  const zonePrudente: SiteFact = { key: "zone", value: "3", unit: "u", evidence: "Commune pas encore connue : zone 3, la plus prudente", origin: "artisan" };
+  const avecFaits = (faits: SiteFact[] | null) => {
+    const cles = new Set((faits ?? []).map((f) => f.key));
+    const base = (input.extraFacts ?? []).filter((f) => !cles.has(f.key));
+    const zone = cles.has("zone") || base.some((f) => f.key === "zone") || ref.trade !== "roofing" || input.demanderLaCommune !== true ? [] : [zoneDeLaCommuneConnue ?? zonePrudente];
+    return [...base, ...zone, ...(faits ?? [])];
+  };
   const EXPO = ["zone", "situation", "region_ardoise"];
   const dejaDite = faitsDeLExposition(answers[EXPOSITION_KEY]);
   const parcours = input.demanderLaCommune === true;
@@ -1092,6 +1146,39 @@ function ecranDeLectureBrut(input: {
   const devisDitLExposition = plan.inputs.some((i) => EXPO.some((k) => i.params[k]?.origin === "devis"));
   const prudenceEnAttente = expositionEnAttente && !devisDitLExposition;
   if (prudenceEnAttente) plan = planDeLecture(ref, lecture, generiques(), avecFaits(faitsDeLExposition(null)), suggestionsDeLaFiche(answers), parcours);
+  // VALEURS PAR DÉFAUT DITES (Greg, 9 décembre 2026, §3 des questions restantes et crochets standard) : avant, une question
+  // (égout compris, matière des descentes, largeur des bacs, rives du pan) ou « Valeur par défaut à confirmer : crochets
+  // standard » → la valeur courante, une ⓘ sur la ligne, « Modifier » rouvre la question. Ce que le devis, la voix ou
+  // l'artisan dit l'emporte (jamais posée sur une donnée déjà dite).
+  const defautsDits = new Map<string, { texte: string; cle: string; sur: RegExp }[]>();
+  const tousLesDefautsDits: { texte: string; cle: string; sur: RegExp }[] = [];
+  if (ref.trade === "roofing" && parcours) {
+    const repondu = (k: string) => Object.keys(answers).some((a) => a === `param:${k}` || a.startsWith(`param:${k}@`));
+    const zoneDuPlan = Number((avecFaits(dejaDite).find((f) => f.key === "zone")?.value) ?? "2");
+    const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
+    const matiereGouttiere = !gouttiere ? null : gouttiere.w === "gouttiere" ? "1" : plan.inputs.find((i) => i.workItemId === gouttiere.l.workItemId)?.params.matiere_gouttiere?.value === "2" ? "3" : "2";
+    const MOTS_MATIERE: Record<string, string> = { "1": "zinc", "2": "PVC", "3": "alu" };
+    const DEFAUTS: { cle: string; sur: RegExp; valeur: () => string | null; texte: (v: string) => string }[] = [
+      { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
+      { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
+      { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]}, comme la gouttière` },
+      { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, valeur: () => (zoneDuPlan >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
+      { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
+    ];
+    for (const i of plan.inputs) {
+      const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));
+      for (const d of DEFAUTS) {
+        const def = work?.params.find((p) => p.key === d.cle);
+        if (!def || i.params[d.cle] || repondu(d.cle)) continue;
+        const v = d.valeur();
+        if (v === null) continue;
+        const texte = d.texte(v);
+        i.params[d.cle] = { value: v, unit: def.unit, origin: "artisan", evidence: texte };
+        tousLesDefautsDits.push({ texte, cle: `param:${d.cle}`, sur: d.sur });
+        for (const l of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId)) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), { texte, cle: `param:${d.cle}`, sur: d.sur }]);
+      }
+    }
+  }
   // « JE NE SAIS PAS » À UNE DONNÉE DU TOIT (18 novembre 2026) : l'ouvrage qui a une valeur courante pour elle la reprend (le
   // rampant d'une couverture en ardoises, qui ne règle que son recouvrement) ; celui qui n'en a pas reste à préciser (la
   // longueur des bacs d'un joint debout). Avant : la question, posée pour les bacs, bloquait aussi les ardoises.
@@ -1558,14 +1645,28 @@ function ecranDeLectureBrut(input: {
       : avecChoix;
   // « Je ne sais pas » : les lignes des ouvrages qui en dépendent le disent, « À vérifier » (jamais un fait au PDF).
   const ouvragesExposes = new Set(plan.lines.filter(exposeMesure).map((l) => l.ref));
-  const regleExposition: RuleToConfirm = { key: "exposition:prudente", text: "Exposition non dite : calcul en zone 3, site exposé (le plus prudent) : à vérifier", local: true, said: true };
-  const regleEnAttente: RuleToConfirm = { key: "exposition:prudente", text: "Exposition pas encore dite : calcul en zone 3, site exposé (le plus prudent) : à vérifier", local: true, said: true };
+  const regleExposition: RuleToConfirm = { key: "exposition:prudente", text: "Exposition non dite : calcul en site exposé, le plus prudent : à vérifier", local: true, said: true };
+  const regleEnAttente: RuleToConfirm = { key: "exposition:prudente", text: "Exposition pas encore dite : calcul en site exposé, le plus prudent : à vérifier", local: true, said: true };
   const prudente = answers[EXPOSITION_KEY] === null || (prudenceEnAttente && avecExposition !== avecChoix);
   const regle = answers[EXPOSITION_KEY] === null ? regleExposition : regleEnAttente;
-  const sansCommuneAvecExposition =
+  // Les valeurs par défaut dites et la zone de la commune : une ⓘ sur la ligne, « Modifier » rouvre leur question.
+  const zoneDite =
+    ref.trade === "roofing" && parcours && !dejaDite?.some((f) => f.key === "zone") && !zoneParLAdresse && !devisDitLExposition
+      ? { texte: zoneDeLaCommuneConnue?.evidence ?? "Zone 3 par prudence, tant que la commune n'est pas dite", cle: COMMUNE_KEY, sur: /^(Ardoises (?!pour)|Tuiles)/i }
+      : null;
+  const avecLesDefautsDits = <T extends typeof avecExposition>(e: T): T => ({
+    ...e,
+    toBuy: e.toBuy.map((b) => {
+      const dits = [...(b.lineIds.length ? b.lineIds.flatMap((id) => defautsDits.get(id) ?? []) : tousLesDefautsDits), ...(zoneDite && b.lineIds.some((id) => ouvragesExposes.has(id)) ? [zoneDite] : [])].filter((d, n, tous) => d.sur.test(b.label) && tous.findIndex((x) => x.texte === d.texte) === n);
+      if (dits.length === 0) return b;
+      return { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ...dits.map((d) => d.texte)])], ...(b.hypotheseCle ? {} : { hypotheseCle: dits[0]!.cle }) };
+    }),
+  });
+  const sansCommuneAvecExposition = avecLesDefautsDits(
     prudente
       ? { ...avecExposition, toBuy: avecExposition.toBuy.map((b) => (b.lineIds.some((id) => ouvragesExposes.has(id)) ? { ...b, rules: [...(b.rules ?? []), regle], toConfirm: [...(b.toConfirm ?? []), regle] } : b)) }
-      : avecExposition;
+      : avecExposition,
+  );
   // La commune vient EN DERNIER (Greg, 30 novembre 2026) : après les questions, ET après l'étape « Suggestions » (une case
   // cochée pose encore ses questions : la longueur des rives, le nombre de descentes).
   const casesDites = suggestionsChoisies(answers[SUGGESTIONS_DITES]);

@@ -10,6 +10,12 @@ describe("le bref du négoce", () => {
     expect(brefDuNegoce(brief({ mesures: { surface: 204, rampant: 6, largeur: 34, pans: 2, materiau: "zinc naturel 0,65 mm" } }))).toBe("Couverture zinc à joint debout, 2 pans de 17 × 6 m (204 m²), zinc naturel 0,65 mm.");
   });
 
+  // Greg, 9 décembre 2026 : jamais un mot répété (« zinc zinc », « ardoises, ardoises 32x22 »), sur G1 et C32.
+  it("G1 et C32 : aucun mot répété dans le bref", () => {
+    expect(brefDuNegoce(brief({ mesures: { surface: 204, rampant: 6, largeur: 34, pans: 2, materiau: "zinc zinc naturel 0,65 mm" } }))).toBe("Couverture zinc à joint debout, 2 pans de 17 × 6 m (204 m²), zinc naturel 0,65 mm.");
+    expect(brefDuNegoce(brief({ ouvrage: "couverture en ardoises", mesures: { surface: 60, materiau: "ardoises" }, complements: ["ardoises 32x22"] }))).toBe("Couverture en ardoises, 60 m², ardoises 32x22.");
+  });
+
   it("une info qui manque ne se dit pas", () => {
     expect(brefDuNegoce(brief({ mesures: { surface: 204, materiau: "zinc naturel 0,65 mm" } }))).toBe("Couverture zinc à joint debout, 204 m², zinc naturel 0,65 mm.");
     expect(brefDuNegoce(brief({ mesures: {} }))).toBe("Couverture zinc à joint debout.");
