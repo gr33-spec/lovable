@@ -12,7 +12,10 @@ export function avecJournalDesEnvois<T extends TransactionalEmailSender>(sender:
   sender.send = async (email: TransactionalEmail) => {
     await envoyer(email);
     const e = email.envoi;
-    if (!e) return;
+    if (!e) {
+      await noterEmailMobiiz(prisma, email).catch((err: unknown) => logger.warn({ err: err instanceof Error ? err.message : String(err) }, "E-mail de Mobiiz non noté sur la fiche"));
+      return;
+    }
     await prisma.messageEnvoye
       .create({
         data: {
@@ -31,4 +34,21 @@ export function avecJournalDesEnvois<T extends TransactionalEmailSender>(sender:
       .catch((err: unknown) => logger.warn({ err: err instanceof Error ? err.message : String(err) }, "Envoi non noté dans « Envoyés »"));
   };
   return sender;
+}
+
+/**
+ * LES E-MAILS DE MOBIIZ À UN ARTISAN (Greg, 9 décembre 2026) : pour l'aider au téléphone (« tu as reçu le lien le 12 »), la
+ * fiche de l'admin liste l'objet et la date de chaque e-mail que Mobiiz lui a envoyé. Jamais le texte. Le destinataire est
+ * reconnu par l'adresse de son compte ou celle de son entreprise.
+ */
+async function noterEmailMobiiz(prisma: PrismaService, email: TransactionalEmail): Promise<void> {
+  const to = email.to.trim().toLowerCase();
+  const [comptes, entreprises, reglages] = await Promise.all([
+    prisma.membership.findMany({ where: { user: { email: { equals: to, mode: "insensitive" } } }, select: { companyId: true }, take: 5 }),
+    prisma.company.findMany({ where: { contactEmail: { equals: to, mode: "insensitive" } }, select: { id: true }, take: 5 }),
+    prisma.reglageAlertes.findMany({ where: { adresseNotifications: { equals: to, mode: "insensitive" } }, select: { companyId: true }, take: 5 }),
+  ]);
+  const ids = [...new Set([...comptes.map((m) => m.companyId), ...entreprises.map((c) => c.id), ...reglages.map((r) => r.companyId)])];
+  if (ids.length === 0) return;
+  await prisma.emailMobiiz.createMany({ data: ids.map((companyId) => ({ companyId, objet: email.subject.slice(0, 300) })) });
 }

@@ -199,6 +199,12 @@ export async function renvoyerContact(
   const to = (Array.isArray(evenement.to) ? evenement.to : evenement.to ? [evenement.to] : []).map(adresseNue);
   const adresse = contact.adresses.find((a) => to.includes(a));
   if (!adresse) return null;
+  // La copie d'une alerte (Greg, 9 décembre 2026 : chaque alerte part aussi à contact@) : Mobiiz l'a envoyée lui-même,
+  // l'original est déjà dans la boîte des alertes. Elle n'est pas renvoyée une seconde fois (ni boucle, ni doublon).
+  if (contact.adresses.includes(adresseNue(evenement.from ?? ""))) {
+    logger.info({ adresse }, "contact: copie d'une alerte de Mobiiz, gardée chez Resend");
+    return { traite: true, raison: "copie_alerte" };
+  }
   if (adresseNue(evenement.from ?? "") === contact.vers) {
     // Rien n'est écarté en silence : la « boucle » (un expéditeur qui se dit l'adresse de l'admin) est notée au journal.
     const recuBoucle: EmailRecu = { from: evenement.from ?? "", to, subject: evenement.subject ?? "", date: evenement.created_at ?? new Date().toISOString(), text: null, html: null, attachments: [], tropLourdes: [] };

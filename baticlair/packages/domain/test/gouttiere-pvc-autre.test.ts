@@ -54,9 +54,12 @@ describe("D46-r26 : la matière des descentes", () => {
     const d = JSON.parse(readFileSync(new URL("./lectures/roofing-84ad3b9a4e3b.json", import.meta.url), "utf8"));
     const f0 = ficheDe({ metier: null, lots: [], ...d.lecture, source: "devis" }, {});
     const coche = { ...f0, donnees: { ...f0.donnees, [SUGGESTIONS_KEY]: "descente/tube,descente/collier", "param:nb_descentes": { value: "2", unit: "u" }, "param:hauteur_descente": { value: "3", unit: "m" } } } as FicheDeChantier;
-    const q = calc(coche).purchase.questions.find((x) => x.question?.key === "param:matiere_descente")?.question;
-    expect(q?.text).toBe("Tes descentes : en zinc, en PVC ou en alu ?");
-    expect(q?.options?.map((o) => o.label)).toEqual(["Zinc", "PVC", "Alu"]);
+    // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la matière des descentes suit la gouttière (ici zinc), une ⓘ sur la ligne ;
+    // plus de question. « Modifier » rouvre la question (zinc, PVC, alu).
+    expect(calc(coche).purchase.questions.find((x) => x.question?.key === "param:matiere_descente")).toBeUndefined();
+    const tubes = calc(coche).purchase.toBuy.find((b) => /^Tubes de descente/.test(b.label))!;
+    expect(tubes.label).toMatch(/descente zinc/);
+    expect(tubes.hypotheses).toContain("Descentes en zinc, comme la gouttière");
     const zinc = calc({ ...coche, donnees: { ...coche.donnees, "param:matiere_descente": { value: "1", unit: "u" } } } as FicheDeChantier).purchase.toBuy.map((b) => b.label);
     expect(zinc.filter((l) => /descente/i.test(l)).every((l) => /descente zinc/.test(l)), zinc.join(" | ")).toBe(true);
     expect(zinc.some((l) => /^Tubes de descente zinc/.test(l)), zinc.join(" | ")).toBe(true);

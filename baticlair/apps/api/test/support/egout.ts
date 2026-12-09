@@ -12,15 +12,13 @@ export const EGOUT_COMPRIS = { question: QUESTION_EGOUT, valeur: "1" } as const;
 
 type Question = { id: string; texte?: string; boutons?: { label: string; valeur: string }[] };
 
-/** La question de l'égout est posée, avec son texte et ses deux boutons. */
+/**
+ * RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la question n'est plus posée ; « compris » est la valeur par défaut, une ⓘ sur la
+ * ligne des ardoises (« Tes m² comprennent l'égout et les coupes, par défaut »). Les tests d'avant vérifient ici qu'elle
+ * n'est plus posée ; leurs quantités ne changent pas (« Oui » n'ajoutait rien).
+ */
 export function attendreLaQuestionDeLEgout(questions: Question[]): void {
-  expect(questions.find((q) => q.id === QUESTION_EGOUT)).toMatchObject({
-    texte: "Tes m² d'ardoise comprennent déjà l'égout et les coupes ?",
-    boutons: [
-      { label: "Oui", valeur: "1" },
-      { label: "Non", valeur: "2" },
-    ],
-  });
+  expect(questions.find((q) => q.id === QUESTION_EGOUT)).toBeUndefined();
 }
 
 /** Répond « Oui » à la question de l'égout et rend le quantitatif recalculé ; la question ne revient pas. */

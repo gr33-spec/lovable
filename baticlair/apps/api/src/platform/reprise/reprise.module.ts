@@ -8,6 +8,7 @@ import type { TransactionalEmail } from "../email/email.port.js";
 import type { AppLogger } from "../logging/logger.js";
 import { ALERTER, CONFIG, LOGGER } from "../tokens.js";
 import { FileReprise, type RepriseStore } from "./file-reprise.js";
+import { lienFicheArtisan, noterErreurArtisan, scrub } from "../support/erreurs-artisan.js";
 
 export const FILE_REPRISE = Symbol("FILE_REPRISE");
 
@@ -24,8 +25,12 @@ function cleEmail(e: TransactionalEmail): string {
   providers: [
     {
       provide: FILE_REPRISE,
-      useFactory: (prisma: PrismaService, alerter: Alerter, logger: AppLogger) => new FileReprise(prisma as unknown as RepriseStore, alerter, logger),
-      inject: [PrismaService, ALERTER, LOGGER],
+      useFactory: (prisma: PrismaService, alerter: Alerter, logger: AppLogger, config: AppConfig) =>
+        new FileReprise(prisma as unknown as RepriseStore, alerter, logger, () => new Date(), {
+          noter: (companyId, sorte, raison) => noterErreurArtisan(prisma, { companyId, sorte: "envoi", page: sorte, message: `Abandonné après 3 essais : ${scrub(raison).slice(0, 200)}`, cle: sorte }),
+          lien: (companyId) => lienFicheArtisan(config.webAppUrl, companyId),
+        }),
+      inject: [PrismaService, ALERTER, LOGGER, CONFIG],
     },
   ],
   exports: [FILE_REPRISE],

@@ -11,6 +11,7 @@ import { requestContextMiddleware } from "./platform/http/request-context.middle
 import { NestPinoLogger, type AppLogger } from "./platform/logging/logger.js";
 import type { Alerter } from "./platform/alerts/alerter.js";
 import { ALERTER, AUTH, CONFIG, LOGGER } from "./platform/tokens.js";
+import { PrismaService } from "./platform/database/prisma.service.js";
 
 type Helmet = (
   options?: Readonly<HelmetOptions>,
@@ -46,6 +47,6 @@ export function configureApp(app: INestApplication): void {
   express.getHttpAdapter().getInstance().all(`${AUTH_BASE_PATH}/*splat`, toNodeHandler(auth));
   // Le corps brut est gardé pour vérifier la signature des webhooks (Resend, étape 8 du groupé).
   express.useBodyParser("json", { limit: "1mb", verify: (req: { rawBody?: Buffer }, _res: unknown, buf: Buffer) => { req.rawBody = buf; } } as Parameters<typeof express.useBodyParser>[1]);
-  app.useGlobalFilters(new ErrorFilter(logger, app.get<Alerter>(ALERTER)));
+  app.useGlobalFilters(new ErrorFilter(logger, app.get<Alerter>(ALERTER), { prisma: app.get(PrismaService), webAppUrl: app.get<AppConfig>(CONFIG).webAppUrl }));
   app.enableShutdownHooks();
 }

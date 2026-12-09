@@ -72,13 +72,13 @@ describe("§47.5 — retour fournisseur", () => {
     const liteaux = [...lines].reverse().find((l) => l !== ardoises)!;
     const collé = [
       "BON DE COMMANDE n° 4512",
-      `${ardoises.designation} : 9 000 pièces`,
+      `${ardoises.designation} : 8 000 pièces`,
       ...lines.filter((l) => l !== ardoises && l !== liteaux).map((l) => `${l.designation} ${l.quantity ?? ""}`),
       "Closoir ventilé 2 rouleaux",
     ].join("\n");
     const res = (await agent.post(`/v1/price-requests/${requestId}/order`).send({ supplierId, outcome: "modified", text: collé }).expect(200)).body;
     const gaps = res.orderFeedback.gaps as { kind: string; designation: string; sent: string; ordered: string | null }[];
-    expect(gaps.find((g) => g.designation === ardoises.designation)).toMatchObject({ kind: "changed", ordered: "9 000" });
+    expect(gaps.find((g) => g.designation === ardoises.designation)).toMatchObject({ kind: "changed", ordered: "8 000" });
     expect(gaps.find((g) => g.designation === liteaux.designation)).toMatchObject({ kind: "removed", ordered: null });
     expect(gaps.find((g) => g.kind === "added")).toMatchObject({ designation: "Closoir ventilé", ordered: "2" });
 
@@ -89,7 +89,7 @@ describe("§47.5 — retour fournisseur", () => {
       poids: 3,
       commande: "modifiée",
       quantite_calculee: ardoises.quantity,
-      quantite_corrigee: "9 000",
+      quantite_corrigee: "8 000",
       metier: "couverture",
       departement: "29",
     });

@@ -1,3 +1,4 @@
+import { destinatairesDesAlertes } from "./alerter.js";
 import { createHash, randomBytes } from "node:crypto";
 import type { AppConfig } from "../config/config.js";
 import type { PrismaService } from "../database/prisma.service.js";
@@ -57,6 +58,16 @@ export class AdresseAlerte {
       .catch(() => this.repli());
     this.cache = { le: t, adresse };
     return adresse;
+  }
+
+  /** Greg, 9 décembre 2026 : chaque alerte et chaque signalement partent aussi à contact@ (la boîte de contact de Mobiiz). */
+  copie(): string | null {
+    return this.config.contact?.adresses[0] ?? null;
+  }
+
+  /** L'adresse des alertes ET contact@, sans doublon. */
+  async destinataires(): Promise<string[]> {
+    return destinatairesDesAlertes(await this.actuelle(), this.copie());
   }
 
   /** Ce que montre la page Réglages : l'adresse en service, d'où elle vient, et celle qui attend son clic. */

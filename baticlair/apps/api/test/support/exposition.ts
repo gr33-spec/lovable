@@ -9,7 +9,9 @@ import type { Agent } from "./test-app.js";
  */
 export const EXPOSITION = "chantier:exposition";
 export const QUESTION_EXPOSITION = `engine:${EXPOSITION}`;
-export type Exposition = "1" | "2" | "3" | "4" | null;
+// RÈGLE CHANGÉE (Greg, 9 décembre 2026) : trois boutons (protégé, normal, exposé), la zone vient de la commune. Les anciennes
+// valeurs (« 1 » à « 4 », zone et situation) restent lues : les tests d'avant gardent leurs quantités.
+export type Exposition = "protegee" | "normale" | "exposee" | "1" | "2" | "3" | "4" | null;
 
 type Takeoff = { id: string; purchase?: { canValidate?: boolean }; view?: { decisions?: { key: string; question?: { key: string; options?: { value: string }[] } | null }[] } };
 
@@ -51,7 +53,7 @@ export async function repondreALExposition(agent: Agent, takeoffId: string, vale
 /** La question figure parmi celles d'un quantitatif (porte /v1/quantitatifs), avec ses quatre boutons. */
 export function attendreLaQuestionDeLExposition(questions: { id: string; boutons?: { valeur: string }[] }[]): void {
   const q = questions.find((x) => x.id === QUESTION_EXPOSITION);
-  expect(q?.boutons?.map((b) => b.valeur)).toEqual(["1", "2", "3", "4"]);
+  expect(q?.boutons?.map((b) => b.valeur)).toEqual(["protegee", "normale", "exposee"]);
 }
 
 /** Répond par la porte /v1/quantitatifs (l'écran des questions). */

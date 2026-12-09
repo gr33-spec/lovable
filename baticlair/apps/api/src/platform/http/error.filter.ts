@@ -1,3 +1,5 @@
+import type { PrismaService } from "../database/prisma.service.js";
+import { entrepriseDuCompte, lienFicheArtisan, noterErreurArtisan } from "../support/erreurs-artisan.js";
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException } from "@nestjs/common";
 import type { Response } from "express";
 import { ZodError } from "zod";
@@ -60,7 +62,17 @@ export class ErrorFilter implements ExceptionFilter {
   constructor(
     private readonly logger: AppLogger,
     private readonly alerter: Alerter = NO_ALERTS,
+    /** Greg, 9 décembre 2026 : une erreur serveur est rattachée à l'artisan connecté, avec le lien vers sa fiche. */
+    private readonly support: { prisma: PrismaService; webAppUrl: string } | null = null,
   ) {}
+
+  /** L'erreur notée sur la fiche de l'artisan, puis l'alerte avec le lien ; une panne ici n'empêche jamais l'alerte. */
+  private async rattacher(userId: string, companyId: string | null, code: string, route: string, texte: string): Promise<void> {
+    const { prisma, webAppUrl } = this.support!;
+    const entreprise = await (companyId ? Promise.resolve(companyId) : entrepriseDuCompte(prisma, userId)).catch(() => null);
+    if (entreprise) await noterErreurArtisan(prisma, { companyId: entreprise, userId, sorte: "serveur", page: route, message: code, cle: `${code} ${route}` }).catch((err: unknown) => this.logger.warn({ err }, "erreur serveur non notée"));
+    this.alerter.alert("server_error", entreprise ? `${texte}\nFiche de l'artisan : ${lienFicheArtisan(webAppUrl, entreprise)}` : texte, { cle: `${code} ${route}` });
+  }
 
   catch(exception: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
@@ -88,8 +100,12 @@ export class ErrorFilter implements ExceptionFilter {
     if (status >= 500) {
       this.logger.error({ err: exception }, "unhandled error");
       // Le code support suffit pour retrouver l'erreur dans le journal ; rien du client dans l'alerte.
-      const req = host.switchToHttp().getRequest<{ method?: string; route?: { path?: string } }>();
-      this.alerter.alert("server_error", `${code} sur ${req.method ?? "?"} ${req.route?.path ?? "?"} (code support ${toSupportId(requestId)}).`);
+      const req = host.switchToHttp().getRequest<{ method?: string; route?: { path?: string }; user?: { userId?: string }; tenant?: { companyId?: string } }>();
+      const route = `${req.method ?? "?"} ${req.route?.path ?? "?"}`;
+      const texte = `${code} sur ${route} (code support ${toSupportId(requestId)}).`;
+      // Deux erreurs identiques (même code, même route) ne font qu'une alerte par heure, jamais une par requête.
+      if (!this.support || !req.user?.userId) this.alerter.alert("server_error", texte, { cle: `${code} ${route}` });
+      else void this.rattacher(req.user.userId, req.tenant?.companyId ?? null, code, route, texte);
     }
 
     res.status(status).json({

@@ -60,7 +60,7 @@ describe("le vocabulaire du couvreur : chaque mot a son sens, un doute est une q
     expect(r.lignes.some((l) => /^Arêtier/.test(l))).toBe(false);
     // Sous l'article, la part des arêtiers (point 1) : « dont N ardoises pour 13 m d'arêtiers » (13 m pour les 4, le bouton choisi).
     const ardoises = r.p.toBuy.find((b) => /^Ardoises/.test(b.label));
-    expect(ardoises?.hypotheses?.join(" ")).toMatch(/^dont [\d  ]+ ardoises pour 13 m d'arêtiers$/);
+    expect(ardoises?.hypotheses?.[0]).toMatch(/^dont [\d  ]+ ardoises pour 13 m d'arêtiers$/);
   });
 
   it("croupe en zinc : les questions de la zinguerie, une bande au développé choisi", () => {

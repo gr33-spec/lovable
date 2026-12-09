@@ -254,12 +254,11 @@ export function siteBrief(input: {
   const complements: string[] = [];
   const descentes = fact("nb_descentes");
   if (descentes && descentes.value.greaterThan(0)) complements.push(`${fr(descentes.value)} descente${descentes.value.greaterThan(1) ? "s" : ""}`);
-  // La situation, jamais la zone : zone 3 (et au-delà) = bord de mer (§7, §36.6).
-  const zone = fact("zone");
-  // « Je ne sais pas » à l'exposition (Greg, 30 novembre 2026) : la valeur prudente n'est jamais écrite comme un fait.
-  // Tant que l'exposition n'est pas dite (la valeur prudente prise en attendant), ce n'est pas un fait non plus.
-  const prudente = input.answers["chantier:exposition"] === null || plan.context.facts.some((f) => f.key === "zone" && f.evidence.startsWith("Exposition non dite"));
-  const situation = zone && zone.value.greaterThanOrEqualTo(3) && !prudente ? "bord de mer" : null;
+  // RÈGLE (Greg, 30 novembre 2026, rappelée le 9 décembre) : l'exposition n'est JAMAIS déduite de la commune ni de la zone.
+  // « bord de mer » ne s'écrit que si l'artisan a répondu « Exposé » ; « Je ne sais pas », pas encore dite, ou une zone tirée
+  // de la ville : rien. Avant : zone 3 (lue, répondue ou d'après la commune) = « bord de mer ».
+  const exposition = input.answers["chantier:exposition"];
+  const situation = exposition === "exposee" || exposition === "4" ? "bord de mer" : null;
   const pans = fact("nb_pans");
   const surfaceM2 = mainLine?.quantity && /^m(?:2|²)$/i.test((mainLine.unit ?? "").trim()) ? Number(mainLine.quantity.replace(",", ".")) : NaN;
   const mesures: NonNullable<SiteBrief["mesures"]> = {
@@ -322,9 +321,14 @@ export function brefDuNegoce(brief: SiteBrief): string | null {
   if (m.voligeage) morceaux.push("pose sur voligeage");
   morceaux.push(...brief.complements);
   if (brief.situation) morceaux.push(brief.situation);
-  const propres = morceaux.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t && brefMorceauComplet(t));
+  // Greg, 9 décembre 2026 : jamais un mot répété (« zinc zinc », « ardoises, ardoises 32x22 ») : un mot doublé se dit une
+  // fois, un morceau que le suivant redit en plus précis tombe.
+  const sansDouble = (t: string) => t.replace(/(?<![\p{L}\d])(\p{L}[\p{L}'’-]*)(?:\s+\1)+(?![\p{L}\d])/giu, "$1");
+  const nets = morceaux.map((t) => sansDouble(t.replace(/\s+/g, " ").trim())).filter((t) => t && brefMorceauComplet(t));
+  const bas = (t: string) => t.toLocaleLowerCase("fr-FR");
+  const propres = nets.filter((t, n) => !nets.some((u, k) => k !== n && (bas(u) === bas(t) ? k < n : bas(u).startsWith(`${bas(t)} `) || bas(u).endsWith(` ${bas(t)}`))));
   if (propres.length === 0) return null;
-  const t = propres.join(", ");
+  const t = sansDouble(propres.join(", "));
   return `${t.charAt(0).toUpperCase()}${t.slice(1)}.`;
 }
 

@@ -239,6 +239,8 @@ describe("isolation entre entreprises, toutes les routes", () => {
         // L'espace admin, vue globale (14 novembre 2026) : la fiche de l'entreprise A (B n'est pas admin : 403).
         [/\/admin\/vue\/artisans$/, companyId],
         [/\/admin\/vue\/negoces$/, companyId],
+        // Les erreurs techniques rattachées (9 décembre 2026) : un identifiant quelconque (B n'est pas admin : 403).
+        [/\/admin\/vue\/erreurs$/, companyId],
         // La vue d'ensemble de l'admin (9 décembre 2026) : le nom d'une carte, jamais un identifiant (B : 403).
         [/\/admin\/vue\/tableau$/, "inscrits"],
         // La commande du mois : la ligne et la commande de A ; la grille du négoce est un jeton.

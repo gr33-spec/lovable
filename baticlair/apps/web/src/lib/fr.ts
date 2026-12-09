@@ -41,6 +41,7 @@ const errorMessages: Record<string, string> = {
   too_many_requests: "Trop d'essais en peu de temps. Attends quelques minutes, puis réessaie.",
   internal_error: "Un problème est survenu de notre côté. Tes données sont conservées ; réessaie dans un instant.",
   INVALID_EMAIL_OR_PASSWORD: "E-mail ou mot de passe incorrect.",
+  COMPTE_SUSPENDU: "Ton compte est suspendu. Écris à contact@mobiiz.fr pour en parler.",
   INVALID_EMAIL: "Cette adresse e-mail n'est pas valide.",
   PASSWORD_TOO_SHORT: "Le mot de passe doit faire au moins 10 caractères.",
   PASSWORD_COMPROMISED: "Ce mot de passe a déjà fuité sur Internet. Choisis-en un autre.",

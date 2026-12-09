@@ -1,6 +1,6 @@
 import { HttpException, type ArgumentsHost } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
-import { ALERT_QUIET_MS, ChannelAlerter, type AlertKind } from "../src/platform/alerts/alerter.js";
+import { ALERT_QUIET_MS, ChannelAlerter, destinatairesDesAlertes, ERREUR_QUIET_MS, type AlertKind } from "../src/platform/alerts/alerter.js";
 import { ErrorFilter } from "../src/platform/http/error.filter.js";
 import type { AppLogger } from "../src/platform/logging/logger.js";
 import { lieuDesAlertes } from "../src/platform/email/email.module.js";
@@ -37,21 +37,35 @@ describe("alertes de production", () => {
     expect(mails[0]).toMatchObject({ to: "alerte@example.fr" });
   });
 
-  it("une panne qui dure : une alerte par sorte toutes les 10 minutes, avec le nombre d'erreurs tues", async () => {
+  it("RÈGLE CHANGÉE (Greg, 9 décembre 2026) : une erreur identique ne part qu'une fois par heure (avant : 10 minutes), avec le nombre d'erreurs tues", async () => {
     const { a, posts, tick } = alerter({ webhookUrl: "https://hooks.example/x" });
-    for (let i = 0; i < 5; i++) a.alert("server_error", "internal_error");
+    for (let i = 0; i < 5; i++) a.alert("server_error", `internal_error (code ${i})`, { cle: "internal_error GET /x" });
+    a.alert("server_error", "internal_error", { cle: "internal_error GET /autre" });
     a.alert("ai_reading_failed", "raison : timeout.");
     await flush();
-    expect(posts.map((p) => (p.body as { text: string }).text.split(" — ")[1]!.split(" :")[0])).toEqual(["Erreur serveur", "Lecture de devis échouée"]);
+    expect(posts.map((p) => (p.body as { text: string }).text.split(" — ")[1]!.split(" :")[0])).toEqual(["Erreur serveur", "Erreur serveur", "Lecture de devis échouée"]);
     tick(ALERT_QUIET_MS + 1);
-    a.alert("server_error", "internal_error");
+    a.alert("server_error", "internal_error", { cle: "internal_error GET /x" });
     await flush();
-    expect((posts[2]!.body as { text: string }).text).toMatch(/\(\+4 autres depuis la dernière alerte\)$/);
+    expect(posts).toHaveLength(3);
+    tick(ERREUR_QUIET_MS);
+    a.alert("server_error", "internal_error", { cle: "internal_error GET /x" });
+    await flush();
+    expect((posts[3]!.body as { text: string }).text).toMatch(/\(\+5 autres depuis la dernière alerte\)$/);
+  });
+
+  it("chaque alerte part à l'adresse d'alerte ET à contact@ (Greg, 9 décembre 2026), jamais deux fois à la même", async () => {
+    const mails: { to: string }[] = [];
+    const a = new ChannelAlerter({ env: "production" }, { send: async (m) => void mails.push(m) }, logger, fetch, () => 0, async () => "greg@example.fr", () => true, "contact@mobiiz.fr");
+    a.alert("paiement_refuse", "x");
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mails.map((m) => m.to).sort()).toEqual(["contact@mobiiz.fr", "greg@example.fr"]);
+    expect(destinatairesDesAlertes("Contact@mobiiz.fr", "contact@mobiiz.fr")).toEqual(["contact@mobiiz.fr"]);
   });
 
   it("une erreur 500 de l'API déclenche l'alerte, une erreur 400 non", () => {
-    const sent: { kind: AlertKind; message: string }[] = [];
-    const filter = new ErrorFilter(logger, { enabled: true, alert: (kind, message) => sent.push({ kind, message }) });
+    const sent: { kind: AlertKind; message: string; options?: { cle?: string } }[] = [];
+    const filter = new ErrorFilter(logger, { enabled: true, alert: (kind, message, options) => sent.push({ kind, message, options }) });
     const host = (method: string) =>
       ({
         switchToHttp: () => ({
@@ -62,7 +76,7 @@ describe("alertes de production", () => {
     filter.catch(new HttpException("bad", 400), host("POST"));
     expect(sent).toHaveLength(0);
     filter.catch(new Error("boom"), host("GET"));
-    expect(sent).toEqual([{ kind: "server_error", message: expect.stringMatching(/^internal_error sur GET \/v1\/projects\/:id \(code support [A-Z0-9-]+\)\.$/) }]);
+    expect(sent).toEqual([{ kind: "server_error", options: { cle: "internal_error GET /v1/projects/:id" }, message: expect.stringMatching(/^internal_error sur GET \/v1\/projects\/:id \(code support [A-Z0-9-]+\)\.$/) }]);
   });
 });
 

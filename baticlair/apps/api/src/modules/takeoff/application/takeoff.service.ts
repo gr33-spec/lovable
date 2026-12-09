@@ -1783,9 +1783,13 @@ export class TakeoffService {
     if (isCoastal(postalCodeIn(address))) {
       extraFacts.push({ key: "diametre_crochet", value: "2.7", unit: "mm", evidence: `Département littoral (${postalCodeIn(address)}) : crochet inox 2,7 mm`, origin: "document" });
     }
-    // RÈGLE CHANGÉE (Greg, 30 novembre 2026, soir) : « La commune ne sert jamais à deviner la zone » : ni la zone ni la
-    // situation exposée ne se lisent à l'adresse ; l'exposition se demande (une question, avant l'envoi).
-    return extraFacts.filter((f) => f.key !== "zone" && f.key !== "situation");
+    // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la ZONE du NF DTU 40.11 se déduit de la commune, avec une ⓘ (« Zone 3, d'après
+    // Brest ») ; avant (30 novembre), jamais lue à l'adresse. La SITUATION exposée, elle, ne se lit toujours pas : l'exposition
+    // reste une question à boutons (règle du 30 novembre, inchangée).
+    const nomCommune = commune?.trouvee === "commune" ? commune.nom.replace(/(^|[\s-])(\p{Ll})/gu, (_, x: string, y: string) => x + y.toUpperCase()) : null;
+    return extraFacts
+      .filter((f) => f.key !== "situation" && (f.key !== "zone" || nomCommune))
+      .map((f) => (f.key === "zone" ? { ...f, evidence: `Zone ${f.value}, d'après ${nomCommune}`, origin: "artisan" as const } : f));
   }
 
   /**

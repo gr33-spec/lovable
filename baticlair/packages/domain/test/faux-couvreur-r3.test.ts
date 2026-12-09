@@ -31,16 +31,12 @@ const dicteeArdoise = (): TourDuCerveau =>
   ]);
 
 describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
-  it("r3-G2 : « Valeur par défaut à confirmer » se pose UNE fois, même portée par trois lignes (ardoises, crochets à agrafe, crochets à pointe)", () => {
-    const tour = dicteeArdoise();
-    const avant = calc(tour.fiche).purchase.toBuy.filter((b) => (b.toConfirm ?? []).some((r) => r.key.startsWith("defaut:")));
-    expect(avant.length).toBeGreaterThanOrEqual(2);
-    // La même phrase, les valeurs dans le même ordre, sur chaque ligne.
-    expect(new Set(avant.map((b) => b.toConfirm!.map((r) => r.text).join("|"))).size).toBe(1);
-    // La zone dite (Greg, 30 novembre 2026 : tant qu'elle ne l'est pas, les lignes qui en dépendent restent « À vérifier »).
-    const apres = calc({ ...tour.fiche, donnees: { ...tour.fiche.donnees, [EXPOSITION_KEY]: "3", [`${RATIO}${avant[0]!.key}`]: "ok" } }).purchase;
-    // La gouttière reste « À vérifier » : ses longueurs suivent la règle de Greg du 4 décembre 2026 (une de plus si le compte tombe juste).
-    expect(apres.toBuy.filter((b) => (b.toConfirm ?? []).length > 0).map((b) => b.label)).toEqual(["Gouttière dév. 25"]);
+  // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : « Valeur par défaut à confirmer : crochets standard » n'existe plus : une ⓘ sur la
+  // ligne (« Crochets standard, par défaut »), modifiable.
+  it("Greg, 9 décembre : plus de « Valeur par défaut à confirmer » ; les crochets standard sont une ⓘ sur la ligne", () => {
+    const p = calc(dicteeArdoise().fiche).purchase;
+    expect(p.toBuy.flatMap((b) => (b.toConfirm ?? []).map((r) => r.text)).join(" ")).not.toMatch(/Valeur par défaut à confirmer/);
+    expect(p.toBuy.find((b) => /^Crochets d'ardoise/.test(b.label))!.hypotheses).toContain("Crochets standard, par défaut");
   });
 
   /** La dictée zinc de Greg (r3-G1) : deux pans de 17 m sur 6 m de rampant, il façonne lui-même. */
@@ -121,31 +117,18 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     }
   });
 
-  it("Greg, 30 novembre (soir) : la commune ne sert qu'à la livraison : demandée en DERNIER, une fois, jamais pour la zone", () => {
-    const question = (f: FicheDeChantier) => (calc(f).purchase.livraison?.question?.key === COMMUNE_KEY ? 1 : 0);
-    // D'autres questions restent (développés, rouleau de natte) : pas encore la commune.
-    expect(question(zincComplet())).toBe(0);
-    // Plus rien d'autre à demander : la commune, une fois.
+  // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la commune donne la ZONE (ⓘ « Zone 2, d'après … ») ; la largeur des bacs n'est
+  // plus demandée (650 mm, 500 en zone 3, ⓘ). Avant : la commune ne servait qu'à la livraison, la bobine se demandait.
+  it("Greg, 9 décembre : la commune donne la zone, et la zone la largeur des bacs ; la commune se demande en dernier, une fois", () => {
     const seul = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout" }] }], ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }] }]]).fiche;
-    // Le couvreur choisit (Greg, 30 novembre 2026) : la bobine, puis l'épaisseur ; jamais l'exposition quand il a choisi.
     const cles = () => calc(seul).purchase.questions.filter((q) => q.question).map((q) => q.question!.key);
-    expect(cles()[0]).toBe("param:largeur_bobine");
-    seul.donnees["param:largeur_bobine"] = { value: "650", unit: "mm" };
-    expect(cles()).toEqual(["param:epaisseur_zinc"]);
-    seul.donnees["param:epaisseur_zinc"] = { value: "0.65", unit: "mm" };
-    expect(calc(seul).purchase.questions.filter((q) => q.question)).toEqual([]);
-    // Pas avant l'étape « Suggestions » (une case cochée pose encore ses questions) : la commune vient après.
-    expect(calc(seul).purchase.livraison).toBeUndefined();
-    seul.donnees[SUGGESTIONS_KEY] = "aucune";
-    expect(calc(seul).purchase.livraison?.question?.key).toBe(COMMUNE_KEY);
-    expect(calc(seul).purchase.canValidate).toBe(true); // elle ne bloque jamais l'envoi
-    // Répondue (ou « Je ne sais pas ») : plus jamais demandée ; la bobine ne change pas (la commune ne règle pas la zone).
-    const bobine = (f: FicheDeChantier) => calc(f).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!.label;
-    for (const r of ["Rostrenen", null]) {
-      const f = { ...seul, donnees: { ...seul.donnees, [COMMUNE_KEY]: r } };
-      expect(question(f)).toBe(0);
-      expect(bobine(f)).toBe(bobine(seul));
-    }
+    expect(cles()).not.toContain("param:largeur_bobine");
+    const bobine = (f: FicheDeChantier) => calc(f).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!;
+    // Commune pas encore dite : zone 3 par prudence, donc 500 mm.
+    expect(bobine(seul).label).toMatch(/largeur 500 mm/);
+    const rostrenen = { ...seul, donnees: { ...seul.donnees, [COMMUNE_KEY]: "Rostrenen", [EXPOSITION_KEY]: "normale" } };
+    expect(bobine(rostrenen).label).toMatch(/largeur 650 mm/);
+    expect(calc(rostrenen).purchase.livraison?.question?.key).not.toBe(COMMUNE_KEY);
   });
 
   it("Greg, 30 novembre : la commune dite dans la dictée (« … à Rostrenen ») n'est jamais redemandée", () => {
@@ -189,40 +172,35 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
   };
   const exposition = (f: FicheDeChantier) => calc(f).purchase.questions.find((q) => q.question?.key === EXPOSITION_KEY)?.question;
 
-  it("Greg, 30 novembre (soir) : l'exposition se demande, en boutons du DTU 40.11, et bloque l'envoi jusqu'à sa réponse ; jamais devinée", () => {
+  // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la zone vient de la commune (ⓘ « Zone 2, d'après … ») ; seule l'EXPOSITION reste
+  // une question, en trois boutons ; « Je ne sais pas » = site exposé. Avant : « Zone 1 / 2 / 3 / Site exposé ».
+  it("Greg, 9 décembre : l'exposition se demande en trois boutons et bloque l'envoi ; la zone vient de la commune, dite sur la ligne", () => {
     const q = exposition(ardoise())!;
-    expect(q.options!.map((o) => o.label)).toEqual([
-      "Zone 1 (intérieur, sous 200 m d'altitude)",
-      "Zone 2 (de 20 à 40 km environ de la côte, ou de 200 à 500 m d'altitude)",
-      "Zone 3 (moins de 20 km de la Manche ou de l'Atlantique jusqu'à Lorient)",
-      "Site exposé (moins de 5 km de la mer, île, presqu'île, estuaire)",
-    ]);
+    expect(q.options!.map((o) => o.value)).toEqual(["protegee", "normale", "exposee"]);
+    expect(q.options!.map((o) => o.label).join(" ")).not.toMatch(/Zone \d/);
     expect(calc(ardoise()).purchase.canValidate).toBe(false);
-    expect(calc(ardoise()).purchase.toBuy.flatMap((b) => (b.rules ?? []).map((r) => r.text)).join(" ")).not.toMatch(/supposé/);
-  }, 20_000); // le rampant répondu d'avance : deux calculs par appel
+    const regles = calc(ardoise({ [EXPOSITION_KEY]: "normale" })).purchase.toBuy.flatMap((b) => [...(b.rules ?? []).map((r) => r.text), ...(b.hypotheses ?? [])]).join(" ");
+    expect(regles).toMatch(/d.après Rostrenen/);
+  }, 20_000);
 
-  it("Greg, 30 novembre (soir) : chaque réponse règle le calcul ; « Je ne sais pas » prend le plus prudent (zone 3, site exposé), « À vérifier »", () => {
-    const crochets = (r: unknown) => calc(ardoise({ [EXPOSITION_KEY]: r })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!;
-    const zone1 = crochets("1").quantity, zone3 = crochets("3").quantity, expose = crochets("4").quantity, nsp = crochets(null);
-    expect(new Set([zone1, zone3, expose]).size).toBe(3); // la zone change le recouvrement, donc le nombre d'ardoises
+  it("Greg, 9 décembre : chaque réponse règle le calcul ; « Je ne sais pas » prend le site exposé, « À vérifier » ; protégé = normal (NF DTU 40.11)", () => {
+    const ardoises = (r: unknown) => calc(ardoise({ [EXPOSITION_KEY]: r })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!;
+    const normal = ardoises("normale").quantity, protege = ardoises("protegee").quantity, expose = ardoises("exposee").quantity, nsp = ardoises(null);
+    expect(protege).toBe(normal);
     expect(nsp.quantity).toBe(expose);
-    expect(nsp.rules?.map((r) => r.text).join(" ")).toMatch(/Exposition non dite : calcul en zone 3, site exposé \(le plus prudent\) : à vérifier/);
-    for (const r of ["1", "4", null]) {
+    expect(nsp.rules?.map((r) => r.text).join(" ")).toMatch(/Exposition non dite : calcul en site exposé, le plus prudent : à vérifier/);
+    for (const r of ["protegee", "exposee", null, "3"]) {
       expect(exposition(ardoise({ [EXPOSITION_KEY]: r }))).toBeUndefined();
       expect(calc(ardoise({ [EXPOSITION_KEY]: r })).purchase.canValidate).toBe(true);
     }
-  }, 20_000); // neuf calculs complets : plus de 5 s sur une machine chargée
+  }, 90_000); // quinze calculs complets
 
-  it("Greg, 30 novembre (soir) : tant que la zone n'est pas dite, la liste montrée en attendant prend le plus prudent (comme « Je ne sais pas »), « À vérifier », et ne part pas", () => {
+  it("Greg, 9 décembre : tant que l'exposition n'est pas dite, la liste montrée en attendant prend le site exposé et ne part pas", () => {
     const attente = calc(ardoise()).purchase;
     const ardoises = attente.toBuy.find((b) => /^Ardoises/.test(b.label))!;
     expect(ardoises.quantity).toBe(calc(ardoise({ [EXPOSITION_KEY]: null })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity);
-    expect(ardoises.rules?.map((r) => r.text).join(" ")).toMatch(/Exposition pas encore dite : calcul en zone 3, site exposé \(le plus prudent\) : à vérifier/);
     expect(attente.canValidate).toBe(false);
-    // Jamais un défaut moins prudent en attendant : la zone 1 donne moins d'ardoises.
-    const n = (q: string | null | undefined) => Number(String(q ?? "").replace(/\D/g, ""));
-    expect(n(ardoises.quantity)).toBeGreaterThan(n(calc(ardoise({ [EXPOSITION_KEY]: "1" })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity));
-  }, 20_000); // le rampant répondu d'avance : deux calculs par appel
+  }, 20_000);
 
   // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant (30 novembre), la taille des crochets se demandait en boutons et, choisie,
   // l'exposition ne se demandait jamais → la taille ne se demande plus : le pureau vient du recouvrement du NF DTU 40.11
@@ -245,25 +223,16 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(calc(dit).purchase.toBuy.find((b) => /^Crochets d'ardoise inox à agrafe/.test(b.label))!.label).toMatch(/longueur 8 cm/);
   });
 
-  it("Greg, 30 novembre (le couvreur choisit) : zinc à joint debout, « Bobine de 500 ou de 650 ? » s'il façonne, la largeur des bacs s'il les fait faire ; « Je ne sais pas » seulement fait demander la zone", () => {
-    const base = (faconnage: string, donnees: Record<string, unknown> = {}) => {
-      const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout" }] }], ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: faconnage }] }]]);
-      return { ...t.fiche, donnees: { ...t.fiche.donnees, ...(donnees as FicheDeChantier["donnees"]) } };
+  it("Greg, 9 décembre : joint debout, la largeur des bacs est une ⓘ ; dite par l'artisan, elle l'emporte", () => {
+    const base = (donnees: Record<string, unknown> = {}) => {
+      const t = jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: "couverture zinc naturel joint debout" }] }], ["modifier_fiche", { modifications: [{ type: "mesure", element: "dit1:1", quantite: "204", unite: "m²" }, { type: "donnee", cle: "param:longueur_rampant", valeur: "6" }, { type: "donnee", cle: "param:faconnage", valeur: "1" }] }]]);
+      return { ...t.fiche, donnees: { ...t.fiche.donnees, [EXPOSITION_KEY]: "normale", [COMMUNE_KEY]: "Rostrenen", ...(donnees as FicheDeChantier["donnees"]) } };
     };
-    const texte = (f: FicheDeChantier, cle: string) => calc(f).purchase.questions.find((q) => q.question?.key === cle)?.question?.text;
-    expect(texte(base("1"), "param:largeur_bobine")).toBe("Bobine de 500 ou de 650 ?");
-    expect(texte(base("2"), "param:largeur_bobine")).toBe("Tes bacs font quelle largeur : 500 ou 650 ?");
-    expect(texte(base("1", { "param:largeur_bobine": { value: "500", unit: "mm" } }), "param:epaisseur_zinc")).toBe("Épaisseur du zinc : 0,65 ou 0,80 ?");
-    // Les pattes suivent la bobine choisie (tableau VMZINC), « À vérifier ».
-    const pattes = (l: string) => calc(base("1", { "param:largeur_bobine": { value: l, unit: "mm" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } })).purchase.toBuy.find((b) => /^Pattes coulissantes/.test(b.label))!;
-    expect(pattes("500").quantity).not.toBe(pattes("650").quantity);
-    expect(pattes("650").hypotheses?.join(" ")).toMatch(/bobine 650 mm/);
-    // Choisie : jamais l'exposition ; « Je ne sais pas » : l'exposition, puis la règle (500 dès la zone 3).
-    expect(calc(base("1", { "param:largeur_bobine": { value: "650", unit: "mm" }, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } })).purchase.questions.map((q) => q.question?.key)).not.toContain(EXPOSITION_KEY);
-    const nsp = base("1", { "param:largeur_bobine": null, "param:epaisseur_zinc": { value: "0.65", unit: "mm" } });
-    expect(calc(nsp).purchase.questions.map((q) => q.question?.key)).toContain(EXPOSITION_KEY);
-    expect(calc({ ...nsp, donnees: { ...nsp.donnees, [EXPOSITION_KEY]: "1" } }).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!.label).toMatch(/largeur 650 mm/);
-    expect(calc({ ...nsp, donnees: { ...nsp.donnees, [EXPOSITION_KEY]: null } }).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!.label).toMatch(/largeur 500 mm/);
+    const bobine = (f: FicheDeChantier) => calc(f).purchase.toBuy.find((b) => /^Bobine/.test(b.label))!;
+    expect(bobine(base()).hypotheses?.join(" ")).toMatch(/Bacs de \d+ mm, par défaut/);
+    const dite = bobine(base({ "param:largeur_bobine": { value: "500", unit: "mm" } }));
+    expect(dite.label).toMatch(/largeur 500 mm/);
+    expect(dite.hypotheses?.join(" ") ?? "").not.toMatch(/par défaut/);
   });
 
   it("Greg, 30 novembre (soir) : dite par l'artisan (« site exposé ») ou au devis, l'exposition n'est jamais redemandée", () => {

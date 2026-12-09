@@ -151,6 +151,8 @@ model Company {
   siret                      String?
   /// BatiClair Groupé (section 5) : le SIRET vérifié auprès de l'INSEE ; sans lui, pas d'accès au groupé.
   siretVerifieLe             DateTime?
+  /// Compte suspendu par l'admin (Greg, 9 décembre 2026) : plus aucune connexion tant qu'il n'est pas réactivé. Rien n'est effacé.
+  suspenduLe                 DateTime? @map("suspendu_le") @db.Timestamptz(3)
   phone                      String?
   contactEmail               String?
   /// LOT FINAL, point 1 (Greg) : le prénom de l'artisan, demandé au premier envoi avec le SIRET et le portable (signature).
@@ -265,6 +267,10 @@ model Company {
   invitation                InvitationArtisan?
   invitesParMoi             InvitationSuivi[]          @relation("Inviteur")
   inviteePar                InvitationSuivi?           @relation("Invite")
+  // Le support de l'admin (Greg, 9 décembre 2026)
+  erreursArtisan            ErreurArtisan[]
+  noteAdmin                 NoteAdminArtisan?
+  emailsMobiiz              EmailMobiiz[]
 
   @@map("company")
 }
@@ -3293,6 +3299,9 @@ model Signalement {
   corrigeLe         DateTime?
   /// L'e-mail « C'est corrigé » est parti (une seule fois).
   mailCorrigeLe     DateTime?
+  /// « C'EST RÉGLÉ » (Greg, 9 décembre 2026) : l'artisan a été prévenu (cloche et e-mail), avec le message envoyé.
+  prevenuLe         DateTime? @map("prevenu_le") @db.Timestamptz(3)
+  messagePrevenu    String?   @map("message_prevenu")
 
   @@index([statut, createdAt])
   @@map("signalement")
@@ -3809,4 +3818,66 @@ model AlerteGroupe {
   @@index([companyId, envoyeeLe])
   @@index([prevueLe])
   @@map("alerte_groupe")
+}
+
+/// LES ERREURS TECHNIQUES D'UN ARTISAN (Greg, 9 décembre 2026) : un écran qui plante, un envoi qui échoue, une erreur
+/// serveur, rattachés à l'entreprise connectée pour l'aider au téléphone. Le strict nécessaire (RGPD) : l'écran (chemin seul),
+/// un message nettoyé (ni e-mail, ni numéro, ni identifiant), jamais le contenu d'un devis ni d'un message. Les erreurs
+/// identiques d'une même entreprise font UNE ligne (`cle`), avec leur nombre. Supprimées à 12 mois, ou avec l'entreprise.
+model ErreurArtisan {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  userId     String?  @map("user_id")
+  /// ecran | serveur | envoi
+  sorte      String
+  page       String
+  message    String
+  cle        String
+  nombre     Int      @default(1)
+  premiereLe DateTime @default(now()) @map("premiere_le") @db.Timestamptz(3)
+  derniereLe DateTime @default(now()) @map("derniere_le") @db.Timestamptz(3)
+  /// nouveau | en_cours | regle
+  statut     String   @default("nouveau")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, cle])
+  @@index([derniereLe])
+  @@map("erreur_artisan")
+}
+
+/// La note interne de l'admin sur un artisan (« appelé le 12, problème de logo »). Jamais montrée à l'artisan.
+model NoteAdminArtisan {
+  companyId  String   @id @map("company_id") @db.Uuid
+  texte      String
+  modifieLe  DateTime @default(now()) @map("modifie_le") @db.Timestamptz(3)
+  modifiePar String   @map("modifie_par")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("note_admin_artisan")
+}
+
+/// Les e-mails que Mobiiz envoie à un artisan (Greg, 9 décembre 2026) : l'objet et la date seulement, pour répondre « tu as
+/// bien reçu le lien le 12 » au téléphone. Jamais le texte. Supprimés à 12 mois, ou avec l'entreprise.
+model EmailMobiiz {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  objet     String
+  envoyeLe  DateTime @default(now()) @map("envoye_le") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, envoyeLe])
+  @@map("email_mobiiz")
+}
+
+/// Le regroupement des alertes à Greg (Greg, 9 décembre 2026 : « une seule alerte par type et par heure, pas 50 e-mails »),
+/// gardé en base : toutes les copies du serveur le partagent.
+model AlerteEnvoyee {
+  cle        String   @id
+  derniereLe DateTime @map("derniere_le") @db.Timestamptz(3)
+  sautees    Int      @default(0)
+
+  @@map("alerte_envoyee")
 }

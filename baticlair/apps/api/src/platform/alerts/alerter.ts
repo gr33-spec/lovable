@@ -12,8 +12,20 @@ export type AlertKind = "server_error" | "ai_reading_failed" | "client_error" | 
 
 export interface Alerter {
   readonly enabled: boolean;
-  alert(kind: AlertKind, message: string): void;
+  /** `cle` : ce qui rend deux erreurs « identiques » (une route, un écran) ; sans elle, le message. */
+  alert(kind: AlertKind, message: string, options?: { cle?: string }): void;
 }
+
+/**
+ * LES ERREURS IMPORTANTES (Greg, 9 décembre 2026 : « une seule alerte par type et par heure, pas 50 e-mails ») : une erreur
+ * identique (même sorte, même `cle`) ne part qu'une fois par heure, la suivante dit combien ont été tues. Les autres sortes
+ * gardent leur règle : une alerte toutes les 10 minutes.
+ */
+export const SORTES_ERREUR: readonly AlertKind[] = ["server_error", "client_error", "reprise_echouee", "ai_reading_failed"];
+export const ERREUR_QUIET_MS = 60 * 60 * 1000;
+
+/** Le regroupement gardé en base, partagé par toutes les copies du serveur : envoyer maintenant, et combien ont été tues. */
+export type GardeAlertes = (cle: string, calmeMs: number, maintenant: Date) => Promise<{ envoyer: boolean; sautees: number }>;
 
 const TITLES: Record<AlertKind, string> = {
   server_error: "Erreur serveur",
@@ -45,8 +57,8 @@ const TITLES: Record<AlertKind, string> = {
 export const ALERT_QUIET_MS = 10 * 60 * 1000;
 
 export class ChannelAlerter implements Alerter {
-  private last = new Map<AlertKind, number>();
-  private skipped = new Map<AlertKind, number>();
+  private last = new Map<string, number>();
+  private skipped = new Map<string, number>();
 
   constructor(
     private readonly channels: { webhookUrl?: string; email?: string; env: string },
@@ -58,30 +70,53 @@ export class ChannelAlerter implements Alerter {
     private readonly adresse: (() => Promise<string | null>) | null = null,
     /** Une adresse d'alerte est-elle connue (réglée dans l'admin, ou de repli) ? Dit par la route de santé. */
     private readonly adresseConnue: () => boolean = () => false,
+    /** Greg, 9 décembre 2026 : chaque alerte part aussi à contact@mobiiz.fr. */
+    private readonly copie: string | null = null,
+    private readonly garde: GardeAlertes | null = null,
   ) {}
 
   get enabled(): boolean {
     return Boolean(this.channels.webhookUrl || this.channels.email || this.adresseConnue());
   }
 
-  alert(kind: AlertKind, message: string): void {
+  alert(kind: AlertKind, message: string, options: { cle?: string } = {}): void {
     // Avec l'adresse réglée dans l'admin, on essaie toujours : elle se lit en base au moment de l'envoi.
-    if (!this.enabled && !this.adresse) return;
-    const at = this.now();
-    const previous = this.last.get(kind);
-    if (previous !== undefined && at - previous < ALERT_QUIET_MS) {
-      this.skipped.set(kind, (this.skipped.get(kind) ?? 0) + 1);
-      return;
-    }
-    const silenced = this.skipped.get(kind) ?? 0;
-    this.last.set(kind, at);
-    this.skipped.set(kind, 0);
-    const text = `${NOM_APP} (${this.channels.env}) — ${TITLES[kind]} : ${message}${silenced > 0 ? ` (+${silenced} autres depuis la dernière alerte)` : ""}`;
-    // L'objet de l'e-mail (Greg, 28 novembre 2026 : l'essai de l'alerte arrivé dans les indésirables Hotmail) : court,
-    // la sorte d'alerte seule, jamais le message coupé en plein mot.
-    const objet = `${NOM_APP} (${this.channels.env}) · ${TITLES[kind]}`;
+    if (!this.enabled && !this.adresse && !this.copie) return;
+    const erreur = SORTES_ERREUR.includes(kind);
+    const cle = erreur ? `${kind}:${(options.cle ?? message).slice(0, 300)}` : kind;
+    const calme = erreur ? ERREUR_QUIET_MS : ALERT_QUIET_MS;
     // Une alerte qui échoue ne fait jamais tomber la requête : elle est seulement journalisée.
-    void this.send(text, objet).catch((err: unknown) => this.logger.warn({ err }, "alerte non envoyée"));
+    void this.decider(cle, calme)
+      .then((d) => {
+        if (!d.envoyer) return;
+        const text = `${NOM_APP} (${this.channels.env}) — ${TITLES[kind]} : ${message}${d.sautees > 0 ? ` (+${d.sautees} autre${d.sautees > 1 ? "s" : ""} depuis la dernière alerte)` : ""}`;
+        // L'objet de l'e-mail (Greg, 28 novembre 2026 : l'essai de l'alerte arrivé dans les indésirables Hotmail) : court,
+        // la sorte d'alerte seule, jamais le message coupé en plein mot.
+        const objet = `${NOM_APP} (${this.channels.env}) · ${TITLES[kind]}`;
+        return this.send(text, objet);
+      })
+      .catch((err: unknown) => this.logger.warn({ err }, "alerte non envoyée"));
+  }
+
+  /** En base quand c'est possible (toutes les copies du serveur), sinon en mémoire. */
+  private async decider(cle: string, calme: number): Promise<{ envoyer: boolean; sautees: number }> {
+    const at = this.now();
+    if (this.garde) {
+      try {
+        return await this.garde(cle, calme, new Date(at));
+      } catch (err) {
+        this.logger.warn({ err }, "regroupement des alertes indisponible : en mémoire");
+      }
+    }
+    const previous = this.last.get(cle);
+    if (previous !== undefined && at - previous < calme) {
+      this.skipped.set(cle, (this.skipped.get(cle) ?? 0) + 1);
+      return { envoyer: false, sautees: 0 };
+    }
+    const sautees = this.skipped.get(cle) ?? 0;
+    this.last.set(cle, at);
+    this.skipped.set(cle, 0);
+    return { envoyer: true, sautees };
   }
 
   private async send(text: string, objet: string): Promise<void> {
@@ -93,9 +128,14 @@ export class ChannelAlerter implements Alerter {
       );
     }
     const email = this.adresse ? await this.adresse().catch(() => this.channels.email ?? null) : (this.channels.email ?? null);
-    if (email) jobs.push(this.emailSender.send({ to: email, subject: objet, text }));
+    for (const to of destinatairesDesAlertes(email, this.copie)) jobs.push(this.emailSender.send({ to, subject: objet, text }));
     await Promise.all(jobs);
   }
+}
+
+/** L'adresse des alertes ET contact@ (Greg, 9 décembre 2026), sans doublon. */
+export function destinatairesDesAlertes(adresse: string | null, copie: string | null): string[] {
+  return [...new Set([adresse, copie].filter((a): a is string => !!a).map((a) => a.trim().toLowerCase()))];
 }
 
 export const NO_ALERTS: Alerter = { enabled: false, alert: () => {} };

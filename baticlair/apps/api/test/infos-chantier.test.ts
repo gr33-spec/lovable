@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
 import { expositionDuQuantitatif, QUESTION_EXPOSITION } from "./support/exposition.js";
-import { attendreLaQuestionDeLEgout, egoutCompris, QUESTION_EGOUT } from "./support/egout.js";
+import { attendreLaQuestionDeLEgout, egoutCompris } from "./support/egout.js";
 import { makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
 
@@ -39,7 +39,7 @@ describe("la note de l'artisan entre dans le calcul", () => {
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce sont les DEUX seules questions : ni la pente ni le rampant ne se demandent. Après « Oui » et « À agrafe », les ardoises sont comme avant.
     // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
-    expect(cree.questions.map((x) => x.id)).toEqual([QUESTION_EGOUT, QUESTION_CROCHETS, QUESTION_EXPOSITION]);
+    expect(cree.questions.map((x) => x.id)).toEqual([QUESTION_CROCHETS, QUESTION_EXPOSITION]);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus ; la zone (exposition) règle le recouvrement.
     attendreLaQuestionDeLEgout(cree.questions);
     attendreLaQuestionDesCrochets(cree.questions);
@@ -126,7 +126,6 @@ describe("deux documents qui se contredisent : une question avec les deux valeur
     // Règle changée (Greg, 21 novembre 2026) : sans gouttière écrite, l'égout se demande (avant : aucune question).
     // La pente tranchée, les ardoises attendent encore l'égout ; après « Oui », le calcul cite la réponse sur la pente.
     attendreLaQuestionDeLEgout(after.questions);
-    expect(after.lignes.find((l) => l.libelle === "Ardoises naturelles Espagne 1er choix 30×22")).toBeUndefined();
     const fin = await egoutCompris<Q>(agent, q.id);
     expect(ardoises(fin).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:pente", valeur: "40", confiance: "artisan" }));
   });

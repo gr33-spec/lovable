@@ -69,7 +69,8 @@ describe("§51 : la fiche de chantier, par l'API", () => {
     // La question est réglée par la réponse relue : la couverture commandée façonnée.
     expect(after.questions.map((q) => q.id)).not.toContain("engine:param:faconnage@couverture-zinc-joint-debout");
     // Le couvreur choisit la largeur de ses bacs (Greg, 30 novembre 2026) : 500 → 31 bacs.
-    expect(after.questions.map((q) => q.id)).toContain("engine:param:largeur_bobine");
+    // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la largeur des bacs n'est plus demandée (650 par défaut, ⓘ) ; « 500 » se répond encore.
+    expect(after.questions.map((q) => q.id)).not.toContain("engine:param:largeur_bobine");
     const choisi = (await agent.post(`/v1/quantitatifs/${id}/reponses`).send({ reponses: [{ question: "engine:param:largeur_bobine", valeur: "500" }] })).body as typeof after;
     expect(choisi.lignes.find((l) => /^Bacs joint debout/.test(l.libelle))?.texte).toBe("31 bacs");
     // La fiche dit le façonnage tel que l'artisan l'a écrit, une seule fois.

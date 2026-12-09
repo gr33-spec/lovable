@@ -45,7 +45,7 @@ describe("« Décris ton chantier » passe par le moteur", () => {
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : ni la taille des crochets d'ardoise ni l'espacement des crochets de gouttière ne se
     // demandent (valeurs de la région, ⓘ) ; le lieu se demande une fois, il règle le recouvrement du NF DTU 40.11. Avant (30 novembre) :
     // « Tes crochets d'ardoise font quelle taille ? », « 50 ou 40 cm ? », et la zone seulement sur « Je ne sais pas ».
-    expect(posees.filter((t) => /dans quelle zone|Ton chantier est où/.test(t))).toHaveLength(1);
+    expect(posees.filter((t) => /Exposition du chantier|Ton chantier est où|Commune du chantier/.test(t))).toHaveLength(1);
     expect(posees.join(" | ")).not.toMatch(/Tes crochets d'ardoise font quelle taille/);
     expect(posees.join(" | ")).not.toMatch(/tous les 40 cm/);
     expect(posees.join(" | ")).toMatch(/Longueur de gouttière/);

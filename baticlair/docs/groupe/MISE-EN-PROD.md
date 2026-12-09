@@ -365,6 +365,124 @@ Valeurs du site de test d'après les décisions notées dans `CLAUDE.md` ; « au
   départements, sans éteindre l'admin.
 - **Mission** : l'interrupteur de l'admin, sans redéploiement.
 
+## 2 bis. L'adresse contact@mobiiz.fr (Greg, 9 décembre 2026)
+
+**En clair : contact@mobiiz.fr reçoit déjà les e-mails aujourd'hui.** Vérifié le 9 décembre 2026 sans rien toucher aux DNS
+(lecture publique des enregistrements) :
+
+- Le MX de mobiiz.fr pointe vers `receive-euw1.forge.rmta.net` : c'est la **réception de Resend** (décision du 26 octobre
+  2026). Les DNS de mobiiz.fr sont chez Vercel.
+- Un e-mail écrit à contact@mobiiz.fr arrive chez Resend, qui prévient l'API (webhook `email.received`). L'API le passe au
+  filtre anti-arnaque (SPF, DKIM, DMARC), puis le **renvoie à l'adresse d'alerte réglée dans Admin › Réglages** (ta boîte
+  Hotmail). Les alertes (signalements, erreurs) partent elles aussi à cette adresse, avec une copie à contact@ (qui n'est
+  pas renvoyée une seconde fois : pas de doublon).
+- La ligne `forward-email=…` qu'on voit dans les DNS est un reste d'un ancien essai (Forward Email). Elle ne sert à rien et
+  ne gêne pas : ne pas y toucher.
+- **À faire au lancement** : aujourd'hui, le webhook de Resend pointe vers l'API du **site de test**. Le jour J, il doit
+  pointer vers l'API de production (étape 12).
+
+### Recevoir contact@mobiiz.fr dans ta boîte perso (décision de Greg, 9 décembre 2026 : pas de vraie boîte)
+
+**Ta décision est déjà en place, gratuitement** : aucune boîte, tout ce qui arrive sur contact@mobiiz.fr est transféré
+vers ta boîte perso (par Resend, voir plus haut). Pour changer de boîte : Admin › Réglages › « Adresse d'alerte ».
+
+**ATTENTION au transfert de Cloudflare (Email Routing) : à ne PAS faire tel quel.** Un domaine n'a qu'un seul aiguillage
+du courrier (l'enregistrement MX). Cloudflare exige qu'on retire celui de Resend pour mettre le sien. Ce jour-là, **toutes
+les adresses Mobiiz des artisans (`…@mobiiz.fr`) arrêtent de recevoir** : les réponses des négoces ne seraient plus
+rangées dans Messages, et le filtre anti-arnaque ne verrait plus rien. Cloudflare demande aussi de déplacer les DNS de
+mobiiz.fr de Vercel vers Cloudflare. Le seul moyen de passer par Cloudflare un jour : mettre d'abord les adresses des
+artisans sur un sous-domaine (par exemple `@r.mobiiz.fr`), ce qui demande du code et casse les adresses déjà données aux
+négoces. **Recommandation : garder le transfert actuel.**
+
+Pour mémoire seulement (si les adresses des artisans quittent un jour mobiiz.fr) : compte Cloudflare gratuit › « Add a
+site » mobiiz.fr › changer les serveurs de noms chez le registraire › Email › Email Routing › « Get started » › adresse
+`contact`, destination ta boîte perso › cliquer le lien de vérification reçu › Cloudflare pose lui-même ses MX et son SPF.
+
+### Protéger le domaine mobiiz.fr (à faire par Greg avant le lancement)
+
+Lu dans l'annuaire public le 9 décembre 2026 : mobiiz.fr est enregistré depuis le 24 octobre 2026 et **expire le
+24 octobre 2027** ; le registraire est Key-Systems (un revendeur : le domaine a sans doute été acheté dans Vercel, qui
+gère déjà ses DNS) ; ses DNS sont chez Vercel.
+
+1. **Trouver où il a été acheté** : Vercel › Domains. Il y est : c'est là. Sinon, cherche la facture du 24 octobre 2026.
+2. **Renouvellement automatique : allumé**, et une carte de paiement valable jusqu'après octobre 2027. Un domaine expiré =
+   plus de site, plus d'e-mails, plus de sites d'artisans.
+3. **Double authentification** sur le compte qui détient le domaine (Vercel : Account Settings › Authentication), avec une
+   application (Google Authenticator…) plutôt que des SMS, et les **codes de secours** rangés hors du téléphone.
+4. **Verrou de transfert** (« Transfer lock » ou « Registrar lock ») : allumé, s'il est proposé.
+5. **Cloudflare** : si un compte existe ou est créé un jour, même chose (double authentification, codes de secours).
+6. Une alerte dans ton agenda le 1er octobre 2027 : vérifier que le renouvellement est bien passé.
+
+### Répondre « en tant que » contact@mobiiz.fr
+
+**Depuis Gmail (ça marche)** : Gmail envoie par le serveur d'envoi de Resend, déjà autorisé pour mobiiz.fr (SPF, DKIM).
+
+1. Dans Resend : API Keys › « Create API Key », nom « Gmail contact », permission **Sending access** seulement, domaine
+   mobiiz.fr. Copie la clé (elle ne se montre qu'une fois). Ne la colle jamais dans une discussion.
+2. Dans Gmail (ordinateur) : roue › « Voir tous les paramètres » › « Comptes et importation » › « Envoyer des e-mails en
+   tant que » › « Ajouter une autre adresse e-mail ».
+3. Nom : « Mobiiz ». Adresse : `contact@mobiiz.fr`. Décocher « Traiter comme un alias ». « Étape suivante ».
+4. Serveur SMTP : `smtp.resend.com`, port `465`, nom d'utilisateur `resend`, mot de passe : la clé de l'étape 1,
+   « Connexion sécurisée SSL ». « Ajouter un compte ».
+5. Gmail envoie un code à contact@mobiiz.fr : il arrive dans ta boîte d'alerte (renvoi ci-dessus). Colle-le dans Gmail.
+6. Pour répondre : dans un e-mail, choisis « De : Mobiiz <contact@mobiiz.fr> ». Tu peux aussi le mettre par défaut.
+
+**Depuis Outlook.com / Hotmail (ne marche pas)** : la version gratuite d'Outlook ne sait pas envoyer depuis une adresse
+d'un autre domaine par un serveur extérieur. Choix possibles : un Gmail gratuit seulement pour ça (recommandé), ou plus
+tard une vraie boîte (Microsoft 365 ou Google Workspace, payants) ; dans ce cas, **d'abord** l'ajouter au SPF et au DKIM de
+mobiiz.fr, sinon tes messages seront refusés (`p=reject`), et ne pas toucher au MX sans régler les adresses des artisans.
+
+## 2 ter. Les e-mails au lancement (vérifié le 9 décembre 2026, aucun DNS changé)
+
+### Comment marchent les adresses Mobiiz des artisans
+
+Chaque artisan a une adresse à lui, tirée de son nom (`toitures-martin@mobiiz.fr`). Quand il demande des prix, l'e-mail
+au négoce part avec une adresse de réponse étiquetée (`toitures-martin+r…@mobiiz.fr`). Le négoce clique « Répondre » :
+son e-mail arrive chez Resend (le MX de mobiiz.fr), Resend prévient l'API de Mobiiz, qui vérifie l'expéditeur (SPF, DKIM,
+DMARC), retrouve la demande grâce à l'étiquette et range la réponse dans **Messages**, dans le bon chantier (le PDF devient
+le devis reçu). L'artisan est prévenu dans la cloche et par un e-mail. Personne n'a de vraie boîte : tout est dans Mobiiz.
+
+### Ce qu'il faut le jour J pour que la réception marche
+
+Le domaine est le même en test et en production (mobiiz.fr), et il est déjà prêt :
+
+| Élément | État le 9 décembre 2026 | À faire le jour J |
+|---|---|---|
+| MX de mobiiz.fr → `receive-euw1.forge.rmta.net` (réception Resend) | en place | rien |
+| DKIM `resend._domainkey`, sous-domaine d'envoi `send.mobiiz.fr`, DMARC `p=reject` | en place | rien |
+| Webhook Resend `email.received` | vise l'API du **site de test** | le faire viser l'API de production, avec son secret (`RESEND_WEBHOOK_SECRET`) : étape 12 |
+| Variables de l'API de production | à poser | `EMAIL_DOMAINE=mobiiz.fr`, `EMAIL_EXPEDITEUR=contact`, `CONTACT_RENVOI_VERS`, clé Resend : étape 12 |
+
+**Une seule API reçoit le courrier.** Une fois le webhook passé à la production, le site de test ne reçoit plus les
+réponses des négoces ni contact@ (c'est voulu : un même e-mail rangé deux fois, ou contact@ transféré deux fois, serait
+pire). Ne pas laisser deux webhooks actifs.
+
+Contrôle le jour J : écrire à contact@mobiiz.fr depuis une adresse perso, puis, avec un compte de test, envoyer une
+demande à ta propre adresse et y répondre : la réponse doit apparaître dans Messages, rangée dans son chantier.
+
+### Combien d'e-mails, et quelle formule Resend
+
+Chez Resend, **un e-mail reçu compte comme un e-mail envoyé** (page des quotas de Resend, lue le 9 décembre 2026).
+Estimation par artisan actif et par jour : une demande de prix tous les deux jours à 4 ou 5 négoces (≈ 2,5 envois), les
+réponses des négoces reçues (≈ 1,5), les avis à l'artisan (≈ 1), relances, groupé, compte et alertes (≈ 1) : **environ
+6 e-mails par artisan actif et par jour**, plus une dizaine par jour pour contact@ et les alertes. Hypothèse prudente, à
+recaler sur les vrais chiffres après un mois.
+
+| Artisans actifs | Par jour | Par mois (30 jours) |
+|---|---|---|
+| 20 | ≈ 130 | ≈ 3 900 |
+| 50 | ≈ 310 | ≈ 9 300 |
+| 100 | ≈ 610 | ≈ 18 300 |
+
+Formules Resend (page de prix lue le 9 décembre 2026) : **Gratuit** 3 000 par mois et **100 par jour** (reçus compris) ;
+**Pro 20 $ par mois** : 50 000 par mois, **sans limite par jour** ; Scale à partir de 90 $ (100 000 par mois). Au-delà du
+quota payant, l'excédent coûte 0,90 $ les 1 000 (à allumer soi-même).
+
+**Recommandation : passer en Pro (20 $ par mois) AVANT le lancement**, au plus tard la veille. Dès 20 artisans actifs, le
+Gratuit déborde chaque jour (≈ 130 pour 100), et un jour de dépassement bloque les demandes de prix aux négoces et les
+codes de l'admin. Pro suffit jusqu'à environ 250 artisans actifs (≈ 45 000 par mois) ; regarder la page « Usage » de Resend
+chaque mois, et passer à la formule supérieure quand un mois dépasse 40 000.
+
 ## 3. Après le lancement : la relecture par l'avocat
 
 Règle changée (Greg, 28 novembre 2026, rappelée le 6 décembre) : avant, la relecture par l'avocat était à faire avant la

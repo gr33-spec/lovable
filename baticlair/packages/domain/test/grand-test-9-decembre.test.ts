@@ -67,4 +67,11 @@ describe("grand test du 9 décembre 2026", () => {
     const oui = ecranDeLecture({ ref, lecture, answers: { ...answers, "product:tuile": "edilians-hp10-huguenot" }, preferences: { proposals: { tuile: "edilians-hp10-huguenot" } } });
     expect(oui.questions.some((x) => x.key === "product:tuile")).toBe(false);
   });
+
+  it("Greg, 9 décembre (D46) : le négoce reçoit « pour 2 cheminées de 1 × 1 m », jamais la note de calcul", async () => {
+    const { hypothesePourLeNegoce } = await import("../src/trust/purchase-view.js");
+    expect(hypothesePourLeNegoce("Compté pour 2 cheminées de 1 m × 1 m, tour × 1,3 pour les retours")).toBe("pour 2 cheminées de 1 × 1 m");
+    expect(hypothesePourLeNegoce("Compté pour 2 cheminées de 1,5 m × 1 m, soit 10 m de solin")).toBe("pour 2 cheminées de 1,5 × 1 m");
+    expect(hypothesePourLeNegoce("Compté pour 1 cheminée de 4 m de tour, × 1,3 pour les retours")).toBe("pour 1 cheminée de 4 m de tour");
+  });
 });

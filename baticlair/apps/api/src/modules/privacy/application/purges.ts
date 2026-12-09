@@ -109,6 +109,11 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
   const j5 = await prisma.journalAdmin.deleteMany({ where: { createdAt: { lt: limiteJournaux } } });
   // Le journal des e-mails entrants (Greg, 22 novembre 2026) : 12 mois, comme les autres journaux.
   const j6 = await prisma.emailEntrant.deleteMany({ where: { recuLe: { lt: limiteJournaux } } });
+  // Le support de l'admin (Greg, 9 décembre 2026) : erreurs techniques rattachées et e-mails de Mobiiz notés, 12 mois ;
+  // le regroupement des alertes, 30 jours (il ne sert qu'à l'heure en cours).
+  const j7 = await prisma.erreurArtisan.deleteMany({ where: { derniereLe: { lt: limiteJournaux } } });
+  const j8 = await prisma.emailMobiiz.deleteMany({ where: { envoyeLe: { lt: limiteJournaux } } });
+  const j9 = await prisma.alerteEnvoyee.deleteMany({ where: { derniereLe: { lt: ilYa(maintenant, { jours: 30 }) } } });
   // Les signalements de bugs (message, e-mail, capture d'écran) : 12 mois, puis suppression (Greg, 15 novembre 2026).
   const signalements = await prisma.signalement.deleteMany({ where: { createdAt: { lt: ilYa(maintenant, { mois: DUREES.signalementsMois }) } } });
   // « Proposer un article » (Greg, 7 décembre 2026) : 12 mois, puis suppression.
@@ -175,7 +180,7 @@ export async function purgerSelonLeRegistre(prisma: PrismaService, maintenant = 
     documentsAnciens: 0,
     reprises: reprises.count,
     evenementsWebhook: evenements.count,
-    journaux: j1.count + j2.count + j3.count + j4.count + j5.count + j6.count,
+    journaux: j1.count + j2.count + j3.count + j4.count + j5.count + j6.count + j7.count + j8.count + j9.count,
     signalements: signalements.count,
     propositionsArticle: propositionsArticle.count,
     archives: archives.count + factures.count,
