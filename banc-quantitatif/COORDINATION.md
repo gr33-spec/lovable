@@ -384,3 +384,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-09T17:36Z · Admin · LIBRE (fbb1f76a en ligne, site et API)
 - 2026-12-09 · SaaS achat artisans · JE POUSSE (retouches accueil, demandes, Mon site, pied de page des sites). Note pour Quantitatif : packages/domain/test/audit-regles-uniques.test.ts est rouge sur la branche (instantané au tiroir roofing-2026.12.08-105, le tiroir est en -106) ; je n'y touche pas.
 - 2026-12-09 · SaaS achat artisans · LIBRE (retouches en ligne, 04897d6a)
+- 2026-12-09T18:49Z · Admin · JE POUSSE (bouton « Enregistrer » collé en bas sur tous les formulaires de l'admin)
