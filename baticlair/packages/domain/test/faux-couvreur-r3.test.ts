@@ -193,7 +193,7 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
       expect(exposition(ardoise({ [EXPOSITION_KEY]: r }))).toBeUndefined();
       expect(calc(ardoise({ [EXPOSITION_KEY]: r })).purchase.canValidate).toBe(true);
     }
-  }, 20_000);
+  }, 90_000); // quinze calculs complets
 
   it("Greg, 9 décembre : tant que l'exposition n'est pas dite, la liste montrée en attendant prend le site exposé et ne part pas", () => {
     const attente = calc(ardoise()).purchase;
