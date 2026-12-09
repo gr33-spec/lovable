@@ -371,3 +371,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-08 · SaaS achat artisans · JE POUSSE (partage et e-mails)
 - 2026-12-08 · SaaS achat artisans · LIBRE (partage et e-mails en ligne, 4fb25c9c)
 - 2026-12-09 · SaaS achat artisans · JE POUSSE (e-mail « Ton site est en ligne »)
+- 2026-12-09 · SEO lancement · JE POUSSE (données structurées des sites, textes des photos)
