@@ -818,7 +818,7 @@ export class DemandePersoService {
       await this.prevenir(
         d.companyId,
         { titre: QUESTION_SUIVI, corps, url, etiquette: `suivi-${d.id}` },
-        { objet: `${QUESTION_SUIVI} (${d.project.name})`, texte: [QUESTION_SUIVI, "", corps, "", `Ouvrir la demande : ${this.cfg.webAppUrl}${url}`, "", NOM_APP].join("\n") },
+        { objet: `${QUESTION_SUIVI} (${d.project.name})`, texte: ["Bonjour,", "", corps, "", `Ouvrir la demande : ${this.cfg.webAppUrl}${url}`, "", NOM_APP].join("\n") },
       ).catch(() => undefined);
       suivis++;
     }

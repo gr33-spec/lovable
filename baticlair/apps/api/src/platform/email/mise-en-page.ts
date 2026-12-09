@@ -24,7 +24,28 @@ export const lienMentions = (webAppUrl: string) => `${webAppUrl}/mentions-legale
 export const PHRASE_REPONSES = `Une réponse à cet e-mail peut être reçue par ${NOM_APP} pour être transmise à son destinataire, comme le décrit notre politique de confidentialité.`;
 
 const echapper = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const liens = (t: string) => t.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#0E0E0E">${u}</a>`);
+const liens = (t: string) => t.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" class="m-lien" style="color:#0E0E0E">${u}</a>`);
+
+/**
+ * CLAIR ET SOMBRE (Greg, 8 décembre 2026 : « bien sur iPhone et dans Gmail, en clair comme en sombre »). Avant, le logo
+ * noir sur fond transparent disparaissait quand Mail ou Gmail passent l'e-mail en sombre (ils foncent le fond, jamais les
+ * images). Maintenant : le logo est posé sur une plaque blanche dans l'image même (`logo-email.png`), lisible partout ;
+ * l'e-mail se déclare « clair et sombre » et donne ses vraies couleurs sombres (Mail d'Apple les suit ; Gmail inverse
+ * lui-même, la plaque du logo tient).
+ */
+const STYLE_SOMBRE = [
+  `:root{color-scheme:light dark;supported-color-schemes:light dark}`,
+  `@media (prefers-color-scheme: dark){`,
+  `.m-fond{background:#0D0601 !important;color:#F4F1EA !important}`,
+  `.m-carte{background:#1E1A16 !important;color:#F4F1EA !important}`,
+  `.m-carte a,.m-lien{color:#FED206 !important}`,
+  `.m-carte a.m-bouton{color:#130901 !important}`,
+  `.m-carte a.m-contour{color:#F4F1EA !important;border-color:#F4F1EA !important}`,
+  `.m-pied,.m-pied a{color:#B9B2A8 !important}`,
+  `.m-citation{background:#2A2520 !important;color:#F4F1EA !important}`,
+  `.m-signature{color:#F4F1EA !important}`,
+  `}`,
+].join("");
 
 /** Le lien de désabonnement de l'e-mail : celui qu'il écrit, sinon la page de ses réglages. */
 export function lienDesabonnement(email: Pick<TransactionalEmail, "text">, webAppUrl: string): { url: string; propre: boolean } {
@@ -46,12 +67,13 @@ export function miseEnPage(email: TransactionalEmail, webAppUrl: string): Transa
       .join("");
   const motStop = stop.propre ? "Ne plus recevoir ces e-mails" : "Gérer tes e-mails";
   const html = [
-    `<!doctype html><html lang="fr"><body style="margin:0;background:#F4F4F2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0E0E0E">`,
-    `<div style="max-width:560px;margin:0 auto;padding:24px 16px">`,
-    `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-actuel-clair.png" alt="${NOM_APP}" height="32" style="height:32px;width:auto;display:block"></div>`,
-    `<div style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:15px;line-height:1.5">${corps}</div>`,
-    `<div style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#555555">`,
-    `<p style="margin:0 0 8px;font-weight:700;color:#0E0E0E">${echapper(SIGNATURE_APP)}</p>`,
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${STYLE_SOMBRE}</style></head>`,
+    `<body class="m-fond" style="margin:0;background:#F4F4F2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0E0E0E">`,
+    `<div class="m-fond" style="max-width:560px;margin:0 auto;padding:24px 16px;background:#F4F4F2">`,
+    `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-email.png" alt="${NOM_APP}" width="118" height="40" style="height:40px;width:auto;display:block;border:0"></div>`,
+    `<div class="m-carte" style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E">${corps}</div>`,
+    `<div class="m-pied" style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#555555">`,
+    `<p class="m-signature" style="margin:0 0 8px;font-weight:700;color:#0E0E0E">${echapper(SIGNATURE_APP)}</p>`,
     `<p style="margin:0 0 8px">${echapper(PIED_LEGAL)} · <a href="${lienMentions(webAppUrl)}" style="color:#555555">Mentions légales</a></p>`,
     `<p style="margin:0 0 8px">${echapper(PHRASE_REPONSES)}</p>`,
     `<p style="margin:0"><a href="${stop.url}" style="color:#555555">${motStop}</a></p>`,

@@ -107,17 +107,17 @@ export class NotificationsMessagesService {
 /** Le corps HTML (dans la mise en page commune) : l'expéditeur, le début du message cité, le bouton jaune. */
 function htmlNotification(messages: readonly NotificationMessage[], bouton: { libelle: string; url: string }): string {
   const p = (t: string) => `<p style="margin:0 0 14px">${t}</p>`;
-  const cite = (t: string) => `<div style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #FED206;background:#FBFAF6;color:#3A3A36">${echapper(t || "(sans texte)")}</div>`;
+  const cite = (t: string) => `<div class="m-citation" style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #FED206;background:#FBFAF6;color:#3A3A36">${echapper(t || "(sans texte)")}</div>`;
   const blocs: string[] = [p("Bonjour,")];
   if (messages.length === 1) {
     const m = messages[0]!;
     const qui = `<strong>${echapper(m.expediteur)}</strong>`;
-    blocs.push(p(m.sorte === "client" ? `${qui} t'a écrit depuis ton site :` : m.sorte === "client_reponse" ? `${qui} t'a répondu :` : `${qui}${m.sorte === "negoce" ? ", négoce" : m.sorte === "groupe" ? ", achat groupé" : m.sorte === "mission" ? ", entreprise" : ""} :`), cite(m.extrait));
+    blocs.push(p(m.sorte === "client" ? `${qui} t'a écrit depuis ton site :` : m.sorte === "client_reponse" ? `${qui} t'a répondu :` : `${qui}${m.sorte === "negoce" ? ", négoce" : m.sorte === "groupe" ? "" : m.sorte === "mission" ? ", entreprise" : ""} :`), cite(m.extrait));
   } else {
     blocs.push(p(`Tu as ${messages.length} nouveaux messages sur Mobiiz :`));
-    blocs.push(`<ul style="margin:0 0 16px;padding:0;list-style:none">${messages.map((m) => `<li style="padding:8px 0;border-top:1px solid #EEEEEE"><strong>${echapper(m.expediteur)}</strong>${m.sorte === "client" || m.sorte === "client_reponse" ? ", client" : m.sorte === "negoce" ? ", négoce" : m.sorte === "groupe" ? ", achat groupé" : m.sorte === "mission" ? ", entreprise" : ""} : « ${echapper(m.extrait || "(sans texte)")} »</li>`).join("")}</ul>`);
+    blocs.push(`<ul style="margin:0 0 16px;padding:0;list-style:none">${messages.map((m) => `<li style="padding:8px 0;border-top:1px solid #EEEEEE"><strong>${echapper(m.expediteur)}</strong>${m.sorte === "client" || m.sorte === "client_reponse" ? ", client" : m.sorte === "negoce" ? ", négoce" : m.sorte === "groupe" ? "" : m.sorte === "mission" ? ", entreprise" : ""} : « ${echapper(m.extrait || "(sans texte)")} »</li>`).join("")}</ul>`);
   }
-  blocs.push(`<p style="margin:0 0 16px"><a href="${echapper(bouton.url)}" style="display:inline-block;padding:13px 24px;border-radius:12px;background:#FED206;color:#141414;font-weight:800;text-decoration:none">${echapper(bouton.libelle)}</a></p>`);
-  blocs.push(`<p style="margin:0;font-size:12px;color:#6B6B66">${echapper(PIED_NOTIFICATION_MESSAGE)}</p>`);
+  blocs.push(`<p style="margin:0 0 16px"><a class="m-bouton" href="${echapper(bouton.url)}" style="display:inline-block;padding:13px 24px;border-radius:12px;background:#FED206;color:#141414;font-weight:800;text-decoration:none">${echapper(bouton.libelle)}</a></p>`);
+  blocs.push(`<p class="m-pied" style="margin:0;font-size:12px;color:#6B6B66">${echapper(PIED_NOTIFICATION_MESSAGE)}</p>`);
   return blocs.join("");
 }

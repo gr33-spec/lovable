@@ -34,7 +34,7 @@ const QUI: Record<SorteNotificationMessage, string> = {
   client: "client",
   client_reponse: "client",
   negoce: "négoce",
-  groupe: "achat groupé",
+  groupe: "groupé",
   mission: "entreprise",
   message: "",
 };
@@ -43,7 +43,8 @@ const QUI: Record<SorteNotificationMessage, string> = {
 export function objetNotification(m: Pick<NotificationMessage, "sorte">): string {
   if (m.sorte === "client") return "Tu as une nouvelle demande d'un client sur Mobiiz";
   if (m.sorte === "message") return "Tu as un nouveau message sur Mobiiz";
-  if (m.sorte === "groupe") return "Tu as un nouveau message d'un achat groupé sur Mobiiz";
+  // Le mot de l'appli (Greg, 8 décembre 2026) : « groupé ». Avant : « d'un achat groupé ».
+  if (m.sorte === "groupe") return "Tu as un nouveau message du groupé sur Mobiiz";
   if (m.sorte === "mission") return "Tu as un nouveau message d'une entreprise sur Mobiiz";
   return `Tu as un nouveau message d'un ${QUI[m.sorte]} sur Mobiiz`;
 }

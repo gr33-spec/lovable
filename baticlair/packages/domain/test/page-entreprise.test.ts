@@ -168,9 +168,10 @@ describe("rubriques : jamais une rubrique vide, ni dans la page ni dans le menu"
 });
 
 describe("Google et partage", () => {
-  it("titre « métier à ville – nom »", () => {
-    expect(titreDeLaPage(contenu({ zone: "Lannion" }))).toBe("Couvreur à Lannion – Toits Martin");
-    expect(titreDeLaPage(contenu())).toBe("Couvreur – Toits Martin");
+  it("titre « métier à ville · nom » (8 décembre 2026)", () => {
+    expect(titreDeLaPage(contenu({ zone: "Lannion" }))).toBe("Couvreur à Lannion · Toits Martin");
+    expect(titreDeLaPage(contenu({ zone: "PLOUBAZLANEC, Paimpol" }))).toBe("Couvreur à Ploubazlanec · Toits Martin");
+    expect(titreDeLaPage(contenu())).toBe("Couvreur · Toits Martin");
   });
 
   it("description coupée proprement à 160 caractères", () => {

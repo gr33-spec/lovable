@@ -54,6 +54,8 @@ describe("Publier = passer en Pro", () => {
     expect(apres.publication).toMatchObject({ autorisee: true, enAttentePaiement: false, changementsAPublier: false });
     const enLigne = (await anon().get("/v1/public/pages/toits-martin").expect(200)).body.contenu;
     expect(enLigne).toMatchObject({ accroche: "Couvreur à Paimpol depuis 2004", couleurBoutons: "#1971C2", modele: "heritage" });
+    // « Ton site est en ligne » (Greg, 9 décembre 2026) : aussi quand la première publication suit le paiement, une seule fois.
+    expect(ctx.emails.sent.filter((m) => m.subject === "Ton site est en ligne")).toHaveLength(1);
   });
 
   it("paiement refusé ou abandonné : le brouillon reste, rien n'est publié, et un paiement fait plus tard ailleurs ne publie pas en douce", async () => {

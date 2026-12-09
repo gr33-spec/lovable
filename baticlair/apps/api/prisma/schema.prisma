@@ -3320,6 +3320,8 @@ model PageEntreprise {
   publieLe            DateTime? @map("publie_le") @db.Timestamptz(3)
   /// L'e-mail « ton site sera retiré dans 7 jours » (après une résiliation, publication réservée à l'abonnement) : envoyé une fois.
   retraitPrevenuLe    DateTime? @map("retrait_prevenu_le") @db.Timestamptz(3)
+  /// « Ton site est en ligne » (Greg, 9 décembre 2026) : l'e-mail de la PREMIÈRE publication, envoyé une seule fois.
+  enLignePrevenuLe    DateTime? @map("en_ligne_prevenu_le") @db.Timestamptz(3)
   /// PUBLIER = PASSER EN PRO (Greg, 7 décembre 2026) : l'artisan a lancé le paiement depuis « Publier » ; le site se publie
   /// dès que l'abonnement est actif (dans les 24 heures), puis la marque est effacée.
   publierApresPaiement DateTime? @map("publier_apres_paiement") @db.Timestamptz(3)

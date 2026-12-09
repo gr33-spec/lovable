@@ -179,7 +179,7 @@ export class CommunauteService {
         `<p style="margin:0 0 14px">${echapper(bonjour!)}</p>`,
         `<p style="margin:0 0 14px">${echapper(rappel!)}</p>`,
         `<p style="margin:0 0 14px">${echapper(question!.replace(/ : https?:\/\/\S+$/, "."))}</p>`,
-        `<p style="margin:0 0 18px"><a href="${echapper(r.lienGarder)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#FED206;color:#130901;font-weight:700;text-decoration:none">${echapper(BOUTON_GARDE_LISTE_ATTENTE)}</a></p>`,
+        `<p style="margin:0 0 18px"><a class="m-bouton" href="${echapper(r.lienGarder)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#FED206;color:#130901;font-weight:700;text-decoration:none">${echapper(BOUTON_GARDE_LISTE_ATTENTE)}</a></p>`,
         `<p style="margin:0 0 14px">${echapper(effacement!)}</p>`,
       ].join("");
       try {

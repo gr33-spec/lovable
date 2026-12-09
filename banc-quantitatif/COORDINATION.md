@@ -368,3 +368,6 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-08T21:46Z · Référencement · LIBRE (61f05519 en ligne, site et API)
 - 2026-12-08T21:58Z · Quantitatif · JE POUSSE (décisions du check UX, clavier dans les fenêtres)
 - 2026-12-08T22:01Z · Quantitatif · LIBRE (931ab79f en ligne, site et API)
+- 2026-12-08 · SaaS achat artisans · JE POUSSE (partage et e-mails)
+- 2026-12-08 · SaaS achat artisans · LIBRE (partage et e-mails en ligne, 4fb25c9c)
+- 2026-12-09 · SaaS achat artisans · JE POUSSE (e-mail « Ton site est en ligne »)

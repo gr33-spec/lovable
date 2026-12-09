@@ -905,6 +905,15 @@ export function EditeurMaPage() {
     router.replace(guide ? "/mon-site?guide=1" : "/mon-site", { scroll: false });
     if (retourPaiement !== "ok") void api<MaPage>("/v1/ma-page/publication/apres-paiement", { method: "DELETE" }).then((d) => setData(d), () => undefined);
   }, [retourPaiement, router, guide]);
+  // « Copier le lien » de l'e-mail « Ton site est en ligne » (Greg, 9 décembre 2026) : un e-mail ne copie rien lui-même ;
+  // `?partager=1` ouvre ici le panneau du site en ligne, où le lien se copie d'un toucher. Lu une fois, l'adresse nettoyée.
+  const [partageOuvert, setPartageOuvert] = useState(() => parametres.get("partager") === "1");
+  const partageLu = useRef(false);
+  useEffect(() => {
+    if (partageLu.current || !partageOuvert) return;
+    partageLu.current = true;
+    router.replace(guide ? "/mon-site?guide=1" : "/mon-site", { scroll: false });
+  }, [partageOuvert, router, guide]);
   // L'attente : le serveur publie dès que l'abonnement est confirmé (Stripe peut mettre quelques secondes).
   useEffect(() => {
     if (panneau !== "attente") return;
@@ -1843,7 +1852,17 @@ export function EditeurMaPage() {
           }}
         />
       ) : null}
-      {panneau === "en-ligne" ? <SiteEnLigne url={url} adresse={r.adresse} exemples={exemples.length ? phraseExemples(exemples) : null} onFermer={() => setPanneau(null)} /> : null}
+      {panneau === "en-ligne" || (partageOuvert && !panneau && data?.reglages.visible) ? (
+        <SiteEnLigne
+          url={url}
+          adresse={r.adresse}
+          exemples={exemples.length ? phraseExemples(exemples) : null}
+          onFermer={() => {
+            setPanneau(null);
+            setPartageOuvert(false);
+          }}
+        />
+      ) : null}
       {panneau === "attente" ? <AttentePaiement lent={attenteLente} onReessayer={() => { setAttenteLente(false); setPanneau(null); setTimeout(() => setPanneau("attente"), 0); }} /> : null}
       {apercuPlein ? <ApercuPlein contenu={contenu} onFermer={fermerApercu} /> : null}
       {partage ? <Partager url={url} nom={data.profil.nom} onFermer={() => setPartage(false)} /> : null}

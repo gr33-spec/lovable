@@ -243,7 +243,7 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect(vb.session.offre.comparatives).toEqual([]);
     const mail = ctx.emails.lastTo("a@toitures.fr");
     // Greg, 6 décembre 2026 : l'offre passe par l'e-mail unique de notification de message (avant : un e-mail à part).
-    expect(mail?.subject).toBe("Tu as un nouveau message d'un achat groupé sur Mobiiz");
+    expect(mail?.subject).toBe("Tu as un nouveau message du groupé sur Mobiiz");
     expect(mail?.text).toContain("Mobiiz a obtenu une offre pour tes matériaux");
     // Une seule transmission.
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: breizh.id })).status).toBe(409);

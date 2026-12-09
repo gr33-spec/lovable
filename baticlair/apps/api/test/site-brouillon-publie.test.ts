@@ -186,7 +186,7 @@ describe("Brouillon et site publié", () => {
     expect(await service.sitesApresFinAbonnement(le(23))).toEqual({ prevenus: 1, retires: 0 });
     expect(await service.sitesApresFinAbonnement(le(24))).toEqual({ prevenus: 0, retires: 0 });
     const date = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long" }).format(le(30));
-    expect(ctx.emails.sent.map((m) => m.subject)).toEqual([`Votre site Mobiiz sera retiré le ${date}`]);
+    expect(ctx.emails.sent.map((m) => m.subject)).toEqual([`Ton site Mobiiz sera retiré le ${date}`]);
     expect(ctx.emails.sent[0]!.text).toContain("gardés");
     await lire();
     // 30 jours : retiré de la ligne ; rien n'est effacé.

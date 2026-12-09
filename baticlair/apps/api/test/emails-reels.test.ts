@@ -60,7 +60,10 @@ describe("la liste blanche", () => {
     const sortant = new EmailSortantSender(inner, WEB_ORIGIN, garde, silencieux);
     await sortant.send(mail("vrai@negoce.fr"));
     expect(inner.sent[0]).toMatchObject({ to: "greg@exemple.fr", subject: "[TEST → vrai@negoce.fr] Ta commande" });
-    expect(inner.sent[0]!.html).toContain(`${WEB_ORIGIN}/marque/logo-actuel-clair.png`);
+    expect(inner.sent[0]!.html).toContain(`${WEB_ORIGIN}/marque/logo-email.png`);
+    // Clair et sombre (8 décembre 2026) : l'e-mail se déclare pour les deux, et donne ses couleurs sombres.
+    expect(inner.sent[0]!.html).toContain(`<meta name="color-scheme" content="light dark">`);
+    expect(inner.sent[0]!.html).toContain("prefers-color-scheme: dark");
     await new EmailSortantSender(inner, WEB_ORIGIN, { autorises: ["@demo.fr"], redirigerVers: null }, silencieux).send(mail("vrai@negoce.fr"));
     expect(inner.sent).toHaveLength(1);
   });

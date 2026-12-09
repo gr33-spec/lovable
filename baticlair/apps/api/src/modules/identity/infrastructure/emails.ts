@@ -31,11 +31,13 @@ export function resetPasswordEmail(to: string, name: string, url: string): Trans
   return {
     to,
     compte: true,
-    subject: "Ton nouveau mot de passe",
+    // Le même e-mail sert à retrouver un mot de passe oublié et à créer le premier (8 décembre 2026 ; avant : « Ton nouveau
+    // mot de passe », qui ne parlait pas à un artisan qui n'en avait jamais eu).
+    subject: "Choisis ton mot de passe",
     text: [
       bonjour(name),
       "",
-      "Pour choisir un nouveau mot de passe et te reconnecter, ouvre ce lien :",
+      "Pour choisir ton mot de passe et te reconnecter, ouvre ce lien :",
       url,
       "",
       "Ce lien est valable 1 heure. Si tu n'as rien demandé, ignore ce message : ton mot de passe reste inchangé.",
