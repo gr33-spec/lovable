@@ -377,3 +377,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-09T07:20Z · SEO lancement · JE POUSSE (données structurées des sites, textes des photos)
 - 2026-12-09T07:17Z · SEO lancement · LIBRE (4994caaa en ligne, site et API)
 - 2026-12-09 · SaaS achat artisans · JE POUSSE (vitesse des sites)
+- 2026-12-09 · SaaS achat artisans · LIBRE (vitesse des sites, 4f7327b1 en ligne)
