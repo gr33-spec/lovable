@@ -394,3 +394,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-09 · Banc quantitatif · LIBRE (6cc4f1d9 en ligne, site et API)
 - 2026-12-09T19:53Z · Admin · JE POUSSE (page Artisans, signalements qui préviennent l'artisan, alertes regroupées)
 - 2026-12-09T19:57Z · Admin · LIBRE (7c1abd9a en ligne, site et API)
+- 2026-12-09T22:59Z · SaaS achat artisans · JE POUSSE (alertes du groupé et installation ; migration additive 20261209190000_alertes_groupe ; touche project-price-requests, accueil, app-shell, compte-missions)
