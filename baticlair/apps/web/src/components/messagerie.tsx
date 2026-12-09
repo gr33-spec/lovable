@@ -188,7 +188,7 @@ export function Messagerie() {
    * sur son écran).
    */
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:h-[calc(100dvh-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-stretch lg:gap-6 xl:grid-cols-[12.5rem_minmax(0,26rem)_minmax(0,1fr)]">
+    <div className="flex flex-col gap-4 lg:grid lg:h-[calc(100dvh-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-stretch lg:gap-6 xl:grid-cols-[11rem_minmax(0,20rem)_minmax(0,1fr)] xl:gap-5 2xl:grid-cols-[12.5rem_minmax(0,26rem)_minmax(0,1fr)] 2xl:gap-6">
       <div className="hidden min-w-0 flex-col gap-5 xl:flex">
         <PageTitle>Messages</PageTitle>
         <div role="group" aria-label="Dossiers" className="flex flex-col gap-1">
