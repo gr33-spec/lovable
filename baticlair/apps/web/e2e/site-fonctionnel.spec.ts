@@ -179,7 +179,10 @@ test("les 10 modèles : site publié et aperçu, menu, réalisations, visionneus
     expect(await appel.first().getAttribute("href")).toMatch(/^tel:\+?\d+/);
     let envoi = "—";
     if (TOUT_ENVOYER || rang === (telephone ? 0 : 1)) {
-      if (TOUT_ENVOYER) execFileSync("psql", [process.env.E2E_DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/baticlair_e2e", "-c", "DELETE FROM contact_page"]);
+      // La limite anti-abus du formulaire (5 demandes par heure depuis une même adresse IP) compte aussi les demandes des
+      // autres parcours, tous envoyés depuis cette machine : la chaîne complète la dépassait (10 décembre 2026). Le compteur
+      // repart de zéro avant d'envoyer ; la limite elle-même a son test serveur.
+      execFileSync("psql", [process.env.E2E_DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/baticlair_e2e", "-c", "DELETE FROM contact_page"]);
       const form = site.locator("form.pe-form");
       await form.scrollIntoViewIfNeeded();
       await form.locator('input[name="nom"]').fill("Client Essai");
