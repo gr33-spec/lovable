@@ -14,6 +14,8 @@ export interface Alerter {
   readonly enabled: boolean;
   /** `cle` : ce qui rend deux erreurs « identiques » (une route, un écran) ; sans elle, le message. */
   alert(kind: AlertKind, message: string, options?: { cle?: string }): void;
+  /** Les alertes encore en route (elles ne sont jamais attendues par la requête) : seuls les tests les attendent. */
+  enRoute?(): Promise<void>;
 }
 
 /**
@@ -58,6 +60,7 @@ export const ALERT_QUIET_MS = 10 * 60 * 1000;
 
 export class ChannelAlerter implements Alerter {
   private last = new Map<string, number>();
+  private readonly enCours = new Set<Promise<unknown>>();
   private skipped = new Map<string, number>();
 
   constructor(
@@ -86,7 +89,7 @@ export class ChannelAlerter implements Alerter {
     const cle = erreur ? `${kind}:${(options.cle ?? message).slice(0, 300)}` : kind;
     const calme = erreur ? ERREUR_QUIET_MS : ALERT_QUIET_MS;
     // Une alerte qui échoue ne fait jamais tomber la requête : elle est seulement journalisée.
-    void this.decider(cle, calme)
+    const job = this.decider(cle, calme)
       .then((d) => {
         if (!d.envoyer) return;
         const text = `${NOM_APP} (${this.channels.env}) — ${TITLES[kind]} : ${message}${d.sautees > 0 ? ` (+${d.sautees} autre${d.sautees > 1 ? "s" : ""} depuis la dernière alerte)` : ""}`;
@@ -95,7 +98,13 @@ export class ChannelAlerter implements Alerter {
         const objet = `${NOM_APP} (${this.channels.env}) · ${TITLES[kind]}`;
         return this.send(text, objet);
       })
-      .catch((err: unknown) => this.logger.warn({ err }, "alerte non envoyée"));
+      .catch((err: unknown) => this.logger.warn({ err }, "alerte non envoyée"))
+      .finally(() => this.enCours.delete(job));
+    this.enCours.add(job);
+  }
+
+  async enRoute(): Promise<void> {
+    while (this.enCours.size) await Promise.all([...this.enCours]);
   }
 
   /** En base quand c'est possible (toutes les copies du serveur), sinon en mémoire. */

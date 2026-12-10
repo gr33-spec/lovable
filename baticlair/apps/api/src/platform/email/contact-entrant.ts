@@ -199,12 +199,6 @@ export async function renvoyerContact(
   const to = (Array.isArray(evenement.to) ? evenement.to : evenement.to ? [evenement.to] : []).map(adresseNue);
   const adresse = contact.adresses.find((a) => to.includes(a));
   if (!adresse) return null;
-  // La copie d'une alerte (Greg, 9 décembre 2026 : chaque alerte part aussi à contact@) : Mobiiz l'a envoyée lui-même,
-  // l'original est déjà dans la boîte des alertes. Elle n'est pas renvoyée une seconde fois (ni boucle, ni doublon).
-  if (contact.adresses.includes(adresseNue(evenement.from ?? ""))) {
-    logger.info({ adresse }, "contact: copie d'une alerte de Mobiiz, gardée chez Resend");
-    return { traite: true, raison: "copie_alerte" };
-  }
   if (adresseNue(evenement.from ?? "") === contact.vers) {
     // Rien n'est écarté en silence : la « boucle » (un expéditeur qui se dit l'adresse de l'admin) est notée au journal.
     const recuBoucle: EmailRecu = { from: evenement.from ?? "", to, subject: evenement.subject ?? "", date: evenement.created_at ?? new Date().toISOString(), text: null, html: null, attachments: [], tropLourdes: [] };
@@ -223,6 +217,14 @@ export async function renvoyerContact(
     tropLourdes: [],
   };
   const verdict = verdictDuRecu(recu, domaineApp);
+  // La copie d'une alerte (Greg, 9 décembre 2026 : chaque alerte part aussi à contact@) : Mobiiz l'a envoyée lui-même,
+  // l'original est déjà dans la boîte des alertes. Elle n'est pas renvoyée une seconde fois (ni boucle, ni doublon).
+  // Seulement si elle est PROUVÉE (DMARC, comme tout envoi de Mobiiz par Resend) : une adresse de contact écrite par
+  // n'importe qui ne passe pas (saboteur, 22 novembre 2026) ; elle suit le contrôle et va aux Indésirables.
+  if (contact.adresses.includes(adresseNue(recu.from)) && verdict.authentifie && !verdict.suspect) {
+    logger.info({ adresse }, "contact: copie d'une alerte de Mobiiz, gardée chez Resend");
+    return { traite: true, raison: "copie_alerte" };
+  }
   await journal({ adresse, recu, verdict, emailId: evenement.email_id ?? null }).catch((err: unknown) => logger.warn({ err }, "contact: journal des entrants indisponible"));
   // Suspect : rien n'est renvoyé ; le message reste dans la liste de l'admin (Indésirables), avec sa raison.
   if (verdict.suspect) {

@@ -2,7 +2,8 @@ import request from "supertest";
 import type { TestContext } from "./test-app.js";
 import { signerJetonNegoce } from "../../src/modules/groupe/application/jetons-negoce.js";
 import type { AppConfig } from "../../src/platform/config/config.js";
-import { CONFIG } from "../../src/platform/tokens.js";
+import type { Alerter } from "../../src/platform/alerts/alerter.js";
+import { ALERTER, CONFIG } from "../../src/platform/tokens.js";
 
 /**
  * L'ESPACE NÉGOCE EN TEST (Greg, 23 octobre 2026) : un négoce ajouté par un artisan reçoit son lien d'invitation par
@@ -49,6 +50,9 @@ export async function inscrireNegoce(ctx: TestContext, email: string, i: Inscrip
       ...(i.offre ? { offre: i.offre, familles: i.familles ?? [] } : {}),
     });
   if (res.status !== 201) throw new Error(`inscription négoce ${email} : ${res.status} ${res.text}`);
+  // L'alerte « Négoce en attente de vérification » part à l'admin sans être attendue par la requête : on la laisse arriver,
+  // sinon elle tombe dans la boîte de test au milieu de la suite du parcours (test capricieux, 9 décembre 2026).
+  await ctx.app.get<Alerter>(ALERTER).enRoute?.();
   const cookie = (res.headers["set-cookie"] as unknown as string[] | string | undefined) ?? [];
   const brut = Array.isArray(cookie) ? cookie[0] : cookie;
   return { cookie: brut ? brut.split(";")[0]! : "", body: res.body as { phrase: string; departements: string[] } };
