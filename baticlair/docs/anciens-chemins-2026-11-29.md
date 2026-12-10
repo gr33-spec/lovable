@@ -441,3 +441,16 @@ Ancien supprimé :
 
 - Ancien supprimé : l'alerte « Une entreprise vient de rejoindre ton besoin » (`prevenirLesParticipants`), l'alerte « Plus que N jours avant la clôture » / « Dernier jour avant la clôture » (`alertesDeCloture`), la cloche « Ton offre groupée est disponible » et l'e-mail de message « Bonne nouvelle ! Mobiiz a obtenu une offre… » à la validation (`extraitOffreGroupee`). Remplacés par les cinq alertes du groupé (`alertes-groupe.ts`, `alertes-groupe.service.ts`). Tests : `achats-groupes-v1` (plus aucune alerte « ag-rejoint »), `sessions-achats-groupes` (plus d'e-mail de message à la validation).
 - Ancien supprimé : l'encart « Ajouter à l'écran d'accueil » (`install-hint.tsx`), l'invitation « Active tes notifications… » après le premier envoi (`notifications-prompt.tsx`) et l'interrupteur « Activer les notifications » du Profil (`notifications-card.tsx`), qui ne branchaient pas le téléphone ; les routes `GET/POST /v1/me/notifications` et `POST /v1/me/notifications/prompted` répondent 404 (test `notifications.test.ts`). Remplacés par la carte et la feuille d'installation, « Sur ce téléphone » et la question « Être prévenu des groupés ? » (`installation.tsx`).
+
+## Codes fondateurs à usage unique (Greg, 10 décembre 2026) : le code commun FONDATEUR supprimé
+
+- Stripe (mode test) : le code promotionnel `FONDATEUR` désactivé (0 utilisation). Aucun coupon ni code n'avait été créé en production.
+- Le paiement : `avecCode` (la case « code promotionnel » de Stripe ouverte par le lien `/abonnement?code`) n'est plus accepté
+  (400) ; plus jamais `allow_promotion_codes` au paiement.
+- Le serveur : `PROMO_FONDATEUR`, la pose de la remise « 30 % à vie » après les 6 mois (`suivrePromo`), et les appels Stripe
+  `couponsDe` / `appliquerCoupon` retirés.
+- L'admin : « Codes promo » (`/admin/promos`, `GET /v1/admin/vue/promos`, qui listait qui utilisait FONDATEUR) remplacé par
+  « Codes fondateurs » ; l'ancienne page mène à la nouvelle, l'ancienne route répond 404.
+- L'écran : la lecture de `?code` dans l'adresse (`continuerAbonnement`, `OffrePro`) retirée.
+- Tests qui le prouvent : API `admin-vue` (`promos` → 404), `codes-fondateurs` (`avecCode` refusé, « FONDATEUR » inconnu),
+  `deux-formules` (jamais la case de Stripe).

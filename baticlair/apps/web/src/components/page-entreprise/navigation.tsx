@@ -252,7 +252,7 @@ function Visionneuse({ realisation: r, nom, hote, depart, fermer }: { realisatio
         <div ref={bande} className="pe-visionneuse-bande" onScroll={suivre}>
           {aa ? (
             <figure>
-              <Comparateur avantApres={aa} titre={r.titre} sizes="100vw" />
+              <Comparateur avantApres={aa} titre={r.titre} sizes="100vw" prioritaire />
             </figure>
           ) : null}
           {r.photos.map((ph, i) => (

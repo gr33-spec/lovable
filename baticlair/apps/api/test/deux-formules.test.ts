@@ -157,7 +157,7 @@ describe("Stripe : deux prix", () => {
     await c.checkout({ companyId: "co", customerId: null, email: "a@b.fr", formule: "promax", succes: "https://x/ok", annulation: "https://x" });
     expect(decodeURIComponent(appels[0]!.body!)).toContain("line_items[0][price]=price_4900");
     expect(decodeURIComponent(appels[0]!.body!)).toContain("subscription_data[metadata][formule]=promax");
-    // Greg, 15 novembre 2026 : le code « FONDATEUR » vaut pour le Pro seulement ; Pro Max n'a pas la case du code promo.
+    // Jamais la case « code promotionnel » de Stripe (Ancien supprimé, 10 décembre 2026 : le code commun FONDATEUR).
     expect(appels[0]!.body!).not.toContain("allow_promotion_codes");
     await c.passerProMax("sub_1");
     expect(appels[1]).toEqual({ url: "https://api.stripe.com/v1/subscriptions/sub_1", method: "GET" });
@@ -167,11 +167,15 @@ describe("Stripe : deux prix", () => {
     expect(maj).toContain("proration_behavior=always_invoice");
     // En passant à Pro Max, la remise du code s'arrête.
     expect(maj).toMatch(/(^|&)discounts=(&|$)/);
-    // RÈGLE CHANGÉE (28 novembre 2026) : la case du code n'apparaît que par le lien que Greg donne (`avecCode`).
+    // CODES FONDATEURS (10 décembre 2026) : le code de l'artisan est posé d'office sur le paiement ; jamais la case de Stripe.
     await c.checkout({ companyId: "co", customerId: null, email: "a@b.fr", formule: "pro", succes: "https://x/ok", annulation: "https://x" });
     expect(appels[3]!.body!).not.toContain("allow_promotion_codes");
-    await c.checkout({ companyId: "co", customerId: null, email: "a@b.fr", formule: "pro", avecCode: true, succes: "https://x/ok", annulation: "https://x" });
-    expect(appels[4]!.body!).toContain("allow_promotion_codes=true");
+    expect(appels[3]!.body!).not.toContain("discounts");
+    await c.checkout({ companyId: "co", customerId: null, email: "a@b.fr", formule: "pro", codeFondateur: { code: "MBZ-7K4QW2", stripePromoId: "promo_1" }, succes: "https://x/ok", annulation: "https://x" });
+    const avecCode = decodeURIComponent(appels[4]!.body!);
+    expect(avecCode).toContain("discounts[0][promotion_code]=promo_1");
+    expect(avecCode).toContain("metadata[codeFondateur]=MBZ-7K4QW2");
+    expect(avecCode).not.toContain("allow_promotion_codes");
     expect([c.formuleDuPrix("price_2900"), c.formuleDuPrix("price_4900"), c.formuleDuPrix("price_autre")]).toEqual(["pro", "promax", null]);
   });
 

@@ -12,6 +12,7 @@ import {
   BandeauAbonnement,
   CompterInstallation,
   PaywallAbonnement,
+  CodeFondateurDuLien,
 } from "./abonnement";
 import { GuidePremierLancement } from "./guide-premier-lancement";
 import { FeuilleInstallation, QuestionNotifications } from "./installation";
@@ -51,6 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* L'abonnement : le paiement refusé, en rouge, sur chaque écran ; l'essai dans Profil (27 octobre 2026). */}
           <BandeauAbonnement seulementRouge />
           <PaywallAbonnement />
+          <CodeFondateurDuLien />
           <CompterInstallation />
           {/* Greg (23 octobre) : le minuteur de la commande du mois sur chaque écran. */}
           {children}

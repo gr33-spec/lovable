@@ -858,6 +858,8 @@ export interface BillingStatus {
 /** L'abonnement artisan (24 octobre 2026) : `GET /v1/abonnement`. */
 export interface Abonnement {
   actif: boolean;
+  /** Un code fondateur en cours (10 décembre 2026) : « Offert jusqu'au 10/03/2027, puis 19,90 € HT/mois ». */
+  offert?: { jusquau: string; phrase: string } | null;
   paiement: "simule" | "stripe";
   modeTest: string | null;
   acces: "essai" | "abonne" | "grace" | "bloque" | "gratuit";

@@ -27,6 +27,7 @@ export function Comparateur({
   titre,
   sizes,
   invitation = false,
+  prioritaire = false,
   classe = "",
 }: {
   avantApres: AvantApresPublic;
@@ -34,6 +35,8 @@ export function Comparateur({
   sizes: string;
   /** Le petit glissement d'invitation, à la première apparition (la vedette seulement). */
   invitation?: boolean;
+  /** Chargées tout de suite (la visionneuse, ouverte d'un toucher) : jamais la photo d'après à la place de celle d'avant. */
+  prioritaire?: boolean;
   classe?: string;
 }) {
   const cadre = useRef<HTMLDivElement>(null);
@@ -122,9 +125,9 @@ export function Comparateur({
 
   return (
     <div ref={cadre} className={`pe-aa ${classe}`.trim()} style={{ "--aa-pos": "50%" } as React.CSSProperties} data-avant-apres="">
-      <PhotoCadree photo={aa.apres} cadrage={aa.cadrageApres} alt={`${titre}, après les travaux`} sizes={sizes} />
+      <PhotoCadree photo={aa.apres} cadrage={aa.cadrageApres} alt={`${titre}, après les travaux`} sizes={sizes} prioritaire={prioritaire} />
       <span className="pe-aa-avant">
-        <PhotoCadree photo={aa.avant} cadrage={aa.cadrageAvant} alt={`${titre}, avant les travaux`} sizes={sizes} />
+        <PhotoCadree photo={aa.avant} cadrage={aa.cadrageAvant} alt={`${titre}, avant les travaux`} sizes={sizes} prioritaire={prioritaire} />
       </span>
       <span className="pe-aa-etiquette pe-aa-etiquette-avant" aria-hidden="true">
         Avant

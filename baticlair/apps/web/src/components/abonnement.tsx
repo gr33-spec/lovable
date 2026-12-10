@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { OffrePro } from "@/components/offre-pro";
+import { OffrePro, type CodeApplique } from "@/components/offre-pro";
+import { codeFondateurGarde, oublierCodeFondateur } from "@/lib/code-fondateur";
 import { Card } from "@/components/ui";
-import { api, EVENEMENT_ABONNEMENT_REQUIS, type Abonnement, type Formule, type Periodicite } from "@/lib/api";
+import { api, EVENEMENT_ABONNEMENT_REQUIS, messageErreur, type Abonnement, type Formule, type Periodicite } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { TARIFS } from "../../../../packages/domain/src/groupe/tarifs";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
@@ -22,10 +23,7 @@ export function useAbonnement() {
 
 /** « Je continue » : la page de paiement (simulée, ou Stripe Checkout) de la formule choisie. */
 export async function continuerAbonnement(formule: Formule = "pro", periodicite: Periodicite = "mensuel"): Promise<void> {
-  // Le code FONDATEUR n'est plus proposé (Greg, 28 novembre 2026) : la case « code promotionnel » du paiement n'apparaît
-  // que pour l'artisan arrivé par le lien que Greg lui a donné (`/abonnement?code`).
-  const avecCode = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("code");
-  const { url } = await api<{ url: string }>("/v1/abonnement/payer", { method: "POST", body: { formule, periodicite, ...(avecCode ? { avecCode: true } : {}) } });
+  const { url } = await api<{ url: string }>("/v1/abonnement/payer", { method: "POST", body: { formule, periodicite } });
   window.location.assign(url);
 }
 
@@ -92,6 +90,52 @@ export function PaywallAbonnement() {
           </div>
         ) : (
           <OffrePro abonnement={data} titreId="paywall-titre" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * LE LIEN MAGIQUE (Greg, 10 décembre 2026) : un code gardé par `/code/MBZ-…` ouvre, une fois connecté, la fenêtre Pro avec
+ * le code appliqué (« 3 mois offerts, puis 19,90 € HT/mois à vie », « Activer »). Code déjà utilisé ou désactivé : la phrase
+ * du serveur (« Ce code a déjà été utilisé. Contacte Greg si besoin. »). Le code est oublié dès que la fenêtre s'ouvre.
+ */
+export function CodeFondateurDuLien() {
+  const [vue, setVue] = useState<{ abonnement: Abonnement; code: CodeApplique | null; phrase: string | null } | null>(null);
+  useEffect(() => {
+    const code = codeFondateurGarde();
+    if (!code) return;
+    oublierCodeFondateur();
+    void (async () => {
+      const abonnement = await api<Abonnement>("/v1/abonnement").catch(() => null);
+      if (!abonnement?.actif) return;
+      try {
+        setVue({ abonnement, code: await api<CodeApplique>("/v1/abonnement/code", { method: "POST", body: { code } }), phrase: null });
+      } catch (e) {
+        setVue({ abonnement, code: null, phrase: messageErreur(e) });
+      }
+    })();
+  }, []);
+  useFermerAuRetour(!!vue, () => setVue(null));
+  if (!vue) return null;
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="code-fondateur-titre" className="fixed top-0 right-0 left-0 z-[100] flex h-dvh items-end justify-center overflow-y-auto bg-black/60 p-3 sm:items-center sm:p-6">
+      <div className="relative my-auto w-full max-w-md">
+        <button type="button" onClick={() => setVue(null)} aria-label="Fermer" className="pressable absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full text-[#FBF8F3]/70">
+          <X size={22} aria-hidden="true" />
+        </button>
+        {vue.code ? (
+          <OffrePro abonnement={vue.abonnement} titreId="code-fondateur-titre" codeInitial={vue.code} />
+        ) : (
+          <div className="flex flex-col gap-4 rounded-[28px] bg-[#111111] px-6 pt-7 pb-6 text-[#FBF8F3]">
+            <h2 id="code-fondateur-titre" className="pr-10 text-[22px] leading-tight font-extrabold">
+              {vue.phrase}
+            </h2>
+            <button type="button" onClick={() => setVue(null)} className="pressable min-h-13 rounded-full bg-[#FED206] text-[17px] font-extrabold text-[#111111]">
+              Compris
+            </button>
+          </div>
         )}
       </div>
     </div>

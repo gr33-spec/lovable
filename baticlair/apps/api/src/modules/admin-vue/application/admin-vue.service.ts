@@ -394,18 +394,7 @@ export class AdminVueService {
     };
   }
 
-  /** Qui utilise un code promo (Greg, 14 novembre 2026 : « FONDATEUR […] affiche qui l'utilise »). */
-  async codesPromo() {
-    const lignes = await this.prisma.abonnement.findMany({ where: { codePromo: { not: null } }, orderBy: { createdAt: "desc" }, select: { codePromo: true, statut: true, formule: true, createdAt: true, company: { select: { id: true, name: true } } } });
-    const parCode = new Map<string, { code: string; utilisateurs: { id: string; entreprise: string; formule: string; statut: string; depuis: string }[] }>();
-    for (const l of lignes) {
-      const code = l.codePromo!;
-      const x = parCode.get(code) ?? { code, utilisateurs: [] };
-      x.utilisateurs.push({ id: l.company.id, entreprise: l.company.name, formule: l.formule, statut: l.statut, depuis: l.createdAt.toISOString() });
-      parCode.set(code, x);
-    }
-    return { codes: [...parCode.values()] };
-  }
+
 
   /**
    * LES CHIFFRES DE L'ASSISTANT « POSE TA QUESTION » : des agrégats seulement (jamais un nom d'artisan, jamais un chantier).
