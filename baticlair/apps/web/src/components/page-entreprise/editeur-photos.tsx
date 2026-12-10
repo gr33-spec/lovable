@@ -7,15 +7,19 @@ import { PhotoRefusee, reduireImage } from "@/lib/reduire-image";
 
 export interface PhotoEditeur {
   id: string;
-  role: "galerie" | "couverture" | "equipe";
+  role: "galerie" | "couverture" | "equipe" | "avant" | "apres";
   realisationId?: string | null;
+  /** Le réglage au doigt d'une photo d'avant / après (10 décembre 2026). */
+  cadrage?: { x: number; y: number; zoom: number } | null;
+  largeur?: number;
+  hauteur?: number;
   statut: "traitement" | "prete" | "erreur";
   legende: string | null;
   variantes: { largeur: number; avif: string; webp: string }[];
 }
 
 /** Envoie une photo (réduite dans le navigateur) ; rend la phrase d'erreur, ou null. */
-export async function envoyerPhoto(fichier: File, role: "galerie" | "couverture" | "equipe", realisationId: string | null = null): Promise<string | null> {
+export async function envoyerPhoto(fichier: File, role: PhotoEditeur["role"], realisationId: string | null = null): Promise<string | null> {
   try {
     const blob = await reduireImage(fichier);
     const form = new FormData();

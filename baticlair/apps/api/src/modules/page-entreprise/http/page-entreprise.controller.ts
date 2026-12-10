@@ -58,7 +58,9 @@ const detailsChantier = {
   descriptif: z.string().max(2000).nullish(),
 };
 const corpsNouveauChantier = z.object({ titre: z.string().max(200), ...detailsChantier });
-const corpsChantier = z.object({ titre: z.string().max(200).optional(), ...detailsChantier });
+const corpsChantier = z.object({ titre: z.string().max(200).optional(), ...detailsChantier, avantApres: z.boolean().optional() });
+// Le cadrage au doigt d'une photo d'avant / après (Greg, 10 décembre 2026) ; relu et borné par le domaine.
+const corpsCadrage = z.object({ cadrage: z.object({ x: z.number(), y: z.number(), zoom: z.number() }) });
 const corpsLegende = z.object({ legende: z.string().max(240).nullable() });
 const corpsOrdre = z.object({ ids: z.array(z.string().max(40)).max(40) });
 // Greg, 6 décembre 2026 : le formulaire peut arriver en multipart (avec la photo facultative) ; un champ laissé vide
@@ -172,7 +174,7 @@ export class MaPageController {
   @HttpCode(202)
   @UseInterceptors(FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: PHOTO_MAX_OCTETS + 1, files: 1 } }))
   ajouterPhoto(@Tenant() t: TenantContext, @UploadedFile() file: { buffer: Buffer } | undefined, @Body() b: { role?: string; legende?: string; realisationId?: string }) {
-    const role = b?.role === "couverture" ? "couverture" : b?.role === "equipe" ? "equipe" : "galerie";
+    const role = b?.role === "couverture" ? "couverture" : b?.role === "equipe" ? "equipe" : b?.role === "avant" ? "avant" : b?.role === "apres" ? "apres" : "galerie";
     return this.pages.ajouterPhoto(t, file?.buffer ?? Buffer.alloc(0), role, typeof b?.legende === "string" ? b.legende : null, typeof b?.realisationId === "string" && b.realisationId ? b.realisationId : null);
   }
 
@@ -195,7 +197,7 @@ export class MaPageController {
 
   @Patch("realisations/:id")
   modifierRealisation(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(corpsChantier)) b: z.infer<typeof corpsChantier>) {
-    return this.pages.modifierRealisation(t, id, { titre: b.titre, commune: b.commune, annee: b.annee, typeTravaux: b.typeTravaux, descriptif: b.descriptif });
+    return this.pages.modifierRealisation(t, id, { titre: b.titre, commune: b.commune, annee: b.annee, typeTravaux: b.typeTravaux, descriptif: b.descriptif, ...(b.avantApres !== undefined ? { avantApres: b.avantApres } : {}) });
   }
 
   @Delete("realisations/:id")
@@ -206,6 +208,11 @@ export class MaPageController {
   @Put("photos/ordre")
   ordonner(@Tenant() t: TenantContext, @Body(new ZodPipe(corpsOrdre)) b: z.infer<typeof corpsOrdre>) {
     return this.pages.ordonner(t, b.ids);
+  }
+
+  @Patch("photos/:id/cadrage")
+  cadrage(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(corpsCadrage)) b: z.infer<typeof corpsCadrage>) {
+    return this.pages.cadrerPhoto(t, id, b.cadrage);
   }
 
   @Patch("photos/:id")

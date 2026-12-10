@@ -6,6 +6,7 @@ import { Button } from "@/components/ui";
 import { api, type ApiError } from "@/lib/api";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { rafraichirPagePublique } from "./rafraichir";
+import { BlocAvantApres } from "./editeur-avant-apres";
 
 /** Un chantier de l'éditeur : son titre et ses détails facultatifs (Greg, 5 décembre 2026). */
 export interface ChantierEditeur {
@@ -15,6 +16,8 @@ export interface ChantierEditeur {
   annee?: number | null;
   typeTravaux?: string | null;
   descriptif?: string | null;
+  /** « Montrer un avant / après » (10 décembre 2026) : éteint par défaut. */
+  avantApres?: boolean;
 }
 
 /** Les détails d'un chantier, tels que l'artisan les tape (l'année reste un texte jusqu'à l'envoi). */
@@ -37,7 +40,7 @@ export const detailsEnvoyes = (d: DetailsTapes) => ({
  * Les détails d'un chantier, tous facultatifs (Greg, 5 décembre 2026) : ils s'affichent dans la fiche qui s'ouvre au
  * toucher de la photo, sur le site.
  */
-export function ChampsDetailsChantier({ valeurs, onChange, onQuitter }: { valeurs: DetailsTapes; onChange: (v: DetailsTapes) => void; onQuitter?: (champ: keyof DetailsTapes) => void }) {
+export function ChampsDetailsChantier({ valeurs, onChange, onQuitter, sansDescriptif = false }: { valeurs: DetailsTapes; onChange: (v: DetailsTapes) => void; onQuitter?: (champ: keyof DetailsTapes) => void; /** Avant / après allumé : le descriptif devient sa « description courte », sous les deux photos. */ sansDescriptif?: boolean }) {
   const champ = "min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] font-normal";
   const maj = (k: keyof DetailsTapes) => (e: { target: { value: string } }) => onChange({ ...valeurs, [k]: e.target.value });
   return (
@@ -57,16 +60,16 @@ export function ChampsDetailsChantier({ valeurs, onChange, onQuitter }: { valeur
         Type de travaux
         <input value={valeurs.typeTravaux} onChange={maj("typeTravaux")} onBlur={() => onQuitter?.("typeTravaux")} maxLength={60} placeholder="Rénovation de toiture" className={champ} />
       </label>
-      <label className="flex flex-col gap-1.5 text-[14px] font-bold">
+      {sansDescriptif ? null : <label className="flex flex-col gap-1.5 text-[14px] font-bold">
         Court descriptif
         <textarea value={valeurs.descriptif} onChange={maj("descriptif")} onBlur={() => onQuitter?.("descriptif")} maxLength={400} rows={3} placeholder="Ce que tu as fait, en deux ou trois phrases." className="rounded-xl border border-line bg-surface px-3 py-2 text-[16px] font-normal" />
-      </label>
+      </label>}
     </fieldset>
   );
 }
 
 /** Sur ordinateur, les détails d'un chantier s'enregistrent champ par champ, en quittant la case. */
-export function DetailsChantierDirect({ chantier, onEnregistrer }: { chantier: ChantierEditeur; onEnregistrer: (corps: Record<string, string | number | null>) => void }) {
+export function DetailsChantierDirect({ chantier, onEnregistrer, sansDescriptif = false }: { chantier: ChantierEditeur; onEnregistrer: (corps: Record<string, string | number | null>) => void; sansDescriptif?: boolean }) {
   const [valeurs, setValeurs] = useState<DetailsTapes>(() => detailsTapesDe(chantier));
   const [message, setMessage] = useState<string | null>(null);
   return (
@@ -74,6 +77,7 @@ export function DetailsChantierDirect({ chantier, onEnregistrer }: { chantier: C
       <ChampsDetailsChantier
         valeurs={valeurs}
         onChange={setValeurs}
+        sansDescriptif={sansDescriptif}
         onQuitter={(k) => {
           if (k === "annee" && valeurs.annee.trim() && !/^\d{4}$/.test(valeurs.annee.trim())) {
             setMessage("Écris l'année en quatre chiffres (par exemple 2024).");
@@ -87,6 +91,34 @@ export function DetailsChantierDirect({ chantier, onEnregistrer }: { chantier: C
       />
       {message ? <p role="alert" className="text-[14px] font-semibold text-danger">{message}</p> : null}
     </div>
+  );
+}
+
+/**
+ * Sur ordinateur, l'avant / après d'un chantier s'enregistre tout de suite : l'interrupteur au toucher, la description
+ * courte en quittant la case (comme les détails).
+ */
+export function AvantApresDirect({ chantier, photos, actif, stockage, onEnregistrer, onChange, onErreur }: { chantier: ChantierEditeur; photos: PhotoEditeur[]; actif: boolean; stockage: boolean; onEnregistrer: (corps: Record<string, string | number | boolean | null>) => void; onChange: () => void | Promise<void>; onErreur: (m: string | null) => void }) {
+  const [descriptif, setDescriptif] = useState(chantier.descriptif ?? "");
+  return (
+    <BlocAvantApres
+      allume={!!chantier.avantApres}
+      onBasculer={(v) => onEnregistrer({ avantApres: v })}
+      realisationId={chantier.id}
+      obtenirId={async () => chantier.id}
+      photos={photos}
+      actif={actif}
+      stockage={stockage}
+      titre={chantier.titre}
+      descriptif={descriptif}
+      onDescriptif={setDescriptif}
+      onDescriptifQuitte={() => {
+        const v = descriptif.trim() || null;
+        if (v !== (chantier.descriptif ?? null)) onEnregistrer({ descriptif: v });
+      }}
+      onChange={onChange}
+      onErreur={onErreur}
+    />
   );
 }
 
@@ -157,6 +189,7 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
   const [creeIci, setCreeIci] = useState(false);
   const [titre, setTitre] = useState(existant?.titre ?? "");
   const [details, setDetails] = useState<DetailsTapes>(() => detailsTapesDe(existant));
+  const [avantApres, setAvantApres] = useState(!!existant?.avantApres);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const total = page.photos.filter((p) => p.role === "galerie" && p.statut !== "erreur").length;
@@ -175,9 +208,20 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
     onErreur(phrase);
   };
 
-  /** Le chantier existe au serveur (créé avec son titre) : il faut un chantier pour y ranger une photo. */
-  async function assurer(): Promise<string | null> {
-    if (id) return id;
+  /**
+   * Le chantier existe au serveur (créé avec son titre) : il faut un chantier pour y ranger une photo. Deux photos
+   * choisies coup sur coup (« Avant » puis « Après ») attendent la même création : jamais deux chantiers.
+   */
+  const creation = useRef<Promise<string | null> | null>(null);
+  function assurer(): Promise<string | null> {
+    if (id) return Promise.resolve(id);
+    if (!creation.current) creation.current = creer().then((r) => {
+      if (!r) creation.current = null;
+      return r;
+    });
+    return creation.current;
+  }
+  async function creer(): Promise<string | null> {
     if (!nom) {
       setMessage("Écris d'abord le titre du chantier.");
       return null;
@@ -205,8 +249,10 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
         setMessage("Écris l'année en quatre chiffres (par exemple 2024).");
         return;
       }
-      if (!id) await api("/v1/ma-page/realisations", { method: "POST", body: { titre: nom, ...detailsEnvoyes(details) } });
-      else await api(`/v1/ma-page/realisations/${id}`, { method: "PATCH", body: { titre: nom, ...detailsEnvoyes(details) } });
+      if (!id) {
+        const r = await api<{ realisation: { id: string } }>("/v1/ma-page/realisations", { method: "POST", body: { titre: nom, ...detailsEnvoyes(details) } });
+        if (avantApres) await api(`/v1/ma-page/realisations/${r.realisation.id}`, { method: "PATCH", body: { avantApres } });
+      } else await api(`/v1/ma-page/realisations/${id}`, { method: "PATCH", body: { titre: nom, ...detailsEnvoyes(details), avantApres } });
       await onChange();
       void rafraichirPagePublique();
       onFermer();
@@ -259,11 +305,25 @@ function FicheChantier({ page, id: id0, actif, accord, onErreur, onChange, onFer
           Titre du chantier
           <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={80} placeholder="Toiture ardoise · Paimpol" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[16px] font-normal" />
         </label>
-        <ChampsDetailsChantier valeurs={details} onChange={setDetails} />
+        <ChampsDetailsChantier valeurs={details} onChange={setDetails} sansDescriptif={avantApres} />
         <p className="rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] px-3 py-2 text-[14px]">{AVERTISSEMENT_PHOTOS}</p>
         {accord}
+        <BlocAvantApres
+          allume={avantApres}
+          onBasculer={setAvantApres}
+          realisationId={id}
+          obtenirId={assurer}
+          photos={page.photos}
+          actif={actif}
+          stockage={page.choix.stockagePhotos}
+          titre={nom}
+          descriptif={details.descriptif}
+          onDescriptif={(v) => setDetails((d) => ({ ...d, descriptif: v }))}
+          onChange={onChange}
+          onErreur={(m) => (m ? erreur({ phrase: m }, m) : setMessage(null))}
+        />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-          <span className="text-[15px] font-bold">Photos</span>
+          <span className="text-[15px] font-bold">{avantApres ? "Autres photos du chantier (facultatif)" : "Photos"}</span>
           {id ? (
             <GaleriePhotos photos={page.photos} realisationId={id} total={total} max={page.choix.limites.photos} actif={actif} stockage={page.choix.stockagePhotos} onErreur={(m) => (m ? erreur({ phrase: m }, m) : setMessage(null))} onChange={() => void onChange()} />
           ) : actif ? (

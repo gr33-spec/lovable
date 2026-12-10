@@ -17,6 +17,8 @@ import {
   publicationPermise,
   etatDuSiteApresFin,
   type InstantanePublie,
+  avantApresInstantane,
+  cadrageLu,
   detailsRealisation,
   PHOTOS_DEFAUT,
   photoDefautDe,
@@ -30,6 +32,7 @@ import {
   THEMES_METIER,
   themeDuMetier,
   TRADES,
+  type AvantApresPublic,
   type ContenuPage,
   type PhotoPublique,
   type Prestation,
@@ -120,7 +123,9 @@ function nettoyer(v: string | null | undefined, max: number): string | null {
   return t ? t.slice(0, max) : null;
 }
 
-export type RolePhoto = "galerie" | "couverture" | "equipe";
+export type RolePhoto = "galerie" | "couverture" | "equipe" | "avant" | "apres";
+/** Les deux photos d'un avant / après (Greg, 10 décembre 2026) : une de chaque par chantier. */
+const ROLES_AVANT_APRES = ["avant", "apres"] as const;
 
 /** Les prestations gardées en base (JSON) : seulement des objets bien formés. */
 export function prestationsDe(v: unknown): Prestation[] {
@@ -234,17 +239,25 @@ export class PageEntrepriseService {
     const page = publie ? ({ ...brouillon, ...publie.champs } as PageRow) : brouillon;
     const e = await this.entreprise(page.companyId);
     const permises = publie ? { id: { in: publie.photos } } : {};
-    const [photos, realisationsBrutes, couverture, equipe] = await Promise.all([
+    const [photos, realisationsBrutes, couverture, equipe, comparees] = await Promise.all([
       this.prisma.photoPage.findMany({ where: { companyId: page.companyId, role: "galerie", statut: "prete", ...permises }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }] }),
       this.prisma.realisationPage.findMany({ where: { companyId: page.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }] }),
       page.couvertureId ? this.prisma.photoPage.findFirst({ where: { id: page.couvertureId, companyId: page.companyId, statut: "prete" } }) : null,
       this.prisma.photoPage.findFirst({ where: { companyId: page.companyId, role: "equipe", statut: "prete", ...permises }, orderBy: { createdAt: "desc" } }),
+      this.prisma.photoPage.findMany({ where: { companyId: page.companyId, role: { in: [...ROLES_AVANT_APRES] }, statut: "prete", ...permises }, orderBy: { createdAt: "desc" } }),
     ]);
     // Publié : les chantiers de l'instantané, dans son ordre et sous leur titre publié (ceux supprimés depuis ne sont plus là).
     // Avec leurs détails publiés (commune, année, type de travaux, descriptif ; absents d'un instantané plus ancien).
     const realisations = publie
-      ? publie.realisations.flatMap((r) => (realisationsBrutes.some((x) => x.id === r.id) ? [{ id: r.id, titre: r.titre, ...detailsRealisation(r) }] : []))
-      : realisationsBrutes.map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r) }));
+      ? publie.realisations.flatMap((r) => (realisationsBrutes.some((x) => x.id === r.id) ? [{ id: r.id, titre: r.titre, ...detailsRealisation(r), ...avantApresInstantane(r) }] : []))
+      : realisationsBrutes.map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r), ...avantApresInstantane({ avantApres: r.avantApres, cadrageAvant: comparees.find((p) => p.realisationId === r.id && p.role === "avant")?.cadrage, cadrageApres: comparees.find((p) => p.realisationId === r.id && p.role === "apres")?.cadrage }) }));
+    // L'AVANT / APRÈS (Greg, 10 décembre 2026) : allumé et ses deux photos prêtes, sinon rien (le chantier reste une galerie).
+    const avantApresDe = (r: (typeof realisations)[number]): AvantApresPublic | null => {
+      if (!r.avantApres) return null;
+      const avant = comparees.find((p) => p.realisationId === r.id && p.role === "avant");
+      const apres = comparees.find((p) => p.realisationId === r.id && p.role === "apres");
+      return avant && apres ? { avant: this.vuePhoto(avant), apres: this.vuePhoto(apres), cadrageAvant: cadrageLu(r.cadrageAvant), cadrageApres: cadrageLu(r.cadrageApres) } : null;
+    };
     const metiers = e.trades.filter((t) => LIBELLES_METIERS[t]);
     const defaut = photoDefautDe(page.photoDefaut, metiers);
     // La zone (7 décembre 2026) : un instantané d'avant la zone en choix simples garde son ancien texte.
@@ -252,8 +265,8 @@ export class PageEntrepriseService {
     const zi = zoneEffective(publie && !("zoneMode" in publie.champs) ? ZONE_VIDE : zoneDe(page), page.zone, villeProfil);
     // Les chantiers dans leur ordre, chacun avec ses photos prêtes ; une photo sans chantier est un chantier à elle seule.
     const chantiers: RealisationPublique[] = realisations
-      .map((r) => ({ id: r.id, titre: r.titre, commune: r.commune, annee: r.annee, typeTravaux: r.typeTravaux, descriptif: r.descriptif, photos: photos.filter((ph) => ph.realisationId === r.id).map((ph) => this.vuePhoto(ph)) }))
-      .filter((r) => r.photos.length > 0);
+      .map((r) => ({ id: r.id, titre: r.titre, commune: r.commune, annee: r.annee, typeTravaux: r.typeTravaux, descriptif: r.descriptif, photos: photos.filter((ph) => ph.realisationId === r.id).map((ph) => this.vuePhoto(ph)), avantApres: avantApresDe(r) }))
+      .filter((r) => r.photos.length > 0 || r.avantApres);
     for (const ph of photos.filter((x) => !x.realisationId || !realisations.some((r) => r.id === x.realisationId))) chantiers.push({ id: ph.id, titre: ph.legende ?? "Réalisation", photos: [this.vuePhoto(ph)] });
     return {
       adresse: page.adresse,
@@ -316,7 +329,7 @@ export class PageEntrepriseService {
       this.contenu(page),
       this.prisma.photoPage.findMany({ where: { companyId: t.companyId }, orderBy: [{ role: "asc" }, { ordre: "asc" }, { createdAt: "asc" }] }),
     ]);
-    const realisations = await this.prisma.realisationPage.findMany({ where: { companyId: t.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, titre: true, commune: true, annee: true, typeTravaux: true, descriptif: true } });
+    const realisations = await this.prisma.realisationPage.findMany({ where: { companyId: t.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, titre: true, commune: true, annee: true, typeTravaux: true, descriptif: true, avantApres: true } });
     return {
       reglages: {
         visible: page.visible,
@@ -351,7 +364,7 @@ export class PageEntrepriseService {
       publication: await this.etatPublication(page),
       profil: { nom: e.name, metiers: contenu.metiers, telephone: telephonePropre(e.phone), zone: e.profilPublic?.ville ?? villeDeLAdresse(e.address), adressePostale: e.address, siret: e.siret, verifiee: !!e.siretVerifieLe, logo: !!e.logoType, ...(e.logoDeMobiiz ? { logoMobiiz: true } : {}) },
       contenu,
-      photos: photos.map((p) => ({ ...this.vuePhoto(p), role: p.role, statut: p.statut, realisationId: p.realisationId })),
+      photos: photos.map((p) => ({ ...this.vuePhoto(p), role: p.role, statut: p.statut, realisationId: p.realisationId, ...(p.role === "avant" || p.role === "apres" ? { cadrage: cadrageLu(p.cadrage) } : {}) })),
       realisations,
       choix: {
         teintes: TEINTES,
@@ -406,13 +419,15 @@ export class PageEntrepriseService {
       // Toutes les photos du brouillon, prêtes ou encore en préparation : une photo publiée juste après son envoi s'affiche
       // dès qu'elle est prête (le site ne montre jamais qu'une photo prête).
       this.prisma.photoPage.findMany({ where: { companyId: page.companyId, statut: { not: "erreur" } }, orderBy: [{ role: "asc" }, { ordre: "asc" }, { createdAt: "asc" }], select: { id: true } }),
-      this.prisma.realisationPage.findMany({ where: { companyId: page.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, titre: true, commune: true, annee: true, typeTravaux: true, descriptif: true } }),
+      this.prisma.realisationPage.findMany({ where: { companyId: page.companyId }, orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, titre: true, commune: true, annee: true, typeTravaux: true, descriptif: true, avantApres: true } }),
     ]);
+    const cadrages = await this.prisma.photoPage.findMany({ where: { companyId: page.companyId, role: { in: [...ROLES_AVANT_APRES] } }, orderBy: { createdAt: "desc" }, select: { realisationId: true, role: true, cadrage: true } });
+    const cadrageDe = (id: string, role: string) => cadrages.find((c) => c.realisationId === id && c.role === role)?.cadrage;
     const champs: InstantanePublie["champs"] = {};
     for (const k of CHAMPS_PUBLIES) champs[k] = (page as Record<string, unknown>)[k] ?? null;
     // Aucun département : comme un instantané d'avant (aucun « changement à publier » pour rien).
     if (Array.isArray(champs.zoneDepartements) && !champs.zoneDepartements.length) champs.zoneDepartements = null;
-    return { version: 1, champs, photos: photos.map((p) => p.id), realisations: realisations.map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r) })) };
+    return { version: 1, champs, photos: photos.map((p) => p.id), realisations: realisations.map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r), ...avantApresInstantane({ avantApres: r.avantApres, cadrageAvant: cadrageDe(r.id, "avant"), cadrageApres: cadrageDe(r.id, "apres") }) })) };
   }
 
   /**
@@ -636,7 +651,9 @@ export class PageEntrepriseService {
     const page = await this.pageDe(t.companyId);
     if (!page.photosAccordLe) throw new DomainError("forbidden", "Photo rights not confirmed", { reason: "accord_photos", phrase: "Coche d'abord que tu as le droit de publier ces photos." });
     // Le chantier : seulement un des siens (jamais celui d'une autre entreprise).
-    if (realisationId && (role !== "galerie" || !isUuid(realisationId) || !(await this.prisma.realisationPage.count({ where: { id: realisationId, companyId: t.companyId } })))) throw notFound("Réalisation");
+    const comparee = role === "avant" || role === "apres";
+    if (comparee && !realisationId) throw notFound("Réalisation");
+    if (realisationId && ((role !== "galerie" && !comparee) || !isUuid(realisationId) || !(await this.prisma.realisationPage.count({ where: { id: realisationId, companyId: t.companyId } })))) throw notFound("Réalisation");
     const { largeur, hauteur } = await controlerPhoto(octets);
     // DÉVELOPPEUR SENIOR (19 novembre 2026) : 25 photos envoyées au même instant passaient toutes la limite de 20 (compter
     // puis créer, sans verrou). Un verrou par entreprise, le temps de compter et de créer : la limite tient.
@@ -661,7 +678,7 @@ export class PageEntrepriseService {
   private async traiter(photoId: string, companyId: string, role: RolePhoto, octets: Buffer): Promise<void> {
     const deposees: string[] = [];
     try {
-      const { fichiers, largeur, hauteur } = await produireVariantes(octets, role);
+      const { fichiers, largeur, hauteur } = await produireVariantes(octets, role === "avant" || role === "apres" ? "galerie" : role);
       const urls = await Promise.all(
         fichiers.map(async (f) => {
           const d = await this.stockage.deposer(`pages/${companyId}/${photoId}/${f.nom}`, f.octets, f.type);
@@ -683,6 +700,11 @@ export class PageEntrepriseService {
       }
       if (role === "couverture") await this.remplacerCouverture(companyId, photoId);
       if (role === "equipe") for (const a of await this.prisma.photoPage.findMany({ where: { companyId, role: "equipe", id: { not: photoId } } })) await this.effacer(a);
+      // Une seule photo « avant » (et une « après ») par chantier : la nouvelle, une fois prête, remplace l'ancienne.
+      if (role === "avant" || role === "apres") {
+        const nouvelle = await this.prisma.photoPage.findUnique({ where: { id: photoId }, select: { realisationId: true } });
+        for (const a of await this.prisma.photoPage.findMany({ where: { companyId, role, realisationId: nouvelle?.realisationId ?? "", id: { not: photoId } } })) await this.effacer(a);
+      }
     } catch (err) {
       this.logger.warn({ err: String(err), photoId }, "photo_page_traitement_echoue");
       await this.stockage.supprimer(deposees).catch(() => undefined);
@@ -716,6 +738,16 @@ export class PageEntrepriseService {
     await this.figerAvantChangement(t.companyId);
     await this.maPhoto(t, id);
     await this.prisma.photoPage.update({ where: { id }, data: { legende: nettoyer(legende, LIMITES_PAGE.legende) } });
+    return this.maPage(t);
+  }
+
+  /** Le cadrage au doigt d'une photo d'avant / après (le même cadre pour les deux ; chacune son point et son zoom). */
+  async cadrerPhoto(t: TenantContext, id: string, cadrage: unknown) {
+    assertCanWrite(t);
+    await this.figerAvantChangement(t.companyId);
+    const p = await this.maPhoto(t, id);
+    if (p.role !== "avant" && p.role !== "apres") throw notFound("Photo");
+    await this.prisma.photoPage.update({ where: { id }, data: { cadrage: cadrageLu(cadrage) as object } });
     return this.maPage(t);
   }
 
@@ -789,11 +821,13 @@ export class PageEntrepriseService {
   }
 
   /** Le titre et les détails d'un chantier ; seuls les champs envoyés changent. */
-  async modifierRealisation(t: TenantContext, id: string, m: { titre?: string } & DetailsSaisis) {
+  async modifierRealisation(t: TenantContext, id: string, m: { titre?: string; avantApres?: boolean } & DetailsSaisis) {
     assertCanWrite(t);
     await this.figerAvantChangement(t.companyId);
     await this.maRealisation(t, id);
-    const data: Record<string, string | number | null> = this.detailsValides(m);
+    const data: Record<string, string | number | boolean | null> = this.detailsValides(m);
+    // L'interrupteur « Montrer un avant / après » : éteint, les deux photos restent gardées.
+    if (typeof m.avantApres === "boolean") data.avantApres = m.avantApres;
     if (m.titre !== undefined) {
       const propre = nettoyer(m.titre.replace(/\n/g, " "), LIMITES_PAGE.realisationTitre);
       if (!propre) throw refus("titre", "Donne un titre au chantier.", "titre");

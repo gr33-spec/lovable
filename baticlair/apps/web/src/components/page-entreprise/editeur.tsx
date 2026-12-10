@@ -42,7 +42,7 @@ import { useTyping } from "@/lib/typing";
 import { CadrageCouverture } from "./cadrage-couverture";
 import { ChampZone } from "./champ-zone";
 import { CadrageLogo, envoyerLogoRecadre, logoActuel } from "./cadrage-logo";
-import { AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type ChantierEditeur } from "./editeur-chantiers";
+import { AvantApresDirect, AVERTISSEMENT_PHOTOS, ChantiersTelephone, DetailsChantierDirect, type ChantierEditeur } from "./editeur-chantiers";
 import { envoyerPhoto, GaleriePhotos, type PhotoEditeur } from "./editeur-photos";
 import { AttentePaiement, NomEntreprise, PasserPro, SiteEnLigne } from "./publication-pro";
 import { ApercuGlissable } from "./apercu-glissable";
@@ -629,7 +629,9 @@ function Chantiers({ data, actif, onErreur, onChange }: { data: MaPage; actif: b
               <Trash2 size={18} aria-hidden="true" />
             </button>
           </div>
-          <DetailsChantierDirect chantier={r} onEnregistrer={(corps) => void apres(api<MaPage>(`/v1/ma-page/realisations/${r.id}`, { method: "PATCH", body: corps }))} />
+          <DetailsChantierDirect key={`${r.id}-${r.avantApres ? "aa" : "galerie"}`} chantier={r} sansDescriptif={!!r.avantApres} onEnregistrer={(corps) => void apres(api<MaPage>(`/v1/ma-page/realisations/${r.id}`, { method: "PATCH", body: corps }))} />
+          <AvantApresDirect key={`aa-${r.id}-${r.avantApres ? 1 : 0}`} chantier={r} photos={data.photos} actif={actif} stockage={data.choix.stockagePhotos} onEnregistrer={(corps) => void apres(api<MaPage>(`/v1/ma-page/realisations/${r.id}`, { method: "PATCH", body: corps }))} onChange={() => onChange()} onErreur={onErreur} />
+          {r.avantApres ? <span className="text-[14px] font-bold">Autres photos du chantier (facultatif)</span> : null}
           <GaleriePhotos photos={data.photos} realisationId={r.id} total={total} max={data.choix.limites.photos} actif={actif} stockage={data.choix.stockagePhotos} onErreur={onErreur} onChange={() => onChange()} />
         </div>
       ))}

@@ -111,6 +111,47 @@ export interface RealisationPublique {
   photos: PhotoPublique[];
   /** Un chantier d'exemple de l'aperçu (Greg, 29 novembre 2026) : marqué « Exemple », jamais publié. */
   exemple?: boolean;
+  /**
+   * L'AVANT / APRÈS (Greg, 10 décembre 2026) : allumé par l'artisan ET les deux photos prêtes ; sinon absent (le chantier
+   * reste une galerie). Les deux photos ont le même cadre (`RATIO_AVANT_APRES`), chacune son réglage au doigt.
+   */
+  avantApres?: AvantApresPublic | null;
+}
+
+/**
+ * LE CADRAGE D'UNE PHOTO D'AVANT / APRÈS : le point de l'image au centre du cadre (en %) et le zoom (1 = la photo remplit
+ * juste le cadre). Les deux photos d'un chantier sont montrées dans le MÊME cadre, chacune avec le sien.
+ */
+export interface CadragePhoto {
+  x: number;
+  y: number;
+  zoom: number;
+}
+export const CADRAGE_NEUTRE: CadragePhoto = { x: 50, y: 50, zoom: 1 };
+export const ZOOM_CADRAGE_MAX = 3;
+/** Le cadre commun des deux photos : 4 / 3, celui des appareils photo des téléphones (rien n'est perdu sans réglage). */
+export const RATIO_AVANT_APRES = 4 / 3;
+
+/** Un cadrage enregistré (JSON), relu avec prudence : hors bornes, il est ramené dedans ; illisible, le cadre neutre. */
+export function cadrageLu(v: unknown): CadragePhoto {
+  if (!v || typeof v !== "object") return { ...CADRAGE_NEUTRE };
+  const o = v as Record<string, unknown>;
+  const nombre = (x: unknown, min: number, max: number, defaut: number) => (typeof x === "number" && Number.isFinite(x) ? Math.min(max, Math.max(min, Math.round(x * 100) / 100)) : defaut);
+  return { x: nombre(o.x, 0, 100, 50), y: nombre(o.y, 0, 100, 50), zoom: nombre(o.zoom, 1, ZOOM_CADRAGE_MAX, 1) };
+}
+
+/** Ce que le site reçoit d'un avant / après : les deux photos et leurs cadrages. */
+export interface AvantApresPublic {
+  avant: PhotoPublique;
+  apres: PhotoPublique;
+  cadrageAvant: CadragePhoto;
+  cadrageApres: CadragePhoto;
+}
+
+/** Le premier avant / après en vedette (un seul) ; les autres chantiers restent dans le carrousel, dans leur ordre. */
+export function vedetteEtCarrousel<R extends { avantApres?: AvantApresPublic | null }>(realisations: readonly R[]): { vedette: R | null; carrousel: R[] } {
+  const vedette = realisations.find((r) => !!r.avantApres) ?? null;
+  return { vedette, carrousel: realisations.filter((r) => r !== vedette) };
 }
 
 /** Ce que la page publique reçoit de l'API : tout est déjà filtré (rien de personnel sans le choix de l'artisan). */
@@ -450,6 +491,15 @@ export interface RealisationInstantane {
   annee?: number | null;
   typeTravaux?: string | null;
   descriptif?: string | null;
+  /** L'avant / après (10 décembre 2026) : l'interrupteur et les cadrages publiés (absents d'un instantané plus ancien). */
+  avantApres?: boolean;
+  cadrageAvant?: CadragePhoto | null;
+  cadrageApres?: CadragePhoto | null;
+}
+
+/** L'avant / après d'un chantier tel qu'il entre dans un instantané (rien quand il est éteint). */
+export function avantApresInstantane(r: { avantApres?: unknown; cadrageAvant?: unknown; cadrageApres?: unknown }): Pick<RealisationInstantane, "avantApres" | "cadrageAvant" | "cadrageApres"> {
+  return r.avantApres === true ? { avantApres: true, cadrageAvant: cadrageLu(r.cadrageAvant), cadrageApres: cadrageLu(r.cadrageApres) } : {};
 }
 
 /** Les détails d'un chantier, propres : un texte vide ou une année hors de 1900…l'an prochain ne valent rien. */
@@ -475,7 +525,7 @@ export function instantaneLu(x: unknown): InstantanePublie | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Partial<InstantanePublie>;
   if (o.version !== 1 || !o.champs || typeof o.champs !== "object" || !Array.isArray(o.photos) || !Array.isArray(o.realisations)) return null;
-  return { version: 1, champs: o.champs, photos: o.photos.filter((p): p is string => typeof p === "string"), realisations: o.realisations.filter((r): r is RealisationInstantane => !!r && typeof r.id === "string" && typeof r.titre === "string").map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r) })) };
+  return { version: 1, champs: o.champs, photos: o.photos.filter((p): p is string => typeof p === "string"), realisations: o.realisations.filter((r): r is RealisationInstantane => !!r && typeof r.id === "string" && typeof r.titre === "string").map((r) => ({ id: r.id, titre: r.titre, ...detailsRealisation(r), ...avantApresInstantane(r) })) };
 }
 
 /** Deux instantanés disent-ils la même chose ? (« Tu as des changements pas encore en ligne. ») */

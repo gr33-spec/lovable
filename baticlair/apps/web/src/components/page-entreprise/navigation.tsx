@@ -1,10 +1,11 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Images, Mail, Menu, Phone, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { lienAppel, ligneDetailsRealisation, type RealisationPublique } from "@baticlair/domain/page-entreprise";
+import { lienAppel, ligneDetailsRealisation, vedetteEtCarrousel, type RealisationPublique } from "@baticlair/domain/page-entreprise";
 import { Photo } from "./photo";
+import { Comparateur } from "./avant-apres";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
 
@@ -170,15 +171,23 @@ export function EnTeteSite({ nom, activite, logo, telephone, menu }: { nom: stri
   );
 }
 
-/** Un chantier : sa première photo en grand, son titre dessus ; on touche pour voir toutes ses photos. */
-export function ChantierRealise({ realisation: r, nom }: { realisation: RealisationPublique; nom: string }) {
-  const [ouvert, setOuvert] = useState<number | null>(null);
-  const [vue, setVue] = useState(0);
+/** L'habillage du site (classes, couleurs, modèle), relu depuis un élément, pour la visionneuse rendue à la racine. */
+type Hote = { classe: string; style: string; modele: string | null };
+function hoteDe(el: Element | null): Hote | null {
+  const racine = el?.closest<HTMLElement>(".pe");
+  return racine ? { classe: racine.className, style: racine.getAttribute("style") ?? "", modele: racine.getAttribute("data-modele") } : null;
+}
+
+/**
+ * La visionneuse d'un chantier, en plein écran, à la vraie taille, même depuis l'aperçu réduit de « Mon site » (Greg,
+ * 8 décembre 2026) : rendue à la racine du document, habillée comme le site. Un avant / après (10 décembre 2026) s'y ouvre
+ * d'abord avec son curseur, puis viennent les photos du chantier.
+ */
+function Visionneuse({ realisation: r, nom, hote, depart, fermer }: { realisation: RealisationPublique; nom: string; hote: Hote | null; depart: number; fermer: () => void }) {
+  const [vue, setVue] = useState(depart);
   const bande = useRef<HTMLDivElement>(null);
-  // La visionneuse s'ouvre en plein écran, à la vraie taille, même depuis l'aperçu réduit de « Mon site » (Greg,
-  // 8 décembre 2026) : elle est rendue à la racine du document, habillée comme le site (classes et couleurs du modèle).
-  const carte = useRef<HTMLButtonElement>(null);
-  const [hote, setHote] = useState<{ classe: string; style: string; modele: string | null } | null>(null);
+  const aa = r.avantApres ?? null;
+  const total = r.photos.length + (aa ? 1 : 0);
   const suivre = () => {
     const b = bande.current;
     if (b && b.clientWidth) setVue(Math.round(b.scrollLeft / b.clientWidth));
@@ -188,7 +197,6 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
     if (b) b.scrollBy({ left: pas * b.clientWidth, behavior: "smooth" });
   };
   useEffect(() => {
-    if (ouvert === null) return;
     const allerDe = (pas: number) => {
       const b = bande.current;
       if (b) b.scrollBy({ left: pas * b.clientWidth, behavior: "smooth" });
@@ -197,37 +205,122 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
       if (e.key === "Escape") {
         // Échap ferme la visionneuse seulement (pas l'aperçu de « Mon site » qui la contient).
         e.stopPropagation();
-        setOuvert(null);
+        fermer();
       }
+      // Les flèches sur le curseur d'un avant / après le font glisser ; ailleurs, elles changent de photo.
+      if ((e.target as Element | null)?.closest?.(".pe-aa")) return;
       if (e.key === "ArrowRight") allerDe(1);
       if (e.key === "ArrowLeft") allerDe(-1);
     };
     document.addEventListener("keydown", touche);
     const avant = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    bande.current?.children[ouvert]?.scrollIntoView({ inline: "start", block: "nearest" });
+    bande.current?.children[depart]?.scrollIntoView({ inline: "start", block: "nearest" });
     return () => {
       document.removeEventListener("keydown", touche);
       document.body.style.overflow = avant;
     };
-  }, [ouvert]);
+  }, [depart, fermer]);
   // La visionneuse se ferme aussi au retour (flèche du navigateur, geste du téléphone), sans quitter le site (Greg, 8 décembre 2026).
-  useFermerAuRetour(ouvert !== null, () => setOuvert(null));
-  const premiere = r.photos[0];
-  if (!premiere) return null;
+  useFermerAuRetour(true, fermer);
   // La fiche du chantier (Greg, 5 décembre 2026) : titre, puis commune, année, type de travaux et court descriptif s'ils sont
   // écrits, puis les photos.
   const details = ligneDetailsRealisation(r);
+  return createPortal(
+    <div className={`${hote?.classe ?? "pe"} pe-portail`} style={styleDe(hote?.style)} data-modele={hote?.modele ?? undefined}>
+      <div className="pe-visionneuse" role="dialog" aria-modal="true" aria-label={`${r.titre}, photos de ${nom}`}>
+        <div className="pe-visionneuse-haut">
+          <p>
+            {r.titre}
+            {total > 1 ? (
+              <span className="pe-visionneuse-compte" aria-live="polite">
+                {" "}
+                {Math.min(vue, total - 1) + 1} / {total}
+              </span>
+            ) : null}
+          </p>
+          <button type="button" onClick={fermer} aria-label="Fermer" className="pe-rond">
+            <X size={22} aria-hidden="true" />
+          </button>
+        </div>
+        {details || r.descriptif ? (
+          <div className="pe-visionneuse-fiche">
+            {details ? <p className="pe-visionneuse-details">{details}</p> : null}
+            {r.descriptif ? <p className="pe-visionneuse-descriptif">{r.descriptif}</p> : null}
+          </div>
+        ) : null}
+        <div ref={bande} className="pe-visionneuse-bande" onScroll={suivre}>
+          {aa ? (
+            <figure>
+              <Comparateur avantApres={aa} titre={r.titre} sizes="100vw" />
+            </figure>
+          ) : null}
+          {r.photos.map((ph, i) => (
+            <figure key={ph.id}>
+              <Photo photo={ph} alt={ph.legende ?? `${r.titre}, photo ${i + 1}`} sizes="100vw" />
+              {ph.legende && ph.legende !== r.titre ? <figcaption>{ph.legende}</figcaption> : null}
+            </figure>
+          ))}
+        </div>
+        {total > 1 ? (
+          <div className="pe-visionneuse-bas">
+            <button type="button" onClick={() => aller(-1)} aria-label="Photo précédente" className="pe-rond">
+              <ChevronLeft size={24} aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => aller(1)} aria-label="Photo suivante" className="pe-rond">
+              <ChevronRight size={24} aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Ouvrir la visionneuse depuis un élément du site (sa carte, ou la vedette). */
+function useVisionneuse() {
+  const [ouvert, setOuvert] = useState<{ depart: number; hote: Hote | null } | null>(null);
+  const fermer = useCallback(() => setOuvert(null), []);
+  return { ouvert, fermer, ouvrir: (el: Element | null, depart = 0) => setOuvert({ depart, hote: hoteDe(el) }) };
+}
+
+/** Le petit signe « Avant / Après » : deux moitiés d'un carré séparées par un trait. */
+function SigneAvantApres() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M8 1v14" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M1.5 4.5a2 2 0 0 1 2-2H8v11H3.5a2 2 0 0 1-2-2z" fill="currentColor" opacity="0.35" />
+    </svg>
+  );
+}
+
+/** Un chantier : sa première photo en grand (pour un avant / après, la photo d'après), son titre dessus ; on touche pour tout voir. */
+export function ChantierRealise({ realisation: r, nom }: { realisation: RealisationPublique; nom: string }) {
+  const { ouvert, fermer, ouvrir } = useVisionneuse();
+  const carte = useRef<HTMLButtonElement>(null);
+  const aa = r.avantApres ?? null;
+  const premiere = aa?.apres ?? r.photos[0];
+  if (!premiere) return null;
+  const total = r.photos.length + (aa ? 1 : 0);
   return (
     <>
-      <button type="button" ref={carte} className="pe-chantier" data-chantier={r.id} onClick={() => {
-          const racine = carte.current?.closest<HTMLElement>(".pe");
-          setHote(racine ? { classe: racine.className, style: racine.getAttribute("style") ?? "", modele: racine.getAttribute("data-modele") } : null);
-          setVue(0);
-          setOuvert(0);
-        }} aria-label={`${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>
-        <Photo photo={premiere} alt="" sizes="(min-width: 900px) 50vw, 100vw" />
+      <button type="button" ref={carte} className="pe-chantier" data-chantier={r.id} onClick={() => ouvrir(carte.current)}
+        aria-label={aa ? `${r.titre} : voir l'avant / après${r.photos.length ? ` et ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}` : ""}` : `${r.titre} : voir ${r.photos.length > 1 ? `les ${r.photos.length} photos` : "la photo"}`}>
+        {aa ? (
+          <span className="pe-chantier-cadre" style={{ "--aa-x": `${aa.cadrageApres.x}%`, "--aa-y": `${aa.cadrageApres.y}%`, "--aa-zoom": String(aa.cadrageApres.zoom) } as React.CSSProperties}>
+            <Photo photo={premiere} alt="" sizes="(min-width: 900px) 50vw, 100vw" />
+          </span>
+        ) : (
+          <Photo photo={premiere} alt="" sizes="(min-width: 900px) 50vw, 100vw" />
+        )}
         {r.exemple ? <span className="pe-chantier-exemple">Exemple</span> : null}
+        {aa ? (
+          <span className="pe-chantier-aa">
+            <SigneAvantApres /> Avant / Après
+          </span>
+        ) : null}
         {/* Le titre, puis dessous « Voir le chantier » et le nombre de photos (Greg, 7 décembre 2026 : ils se marchaient dessus). */}
         <span className="pe-chantier-legende">
           <span className="pe-chantier-titre">{r.titre}</span>
@@ -235,60 +328,45 @@ export function ChantierRealise({ realisation: r, nom }: { realisation: Realisat
             <span className="pe-chantier-voir">
               {r.exemple ? "Voir l’exemple" : "Voir le chantier"} <ArrowRight size={15} strokeWidth={2.4} aria-hidden="true" />
             </span>
-            {r.photos.length > 1 ? (
+            {total > 1 && r.photos.length > 0 ? (
               <span className="pe-chantier-nombre">
-                <Images size={15} aria-hidden="true" /> {r.photos.length} photos
+                <Images size={15} aria-hidden="true" /> {r.photos.length} photo{r.photos.length > 1 ? "s" : ""}
               </span>
             ) : null}
           </span>
         </span>
       </button>
-      {ouvert !== null && typeof document !== "undefined" ? createPortal(
-        <div className={`${hote?.classe ?? "pe"} pe-portail`} style={styleDe(hote?.style)} data-modele={hote?.modele ?? undefined}>
-        <div className="pe-visionneuse" role="dialog" aria-modal="true" aria-label={`${r.titre}, photos de ${nom}`}>
-          <div className="pe-visionneuse-haut">
-            <p>
-              {r.titre}
-              {r.photos.length > 1 ? (
-                <span className="pe-visionneuse-compte" aria-live="polite">
-                  {" "}
-                  {Math.min(vue, r.photos.length - 1) + 1} / {r.photos.length}
-                </span>
-              ) : null}
-            </p>
-            <button type="button" onClick={() => setOuvert(null)} aria-label="Fermer" className="pe-rond">
-              <X size={22} aria-hidden="true" />
-            </button>
-          </div>
-          {details || r.descriptif ? (
-            <div className="pe-visionneuse-fiche">
-              {details ? <p className="pe-visionneuse-details">{details}</p> : null}
-              {r.descriptif ? <p className="pe-visionneuse-descriptif">{r.descriptif}</p> : null}
-            </div>
-          ) : null}
-          <div ref={bande} className="pe-visionneuse-bande" onScroll={suivre}>
-            {r.photos.map((ph, i) => (
-              <figure key={ph.id}>
-                <Photo photo={ph} alt={ph.legende ?? `${r.titre}, photo ${i + 1}`} sizes="100vw" />
-                {ph.legende && ph.legende !== r.titre ? <figcaption>{ph.legende}</figcaption> : null}
-              </figure>
-            ))}
-          </div>
-          {r.photos.length > 1 ? (
-            <div className="pe-visionneuse-bas">
-              <button type="button" onClick={() => aller(-1)} aria-label="Photo précédente" className="pe-rond">
-                <ChevronLeft size={24} aria-hidden="true" />
-              </button>
-              <button type="button" onClick={() => aller(1)} aria-label="Photo suivante" className="pe-rond">
-                <ChevronRight size={24} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
-        </div>
-        </div>,
-        document.body,
-      ) : null}
+      {ouvert && typeof document !== "undefined" ? <Visionneuse realisation={r} nom={nom} hote={ouvert.hote} depart={ouvert.depart} fermer={fermer} /> : null}
     </>
+  );
+}
+
+/**
+ * LA VEDETTE (Greg, 10 décembre 2026) : le premier avant / après du site, en grand, en tête de « Nos réalisations », avec
+ * son curseur ; un seul, pour ne pas noyer le site sous les photos. Le titre, les détails et le descriptif à côté (ordinateur)
+ * ou dessous (téléphone) ; « Voir les N photos du chantier » ouvre la visionneuse sur ses photos.
+ */
+export function VedetteAvantApres({ realisation: r, nom }: { realisation: RealisationPublique; nom: string }) {
+  const { ouvert, fermer, ouvrir } = useVisionneuse();
+  const bouton = useRef<HTMLButtonElement>(null);
+  const aa = r.avantApres;
+  if (!aa) return null;
+  const details = ligneDetailsRealisation(r);
+  return (
+    <figure className="pe-aa-vedette" data-chantier={r.id}>
+      <Comparateur avantApres={aa} titre={r.titre} sizes="(min-width: 900px) 64vw, 100vw" invitation />
+      <figcaption className="pe-aa-vedette-texte">
+        <h3>{r.titre}</h3>
+        {details ? <p className="pe-aa-vedette-details">{details}</p> : null}
+        {r.descriptif ? <p className="pe-aa-vedette-descriptif">{r.descriptif}</p> : null}
+        {r.photos.length ? (
+          <button type="button" ref={bouton} className="pe-aa-vedette-photos" onClick={() => ouvrir(bouton.current, 1)}>
+            <Images size={17} aria-hidden="true" /> {r.photos.length > 1 ? `Voir les ${r.photos.length} photos du chantier` : "Voir la photo du chantier"}
+          </button>
+        ) : null}
+      </figcaption>
+      {ouvert && typeof document !== "undefined" ? <Visionneuse realisation={r} nom={nom} hote={ouvert.hote} depart={ouvert.depart} fermer={fermer} /> : null}
+    </figure>
   );
 }
 
@@ -307,7 +385,7 @@ export function lienDeLApercu(e: React.MouseEvent) {
 }
 
 /** Un toucher qui commence dans le carrousel des chantiers ou la visionneuse leur appartient (jamais un changement de modèle). */
-export const gesteDuSite = (cible: EventTarget | null) => !!(cible as Element | null)?.closest?.(".pe-chantiers, .pe-visionneuse, .pe-menu-tel");
+export const gesteDuSite = (cible: EventTarget | null) => !!(cible as Element | null)?.closest?.(".pe-chantiers, .pe-visionneuse, .pe-menu-tel, .pe-aa");
 
 /** Le style écrit sur la racine du site (couleurs du modèle), relu pour habiller la visionneuse. */
 function styleDe(texte: string | undefined): React.CSSProperties | undefined {
@@ -333,11 +411,13 @@ export const CHANTIERS_VISIBLES = 4;
 export function ListeChantiers({ realisations, nom, titre }: { realisations: RealisationPublique[]; nom: string; titre: React.ReactNode }) {
   const [tout, setTout] = useState(false);
   const [vu, setVu] = useState(0);
+  // Le premier avant / après en vedette (un seul) ; les autres chantiers dans le carrousel (10 décembre 2026).
+  const { vedette, carrousel } = vedetteEtCarrousel(realisations);
   // Combien de chantiers tiennent à l'écran (1 téléphone, 2 tablette, 3 ordinateur) : un point par position du carrousel.
   const [parVue, setParVue] = useState(1);
   const liste = useRef<HTMLUListElement>(null);
-  const montres = tout ? realisations : realisations.slice(0, CHANTIERS_VISIBLES);
-  const reste = realisations.length - CHANTIERS_VISIBLES;
+  const montres = tout ? carrousel : carrousel.slice(0, CHANTIERS_VISIBLES);
+  const reste = carrousel.length - CHANTIERS_VISIBLES;
   // Sur téléphone, les chantiers défilent au doigt (carrousel) : des points disent où l'on est, et se touchent.
   const suivre = () => {
     const l = liste.current;
@@ -418,6 +498,7 @@ export function ListeChantiers({ realisations, nom, titre }: { realisations: Rea
           </button>
         ) : null}
       </div>
+      {vedette ? <VedetteAvantApres realisation={vedette} nom={nom} /> : null}
       <ul className="pe-chantiers" ref={liste} onScroll={suivre}>
         {montres.map((r, i) => (
           <li key={r.id} data-actif={i === vu ? "" : undefined}>
