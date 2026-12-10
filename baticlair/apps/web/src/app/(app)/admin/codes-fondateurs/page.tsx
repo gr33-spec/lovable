@@ -46,17 +46,19 @@ export default function AdminCodesFondateursPage() {
 function CodesFondateurs() {
   const charger = useCallback((signal: AbortSignal) => api<{ codes: Code[]; durees: number[]; dureeDefaut: number }>("/v1/admin/vue/codes-fondateurs", { signal }), []);
   const { data, error, reload } = useResource(charger);
-  const [creation, setCreation] = useState(false);
-  const [envoi, setEnvoi] = useState<{ code: Code; message: string } | null>(null);
+  // UNE seule fenêtre qui passe de « Créer un code » à « Envoyer le code » : deux fenêtres l'une après l'autre se
+  // refermaient mutuellement (la fermeture de la première rendait son étape d'historique, ce qui fermait la seconde).
+  const [feuille, setFeuille] = useState<{ etape: "creer" } | { etape: "envoyer"; code: Code; message: string } | null>(null);
   const [desactive, setDesactive] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const fermer = useCallback(() => setFeuille(null), []);
   if (error) return <ErrorNotice error={error} onRetry={reload} />;
   if (!data) return <Spinner />;
   return (
     <>
       <Card className="flex flex-col gap-3 p-5">
         <p className="text-[16px] leading-relaxed">Chaque code ne sert qu&apos;une fois, pour un seul compte : des mois de Mobiiz Pro offerts, puis 19,90 € HT par mois garanti à vie.</p>
-        <Button className="self-start" onClick={() => setCreation(true)}>
+        <Button className="self-start" onClick={() => setFeuille({ etape: "creer" })}>
           <Plus size={18} aria-hidden="true" /> Créer un code
         </Button>
       </Card>
@@ -103,7 +105,7 @@ function CodesFondateurs() {
                 {c.etat === "libre" || c.etat === "reserve" ? (
                   <div className="flex flex-wrap gap-x-4">
                     {c.etat === "libre" ? (
-                      <button type="button" className="min-h-11 text-[15px] font-semibold text-accent-text underline underline-offset-4" onClick={() => setEnvoi({ code: c, message: c.message })}>
+                      <button type="button" className="min-h-11 text-[15px] font-semibold text-accent-text underline underline-offset-4" onClick={() => setFeuille({ etape: "envoyer", code: c, message: c.message })}>
                         Envoyer le code
                       </button>
                     ) : null}
@@ -134,19 +136,22 @@ function CodesFondateurs() {
           ))}
         </ul>
       </section>
-      {creation ? (
-        <CreerCode
-          durees={data.durees}
-          dureeDefaut={data.dureeDefaut}
-          onFermer={() => setCreation(false)}
-          onCree={(r) => {
-            setCreation(false);
-            setEnvoi(r);
-            reload();
-          }}
-        />
+      {feuille ? (
+        <Feuille titre={feuille.etape === "creer" ? "Créer un code" : "Envoyer le code"} onFermer={fermer}>
+          {feuille.etape === "creer" ? (
+            <CreerCode
+              durees={data.durees}
+              dureeDefaut={data.dureeDefaut}
+              onCree={(r) => {
+                setFeuille({ etape: "envoyer", ...r });
+                reload();
+              }}
+            />
+          ) : (
+            <EnvoyerCode key={feuille.code.id} code={feuille.code} messageInitial={feuille.message} />
+          )}
+        </Feuille>
       ) : null}
-      {envoi ? <EnvoyerCode code={envoi.code} messageInitial={envoi.message} onFermer={() => setEnvoi(null)} /> : null}
     </>
   );
 }
@@ -173,13 +178,13 @@ function Feuille({ titre, onFermer, children }: { titre: string; onFermer: () =>
   );
 }
 
-function CreerCode({ durees, dureeDefaut, onFermer, onCree }: { durees: number[]; dureeDefaut: number; onFermer: () => void; onCree: (r: { code: Code; message: string }) => void }) {
+function CreerCode({ durees, dureeDefaut, onCree }: { durees: number[]; dureeDefaut: number; onCree: (r: { code: Code; message: string }) => void }) {
   const [mois, setMois] = useState(dureeDefaut);
   const [pourQui, setPourQui] = useState("");
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   return (
-    <Feuille titre="Créer un code" onFermer={onFermer}>
+    <>
       <fieldset className="flex flex-col gap-2">
         <legend className="pb-2 text-[15px] font-bold">Mois de Pro offerts</legend>
         <div role="radiogroup" aria-label="Mois de Pro offerts" className="grid grid-cols-4 gap-2">
@@ -215,19 +220,19 @@ function CreerCode({ durees, dureeDefaut, onFermer, onCree }: { durees: number[]
       >
         Créer le code
       </Button>
-    </Feuille>
+    </>
   );
 }
 
 /** « Envoyer le code » : le message prêt, modifiable, puis SMS, e-mail, partage du téléphone ou copier. */
-function EnvoyerCode({ code, messageInitial, onFermer }: { code: Code; messageInitial: string; onFermer: () => void }) {
+function EnvoyerCode({ code, messageInitial }: { code: Code; messageInitial: string }) {
   const [message, setMessage] = useState(messageInitial);
   const [copie, setCopie] = useState(false);
   const partageOk = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const sms = `sms:?&body=${encodeURIComponent(message)}`;
   const mail = `mailto:?subject=${encodeURIComponent("Ton code pour Mobiiz")}&body=${encodeURIComponent(message)}`;
   return (
-    <Feuille titre="Envoyer le code" onFermer={onFermer}>
+    <>
       <p className="font-mono text-[26px] font-extrabold tracking-wider" data-testid="code-cree">
         {code.code}
       </p>
@@ -259,6 +264,6 @@ function EnvoyerCode({ code, messageInitial, onFermer }: { code: Code; messageIn
           <Copy size={18} aria-hidden="true" /> {copie ? "Copié" : "Copier"}
         </button>
       </div>
-    </Feuille>
+    </>
   );
 }
