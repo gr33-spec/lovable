@@ -312,6 +312,8 @@ describe("isolation entre entreprises, toutes les routes", () => {
         [/\/admin\/pages-publiques\/signalements$/, ids.signalementPage],
         // Chantier 05 : une annonce d'ouverture (B n'est pas admin : 403).
         [/\/admin\/annonces$/, ids.lot],
+        // Codes fondateurs (10 décembre 2026) : l'admin seul (B n'est pas admin : 403).
+        [/\/admin\/vue\/codes-fondateurs$/, companyId],
         // Sessions d'achats groupés (29 novembre 2026) : l'admin seul (B : 403) ; le lien d'un négoce, inconnu de B (404).
         [/\/admin\/ag\/sessions\/(familles|references|offres)$/, companyId],
         [/\/admin\/ag\/sessions$/, companyId],
