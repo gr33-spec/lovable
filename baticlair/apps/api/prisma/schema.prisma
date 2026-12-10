@@ -1742,6 +1742,34 @@ model Abonnement {
   @@map("abonnement")
 }
 
+/// CODES FONDATEURS À USAGE UNIQUE (Greg, 10 décembre 2026 ; remplace le code commun « FONDATEUR ») : un code par
+/// couvreur, valable une fois, pour un seul compte ; X mois de Pro offerts puis 19,90 € HT par mois. Le code existe aussi
+/// chez Stripe (code promotionnel limité à une utilisation, `stripePromoId`) : Stripe tient la période offerte.
+model CodeFondateur {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  /// « MBZ-7K4QW2 » (sans 0, O, 1, I ni L).
+  code                String    @unique
+  /// 1, 3, 6 ou 12 mois offerts.
+  mois                Int
+  /// « Pour qui ? » : un pense-bête de l'admin, facultatif ; jamais montré à un artisan.
+  pourQui             String?   @map("pour_qui")
+  creeLe              DateTime  @default(now()) @map("cree_le")
+  creePar             String?   @map("cree_par")
+  stripePromoId       String?   @unique @map("stripe_promo_id")
+  desactiveLe         DateTime? @map("desactive_le")
+  /// Le compte qui l'a saisi le premier : il lui est réservé (personne d'autre ne peut plus s'en servir).
+  reserveParCompanyId String?   @map("reserve_par_company_id") @db.Uuid
+  reserveLe           DateTime? @map("reserve_le")
+  /// Le compte qui l'a utilisé (abonnement Pro commencé avec ce code), et la fin de ses mois offerts.
+  utiliseParCompanyId String?   @map("utilise_par_company_id") @db.Uuid
+  utiliseLe           DateTime? @map("utilise_le")
+  offertJusquau       DateTime? @map("offert_jusqu_au")
+
+  @@index([reserveParCompanyId])
+  @@index([utiliseParCompanyId])
+  @@map("code_fondateur")
+}
+
 /// Le journal de l'abonnement : chaque événement de paiement (simulé ou Stripe, une seule fois par `refExterne`) et
 /// chaque e-mail de rappel envoyé (une seule fois par type).
 model EvenementAbonnement {

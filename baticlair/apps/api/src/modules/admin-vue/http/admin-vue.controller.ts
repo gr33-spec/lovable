@@ -9,7 +9,7 @@ import { ReglageMissions } from "../../../platform/reglages/reglage-missions.js"
 import { ReglagePlafondsIa } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { RegistreParrainage } from "../../../platform/reglages/registre-parrainage.js";
 import { validerReglageParrainage } from "@baticlair/domain";
-import { AbonnementService } from "../../abonnement/index.js";
+import { AbonnementService, CodesFondateursService } from "../../abonnement/index.js";
 import { DomainError, notFound } from "../../../platform/errors/domain-error.js";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { ZodPipe } from "../../../platform/http/zod.js";
@@ -37,6 +37,7 @@ const plafondsBody = z.object({ pro: euros, promax: euros }).refine((p) => p.pro
 const alerteBody = z.object({ adresse: z.string().trim().email().max(200) });
 const periodeQuery = z.object({ periode: z.enum(PERIODES).default("28j") });
 const jetonBody = z.object({ jeton: z.string().min(10).max(200) });
+const codeFondateurBody = z.object({ mois: z.union([z.literal(1), z.literal(3), z.literal(6), z.literal(12)]).optional(), pourQui: z.string().trim().max(80).nullable().optional() });
 
 /**
  * L'ESPACE ADMIN, VUE GLOBALE (Greg, 14 novembre 2026) : `/v1/admin/vue`. Réservé à l'équipe, double authentification
@@ -58,6 +59,7 @@ export class AdminVueController {
     @Inject(AbonnementService) private readonly abonnement: AbonnementService,
     @Inject(TableauDeBordService) private readonly tableau: TableauDeBordService,
     @Inject(SupportArtisanService) private readonly support: SupportArtisanService,
+    @Inject(CodesFondateursService) private readonly codes: CodesFondateursService,
   ) {}
 
   /** La note interne de l'admin sur un artisan (jamais montrée à l'artisan). */
@@ -170,11 +172,36 @@ export class AdminVueController {
     return this.vue.articlesFrequents();
   }
 
-  @Get("promos")
-  async promos(@CurrentUser() user: AuthenticatedUser) {
+  /**
+   * CODES FONDATEURS À USAGE UNIQUE (Greg, 10 décembre 2026 ; RÈGLE CHANGÉE : avant, `GET promos`, qui listait qui utilisait
+   * le code commun FONDATEUR) : la liste, « Créer un code » (Stripe d'abord) et « Désactiver ». Chaque geste est au journal.
+   */
+  @Get("codes-fondateurs")
+  async codesFondateurs(@CurrentUser() user: AuthenticatedUser) {
     await this.pilotage.exiger(user);
-    await this.pilotage.journal(user, "vue_codes_promo");
-    return this.vue.codesPromo();
+    await this.pilotage.journal(user, "vue_codes_fondateurs");
+    return this.codes.lister();
+  }
+
+  @Throttle({ default: HOURLY(60) })
+  @Post("codes-fondateurs")
+  @HttpCode(200)
+  async creerCodeFondateur(@CurrentUser() user: AuthenticatedUser, @Body(new ZodPipe(codeFondateurBody)) b: z.infer<typeof codeFondateurBody>) {
+    await this.pilotage.exiger(user);
+    const r = await this.codes.creer({ mois: b.mois, pourQui: b.pourQui ?? null, par: user.email });
+    await this.pilotage.journal(user, "code_fondateur_cree", `${r.code.code} · ${r.code.mois} mois`);
+    return r;
+  }
+
+  @Throttle({ default: HOURLY(60) })
+  @Post("codes-fondateurs/:id/desactiver")
+  @HttpCode(200)
+  async desactiverCodeFondateur(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string) {
+    await this.pilotage.exiger(user);
+    if (!uuid.test(id)) throw notFound("Code");
+    const r = await this.codes.desactiver(id);
+    await this.pilotage.journal(user, "code_fondateur_desactive", r.code);
+    return r;
   }
 
   /** « Pose ta question » : des chiffres agrégés, lecture seule ; la question est journalisée. */

@@ -29,13 +29,24 @@ function decouper(prix: string | null | undefined): { montant: string; unite: st
   return m ? { montant: m[1]!, unite: `HT/${m[2]}` } : { montant: prix, unite: "" };
 }
 
-export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offre-pro-titre", bandeauTest = true }: { abonnement: Abonnement; retour?: "abonnement" | "mon-site"; titreId?: string; /** Faux là où l'écran dit déjà « Mode test » (Mon abonnement). */ bandeauTest?: boolean }) {
+/** Un code fondateur vérifié par le serveur (10 décembre 2026) : « 3 mois offerts, puis 19,90 € HT/mois à vie ». */
+export interface CodeApplique {
+  code: string;
+  mois: number;
+  phrase: string;
+}
+
+export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offre-pro-titre", bandeauTest = true, codeInitial = null }: { abonnement: Abonnement; retour?: "abonnement" | "mon-site"; titreId?: string; /** Faux là où l'écran dit déjà « Mode test » (Mon abonnement). */ bandeauTest?: boolean; /** Le code du lien magique, déjà vérifié. */ codeInitial?: CodeApplique | null }) {
   const pro = a.offres.find((o) => o.formule === "pro") ?? null;
   const annuelOuvert = a.annuelDisponible !== false && !!pro?.annuel;
   // « Mensuel » choisi d'office (Greg, 8 décembre 2026 ; avant : « Annuel »), « Annuel · 2 mois offerts » juste à côté.
   const [periodicite, setPeriodicite] = useState<Periodicite>("mensuel");
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // CODES FONDATEURS (Greg, 10 décembre 2026) : le code appliqué (lien magique, ou tapé après « J'ai un code »).
+  const [code, setCode] = useState<CodeApplique | null>(codeInitial);
+  const [saisie, setSaisie] = useState<string | null>(null);
+  const [verif, setVerif] = useState(false);
   const missions = useMissionsActif() === true;
   const sitePayant = useSitePayant();
   const annuel = periodicite === "annuel" && annuelOuvert ? pro!.annuel! : null;
@@ -51,14 +62,72 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
     setEnvoi(true);
     setErreur(null);
     try {
-      // Le code FONDATEUR n'est plus proposé : la case du code ne s'ouvre que par le lien que Greg donne (`?code`).
-      const avecCode = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("code");
-      const { url } = await api<{ url: string }>("/v1/abonnement/payer", { method: "POST", body: { formule: "pro", periodicite, retour, ...(avecCode ? { avecCode: true } : {}) } });
+      // Un code fondateur : Pro au mois, au prix de lancement ; Stripe offre les mois et prélève ensuite tout seul.
+      const { url } = await api<{ url: string }>("/v1/abonnement/payer", { method: "POST", body: code ? { formule: "pro", periodicite: "mensuel", retour, code: code.code } : { formule: "pro", periodicite, retour } });
       window.location.assign(url);
     } catch (e) {
       setErreur(messageErreur(e));
       setEnvoi(false);
     }
+  }
+
+  async function verifierCode() {
+    if (verif || !saisie?.trim()) return;
+    setVerif(true);
+    setErreur(null);
+    try {
+      setCode(await api<CodeApplique>("/v1/abonnement/code", { method: "POST", body: { code: saisie } }));
+      setSaisie(null);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setVerif(false);
+    }
+  }
+
+  if (code) {
+    const [offert, ...suite] = code.phrase.split(", puis ");
+    return (
+      <section aria-labelledby={titreId} data-testid="offre-pro" data-code-fondateur={code.code} className="flex flex-col rounded-[28px] px-6 pt-7 pb-6 sm:px-9 sm:pt-9 sm:pb-8" style={{ background: NOIR, color: CREME, boxShadow: `inset 0 0 0 1px ${CREME}14` }}>
+        <p className="text-[15px] font-bold" style={{ color: `${CREME}B3` }}>
+          Mobiiz Pro · code {code.code}
+        </p>
+        <h2 id={titreId} className="mt-1 text-[clamp(34px,9vw,46px)] leading-[1.02] font-extrabold tracking-[-0.035em]" style={{ color: JAUNE }}>
+          {offert}
+        </h2>
+        {suite.length ? (
+          <p className="mt-3 text-[19px] leading-snug font-bold" data-testid="phrase-code">
+            puis {suite.join(", puis ")}
+          </p>
+        ) : null}
+        <ul aria-label="Ce que débloque le Pro" className="mt-7 flex flex-col gap-3.5 border-t pt-6" style={{ borderColor: `${CREME}1A` }}>
+          {debloque.map((d) => (
+            <li key={d} className="flex items-start gap-3 text-[16px] leading-snug">
+              <span aria-hidden="true" className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full" style={{ background: JAUNE, color: NOIR }}>
+                <Check size={13} strokeWidth={3.5} />
+              </span>
+              <span>{d}</span>
+            </li>
+          ))}
+        </ul>
+        {erreur ? (
+          <p role="alert" className="mt-5 rounded-xl px-4 py-3 text-[15px] font-bold" style={{ background: `${CREME}14`, color: CREME }}>
+            {erreur}
+          </p>
+        ) : null}
+        <button type="button" onClick={() => void passer()} disabled={envoi} className="pressable mt-7 min-h-15 w-full rounded-full px-6 text-[18px] font-extrabold disabled:opacity-60" style={{ background: JAUNE, color: NOIR }}>
+          {envoi ? "Un instant…" : "Activer"}
+        </button>
+        <p className="mt-3 text-center text-[13px]" style={{ color: `${CREME}80` }}>
+          Ta carte est demandée, rien n&apos;est prélevé avant la fin des mois offerts. Résiliable à tout moment.
+        </p>
+        {a.modeTest && bandeauTest ? (
+          <p className="mt-1 text-center text-[12px]" style={{ color: `${CREME}66` }}>
+            Mode test : aucun paiement réel.
+          </p>
+        ) : null}
+      </section>
+    );
   }
 
   return (
@@ -151,6 +220,27 @@ export function OffrePro({ abonnement: a, retour = "abonnement", titreId = "offr
       <p className="mt-3 text-center text-[13px]" style={{ color: `${CREME}80` }}>
         Sans engagement, résiliable à tout moment.
       </p>
+      {saisie === null ? (
+        <button type="button" onClick={() => setSaisie("")} className="mx-auto mt-2 min-h-11 px-2 text-[14px] font-semibold underline underline-offset-4" style={{ color: `${CREME}99` }}>
+          J&apos;ai un code
+        </button>
+      ) : (
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void verifierCode();
+          }}
+        >
+          <label className="sr-only" htmlFor={`${titreId}-code`}>
+            Ton code
+          </label>
+          <input id={`${titreId}-code`} value={saisie} onChange={(e) => setSaisie(e.target.value)} autoFocus autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={20} placeholder="MBZ-…" className="min-h-12 min-w-0 flex-1 rounded-full px-4 text-[17px] font-bold tracking-wide uppercase" style={{ background: `${CREME}14`, color: CREME, boxShadow: `inset 0 0 0 1.5px ${CREME}33` }} />
+          <button type="submit" disabled={verif || !saisie.trim()} className="pressable min-h-12 shrink-0 rounded-full px-5 text-[16px] font-extrabold disabled:opacity-50" style={{ background: CREME, color: NOIR }}>
+            {verif ? "…" : "Valider"}
+          </button>
+        </form>
+      )}
       {a.modeTest && bandeauTest ? (
         <p className="mt-1 text-center text-[12px]" style={{ color: `${CREME}66` }}>
           Mode test : aucun paiement réel.

@@ -45,7 +45,7 @@ async function admin() {
 describe("l'espace admin, vue globale", { timeout: 120_000 }, () => {
   it("réservé à l'équipe : un artisan est refusé partout, et rien ne se lit sans session", async () => {
     const a = await couvreurAvecListe(ctx, "artisan@toitures.fr", "Toitures A", "3 rue des Ajoncs, 22300 Lannion", LIGNES);
-    for (const chemin of ["accueil", "artisans", "negoces", `artisans/${a.companyId}`, "promos", "reglages/alerte"]) await a.agent.get(`/v1/admin/vue/${chemin}`).expect(403);
+    for (const chemin of ["accueil", "artisans", "negoces", `artisans/${a.companyId}`, "codes-fondateurs", "reglages/alerte"]) await a.agent.get(`/v1/admin/vue/${chemin}`).expect(403);
     await a.agent.post("/v1/admin/vue/question").send({ question: "combien d'inscrits ?" }).expect(403);
     await a.agent.post("/v1/admin/vue/reglages/alerte").send({ adresse: "pirate@example.fr" }).expect(403);
     await request(ctx.app.getHttpServer()).get("/v1/admin/vue/accueil").expect(401);
@@ -92,9 +92,11 @@ describe("l'espace admin, vue globale", { timeout: 120_000 }, () => {
     expect(JSON.stringify(fiche)).not.toMatch(/Ardoise|32×22/);
     await g.agent.get("/v1/admin/vue/artisans/0190a1b2-0000-7000-8000-000000000001").expect(404);
 
-    expect((await g.agent.get("/v1/admin/vue/promos").expect(200)).body.codes).toEqual([{ code: "FONDATEUR", utilisateurs: [expect.objectContaining({ entreprise: "Toitures de l'Armor", formule: "pro" })] }]);
+    // Ancien supprimé (10 décembre 2026) : « Codes promo » (qui utilise FONDATEUR) n'existe plus ; les codes fondateurs le remplacent.
+    await g.agent.get("/v1/admin/vue/promos").expect(404);
+    expect((await g.agent.get("/v1/admin/vue/codes-fondateurs").expect(200)).body.codes).toEqual([]);
     const journal = (await ctx.prisma.journalAdmin.findMany({ where: { action: { startsWith: "vue_" } }, orderBy: { createdAt: "asc" } })).map((j) => j.action);
-    expect(journal).toEqual(expect.arrayContaining(["vue_liste_artisans", "vue_fiche_artisan", "vue_codes_promo"]));
+    expect(journal).toEqual(expect.arrayContaining(["vue_liste_artisans", "vue_fiche_artisan", "vue_codes_fondateurs"]));
     expect(await ctx.prisma.journalAdmin.findFirst({ where: { action: "vue_fiche_artisan" } })).toMatchObject({ cible: a.companyId, email: "greg@example.fr" });
   });
 

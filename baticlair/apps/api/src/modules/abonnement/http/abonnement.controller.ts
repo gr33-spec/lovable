@@ -17,9 +17,10 @@ import { signatureStripeValide } from "../infrastructure/stripe.js";
 
 const simulationBody = z.object({ issue: z.enum(["payer", "echec"]) });
 /** La formule choisie ; sans corps (anciens écrans), Pro. */
-// `avecCode` (28 novembre 2026) : l'artisan vient du lien que Greg lui a donné (`/abonnement?code`) ; la case « code
-// promotionnel » de Stripe ne s'affiche que là.
-const payerBody = z.object({ formule: z.enum(["pro", "promax"]).optional(), periodicite: z.enum(["mensuel", "annuel"]).optional(), avecCode: z.boolean().optional(), retour: z.enum(["abonnement", "mon-site"]).optional() }).optional();
+// `code` (10 décembre 2026) : un code fondateur à usage unique, posé d'office sur le paiement (Pro au mois, prix de
+// lancement). Avant : `avecCode`, qui ouvrait la case « code promotionnel » de Stripe pour le code commun FONDATEUR.
+const payerBody = z.object({ formule: z.enum(["pro", "promax"]).optional(), periodicite: z.enum(["mensuel", "annuel"]).optional(), code: z.string().trim().max(20).optional(), retour: z.enum(["abonnement", "mon-site"]).optional() }).strict().optional();
+const codeBody = z.object({ code: z.string().trim().max(20) });
 const tvaBody = z.object({ tvaIntra: z.string().trim().max(20).nullable() });
 
 /** L'instant de la requête ; `?maintenant=` seulement en test. */
@@ -42,7 +43,18 @@ export class AbonnementController {
   @Post("payer")
   @HttpCode(200)
   payer(@Tenant() tenant: TenantContext, @Body(new ZodPipe(payerBody)) body: z.infer<typeof payerBody>) {
-    return this.abonnement.commencerPaiement(tenant, body?.formule ?? "pro", body?.periodicite ?? "mensuel", body?.avecCode === true, body?.retour ?? "abonnement");
+    return this.abonnement.commencerPaiement(tenant, body?.formule ?? "pro", body?.periodicite ?? "mensuel", body?.code || null, body?.retour ?? "abonnement");
+  }
+
+  /**
+   * « J'ai un code » ou le lien magique (10 décembre 2026) : le code est vérifié et réservé à ce compte ; la réponse dit
+   * la durée (« 3 mois offerts, puis 19,90 € HT/mois à vie »). Freiné par appareil ici, et par compte dans le service.
+   */
+  @Throttle({ default: HOURLY(20) })
+  @Post("code")
+  @HttpCode(200)
+  code(@Tenant() tenant: TenantContext, @Body(new ZodPipe(codeBody)) body: z.infer<typeof codeBody>) {
+    return this.abonnement.verifierCode(tenant, body.code);
   }
 
   /** De Pro à Pro Max, au prorata (15 novembre 2026 ; avant : d'Essentiel à Pro). */

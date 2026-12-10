@@ -69,7 +69,7 @@ export class HttpStripeClient implements StripeClient {
     return !!this.cfg.prixAnnuel?.pro && !!this.cfg.prixAnnuel?.promax;
   }
 
-  async checkout(c: { companyId: string; customerId: string | null; email: string | null; formule: Formule; periodicite?: Periodicite; tarif?: TarifPro; avecCode?: boolean; succes: string; annulation: string }) {
+  async checkout(c: { companyId: string; customerId: string | null; email: string | null; formule: Formule; periodicite?: Periodicite; tarif?: TarifPro; codeFondateur?: { code: string; stripePromoId: string }; succes: string; annulation: string }) {
     const annuel = c.periodicite === "annuel";
     const lancement = c.formule === "pro" && c.tarif === "lancement";
     const prix = lancement ? (annuel ? this.cfg.prixLancement?.annuel : this.cfg.prixLancement?.mensuel) : annuel ? this.cfg.prixAnnuel?.[c.formule] : this.cfg.prix[c.formule];
@@ -97,11 +97,9 @@ export class HttpStripeClient implements StripeClient {
       // Toujours en euros, le prix des CGU (recette en ligne du 25 octobre 2026 : la conversion automatique de Stripe
       // affichait des dollars à un navigateur situé hors de France).
       "adaptive_pricing[enabled]": false,
-      // Greg, 15 novembre 2026 : le code « FONDATEUR » vaut pour le Pro au mois seulement (6 mois offerts, puis 30 % à vie).
-      // La case « Ajouter un code promotionnel » n'est donc pas montrée pour Pro Max ni pour l'année (100 % d'une facture
-      // annuelle offrirait douze mois). RÈGLE CHANGÉE (Greg, 28 novembre 2026) : le code n'est plus proposé nulle part ; la
-      // case n'apparaît que pour l'artisan venu par le lien que Greg lui donne (`/abonnement?code`).
-      ...(c.formule === "pro" && !annuel && c.avecCode ? { allow_promotion_codes: true } : {}),
+      // CODE FONDATEUR À USAGE UNIQUE (Greg, 10 décembre 2026) : posé d'office, jamais tapé dans la page de Stripe ; Pro au
+      // mois seulement (le serveur refuse le reste). Avant : la case « code promotionnel » ouverte par le lien `/abonnement?code`.
+      ...(c.codeFondateur && c.formule === "pro" && !annuel ? { "discounts[0][promotion_code]": c.codeFondateur.stripePromoId, "metadata[codeFondateur]": c.codeFondateur.code, "subscription_data[metadata][codeFondateur]": c.codeFondateur.code } : {}),
       locale: "fr",
       success_url: c.succes,
       cancel_url: c.annulation,
@@ -126,22 +124,28 @@ export class HttpStripeClient implements StripeClient {
       billing_cycle_anchor: "now",
       payment_behavior: "error_if_incomplete",
       "metadata[formule]": "promax",
-      // Greg, 15 novembre 2026 : la remise du code « FONDATEUR » ne vaut que pour le Pro ; elle s'arrête ici.
+      // Un code fondateur ne vaut que pour le Pro : passer à Pro Max arrête les mois offerts.
       discounts: "",
     });
   }
 
-  async couponsDe(subscriptionId: string): Promise<string[]> {
-    type Remise = { coupon?: { id?: string } | string | null; source?: { coupon?: { id?: string } | string | null } | null } | string | null;
-    const abo = await this.appel<{ discounts?: Remise[] | null; discount?: Remise }>(`subscriptions/${encodeURIComponent(subscriptionId)}`, { "expand[0]": "discounts" }, "GET");
-    const id = (x: { id?: string } | string | null | undefined) => (typeof x === "string" ? x : (x?.id ?? null));
-    return [...(abo.discounts ?? []), abo.discount ?? null]
-      .map((d) => (d && typeof d === "object" ? (id(d.coupon) ?? id(d.source?.coupon)) : null))
-      .filter((x): x is string => !!x);
+  /**
+   * CODES FONDATEURS (10 décembre 2026) : le coupon « 100 % pendant X mois » (un par durée, créé la première fois), puis le
+   * code promotionnel limité à une seule utilisation. Stripe refuse lui-même une seconde utilisation.
+   */
+  async creerCodePromo(c: { code: string; mois: number }): Promise<string> {
+    const coupon = `MOBIIZ_FONDATEUR_${c.mois}M`;
+    try {
+      await this.appel(`coupons/${coupon}`, {}, "GET");
+    } catch {
+      await this.appel("coupons", { id: coupon, percent_off: 100, duration: "repeating", duration_in_months: c.mois, name: `Code fondateur : ${c.mois} mois offerts` });
+    }
+    const p = await this.appel<{ id: string }>("promotion_codes", { "promotion[type]": "coupon", "promotion[coupon]": coupon, code: c.code, max_redemptions: 1, "metadata[source]": "mobiiz_code_fondateur" });
+    return p.id;
   }
 
-  async appliquerCoupon(subscriptionId: string, coupon: string) {
-    await this.appel(`subscriptions/${encodeURIComponent(subscriptionId)}`, { "discounts[0][coupon]": coupon });
+  async desactiverCodePromo(id: string): Promise<void> {
+    await this.appel(`promotion_codes/${encodeURIComponent(id)}`, { active: false });
   }
 
   async resilierEnFinDePeriode(subscriptionId: string) {
