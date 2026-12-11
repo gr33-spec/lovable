@@ -1,12 +1,15 @@
 /**
  * INSTALLER MOBIIZ SUR LE TÉLÉPHONE (Greg, 9 décembre 2026, proposition validée). Ce qu'on montre dépend de l'appareil, lu
- * dans le navigateur : Android (la vraie fenêtre d'installation), iPhone Safari (Partager en bas), iPhone Chrome (Partager
- * en haut), le navigateur de Facebook ou d'Instagram (où rien ne s'installe : ouvrir dans le navigateur), Huawei sans
+ * dans le navigateur : Android (la vraie fenêtre d'installation), iPhone Safari, Chrome ou Firefox (chacun ses étapes,
+ * sans flèche), le navigateur de Facebook ou d'Instagram (où rien ne s'installe : ouvrir dans le navigateur), Huawei sans
  * services Google (rien à installer). Jamais un mot sur les magasins d'applications. Tout est retenu sur CET appareil :
  * « Plus tard » ne redemande pas avant 7 jours, et après trois « Plus tard » la feuille ne revient plus (Profil la garde).
  */
 
-export type Appareil = "installe" | "android" | "iphone-safari" | "iphone-chrome" | "facebook-android" | "facebook-iphone" | "huawei" | "ordinateur";
+export type Appareil = "installe" | "android" | "iphone-safari" | "iphone-chrome" | "iphone-firefox" | "iphone-autre" | "facebook-android" | "facebook-iphone" | "huawei" | "ordinateur";
+
+/** Les navigateurs de l'iPhone qu'on sait guider (Greg, 11 décembre 2026 : un guide par navigateur, jamais deviné). */
+export const estIphoneNavigateur = (a: Appareil): boolean => a === "iphone-safari" || a === "iphone-chrome" || a === "iphone-firefox" || a === "iphone-autre";
 
 export function estInstallee(): boolean {
   if (typeof window === "undefined") return false;
@@ -26,7 +29,14 @@ export function appareil(ua: string = typeof navigator === "undefined" ? "" : na
   if (typeof localStorage !== "undefined" && lire().installee) return "installe";
   const iphone = estIphone(ua);
   if (/FBAN|FBAV|FB_IAB|FBIOS|Instagram/i.test(ua)) return iphone ? "facebook-iphone" : /Android/.test(ua) ? "facebook-android" : "ordinateur";
-  if (iphone) return /CriOS|EdgiOS|FxiOS/.test(ua) ? "iphone-chrome" : "iphone-safari";
+  if (iphone) {
+    // Le vrai navigateur (Greg, 11 décembre 2026) : Chrome (« CriOS »), Firefox (« FxiOS »), Safari ; les autres (Edge,
+    // Opera, l'appli Google…) ont leur propre barre : on ne devine pas, on guide vers Safari.
+    if (/CriOS/.test(ua)) return "iphone-chrome";
+    if (/FxiOS/.test(ua)) return "iphone-firefox";
+    if (/EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo|Brave/.test(ua) || !/Version\/[\d.]+.*Safari/.test(ua)) return "iphone-autre";
+    return "iphone-safari";
+  }
   if (/HuaweiBrowser|HMSCore|HarmonyOS|OpenHarmony/i.test(ua)) return "huawei";
   if (/Android/.test(ua)) return "android";
   return "ordinateur";

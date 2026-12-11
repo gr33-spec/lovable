@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, BellRing, Check, Ellipsis, ExternalLink, Share, Smartphone, SquarePlus, X } from "lucide-react";
+import { BellRing, Check, Ellipsis, ExternalLink, Menu, Share, Smartphone, SquarePlus, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
@@ -17,6 +17,7 @@ import {
   ouvrirLaFenetreDInstallation,
   peutDemanderNotifications,
   peutProposer,
+  estIphoneNavigateur,
   proposerInstallation,
   type Appareil,
 } from "@/lib/installation";
@@ -25,8 +26,8 @@ import { askPush, ensurePush, pushSupport } from "@/lib/push";
 /**
  * INSTALLER MOBIIZ ET ÊTRE PRÉVENU (Greg, 9 décembre 2026). Une feuille qui monte du bas après la première action utile
  * (une fois), une petite carte sur l'accueil, et un bloc dans Profil › Notifications. Le contenu suit l'appareil : la vraie
- * fenêtre d'installation sur Android, deux étapes et une flèche jaune vers « Partager » sur iPhone (en bas dans Safari, en
- * haut dans Chrome), « Ouvre Mobiiz dans ton navigateur » dans Facebook ou Instagram. Jamais un mot sur les magasins.
+ * fenêtre d'installation sur Android, deux étapes écrites pour le vrai navigateur de l'iPhone (Safari, Chrome, Firefox ; un
+ * autre : « ouvre dans Safari »), « Ouvre d'abord dans Safari » dans Facebook ou Instagram. Aucune flèche (11 décembre 2026). Jamais un mot sur les magasins.
  */
 
 const TITRE = "Mobiiz sur ton écran d'accueil";
@@ -54,20 +55,6 @@ function Etape({ n, children }: { n: number; children: React.ReactNode }) {
       </span>
       <span className="min-w-0">{children}</span>
     </li>
-  );
-}
-
-/** La flèche jaune qui montre le bouton du navigateur (en bas au milieu, ou en haut à droite). */
-function Fleche({ ou, libelle }: { ou: "bas" | "haut-droite"; libelle: string }) {
-  const bas = ou === "bas";
-  return (
-    <div aria-hidden="true" data-testid={`fleche-${ou}`} className={`pointer-events-none fixed z-[71] flex flex-col items-center gap-1 ${bas ? "bottom-[max(6px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2" : "top-[max(6px,env(safe-area-inset-top))] right-3"}`}>
-      {bas ? <span className="rounded-full bg-ink px-3 py-1 text-[13px] font-bold text-ground">{libelle}</span> : null}
-      <span className={`fleche-guide flex size-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_6px_18px_rgba(0,0,0,0.35)] ${bas ? "fleche-guide-bas" : "fleche-guide-haut"}`}>
-        {bas ? <ArrowDown size={26} strokeWidth={2.75} /> : <ArrowUp size={26} strokeWidth={2.75} />}
-      </span>
-      {!bas ? <span className="rounded-full bg-ink px-3 py-1 text-[13px] font-bold text-ground">{libelle}</span> : null}
-    </div>
   );
 }
 
@@ -105,7 +92,7 @@ export function FeuilleInstallation() {
   if (!ouverte || !a || !appareilAProposer(a)) return null;
   const notifs = notificationsPossiblesUneFoisInstallee();
   const facebook = a === "facebook-android" || a === "facebook-iphone";
-  const iphone = a === "iphone-safari" || a === "iphone-chrome" || a === "facebook-iphone";
+  const iphone = estIphoneNavigateur(a) || a === "facebook-iphone";
   const androidEtapes = a === "android" && sansFenetre;
   async function installer() {
     const r = await ouvrirLaFenetreDInstallation();
@@ -114,41 +101,61 @@ export function FeuilleInstallation() {
   }
   return (
     <div className="voile-fondu fixed top-0 left-0 z-[70] flex h-[100dvh] w-full items-end justify-center bg-black/55" onClick={plusTard}>
-      {a === "iphone-safari" ? <Fleche ou="bas" libelle="Partager est ici" /> : null}
-      {a === "iphone-chrome" ? <Fleche ou="haut-droite" libelle="Partager est ici" /> : null}
-      {a === "facebook-iphone" ? <Fleche ou="haut-droite" libelle="Touche « … »" /> : null}
+      {/* Plus aucune flèche (Greg, 11 décembre 2026, iPhone + Chrome : elle montrait la cloche de Mobiiz). Le bouton du
+          navigateur est hors de la page et sa place change d'une version à l'autre : deux étapes écrites, rien d'autre. */}
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={facebook ? "Ouvre Mobiiz dans ton navigateur" : TITRE}
+        aria-label={a === "facebook-iphone" ? "Ouvre d'abord dans Safari" : facebook ? "Ouvre Mobiiz dans ton navigateur" : TITRE}
         data-appareil={a}
         onClick={(e) => e.stopPropagation()}
-        className={`feuille-monte flex w-full max-w-lg flex-col gap-4 rounded-t-[28px] bg-ground p-5 text-ink ${a === "iphone-safari" ? "pb-[calc(96px+env(safe-area-inset-bottom))]" : "pb-[calc(20px+env(safe-area-inset-bottom))]"}`}
+        className={`feuille-monte flex w-full max-w-lg flex-col gap-4 rounded-t-[28px] bg-ground p-5 text-ink pb-[calc(20px+env(safe-area-inset-bottom))]`}
       >
         <div className="flex items-start gap-3">
           <img src="/icon-192.png" alt="" width={56} height={56} className="size-14 shrink-0 rounded-[14px] shadow-[0_4px_14px_rgba(0,0,0,0.18)]" />
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 className="font-display text-[21px] leading-tight font-extrabold tracking-[-0.01em]">{facebook ? "Ouvre Mobiiz dans ton navigateur" : TITRE}</h2>
+            <h2 className="font-display text-[21px] leading-tight font-extrabold tracking-[-0.01em]">{a === "facebook-iphone" ? "Ouvre d'abord dans Safari" : facebook ? "Ouvre Mobiiz dans ton navigateur" : TITRE}</h2>
             <p className="text-[15px] leading-snug text-muted">{facebook ? "Ici, Mobiiz ne peut pas s'installer." : TEXTE(notifs)}</p>
           </div>
         </div>
         {a === "iphone-safari" ? (
           <ol className="flex flex-col gap-3">
             <Etape n={1}>
-              Touche <Share size={18} aria-label="Partager" className="-mt-1 inline text-ink" /> <strong>Partager</strong>
+              Touche <Share size={18} aria-label="Partager" className="-mt-1 inline text-ink" /> <strong>Partager</strong>, dans la barre de Safari
+              <span className="block text-[14px] text-muted">En bas de l&apos;écran. Pas de Partager ? Touche <span className="whitespace-nowrap">« ··· »</span>, puis Partager.</span>
             </Etape>
             <Etape n={2}>
-              Choisis <SquarePlus size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Sur l&apos;écran d&apos;accueil</strong>
+              Choisis <SquarePlus size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Sur l&apos;écran d&apos;accueil</strong> (fais défiler si besoin)
             </Etape>
           </ol>
         ) : null}
         {a === "iphone-chrome" ? (
           <ol className="flex flex-col gap-3">
             <Etape n={1}>
-              Touche <Share size={18} aria-label="Partager" className="-mt-1 inline text-ink" /> <strong>Partager en haut</strong>
+              Touche <Share size={18} aria-label="Partager" className="-mt-1 inline text-ink" /> <strong>à côté de l&apos;adresse</strong>, en haut
             </Etape>
             <Etape n={2}>
-              Choisis <SquarePlus size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Sur l&apos;écran d&apos;accueil</strong>
+              Choisis <SquarePlus size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Sur l&apos;écran d&apos;accueil</strong> (fais défiler si besoin)
+            </Etape>
+          </ol>
+        ) : null}
+        {a === "iphone-firefox" ? (
+          <ol className="flex flex-col gap-3">
+            <Etape n={1}>
+              Touche le menu <Menu size={18} aria-label="le menu" className="-mt-1 inline" /> de Firefox, puis <Share size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Partager</strong>
+            </Etape>
+            <Etape n={2}>
+              Choisis <SquarePlus size={18} aria-hidden="true" className="-mt-1 inline" /> <strong>Sur l&apos;écran d&apos;accueil</strong> (fais défiler si besoin)
+            </Etape>
+          </ol>
+        ) : null}
+        {a === "iphone-autre" ? (
+          <ol className="flex flex-col gap-3">
+            <Etape n={1}>
+              Ouvre <strong>{window.location.host}</strong> dans <strong>Safari</strong>
+            </Etape>
+            <Etape n={2}>
+              Touche <Share size={18} aria-label="Partager" className="-mt-1 inline text-ink" /> <strong>Partager</strong>, puis <strong>Sur l&apos;écran d&apos;accueil</strong>
             </Etape>
           </ol>
         ) : null}
@@ -158,7 +165,8 @@ export function FeuilleInstallation() {
               Touche <Ellipsis size={18} aria-label="les trois points" className="-mt-1 inline" /> <strong>en haut à droite</strong>
             </Etape>
             <Etape n={2}>
-              Choisis <strong>Ouvrir dans le navigateur</strong>
+              Choisis <strong>Ouvrir dans le navigateur externe</strong> (ou <strong>Ouvrir dans Safari</strong>)
+              <span className="block text-[14px] text-muted">Ensuite, dans Safari : Partager, puis Sur l&apos;écran d&apos;accueil.</span>
             </Etape>
           </ol>
         ) : null}
