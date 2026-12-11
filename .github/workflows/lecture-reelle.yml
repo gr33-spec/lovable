@@ -117,8 +117,8 @@ jobs:
       - name: Coût
         if: always()
         run: |
-          psql "$DATABASE_URL" -c "select task, model, count(*), round(sum("costMicroUsd")/1e6, 4) as usd from ai_execution group by 1,2 order by 4 desc" || true
-          psql "$DATABASE_URL" -c "select round(sum("costMicroUsd")/1e6, 4) as usd_analyses from ai_analysis" || true
+          psql "$DATABASE_URL" -c "select task, model, count(*), round(sum(\"costMicroUsd\")/1e6, 4) as usd from ai_execution group by 1,2 order by 4 desc" || true
+          psql "$DATABASE_URL" -c "select round(sum(\"costMicroUsd\")/1e6, 4) as usd_analyses from ai_analysis" || true
       - name: Journal du serveur
         if: failure()
         run: tail -100 baticlair/apps/api/serveur.log
