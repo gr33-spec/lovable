@@ -60,6 +60,15 @@ for (const fichier of fichiers) {
   writeFileSync(journal, "");
   if (s.depart) cli("nouveau", s.id, resolve(dirname(fichier), s.depart));
   else cli("nouveau", s.id);
+  // En CI (BANC_DUMP=1) : la lecture d'origine, avant toute correction (une correction la réécrit).
+  if (s.depart && process.env.BANC_DUMP && process.env.DATABASE_URL) {
+    try {
+      const sortie = execFileSync("psql", [process.env.DATABASE_URL, "-At", "-c", "select lecture::text from takeoff where lecture is not null order by \"createdAt\" desc limit 1"], { encoding: "utf8" });
+      writeFileSync(join(dossier, `${s.id}.lecture-initiale.json`), sortie);
+    } catch (e) {
+      log(`lecture initiale : ${e.message}`);
+    }
+  }
   if (s.depart) regler();
   for (const p of s.phrases) {
     cli("dire", s.id, p.texte);

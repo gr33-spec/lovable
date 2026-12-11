@@ -115,7 +115,7 @@ jobs:
           liste="${CHANTIERS:-G1,P3,D46,V1,V2}"
           fichiers=""
           for c in ${liste//,/ }; do fichiers="$fichiers test/faux-couvreur/banc-vraie-ia/$c.json"; done
-          node scripts/banc-vraie-ia.mjs banc http://localhost:4100 $fichiers
+          BANC_DUMP=1 node scripts/banc-vraie-ia.mjs banc http://localhost:4100 $fichiers
           for c in ${liste//,/ }; do echo "================ $c"; cat banc/$c.fin.txt; done
       - name: Coût
         if: always()
