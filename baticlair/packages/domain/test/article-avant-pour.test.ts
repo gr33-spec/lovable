@@ -44,3 +44,18 @@ describe("un article de la ligne va à l'ouvrage de sa ligne : le solin de l'ent
     expect([...liste.toBuy, ...liste.toQuote].map((i) => i.label).filter((x) => /^Solin$/.test(x))).toEqual([]);
   });
 });
+
+// Banc vraie IA du 11 décembre 2026, exécution 7 : la même ligne lue en « fourniture et pose », bien rangée sur les
+// liteaux par la lecture ; le code la rangeait sur les ardoises (« ardoises » après « pour ») : 16 795 ardoises.
+describe("une ligne « fourniture et pose » : ce qui suit « pour » n'est jamais l'article", () => {
+  const ref = referentialFor("roofing")!;
+  const brut = JSON.parse(readFileSync(new URL("./lectures/roofing-84ad3b9a4e3b.json", import.meta.url), "utf8"));
+  const lecture: LectureDevis = brut.lecture ?? brut;
+  const fep: LectureDevis = { ...lecture, lignes: lecture.lignes.map((l) => ({ ...l, role: l.role === "fourniture" ? "fourniture_et_pose" : l.role, fournitures: l.fournitures.map((f) => ({ ...f, quantite: null, unite: null })) })) };
+  it("les liteaux restent des liteaux, une seule surface d'ardoises", () => {
+    const lu = lectureParLeCode(ref, fep);
+    expect(lu.lignes[0]!.fournitures.map((f) => f.emplacement)).toEqual(["liteau"]);
+    const surArdoises = lu.lignes.filter((l) => l.fournitures.some((f) => f.emplacement === "ardoise"));
+    expect(surArdoises.map((l) => l.designation)).toEqual(["Ardoises naturelles 30x22"]);
+  });
+});

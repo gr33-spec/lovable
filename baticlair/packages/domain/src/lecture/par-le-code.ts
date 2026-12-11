@@ -533,7 +533,11 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   // Ce qui suit « avec », « y compris » est cité, jamais mesuré par la ligne : « fenêtres de toit GGL MK04, avec raccords
   // d'étanchéité », 2 u, compte les fenêtres ; les raccords sont cités (banc du calcul, C05 et C12, 21 novembre 2026).
   const avantAvec = (mots: string) => mots.split(/ (?:avec|y compri|y compris|compri|compris|dont|incluant|inclu|inclus|au|aux) /)[0]!;
-  const nommeAuTitre = w.slots.filter((s) => !s.formOf && motsDEmplacement(ref, w, s).some((k) => contient(avantAvec(sansLesExclus(titreMots)), k)));
+  // Ce qui suit « pour » est la destination, jamais l'article (banc vraie IA du 11 décembre 2026, D46 : « Liteaux bois
+  // pour ardoises », 200 m², en fourniture et pose, rangée sur les ardoises : une seconde surface d'ardoises, 16 795
+  // ardoises). L'article est ce qui précède (`articleParts`, CLAUDE.md) ; sans rien avant, la ligne garde son texte.
+  const avantPour = (mots: string) => mots.split(/ pour /)[0]!.trim() || mots;
+  const nommeAuTitre = w.slots.filter((s) => !s.formOf && motsDEmplacement(ref, w, s).some((k) => contient(avantPour(avantAvec(sansLesExclus(titreMots))), k)));
   // Une ligne qui MESURE l'ouvrage (32 m², 8 m) se range sur son emplacement mesuré, même si son titre cite un article
   // (« couverture zinc à tasseaux ») ; une ligne en pièces (« 40 crochets de gouttière ») sur l'article qu'elle nomme.
   const mesure = !/^(?:u|unite|unites|piece|pieces|pce|pcs|ens)?$/.test(motsDeLaFiche(l.unite ?? ""));
@@ -544,6 +548,11 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   const mesureEnMetres = (s: Slot) => w.params.some((p) => p.fromLineQuantity && p.forSlots?.includes(s.key) && /^(?:m|cm|mm|m2)$/.test(p.unit));
   const formes = (s: Slot) => w.slots.filter((x) => x.key === s.key || x.formOf === s.key).map((x) => x.key);
   const enPieces = (s: Slot) => !mesureEnMetres(s) && w.needs.some((n) => formes(s).includes(n.slot)) && w.needs.filter((n) => formes(s).includes(n.slot)).every((n) => n.unit === "u");
+  // Un article que la lecture a déjà rangé sur l'emplacement que le titre nomme, autre que celui qui mesure l'ouvrage
+  // (« Liteaux bois pour ardoises », 200 m², sur les liteaux) : la lecture reste, comme pour une ligne « fourniture ».
+  // Avant : la ligne passait sur l'emplacement mesuré, les ardoises, et le toit comptait deux surfaces (D46, 11 décembre).
+  const dejaRange = l.fournitures.length === 1 && l.fournitures[0]!.ouvrage === w.id && nommeAuTitre.some((x) => x.key === l.fournitures[0]!.emplacement) && l.fournitures[0]!.emplacement !== premier.key;
+  if (dejaRange) return l;
   const principal = nommeAuTitre.length === 1 && !(mesure && (premier.measureOnly || enPieces(nommeAuTitre[0]!))) ? nommeAuTitre[0]! : premier;
   // Des pièces (« 10 tôles bac acier », D-2022-071) ne mesurent pas un ouvrage qui se compte en surface ou en longueur :
   // la lecture reste, jamais une question « Surface du toit ? » derrière.
@@ -566,7 +575,7 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   }
   // Les autres articles écrits sur la ligne (« sur tasseaux bois et couvre-joints ») : cités, le calcul les compte.
   // Une dictée : l'article qui suit toujours son ouvrage (`dicteAvec` : 1 crochet par ardoise) est cité même s'il n'est pas dit.
-  const cites = w.slots.filter((s) => s.key !== principal.key && !s.formOf && (motsDEmplacement(ref, w, s).some((k) => contient(sansLesExclus(texte), k)) || (dictee && s.dicteAvec === true && principal.key !== s.key)));
+  const cites = w.slots.filter((s) => s.key !== principal.key && !s.formOf && (motsDEmplacement(ref, w, s).some((k) => contient(avantPour(sansLesExclus(texte)), k)) || (dictee && s.dicteAvec === true && principal.key !== s.key)));
   // Une donnée dite sur une autre ligne par ses mots exacts (« bandes de rive pour les 2 côtés ») vaut pour l'ouvrage,
   // quand une seule ligne la dit ; un nombre lu sur la ligne (« bacs de 4 m ») ne vaut que pour elle.
   const donnees: Record<string, string> = {};

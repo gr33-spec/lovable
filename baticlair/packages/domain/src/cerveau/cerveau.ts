@@ -371,7 +371,13 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       if (demesuree) {
         const fr = (x: number) => x.toLocaleString("fr-FR");
         const avant = demesuree.avant ? ` (avant : ${fr(demesuree.avant)} m²)` : "";
-        return refuser(`${fr(demesuree.x)} m² est très loin de la fiche${avant} : rien n'est changé. Fais-le confirmer d'abord avec \`poser_question\` (« Tu as dit ${fr(demesuree.x)} m²${avant}. C'est bien ça ? », boutons « Oui, ${fr(demesuree.x)} m² » et « Non, je corrige »).`);
+        // La question est posée par le code, avec ses boutons (exécution 7 : le modèle l'écrivait sans boutons, « Tu voulais
+        // dire ? »). « Oui » applique la surface dite ; « Non » ne change rien.
+        if (!tour.question) {
+          const question: DouteDeFiche = { question: `Tu as dit ${fr(demesuree.x)} m²${avant}. C'est bien ça ?`, boutons: [{ label: `Oui, ${fr(demesuree.x)} m²`, modifications: valides }, { label: "Non, je corrige", modifications: [] }] };
+          return { tour: { ...tour, question, refus: [...tour.refus, `${fr(demesuree.x)} m² est très loin de la fiche`] }, resultat: `REFUSÉ : ${fr(demesuree.x)} m² est très loin de la fiche${avant} : rien n'est changé. La question de confirmation est posée par le code, avec ses boutons : finis ton tour par une réponse courte, sans autre question.`, erreur: true };
+        }
+        return refuser(`${fr(demesuree.x)} m² est très loin de la fiche${avant} : rien n'est changé.`);
       }
       const raisons = refusees.map((m) => `${JSON.stringify(m)} refusée (${raisonDuRefus(vue, m)})`);
       const suite: TourDuCerveau = { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `modifier_fiche : ${r}`)], recalcul: tour.recalcul || valides.length > 0 };
