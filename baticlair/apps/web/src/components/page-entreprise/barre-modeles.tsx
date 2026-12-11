@@ -127,7 +127,7 @@ export function BarreModeles({
       id={id}
       role={role}
       aria-label={ariaLabel}
-      className={`flex flex-col gap-1.5 rounded-t-[20px] bg-[#0D0601] px-3 pt-2 pb-[max(env(safe-area-inset-bottom),8px)] text-white shadow-[0_-12px_32px_-12px_rgba(0,0,0,0.55)] ${className}`}
+      className={`flex flex-col gap-1.5 rounded-t-[20px] bg-[#111111] px-3 pt-2 pb-[max(env(safe-area-inset-bottom),8px)] text-white shadow-[0_-12px_32px_-12px_rgba(0,0,0,0.55)] ${className}`}
     >
       {haut ? <div className={hautVisible ? "px-1 text-[12px] text-white/75" : "sr-only"}>{haut}</div> : null}
       <div
@@ -144,7 +144,8 @@ export function BarreModeles({
           onChoisir(suivant);
           event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[suivant]?.focus({ preventScroll: true });
         }}
-        className="-mx-3 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-50px)] py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        // Les pastilles s'effacent doucement aux bords (11 décembre 2026 : « An… » coupé net au bord de l'écran).
+        className="-mx-3 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-50px)] py-0.5 [mask-image:linear-gradient(90deg,transparent,#000_28px,#000_calc(100%-28px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {modeles.map((m, i) => {
           const choisi = i === index;
@@ -157,7 +158,7 @@ export function BarreModeles({
               tabIndex={choisi ? 0 : -1}
               onClick={() => onChoisir(i)}
               className={`pressable flex min-h-9 shrink-0 snap-center items-center gap-1.5 rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FED206] motion-safe:transition-colors motion-safe:duration-200 ${
-                choisi ? "bg-[#FBF8F3] text-[#130901]" : "bg-white/10 text-white"
+                choisi ? "bg-[#FBF8F3] text-[#111111]" : "bg-white/10 text-white"
               }`}
             >
               {choisi ? <span aria-hidden="true" className="size-2 rounded-full bg-[#FED206]" /> : null}
@@ -179,7 +180,7 @@ export function BarreModeles({
         <button
           type="button"
           onClick={onAction}
-          className="pressable min-h-11 flex-1 rounded-full bg-[#FED206] px-4 text-[16px] font-extrabold text-[#130901] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="pressable min-h-11 flex-1 rounded-full bg-[#FED206] px-4 text-[16px] font-extrabold text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {action}
         </button>

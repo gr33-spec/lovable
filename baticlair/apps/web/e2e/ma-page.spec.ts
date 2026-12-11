@@ -662,7 +662,8 @@ test("Mon site : la barre du bas (Accueil · Demandes · ＋ · Groupés · Mess
     // LA BARRE NOIRE DES MODÈLES (maquette de Greg, 8 décembre 2026) : « Modèles » et « 2 sur 10 », les 10 pastilles qui
     // défilent au doigt (la choisie en crème avec un point jaune, centrée), « Choisir ce modèle » ; l'aperçu n'est pas caché.
     const modeles = p.getByRole("tabpanel", { name: "Modèles" });
-    await expect(modeles).toHaveCSS("background-color", "rgb(13, 6, 1)");
+    // Le vrai noir Mobiiz #111111 (11 décembre 2026 ; avant : #0D0601, un noir qui tirait sur le marron).
+    await expect(modeles).toHaveCSS("background-color", "rgb(17, 17, 17)");
     await expect(modeles.getByRole("heading", { name: "Modèles" })).toBeVisible();
     const roue = modeles.getByTestId("roue-modeles");
     await expect(roue.getByRole("radio")).toHaveText(["Original", "Horizon", "Héritage", "Ancrage", "Impact", "Matière", "Ligne", "Trame", "Relief", "Perspective"]);
@@ -1290,7 +1291,8 @@ test("CHOIX DU MODÈLE : flèches en verre de chaque côté (masquées au bout),
   await expect(guide.getByText("Glisse pour voir les autres modèles")).toBeVisible();
   if (info.project.name === "telephone") await page.screenshot({ path: `test-results/telephone-glisser-invite.png` });
   // Les flèches de l'aperçu (verre dépoli) ; un nouveau site démarre en Horizon (2e) : un voisin de chaque côté.
-  const fleche = (nom: string) => guide.locator(`.apercu-fleche[aria-label="${nom}"]`);
+  // Sur téléphone (Greg, 11 décembre 2026), les flèches sont dans les marges, à côté du petit téléphone, jamais dessus.
+  const fleche = (nom: string) => guide.locator(`:is(.apercu-fleche, .apercu-fleche-marge)[aria-label="${nom}"]`);
   await expect(fleche("Modèle suivant")).toBeVisible();
   await expect(guide.locator(".apercu-voisin-gauche")).toHaveCount(1);
   await expect(guide.locator(".apercu-voisin-droite")).toHaveCount(1);

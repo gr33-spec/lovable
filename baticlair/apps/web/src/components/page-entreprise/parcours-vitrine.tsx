@@ -302,12 +302,14 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
       else onRetour();
     }}>
       <h1 className="sr-only">Mon site</h1>
-      <header className="flex shrink-0 items-center justify-between gap-1 bg-ground px-2 pt-1 sm:px-5">
-        <button type="button" className={bouton} onClick={onRetour}><ArrowLeft size={17} aria-hidden="true" /> Retour</button>
-        <span className="flex items-center gap-1.5">
+      {/* L'en-tête (Greg, 11 décembre 2026) : la même hauteur pour les trois boutons, une vraie marge à droite (avant :
+          « Publier » collé au bord de l'écran). */}
+      <header className="flex shrink-0 items-center justify-between gap-2 bg-ground px-3 pt-2 pb-1 sm:px-5">
+        <button type="button" className={`${bouton} -ml-1 px-2`} onClick={onRetour}><ArrowLeft size={17} aria-hidden="true" /> Retour</button>
+        <span className="flex items-center gap-2">
           {/* « Voir mon site » à toutes les étapes (Greg, 6 décembre 2026) : remplace « Aperçu ». */}
-          <button type="button" className={`${bouton} border border-line bg-surface px-3 shadow-float`} onClick={() => ouvrirSite(fin ? null : ZONES[etape])}><Eye size={16} aria-hidden="true" /> Voir mon site</button>
-          <button type="button" className={primaire} onClick={onPublier}>Publier</button>
+          <button type="button" className={`${bouton} border border-line bg-surface px-3`} onClick={() => ouvrirSite(fin ? null : ZONES[etape])}><Eye size={16} aria-hidden="true" /> Voir mon site</button>
+          <button type="button" className={`${primaire} px-4`} onClick={onPublier}>Publier</button>
         </span>
       </header>
       <div className="flex shrink-0 items-center justify-center border-b border-line px-2 py-1.5">
@@ -320,12 +322,14 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
       ) : regarder ? (
         // ON REGARDE : le petit téléphone en haut, la bande de choix en bas ; chaque toucher change le téléphone.
         <>
-          <div className="flex min-h-0 flex-1 items-center justify-center p-3">
-            <div className="flex aspect-[390/844] h-full max-h-full max-w-full rounded-[34px] bg-[#111] p-1.5 shadow-float">
-              <ApercuGlissable actif={choix} index={index} total={modeles.length} onPas={defiler} voisin={(pas) => voisinDuModele(true, pas)}>
-                {apercuSite("h-full w-full rounded-[28px]", true)}
-              </ApercuGlissable>
-            </div>
+          {/* Le téléphone seul au centre (Greg, 11 décembre 2026 : « bizarre visuellement ») : les modèles voisins derrière lui,
+              les flèches dans les marges ; rien n'est posé sur le site. */}
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 pt-3 pb-4">
+            <ApercuGlissable variante="appareil" actif={choix} index={index} total={modeles.length} onPas={defiler} voisin={(pas) => voisinDuModele(true, pas)}>
+              <div className="flex aspect-[390/844] h-full max-h-full max-w-[calc(100vw-120px)] rounded-[36px] bg-[#111111] p-[5px] shadow-[0_28px_50px_-22px_rgba(17,17,17,0.55),0_0_0_1px_rgba(17,17,17,0.08)]">
+                {apercuSite("h-full w-full rounded-[31px]", true)}
+              </div>
+            </ApercuGlissable>
           </div>
           {etape === "modeles" && modele ? (
             // La barre noire des modèles (Greg, 8 décembre 2026), la même que dans la rubrique « Modèles » de Mon site.
