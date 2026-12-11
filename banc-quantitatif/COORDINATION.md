@@ -417,3 +417,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-11T18:26Z · SaaS achat artisans · JE POUSSE (réseaux sociaux des sites, e-mail au client, « Demande envoyée », pied ; migration additive 20261211150000_reseaux_site ; e2e-ag-v1 missions.spec.ts l. 87 corrigé selon le nouvel accueil)
 - 2026-12-11T18:28Z · SaaS achat artisans · LIBRE (9cd0c572 en ligne, site et API ; missions.spec.ts vert jusqu'au bout, 15 sur 15)
 - 2026-12-11T18:52Z · Banc d'essai quantitatif · JE POUSSE (Suggestions chiffrées, tuiles sans question de rampant, confirmations à boutons, liste à la main d'un métier fermé)
+- 2026-12-11T18:57Z · Banc d'essai quantitatif · LIBRE (f1d70def en ligne, site et API)
