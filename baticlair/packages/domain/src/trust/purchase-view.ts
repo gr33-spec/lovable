@@ -438,6 +438,23 @@ export function hypothesePourLeNegoce(h: string): string {
     .trim();
 }
 
+/** Une quantité ESTIMÉE (les feuilles d'un zinc façonné, `NeedRule.estimate`). */
+const estimee = (group: readonly OwnedNeed[]) => group.some((n) => (n.toConfirm ?? []).some((r) => r.key.startsWith("estimation:")));
+
+/**
+ * La ⓘ d'une quantité estimée (Greg, 11 décembre 2026) : « Zinc naturel 0,65 mm, pièces de 2 m, quantité estimée d'après le
+ * développé, à vérifier ». Aspect et épaisseur lus dans le nom de la ligne, longueur des pièces dans ses données.
+ */
+function phraseEstimation(label: string, group: readonly OwnedNeed[]): string {
+  const m = /^Feuilles\s+(.+?)\s+2\s*×\s*1\s*m,\s*([\d,.]+\s*mm)/i.exec(label);
+  const longueur = group.flatMap((n) => n.assumptions).find((a) => /longueur des pi[eè]ces/i.test(a.label));
+  const morceaux = [
+    ...(m ? [`${m[1]!.charAt(0).toLocaleUpperCase("fr-FR")}${m[1]!.slice(1)} ${m[2]!.replace(/\s*mm$/, " mm")}`] : []),
+    ...(m ? [`pièces de ${longueur ? `${longueur.value}${longueur.unit && !/\bm$/.test(longueur.value) ? ` ${longueur.unit}` : ""}` : "2 m"}`] : []),
+  ];
+  return [...morceaux, morceaux.length ? "quantité estimée d'après le développé, à vérifier" : "Quantité estimée d'après le développé, à vérifier"].join(", ");
+}
+
 function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
   const out: RuleToConfirm[] = [];
   const cited = group.find((n) => n.citedAs)?.citedAs;
@@ -455,7 +472,7 @@ function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
         .map((a) => [a.key, a]),
     ).values(),
   ].sort((a, b) => a.key.localeCompare(b.key)); // toujours le même ordre : la même phrase sur chaque ligne qui les porte
-  if (defaults.length > 0) {
+  if (defaults.length > 0 && !estimee(group)) {
     const said = defaults.map((a) => `${a.label.toLowerCase()} ${a.value.replace(new RegExp(`^${a.label.toLowerCase().split(" ").pop()}\\s+`, "i"), "")}${a.unit && a.unit !== "u" && /\d/.test(a.value) ? `${a.unit === "°" ? "" : " "}${a.unit}` : ""}`).join(" ; ");
     out.push({ key: `defaut:${defaults.map((a) => `${a.key}=${a.value}`).join("&")}`, text: `Valeur par défaut à confirmer : ${said}`, local: true, said: true });
   }
@@ -570,9 +587,12 @@ function aggregate(
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
-      ...(group.some((n) => n.hypothese) ? { hypotheses: [...new Set(group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])))] } : {}),
+      ...(group.some((n) => n.hypothese) || estimee(group) ? { hypotheses: [...new Set([...(estimee(group) ? [phraseEstimation(label, group)] : []), ...group.flatMap((n) => (n.hypothese ? [n.hypothese] : []))])] } : {}),
       ...(group.some((n) => n.hypothese && n.hypotheseVisible) ? { hypotheseVisible: true as const } : {}),
-      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) ? { hypothesesNegoce: [...new Set(group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])))] } : {}),
+      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) || estimee(group) ? { hypothesesNegoce: [...new Set([...group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])), ...(estimee(group) ? ["quantité estimée"] : [])])] } : {}),
+      // FEUILLES DE ZINC (Greg, 11 décembre 2026) : plus d'étape « C'est bon » (« Estimation d'après le développé : ajuste
+      // selon ton façonnage. Valeur par défaut à confirmer : … ») ; la ligne dit « estimation » et une ⓘ en français simple.
+      ...(estimee(group) ? { hypotheseVisible: true as const } : {}),
       // « Modifier » rouvre la dimension supposée (« Compté pour… ») d'abord, avant celle d'une autre pièce de la ligne.
       ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); return n ? { hypotheseCle: n.hypotheseCle! } : {}; })()),
       ...(() => {
@@ -1218,7 +1238,8 @@ export function applyRuleConfirmations(
   validated: ReadonlySet<string> = new Set(),
 ): PurchaseView {
   const decisions: Decision[] = [];
-  const enAttente = (item: PurchaseItem) => (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && (r.local || !validated.has(r.key)));
+  // Une quantité estimée (les feuilles de zinc) n'est plus une question « C'est bon » (Greg, 11 décembre 2026) : sa ⓘ le dit.
+  const enAttente = (item: PurchaseItem) => (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && !r.key.startsWith("estimation:") && (r.local || !validated.has(r.key)));
   // Faux couvreur r3-G2 (30 novembre 2026) : « Valeur par défaut à confirmer : … » revenait une fois par ligne qui la porte
   // (ardoises, crochets à agrafe, crochets à pointe), avec la même phrase. Un « C'est bon » vaut pour toutes les lignes dont
   // il ne reste QUE ces mêmes défauts à confirmer : jamais la même question deux fois.

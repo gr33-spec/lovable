@@ -1087,3 +1087,9 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Bref du négoce : l'épaisseur du zinc ne qualifie plus un toit d'ardoises (V2 : « …, épaisseur 0,65 mm » venait des bandes de l'arêtier).
 - Ancien supprimé : la question « Longueur du rampant » pour un toit en tuiles ; les boutons d'une confirmation qui ne changeaient rien ; une quantité négative appliquée sans demander.
 - Tests : domaine `decisions-11-decembre`, API `metier-ferme-ia`.
+
+## Décisions du 11 décembre 2026 (nuit) : feuilles de zinc sans « C'est bon », défauts validés
+
+- RÈGLE CHANGÉE (Greg) : les feuilles de zinc façonnées, avant orange « Estimation d'après le développé : ajuste selon ton façonnage. Valeur par défaut à confirmer : aspect du zinc naturel ; épaisseur du zinc 0,65 mm ; longueur des pièces pliées 2 m » jusqu'au « C'est bon » → prêtes, avec l'étiquette « estimation » à côté de la quantité et une ⓘ visible « Zinc naturel 0,65 mm, pièces de 2 m, quantité estimée d'après le développé, à vérifier » (puis la part de chaque pièce) ; « − / + » et la ligne ouverte la modifient comme le reste. Chez le négoce, la ligne dit « quantité estimée » (colonne Caractéristiques du PDF). Code : `estimee`, `phraseEstimation`, `applyRuleConfirmations` (`purchase-view.ts`), étiquette dans `supply-list.tsx`.
+- Valeurs par défaut validées par Greg, toujours modifiables avec une ⓘ : 2 rives par pan ; bacs de 650 mm, 500 en zone 3 ; descentes de la matière écrite au devis ou dictée, sinon celle de la gouttière, ⓘ « Descentes en zinc : même matière que la gouttière, par défaut » (avant : « …, comme la gouttière »).
+- Ancien supprimé : la question « C'est bon » des feuilles de zinc (`ratio:` sur une quantité estimée) et sa phrase « ajuste selon ton façonnage » à l'écran ; la règle « Valeur par défaut à confirmer » sur ces lignes. Tests : domaine `devis-d2026-020`, `hypotheses-visibles`, `gouttiere-pvc-autre` ; API `commande-claire-negoce`.

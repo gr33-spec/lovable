@@ -120,10 +120,19 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
 
     // POINT 9 : le document reflète exactement la liste validée dans l'app, mêmes lignes, mêmes quantités, même ordre.
     const table = packetDocument(packet).blocs.find((b) => b.kind === "table");
-    expect(table?.kind === "table" ? table.lignes.map((r) => [r.designation, r.quantite, r.precision]) : null).toEqual(liste.map(([libelle, texte]) => [libelle, texte, null]));
+    expect(table?.kind === "table" ? table.lignes.map((r) => [r.designation, r.quantite, r.precision]) : null).toEqual(liste.map(([libelle, texte]) => [libelle, texte, /^Feuilles zinc/.test(libelle!) ? "quantité estimée" : null]));
+    // Greg, 11 décembre 2026 : les feuilles de zinc gardent « quantité estimée » chez le négoce (plus d'étape « C'est bon »).
     const pdf = await packetPdf(packet, [], { reponse: "extension-ardoise@reponse.mobiiz.fr" });
     const texte = (await pdfText(Buffer.from(pdf))).replace(/\s+/g, " ");
-    for (const [libelle, quantite] of liste) expect(texte, libelle!).toContain(`${libelle} ${quantite!.replace(/^(\d[\d\s]*) /, "$1 ")}`.replace(/\s+/g, " "));
+    expect(texte).toMatch(/Feuilles zinc naturel 2 × 1 m, 0,65 mm.{0,40}quantité estimée/);
+    // Une ligne a une précision (« quantité estimée ») : le PDF ajoute la colonne « Caractéristiques ». Chaque quantité, dans
+    // l'ordre de la liste (les désignations et quantités exactes sont tenues par le tableau ci-dessus).
+    let depuis = 0;
+    for (const [libelle, quantite] of liste) {
+      const ou = texte.indexOf(quantite!.replace(/\s+/g, " "), depuis);
+      expect(ou, libelle!).toBeGreaterThan(-1);
+      depuis = ou;
+    }
 
     // Points 3, 4, 5, 6, 8, 10 : ni usage, ni « ? », ni hypothèse, ni note pour l'artisan, ni doublon, ni section 3.
     const document = packetDocumentLines(packetDocument(packet, { reponse: "extension-ardoise@reponse.mobiiz.fr" })).join("\n");

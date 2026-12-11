@@ -1168,7 +1168,7 @@ function ecranDeLectureBrut(input: {
     const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
       { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
-      { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]}, comme la gouttière` },
+      { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]} : même matière que la gouttière, par défaut` },
       { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, valeur: () => (zoneDuPlan >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
       { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
       // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
