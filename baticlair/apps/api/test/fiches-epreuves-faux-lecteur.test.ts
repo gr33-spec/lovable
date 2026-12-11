@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { createTestApp, resetDatabase, signUpWithCompany, type TestContext , ouvrirLesMetiers } from "./support/test-app.js";
 
 /**
  * §52, ÉPREUVES PAR LE FAUX LECTEUR (mission du fondateur, 2026-10-19 : « 5 devis d'épreuve par métier par le faux
@@ -821,6 +821,7 @@ describe("§52 : cinq devis d'épreuve par métier, par le faux lecteur", () => 
     for (const [i, e] of epreuves.entries()) {
       it(`${compte}, épreuve ${i + 1} : ${e.nom}`, async () => {
         const { agent } = await signUpWithCompany(ctx.app, `epreuve-${compte}-${i}@example.fr`, "Entreprise d'épreuve", [metier]);
+        await ouvrirLesMetiers(ctx.prisma as never);
         let q = (await agent.post("/v1/quantitatifs").send({ lignes: e.lignes }).expect(201)).body as Vue;
         expect(q.metier).toBe(compte);
         // Les questions de la fiche (§51.6) ; les « C'est bon » des ratios « à vérifier » (§47.1) sont à part.

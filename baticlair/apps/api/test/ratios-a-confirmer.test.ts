@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { createTestApp, resetDatabase, signUpWithCompany, type TestContext , ouvrirLesMetiers } from "./support/test-app.js";
 
 /**
  * §47.7 (1 et 4) : une quantité calculée avec un ratio « à vérifier » sort ORANGE avec la mention « Quantité à
@@ -27,6 +27,7 @@ const rails = (q: Q) => q.lignes.find((l) => /[Rr]ail/.test(l.libelle))!;
 describe("§47 : la ligne « Quantité à confirmer »", () => {
   it("orange avec sa règle, « C'est bon » la passe au vert, une entrée de journal ; l'envoi attend", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "p@example.fr", "Plâtres Le Gall", ["drywall"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     const q = (await agent.post("/v1/quantitatifs").send(CLOISON)).body as Q;
     expect(rails(q)).toMatchObject({ a_confirmer: true, raison: expect.stringMatching(/^Quantité à confirmer : .+/) });
     expect(rails(q).quantite).toBeGreaterThan(0);
@@ -43,6 +44,7 @@ describe("§47 : la ligne « Quantité à confirmer »", () => {
   it("trois entreprises différentes valident le ratio ; deux « C'est bon » de la même entreprise comptent une fois", async () => {
     const confirm = async (email: string, company: string, times = 1) => {
       const { agent } = await signUpWithCompany(ctx.app, email, company, ["drywall"]);
+      await ouvrirLesMetiers(ctx.prisma as never);
       for (let i = 0; i < times; i++) {
         const q = (await agent.post("/v1/quantitatifs").send(CLOISON)).body as Q;
         const key = `ratio:${rails(q).id}`;
@@ -57,6 +59,7 @@ describe("§47 : la ligne « Quantité à confirmer »", () => {
     await confirm("c@example.fr", "Plâtres C");
     // Trois entreprises : validé, vert pour tout le monde, même un nouveau compte.
     const { agent } = await signUpWithCompany(ctx.app, "d@example.fr", "Plâtres D", ["drywall"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     expect(rails((await agent.post("/v1/quantitatifs").send(CLOISON)).body as Q).a_confirmer).toBe(false);
   });
 });
@@ -65,6 +68,7 @@ describe("§47.4 / §47.5 : un bon de commande pèse plus, mais ne valide jamais
   /** Une entreprise qui dit « C'est bon » à l'écran ; avec `commande`, elle commande ensuite la liste telle quelle. */
   const company = async (email: string, name: string, commande: boolean) => {
     const { agent } = await signUpWithCompany(ctx.app, email, name, ["drywall"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     let q = (await agent.post("/v1/quantitatifs").send(CLOISON)).body as Q & { projetId: string };
     for (let i = 0; i < 12 && q.questions.length > 0; i++) {
       const question = q.questions[0]!;
@@ -78,6 +82,7 @@ describe("§47.4 / §47.5 : un bon de commande pèse plus, mais ne valide jamais
   };
   const orangeForNewcomer = async (email: string) => {
     const { agent } = await signUpWithCompany(ctx.app, email, `Nouveau ${email}`, ["drywall"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     return rails((await agent.post("/v1/quantitatifs").send(CLOISON)).body as Q).a_confirmer;
   };
 
