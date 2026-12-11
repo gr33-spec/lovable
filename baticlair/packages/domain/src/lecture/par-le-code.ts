@@ -20,11 +20,41 @@ import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js
  */
 export function lectureParLeCode(ref: Referential, lecture: LectureDevis): LectureDevis {
   if (ref.workItems.length === 0) return lecture;
-  const rangees = dansLesOuvragesDuDevis(ref, lecture.lignes);
+  const rangees = dansLesOuvragesDuDevis(ref, articleAvantPour(ref, lecture.lignes));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
   return { ...lecture, lignes: articlesQuiSuivent(ref, lignes) };
+}
+
+/**
+ * L'ARTICLE EST CE QUI PRÉCÈDE « POUR » (banc vraie IA du 11 décembre 2026, D46 : « Liteaux bois pour ardoises,
+ * 200 m² » lue comme des ardoises : deux surfaces d'ardoises, 16 795 ardoises et les liteaux comptés deux fois). Une
+ * fourniture rangée sur un emplacement que la ligne ne nomme qu'après « pour » va à l'emplacement du même
+ * ouvrage que la ligne nomme avant (les liteaux) ; sans un tel emplacement, rien ne change (jamais deviner). Seulement « pour »
+ * et une ligne lue comme UNE fourniture : « faîtières posées sur closoir ventilé » cite deux articles (banc couverture C02).
+ */
+function articleAvantPour(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  return lignes.map((l) => {
+    if (l.fournitures.length !== 1) return l;
+    const coupe = /^(.*?)\bpour\b(.*)$/.exec(motsDeLaFiche(l.designation));
+    const article = coupe?.[1]?.trim();
+    const destination = coupe?.[2]?.trim();
+    if (!article || !destination) return l;
+    const ecrit = (fam: string) => motsDeFamille(ref, fam).some((k) => contient(article, k));
+    const enDestination = (fam: string) => motsDeFamille(ref, fam).some((k) => contient(destination, k));
+    let change = false;
+    const fournitures = l.fournitures.map((f) => {
+      const w = ref.workItems.find((x) => x.id === f.ouvrage);
+      const s = w?.slots.find((x) => x.key === f.emplacement);
+      if (!w || !s || ecrit(s.family) || !enDestination(s.family)) return f;
+      const autre = w.slots.find((x) => x.key !== s.key && ecrit(x.family));
+      if (!autre) return f;
+      change = true;
+      return { ...f, emplacement: autre.key, nom: autre.label };
+    });
+    return change ? { ...l, fournitures } : l;
+  });
 }
 
 /**

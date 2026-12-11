@@ -87,7 +87,7 @@ import type { AiUsageRecorder, AnalysisMeter } from "../../ai-usage/index.js";
 import { imageMimeType, looksLikePdf, type DocumentAiInput, type DocumentRepository, type DocumentWithProcessing, type PreparedDocument } from "../../documents/index.js";
 import type { CompanyMemory, CorrectionJournal, HabitudesService } from "../../learning/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
-import { decodeRelecture, doublonDe, FICHE_RELECTURE_PROMPT, type FicheRelecteur, type QuestionPosee, type RelectureQuestion } from "./fiche-relecture.js";
+import { decodeRelecture, dejaEcritSurLaListe, doublonDe, FICHE_RELECTURE_PROMPT, type FicheRelecteur, type QuestionPosee, type RelectureQuestion } from "./fiche-relecture.js";
 import { LECTURE_PROMPT, REPERAGE_PROMPT, type LectureReader, type LignesEnCours } from "./lecture-reader.js";
 import { lireLotParLot } from "./lecture-par-lots.js";
 import { LISTE_PROMPT, type ListeLigne, type ListeReader } from "./liste-reader.js";
@@ -1709,7 +1709,8 @@ export class TakeoffService {
     // Le bilan met la fiche à jour et peut ouvrir une donnée ; il ne répond jamais à la place de l'artisan. Garde-fou du
     // code : une donnée déjà répondue ou retirée n'est jamais redemandée (§51.2, §51.6).
     const donnees = relecture.donnees.map((d) => ({ ...d, preuve: "Tes réponses, relues" }));
-    const manque = relecture.manque && !doublonDe(relecture.manque, [...posees, ...open.map(toQuestion).map((q) => ({ key: q.key, text: q.text, options: q.options }))]) ? relecture.manque : null;
+    const lignes = [...reviewed.purchase.toBuy.map((i) => i.label), ...reviewed.purchase.toQuote.map((i) => i.label)];
+    const manque = relecture.manque && !doublonDe(relecture.manque, [...posees, ...open.map(toQuestion).map((q) => ({ key: q.key, text: q.text, options: q.options }))]) && !dejaEcritSurLaListe(relecture.manque, lignes) ? relecture.manque : null;
     await this.takeoffs.setFiche(tenant, takeoff.id, appliquerRelecture(takeoff.fiche, { donnees, reponses: [], manque }));
     return { reviewed: await this.reload(tenant, takeoff.id), opened: !!manque };
   }

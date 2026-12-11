@@ -8487,6 +8487,10 @@
             {
               "value": "0",
               "keywords": [
+                "aretier ferme en zinc",
+                "aretiers fermes en zinc",
+                "aretier ferme zinc",
+                "aretiers fermes zinc",
                 "aretier zinc",
                 "aretiers zinc",
                 "aretier en zinc",
@@ -13596,6 +13600,10 @@
             {
               "value": "0",
               "keywords": [
+                "aretier ferme en zinc",
+                "aretiers fermes en zinc",
+                "aretier ferme zinc",
+                "aretiers fermes zinc",
                 "aretier zinc",
                 "aretiers zinc",
                 "aretier en zinc",
@@ -14341,6 +14349,7 @@
           "core": true,
           "exclusions": "Zinc plat découpé dans des feuilles de 2 × 1 m (§48.6) ; chutes non réemployées.",
           "precision": "pour {longueur_aretier|ml} d'arêtier, développé {developpe_aretier|cm}",
+          "hypothese": "Arêtier : {longueur_aretier|m} en bande de {developpe_aretier|cm}",
           "estimate": "Estimation d'après le développé : ajuste selon ton façonnage",
           "designation": "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
           "precisionRequires": [
