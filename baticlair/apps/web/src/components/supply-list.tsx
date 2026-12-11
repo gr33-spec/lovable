@@ -131,8 +131,6 @@ export function SupplyList({
     const apres = i >= 0 ? reste.slice(i + 1) : reste;
     setEnCours(apres[0] ?? null);
   };
-  // La seconde disposition de la barre d'envoi, pour la montrer à Greg (`?barre=deux`) : il choisit, l'autre disparaît.
-  const [barreDeuxLignes] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("barre") === "deux");
   const baseLabel = (r: ScreenRow) =>
     r.itemKey ? (items.get(r.itemKey)?.kind === "direct" ? shortName(items.get(r.itemKey)!.label) : (items.get(r.itemKey)?.label ?? "")) : r.quoteKey ? shortName(quotes.get(r.quoteKey)?.label ?? "") : (r.pending?.label ?? "");
   // Deux cartes au même nom (« Bandes zinc » de la rive et de la ventilation) : chacune dit sa pièce, telle qu'écrite au devis.
@@ -282,23 +280,8 @@ export function SupplyList({
           </button>
         </div>
       ) : null}
-      {editable && !selecting && toCheck.length > 0 ? (
-        // Greg, 28 octobre 2026 (point 2) : « N lignes à vérifier », un tap amène à la première.
-        // Greg, 6 décembre 2026 (iPhone) : « il reste collé en haut et recouvre le début des lignes ». RÈGLE CHANGÉE : avant,
-        // une barre collée en haut de l'écran (§50.3) → un simple bandeau en tête de liste, qui défile avec elle et ne cache
-        // jamais rien ; le toucher amène toujours à la première ligne à vérifier.
-        <button
-          type="button"
-          onClick={() => document.getElementById(`ligne-${toCheck[0]!.key}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}
-          aria-label={`${toCheck.length} ligne${toCheck.length > 1 ? "s" : ""} à vérifier`}
-          className="pressable mb-2 flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-mark-warn/30 bg-warn-bg px-4 text-left"
-        >
-          <span className="size-2.5 shrink-0 rounded-full bg-mark-warn" aria-hidden="true" />
-          {/* Maquette de Greg (22 novembre 2026) : « Quantités à vérifier », un bandeau sur toute la largeur. */}
-          <span className="text-[15px] leading-tight font-bold text-ink">Quantités à vérifier</span>
-          <span className="ml-auto text-[13px] font-bold text-warn">{`${toCheck.length} ligne${toCheck.length > 1 ? "s" : ""}`}</span>
-        </button>
-      ) : null}
+      {/* PROPOSITION 01 (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » est retiré ; « N points à vérifier ·
+          Commencer », en haut du chantier, mène au premier point, puis au suivant. */}
       {points.length > 0 && !selecting ? (
         // Greg, 5 décembre 2026 : « ce qui reste à régler dans un bloc ROUGE séparé, en haut : À valider avant l'envoi (1), avec
         // pour chaque point la question et un bouton Préciser ». La ligne garde ses gestes (Préciser ouvre sa question).
@@ -313,12 +296,10 @@ export function SupplyList({
           </ul>
         </section>
       ) : null}
-      <header className="mb-3 flex flex-col gap-0.5">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">Ton chantier</h2>
-          <AideBouton sujet="quantitatif" />
-        </div>
-        <p className="text-[14px] text-muted">C&apos;est ce que reçoit le négoce.</p>
+      {/* PROPOSITION 01 (Greg, 11 décembre 2026) : les articles tout de suite. Avant : « Ton chantier » en 24 px et « C'est ce
+          que reçoit le négoce. » au-dessus de la liste ; le titre reste pour les lecteurs d'écran, l'aide va à « Fournitures ». */}
+      <header className="flex flex-col gap-0.5">
+        <h2 className="sr-only">Ton chantier</h2>
         {/* Point 31 (27 octobre 2026) : la liste préparée depuis un devis le dit, tant qu'elle n'est pas validée. */}
         {takeoff.documentId && takeoff.status === "draft" ? (
           <p role="note" className="mt-2 rounded-2xl bg-accent-soft px-3 py-2 text-[14px] font-semibold">
@@ -336,14 +317,14 @@ export function SupplyList({
           </p>
         ))}
       </header>
-      {takeoff.bref && takeoff.bref.length > 0 ? (
-        <Brief takeoff={takeoff} editable={editable && Boolean(onBrief)} pending={pending} onBrief={onBrief} />
-      ) : null}
       {/* Retour du fondateur (2026-10-11) : « je ne vois toujours pas la possibilité d'envoyer une partie du quantitatif à un
           négoce, puis une autre partie à un autre ». Un vrai bouton à côté du titre, visible sans descendre ; en sélection,
           une phrase dit quoi faire et « Tout cocher » / « Tout décocher » règle la liste d'un geste. */}
       <div className="mb-1 flex min-h-10 items-center justify-between gap-2">
-        <h3 className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">Fournitures</h3>
+        <span className="flex items-center gap-1">
+          <h3 className="text-[13px] font-bold tracking-[0.06em] text-muted uppercase">{`Fournitures · ${rows.length}`}</h3>
+          {selecting ? null : <AideBouton sujet="quantitatif" />}
+        </span>
         {selecting ? (
           <button
             type="button"
@@ -426,6 +407,8 @@ export function SupplyList({
           Ajouter un article
         </button>
       ) : null}
+      {/* Proposition 01 : « Le chantier en bref » (ce que lit le négoce en tête du PDF) vient après les articles. */}
+      {takeoff.bref && takeoff.bref.length > 0 ? <div className="mt-3"><Brief takeoff={takeoff} editable={editable && Boolean(onBrief)} pending={pending} onBrief={onBrief} /></div> : null}
       {/* §49.9 : les lignes du devis sans fourniture (heures, forfait, évacuation) ne sont pas dans la liste et ne partent
           jamais ; repliées, fermées par défaut, pour que l'artisan voie qu'elles ont été lues. */}
       {takeoff.sansFourniture && takeoff.sansFourniture.length > 0 ? (
@@ -506,11 +489,11 @@ export function SupplyList({
             // CHANGÉE : avant, un bouton jaune au-dessus de deux boutons, sur un fondu → un seul bloc opaque, filet en haut :
             // « Demander les prix » en grand, « Aperçu » et « Modifier avec Mobiiz » en plus petit ; le « + » de la navigation
             // se cache sur cet écran ; sur téléphone, le fond descend jusque sous le menu (la liste ne se voit plus entre les deux).
-            // Deux dispositions à choisir par Greg (`?barre=deux` pour la seconde).
+            // Proposition 01 (Greg, 11 décembre 2026) : la barre sur UNE ligne est retenue ; la disposition à deux lignes
+            // (`?barre=deux`) est supprimée. « Aperçu » et « Mobiiz » : l'icône au-dessus du nom.
             <div
               role="group"
               aria-label="Envoyer la liste"
-              data-barre-envoi={barreDeuxLignes ? "deux-lignes" : "une-ligne"}
               className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
               {sent ? (
@@ -521,7 +504,7 @@ export function SupplyList({
               ) : (
                 <Button
                   aria-label="Demander les prix à mes négoces"
-                  className={`${barreDeuxLignes ? "order-first w-full basis-full" : "min-w-0 flex-[2]"} min-h-[52px] gap-1.5 px-4 py-1.5 text-center text-[16px] leading-tight font-bold! tracking-[-0.01em] text-balance shadow-card!`}
+                  className={`min-w-0 flex-[2] rounded-full! min-h-[52px] gap-1.5 px-4 py-1.5 text-center text-[16px] leading-tight font-bold! tracking-[-0.01em] text-balance shadow-card!`}
                   pending={pending}
                   onClick={() => {
                     if (toCheck.length > 0) {
@@ -541,15 +524,15 @@ export function SupplyList({
                 </Button>
               )}
               {onPreview ? (
-                <button type="button" aria-label="Aperçu" onClick={() => apresLesRetraits(onPreview)} className={`pressable flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold text-ink ${barreDeuxLignes ? "flex-1" : "shrink-0 flex-col gap-0.5 px-2.5 text-[12px]"}`}>
+                <button type="button" aria-label="Aperçu" onClick={() => apresLesRetraits(onPreview)} className={`pressable flex min-h-[52px] items-center justify-center border border-line bg-surface shrink-0 flex-col gap-0.5 rounded-2xl px-2.5 text-[12px] font-bold text-ink min-w-16`}>
                   <Eye size={18} aria-hidden="true" className="shrink-0" />
                   Aperçu
                 </button>
               ) : null}
               {onMobiiz ? (
-                <button type="button" aria-label="Modifier avec Mobiiz" onClick={() => apresLesRetraits(onMobiiz)} className={`pressable flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[14px] font-bold text-ink ${barreDeuxLignes ? "flex-1" : "shrink-0 flex-col gap-0.5 px-2.5 text-[12px]"}`}>
+                <button type="button" aria-label="Modifier avec Mobiiz" onClick={() => apresLesRetraits(onMobiiz)} className={`pressable flex min-h-[52px] items-center justify-center border border-line bg-surface shrink-0 flex-col gap-0.5 rounded-2xl px-2.5 text-[12px] font-bold text-ink min-w-16`}>
                   <Mic size={18} aria-hidden="true" className="shrink-0 text-accent-text" />
-                  {barreDeuxLignes ? "Modifier avec Mobiiz" : "Mobiiz"}
+                  Mobiiz
                 </button>
               ) : null}
               {avertir && points.length > 0 && !sent ? (
@@ -650,13 +633,15 @@ function Stepper({ label, value, unit, pending, onChange }: { label: string; val
     enAttente.current = null;
     void onChange(v);
   };
-  const btn = "flex size-11 items-center justify-center rounded-full bg-ground text-[20px] font-extrabold leading-none active:scale-90 disabled:opacity-40";
+  // PROPOSITION 02 (validée par Greg, 11 décembre 2026) : la quantité en très gros au milieu, son unité dessous, − et + de
+  // 56 px de chaque côté. Avant : 16 px, des boutons de 44 px et l'unité à droite.
+  const btn = "flex size-14 shrink-0 items-center justify-center rounded-full bg-ground text-[26px] font-extrabold leading-none active:scale-90 disabled:opacity-40";
   return (
-    <span role="group" aria-label={`Quantité : ${label}`} className="flex min-w-0 items-center gap-2">
-      <span className="flex shrink-0 items-center gap-1">
-        <button type="button" className={btn} disabled={pending || n <= 0} onClick={() => bump(-1)} aria-label={`Moins : ${label}`}>
-          −
-        </button>
+    <span role="group" aria-label={`Quantité : ${label}`} className="flex min-w-0 items-center justify-center gap-4 py-1">
+      <button type="button" className={btn} disabled={pending || n <= 0} onClick={() => bump(-1)} aria-label={`Moins : ${label}`}>
+        −
+      </button>
+      <span className="flex min-w-[6rem] flex-col items-center">
         {saisie !== null ? (
           <input
             autoFocus
@@ -669,18 +654,18 @@ function Stepper({ label, value, unit, pending, onChange }: { label: string; val
               if (e.key === "Enter") valider();
               if (e.key === "Escape") setSaisie(null);
             }}
-            className="h-11 w-16 rounded-xl border border-line bg-surface text-center text-[16px] font-extrabold tabular-nums"
+            className="h-14 w-32 rounded-xl border border-line bg-surface text-center text-[32px] font-extrabold tabular-nums"
           />
         ) : (
-          <button type="button" onClick={() => setSaisie(String(n))} aria-label={`Taper la quantité : ${label}`} className="min-h-11 min-w-[2.75rem] rounded-xl text-center text-[16px] font-extrabold tabular-nums underline decoration-dotted underline-offset-4" aria-live="polite">
+          <button type="button" onClick={() => setSaisie(String(n))} aria-label={`Taper la quantité : ${label}`} className="min-h-14 min-w-[4rem] rounded-xl text-center text-[40px] leading-none font-extrabold tracking-[-0.02em] tabular-nums" aria-live="polite">
             {shownNumber(n)}
           </button>
         )}
-        <button type="button" className={btn} disabled={pending} onClick={() => bump(1)} aria-label={`Plus : ${label}`}>
-          +
-        </button>
+        {unit ? <span className="max-w-[10rem] truncate text-[14px] font-semibold text-muted">{enMetres(unit)}</span> : null}
       </span>
-      {unit ? <span className="min-w-0 truncate text-[13px] font-bold text-muted">{enMetres(unit)}</span> : null}
+      <button type="button" className={btn} disabled={pending} onClick={() => bump(1)} aria-label={`Plus : ${label}`}>
+        +
+      </button>
     </span>
   );
 }
@@ -965,7 +950,7 @@ function Row({
   const postes = !sentTo && item?.kind === "computed" ? (item.postes ?? []) : [];
   const origine = item ? origineDeLaLigne(item) : null;
   const modifiee = item?.verification?.etat === "modifie" || (item?.postes?.some((x) => x.modifie) ?? false);
-  const point = !dot.ok || origine === "Estimé" ? "bg-mark-warn" : modifiee ? "bg-accent" : "bg-mark-ok";
+  const origineAffichee = item && !sentTo && (dot.ok || modifiee) && origine !== "Estimé" && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? origine : null;
   const raisons = item?.verification?.etat === "a_verifier" ? item.verification.raisons : [];
   const fermer = () => {
     setNaming(false);
@@ -1033,7 +1018,7 @@ function Row({
       <span className="flex min-w-0 grow flex-col">
         {/* Le nom entier : c'est ce que le comptoir lit (jamais coupé, il passe à la ligne). Maquette de Greg (22 novembre
             2026) : le nom en gras, la précision dessous, le point et la quantité à droite. */}
-        <span className="text-[15px] leading-snug font-bold">{label}</span>
+        <span className="text-[16px] leading-snug font-bold">{label}</span>
         {/* LA LIGNE COMPACTE (Greg, 5 décembre 2026 : « laisse uniquement l'essentiel », « Contre-liteaux 27×40 · 24 m ») : le
             nom, le point et la quantité ; la précision, l'origine (« Calculé », « Dit par toi »), les lignes réunies, l'hypothèse,
             le calcul et le − / + sont dans la ligne ouverte (le crayon). Avant : jusqu'à cinq lignes sous chaque article. */}
@@ -1046,14 +1031,16 @@ function Row({
         ) : null}
         {auGroupe !== undefined ? <span className="text-[13px] leading-snug font-semibold text-muted">{auGroupe ? `Aussi dans le groupé du ${dateCourte(auGroupe)}` : "Aussi dans le groupé"}</span> : null}
       </span>
+      {/* PROPOSITION 01 (validée par Greg, 11 décembre 2026) : la quantité en gros à droite, son unité dessous, en chiffres de
+          largeur fixe (les colonnes s'alignent) ; le trait orange à gauche dit la ligne à préciser, toujours avec un texte. Avant :
+          « 2 500 pièces » sur une ligne, en 15 px, avec un point de couleur seul. */}
       {quantity ? (
-        <span className="flex max-w-[45%] shrink-0 items-center gap-1.5 self-center text-right text-[15px] leading-tight font-extrabold tabular-nums">
-          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${sentTo ? "bg-line" : point}`} />
-          <span>{quantity}</span>
+        <span className="flex max-w-[45%] shrink-0 flex-col items-end self-center text-right leading-tight">
+          <span className="sr-only">{quantity}</span>
+          <span aria-hidden="true" className="text-[19px] font-extrabold tabular-nums">{quantiteEnDeux(quantity).nombre}</span>
+          {quantiteEnDeux(quantity).unite ? <span aria-hidden="true" className="text-[13px] font-semibold text-muted">{quantiteEnDeux(quantity).unite}</span> : null}
         </span>
-      ) : (
-        <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-full ${sentTo ? "bg-line" : point}`} />
-      )}
+      ) : null}
     </>
   );
   // §48.5 : en mode sélection, la ligne entière coche sa case ; rien d'autre ne s'ouvre.
@@ -1132,7 +1119,7 @@ function Row({
           </span>
         ) : null}
       <div
-        className={`relative rounded-xl ${open ? "" : "bg-ground"}`}
+        className={`relative rounded-xl ${open ? "" : "bg-ground"} ${!open && !dot.ok && !sentTo ? "border-l-4 border-mark-warn pl-2" : ""}`}
         style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: glisse ? "none" : "transform 200ms ease-out", touchAction: "pan-y", willChange: dx ? "transform" : undefined }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -1151,7 +1138,7 @@ function Row({
               }}
               aria-expanded={open}
               aria-label={`${open ? "Fermer" : "Modifier"} : ${label}`}
-              className="flex min-h-11 min-w-0 grow items-start gap-2.5 text-left"
+              className="-my-1 -ml-1 flex min-h-11 min-w-0 grow items-start gap-2.5 rounded-xl py-1 pl-1 text-left transition-colors duration-100 active:bg-surface"
             >
               {body}
             </button>
@@ -1240,12 +1227,12 @@ function Row({
         <div
           role="group"
           aria-label={`Ligne ouverte : ${label}`}
-          className="fixed inset-x-0 bottom-0 z-[52] mx-auto flex max-h-[88dvh] w-full max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain rounded-t-[20px] bg-surface px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-ink shadow-[0_-12px_40px_-12px_rgba(19,9,1,0.45)] lg:bottom-6 lg:rounded-[20px]"
+          className="fiche-monte fixed inset-x-0 bottom-0 z-[52] mx-auto flex max-h-[88dvh] w-full max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain rounded-t-[20px] bg-surface px-4 pt-2 text-ink shadow-[0_-12px_40px_-12px_rgba(19,9,1,0.45)] lg:bottom-6 lg:rounded-[20px]"
         >
           <span aria-hidden="true" className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full bg-line" />
           {/* Un ✕ dans la fiche même (6 décembre 2026) : quand la fiche est haute, elle recouvre la ligne et son ✕. */}
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">{questionTitre ?? (item ? "Modifier la quantité" : "Modifier la ligne")}</h3>
+            <h3 className="text-[22px] leading-tight font-extrabold tracking-[-0.02em]">{questionTitre ?? label}</h3>
             <button
               type="button"
               onClick={() => {
@@ -1258,17 +1245,20 @@ function Row({
               <X size={20} aria-hidden="true" />
             </button>
           </div>
-          <p className="-mt-1 text-[16px] leading-snug font-semibold text-muted">{label}</p>
+          {/* PROPOSITION 02 (Greg, 11 décembre 2026) : le nom de l'article est le titre (la question, quand il y en a une), la
+              précision et l'origine en petit dessous. Avant : « Modifier la quantité » en titre et le nom en gris. */}
+          {questionTitre ? <p className="-mt-1 text-[16px] leading-snug font-semibold text-muted">{label}</p> : null}
+          {!questionTitre && (item?.precision || origineAffichee) ? (
+            <p className="-mt-1 text-[14px] leading-snug text-muted">{[item?.precision, origineAffichee].filter(Boolean).join(" · ")}</p>
+          ) : null}
           {/* §51.6 (retour du fondateur, 2026-10-12) : une ligne orange se règle là où on l'ouvre : sa question d'abord.
               Greg, 8 décembre 2026 : la question EST le titre de la fiche, ses boutons juste dessous ; le calcul vient après. */}
           {row.status === "check" ? <CardActions label={label} titre={questionTitre} decision={decision} item={item} pending={pending} handlers={handlers} onEdit={onEdit} /> : null}
           {vague && item ? <PrecisionActions label={label} titre={questionTitre} questions={item.aPreciserPourGroupe ?? []} pending={pending} onAnswer={preciser} /> : null}
           {/* Le détail de la ligne compacte (Greg, 5 décembre 2026) : ce qui ne tient plus sur la ligne fermée. */}
-          {item?.precision ? <p className="text-[14px] leading-snug text-muted">{item.precision}</p> : null}
+          {questionTitre && item?.precision ? <p className="text-[14px] leading-snug text-muted">{item.precision}</p> : null}
           {item && reunies(item).length > 1 ? <p className="text-[13px] leading-snug text-muted">Réunit : {reunies(item).join(" ; ")}</p> : null}
-          {item && !sentTo && (dot.ok || modifiee) && origine !== "Estimé" && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? (
-            <p className={`text-[13px] leading-snug ${modifiee ? "font-bold text-accent-text" : "text-muted"}`}>{origine}</p>
-          ) : null}
+          {questionTitre && origineAffichee ? <p className={`text-[13px] leading-snug ${modifiee ? "font-bold text-accent-text" : "text-muted"}`}>{origineAffichee}</p> : null}
           {hypothese ? (
             <LigneHypothese label={label} texte={hypothese.texte} modifiable={editable && !!hypothese.cle} onModifier={() => setModifierHypothese(!modifierHypothese)} />
           ) : null}
@@ -1296,22 +1286,25 @@ function Row({
           {postes.length > 0 ? (
             <CalculPropose label={label} postes={postes} raisons={raisons} brouillon={brouillon} onChange={(cle, v) => setBrouillon((b) => ({ ...b, [cle]: v }))} />
           ) : null}
+          {/* Proposition 02 : les actions secondaires en vrais boutons encadrés, deux par rang. Avant : des liens jaunes, et
+              « Retirer » collé à « Joindre un croquis ». */}
+          <div className="grid grid-cols-2 gap-2">
           {renamable ? (
             naming ? (
-              <InlineText label={`Nom : ${label}`} value={item?.label ?? nameLine?.article ?? nameLine?.designation ?? label} pending={pending} onCancel={() => setNaming(false)} onSave={rename} />
+              <div className="col-span-2"><InlineText label={`Nom : ${label}`} value={item?.label ?? nameLine?.article ?? nameLine?.designation ?? label} pending={pending} onCancel={() => setNaming(false)} onSave={rename} /></div>
             ) : (
-              <button type="button" onClick={() => setNaming(true)} aria-label={`Modifier le nom : ${label}`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-bold text-accent-text">
-                <Pencil size={14} aria-hidden="true" />
+              <button type="button" onClick={() => setNaming(true)} aria-label={`Modifier le nom : ${label}`} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 text-[15px] font-bold text-ink active:bg-ground">
+                <Pencil size={18} aria-hidden="true" />
                 Modifier le nom
               </button>
             )
           ) : null}
           {item && editable && !sentTo ? (
             precising ? (
-              <InlineText label={`Précision : ${label}`} value={item.precision ?? ""} pending={pending} onCancel={() => setPrecising(false)} onSave={async (v) => { await onEdit(item, { libelle: item.label, quantite: parsed?.quantity ?? null, unite: parsed?.unit ?? null, precision: v }); setPrecising(false); }} />
+              <div className="col-span-2"><InlineText label={`Précision : ${label}`} value={item.precision ?? ""} pending={pending} onCancel={() => setPrecising(false)} onSave={async (v) => { await onEdit(item, { libelle: item.label, quantite: parsed?.quantity ?? null, unite: parsed?.unit ?? null, precision: v }); setPrecising(false); }} /></div>
             ) : (
-              <button type="button" onClick={() => setPrecising(true)} aria-label={`${item.precision ? "Modifier la précision" : "Ajouter une précision"} : ${label}`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-bold text-accent-text">
-                <Pencil size={14} aria-hidden="true" />
+              <button type="button" onClick={() => setPrecising(true)} aria-label={`${item.precision ? "Modifier la précision" : "Ajouter une précision"} : ${label}`} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 text-[15px] font-bold text-ink active:bg-ground">
+                <Pencil size={18} aria-hidden="true" />
                 {item.precision ? "Modifier la précision" : "Ajouter une précision"}
               </button>
             )
@@ -1333,7 +1326,7 @@ function Row({
               ))}
             </ul>
           ) : null}
-          <div className="flex flex-wrap items-center gap-x-4">
+          <div className="contents">
             {item && sketchHandlers ? (
               <>
                 <input
@@ -1348,31 +1341,36 @@ function Row({
                     e.target.value = "";
                   }}
                 />
-                <button type="button" onClick={() => file.current?.click()} className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-accent-text">
-                  <Paperclip size={14} aria-hidden="true" />
-                  Joindre un croquis
+                <button type="button" onClick={() => file.current?.click()} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 text-[15px] font-bold text-ink active:bg-ground">
+                  <Paperclip size={18} aria-hidden="true" />
+                  Croquis
                 </button>
               </>
             ) : null}
-            {removable ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  onSetAside();
-                }}
-                className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-danger"
-              >
-                <Trash2 size={15} aria-hidden="true" />
-                Retirer de la liste
-              </button>
-            ) : null}
+          </div>
           </div>
           {/* Un geste clair pour finir, en bas, là où le pouce arrive : les postes corrigés partent, la feuille se ferme. */}
-          <Button className="min-h-12 w-full" pending={enregistre} onClick={() => void enregistrer()}>
-            <Check size={18} aria-hidden="true" />
-            Enregistrer
-          </Button>
+          {/* PROPOSITION 02 : « Enregistrer » toujours visible, collé en bas de la fiche ; « Retirer de la liste » en rouge, à part,
+              dessous. Avant : le bouton jaune coupé sous l'écran quand la fiche était haute. */}
+          {/* Le pied collé porte lui-même la marge du bas : rien de la fiche ne se voit sous lui. */}
+          <div className="sticky bottom-0 -mx-4 mt-1 flex flex-col gap-1 border-t border-line bg-surface px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+            <Button className="min-h-13 w-full rounded-full!" pending={enregistre} onClick={() => void enregistrer()}>
+              Enregistrer
+            </Button>
+            {removable ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    onSetAside();
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 self-center text-[15px] font-bold text-danger"
+                >
+                  <Trash2 size={17} aria-hidden="true" />
+                  Retirer de la liste
+                </button>
+              ) : null}
+          </div>
         </div>
       ) : null}
       {/* L'apprentissage (24 octobre 2026) : une ligne ajustée par une habitude le dit, et s'annule d'un clic. */}
@@ -1758,4 +1756,10 @@ function ModifierHypothese({ label, pending, onValider, onAnnuler }: { label: st
       </div>
     </form>
   );
+}
+
+/** « 2 500 pièces » → { nombre: "2 500", unite: "pièces" } ; sans nombre en tête, tout reste dans le nombre (rien ne se perd). */
+export function quantiteEnDeux(q: string): { nombre: string; unite: string } {
+  const m = /^\s*(\d[\d\s  ]*(?:[.,]\d+)?)\s*(.*)$/.exec(q);
+  return m ? { nombre: m[1]!.trim(), unite: m[2]!.trim() } : { nombre: q, unite: "" };
 }

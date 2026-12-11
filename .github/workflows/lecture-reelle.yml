@@ -20,6 +20,16 @@ on:
         description: "Rejeu de stabilité (3 devis, 2 lectures chacun)"
         type: boolean
         default: false
+      # Banc à la vraie IA (Greg, 11 décembre 2026) : G1, P3, D46 et deux dictées (V1, V2), une fois chacun, sans agent ;
+      # le serveur appelle la vraie IA (cerveau, fiche chantier, lecture), plafonnée par BUDGET_IA_JOUR=5.
+      banc:
+        description: "Banc à la vraie IA (G1, P3, D46, V1, V2)"
+        type: boolean
+        default: false
+      chantiers:
+        description: "Chantiers du banc (vide = les 5), ex. G1,V2"
+        type: string
+        default: ""
       modele:
         description: "Modèle de lecture (vide = celui du code)"
         type: string
@@ -37,6 +47,95 @@ defaults:
     working-directory: baticlair
 
 jobs:
+  banc:
+    name: Banc à la vraie IA (G1, P3, D46, V1, V2)
+    if: ${{ inputs.banc }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_banc
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BATICLAIR_ANTHROPIC_KEY: ${{ secrets.BATICLAIR_ANTHROPIC_KEY }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_banc
+      NODE_ENV: test
+      PORT: "4100"
+      CATALOGUE_SYNCHRO_AUTO: "on"
+      AUTH_SECRET: banc-secret-banc-secret-banc-secret-000
+      API_PUBLIC_URL: http://localhost:3000
+      WEB_APP_URL: http://localhost:3000
+      EMAIL_PROVIDER: capture
+      CRON_SECRET: banc-cron-secret-000000
+      EMAIL_DOMAINE: mobiiz.test
+      REPONSES_DOMAINE: reponses.example.com
+      AI_PROVIDER: anthropic
+      ASSISTANT_IA: "on"
+      RATE_LIMIT: "off"
+      LOG_LEVEL: warn
+      LECTURES_IA_GRATUIT_TOTAL: "1000"
+      # Plafond de Greg : 5 € de crédit API pour tout le banc (au-delà, le serveur répond sans IA).
+      BUDGET_IA_JOUR: "5"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: sudo apt-get install -y poppler-utils >/dev/null
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @baticlair/domain build
+      - name: La clé est-elle là ?
+        run: |
+          if [ -z "$BATICLAIR_ANTHROPIC_KEY" ]; then echo "::error::Secret BATICLAIR_ANTHROPIC_KEY absent"; exit 1; fi
+          echo "Secret présent (valeur jamais affichée)."
+      - name: Serveur
+        working-directory: baticlair/apps/api
+        run: |
+          npx prisma migrate deploy >/dev/null
+          nohup npx tsx src/main.ts > serveur.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:4100/v1/health >/dev/null && break; sleep 3; done
+          curl -sf localhost:4100/v1/health | head -c 300; echo
+      - name: Les chantiers
+        working-directory: baticlair/apps/api
+        env:
+          CHANTIERS: ${{ inputs.chantiers }}
+        run: |
+          # Le compte du banc, e-mail confirmé : sans lui, le serveur répond sans IA (règle des droits du compte).
+          node scripts/couvreur-api.mjs banc http://localhost:4100 nouveau _compte >/dev/null 2>&1 || true
+          psql "$DATABASE_URL" -c 'update "user" set "emailVerified" = true' | grep -q 'UPDATE 1'
+          liste="${CHANTIERS:-G1,P3,D46,V1,V2}"
+          fichiers=""
+          for c in ${liste//,/ }; do fichiers="$fichiers test/faux-couvreur/banc-vraie-ia/$c.json"; done
+          BANC_DUMP=1 node scripts/banc-vraie-ia.mjs banc http://localhost:4100 $fichiers
+          for c in ${liste//,/ }; do echo "================ $c"; cat banc/$c.fin.txt; done
+      - name: Coût
+        if: always()
+        run: |
+          psql "$DATABASE_URL" -c "select task, model, count(*), round(sum(\"costMicroUsd\")/1e6, 4) as usd from ai_execution group by 1,2 order by 4 desc" || true
+          psql "$DATABASE_URL" -c "select round(sum(\"costMicroUsd\")/1e6, 4) as usd_analyses from ai_analysis" || true
+          psql "$DATABASE_URL" -c "select phrase, reponse, appels::text from tour_cerveau order by 1" > apps/api/banc/tours-cerveau.txt 2>&1 || true
+          psql "$DATABASE_URL" -At -c "select lecture::text from takeoff where lecture is not null" > apps/api/banc/lectures.jsonl 2>&1 || true
+      - name: Journal du serveur
+        if: failure()
+        run: tail -100 baticlair/apps/api/serveur.log
+      - name: Résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: banc-vraie-ia
+          path: baticlair/apps/api/banc/
+          retention-days: 7
+          if-no-files-found: ignore
+
   rejeu:
     name: Rejeu de stabilité (D-2026-020, D-2026-024, D.2026.105)
     if: ${{ inputs.rejeu }}
@@ -84,7 +183,7 @@ jobs:
 
   lecture:
     name: Vraie lecture DE00000071, 7954 et D.2026.105
-    if: ${{ !inputs.rejeu }}
+    if: ${{ !inputs.rejeu && !inputs.banc }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

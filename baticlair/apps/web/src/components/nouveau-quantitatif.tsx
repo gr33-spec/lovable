@@ -19,6 +19,7 @@ import { PHRASES_DICTEE, useDictee } from "@/lib/dictee";
 import { NEW_PROJECT_NAME } from "@/lib/project-name";
 import { useSession } from "@/lib/session";
 import { attachFile } from "@/lib/upload";
+import { PENSE_BETE, penseBete } from "@/lib/pense-bete";
 import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EcouteEnCours, EnTeteChat, EtapesIa, TexteMobiiz, useChampDicte, useFil, useZoneVisible, type EtapeIa } from "./chat-mobiiz";
 
 /**
@@ -448,12 +449,14 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     </>
   );
 
+  // « Un seul geste » (Greg, 11 décembre 2026) : tant que rien n'est encore dit ni lu, « À la voix » prend tout l'écran.
+  const voixPleinEcran = aLaVoix && elements.length === 0 && !lecture && !liste;
   return (
     <div ref={zone} role="dialog" aria-modal="true" aria-label="Nouveau quantitatif" className={`fixed top-0 left-0 z-50 flex h-[100dvh] w-full flex-col text-[var(--chat-texte)] ${surAjout ? "lg:left-1/2 lg:w-1/2 lg:border-l lg:border-[var(--chat-texte)]/15" : ""}`} style={{ backgroundColor: COULEURS_CHAT.fond }}>
       {champs}
       <EnTeteChat onFermer={onFermer ?? (() => router.push("/chantiers/nouveau"))} />
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
-        <div ref={fil} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4">
+        <div ref={fil} className={`${voixPleinEcran ? "hidden" : "flex"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4`}>
           {liste ? (
             <button type="button" onClick={() => router.push(versListe(liste.projetId))} className="pressable flex min-h-11 items-center gap-2 self-end rounded-full border-2 px-4 text-[15px] font-bold" style={{ borderColor: COULEURS_CHAT.jaune }}>
               <ClipboardList size={18} aria-hidden="true" style={{ color: "var(--chat-jaune-texte)" }} /> Ma liste · {liste.n}
@@ -534,6 +537,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
         </div>
         {aLaVoix ? (
           <ALaVoix
+            plein={voixPleinEcran}
             occupe={occupe || Boolean(lecture)}
             onEnvoyer={(texte, auMoteur) => {
               setALaVoix(false);
@@ -598,7 +602,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
  * ce qu'il a dit arrive dans une bulle qu'il corrige, puis « Envoyer à l'analyse ». Rien ne part tout seul : ni au silence
  * (Safari coupe l'écoute, elle repart et garde tout), ni à l'arrêt. « Annuler » efface ce qui a été dit.
  */
-function ALaVoix({ occupe, onEnvoyer, onEcrire }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean) => void; onEcrire: () => void }) {
+function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean }) {
   const [etape, setEtape] = useState<"pret" | "ecoute" | "relire">("pret");
   const [texte, setTexte] = useState("");
   // Greg, 28 novembre 2026 : la dictée recopie des sons (« châtia ») ; le texte est remis au propre avec les mots du métier
@@ -630,9 +634,12 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire }: { occupe: boolean; onEnvoyer: 
   };
   const dit = useRef("");
   const annulee = useRef(false);
+  // Le pense-bête (Greg, 11 décembre 2026) : ce qui a été entendu, lu par le code pour cocher ses pastilles ; jamais affiché.
+  const [entendu, setEntendu] = useState("");
   const dictee = useDictee(
     useCallback((t: string) => {
       dit.current = t;
+      setEntendu(t);
     }, []),
     { continu: true },
   );
@@ -650,13 +657,14 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire }: { occupe: boolean; onEnvoyer: 
   }, [dictee.ecoute, remettreAuPropre]);
   const parler = () => {
     dit.current = "";
+    setEntendu("");
     annulee.current = false;
     setEtape("ecoute");
     dictee.demarrer();
   };
   const probleme = dictee.probleme && dictee.probleme !== PHRASES_DICTEE.rien ? dictee.probleme : null;
   return (
-    <div className="shrink-0 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] lg:px-6" style={{ backgroundColor: COULEURS_CHAT.fond }}>
+    <div className={`${plein ? "flex min-h-0 flex-1 flex-col" : "shrink-0"} px-4 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:px-6`} style={{ backgroundColor: COULEURS_CHAT.fond }}>
       {probleme ? (
         <p role="alert" className="px-2 pb-2 text-[14px] font-semibold text-[#FF8A6B]">
           {probleme}
@@ -665,6 +673,10 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire }: { occupe: boolean; onEnvoyer: 
       {etape === "ecoute" && dictee.ecoute ? (
         <EcouteEnCours
           activite={dictee.activite}
+          penseBete={(() => {
+            const vu = penseBete(entendu);
+            return PENSE_BETE.map((x) => ({ ...x, coche: vu[x.cle] }));
+          })()}
           onArreter={dictee.arreter}
           onAnnuler={() => {
             annulee.current = true;
@@ -714,17 +726,37 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire }: { occupe: boolean; onEnvoyer: 
           </button>
         </section>
       ) : (
-        <section aria-label="À la voix" className="flex flex-col items-center gap-3 rounded-[28px] px-4 py-4" style={{ backgroundColor: "var(--chat-carte)" }}>
-          <h2 className="text-center text-[20px] font-extrabold text-[#111111]">Décris ton chantier</h2>
-          {/* Retour de Greg du 6 décembre 2026 : la consigne dit d'en dire le plus possible, avec un mini-exemple. */}
-          <p className="text-center text-[15px] leading-snug text-[#111111]/80">Décris ton chantier au maximum : surfaces, pente, matériaux, longueurs, commune.</p>
-          <p className="text-center text-[14px] italic leading-snug text-[#111111]/70">Par exemple : « 54 m² d&apos;ardoise 32×22, pente 45°, 12 m de gouttière zinc de 25, chantier à Paimpol. »</p>
-          <button type="button" onClick={parler} aria-label="Parler" className="pressable flex size-16 items-center justify-center rounded-full text-[#111111] shadow-card" style={{ backgroundColor: COULEURS_CHAT.jaune }}>
-            <Mic size={28} aria-hidden="true" />
-          </button>
-          <button type="button" onClick={onEcrire} className="pressable min-h-11 rounded-full px-4 text-[15px] font-semibold text-[#111111]/75">
-            Écrire plutôt
-          </button>
+        // DICTÉE « UN SEUL GESTE » (Greg, 11 décembre 2026, direction A validée) : un titre, une phrase, un énorme micro jaune
+        // qui pulse doucement, « Écrire plutôt » en vrai bouton et l'exemple replié. Avant : une carte claire, l'exemple en
+        // italique, un micro de 64 px et « Écrire plutôt » en lien.
+        <section aria-label="À la voix" className={`flex flex-col items-center gap-3 ${plein ? "flex-1 justify-between pt-4" : "py-3"}`}>
+          <div className="flex flex-col items-center gap-1.5 text-center">
+            <h2 className={`font-extrabold tracking-[-0.02em] ${plein ? "text-[28px] leading-tight" : "text-[20px]"}`}>Dis-moi ton chantier</h2>
+            <p className="max-w-[22rem] text-[16px] leading-snug text-[var(--chat-texte)]/75">Surface, pente, matériaux, longueurs, commune. Comme au comptoir.</p>
+          </div>
+          <div className="flex flex-col items-center gap-3">
+            <button
+              type="button"
+              onClick={parler}
+              aria-label="Parler"
+              className={`micro-pulse pressable flex items-center justify-center rounded-full text-[#111111] ${plein ? "size-[140px]" : "size-24"}`}
+              style={{ backgroundColor: COULEURS_CHAT.jaune }}
+            >
+              <Mic size={plein ? 56 : 40} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+            <p aria-hidden="true" className="text-[17px] font-bold">
+              Touche pour parler
+            </p>
+          </div>
+          <div className="flex w-full flex-col items-center gap-1">
+            <button type="button" onClick={onEcrire} className="pressable min-h-13 w-full max-w-md rounded-full border-2 px-5 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+              Écrire plutôt
+            </button>
+            <details className="group w-full max-w-md text-center">
+              <summary className="mx-auto inline-flex min-h-11 cursor-pointer list-none items-center text-[15px] font-semibold text-[var(--chat-texte)]/75 underline underline-offset-4">Voir un exemple</summary>
+              <p className="px-2 pb-1 text-[15px] leading-snug text-[var(--chat-texte)]/80">« 54 m² d&apos;ardoise 32×22, pente 45°, 12 m de gouttière zinc de 25, chantier à Paimpol. »</p>
+            </details>
+          </div>
         </section>
       )}
     </div>

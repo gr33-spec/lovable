@@ -286,7 +286,11 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
     case "quantite_article": {
       const a = vue.articles.find((x) => x.cle === m.article);
       if (!a || !/^\d+(?:[.,]\d+)?$/.test(m.quantite.trim()) || Number(num(m.quantite)) <= 0) return null;
-      return { type: "quantite_article", article: a.cle, quantite: num(m.quantite), unite: accorder(m.unite?.trim() || a.unite || "u", Number(num(m.quantite))) };
+      // Banc vraie IA P3 (« -5 ardoises » : « 2440 u au lieu de 2 445 pièces ») : « u » dit sur un article en pièces garde le mot de l'article.
+      const enPieces = /^(?:u|unites?|unités?|pieces?|pièces?|pces?|pcs?)$/i;
+      const dite = m.unite?.trim();
+      const unite = dite && !(enPieces.test(dite) && a.unite && enPieces.test(a.unite)) ? dite : a.unite || dite || "u";
+      return { type: "quantite_article", article: a.cle, quantite: num(m.quantite), unite: accorder(unite, Number(num(m.quantite))) };
     }
     case "retirer_article":
     case "remettre_article":
@@ -524,7 +528,7 @@ export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]):
         return `je retire « ${vue.elements.find((x) => x.id === m.element)?.mots ?? "l'article"} »`;
       case "quantite_article": {
         const a = vue.articles.find((x) => x.cle === m.article);
-        return `« ${a?.libelle ?? "l'article"} » : ${m.quantite.replace(".", ",")} ${m.unite ?? ""}${a?.quantite ? ` au lieu de ${a.quantite}` : ""} (dit par toi)`.replace(/\s+\(/, " (");
+        return `« ${a?.libelle ?? "l'article"} » : ${/^\d+$/.test(m.quantite) ? Number(m.quantite).toLocaleString("fr-FR") : m.quantite.replace(".", ",")} ${m.unite ?? ""}${a?.quantite ? ` au lieu de ${a.quantite}` : ""} (dit par toi)`.replace(/\s+\(/, " (");
       }
       case "retirer_article":
         return `je retire « ${vue.articles.find((x) => x.cle === m.article)?.libelle ?? "l'article"} »`;

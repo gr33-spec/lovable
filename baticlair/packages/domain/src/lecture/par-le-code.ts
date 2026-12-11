@@ -20,11 +20,68 @@ import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js
  */
 export function lectureParLeCode(ref: Referential, lecture: LectureDevis): LectureDevis {
   if (ref.workItems.length === 0) return lecture;
-  const rangees = dansLesOuvragesDuDevis(ref, lecture.lignes);
+  const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lecture.lignes)));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
   return { ...lecture, lignes: articlesQuiSuivent(ref, lignes) };
+}
+
+/**
+ * L'ARTICLE EST CE QUI PRÉCÈDE « POUR » (banc vraie IA du 11 décembre 2026, D46 : « Liteaux bois pour ardoises,
+ * 200 m² » lue comme des ardoises : deux surfaces d'ardoises, 16 795 ardoises et les liteaux comptés deux fois). Une
+ * fourniture rangée sur un emplacement que la ligne ne nomme qu'après « pour » va à l'emplacement du même
+ * ouvrage que la ligne nomme avant (les liteaux) ; sans un tel emplacement, rien ne change (jamais deviner). Seulement « pour »
+ * et une ligne lue comme UNE fourniture : « faîtières posées sur closoir ventilé » cite deux articles (banc couverture C02).
+ */
+function articleAvantPour(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  return lignes.map((l) => {
+    if (l.fournitures.length !== 1) return l;
+    const coupe = /^(.*?)\bpour\b(.*)$/.exec(motsDeLaFiche(l.designation));
+    const article = coupe?.[1]?.trim();
+    const destination = coupe?.[2]?.trim();
+    if (!article || !destination) return l;
+    const ecrit = (fam: string) => motsDeFamille(ref, fam).some((k) => contient(article, k));
+    const enDestination = (fam: string) => motsDeFamille(ref, fam).some((k) => contient(destination, k));
+    let change = false;
+    const fournitures = l.fournitures.map((f) => {
+      const w = ref.workItems.find((x) => x.id === f.ouvrage);
+      const s = w?.slots.find((x) => x.key === f.emplacement);
+      if (!w || !s || ecrit(s.family) || !enDestination(s.family)) return f;
+      const autre = w.slots.find((x) => x.key !== s.key && ecrit(x.family));
+      if (!autre) return f;
+      change = true;
+      return { ...f, emplacement: autre.key, nom: autre.label };
+    });
+    return change ? { ...l, fournitures } : l;
+  });
+}
+
+/**
+ * UN ARTICLE DE LA LIGNE VA À L'OUVRAGE DE SA LIGNE (banc vraie IA du 11 décembre 2026, D46 : « Entourage de cheminée zinc
+ * et solin » lue en deux fournitures, l'abergement et un « Solin » sans ouvrage ni quantité, qui partait « sans quantité »).
+ * Une fourniture sans ouvrage ni quantité dont le nom est un emplacement de l'ouvrage d'une autre fourniture de la même
+ * ligne (ses mots ou sa famille) y va : le calcul la compte avec l'ouvrage. Sinon, rien ne change.
+ */
+function surLOuvrageDeSaLigne(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  return lignes.map((l) => {
+    const ouvrages = [...new Set(l.fournitures.map((f) => f.ouvrage).filter((x): x is string => !!x))].map((id) => ref.workItems.find((w) => w.id === id)).filter((w) => !!w);
+    if (ouvrages.length === 0 || l.fournitures.length < 2) return l;
+    let change = false;
+    const fournitures = l.fournitures.map((f) => {
+      if (f.ouvrage || f.quantite) return f;
+      const nom = motsDeLaFiche(f.nom);
+      for (const w of ouvrages) {
+        const s = w.slots.find((x) => [...(x.keywords ?? []), ...motsDeFamille(ref, x.family)].some((k) => contient(nom, motsDeLaFiche(k))));
+        if (s && !l.fournitures.some((g) => g.ouvrage === w.id && g.emplacement === s.key)) {
+          change = true;
+          return { ...f, nom: s.label, ouvrage: w.id, emplacement: s.key };
+        }
+      }
+      return f;
+    });
+    return change ? { ...l, fournitures } : l;
+  });
 }
 
 /**
@@ -476,7 +533,11 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   // Ce qui suit « avec », « y compris » est cité, jamais mesuré par la ligne : « fenêtres de toit GGL MK04, avec raccords
   // d'étanchéité », 2 u, compte les fenêtres ; les raccords sont cités (banc du calcul, C05 et C12, 21 novembre 2026).
   const avantAvec = (mots: string) => mots.split(/ (?:avec|y compri|y compris|compri|compris|dont|incluant|inclu|inclus|au|aux) /)[0]!;
-  const nommeAuTitre = w.slots.filter((s) => !s.formOf && motsDEmplacement(ref, w, s).some((k) => contient(avantAvec(sansLesExclus(titreMots)), k)));
+  // Ce qui suit « pour » est la destination, jamais l'article (banc vraie IA du 11 décembre 2026, D46 : « Liteaux bois
+  // pour ardoises », 200 m², en fourniture et pose, rangée sur les ardoises : une seconde surface d'ardoises, 16 795
+  // ardoises). L'article est ce qui précède (`articleParts`, CLAUDE.md) ; sans rien avant, la ligne garde son texte.
+  const avantPour = (mots: string) => mots.split(/ pour /)[0]!.trim() || mots;
+  const nommeAuTitre = w.slots.filter((s) => !s.formOf && motsDEmplacement(ref, w, s).some((k) => contient(avantPour(avantAvec(sansLesExclus(titreMots))), k)));
   // Une ligne qui MESURE l'ouvrage (32 m², 8 m) se range sur son emplacement mesuré, même si son titre cite un article
   // (« couverture zinc à tasseaux ») ; une ligne en pièces (« 40 crochets de gouttière ») sur l'article qu'elle nomme.
   const mesure = !/^(?:u|unite|unites|piece|pieces|pce|pcs|ens)?$/.test(motsDeLaFiche(l.unite ?? ""));
@@ -487,6 +548,11 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   const mesureEnMetres = (s: Slot) => w.params.some((p) => p.fromLineQuantity && p.forSlots?.includes(s.key) && /^(?:m|cm|mm|m2)$/.test(p.unit));
   const formes = (s: Slot) => w.slots.filter((x) => x.key === s.key || x.formOf === s.key).map((x) => x.key);
   const enPieces = (s: Slot) => !mesureEnMetres(s) && w.needs.some((n) => formes(s).includes(n.slot)) && w.needs.filter((n) => formes(s).includes(n.slot)).every((n) => n.unit === "u");
+  // Un article que la lecture a déjà rangé sur l'emplacement que le titre nomme, autre que celui qui mesure l'ouvrage
+  // (« Liteaux bois pour ardoises », 200 m², sur les liteaux) : la lecture reste, comme pour une ligne « fourniture ».
+  // Avant : la ligne passait sur l'emplacement mesuré, les ardoises, et le toit comptait deux surfaces (D46, 11 décembre).
+  const dejaRange = l.fournitures.length === 1 && l.fournitures[0]!.ouvrage === w.id && nommeAuTitre.some((x) => x.key === l.fournitures[0]!.emplacement) && l.fournitures[0]!.emplacement !== premier.key;
+  if (dejaRange) return l;
   const principal = nommeAuTitre.length === 1 && !(mesure && (premier.measureOnly || enPieces(nommeAuTitre[0]!))) ? nommeAuTitre[0]! : premier;
   // Des pièces (« 10 tôles bac acier », D-2022-071) ne mesurent pas un ouvrage qui se compte en surface ou en longueur :
   // la lecture reste, jamais une question « Surface du toit ? » derrière.
@@ -509,7 +575,7 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   }
   // Les autres articles écrits sur la ligne (« sur tasseaux bois et couvre-joints ») : cités, le calcul les compte.
   // Une dictée : l'article qui suit toujours son ouvrage (`dicteAvec` : 1 crochet par ardoise) est cité même s'il n'est pas dit.
-  const cites = w.slots.filter((s) => s.key !== principal.key && !s.formOf && (motsDEmplacement(ref, w, s).some((k) => contient(sansLesExclus(texte), k)) || (dictee && s.dicteAvec === true && principal.key !== s.key)));
+  const cites = w.slots.filter((s) => s.key !== principal.key && !s.formOf && (motsDEmplacement(ref, w, s).some((k) => contient(avantPour(sansLesExclus(texte)), k)) || (dictee && s.dicteAvec === true && principal.key !== s.key)));
   // Une donnée dite sur une autre ligne par ses mots exacts (« bandes de rive pour les 2 côtés ») vaut pour l'ouvrage,
   // quand une seule ligne la dit ; un nombre lu sur la ligne (« bacs de 4 m ») ne vaut que pour elle.
   const donnees: Record<string, string> = {};

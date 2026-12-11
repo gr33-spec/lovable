@@ -480,9 +480,12 @@ export function planDeLecture(
   const asked = new Set(lecture.questions.filter((q) => q.ligne === null).map((q) => q.cle));
   for (let i = facts.length - 1; i >= 0; i--) if (facts[i]!.origin !== "artisan" && asked.has(facts[i]!.key)) facts.splice(i, 1);
   // Et l'hypothèse par défaut ne vaut plus pour elle (§47.8, « askInstead ») : le calcul attend la réponse.
+  // Sauf une donnée que le code CALCULE (formule de la fiche : la taille des crochets d'après le pureau) : la question du
+  // modèle n'est pas posée, et le calcul reste (banc vraie IA du 11 décembre 2026, D46, exécution 8 : « Tes crochets
+  // d'ardoise font quelle taille ? » lue, écartée, et les crochets partaient « longueur » sans taille).
   for (const input of inputs.values()) {
     const work = ref.workItems.find((w) => w.id === baseOf(input.workItemId));
-    const keys = lecture.questions.filter((q) => asked.has(q.cle) || plans.some((p) => p.status === "planned" && p.workItemId === input.workItemId && (p.ref === q.ligne || p.ref.startsWith(`${q.ligne}.`)))).map((q) => q.cle).filter((cle) => work?.params.some((p) => p.key === cle && !p.neverAsk) && !input.params[cle]);
+    const keys = lecture.questions.filter((q) => asked.has(q.cle) || plans.some((p) => p.status === "planned" && p.workItemId === input.workItemId && (p.ref === q.ligne || p.ref.startsWith(`${q.ligne}.`)))).map((q) => q.cle).filter((cle) => work?.params.some((p) => p.key === cle && !p.neverAsk && !p.default?.formula) && !input.params[cle]);
     if (keys.length > 0) input.askInstead = [...new Set([...(input.askInstead ?? []), ...keys])];
   }
   const context: ChantierContext = { facts };

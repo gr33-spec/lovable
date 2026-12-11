@@ -124,7 +124,17 @@ switch (commande) {
       let r = null;
       for (let essai = 0; essai < 60 && !r; essai++) {
         try {
-          r = id ? await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte }) : await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: texte, projetId: lire("projet") });
+          if (id) r = await appel("POST", `/v1/quantitatifs/${id}/dire?ecran=1`, { texte });
+          else {
+            // Comme l'appli (banc à la vraie IA, 11 décembre 2026) : la dictée est d'abord remise au propre ; si elle ne
+            // nomme aucun ouvrage, c'est l'assistant de la conversation qui répond, aucun quantitatif n'est créé.
+            const propre = (await appel("POST", "/v1/quantitatifs/dictee/au-propre", { texte })).json;
+            if (propre?.versLeMoteur) r = await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: propre.texte, projetId: lire("projet") });
+            else {
+              const a = await appel("POST", "/v1/assistant/description", { echanges: [{ de: "artisan", texte }] });
+              r = { status: a.status, json: { message: a.json?.message ?? null, boutons: (a.json?.questions ?? []).flatMap((q) => q.choix ?? []) }, assistant: true };
+            }
+          }
         } catch {
           await new Promise((ok) => setTimeout(ok, 30_000));
         }
@@ -132,7 +142,7 @@ switch (commande) {
       if (!r) r = { status: 599, json: { erreur: "serveur d'essai injoignable" } };
       if (r.status >= 300) ecrire("dernier", { erreur: `${r.status} ${JSON.stringify(r.json).slice(0, 300)}` });
       else {
-        if (!id) ecrire("id", r.json.id);
+        if (!id && !r.assistant) ecrire("id", r.json.id);
         const message = r.json.message ?? r.json.message_mobiiz ?? null;
         ecrire("dernier", { message, boutons: r.json.boutons ?? (r.json.doute?.cerveau ? r.json.doute.boutons : []) });
         if (message) fil("mobiiz", message);
