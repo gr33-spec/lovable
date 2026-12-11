@@ -393,7 +393,13 @@ const PROFILE_WORDS = new Set(["havraise", "nantaise", "mouluree", "carree", "re
 const METAL_WORDS = /\b(zinc|cuivre|alu|aluminium|inox|acier|galva|galvanise|plomb|tole|metal)\b/;
 const SHEET_WORDS = /\b(voliges?|voligeage|osb|contreplaques?|panneaux?|ecrans?|membranes?|pare[ -]?(?:pluie|vapeur)|isolant|laine|frein[ -]?vapeur|epdm|feutre)\b/;
 const DIMENSION = /\d\s*(?:mm|cm)\b|\bd[ée]v\.?\s*\d|d[ée]velopp|ø\s*\d|\bdiam|\blargeur\b|\bep\.?\s*\d|\bepaisseur\b|\d\s*[×x]\s*\d/;
-export function supplierTest(designation: string, unit: string | null): string | null {
+/**
+ * Métiers où « du métal au mètre » se plie ou se découpe en bande (zinc, bac, couvertine) : le comptoir demande la largeur.
+ * Ailleurs, un tube de cuivre ou un rail alu au mètre se charge tel qu'écrit (Greg, 11 décembre 2026 : la liste à la main
+ * d'un plombier part telle quelle ; les calculs de couverture ne s'appliquent qu'aux couvreurs).
+ */
+const METIERS_DU_METAL_EN_BANDE = new Set(["roofing", "waterproofing", "cladding"]);
+export function supplierTest(designation: string, unit: string | null, trade?: string): string | null {
   const u = (unit ?? "").trim().toLowerCase().replace("²", "2");
   const d = norm(designation);
   // Les panneaux et rouleaux se vendent au m² (volige, OSB, écran, isolant) : le fournisseur sait les charger.
@@ -403,7 +409,7 @@ export function supplierTest(designation: string, unit: string | null): string |
   if (/\b(desamiantage|amiante|amiantees?|ligne de vie|lignes de vie)\b/.test(d)) return null;
   if (/^(m2|m²)$/.test(u)) return "Une surface en m² ne se charge pas dans un camion : il faut des pièces aux dimensions. Le fournisseur proposera pour cette mesure.";
   if (/^(lot|lots|forfait|forfaits|ft|ens|ensembles?|selon besoin)$/.test(u)) return `« ${unit!.trim()} » n'est pas une unité de commande : le fournisseur ne sait pas quoi charger.`;
-  if (/^(ml|m)$/.test(u) && METAL_WORDS.test(d) && !DIMENSION.test(d)) return "Du métal au mètre sans largeur ni épaisseur : le fournisseur ne sait pas quoi charger.";
+  if ((trade === undefined || METIERS_DU_METAL_EN_BANDE.has(trade)) && /^(ml|m)$/.test(u) && METAL_WORDS.test(d) && !DIMENSION.test(d)) return "Du métal au mètre sans largeur ni épaisseur : le fournisseur ne sait pas quoi charger.";
   return null;
 }
 
@@ -703,7 +709,7 @@ export function purchaseView(
     if (!o.read.quantity && travail && engine.needs.some((n) => baseOf(n.workItemId) !== travail.id && (n.postes ?? []).some((p) => p.cle && travail.params.some((x) => x.fromLineQuantity && p.cle!.startsWith(`param:${x.key}@`))))) continue;
     const written = o.read.quantity ? writtenQuantity(o.read.quantity, o.read.unit) : null;
     // Le test du fournisseur (§40) : une mesure n'est jamais une commande.
-    const refused = supplierTest(o.designation, o.read.unit);
+    const refused = supplierTest(o.designation, o.read.unit, link.ref.trade);
     if (refused) {
       failedSupplierTest.push({ key: `line:${o.lineId}`, label: withoutLabour(o.designation), measure: [o.read.quantity, o.read.unit].filter(Boolean).join(" "), reason: refused, lineIds: [o.lineId] });
       continue;

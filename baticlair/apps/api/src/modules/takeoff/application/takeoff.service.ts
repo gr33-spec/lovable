@@ -848,12 +848,14 @@ export class TakeoffService {
     projectId: string,
     tradeDuCompte: string,
     lines: readonly { designation: string; quantity: string | null; unit: string | null; price: string | null }[],
+    options: { telleQuelle?: boolean } = {},
   ): Promise<ReviewedTakeoff> {
     assertCanWrite(tenant);
     let trade = tradeDuCompte;
     let ref = referentialFor(trade);
     if (ref) await this.reading.referentials?.ensure(ref);
-    const lecteur = this.reading.lecteur;
+    // Telle quelle (métier pas encore ouvert) : aucune lecture, chaque ligne est la fourniture écrite.
+    const lecteur = options.telleQuelle ? null : this.reading.lecteur;
     let lecture: LectureDevis | null = null;
     if (lecteur) {
       const numberedText = lines.map((l, i) => `[1:${String(i + 1).padStart(3, "0")}] L${i + 1}  ${l.designation.trim()}  ${[l.quantity?.trim(), l.unit?.trim()].filter(Boolean).join(" ")}`).join("\n");
