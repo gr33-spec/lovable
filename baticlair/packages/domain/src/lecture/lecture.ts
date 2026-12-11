@@ -1174,6 +1174,9 @@ function ecranDeLectureBrut(input: {
       // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
       // questions, valeurs par défaut avec ⓘ ») : une rive de chaque côté, comme les tasseaux ; « Modifier » rouvre la question.
       { cle: "nb_rives_jd", sur: /^Bandes de rive/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
+      // Greg, 11 décembre 2026 : « le développé du faîtage zinc ne se demande plus. Par défaut 33 cm » (§7 : « dév. 25 à 33
+      // cm » ; la bande de 33 est celle du comptoir). Un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre.
+      { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, par défaut, modifiable" },
       // Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander : calcul avec la pente par défaut de la
       // région et un ⓘ ». Le rampant ne sert qu'à partager le pan en rangs entiers : sans lui, le pureau du fabricant.
       { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut, pureau du fabricant (rampant non dit)` },

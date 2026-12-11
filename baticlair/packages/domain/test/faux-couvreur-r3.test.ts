@@ -140,8 +140,13 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
   it("Greg, 30 novembre : faîtage et rives en zinc posent leur question (développé) ; la natte, la taille d'un rouleau, puis se compte en rouleaux", () => {
     const e = calc(zincComplet({ [COMMUNE_KEY]: "Rostrenen" }));
     const textes = e.purchase.questions.map((q) => q.text).join(" | ");
-    expect(textes).toMatch(/Faîtage en bande zinc : développé/);
-    expect(textes).toMatch(/Rive zinc joint debout : développé/);
+    // RÈGLE CHANGÉE (Greg, 11 décembre 2026) : le développé du faîtage zinc ne se demande plus : 33 cm par défaut, ⓘ.
+    expect(textes).not.toMatch(/Faîtage en bande zinc : développé/);
+    const faitage = e.purchase.toBuy.find((b) => /^(Faîtage|Feuilles)/.test(b.label) && (b.hypotheses ?? []).some((h: string) => /Faîtage en bande de 33 cm, par défaut, modifiable/.test(h)));
+    expect(faitage, JSON.stringify(e.purchase.toBuy.map((b) => [b.label, b.hypotheses]))).toBeTruthy();
+    // Une question restante a toujours ses boutons (comme l'arêtier 25 / 33).
+    const rive = e.purchase.questions.find((q) => /Rive zinc joint debout : développé/.test(q.text))!;
+    expect(rive.question?.options?.length ?? 0).toBeGreaterThan(1);
     const natte = e.purchase.toQuote.find((q) => /Natte/.test(q.label))!;
     expect(textes).toMatch(/Natte de structure sous zinc : un rouleau fait combien de m²/);
     const apres = calc(zincComplet({ [COMMUNE_KEY]: "Rostrenen", [`rouleau:${natte.lineIds[0]}`]: "25" })).purchase;
