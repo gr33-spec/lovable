@@ -22,6 +22,7 @@ beforeEach(async () => {
   await resetDatabase(ctx.prisma);
 });
 
+const JE_NE_SAIS_PAS_AU_DEVELOPPE = { question: "engine:param:developpe@faitage-zinc", valeur: null as string | null };
 type Q = { id: string; texte: string; boutons?: { label: string; valeur: string }[] };
 type Ecran = { phase: string; questions: Q[]; lignes?: unknown };
 
@@ -33,11 +34,13 @@ describe("« Je ne sais pas » au développé, par l'API", () => {
     const id = res.body.id as string;
     const ecran = (await agent.get(`/v1/quantitatifs/${id}?ecran=1`)).body as Ecran;
     const faconnage = ecran.questions.find((q) => /pli|fa[çc]onn/i.test(q.texte));
-    const dev = ecran.questions.find((q) => /developpe/.test(q.id));
-    expect(dev, JSON.stringify(ecran.questions.map((q) => q.id))).toBeTruthy();
+    // RÈGLE CHANGÉE (Greg, 11 décembre 2026) : le développé du faîtage zinc n'est plus une question (33 cm par défaut, ⓘ) ;
+    // « Modifier » sur l'ⓘ rouvre son choix, et c'est là que l'artisan dit « Je ne sais pas ».
+    expect(ecran.questions.find((q) => /developpe/.test(q.id)), JSON.stringify(ecran.questions.map((q) => q.id))).toBeUndefined();
     // Comme l'écran : la réponse « je plie » part dès qu'elle est donnée, les « Je ne sais pas » au calcul.
     if (faconnage) expect((await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: faconnage.id, valeur: "1" }] })).status).toBeLessThan(300);
-    const autres = ecran.questions.filter((q) => q !== faconnage && q.id.startsWith("engine:")).map((q) => ({ question: q.id, valeur: null }));
+    const autres = ecran.questions.filter((q) => q !== faconnage && q.id.startsWith("engine:")).map((q) => ({ question: q.id, valeur: null as string | null }));
+    autres.push(JE_NE_SAIS_PAS_AU_DEVELOPPE);
     const c = await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: autres });
     expect(c.status).toBe(200);
     const retour = c.body as Ecran;
@@ -57,7 +60,8 @@ describe("« Je ne sais pas » au développé, par l'API", () => {
     const ecran = (await agent.get(`/v1/quantitatifs/${id}?ecran=1`)).body as Ecran;
     const faconnage = ecran.questions.find((q) => /pli|fa[çc]onn/i.test(q.texte));
     if (faconnage) await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: faconnage.id, valeur: "1" }] });
-    const autres = ecran.questions.filter((q) => q !== faconnage && q.id.startsWith("engine:")).map((q) => ({ question: q.id, valeur: null }));
+    const autres = ecran.questions.filter((q) => q !== faconnage && q.id.startsWith("engine:")).map((q) => ({ question: q.id, valeur: null as string | null }));
+    autres.push(JE_NE_SAIS_PAS_AU_DEVELOPPE);
     const retour = (await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: autres })).body as Ecran;
     const feuilles = retour.questions.find((q) => /feuilles_/.test(q.id))!;
     const fin = await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: [{ question: feuilles.id, valeur: null }] });
