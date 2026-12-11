@@ -7,7 +7,7 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Tuiles et deux fenêtres Velux MK04 | 1 | 2 | 0 | 1 |
+| Tuiles et deux fenêtres Velux MK04 | 3 | 0 | 0 | 1 |
 | Ardoises et une fenêtre de toit sans taille | 1 | 2 | 0 | 5 |
 | Une fenêtre de toit seule, sur tuiles plates | 2 | 0 | 0 | 0 |
 
@@ -20,21 +20,16 @@ Devis de test :
 | 1 | Couverture tuiles HP10 terre cuite | 120 m² |
 | 2 | Fenêtre de toit Velux GGL MK04 tout confort | 2 u |
 
-**À l'ouverture : 1 verte · 2 orange · 0 grise.**
+**À l'ouverture : 3 vertes · 0 orange · 0 grise.**
 
 Questions du comptoir :
 - J'ai identifié : Tuiles HP10. C'est bien ce modèle ? (Oui / Modifier)
-
-| Ligne orange | Chiffre | Sous-ligne |
-| --- | --- | --- |
-| Tuiles HP10 | 1 283 pièces | Valeur par défaut à confirmer |
-| Raccords d'étanchéité pour tuiles (type EDW), MK04 (78 × 98) | 2 pièces | Valeur par défaut à confirmer |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Tuiles HP10 | 1 283 pièces (≈ 6 palettes) |  | chiffrable |
+| Tuiles HP10 | 1 251 pièces (≈ 6 palettes) |  | chiffrable |
 | Fenêtre de toit Velux GGL MK04 tout confort | 2 pièces |  | chiffrable |
 | Raccords d'étanchéité pour tuiles (type EDW), MK04 (78 × 98) | 2 pièces |  | chiffrable |
 

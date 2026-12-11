@@ -1353,13 +1353,13 @@ export const CLE_SUGGESTIONS = "suggestions:choisies";
 const AUCUNE_SUGGESTION = "aucune";
 
 /** Les propositions de l'étape « Suggestions », quand le serveur l'ouvre (elle passe avant toute autre question). */
-export function suggestionsAProposer(takeoff: Takeoff): { label: string; value: string; categorie?: string }[] | null {
+export function suggestionsAProposer(takeoff: Takeoff): { label: string; value: string; categorie?: string; quantite?: string }[] | null {
   const s = takeoff.suggestions ?? [];
-  return s.length > 0 ? s.map((x) => ({ label: x.label, value: x.key, ...(x.categorie ? { categorie: x.categorie } : {}) })) : null;
+  return s.length > 0 ? s.map((x) => ({ label: x.label, value: x.key, ...(x.categorie ? { categorie: x.categorie } : {}), ...(x.quantite ? { quantite: x.quantite } : {}) })) : null;
 }
 
 /** Les cases de l'étape « Suggestions » : dans la carte seule (aucune question) ou dans le fil, après la dernière question. */
-function CasesSuggestions({ options, pending, error, onContinuer }: { options: readonly { label: string; value: string; categorie?: string }[]; pending: boolean; error: ApiError | null; onContinuer: (valeur: string) => void }) {
+function CasesSuggestions({ options, pending, error, onContinuer }: { options: readonly { label: string; value: string; categorie?: string; quantite?: string }[]; pending: boolean; error: ApiError | null; onContinuer: (valeur: string) => void }) {
   const [cochees, setCochees] = useState<ReadonlySet<string>>(() => new Set());
   const basculer = (v: string) =>
     setCochees((prev) => {
@@ -1398,6 +1398,8 @@ function CasesSuggestions({ options, pending, error, onContinuer }: { options: r
                       {on ? <Check size={18} strokeWidth={3} className="text-[#111111]" /> : null}
                     </span>
                     <span className="min-w-0 grow break-words">{o.label}</span>
+                    {/* Greg, 11 décembre 2026 : « quantités déjà calculées » ; rien n'est ajouté sans coche. */}
+                    {o.quantite ? <span className="shrink-0 text-right text-[15px] font-bold tabular-nums text-[var(--chat-texte)]/80">{o.quantite}</span> : null}
                   </label>
                 </li>
               );
@@ -1443,7 +1445,7 @@ function CasesSuggestions({ options, pending, error, onContinuer }: { options: r
  * s'ajoute à la liste, le reste est ignoré, sans autre question. Les propositions viennent de la fiche du métier (le
  * serveur), sans limite de nombre (skill du fondateur) ; aucune proposition : pas d'étape.
  */
-export function SuggestionsCard({ options, pending, error, onContinuer, devisLu = true }: { options: readonly { label: string; value: string; categorie?: string }[]; pending: boolean; error: ApiError | null; devisLu?: boolean; onContinuer: (valeur: string) => void }) {
+export function SuggestionsCard({ options, pending, error, onContinuer, devisLu = true }: { options: readonly { label: string; value: string; categorie?: string; quantite?: string }[]; pending: boolean; error: ApiError | null; devisLu?: boolean; onContinuer: (valeur: string) => void }) {
   // Règle des retours (Greg, 8 décembre 2026) : la flèche ramène à l'écran d'où l'on vient (avant : toujours « Quantitatifs »).
   const retourDuChat = useBack("/demandes");
   return (

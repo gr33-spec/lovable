@@ -419,7 +419,7 @@ export interface ReviewedTakeoff {
   /** §49.9 : les lignes du devis sans fourniture (heures, forfait, accès, évacuation) : hors de la liste, repliées à part. */
   withoutSupply?: { lineId: string; label: string; measure: string | null }[];
   /** Étape « Suggestions » : les oublis probables à proposer en cases (fiche du métier), tant que l'artisan n'a pas répondu. */
-  suggestions?: { key: string; label: string }[];
+  suggestions?: { key: string; label: string; categorie?: string; quantite?: string }[];
   /** La note de l'artisan sur le chantier (§44), pour le bref de l'écran et de l'envoi (§50.7). */
   siteNotes?: string | null;
   /** §48.4 : ce que l'IA juge utile mais que le devis ne demande pas : bloc « Suggestions », décoché, hors de la liste. */
@@ -848,12 +848,14 @@ export class TakeoffService {
     projectId: string,
     tradeDuCompte: string,
     lines: readonly { designation: string; quantity: string | null; unit: string | null; price: string | null }[],
+    options: { telleQuelle?: boolean } = {},
   ): Promise<ReviewedTakeoff> {
     assertCanWrite(tenant);
     let trade = tradeDuCompte;
     let ref = referentialFor(trade);
     if (ref) await this.reading.referentials?.ensure(ref);
-    const lecteur = this.reading.lecteur;
+    // Telle quelle (métier pas encore ouvert) : aucune lecture, chaque ligne est la fourniture écrite.
+    const lecteur = options.telleQuelle ? null : this.reading.lecteur;
     let lecture: LectureDevis | null = null;
     if (lecteur) {
       const numberedText = lines.map((l, i) => `[1:${String(i + 1).padStart(3, "0")}] L${i + 1}  ${l.designation.trim()}  ${[l.quantity?.trim(), l.unit?.trim()].filter(Boolean).join(" ")}`).join("\n");

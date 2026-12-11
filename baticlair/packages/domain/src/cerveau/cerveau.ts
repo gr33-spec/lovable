@@ -967,6 +967,40 @@ export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string
   return [tour.modifications.length ? "C'est noté." : "Je n'ai rien changé : dis-le-moi autrement.", tour.question?.question ?? ""].filter(Boolean).join(" ");
 }
 
+/**
+ * TOUTE CONFIRMATION A SES BOUTONS (Greg, 11 décembre 2026, banc vraie IA P3 : « mets 50 000 m² » sur 60 m², et le modèle
+ * redemandait à l'écrit « Tu confirmes 50 000 m² à la place des 60 ? », sans boutons, sans même essayer `modifier_fiche`).
+ * À la fin du tour, si rien n'a changé et qu'aucune question n'attend, le code relit la phrase de l'artisan : une surface
+ * démesurée pour le seul élément mesuré en m² devient LA question de confirmation, posée par le code, avec ses deux boutons
+ * (« Oui, 50 000 m² » applique la surface, « Non, je corrige » ne change rien). Absent : rien à confirmer.
+ */
+export function confirmationOubliee(ref: Referential, tour: TourDuCerveau, vue: VueDeFiche, depart?: FicheDeChantier): TourDuCerveau | null {
+  if (!tour.phrase) return null;
+  // Règle du 9 décembre 2026, gardée avec l'IA (banc vraie IA P3, 11 décembre) : « -5 ardoises » ne touche rien tout seul.
+  // Le modèle l'avait appliqué (2 440 au lieu de 2 445) ; le code reprend la fiche d'avant et demande, avec ses boutons.
+  const negatif = /^\s*[-−]\s*(\d+(?:[.,]\d+)?)/.exec(tour.phrase);
+  if (negatif && depart && tour.modifications.length > 0 && !tour.question) {
+    const q = negatif[1]!.replace(".", ",");
+    const question: DouteDeFiche = { question: `Une quantité ne peut pas être négative. Tu veux en retirer ${q} ?`, boutons: [{ label: `Oui, en retirer ${q}`, modifications: tour.modifications }, { label: "Non, je corrige", modifications: [] }] };
+    return { ...tour, fiche: depart, modifications: [], question };
+  }
+  // Une question du modèle dont les boutons ne changent rien (« 50 m² », « 500 m² », « 50 000 m² ») est remplacée par la
+  // confirmation du code, dont le « Oui » applique la surface.
+  if (tour.modifications.length > 0 || (tour.question && tour.question.boutons.some((b) => b.modifications.length > 0))) return null;
+  const dite = /(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d+)(?:[.,]\d+)?\s*(?:m²|m2|mètres? carrés?)/i.exec(tour.phrase);
+  if (!dite) return null;
+  const x = Number(dite[1]!.replace(/[ \u00a0\u202f.]/g, ""));
+  const mesures = vue.elements.filter((e) => /^m(?:²|2)$/.test(e.unite ?? ""));
+  if (mesures.length !== 1 || !Number.isFinite(x)) return null;
+  const mod: Modification = { type: "mesure", element: mesures[0]!.id, quantite: String(x), unite: "m²" };
+  const { valides } = validerModifications(ref, vue, [mod]);
+  if (valides.length === 0 || !surfaceDemesuree(vue, valides, tour.phrase)) return null;
+  const fr = (n: number) => n.toLocaleString("fr-FR");
+  const avant = mesures[0]!.quantite ? Number(mesures[0]!.quantite.replace(",", ".")) : null;
+  const question: DouteDeFiche = { question: `Tu as dit ${fr(x)} m²${avant ? ` (avant : ${fr(avant)} m²)` : ""}. C'est bien ça ?`, boutons: [{ label: `Oui, ${fr(x)} m²`, modifications: valides }, { label: "Non, je corrige", modifications: [] }] };
+  return { ...tour, question };
+}
+
 /** Une surface dite (`mesure` en m²) dix fois plus grande que celle de l'élément, ou de plus de 10 000 m² sans surface d'avant, que la phrase ne confirme pas. */
 export function surfaceDemesuree(vue: VueDeFiche, valides: readonly Modification[], phrase: string): { x: number; avant: number | null } | null {
   if (/\b(?:oui|confirme|exact|c'est bien)\b/i.test(phrase)) return null;

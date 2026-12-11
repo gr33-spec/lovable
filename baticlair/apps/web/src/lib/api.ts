@@ -406,7 +406,7 @@ export interface Takeoff {
   devisLu?: boolean;
   /** Étape « Suggestions » : les cases à proposer avant les questions ; vide ou absent : pas d'étape. */
   /** Rangées par catégorie (Couverture, Zinguerie, Fixations, Ventilation…), Greg, 22 novembre 2026. */
-  suggestions?: { key: string; label: string; categorie?: string }[];
+  suggestions?: { key: string; label: string; categorie?: string; quantite?: string }[];
   metiersAjoutables?: { metier: string; libelle: string }[];
   /** Lecture lot par lot : « Je n'ai pas pu lire la partie …, ajoute-la à la main ou renvoie-la. » (un lot en échec). */
   lotsNonLus?: string[];
