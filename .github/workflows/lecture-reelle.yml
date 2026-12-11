@@ -123,6 +123,7 @@ jobs:
           psql "$DATABASE_URL" -c "select task, model, count(*), round(sum(\"costMicroUsd\")/1e6, 4) as usd from ai_execution group by 1,2 order by 4 desc" || true
           psql "$DATABASE_URL" -c "select round(sum(\"costMicroUsd\")/1e6, 4) as usd_analyses from ai_analysis" || true
           psql "$DATABASE_URL" -c "select phrase, reponse, appels::text from tour_cerveau order by 1" > apps/api/banc/tours-cerveau.txt 2>&1 || true
+          psql "$DATABASE_URL" -At -c "select lecture::text from takeoff where lecture is not null" > apps/api/banc/lectures.jsonl 2>&1 || true
       - name: Journal du serveur
         if: failure()
         run: tail -100 baticlair/apps/api/serveur.log
