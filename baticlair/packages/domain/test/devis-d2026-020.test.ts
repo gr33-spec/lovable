@@ -186,11 +186,16 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     expect(row(crochets.key, read({ [`ratio:${crochets.key}`]: "ok" }))?.status).toBe("ok");
   });
 
-  it("bandes de rive : façonnées (le devis le dit, pas de question), feuilles 2 × 1 m estimées, orange « ajuste selon ton façonnage »", () => {
+  // RÈGLE CHANGÉE (Greg, 11 décembre 2026) : avant, orange « ajuste selon ton façonnage » jusqu'au « C'est bon » → prête,
+  // avec une ⓘ visible « …, quantité estimée d'après le développé, à vérifier », et « quantité estimée » chez le négoce.
+  it("bandes de rive : façonnées (le devis le dit, pas de question), feuilles 2 × 1 m estimées, ⓘ « quantité estimée », sans « C'est bon »", () => {
     const rive = v.toBuy[5]!;
     expect(rive.lineIds).toEqual(["6"]);
-    expect(row(rive.key)?.status).toBe("check");
-    expect(row(rive.key)?.reason).toMatch(/ajuste selon ton façonnage/);
+    expect(row(rive.key)?.status).toBe("ok");
+    expect(v.questions.some((q) => q.key === `ratio:${rive.key}`)).toBe(false);
+    expect(rive.hypotheses?.[0]).toMatch(/^Zinc .*0,65 mm, pièces de 2 m, quantité estimée d'après le développé, à vérifier$/);
+    expect(rive.hypotheseVisible).toBe(true);
+    expect(rive.hypothesesNegoce).toContain("quantité estimée");
     expect(plan.inputs.find((i) => i.workItemId === "bandes-zinc")?.params.faconnage?.value).toBe("1");
   });
 
