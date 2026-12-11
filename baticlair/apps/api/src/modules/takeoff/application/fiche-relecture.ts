@@ -130,3 +130,18 @@ export function doublonDe(manque: { donnee: string; question: string; boutons?: 
   }
   return null;
 }
+
+const compact = (t: string) => normalizeText(t).replace(/[×*]/g, "x").replace(/\b(?:cm|mm|m)\b/g, "").replace(/[^a-z0-9x,.]+/g, "");
+
+/**
+ * Le même garde-fou pour ce qui est ÉCRIT sur la liste (banc vraie IA du 11 décembre 2026, P3 : « 60 m2 d'ardoise 32x22 »
+ * dicté, puis « Quel format d'ardoise ? » rouvert par la relecture) : une question de la relecture dont un bouton chiffré
+ * est déjà écrit dans une ligne de la liste (« 32 x 22 cm » dans « Ardoises … 32×22 ») porte sur une donnée connue.
+ */
+export function dejaEcritSurLaListe(manque: { boutons?: { label: string }[] }, lignes: readonly string[]): boolean {
+  const textes = lignes.map(compact);
+  return (manque.boutons ?? []).some((b) => {
+    const c = compact(b.label);
+    return /\d/.test(c) && c.length >= 3 && textes.some((t) => t.includes(c));
+  });
+}

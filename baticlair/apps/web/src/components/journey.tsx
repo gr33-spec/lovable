@@ -1152,8 +1152,14 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                   .map((q) => (
                     <li key={q.key} className="flex flex-col gap-2 border-b px-3.5 py-2.5 last:border-b-0" style={{ borderColor: COULEURS_CHAT.trait }}>
                       <div className="flex items-center gap-3">
-                        <span className="min-w-0 grow text-[15px] leading-snug font-semibold break-words">{ligneHabitude(q)}</span>
-                        <button type="button" onClick={() => setAModifier(aModifier === q.key ? null : q.key)} aria-expanded={aModifier === q.key} aria-label={`Modifier : ${ligneHabitude(q)}`} className="pressable min-h-11 shrink-0 rounded-full px-2 text-[14px] font-semibold text-[var(--chat-jaune-texte)] underline underline-offset-4">
+                        {/* PROPOSITION 03 (validée par Greg, 11 décembre 2026) : le nom de la donnée en petit gris, la valeur en
+                            gras dessous, « Modifier » en vrai bouton de 44 px. Avant : « Nom : valeur » sur trois lignes et un lien. */}
+                        <span className="sr-only">{ligneHabitude(q)}</span>
+                        <span aria-hidden="true" className="flex min-w-0 grow flex-col">
+                          <span className="text-[13px] leading-snug text-[var(--chat-texte)]/75">{ligneHabitude(q).split(" : ")[0]}</span>
+                          <span className="text-[16px] leading-snug font-bold break-words">{ligneHabitude(q).split(" : ").slice(1).join(" : ")}</span>
+                        </span>
+                        <button type="button" onClick={() => setAModifier(aModifier === q.key ? null : q.key)} aria-expanded={aModifier === q.key} aria-label={`Modifier : ${ligneHabitude(q)}`} className="pressable min-h-11 shrink-0 rounded-full border-2 border-[var(--chat-jaune-texte)] px-4 text-[15px] font-bold text-[var(--chat-jaune-texte)]">
                           Modifier
                         </button>
                       </div>
@@ -1187,7 +1193,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                   ))}
               </ul>
               <div className="pl-10">
-                <Button className="shadow-card!" onClick={confirmerHabitudes}>
+                <Button className="min-h-13 w-full rounded-full! shadow-card!" onClick={confirmerHabitudes}>
                   Oui, c&apos;est bon
                 </Button>
               </div>

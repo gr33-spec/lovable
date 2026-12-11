@@ -1094,7 +1094,8 @@ const ARETIER_FERME_PARAM: ParamDef = {
     // Les mots de l'ARÊTIER seulement : « couverture en ardoises » ne dit rien de l'arêtier.
     { value: "1", keywords: ["biaise", "biaises", "aretier ferme", "aretiers fermes", "ardoises biaises", "aretier en ardoise", "aretiers en ardoise", "aretier en ardoises", "aretiers en ardoises"] },
     // Le zinc de l'ARÊTIER seulement : « gouttière zinc » ne dit rien de l'arêtier (Greg, 5 décembre 2026).
-    { value: "0", keywords: ["aretier zinc", "aretiers zinc", "aretier en zinc", "aretiers en zinc", "aretiers de croupe zinc", "aretiers de croupe en zinc", "aretier bande zinc", "aretiere zinc"] },
+    // « arêtiers fermés en zinc » (banc à la vraie IA, 11 décembre 2026, V2) : le zinc dit l'emporte sur « fermés ».
+    { value: "0", keywords: ["aretier ferme en zinc", "aretiers fermes en zinc", "aretier ferme zinc", "aretiers fermes zinc", "aretier zinc", "aretiers zinc", "aretier en zinc", "aretiers en zinc", "aretiers de croupe zinc", "aretiers de croupe en zinc", "aretier bande zinc", "aretiere zinc"] },
   ],
   display: { "1": "en ardoise", "0": "en zinc" },
 };
@@ -4036,6 +4037,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           core: true,
           exclusions: "Zinc plat découpé dans des feuilles de 2 × 1 m (§48.6) ; chutes non réemployées.",
           precision: "pour {longueur_aretier|ml} d'arêtier, développé {developpe_aretier|cm}",
+          // Les feuilles se partagent avec le faîtage : l'ⓘ nomme aussi l'arêtier (banc à la vraie IA, 11 décembre 2026, V2).
+          hypothese: "Arêtier : {longueur_aretier|m} en bande de {developpe_aretier|cm}",
           estimate: "Estimation d'après le développé : ajuste selon ton façonnage",
           designation: "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
           precisionRequires: ["aspect_zinc"],

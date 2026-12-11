@@ -459,3 +459,9 @@ Ancien supprimé :
 
 - Ancien supprimé (téléphone seulement ; l'ordinateur ne change pas) : sur l'accueil, la grande carte « Nouveau quantitatif » (image et trois boutons), « Mon activité », « Pour bien démarrer », la grande carte « Achats groupés » (« Rejoins les couvreurs de… »), l'encart d'invitation (remplacé par une ligne vers Profil › Inviter des artisans) et l'encart d'installation avant la première liste. Tests : `accueil-premium` (téléphone : aucune de ces zones), `accueil-mes-listes`, `ux-mobile`, `accueil-groupes`.
 - Ancien supprimé : `PHRASE_METIER_EN_RODAGE` (« Mobiiz est réglé d'abord pour les couvreurs… en rodage ») et la case « Préviens-moi quand Mobiiz ouvre pour les … » de l'inscription (`/commencer`) ; « Couvreur » choisi d'office (`METIER_PAR_DEFAUT` de `/inscription`). Tests : `onboarding` (la nouvelle phrase), `couvreurs-bretagne` (aucun métier d'office), `liste-attente-invitations` (plus de case), `choix-metier`.
+## 11 décembre 2026 : propositions UX validées (liste, ligne ouverte, habitudes, dictée)
+
+- Liste : le bandeau « Quantités à vérifier », le titre visible « Ton chantier » et « C'est ce que reçoit le négoce. », les ronds d'étapes sur téléphone, la variante de barre d'envoi sur deux lignes (`?barre=deux`, `barreDeuxLignes`, `data-barre-envoi`).
+- Ligne ouverte : le titre « Modifier la quantité » ; « Modifier le nom », « Ajouter une précision », « Croquis » en simples liens.
+- Dictée : l'ancienne carte « Décris ton chantier » (consigne longue, exemple toujours affiché, micro de 64 px).
+- Tests qui le prouvent : e2e `parcours-artisan.spec.ts` (« §48.4 » : plus de « Quantités à vérifier » ni de phrase sous le titre ; « la ligne compacte » : le titre n'est plus « Modifier la quantité » ; « châtia » : plus de « Décris ton chantier au maximum »).

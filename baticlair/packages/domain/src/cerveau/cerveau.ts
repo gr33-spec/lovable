@@ -7,6 +7,8 @@ import { SOCLE_ARTISAN } from "../ia/prompts/socle.js";
 import { BLOC_COUVERTURE } from "../ia/prompts/couverture.js";
 import { BLOC_ZINGUERIE } from "../ia/prompts/zinguerie.js";
 import { blocLexiqueDuCouvreur } from "../referential/vocabulaire-couvreur.js";
+import { COMMUNE_KEY } from "../lecture/lecture.js";
+import { communeDiteDansLaDictee } from "../lecture/dictee.js";
 import {
   appliquerALaFiche,
   DOUTE_EN_ATTENTE,
@@ -363,6 +365,20 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       if (surfaceSansLesPans(ref, tour, valides, fiche, calculer)) {
         return refuser("l'artisan n'a pas dit de m² : largeur × rampant ne donne que la surface d'UN pan, et le nombre de pans n'est pas dit. N'écris aucune surface et n'en annonce aucune : pose d'abord la question avec `poser_question` (« Ton toit, c'est un pan ou deux pans ? », boutons « Un pan », « Deux pans »).");
       }
+      // Banc vraie IA du 11 décembre 2026, P3 (« mets 50000 m2 » sur 60 m², appliqué tout de suite : 2 037 000 ardoises) :
+      // une surface dix fois plus grande que celle de la fiche (ou démesurée sans surface d'avant) se fait confirmer d'abord.
+      const demesuree = surfaceDemesuree(vue, valides, tour.phrase ?? "");
+      if (demesuree) {
+        const fr = (x: number) => x.toLocaleString("fr-FR");
+        const avant = demesuree.avant ? ` (avant : ${fr(demesuree.avant)} m²)` : "";
+        // La question est posée par le code, avec ses boutons (exécution 7 : le modèle l'écrivait sans boutons, « Tu voulais
+        // dire ? »). « Oui » applique la surface dite ; « Non » ne change rien.
+        if (!tour.question) {
+          const question: DouteDeFiche = { question: `Tu as dit ${fr(demesuree.x)} m²${avant}. C'est bien ça ?`, boutons: [{ label: `Oui, ${fr(demesuree.x)} m²`, modifications: valides }, { label: "Non, je corrige", modifications: [] }] };
+          return { tour: { ...tour, question, refus: [...tour.refus, `${fr(demesuree.x)} m² est très loin de la fiche`] }, resultat: `REFUSÉ : ${fr(demesuree.x)} m² est très loin de la fiche${avant} : rien n'est changé. La question de confirmation est posée par le code, avec ses boutons : finis ton tour par une réponse courte, sans autre question.`, erreur: true };
+        }
+        return refuser(`${fr(demesuree.x)} m² est très loin de la fiche${avant} : rien n'est changé.`);
+      }
       const raisons = refusees.map((m) => `${JSON.stringify(m)} refusée (${raisonDuRefus(vue, m)})`);
       const suite: TourDuCerveau = { ...tour, fiche, modifications: [...tour.modifications, ...valides], refus: [...tour.refus, ...raisons.map((r) => `modifier_fiche : ${r}`)], recalcul: tour.recalcul || valides.length > 0 };
       const fait = valides.length ? phraseDeCompris(vue, valides).replace(/^Compris : /, "").replace(/ Je recalcule\.$/, "") : "rien";
@@ -376,6 +392,12 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
     case "repondre_question": {
       const e = entreeRepondre.safeParse(entree);
       if (!e.success) return refuser("entrée illisible (question, valeur).");
+      // La commune dite avant que l'écran ne la demande (banc à la vraie IA, 11 décembre 2026, G1 : « le chantier est à
+      // Perros-Guirec », puis « Dernière chose : dans quelle commune ? ») : elle se note tout de suite, jamais redemandée.
+      if ((e.data.question === COMMUNE_KEY || e.data.question === `engine:${COMMUNE_KEY}`) && e.data.valeur.trim()) {
+        const fiche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, [COMMUNE_KEY]: e.data.valeur.trim().slice(0, 80) } };
+        return { tour: { ...tour, fiche, recalcul: true }, resultat: `FAIT : commune du chantier → ${e.data.valeur.trim()}`, erreur: false };
+      }
       const q = questionsDuMoteur(ecran().purchase).find((x) => x.id === e.data.question || `engine:${x.id}` === e.data.question);
       if (!q) return refuser(`la question « ${e.data.question} » n'est pas ouverte : vois la liste des questions du moteur.`);
       const v = e.data.valeur.trim();
@@ -417,7 +439,9 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       // La règle absolue de Greg : une info déjà donnée n'est jamais redemandée.
       const deja = cible ? vue.donnees.find((d) => (d.cle === cible || d.nom === cible || `param:${d.nom}` === cible) && d.origine === "dite") : undefined;
       if (deja) return refuser(`« ${deja.libelle} » est déjà dit : ${deja.valeur}. Ne la redemande pas.`);
-      const mesure = cible ? vue.elements.find((x) => x.id === cible.replace(/^\[|\]$/g, "") && x.quantite) : undefined;
+      // La confirmation d'une surface démesurée (banc vraie IA, P3) redemande la mesure : c'est ce qu'on lui demande.
+      const confirmeSurface = tour.refus.some((r) => r.includes("est très loin de la fiche"));
+      const mesure = cible && !confirmeSurface ? vue.elements.find((x) => x.id === cible.replace(/^\[|\]$/g, "") && x.quantite) : undefined;
       if (mesure) return refuser(`la mesure de « ${mesure.mots} » est déjà donnée : ${mesure.quantite} ${u(mesure.unite)}.`);
       // Faux couvreur G1-r9 (4 décembre 2026) : « Tes 17 m, c'est le rampant ou la largeur du toit ? » était refusée parce que
       // le moteur demande le rampant ; le modèle l'écrivait alors dans sa réponse, sans boutons, et l'écran posait ses
@@ -428,7 +452,7 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const duMoteur = departage ? undefined : questionsDuMoteur(ec.purchase).find((q) => q.id === cible || `engine:${q.id}` === cible || n(q.texte) === n(e.data.question));
       if (duMoteur) return refuser(`c'est une question du moteur (« ${duMoteur.texte} ») : l'écran la pose avec ses boutons, ne la pose pas.`);
       // Une question qui redemande une surface ou une longueur déjà dite, même sans le dire.
-      if (/\b(?:surface|combien de m2|combien de metres? carres?)\b/.test(n(e.data.question)) && vue.elements.some((x) => x.unite === "m²" && x.quantite)) return refuser("une surface est déjà donnée dans la fiche : ne la redemande pas.");
+      if (!confirmeSurface && /\b(?:surface|combien de m2|combien de metres? carres?)\b/.test(n(e.data.question)) && vue.elements.some((x) => x.unite === "m²" && x.quantite)) return refuser("une surface est déjà donnée dans la fiche : ne la redemande pas.");
       const question: DouteDeFiche = { question: e.data.question.trim(), boutons: e.data.boutons.map((b) => b.trim()).filter(Boolean).map((label) => ({ label, modifications: [] })) };
       return { tour: { ...tour, question }, resultat: "FAIT : la question est posée ; finis ton tour par une réponse courte qui la pose.", erreur: false };
     }
@@ -486,6 +510,12 @@ function raisonDuRefus(vue: VueDeFiche, m: Modification): string {
 /** La fin d'un tour : la question posée garde sa place dans la fiche (ses boutons reviennent au cerveau comme des mots). */
 export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
   const donnees = { ...tour.fiche.donnees };
+  // Une commune connue de la carte, dite dans la phrase (« le chantier est à Perros-Guirec ») : notée par le code même si
+  // le modèle ne l'a pas fait (banc à la vraie IA, 11 décembre 2026, G1). Jamais une commune déjà réglée remplacée.
+  if (typeof donnees[COMMUNE_KEY] !== "string" && tour.phrase) {
+    const lieu = communeDiteDansLaDictee(tour.phrase);
+    if (lieu) donnees[COMMUNE_KEY] = lieu.commune;
+  }
   if (tour.question) donnees[DOUTE_EN_ATTENTE] = JSON.stringify({ ...tour.question, cerveau: true });
   else delete donnees[DOUTE_EN_ATTENTE];
   return { ...tour.fiche, donnees };
@@ -935,4 +965,18 @@ export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string
   if (court) return court;
   // Le modèle n'a rien écrit : le code dit ce qui a été fait, et la question s'il y en a une.
   return [tour.modifications.length ? "C'est noté." : "Je n'ai rien changé : dis-le-moi autrement.", tour.question?.question ?? ""].filter(Boolean).join(" ");
+}
+
+/** Une surface dite (`mesure` en m²) dix fois plus grande que celle de l'élément, ou de plus de 10 000 m² sans surface d'avant, que la phrase ne confirme pas. */
+export function surfaceDemesuree(vue: VueDeFiche, valides: readonly Modification[], phrase: string): { x: number; avant: number | null } | null {
+  if (/\b(?:oui|confirme|exact|c'est bien)\b/i.test(phrase)) return null;
+  for (const m of valides) {
+    if (m.type !== "mesure" || !/^m(?:²|2)$/.test(m.unite ?? "")) continue;
+    const x = Number(m.quantite.replace(",", "."));
+    const el = vue.elements.find((e) => e.id === m.element);
+    const avant = el?.quantite && /^m(?:²|2)$/.test(el.unite ?? "") ? Number(el.quantite.replace(",", ".")) : null;
+    if (!Number.isFinite(x) || x <= 2000) continue;
+    if (avant && avant > 0 ? x >= 10 * avant : x > 10000) return { x, avant };
+  }
+  return null;
 }
