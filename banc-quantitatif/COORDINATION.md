@@ -424,3 +424,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-11T19:38Z · Messagerie une seule liste · LIBRE (b338e7f6 en ligne, site et API)
 - 2026-12-11T20:38Z · Classer les réponses · JE POUSSE (classement auto sans doute, bandeau dans le message, Réponses à classer supprimé)
 - 2026-12-11T20:40Z · Classer les réponses · LIBRE (863b54bb en ligne, site et API)
+- 2026-12-11T20:42Z · Banc d'essai quantitatif · JE POUSSE (développé du faîtage zinc : 33 cm par défaut, ⓘ)
