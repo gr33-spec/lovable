@@ -472,3 +472,9 @@ Ancien supprimé :
 - Ancien supprimé : le texte « Merci, votre demande est bien partie… » et sa petite coche (remplacés par « Demande envoyée » ; tests e2e mis à jour).
 - Ancien supprimé : le slogan, le logo Mobiiz et « Gérer tes e-mails » dans l'e-mail au client d'un artisan (test `demandes-clients-notifications`).
 - Ancien supprimé : « 8 étapes » partout (9 étapes).
+
+## 11 décembre 2026 : Messages, une seule liste (Greg)
+
+- Ancien supprimé : les titres de sections « Négoces » et « Autres messages » des Reçus (et la région « Réponses des négoces ») ; la liste est une seule, triée par dernier message reçu, épinglés en haut. Test : `e2e/messagerie.spec.ts` (« une seule liste » : ni région ni titre).
+- Ancien supprimé : les jours de la semaine (« lundi ») et « hier » en minuscule dans les dates des Messages : l'heure, « Hier », puis « 30 oct. » (`dateDuFil`).
+- Ancien supprimé : les titres sur deux lignes dans les Messages (Reçus, Envoyés, Indésirables) : une ligne, coupée avec « … ».
