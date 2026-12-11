@@ -542,6 +542,8 @@ export interface ElementBoite {
   href: string;
   /** Réponse d'un négoce que Mobiiz n'a pas reconnue : elle attend d'être classée dans sa demande. */
   aClasser?: boolean;
+  /** E-mail relié à une demande : il se lit sous son chantier. */
+  rattache?: boolean;
 }
 export const FILTRES_BOITE: Choix<FiltreBoite>[] = [
   { id: "tous", libelle: "Tous" },

@@ -478,3 +478,12 @@ Ancien supprimé :
 - Ancien supprimé : les titres de sections « Négoces » et « Autres messages » des Reçus (et la région « Réponses des négoces ») ; la liste est une seule, triée par dernier message reçu, épinglés en haut. Test : `e2e/messagerie.spec.ts` (« une seule liste » : ni région ni titre).
 - Ancien supprimé : les jours de la semaine (« lundi ») et « hier » en minuscule dans les dates des Messages : l'heure, « Hier », puis « 30 oct. » (`dateDuFil`).
 - Ancien supprimé : les titres sur deux lignes dans les Messages (Reçus, Envoyés, Indésirables) : une ligne, coupée avec « … ».
+
+## 11 décembre 2026 : classer les réponses le moins souvent possible (Greg)
+
+- Ancien supprimé : l'écran « Réponses à classer » (`/recus`, onglet Demandes) et sa liste de cartes (une par négoce × liste, « Réponse déjà reçue », dates « 2026-10-28 ») : composant `recus.tsx` (`RecuCard`, `Classer`) retiré. L'adresse `/recus` mène à Messages filtré sur les e-mails à relier. Test : `e2e/adresse-mobiiz.spec.ts` (« R7 » : `/recus` ne montre plus « Réponses à classer » ni « Rien à classer »).
+- Ancien supprimé : la carte « Réponses à classer » de Profil › Messages, le lien « Réponses à classer » de « Mon adresse Mobiiz » (devenu « Mes messages »), et `/recus` dans l'onglet Demandes du menu.
+- Ancien supprimé : le lien « Classer ce message dans une demande » du message ouvert (remplacé par le bandeau « Cette réponse va avec quelle demande ? » dans le message).
+- Ancien supprimé : le refus « Cet e-mail est déjà rattaché à une demande. » (remplacé par « Changer de demande ») ; la réponse `items` / `etat` de `GET /v1/recus/demandes` (remplacée par `devinees` et `demandes`, une ligne par demande). Test : `apps/api/test/adresse-mobiiz.test.ts`.
+- Ancien supprimé : la notification d'un e-mail non relié vers `/recus` et celle d'une réponse vers le chantier : les deux mènent au message (`/messages/negoce/<id>`). Test : `apps/api/test/classement-reponses.test.ts`.
+- Ancien supprimé : le préfixe « À classer · » dans le titre d'une ligne de Messages (la pastille « ? » le dit).

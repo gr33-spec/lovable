@@ -957,22 +957,25 @@ export interface EmailRecu {
   tropLourdes: string[];
   /** Rangé dans les Indésirables (Greg, 22 novembre 2026). */
   indesirable?: boolean;
+  /** Classé tout seul par Mobiiz (Greg, 11 décembre 2026) : « Rangé par Mobiiz », toujours modifiable. */
+  rangeParMobiiz?: boolean;
+  /** « Aucune, c'est un simple message ». */
+  simpleMessage?: boolean;
 }
 
 /** R7 : une demande partie, à laquelle rattacher un e-mail reçu (`GET /v1/recus/demandes`). */
-export interface DemandePartie {
+export interface DemandeDevinee {
   recipientId: string;
   projectId: string;
   chantier: string;
   negoce: string;
   envoyeeLe: string | null;
   recue: boolean;
-  /** « En attente de réponse » ou « Réponse déjà reçue ». */
-  etat?: string;
 }
 
-/** Les demandes récentes pour classer un e-mail, et celle que Mobiiz propose (avec sa raison), s'il y en a une. */
+/** Pour classer un e-mail en un geste (Greg, 11 décembre 2026) : 2 ou 3 demandes devinées, puis une ligne par demande. */
 export interface DemandesPourClasser {
-  items: DemandePartie[];
+  devinees: DemandeDevinee[];
+  demandes: { priceRequestId: string; projectId: string; chantier: string; envoyeeLe: string | null; negoces: { recipientId: string; negoce: string; reconnu: boolean }[] }[];
   suggestion: { recipientId: string; raison: string } | null;
 }

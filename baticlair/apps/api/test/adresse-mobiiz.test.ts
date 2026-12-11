@@ -245,8 +245,9 @@ describe("l'adresse Mobiiz de l'artisan", () => {
     expect((await agent.get(`/v1/recus?projectId=${projectId}`)).body.items[0].demande.recipientId).toBe(recipientId);
     // Sans repère : « Reçus », puis rattaché à la demande ; le PDF devient alors le devis reçu.
     const pdf = Buffer.from(await makePdf(["devis"], [], "Total HT 1 300,00", "DEVIS Négoce Dupont"));
-    recuSimule = { subject: "Notre offre", attachments: [{ filename: "offre.pdf", contentType: "application/pdf", contentBase64: pdf.toString("base64") }] };
-    expect((await webhook("toitures-martin@mobiiz.fr", "Notre offre")).body).toMatchObject({ traite: true, rattache: false });
+    // Un expéditeur inconnu (Greg, 11 décembre 2026 : l'adresse du négoce, elle, range toute seule).
+    recuSimule = { from: "Inconnu <contact@ailleurs.example>", subject: "Notre offre", attachments: [{ filename: "offre.pdf", contentType: "application/pdf", contentBase64: pdf.toString("base64") }] };
+    expect((await webhook("toitures-martin@mobiiz.fr", "Notre offre", "Inconnu <contact@ailleurs.example>")).body).toMatchObject({ traite: true, rattache: false });
     const libre = (await agent.get("/v1/recus")).body.items.find((e: { demande: unknown }) => !e.demande);
     expect(libre).toMatchObject({ objet: "Notre offre", demande: null });
     const rattache = await agent.post(`/v1/recus/${libre.id}/rattacher`).send({ recipientId });
@@ -338,46 +339,40 @@ describe("relecture du 30 octobre 2026 : date illisible", () => {
 describe("rattachement des réponses : proposition, confirmation, correction", () => {
   const pdfDevis = async () => Buffer.from(await makePdf(["devis"], [], "Total HT 1 300,00", "DEVIS Négoce Dupont")).toString("base64");
 
-  it("réponse inconnue : rien n'est classé tout seul ; la demande du même expéditeur est proposée avec sa raison, son quantitatif, sa date et son état", async () => {
+  it("RÈGLE CHANGÉE (Greg, 11 décembre 2026) : l'adresse exacte du négoce et une seule demande possible : classé tout seul, « rangé par Mobiiz » (avant : seulement proposé)", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "greg@example.fr", "Toitures Martin");
     const dupont = await demande(agent);
     const legall = await demande(agent, "Négoce Le Gall", "devis@legall.example");
     await agent.post(`/v1/price-request-recipients/${dupont.recipientId}/send`).expect(200);
     await agent.post(`/v1/price-request-recipients/${legall.recipientId}/send`).expect(200);
-    recuSimule = { subject: "Notre offre" };
-    expect((await webhook("toitures-martin@mobiiz.fr", "Notre offre", "Service devis <devis@legall.example>")).body).toMatchObject({ traite: true, rattache: false });
+    recuSimule = { from: "Service devis <devis@legall.example>", subject: "Notre offre" };
+    await webhook("toitures-martin@mobiiz.fr", "Notre offre", "Service devis <devis@legall.example>");
     const email = (await agent.get("/v1/recus")).body.items[0];
-    expect(email.demande).toBeNull();
-    const vue = (await agent.get(`/v1/recus/demandes?email=${email.id}`).expect(200)).body;
-    expect(vue.suggestion).toEqual({ recipientId: legall.recipientId, raison: "L'e-mail vient de l'adresse de Négoce Le Gall, à qui tu as envoyé cette demande." });
-    const proposee = vue.items.find((d: { recipientId: string }) => d.recipientId === legall.recipientId);
-    expect(proposee).toMatchObject({ negoce: "Négoce Le Gall", etat: "En attente de réponse", recue: false });
-    expect(proposee.chantier).toBeTruthy();
-    expect(proposee.envoyeeLe).toBeTruthy();
-    // Proposer n'est pas classer.
-    expect((await agent.get("/v1/recus")).body.items[0].demande).toBeNull();
+    expect(email.demande.recipientId).toBe(legall.recipientId);
+    expect(email.rangeParMobiiz).toBe(true);
   });
 
-  it("expéditeur inconnu ou messagerie grand public : aucune proposition, l'artisan choisit", async () => {
+  it("expéditeur inconnu ou messagerie grand public : aucune reconnaissance, l'artisan choisit", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "greg@example.fr", "Toitures Martin");
     const { recipientId } = await demande(agent, "Négoce Dupont", "dupont.negoce@gmail.com");
     await agent.post(`/v1/price-request-recipients/${recipientId}/send`).expect(200);
-    recuSimule = { subject: "Bonjour" };
+    recuSimule = { from: "Quelqu'un <autre.personne@gmail.com>", subject: "Bonjour" };
     await webhook("toitures-martin@mobiiz.fr", "Bonjour", "Quelqu'un <autre.personne@gmail.com>");
     const email = (await agent.get("/v1/recus")).body.items[0];
+    expect(email.demande).toBeNull();
     const vue = (await agent.get(`/v1/recus/demandes?email=${email.id}`).expect(200)).body;
     expect(vue.suggestion).toBeNull();
-    expect(vue.items).toHaveLength(1);
+    expect(vue.demandes).toHaveLength(1);
   });
 
-  it("même société, autre personne : proposée seulement si le nom de domaine désigne un seul négoce", async () => {
+  it("même société, autre personne : rangé tout seul seulement si le nom de domaine désigne un seul négoce", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "greg@example.fr", "Toitures Martin");
     const { recipientId } = await demande(agent);
     await agent.post(`/v1/price-request-recipients/${recipientId}/send`).expect(200);
-    recuSimule = { subject: "Offre" };
+    recuSimule = { from: "Paul <paul@dupont.example>", subject: "Offre" };
     await webhook("toitures-martin@mobiiz.fr", "Offre", "Paul <paul@dupont.example>");
     const email = (await agent.get("/v1/recus")).body.items[0];
-    expect((await agent.get(`/v1/recus/demandes?email=${email.id}`)).body.suggestion).toEqual({ recipientId, raison: "L'e-mail vient de la même société que Négoce Dupont (dupont.example), à qui tu as envoyé cette demande." });
+    expect(email.demande.recipientId).toBe(recipientId);
   });
 
   it("mauvais classement : corrigé sans doublon de devis, le document reste, la demande redevient « envoyée »", async () => {
@@ -386,7 +381,7 @@ describe("rattachement des réponses : proposition, confirmation, correction", (
     const b = await demande(agent, "Négoce Le Gall", "devis@legall.example");
     await agent.post(`/v1/price-request-recipients/${a.recipientId}/send`).expect(200);
     await agent.post(`/v1/price-request-recipients/${b.recipientId}/send`).expect(200);
-    recuSimule = { subject: "Notre offre", attachments: [{ filename: "offre.pdf", contentType: "application/pdf", contentBase64: await pdfDevis() }] };
+    recuSimule = { from: "Inconnu <contact@ailleurs.example>", subject: "Notre offre", attachments: [{ filename: "offre.pdf", contentType: "application/pdf", contentBase64: await pdfDevis() }] };
     await webhook("toitures-martin@mobiiz.fr", "Notre offre", "Inconnu <contact@ailleurs.example>");
     const email = (await agent.get("/v1/recus")).body.items[0];
     // Classé par erreur sur la demande A…
@@ -410,10 +405,12 @@ describe("rattachement des réponses : proposition, confirmation, correction", (
     expect(apresB.document.name).toBe("offre.pdf");
     expect((await agent.get(`/v1/projects/${a.projectId}/price-requests`)).body.items[0].recipients[0].document).toBeNull();
     expect(await ctx.prisma.priceRequestRecipient.count({ where: { documentId: { not: null } } })).toBe(1);
-    // Déjà classé : un second classement est refusé avec une phrase.
-    const refus = await agent.post(`/v1/recus/${email.id}/rattacher`).send({ recipientId: a.recipientId });
-    expect(refus.status).toBe(400);
-    expect(refus.body.error.details.phrase).toBe("Cet e-mail est déjà rattaché à une demande.");
+    // RÈGLE CHANGÉE (Greg, 11 décembre 2026) : « Changer de demande » ; avant, un second classement était refusé. Le devis
+    // suit l'e-mail : A l'a, B ne l'a plus, et un seul devis existe toujours.
+    await agent.post(`/v1/recus/${email.id}/rattacher`).send({ recipientId: a.recipientId }).expect(200);
+    expect((await agent.get(`/v1/projects/${a.projectId}/price-requests`)).body.items[0].recipients[0].status).toBe("received");
+    expect((await agent.get(`/v1/projects/${b.projectId}/price-requests`)).body.items[0].recipients[0].document).toBeNull();
+    expect(await ctx.prisma.priceRequestRecipient.count({ where: { documentId: { not: null } } })).toBe(1);
   });
 
   it("séparation entre entreprises : ni les demandes, ni la proposition, ni la correction d'une autre entreprise", async () => {
@@ -423,14 +420,14 @@ describe("rattachement des réponses : proposition, confirmation, correction", (
     await agent.post(`/v1/price-request-recipients/${recipientId}/send`).expect(200);
     const chezAutre = await demande(autre.agent);
     await autre.agent.post(`/v1/price-request-recipients/${chezAutre.recipientId}/send`).expect(200);
-    recuSimule = { subject: "Offre" };
-    await webhook("toitures-martin@mobiiz.fr", "Offre");
+    recuSimule = { from: "Inconnu <contact@ailleurs.example>", subject: "Offre" };
+    await webhook("toitures-martin@mobiiz.fr", "Offre", "Inconnu <contact@ailleurs.example>");
     const email = (await agent.get("/v1/recus")).body.items[0];
     expect((await autre.agent.get(`/v1/recus/demandes?email=${email.id}`)).status).toBe(404);
     expect((await autre.agent.post(`/v1/recus/${email.id}/detacher`).send({})).status).toBe(404);
     expect((await agent.post(`/v1/recus/${email.id}/rattacher`).send({ recipientId: chezAutre.recipientId })).status).toBe(404);
     const miennes = (await agent.get(`/v1/recus/demandes?email=${email.id}`)).body;
-    expect(miennes.items.map((d: { recipientId: string }) => d.recipientId)).toEqual([recipientId]);
-    expect(miennes.suggestion.recipientId).toBe(recipientId);
+    expect(miennes.devinees.map((d: { recipientId: string }) => d.recipientId)).toEqual([recipientId]);
+    expect(miennes.demandes).toHaveLength(1);
   });
 });

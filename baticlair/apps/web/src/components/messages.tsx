@@ -13,6 +13,7 @@ import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
 import { BoutonContour, BoutonJaune, CARTE, ChampChoix, ChampLong, Coche, EcranTitre, Encart, EtatEcran, Etiquette, GrandTitre, LienContour, LienJaune, Puces, Recherche, Refus, TitreSection } from "./ux-kit";
 import { coupeAuMot, titreCourt } from "@/lib/titres";
+import { ClasserReponse } from "./classer-reponse";
 
 /**
  * « MESSAGES ET RÉPONSES » (Greg, 10 novembre 2026, captures 22, 23, 47, 11, 12, 46) et la cloche (26). L'interface est
@@ -45,7 +46,7 @@ export function Boite() {
       <Puces label="Filtrer la boîte" choix={FILTRES_BOITE} valeur={filtre} onChange={setFiltre} />
       {/* Greg, 12 novembre 2026 : ce qui demande une action se lit d'abord ; le reste est déjà dans son quantitatif. */}
       {aClasser > 0 ? (
-        <Link href="/recus" className={`pressable flex items-center gap-3 border-2 border-accent p-4 ${CARTE}`}>
+        <Link href="/messages?a-relier=1" className={`pressable flex items-center gap-3 border-2 border-accent p-4 ${CARTE}`}>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[16px] font-extrabold">
               {aClasser} réponse{aClasser > 1 ? "s" : ""} à classer
@@ -356,6 +357,14 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
   const [texte, setTexte] = useState("");
   const [envoi, setEnvoi] = useState<"repos" | "envoi" | "parti">("repos");
   const [refus, setRefus] = useState<string | null>(null);
+  const [changer, setChanger] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [toast, setToast] = useState<{ id: number; texte: string; annuler: () => Promise<void> } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
   const ouvertSurReponse = useRef(false);
   // Il s'ouvre sur la dernière réponse du négoce (Greg, 8 décembre 2026 ; avant : en haut, sur sa propre demande, longue).
   const versLaReponse = useCallback((li: HTMLLIElement | null) => {
@@ -395,6 +404,13 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
       setRefus(phraseErreur(err));
     }
   };
+  // Après un classement : le message change, un toast « Rangé avec … · Annuler » (5 s) ; « Annuler » remet comme avant.
+  const classe = (n: EmailRecu, texte: string, annuler: () => Promise<void>) => {
+    setData(n);
+    setChanger(false);
+    setToast(texte ? { id: Date.now(), texte, annuler } : null);
+  };
+  const aRelier = !e.demande && !e.indesirable && !e.simpleMessage;
   // Le fil : les messages reçus et envoyés à ce négoce ; sans demande, le message seul.
 
   const messages: FilNegoce["items"] = fil?.items.length ? fil.items : [{ sens: "recu", id: e.id, libelle: e.demande?.negoce ?? e.expediteur, objet: e.objet, texte: e.texte ?? "", le: e.recuLe, fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type })) }];
@@ -403,10 +419,37 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
     <>
       {titre}
       <header className="flex flex-col gap-1">
-        {e.demande ? <p className="text-[14px] font-bold text-muted">Chantier {titreCourt(e.demande.chantier ?? "", 56)}</p> : null}
-        <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{e.demande?.negoce ?? e.expediteur}</h1>
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            {e.demande ? (
+              <p className="text-[14px] font-bold text-muted">
+                Chantier {titreCourt(e.demande.chantier ?? "", 56)}
+                {e.rangeParMobiiz ? <span className="font-semibold"> · rangé par Mobiiz</span> : null}
+              </p>
+            ) : null}
+            <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{e.demande?.negoce ?? e.expediteur}</h1>
+          </div>
+          {!e.indesirable ? (
+            <div className="relative shrink-0">
+              <button type="button" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
+                <MoreHorizontal size={22} aria-hidden="true" />
+              </button>
+              {menu ? (
+                <div role="menu" className={`absolute right-0 z-30 mt-1 flex w-64 flex-col p-1 ${CARTE}`}>
+                  <button type="button" role="menuitem" onClick={() => { setMenu(false); setChanger(true); }} className="pressable min-h-11 rounded-xl px-3 text-left text-[15px] font-bold">
+                    {e.demande ? "Changer de demande" : "Relier à une demande"}
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => { setMenu(false); void ranger(true); }} className="pressable min-h-11 rounded-xl px-3 text-left text-[15px] font-bold">
+                    Signaler comme indésirable
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
         <p className="text-[15px] break-words text-muted">{e.objet || "Sans objet"}</p>
       </header>
+      {aRelier || changer ? <ClasserReponse email={e} titre={e.demande ? "Cette réponse va avec quelle autre demande ?" : undefined} onClasse={classe} onFermer={changer ? () => setChanger(false) : undefined} /> : null}
       {e.indesirable ? (
         <Encart titre="Ce message est dans les indésirables">Mobiiz l&apos;a mis de côté, ou tu l&apos;as signalé. Ses liens ne sont pas cliquables et ses pièces dangereuses n&apos;ont pas été gardées.</Encart>
       ) : null}
@@ -464,7 +507,7 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
           <p className="text-[13px] text-muted">Elle part de ton adresse Mobiiz ; sa réponse reviendra ici, dans ce chantier.</p>
         </section>
       ) : null}
-      {e.demande ? <LienContour href={`/chantiers/${e.demande.projectId}#fournisseurs`}>Voir la demande et comparer</LienContour> : !e.indesirable ? <LienContour href="/recus">Classer ce message dans une demande</LienContour> : null}
+      {e.demande ? <LienContour href={`/chantiers/${e.demande.projectId}#fournisseurs`}>Voir la demande et comparer</LienContour> : null}
       {e.indesirable ? (
         <BoutonContour onClick={() => void ranger(false)}>Ce n&apos;est pas un indésirable</BoutonContour>
       ) : (
@@ -472,6 +515,22 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
           Signaler comme indésirable
         </button>
       )}
+      {toast ? (
+        <div key={toast.id} role="status" className="fixed inset-x-4 bottom-[calc(var(--nav-height)+var(--nav-gap)+12px)] z-[70] mx-auto flex max-w-[30rem] items-center gap-3 rounded-[20px] bg-ink px-4 py-2 text-ground shadow-card lg:right-8 lg:bottom-6 lg:left-auto lg:mx-0">
+          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{toast.texte}</span>
+          <button
+            type="button"
+            onClick={() => {
+              const a = toast.annuler;
+              setToast(null);
+              void a().catch((err: unknown) => setRefus(phraseErreur(err)));
+            }}
+            className="pressable min-h-11 shrink-0 rounded-full px-3 text-[15px] font-extrabold underline underline-offset-4"
+          >
+            Annuler
+          </button>
+        </div>
+      ) : null}
     </>
   );
 }

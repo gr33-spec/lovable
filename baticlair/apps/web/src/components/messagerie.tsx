@@ -122,11 +122,11 @@ function garderEtat(e: EtatGarde) {
  * La pastille ronde : camion jaune pour un négoce, poignée de main grise pour une mission (Greg, 22 novembre 2026), personne
  * sur fond bleu pour un client du site (Greg, 6 décembre 2026 : « Client », distinct des négoces).
  */
-export function Pastille({ sorte }: { sorte: "negoce" | "mission" | "site" | "mobiiz" | "envoye" | "aclasser" }) {
+export function Pastille({ sorte }: { sorte: "negoce" | "mission" | "site" | "mobiiz" | "envoye" | "aclasser" | "message" }) {
   const fond = sorte === "negoce" ? "bg-accent text-on-accent" : sorte === "site" ? "bg-[#2f6fb0] text-white" : sorte === "aclasser" ? "border-2 border-dashed border-accent bg-(--voile-2) text-ink" : "bg-(--voile-2) text-ink";
   return (
     <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center rounded-full ${fond}`}>
-      {sorte === "negoce" ? <Truck size={20} /> : sorte === "mission" ? <Handshake size={20} /> : sorte === "site" ? <UserRound size={20} /> : sorte === "envoye" ? <Mail size={20} /> : sorte === "aclasser" ? <CircleHelp size={20} /> : <Bell size={20} />}
+      {sorte === "negoce" ? <Truck size={20} /> : sorte === "mission" ? <Handshake size={20} /> : sorte === "site" ? <UserRound size={20} /> : sorte === "envoye" || sorte === "message" ? <Mail size={20} /> : sorte === "aclasser" ? <CircleHelp size={20} /> : <Bell size={20} />}
     </span>
   );
 }
@@ -225,8 +225,8 @@ export function Messagerie() {
   // Le filtre des Reçus s'applique aux deux sources (et donc à « Tout sélectionner »).
   const filtreRecus: Filtre = dossier === "recus" ? filtre : "tout";
   const nonLuChantier = (c: ChantierRecu) => nonLuDe(`chantier:${c.projectId}`, c.nonLu);
-  const chantiersF = filtreRecus === "clients" ? [] : filtreRecus === "nonlus" ? chantiers.filter(nonLuChantier) : chantiers;
-  const autresF = autres.filter((i) => (filtreRecus === "nonlus" ? nonLuDe(i.cle, i.nonLu) : filtreRecus === "negoces" ? i.sorte === "negoce" : filtreRecus === "clients" ? i.sorte === "site" : true));
+  const chantiersF = filtreRecus === "clients" || filtreRecus === "arelier" ? [] : filtreRecus === "nonlus" ? chantiers.filter(nonLuChantier) : chantiers;
+  const autresF = autres.filter((i) => (filtreRecus === "nonlus" ? nonLuDe(i.cle, i.nonLu) : filtreRecus === "negoces" ? i.sorte === "negoce" : filtreRecus === "clients" ? i.sorte === "site" : filtreRecus === "arelier" ? !!i.aClasser : true));
   const nAClasser = autres.filter((i) => i.aClasser).length;
   const visibles = [...chantiersF.map((c) => `chantier:${c.projectId}`), ...autresF.map((i) => i.cle), ...envoyesF.map((m) => `envoye:${m.id}`), ...indesF.map((m) => `negoce:${m.id}`)];
 
@@ -239,8 +239,20 @@ export function Messagerie() {
       setDossier(e.dossier);
       setOuverts(e.ouverts);
     }
+    // L'ancienne adresse « /recus » et les liens « Voir » ouvrent Messages filtré sur les e-mails à relier.
+    if (new URLSearchParams(window.location.search).get("a-relier")) {
+      setDossier("recus");
+      setFiltre("arelier");
+    }
     setPret(true);
   }, []);
+  // Un e-mail classé (ou « simple message ») dans le message ouvert : la liste et les compteurs suivent tout de suite.
+  const recharger = vue.reload;
+  useEffect(() => {
+    const maj = () => recharger();
+    window.addEventListener("mobiiz:recus-maj", maj);
+    return () => window.removeEventListener("mobiiz:recus-maj", maj);
+  }, [recharger]);
   useEffect(() => {
     if (pret) garderEtat({ dossier, ouverts, defilement: lireEtat()?.defilement ?? 0 });
   }, [dossier, ouverts, pret]);
@@ -402,7 +414,7 @@ export function Messagerie() {
           ) : null}
           <div className={`flex min-w-0 flex-col gap-4 lg:-mx-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-1 lg:pb-2 ${selection ? "pb-24 lg:pb-24" : ""}`}>
             {!pret ? null : dossier === "recus" ? (
-              <Recus data={vue.data} error={vue.error} reload={vue.reload} chantiers={chantiersF} autres={autresF} total={chantiers.length + autres.length} nAClasser={nAClasser} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} epingle={epingle} filtre={filtre} />
+              <Recus data={vue.data} error={vue.error} reload={vue.reload} chantiers={chantiersF} autres={autresF} total={chantiers.length + autres.length} nAClasser={nAClasser} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} epingle={epingle} filtre={filtre} setFiltre={setFiltre} />
             ) : dossier === "envoyes" ? (
               <Envoyes res={envoyes} items={envoyesF} q={q} ouvrir={ouvrir} actif={ouvert} />
             ) : dossier === "indesirables" ? (
@@ -522,7 +534,8 @@ const ouvertDe = (href: string): NonNullable<Ouvert> | null => {
 
 type Ouvrir = (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void;
 
-type Filtre = "tout" | "nonlus" | "negoces" | "clients";
+/** « arelier » : les e-mails que Mobiiz n'a pas su relier à une demande (le bandeau « Voir », Greg, 11 décembre 2026). */
+type Filtre = "tout" | "nonlus" | "negoces" | "clients" | "arelier";
 const FILTRES: readonly { id: Filtre; libelle: string }[] = [
   { id: "tout", libelle: "Tout" },
   { id: "nonlus", libelle: "Non lus" },
@@ -539,7 +552,7 @@ type Entree = { cle: string; le: string; nonLu: boolean } & ({ chantier: Chantie
  * UNE SEULE LISTE (Greg, 11 décembre 2026 : « comme Outlook, en restant ultra simple ») : chantiers et autres messages
  * mêlés, le dernier message reçu en haut, les fils épinglés tout en haut ; plus de titres « Négoces » / « Autres messages ».
  */
-function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser, q, ouverts, setOuverts, ouvrir, actif, nonLuDe, epingle, filtre = "tout" }: { data: VueMessagerie | null; error: ApiError | null; reload: () => void; chantiers: ChantierRecu[]; autres: ElementBoite[]; total: number; nAClasser: number; q: string; ouverts: string[]; setOuverts: (v: string[]) => void; ouvrir: Ouvrir; actif: Ouvert; nonLuDe: (cle: string, serveur: boolean) => boolean; epingle: (cle: string) => boolean; filtre?: Filtre }) {
+function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser, q, ouverts, setOuverts, ouvrir, actif, nonLuDe, epingle, filtre = "tout", setFiltre }: { setFiltre?: (f: Filtre) => void; data: VueMessagerie | null; error: ApiError | null; reload: () => void; chantiers: ChantierRecu[]; autres: ElementBoite[]; total: number; nAClasser: number; q: string; ouverts: string[]; setOuverts: (v: string[]) => void; ouvrir: Ouvrir; actif: Ouvert; nonLuDe: (cle: string, serveur: boolean) => boolean; epingle: (cle: string) => boolean; filtre?: Filtre }) {
   if (!tout) return <EtatEcran erreur={error} onReessayer={reload} />;
   const maintenant = new Date();
   const toutes: Entree[] = [
@@ -549,17 +562,17 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
   const entrees = toutes.sort((a, b) => Number(epingle(b.cle)) - Number(epingle(a.cle)) || Date.parse(b.le) - Date.parse(a.le));
   const aClasser = nAClasser;
   const basculer = (id: string) => setOuverts(ouverts.includes(id) ? ouverts.filter((x) => x !== id) : [...ouverts, id]);
+  // D (Greg, 11 décembre 2026) : un bandeau, jamais un autre écran ; « Voir » filtre la liste sur ces e-mails.
   const bandeau =
-    aClasser > 0 ? (
-      <Link href="/recus" onClick={() => garderEtat({ dossier: "recus", ouverts, defilement: window.scrollY })} className={`pressable flex items-center gap-3 border-2 border-accent p-4 ${CARTE}`}>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[16px] font-extrabold">
-            {aClasser} réponse{aClasser > 1 ? "s" : ""} à classer
-          </span>
-          <span className="text-[14px] text-muted">Mobiiz n&apos;a pas reconnu la demande : choisis-la.</span>
-        </span>
-        <span className="shrink-0 text-[15px] font-extrabold text-[#0b6b43]">Classer</span>
-      </Link>
+    aClasser > 0 && setFiltre ? (
+      <div role="region" aria-label="E-mails à relier" className={`flex items-center gap-3 border-2 border-accent px-4 py-3 ${CARTE}`}>
+        <p className="min-w-0 flex-1 text-[15px] font-bold">
+          {filtre === "arelier" ? "Seulement les e-mails à relier à une demande" : `${aClasser} e-mail${aClasser > 1 ? "s" : ""} que Mobiiz n'a pas su relier à une demande`}
+        </p>
+        <button type="button" onClick={() => setFiltre(filtre === "arelier" ? "tout" : "arelier")} className="pressable min-h-11 shrink-0 px-2 text-[15px] font-extrabold text-[#0b6b43] underline underline-offset-4">
+          {filtre === "arelier" ? "Tout voir" : "Voir"}
+        </button>
+      </div>
     ) : null;
   if (q.trim() && total === 0) return <RienNeCorrespond q={q} />;
   if (entrees.length === 0)
@@ -567,7 +580,7 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
       <>
         {bandeau}
         <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
-          <p className="text-[17px] font-extrabold">{filtre === "nonlus" ? "Aucun message non lu" : filtre === "negoces" ? "Aucun message de négoce" : filtre === "clients" ? "Aucune demande de client" : "Aucun message pour le moment"}</p>
+          <p className="text-[17px] font-extrabold">{filtre === "nonlus" ? "Aucun message non lu" : filtre === "negoces" ? "Aucun message de négoce" : filtre === "clients" ? "Aucune demande de client" : filtre === "arelier" ? "Aucun e-mail à relier" : "Aucun message pour le moment"}</p>
           {filtre === "tout" ? <p className="text-[15px] text-muted">Les réponses de tes négoces arrivent ici, rangées par chantier.</p> : null}
         </div>
       </>
@@ -653,20 +666,22 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
           }
           const i = e.autre;
           const o = ouvertDe(i.href);
-          const aClasserIci = i.sorte === "negoce";
-          const titre = aClasserIci ? `À classer · ${i.titre}` : i.sorte === "site" ? i.titre : i.sujet ? i.sujet : i.titre;
+          // B (Greg, 11 décembre 2026) : un e-mail non relié est un message normal, avec la pastille « ? » ; il se lit sans rien classer.
+          const emailNonRelie = i.sorte === "negoce";
+          const aClasserIci = emailNonRelie && !!i.aClasser;
+          const titre = emailNonRelie ? i.titre : i.sorte === "site" ? i.titre : i.sujet ? i.sujet : i.titre;
           return (
             <li key={e.cle}>
-              <Fil cle={i.cle} libelle={titre} nonLu={nl} indesirable={aClasserIci} className={CARTE}>
+              <Fil cle={i.cle} libelle={titre} nonLu={nl} indesirable={emailNonRelie} className={CARTE}>
                 <Link
                   href={i.href}
                   onClick={o ? ouvrir(o) : undefined}
                   aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
-                  aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : "E-mail à classer"}, ${i.titre}${nl ? ", non lu" : ""}`}
+                  aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : aClasserIci ? "E-mail à relier à une demande" : "E-mail"}, ${i.titre}${nl ? ", non lu" : ""}`}
                   className="pressable flex items-center gap-2.5 py-3.5 pr-1 pl-2 aria-[current]:bg-(--voile-2)"
                 >
                   <PointGauche nonLu={nl} />
-                  <Pastille sorte={aClasserIci ? "aclasser" : i.sorte} />
+                  <Pastille sorte={aClasserIci ? "aclasser" : emailNonRelie ? "message" : i.sorte} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-baseline gap-2">
                       <span className={`min-w-0 flex-1 truncate text-[16px] ${poids}`}>{titre}</span>
@@ -674,7 +689,7 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
                     </span>
                     {i.sorte === "site" ? <EtiquetteClient /> : null}
                     <span className="line-clamp-2 text-[14px] break-words text-muted">
-                      {i.sorte === "mission" ? `${i.titre} · ` : ""}
+                      {i.sorte === "mission" ? `${i.titre} · ` : emailNonRelie && i.sujet ? `${i.sujet} · ` : ""}
                       {coupeAuMot(i.extrait, 90)}
                     </span>
                   </span>
