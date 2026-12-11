@@ -65,6 +65,10 @@ describe("le cerveau : ses outils et les garde-fous du code", () => {
     const sans = jouer(nouveauTour(debut.fiche, "mets 50000 m2"), [["modifier_fiche", mesure]]);
     expect(sans.resultats[0]).toMatch(/REFUSÉ : 50\s000 m² est très loin de la fiche \(avant : 60 m²\)/);
     expect(liste(sans.tour.fiche)).toEqual(liste(debut.fiche));
+    // La question de confirmation passe (avant : refusée, « la mesure est déjà donnée »), avec ses boutons.
+    const q = executerOutil(ref, sans.tour, "poser_question", { donnee: vueId, question: "50 000 m² de toiture, c'est bien ça ?", boutons: ["Oui, 50 000 m²", "Non, je corrige"] }, calc);
+    expect(q.resultat).toMatch(/^FAIT/);
+    expect(q.tour.question?.boutons.map((b) => b.label)).toEqual(["Oui, 50 000 m²", "Non, je corrige"]);
     const oui = jouer(nouveauTour(debut.fiche, "Oui, 50 000 m²"), [["modifier_fiche", mesure]]);
     expect(oui.resultats[0]).toMatch(/^FAIT/);
   });

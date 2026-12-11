@@ -20,7 +20,7 @@ import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js
  */
 export function lectureParLeCode(ref: Referential, lecture: LectureDevis): LectureDevis {
   if (ref.workItems.length === 0) return lecture;
-  const rangees = dansLesOuvragesDuDevis(ref, articleAvantPour(ref, lecture.lignes));
+  const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lecture.lignes)));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
@@ -52,6 +52,33 @@ function articleAvantPour(ref: Referential, lignes: readonly LectureLigne[]): Le
       if (!autre) return f;
       change = true;
       return { ...f, emplacement: autre.key, nom: autre.label };
+    });
+    return change ? { ...l, fournitures } : l;
+  });
+}
+
+/**
+ * UN ARTICLE DE LA LIGNE VA À L'OUVRAGE DE SA LIGNE (banc vraie IA du 11 décembre 2026, D46 : « Entourage de cheminée zinc
+ * et solin » lue en deux fournitures, l'abergement et un « Solin » sans ouvrage ni quantité, qui partait « sans quantité »).
+ * Une fourniture sans ouvrage ni quantité dont le nom est un emplacement de l'ouvrage d'une autre fourniture de la même
+ * ligne (ses mots ou sa famille) y va : le calcul la compte avec l'ouvrage. Sinon, rien ne change.
+ */
+function surLOuvrageDeSaLigne(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  return lignes.map((l) => {
+    const ouvrages = [...new Set(l.fournitures.map((f) => f.ouvrage).filter((x): x is string => !!x))].map((id) => ref.workItems.find((w) => w.id === id)).filter((w) => !!w);
+    if (ouvrages.length === 0 || l.fournitures.length < 2) return l;
+    let change = false;
+    const fournitures = l.fournitures.map((f) => {
+      if (f.ouvrage || f.quantite) return f;
+      const nom = motsDeLaFiche(f.nom);
+      for (const w of ouvrages) {
+        const s = w.slots.find((x) => [...(x.keywords ?? []), ...motsDeFamille(ref, x.family)].some((k) => contient(nom, motsDeLaFiche(k))));
+        if (s && !l.fournitures.some((g) => g.ouvrage === w.id && g.emplacement === s.key)) {
+          change = true;
+          return { ...f, nom: s.label, ouvrage: w.id, emplacement: s.key };
+        }
+      }
+      return f;
     });
     return change ? { ...l, fournitures } : l;
   });
