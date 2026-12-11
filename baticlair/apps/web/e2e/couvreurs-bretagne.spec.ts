@@ -107,20 +107,21 @@ test("le département touché arrive rempli à l'inscription et part avec l'entr
   await expect(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).toBeVisible();
 });
 
-test("sans passer par la carte, l'inscription générale propose « Couvreur » d'office et reprend le département retenu", async ({ page }) => {
+test("sans passer par la carte, l'inscription générale ne choisit aucun métier d'office et reprend le département retenu", async ({ page }) => {
   await page.goto("/couvreurs-bretagne");
   await page.locator('button[data-pastille="56"]').click();
   await page.goto("/inscription");
-  await expect(page.getByRole("button", { name: /^Couvreur/ })).toHaveAttribute("aria-pressed", "true");
+  // Aucun métier choisi d'office (Greg, 11 décembre 2026 ; avant : « Couvreur »).
+  await expect(page.getByRole("button", { name: /^Couvreur/ })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByLabel("Ton département")).toHaveValue("56");
 });
 
-test("à l'inscription complète, un autre métier entre aussi, avec le message « en rodage » (RÈGLE CHANGÉE le 19 novembre 2026)", async ({ page }) => {
+test("à l'inscription complète, un métier pas encore ouvert entre aussi, avec le message « Mobiiz démarre avec les couvreurs »", async ({ page }) => {
   await page.goto("/inscription?departement=22");
   const elec = page.getByRole("button", { name: "Électricien", exact: true });
   await elec.click();
   await expect(elec).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("status")).toContainText("Mobiiz est réglé d'abord pour les couvreurs.");
+  await expect(page.getByRole("status")).toHaveText("Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert.");
   // Le formulaire de compte reste : il entre dans l'appli.
   await expect(page.getByLabel("Mot de passe")).toBeVisible();
   await expect(page.getByText("Bientôt disponible")).toHaveCount(0);

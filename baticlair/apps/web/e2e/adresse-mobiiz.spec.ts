@@ -65,7 +65,7 @@ async function emailRecu(page: Page, to: string, subject: string, options: { fro
 /** Un artisan inscrit par l'écran, l'écran de l'adresse vu ; rend l'entreprise et l'adresse affichée. */
 async function inscrire(page: Page): Promise<{ entreprise: string; adresse: string }> {
   const entreprise = `Toitures ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -236,8 +236,10 @@ test("brouillon de l'envoi aux négoces (correction du 30 octobre, point 2) : qu
   await expect(page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" }).getByLabel("Le mail à ton négoce")).toContainText("Bonjour,");
   // Et l'accueil la propose (accueil premium, 20 novembre 2026) : « Mon activité », une demande de prix « À terminer », « Continuer ».
   await page.goto("/");
-  const afaire = page.getByRole("region", { name: "Mon activité", exact: true });
-  await afaire.getByRole("link", { name: /^Continuer : Demande de prix, .*À terminer$/ }).click();
+  // Sur téléphone (Greg, 11 décembre 2026) : « À traiter », en carte noire.
+  const tel = (page.viewportSize()?.width ?? 1280) < 1024;
+  const afaire = page.getByRole("region", { name: tel ? "À traiter" : "Mon activité", exact: true });
+  await afaire.getByRole("link", { name: tel ? /^Continuer : Demande de prix, / : /^Continuer : Demande de prix, .*À terminer$/ }).click();
   await page.waitForURL(new RegExp(`/chantiers/${q.body.projetId}$`));
   const recoit2 = page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" });
   await recoit2.getByRole("button", { name: "Envoyer", exact: true }).click();

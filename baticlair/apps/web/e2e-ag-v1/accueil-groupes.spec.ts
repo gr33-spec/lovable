@@ -41,7 +41,7 @@ async function artisan(browser: Browser, prenom: string, avecAdresse = true) {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const email = `artisan-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -78,12 +78,17 @@ test("Achats groupés de l'accueil : « Rejoindre », la règle des 3, le chrono
   // Le navigateur de B se croit 24 h avant la vraie clôture.
   await b.page.clock.install({ time: new Date(fin - 24 * 3600 * 1000) });
   await b.page.goto("/");
-  const groupes = b.page.getByRole("region", { name: "Achats groupés" });
-  await expect(groupes.getByRole("link", { name: `Rejoins les couvreurs ${zone().de}` })).toHaveAttribute("href", "/achats-groupes");
-  await expect(groupes.getByText(montre.nom, { exact: true })).toBeVisible();
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Groupés près de toi », compact, avec « Voir tout ».
+  const tel = (b.page.viewportSize()?.width ?? 1280) < 1024;
+  const groupes = b.page.getByRole("region", { name: tel ? "Groupés près de toi" : "Achats groupés" });
+  const versTout = tel ? groupes.getByRole("link", { name: "Voir tous les achats groupés" }) : groupes.getByRole("link", { name: `Rejoins les couvreurs ${zone().de}` });
+  await expect(versTout).toHaveAttribute("href", "/achats-groupes");
+  if (tel) await expect(groupes.getByTestId("groupe-accueil")).toBeVisible();
+  else await expect(groupes.getByText(montre.nom, { exact: true })).toBeVisible();
   // La règle des 3 : sous 3 entreprises, jamais le volume ni le nombre d'entreprises.
   if ((montre.resume?.entreprises ?? 0) < 3) {
-    await expect(groupes.getByText("Groupé en cours", { exact: true })).toBeVisible();
+    // Sur téléphone, à 24 h de la clôture, la pastille dit « Clôture proche » (sinon « Groupé en cours »).
+    await expect(groupes.getByText(tel ? "Clôture proche" : "Groupé en cours", { exact: true })).toBeVisible();
     await expect(groupes.getByText(/ au total|\d+ m\b|\d+ entreprises?/)).toHaveCount(0);
   } else await expect(groupes.getByText(/^\d+ entreprises · .+ au total$/)).toBeVisible();
   await expect(groupes.getByRole("link", { name: "Rejoindre" })).toBeVisible();
@@ -104,7 +109,7 @@ test("Achats groupés de l'accueil : « Rejoindre », la règle des 3, le chrono
   await b.page.reload();
   await expect(groupes.getByText(/^2[34]:\d\d:\d\d$/)).toHaveCount(0);
   // Un toucher sur la carte mène à l'onglet Groupés.
-  await groupes.getByRole("link", { name: `Rejoins les couvreurs ${zone().de}` }).click();
+  await versTout.click();
   await expect(b.page).toHaveURL(/\/achats-groupes$/);
   await a.ctx.close();
   await b.ctx.close();
@@ -115,6 +120,13 @@ test("Achats groupés de l'accueil : aucun catalogue dans le département, « Pa
   // Sans adresse ni département : aucun regroupement ne peut se montrer.
   const c = await artisan(browser, "Chloé", false);
   await c.page.goto("/");
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : rien à montrer, pas de zone (jamais une carte vide).
+  if ((c.page.viewportSize()?.width ?? 1280) < 1024) {
+    await expect(c.page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
+    await expect(c.page.getByRole("region", { name: "Groupés près de toi" })).toHaveCount(0);
+    await c.ctx.close();
+    return;
+  }
   const groupes = c.page.getByRole("region", { name: "Achats groupés" });
   await expect(groupes.getByText("Pas encore de groupé dans ton département")).toBeVisible();
   await expect(groupes.getByText(/Aucun achat groupé en cours|Publie ton besoin/)).toHaveCount(0);

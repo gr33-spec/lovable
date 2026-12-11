@@ -1,10 +1,12 @@
 "use client";
 
-import { BellRing, Check, Copy, Mail, MessageCircle, MessageSquare, Share2, UserPlus, X } from "lucide-react";
+import { BellRing, Check, ChevronRight, Copy, Hourglass, Mail, MessageCircle, MessageSquare, Share2, UserPlus, X } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { PHRASE_METIER_FERME } from "../../../../packages/domain/src/inscription/essai";
 
 /**
  * CHANTIER 05 (Greg, 28 novembre 2026), deux encarts discrets en bas de l'accueil, sous les actions prioritaires :
@@ -14,7 +16,7 @@ import { useResource } from "@/lib/use-resource";
  * 2) « INVITE D'AUTRES ARTISANS » : le lien personnel, partagé par l'artisan lui-même (SMS, WhatsApp, e-mail, copier).
  *    Aucune récompense, aucun envoi à ses contacts. Fermable pour de bon sur cet appareil.
  */
-interface Communaute {
+export interface Communaute {
   attente: { ouvert: boolean; inscrit: boolean; prevenu: boolean; phrase: string; question: string; disponibilite: string; consentement: string };
   invitation: { lien: string; message: string; phrase: string };
 }
@@ -37,13 +39,14 @@ const ecrire = (cle: string, valeur: string) => {
 };
 const sansAbonnement = () => () => {};
 
-export function CommunauteAccueil() {
+export function CommunauteAccueil({ metierFerme = false }: { metierFerme?: boolean }) {
   const charger = useCallback((s: AbortSignal) => api<Communaute>("/v1/communaute", { signal: s }).catch(() => null), []);
   const { data, setData } = useResource(charger);
   if (!data) return null;
   return (
     <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-6">
-      {!data.attente.ouvert ? <EncartAttente etat={data} surChange={setData} fermable /> : null}
+      {/* Un métier pas encore ouvert : sa liste d'attente est dite en haut de l'accueil (`CarteMetierBientot`). */}
+      {!data.attente.ouvert && !metierFerme ? <EncartAttente etat={data} surChange={setData} fermable /> : null}
       <EncartInviter invitation={data.invitation} fermable />
     </div>
   );
@@ -91,7 +94,7 @@ function Fermer({ etiquette, onClick }: { etiquette: string; onClick: () => void
   );
 }
 
-function EncartAttente({ etat, surChange, fermable }: { etat: Communaute; surChange: (c: Communaute) => void; fermable: boolean }) {
+export function EncartAttente({ etat, surChange, fermable }: { etat: Communaute; surChange: (c: Communaute) => void; fermable: boolean }) {
   const a = etat.attente;
   const ferme = useSyncExternalStore(sansAbonnement, () => lire(CLE_ATTENTE) === "ferme", () => true);
   const [fermeIci, setFermeIci] = useState(false);
@@ -217,6 +220,68 @@ function EncartInviter({ invitation, fermable }: { invitation: Communaute["invit
         </button>
       </div>
       {fermable ? <p className="text-[13px] text-muted">Tu retrouves ton lien dans Profil › Inviter des artisans.</p> : <p className="text-[14px] break-all text-muted">{invitation.lien}</p>}
+    </section>
+  );
+}
+
+/** Les données de la communauté (liste d'attente, invitation), chargées une fois par écran. */
+export function useCommunaute() {
+  const charger = useCallback((s: AbortSignal) => api<Communaute>("/v1/communaute", { signal: s }).catch(() => null), []);
+  return useResource(charger);
+}
+
+/**
+ * L'INVITATION EN UNE LIGNE, sur téléphone (Greg, 11 décembre 2026 : l'accueil trop chargé ; avant, l'encart avec ses
+ * cinq boutons). Elle mène à Profil › « Inviter des artisans », où sont le lien et les boutons de partage.
+ */
+export function LigneInviter() {
+  return (
+    <Link href="/compte/inviter" className="pressable flex min-h-12 items-center gap-3 rounded-2xl px-1 text-[15px] font-semibold text-muted">
+      <UserPlus size={18} aria-hidden="true" className="shrink-0" />
+      <span className="min-w-0 flex-1">Invite d&apos;autres artisans</span>
+      <ChevronRight size={18} aria-hidden="true" className="shrink-0" />
+    </Link>
+  );
+}
+
+/**
+ * UN MÉTIER PAS ENCORE OUVERT (Greg, 11 décembre 2026 : au lancement, seule la couverture). Une vraie carte, jamais un écran
+ * vide : la phrase de Greg, puis l'état de la liste d'attente de son métier (inscrit d'office à l'inscription), et ce qui
+ * marche déjà pour lui juste en dessous (son site, le groupé s'il le concerne).
+ */
+export function CarteMetierBientot({ communaute, surChange }: { communaute: Communaute | null; surChange: (c: Communaute) => void }) {
+  const [pending, setPending] = useState(false);
+  const inscrit = communaute?.attente.inscrit === true;
+  async function inscrire() {
+    setPending(true);
+    try {
+      surChange(await api<Communaute>("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }));
+    } catch {
+      /* la carte reste telle quelle ; l'artisan peut réessayer */
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <section aria-labelledby="t-metier-bientot" className="accueil-apparait flex flex-col gap-3 rounded-[22px] bg-[#111111] p-5 text-[#FBF8F3]">
+      <span className="grid size-11 place-items-center rounded-2xl bg-[#FED206] text-[#111111]" aria-hidden="true">
+        <Hourglass size={22} strokeWidth={2.2} />
+      </span>
+      <h2 id="t-metier-bientot" className="text-[19px] leading-snug font-extrabold text-balance">
+        {PHRASE_METIER_FERME}
+      </h2>
+      {communaute ? (
+        inscrit ? (
+          <p className="flex items-center gap-2 text-[15px] font-semibold text-[#FBF8F3]/80" data-testid="liste-attente-metier">
+            <Check size={16} strokeWidth={3} className="shrink-0 text-[#FED206]" aria-hidden="true" />
+            {communaute.attente.phrase}
+          </p>
+        ) : (
+          <button type="button" onClick={() => void inscrire()} disabled={pending} className="pressable min-h-12 self-start rounded-full bg-[#FED206] px-5 text-[15px] font-extrabold text-[#111111] disabled:opacity-60">
+            Préviens-moi
+          </button>
+        )
+      ) : null}
     </section>
   );
 }

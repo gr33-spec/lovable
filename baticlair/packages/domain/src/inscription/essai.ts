@@ -15,9 +15,12 @@ export const PHRASE_POURQUOI_SIRET = "Pour que les négoces sachent à qui ils r
 /** Le refus du serveur tant que l'entreprise n'est pas confirmée (rien ne part chez un négoce). */
 export const PHRASE_IDENTITE_A_CONFIRMER = "Confirme d'abord ton entreprise avec ton SIRET : rien ne part chez un négoce avant.";
 
-/** Le message pour un métier autre que couvreur : il entre quand même. */
-export const PHRASE_METIER_EN_RODAGE =
-  "Mobiiz est réglé d'abord pour les couvreurs. Tu peux déjà tout utiliser, mais la lecture de devis pour ton métier est encore en rodage. On te prévient dès qu'elle est prête.";
+/**
+ * Le message pour un métier pas encore ouvert (Greg, 11 décembre 2026 ; RÈGLE CHANGÉE : avant, « Mobiiz est réglé d'abord
+ * pour les couvreurs… encore en rodage ») : il entre quand même, il est inscrit sur la liste d'attente de son métier, et il
+ * garde ce qui marche déjà pour lui (son site, le groupé s'il le concerne).
+ */
+export const PHRASE_METIER_FERME = "Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert.";
 
 /** Une entreprise de ce parcours doit avoir confirmé son identité ; les autres, jamais (comptes d'avant). */
 export const identiteAConfirmer = (c: { parcoursInscription: string | null; identiteConfirmeeLe: Date | null }): boolean => c.parcoursInscription === PARCOURS_ESSAI && !c.identiteConfirmeeLe;

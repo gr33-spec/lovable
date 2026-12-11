@@ -54,7 +54,7 @@ async function signUp(page: Page, email = `artisan-${unique()}@example.fr`) {
   // parcours a sa série, `onboarding.spec.ts`) ; ces parcours gardent l'inscription complète, toujours servie à `/inscription`.
   await page.getByRole("link", { name: "Commencer gratuitement" }).first().click();
   await expect(page).toHaveURL(/\/commencer/);
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   // Seule question métier : un appui (ici un couvreur).
@@ -205,17 +205,27 @@ async function passQuestions(page: Page) {
   await expect(list).toBeVisible({ timeout: 60_000 });
 }
 
+/**
+ * Le départ d'un nouveau quantitatif sur l'accueil d'un nouvel artisan : sur ordinateur la grande carte « Nouveau
+ * quantitatif » ; sur téléphone (accueil allégé, Greg, 11 décembre 2026), « Fais ton premier quantitatif » et « Commencer ».
+ */
+function departQuantitatif(page: Page) {
+  return (page.viewportSize()?.width ?? 1280) < 1024
+    ? page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })
+    : page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" });
+}
+
 test("un artisan crée son compte et son premier chantier depuis le +", async ({ page }) => {
   await signUp(page);
   // En haut à gauche, le logo Mobiiz, plus le nom de l'entreprise (Greg, 9 décembre 2026) ; sur ordinateur, il est dans
   // la colonne de gauche.
   await expect(page.getByRole("img", { name: "Mobiiz" }).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toBeVisible();
+  await expect(departQuantitatif(page)).toBeVisible();
 
   // Le « + » : un nouveau chantier = déposer un fichier, rien d'autre à remplir (§48).
   // Recentrage (25 octobre 2026) : plus de « + » au centre de la barre ; le gros bouton « Nouveau chantier » de l'accueil.
   await page.goto("/");
-  await page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" }).click();
+  await departQuantitatif(page).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
   await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
   // Deux parcours reliés (Greg, 7 novembre 2026) : une conversation ; le « + » ouvre « Ajouter » (photo, document,
@@ -752,7 +762,8 @@ test("accueil : la prochaine action de chaque chantier ; plus de limite de chant
   await expect(page.getByText(/Comparer les offres|offres reçues|on avance/)).toHaveCount(0);
   // Recentrage (Greg, 25 octobre 2026, maquette) : l'accueil dit « Bonjour », le gros « Nouveau chantier », puis les
   // chantiers ; plus de bloc de la commande du mois (il vit dans l'onglet Regroupements).
-  await expect(page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : plus de grande carte, le « + » suffit.
+  if (test.info().project.name !== "telephone") await expect(departQuantitatif(page)).toHaveAttribute("href", "/chantiers/nouveau");
   await expect(page.getByRole("region", { name: /^Commande d/ })).toHaveCount(0);
 
   // RÈGLE CHANGÉE (Greg, 14 novembre 2026, recette B2 et B3) : plus de limite de chantiers ni d'écran « Ton essai est
@@ -2477,7 +2488,9 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Commencer gratuitement" })).toHaveCount(0);
   // Inviter d'autres artisans depuis l'app, après l'inscription (accueil ; chantier 05 du 28 novembre 2026).
-  await expect(page.getByRole("region", { name: "Invite d'autres artisans" }).getByRole("link", { name: "WhatsApp" })).toBeVisible();
+  // Sur téléphone, l'invitation tient en une ligne (Greg, 11 décembre 2026) qui mène à Profil › Inviter des artisans.
+  if (test.info().project.name === "telephone") await expect(page.getByRole("link", { name: "Invite d'autres artisans" })).toHaveAttribute("href", "/compte/inviter");
+  else await expect(page.getByRole("region", { name: "Invite d'autres artisans" }).getByRole("link", { name: "WhatsApp" })).toBeVisible();
 });
 
 test("PWA : manifeste et icônes installables ; sur le téléphone, « Mets Mobiiz sur ton écran d'accueil », fermable", async ({ page }) => {
@@ -2524,7 +2537,7 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   // 1. Les deux gros boutons.
   // Recentrage (25 octobre 2026) : plus de « + » au centre de la barre ; le gros bouton « Nouveau chantier » de l'accueil.
   await page.goto("/");
-  await page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif" }).click();
+  await departQuantitatif(page).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
   await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
   // Deux parcours reliés (Greg, 7 novembre 2026) : une seule porte, la conversation ; le « + » ouvre « Ajouter ».
@@ -3919,10 +3932,12 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
   // Le brouillon part au serveur ; l'artisan revient à l'accueil.
   await page.waitForTimeout(1_000);
   await page.goto("/");
-  const carte = page.getByRole("region", { name: "Quantitatif en cours" });
+  // Sur téléphone (accueil allégé, Greg, 11 décembre 2026) : le quantitatif en cours est dans « À traiter ».
+  const tel = (page.viewportSize()?.width ?? 1280) < 1024;
+  const carte = page.getByRole("region", { name: tel ? "À traiter" : "Quantitatif en cours" });
   await expect(carte).toBeVisible({ timeout: 15_000 });
-  await expect(carte.getByText(/Chantier .*·|question.* restante|prêt à calculer/)).toBeVisible();
-  await carte.getByRole("link", { name: /Reprendre/ }).click();
+  await expect(carte.getByText(/Chantier .*·|question.* restante|prêt à calculer/).first()).toBeVisible();
+  await carte.getByRole("link", { name: /Reprendre/ }).first().click();
   await expect(questions).toBeVisible({ timeout: 30_000 });
   await expect(questions.getByRole("button", { name: /^Modifier ma réponse/ })).toHaveCount(2);
 });
@@ -3932,6 +3947,7 @@ test("quantitatif en cours sur l'accueil (Greg, 6 décembre 2026) : les réponse
  * endroit ») : la feuille se ferme d'abord, puis « Retour » ramène à l'accueil (avant : à l'écran « Nouveau quantitatif »).
  */
 test("accueil → « Photo de ton devis ou de tes notes » → fermer la feuille → Retour : de nouveau sur l'accueil", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, "sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : le « + » suffit");
   await signUp(page);
   await page.goto("/");
   await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();
@@ -3969,6 +3985,7 @@ test("check UX : « + » puis « Enregistrer » tout de suite garde la quantité
 });
 
 test("check UX : la feuille « Ajouter » se ferme d'abord au retour du navigateur, puis on revient à l'accueil", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, "sur téléphone, l'accueil allégé n'a plus le lien « Photo » (Greg, 11 décembre 2026) : le « + » suffit");
   await signUp(page);
   await page.goto("/");
   await page.getByRole("link", { name: "Photo de ton devis ou de tes notes" }).click();

@@ -31,7 +31,7 @@ async function nouvelArtisan(browser: Browser, prenom: string, entreprise: strin
   });
   const email = `artisan-${unique()}@example.fr`;
   const nom = `${entreprise} ${unique().slice(-5)}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
   await page.getByLabel("Nom de ton entreprise").fill(nom);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

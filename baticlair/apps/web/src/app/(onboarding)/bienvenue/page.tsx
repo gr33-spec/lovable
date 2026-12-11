@@ -47,7 +47,8 @@ function CompanyForm() {
         {error ? <ErrorNotice error={error} /> : null}
         <Field id="company" name="company" label="Nom de ton entreprise" autoComplete="organization" required />
         <TradePicker value={trades} onChange={setTrades} />
-        <Button type="submit" pending={pending}>
+        {/* Un choix explicite du métier pour continuer (Greg, 11 décembre 2026). */}
+        <Button type="submit" pending={pending} disabled={trades.length === 0}>
           Continuer
         </Button>
       </form>

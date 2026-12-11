@@ -32,7 +32,7 @@ async function apiJson(page: Page, method: string, url: string, body?: unknown):
 
 async function inscrire(page: Page) {
   const email = `artisan-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Lise Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

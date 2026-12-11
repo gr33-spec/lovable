@@ -18,7 +18,9 @@ import {
 import { CarteInstallation } from "@/components/installation";
 import { VignetteGroupe } from "@/components/vignette-groupe";
 import { CarteMonSite } from "@/components/carte-mon-site";
-import { CommunauteAccueil } from "@/components/communaute-accueil";
+import { CarteMetierBientot, CommunauteAccueil, EncartAttente, LigneInviter, useCommunaute } from "@/components/communaute-accueil";
+import { type DonneesQuantitatifEnCours } from "@/components/carte-quantitatif-en-cours";
+import { metierInscriptionOuvert } from "../../../../packages/domain/src/inscription/metiers-ouverts";
 import { BandeauReprises } from "@/components/reprises";
 import { useGroupeActif } from "@/components/app-nav";
 import { lienAchat } from "@/components/ag-v1-accueil";
@@ -88,6 +90,21 @@ const ecrire = (cle: string, valeur: string) => {
     /* navigation privée : l'accompagnement suit les dossiers, rien ne casse */
   }
 };
+
+/** Ordinateur (1024 px et plus) : l'accueil d'avant ; en dessous, l'accueil allégé du téléphone (11 décembre 2026). */
+const ECRAN_LARGE = "(min-width: 1024px)";
+function useEcranLarge(): boolean {
+  return useSyncExternalStore(
+    (rappel) => {
+      if (typeof window.matchMedia !== "function") return () => {};
+      const m = window.matchMedia(ECRAN_LARGE);
+      m.addEventListener("change", rappel);
+      return () => m.removeEventListener("change", rappel);
+    },
+    () => typeof window.matchMedia === "function" && window.matchMedia(ECRAN_LARGE).matches,
+    () => false,
+  );
+}
 
 /** Une valeur lue sur l'appareil (stockage, navigateur) : rien à écouter, lue à l'affichage, jamais au serveur. */
 const sansAbonnement = () => () => {};
@@ -285,6 +302,8 @@ export function AccueilMaquette() {
   const prenom = me.user.name.split(" ")[0] ?? me.user.name;
   const metiers = company?.trades ?? me.companies[0]?.trades ?? [];
   const groupe = useGroupeActif();
+  const large = useEcranLarge();
+  const metierFerme = metiers.length > 0 && !metiers.some(metierInscriptionOuvert);
   const { data: brouillons } = useResource(
     useCallback(
       (s: AbortSignal) =>
@@ -378,6 +397,25 @@ export function AccueilMaquette() {
       ])
     : [];
 
+  if (!large)
+    return (
+      <AccueilTelephone
+        prenom={prenom}
+        charge={charge}
+        activite={activite}
+        enCours={(brouillons ? quantitatifsEnCours(brouillons.items) : []).map((b) => {
+          const id = projetDeUrl(b.url);
+          const nom = id ? parProjet.get(id)?.name : undefined;
+          const restantes = (b.donnees as Partial<DonneesQuantitatifEnCours> | null)?.restantes ?? 0;
+          return { href: b.url, titre: nom ? titreCourt(nom) : "Quantitatif en cours", info: restantes > 0 ? `${restantes} question${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""}` : "Prêt à calculer" };
+        })}
+        nouveau={charge && projets.items.length === 0 && quantitatifsEnCours(brouillons.items).length === 0 && !activite.some(aTraiter)}
+        listes={projets?.items.length ?? 0}
+        groupe={groupe}
+        ouverts={ouverts}
+        metiers={metiers}
+      />
+    );
   return (
     <div className="flex flex-col gap-4 lg:w-full lg:gap-6">
       {/* Greg : seule retouche de l'en-tête de page, un « Bonjour » moins haut. */}
@@ -387,6 +425,8 @@ export function AccueilMaquette() {
       <BandeauReprises />
       {/* Greg, 9 décembre 2026 : l'alerte du groupé du jour, une à la fois, fermable. */}
       <VignetteGroupe />
+      {/* Un métier pas encore ouvert (Greg, 11 décembre 2026) : la phrase et sa liste d'attente, en haut. */}
+      {metierFerme ? <MetierBientotOrdinateur /> : null}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-6">
         <div className="flex flex-col gap-5 lg:row-span-2">
           <ZoneQuantitatif
@@ -427,7 +467,7 @@ export function AccueilMaquette() {
       {/* Greg, 29 novembre 2026 : la carte « Mon site », discrète, qui suit l'avancement du site. */}
       <CarteMonSite />
       {/* Chantier 05 : liste d'attente et invitation, discrètes, sous les actions prioritaires. */}
-      <CommunauteAccueil />
+      <CommunauteAccueil metierFerme={metierFerme} />
     </div>
   );
 }
@@ -718,7 +758,7 @@ function useChrono(clotureIso: string | null) {
 /** Une famille du catalogue des sessions, telle que l'API la donne (date de clôture, références). */
 interface SessionAccueil {
   prochaineCloture: string;
-  references: { libelle: string }[];
+  references: { libelle: string; lot?: string | null }[];
 }
 
 /**
@@ -1022,5 +1062,219 @@ function Accompagnement({
         ))}
       </ol>
     </section>
+  );
+}
+
+/* ======================================================================================================================
+ * L'ACCUEIL SUR TÉLÉPHONE, ALLÉGÉ (Greg, 11 décembre 2026, retour d'un artisan : « trop chargé »). RÈGLE CHANGÉE : avant,
+ * sur téléphone, la grande carte « Nouveau quantitatif » (photo, bouton, devis / photo / dictée), « Mon activité »,
+ * « Pour bien démarrer », la grande carte des achats groupés, l'encart d'installation et l'encart d'invitation. Maintenant :
+ * 1. « À traiter » : seulement ce qui attend l'artisan, en cartes NOIRES ; rien à traiter : une ligne discrète ;
+ * 2. un nouvel artisan (aucune liste) : « Fais ton premier quantitatif », qui disparaît après sa première liste ;
+ *    un métier pas encore ouvert : la carte « Mobiiz démarre avec les couvreurs… » à la place ;
+ * 3. « Groupés près de toi », compact : la petite photo, « Groupé en cours » ou « Clôture proche », le vrai article ;
+ * 4. « Mon site » : la belle carte tant que le site n'est pas en ligne (croix mémorisée), puis une ligne compacte ;
+ * 5. l'installation seulement après une première liste, et l'invitation en une ligne.
+ * Le « + » du menu reste l'entrée du nouveau quantitatif. L'ordinateur ne change pas (Greg regardera ensuite).
+ * ==================================================================================================================== */
+
+/** Ce qui attend vraiment l'artisan (pas ce qui attend un négoce) : une action à faire, maintenant. */
+export const aTraiter = (c: Carte): boolean =>
+  c.immediate || c.sorte === "liste-a-verifier" || c.sorte === "demande-a-envoyer" || c.sorte.startsWith("brouillon-");
+
+const AU_MAX_A_TRAITER = 3;
+
+function CarteNoire({ href, titre, info, action, label }: { href: string; titre: string; info: string; action: string; label: string }) {
+  return (
+    <Link href={href} aria-label={label} className="pressable flex min-h-[76px] items-center gap-3 rounded-[22px] bg-[#111111] p-3.5 pr-4 text-[#FBF8F3] shadow-[0_14px_30px_-18px_rgba(0,0,0,0.65)]">
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/[0.07] text-[#FED206]" aria-hidden="true">
+        <FileText size={22} strokeWidth={2.1} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-[17px] leading-tight font-extrabold">{moisAbrege(titre)}</span>
+        <span className="truncate text-[14px] leading-snug text-[#FBF8F3]/70">{info}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-0.5 text-[15px] font-extrabold">
+        {action}
+        <ChevronRight size={17} aria-hidden="true" />
+      </span>
+    </Link>
+  );
+}
+
+function ZoneATraiter({ cartes, enCours }: { cartes: Carte[]; enCours: { href: string; titre: string; info: string }[] }) {
+  const lignes = [
+    ...enCours.map((q) => ({ cle: q.href, href: q.href, titre: q.titre, info: q.info, action: "Reprendre", label: `Reprendre : ${q.titre}, ${q.info}` })),
+    ...cartes.filter(aTraiter).map((c) => ({ cle: c.dossier, href: c.href, titre: c.titre, info: c.info, action: c.action, label: `${c.action} : ${c.type}, ${c.titre}, ${c.info}` })),
+  ];
+  if (!lignes.length)
+    return (
+      <div className="flex min-h-12 items-center justify-between gap-3 px-1" data-testid="rien-a-traiter">
+        <p className="flex items-center gap-2 text-[15px] font-semibold text-muted">
+          <Check size={16} strokeWidth={3} aria-hidden="true" />
+          Rien à traiter pour l&apos;instant
+        </p>
+        <Link href="/demandes" className="flex min-h-11 shrink-0 items-center gap-0.5 text-[14px] font-extrabold">
+          Mes dossiers <ChevronRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
+    );
+  return (
+    <section aria-labelledby="zone-a-traiter" className="accueil-apparait flex flex-col gap-2.5">
+      <EnTeteZone id="zone-a-traiter" titre="À traiter" href="/demandes" lien="Voir mes dossiers" label="Voir mes dossiers" />
+      <ul className="flex flex-col gap-2.5">
+        {lignes.slice(0, AU_MAX_A_TRAITER).map((l) => (
+          <li key={l.cle}>
+            <CarteNoire href={l.href} titre={l.titre} info={l.info} action={l.action} label={l.label} />
+          </li>
+        ))}
+      </ul>
+      {lignes.length > AU_MAX_A_TRAITER ? (
+        <Link href="/demandes" className="flex min-h-11 items-center self-start px-1 text-[14px] font-semibold underline underline-offset-4">
+          {`+ ${lignes.length - AU_MAX_A_TRAITER} autre${lignes.length - AU_MAX_A_TRAITER > 1 ? "s" : ""} à traiter`}
+        </Link>
+      ) : null}
+    </section>
+  );
+}
+
+/** Un nouvel artisan : son premier quantitatif. Disparaît dès sa première liste. */
+function CartePremierQuantitatif() {
+  return (
+    <section aria-labelledby="t-premier-quantitatif" className="accueil-apparait flex gap-4 rounded-[22px] bg-surface p-4 shadow-card">
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-ink" aria-hidden="true">
+        <FileText size={22} strokeWidth={2.1} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <h2 id="t-premier-quantitatif" className="text-[18px] leading-tight font-extrabold">
+          Fais ton premier quantitatif
+        </h2>
+        <p className="text-[15px] leading-snug text-muted">Pars d&apos;un devis ou décris ton chantier. Mobiiz prépare ta liste de matériaux.</p>
+        <Link href="/chantiers/nouveau" className="pressable mt-2 flex min-h-12 items-center gap-1 self-start rounded-full bg-accent px-6 text-[16px] font-extrabold text-on-accent">
+          Commencer <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/** « Groupés près de toi », compact : un groupé ouvert de son métier, sinon le prochain article du catalogue de son métier. */
+function ZoneGroupesTelephone({ ouverts, metiers }: { ouverts: { zone: { code: string; nom: string } | null; achats: AchatV1[]; sessions?: SessionAccueil[] } | null; metiers: string[] }) {
+  const mesLots = new Set(metiers.flatMap((t) => LOTS_DU_METIER[t] ?? []));
+  const duMetier = (ouverts?.achats ?? []).filter((a) => mesLots.size === 0 || mesLots.has(a.lot));
+  const achat = duMetier.find((a) => !a.monBesoinId) ?? duMetier[0] ?? null;
+  const sessions = (ouverts?.sessions ?? [])
+    .map((f) => ({ ...f, references: f.references.filter((r) => !r.lot || mesLots.size === 0 || mesLots.has(r.lot)) }))
+    .filter((f) => f.references.length > 0);
+  const prochain = achat ? null : [...sessions].sort((a, b) => a.prochaineCloture.localeCompare(b.prochaineCloture))[0] ?? null;
+  const cloture = achat ? finDuJour(achat.ouvertJusquau) : (prochain?.prochaineCloture ?? null);
+  const chrono = useChrono(cloture);
+  const [ouvertLe] = useState(() => Date.now());
+  const vu = () => ecrire(CLE_GROUPES_VUS, "1");
+  if (ouverts === null) return <div aria-hidden="true" className="animate-pulse-soft h-[190px] rounded-[22px] bg-surface shadow-card" />;
+  if (!achat && !prochain) return null;
+  const libelle = achat ? achat.nom : prochain!.references[0]!.libelle;
+  const article = nomDArticle(libelle);
+  const autres = prochain ? prochain.references.length - 1 : 0;
+  const proche = !!cloture && Date.parse(cloture) - ouvertLe <= CHRONO_MS;
+  const zone = ouverts.zone;
+  const href = achat ? (achat.monBesoinId ? `/achats-groupes/besoins/${achat.monBesoinId}` : lienAchat(achat)) : "/achats-groupes";
+  const action = achat && !achat.monBesoinId ? "Rejoindre" : "Voir";
+  return (
+    <section aria-labelledby="zone-groupes" className="accueil-apparait flex flex-col gap-2.5">
+      <EnTeteZone id="zone-groupes" titre="Groupés près de toi" href="/achats-groupes" lien="Voir tout" label="Voir tous les achats groupés" />
+      <div className="rounded-[22px] bg-surface p-4 shadow-card" data-testid="groupe-accueil">
+        <div className="flex gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className={`self-start rounded-full px-2.5 py-1 text-[12px] font-extrabold tracking-[0.04em] uppercase ${proche ? "bg-[#111111] text-[#FED206]" : "bg-accent-soft text-ink"}`}>
+              {proche ? "Clôture proche" : "Groupé en cours"}
+            </span>
+            <p className="mt-1 text-[20px] leading-tight font-extrabold break-words">{article.materiau}</p>
+            {article.precision ? <p className="text-[15px] leading-snug text-muted">{article.precision}</p> : null}
+            {autres > 0 ? <p className="text-[14px] leading-snug text-muted">{`+ ${autres} autre${autres > 1 ? "s" : ""} article${autres > 1 ? "s" : ""}`}</p> : null}
+            {zone ? <p className="text-[14px] leading-snug text-muted">{`${zone.nom} (${zone.code})`}</p> : null}
+          </div>
+          <Photo photo={PHOTO_GROUPES} prioritaire={false} tailles="96px" className="size-[84px] shrink-0 rounded-2xl object-cover" />
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-bold" aria-live="off">
+            {chrono?.clos ? (
+              "Clôturé"
+            ) : proche && chrono ? (
+              <>
+                <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                Clôture dans <span className="tabular-nums">{chrono.texte}</span>
+              </>
+            ) : (
+              `Clôture le ${jourCourt(cloture)}`
+            )}
+          </p>
+          {chrono?.clos ? null : (
+            <Link href={href} onClick={vu} className="pressable flex min-h-12 shrink-0 items-center rounded-full bg-accent px-6 text-[16px] font-extrabold text-on-accent">
+              {action}
+            </Link>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AccueilTelephone({
+  prenom,
+  charge,
+  activite,
+  enCours,
+  nouveau,
+  listes,
+  groupe,
+  ouverts,
+  metiers,
+}: {
+  prenom: string;
+  charge: boolean;
+  activite: Carte[];
+  enCours: { href: string; titre: string; info: string }[];
+  nouveau: boolean;
+  listes: number;
+  groupe: boolean;
+  ouverts: { zone: { code: string; nom: string } | null; achats: AchatV1[]; sessions?: SessionAccueil[] } | null;
+  metiers: string[];
+}) {
+  const { data: communaute, setData: setCommunaute } = useCommunaute();
+  // Un métier pas encore ouvert (au lancement, seule la couverture) : jamais un accueil vide. Ouvert par l'admin dans son
+  // département (« Prévenir les inscrits »), la carte s'efface.
+  const metierFerme = metiers.length > 0 && !metiers.some(metierInscriptionOuvert) && communaute?.attente.ouvert !== true;
+  return (
+    <div className="flex flex-col gap-5">
+      <h1 className="font-display text-[30px] leading-tight font-extrabold tracking-[-0.025em]">Bonjour {prenom}</h1>
+      <BandeauReprises />
+      <VignetteGroupe />
+      {metierFerme ? <CarteMetierBientot communaute={communaute} surChange={setCommunaute} /> : null}
+      {!charge ? (
+        <div aria-hidden="true" className="animate-pulse-soft h-[76px] rounded-[22px] bg-surface shadow-card" />
+      ) : nouveau ? (
+        metierFerme ? null : <CartePremierQuantitatif />
+      ) : (
+        <ZoneATraiter cartes={activite} enCours={enCours} />
+      )}
+      {groupe ? <ZoneGroupesTelephone ouverts={ouverts} metiers={metiers} /> : null}
+      <CarteMonSite telephone />
+      {/* L'installation au bon moment : après une première liste (Greg, 11 décembre 2026). */}
+      {listes > 0 ? <CarteInstallation /> : null}
+      {/* Un couvreur hors des départements ouverts garde la question de la liste d'attente. */}
+      {communaute && !metierFerme && !communaute.attente.ouvert ? <EncartAttente etat={communaute} surChange={setCommunaute} fermable /> : null}
+      <LigneInviter />
+    </div>
+  );
+}
+
+function MetierBientotOrdinateur() {
+  const { data, setData } = useCommunaute();
+  if (data?.attente.ouvert) return null;
+  return (
+    <div className="lg:max-w-[720px]">
+      <CarteMetierBientot communaute={data} surChange={setData} />
+    </div>
   );
 }

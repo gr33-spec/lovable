@@ -3,7 +3,7 @@ import { confirmerEmail } from "./confirmer-email";
 
 /**
  * LE NOUVEL ONBOARDING « ESSAIE D'ABORD » (Greg, 19 novembre 2026) : « Commencer » → la carte de France (région, zoom,
- * département, retour possible) → le métier (« Couvreur » d'abord ; un autre métier entre avec le message « en rodage »)
+ * département, retour possible) → le métier (« Couvreur » d'abord ; un métier pas encore ouvert entre avec le message « Mobiiz démarre avec les couvreurs » et la liste d'attente)
  * → e-mail et portable, rien d'autre → l'e-mail à vérifier → le nouveau quantitatif. Le SIRET n'est demandé qu'au moment
  * d'envoyer, l'entreprise trouvée se confirme, et rien ne part chez un négoce avant.
  */
@@ -45,7 +45,8 @@ async function onboarding(page: Page, { metier = "Couvreur", region = "53", depa
   await choisirDepartement(page, region, departement);
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { name: "Ton métier ?" })).toBeVisible();
-  if (metier !== "Couvreur") await page.getByRole("button", { name: metier, exact: true }).click();
+  // Aucun métier choisi d'office (Greg, 11 décembre 2026) : on le touche toujours.
+  await page.getByRole("button", metier === "Couvreur" ? { name: /^Couvreur\b/ } : { name: metier, exact: true }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { name: "Et on essaie." })).toBeVisible();
   // Nom de l'entreprise, e-mail, mot de passe et portable, rien d'autre (Greg, 8 décembre 2026 ; les CGU à cocher restent).
@@ -117,14 +118,12 @@ test("couvreur : carte, métier, e-mail et portable, l'e-mail vérifié ouvre le
   expect(jauge.body.jauge).toMatchObject({ utilisees: 0, restantes: 3 });
 });
 
-test("un autre métier entre quand même, avec le message « en rodage »", async ({ page }) => {
+test("un métier pas encore ouvert entre quand même, avec le message « Mobiiz démarre avec les couvreurs »", async ({ page }) => {
   await page.goto("/commencer");
   await choisirDepartement(page, "53", "29");
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Électricien", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Mobiiz est réglé d'abord pour les couvreurs. Tu peux déjà tout utiliser, mais la lecture de devis pour ton métier est encore en rodage. On te prévient dès qu'elle est prête.",
-  );
+  await expect(page.getByRole("status")).toHaveText("Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert.");
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { name: "Et on essaie." })).toBeVisible();
   // Retour : le métier et le département restent.
@@ -136,6 +135,7 @@ test("e-mail et portable : un portable fixe est refusé, sur sa ligne", async ({
   await page.goto("/commencer");
   await choisirDepartement(page, "53", "56");
   await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: /^Couvreur\b/ }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   await page.getByLabel("Ton e-mail").fill(`fixe-${unique()}@example.fr`);
@@ -188,7 +188,7 @@ test("le SIRET : rien ne part avant ; l'entreprise trouvée se confirme ; le dé
 
 test("un compte d'avant (inscription complète) n'est pas touché : ni confirmation exigée, ni carte", async ({ page }) => {
   const email = `ancien-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByLabel("E-mail professionnel").fill(email);

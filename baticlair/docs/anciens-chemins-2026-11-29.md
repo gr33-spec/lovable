@@ -454,3 +454,8 @@ Ancien supprimé :
 - L'écran : la lecture de `?code` dans l'adresse (`continuerAbonnement`, `OffrePro`) retirée.
 - Tests qui le prouvent : API `admin-vue` (`promos` → 404), `codes-fondateurs` (`avecCode` refusé, « FONDATEUR » inconnu),
   `deux-formules` (jamais la case de Stripe).
+
+## 11 décembre 2026 : accueil allégé sur téléphone, choix du métier
+
+- Ancien supprimé (téléphone seulement ; l'ordinateur ne change pas) : sur l'accueil, la grande carte « Nouveau quantitatif » (image et trois boutons), « Mon activité », « Pour bien démarrer », la grande carte « Achats groupés » (« Rejoins les couvreurs de… »), l'encart d'invitation (remplacé par une ligne vers Profil › Inviter des artisans) et l'encart d'installation avant la première liste. Tests : `accueil-premium` (téléphone : aucune de ces zones), `accueil-mes-listes`, `ux-mobile`, `accueil-groupes`.
+- Ancien supprimé : `PHRASE_METIER_EN_RODAGE` (« Mobiiz est réglé d'abord pour les couvreurs… en rodage ») et la case « Préviens-moi quand Mobiiz ouvre pour les … » de l'inscription (`/commencer`) ; « Couvreur » choisi d'office (`METIER_PAR_DEFAUT` de `/inscription`). Tests : `onboarding` (la nouvelle phrase), `couvreurs-bretagne` (aucun métier d'office), `liste-attente-invitations` (plus de case), `choix-metier`.

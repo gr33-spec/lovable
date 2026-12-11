@@ -37,7 +37,7 @@ async function capture(page: Page, nom: string) {
 async function inscrire(page: Page, prenom: string, entreprise: string): Promise<{ email: string; nom: string }> {
   const email = `artisan-${unique()}@example.fr`;
   const nom = `${entreprise} ${unique().slice(-5)}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
   await page.getByLabel("Nom de ton entreprise").fill(nom);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -81,7 +81,9 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(page.getByRole("heading", { name: "Bonjour Greg" })).toBeVisible();
   // Accueil premium (Greg, 20 novembre 2026) : sans dossier, pas de « Mon activité » ; « Nouveau quantitatif » d'abord.
   await expect(page.getByRole("region", { name: "Mon activité" })).toHaveCount(0);
-  await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif » et « Commencer ».
+  if ((page.viewportSize()?.width ?? 1280) < 1024) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })).toBeVisible();
+  else await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: /^Voir les achats groupés|^Missions entre entreprises/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Activité récente" })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
@@ -148,13 +150,13 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   // Accueil premium (Greg, 20 novembre 2026 ; RÈGLE CHANGÉE : avant, « Missions près de toi ») : pas de bloc Missions sur
   // l'accueil ; jamais le nom de l'entreprise qui publie.
   await b.page.goto("/");
-  await expect(b.page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
+  await expect(b.page.getByRole("region", { name: (b.page.viewportSize()?.width ?? 1280) < 1024 ? "Fais ton premier quantitatif" : "Nouveau quantitatif" })).toBeVisible();
   await expect(b.page.getByRole("region", { name: "Missions près de toi" })).toHaveCount(0);
   await expect(b.page.getByRole("main")).not.toContainText("Toitures Martin");
   expect(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Bonjour Greg" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
+  if ((page.viewportSize()?.width ?? 1280) >= 1024) await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText(ville);
   await b.page.goto("/compte/documents");
   await expect(b.page.getByRole("heading", { name: "Ton dossier professionnel" })).toBeVisible();
@@ -463,7 +465,7 @@ test("page publique, missions ouvertes : la section « Missions » à part enti�
 test("onboarding, Mission ouverte : quatre écrans (Quantitatif, Achats groupés, Mission, Site web), « Passer »", async ({ page }, info) => {
   // Ici, le guide se regarde : les autres parcours le passent d'office.
   await page.removeLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }));
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

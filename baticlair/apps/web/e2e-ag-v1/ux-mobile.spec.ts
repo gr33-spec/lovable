@@ -24,7 +24,7 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
 
 async function inscrire(page: Page) {
   const email = `artisan-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Lise Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -87,7 +87,10 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /^Bonjour Lise/ })).toBeVisible();
   // Accueil premium (Greg, 20 novembre 2026) : « Nouveau quantitatif » toujours là, en premier ; pas de bloc Missions.
-  await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif » et « Commencer ».
+  const tel = (page.viewportSize()?.width ?? 1280) < 1024;
+  if (tel) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })).toBeVisible();
+  else await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: /^Voir les achats groupés|^Missions entre entreprises/ })).toHaveCount(0);
   await tientSurLEcran(page, "Accueil vide");
   const q = await apiJson<{ projetId: string }>(page, "POST", "/v1/quantitatifs", { lignes: [{ libelle: "Ardoise naturelle 32×22", quantite: "900", unite: "pièces" }] });
@@ -95,7 +98,9 @@ test("passe mobile : Quantitatifs à deux choix, tableau de bord, Publier un bes
   expect((await apiJson(page, "PATCH", `/v1/projects/${q.body.projetId}`, { name: "Toiture de la passe mobile" })).status).toBe(200);
   await page.goto("/");
   await expect(page.getByRole("main").getByText("Toiture de la passe mobile").first()).toBeVisible();
-  await expect(page.getByRole("region", { name: "Mon activité" }).getByText("Toiture de la passe mobile")).toHaveCount(1);
+  // Sur téléphone (Greg, 11 décembre 2026) : la liste à vérifier est « À traiter », en carte noire ; la carte de départ s'efface.
+  await expect(page.getByRole("region", { name: tel ? "À traiter" : "Mon activité" }).getByText("Toiture de la passe mobile")).toHaveCount(1);
+  if (tel) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" })).toHaveCount(0);
   for (const lien of await page.getByRole("main").getByRole("link").all()) expect((await lien.boundingBox())!.height, `cible de 44 px sur l'accueil : « ${(await lien.textContent())?.trim()} »`).toBeGreaterThanOrEqual(44);
   await tientSurLEcran(page, "Accueil");
 

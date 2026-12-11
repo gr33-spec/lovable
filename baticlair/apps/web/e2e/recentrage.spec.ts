@@ -94,7 +94,7 @@ const jetonDe = (texte: string) => /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(texte)![1
 /** Un couvreur inscrit dans la zone, SIRET vérifié, avec une liste (un chantier) à cette adresse. Rend l'id du chantier. */
 async function couvreur(page: Page, zone: string, lignes: { libelle: string; quantite: string; unite: string }[], entreprise = `Toitures ${unique()}`): Promise<{ email: string; projectId: string }> {
   const email = `artisan-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

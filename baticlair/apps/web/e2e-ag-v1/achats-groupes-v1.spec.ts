@@ -38,7 +38,7 @@ async function capture(page: Page, nom: string) {
 
 async function inscrire(page: Page, prenom = "Jean"): Promise<{ email: string }> {
   const email = `artisan-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -209,10 +209,12 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   // « Rejoindre » ; aucune entreprise nommée ; la règle des 3 (sous 3 entreprises, jamais le volume).
   await b.page.goto("/");
   // (La base des parcours est partagée : un autre achat du département peut se fermer plus tôt et passer devant.)
-  const idees = b.page.getByRole("region", { name: "Achats groupés" });
-  await expect(idees.getByRole("link", { name: /^Rejoins les couvreurs /i })).toHaveAttribute("href", "/achats-groupes");
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Groupés près de toi », compact.
+  const telB = (b.page.viewportSize()?.width ?? 1280) < 1024;
+  const idees = b.page.getByRole("region", { name: telB ? "Groupés près de toi" : "Achats groupés" });
+  if (!telB) await expect(idees.getByRole("link", { name: /^Rejoins les couvreurs /i })).toHaveAttribute("href", "/achats-groupes");
   await expect(idees.getByRole("link", { name: "Rejoindre", exact: true })).toBeVisible();
-  await expect(idees.getByText(/^Groupé en cours$|^\d+ entreprises · .+ au total$/)).toBeVisible();
+  await expect(idees.getByText(/^Groupé en cours$|^Clôture proche$|^\d+ entreprises · .+ au total$/)).toBeVisible();
   await expect(idees).not.toContainText("Toitures");
   await expect(idees.getByRole("link", { name: "Voir tous les achats groupés" })).toHaveAttribute("href", "/achats-groupes");
   expect(await b.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -601,6 +603,7 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   await page.locator('path[data-region="53"]').click();
   await page.locator(`g[data-departement="${dep}"]`).click();
   await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: /^Couvreur\b/ }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByLabel("Nom de ton entreprise").fill("Toitures Martin");
   await page.getByLabel("Ton e-mail").fill(email);
@@ -617,10 +620,13 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   await capture(page, "neuf-1-onboarding-accueil");
   await tour.getByRole("button", { name: "Passer", exact: true }).filter({ visible: true }).first().click();
   // L'accueil : le prochain groupé du catalogue du département, plus « Aucun achat groupé en cours ».
-  const carte = page.getByRole("region", { name: "Achats groupés" });
   // Le prochain groupé du catalogue (« Groupé du 23 déc. · Ardoise… ») ; si un groupé est déjà en cours dans le
-  // département (même base que les autres parcours), la carte invite à le rejoindre.
-  await expect(carte.getByText(/^Groupé du \d+ \S+$/).or(carte.getByText(/^Rejoins les couvreurs/)).first()).toBeVisible();
+  // département (même base que les autres parcours), la carte invite à le rejoindre. Sur téléphone (accueil allégé, Greg,
+  // 11 décembre 2026) : « Groupés près de toi », la pastille et la date de clôture.
+  const telN = (page.viewportSize()?.width ?? 1280) < 1024;
+  const carte = page.getByRole("region", { name: telN ? "Groupés près de toi" : "Achats groupés" });
+  if (telN) await expect(carte.getByText(/^(Groupé en cours|Clôture proche)$/)).toBeVisible();
+  else await expect(carte.getByText(/^Groupé du \d+ \S+$/).or(carte.getByText(/^Rejoins les couvreurs/)).first()).toBeVisible();
   await expect(carte.getByText(/Aucun achat groupé en cours|Publie ton besoin/)).toHaveCount(0);
   await capture(page, "neuf-2-accueil");
   await page.goto("/achats-groupes");
@@ -656,6 +662,14 @@ test("COMPTE NEUF (Greg, 8 décembre 2026) : onboarding sur l'accueil après l'e
   await ajouter.click();
   await expect(page.getByText("Ajouté : 500 ardoises", { exact: false }).first()).toBeVisible();
   await capture(page, "neuf-4-ajoute");
+  // Sur téléphone, le premier article ajouté propose d'installer Mobiiz, un court instant après : on la referme AVANT de
+  // changer d'écran (fermée après, elle retire son étape d'historique et ramènerait à l'écran d'avant).
+  if (telN) {
+    const installer = page.getByRole("dialog", { name: "Mobiiz sur ton écran d'accueil" });
+    await installer.waitFor({ state: "visible", timeout: 3000 }).catch(() => undefined);
+    if (await installer.isVisible()) await installer.getByRole("button", { name: /^(J'ai compris|Plus tard)$/ }).first().click();
+    await expect(installer).toHaveCount(0);
+  }
   // Modifier sur place, puis retirer.
   const mesBesoins = page.getByRole("region", { name: "Mes besoins en cours" });
   await mesBesoins.getByRole("button", { name: /^Ajouter 100/ }).first().click();

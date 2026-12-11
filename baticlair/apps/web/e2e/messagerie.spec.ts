@@ -63,7 +63,7 @@ async function emailRecu(page: Page, to: string, subject: string, options: { fro
 /** Un artisan inscrit par l'écran, l'écran de l'adresse vu ; rend l'entreprise et l'adresse affichée. */
 async function inscrire(page: Page): Promise<{ entreprise: string; adresse: string }> {
   const entreprise = `Toitures ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

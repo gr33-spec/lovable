@@ -33,7 +33,7 @@ async function capture(page: Page, nom: string) {
 
 async function inscrire(page: Page) {
   const email = `artisan-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -46,6 +46,20 @@ async function inscrire(page: Page) {
   await confirmerEmail(page, email);
 }
 
+/**
+ * L'installation se propose au bon moment : après une première liste (Greg, 11 décembre 2026 ; avant : dès l'inscription).
+ * Une liste créée, puis l'accueil.
+ */
+async function avecUneListe(page: Page) {
+  const statut = await page.evaluate(async () => {
+    const companyId = localStorage.getItem("baticlair.companyId");
+    const r = await fetch("/v1/quantitatifs", { method: "POST", headers: { "content-type": "application/json", ...(companyId ? { "x-company-id": companyId } : {}) }, body: JSON.stringify({ lignes: [{ libelle: "Ardoise naturelle 32×22", quantite: "900", unite: "pièces" }] }) });
+    return r.status;
+  });
+  expect(statut).toBe(201);
+  await page.goto("/");
+}
+
 /** Un téléphone d'un autre modèle (son navigateur, sa taille), avec un compte neuf. */
 async function telephone(browser: Browser, appareil: { ua: string; base: keyof typeof devices }): Promise<Page> {
   const ctx = await browser.newContext({ ...devices[appareil.base], userAgent: appareil.ua });
@@ -54,6 +68,7 @@ async function telephone(browser: Browser, appareil: { ua: string; base: keyof t
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   await inscrire(page);
+  await avecUneListe(page);
   return page;
 }
 
@@ -78,7 +93,7 @@ test("la vignette du groupé : en haut de l'accueil et de l'onglet Groupés, le 
   // Noir Mobiiz dans les deux thèmes, en haut de l'accueil (avant « Nouveau quantitatif »).
   expect(await vignette.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(20, 20, 20)");
   const haut = async (nom: string) => (await page.getByRole("region", { name: nom }).boundingBox())!.y;
-  expect(await haut("Alerte du groupé")).toBeLessThan(await haut("Nouveau quantitatif"));
+  expect(await haut("Alerte du groupé")).toBeLessThan(await haut((page.viewportSize()?.width ?? 1280) < 1024 ? "Fais ton premier quantitatif" : "Nouveau quantitatif"));
   await capture(page, `${test.info().project.name}-01-vignette-accueil`);
   await page.goto("/achats-groupes");
   await expect(vignette.getByText("Groupé ouvert dans le 22")).toBeVisible();
@@ -121,6 +136,11 @@ test("installer Mobiiz : un guide par appareil, « Plus tard » retenu, rien sur
   test.skip(test.info().project.name !== "telephone", "les appareils sont choisis dans le test ; une seule série suffit");
   // Android (Chrome) : la carte de l'accueil, puis la feuille ; sans la fenêtre du téléphone, les deux étapes.
   await inscrire(page);
+  // Nouvel artisan sans liste : pas encore de proposition d'installation (Greg, 11 décembre 2026).
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Installer Mobiiz" })).toHaveCount(0);
+  await avecUneListe(page);
   const carte = page.getByRole("region", { name: "Installer Mobiiz" });
   await expect(carte).toContainText("Mets Mobiiz sur ton écran d'accueil");
   await carte.getByRole("button", { name: "Installer" }).click();
@@ -135,7 +155,7 @@ test("installer Mobiiz : un guide par appareil, « Plus tard » retenu, rien sur
   await carte.getByRole("button", { name: "Plus tard" }).click();
   await expect(carte).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
   await expect(carte).toHaveCount(0);
 
   // iPhone Safari : deux étapes, la flèche jaune vers « Partager », en bas.
@@ -199,7 +219,7 @@ test("installée : plus de proposition, une seule question « Être prévenu des
   await expect(question).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Installer Mobiiz" })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("region", { name: "Nouveau quantitatif" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bonjour/ })).toBeVisible();
   await expect(question).toHaveCount(0);
   await page.goto("/compte/notifications");
   await expect(page.getByRole("region", { name: "Sur ce téléphone" })).toContainText("Mobiiz est installé sur ce téléphone.");

@@ -56,7 +56,7 @@ test.describe("Le clavier ouvert sur iPhone SE", () => {
       await page.getByRole("button", { name: "Passer", exact: true }).click();
     });
     // 1. L'inscription.
-    await page.goto("/inscription");
+    await page.goto("/inscription?metier=roofing");
     await page.setViewportSize(CLAVIER);
     const email = `artisan-${unique()}@example.fr`;
     for (const [label, valeur] of [

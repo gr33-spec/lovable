@@ -31,7 +31,7 @@ const api = (page: Page, method: string, url: string, body?: unknown) =>
   );
 
 async function inscrire(page: Page, entreprise: string, email: string) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();

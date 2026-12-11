@@ -31,7 +31,7 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
 
 async function inscrire(page: Page, prenom = "Jean") {
   const entreprise = `Toitures ${unique()}`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -94,13 +94,18 @@ test("À faire (Greg, 6 novembre 2026 ; UX simplifiée du 8 novembre) : un seul 
   await expect(page.getByRole("main").getByRole("heading", { name: "Achat individuel", exact: true })).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("link", { name: /^Ajouter un matériau|^Depuis un quantitatif|^Mes besoins groupés/ })).toHaveCount(0);
   const vide = page.getByRole("main");
-  await expect(vide.getByRole("link", { name: "Nouveau quantitatif", exact: true })).toHaveAttribute("href", "/chantiers/nouveau");
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif », bouton « Commencer ».
+  const depart =
+    info.project.name === "telephone"
+      ? page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })
+      : vide.getByRole("link", { name: "Nouveau quantitatif", exact: true });
+  await expect(depart).toHaveAttribute("href", "/chantiers/nouveau");
   // Un seul départ, un seul nom (revue UX, 8 novembre 2026) : la carte de l'écran vide, le bouton de Demandes et, sur
   // ordinateur, celui de la colonne. Sur téléphone, la barre du bas ne porte plus de bouton de création.
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   if (info.project.name === "telephone") await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveCount(0);
   else await expect(nav.getByRole("link", { name: "Créer un quantitatif" })).toHaveAttribute("href", "/chantiers/nouveau");
-  await vide.getByRole("link", { name: "Nouveau quantitatif", exact: true }).click();
+  await depart.click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau$/);
   // Direction A (Greg, 12 novembre 2026) : le départ est le choix, « Je saisis ma liste » ou « Mobiiz m'aide ».
   await expect(page.getByRole("heading", { name: "Nouveau quantitatif" })).toBeVisible();
@@ -111,7 +116,7 @@ test("À faire (Greg, 6 novembre 2026 ; UX simplifiée du 8 novembre) : un seul 
   // Téléphone : l'écran vide se lit au-dessus de la barre du menu.
   if (info.project.name === "telephone") {
     await page.goto("/");
-    const fin = page.getByRole("region", { name: "Nouveau quantitatif" }).getByRole("link", { name: "Nouveau quantitatif", exact: true });
+    const fin = page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" });
     await fin.scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const [b, n] = [await fin.boundingBox(), await nav.boundingBox()];
@@ -135,13 +140,21 @@ test("Accueil : plusieurs brouillons, le plus récent d'abord ; « Voir 1 autre 
   await page.waitForTimeout(800);
   await page.goto("/");
   // Accueil premium (20 novembre 2026) : « Mon activité », le plus récent d'abord ; chaque dossier a sa carte, entière cliquable.
-  const afaire = page.getByRole("region", { name: "Mon activité", exact: true });
+  // Sur téléphone (Greg, 11 décembre 2026) : « À traiter », en cartes noires.
+  const telephone = test.info().project.name === "telephone";
+  const afaire = page.getByRole("region", { name: telephone ? "À traiter" : "Mon activité", exact: true });
   await expect(afaire).toBeVisible();
   const premiere = afaire.getByRole("link", { name: /^Continuer/ }).first();
-  await expect(premiere).toContainText("À terminer");
-  await expect(premiere).toContainText("Quantitatif");
-  await expect(premiere).toContainText("Ta liste · 1 matériau");
-  await expect(afaire.getByRole("link", { name: /^Continuer : Achat groupé, .*À terminer$/ })).toBeVisible();
+  if (telephone) {
+    await expect(premiere).toHaveAttribute("aria-label", /Quantitatif/);
+    await expect(premiere).toContainText("Ta liste · 1 matériau");
+    await expect(afaire.getByRole("link", { name: /^Continuer : Achat groupé, / })).toBeVisible();
+  } else {
+    await expect(premiere).toContainText("À terminer");
+    await expect(premiere).toContainText("Quantitatif");
+    await expect(premiere).toContainText("Ta liste · 1 matériau");
+    await expect(afaire.getByRole("link", { name: /^Continuer : Achat groupé, .*À terminer$/ })).toBeVisible();
+  }
   await premiere.click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau\?liste=1$/);
   await expect(page.getByRole("dialog", { name: "Saisir ma liste" }).getByRole("region", { name: "Ma liste en cours" }).getByLabel("Désignation")).toHaveValue("Liteaux 27×38 maison");
@@ -154,8 +167,12 @@ test("Mon activité : une demande envoyée se suit, la réponse reçue passe en 
   const avant = JSON.stringify(await demandes());
   await page.goto("/");
   // Accueil premium (20 novembre 2026) : la demande partie se suit dans « Mon activité », sans action pressante.
-  const afaire = page.getByRole("region", { name: "Mon activité", exact: true });
-  await expect(afaire.getByRole("listitem").first().getByRole("link")).toContainText("Envoyée à 1 négoce, en attente");
+  // Sur téléphone (Greg, 11 décembre 2026) : elle attend le négoce, pas l'artisan, donc « Rien à traiter » ; la réponse
+  // reçue passe dans « À traiter ».
+  const telephone = test.info().project.name === "telephone";
+  const afaire = page.getByRole("region", { name: telephone ? "À traiter" : "Mon activité", exact: true });
+  if (telephone) await expect(page.getByTestId("rien-a-traiter")).toBeVisible();
+  else await expect(afaire.getByRole("listitem").first().getByRole("link")).toContainText("Envoyée à 1 négoce, en attente");
 
   await reponseRecue(page, recipientId);
   await page.goto("/");
@@ -265,7 +282,9 @@ test("Mes listes : une liste envoyée ne se supprime pas (raison dite) ; « Sél
 test("Accueil et Mes listes, thèmes clair et sombre : le titre et le texte des cartes se lisent (contraste AA)", async ({ page }) => {
   await inscrire(page);
   // L'accueil d'un nouveau compte d'abord (« Mon premier quantitatif »), puis la liste créée pour « Mes demandes ».
-  for (const [url, texte, theme] of [["/", "Faire mon premier quantitatif", "sombre"], ["/", "Faire mon premier quantitatif", "clair"], ["/chantiers?vue=suivi", "Liste du thème", "sombre"], ["/chantiers?vue=suivi", "Liste du thème", "clair"]] as const) {
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : la carte « Fais ton premier quantitatif ».
+  const premier = test.info().project.name === "telephone" ? "Fais ton premier quantitatif" : "Faire mon premier quantitatif";
+  for (const [url, texte, theme] of [["/", premier, "sombre"], ["/", premier, "clair"], ["/chantiers?vue=suivi", "Liste du thème", "sombre"], ["/chantiers?vue=suivi", "Liste du thème", "clair"]] as const) {
     if (url !== "/" && theme === "sombre") await liste(page, "Liste du thème");
     await page.evaluate((t) => localStorage.setItem("mobiiz-theme", t), theme);
     {
@@ -298,7 +317,7 @@ test("Accueil et Mes listes, thèmes clair et sombre : le titre et le texte des 
           return (a! + 0.05) / (b! + 0.05);
         };
         const h1 = document.querySelector("main h1")!;
-        const carte = [...document.querySelectorAll("main a span")].find((s) => s.textContent === cible)!;
+        const carte = [...document.querySelectorAll("main a span, main section h2")].find((s) => s.textContent === cible)!;
         return { titre: ratio(h1), carte: ratio(carte) };
       }, texte);
       expect(ratios.titre, `${theme} ${url} titre`).toBeGreaterThanOrEqual(4.5);

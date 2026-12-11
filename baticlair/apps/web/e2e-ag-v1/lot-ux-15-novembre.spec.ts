@@ -23,7 +23,7 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
 
 async function inscrire(page: Page) {
   const email = `artisan-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Lise Martin");
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -147,10 +147,18 @@ test("un besoin groupé publié : pas de date à choisir (session), puis l'accue
   // L'accueil (« Mon activité », accueil premium du 20 novembre 2026) : le besoin y est aussitôt, avec son type écrit ;
   // la règle des 3 ; jamais le nom d'une entreprise.
   await page.goto("/");
-  const demandes = page.getByRole("region", { name: "Mon activité" });
-  const carte = demandes.getByRole("link", { name: /Achat groupé, Ardoise naturelle/ }).first();
-  await expect(carte).toContainText("Achat groupé");
-  await expect(carte).toContainText(/(\d+ entreprises · [\d\s]+ ardoises au total|groupé en cours)/);
+  // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : un besoin publié attend les autres, pas l'artisan, donc
+  // il n'est pas « À traiter » ; il se retrouve dans Demandes › Groupées.
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
+    await expect(page.getByRole("main")).not.toContainText("Toitures");
+    await page.goto("/demandes?type=groupees");
+  }
+  const demandes = (page.viewportSize()?.width ?? 1280) < 1024 ? page.getByRole("main") : page.getByRole("region", { name: "Mon activité" });
+  const carte = demandes.getByRole("link", { name: /Achat groupé, Ardoise naturelle|Ardoise naturelle/ }).first();
+  if ((page.viewportSize()?.width ?? 1280) >= 1024) {
+    await expect(carte).toContainText("Achat groupé");
+    await expect(carte).toContainText(/(\d+ entreprises · [\d\s]+ ardoises au total|groupé en cours)/);
+  }
   await expect(demandes).not.toContainText("Toitures");
   await carte.click();
   await expect(page).toHaveURL(/\/achats-groupes\/besoins\/[0-9a-f-]{36}/);

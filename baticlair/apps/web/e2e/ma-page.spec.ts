@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 const METIERS: Record<string, string> = { Peinture: "painting", "Plâtrerie, isolation": "drywall" };
 
 async function inscrire(page: Page, entreprise: string, metier = "Couverture, charpente, zinguerie") {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Martin");
   await page.getByLabel("Nom de ton entreprise").fill(entreprise);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -927,8 +927,9 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   await capture("accueil-2-brouillon");
   expect((await api(page, "PATCH", "/v1/ma-page", { visible: true })).status).toBe(200);
   await page.reload();
-  await expect(carte.getByRole("link", { name: "Voir mon site" })).toHaveAttribute("href", /^\/e\/toits-martin-.*\?depuis=mon-site$/);
-  await expect(carte.getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/mon-site");
+  // En ligne, sur téléphone (accueil allégé, Greg, 11 décembre 2026) : une ligne compacte « Voir · Copier le lien ».
+  await expect(carte.getByRole("link", { name: "Voir" })).toHaveAttribute("href", /^\/e\/toits-martin-.*\?depuis=mon-site$/);
+  await expect(carte.getByRole("button", { name: "Copier le lien" })).toBeVisible();
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-3-publie");
 });

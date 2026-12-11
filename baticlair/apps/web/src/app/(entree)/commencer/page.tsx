@@ -9,9 +9,9 @@ import { Turnstile, TURNSTILE_ACTIF } from "@/components/turnstile";
 import { Button, ErrorNotice, Field } from "@/components/ui";
 import { api, ApiError, newActionKey, setActiveCompanyId } from "@/lib/api";
 import { VERSION_CGU } from "@/lib/legal";
-import { METIERS_INSCRIPTION, type MetierInscription } from "@/lib/metiers-inscription";
+import { metierInscription, METIERS_INSCRIPTION, type MetierInscription } from "@/lib/metiers-inscription";
 import { choisirDepartement as retenirDepartement } from "@/lib/regions/departement-choisi";
-import { PHRASE_METIER_EN_RODAGE } from "../../../../../../packages/domain/src/inscription/essai";
+import { PHRASE_METIER_FERME } from "../../../../../../packages/domain/src/inscription/essai";
 import { portableValide } from "../../../../../../packages/domain/src/groupe/identite-artisan";
 import { garderInvitation, suivreInvitationGardee } from "@/lib/invitation-gardee";
 import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe } from "../../../../../../packages/domain/src/inscription/liste-attente";
@@ -21,7 +21,7 @@ import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe }
  * LE NOUVEL ONBOARDING, « ESSAIE D'ABORD » (Greg, 19 novembre 2026 ; RÈGLE CHANGÉE : avant, « Commencer » menait à un
  * formulaire nom, entreprise, métier, e-mail, mot de passe) :
  *   1. la carte de France : il touche sa région, puis son département (zoom animé, retour à la France possible) ;
- *   2. son métier, « Couvreur » en premier ; un autre métier entre aussi, avec le message « en rodage » ;
+ *   2. son métier, « Couvreur » en premier, jamais choisi d'office ; un métier pas encore ouvert entre aussi (« Mobiiz démarre avec les couvreurs », liste d'attente d'office) ;
  *   3. juste avant le premier essai : le nom de l'entreprise, l'e-mail, le mot de passe choisi et le portable (Greg, 8 décembre 2026 ; avant : e-mail et portable seuls, mot de passe aléatoire) ;
  *   4. l'e-mail à vérifier, comme avant (il protège les analyses), puis le nouveau quantitatif.
  * Le SIRET n'est demandé qu'au moment d'envoyer aux négoces, de grouper ou de commander. Le compte n'a pas de mot de
@@ -29,7 +29,10 @@ import { codeInvitationValide, CONSENTEMENT_LISTE_ATTENTE, estOuvert, publicDe }
  * L'ancienne inscription (`/inscription`) reste en place, plus liée depuis la landing.
  */
 type Etape = "carte" | "metier" | "compte" | "email";
-const ETAPES: readonly Etape[] = ["carte", "metier", "compte"];
+/** Combien de temps on attend la réponse « déjà un compte ? » avant de montrer la carte (réseau lent, 3G). */
+const ATTENTE_COMPTE_MS = 6000;
+/** Le bouton « Continuer » du métier ne répond pas pendant ce temps après l'arrivée sur l'écran (double toucher). */
+const GARDE_DOUBLE_TOUCHER_MS = 600;
 // ONBOARDING AVANT TOUT (Greg, 8 décembre 2026 ; avant : le nouveau quantitatif, et l'onboarding par-dessus) : l'e-mail
 // confirmé mène à l'accueil, où l'onboarding s'ouvre avant tout autre écran ; son dernier écran propose le premier quantitatif.
 const APRES_VERIFICATION = "/";
@@ -38,21 +41,51 @@ export default function Commencer() {
   const router = useRouter();
   const [etape, setEtape] = useState<Etape>("carte");
   const [departement, setDepartement] = useState<{ code: string; nom: string } | null>(null);
-  const [metier, setMetier] = useState<string>(METIERS_INSCRIPTION[0]!.id);
+  // RÈGLE CHANGÉE (Greg, 11 décembre 2026, retour d'un artisan : « l'écran du métier est passé tout seul ») : avant,
+  // « Couvreur » était choisi d'office, un double toucher sur « Continuer » de la carte passait le métier, et la réponse
+  // tardive « déjà un compte » (réseau lent) emmenait l'artisan ailleurs depuis l'écran du métier. Maintenant : aucun métier
+  // d'office (sauf celui de l'adresse, `?metier=`, et alors l'écran du métier ne s'affiche pas) ; un choix explicite pour
+  // continuer ; « Continuer » ignoré un court instant à l'arrivée ; un compte déjà connu ne voit jamais ces écrans.
+  const [metier, setMetier] = useState<string | null>(null);
+  const [metierDeLAdresse, setMetierDeLAdresse] = useState(false);
+  const [connu, setConnu] = useState<"attente" | "nouveau">("attente");
   const [email, setEmail] = useState("");
   const [visibles, setVisibles] = useState<readonly string[] | null>(null);
 
-  // Déjà connecté : l'app directement.
+  // Déjà connecté avec son entreprise (son métier est connu) : l'app directement, sans jamais montrer la carte ni le
+  // métier. Les écrans n'apparaissent qu'une fois la réponse arrivée ; au-delà de 6 secondes (réseau très lent), la carte
+  // s'affiche et la réponse tardive est ignorée : on ne quitte jamais un écran sans l'avoir choisi.
   useEffect(() => {
     const c = new AbortController();
+    const limite = window.setTimeout(() => {
+      c.abort();
+      setConnu("nouveau");
+    }, ATTENTE_COMPTE_MS);
     api<{ companies: unknown[] }>("/v1/me", { signal: c.signal }).then(
       (me) => {
+        window.clearTimeout(limite);
         if (me.companies.length) router.replace("/");
+        else setConnu("nouveau");
       },
-      () => undefined,
+      () => {
+        window.clearTimeout(limite);
+        if (!c.signal.aborted) setConnu("nouveau");
+      },
     );
-    return () => c.abort();
+    return () => {
+      window.clearTimeout(limite);
+      c.abort();
+    };
   }, [router]);
+
+  // Le métier de l'adresse (pages par métier, `?metier=`) : déjà connu, son écran ne s'affiche pas.
+  useEffect(() => {
+    const m = metierInscription(new URLSearchParams(window.location.search).get("metier"));
+    if (!m) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMetier(m.id);
+    setMetierDeLAdresse(true);
+  }, []);
 
   // Chantier 05 : arrivé par un lien d'invitation (« /commencer?invitation=… ») : le code est gardé 30 jours (`lib/invitation-gardee`).
   useEffect(() => {
@@ -87,8 +120,15 @@ export default function Commencer() {
     window.scrollTo({ top: 0 });
   }, [etape]);
 
-  const numero = ETAPES.indexOf(etape);
-  const choisi = METIERS_INSCRIPTION.find((m) => m.id === metier)!;
+  const etapes: readonly Etape[] = metierDeLAdresse ? ["carte", "compte"] : ["carte", "metier", "compte"];
+  const numero = etapes.indexOf(etape);
+  const choisi = METIERS_INSCRIPTION.find((m) => m.id === metier) ?? null;
+  if (connu === "attente")
+    return (
+      <p role="status" className="py-16 text-center text-[17px] font-semibold text-muted">
+        Un instant…
+      </p>
+    );
   return (
     <>
       {numero >= 0 ? (
@@ -103,7 +143,7 @@ export default function Commencer() {
             </button>
           ) : null}
           <p className="text-[13px] font-semibold tracking-wide text-muted uppercase" aria-live="polite">
-            Étape {numero + 1} sur 3
+            Étape {numero + 1} sur {etapes.length}
           </p>
         </div>
       ) : null}
@@ -129,7 +169,7 @@ export default function Commencer() {
                 </span>
                 {departement.nom} ({departement.code})
               </p>
-              <Button onClick={() => allerA("metier")}>Continuer</Button>
+              <Button onClick={() => allerA(metierDeLAdresse ? "compte" : "metier")}>Continuer</Button>
             </div>
           ) : null}
         </section>
@@ -137,7 +177,7 @@ export default function Commencer() {
 
       {etape === "metier" ? <EtapeMetier metier={metier} onMetier={setMetier} onContinuer={() => allerA("compte")} choisi={choisi} /> : null}
 
-      {etape === "compte" && departement ? (
+      {etape === "compte" && departement && metier ? (
         <EtapeCompte
           departement={departement.code}
           metier={metier}
@@ -159,12 +199,18 @@ function EtapeMetier({
   onContinuer,
   choisi,
 }: {
-  metier: string;
+  metier: string | null;
   onMetier: (id: string) => void;
   onContinuer: () => void;
-  choisi: MetierInscription;
+  choisi: MetierInscription | null;
 }) {
   const [tous, setTous] = useState(false);
+  // Le toucher qui a amené ici (« Continuer » de la carte, au même endroit) ne passe jamais cet écran.
+  const [pret, setPret] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setPret(true), GARDE_DOUBLE_TOUCHER_MS);
+    return () => window.clearTimeout(t);
+  }, []);
   const [premier, ...autres] = METIERS_INSCRIPTION;
   const montres = tous ? autres : autres.filter((m, i) => i < 9 || m.id === metier);
   return (
@@ -210,14 +256,16 @@ function EtapeMetier({
           </button>
         ) : null}
       </div>
-      {!choisi.ouvert ? (
+      {choisi && !choisi.ouvert ? (
         <p role="status" className="mzo-rodage">
-          {PHRASE_METIER_EN_RODAGE}
+          {PHRASE_METIER_FERME}
         </p>
       ) : null}
       <div className="mzo-barre">
-        <p className="text-[16px] font-bold">{choisi.nom}</p>
-        <Button onClick={onContinuer}>Continuer</Button>
+        <p className="text-[16px] font-bold">{choisi ? choisi.nom : "Choisis ton métier"}</p>
+        <Button onClick={onContinuer} disabled={!pret || !choisi}>
+          Continuer
+        </Button>
       </div>
     </section>
   );
@@ -232,6 +280,9 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
   // Chantier 05 : la liste d'attente, sur un choix explicite (jamais cochée d'office), seulement si pas encore ouvert.
   const [prevenir, setPrevenir] = useState(false);
   const enAttente = !estOuvert(metier, departement);
+  // Un métier pas encore ouvert (Greg, 11 décembre 2026) : inscrit d'office sur la liste d'attente de son métier, l'écran le
+  // dit ; un couvreur d'un département pas encore ouvert garde la case à cocher.
+  const metierFerme = !metierInscription(metier)?.ouvert;
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [erreur, setErreur] = useState<ApiError | null>(null);
@@ -266,7 +317,7 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
       });
       setActiveCompanyId(c.id);
       await api("/v1/me/cgu", { method: "POST", body: { version: VERSION_CGU } });
-      if (enAttente && prevenir) await api("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }).catch(() => undefined);
+      if (metierFerme || (enAttente && prevenir)) await api("/v1/communaute/liste-attente", { method: "POST", body: { consentement: true } }).catch(() => undefined);
       await suivreInvitationGardee();
       // RÈGLE CHANGÉE (Greg, 7 décembre 2026) : le petit tour s'ouvre à la toute première connexion, avant le premier essai
       // (« On fait un essai ? » ouvre le quantitatif) ; avant, il était noté « vu » ici et ne s'ouvrait jamais.
@@ -350,7 +401,11 @@ function EtapeCompte({ departement, metier, onFait }: { departement: string; met
             .
           </span>
         </label>
-        {enAttente ? (
+        {metierFerme ? (
+          <p className="text-[15px] leading-snug text-muted" data-testid="liste-attente-d-office">
+            Tu es inscrit sur la liste d&apos;attente des {metierInscription(metier)?.pluriel ?? "artisans de ton métier"} : un e-mail dès que c&apos;est ouvert, et un lien pour te désinscrire.
+          </p>
+        ) : enAttente ? (
           <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] leading-snug">
             <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="mt-0.5 size-6 shrink-0 rounded accent-accent" />
             <span>

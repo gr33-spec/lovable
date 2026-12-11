@@ -45,7 +45,7 @@ async function artisan(browser: Browser, prenom: string) {
     await page.getByRole("button", { name: "Passer", exact: true }).click();
   });
   const email = `artisan-${unique()}@example.fr`;
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
   await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
@@ -65,7 +65,7 @@ async function artisan(browser: Browser, prenom: string) {
 async function admin(browser: Browser) {
   const ctx = await browser.newContext({ ...(test.info().project.use as object) });
   const page = await ctx.newPage();
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   const email = "admin-groupe@example.fr";
   const r = await page.request.post("/v1/auth/sign-in/email", { data: { email, password: "motdepasse-admin-solide" }, headers: { origin: "http://localhost:3000" } });
   if (r.status() !== 200) await page.request.post("/v1/auth/sign-up/email", { data: { email, password: "motdepasse-admin-solide", name: "Admin Groupe" }, headers: { origin: "http://localhost:3000" } });

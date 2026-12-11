@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function inscrire(page: Page) {
-  await page.goto("/inscription");
+  await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Greg Exemple");
   await page.getByLabel("Nom de ton entreprise").fill(`Couverture Exemple ${unique()}`);
   await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
