@@ -6,6 +6,9 @@ import { useEffect } from "react";
 import { ChoixCreation } from "@/components/choix-creation";
 import { NouveauQuantitatif } from "@/components/nouveau-quantitatif";
 import { SaisirMaListe } from "@/components/saisir-ma-liste";
+import { CarteIaBientot, useIaOuverte } from "@/components/communaute-accueil";
+import { ChevronLeft, PencilLine } from "lucide-react";
+import Link from "next/link";
 
 /** L'adresse du parcours « Publier un besoin groupé » : sous « Achats groupés », du début à la fin (lot E). */
 export const PUBLIER_BESOIN = "/achats-groupes/publier";
@@ -38,8 +41,29 @@ export function PorteCreation({ pour = null }: { pour?: "achat-groupe" | null })
   // Depuis l'écran de choix (Greg, 8 décembre 2026) : « Retour » fait comme la flèche du navigateur, il y revient.
   const versChoix = useBack(retour);
   const fermer = params.get("depuis") === "accueil" ? versAccueil : versChoix;
+  const ia = useIaOuverte();
   if (ancienne) return null;
   if (mode === "manuel") return <SaisirMaListe onFermer={fermer} versListe={versListe} pourGroupe={pour === "achat-groupe"} />;
+  // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis, photo et voix « Bientôt », la saisie à la main à la place.
+  if (mode === "assistant" && !ia) return <IaBientot base={pour ? PUBLIER_BESOIN : "/chantiers/nouveau"} onFermer={fermer} />;
   if (mode === "assistant") return <NouveauQuantitatif onFermer={fermer} versListe={versListe} />;
   return <ChoixCreation pour={pour} />;
+}
+
+/** Devis, photo ou voix demandés par un métier pas encore ouvert : jamais un écran vide, la saisie à la main à la place. */
+function IaBientot({ base, onFermer }: { base: string; onFermer: () => void }) {
+  return (
+    <div className="flex flex-col gap-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:max-w-[40rem] lg:pb-0">
+      <button type="button" onClick={onFermer} className="pressable bouton-nuit inline-flex min-h-11 items-center gap-1 self-start rounded-full pr-4 pl-3 text-[14px] font-semibold">
+        <ChevronLeft size={18} aria-hidden="true" />
+        Retour
+      </button>
+      <h1 className="font-display text-[28px] leading-[1.05] font-extrabold tracking-[-0.03em]">Ton métier arrive bientôt</h1>
+      <CarteIaBientot />
+      <Link href={`${base}?mode=manuel`} replace className="pressable flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-[17px] font-extrabold text-on-accent">
+        <PencilLine size={20} aria-hidden="true" />
+        Je saisis ma liste
+      </Link>
+    </div>
+  );
 }

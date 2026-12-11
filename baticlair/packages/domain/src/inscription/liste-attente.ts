@@ -57,6 +57,14 @@ export const OUVERTURES_DE_DEPART: readonly Ouverture[] = [{ metier: "roofing", 
 export const estOuvert = (metier: string, departement: string | null, annoncees: readonly Ouverture[] = []): boolean =>
   !!departement && [...OUVERTURES_DE_DEPART, ...annoncees].some((o) => o.metier === metier && o.departement === departement);
 
+/**
+ * Le quantitatif avec l'IA (devis, photo, voix) est-il ouvert à cette entreprise (Greg, 11 décembre 2026) ? Oui pour un métier
+ * ouvert à l'inscription (les couvreurs, partout), pour un métier que l'admin a ouvert dans son département, et pour une
+ * entreprise sans métier enregistré (comptes d'avant). Le reste (liste à la main, négoces, Mon site) ne dépend jamais de ceci.
+ */
+export const iaOuvertePour = (metiers: readonly string[], departement: string | null, annoncees: readonly Ouverture[] = [], ouvertsALInscription: readonly string[] = ["roofing"]): boolean =>
+  metiers.length === 0 || metiers.some((m) => ouvertsALInscription.includes(m) || estOuvert(m, departement, annoncees));
+
 /** La disponibilité réelle, sans date ni promesse (cahier 05, §4). */
 export const PHRASE_DISPONIBILITE =
   "Mobiiz démarre avec les couvreurs des Côtes-d'Armor (22). Il s'ouvre ensuite à toute la Bretagne, puis aux autres métiers et aux autres régions.";

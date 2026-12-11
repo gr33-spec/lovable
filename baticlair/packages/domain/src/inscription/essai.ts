@@ -22,6 +22,13 @@ export const PHRASE_IDENTITE_A_CONFIRMER = "Confirme d'abord ton entreprise avec
  */
 export const PHRASE_METIER_FERME = "Mobiiz démarre avec les couvreurs. Ton métier arrive bientôt : on te prévient dès que c'est ouvert.";
 
+/**
+ * CE QUI RESTE OUVERT À UN MÉTIER PAS ENCORE OUVERT (Greg, 11 décembre 2026) : la liste saisie à la main, l'envoi aux négoces
+ * (et son propre fournisseur ajouté par e-mail), Mon site (publication avec le Pro). Seul le quantitatif avec l'IA (devis,
+ * photo, voix) est réservé aux couvreurs au lancement : le serveur le refuse avec cette phrase, l'écran la dit avant.
+ */
+export const PHRASE_IA_METIER_BIENTOT = "Ton métier arrive bientôt : au lancement, la lecture des devis, des photos et de la voix est réservée aux couvreurs. En attendant, saisis ta liste à la main, elle part à tes négoces comme les autres.";
+
 /** Une entreprise de ce parcours doit avoir confirmé son identité ; les autres, jamais (comptes d'avant). */
 export const identiteAConfirmer = (c: { parcoursInscription: string | null; identiteConfirmeeLe: Date | null }): boolean => c.parcoursInscription === PARCOURS_ESSAI && !c.identiteConfirmeeLe;
 

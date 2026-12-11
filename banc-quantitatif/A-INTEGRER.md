@@ -132,3 +132,13 @@ Même relecture (Greg, 6 décembre 2026) : les demandes des particuliers sur le 
 maintenant une photo facultative et un échange par Mobiiz (l'artisan répond de son adresse Mobiiz, la réponse du
 particulier revient dans Mobiiz) ; gardés 12 mois après le dernier échange. Et la file des e-mails de notification
 (ligne 30), 30 jours. À dire dans la politique de confidentialité ; la mention sous le formulaire le dit déjà en court.
+
+## 11 décembre 2026 · SaaS achat artisans → banc d'essai : liste à la main d'un autre métier, vide
+
+Greg (11 décembre 2026) : un artisan d'un métier pas encore ouvert (plombier, maçon, électricien) garde la liste saisie à
+la main et l'envoi aux négoces. Constat (test API, base de test locale) : pour une entreprise `plumbing`,
+`POST /v1/quantitatifs { lignes: [{ libelle: "Tube cuivre 14/16", quantite: "10", unite: "m" }] }` rend `metier: plomberie`,
+`devis` avec la ligne, mais `lignes: []` ; « Robinet mitigeur lavabo » pareil ; la validation refuse ensuite
+(`empty_list`), donc rien ne peut partir au négoce. Pour un couvreur, « Tube cuivre 14/16 » sort sans quantité (rangé
+dans « Bandes cuivre »). Attendu : une ligne écrite à la main part telle qu'écrite (mots, quantité, unité) quand la fiche
+du métier ne la connaît pas. Non touché ici (le moteur est au banc d'essai).

@@ -1,12 +1,12 @@
 "use client";
 
-import { BellRing, Check, ChevronRight, Copy, Hourglass, Mail, MessageCircle, MessageSquare, Share2, UserPlus, X } from "lucide-react";
+import { BellRing, Check, ChevronRight, Copy, Hourglass, Mail, MessageCircle, MessageSquare, Share2, Sparkles, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
-import { PHRASE_METIER_FERME } from "../../../../packages/domain/src/inscription/essai";
+import { PHRASE_IA_METIER_BIENTOT, PHRASE_METIER_FERME } from "../../../../packages/domain/src/inscription/essai";
 
 /**
  * CHANTIER 05 (Greg, 28 novembre 2026), deux encarts discrets en bas de l'accueil, sous les actions prioritaires :
@@ -19,6 +19,8 @@ import { PHRASE_METIER_FERME } from "../../../../packages/domain/src/inscription
 export interface Communaute {
   attente: { ouvert: boolean; inscrit: boolean; prevenu: boolean; phrase: string; question: string; disponibilite: string; consentement: string };
   invitation: { lien: string; message: string; phrase: string };
+  /** Le quantitatif avec l'IA (devis, photo, voix) : réservé aux couvreurs au lancement (Greg, 11 décembre 2026). */
+  iaOuverte?: boolean;
 }
 
 const CLE_INVITATION = "mobiiz.accueil.invitation";
@@ -228,6 +230,30 @@ function EncartInviter({ invitation, fermable }: { invitation: Communaute["invit
 export function useCommunaute() {
   const charger = useCallback((s: AbortSignal) => api<Communaute>("/v1/communaute", { signal: s }).catch(() => null), []);
   return useResource(charger);
+}
+
+/**
+ * L'IA est-elle ouverte à ce compte (devis, photo, voix) ? Oui tant qu'on ne sait pas (les couvreurs ne voient rien bouger) ;
+ * une panne vaut « ouverte » : le serveur refuse de toute façon, avec « Ton métier arrive bientôt ». Greg, 11 décembre 2026.
+ */
+export function useIaOuverte(): boolean {
+  return useCommunaute().data?.iaOuverte !== false;
+}
+
+/** La carte « Bientôt » à la place des entrées devis, photo et voix, pour un métier pas encore ouvert. */
+export function CarteIaBientot() {
+  return (
+    <div role="note" aria-label="Devis, photo ou voix : bientôt" className="flex items-start gap-3 rounded-2xl border border-dashed border-line bg-surface p-4">
+      <Sparkles size={22} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="flex flex-wrap items-center gap-2 text-[16px] font-extrabold text-ink">
+          Devis, photo ou voix
+          <span className="rounded-full bg-ink px-2 py-0.5 text-[12px] font-extrabold text-ground">Bientôt</span>
+        </p>
+        <p className="text-[14px] leading-snug text-muted">{PHRASE_IA_METIER_BIENTOT}</p>
+      </div>
+    </div>
+  );
 }
 
 /**

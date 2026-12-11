@@ -817,7 +817,7 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   await inscrire(page, `Toits Martin ${unique()}`);
   // L'accueil, rien de commencé : « Fais ton site en 8 étapes », « Faire mon site » ouvre le parcours guidé.
   await page.goto("/");
-  const carte = page.getByRole("region", { name: /Fais ton site en 8 étapes|Ton site est presque prêt|Ton site est en ligne/ });
+  const carte = page.getByRole("region", { name: /Fais ton site en 8 étapes|Ton site est presque prêt|Site en ligne/ });
   await expect(carte.getByRole("heading", { name: "Fais ton site en 8 étapes" })).toBeVisible();
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-1-rien");
@@ -925,13 +925,26 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   await expect(carte.getByRole("link", { name: "Continuer mon site" })).toHaveAttribute("href", "/mon-site?guide=1");
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-2-brouillon");
+  // Le cas du test de Greg (11 décembre 2026) : l'adresse visitée AVANT la publication (« introuvable » gardé en cache),
+  // puis publiée sans passer par l'éditeur : « Voir » doit quand même ouvrir la page.
+  const { adresse } = (await api(page, "GET", "/v1/ma-page/etat")).body as { adresse: string };
+  await page.goto(`/e/${adresse}`);
+  await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+  await page.goto("/");
   expect((await api(page, "PATCH", "/v1/ma-page", { visible: true })).status).toBe(200);
   await page.reload();
-  // En ligne, sur téléphone (accueil allégé, Greg, 11 décembre 2026) : une ligne compacte « Voir · Copier le lien ».
-  await expect(carte.getByRole("link", { name: "Voir" })).toHaveAttribute("href", /^\/e\/toits-martin-.*\?depuis=mon-site$/);
-  await expect(carte.getByRole("button", { name: "Copier le lien" })).toBeVisible();
+  // En ligne, sur téléphone (Greg, 11 décembre 2026) : UNE ligne « Site en ligne · Voir · Copier », et « Voir » ouvre la
+  // VRAIE page (avant : « Page introuvable » sur le test).
+  const voir = carte.getByRole("link", { name: "Voir mon site" });
+  await expect(voir).toHaveAttribute("href", /^\/e\/toits-martin-.*\?depuis=mon-site$/);
+  await expect(carte.getByRole("button", { name: "Copier le lien" })).toHaveText("Copier");
+  const hauteurs = await carte.evaluate((el) => [...el.querySelectorAll("p, a, button")].map((n) => Math.round(n.getBoundingClientRect().height)));
+  expect(Math.max(...hauteurs)).toBeLessThan(50);
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-3-publie");
+  await voir.click();
+  await expect(page).toHaveURL(/\/e\/toits-martin-/);
+  await expect(page.getByText("Page introuvable")).toHaveCount(0);
 });
 
 test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 décembre) : Modèle et Couleurs se regardent dans un petit téléphone, les autres étapes en plein écran ; « Voir mon site » à chaque étape, pile sur la zone ; « Ton site est prêt » à la fin ; l'ancien (« Aperçu », « Rubriques », « Terminer », le logo dans Photos) n'existe plus", async ({ page }, info) => {

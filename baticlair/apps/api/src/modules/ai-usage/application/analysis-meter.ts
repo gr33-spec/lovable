@@ -64,6 +64,14 @@ export class AnalysisMeter {
     await this.emailPermis(userId);
     return this.scanPermis(companyId);
   }
+  /** Métier pas encore ouvert (Greg, 11 décembre 2026) : devis, photo et voix refusés avant tout appel ; branché par les droits. */
+  private metierPermis: (companyId: string) => Promise<void> = async () => undefined;
+  brancherMetier(f: (companyId: string) => Promise<void>): void {
+    this.metierPermis = f;
+  }
+  verifierMetier(companyId: string): Promise<void> {
+    return this.metierPermis(companyId);
+  }
   /** Garde-fou (Greg, 15 novembre 2026) : une analyse demande une adresse e-mail vérifiée ; branché par le module des droits. */
   private emailPermis: (userId: string | null) => Promise<void> = async () => undefined;
   brancherEmail(f: (userId: string | null) => Promise<void>): void {
@@ -90,6 +98,7 @@ export class AnalysisMeter {
     if (existing?.status === "completed") return { status: "already_done", analysis: existing };
 
     const month = currentMonth(this.now());
+    await this.metierPermis(input.companyId);
     await this.emailPermis(input.userId);
     await this.plafondPermis(input.companyId);
     const gratuit = await this.limiteGratuite(input.companyId);

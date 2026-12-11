@@ -1,4 +1,4 @@
-import { droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, MESSAGE_HORS_ZONE, PHRASE_ANALYSES_OFFERTES_UTILISEES, PLAFOND_IA_EUR_DEFAUT, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
+import { departement as departementConnu, iaOuvertePour, METIERS_INSCRIPTION_OUVERTS, PHRASE_IA_METIER_BIENTOT, droitsDe, formuleDuCompte, moisDAbonnement, payantOffertDansLaZone, phrasePlafondAtteint, phrasePreavis, verifierDroit, zoneDuCodePostal, MESSAGE_HORS_ZONE, PHRASE_ANALYSES_OFFERTES_UTILISEES, PLAFOND_IA_EUR_DEFAUT, type Droits, type FormuleOffre, type FormulePayante } from "@baticlair/domain";
 import { CLE_PLAFONDS_IA } from "../../../platform/reglages/reglage-plafonds-ia.js";
 import { signalerException } from "../../../platform/supervision/exceptions.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -227,10 +227,26 @@ export class DroitsService {
     if (u && !u.emailVerified) throw new DomainError("validation_failed", "Email not verified", { reason: "email_non_verifie", phrase: PHRASE_EMAIL_A_VERIFIER });
   }
 
+  /**
+   * Métier pas encore ouvert (Greg, 11 décembre 2026) : le quantitatif avec l'IA (devis, photo, voix) est réservé aux
+   * couvreurs au lancement (et aux métiers que l'admin a ouverts dans le département). Refusé AVANT tout appel : rien n'est
+   * dépensé. La liste à la main, les négoces et Mon site ne passent jamais par ici.
+   */
+  async verifierMetier(companyId: string): Promise<void> {
+    const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { trades: true, departement: true, address: true } });
+    if (!c) return;
+    const departement = departementConnu(c.departement)?.code ?? zoneDuCodePostal(c.address);
+    const annonces = (await this.prisma.annonceOuverture.findMany({ select: { metier: true, departements: true } })).flatMap((a) => a.departements.map((d) => ({ metier: a.metier, departement: d })));
+    if (!iaOuvertePour(c.trades, departement, annonces, METIERS_INSCRIPTION_OUVERTS)) {
+      throw new DomainError("forbidden", "Trade not open yet for AI reading", { reason: "metier_bientot", phrase: PHRASE_IA_METIER_BIENTOT, message: PHRASE_IA_METIER_BIENTOT });
+    }
+  }
+
   /** L'assistant connecté appelle-t-il le modèle pour ce compte ? Sinon le code seul répond (rien n'est refusé à l'écran). */
   async assistantPermis(companyId: string, userId: string | null, maintenant = this.now()): Promise<boolean> {
     try {
       await this.verifierEmail(userId);
+      await this.verifierMetier(companyId);
     } catch {
       return false;
     }
@@ -243,6 +259,7 @@ export class DroitsService {
 
   /** Le scan d'une liste est-il permis ? Compte gratuit : il compte dans les analyses offertes ; abonné : le plafond caché. */
   async verifierScan(companyId: string, maintenant = this.now()): Promise<void> {
+    await this.verifierMetier(companyId);
     const f = await this.formule(companyId, maintenant);
     if (!f) return;
     if (f !== "gratuit") return this.verifierPlafond(companyId, maintenant);

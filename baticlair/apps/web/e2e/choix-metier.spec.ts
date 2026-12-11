@@ -178,7 +178,28 @@ test("un plombier s'inscrit : la phrase, la liste d'attente d'office, et un accu
   await expect(bientot.getByTestId("liste-attente-metier")).toContainText("On t'écrit dès que Mobiiz ouvre pour les plombiers du 22.");
   // Ce qui marche pour lui reste : son site.
   await expect(page.getByRole("region", { name: "Fais ton site en 8 étapes" })).toBeVisible();
-  // Jamais d'écran cassé : pas d'erreur, et pas de « Fais ton premier quantitatif » qu'il ne pourrait pas encore faire.
   await expect(page.getByText("Un problème est survenu")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" })).toHaveCount(0);
+  // Complément (Greg, 11 décembre 2026) : il garde sa liste à la main ; devis, photo et voix sont « Bientôt ».
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
+    const premier = page.getByRole("region", { name: "Fais ton premier quantitatif" });
+    await expect(premier).toContainText("Saisis ta liste de matériaux à la main");
+    await premier.getByRole("link", { name: "Commencer" }).click();
+  } else {
+    // Ordinateur : « Nouveau quantitatif » dit « À la main », sans « Mon devis », « Photo » ni « À la voix ».
+    const zone = page.getByRole("region", { name: "Nouveau quantitatif" });
+    await expect(zone).toContainText("À la main, prête pour tes négoces");
+    await expect(zone.getByRole("group", { name: "Autres façons de commencer" })).toHaveCount(0);
+    await zone.getByRole("link", { name: "Nouveau quantitatif" }).click();
+  }
+  await expect(page.getByRole("heading", { name: "Nouveau quantitatif" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Je saisis ma liste/ })).toBeVisible();
+  await expect(page.getByRole("note", { name: "Devis, photo ou voix : bientôt" })).toContainText("Ton métier arrive bientôt");
+  await expect(page.getByRole("link", { name: /Mobiiz m'aide/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /À la voix/ })).toHaveCount(0);
+  // Une adresse directe vers l'assistant : la même phrase, et la saisie à la main à la place.
+  await page.goto("/chantiers/nouveau?mode=assistant&entree=voix");
+  await expect(page.getByRole("heading", { name: "Ton métier arrive bientôt" })).toBeVisible();
+  await page.getByRole("link", { name: "Je saisis ma liste" }).click();
+  await expect(page).toHaveURL(/mode=manuel/);
+  await expect(page.getByText("Un problème est survenu")).toHaveCount(0);
 });

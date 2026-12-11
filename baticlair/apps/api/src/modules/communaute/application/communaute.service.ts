@@ -26,6 +26,8 @@ import {
   TRADES,
   zoneDuCodePostal,
   type Ouverture,
+  iaOuvertePour,
+  METIERS_INSCRIPTION_OUVERTS,
 } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
@@ -71,16 +73,17 @@ export class CommunauteService {
   }
 
   /** Le métier (le premier de l'entreprise) et le département (celui de la carte, sinon celui de l'adresse). */
-  private async situation(companyId: string): Promise<{ metier: string; departement: string | null }> {
+  private async situation(companyId: string): Promise<{ metier: string; metiers: string[]; departement: string | null }> {
     const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { trades: true, departement: true, address: true } });
     if (!c) throw new DomainError("not_found", "Company not found");
-    return { metier: c.trades[0] ?? "other", departement: departementConnu(c.departement)?.code ?? zoneDuCodePostal(c.address) };
+    return { metier: c.trades[0] ?? "other", metiers: c.trades, departement: departementConnu(c.departement)?.code ?? zoneDuCodePostal(c.address) };
   }
 
   /** Ce que l'accueil montre : l'état de la liste d'attente de l'entreprise, et son lien d'invitation. */
   async etat(companyId: string) {
-    const { metier, departement } = await this.situation(companyId);
-    const ouvert = estOuvert(metier, departement, await this.ouverturesAnnoncees());
+    const { metier, metiers, departement } = await this.situation(companyId);
+    const annoncees = await this.ouverturesAnnoncees();
+    const ouvert = estOuvert(metier, departement, annoncees);
     const ligne = await this.prisma.listeAttenteMetier.findFirst({ where: { companyId, metier }, select: { desinscritLe: true, prevenuLe: true } });
     const inscrit = !!ligne && !ligne.desinscritLe;
     return {
@@ -96,6 +99,8 @@ export class CommunauteService {
         consentement: CONSENTEMENT_LISTE_ATTENTE.texte,
       },
       invitation: await this.invitation(companyId),
+      // Greg, 11 décembre 2026 : le quantitatif avec l'IA (devis, photo, voix) est-il ouvert ? (La même règle que le serveur.)
+      iaOuverte: iaOuvertePour(metiers, departement, annoncees, METIERS_INSCRIPTION_OUVERTS),
     };
   }
 

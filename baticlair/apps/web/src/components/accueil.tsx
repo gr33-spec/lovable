@@ -18,7 +18,7 @@ import {
 import { CarteInstallation } from "@/components/installation";
 import { VignetteGroupe } from "@/components/vignette-groupe";
 import { CarteMonSite } from "@/components/carte-mon-site";
-import { CarteMetierBientot, CommunauteAccueil, EncartAttente, LigneInviter, useCommunaute } from "@/components/communaute-accueil";
+import { CarteMetierBientot, CommunauteAccueil, EncartAttente, LigneInviter, useCommunaute, useIaOuverte } from "@/components/communaute-accueil";
 import { type DonneesQuantitatifEnCours } from "@/components/carte-quantitatif-en-cours";
 import { metierInscriptionOuvert } from "../../../../packages/domain/src/inscription/metiers-ouverts";
 import { BandeauReprises } from "@/components/reprises";
@@ -304,6 +304,8 @@ export function AccueilMaquette() {
   const groupe = useGroupeActif();
   const large = useEcranLarge();
   const metierFerme = metiers.length > 0 && !metiers.some(metierInscriptionOuvert);
+  // Devis, photo et voix : réservés aux couvreurs au lancement (Greg, 11 décembre 2026) ; la main reste.
+  const ia = useIaOuverte();
   const { data: brouillons } = useResource(
     useCallback(
       (s: AbortSignal) =>
@@ -431,7 +433,8 @@ export function AccueilMaquette() {
         <div className="flex flex-col gap-5 lg:row-span-2">
           <ZoneQuantitatif
             photo={photoDuQuantitatif()}
-            analyses={features.ai}
+            analyses={features.ai && ia}
+            ia={ia}
           />
           {/* Greg, 6 décembre 2026 : un quantitatif pas terminé, juste sous « Nouveau quantitatif ». */}
           {brouillons ? (
@@ -509,9 +512,12 @@ function Photo({
 function ZoneQuantitatif({
   photo,
   analyses,
+  ia = true,
 }: {
   photo: PhotoAccueil;
   analyses: boolean;
+  /** Métier pas encore ouvert (Greg, 11 décembre 2026) : ni devis, ni photo, ni voix ; « à la main » seulement. */
+  ia?: boolean;
 }) {
   // La dictée dépend du navigateur : connue seulement après l'affichage (jamais un accès montré puis retiré au serveur).
   const dictee = useSyncExternalStore(
@@ -537,7 +543,7 @@ function ZoneQuantitatif({
           large: true,
         }
       : null,
-    dictee
+    dictee && ia
       ? { id: "voix", icone: Mic, texte: "À la voix", label: "Décrire mon chantier à la voix" }
       : null,
   ]
@@ -578,7 +584,7 @@ function ZoneQuantitatif({
           <span className="flex flex-col items-center leading-tight">
             <span className="text-[17px] font-extrabold">Nouveau quantitatif</span>
             <span id="nouveau-quantitatif-sous-titre" className="text-[13px] font-semibold opacity-80">
-              Devis, photo de tes notes, voix ou à la main
+              {ia ? "Devis, photo de tes notes, voix ou à la main" : "À la main, prête pour tes négoces"}
             </span>
           </span>
           <ChevronRight size={20} aria-hidden="true" />
@@ -1140,6 +1146,7 @@ function ZoneATraiter({ cartes, enCours }: { cartes: Carte[]; enCours: { href: s
 
 /** Un nouvel artisan : son premier quantitatif. Disparaît dès sa première liste. */
 function CartePremierQuantitatif() {
+  const ia = useIaOuverte();
   return (
     <section aria-labelledby="t-premier-quantitatif" className="accueil-apparait flex gap-4 rounded-[22px] bg-surface p-4 shadow-card">
       <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-ink" aria-hidden="true">
@@ -1149,7 +1156,7 @@ function CartePremierQuantitatif() {
         <h2 id="t-premier-quantitatif" className="text-[18px] leading-tight font-extrabold">
           Fais ton premier quantitatif
         </h2>
-        <p className="text-[15px] leading-snug text-muted">Pars d&apos;un devis ou décris ton chantier. Mobiiz prépare ta liste de matériaux.</p>
+        <p className="text-[15px] leading-snug text-muted">{ia ? "Pars d'un devis ou décris ton chantier. Mobiiz prépare ta liste de matériaux." : "Saisis ta liste de matériaux à la main : elle part à tes négoces."}</p>
         <Link href="/chantiers/nouveau" className="pressable mt-2 flex min-h-12 items-center gap-1 self-start rounded-full bg-accent px-6 text-[16px] font-extrabold text-on-accent">
           Commencer <ChevronRight size={18} aria-hidden="true" />
         </Link>
@@ -1254,7 +1261,8 @@ function AccueilTelephone({
       {!charge ? (
         <div aria-hidden="true" className="animate-pulse-soft h-[76px] rounded-[22px] bg-surface shadow-card" />
       ) : nouveau ? (
-        metierFerme ? null : <CartePremierQuantitatif />
+        // Un métier pas encore ouvert garde sa liste à la main (Greg, 11 décembre 2026, complément).
+        <CartePremierQuantitatif />
       ) : (
         <ZoneATraiter cartes={activite} enCours={enCours} />
       )}

@@ -107,15 +107,19 @@ function LigneSiteEnLigne({ adresse }: { adresse: string }) {
     }
   }
   return (
-    <section aria-label="Ton site est en ligne" className="accueil-apparait flex min-h-16 items-center gap-3 rounded-[20px] bg-surface px-4 py-2 shadow-card">
-      <Globe size={22} aria-hidden="true" className="shrink-0" />
-      <p className="min-w-0 flex-1 text-[16px] leading-tight font-extrabold">Ton site est en ligne</p>
-      <Link href={`/e/${adresse}?depuis=mon-site`} className="pressable flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2 text-[14px] font-extrabold">
+    // Une seule ligne sur téléphone (Greg, 11 décembre 2026 : « Ton site est en ligne » tenait sur 3 lignes) : « Site en ligne »,
+    // puis « Voir » et « Copier », alignés.
+    <section aria-label="Site en ligne" className="accueil-apparait flex min-h-16 items-center gap-2 rounded-[20px] bg-surface px-4 py-2 shadow-card">
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="size-2.5 shrink-0 rounded-full bg-[#1F9D55]" aria-hidden="true" />
+        <p className="truncate text-[16px] leading-tight font-extrabold whitespace-nowrap">Site en ligne</p>
+      </span>
+      <Link href={`/e/${adresse}?depuis=mon-site`} aria-label="Voir mon site" className="pressable flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-3 text-[15px] font-extrabold whitespace-nowrap">
         Voir <ChevronRight size={16} aria-hidden="true" />
       </Link>
-      <button type="button" onClick={() => void copier()} aria-label={copie ? "Lien copié" : "Copier le lien"} className="pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[14px] font-extrabold">
+      <button type="button" onClick={() => void copier()} aria-label={copie ? "Lien copié" : "Copier le lien"} className="pressable flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[15px] font-extrabold whitespace-nowrap">
         {copie ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-        {copie ? "Copié" : "Copier le lien"}
+        {copie ? "Copié" : "Copier"}
       </button>
     </section>
   );

@@ -6,6 +6,7 @@ import { useCallback } from "react";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { useSauterApresChantier } from "@/lib/history";
+import { CarteIaBientot, useIaOuverte } from "./communaute-accueil";
 import { CarteLien } from "./ux-kit";
 
 /**
@@ -23,6 +24,7 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
     useCallback((s: AbortSignal) => api<{ brouillon: { donnees: { lignes?: unknown[] } } | null }>(`/v1/brouillons/un?cle=${encodeURIComponent("liste:saisie")}`, { signal: s }).catch(() => ({ brouillon: null })), []),
   );
   const enCours = data?.brouillon?.donnees.lignes?.length ?? 0;
+  const ia = useIaOuverte();
   // Règle des retours (Greg, 8 décembre 2026 ; RÈGLE CHANGÉE : avant, chaque carte remplaçait cet écran dans l'historique, et
   // la flèche du navigateur sautait par-dessus) : une carte AJOUTE une étape ; « Retour » et la flèche reviennent ici.
   return (
@@ -46,11 +48,18 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
           <div className="lg:col-span-3"><CarteLien href={`${base}?mode=manuel`} icone={ClipboardList} titre={`Reprendre ma liste en cours · ${enCours} matériau${enCours > 1 ? "x" : ""}`} sous="Tu la retrouves comme tu l'as laissée." /></div>
         ) : null}
         <CarteLien jaune href={`${base}?mode=manuel`} icone={PencilLine} colonne titre="Je saisis ma liste" sous="Je choisis mes matériaux par métier et par famille, ou je les écris." />
-        <CarteLien href={`${base}?mode=assistant`} icone={Sparkles} colonne titre="Mobiiz m'aide" sous="À partir d'un devis, d'une photo de ton devis ou de tes notes, d'un PDF ou de ce que je dis. Je vérifie tout." />
-        {/* « À la voix » (Greg, 27 novembre 2026) : décrire son chantier en parlant, à côté de la photo et du texte. */}
-        <CarteLien href={`${base}?mode=assistant&entree=voix`} icone={Mic} colonne titre="À la voix" sous="Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer." />
+        {ia ? (
+          <>
+            <CarteLien href={`${base}?mode=assistant`} icone={Sparkles} colonne titre="Mobiiz m'aide" sous="À partir d'un devis, d'une photo de ton devis ou de tes notes, d'un PDF ou de ce que je dis. Je vérifie tout." />
+            {/* « À la voix » (Greg, 27 novembre 2026) : décrire son chantier en parlant, à côté de la photo et du texte. */}
+            <CarteLien href={`${base}?mode=assistant&entree=voix`} icone={Mic} colonne titre="À la voix" sous="Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer." />
+          </>
+        ) : (
+          // Métier pas encore ouvert (Greg, 11 décembre 2026) : la saisie à la main reste, l'IA est « Bientôt ».
+          <div className="lg:col-span-2"><CarteIaBientot /></div>
+        )}
       </div>
-      <p className="text-[13px] leading-relaxed text-muted">Tu peux changer en cours de route : l&apos;aide de Mobiiz reste disponible depuis ta liste, et rien n&apos;est ajouté sans ton accord.</p>
+      {ia ? <p className="text-[13px] leading-relaxed text-muted">Tu peux changer en cours de route : l&apos;aide de Mobiiz reste disponible depuis ta liste, et rien n&apos;est ajouté sans ton accord.</p> : null}
     </div>
   );
 }

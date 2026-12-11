@@ -135,6 +135,11 @@ export function prestationsDe(v: unknown): Prestation[] {
 /** Les détails d'un chantier tels que l'éditeur les envoie (absent = inchangé, null ou vide = retiré). */
 type DetailsSaisis = { commune?: string | null; annee?: number | null; typeTravaux?: string | null; descriptif?: string | null };
 
+/** Une adresse que la page publique sert (une adresse refusée ne l'est jamais, sauf l'adresse technique « entreprise-<id> »). */
+const adresseServable = (a: string): boolean => !refusAdresse(a) || /^entreprise-[0-9a-f]{8}$/.test(a);
+/** Un site vraiment en ligne : visible, pas masqué par l'admin, à une adresse servie. Une seule règle pour l'accueil, Mon site et le visiteur. */
+const enLigne = (p: { visible: boolean; masqueeLe: Date | null; adresse: string }): boolean => p.visible && !p.masqueeLe && adresseServable(p.adresse);
+
 export class PageEntrepriseService {
   /** Les traitements de photos en cours (arrière-plan) : les tests les attendent. */
   private readonly enCours = new Set<Promise<void>>();
@@ -198,6 +203,9 @@ export class PageEntrepriseService {
    * adresse (son changement reste le geste unique de l'artisan).
    */
   private async adresseDuNom(page: PageRow): Promise<PageRow> {
+    // Une adresse devenue réservée après coup (« bati-invest », 11 décembre 2026) : la page publique la refuse ; elle reçoit
+    // l'adresse qu'aurait une page neuve, sinon le site se dirait « en ligne » sans l'être.
+    if (!adresseServable(page.adresse)) return this.reparerAdresse(page);
     // Les adresses données faute de nom : « entreprise », « entreprise-2 »… (tirées d'un nom vide) ou « entreprise-<id> ».
     if (!/^entreprise(-\d{1,3}|-[0-9a-f]{8})?$/.test(page.adresse) || page.publie || page.adresseChangeeLe) return page;
     const e = await this.entreprise(page.companyId);
@@ -209,6 +217,23 @@ export class PageEntrepriseService {
         return await this.prisma.pageEntreprise.update({ where: { companyId: page.companyId }, data: { adresse } });
       } catch {
         // L'adresse vient d'être prise ailleurs : on essaie la suivante.
+      }
+    }
+    return page;
+  }
+
+  /** La nouvelle adresse d'une page dont l'adresse est devenue réservée : la première libre tirée du nom, sinon son identifiant. */
+  private async reparerAdresse(page: PageRow): Promise<PageRow> {
+    const e = await this.entreprise(page.companyId);
+    const candidates = [...adressesCandidates(e.name, villeDeLAdresse(e.address) ?? e.profilPublic?.ville ?? null), `entreprise-${page.companyId.slice(0, 8)}`];
+    for (const adresse of candidates) {
+      if (!adresseServable(adresse) || (await this.adressePrise(adresse))) continue;
+      try {
+        const p = await this.prisma.pageEntreprise.update({ where: { companyId: page.companyId }, data: { adresse } });
+        this.logger.info({ ancienne: page.adresse, adresse }, "page_entreprise_adresse_reservee_remplacee");
+        return p;
+      } catch {
+        // Prise entre-temps : la suivante.
       }
     }
     return page;
@@ -312,13 +337,16 @@ export class PageEntrepriseService {
   async etatDuSite(t: TenantContext): Promise<{ etat: "rien" | "brouillon" | "publie"; adresse: string | null }> {
     const page = await this.prisma.pageEntreprise.findUnique({ where: { companyId: t.companyId } });
     if (!page) return { etat: "rien", adresse: null };
-    if (page.visible && !page.masqueeLe) return { etat: "publie", adresse: page.adresse };
+    // « En ligne » seulement si la page publique la sert vraiment (même règle que `pagePublique`) ; une adresse devenue
+    // réservée est d'abord remplacée (Greg, 11 décembre 2026 : « Voir » menait à « Page introuvable »).
+    const sure = await this.adresseDuNom(page);
+    if (enLigne(sure)) return { etat: "publie", adresse: sure.adresse };
     const [photos, chantiers] = await Promise.all([this.prisma.photoPage.count({ where: { companyId: t.companyId } }), this.prisma.realisationPage.count({ where: { companyId: t.companyId } })]);
     // Commencé : un réglage écrit par l'artisan, une photo, un chantier, une publication passée, ou une page changée après
     // sa création (prestations, modèle) ; ouvrir l'éditeur seul ne compte pas.
     const ecrit = [page.accroche, page.presentation, page.telephone, page.zone, page.zoneMode, page.horaires, page.siteWeb, page.couleur, page.couleurBoutons, page.photoDefaut].some((v) => v !== null);
     const touchee = ecrit || !!page.publieLe || photos > 0 || chantiers > 0 || page.updatedAt.getTime() - page.createdAt.getTime() > 2000;
-    return { etat: touchee ? "brouillon" : "rien", adresse: page.adresse };
+    return { etat: touchee ? "brouillon" : "rien", adresse: sure.adresse };
   }
 
   /** L'éditeur : réglages, valeurs du profil (pour « prérempli, synchronisé »), aperçu et photos (en cours compris). */
@@ -860,16 +888,16 @@ export class PageEntrepriseService {
 
   private async pagePublique(adresse: string): Promise<PageRow | { redirection: string }> {
     const a = adresse.toLowerCase();
-    if (refusAdresse(a) && !/^entreprise-[0-9a-f]{8}$/.test(a)) throw notFound("Page");
+    if (!adresseServable(a)) throw notFound("Page");
     const page = await this.prisma.pageEntreprise.findUnique({ where: { adresse: a } });
     if (page) {
-      if (!page.visible || page.masqueeLe) throw notFound("Page");
+      if (!enLigne(page)) throw notFound("Page");
       return page;
     }
     const ancienne = await this.prisma.ancienneAdressePage.findUnique({ where: { adresse: a } });
     if (ancienne) {
       const courante = await this.prisma.pageEntreprise.findUnique({ where: { companyId: ancienne.companyId } });
-      if (courante?.visible && !courante.masqueeLe) return { redirection: courante.adresse };
+      if (courante && enLigne(courante)) return { redirection: courante.adresse };
     }
     throw notFound("Page");
   }

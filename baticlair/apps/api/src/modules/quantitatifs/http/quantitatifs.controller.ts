@@ -1,3 +1,4 @@
+import { AnalysisMeter } from "../../ai-usage/index.js";
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Req, Res, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
@@ -129,6 +130,7 @@ export class QuantitatifsController {
   constructor(
     @Inject(QuantitatifsService) private readonly quantitatifs: QuantitatifsService,
     @Inject(CatalogueService) private readonly catalogue: CatalogueService,
+    @Inject(AnalysisMeter) private readonly meter: AnalysisMeter,
   ) {}
 
   @Throttle({ default: HOURLY(30) })
@@ -145,6 +147,8 @@ export class QuantitatifsController {
     const ctx = { projetId: body.projetId, reference: body.reference, adresse: body.adresse, infos: body.infos, metier: body.metier, apiKey: req.apiKey ? { id: req.apiKey.id, monthlyQuota: req.apiKey.monthlyQuota } : undefined };
     const r = { ecran: query.ecran === "1" };
     if ([file, body.lignes, body.documentId, body.dictee].filter(Boolean).length > 1) throw validationFailed("Send one quote: a PDF, lines or a documentId", [{ path: "lignes", message: "several quotes sent" }]);
+    // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis et voix refusés avant tout ; la liste écrite passe toujours.
+    if (file || body.documentId || body.dictee) await this.meter.verifierMetier(tenant.companyId);
     let result;
     if (body.documentId) {
       // Greg, 30 octobre 2026 (décision 3) : à l'écran, un devis de plus de 150 lignes attend le « Lancer » de l'artisan.
@@ -186,7 +190,8 @@ export class QuantitatifsController {
    */
   @Post("dictee/au-propre")
   @HttpCode(200)
-  auPropre(@Tenant() tenant: TenantContext, @Body(new ZodPipe(z.object({ texte: z.string().trim().min(1).max(2000) }))) body: { texte: string }) {
+  async auPropre(@Tenant() tenant: TenantContext, @Body(new ZodPipe(z.object({ texte: z.string().trim().min(1).max(2000) }))) body: { texte: string }) {
+    await this.meter.verifierMetier(tenant.companyId);
     return this.quantitatifs.dicteeAuPropre(tenant, body.texte);
   }
 
