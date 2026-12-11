@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /**
- * FAIRE COMPRENDRE QU'ON PEUT GLISSER (Greg, 9 décembre 2026), au choix du modèle (parcours en 8 étapes et rubrique
+ * FAIRE COMPRENDRE QU'ON PEUT GLISSER (Greg, 9 décembre 2026), au choix du modèle (parcours en 9 étapes et rubrique
  * « Modèles ») :
  * - deux flèches rondes en verre dépoli, de chaque côté de l'aperçu (modèle précédent / suivant), masquées au premier et
  *   au dernier modèle ; indispensables sur ordinateur ;

@@ -3383,6 +3383,8 @@ model PageEntreprise {
   siteWeb              String?   @map("site_web")
   /// Le lien de la fiche Google (bouton « Voir nos avis Google ») ; jamais une note recopiée (Greg, 18 novembre 2026).
   lienGoogle           String?   @map("lien_google")
+  /// Réseaux sociaux (Greg, 11 décembre 2026) : { facebook, instagram, tiktok, linkedin, youtube }, des liens propres.
+  reseaux              Json?
   /// Les engagements cochés par l'artisan (« Devis gratuit », « Déplacement gratuit », « Intervention rapide »).
   engagements          String[]  @default([])
   creeeEn              Int?      @map("creee_en")
@@ -3659,7 +3661,7 @@ model InvitationArtisan {
 }
 
 /// CHANTIER 05 : qui a invité qui (une entreprise n'est invitée qu'une fois). Aucune récompense : le suivi seul, prêt pour
-/// un futur branchement (Flouzeo).
+/// un futur branchement.
 model InvitationSuivi {
   id         String               @id @default(uuid(7)) @db.Uuid
   inviteurId String               @map("inviteur_id") @db.Uuid

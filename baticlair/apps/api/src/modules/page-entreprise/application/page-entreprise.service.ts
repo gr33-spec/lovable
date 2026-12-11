@@ -26,6 +26,9 @@ import {
   vignetteDefaut,
   siteWebPropre,
   lienGooglePropre,
+  RESEAUX_SITE,
+  reseauPropre,
+  reseauxLus,
   engagementsPropres,
   ENGAGEMENTS,
   telephonePropre,
@@ -91,6 +94,8 @@ export interface ModificationPage {
   horaires?: string | null;
   siteWeb?: string | null;
   lienGoogle?: string | null;
+  /** Les réseaux à changer (les autres restent) : un lien, « @nom », ou vide pour retirer. */
+  reseaux?: Record<string, string | null>;
   engagements?: string[];
   creeeEn?: number | null;
   certifications?: string[];
@@ -307,6 +312,8 @@ export class PageEntrepriseService {
       telephone: telephonePropre(page.telephone ?? e.phone),
       siteWeb: page.siteWeb,
       lienGoogle: page.lienGoogle,
+      // Un instantané d'avant les réseaux n'en a aucun : rien du brouillon ne passe en ligne sans « Publier ».
+      reseaux: reseauxLus(publie ? publie.champs.reseaux : page.reseaux),
       engagements: engagementsPropres(page.engagements),
       adressePostale: page.afficherAdresse ? (e.address?.trim() || null) : null,
       creeeEn: page.creeeEn,
@@ -379,6 +386,7 @@ export class PageEntrepriseService {
         horaires: page.horaires,
         siteWeb: page.siteWeb,
         lienGoogle: page.lienGoogle,
+        reseaux: reseauxLus(page.reseaux),
         engagements: engagementsPropres(page.engagements),
         creeeEn: page.creeeEn,
         certifications: page.certifications,
@@ -609,6 +617,18 @@ export class PageEntrepriseService {
     if (m.lienGoogle !== undefined) {
       if (m.lienGoogle && !lienGooglePropre(m.lienGoogle)) throw refus("lien_google", "Colle le lien de ta fiche Google (il commence par google.com, g.page ou maps.app.goo.gl).", "lienGoogle");
       d.lienGoogle = lienGooglePropre(m.lienGoogle);
+    }
+    if (m.reseaux !== undefined) {
+      // Greg, 11 décembre 2026 : chaque réseau se vérifie ; un lien qui ne mène pas au bon réseau dit quoi corriger.
+      const actuels: Record<string, string> = { ...reseauxLus(page.reseaux) };
+      for (const r of RESEAUX_SITE) {
+        if (!(r.id in m.reseaux)) continue;
+        const propre = reseauPropre(r.id, m.reseaux[r.id]);
+        if ("erreur" in propre) throw refus(`reseau_${r.id}`, propre.erreur, `reseaux.${r.id}`);
+        if (propre.lien) actuels[r.id] = propre.lien;
+        else delete actuels[r.id];
+      }
+      d.reseaux = actuels;
     }
     if (m.engagements !== undefined) d.engagements = engagementsPropres(m.engagements);
     if (m.creeeEn !== undefined) {

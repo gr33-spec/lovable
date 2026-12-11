@@ -177,7 +177,7 @@ test("un plombier s'inscrit : la phrase, la liste d'attente d'office, et un accu
   await expect(bientot).toBeVisible({ timeout: 15_000 });
   await expect(bientot.getByTestId("liste-attente-metier")).toContainText("On t'écrit dès que Mobiiz ouvre pour les plombiers du 22.");
   // Ce qui marche pour lui reste : son site.
-  await expect(page.getByRole("region", { name: "Fais ton site en 8 étapes" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Fais ton site en 9 étapes" })).toBeVisible();
   await expect(page.getByText("Un problème est survenu")).toHaveCount(0);
   // Complément (Greg, 11 décembre 2026) : il garde sa liste à la main ; devis, photo et voix sont « Bientôt ».
   if ((page.viewportSize()?.width ?? 1280) < 1024) {

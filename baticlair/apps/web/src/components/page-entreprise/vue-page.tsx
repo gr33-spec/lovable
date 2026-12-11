@@ -1,3 +1,4 @@
+import { ReseauxSite } from "./reseaux-site";
 import { ArrowRight, Award, BadgeCheck, CalendarDays, Car, Clock, FileCheck, Leaf, Mail, MapPin, Phone, ShieldCheck, Star, Zap, type LucideIcon } from "lucide-react";
 import {
   lienAppel,
@@ -348,6 +349,7 @@ function ModeleAtelier({ contenu: c, apercu = false, annee = new Date().getFullY
                 </a>
               ) : null}
               {c.adressePostale ? <AdresseEntreprise adresse={c.adressePostale} /> : null}
+              <ReseauxSite c={c} lien={lien} />
             </div>
             <div className="pe-contact-form">
               <ContactPage adresse={c.adresse} nom={c.nom} telephone={c.telephone} apercu={apercu} />
@@ -379,9 +381,11 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
           ) : null}
           <p className="pe-pied-identite">
             <span className="pe-pied-nom">{c.nom}</span>
-            {activite ? <span className="pe-pied-activite"> · {activite}</span> : null}
+            {/* Le métier en entier, à la ligne (Greg, 11 décembre 2026 : « Couverture, charpente, z… » coupé). */}
+            {activite ? <span className="pe-pied-activite">{activite}</span> : null}
           </p>
         </div>
+        <ReseauxSite c={c} lien={lien} variante="pied" />
         <GarderLeContact adresse={c.adresse} nom={c.nom} activite={activite} telephone={c.telephone} adressePostale={c.adressePostale} apercu={apercu} />
         <div className="pe-pied-liens">
           <details className="pe-mentions">

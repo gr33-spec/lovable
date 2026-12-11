@@ -35,7 +35,7 @@ import {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { lienGooglePropre, PALETTES_SITE, phraseZone, type ZoneIntervention, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
+import { lienGooglePropre, PALETTES_SITE, RESEAUX_SITE, reseauxLus, phraseZone, type ZoneIntervention, photoAccueil, photoDefautDe, photoPubliqueDefaut, presentationExemple, realisationsExemple, texteSurCouleur, titreAccueil, type ContenuPage, type Prestation } from "@baticlair/domain/page-entreprise";
 import { Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTyping } from "@/lib/typing";
@@ -83,6 +83,8 @@ interface Reglages {
   horaires: string | null;
   siteWeb: string | null;
   lienGoogle: string | null;
+  /** Les réseaux sociaux (Greg, 11 décembre 2026) : ce que l'artisan a écrit, nettoyé par le serveur une fois enregistré. */
+  reseaux?: Record<string, string>;
   engagements: string[];
   creeeEn: number | null;
   certifications: string[];
@@ -123,7 +125,7 @@ interface MaPage {
 }
 
 type Etat = "pret" | "enregistrement" | "enregistre" | "erreur";
-const CHAMPS_TEXTE = new Set<keyof Reglages>(["titrePersonnalise", "accroche", "presentation", "telephone", "horaires", "siteWeb", "lienGoogle", "prestations"]);
+const CHAMPS_TEXTE = new Set<keyof Reglages>(["titrePersonnalise", "accroche", "presentation", "telephone", "horaires", "siteWeb", "lienGoogle", "reseaux", "prestations"]);
 
 type Onglet = "modeles" | "couleurs" | "photos" | "prestations" | "chantiers" | "apropos" | "contact" | "publier";
 const ONGLETS: { id: Onglet; libelle: string; Icone: LucideIcon }[] = [
@@ -702,15 +704,17 @@ export function EditeurMaPage() {
   const [data, setData] = useState<MaPage | null>(null);
   const [r, setR] = useState<Reglages | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Un réseau refusé par le serveur (Greg, 11 décembre 2026) : sa phrase s'affiche sous son champ.
+  const [refusReseau, setRefusReseau] = useState<{ id: string; phrase: string } | null>(null);
   const [chargement, setChargement] = useState<ApiError | null>(null);
   const [etat, setEtat] = useState<Etat>("pret");
   const [etapeGuidee, setEtapeGuidee] = useState<EtapeVitrine | null>(null);
-  // Depuis la carte de l'accueil (« Fais ton site en 8 étapes », « Continuer mon site ») : le parcours s'ouvre tout seul.
+  // Depuis la carte de l'accueil (« Fais ton site en 9 étapes », « Continuer mon site ») : le parcours s'ouvre tout seul.
   // (Le paramètre se lit par le routeur : juste après une navigation, l'adresse du navigateur n'est pas encore à jour.)
   const parametres = useSearchParams();
   const router = useRouter();
   // DEUX PORTES (Greg, 6 décembre 2026 ; remplace en partie « un seul éditeur ») : l'écran à barre latérale (accès direct
-  // à chaque rubrique) et « Modifier en 8 étapes » (guidé), qui modifient le MÊME brouillon. Le parcours est ouvert quand
+  // à chaque rubrique) et « Modifier en 9 étapes » (guidé), qui modifient le MÊME brouillon. Le parcours est ouvert quand
   // l'adresse porte `?guide=1` : le retour du navigateur le referme et ramène à la barre latérale, jamais ailleurs.
   const guide = parametres.get("guide") === "1";
   const [guideOuvert, setGuideOuvert] = useState(false);
@@ -808,6 +812,7 @@ export function EditeurMaPage() {
         });
         // « Enregistré : ton site est à jour » seulement quand la page publique est régénérée.
         await rafraichirPagePublique();
+        if ("reseaux" in corps) setRefusReseau(null);
         if (refuse.current) setEtat("erreur");
         else {
           if (!Object.keys(enAttente.current).length) setEtat("enregistre");
@@ -818,7 +823,10 @@ export function EditeurMaPage() {
         // un changement suivant affichait « Enregistré » sans lui. Le lot revient en attente (ce qui a été changé depuis
         // passe devant) ; un champ refusé par le serveur reste de côté avec son erreur, et le reste repart aussitôt.
         const err = e instanceof ApiError ? e : new ApiError("network", 0);
-        const champ = err.status === 400 && err.champ && err.champ in corps ? (err.champ as keyof Reglages) : null;
+        // « reseaux.instagram » : c'est le champ « reseaux » qui est mis de côté (le reste du lot repart).
+        const base = err.champ?.split(".")[0];
+        const champ = err.status === 400 && base && base in corps ? (base as keyof Reglages) : null;
+        if (err.status === 400 && err.champ?.startsWith("reseaux.")) setRefusReseau({ id: err.champ.slice(8), phrase: err.phrase ?? "Ce lien n'est pas valable." });
         const reste: Partial<Reglages> = { ...corps };
         if (champ) {
           delete reste[champ];
@@ -1000,6 +1008,8 @@ export function EditeurMaPage() {
       siteWeb: vide(r.siteWeb),
       // L'aperçu ne montre le bouton que pour un lien que le serveur acceptera.
       lienGoogle: lienGooglePropre(r.lienGoogle),
+      // Seulement les réseaux valables (comme le serveur) : l'aperçu n'affiche jamais un lien qui serait refusé.
+      reseaux: reseauxLus(r.reseaux),
       engagements: r.engagements,
       creeeEn: r.creeeEn,
       certifications: r.certifications,
@@ -1070,7 +1080,7 @@ export function EditeurMaPage() {
     if (guide) reprendre();
     else { setEtapeGuidee(null); setGalerie(false); setPhotoEssayee(null); setPhotoACadrer(null); }
   }
-  /** « Modifier en 8 étapes » : le parcours guidé, sur le même brouillon. */
+  /** « Modifier en 9 étapes » : le parcours guidé, sur le même brouillon. */
   function ouvrirGuide() {
     guidePousse.current = true;
     router.push("/mon-site?guide=1", { scroll: false });
@@ -1241,7 +1251,7 @@ export function EditeurMaPage() {
     </Bloc>
   );
 
-  // L'étape « Logo » du parcours en 8 étapes (Greg, 6 décembre 2026) : le logo en grand, « Changer de logo », « Recadrer »,
+  // L'étape « Logo » du parcours en 9 étapes (Greg, 6 décembre 2026) : le logo en grand, « Changer de logo », « Recadrer »,
   // « Retirer », les uns sous les autres. La barre latérale garde le petit bloc.
   const logoBloc = (grand: boolean) => {
     const contenuLogo = (
@@ -1329,6 +1339,38 @@ export function EditeurMaPage() {
   };
   const blocLogo = logoBloc(false);
 
+  // LES RÉSEAUX SOCIAUX (Greg, 11 décembre 2026) : un lien ou juste « @nom » ; vide = rien sur le site. La fiche Google
+  // (avis) est ici aussi (avant : dans « Coordonnées »).
+  const blocReseaux = (
+    <Bloc titre="Réseaux sociaux">
+      <p className="text-[14px] text-muted">Facultatif. Colle le lien de ta page ou écris juste ton @nom : les icônes apparaissent près du contact et en bas de ton site.</p>
+      {RESEAUX_SITE.map((x) => (
+        <div key={x.id} className="grid gap-1">
+          <Champ label={x.nom} type="text" inputMode="url" valeur={r.reseaux?.[x.id] ?? ""} onChange={(v) => changer("reseaux", { ...(r.reseaux ?? {}), [x.id]: v })} max={300} placeholder={x.exemple} />
+          {refusReseau?.id === x.id ? <p role="alert" className="text-[14px] font-bold text-[#B42318]">{refusReseau.phrase}</p> : null}
+        </div>
+      ))}
+      <Champ label="Fiche Google (avis)" type="url" inputMode="url" valeur={r.lienGoogle ?? ""} onChange={(v) => changer("lienGoogle", v || null)} max={500} placeholder="https://maps.app.goo.gl/…" aide="Dans Google Maps, ouvre ta fiche, touche « Partager » et colle le lien ici." />
+    </Bloc>
+  );
+  const contactCoordonnees = (
+      <Bloc titre="Coordonnées">
+        <div className="rounded-2xl bg-black/5 p-3 text-[14px]">
+          <p>
+            <span className="font-bold">{data.profil.nom}</span> · {data.profil.metiers.map((m) => LIBELLES[m] ?? m).join(", ") || "métier à choisir"}
+          </p>
+          <p className="text-muted">
+            Repris de ton profil et synchronisés. <Link href="/compte/entreprise" className="font-bold underline">Modifier dans Mon entreprise</Link>
+          </p>
+        </div>
+        {champTelephone}
+        {champZone}
+        <Champ label="Horaires" valeur={r.horaires ?? ""} onChange={(v) => changer("horaires", v || null)} max={200} placeholder="Du lundi au vendredi, 8 h – 18 h" />
+        <Champ label="Ton autre site internet" type="url" inputMode="url" valeur={r.siteWeb ?? ""} onChange={(v) => changer("siteWeb", v || null)} max={200} placeholder="www.mon-entreprise.fr" aide="Si tu en as déjà un : un lien « Voir mon site » apparaît en bas de ton site Mobiiz." />
+        {data.profil.adressePostale ? <Interrupteur actif={r.afficherAdresse} onChange={(v) => changer("afficherAdresse", v)} label="Afficher mon adresse" aide={`${data.profil.adressePostale}. Désactivé : seule ta zone s'affiche.`} /> : null}
+        <p className="text-[14px] text-muted">« Demander un devis » : le message du client t&apos;arrive par e-mail et dans « Messages et réponses ». Ton e-mail n&apos;est jamais montré.</p>
+      </Bloc>
+  );
   const panneaux: Record<Onglet, React.ReactNode> = {
     modeles: (
       <>
@@ -1522,24 +1564,12 @@ export function EditeurMaPage() {
         {blocGaranties}
       </>
     ),
+    // Mon site : les coordonnées, puis les réseaux. Le parcours a son étape « Réseaux » à part (une seule fois chacun).
     contact: (
-      <Bloc titre="Coordonnées">
-        <div className="rounded-2xl bg-black/5 p-3 text-[14px]">
-          <p>
-            <span className="font-bold">{data.profil.nom}</span> · {data.profil.metiers.map((m) => LIBELLES[m] ?? m).join(", ") || "métier à choisir"}
-          </p>
-          <p className="text-muted">
-            Repris de ton profil et synchronisés. <Link href="/compte/entreprise" className="font-bold underline">Modifier dans Mon entreprise</Link>
-          </p>
-        </div>
-        {champTelephone}
-        {champZone}
-        <Champ label="Horaires" valeur={r.horaires ?? ""} onChange={(v) => changer("horaires", v || null)} max={200} placeholder="Du lundi au vendredi, 8 h – 18 h" />
-        <Champ label="Lien de ma fiche Google" type="url" inputMode="url" valeur={r.lienGoogle ?? ""} onChange={(v) => changer("lienGoogle", v || null)} max={500} placeholder="https://maps.app.goo.gl/…" aide="Dans Google Maps, ouvre ta fiche, touche « Partager » et colle le lien ici : un bouton « Voir nos avis Google » apparaît sur ton site." />
-        <Champ label="Ton autre site internet" type="url" inputMode="url" valeur={r.siteWeb ?? ""} onChange={(v) => changer("siteWeb", v || null)} max={200} placeholder="www.mon-entreprise.fr" aide="Si tu en as déjà un : un lien « Voir mon site » apparaît en bas de ton site Mobiiz." />
-        {data.profil.adressePostale ? <Interrupteur actif={r.afficherAdresse} onChange={(v) => changer("afficherAdresse", v)} label="Afficher mon adresse" aide={`${data.profil.adressePostale}. Désactivé : seule ta zone s'affiche.`} /> : null}
-        <p className="text-[14px] text-muted">« Demander un devis » : le message du client t&apos;arrive par e-mail et dans « Messages et réponses ». Ton e-mail n&apos;est jamais montré.</p>
-      </Bloc>
+      <>
+        {contactCoordonnees}
+        {blocReseaux}
+      </>
     ),
     publier: (
       <>
@@ -1699,7 +1729,7 @@ export function EditeurMaPage() {
 
   const modifierEnEtapes = (
     <button type="button" onClick={ouvrirGuide} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-extrabold text-on-accent shadow-card">
-      <PencilLine size={15} aria-hidden="true" /> Modifier en 8 étapes
+      <PencilLine size={15} aria-hidden="true" /> Modifier en 9 étapes
     </button>
   );
 
@@ -1761,7 +1791,7 @@ export function EditeurMaPage() {
               <div className="flex min-h-11 shrink-0 items-center gap-1.5">
                 <button type="button" onClick={ouvrirGuide} className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-accent px-2 text-center text-[13px] leading-tight font-extrabold text-on-accent shadow-card max-[389px]:px-3 max-[389px]:text-[12.5px]">
                   {/* Petit iPhone (tour du 8 décembre 2026) : le texte tenait sur trois lignes ; sans le crayon, deux au plus. */}
-                  <PencilLine size={15} className="shrink-0 max-[389px]:hidden" aria-hidden="true" /> Modifier en 8 étapes
+                  <PencilLine size={15} className="shrink-0 max-[389px]:hidden" aria-hidden="true" /> Modifier en 9 étapes
                 </button>
                 <button type="button" onClick={() => setApercuPlein(true)} className="pressable flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-extrabold whitespace-nowrap text-[#14110F] shadow-card ring-1 ring-[#14110F]/15 max-[389px]:px-2 max-[389px]:text-[12px]">
                   <Eye size={14} aria-hidden="true" /> Voir mon site
@@ -1862,7 +1892,8 @@ export function EditeurMaPage() {
             couleurs: panneaux.couleurs, logo: logoBloc(true), photos: blocCouverture(true), prestations: panneaux.prestations,
             chantiers: <ChantiersTelephone page={data} actif={photosOk} accord={data.choix.stockagePhotos && !data.reglages.photosAccord ? <AccordPhotos onAccord={() => void accord()} /> : null} onErreur={setErreur} onChange={charger} />,
             apropos: panneaux.apropos,
-            contact: <>{panneaux.contact}<BandeauRetrait retraitLe={data?.publication?.retraitLe ?? null} />{panneaux.publier}</>,
+            reseaux: blocReseaux,
+            contact: <>{contactCoordonnees}<BandeauRetrait retraitLe={data?.publication?.retraitLe ?? null} />{panneaux.publier}</>,
           }}
           onEtape={allerEtape}
           onModele={(id) => {

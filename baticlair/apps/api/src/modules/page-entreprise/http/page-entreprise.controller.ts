@@ -43,6 +43,8 @@ const corpsReglages = z.object({
   horaires: texte(200),
   siteWeb: texte(200),
   lienGoogle: texte(500),
+  // Les réseaux sociaux (Greg, 11 décembre 2026) : un lien ou « @nom » chacun ; vide = retiré.
+  reseaux: z.object({ facebook: texte(300), instagram: texte(300), tiktok: texte(300), linkedin: texte(300), youtube: texte(300) }).optional(),
   engagements: z.array(z.string().max(60)).max(10).optional(),
   creeeEn: z.number().int().nullable().optional(),
   certifications: z.array(z.string().max(120)).max(20).optional(),
@@ -113,6 +115,7 @@ export class MaPageController {
       ...(b.horaires !== undefined ? { horaires: b.horaires } : {}),
       ...(b.siteWeb !== undefined ? { siteWeb: b.siteWeb } : {}),
       ...(b.lienGoogle !== undefined ? { lienGoogle: b.lienGoogle } : {}),
+      ...(b.reseaux !== undefined ? { reseaux: Object.fromEntries(Object.entries(b.reseaux).filter(([, v]) => v !== undefined)) as Record<string, string | null> } : {}),
       ...(b.engagements !== undefined ? { engagements: b.engagements } : {}),
       ...(b.creeeEn !== undefined ? { creeeEn: b.creeeEn } : {}),
       ...(b.certifications !== undefined ? { certifications: b.certifications } : {}),

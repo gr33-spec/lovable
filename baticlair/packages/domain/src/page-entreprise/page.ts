@@ -1,3 +1,4 @@
+import { reseauxLus, type Reseaux } from "./reseaux.js";
 import { teinteDeLaPage, themeDuMetier, type Prestation, type ThemeMetier } from "./themes.js";
 
 /**
@@ -173,6 +174,8 @@ export interface ContenuPage {
   siteWeb: string | null;
   /** Le lien de la fiche Google de l'entreprise (bouton « Voir nos avis Google ») ; jamais une note recopiée. */
   lienGoogle: string | null;
+  /** Les réseaux sociaux (Greg, 11 décembre 2026) : des liens propres, absent ou vide = rien ne s'affiche. */
+  reseaux?: Reseaux;
   /** Les engagements que l'artisan coche lui-même (`ENGAGEMENTS`), affichés dans le bandeau de garanties. */
   engagements: string[];
   /** L'adresse postale : seulement si l'artisan a coché « Afficher mon adresse ». */
@@ -363,7 +366,8 @@ export function donneesStructurees(c: ContenuPage, url: string, libelles: Record
   if (c.logo) d.logo = c.logo;
   const image = photoAccueil(c)?.partage ?? null;
   if (image) d.image = image;
-  const memes = [c.siteWeb, lienGooglePropre(c.lienGoogle)].filter((x): x is string => !!x);
+  // Les réseaux sociaux aussi (Greg, 11 décembre 2026) : Google relie la fiche de l'entreprise à ses pages.
+  const memes = [...new Set([c.siteWeb, lienGooglePropre(c.lienGoogle), ...Object.values(reseauxLus(c.reseaux))].filter((x): x is string => !!x))];
   if (memes.length) d.sameAs = memes;
   if (c.creeeEn) d.foundingDate = String(c.creeeEn);
   if (c.metiers.length) d.knowsAbout = c.metiers.map((m) => libelles[m] ?? m);
@@ -468,6 +472,8 @@ export type { ThemeMetier, Prestation };
  */
 export const CHAMPS_PUBLIES = [
   "couleur", "couleurBoutons", "modele", "photoDefaut", "prestations", "accroche", "presentation", "telephone", "zone", "horaires", "siteWeb", "lienGoogle", "engagements", "creeeEn", "certifications", "afficherAdresse", "couvertureId", "masquerBadgeVerifie", "titrePersonnalise",
+  // Les réseaux sociaux (11 décembre 2026) : absents d'un instantané plus ancien (aucun réseau en ligne).
+  "reseaux",
   // La zone en choix simples (7 décembre 2026) : absente d'un instantané plus ancien (l'ancien texte vaut alors).
   "zoneMode", "zoneVille", "zoneCodePostal", "zoneRayonKm", "zoneDepartements",
 ] as const;

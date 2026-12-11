@@ -77,7 +77,7 @@ test("le particulier écrit depuis le site (photo, « Appeler » à côté), l'a
     await v.page.screenshot({ path: `${CAPTURES}/1-site-formulaire.png` });
   }
   await form.getByRole("button", { name: "Envoyer ma demande" }).click();
-  await expect(v.page.getByRole("status").filter({ hasText: "votre demande est bien partie" })).toBeVisible();
+  await expect(v.page.getByRole("status").filter({ hasText: "Demande envoyée" })).toBeVisible();
   await v.ctx.close();
 
   // 2. LA MESSAGERIE DE L'ARTISAN : la pastille bleue « Client », distincte des négoces.

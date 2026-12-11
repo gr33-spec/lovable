@@ -29,6 +29,12 @@ export interface TransactionalEmail {
    * mail tout seul, comme le jour où on lancera »). Tous les autres e-mails, ceux des négoces d'abord, restent détournés.
    */
   compte?: boolean;
+  /**
+   * Un e-mail AU CLIENT de l'artisan (un particulier ; Greg, 11 décembre 2026) : c'est l'artisan qui écrit. En tête, son logo
+   * et son nom ; Mobiiz seulement tout en bas, discret (« Envoyé via Mobiiz ») ; vouvoiement ; jamais le slogan des artisans.
+   * `logo` : l'adresse du logo public de son site (`/v1/public/pages/…/logo`), ou null.
+   */
+  client?: { nom: string; logo: string | null };
   /** En-têtes ajoutés par la mise en page (List-Unsubscribe). */
   headers?: Record<string, string>;
   /**

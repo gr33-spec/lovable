@@ -56,7 +56,7 @@ async function pasEncorePro(page: Page) {
   });
 }
 
-/** Le parcours en 8 étapes, jusqu'à l'étape voulue (comme un artisan : « Suivant »), ou jusqu'à « Ton site est prêt ». */
+/** Le parcours en 9 étapes, jusqu'à l'étape voulue (comme un artisan : « Suivant »), ou jusqu'à « Ton site est prêt ». */
 async function avancer(page: Page, jusqua: "Contact" | "fin") {
   await page.goto("/mon-site?guide=1");
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });

@@ -6,7 +6,7 @@ import { gesteDuSite } from "./navigation";
 /**
  * LA BARRE DES MODÈLES SUR TÉLÉPHONE (maquette de Greg, 8 décembre 2026). Avant : une barre grise, qui se confondait avec
  * celle du navigateur, et « OK ». Maintenant, la même barre dans la rubrique « Modèles » de Mon site et dans l'étape 1 du
- * parcours en 8 étapes :
+ * parcours en 9 étapes :
  * - noir Mobiiz, coins arrondis en haut, collée en bas (au-dessus de la barre de Safari, zone du geste comprise) ;
  * - « Modèles » et « 3 sur 10 » en petit, à gauche du bouton (barre presque deux fois moins haute, 8 décembre 2026) ;
  * - les 10 modèles en pastilles qui défilent au doigt ; le choisi en crème avec un point jaune, les autres en gris foncé ;

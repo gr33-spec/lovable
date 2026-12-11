@@ -16,7 +16,9 @@ import { VuePage } from "./vue-page";
  */
 export const ETAPES_VITRINE = [
   ["modeles", "Modèle"], ["couleurs", "Couleurs"], ["logo", "Logo"], ["apropos", "Textes"],
-  ["photos", "Photos"], ["prestations", "Prestations"], ["chantiers", "Chantiers"], ["contact", "Contact"],
+  ["photos", "Photos"], ["prestations", "Prestations"], ["chantiers", "Chantiers"],
+  // Facultative (Greg, 11 décembre 2026) : « Passer » à côté de « Suivant ».
+  ["reseaux", "Réseaux"], ["contact", "Contact"],
 ] as const;
 
 export type EtapeVitrine = (typeof ETAPES_VITRINE)[number][0];
@@ -24,13 +26,13 @@ export type EtapeVitrine = (typeof ETAPES_VITRINE)[number][0];
 /** Le titre d'une étape en plein écran (téléphone). */
 const TITRES: Record<EtapeVitrine, string> = {
   modeles: "Choisis ton modèle", couleurs: "Choisis tes couleurs", logo: "Ton logo", apropos: "Les textes de ton site",
-  photos: "Tes photos", prestations: "Tes prestations", chantiers: "Tes chantiers", contact: "Ton contact",
+  photos: "Tes photos", prestations: "Tes prestations", chantiers: "Tes chantiers", reseaux: "Tes réseaux", contact: "Ton contact",
 };
 
 /** La zone du site que montre « Voir mon site » pour chaque étape (la même dans les dix modèles). */
 const ZONES: Record<EtapeVitrine, string | null> = {
   modeles: null, couleurs: null, logo: ".pe-entete .pe-marque", apropos: "#pe-titre", photos: "#accueil",
-  prestations: "#prestations", chantiers: "#realisations", contact: "#contact",
+  prestations: "#prestations", chantiers: "#realisations", reseaux: "#contact", contact: "#contact",
 };
 
 const bouton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold sm:px-3 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -216,7 +218,11 @@ export function ParcoursVitrine({ etape, contenu, modeles, panneaux, statut, adr
       {choix ? (
         <button type="button" className={`${grandBouton} bg-[#FED206] text-[#17150F]`} onClick={() => { onModele(modele.id); changerEtape("couleurs"); }}>Choisir ce modèle</button>
       ) : suivante ? (
-        <button type="button" className={`${grandBouton} bg-[#FED206] text-[#17150F]`} onClick={() => changerEtape(suivante[0])}>Suivant <ArrowRight size={17} aria-hidden="true" /></button>
+        <>
+          {/* L'étape « Réseaux » est facultative : « Passer » mène à la suivante sans rien changer. */}
+          {etape === "reseaux" ? <button type="button" className={`${grandBouton} border border-line bg-surface`} onClick={() => changerEtape(suivante[0])}>Passer</button> : null}
+          <button type="button" className={`${grandBouton} bg-[#FED206] text-[#17150F]`} onClick={() => changerEtape(suivante[0])}>Suivant <ArrowRight size={17} aria-hidden="true" /></button>
+        </>
       ) : (
         <button type="button" className={`${grandBouton} bg-[#FED206] text-[#17150F]`} onClick={() => setFin(true)}>Suivant <ArrowRight size={17} aria-hidden="true" /></button>
       )}

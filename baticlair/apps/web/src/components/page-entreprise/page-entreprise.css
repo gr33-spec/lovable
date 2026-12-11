@@ -611,11 +611,47 @@
 }
 .pe-merci {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
   align-items: center;
-  font-size: 20px;
+  gap: 6px;
+  padding: 28px 16px;
+  text-align: center;
+  color: inherit;
+}
+.pe-merci-coche {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: var(--jaune);
+  color: var(--encre);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.45);
+}
+.pe-merci-titre {
+  margin: 0;
+  font-size: 21px;
   font-weight: 800;
-  color: var(--jaune);
+  line-height: 1.2;
+}
+.pe-merci-texte {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pe-merci-coche {
+    animation: pe-merci-coche 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  }
+}
+@keyframes pe-merci-coche {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------------ Pied de page */
@@ -2426,4 +2462,69 @@ body:has(.pe:not(.pe-apercu)) {
   width: 16px;
   height: 16px;
   border-radius: 4px;
+}
+
+/* ------------------------------------------------------------------------------------------------ Réseaux sociaux */
+/* Greg, 11 décembre 2026 : une rangée d'icônes rondes, sobres, à la couleur du texte du modèle (jamais les couleurs des
+   marques) ; au survol ou au toucher, le rond prend la couleur des boutons du modèle (`--jaune`). */
+.pe .pe-reseaux-bloc {
+  margin-top: 24px;
+}
+.pe .pe-reseaux-titre {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  opacity: 0.78;
+}
+.pe .pe-reseaux-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pe .pe-reseau {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.pe .pe-reseau:hover,
+.pe .pe-reseau:focus-visible {
+  background: var(--jaune);
+  border-color: var(--jaune);
+  color: var(--encre);
+}
+.pe .pe-reseau:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.pe .pe-reseau:active {
+  transform: scale(0.94);
+}
+.pe .pe-reseaux-pied .pe-reseaux-liste {
+  gap: 6px;
+}
+.pe .pe-reseaux-pied .pe-reseau {
+  width: 36px;
+  height: 36px;
+}
+.pe .pe-reseaux-pied .pe-reseau svg {
+  width: 17px;
+  height: 17px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pe .pe-reseau {
+    transition: none;
+  }
+  .pe .pe-reseau:active {
+    transform: none;
+  }
 }

@@ -291,7 +291,7 @@ test("Ma page : réglée depuis le profil, privée par défaut, publiée, vue pa
   await v.getByLabel("Téléphone").fill("06 00 00 00 00");
   await v.getByLabel("Votre projet", { exact: true }).fill("Bonjour, j'ai une fuite sur ma toiture.");
   await v.getByRole("button", { name: "Envoyer ma demande" }).click();
-  await expect(v.getByRole("status").filter({ hasText: "votre demande est bien partie" })).toBeVisible();
+  await expect(v.getByRole("status").filter({ hasText: "Demande envoyée" })).toBeVisible();
   // Signaler cette page.
   // Le pied de page compact (Greg, 9 décembre 2026) : « Mentions légales · Confidentialité · Signaler ».
   await v.locator("footer").getByText("Signaler", { exact: true }).click();
@@ -397,7 +397,7 @@ test("Mon site : engagements cochés et « Voir nos avis Google » (Greg, 18 nov
   await expect(garanties.getByText("Intervention rapide")).toBeVisible();
   await expect(garanties.getByText("Déplacement gratuit")).toHaveCount(0);
   await onglet(page, "Contact");
-  const champ = page.getByRole("textbox", { name: /^Lien de ma fiche Google/ });
+  const champ = page.getByRole("textbox", { name: /^Fiche Google \(avis\)/ });
   await champ.fill("https://avis-pas-chers.fr/x");
   await expect(page.getByText(/Colle le lien de ta fiche Google/).filter({ visible: true }).first()).toBeVisible();
   await champ.fill("https://maps.app.goo.gl/AbCd123");
@@ -816,10 +816,10 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   const dossier = process.env.CAPTURES_MON_SITE;
   const capture = async (nom: string) => (dossier ? page.screenshot({ path: `${dossier}/${nom}.png` }) : undefined);
   await inscrire(page, `Toits Martin ${unique()}`);
-  // L'accueil, rien de commencé : « Fais ton site en 8 étapes », « Faire mon site » ouvre le parcours guidé.
+  // L'accueil, rien de commencé : « Fais ton site en 9 étapes », « Faire mon site » ouvre le parcours guidé.
   await page.goto("/");
-  const carte = page.getByRole("region", { name: /Fais ton site en 8 étapes|Ton site est presque prêt|Site en ligne/ });
-  await expect(carte.getByRole("heading", { name: "Fais ton site en 8 étapes" })).toBeVisible();
+  const carte = page.getByRole("region", { name: /Fais ton site en 9 étapes|Ton site est presque prêt|Site en ligne/ });
+  await expect(carte.getByRole("heading", { name: "Fais ton site en 9 étapes" })).toBeVisible();
   await carte.scrollIntoViewIfNeeded();
   await capture("accueil-1-rien");
   await carte.getByRole("link", { name: "Faire mon site" }).click();
@@ -948,14 +948,14 @@ test("Mon site sur téléphone, version finale (Greg, 29 novembre 2026) : rubriq
   await expect(page.getByText("Page introuvable")).toHaveCount(0);
 });
 
-test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 décembre) : Modèle et Couleurs se regardent dans un petit téléphone, les autres étapes en plein écran ; « Voir mon site » à chaque étape, pile sur la zone ; « Ton site est prêt » à la fin ; l'ancien (« Aperçu », « Rubriques », « Terminer », le logo dans Photos) n'existe plus", async ({ page }, info) => {
+test("PARCOURS EN 9 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 décembre) : Modèle et Couleurs se regardent dans un petit téléphone, les autres étapes en plein écran ; « Voir mon site » à chaque étape, pile sur la zone ; « Ton site est prêt » à la fin ; l'ancien (« Aperçu », « Rubriques », « Terminer », le logo dans Photos) n'existe plus", async ({ page }, info) => {
   test.setTimeout(180_000);
   const telephone = info.project.name === "telephone";
   const dossier = process.env.CAPTURES_MON_SITE;
   const capture = async (nom: string) => (dossier && telephone ? page.screenshot({ path: `${dossier}/parcours-${nom}.png` }) : undefined);
   await inscrire(page, `Toits Précédent ${unique()}`);
   await page.goto("/");
-  const carte = page.getByRole("region", { name: /Fais ton site en 8 étapes/ });
+  const carte = page.getByRole("region", { name: /Fais ton site en 9 étapes/ });
   await carte.scrollIntoViewIfNeeded();
   await carte.getByRole("link", { name: "Faire mon site" }).click();
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
@@ -964,7 +964,7 @@ test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 dé
   await expect(guide.getByRole("button", { name: "Aperçu", exact: true })).toHaveCount(0);
   await expect(guide.getByRole("combobox", { name: "Rubriques" })).toHaveCount(0);
   await expect(guide.getByRole("button", { name: "Terminer" })).toHaveCount(0);
-  await expect(guide.getByRole("button", { name: /^Étape \d : / })).toHaveCount(8);
+  await expect(guide.getByRole("button", { name: /^Étape \d : / })).toHaveCount(9);
   // Étape 1 : pas de « Précédent » ; les étapes pas encore vues sont grisées.
   await expect(guide.getByRole("button", { name: "Étape 1 : Modèle" })).toHaveAttribute("aria-current", "step");
   await expect(guide.getByRole("button", { name: "Étape 3 : Logo" })).toBeDisabled();
@@ -1044,7 +1044,7 @@ test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 dé
   await guide.getByRole("button", { name: "Voir mon site" }).click();
   await expect(plein.locator("#prestations[data-zone-etape]")).toHaveCount(1);
   await plein.getByRole("button", { name: "Revenir à l'étape Prestations" }).click();
-  for (const [n, nom] of [[7, "Chantiers"], [8, "Contact"]] as const) {
+  for (const [n, nom] of [[7, "Chantiers"], [8, "Réseaux"], [9, "Contact"]] as const) {
     await guide.getByRole("button", { name: /^Suivant/ }).click();
     await etape(n, nom);
   }
@@ -1064,10 +1064,10 @@ test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 dé
   await fin.getByRole("button", { name: "Retour à Mon site" }).click();
   await expect(guide).toHaveCount(0);
   await expect(page).toHaveURL(/\/mon-site$/);
-  await expect(page.getByRole("button", { name: "Modifier en 8 étapes" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Modifier en 9 étapes" }).first()).toBeVisible();
   // Retour au parcours : il reprend à la dernière étape vue, et la barre latérale n'a plus le logo dans « Photos » du parcours.
-  await page.getByRole("button", { name: "Modifier en 8 étapes" }).first().click();
-  await etape(8, "Contact");
+  await page.getByRole("button", { name: "Modifier en 9 étapes" }).first().click();
+  await etape(9, "Contact");
   await guide.getByRole("button", { name: "Étape 5 : Photos" }).click();
   await expect(guide.getByRole("region", { name: "Photos" }).getByText("Ajouter mon logo")).toHaveCount(0);
   await guide.getByRole("button", { name: "Étape 1 : Modèle" }).click();
@@ -1075,7 +1075,7 @@ test("PARCOURS EN 8 ÉTAPES (Greg, 6 décembre 2026 ; « Précédent » du 5 dé
   expect(await couleur()).toBe(choisie);
 });
 /** Rien de l'éditeur supprimé (« Modifier / Aperçu » et sa barre « Titre, Photo, Téléphone… ») n'est à l'écran. */
-/** Un logo large et plat (comme Flouzeo : 5 fois plus large que haut), dessiné dans la page, avec des marges blanches. */
+/** Un logo large et plat (5 fois plus large que haut), dessiné dans la page, avec des marges blanches. */
 async function logoLarge(page: Page): Promise<Buffer> {
   const b64 = await page.evaluate(() => {
     const t = document.createElement("canvas");
@@ -1121,7 +1121,7 @@ async function sansEditeurSupprime(page: Page) {
   await expect(page.getByRole("button", { name: "Modifier", exact: true })).toHaveCount(0);
 }
 
-test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier en 8 étapes » règlent le même brouillon ; « Retour », « Retour à Mon site » et le retour du navigateur ramènent à la barre latérale, jamais à l'éditeur supprimé ; logo Mobiiz refusé, logo recadré", async ({ page }, info) => {
+test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier en 9 étapes » règlent le même brouillon ; « Retour », « Retour à Mon site » et le retour du navigateur ramènent à la barre latérale, jamais à l'éditeur supprimé ; logo Mobiiz refusé, logo recadré", async ({ page }, info) => {
   test.setTimeout(180_000);
   const telephone = info.project.name === "telephone";
   await inscrire(page, `Toits Deux Portes ${unique()}`);
@@ -1137,8 +1137,8 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await enregistre(page);
   await revenirALEntree(page);
 
-  // Porte 2 : « Modifier en 8 étapes ». … se lit dans le parcours, et une palette choisie dans le parcours…
-  await page.getByRole("button", { name: "Modifier en 8 étapes" }).first().click();
+  // Porte 2 : « Modifier en 9 étapes ». … se lit dans le parcours, et une palette choisie dans le parcours…
+  await page.getByRole("button", { name: "Modifier en 9 étapes" }).first().click();
   await expect(page).toHaveURL(/\/mon-site\?guide=1$/);
   const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
   await expect(guide).toBeVisible();
@@ -1162,7 +1162,7 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await revenirALEntree(page);
 
   // Le retour du navigateur referme le parcours (la barre latérale), en avant il le rouvre ; jamais l'éditeur supprimé.
-  await page.getByRole("button", { name: "Modifier en 8 étapes" }).first().click();
+  await page.getByRole("button", { name: "Modifier en 9 étapes" }).first().click();
   await expect(guide).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/mon-site$/);
@@ -1172,7 +1172,7 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await page.goForward();
   await expect(guide).toBeVisible();
   // « Retour à Mon site » à la fin du parcours : la barre latérale.
-  await guide.getByRole("button", { name: "Étape 8 : Contact" }).click();
+  await guide.getByRole("button", { name: "Étape 9 : Contact" }).click();
   await guide.getByRole("button", { name: /^Suivant/ }).click();
   await guide.getByRole("button", { name: "Retour à Mon site" }).click();
   await expect(guide).toHaveCount(0);
@@ -1201,7 +1201,7 @@ test("DEUX PORTES (Greg, 6 décembre 2026) : la barre latérale et « Modifier e
   await expect(cadrage.getByRole("alert")).toContainText("C'est le logo de Mobiiz : ajoute ton propre logo.");
   await cadrage.getByRole("button", { name: "Annuler" }).click();
   await expect(cadrage).toHaveCount(0);
-  // Un logo large (type Flouzeo) : en entier au départ (le rapport de l'image), rien de rogné.
+  // Un logo large : en entier au départ (le rapport de l'image), rien de rogné.
   await logo.locator('input[type="file"]').setInputFiles({ name: "logo-large.png", mimeType: "image/png", buffer: await logoLarge(page) });
   expect(await rapportDuRecadrage(cadrage)).toBeGreaterThan(3.5);
   // Plus d'ancienne forme ni de curseur.
@@ -1329,4 +1329,87 @@ test("« Autre prestation » ajoute une ligne qui reste à l'écran, le curseur 
   await page.reload();
   await onglet(page, "Prestations");
   await expect(page.getByRole("tabpanel", { name: "Prestations" }).getByRole("textbox", { name: `Titre de la prestation ${avant + 1}` })).toHaveValue("Pose de Velux");
+});
+
+/**
+ * LES RÉSEAUX SOCIAUX (Greg, 11 décembre 2026) : un lien ou « @nom », un lien refusé dit quoi corriger sous son champ ;
+ * sur le site, « Suivez nos chantiers » près du contact et de petites icônes en bas, dans les 10 modèles, liens ouverts
+ * dans un nouvel onglet (rel="noopener"), aucun script des réseaux ; aucun réseau : rien du tout. L'étape « Réseaux » du
+ * parcours est la 8e, avant « Contact ».
+ */
+/** Comme l'éditeur après une publication : la page publique est régénérée tout de suite (sinon elle reste 5 minutes en cache). */
+const rafraichir = (page: Page) =>
+  page.evaluate(async () => {
+    const c = localStorage.getItem("baticlair.companyId");
+    await fetch("/api/pages-entreprises/rafraichir", { method: "POST", headers: { "content-type": "application/json", ...(c ? { "x-company-id": c } : {}) }, body: "{}" });
+  });
+
+test("RÉSEAUX SOCIAUX : saisie, refus clair, bloc « Suivez nos chantiers » et pied dans les 10 modèles, rien sans réseau", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await inscrire(page, `Toits Reseaux ${unique()}`);
+  await page.goto("/mon-site");
+  await onglet(page, "Contact");
+  const panneau = page.getByRole("tabpanel", { name: "Contact" });
+  await panneau.getByRole("textbox", { name: "Instagram" }).fill("@toits.reseaux");
+  await panneau.getByRole("textbox", { name: "YouTube" }).fill("https://www.instagram.com/pas-youtube");
+  await expect(panneau.getByRole("alert")).toHaveText(/ne mène pas à YouTube/);
+  await panneau.getByRole("textbox", { name: "YouTube" }).fill("");
+  await panneau.getByRole("textbox", { name: "Facebook" }).fill("facebook.com/toitsreseaux");
+  await expect.poll(async () => ((await api(page, "GET", "/v1/ma-page")).body as { reglages: { reseaux: unknown } }).reglages.reseaux, { timeout: 15_000 }).toEqual({ facebook: "https://www.facebook.com/toitsreseaux", instagram: "https://www.instagram.com/toits.reseaux" });
+  await expect(panneau.getByRole("alert")).toHaveCount(0);
+  const { adresse } = ((await api(page, "GET", "/v1/ma-page")).body as { reglages: { adresse: string } }).reglages;
+  const modeles = ["atelier", "horizon", "heritage", "ancrage", "impact", "matiere", "ligne", "trame", "relief", "perspective"];
+  const dossier = process.env.CAPTURES_RESEAUX;
+  const scripts: string[] = [];
+  page.on("request", (r) => {
+    if (/facebook|instagram|tiktok|linkedin|youtube|fbcdn|google-analytics/.test(new URL(r.url()).hostname)) scripts.push(r.url());
+  });
+  for (const m of modeles) {
+    expect((await api(page, "PATCH", "/v1/ma-page", { modele: m })).status).toBe(200);
+    expect((await api(page, "POST", "/v1/ma-page/publication")).status).toBe(201);
+    await rafraichir(page);
+    await page.goto(`/e/${adresse}`);
+    const bloc = page.getByRole("region", { name: "Suivez nos chantiers" });
+    await expect(bloc, m).toBeVisible();
+    const liens = bloc.getByRole("link");
+    await expect(liens).toHaveCount(2);
+    for (const l of await liens.all()) {
+      await expect(l).toHaveAttribute("target", "_blank");
+      await expect(l).toHaveAttribute("rel", /noopener/);
+    }
+    await expect(liens.first()).toHaveAttribute("href", "https://www.facebook.com/toitsreseaux");
+    await expect(page.getByRole("navigation", { name: "Réseaux sociaux" }).getByRole("link")).toHaveCount(2);
+    if (dossier) {
+      await bloc.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, -120));
+      await page.screenshot({ path: `${dossier}/${info.project.name}-${m}.png` });
+    }
+  }
+  // Aucun script ni pixel des réseaux : rien n'a été chargé chez eux.
+  expect(scripts).toEqual([]);
+  // Les données structurées les donnent aux moteurs (sameAs).
+  const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(ld).toContain("https://www.instagram.com/toits.reseaux");
+  // Aucun réseau : ni bloc, ni icônes.
+  expect((await api(page, "PATCH", "/v1/ma-page", { reseaux: { facebook: "", instagram: "" } })).status).toBe(200);
+  expect((await api(page, "POST", "/v1/ma-page/publication")).status).toBe(201);
+  await rafraichir(page);
+  await page.goto(`/e/${adresse}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("Suivez nos chantiers")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Réseaux sociaux" })).toHaveCount(0);
+  // Le parcours : « Réseaux » est la 8e étape, juste avant « Contact ».
+  await page.goto("/mon-site?guide=1");
+  const guide = page.getByRole("dialog", { name: "Créer ou modifier mon site" });
+  await expect(guide.getByRole("button", { name: "Étape 8 : Réseaux" })).toBeAttached();
+  await expect(guide.getByRole("button", { name: "Étape 9 : Contact" })).toBeAttached();
+  // Comme un artisan : « Suivant » jusqu'à « Tes réseaux », puis « Passer » mène au contact sans rien changer.
+  for (let i = 0; i < 10 && !(await guide.getByRole("heading", { name: "Tes réseaux" }).isVisible()); i++) {
+    await guide.getByRole("button", { name: /^(Suivant|Choisir ce modèle)/ }).first().click();
+  }
+  await expect(guide.getByRole("textbox", { name: "Instagram" })).toBeVisible();
+  if (dossier) await page.screenshot({ path: `${dossier}/${info.project.name}-etape-reseaux.png` });
+  await guide.getByRole("button", { name: "Passer", exact: true }).click();
+  await expect(guide.getByRole("heading", { name: "Ton contact" })).toBeVisible();
+  expect(((await api(page, "GET", "/v1/ma-page")).body as { reglages: { reseaux: unknown } }).reglages.reseaux).toEqual({});
 });

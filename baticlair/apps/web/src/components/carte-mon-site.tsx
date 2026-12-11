@@ -13,7 +13,7 @@ interface EtatSite {
 
 /**
  * LA CARTE « MON SITE » DE L'ACCUEIL (Greg, 29 novembre 2026) : discrète, sous les trois zones, elle suit l'avancement.
- * Rien de commencé : « Fais ton site en 8 étapes » (le parcours guidé, Greg, 5 décembre 2026) ; un brouillon : « Ton site est presque prêt » ; en ligne : « Voir mon
+ * Rien de commencé : « Fais ton site en 9 étapes » (le parcours guidé, Greg, 5 décembre 2026) ; un brouillon : « Ton site est presque prêt » ; en ligne : « Voir mon
  * site » et « Modifier ». Elle ne bloque jamais rien : si la publication est réservée au Pro, l'éditeur le dit au moment
  * de « Publier », pas ici. Sans réponse du serveur, elle ne s'affiche pas.
  */
@@ -38,7 +38,7 @@ export function CarteMonSite({ telephone = false }: { telephone?: boolean }) {
   if (!data) return null;
   if (telephone && data.etat === "publie" && data.adresse) return <LigneSiteEnLigne adresse={data.adresse} />;
   if (telephone && (masquee || masqueeIci)) return null;
-  const titre = data.etat === "publie" ? "Ton site est en ligne" : data.etat === "brouillon" ? "Ton site est presque prêt" : "Fais ton site en 8 étapes";
+  const titre = data.etat === "publie" ? "Ton site est en ligne" : data.etat === "brouillon" ? "Ton site est presque prêt" : "Fais ton site en 9 étapes";
   const phrase = data.etat === "publie" ? "Tes clients te trouvent et te demandent un devis." : data.etat === "brouillon" ? "Il te reste quelques réglages, puis « Publier »." : "Tes prestations, tes chantiers en photos, ton numéro : un vrai site pour ton entreprise.";
   const bouton = "pressable inline-flex min-h-12 items-center justify-center rounded-full px-4 text-[15px] font-extrabold";
   return (

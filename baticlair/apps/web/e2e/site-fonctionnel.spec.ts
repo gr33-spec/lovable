@@ -189,7 +189,7 @@ test("les 10 modèles : site publié et aperçu, menu, réalisations, visionneus
       await form.locator('input[name="telephone"]').fill("06 11 22 33 44");
       await form.locator('textarea[name="message"]').fill(`Bonjour, une fuite sur ma toiture (modèle ${modele}).`);
       await form.getByRole("button", { name: "Envoyer ma demande" }).click();
-      await expect(site.getByText(/Merci, votre demande est bien partie/)).toBeVisible();
+      await expect(site.getByRole("status").filter({ hasText: "Demande envoyée" })).toBeVisible();
       envoi = "envoyé";
     }
 

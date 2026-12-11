@@ -465,3 +465,10 @@ Ancien supprimé :
 - Ligne ouverte : le titre « Modifier la quantité » ; « Modifier le nom », « Ajouter une précision », « Croquis » en simples liens.
 - Dictée : l'ancienne carte « Décris ton chantier » (consigne longue, exemple toujours affiché, micro de 64 px).
 - Tests qui le prouvent : e2e `parcours-artisan.spec.ts` (« §48.4 » : plus de « Quantités à vérifier » ni de phrase sous le titre ; « la ligne compacte » : le titre n'est plus « Modifier la quantité » ; « châtia » : plus de « Décris ton chantier au maximum »).
+
+## 11 décembre 2026 : réseaux sociaux, e-mail au client, confirmation du formulaire
+
+- Ancien supprimé : le champ « Lien de ma fiche Google » des coordonnées (il vit dans le bloc « Réseaux sociaux », même donnée).
+- Ancien supprimé : le texte « Merci, votre demande est bien partie… » et sa petite coche (remplacés par « Demande envoyée » ; tests e2e mis à jour).
+- Ancien supprimé : le slogan, le logo Mobiiz et « Gérer tes e-mails » dans l'e-mail au client d'un artisan (test `demandes-clients-notifications`).
+- Ancien supprimé : « 8 étapes » partout (9 étapes).

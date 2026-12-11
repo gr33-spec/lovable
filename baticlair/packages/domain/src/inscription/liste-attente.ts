@@ -9,7 +9,7 @@
  * - Rien ne part sans un choix explicite (`CONSENTEMENT_LISTE_ATTENTE`) ; un seul e-mail par inscrit et par métier ; un
  *   lien de désinscription dans chaque e-mail ; jamais une adresse d'un artisan chez un autre.
  * - Les invitations : un lien personnel que l'artisan partage lui-même (SMS, WhatsApp, e-mail). Aucune récompense, aucun
- *   point, aucun envoi à ses contacts : on note seulement qui a invité qui, pour un futur branchement (Flouzeo).
+ *   point, aucun envoi à ses contacts : on note seulement qui a invité qui, pour un futur branchement.
  *
  * Code pur, sans import (le site l'importe directement).
  */

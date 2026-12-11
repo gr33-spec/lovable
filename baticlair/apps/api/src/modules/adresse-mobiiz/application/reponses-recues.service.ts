@@ -454,7 +454,10 @@ export class ReponsesRecuesService {
       await this.prisma.messageSite.updateMany({ where: { id: m.id, etiquette: null }, data: { etiquette: neuve } });
       etiquette = (await this.prisma.messageSite.findUnique({ where: { id: m.id }, select: { etiquette: true } }))?.etiquette ?? neuve;
     }
-    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true } });
+    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true, logoType: true, logoMobiiz: true, updatedAt: true } });
+    // L'e-mail au client porte le logo de l'artisan quand son site le sert (en ligne, et jamais le logo de Mobiiz).
+    const page = await this.prisma.pageEntreprise.findUnique({ where: { companyId: tenant.companyId }, select: { adresse: true, visible: true, masqueeLe: true } });
+    const logo = c?.logoType && c.logoMobiiz !== true && page?.visible && !page.masqueeLe ? `/v1/public/pages/${page.adresse}/logo?v=${c.updatedAt.getTime().toString(36)}` : null;
     const dejaRepondu = (await this.prisma.messageEnvoye.count({ where: { companyId: tenant.companyId, messageSiteId: m.id } })) > 0;
     const objet = `${dejaRepondu ? "Re: " : ""}Votre demande de devis${c?.name ? ` · ${c.name}` : ""}`.replace(/[\r\n]+/g, " ").slice(0, 200);
     const quand = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" }).format(m.createdAt);
@@ -468,6 +471,7 @@ export class ReponsesRecuesService {
       replyTo: via.replyTo(etiquette),
       mustDeliver: true,
       envoi: { companyId: tenant.companyId, sorte: "client", messageSiteId: m.id, destinataire: m.nom },
+      client: { nom: c?.name?.trim() || via.adresse, logo },
     });
     return { envoye: true, adresse: via.adresse };
   }

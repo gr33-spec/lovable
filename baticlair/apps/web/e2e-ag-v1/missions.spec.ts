@@ -84,7 +84,9 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   // Sur téléphone, l'accueil allégé (Greg, 11 décembre 2026) : « Fais ton premier quantitatif » et « Commencer ».
   if ((page.viewportSize()?.width ?? 1280) < 1024) await expect(page.getByRole("region", { name: "Fais ton premier quantitatif" }).getByRole("link", { name: "Commencer" })).toBeVisible();
   else await expect(page.getByRole("main").getByRole("link", { name: "Nouveau quantitatif", exact: true })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: /^Voir les achats groupés|^Missions entre entreprises/ })).toHaveCount(0);
+  // Nouvel accueil (Greg, 20 novembre et 11 décembre 2026) : plus de bloc Missions ; la zone « Achats groupés » garde son
+  // propre bouton (« Voir les achats groupés » quand rien n'est ouvert dans le département), ce n'est plus un doublon du menu.
+  await expect(page.getByRole("main").getByRole("link", { name: /^Missions entre entreprises/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Activité récente" })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   // Greg, 18 novembre 2026 : sur téléphone, Accueil · Demandes · ＋ · Groupés · Messages, et Missions passe par le ＋ ;
