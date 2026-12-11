@@ -249,6 +249,7 @@ model Company {
   historiqueMission         HistoriqueMission[]
   alertesCourtes            AlerteCourte[]
   etatsAFaire               EtatAFaire[]
+  etatsFil                  EtatFil[]
   imageProfil               ImageProfil?
   reglageAlertes            ReglageAlertes?
   profilPublic              ProfilPublic?
@@ -3224,6 +3225,25 @@ model EtatAFaire {
 
   @@unique([companyId, cle])
   @@map("etat_a_faire")
+}
+
+/// La messagerie façon Outlook (Greg, 11 décembre 2026) : l'état d'un fil pour l'entreprise. La clé dit le fil
+/// (« chantier:<projet> », « negoce:<e-mail> », « site:… », « mission:… », « alerte:… », « envoye:… »). Corbeille gardée
+/// 30 jours puis le fil disparaît de la messagerie ; un fil lié à une commande ou à un achat groupé en cours n'y va jamais.
+model EtatFil {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  companyId String    @map("company_id") @db.Uuid
+  cle       String
+  epingleLe DateTime? @map("epingle_le") @db.Timestamptz(3)
+  archiveLe DateTime? @map("archive_le") @db.Timestamptz(3)
+  supprimeLe DateTime? @map("supprime_le") @db.Timestamptz(3)
+  nonLuLe   DateTime? @map("non_lu_le") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, cle])
+  @@map("etat_fil")
 }
 
 /// Les réglages de notification d'une entreprise : une case par catégorie, une par canal (e-mail, push). Les alertes dans

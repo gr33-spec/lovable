@@ -233,7 +233,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await b.page.goto("/messages");
   await expect(b.page.getByRole("heading", { name: "Messages", exact: true })).toBeVisible();
   // La messagerie (Greg, 22 novembre 2026) : trois dossiers comme Gmail, plus de filtres ; une ligne Mission a sa pastille.
-  await expect(b.page.getByRole("group", { name: "Dossiers" }).getByRole("button")).toHaveText([/^Reçus/, "Envoyés", "Indésirables"]);
+  await expect(b.page.getByRole("group", { name: "Dossiers" }).getByRole("button")).toHaveText([/^Reçus/, "Envoyés", "Indésirables", "Archives", "Corbeille"]);
   const element = b.page.getByRole("link", { name: new RegExp(`^Mission, ${a.nom}, non lu`) });
   await expect(element).toBeVisible();
   await capture(b.page, "22-messages-et-reponses");
