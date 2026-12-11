@@ -109,6 +109,9 @@ jobs:
         env:
           CHANTIERS: ${{ inputs.chantiers }}
         run: |
+          # Le compte du banc, e-mail confirmé : sans lui, le serveur répond sans IA (règle des droits du compte).
+          node scripts/couvreur-api.mjs banc http://localhost:4100 ecran _compte >/dev/null 2>&1 || true
+          psql "$DATABASE_URL" -c 'update "user" set "emailVerified" = true' 
           liste="${CHANTIERS:-G1,P3,D46,V1,V2}"
           fichiers=""
           for c in ${liste//,/ }; do fichiers="$fichiers test/faux-couvreur/banc-vraie-ia/$c.json"; done
