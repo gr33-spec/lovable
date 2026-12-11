@@ -409,3 +409,5 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-11T14:36Z · Banc d'essai quantitatif · JE POUSSE (rejeu vraie IA : article avant « pour », surface ×10 confirmée par boutons, crochets calculés malgré une question du modèle ; lot UX liste / ligne ouverte / habitudes / dictée ; aucune migration)
 - 2026-12-11T14:37Z · Banc d'essai quantitatif · LIBRE (2504a448 en ligne, site et API)
 - 2026-12-11T17:37Z · SaaS achat artisans · JE POUSSE (guide d'installation : un guide par navigateur iPhone, plus aucune flèche ; touche lib/installation.ts, installation.tsx, globals.css ; aucune migration)
+- 2026-12-11T17:39Z · SaaS achat artisans · LIBRE (guide d'installation, ae27419a en ligne, site et API)
+- 2026-12-11T17:48Z · SaaS achat artisans · JE POUSSE (choix du modèle sur téléphone : apercu-glissable.tsx, parcours-vitrine.tsx, barre-modeles.tsx, globals.css ; aucune migration)
