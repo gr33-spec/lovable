@@ -1,0 +1,1 @@
+{"id":"D46","depart":"../../../../../packages/domain/test/lectures/roofing-84ad3b9a4e3b.json","commune":"Lannion","phrases":[{"texte":"finalement les ardoises c'est du 32x22 pas du 30x22"}],"reponses":[{"si":"xposition","valeur":"normale"},{"si":"commune","valeur":"Lannion"},{"si":"rampant","valeur":"6"}]}
