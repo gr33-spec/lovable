@@ -1,1 +1,27 @@
-{"id":"G1","commune":"Perros-Guirec","phrases":[{"texte":"Coup j'ai un chantier à faire un chantier en juin debout c'est un chantier en zingue naturel j'ai environ au total de largeur de longueur pardon 17 m"},{"texte":"c'est 17 m de largeur de toit les rampants font 6 m deux pans le chantier est à Perros-Guirec"}],"reponses":[{"si":"xposition","valeur":"normale"},{"si":"commune","valeur":"Perros-Guirec"},{"si":"façonn|plies","valeur":"1"}]}
+{
+ "id": "G1",
+ "commune": "Perros-Guirec",
+ "phrases": [
+  {
+   "texte": "Coup j'ai un chantier à faire un chantier en juin debout c'est un chantier en zingue naturel j'ai environ au total de largeur de longueur pardon 17 m"
+  },
+  {
+   "texte": "c'est 17 m de largeur de toit les rampants font 6 m deux pans le chantier est à Perros-Guirec"
+  }
+ ],
+ "reponses": [
+  {
+   "si": "xposition",
+   "valeur": "normale"
+  },
+  {
+   "si": "commune",
+   "valeur": "Perros-Guirec"
+  },
+  {
+   "si": "façonn|plies",
+   "valeur": "1"
+  }
+ ],
+ "suggestions": "couverture-zinc-joint-debout/egout,couverture-zinc-joint-debout/faitage,couverture-zinc-joint-debout/rive"
+}

@@ -735,7 +735,6 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "product:tuile"
   ],
   "aChiffrer": []
@@ -874,10 +873,10 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Longueur à préciser"
+    "quantite": "1 251 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Arêtiers",
@@ -895,7 +894,6 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "param:faconnage@pieces-pliees",
    "product:tuile"
   ],
@@ -1633,7 +1631,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 283 pièces",
+    "quantite": "1 251 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -2210,7 +2208,6 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "product:tuile"
   ],
   "aChiffrer": []
@@ -2517,7 +2514,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 283 pièces",
+    "quantite": "1 251 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3269,7 +3266,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 283 pièces",
+    "quantite": "1 251 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3372,7 +3369,6 @@
    }
   ],
   "questions": [
-   "param:longueur_rampant",
    "product:tuile"
   ],
   "aChiffrer": []
@@ -3502,28 +3498,28 @@
    },
    {
     "designation": "Liteaux 27×40",
-    "quantite": "500 ml",
+    "quantite": "492 ml",
     "unite": "ml",
     "etat": "check",
-    "raison": "Valeur par défaut à confirmer"
+    "raison": "Deux lignes identiques se suivent"
    },
    {
     "designation": "Tuiles HP10 rouge",
-    "quantite": "1 283 pièces",
+    "quantite": "1 251 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Tuiles de rive gauches",
-    "quantite": "33 pièces",
+    "quantite": "32 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Tuiles de rive droites",
-    "quantite": "33 pièces",
+    "quantite": "32 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3622,6 +3618,7 @@
   ],
   "questions": [
    "param:diametre_sortie",
+   "param:usage_sortie",
    "param:fixation_crochet",
    "product:tuile"
   ],

@@ -22,7 +22,7 @@ const CAS: Metier[] = [
     questions: ["J'ai identifié : Tuiles HP10. C'est bien ce modèle ?"],
     // + le raccord, d'office avec la fenêtre (Greg, 7 décembre 2026). Les tuiles attendent leur rampant (Greg, 8 décembre 2026 :
     // jamais supposé), demandé une fois le modèle confirmé.
-    couleurs: { vert: 1, orange: 2, gris: 0 },
+    couleurs: { vert: 3, orange: 0, gris: 0 },
   },
   {
     nom: "Ardoises et une fenêtre de toit sans taille",

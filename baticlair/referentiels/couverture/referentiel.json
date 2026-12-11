@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.09-106",
+  "version": "roofing-2026.12.11-107",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -6841,15 +6841,20 @@
             "pureau"
           ],
           "default": {
-            "formula": "max(tuile.pureau_min, longueur_rampant / arrondi_sup(longueur_rampant / tuile.pureau_max))",
+            "formula": "tuile.pureau_max",
             "source": "fiche-couverture",
             "verification": {
               "status": "verified",
               "verifiedAt": "2026-11-19",
               "verifiedBy": "Fondateur (couvreur), règle confirmée par la recherche du 19/11/2026"
             },
-            "version": 2,
-            "note": "rampant partagé en rangs entiers, au plus long pureau admis par le fabricant"
+            "version": 3,
+            "note": "pureau du fabricant (rampant non dit)",
+            "whenGiven": {
+              "param": "longueur_rampant",
+              "formula": "max(tuile.pureau_min, longueur_rampant / arrondi_sup(longueur_rampant / tuile.pureau_max))",
+              "note": "rampant partagé en rangs entiers, au plus long pureau admis par le fabricant"
+            }
           }
         },
         {

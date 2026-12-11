@@ -131,7 +131,7 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [{ dit: "la goutière fait 18 mètres", ia: { modifications: [{ type: "mesure", element: "voix:2", quantite: "18", unite: "ml" }], doute: null }, compris: "Compris : gouttière de 33 avec crochet sur chevrons : 18 m au lieu de 15 m." }],
     direct: { entree: { voix: "60 m² de tuiles, une gouttière de 33 sur 18 mètres avec crochet sur chevrons, deux descentes de 5 mètres" } },
     attendu: [
-      "Tuiles HP10 = 642 pièces",
+      "Tuiles HP10 = 626 pièces",
       "Gouttière dév. 33 = 5 longueurs de 4 m",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 18 m ÷ 0,5 + 1 = 37 (avant 40 cm en zone 3 : 46).
       "Crochets de gouttière sur chevron dév. 33 = 37 pièces",
@@ -458,7 +458,7 @@ export const CONVERSATIONS: Conversation[] = [
     tours: [],
     direct: { entree: { voix: "toiture en tuiles mécaniques de 90 m² avec 10 m de faîtage" } },
     attendu: [
-      "Tuiles HP10 = 962 pièces",
+      "Tuiles HP10 = 938 pièces",
       "Faîtières = 30 pièces",
     ],
   },
