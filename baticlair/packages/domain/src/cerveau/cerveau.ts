@@ -974,8 +974,19 @@ export function reponseDuCerveau(texteBrut: string, tour: TourDuCerveau): string
  * démesurée pour le seul élément mesuré en m² devient LA question de confirmation, posée par le code, avec ses deux boutons
  * (« Oui, 50 000 m² » applique la surface, « Non, je corrige » ne change rien). Absent : rien à confirmer.
  */
-export function confirmationOubliee(ref: Referential, tour: TourDuCerveau, vue: VueDeFiche): TourDuCerveau | null {
-  if (tour.question || tour.modifications.length > 0 || !tour.phrase) return null;
+export function confirmationOubliee(ref: Referential, tour: TourDuCerveau, vue: VueDeFiche, depart?: FicheDeChantier): TourDuCerveau | null {
+  if (!tour.phrase) return null;
+  // Règle du 9 décembre 2026, gardée avec l'IA (banc vraie IA P3, 11 décembre) : « -5 ardoises » ne touche rien tout seul.
+  // Le modèle l'avait appliqué (2 440 au lieu de 2 445) ; le code reprend la fiche d'avant et demande, avec ses boutons.
+  const negatif = /^\s*[-−]\s*(\d+(?:[.,]\d+)?)/.exec(tour.phrase);
+  if (negatif && depart && tour.modifications.length > 0 && !tour.question) {
+    const q = negatif[1]!.replace(".", ",");
+    const question: DouteDeFiche = { question: `Une quantité ne peut pas être négative. Tu veux en retirer ${q} ?`, boutons: [{ label: `Oui, en retirer ${q}`, modifications: tour.modifications }, { label: "Non, je corrige", modifications: [] }] };
+    return { ...tour, fiche: depart, modifications: [], question };
+  }
+  // Une question du modèle dont les boutons ne changent rien (« 50 m² », « 500 m² », « 50 000 m² ») est remplacée par la
+  // confirmation du code, dont le « Oui » applique la surface.
+  if (tour.modifications.length > 0 || (tour.question && tour.question.boutons.some((b) => b.modifications.length > 0))) return null;
   const dite = /(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d+)(?:[.,]\d+)?\s*(?:m²|m2|mètres? carrés?)/i.exec(tour.phrase);
   if (!dite) return null;
   const x = Number(dite[1]!.replace(/[ \u00a0\u202f.]/g, ""));

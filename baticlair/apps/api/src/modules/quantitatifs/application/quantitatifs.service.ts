@@ -267,7 +267,7 @@ export class QuantitatifsService {
     if (!r) return null;
     // Greg, 11 décembre 2026 : toute question de confirmation a ses boutons ; une confirmation que le modèle a écrite sans
     // eux (ou oubliée) est reprise par le code, avec « Oui » / « Non ».
-    const oubliee = confirmationOubliee(ref, tour, vueDeLaFiche(ref, fiche, e));
+    const oubliee = confirmationOubliee(ref, tour, vueDeLaFiche(ref, fiche, e), fiche);
     if (oubliee) tour = oubliee;
     // Greg, 30 novembre 2026 : la phrase de Mobiiz correspond toujours à la liste recalculée (relue par le code).
     const reponse = oubliee ? oubliee.question!.question : reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });

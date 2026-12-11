@@ -73,4 +73,27 @@ describe("décisions de Greg du 11 décembre 2026", () => {
     expect(confirmationOubliee(ref, nouveauTour(debut.fiche, "mets 70 m2"), vueDeLaFiche(ref, debut.fiche))).toBeNull();
     expect(confirmationOubliee(ref, nouveauTour(debut.fiche, "oui, 50000 m2"), vueDeLaFiche(ref, debut.fiche))).toBeNull();
   });
+
+  it("banc vraie IA P3 : les boutons du modèle qui ne changent rien sont remplacés ; « -5 ardoises » demande d'abord", () => {
+    const vide = (): FicheDeChantier => ficheDe({ source: "dictee", metier: "roofing", lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: null, notes: [], lignes: [] }, {});
+    const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f);
+    const debut = executerOutil(ref, nouveauTour(vide()), "modifier_fiche", { modifications: [{ type: "element", mots: "couverture ardoise 32x22", quantite: "60", unite: "m²" }] }, calc).tour;
+    // Ce que le modèle a fait en vrai : une question à boutons « 50 m² », « 500 m² », « 50 000 m² », sans modification.
+    const posee = executerOutil(ref, nouveauTour(debut.fiche, "mets 50000 m2"), "poser_question", { donnee: "", question: "50 000 m², c'est bien ça ?", boutons: ["50 m²", "500 m²", "50 000 m²"] }, calc).tour;
+    const repris = confirmationOubliee(ref, posee, vueDeLaFiche(ref, debut.fiche))!;
+    expect(repris.question?.boutons.map((b) => b.label.replace(/\s/g, " "))).toEqual(["Oui, 50 000 m²", "Non, je corrige"]);
+    // « -5 ardoises » appliqué par le modèle : la fiche d'avant revient, la question a ses boutons, le « Oui » porte le retrait.
+    const fait = executerOutil(ref, nouveauTour(debut.fiche, "-5 ardoises"), "modifier_fiche", { modifications: [{ type: "quantite_article", article: calc(debut.fiche).purchase.toBuy[0]!.key, quantite: "2440", unite: "u" }] }, calc).tour;
+    const mod = fait.modifications;
+    expect(fait.refus).toEqual([]);
+    const neg = confirmationOubliee(ref, fait, vueDeLaFiche(ref, debut.fiche), debut.fiche);
+    if (mod.length > 0) {
+      expect(neg?.question?.question).toBe("Une quantité ne peut pas être négative. Tu veux en retirer 5 ?");
+      expect(neg?.question?.boutons.map((b) => b.label)).toEqual(["Oui, en retirer 5", "Non, je corrige"]);
+      expect(neg?.question?.boutons[0]!.modifications).toEqual(mod);
+      expect(neg?.modifications).toEqual([]);
+      expect(neg?.fiche).toBe(debut.fiche);
+    }
+    expect(mod.length).toBeGreaterThan(0);
+  });
 });

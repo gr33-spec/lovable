@@ -241,7 +241,9 @@ export function siteBrief(input: {
   if (largeur) faits.push(`largeur ${fr(largeur.value)} m`);
   // Le matériau, tel que lu (prompt A), avec l'épaisseur répondue ou lue si elle n'y est pas déjà.
   const material = mainLine?.material?.trim() || (mainLine ? materialOf(mainLine.designation) : null);
-  const epaisseur = fact("epaisseur_zinc");
+  // L'épaisseur du zinc ne qualifie que la couverture en métal (banc vraie IA V2, 11 décembre 2026 : « Couverture en
+  // ardoises, 95 m², …, épaisseur 0,65 mm », l'épaisseur des bandes de l'arêtier prêtée au toit d'ardoises).
+  const epaisseur = /zinc|cuivre|m[ée]tal/i.test(`${label} ${material ?? ""} ${mainLine?.designation ?? ""}`) ? fact("epaisseur_zinc") : undefined;
   const ep = epaisseur ? `${fr(epaisseur.value)} mm` : null;
   if (material) faits.push(ep && !material.replace(/\s/g, "").includes(ep.replace(/\s/g, "")) ? `${material} ${ep}` : material);
   else if (ep) faits.push(`épaisseur ${ep}`);
