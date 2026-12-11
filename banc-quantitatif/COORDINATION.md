@@ -411,3 +411,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-11T17:37Z · SaaS achat artisans · JE POUSSE (guide d'installation : un guide par navigateur iPhone, plus aucune flèche ; touche lib/installation.ts, installation.tsx, globals.css ; aucune migration)
 - 2026-12-11T17:39Z · SaaS achat artisans · LIBRE (guide d'installation, ae27419a en ligne, site et API)
 - 2026-12-11T17:48Z · SaaS achat artisans · JE POUSSE (choix du modèle sur téléphone : apercu-glissable.tsx, parcours-vitrine.tsx, barre-modeles.tsx, globals.css ; aucune migration)
+- 2026-12-11T17:50Z · SaaS achat artisans · LIBRE (choix du modèle, 7d7c310e en ligne, site et API)
