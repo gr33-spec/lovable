@@ -36,12 +36,16 @@ for (const fichier of fichiers) {
   };
   const regler = () => {
     let dejaCalcule = 0;
+    const sansReponse = new Set();
     for (let i = 0; i < 30; i++) {
       const e = attendre();
       const q = /QUESTION À L'ÉCRAN \(\d+ en tout\) : \[([^\]]+)\] (.*)\n\s+boutons : (.*)/.exec(e);
-      if (q) {
+      // Une question laissée sans réponse (« Je ne sais pas ») reste sur sa ligne (§51.6) : on ne la repose pas.
+      if (q && !(sansReponse.has(q[1]) && /ÉTAPE : resultat/.test(e))) {
         const boutons = [...q[3].matchAll(/(\S+)=« /g)].map((m) => m[1]);
-        cli("toucher", s.id, q[1], choisir(q[2], q[1], boutons));
+        const v = choisir(q[2], q[1], boutons);
+        if (v === "null") sansReponse.add(q[1]);
+        cli("toucher", s.id, q[1], v);
         continue;
       }
       const l = /DERNIÈRE QUESTION À L'ÉCRAN \(livraison\) : \[([^\]]+)\]/.exec(e);
