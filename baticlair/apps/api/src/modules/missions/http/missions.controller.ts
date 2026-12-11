@@ -13,7 +13,7 @@ import { ZodPipe } from "../../../platform/http/zod.js";
 import { CurrentUser, Public, type AuthenticatedUser } from "../../identity/index.js";
 import { PilotageService } from "../../pilotage/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
-import { BoiteService } from "../application/boite.service.js";
+import { BoiteService, GESTES_FIL } from "../application/boite.service.js";
 import { MissionsService } from "../application/missions.service.js";
 
 const jour = z.iso.date();
@@ -74,6 +74,7 @@ const ouvrirBody = z.object({ autreId: z.uuid().nullable() });
 const messageBody = z.object({ texte: z.string().max(4000), cle: z.string().min(8).max(80) });
 const coordonneesBody = z.object({ accepte: z.boolean() });
 const archiveBody = z.object({ archive: z.boolean() });
+const filsBody = z.object({ cles: z.array(z.string().min(3).max(60)).min(1).max(200), geste: z.enum(GESTES_FIL) });
 const bloquerBody = z.object({ confirmer: z.literal(true) });
 const signalerBody = z.object({ motif: court(40), precision: court(600).nullable().optional() });
 const documentBody = z.object({ titre: court(120).nullable().optional(), surProfil: z.boolean().optional() });
@@ -354,6 +355,18 @@ export class BoiteController {
   @Get("messagerie")
   messagerie(@Tenant() t: TenantContext) {
     return this.b.messagerie(t);
+  }
+
+  /** Façon Outlook (Greg, 11 décembre 2026) : épinglé, archivé, corbeille, non lu, pour chaque fil. */
+  @Get("messagerie/fils")
+  fils(@Tenant() t: TenantContext) {
+    return this.b.etatsFils(t);
+  }
+
+  @Post("messagerie/fils")
+  @HttpCode(200)
+  gesteFils(@Tenant() t: TenantContext, @Body(new ZodPipe(filsBody)) b: z.infer<typeof filsBody>) {
+    return this.b.gesteFils(t, b.cles, b.geste);
   }
 
   @Get("messagerie/envoyes")

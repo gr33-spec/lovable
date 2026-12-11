@@ -10,6 +10,11 @@ import type { MissionsService } from "./missions.service.js";
 /** Ce qui est parti au nom de l'artisan, en mots simples. */
 const LIBELLE_ENVOI: Record<string, string> = { demande: "Demande de prix", commande: "Bon de commande", reponse: "Ta réponse", relance: "Relance automatique", prevenir: "Autres négoces prévenus" };
 
+/** La corbeille garde un fil 30 jours (Greg, 11 décembre 2026), puis il disparaît de la messagerie. */
+export const JOURS_CORBEILLE = 30;
+export const GESTES_FIL = ["supprimer", "restaurer", "archiver", "desarchiver", "epingler", "desepingler", "lu", "nonlu", "vu", "indesirable"] as const;
+export type GesteFil = (typeof GESTES_FIL)[number];
+
 const nomExpediteur = (de: string) => /^\s*"?([^"<]+?)"?\s*</.exec(de)?.[1]?.trim() || de.replace(/[<>]/g, "").trim();
 
 /**
@@ -242,6 +247,141 @@ export class BoiteService {
       if (r.count === 0 && !(await this.prisma.alerteCourte.count({ where: { id, companyId: t.companyId } }))) throw notFound("Élément");
     } else throw notFound("Élément");
     return { lu: true };
+  }
+
+  /* ----------------------------------------------------------------- Les fils, façon Outlook (Greg, 11 décembre 2026) */
+
+  /**
+   * L'état de chaque fil de MA messagerie : épinglé, archivé, à la corbeille (avec sa date), remis non lu. Un fil à la
+   * corbeille depuis plus de 30 jours est « effacé » : il ne se montre plus nulle part, recherche comprise.
+   */
+  async etatsFils(t: TenantContext, maintenant = new Date()) {
+    const e = await this.prisma.etatFil.findMany({ where: { companyId: t.companyId }, orderBy: { createdAt: "desc" }, take: 2000 });
+    return {
+      fils: e.map((x) => ({
+        cle: x.cle,
+        epingle: !!x.epingleLe,
+        archive: !!x.archiveLe,
+        supprimeLe: x.supprimeLe?.toISOString() ?? null,
+        efface: !!x.supprimeLe && maintenant.getTime() - x.supprimeLe.getTime() >= JOURS_CORBEILLE * 86_400_000,
+        nonLu: !!x.nonLuLe,
+      })),
+    };
+  }
+
+  /**
+   * Un geste sur un ou plusieurs fils. SUPPRIMER met à la corbeille (30 jours), SAUF un fil lié à une commande ou à un achat
+   * groupé en cours : celui-là est archivé (« Lié à une commande, archivé »), jamais effacé. Une clé qui n'est pas à moi
+   * répond 404 et rien ne bouge.
+   */
+  async gesteFils(t: TenantContext, cles: string[], geste: GesteFil) {
+    assertCanWrite(t);
+    const uniques = [...new Set(cles)];
+    const infos = await Promise.all(uniques.map((c) => this.filDeMoi(t, c)));
+    const maintenant = new Date();
+    const resultats: { cle: string; resultat: string }[] = [];
+    for (const f of infos) {
+      const ecrire = (data: { epingleLe?: Date | null; archiveLe?: Date | null; supprimeLe?: Date | null; nonLuLe?: Date | null }) =>
+        this.prisma.etatFil.upsert({ where: { companyId_cle: { companyId: t.companyId, cle: f.cle } }, create: { companyId: t.companyId, cle: f.cle, ...data }, update: data });
+      if (geste === "supprimer") {
+        if (f.protege) {
+          await ecrire({ archiveLe: maintenant, supprimeLe: null });
+          resultats.push({ cle: f.cle, resultat: "archive_lie" });
+        } else {
+          await ecrire({ supprimeLe: maintenant, epingleLe: null });
+          resultats.push({ cle: f.cle, resultat: "supprime" });
+        }
+      } else if (geste === "restaurer") {
+        await ecrire({ supprimeLe: null, archiveLe: null });
+        resultats.push({ cle: f.cle, resultat: "restaure" });
+      } else if (geste === "archiver") {
+        await ecrire({ archiveLe: maintenant, supprimeLe: null });
+        resultats.push({ cle: f.cle, resultat: "archive" });
+      } else if (geste === "desarchiver") {
+        await ecrire({ archiveLe: null });
+        resultats.push({ cle: f.cle, resultat: "desarchive" });
+      } else if (geste === "epingler" || geste === "desepingler") {
+        await ecrire({ epingleLe: geste === "epingler" ? maintenant : null });
+        resultats.push({ cle: f.cle, resultat: geste === "epingler" ? "epingle" : "desepingle" });
+      } else if (geste === "nonlu") {
+        await ecrire({ nonLuLe: maintenant });
+        resultats.push({ cle: f.cle, resultat: "nonlu" });
+      } else if (geste === "vu") {
+        // Le fil est ouvert : « non lu » remis à la main s'éteint, rien d'autre ne change.
+        await this.prisma.etatFil.updateMany({ where: { companyId: t.companyId, cle: f.cle }, data: { nonLuLe: null } });
+        resultats.push({ cle: f.cle, resultat: "vu" });
+      } else if (geste === "lu") {
+        await this.prisma.etatFil.updateMany({ where: { companyId: t.companyId, cle: f.cle }, data: { nonLuLe: null } });
+        await this.marquerFilLu(t, f.cle);
+        resultats.push({ cle: f.cle, resultat: "lu" });
+      } else {
+        // Signaler indésirable : seul un e-mail reçu se range dans Indésirables (rien n'est supprimé).
+        if (!f.cle.startsWith("negoce:")) throw validationFailed("Not an email", { reason: "indesirable_impossible", phrase: "Seul un e-mail reçu peut être signalé indésirable." });
+        await this.prisma.emailRecuArtisan.updateMany({ where: { id: f.cle.slice(7), companyId: t.companyId }, data: { indesirable: true, indesirablePar: "artisan" } });
+        resultats.push({ cle: f.cle, resultat: "indesirable" });
+      }
+    }
+    return { resultats, ...(await this.etatsFils(t, maintenant)) };
+  }
+
+  /** « Lu » sur un fil : un chantier marque lues toutes ses réponses de négoces ; un autre fil suit `marquerLu`. */
+  private async marquerFilLu(t: TenantContext, cle: string) {
+    const [sorte, id] = cle.split(":") as [string, string];
+    if (sorte === "chantier") {
+      const maintenant = new Date();
+      await this.prisma.emailRecuArtisan.updateMany({ where: { companyId: t.companyId, luLe: null, recipient: { priceRequest: { projectId: id, companyId: t.companyId } } }, data: { luLe: maintenant } });
+      const reponses = await this.prisma.priceRequestRecipient.findMany({ where: { priceRequest: { companyId: t.companyId, projectId: id }, reponduLe: { not: null } }, select: { id: true } });
+      if (reponses.length) await this.prisma.lectureBoite.createMany({ data: reponses.map((r) => ({ companyId: t.companyId, cle: `reponse:${r.id}` })), skipDuplicates: true });
+    } else if (sorte === "negoce" || sorte === "site" || sorte === "alerte") {
+      await this.marquerLu(t, cle);
+    }
+    // mission : la conversation se lit en l'ouvrant ; envoye : toujours lu.
+  }
+
+  /** Le fil existe et il est à moi ; « protégé » s'il est lié à une commande ou à un achat groupé en cours. */
+  private async filDeMoi(t: TenantContext, cle: string): Promise<{ cle: string; protege: boolean }> {
+    const [sorte, id, reste] = cle.split(":");
+    if (!sorte || !id || reste !== undefined || !isUuid(id)) throw notFound("Fil");
+    const c = t.companyId;
+    if (sorte === "chantier") {
+      if (!(await this.prisma.project.count({ where: { id, companyId: c } }))) throw notFound("Fil");
+      return { cle, protege: await this.projetEngage(c, id) };
+    }
+    if (sorte === "negoce") {
+      const e = await this.prisma.emailRecuArtisan.findFirst({ where: { id, companyId: c }, select: { projectId: true, recipient: { select: { commandeLe: true, priceRequest: { select: { projectId: true } } } } } });
+      if (!e) throw notFound("Fil");
+      const projet = e.recipient?.priceRequest.projectId ?? e.projectId;
+      return { cle, protege: !!e.recipient?.commandeLe || (!!projet && (await this.projetEngage(c, projet))) };
+    }
+    if (sorte === "envoye") {
+      const m = await this.prisma.messageEnvoye.findFirst({ where: { id, companyId: c }, select: { sorte: true, projectId: true } });
+      if (!m) throw notFound("Fil");
+      return { cle, protege: m.sorte === "commande" || (!!m.projectId && (await this.projetEngage(c, m.projectId))) };
+    }
+    if (sorte === "site") {
+      if (!(await this.prisma.messageSite.count({ where: { id, companyId: c } }))) throw notFound("Fil");
+      return { cle, protege: false };
+    }
+    if (sorte === "mission") {
+      if (!(await this.prisma.conversationMission.count({ where: { id, OR: [{ annonceurId: c }, { autreId: c }] } }))) throw notFound("Fil");
+      return { cle, protege: false };
+    }
+    if (sorte === "alerte") {
+      const a = await this.prisma.alerteCourte.findFirst({ where: { id, companyId: c }, select: { categorie: true } });
+      if (!a) throw notFound("Fil");
+      // Un message des achats groupés suit un groupé : il ne part jamais à la corbeille.
+      return { cle, protege: a.categorie === "groupe" };
+    }
+    throw notFound("Fil");
+  }
+
+  /** Une commande passée chez un négoce, ou un besoin actif dans un achat groupé qui n'est ni annulé ni clos. */
+  private async projetEngage(companyId: string, projectId: string) {
+    const [commandes, groupes] = await Promise.all([
+      this.prisma.priceRequestRecipient.count({ where: { commandeLe: { not: null }, priceRequest: { companyId, projectId } } }),
+      this.prisma.besoinGroupeV1.count({ where: { companyId, projectId, statut: { not: "retire" }, achat: { statut: { notIn: ["annule", "annulee", "clos", "termine"] } } } }),
+    ]);
+    return commandes + groupes > 0;
   }
 
   /**

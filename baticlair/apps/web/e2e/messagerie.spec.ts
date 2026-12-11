@@ -112,7 +112,7 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   await page.goto("/messages");
   await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
   // Greg, 8 décembre 2026 : le nombre de non-lus à côté de Reçus, et une recherche simple.
-  await expect(page.getByRole("group", { name: "Dossiers" }).getByRole("button")).toHaveText([/^Reçus\s*\(?1\)?$/, "Envoyés", "Indésirables"]);
+  await expect(page.getByRole("group", { name: "Dossiers" }).getByRole("button")).toHaveText([/^Reçus\s*\(?1\)?$/, "Envoyés", "Indésirables", "Archives", "Corbeille"]);
   const recherche = page.getByRole("searchbox", { name: "Chercher un chantier, un négoce, un mot" });
   await recherche.fill("zzzz");
   await expect(page.getByText("Aucun message ne correspond à « zzzz »")).toBeVisible();
@@ -156,4 +156,113 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   await expect(zone2.getByText("Ce message est dans les indésirables")).toBeVisible();
   await zone2.getByRole("button", { name: "Ce n'est pas un indésirable" }).click();
   await expect(zone2.getByRole("button", { name: "Signaler comme indésirable" })).toBeVisible();
+});
+
+/** Glisse un fil au doigt (événements tactiles du navigateur), de dx pixels. */
+async function glisser(page: Page, cle: string, dx: number) {
+  const zone = page.locator(`[data-fil="${cle}"] > div`).last();
+  const b = (await zone.boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height / 2;
+  const ev = (type: string, cx: number) => zone.dispatchEvent(type, { pointerType: "touch", pointerId: 7, isPrimary: true, clientX: cx, clientY: y, bubbles: true });
+  await ev("pointerdown", x);
+  for (let i = 1; i <= 8; i++) await ev("pointermove", x + (dx * i) / 8);
+  await ev("pointerup", x + dx);
+}
+
+/**
+ * FAÇON OUTLOOK (Greg, 11 décembre 2026) : menu « ··· » (épingler, supprimer et Annuler), glisser à gauche (corbeille),
+ * appui long (sélection, Tout sélectionner, Archiver), archives trouvables dans la recherche, corbeille restaurable ;
+ * sur ordinateur, les icônes au survol et le clavier (E, Suppr).
+ */
+test("messagerie façon Outlook : glisser, sélection, menu ···, Archives, Corbeille, Annuler", async ({ page }, info) => {
+  const ordi = info.project.name === "ordinateur";
+  const { adresse } = await inscrire(page);
+  const { etiquette, projectId } = await demandeEnvoyee(page);
+  const nom = adresse.split("@")[0]!;
+  await emailRecu(page, `${nom}+r${etiquette}@mobiiz.test`, "Re: votre demande", { attachmentsBase64: [] });
+  await emailRecu(page, adresse, "Promo du mois", { from: "Pub <promo@pub.example>", attachmentsBase64: [] });
+  await page.goto("/messages");
+  const dossiers = page.getByRole("group", { name: "Dossiers" });
+  await expect(dossiers.getByRole("button")).toHaveText([/^Reçus/, "Envoyés", "Indésirables", "Archives", "Corbeille"]);
+  const pub = page.getByRole("link", { name: /E-mail à classer, Pub/ });
+  await expect(pub).toBeVisible();
+  const clePub = (await page.locator("[data-fil^='negoce:']").first().getAttribute("data-fil"))!;
+  const cleChantier = `chantier:${projectId}`;
+
+  // Menu « ··· » : épingler en haut (le fil passe avant le chantier), puis supprimer et Annuler.
+  await page.getByRole("button", { name: /^Plus d'actions : À classer · Pub/ }).click();
+  await expect(page.getByRole("menu")).toContainText("Signaler indésirable");
+  await page.getByRole("menuitem", { name: "Épingler en haut" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Épinglé en haut" })).toBeVisible();
+  await page.getByRole("button", { name: /^Plus d'actions : À classer · Pub/ }).click();
+  await page.getByRole("menuitem", { name: "Supprimer" }).click();
+  const toast = page.getByRole("status").filter({ hasText: /^Supprimé/ });
+  await expect(toast).toBeVisible();
+  await expect(pub).toHaveCount(0);
+  await toast.getByRole("button", { name: "Annuler" }).click();
+  await expect(pub).toBeVisible();
+
+  if (!ordi) {
+    // Téléphone : un petit glissement à gauche découvre Archiver et Supprimer (rouge) ; un tap ailleurs referme.
+    await glisser(page, clePub, -110);
+    await expect(page.locator(`[data-fil="${clePub}"]`).getByRole("button", { name: "Supprimer" })).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "test-results/messagerie-outlook/telephone-glisser.png" });
+    await pub.click();
+    await expect(page.locator(`[data-fil="${clePub}"]`).getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+    // Glisser à gauche jusqu'au bout = Supprimer ; il est dans la Corbeille, restaurable.
+    await glisser(page, clePub, -320);
+    await expect(page.getByRole("status").filter({ hasText: /^Supprimé/ })).toBeVisible();
+    await expect(pub).toHaveCount(0);
+    await dossiers.getByRole("button", { name: "Corbeille" }).click();
+    await expect(page.getByText("Effacé dans 30 jours")).toBeAttached();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "test-results/messagerie-outlook/telephone-corbeille.png" });
+    await page.getByRole("button", { name: /^Plus d'actions : À classer · Pub/ }).click();
+    await page.getByRole("menuitem", { name: "Restaurer" }).click();
+    await expect(page.getByText("La corbeille est vide")).toBeVisible();
+    await dossiers.getByRole("button", { name: /^Reçus/ }).click();
+    // Glisser à droite jusqu'au bout = Lu / Non lu.
+    await glisser(page, cleChantier, 320);
+    await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ }).locator("span.size-3.bg-accent")).toHaveCount(0);
+    // Appui long : la sélection, « Tout sélectionner », puis Archiver dans la barre du bas.
+    const zone = page.locator(`[data-fil="${cleChantier}"] > div`).last();
+    await zone.dispatchEvent("pointerdown", { pointerType: "touch", pointerId: 9, isPrimary: true, clientX: 60, clientY: 10, bubbles: true });
+    await page.waitForTimeout(700);
+    await zone.dispatchEvent("pointerup", { pointerType: "touch", pointerId: 9, isPrimary: true, clientX: 60, clientY: 10, bubbles: true });
+    await expect(page.getByRole("toolbar", { name: "Sélection", exact: true })).toContainText("1 sélectionné");
+    await page.getByRole("button", { name: "Tout sélectionner" }).click();
+    await expect(page.getByRole("toolbar", { name: "Sélection", exact: true })).toContainText("2 sélectionnés");
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "test-results/messagerie-outlook/telephone-selection.png" });
+    await page.getByRole("toolbar", { name: "Actions sur la sélection" }).getByRole("button", { name: "Archiver" }).click();
+  } else {
+    // Ordinateur : l'icône au survol, puis le clavier (E archive).
+    await page.locator(`[data-fil="${clePub}"]`).hover();
+    await page.getByRole("button", { name: /^Archiver : À classer · Pub/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: /^Archivé/ })).toBeVisible();
+    await page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ }).focus();
+    await page.keyboard.press("e");
+  }
+  await expect(page.getByRole("status").filter({ hasText: /archivé/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ })).toHaveCount(0);
+  // Les archives restent trouvables dans la recherche.
+  await page.getByRole("searchbox", { name: "Chercher un chantier, un négoce, un mot" }).fill("dupont");
+  await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Chercher un chantier, un négoce, un mot" }).fill("");
+  await dossiers.getByRole("button", { name: "Archives" }).click();
+  await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ })).toBeVisible();
+  await expect(pub).toBeVisible();
+  if (ordi) {
+    await page.locator(`[data-fil="${clePub}"]`).hover();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "test-results/messagerie-outlook/ordinateur-archives.png" });
+    // Suppr : à la corbeille.
+    await pub.focus();
+    await page.keyboard.press("Delete");
+    await expect(page.getByRole("status").filter({ hasText: /^Supprimé/ })).toBeVisible();
+    await dossiers.getByRole("button", { name: "Corbeille" }).click();
+    await expect(pub).toBeVisible();
+  }
 });

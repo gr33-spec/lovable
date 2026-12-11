@@ -1,12 +1,13 @@
 "use client";
 
-import { Bell, ChevronDown, FileText, Handshake, Inbox, Mail, MailOpen, Send, ShieldAlert, Truck, UserRound } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, ChevronDown, FileText, Handshake, Inbox, Mail, MailOpen, Send, ShieldAlert, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { quandBoite, type ElementBoite } from "../../../../packages/domain/src/missions/missions";
 import { api, type ApiError } from "@/lib/api";
 import { titreCourt, coupeAuMot } from "@/lib/titres";
 import { useResource } from "@/lib/use-resource";
+import { Fil, FilsContexte, JOURS_CORBEILLE, vibrer, type EtatFil, type GesteFil, type ModeDossier } from "./fil-glissable";
 import { Conversation, EtiquetteClient, MessageDuSite, ReponseNegoce } from "./messages";
 import { CARTE, EtatEcran, Puces, Recherche, TitreSection } from "./ux-kit";
 import { PageTitle } from "@/components/ui";
@@ -17,12 +18,17 @@ import { PageTitle } from "@/components/ui";
  * déplient sur place ; puis Missions, Clients, Mobiiz), Envoyés (tout ce qui est parti au nom de l'artisan), Indésirables.
  * Sur ordinateur : la liste au milieu, le message ouvert à droite. Sur téléphone : le message en plein écran, et Retour
  * ramène exactement où l'on était (dossier, chantier déplié, défilement).
+ * FAÇON OUTLOOK (Greg, 11 décembre 2026) : chaque fil se glisse, se sélectionne, a son menu « ··· » ; Archives et Corbeille
+ * (30 jours) ; un fil lié à une commande ou à un achat groupé en cours est archivé, jamais effacé (`fil-glissable.tsx`).
  */
-export type Dossier = "recus" | "envoyes" | "indesirables";
+export type Dossier = "recus" | "envoyes" | "indesirables" | "archives" | "corbeille";
+/** Archives et Corbeille à la suite d'Indésirables (Greg, 11 décembre 2026). */
 const DOSSIERS: readonly { id: Dossier; libelle: string }[] = [
   { id: "recus", libelle: "Reçus" },
   { id: "envoyes", libelle: "Envoyés" },
   { id: "indesirables", libelle: "Indésirables" },
+  { id: "archives", libelle: "Archives" },
+  { id: "corbeille", libelle: "Corbeille" },
 ];
 
 interface NegoceDuChantier {
@@ -80,9 +86,6 @@ export function correspond(q: string, ...textes: (string | null | undefined)[]):
   const tout = sansAccent(textes.filter(Boolean).join(" "));
   return mots.every((m) => tout.includes(m));
 }
-/** Les non-lus du dossier Reçus : chaque réponse de négoce non lue, et les autres messages non lus. */
-export const nonLusRecus = (v: VueMessagerie | null | undefined) =>
-  v ? v.chantiers.reduce((n, c) => n + c.negoces.filter((x) => x.nonLu).length, 0) + v.autres.filter((i) => i.nonLu).length : 0;
 const RienNeCorrespond = ({ q }: { q: string }) => (
   <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
     <p className="text-[17px] font-extrabold">Aucun message ne correspond à « {q.trim()} »</p>
@@ -152,8 +155,60 @@ export function Messagerie() {
   const ordi = useOrdinateur();
   // Reçus, lu ici une fois : la liste et le nombre de non-lus à côté du dossier (Greg, 8 décembre 2026).
   const vue = useResource(useCallback((signal: AbortSignal) => api<VueMessagerie>("/v1/messagerie", { signal }), []));
-  const nonLus = nonLusRecus(vue.data);
+  // Façon Outlook (Greg, 11 décembre 2026) : Archives et Corbeille mêlent les trois sources, lues ici une fois.
+  const envoyes = useResource(useCallback((signal: AbortSignal) => api<{ items: EnvoiVue[] }>("/v1/messagerie/envoyes", { signal }), []));
+  const indesirables = useResource(useCallback((signal: AbortSignal) => api<{ items: IndesirableVue[] }>("/v1/recus/indesirables", { signal }), []));
+  const filsLus = useResource(useCallback((signal: AbortSignal) => api<{ fils: EtatFil[] }>("/v1/messagerie/fils", { signal }), []));
+  const [fils, setFils] = useState<EtatFil[] | null>(null);
+  const etats = useMemo(() => new Map((fils ?? filsLus.data?.fils ?? []).map((f) => [f.cle, f])), [fils, filsLus.data]);
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [toast, setToast] = useState<{ id: number; texte: string; annuler?: () => void } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const mode: ModeDossier = dossier === "archives" ? "archives" : dossier === "corbeille" ? "corbeille" : "normal";
+  const cherche = !!q.trim();
+
+  /** Ce que montre le dossier : la corbeille seulement ses fils, les archives les leurs ; les archives restent trouvables. */
+  const visibleRecu = (cle: string) => {
+    const e = etats.get(cle);
+    return !e || (!e.efface && !e.supprimeLe && !e.archive);
+  };
+  const montre = (cle: string) => {
+    const e = etats.get(cle);
+    if (e?.efface) return false;
+    if (mode === "corbeille") return !!e?.supprimeLe;
+    if (e?.supprimeLe) return false;
+    if (mode === "archives") return !!e?.archive;
+    return !e?.archive || cherche;
+  };
+  const epingleDabord = <T,>(l: T[], cle: (x: T) => string) => (mode === "normal" ? [...l].sort((a, b) => Number(!!etats.get(cle(b))?.epingle) - Number(!!etats.get(cle(a))?.epingle)) : l);
+  const nonLuDe = (cle: string, serveur: boolean) => serveur || !!etats.get(cle)?.nonLu;
+
+  const nonLus = vue.data
+    ? vue.data.chantiers.filter((c) => visibleRecu(`chantier:${c.projectId}`)).reduce((n, c) => n + Math.max(c.negoces.filter((x) => x.nonLu).length, etats.get(`chantier:${c.projectId}`)?.nonLu ? 1 : 0), 0) +
+      vue.data.autres.filter((i) => visibleRecu(i.cle) && nonLuDe(i.cle, i.nonLu)).length
+    : 0;
   const dossiers = DOSSIERS.map((d) => ({ ...d, libelle: d.id === "recus" && nonLus ? `${d.libelle} (${nonLus})` : d.libelle }));
+
+  // Ce que le dossier montre, recherche comprise : un chantier reste s'il correspond, ou avec ses seuls négoces qui correspondent.
+  const avecRecus = dossier === "recus" || mode !== "normal";
+  const chantiers = avecRecus && vue.data
+    ? epingleDabord(
+        vue.data.chantiers
+          .filter((c) => montre(`chantier:${c.projectId}`))
+          .map((c) => (correspond(q, c.nom, c.sujet) ? c : { ...c, negoces: c.negoces.filter((n) => correspond(q, n.negoce, n.extrait)) }))
+          .filter((c) => c.negoces.length > 0 || correspond(q, c.nom, c.sujet)),
+        (c) => `chantier:${c.projectId}`,
+      )
+    : [];
+  const autres = avecRecus && vue.data ? epingleDabord(vue.data.autres.filter((i) => montre(i.cle) && correspond(q, i.titre, i.sujet, i.extrait)), (i) => i.cle) : [];
+  const envoyesF = (dossier === "envoyes" || mode !== "normal") && envoyes.data ? epingleDabord(envoyes.data.items.filter((m) => montre(`envoye:${m.id}`) && correspond(q, m.destinataire, m.chantier, m.objet, m.extrait, m.libelle)), (m) => `envoye:${m.id}`) : [];
+  const indesF = (dossier === "indesirables" || mode !== "normal") && indesirables.data ? epingleDabord(indesirables.data.items.filter((m) => montre(`negoce:${m.id}`) && correspond(q, m.expediteur, m.objet, m.extrait)), (m) => `negoce:${m.id}`) : [];
+  const visibles = [...chantiers.map((c) => `chantier:${c.projectId}`), ...autres.map((i) => i.cle), ...envoyesF.map((m) => `envoye:${m.id}`), ...indesF.map((m) => `negoce:${m.id}`)];
+
   // Retour ramène exactement où l'on était (Greg, 22 novembre 2026).
   useLayoutEffect(() => {
     const e = lireEtat();
@@ -168,6 +223,7 @@ export function Messagerie() {
   useEffect(() => {
     if (pret) garderEtat({ dossier, ouverts, defilement: lireEtat()?.defilement ?? 0 });
   }, [dossier, ouverts, pret]);
+  useDefilementRetrouve(dossier === "envoyes" ? !!envoyes.data : dossier === "indesirables" ? !!indesirables.data : !!vue.data);
   const avantDePartir = () => garderEtat({ dossier, ouverts, defilement: window.scrollY });
   /** Sur ordinateur, le message s'ouvre à droite ; sur téléphone, le lien mène à son écran. */
   const ouvrir = (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => {
@@ -179,73 +235,245 @@ export function Messagerie() {
   const choisirDossier = (d: Dossier) => {
     setDossier(d);
     setOuvert(null);
-    // Reçus relu à chaque retour sur le dossier : un message arrivé entre-temps s'y voit (et le compte des non-lus suit).
-    if (d === "recus") vue.reload();
+    setSelection(null);
+    // Le dossier choisi est relu : un message arrivé ou parti entre-temps s'y voit (et le compte des non-lus suit).
+    if (d === "recus" || d === "archives" || d === "corbeille") vue.reload();
+    if (d === "envoyes" || d === "archives" || d === "corbeille") envoyes.reload();
+    if (d === "indesirables" || d === "archives" || d === "corbeille") indesirables.reload();
   };
+
+  /** Le fil du message ouvert à droite (ordinateur) : une réponse de négoce rangée sous un chantier, c'est le chantier. */
+  const cleOuvert = !ouvert
+    ? null
+    : ouvert.sorte === "negoce"
+      ? (() => {
+          const c = vue.data?.chantiers.find((x) => x.negoces.some((n) => n.href === `/messages/negoce/${ouvert.id}`));
+          return c ? `chantier:${c.projectId}` : `negoce:${ouvert.id}`;
+        })()
+      : `${ouvert.sorte}:${ouvert.id}`;
+
+  const montrerToast = (texte: string, annuler?: () => void) => setToast({ id: Date.now(), texte, annuler });
+  async function faire(cles: string[], g: GesteFil, silencieux = false): Promise<void> {
+    if (!cles.length) return;
+    try {
+      const r = await api<{ resultats: { cle: string; resultat: string }[]; fils: EtatFil[] }>("/v1/messagerie/fils", { method: "POST", body: { cles, geste: g } });
+      setFils(r.fils);
+      if (g === "lu" || g === "nonlu" || g === "indesirable") vue.reload();
+      if (g === "indesirable") indesirables.reload();
+      if ((g === "supprimer" || g === "archiver" || g === "indesirable") && cleOuvert && cles.includes(cleOuvert)) setOuvert(null);
+      if (g === "supprimer" || g === "archiver") vibrer();
+      if (silencieux) return;
+      const supp = r.resultats.filter((x) => x.resultat === "supprime").map((x) => x.cle);
+      const lies = r.resultats.filter((x) => x.resultat === "archive_lie").map((x) => x.cle);
+      const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+      if (g === "supprimer") {
+        const texte = lies.length && !supp.length ? (lies.length > 1 ? `${lies.length} fils liés à une commande, archivés` : "Lié à une commande, archivé") : lies.length ? `${pluriel(supp.length, "supprimé")} · ${lies.length} lié${lies.length > 1 ? "s" : ""} à une commande, archivé${lies.length > 1 ? "s" : ""}` : supp.length > 1 ? `${supp.length} supprimés` : "Supprimé";
+        montrerToast(texte, async () => {
+          await faire(supp, "restaurer", true);
+          await faire(lies, "desarchiver", true);
+        });
+      } else if (g === "archiver") montrerToast(cles.length > 1 ? `${cles.length} archivés` : "Archivé", () => void faire(cles, "desarchiver", true));
+      else if (g === "restaurer") montrerToast(cles.length > 1 ? `${cles.length} restaurés` : "Restauré", () => void faire(cles, "supprimer", true));
+      else if (g === "desarchiver") montrerToast("Remis dans les Reçus", () => void faire(cles, "archiver", true));
+      else if (g === "epingler") montrerToast("Épinglé en haut");
+      else if (g === "indesirable")
+        montrerToast("Rangé dans Indésirables", async () => {
+          for (const c of cles) await api(`/v1/recus/${c.slice("negoce:".length)}/indesirable`, { method: "POST", body: { indesirable: false } }).catch(() => undefined);
+          vue.reload();
+          indesirables.reload();
+        });
+    } catch {
+      montrerToast("Ça n'a pas marché. Réessaie dans un instant.");
+    }
+  }
+  const basculer = (cle: string, ouvrirSelection = false) =>
+    setSelection((s) => {
+      const n = new Set(s ?? []);
+      if (n.has(cle) && !ouvrirSelection) n.delete(cle);
+      else n.add(cle);
+      return n;
+    });
+  const gesteSelection = (g: GesteFil) => {
+    const cles = [...(selection ?? [])];
+    setSelection(null);
+    void faire(cles, g);
+  };
+
+  // Le clavier, comme Outlook : Suppr supprime, E archive, Échap quitte la sélection.
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select, [contenteditable='true'], [role='menu']")) return;
+      if (e.key === "Escape" && selection) return setSelection(null);
+      const supprimer = e.key === "Delete" || e.key === "Backspace";
+      const archiver = e.key === "e" || e.key === "E";
+      if (!supprimer && !archiver) return;
+      const focus = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-fil]")?.dataset.fil;
+      const cibles = selection?.size ? [...selection] : focus ? [focus] : cleOuvert ? [cleOuvert] : [];
+      if (!cibles.length) return;
+      e.preventDefault();
+      if (selection) setSelection(null);
+      void faire(cibles, supprimer ? (mode === "corbeille" ? "restaurer" : "supprimer") : mode === "archives" ? "desarchiver" : "archiver");
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  });
+
+  const contexte = { etats, mode, selection, basculer, geste: (cles: string[], g: GesteFil) => void faire(cles, g) };
+  const toutChoisi = !!selection && visibles.length > 0 && visibles.every((c) => selection.has(c));
+  const selectionNonLue = [...(selection ?? [])].some((c) => {
+    if (etats.get(c)?.nonLu) return true;
+    if (c.startsWith("chantier:")) return !!vue.data?.chantiers.find((x) => `chantier:${x.projectId}` === c)?.nonLu;
+    return !!vue.data?.autres.find((x) => x.cle === c)?.nonLu;
+  });
+  const vide = chantiers.length + autres.length + envoyesF.length + indesF.length === 0;
+
   /**
    * ORDINATEUR (Greg, 27 novembre 2026 : « la liste à gauche et le détail à droite, comme Gmail ») : trois volets sur toute
    * la hauteur, les dossiers, la liste, le message ouvert. Le téléphone ne change pas (les dossiers en puces, le message
    * sur son écran).
    */
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:h-[calc(100dvh-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-stretch lg:gap-6 xl:grid-cols-[11rem_minmax(0,20rem)_minmax(0,1fr)] xl:gap-5 2xl:grid-cols-[12.5rem_minmax(0,26rem)_minmax(0,1fr)] 2xl:gap-6">
-      <div className="hidden min-w-0 flex-col gap-5 xl:flex">
-        <PageTitle>Messages</PageTitle>
-        <div role="group" aria-label="Dossiers" className="flex flex-col gap-1">
-          {DOSSIERS.map((d) => {
-            const Icone = d.id === "recus" ? Inbox : d.id === "envoyes" ? Send : ShieldAlert;
-            const actif = dossier === d.id;
-            return (
-              <button key={d.id} type="button" aria-pressed={actif} aria-label={d.id === "recus" && nonLus ? `${d.libelle}, ${nonLus} non lu${nonLus > 1 ? "s" : ""}` : undefined} onClick={() => choisirDossier(d.id)} className={`pressable flex min-h-11 items-center gap-3 rounded-full px-4 text-left text-[15px] font-bold ${actif ? "bg-accent text-on-accent" : "text-ink/75 hover:bg-(--voile-1) hover:text-ink"}`}>
-                <Icone size={18} aria-hidden="true" className="shrink-0" />
-                <span className="flex-1">{d.libelle}</span>
-                {d.id === "recus" && nonLus ? <span className="text-[14px] font-extrabold tabular-nums">{nonLus}</span> : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="flex min-w-0 flex-col gap-4 lg:min-h-0">
-        <div className="contents xl:hidden">
+    <FilsContexte.Provider value={contexte}>
+      <div className="flex flex-col gap-4 lg:grid lg:h-[calc(100dvh-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-stretch lg:gap-6 xl:grid-cols-[11rem_minmax(0,20rem)_minmax(0,1fr)] xl:gap-5 2xl:grid-cols-[12.5rem_minmax(0,26rem)_minmax(0,1fr)] 2xl:gap-6">
+        <div className="hidden min-w-0 flex-col gap-5 xl:flex">
           <PageTitle>Messages</PageTitle>
-          <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} entieres />
+          <div role="group" aria-label="Dossiers" className="flex flex-col gap-1">
+            {DOSSIERS.map((d) => {
+              const Icone = d.id === "recus" ? Inbox : d.id === "envoyes" ? Send : d.id === "indesirables" ? ShieldAlert : d.id === "archives" ? Archive : Trash2;
+              const actif = dossier === d.id;
+              return (
+                <button key={d.id} type="button" aria-pressed={actif} aria-label={d.id === "recus" && nonLus ? `${d.libelle}, ${nonLus} non lu${nonLus > 1 ? "s" : ""}` : undefined} onClick={() => choisirDossier(d.id)} className={`pressable flex min-h-11 items-center gap-3 rounded-full px-4 text-left text-[15px] font-bold ${actif ? "bg-accent text-on-accent" : "text-ink/75 hover:bg-(--voile-1) hover:text-ink"}`}>
+                  <Icone size={18} aria-hidden="true" className="shrink-0" />
+                  <span className="flex-1">{d.libelle}</span>
+                  {d.id === "recus" && nonLus ? <span className="text-[14px] font-extrabold tabular-nums">{nonLus}</span> : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <Recherche valeur={q} onChange={setQ} placeholder="Chercher un chantier, un négoce, un mot" />
-        <div className="flex min-w-0 flex-col gap-4 lg:-mx-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-1 lg:pb-2">
-          {!pret ? null : dossier === "recus" ? (
-            <Recus vue={vue} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} />
-          ) : dossier === "envoyes" ? (
-            <Envoyes q={q} ouvrir={ouvrir} actif={ouvert} />
-          ) : (
-            <Indesirables q={q} ouvrir={ouvrir} actif={ouvert} />
-          )}
-        </div>
-      </div>
-      {ordi ? (
-        <section aria-label="Message ouvert" className="hidden min-h-0 min-w-0 flex-col gap-4 overflow-y-auto rounded-[20px] border border-line bg-surface p-6 lg:flex xl:p-8">
-          {ouvert === null ? (
-            <div className="m-auto flex max-w-xs flex-col items-center gap-3 text-center">
-              <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-(--voile-2) text-muted">
-                <MailOpen size={26} />
+        <div className="flex min-w-0 flex-col gap-4 lg:min-h-0">
+          <div className="contents xl:hidden">
+            <PageTitle>Messages</PageTitle>
+            {/* Sur téléphone, les cinq dossiers défilent sur une ligne (Greg, 11 décembre 2026). */}
+            <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} />
+          </div>
+          <Recherche valeur={q} onChange={setQ} placeholder="Chercher un chantier, un négoce, un mot" />
+          {selection ? (
+            <div role="toolbar" aria-label="Sélection" className={`sticky top-2 z-20 flex items-center gap-2 px-2 py-1 ${CARTE}`}>
+              <button type="button" onClick={() => setSelection(null)} className="pressable inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[15px] font-extrabold">
+                <X size={18} aria-hidden="true" />
+                Annuler
+              </button>
+              <span role="status" className="flex-1 text-center text-[14px] font-bold">
+                {selection.size} sélectionné{selection.size > 1 ? "s" : ""}
               </span>
-              <p className="text-[16px] text-muted">Choisis un message pour le lire ici.</p>
+              <button type="button" onClick={() => setSelection(toutChoisi ? new Set() : new Set(visibles))} className="pressable inline-flex min-h-11 items-center rounded-full px-3 text-right text-[14px] leading-tight font-extrabold">
+                {toutChoisi ? "Tout désélectionner" : "Tout sélectionner"}
+              </button>
             </div>
-          ) : (
-            <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-4">
-              {ouvert.sorte === "negoce" ? (
-                <ReponseNegoce key={ouvert.id} id={ouvert.id} panneau />
-              ) : ouvert.sorte === "envoye" ? (
-                <MessageEnvoye key={ouvert.id} id={ouvert.id} panneau />
-              ) : ouvert.sorte === "mission" ? (
-                <Conversation key={ouvert.id} id={ouvert.id} />
-              ) : (
-                <MessageDuSite key={ouvert.id} id={ouvert.id} />
-              )}
-            </div>
-          )}
-        </section>
+          ) : null}
+          <div className={`flex min-w-0 flex-col gap-4 lg:-mx-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-1 lg:pb-2 ${selection ? "pb-24 lg:pb-24" : ""}`}>
+            {!pret ? null : dossier === "recus" ? (
+              <Recus data={vue.data} error={vue.error} reload={vue.reload} chantiers={chantiers} autres={autres} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} />
+            ) : dossier === "envoyes" ? (
+              <Envoyes res={envoyes} items={envoyesF} q={q} ouvrir={ouvrir} actif={ouvert} />
+            ) : dossier === "indesirables" ? (
+              <Indesirables res={indesirables} items={indesF} q={q} ouvrir={ouvrir} actif={ouvert} />
+            ) : (
+              <>
+                <p className="text-[15px] text-muted">{mode === "archives" ? "Les fils archivés restent trouvables dans la recherche des Reçus." : `Gardés ${JOURS_CORBEILLE} jours, puis effacés. Un fil lié à une commande ou à un achat groupé n'arrive jamais ici : il est archivé.`}</p>
+                {!vue.data || !envoyes.data || !indesirables.data ? (
+                  <EtatEcran erreur={vue.error ?? envoyes.error ?? indesirables.error} onReessayer={() => (vue.reload(), envoyes.reload(), indesirables.reload())} />
+                ) : vide ? (
+                  cherche ? (
+                    <RienNeCorrespond q={q} />
+                  ) : (
+                    <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
+                      <p className="text-[17px] font-extrabold">{mode === "archives" ? "Aucun message archivé" : "La corbeille est vide"}</p>
+                    </div>
+                  )
+                ) : (
+                  <>
+                    {chantiers.length || autres.length ? <Recus data={vue.data} error={null} reload={vue.reload} chantiers={chantiers} autres={autres} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} sansAClasser /> : null}
+                    {envoyesF.length ? (
+                      <section aria-label="Envoyés" className="flex flex-col gap-3">
+                        <TitreSection>Envoyés</TitreSection>
+                        <Envoyes res={envoyes} items={envoyesF} q={q} ouvrir={ouvrir} actif={ouvert} />
+                      </section>
+                    ) : null}
+                    {indesF.length ? (
+                      <section aria-label="Indésirables" className="flex flex-col gap-3">
+                        <TitreSection>Indésirables</TitreSection>
+                        <Indesirables res={indesirables} items={indesF} q={q} ouvrir={ouvrir} actif={ouvert} sansIntro />
+                      </section>
+                    ) : null}
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        {ordi ? (
+          <section aria-label="Message ouvert" className="hidden min-h-0 min-w-0 flex-col gap-4 overflow-y-auto rounded-[20px] border border-line bg-surface p-6 lg:flex xl:p-8">
+            {ouvert === null ? (
+              <div className="m-auto flex max-w-xs flex-col items-center gap-3 text-center">
+                <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-(--voile-2) text-muted">
+                  <MailOpen size={26} />
+                </span>
+                <p className="text-[16px] text-muted">Choisis un message pour le lire ici.</p>
+              </div>
+            ) : (
+              <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-4">
+                {ouvert.sorte === "negoce" ? (
+                  <ReponseNegoce key={ouvert.id} id={ouvert.id} panneau />
+                ) : ouvert.sorte === "envoye" ? (
+                  <MessageEnvoye key={ouvert.id} id={ouvert.id} panneau />
+                ) : ouvert.sorte === "mission" ? (
+                  <Conversation key={ouvert.id} id={ouvert.id} />
+                ) : (
+                  <MessageDuSite key={ouvert.id} id={ouvert.id} />
+                )}
+              </div>
+            )}
+          </section>
+        ) : null}
+      </div>
+      {selection ? (
+        <div role="toolbar" aria-label="Actions sur la sélection" className="fixed inset-x-0 bottom-0 z-[70] grid grid-cols-3 gap-1 border-t border-line bg-surface px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] shadow-card lg:inset-x-auto lg:right-8 lg:bottom-6 lg:w-[30rem] lg:rounded-[20px] lg:border lg:pb-2">
+          <BoutonBarre icone={mode === "corbeille" ? Undo2 : Trash2} texte={mode === "corbeille" ? "Restaurer" : "Supprimer"} disabled={!selection.size} onClick={() => gesteSelection(mode === "corbeille" ? "restaurer" : "supprimer")} danger={mode !== "corbeille"} />
+          <BoutonBarre icone={mode === "archives" ? ArchiveRestore : Archive} texte={mode === "archives" ? "Remettre" : "Archiver"} disabled={!selection.size} onClick={() => gesteSelection(mode === "archives" ? "desarchiver" : "archiver")} />
+          <BoutonBarre icone={selectionNonLue ? MailOpen : Mail} texte={selectionNonLue ? "Lu" : "Non lu"} disabled={!selection.size} onClick={() => gesteSelection(selectionNonLue ? "lu" : "nonlu")} />
+        </div>
       ) : null}
-    </div>
+      {toast ? (
+        <div key={toast.id} role="status" className={`fixed inset-x-4 z-[70] mx-auto flex max-w-[30rem] items-center gap-3 rounded-[20px] bg-ink px-4 py-2 text-ground shadow-card lg:right-8 lg:left-auto lg:mx-0 ${selection ? "bottom-24 lg:bottom-28" : "bottom-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:bottom-6"}`}>
+          <span className="min-w-0 flex-1 text-[15px] font-semibold">{toast.texte}</span>
+          {toast.annuler ? (
+            <button
+              type="button"
+              onClick={() => {
+                const a = toast.annuler!;
+                setToast(null);
+                a();
+              }}
+              className="pressable min-h-11 shrink-0 rounded-full px-3 text-[15px] font-extrabold underline underline-offset-4"
+            >
+              Annuler
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </FilsContexte.Provider>
+  );
+}
+
+function BoutonBarre({ icone: Icone, texte, onClick, disabled, danger = false }: { icone: typeof Trash2; texte: string; onClick: () => void; disabled: boolean; danger?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={`pressable flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[16px] text-[14px] font-extrabold disabled:opacity-40 ${danger ? "text-[#c62828]" : "text-ink"}`}>
+      <Icone size={20} aria-hidden="true" />
+      {texte}
+    </button>
   );
 }
 
@@ -264,23 +492,14 @@ const ouvertDe = (href: string): NonNullable<Ouvert> | null => {
   return m.length === 3 ? { sorte: m[1] as "negoce" | "envoye" | "site", id: m[2]! } : { sorte: "mission", id: m[1]! };
 };
 
-function Recus({ vue, q, ouverts, setOuverts, ouvrir, actif }: { vue: { data: VueMessagerie | null; error: ApiError | null; reload: () => void }; q: string; ouverts: string[]; setOuverts: (v: string[]) => void; ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
-  const { data: tout, error, reload } = vue;
-  useDefilementRetrouve(!!tout);
-  // La recherche : un chantier reste s'il correspond, ou avec ses seuls négoces qui correspondent (déplié d'office).
-  const data = tout
-    ? {
-        ...tout,
-        chantiers: tout.chantiers
-          .map((c) => (correspond(q, c.nom, c.sujet) ? c : { ...c, negoces: c.negoces.filter((n) => correspond(q, n.negoce, n.extrait)) }))
-          .filter((c) => c.negoces.length > 0 || correspond(q, c.nom, c.sujet)),
-        autres: tout.autres.filter((i) => correspond(q, i.titre, i.sujet, i.extrait)),
-      }
-    : null;
-  if (!data) return <EtatEcran erreur={error} onReessayer={reload} />;
+
+type Ouvrir = (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void;
+
+function Recus({ data: tout, error, reload, chantiers, autres, q, ouverts, setOuverts, ouvrir, actif, nonLuDe, sansAClasser = false }: { data: VueMessagerie | null; error: ApiError | null; reload: () => void; chantiers: ChantierRecu[]; autres: ElementBoite[]; q: string; ouverts: string[]; setOuverts: (v: string[]) => void; ouvrir: Ouvrir; actif: Ouvert; nonLuDe: (cle: string, serveur: boolean) => boolean; sansAClasser?: boolean }) {
+  if (!tout) return <EtatEcran erreur={error} onReessayer={reload} />;
   const maintenant = new Date();
-  if (q.trim() && data.chantiers.length === 0 && data.autres.length === 0) return <RienNeCorrespond q={q} />;
-  if (data.chantiers.length === 0 && data.autres.length === 0)
+  if (q.trim() && chantiers.length === 0 && autres.length === 0) return <RienNeCorrespond q={q} />;
+  if (chantiers.length === 0 && autres.length === 0)
     return (
       <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
         <p className="text-[17px] font-extrabold">Aucun message pour le moment</p>
@@ -288,7 +507,7 @@ function Recus({ vue, q, ouverts, setOuverts, ouvrir, actif }: { vue: { data: Vu
       </div>
     );
   const basculer = (id: string) => setOuverts(ouverts.includes(id) ? ouverts.filter((x) => x !== id) : [...ouverts, id]);
-  const aClasser = data.autres.filter((i) => i.aClasser).length;
+  const aClasser = sansAClasser ? 0 : autres.filter((i) => i.aClasser).length;
   return (
     <>
       {/* Greg, 12 novembre 2026 : ce qui demande une action se lit d'abord. */}
@@ -303,33 +522,37 @@ function Recus({ vue, q, ouverts, setOuverts, ouvrir, actif }: { vue: { data: Vu
           <span className="shrink-0 text-[15px] font-extrabold text-[#0b6b43]">Classer</span>
         </Link>
       ) : null}
-      {data.chantiers.length ? (
+      {chantiers.length ? (
         <section aria-label="Réponses des négoces" className="flex flex-col gap-3">
           <TitreSection>Négoces</TitreSection>
           <ul className="flex flex-col gap-3">
-            {data.chantiers.map((c) => {
+            {chantiers.map((c) => {
               const deplie = ouverts.includes(c.projectId) || (!!q.trim() && !correspond(q, c.nom, c.sujet));
+              const cle = `chantier:${c.projectId}`;
+              const nl = nonLuDe(cle, c.nonLu);
               return (
-                <li key={c.projectId} className={`overflow-hidden ${CARTE}`}>
-                  <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-3 p-4 text-left">
-                    <Pastille sorte="negoce" />
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="line-clamp-2 text-[17px] font-extrabold break-words">{titreCourt(c.sujet, 64)}</span>
-                      <span className="text-[15px] text-muted">
-                        {c.repondus} réponse{c.repondus > 1 ? "s" : ""} sur {c.consultes}
+                <li key={c.projectId} className={CARTE}>
+                  <Fil cle={cle} libelle={titreCourt(c.sujet, 64)} nonLu={nl} className={`rounded-t-[20px] ${deplie ? "" : "rounded-b-[20px]"}`}>
+                    <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-3 p-4 pr-1 text-left">
+                      <Pastille sorte="negoce" />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="line-clamp-2 text-[17px] font-extrabold break-words">{titreCourt(c.sujet, 64)}</span>
+                        <span className="text-[15px] text-muted">
+                          {c.repondus} réponse{c.repondus > 1 ? "s" : ""} sur {c.consultes}
+                        </span>
+                        <span aria-hidden="true" className="mt-1 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-(--voile-2)">
+                          <span className="block h-full rounded-full bg-accent" style={{ width: `${c.consultes ? Math.round((100 * c.repondus) / c.consultes) : 0}%` }} />
+                        </span>
                       </span>
-                      <span aria-hidden="true" className="mt-1 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-(--voile-2)">
-                        <span className="block h-full rounded-full bg-accent" style={{ width: `${c.consultes ? Math.round((100 * c.repondus) / c.consultes) : 0}%` }} />
+                      <span className="flex shrink-0 flex-col items-end gap-2">
+                        <span className="text-[13px] text-muted">{quandBoite(c.le, maintenant)}</span>
+                        {nl ? <Point /> : null}
+                        <ChevronDown size={20} aria-hidden="true" className={`transition-transform ${deplie ? "rotate-180" : ""}`} />
                       </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-2">
-                      <span className="text-[13px] text-muted">{quandBoite(c.le, maintenant)}</span>
-                      {c.nonLu ? <Point /> : null}
-                      <ChevronDown size={20} aria-hidden="true" className={`transition-transform ${deplie ? "rotate-180" : ""}`} />
-                    </span>
-                  </button>
+                    </button>
+                  </Fil>
                   {deplie ? (
-                    <ul aria-label={`Négoces consultés pour ${c.nom}`} className="flex flex-col border-t border-line">
+                    <ul aria-label={`Négoces consultés pour ${c.nom}`} className="flex flex-col overflow-hidden rounded-b-[20px] border-t border-line">
                       {c.negoces.map((n) => {
                         const contenu = (
                           <>
@@ -379,33 +602,37 @@ function Recus({ vue, q, ouverts, setOuverts, ouvrir, actif }: { vue: { data: Vu
           </ul>
         </section>
       ) : null}
-      {data.autres.length ? (
+      {autres.length ? (
         <section aria-label="Autres messages" className="flex flex-col gap-3">
-          <TitreSection>{data.chantiers.length ? "Autres messages" : "Messages"}</TitreSection>
+          <TitreSection>{chantiers.length ? "Autres messages" : "Messages"}</TitreSection>
           <ul className="flex flex-col gap-3">
-            {data.autres.map((i) => {
+            {autres.map((i) => {
               const o = ouvertDe(i.href);
               const sorte = i.sorte === "negoce" ? "negoce" : i.sorte;
+              const nl = nonLuDe(i.cle, i.nonLu);
+              const titre = i.sorte === "negoce" ? `À classer · ${i.titre}` : i.sorte === "site" ? i.titre : i.sujet ? titreCourt(i.sujet, 64) : i.titre;
               return (
                 <li key={i.cle}>
-                  <Link
-                    href={i.href}
-                    onClick={o ? ouvrir(o) : undefined}
-                    aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
-                    aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : "E-mail à classer"}, ${i.titre}${i.nonLu ? ", non lu" : ""}`}
-                    className={`pressable flex items-start gap-3 p-4 aria-[current]:outline-2 aria-[current]:outline-accent ${CARTE}`}
-                  >
-                    <Pastille sorte={sorte} />
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="line-clamp-2 text-[16px] font-extrabold break-words">{i.sorte === "negoce" ? `À classer · ${i.titre}` : i.sorte === "site" ? i.titre : i.sujet ? titreCourt(i.sujet, 64) : i.titre}</span>
-                      {i.sorte === "site" ? <EtiquetteClient /> : null}
-                      <span className="text-[14px] break-words text-muted">{i.sorte === "mission" ? `${i.titre} · ` : ""}{coupeAuMot(i.extrait, 90)}</span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-2">
-                      <span className="text-[13px] text-muted">{quandBoite(i.le, maintenant)}</span>
-                      {i.nonLu ? <Point /> : null}
-                    </span>
-                  </Link>
+                  <Fil cle={i.cle} libelle={titre} nonLu={nl} indesirable={i.sorte === "negoce"} className={CARTE}>
+                    <Link
+                      href={i.href}
+                      onClick={o ? ouvrir(o) : undefined}
+                      aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
+                      aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : "E-mail à classer"}, ${i.titre}${nl ? ", non lu" : ""}`}
+                      className="pressable flex items-start gap-3 p-4 pr-1 aria-[current]:bg-(--voile-2)"
+                    >
+                      <Pastille sorte={sorte} />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="line-clamp-2 text-[16px] font-extrabold break-words">{titre}</span>
+                        {i.sorte === "site" ? <EtiquetteClient /> : null}
+                        <span className="text-[14px] break-words text-muted">{i.sorte === "mission" ? `${i.titre} · ` : ""}{coupeAuMot(i.extrait, 90)}</span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-2">
+                        <span className="text-[13px] text-muted">{quandBoite(i.le, maintenant)}</span>
+                        {nl ? <Point /> : null}
+                      </span>
+                    </Link>
+                  </Fil>
                 </li>
               );
             })}
@@ -416,15 +643,14 @@ function Recus({ vue, q, ouverts, setOuverts, ouvrir, actif }: { vue: { data: Vu
   );
 }
 
-function Envoyes({ q, ouvrir, actif }: { q: string; ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
-  const fetcher = useCallback((signal: AbortSignal) => api<{ items: EnvoiVue[] }>("/v1/messagerie/envoyes", { signal }), []);
-  const { data, error, reload } = useResource(fetcher);
-  useDefilementRetrouve(!!data);
+type Ressource<T> = { data: T | null; error: ApiError | null; reload: () => void };
+
+function Envoyes({ res, items, q, ouvrir, actif }: { res: Ressource<{ items: EnvoiVue[] }>; items: EnvoiVue[]; q: string; ouvrir: Ouvrir; actif: Ouvert }) {
+  const { data, error, reload } = res;
   if (!data) return <EtatEcran erreur={error} onReessayer={reload} />;
   const maintenant = new Date();
-  const items = data.items.filter((m) => correspond(q, m.destinataire, m.chantier, m.objet, m.extrait, m.libelle));
-  if (q.trim() && data.items.length && !items.length) return <RienNeCorrespond q={q} />;
-  if (data.items.length === 0)
+  if (q.trim() && !items.length) return <RienNeCorrespond q={q} />;
+  if (items.length === 0)
     return (
       <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
         <p className="text-[17px] font-extrabold">Rien d&apos;envoyé pour le moment</p>
@@ -435,15 +661,17 @@ function Envoyes({ q, ouvrir, actif }: { q: string; ouvrir: (o: NonNullable<Ouve
     <ul aria-label="Messages envoyés" className="flex flex-col gap-3">
       {items.map((m) => (
         <li key={m.id}>
-          <Link href={`/messages/envoye/${m.id}`} onClick={ouvrir({ sorte: "envoye", id: m.id })} aria-current={actif?.sorte === "envoye" && actif.id === m.id ? "true" : undefined} className={`pressable flex items-start gap-3 p-4 aria-[current]:outline-2 aria-[current]:outline-accent ${CARTE}`}>
-            <Pastille sorte="envoye" />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[14px] font-bold text-muted">{m.libelle}</span>
-              <span className="line-clamp-2 text-[16px] font-extrabold break-words">À {nomSeul(m.destinataire)}</span>
-              <span className="text-[14px] break-words text-muted">{m.chantier ? titreCourt(m.chantier, 60) : coupeAuMot(m.objet, 70)}</span>
-            </span>
-            <span className="shrink-0 text-[13px] text-muted">{quandBoite(m.le, maintenant)}</span>
-          </Link>
+          <Fil cle={`envoye:${m.id}`} libelle={`${m.libelle} à ${nomSeul(m.destinataire)}`} nonLu={false} lisible={false} className={CARTE}>
+            <Link href={`/messages/envoye/${m.id}`} onClick={ouvrir({ sorte: "envoye", id: m.id })} aria-current={actif?.sorte === "envoye" && actif.id === m.id ? "true" : undefined} className="pressable flex items-start gap-3 p-4 pr-1 aria-[current]:bg-(--voile-2)">
+              <Pastille sorte="envoye" />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-[14px] font-bold text-muted">{m.libelle}</span>
+                <span className="line-clamp-2 text-[16px] font-extrabold break-words">À {nomSeul(m.destinataire)}</span>
+                <span className="text-[14px] break-words text-muted">{m.chantier ? titreCourt(m.chantier, 60) : coupeAuMot(m.objet, 70)}</span>
+              </span>
+              <span className="shrink-0 text-[13px] text-muted">{quandBoite(m.le, maintenant)}</span>
+            </Link>
+          </Fil>
         </li>
       ))}
     </ul>
@@ -452,36 +680,36 @@ function Envoyes({ q, ouvrir, actif }: { q: string; ouvrir: (o: NonNullable<Ouve
 
 const nomSeul = (d: string) => /^\s*"?([^"<]+?)"?\s*</.exec(d)?.[1]?.trim() || d;
 
-function Indesirables({ q, ouvrir, actif }: { q: string; ouvrir: (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void; actif: Ouvert }) {
-  const fetcher = useCallback((signal: AbortSignal) => api<{ items: IndesirableVue[] }>("/v1/recus/indesirables", { signal }), []);
-  const { data, error, reload } = useResource(fetcher);
-  useDefilementRetrouve(!!data);
+function Indesirables({ res, items, q, ouvrir, actif, sansIntro = false }: { res: Ressource<{ items: IndesirableVue[] }>; items: IndesirableVue[]; q: string; ouvrir: Ouvrir; actif: Ouvert; sansIntro?: boolean }) {
+  const { data, error, reload } = res;
   if (!data) return <EtatEcran erreur={error} onReessayer={reload} />;
   const maintenant = new Date();
   return (
     <>
-      <p className="text-[15px] text-muted">Les messages douteux sont mis de côté ici par Mobiiz ou par toi. Rien n&apos;est supprimé.</p>
-      {data.items.length === 0 ? (
+      {sansIntro ? null : <p className="text-[15px] text-muted">Les messages douteux sont mis de côté ici par Mobiiz ou par toi. Rien n&apos;est supprimé.</p>}
+      {items.length === 0 && !q.trim() ? (
         <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
           <p className="text-[17px] font-extrabold">Aucun indésirable</p>
         </div>
-      ) : q.trim() && !data.items.some((m) => correspond(q, m.expediteur, m.objet, m.extrait)) ? (
+      ) : items.length === 0 ? (
         <RienNeCorrespond q={q} />
       ) : (
         <ul aria-label="Messages indésirables" className="flex flex-col gap-3">
-          {data.items.filter((m) => correspond(q, m.expediteur, m.objet, m.extrait)).map((m) => (
+          {items.map((m) => (
             <li key={m.id}>
-              <Link href={`/messages/negoce/${m.id}`} onClick={ouvrir({ sorte: "negoce", id: m.id })} aria-current={actif?.sorte === "negoce" && actif.id === m.id ? "true" : undefined} className={`pressable flex items-start gap-3 p-4 aria-[current]:outline-2 aria-[current]:outline-accent ${CARTE}`}>
-                <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--voile-2)">
-                  <Mail size={20} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="line-clamp-2 text-[16px] font-extrabold break-words">{m.expediteur}</span>
-                  <span className="text-[14px] break-words text-muted">{coupeAuMot(m.objet || m.extrait, 70)}</span>
-                  <span className="text-[13px] font-bold text-warn">{m.raison}</span>
-                </span>
-                <span className="shrink-0 text-[13px] text-muted">{quandBoite(m.le, maintenant)}</span>
-              </Link>
+              <Fil cle={`negoce:${m.id}`} libelle={m.expediteur} nonLu={false} lisible={false} className={CARTE}>
+                <Link href={`/messages/negoce/${m.id}`} onClick={ouvrir({ sorte: "negoce", id: m.id })} aria-current={actif?.sorte === "negoce" && actif.id === m.id ? "true" : undefined} className="pressable flex items-start gap-3 p-4 pr-1 aria-[current]:bg-(--voile-2)">
+                  <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--voile-2)">
+                    <Mail size={20} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="line-clamp-2 text-[16px] font-extrabold break-words">{m.expediteur}</span>
+                    <span className="text-[14px] break-words text-muted">{coupeAuMot(m.objet || m.extrait, 70)}</span>
+                    <span className="text-[13px] font-bold text-warn">{m.raison}</span>
+                  </span>
+                  <span className="shrink-0 text-[13px] text-muted">{quandBoite(m.le, maintenant)}</span>
+                </Link>
+              </Fil>
             </li>
           ))}
         </ul>
