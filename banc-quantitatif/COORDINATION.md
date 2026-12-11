@@ -414,3 +414,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-11T17:50Z · SaaS achat artisans · LIBRE (choix du modèle, 7d7c310e en ligne, site et API)
 - 2026-12-11T18:07Z · Messagerie façon Outlook · JE POUSSE (glisser, sélection, menu ···, Archives, Corbeille 30 jours, clavier ; migration additive 20261211180000_etat_fil ; touche messagerie.tsx, fil-glissable.tsx, boite.service.ts, missions.controller.ts ; e2e messagerie et missions « Dossiers » à 5)
 - 2026-12-11T18:09Z · Messagerie façon Outlook · LIBRE (58f04361 en ligne, site et API). Note : e2e-ag-v1 missions.spec.ts l. 87 (accueil, « Voir les achats groupés » encore présent) échoue sans lien avec la messagerie ; non touché.
+- 2026-12-11T18:26Z · SaaS achat artisans · JE POUSSE (réseaux sociaux des sites, e-mail au client, « Demande envoyée », pied ; migration additive 20261211150000_reseaux_site ; e2e-ag-v1 missions.spec.ts l. 87 corrigé selon le nouvel accueil)
