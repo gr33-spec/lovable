@@ -349,7 +349,7 @@ const BARRES = 28;
  * navigateur, rien n'est enregistré ni envoyé), un petit chrono, un gros bouton « Arrêter » et « Annuler ». Si le
  * navigateur refuse de donner le niveau, l'onde respire doucement : la dictée, elle, continue.
  */
-export function EcouteEnCours({ onArreter, onAnnuler, activite = 0 }: { onArreter: () => void; onAnnuler: () => void; /** Chaque résultat de la reconnaissance vocale : il fait bouger l'onde au rythme de la voix. */ activite?: number }) {
+export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, penseBete }: { onArreter: () => void; onAnnuler: () => void; /** Chaque résultat de la reconnaissance vocale : il fait bouger l'onde au rythme de la voix. */ activite?: number; /** Le pense-bête de « À la voix » (Greg, 11 décembre 2026) : cinq pastilles cochées par le code. */ penseBete?: readonly { cle: string; libelle: string; coche: boolean }[] }) {
   const [secondes, setSecondes] = useState(0);
   const [niveaux, setNiveaux] = useState<number[]>(() => Array.from({ length: BARRES }, () => 0.15));
   // L'énergie de la voix : relancée à chaque mot reconnu, elle retombe doucement entre deux mots.
@@ -415,6 +415,55 @@ export function EcouteEnCours({ onArreter, onAnnuler, activite = 0 }: { onArrete
     };
   }, []);
   const chrono = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, "0")}`;
+  if (penseBete) {
+    // DICTÉE « UN SEUL GESTE », AVEC LE PENSE-BÊTE (Greg, 11 décembre 2026) : « Je t'écoute » et le chrono, l'onde, puis les
+    // cinq pastilles (Surface, Pente, Matériaux, Longueurs, Commune) qui se cochent quand le code les repère ; aucun texte
+    // ne défile pendant qu'il parle (il se relit après) ; « Annuler » et un grand « Arrêter » rouge en bas.
+    return (
+      <div role="group" aria-label="Dictée en cours" className="flex min-h-0 flex-1 flex-col gap-5 px-1 pt-2">
+        <p role="status" className="sr-only">
+          Je t&apos;écoute. Touche « Arrêter » quand tu as fini.
+        </p>
+        <p className="flex items-center gap-2 text-[20px] font-extrabold">
+          <span aria-hidden="true" className="size-3 animate-pulse rounded-full bg-[#FF5A3C]" />
+          <span>Je t&apos;écoute ·</span>
+          <span className="tabular-nums" aria-label={`Durée ${chrono}`}>
+            {chrono}
+          </span>
+        </p>
+        <div aria-hidden="true" className="flex h-16 w-full items-center justify-between gap-[3px]">
+          {niveaux.map((n, i) => (
+            <span key={i} className="w-[6px] rounded-full transition-[height] duration-75" style={{ height: `${Math.round(n * 64)}px`, backgroundColor: COULEURS_CHAT.jaune }} />
+          ))}
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="text-[14px] text-[var(--chat-texte)]/75">Pense-bête : se coche quand tu le dis</p>
+          <ul aria-label="Pense-bête" className="flex flex-wrap gap-2">
+            {penseBete.map((p) => (
+              <li
+                key={p.cle}
+                aria-label={`${p.libelle}${p.coche ? " : dit" : ""}`}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 px-3.5 text-[15px] font-bold transition-colors duration-200 ${p.coche ? "border-transparent text-[#111111]" : ""}`}
+                style={p.coche ? { backgroundColor: COULEURS_CHAT.jaune } : { borderColor: COULEURS_CHAT.trait }}
+              >
+                {p.coche ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : null}
+                {p.libelle}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-auto flex items-center gap-3 pb-1">
+          <button type="button" onClick={onAnnuler} className="pressable min-h-14 rounded-full border-2 px-6 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
+            Annuler
+          </button>
+          <button type="button" onClick={onArreter} aria-label="Arrêter la dictée" className="pressable flex min-h-14 grow items-center justify-center gap-2 rounded-full bg-[#E5392A] px-6 text-[18px] font-extrabold text-white">
+            <Square size={18} fill="currentColor" aria-hidden="true" />
+            Arrêter
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div role="group" aria-label="Dictée en cours" className="flex flex-col items-center gap-3 rounded-[28px] px-4 py-4" style={{ backgroundColor: "var(--chat-carte)" }}>
       <p role="status" className="sr-only">

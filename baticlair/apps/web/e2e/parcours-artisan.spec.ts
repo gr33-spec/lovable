@@ -42,6 +42,14 @@ const PNG_1PX = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
+/** Captures pour le compte rendu (`UX_CAPTURES=<dossier>`) ; rien sans la variable. */
+async function captureUx(page: Page, nom: string) {
+  const dossier = process.env.UX_CAPTURES;
+  if (!dossier) return;
+  fs.mkdirSync(dossier, { recursive: true });
+  await page.screenshot({ path: path.join(dossier, `${test.info().project.name}-${nom}.png`) });
+}
+
 async function signUp(page: Page, email = `artisan-${unique()}@example.fr`) {
   await page.goto("/");
   // Sans session : la page publique, puis « Créer un compte » mène à l'inscription.
@@ -904,7 +912,14 @@ test("§48.4 et règle numéro un : questions au bouton seulement, avant le calc
   await expect(page.getByText(/à la voix/i)).toHaveCount(0);
   // Un tap ouvre la ligne ; « Retirer de la liste » (ou le glissement à gauche) la retire.
   const ardoises = list.getByRole("listitem").filter({ hasText: /Ardoises naturelles/ }).first();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await captureUx(page, "01-liste");
+  // Ancien supprimé (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » et la phrase sous le titre.
+  await expect(page.getByText(/^Quantités à vérifier/)).toHaveCount(0);
+  await expect(page.getByText("C'est ce que reçoit le négoce.")).toHaveCount(0);
   await ardoises.getByRole("button", { name: /^Modifier : Ardoises naturelles/ }).click();
+  await page.waitForTimeout(400);
+  await captureUx(page, "02-ligne-ouverte");
   await ardoises.getByRole("button", { name: "Retirer de la liste" }).click();
   await expect(list.getByRole("button", { name: /Ardoises naturelles/ })).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: "Ligne retirée" })).toHaveCount(0, { timeout: 10_000 }); // le retrait part après 5 s
@@ -1057,8 +1072,10 @@ test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quanti
   await crayon.click();
   const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
   // Check UX, point 2 (Greg, 8 décembre 2026) : une ligne qui attend une réponse a sa question pour titre ; sinon
-  // « Modifier la quantité ».
-  await expect(feuille.getByRole("heading", { level: 3 }).first()).toHaveText(/^(Modifier la quantité|.+\?)$/);
+  // le nom de la ligne (proposition 02, Greg, 11 décembre 2026 ; avant : « Modifier la quantité »).
+  const titre = feuille.getByRole("heading", { level: 3 }).first();
+  await expect(titre).not.toHaveText("Modifier la quantité");
+  await expect(titre).toHaveText(new RegExp(`(\\?$|^${nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$)`));
   // La précision du calcul, sous le nom, dans la ligne ouverte.
   await expect(feuille.getByText(/ardoises\/m²/).first()).toBeVisible();
   await expect(feuille.getByRole("heading", { name: "Calcul proposé" })).toBeVisible();
@@ -1422,14 +1439,12 @@ test("zinguerie : une seule question de pliage pour le devis, une pièce se chan
   await expect(list).toBeVisible({ timeout: 60_000 });
   // Plus de bulle flottante : une barre fine, collée en haut de l'écran quand on descend dans la liste.
   // Point 2 (Greg, 28 octobre 2026) : « N lignes à vérifier », un bouton qui amène à la première ; rien d'autre.
-  const bar = list.getByRole("button", { name: /^\d+ lignes? à vérifier$/ });
-  await expect(bar).toBeVisible();
+  // Proposition 01 (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » est retiré ; « N points à vérifier » et
+  // « Commencer », en haut du chantier, le remplacent (vérifiés plus bas).
+  await expect(list.getByRole("button", { name: /^\d+ lignes? à vérifier$/ })).toHaveCount(0);
   // La rive, changée au récapitulatif, n'est plus en feuilles : elle part en longueurs façonnées, à son nom.
   await expect(list.getByText(/^Feuilles .*rive/i)).toHaveCount(0);
   await expect(list.getByText("Bande de rive zinc quartz dév. 200, Quartz-Zinc 0,65 mm", { exact: true }).first()).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
-  await expect.poll(async () => (await bar.boundingBox())?.y ?? 999).toBeLessThan(40);
-  expect((await bar.boundingBox())!.height).toBeLessThan(64);
   // Check UX, point 3 (Greg, 8 décembre 2026) : « N points à vérifier » et « Commencer », qui ouvre le premier point.
   await page.evaluate(() => window.scrollTo(0, 0));
   const suivi = page.getByRole("region", { name: "Suivi du chantier" });
@@ -1625,7 +1640,7 @@ test("§50 : trois écrans, et rien de ce que le §50.4 a retiré", async ({ pag
     // Les oranges en premier : jamais une orange après une verte.
     else expect(greenSeen, `orange après une verte (carte ${i + 1})`).toBe(false);
   }
-  await expect(list.getByRole("button", { name: /^\d+ lignes? à vérifier$/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Suivi du chantier" })).toContainText(/\d+ points? à vérifier/);
   // Nouveau cap (22 octobre) : un gros « + Ajouter » sous les cartes ; plus de petits liens sous l'envoi.
   await expect(list.getByRole("button", { name: "Ajouter un article" })).toHaveText("Ajouter un article");
   await expect(list.getByRole("navigation", { name: "Autres gestes sur la liste" })).toHaveCount(0);
@@ -1932,6 +1947,7 @@ test("les habitudes sur UNE carte (Greg, 6 décembre 2026, iPhone) : « Je pars 
   const carte = questions.getByRole("list", { name: "Mes habitudes" });
   await expect(carte.getByText(/^Façonnage : Je façonne/)).toBeVisible();
   await expect(questions.getByText(/comme d'habitude/)).toHaveCount(0);
+  await captureUx(page, "03-habitudes");
   // « Modifier » ouvre les boutons de cette question, sur la carte même.
   await carte.getByRole("button", { name: /^Modifier : Façonnage/ }).click();
   await expect(carte.getByRole("button", { name: /Je façonne/ }).first()).toBeVisible();
@@ -3547,13 +3563,29 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await page.getByRole("link", { name: /^À la voix/ }).click();
   const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
   const voix = ecran.getByRole("region", { name: "À la voix" });
-  await expect(voix.getByRole("heading", { name: "Décris ton chantier" })).toBeVisible();
-  // Retour de Greg du 6 décembre 2026 : la consigne dit d'en dire le plus possible, avec un mini-exemple.
-  await expect(voix.getByText(/^Décris ton chantier au maximum/)).toBeVisible();
-  await expect(voix.getByText(/^Par exemple : « 54 m²/)).toBeVisible();
+  // DICTÉE « UN SEUL GESTE » (Greg, 11 décembre 2026) : le titre, la consigne en une phrase, le gros micro, « Écrire
+  // plutôt » en vrai bouton et l'exemple replié (avant : « Décris ton chantier », l'exemple en italique toujours affiché).
+  await expect(voix.getByRole("heading", { name: "Dis-moi ton chantier" })).toBeVisible();
+  await expect(voix.getByText("Surface, pente, matériaux, longueurs, commune. Comme au comptoir.")).toBeVisible();
+  await expect(voix.getByText(/« 54 m² d'ardoise/)).toBeHidden();
+  await voix.getByText("Voir un exemple").click();
+  await expect(voix.getByText(/« 54 m² d'ardoise/)).toBeVisible();
+  await expect(voix.getByRole("button", { name: "Écrire plutôt" })).toBeVisible();
+  await captureUx(page, "04-voix-depart");
+  await expect(voix.getByText(/^Décris ton chantier au maximum/)).toHaveCount(0);
   await voix.getByRole("button", { name: "Parler" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  await ecran.getByRole("group", { name: "Dictée en cours" }).getByRole("button", { name: "Arrêter la dictée" }).click();
+  // LE PENSE-BÊTE : les pastilles se cochent quand le code repère ce qui est dit ; aucun texte ne défile.
+  const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
+  const memo = ecoute.getByRole("list", { name: "Pense-bête" });
+  await expect(memo.getByRole("listitem")).toHaveCount(5);
+  await expect(memo.getByRole("listitem", { name: "Surface : dit" })).toBeVisible();
+  await expect(memo.getByRole("listitem", { name: "Matériaux : dit" })).toBeVisible();
+  await expect(memo.getByRole("listitem", { name: "Pente", exact: true })).toBeVisible();
+  await expect(memo.getByRole("listitem", { name: "Commune", exact: true })).toBeVisible();
+  await expect(ecran.getByText(/châtia/)).toHaveCount(0);
+  await captureUx(page, "05-voix-ecoute");
+  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle : le texte remis au propre avec les mots du métier, corrigeable avant l'envoi.
   const relire = ecran.getByRole("region", { name: "Ce que tu as dit" });
   await expect(relire.getByRole("textbox")).toHaveValue(/deux chatières$/);

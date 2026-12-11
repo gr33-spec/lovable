@@ -761,3 +761,22 @@ select {
 .pastille-groupe {
   animation: pastille-groupe 1.4s ease-out 2;
 }
+
+/* PROPOSITIONS UX (Greg, 11 décembre 2026) : la fiche d'une ligne monte du bas en 200 ms ; coupée sous « réduire les
+   animations » (règle générale plus haut). */
+@keyframes fiche-monte {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+.fiche-monte {
+  animation: fiche-monte 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* « À la voix » (Greg, 11 décembre 2026) : le gros micro jaune pulse doucement ; à l'arrêt sous « réduire les animations ». */
+@keyframes micro-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(254, 210, 6, 0.35), 0 0 0 0 rgba(254, 210, 6, 0.18); }
+  50% { box-shadow: 0 0 0 16px rgba(254, 210, 6, 0.22), 0 0 0 34px rgba(254, 210, 6, 0.1); }
+}
+.micro-pulse {
+  animation: micro-pulse 2.4s ease-in-out infinite;
+}

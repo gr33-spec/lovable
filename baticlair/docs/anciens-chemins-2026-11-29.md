@@ -454,3 +454,10 @@ Ancien supprimé :
 - L'écran : la lecture de `?code` dans l'adresse (`continuerAbonnement`, `OffrePro`) retirée.
 - Tests qui le prouvent : API `admin-vue` (`promos` → 404), `codes-fondateurs` (`avecCode` refusé, « FONDATEUR » inconnu),
   `deux-formules` (jamais la case de Stripe).
+
+## 11 décembre 2026 : propositions UX validées (liste, ligne ouverte, habitudes, dictée)
+
+- Liste : le bandeau « Quantités à vérifier », le titre visible « Ton chantier » et « C'est ce que reçoit le négoce. », les ronds d'étapes sur téléphone, la variante de barre d'envoi sur deux lignes (`?barre=deux`, `barreDeuxLignes`, `data-barre-envoi`).
+- Ligne ouverte : le titre « Modifier la quantité » ; « Modifier le nom », « Ajouter une précision », « Croquis » en simples liens.
+- Dictée : l'ancienne carte « Décris ton chantier » (consigne longue, exemple toujours affiché, micro de 64 px).
+- Tests qui le prouvent : e2e `parcours-artisan.spec.ts` (« §48.4 » : plus de « Quantités à vérifier » ni de phrase sous le titre ; « la ligne compacte » : le titre n'est plus « Modifier la quantité » ; « châtia » : plus de « Décris ton chantier au maximum »).
