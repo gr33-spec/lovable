@@ -701,6 +701,31 @@ select {
 .apercu-voisin > * {
   flex: none;
 }
+/* Variante « appareil » (Greg, 11 décembre 2026) : les voisins sont des téléphones entiers, plus petits et atténués,
+   rangés derrière l'aperçu ; on n'en voit que le bord, dans la marge. */
+.apercu-voisin-appareil {
+  position: absolute;
+  top: 50%;
+  height: 80%;
+  aspect-ratio: 390 / 844;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 5px solid #111111;
+  background: #ffffff;
+  opacity: 0.38;
+  pointer-events: none;
+}
+/* On n'en voit qu'un bord de 34 px, au ras de l'écran. */
+.apercu-voisin-appareil.apercu-voisin-gauche {
+  left: 0;
+  right: auto;
+  translate: calc(-100% + 34px) -50%;
+}
+.apercu-voisin-appareil.apercu-voisin-droite {
+  left: auto;
+  right: 0;
+  translate: calc(100% - 34px) -50%;
+}
 .apercu-fleche,
 .apercu-invite-texte {
   background: rgb(17 17 17 / 0.38);
