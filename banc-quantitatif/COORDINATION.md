@@ -421,3 +421,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-11T19:33Z · Banc d'essai quantitatif · JE POUSSE (feuilles de zinc sans « C'est bon », ⓘ estimation, défauts validés)
 - 2026-12-11T19:36Z · Banc d'essai quantitatif · LIBRE (bb8192d4 en ligne, site et API)
 - 2026-12-11T19:37Z · Messagerie une seule liste · JE POUSSE (une seule liste, filtres Tout / Non lus / Négoces / Clients)
+- 2026-12-11T19:38Z · Messagerie une seule liste · LIBRE (b338e7f6 en ligne, site et API)
