@@ -2012,7 +2012,7 @@ function nomAvecCalcul(nom: string, calcule: string): string {
   const extra = common > 0 ? theirs.slice(common).filter((w) => !/\?/.test(w) && !mine.some((m) => m === same(w) || (same(w).length >= 2 && m.includes(same(w))))) : [];
   // Un mot qui ne dit rien seul (« dév. » sans sa valeur) ne s'ajoute pas ; ni un petit mot de liaison resté seul (Greg,
   // 12 décembre 2026 : « …pattes coulissantes à », le « à » de « Couverture zinc à joint debout » recollé au nom dit).
-  const LIAISON = /^(?:à|a|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|l['’]|un|une)$/i;
+  const LIAISON = /^(?:à|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|l['’]|un|une)$/i;
   const kept = extra.filter((w, i) => !/\.$/.test(w) || (extra[i + 1] !== undefined && /\d/.test(extra[i + 1]!)));
   while (kept.length > 0 && LIAISON.test(kept[kept.length - 1]!)) kept.pop();
   // La virgule du calcul avant ce qu'il ajoute (« Ø100, longueur 4 m ») reste.

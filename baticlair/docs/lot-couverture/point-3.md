@@ -47,7 +47,7 @@ Questions du comptoir :
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Gouttière alu anthracite de | 3 longueurs de 4 m | Développé à préciser |
+| Gouttière alu anthracite | 3 longueurs de 4 m | Développé à préciser |
 | Naissances alu anthracite de Ø80 | 1 pièce | Développé à préciser |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
