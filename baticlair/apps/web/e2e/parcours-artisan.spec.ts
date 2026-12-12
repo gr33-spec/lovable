@@ -2326,6 +2326,7 @@ test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes va
 });
 
 test("La page d'accueil publique : un visiteur la voit à la racine, un artisan connecté garde l'app", async ({ page }) => {
+  test.setTimeout(60_000); // la landing a plusieurs animations à regarder jusqu'au bout
   // LA LANDING (Greg, 12 décembre 2026, deuxième message ; RÈGLE CHANGÉE : le matin, une page claire qui ouvrait sur le
   // quantitatif) : la direction sombre « premium V3 », centrée sur les ACHATS GROUPÉS, avec les vraies captures de l'appli,
   // les prix et six questions.
@@ -2351,20 +2352,48 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   for (const [nom, href] of <[string, string][]>[["Achats groupés", "#fonctionnement"], ["Ta liste de matériaux", "#liste"], ["Ton site pro", "#site"]]) await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link", { name: nom, exact: true })).toHaveAttribute("href", href);
   const menu = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link");
   await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Achats groupés", "Liste", "Site", "Prix", "Questions"] : []);
-  // La liste qui se construit : à l'écran, elle repart de zéro puis finit avec les quatre lignes et trois négoces.
+  // LE DEVIS DEVIENT LA DEMANDE DE PRIX, 2e VERSION (Greg, 12 décembre 2026) : à l'écran, la scène repart de zéro, les
+  // lignes du devis passent par Mobiiz et se posent une à une dans la demande de prix, qui part chez trois négoces.
   const anim4 = page.locator(".mz4-liste-anim");
+  const feuille = anim4.locator(".mz4-feuille");
   await anim4.scrollIntoViewIfNeeded();
-  await expect(anim4).not.toHaveAttribute("data-etape", "12", { timeout: 9_000 });
-  await expect(anim4).toHaveAttribute("data-etape", "12", { timeout: 9_000 });
+  await expect(anim4).not.toHaveAttribute("data-etape", "13", { timeout: 11_000 });
+  await expect(feuille).toBeVisible();
+  await expect(anim4.locator("tbody tr.on")).toHaveCount(0, { timeout: 8_000 });
+  await expect(anim4.locator("tbody tr.on")).toHaveCount(4, { timeout: 8_000 });
+  await expect(anim4).toHaveAttribute("data-etape", "13", { timeout: 6_000 });
   await expect(anim4.locator(".mz4-negoces li.on")).toHaveCount(3);
+  // Exemple corrigé par Greg (12 décembre 2026) : crochets en boîtes de 500 (1 à pointe, 4 à agrafe), 12 ml de gouttière
+  // = 3 longueurs de 4 m ; le compteur suit les lignes affichées (« 4 articles », jamais « 0 articles » sous des lignes).
+  await expect(anim4.locator("tbody tr.on td:nth-child(2)")).toHaveText(["2 203", "4", "1", "3"]);
+  await expect(anim4.locator("tbody tr.on td:nth-child(3)")).toHaveText(["pièces", "boîtes de 500", "boîte de 500", "longueurs de 4 m"]);
+  await expect(anim4.locator(".mz4-compte")).toHaveText("4 articles");
+  await expect(anim4.getByText("500 crochets")).toHaveCount(0);
+  // Plus de PDF fixe ni de « Voir en grand » sous la scène : le PDF est dans l'animation.
+  await expect(page.getByRole("button", { name: "Voir en grand" })).toHaveCount(0);
+  await expect(page.locator(".mz3-pdf, .mz4-pdf")).toHaveCount(0);
+  for (const f of ["pdf-demande-640.webp", "pdf-demande-page-1240.webp", "exemple-demande-de-prix.pdf"]) expect((await page.request.get(`/landing/v4/${f}`)).ok()).toBe(false);
+  // Le bouton fixe du téléphone ne recouvre jamais un titre (capture de Greg : il cachait « Ton site pro »).
+  if (page.viewportSize()!.width <= 900) {
+    for (const titre of ["#siteTitle", "#listeTitle"]) {
+      await page.evaluate((sel) => {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        window.scrollBy(0, r.bottom - window.innerHeight + 30);
+      }, titre);
+      await page.waitForTimeout(400);
+      await expect(page.locator(".sticky-cta")).not.toHaveClass(/visible/);
+    }
+  }
   // Le site pro : cinq vrais modèles, l'étiquette suit l'écran, un point choisit un modèle.
   const sites = page.locator(".mz4-sites");
   await sites.scrollIntoViewIfNeeded();
-  await expect(sites.locator(".mz4-modele b")).toHaveText("Horizon");
-  await expect(sites.locator(".mz4-modele b")).toHaveText("Héritage", { timeout: 5_000 });
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Original");
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Horizon", { timeout: 8_000 });
   await sites.getByRole("button", { name: "Voir le modèle Relief" }).click();
   await expect(sites.locator(".mz4-modele b")).toHaveText("Relief");
-  await expect.poll(() => sites.locator(".mz4-ordi-ecran img.on").evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/site-relief-ordi-\d+\.webp$/);
+  await expect.poll(() => sites.locator(".mz6-ecran img.on").evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/site-relief-ordi-\d+\.webp$/);
+  // Le téléphone montre le même modèle que l'ordinateur (Greg, 12 décembre 2026).
+  await expect(sites.locator(".mz7-site img.on")).toHaveAttribute("src", /site-relief-tel/);
   // Missions : « Bientôt disponible », deux cartes, « Préviens-moi » inscrit l'e-mail sur la liste d'attente.
   const missions = page.locator("#missions");
   await expect(missions.getByText("Bientôt disponible")).toBeVisible();
@@ -2378,31 +2407,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await missions.getByLabel("Ton e-mail, pour être prévenu de l'ouverture").fill(`missions-${Date.now()}@example.fr`);
   await missions.getByRole("button", { name: "Me prévenir" }).click();
   await expect(missions.getByRole("status")).toHaveText("C'est noté. On t'écrit dès que Missions ouvre.");
-  // Le vrai PDF que reçoit le négoce (Greg, 12 décembre 2026) ; les paliers vivants : les 20 casques s'allument, le dernier
-  // palier aussi, et « Rejouer » relance.
-  await expect(page.locator(".mz3-pdf img")).toHaveAttribute("alt", /demande de prix en PDF/);
-  // L'exemple en grand (Greg, 12 décembre 2026) : un aperçu par-dessus la landing, jamais un fichier PDF ; ✕, un toucher
-  // à côté, Échap et le retour le ferment, on reste sur la landing.
-  const adresse = page.url();
-  const apercu = page.getByRole("dialog", { name: "Exemple de demande de prix" });
-  await page.getByRole("button", { name: "Voir l'exemple de demande de prix en grand" }).click();
-  await expect(apercu.locator("img")).toBeVisible();
-  await page.getByRole("button", { name: "Fermer l'aperçu" }).click();
-  await expect(apercu).toHaveCount(0);
-  await page.getByRole("button", { name: "Voir en grand" }).click();
-  await expect(apercu).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(apercu).toHaveCount(0);
-  await page.getByRole("button", { name: "Voir en grand" }).click();
-  await expect(apercu).toBeVisible();
-  await page.goBack();
-  await expect(apercu).toHaveCount(0);
-  expect(page.url()).toBe(adresse);
-  await page.getByRole("button", { name: "Voir en grand" }).click();
-  await apercu.click({ position: { x: 5, y: 5 } });
-  await expect(apercu).toHaveCount(0);
-  expect(page.url()).toBe(adresse);
-  expect((await page.request.get("/landing/v4/exemple-demande-de-prix.pdf")).ok()).toBe(false);
+  // Les paliers vivants : les 20 casques s'allument, le dernier palier aussi, et « Rejouer » relance.
   const anim = page.locator(".mz3-anim");
   await anim.scrollIntoViewIfNeeded();
   await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
@@ -2410,35 +2415,49 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await anim.getByRole("button", { name: "Rejouer" }).click();
   await expect(anim).not.toHaveAttribute("data-artisans", "20");
   await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
-  // Les prix : Gratuit, Pro au prix de lancement, le prix normal barré.
-  const prix = page.locator("#prix");
-  await expect(prix.getByRole("heading", { name: "Gratuit" })).toBeVisible();
-  await expect(prix.getByText(/Mobiiz s'ouvre métier par métier/)).toBeVisible();
+  // Le compteur de la demande, échantillonné sur un tour d'animation : aucune ligne visible sans être comptée.
+  await anim4.scrollIntoViewIfNeeded();
+  for (let i = 0; i < 22; i++) {
+    const { lignes, compteur } = await anim4.evaluate((el) => ({
+      lignes: [...el.querySelectorAll("tbody tr")].filter((tr) => getComputedStyle(tr).opacity !== "0").length,
+      compteur: el.querySelector(".mz4-compte")?.textContent ?? "",
+    }));
+    expect(lignes === 0 || Number(compteur.split(" ")[0] || 0) >= lignes).toBe(true);
+    await page.waitForTimeout(450);
+  }
+  // LES PRIX SEULEMENT DANS LE MENU (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, une section « Les prix ») : plus de
+  // section ni de montant sur la page ; « Prix » du menu mène à la page Tarifs.
+  await expect(page.locator("#prix")).toHaveCount(0);
+  expect(await page.locator("main").innerText()).not.toMatch(/\d+,\d{2}\s?€|€ HT|Voir les prix/);
+  await expect(page.locator('#navMenu a', { hasText: "Prix" })).toHaveAttribute("href", "/tarifs");
+  // Seule trace des tarifs (Greg, 12 décembre 2026) : la petite ligne sous « Essayer gratuitement » (haut et appel final)
+  // et la réponse « Combien ça coûte ? », toutes vers la page Tarifs.
+  for (const zone of [".under-cta", ".final-card small"]) {
+    await expect(page.locator(zone)).toHaveText("Gratuit pour commencer, sans carte bancaire · Voir les tarifs");
+    await expect(page.locator(zone).getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute("href", "/tarifs");
+  }
+  await expect(page.locator('a[href="/tarifs"]')).toHaveCount(4);
   // Intemporelle et neutre (Greg, 12 décembre 2026) : le couvreur n'est qu'un exemple.
   await expect(page.locator(".mz3-exemple")).toHaveText(/^Exemple : un couvreur/);
   expect((await page.locator("main").innerText()).match(/couvreur/gi) ?? []).toHaveLength(1);
-  await expect(prix.getByText(/^19,90\s?€$/)).toBeVisible();
-  await expect(prix.locator("s").first()).toHaveText(/29,90\s?€/);
-  await expect(prix.getByText(/199\s?€ HT par an/)).toBeVisible();
-  await expect(prix.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
   // Les questions : six, qui s'ouvrent ; les mêmes dans les données structurées (FAQPage).
   const faq = page.locator("#questions");
   await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Et Missions, c'est quoi ?", "Mon métier est-il concerné ?"]);
   await faq.locator("summary").nth(2).click();
   await expect(faq.getByText(/^Non\. Les artisans d'un groupé ne voient jamais/)).toBeVisible();
+  await faq.locator("summary").nth(3).click();
+  await expect(faq.locator("details").nth(3).getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute("href", "/tarifs");
   const ld = await page.locator('script[type="application/ld+json"]').allInnerTexts();
   const graphe = ld.map((t) => JSON.parse(t) as { "@graph"?: { "@type": string; mainEntity?: unknown[]; offers?: { price: string }[] }[] }).flatMap((d) => d["@graph"] ?? []);
   expect(graphe.map((n) => n["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "FAQPage"]));
   expect(graphe.find((n) => n["@type"] === "FAQPage")!.mainEntity).toHaveLength(7);
-  expect(graphe.find((n) => n["@type"] === "SoftwareApplication")!.offers!.map((o) => o.price)).toEqual(["0.00", "19.90"]);
+  expect(graphe.find((n) => n["@type"] === "SoftwareApplication")!.offers).toBeUndefined();
   expect(JSON.stringify(graphe)).not.toMatch(/aggregateRating|review/i);
   // Les interdits : ni « IA », ni « automatique », « précis », « exact » ; ni Mission, ni magasin d'applications, ni Flouzeo,
   // ni comparaison automatique des devis ; ni avis, ni témoignage, ni chiffre d'utilisateurs.
   const texte = await page.locator("main").innerText();
   expect(texte).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
   expect(texte).not.toMatch(/App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
-  // Missions n'ouvre pas au lancement : jamais dans la grille de prix.
-  expect(await prix.innerText()).not.toMatch(/mission/i);
   // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied et ses liens utiles.
   for (const id of ["#heroPrimaryCTA", "#finalPrimaryCTA"]) {
     await expect(page.locator(id)).toHaveText("Essayer gratuitement");
@@ -2446,7 +2465,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   }
   await expect(page.locator(".site-header a", { hasText: "Se connecter" }).first()).toHaveAttribute("href", "/connexion");
   const pied = page.getByRole("navigation", { name: "Liens utiles" });
-  for (const [nom, href] of <[string, string][]>[["Tarifs", "/tarifs"], ["Accès négoce", "/negoce/connexion"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"]])
+  for (const [nom, href] of <[string, string][]>[["Accès négoce", "/negoce/connexion"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"]])
     await expect(pied.getByRole("link", { name: nom })).toHaveAttribute("href", href);
   // DISCRÉTION (Greg, 28 novembre 2026) : ni l'adresse, ni le SIRET, ni le RCS, ni le capital.
   await expect(page.locator("footer")).toContainText("contact@mobiiz.fr");

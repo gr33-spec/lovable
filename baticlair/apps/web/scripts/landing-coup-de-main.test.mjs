@@ -54,7 +54,7 @@ test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", (
 // LA LANDING (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, la « premium V3 » sans prix) : jamais les mots interdits,
 // jamais une adresse écrite en dur, les prix tirés du domaine (jamais écrits à la main), ni Mission, ni magasin
 // d'applications, ni Flouzeo, ni comparaison automatique, ni avis ; le pied discret.
-test("la landing : prix du domaine, aucun mot interdit, aucun lien en dur", () => {
+test("la landing : aucun prix hors du menu, aucun mot interdit, aucun lien en dur", () => {
   const landing = sansCommentaires(lire("app/(public)/decouvrir/landing-premium.tsx"));
   assert.doesNotMatch(landing, INTERDITS);
   assert.doesNotMatch(landing, /automatisée?s?/i);
@@ -63,11 +63,12 @@ test("la landing : prix du domaine, aucun mot interdit, aucun lien en dur", () =
   // MISSIONS N'OUVRE PAS AU LANCEMENT (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, jamais un mot de Mission) : elle
   // apparaît avec « Bientôt disponible » et un « Préviens-moi », jamais dans la grille de prix.
   assert.ok(landing.includes("Bientôt disponible") && landing.includes("<PrevenirMissions />"));
-  const prix = landing.slice(landing.indexOf('id="prix"'), landing.indexOf('id="commencer"'));
-  assert.doesNotMatch(prix, /mission/i);
-  // Les prix viennent du domaine et du serveur : aucun « 19,90 » ni « 29,90 » écrit à la main.
-  assert.doesNotMatch(landing, /19,90|29,90|199 €|299 €/);
-  for (const t of ["PRIX_LANCEMENT_PRO_HT", "OFFRES.pro", "/v1/public/tarif", "PHRASE_PRIX_GARANTI"]) assert.ok(landing.includes(t), t);
+  // LES PRIX SEULEMENT DANS LE MENU (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, une section « Les prix ») : aucun
+  // montant ni section de prix sur la landing ; « Prix » du menu mène à /tarifs.
+  assert.ok(!landing.includes('id="prix"') && !landing.includes("#prix"));
+  assert.doesNotMatch(landing, /€|PRIX_LANCEMENT_PRO_HT|OFFRES\.pro|\/v1\/public\/tarif|PHRASE_PRIX_GARANTI|lirePrixLanding/);
+  const menu = lire("components/landing-premium.tsx");
+  assert.ok(menu.includes('{ href: "/tarifs", label: "Prix" }') && !menu.includes('"#prix"'));
   // Discrétion (Greg, 28 novembre 2026) : le pied mène aux mentions légales ; aucun bloc légal complet.
   assert.ok(landing.includes("PAGES_LEGALES") && !landing.includes("BLOC_LEGAL"));
   assert.ok(landing.includes('"Essayer gratuitement"'));
@@ -84,14 +85,31 @@ test("Ma liste de matériaux : aucun compteur à l'écran ; la fenêtre « Analy
 });
 
 
-// L'EXEMPLE EN GRAND (Greg, 12 décembre 2026 : « je veux juste un visuel ») : la miniature ouvre un aperçu par-dessus la
-// landing (l'image de la page entière) ; plus aucun fichier PDF ni lien vers un PDF.
-test("la landing : l'exemple s'ouvre en image, jamais en fichier PDF", () => {
+// LE PDF DANS L'ANIMATION (Greg, 12 décembre 2026) : la demande de prix se construit dans la scène ; plus de PDF fixe, plus
+// de « Voir en grand », plus aucun fichier PDF ni image de PDF sur la landing.
+test("la landing : la demande de prix est dans l'animation, sans PDF fixe", () => {
   const landing = lire("app/(public)/decouvrir/landing-premium.tsx");
   const sections = lire("components/landing-sections.tsx");
-  assert.ok(landing.includes("<ApercuPdf />"));
+  assert.ok(!landing.includes("ApercuPdf") && !sections.includes("ApercuPdf"));
+  const scene = lire("components/scene-devis.tsx");
+  assert.ok(!sections.includes("Voir en grand") && !scene.includes("Voir en grand"));
+  assert.ok(landing.includes("<SceneDevis"));
+  assert.ok(scene.includes("Demande de prix — Matériaux") && scene.includes("Le chantier en bref") && scene.includes("1. Fournitures à chiffrer"));
+  assert.ok(!sections.includes("ListeAnimee") && !landing.includes("ListeAnimee"), "l'ancienne animation est retirée");
+  assert.ok(!/\.pdf["']/.test(scene));
   assert.ok(!/\.pdf["']/.test(landing) && !/\.pdf["']/.test(sections), "aucun lien vers un fichier PDF");
-  assert.ok(!existsSync(join(src, "..", "public", "landing", "v4", "exemple-demande-de-prix.pdf")), "l'ancien PDF est supprimé");
-  assert.ok(existsSync(join(src, "..", "public", "landing", "v4", "pdf-demande-page-1240.webp")));
-  assert.ok(sections.includes("useFermerAuRetour(ouvert, fermer)"), "le retour du téléphone ferme l'aperçu");
+  for (const f of ["exemple-demande-de-prix.pdf", "pdf-demande-640.webp", "pdf-demande-1100.webp", "pdf-demande-page-1240.webp"]) assert.ok(!existsSync(join(src, "..", "public", "landing", "v4", f)), f);
+});
+
+// L'EXEMPLE « TA LISTE DE MATÉRIAUX » (Greg, 12 décembre 2026) : 2 203 ardoises, un crochet à pointe pour 5 (environ 441 à
+// pointe, 1 762 à agrafe) en boîtes de 500, 12 ml de gouttière en 3 longueurs de 4 m ; jamais « 500 crochets ».
+test("la landing : la liste d'exemple a les quantités corrigées", () => {
+  const sections = lire("components/scene-devis.tsx");
+  assert.ok(sections.includes('qte: 2203, unite: "pièces"'));
+  assert.ok(sections.includes('qte: 4, unite: "boîtes de 500"'));
+  assert.ok(sections.includes('qte: 1, unite: "boîte de 500"'));
+  assert.ok(sections.includes('qte: 3, unite: "longueurs de 4 m"'));
+  assert.ok(!sections.includes('unite: "crochets"'));
+  assert.equal(Math.ceil(Math.round(2203 / 5) / 500), 1);
+  assert.equal(Math.ceil((2203 - Math.round(2203 / 5)) / 500), 4);
 });

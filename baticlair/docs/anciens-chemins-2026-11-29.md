@@ -562,6 +562,9 @@ Ancien supprimé :
 - Supprimé : la règle « la landing ne parle jamais de Mission » (test `missions.spec.ts` et `landing-coup-de-main.test.mjs`) : Missions y est « Bientôt disponible », jamais dans la grille de prix.
 - Test : e2e « La page d'accueil publique » (ordre des sections, pastilles, menu, liste animée, cinq modèles, « Préviens-moi ») et « page publique, missions ouvertes : la landing dit toujours « Bientôt disponible » ».
 
+## 12 décembre 2026 : nouveau logo officiel (Greg)
+
+- Ancien supprimé (plus servi par le site) : `marque/logo-actuel-clair.png`, `marque/logo-actuel-sombre.png`, `marque/logo-clair.png`, `marque/logo-sombre.png`, `marque/logo-mono.png`, `marque/og.png`, `landing/v3/logo-mobiiz.png` ; l'ancien logo des PDF (base64) ; l'icône seule devant le nom dans l'en-tête des pages publiques (doublon des casques du nouveau logo). Gardés seulement comme pièces de test de la reconnaissance (`apps/api/test/fixtures/anciens-logos-mobiiz`). Test : `logo-mobiiz.test.ts`.
 ## 12 décembre 2026 (soir) : dictée zinc réelle de Greg (Z-Greg-1)
 
 - Supprimé : toute ligne ou mention « à façonner » vers le négoce (« Sortie zinc Ø 125 à façonner », « 17 m à façonner », « façonnage : sur place »). Ce que l'artisan façonne devient des feuilles de zinc (ou une bobine) ; `sansFaconnage` nettoie désignations, précisions, bref et e-mail. Tests : API `z-greg-1-zinc` (aperçu : objet, e-mail et PDF sans « façonn »), domaine `z-greg-1`.
@@ -583,6 +586,48 @@ Ancien supprimé :
 - Supprimé : « Chantier Chantier Reims » (le mot n'est plus ajouté quand le nom le porte déjà, `libelleChantier`).
 - Supprimé : « Gérer tes e-mails » au pied d'un e-mail à un négoce ou à un client (« Gérer vos e-mails », `vouvoie`).
 - Tests : e2e `messagerie.spec.ts` (« Reçus par chantier » : barre, menu du bas caché, R, F, Supprimer puis Annuler, pas de « Chantier Chantier »), `demandes-clients.spec.ts` (Transférer) ; API `messagerie.test.ts`, `emails-reels.test.ts`, `emails-bout-en-bout.test.ts` (aucun « Gérer tes e-mails » chez un négoce).
+- Suite (Greg, 12 décembre 2026) : l'ancien logo dans les captures de l'appli de la landing (`landing/v4/ecran-groupe`, `-ajout`, `-fiche`, 420 et 720) et dans le téléphone de l'image de partage (`marque/partage.png`) remplacé par le nouveau, à la même hauteur (voile sombre de la feuille reproduit). Les autres images de la landing (captures de liste, PDF, sites d'artisans) ne montrent aucun logo Mobiiz.
+
+## 12 décembre 2026 : l'exemple « Ta liste de matériaux » de la landing
+
+- Ancien supprimé : « 500 crochets » (crochets à pointe), « 4 longueurs de 4 m » (gouttière), le compteur « 0 articles » sous des lignes visibles, les anciennes images du PDF d'exemple (`public/landing/v4/pdf-demande-*`, remplacées par la version aux mêmes quantités que la liste). Vérifié par `scripts/landing-coup-de-main.test.mjs` et l'e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : le PDF entre dans l'animation de la landing
+
+- Ancien supprimé : la liste sombre « Ta liste de matériaux » de l'animation (remplacée par la demande de prix qui se construit), le PDF fixe en image sous la scène, le bouton « Voir en grand » et son aperçu par-dessus la page (`ApercuPdf`), les images `public/landing/v4/pdf-demande-640.webp`, `-1100.webp` et `-page-1240.webp`, la phrase « Les lignes de la liste sont celles du vrai PDF… ». Vérifié par `scripts/landing-coup-de-main.test.mjs` (aucune trace dans le code, fichiers absents) et l'e2e « La page d'accueil publique » (aucun bouton « Voir en grand », images en 404).
+
+
+## 12 décembre 2026 : l'animation de la landing en caméra continue
+
+- Ancien supprimé : `ListeAnimee` et ses constantes (`landing-sections.tsx`), le zoom CSS par étapes (scale 1,2 sur une feuille en `cqw`), le flash des cellules (`@keyframes mz4-ligne-lue`) et toutes les anciennes règles `.mz4-liste-anim`, `.mz4-cadre`, `.mz4-feuille`, `.mz4-fleche`, `.mz4-mesure` de `premium.css`, la barre « Demande de prix · PDF » (devenue « Du devis à la demande de prix »). Le test `landing-coup-de-main` vérifie que `ListeAnimee` n'existe plus.
+- Suite (Greg, 12 décembre 2026, icône A) : l'ancienne icône d'appli (favicon, icon-192, icon-512, maskable, apple-touch-icon, `marque/icone-1024.png`) et la pastille « casques jaunes sur noir » du pied des sites remplacées par les casques noirs sur jaune ; l'ancien script des icônes (il lisait `src/app/icon.svg`, supprimé depuis) réécrit.
+- Correction (Greg, 12 décembre 2026) : l'icône aux casques noirs sur jaune est retirée (favicon, écran d'accueil, ronde, pastille du pied des sites) ; l'icône d'origine revient à l'identique. Le nouveau logo reste.
+
+
+## 12 décembre 2026 : les prix seulement dans le menu de la landing
+
+- Ancien supprimé : la section « Les prix » de la landing (`#prix`, cartes Gratuit et Pro) et ses styles (`mz2-offre`, `mz3-formule`, `mz3-prix`, `mz3-pro`, `mz3-points`, `mz3-garantie`, `mz3-metiers`…), la lecture des prix pour la landing (`lirePrixLanding`, `PrixLanding`), le lien « Voir les prix » sous le bouton du haut, les montants de la réponse « Combien ça coûte ? », le lien « Tarifs » du pied de la landing, les `Offer` des données structurées (`offres` de `donneesOrganisation`). Le test e2e vérifie qu'il ne reste qu'un lien vers /tarifs, celui du menu.
+
+- Suite (12 décembre 2026) : ancien supprimé : « Gratuit, sans carte bancaire. » sans lien sous les deux « Essayer gratuitement » (devenu « Gratuit pour commencer, sans carte bancaire · Voir les tarifs »), « Les prix sont dans le menu, sous « Prix ». » dans la FAQ (devenu un lien « Voir les tarifs »).
+
+## 12 décembre 2026 : « Ton site pro », la scène moderne
+
+- Ancien supprimé : l'ordinateur portable de la landing (`.mz4-ordi`, `.mz4-ordi-cadre`, `.mz4-ordi-barre`, `.mz4-ordi-ecran`, `.mz4-ordi-pied`, `.mz4-ecrans`) et le téléphone posé à droite (`.mz4-tel`, `.mz4-tel-ecran`), remplacés par la scène `.mz6-…` (grand écran à bord fin derrière, téléphone devant à gauche).
+
+## 12 décembre 2026 : landing, scène du site premium et devis 2e version
+
+- La scène du devis filmée par une caméra (zoom / dézoom, `.mz5-*`, miniatures volantes, `.mz4-demande-barre`, « Réf. CH-… », pied « Merci d'envoyer… ») : remplacée par la scène côte à côte (`.mz8-*`).
+- L'écran à bord fin et l'ancien téléphone de « Ton site pro » (`.mz6` d'avant, `.mz4-notif`) : remplacés par l'ordinateur portable entier de biais et l'iPhone détaillé (`.mz7-*`). Test : e2e « La page d'accueil publique ».
+- « Ton site pro » (même jour, dossier « MOBIIZ_Animation ») : le fond ivoire de la section, le cadre noir arrondi de la scène, `.mz6-lueur`, la notification dans le téléphone (`.mz7-notif`, `NOTIF_SUR`) : remplacés par la section noire, l'entrée au défilement et la carte `.mz7-carte`. Test : e2e « La page d'accueil publique ».
+- « Ton site pro », suite (même jour, d'après l'animation de Greg) : la carte « Nouvelle demande de devis » (`.mz7-carte`) et les appareils de biais : remplacés par l'ordinateur de face et le téléphone droit, entrée avec flou de vitesse. Test : e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : « Ton site pro », le même site sur l'ordinateur et le téléphone
+
+- Ancien supprimé : le retard du téléphone sur l'ordinateur (`RETARD_TEL`, 380 ms) ; Horizon en premier modèle du défilé (Original passe en premier).
+
+## 12 décembre 2026 : animation « devis → liste » sur téléphone
+
+- Ancien supprimé (téléphone seulement) : l'en-tête de la demande de prix animée (logo, entreprise, titre, chantier) et « Le chantier en bref ».
 
 ## 12 décembre 2026 (nuit) : retour terrain de Greg, dictée zinc et liste
 

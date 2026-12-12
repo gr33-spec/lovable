@@ -72,12 +72,13 @@ test("l'en-tête est bien noindex, nofollow ; les robots d'entraînement sont no
   for (const r of ["Googlebot", "Bingbot", "OAI-SearchBot", "Claude-SearchBot", "ChatGPT-User", "Claude-User", "PerplexityBot"]) assert.ok(!ROBOTS_ENTRAINEMENT.includes(r), r);
 });
 
-// RÈGLE CHANGÉE (Greg, 12 décembre 2026, nouvelle landing) : `SoftwareApplication` avec les prix affichés, et `FAQPage`.
+// RÈGLE CHANGÉE (Greg, 12 décembre 2026, nouvelle landing) : `SoftwareApplication` et `FAQPage` ; les prix ne sont plus sur
+// la landing (seulement par le menu, page Tarifs) : plus d'`Offer`.
 test("données structurées : Organization, SoftwareApplication, WebSite et FAQPage, sans avis ni note", () => {
-  const d = donneesOrganisation("https://mobiiz.fr", { nom: "Mobiiz", editeur: "BATI INVEST", email: "contact@mobiiz.fr", accroche: "Par des artisans, pour les artisans.", description: "Mobiiz : prépare tes listes de matériaux.", offres: [{ nom: "Gratuit", prixHt: 0, description: "x" }, { nom: "Pro", prixHt: 19.9, description: "y" }], faq: [{ q: "Combien ça coûte ?", r: "Rien pour commencer." }] });
+  const d = donneesOrganisation("https://mobiiz.fr", { nom: "Mobiiz", editeur: "BATI INVEST", email: "contact@mobiiz.fr", accroche: "Par des artisans, pour les artisans.", description: "Mobiiz : prépare tes listes de matériaux.", faq: [{ q: "Combien ça coûte ?", r: "Rien pour commencer." }] });
   const types = d["@graph"].map((n) => n["@type"]);
   assert.deepEqual(types, ["Organization", "SoftwareApplication", "WebSite", "FAQPage"]);
-  assert.deepEqual(d["@graph"][1].offers.map((o) => o.price), ["0.00", "19.90"]);
+  assert.equal(d["@graph"][1].offers, undefined);
   assert.equal(d["@graph"][3].mainEntity[0].acceptedAnswer.text, "Rien pour commencer.");
   assert.equal(d["@graph"][0].url, "https://mobiiz.fr/");
   assert.doesNotMatch(JSON.stringify(d), /aggregateRating|review|ratingValue/i);

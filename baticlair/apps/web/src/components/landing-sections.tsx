@@ -2,9 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useFermerAuRetour } from "@/lib/fermer-au-retour";
-import { figerLaPage } from "../lib/figer-page";
 
 /**
  * LES TROIS PILIERS QUI BOUGENT (Greg, 12 décembre 2026, refonte ciblée de la landing) : la liste de matériaux tirée d'un
@@ -33,129 +30,7 @@ function useALEcran<T extends Element>() {
   return [ref, visible] as const;
 }
 
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* 1. TON DEVIS DEVIENT TA LISTE                                                                                        */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-/**
- * Le devis et la liste de l'exemple : les quatre lignes de la liste sont celles du vrai PDF produit par Mobiiz pour ce
- * chantier (`public/landing/v4/pdf-demande-*.webp`), jamais des chiffres inventés. La ligne de main-d'œuvre ne donne rien
- * à commander : elle s'allume en gris.
- */
-const DEVIS = [
-  { texte: "Couverture ardoise naturelle 40×25", mesure: "80 m²", donne: [0] },
-  { texte: "Fixation au crochet inox", mesure: "compris", donne: [1, 2] },
-  { texte: "Gouttière zinc demi-ronde dév. 25", mesure: "12 ml", donne: [3] },
-  { texte: "Dépose et évacuation", mesure: "1 forfait", donne: [] },
-] as const;
-const LISTE = [
-  { nom: "Ardoises naturelles Espagne 1er choix 40×25", qte: "2 203", unite: "pièces" },
-  { nom: "Crochets d'ardoise inox à agrafe, 10 cm", qte: "4", unite: "boîtes de 500" },
-  { nom: "Crochets d'ardoise inox à pointe, 10 cm", qte: "500", unite: "crochets" },
-  { nom: "Gouttière zinc demi-ronde dév. 25", qte: "4", unite: "longueurs de 4 m" },
-] as const;
-const NEGOCES = ["Négoce n° 1", "Négoce n° 2", "Négoce n° 3"] as const;
-
-/**
- * Le déroulé, environ 8 s : le devis arrive (1), ses lignes s'allument une à une et la liste se construit à côté (2 à 8),
- * « Envoyer à mes négoces » est touché (9), trois négoces reçoivent la demande (10 à 12), puis tout repart.
- */
-const ETAPES_LISTE: readonly [number, number][] = [
-  [0, 0],
-  [250, 1],
-  [900, 2],
-  [1350, 3],
-  [1800, 4],
-  [2250, 5],
-  [2700, 6],
-  [3150, 7],
-  [3600, 8],
-  [4300, 9],
-  [4850, 10],
-  [5250, 11],
-  [5650, 12],
-];
-const DUREE_LISTE = 8200;
-const FIN_LISTE = 12;
-
-/** Quand la ligne `i` du devis s'allume, et quand la ligne `j` de la liste apparaît. */
-const ALLUME_DEVIS = [2, 4, 6, 8];
-const ALLUME_LISTE = [3, 5, 5, 7];
-
-export function ListeAnimee() {
-  const [ref, aLEcran] = useALEcran<HTMLDivElement>();
-  const [etapeEnCours, setEtape] = useState(FIN_LISTE);
-  const anime = aLEcran && !animationsReduites();
-  const etape = anime ? etapeEnCours : FIN_LISTE;
-  useEffect(() => {
-    if (!anime) return;
-    let minuteries: number[] = [];
-    const tour = () => {
-      minuteries = ETAPES_LISTE.map(([t, e]) => window.setTimeout(() => setEtape(e), t));
-      minuteries.push(window.setTimeout(tour, DUREE_LISTE));
-    };
-    tour();
-    return () => minuteries.forEach((m) => window.clearTimeout(m));
-  }, [anime]);
-  return (
-    <div ref={ref} className="mz4-liste-anim" data-etape={etape} aria-hidden="true">
-      <div className={`mz4-devis${etape >= 1 ? " on" : ""}`}>
-        <div className="mz4-devis-tete">
-          <span className="mz4-devis-pdf">PDF</span>
-          <div>
-            <strong>Devis client</strong>
-            <span>Chantier à Paimpol · exemple</span>
-          </div>
-        </div>
-        <ol className="mz4-devis-lignes">
-          {DEVIS.map((l, i) => (
-            <li key={l.texte} className={`${etape >= ALLUME_DEVIS[i]! ? "on" : ""}${l.donne.length ? "" : " sans"}`}>
-              <span className="mz4-surligne">{l.texte}</span>
-              <span className="mz4-mesure">{l.mesure}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="mz4-fleche">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </div>
-      <div className="mz4-liste">
-        <div className="mz4-liste-tete">
-          <strong>Ta liste de matériaux</strong>
-          <span>{LISTE.filter((_, j) => etape >= ALLUME_LISTE[j]!).length} articles</span>
-        </div>
-        <ul>
-          {LISTE.map((l, j) => (
-            <li key={l.nom} className={etape >= ALLUME_LISTE[j]! ? "on" : ""}>
-              <span className="mz4-nom">{l.nom}</span>
-              <span className="mz4-qte">
-                <b>{l.qte}</b> {l.unite}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <span className={`mz4-envoyer${etape >= 9 ? " on" : ""}`}>Envoyer à mes négoces</span>
-        <ul className="mz4-negoces">
-          {NEGOCES.map((n, k) => (
-            <li key={n} className={etape >= 10 + k ? "on" : ""}>
-              <span className="mz4-coche">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m5 12 5 5 9-10" />
-                </svg>
-              </span>
-              <span>
-                <b>{n}</b>
-                Demande reçue
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
+/* 1. TON DEVIS DEVIENT TA DEMANDE DE PRIX : `scene-devis.tsx` (une caméra continue, image par image). */
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* 2. TON SITE PRO                                                                                                      */
@@ -163,43 +38,61 @@ export function ListeAnimee() {
 
 /** Cinq vrais modèles de Mon site, avec une entreprise de démonstration (captures de l'app, `public/landing/v5/`). */
 export const MODELES_LANDING = [
+  { id: "atelier", nom: "Original" },
   { id: "horizon", nom: "Horizon" },
   { id: "heritage", nom: "Héritage" },
-  { id: "atelier", nom: "Original" },
   { id: "impact", nom: "Impact" },
   { id: "relief", nom: "Relief" },
 ] as const;
 const PAS_SITE = 3000;
-/** La notification « Nouvelle demande de devis » arrive sur le téléphone pendant ces modèles-là. */
-const NOTIF_SUR = new Set([1, 3]);
+/** Durée de l'entrée des deux appareils, avant que les modèles défilent. */
+const ENTREE_SITE = 1900;
 
 export function SitesDefilants() {
   const [ref, aLEcran] = useALEcran<HTMLDivElement>();
   const [i, setI] = useState(0);
-  const [notifPour, setNotifPour] = useState(-1);
-  const notif = notifPour === i;
+  // Le téléphone montre toujours le même modèle que l'ordinateur, au même instant (Greg, 12 décembre 2026).
+  const iTel = i;
+  // L'ENTRÉE AU DÉFILEMENT (Greg, 12 décembre 2026, dossier « MOBIIZ_Animation ») : la première fois que la scène
+  // arrive à l'écran, l'ordinateur entre, puis le téléphone ; les modèles ne
+  // défilent qu'une fois les deux appareils en place. Sous « réduire les animations » : tout est déjà là.
+  const [vu, setVu] = useState(false);
+  const [pret, setPret] = useState(false);
   const [arret, setArret] = useState(false);
   useEffect(() => {
-    if (!aLEcran || arret || animationsReduites()) return;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        setVu(true);
+        io.disconnect();
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  useEffect(() => {
+    if (!vu) return;
+    const t = window.setTimeout(() => setPret(true), animationsReduites() ? 0 : ENTREE_SITE);
+    return () => window.clearTimeout(t);
+  }, [vu]);
+  useEffect(() => {
+    if (!aLEcran || !pret || arret || animationsReduites()) return;
     const m = window.setInterval(() => setI((x) => (x + 1) % MODELES_LANDING.length), PAS_SITE);
     return () => window.clearInterval(m);
-  }, [aLEcran, arret]);
-  useEffect(() => {
-    if (!NOTIF_SUR.has(i) || animationsReduites()) return;
-    const t = window.setTimeout(() => setNotifPour(i), 700);
-    return () => window.clearTimeout(t);
-  }, [i]);
+  }, [aLEcran, pret, arret]);
   return (
     <div ref={ref} className="mz4-sites">
-      <div className="mz4-ecrans">
-        <figure className="mz4-ordi">
-          <div className="mz4-ordi-cadre">
-            <div className="mz4-ordi-barre" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="mz4-ordi-ecran">
+      {/* LA SCÈNE (d'après l'animation de Greg) : sur le fond noir, l'ordinateur presque de face glisse depuis la droite,
+          puis le téléphone arrive d'en bas à gauche et se redresse devant lui. Les deux montrent le même vrai modèle ;
+          le téléphone change un instant après l'ordinateur, avec un balayage. */}
+      <div className={`mz6-scene${vu ? " vu" : ""}`}>
+        <div className="mz7-mac">
+          <div className="mz7-mac-capot">
+            <span className="mz7-camera" aria-hidden="true" />
+            <figure className="mz6-ecran">
               {MODELES_LANDING.map((m, k) => (
                 // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
                 <img
@@ -207,7 +100,7 @@ export function SitesDefilants() {
                   className={k === i ? "on" : ""}
                   src={`/landing/v5/site-${m.id}-ordi-640.webp`}
                   srcSet={`/landing/v5/site-${m.id}-ordi-640.webp 640w, /landing/v5/site-${m.id}-ordi-1100.webp 1100w`}
-                  sizes="(max-width: 900px) 86vw, 640px"
+                  sizes="(max-width: 900px) 80vw, 620px"
                   alt={k === i ? `Exemple : le site d'une entreprise de couverture, modèle ${m.nom}, sur ordinateur.` : ""}
                   aria-hidden={k === i ? undefined : true}
                   width={640}
@@ -216,34 +109,44 @@ export function SitesDefilants() {
                   decoding="async"
                 />
               ))}
-            </div>
+            </figure>
           </div>
-          <div className="mz4-ordi-pied" aria-hidden="true" />
-        </figure>
-        <figure className="mz4-tel">
-          <div className="mz4-tel-ecran">
-            {MODELES_LANDING.map((m, k) => (
-              // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
-              <img
-                key={m.id}
-                className={k === i ? "on" : ""}
-                src={`/landing/v5/site-${m.id}-tel-240.webp`}
-                srcSet={`/landing/v5/site-${m.id}-tel-240.webp 240w, /landing/v5/site-${m.id}-tel-420.webp 420w`}
-                sizes="(max-width: 900px) 120px, 200px"
-                alt={k === i ? `Le même site, modèle ${m.nom}, sur téléphone.` : ""}
-                aria-hidden={k === i ? undefined : true}
-                width={240}
-                height={519}
-                loading="lazy"
-                decoding="async"
-              />
-            ))}
-            <div className={`mz4-notif${notif ? " on" : ""}`} aria-hidden="true">
-              <span className="mz4-notif-ico">M</span>
-              <span>
-                <b>Nouvelle demande de devis</b>
-                Réfection de toiture à Ploubazlanec
+          <div className="mz7-mac-socle" aria-hidden="true">
+            <span />
+          </div>
+        </div>
+        <div className="mz7-ombre-mac" aria-hidden="true" />
+        <figure className="mz6-tel">
+          <span className="mz7-bouton b1" aria-hidden="true" />
+          <span className="mz7-bouton b2" aria-hidden="true" />
+          <span className="mz7-bouton b3" aria-hidden="true" />
+          <span className="mz7-bouton b4" aria-hidden="true" />
+          <div className="mz6-tel-vitre">
+            <div className="mz7-etat" aria-hidden="true">
+              <span>9:41</span>
+              <span className="mz7-ilot" />
+              <span className="mz7-icones">
+                <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+                <svg viewBox="0 0 26 12" fill="none"><rect x="0.6" y="0.6" width="22" height="10.8" rx="3.2" stroke="currentColor" strokeWidth="1.2" opacity=".45" /><rect x="2.2" y="2.2" width="17" height="7.6" rx="2" fill="currentColor" /><rect x="23.8" y="4" width="1.6" height="4" rx="0.8" fill="currentColor" opacity=".45" /></svg>
               </span>
+            </div>
+            <div className="mz7-site">
+              {MODELES_LANDING.map((m, k) => (
+                // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
+                <img
+                  key={m.id}
+                  className={k === iTel ? "on" : ""}
+                  src={`/landing/v5/site-${m.id}-tel-240.webp`}
+                  srcSet={`/landing/v5/site-${m.id}-tel-240.webp 240w, /landing/v5/site-${m.id}-tel-420.webp 420w`}
+                  sizes="(max-width: 900px) 30vw, 180px"
+                  alt={k === iTel ? `Le même site, modèle ${m.nom}, sur téléphone.` : ""}
+                  aria-hidden={k === iTel ? undefined : true}
+                  width={240}
+                  height={519}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ))}
             </div>
           </div>
         </figure>
@@ -350,86 +253,5 @@ export function PrevenirMissions() {
         <Link href="/confidentialite">Confidentialité</Link>
       </p>
     </form>
-  );
-}
-
-/**
- * L'EXEMPLE EN GRAND (Greg, 12 décembre 2026 : « je veux juste un visuel, propre, et revenir en arrière en restant sur la
- * landing ») : la miniature du PDF de demande de prix ouvre un APERÇU par-dessus la page (l'image entière de la page,
- * `public/landing/v4/pdf-demande-page-1240.webp`, entreprise fictive, sans SIRET). Aucun fichier PDF, rien à télécharger.
- * Se ferme par ✕, un toucher à côté, Échap ou le retour du téléphone (`useFermerAuRetour`) : on reste au même endroit.
- */
-export function ApercuPdf() {
-  const [ouvert, setOuvert] = useState(false);
-  const fermer = () => setOuvert(false);
-  useFermerAuRetour(ouvert, fermer);
-  const declencheur = useRef<HTMLButtonElement | null>(null);
-  const croix = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!ouvert) return;
-    const avant = figerLaPage();
-    croix.current?.focus();
-    const touche = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOuvert(false);
-    };
-    window.addEventListener("keydown", touche);
-    const bouton = declencheur.current;
-    return () => {
-      avant();
-      window.removeEventListener("keydown", touche);
-      bouton?.focus({ preventScroll: true });
-    };
-  }, [ouvert]);
-
-  return (
-    <>
-      <button
-        ref={declencheur}
-        type="button"
-        className="mz4-pdf-lien"
-        aria-label="Voir l'exemple de demande de prix en grand"
-        onClick={() => setOuvert(true)}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
-        <img
-          src="/landing/v4/pdf-demande-640.webp"
-          srcSet="/landing/v4/pdf-demande-640.webp 640w, /landing/v4/pdf-demande-1100.webp 1100w"
-          sizes="(max-width: 900px) 86vw, 560px"
-          alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets d'ardoise ; gouttière zinc, 4 longueurs de 4 m."
-          width={640}
-          height={428}
-          loading="lazy"
-          decoding="async"
-        />
-      </button>
-      <figcaption>
-        Le PDF que reçoit ton négoce · exemple.
-        <button type="button" className="btn btn-yellow mz4-pdf-ouvrir" onClick={() => setOuvert(true)}>
-          Voir en grand
-        </button>
-      </figcaption>
-      {ouvert
-        ? createPortal(
-        <div className="mz4-apercu" role="dialog" aria-modal="true" aria-label="Exemple de demande de prix" onClick={fermer}>
-          <button ref={croix} type="button" className="mz4-apercu-fermer" aria-label="Fermer l'aperçu" onClick={fermer}>
-            ✕
-          </button>
-          <div className="mz4-apercu-zone">
-            {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
-            <img
-              src="/landing/v4/pdf-demande-page-1240.webp"
-              alt="Exemple de demande de prix reçue par le négoce, page entière : Le Goff Couverture, chantier à Paimpol, ardoises, crochets et gouttière zinc."
-              width={1240}
-              height={1754}
-              onClick={(e) => e.stopPropagation()}
-            />
-            <p className="mz4-apercu-note">Exemple · entreprise fictive</p>
-          </div>
-        </div>,
-            document.body,
-          )
-        : null}
-    </>
   );
 }

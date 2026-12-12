@@ -84,7 +84,7 @@ export function miseEnPage(email: TransactionalEmail, webAppUrl: string): Transa
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${STYLE_SOMBRE}</style></head>`,
     `<body class="m-fond" style="margin:0;background:#F4F4F2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0E0E0E">`,
     `<div class="m-fond" style="max-width:560px;margin:0 auto;padding:24px 16px;background:#F4F4F2">`,
-    `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-email.png" alt="${NOM_APP}" width="118" height="40" style="height:40px;width:auto;display:block;border:0"></div>`,
+    `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-email.png" alt="${NOM_APP}" width="122" height="40" style="height:40px;width:auto;display:block;border:0"></div>`,
     `<div class="m-carte" style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E">${corps}</div>`,
     `<div class="m-pied" style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#555555">`,
     `<p style="margin:0 0 8px">${echapper(PIED_LEGAL)} · <a href="${lienMentions(webAppUrl)}" style="color:#555555;white-space:nowrap">Mentions légales</a></p>`,
