@@ -66,52 +66,77 @@ export function SitesDefilants() {
   }, [i]);
   return (
     <div ref={ref} className="mz4-sites">
-      {/* La scène (Greg, 12 décembre 2026, d'après la carte « Mon site » de l'accueil) : le téléphone devant, à gauche, et un
-          grand écran à bord fin derrière, qui déborde du cadre ; fond sombre et chaud, une lumière jaune derrière. */}
+      {/* LA SCÈNE (Greg, 12 décembre 2026 : « beaucoup plus premium, l'ordinateur en entier mis en travers, le téléphone
+          beaucoup plus pro ») : un ordinateur portable entier, en perspective, posé de biais sur un fond noir avec une lumière
+          jaune ; devant, un iPhone détaillé (contour métal, boutons, barre d'état, îlot, reflet). Les vrais sites défilent. */}
       <div className="mz6-scene">
         <div className="mz6-lueur" aria-hidden="true" />
-        <figure className="mz6-ecran">
-          <div className="mz6-ecran-vitre">
-            {MODELES_LANDING.map((m, k) => (
-              // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
-              <img
-                key={m.id}
-                className={k === i ? "on" : ""}
-                src={`/landing/v5/site-${m.id}-ordi-640.webp`}
-                srcSet={`/landing/v5/site-${m.id}-ordi-640.webp 640w, /landing/v5/site-${m.id}-ordi-1100.webp 1100w`}
-                sizes="(max-width: 900px) 96vw, 700px"
-                alt={k === i ? `Exemple : le site d'une entreprise de couverture, modèle ${m.nom}, sur ordinateur.` : ""}
-                aria-hidden={k === i ? undefined : true}
-                width={640}
-                height={400}
-                loading="lazy"
-                decoding="async"
-              />
-            ))}
+        <div className="mz7-mac">
+          <div className="mz7-mac-capot">
+            <span className="mz7-camera" aria-hidden="true" />
+            <figure className="mz6-ecran">
+              {MODELES_LANDING.map((m, k) => (
+                // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
+                <img
+                  key={m.id}
+                  className={k === i ? "on" : ""}
+                  src={`/landing/v5/site-${m.id}-ordi-640.webp`}
+                  srcSet={`/landing/v5/site-${m.id}-ordi-640.webp 640w, /landing/v5/site-${m.id}-ordi-1100.webp 1100w`}
+                  sizes="(max-width: 900px) 80vw, 560px"
+                  alt={k === i ? `Exemple : le site d'une entreprise de couverture, modèle ${m.nom}, sur ordinateur.` : ""}
+                  aria-hidden={k === i ? undefined : true}
+                  width={640}
+                  height={400}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ))}
+            </figure>
           </div>
-        </figure>
+          <div className="mz7-mac-socle" aria-hidden="true">
+            <span />
+          </div>
+        </div>
+        <div className="mz7-ombre-mac" aria-hidden="true" />
         <figure className="mz6-tel">
+          <span className="mz7-bouton b1" aria-hidden="true" />
+          <span className="mz7-bouton b2" aria-hidden="true" />
+          <span className="mz7-bouton b3" aria-hidden="true" />
+          <span className="mz7-bouton b4" aria-hidden="true" />
           <div className="mz6-tel-vitre">
-            <span className="mz6-ilot" aria-hidden="true" />
-            {MODELES_LANDING.map((m, k) => (
-              // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
-              <img
-                key={m.id}
-                className={k === i ? "on" : ""}
-                src={`/landing/v5/site-${m.id}-tel-240.webp`}
-                srcSet={`/landing/v5/site-${m.id}-tel-240.webp 240w, /landing/v5/site-${m.id}-tel-420.webp 420w`}
-                sizes="(max-width: 900px) 34vw, 220px"
-                alt={k === i ? `Le même site, modèle ${m.nom}, sur téléphone.` : ""}
-                aria-hidden={k === i ? undefined : true}
-                width={240}
-                height={519}
-                loading="lazy"
-                decoding="async"
-              />
-            ))}
-            <div className={`mz4-notif${notif ? " on" : ""}`} aria-hidden="true">
-              <span className="mz4-notif-ico">M</span>
-              <span>
+            <div className="mz7-etat" aria-hidden="true">
+              <span>9:41</span>
+              <span className="mz7-ilot" />
+              <span className="mz7-icones">
+                <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+                <svg viewBox="0 0 26 12" fill="none"><rect x="0.6" y="0.6" width="22" height="10.8" rx="3.2" stroke="currentColor" strokeWidth="1.2" opacity=".45" /><rect x="2.2" y="2.2" width="17" height="7.6" rx="2" fill="currentColor" /><rect x="23.8" y="4" width="1.6" height="4" rx="0.8" fill="currentColor" opacity=".45" /></svg>
+              </span>
+            </div>
+            <div className="mz7-site">
+              {MODELES_LANDING.map((m, k) => (
+                // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
+                <img
+                  key={m.id}
+                  className={k === i ? "on" : ""}
+                  src={`/landing/v5/site-${m.id}-tel-240.webp`}
+                  srcSet={`/landing/v5/site-${m.id}-tel-240.webp 240w, /landing/v5/site-${m.id}-tel-420.webp 420w`}
+                  sizes="(max-width: 900px) 30vw, 180px"
+                  alt={k === i ? `Le même site, modèle ${m.nom}, sur téléphone.` : ""}
+                  aria-hidden={k === i ? undefined : true}
+                  width={240}
+                  height={519}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ))}
+            </div>
+            <div className={`mz7-notif${notif ? " on" : ""}`} aria-hidden="true">
+              <span className="mz7-notif-ico">M</span>
+              <span className="mz7-notif-txt">
+                <span className="mz7-notif-haut">
+                  <b>Mobiiz</b>
+                  <i>maintenant</i>
+                </span>
                 <b>Nouvelle demande de devis</b>
                 Réfection de toiture à Ploubazlanec
               </span>

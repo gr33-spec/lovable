@@ -613,3 +613,8 @@ Ancien supprimé :
 ## 12 décembre 2026 : « Ton site pro », la scène moderne
 
 - Ancien supprimé : l'ordinateur portable de la landing (`.mz4-ordi`, `.mz4-ordi-cadre`, `.mz4-ordi-barre`, `.mz4-ordi-ecran`, `.mz4-ordi-pied`, `.mz4-ecrans`) et le téléphone posé à droite (`.mz4-tel`, `.mz4-tel-ecran`), remplacés par la scène `.mz6-…` (grand écran à bord fin derrière, téléphone devant à gauche).
+
+## 12 décembre 2026 : landing, scène du site premium et devis 2e version
+
+- La scène du devis filmée par une caméra (zoom / dézoom, `.mz5-*`, miniatures volantes, `.mz4-demande-barre`, « Réf. CH-… », pied « Merci d'envoyer… ») : remplacée par la scène côte à côte (`.mz8-*`).
+- L'écran à bord fin et l'ancien téléphone de « Ton site pro » (`.mz6` d'avant, `.mz4-notif`) : remplacés par l'ordinateur portable entier de biais et l'iPhone détaillé (`.mz7-*`). Test : e2e « La page d'accueil publique ».

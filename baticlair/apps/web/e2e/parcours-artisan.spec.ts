@@ -2356,15 +2356,15 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   for (const [nom, href] of <[string, string][]>[["Achats groupés", "#fonctionnement"], ["Ta liste de matériaux", "#liste"], ["Ton site pro", "#site"]]) await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link", { name: nom, exact: true })).toHaveAttribute("href", href);
   const menu = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link");
   await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Achats groupés", "Liste", "Site", "Prix", "Questions"] : []);
-  // LE DEVIS DEVIENT LA DEMANDE DE PRIX, EN UNE SCÈNE (Greg, 12 décembre 2026) : à l'écran, la scène repart de zéro, la
-  // demande de prix se construit en gros plan sur son tableau, se montre entière, puis part chez trois négoces.
+  // LE DEVIS DEVIENT LA DEMANDE DE PRIX, 2e VERSION (Greg, 12 décembre 2026) : à l'écran, la scène repart de zéro, les
+  // lignes du devis passent par Mobiiz et se posent une à une dans la demande de prix, qui part chez trois négoces.
   const anim4 = page.locator(".mz4-liste-anim");
   const feuille = anim4.locator(".mz4-feuille");
   await anim4.scrollIntoViewIfNeeded();
   await expect(anim4).not.toHaveAttribute("data-etape", "13", { timeout: 11_000 });
-  await expect(feuille).toHaveClass(/\bon\b/, { timeout: 5_000 });
-  await expect(feuille).not.toHaveClass(/entiere/);
-  await expect(feuille).toHaveClass(/entiere/, { timeout: 8_000 });
+  await expect(feuille).toBeVisible();
+  await expect(anim4.locator("tbody tr.on")).toHaveCount(0, { timeout: 8_000 });
+  await expect(anim4.locator("tbody tr.on")).toHaveCount(4, { timeout: 8_000 });
   await expect(anim4).toHaveAttribute("data-etape", "13", { timeout: 6_000 });
   await expect(anim4.locator(".mz4-negoces li.on")).toHaveCount(3);
   // Exemple corrigé par Greg (12 décembre 2026) : crochets en boîtes de 500 (1 à pointe, 4 à agrafe), 12 ml de gouttière
