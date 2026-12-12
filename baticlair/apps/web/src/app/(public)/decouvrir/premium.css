@@ -735,7 +735,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz4-coche{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#2F9E44;color:#fff;flex-shrink:0;transform:scale(.4);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .mz4-negoces li.on .mz4-coche{transform:none}
 .mz4-coche svg{width:14px;height:14px}
-.mz4-pdf-lien{position:relative;display:block;border-radius:10px;color:inherit;text-decoration:none}
+.mz4-pdf-lien{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:10px;color:inherit;text-decoration:none}
 .mz4-pdf-lien:focus-visible{outline:3px solid #FED206;outline-offset:4px}
 .mz4-pdf figcaption{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 .mz4-pdf .mz4-pdf-ouvrir{min-height:44px;padding:10px 20px;font-size:15px}
@@ -849,3 +849,13 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 @media(prefers-reduced-motion:reduce){
 .mz4-devis,.mz4-surligne,.mz4-liste>ul:first-of-type li,.mz4-envoyer,.mz4-negoces li,.mz4-coche,.mz4-ordi-ecran img,.mz4-tel-ecran>img,.mz4-notif,.mz4-points button:after{transition:none}
 }
+
+/* L'exemple en grand (Greg, 12 décembre 2026) : aperçu par-dessus la landing, jamais un fichier PDF. Rendu sous <body>. */
+.mz4-apercu{position:fixed;inset:0;z-index:1000;background:rgba(8,8,8,.95);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;cursor:zoom-out;animation:mz4-apercu-entre .2s ease-out}
+.mz4-apercu-zone{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:72px 16px 32px;box-sizing:border-box}
+.mz4-apercu-zone img{display:block;width:min(820px,100%);height:auto;border-radius:6px;background:#fff;box-shadow:0 30px 80px rgba(0,0,0,.6);cursor:default}
+.mz4-apercu-note{margin:0;color:#CFC8BD;font-size:13px}
+.mz4-apercu-fermer{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:1;width:44px;height:44px;border-radius:50%;border:0;background:#FED206;color:#111;font-size:20px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.mz4-apercu-fermer:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes mz4-apercu-entre{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.mz4-apercu{animation:none}}

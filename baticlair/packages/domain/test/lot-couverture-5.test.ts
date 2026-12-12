@@ -18,7 +18,7 @@ const CAS: Metier[] = [
     metier: "couverture",
     bench: [{ ref: "1", designation: "Couverture en ardoises fibres-ciment 40x24 bleu-noir", quantity: "100", unit: "m²" }],
     questions: [],
-    couleurs: { vert: 1, orange: 0, gris: 0 },
+    couleurs: { vert: 3, orange: 0, gris: 0 },
   },
   {
     nom: "Ardoises fibro-ciment sans format ni teinte",
@@ -26,7 +26,7 @@ const CAS: Metier[] = [
     metier: "couverture",
     bench: [{ ref: "1", designation: "Couverture ardoises fibro-ciment", quantity: "80", unit: "m²" }],
     questions: ["Ardoises fibres-ciment : anthracite (noir) ou brun ?", "Ardoises fibres-ciment : 40 × 24, 40 × 27, 60 × 30 ou 60 × 40 ?"],
-    couleurs: { vert: 0, orange: 1, gris: 0 },
+    couleurs: { vert: 0, orange: 3, gris: 0 },
   },
 ];
 

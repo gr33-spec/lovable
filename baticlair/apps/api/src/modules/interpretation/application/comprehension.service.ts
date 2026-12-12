@@ -1,5 +1,7 @@
 import {
   COMPREHENSION_PROMPT,
+  PROMPT_DICTEE,
+  dicteePropreValide,
   PRICE_TABLES,
   comprehensionDuModele,
   comprendreEnCode,
@@ -20,7 +22,11 @@ export const ETIQUETTE_COMPREHENSION = `${COMPREHENSION_PROMPT.id}-v${COMPREHENS
 export interface Comprehenseur {
   readonly provider: string;
   comprendre(vue: VueDeFiche, phrase: string): Promise<ReadAttempt<ComprehensionWire>>;
+  /** La dictée remise au propre en mots du métier (Greg, 12 décembre 2026) ; absent : le code seul la remet au propre. */
+  remettreAuPropre?(texte: string): Promise<ReadAttempt<{ texte: string }>>;
 }
+
+export const ETIQUETTE_DICTEE = `${PROMPT_DICTEE.id}-v${PROMPT_DICTEE.version}`;
 
 export interface ResultatComprehension {
   /** Le modèle a-t-il été consulté et a-t-il rendu quelque chose d'utile ? (false : le code seul a lu la phrase.) */
@@ -43,6 +49,29 @@ export class ComprehensionService {
 
   get actif(): boolean {
     return !!this.comprehenseur;
+  }
+
+  /**
+   * LA DICTÉE AU PROPRE (Greg, 12 décembre 2026) : le texte dicté récrit par le modèle en mots du couvreur, relu par le code
+   * (`dicteePropreValide` : aucun nombre qui ne soit dit). Null : éteint, hors budget, sans droit, en panne ou refusé ; le
+   * code seul remet alors la dictée au propre.
+   */
+  async auPropre(texte: string, qui: { companyId: string; userId: string | null }): Promise<string | null> {
+    if (!this.comprehenseur?.remettreAuPropre) return null;
+    if (this.budget && !(await this.budget.autorise().catch(() => false))) return null;
+    if (!(await this.droit(qui).catch(() => false))) return null;
+    const r = await this.comprehenseur.remettreAuPropre(texte).catch(() => null);
+    let microUsd: number | null = null;
+    try {
+      if (r) microUsd = computeAiCost(r.model, r.usage, PRICE_TABLES[PRICE_TABLES.length - 1]!).totalMicroUsd;
+    } catch {
+      microUsd = null;
+    }
+    if (this.budget) await this.budget.enregistrer({ ...qui, attempt: r, provider: this.comprehenseur.provider }).catch(() => undefined);
+    const propre = r?.status === "success" && r.output ? r.output.texte.trim() : "";
+    const valide = propre.length > 0 && dicteePropreValide(texte, propre);
+    this.journal({ provider: this.comprehenseur.provider, model: r?.model ?? "?", status: valide ? "dictee_au_propre" : `dictee_refusee:${r?.status ?? "error"}`, microUsd, modifications: 0, refusees: valide ? 0 : 1 });
+    return valide ? propre : null;
   }
 
   async comprendre(ref: Referential, vue: VueDeFiche, phrase: string, qui: { companyId: string; userId: string | null }): Promise<ResultatComprehension> {

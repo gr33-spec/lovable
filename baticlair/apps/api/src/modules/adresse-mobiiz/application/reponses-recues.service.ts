@@ -8,6 +8,8 @@ import type { PrismaService } from "../../../platform/database/prisma.service.js
 import type { EmailRecu, LecteurEmailRecu } from "../../../platform/email/contact-entrant.js";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import { isUuid } from "../../../platform/validation/ids.js";
+import { imageMimeType, looksLikePdf } from "../../documents/index.js";
+import { estExclu } from "../../privacy/index.js";
 import type { AppLogger } from "../../../platform/logging/logger.js";
 import type { NotificationsGroupeService } from "../../../platform/notifications/notifications-artisan.js";
 import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
@@ -510,13 +512,14 @@ export class ReponsesRecuesService {
    * Elle part de SON adresse Mobiiz, au négoce de la demande (jamais à l'adresse d'un expéditeur inconnu), avec l'étiquette
    * de la demande : la réponse du négoce revient rangée dans le bon chantier. Elle est notée dans « Envoyés ».
    */
-  async repondre(tenant: TenantContext, id: string, texte: string): Promise<{ envoye: true }> {
+  async repondre(tenant: TenantContext, id: string, texte: string, fichiers: PieceRecue[] = []): Promise<{ envoye: true }> {
     if (tenant.role === "viewer") throw new DomainError("forbidden", "Read-only membership");
     const e = await this.charger(tenant, id);
     if (!e.recipientId) throw validationFailed("Not attached", { reason: "non_rattache", phrase: "Ce message n'est rattaché à aucune demande : Mobiiz ne sait pas à quel négoce répondre." });
     if (e.indesirable) throw validationFailed("Spam", { reason: "indesirable", phrase: "Ce message est dans les indésirables : on n'y répond pas." });
     const corps = texte.replace(/\r\n?/g, "\n").trim();
-    if (!corps) throw validationFailed("Empty", { reason: "vide", phrase: "Écris ta réponse avant d'envoyer." });
+    const jointes = piecesJointes(fichiers);
+    if (!corps && !jointes.length) throw validationFailed("Empty", { reason: "vide", phrase: "Écris ta réponse avant d'envoyer." });
     const r = await this.prisma.priceRequestRecipient.findFirst({
       where: { id: e.recipientId, priceRequest: { companyId: tenant.companyId } },
       select: { id: true, etiquette: true, sentAt: true, instantane: true, supplier: { select: { name: true, email: true, archivedAt: true } }, priceRequest: { select: { projectId: true } } },
@@ -557,6 +560,7 @@ export class ReponsesRecuesService {
       to: adresseNegoce,
       subject: objetAvecRepere(objet.slice(0, 200), etiquette),
       text,
+      ...(jointes.length ? { attachments: jointes } : {}),
       from: via.from,
       replyTo: via.replyTo(etiquette),
       mustDeliver: true,
@@ -571,13 +575,14 @@ export class ReponsesRecuesService {
    * revient dans le même fil. Notée dans « Envoyés ». Un compte « essai » confirme d'abord son entreprise (garde de la route) :
    * c'est ce qui crée son adresse Mobiiz. Même plafond que les réponses aux négoces.
    */
-  async repondreAuClient(tenant: TenantContext, messageSiteId: string, texte: string): Promise<{ envoye: true; adresse: string }> {
+  async repondreAuClient(tenant: TenantContext, messageSiteId: string, texte: string, fichiers: PieceRecue[] = []): Promise<{ envoye: true; adresse: string }> {
     if (tenant.role === "viewer") throw new DomainError("forbidden", "Read-only membership");
     if (!isUuid(messageSiteId)) throw notFound("Message");
     const m = await this.prisma.messageSite.findFirst({ where: { id: messageSiteId, companyId: tenant.companyId }, select: { id: true, nom: true, email: true, message: true, createdAt: true, etiquette: true } });
     if (!m) throw notFound("Message");
     const corps = texte.replace(/\r\n?/g, "\n").trim();
-    if (!corps) throw validationFailed("Empty", { reason: "vide", phrase: "Écris ta réponse avant d'envoyer." });
+    const jointes = piecesJointes(fichiers);
+    if (!corps && !jointes.length) throw validationFailed("Empty", { reason: "vide", phrase: "Écris ta réponse avant d'envoyer." });
     if (!m.email) throw validationFailed("No email", { reason: "client_sans_email", phrase: "Ce client n'a pas laissé d'e-mail : appelle-le." });
     await this.plafondDesReponses(tenant.companyId);
     const via = await this.adresses.expediteur(tenant.companyId);
@@ -593,7 +598,7 @@ export class ReponsesRecuesService {
     // L'e-mail au client porte le logo de l'artisan quand son site le sert (en ligne, et jamais le logo de Mobiiz).
     const page = await this.prisma.pageEntreprise.findUnique({ where: { companyId: tenant.companyId }, select: { adresse: true, visible: true, masqueeLe: true } });
     const logo = c?.logoType && c.logoMobiiz !== true && page?.visible && !page.masqueeLe ? `/v1/public/pages/${page.adresse}/logo?v=${c.updatedAt.getTime().toString(36)}` : null;
-    const dejaRepondu = (await this.prisma.messageEnvoye.count({ where: { companyId: tenant.companyId, messageSiteId: m.id } })) > 0;
+    const dejaRepondu = (await this.prisma.messageEnvoye.count({ where: { companyId: tenant.companyId, messageSiteId: m.id, sorte: "client" } })) > 0;
     const objet = `${dejaRepondu ? "Re: " : ""}Votre demande de devis${c?.name ? ` · ${c.name}` : ""}`.replace(/[\r\n]+/g, " ").slice(0, 200);
     const quand = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" }).format(m.createdAt);
     const cite = m.message.split("\n").slice(0, 40).map((l) => `> ${l}`).join("\n");
@@ -602,6 +607,7 @@ export class ReponsesRecuesService {
       to: m.email,
       subject: objetAvecRepere(objet, etiquette),
       text,
+      ...(jointes.length ? { attachments: jointes } : {}),
       from: via.from,
       replyTo: via.replyTo(etiquette),
       mustDeliver: true,
@@ -609,6 +615,63 @@ export class ReponsesRecuesService {
       client: { nom: c?.name?.trim() || via.adresse, logo },
     });
     return { envoye: true, adresse: via.adresse };
+  }
+
+  /**
+   * « TRANSFÉRER », COMME APPLE MAIL ET OUTLOOK (Greg, 12 décembre 2026) : un e-mail reçu part, avec ses pièces jointes, à
+   * l'adresse que l'artisan choisit, objet « TR : … », de son adresse Mobiiz (les réponses lui reviennent). Jamais un
+   * indésirable, jamais une adresse qui a demandé à ne plus être contactée ; même plafond que les réponses ; noté dans
+   * « Envoyés ».
+   */
+  async transferer(tenant: TenantContext, id: string, email: string, texte: string): Promise<{ envoye: true }> {
+    if (tenant.role === "viewer") throw new DomainError("forbidden", "Read-only membership");
+    const e = await this.charger(tenant, id);
+    if (e.indesirable) throw validationFailed("Spam", { reason: "indesirable", phrase: "Ce message est dans les indésirables : on ne le transfère pas." });
+    const fichiers = await this.prisma.emailRecuFichier.findMany({ where: { emailId: e.id }, select: { nom: true, type: true, contenu: true } });
+    const quand = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" }).format(e.recuLe);
+    const auteur = e.authentifie && e.recipient?.supplier.name ? `${e.recipient.supplier.name} <${adresseNue(e.de)}>` : adresseNue(e.de);
+    const entete = ["---------- Message transféré ----------", `De : ${auteur}`, `Date : ${quand}`, `Objet : ${objetPropre(e.objet) || "Sans objet"}`];
+    await this.envoyerTransfert(tenant, email, texte, objetPropre(e.objet), [...entete, "", e.texte ?? ""].join("\n"), fichiers.map((f) => ({ nom: f.nom, type: f.type, contenu: Buffer.from(f.contenu) })), {
+      projectId: e.recipient?.priceRequest.projectId ?? e.projectId ?? null,
+      repondA: e.id,
+    });
+    return { envoye: true };
+  }
+
+  /** « Transférer » une demande reçue sur le site : son message, ses coordonnées et sa photo. */
+  async transfererClient(tenant: TenantContext, messageSiteId: string, email: string, texte: string): Promise<{ envoye: true }> {
+    if (tenant.role === "viewer") throw new DomainError("forbidden", "Read-only membership");
+    if (!isUuid(messageSiteId)) throw notFound("Message");
+    const m = await this.prisma.messageSite.findFirst({ where: { id: messageSiteId, companyId: tenant.companyId }, select: { id: true, nom: true, email: true, telephone: true, commune: true, message: true, createdAt: true, photo: { select: { type: true, contenu: true } } } });
+    if (!m) throw notFound("Message");
+    const quand = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" }).format(m.createdAt);
+    const entete = ["---------- Message transféré ----------", `De : ${m.nom}${m.email ? ` <${m.email}>` : ""}`, `Date : ${quand}`, ...(m.telephone ? [`Téléphone : ${m.telephone}`] : []), ...(m.commune ? [`Commune du chantier : ${m.commune}`] : [])];
+    const photo = m.photo ? [{ nom: `photo.${m.photo.type.split("/")[1] ?? "jpg"}`, type: m.photo.type, contenu: Buffer.from(m.photo.contenu) }] : [];
+    await this.envoyerTransfert(tenant, email, texte, `Demande de devis de ${m.nom}`, [...entete, "", m.message].join("\n"), photo, { messageSiteId: m.id });
+    return { envoye: true };
+  }
+
+  private async envoyerTransfert(tenant: TenantContext, email: string, texte: string, objet: string, original: string, fichiers: { nom: string; type: string; contenu: Buffer }[], lien: { projectId?: string | null; repondA?: string | null; messageSiteId?: string | null }) {
+    const to = email.trim().toLowerCase();
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(to)) throw validationFailed("Bad email", { reason: "email_invalide", phrase: "Cette adresse e-mail n'est pas valide." });
+    if (await estExclu(this.prisma, { email: to })) throw validationFailed("Excluded", { reason: "adresse_exclue", phrase: "Cette adresse a demandé à ne plus recevoir d'e-mails de Mobiiz." });
+    await this.plafondDesReponses(tenant.companyId);
+    const via = await this.adresses.expediteur(tenant.companyId);
+    if (!via || !this.mailer) throw validationFailed("No Mobiiz address", { reason: "adresse_absente", phrase: "Ton adresse Mobiiz n'est pas encore prête : réessaie dans un instant." });
+    const c = await this.prisma.company.findUnique({ where: { id: tenant.companyId }, select: { name: true } });
+    const mot = texte.replace(/\r\n?/g, "\n").trim();
+    const text = [...(mot ? [mot, "", c?.name ?? "", ""] : []), original.slice(0, 40_000)].join("\n");
+    const sujet = objetPropre(objet).replace(/^(re|tr|fwd?)\s*:\s*/i, "");
+    await this.mailer.send({
+      to,
+      subject: `TR : ${sujet || "message"}`.slice(0, 200),
+      text,
+      ...(fichiers.length ? { attachments: fichiers.slice(0, 10).map((f) => ({ filename: f.nom, contentType: f.type, contentBase64: f.contenu.toString("base64") })) } : {}),
+      from: via.from,
+      mustDeliver: true,
+      vous: true,
+      envoi: { companyId: tenant.companyId, sorte: "transfert", projectId: lien.projectId ?? null, repondA: lien.repondA ?? null, messageSiteId: lien.messageSiteId ?? null, destinataire: null },
+    });
   }
 
   /** Au plus REPONSES_PAR_HEURE réponses par entreprise sur une heure glissante, quelle que soit l'adresse IP. */
@@ -722,6 +785,25 @@ export function objetPropre(objet: string): string {
 
 /** Plafond par entreprise des réponses (saboteur, 27 novembre 2026) : en plus de la limite par adresse IP. */
 export const REPONSES_PAR_HEURE = 30;
+
+/** Les pièces d'une réponse (Greg, 12 décembre 2026) : PDF ou photo, reconnus à leur contenu, 3 au plus, 3 Mo en tout. */
+export const PIECES_MAX = 3;
+export const PIECES_OCTETS_MAX = 3 * 1024 * 1024;
+export interface PieceRecue {
+  nom: string;
+  contenu: Buffer;
+}
+export function piecesJointes(fichiers: PieceRecue[]): { filename: string; contentType: string; contentBase64: string }[] {
+  if (fichiers.length > PIECES_MAX) throw validationFailed("Too many files", { reason: "trop_de_pieces", phrase: `${PIECES_MAX} pièces jointes au plus.` });
+  if (fichiers.reduce((n, f) => n + f.contenu.length, 0) > PIECES_OCTETS_MAX) throw validationFailed("Too large", { reason: "pieces_trop_lourdes", phrase: "Pièces trop lourdes : 3 Mo en tout au plus." });
+  return fichiers.map((f) => {
+    const type = looksLikePdf(f.contenu) ? "application/pdf" : imageMimeType(f.contenu);
+    if (!type || !f.contenu.length) throw validationFailed("Bad file", { reason: "format_piece", phrase: "Seuls les PDF et les photos (JPEG, PNG, WebP) peuvent partir." });
+    // eslint-disable-next-line no-control-regex
+    const nom = (f.nom.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 120) || (type === "application/pdf" ? "document.pdf" : "photo.jpg");
+    return { filename: nom, contentType: type, contentBase64: f.contenu.toString("base64") };
+  });
+}
 
 /** Même expéditeur que le négoce : même adresse, ou même domaine quand il n'est pas une messagerie grand public. */
 export function memeExpediteur(expediteur: string, negoce: string): boolean {

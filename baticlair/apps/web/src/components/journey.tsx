@@ -879,6 +879,18 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     const valeur = given[q.key]?.label ?? q.options.find((o) => o.value === q.usual)?.label ?? q.usual ?? "";
     return `${q.nom ?? q.simple.texte.replace(/\s*\?\s*$/, "")} : ${valeur}`;
   };
+  /**
+   * LA QUESTION DES HABITUDES DIT LESQUELLES (Greg, 12 décembre 2026, dictée zinc : « Je pars sur tes habitudes, tu
+   * confirmes ? » au-dessus d'une carte VIDE). RÈGLE CHANGÉE : la bulle nomme les valeurs (« 0,65 mm, Zinc naturel : je
+   * garde ? »), 8 mots au plus ; au-delà, « Je garde ces valeurs ? » et la carte les nomme. La carte ne s'écrase plus
+   * (elle rétrécissait à zéro dans un fil plein : `shrink-0`).
+   */
+  const questionDesHabitudes = (() => {
+    const valeurs = aConfirmer.filter((q) => !retired.has(q.key)).map((q) => ligneHabitude(q).split(" : ").slice(1).join(" : "));
+    const dites = valeurs.join(", ");
+    const mots = dites.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    return valeurs.length && mots <= 6 ? `${dites} : je garde ?` : "Je garde ces valeurs ?";
+  })();
   /** « Oui, c'est bon » : toutes les lignes de la carte valent réponse, jamais redemandées. */
   const confirmerHabitudes = () => {
     const lignes = aConfirmer.filter((q) => !retired.has(q.key));
@@ -1096,7 +1108,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             estReponseSimple(m) && i > 0 && estReponseSimple(messages[i - 1]!) ? null : estReponseSimple(m) ? (
               <BulleDeReponses
                 key={i}
-                reponses={suiteDeReponses(messages, i).map(({ m: r, i: j }) => ({ texte: r.texte, cle: r.cle!, question: questions.find((q) => q.key === r.cle)?.text ?? null, ouvrable: Boolean((given[r.cle!] || retired.has(r.cle!)) && !pending && questions.some((q) => q.key === r.cle) && messages.findLastIndex((x) => x.cle === r.cle) === j) }))}
+                reponses={suiteDeReponses(messages, i).map(({ m: r, i: j }) => ({ texte: r.texte, cle: r.cle!, question: ordonnees.find((q) => q.key === r.cle)?.simple.texte ?? questions.find((q) => q.key === r.cle)?.text ?? null, ouvrable: Boolean((given[r.cle!] || retired.has(r.cle!)) && !pending && questions.some((q) => q.key === r.cle) && messages.findLastIndex((x) => x.cle === r.cle) === j) }))}
                 onReprendre={reprendre}
               />
             ) : m.carte ? (
@@ -1144,9 +1156,9 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               <Bulle de="mobiiz" label="Question de MOBIIZ">
                 {/* Check UX, point 8 (Greg, 8 décembre 2026) : « Je pars sur tes habitudes » jamais pour un compte sans habitude ;
                     sans habitude, la carte ne dit que les valeurs courantes. */}
-                <TexteMobiiz>{aDesHabitudes ? "Je pars sur tes habitudes, tu confirmes ?" : "Je pars sur ces valeurs courantes, tu confirmes ?"}</TexteMobiiz>
+                <TexteMobiiz>{questionDesHabitudes}</TexteMobiiz>
               </Bulle>
-              <ul aria-label="Mes habitudes" className="ml-10 flex flex-col overflow-hidden rounded-2xl border" style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: COULEURS_CHAT.bulle }}>
+              <ul aria-label="Mes habitudes" className="ml-10 flex shrink-0 flex-col overflow-hidden rounded-2xl border" style={{ borderColor: COULEURS_CHAT.trait, backgroundColor: COULEURS_CHAT.bulle }}>
                 {aConfirmer
                   .filter((q) => !retired.has(q.key))
                   .map((q) => (

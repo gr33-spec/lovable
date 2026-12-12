@@ -129,7 +129,9 @@ switch (commande) {
             // Comme l'appli (banc à la vraie IA, 11 décembre 2026) : la dictée est d'abord remise au propre ; si elle ne
             // nomme aucun ouvrage, c'est l'assistant de la conversation qui répond, aucun quantitatif n'est créé.
             const propre = (await appel("POST", "/v1/quantitatifs/dictee/au-propre", { texte })).json;
-            if (propre?.versLeMoteur) r = await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: propre.texte, projetId: lire("projet") });
+            // « Ce que j'ai compris » (Greg, 12 décembre 2026) : le texte remis au propre par l'IA part au moteur tel quel.
+            if (propre?.texte) fil("compris", `${propre.parLIa ? "IA" : "code"} : ${propre.texte}`);
+            if (propre?.versLeMoteur) r = await appel("POST", "/v1/quantitatifs?ecran=1", { dictee: propre.texte, projetId: lire("projet"), ...(propre.parLIa ? { propre: true } : {}) });
             else {
               const a = await appel("POST", "/v1/assistant/description", { echanges: [{ de: "artisan", texte }] });
               r = { status: a.status, json: { message: a.json?.message ?? null, boutons: (a.json?.questions ?? []).flatMap((q) => q.choix ?? []) }, assistant: true };

@@ -23,7 +23,7 @@ import { dateCourte } from "@/lib/ag-v1";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
-import { api, ApiError, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
+import { api, ApiError, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
 import { attachFile } from "@/lib/upload";
 import { parseQuantity } from "@/lib/labels";
 import { unreadableMessage } from "@/lib/fr";
@@ -91,6 +91,8 @@ export function ProjectTakeoff({
   const [sent, setSent] = useState(false);
   // « Aperçu » : le mail et le PDF du fournisseur, par-dessus la liste.
   const [previewing, setPreviewing] = useState(false);
+  const [communeDemandee, setCommuneDemandee] = useState(false);
+  const [commune, setCommune] = useState("");
   // Assistant Mobiiz (Greg, 31 octobre 2026) : la conversation et le PDF, par-dessus « Ton chantier ».
   const [assistant, setAssistant] = useState(false);
   const [autoFermee, setAutoFermee] = useState(false);
@@ -404,7 +406,15 @@ export function ProjectTakeoff({
   // avant, « Demander les prix » ouvrait d'abord « … peuvent partir dans l'achat groupé. Tu les ajoutes ? » ; maintenant, la
   // demande part tout de suite, et le groupé se propose sur une carte du chantier (`CarteGroupeDuChantier`). Une ligne déjà
   // au groupé ne part pas en même temps chez les négoces (règle du serveur du 7 novembre, gardée) ; le reste, toujours.
-  const demanderLesPrix = () => send();
+  // COMMUNE ABSENTE (Greg, 12 décembre 2026, dictée zinc : « Chantier Aucun », « livraison à Aucun ») : sans commune, un champ
+  // simple la demande juste avant l'envoi au négoce ; « Envoyer sans commune » reste possible (jamais bloquant).
+  // Un chantier qui a déjà son adresse (« 5 rue du Port, Douarnenez ») ne la redemande pas : son négoce la lit déjà.
+  const demanderLesPrix = async () => {
+    if (!takeoff?.purchase.livraison || !editable) return send();
+    const projet = await api<Project>(`/v1/projects/${projectId}`).catch(() => null);
+    if (projet?.address?.trim()) send();
+    else setCommuneDemandee(true);
+  };
   // « Aperçu » : le mail et le PDF tels qu'ils partiraient, liste validée ou non (lignes orange comprises) ; rien ne part.
   const preview = () => setPreviewing(true);
   // Mettre une ligne de côté : un article de la liste sort de la liste (la liste validée le reste) ; une ligne du devis
@@ -497,6 +507,57 @@ export function ProjectTakeoff({
             }
           : {})}
       />
+      </>
+    );
+  }
+  if (communeDemandee && takeoff?.purchase.livraison) {
+    const cle = takeoff.purchase.livraison.key;
+    const valide = commune.trim().length >= 2;
+    body = (
+      <>
+        {body}
+        <div role="dialog" aria-modal="true" aria-label="Commune du chantier" className="fixed top-0 right-0 left-0 z-50 flex h-dvh items-end justify-center bg-black/50 sm:items-center">
+          <form
+            className="flex w-full max-w-md flex-col gap-3 rounded-t-[28px] bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[28px]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!valide) return;
+              void answer(cle, commune.trim()).then(() => {
+                setCommuneDemandee(false);
+                send();
+              });
+            }}
+          >
+            <h2 className="text-[20px] font-extrabold">Commune du chantier ?</h2>
+            <p className="text-[14px] leading-snug text-muted">Pour la livraison. Ton négoce la lit sur la demande.</p>
+            <input
+              autoFocus
+              value={commune}
+              onChange={(e) => setCommune(e.target.value)}
+              placeholder="Ex. : Paimpol"
+              aria-label="Commune du chantier"
+              autoComplete="address-level2"
+              maxLength={80}
+              className="min-h-12 rounded-2xl border border-line bg-bg px-4 text-[16px]"
+            />
+            <Button type="submit" disabled={!valide || pending}>
+              Continuer
+            </Button>
+            <button
+              type="button"
+              className="pressable min-h-11 text-[14px] font-semibold text-muted underline"
+              onClick={() => {
+                setCommuneDemandee(false);
+                send();
+              }}
+            >
+              Envoyer sans commune
+            </button>
+            <button type="button" className="pressable min-h-11 text-[14px] font-semibold" onClick={() => setCommuneDemandee(false)}>
+              Annuler
+            </button>
+          </form>
+        </div>
       </>
     );
   }

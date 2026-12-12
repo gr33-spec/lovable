@@ -109,7 +109,8 @@ export function AppNav() {
   // jamais être coincé dans un écran ») : avant, la fiche d'un chantier (/chantiers/<id>) cachait aussi la barre ; elle
   // la garde maintenant, ses boutons collés en bas se posent au-dessus (`--nav-space`). La discussion des questions et la
   // lecture restent en plein écran : elles passent PAR-DESSUS la barre.
-  const pleinEcran = pathname === "/compte/apparence";
+  // Greg, 12 décembre 2026 : un message ouvert (négoce, client) a la barre d'Apple Mail à la place du menu pendant la lecture.
+  const pleinEcran = pathname === "/compte/apparence" || /^\/messages\/(negoce|site)\/[^/]+$/.test(pathname ?? "");
   // Greg, 6 décembre 2026 : sur la liste d'un quantitatif, le « + » central se cache ; la barre d'envoi a toute la place.
   const sansPlus = /^\/chantiers\/(?!nouveau(?:\/|$))[^/]+$/.test(pathname ?? "");
   // La barre se cache pendant la saisie (`useTyping`). Elle n'est JAMAIS recalée en JavaScript (retour du fondateur,
