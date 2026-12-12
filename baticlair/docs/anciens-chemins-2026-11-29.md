@@ -602,3 +602,8 @@ Ancien supprimé :
 - Ancien supprimé : `ListeAnimee` et ses constantes (`landing-sections.tsx`), le zoom CSS par étapes (scale 1,2 sur une feuille en `cqw`), le flash des cellules (`@keyframes mz4-ligne-lue`) et toutes les anciennes règles `.mz4-liste-anim`, `.mz4-cadre`, `.mz4-feuille`, `.mz4-fleche`, `.mz4-mesure` de `premium.css`, la barre « Demande de prix · PDF » (devenue « Du devis à la demande de prix »). Le test `landing-coup-de-main` vérifie que `ListeAnimee` n'existe plus.
 - Suite (Greg, 12 décembre 2026, icône A) : l'ancienne icône d'appli (favicon, icon-192, icon-512, maskable, apple-touch-icon, `marque/icone-1024.png`) et la pastille « casques jaunes sur noir » du pied des sites remplacées par les casques noirs sur jaune ; l'ancien script des icônes (il lisait `src/app/icon.svg`, supprimé depuis) réécrit.
 - Correction (Greg, 12 décembre 2026) : l'icône aux casques noirs sur jaune est retirée (favicon, écran d'accueil, ronde, pastille du pied des sites) ; l'icône d'origine revient à l'identique. Le nouveau logo reste.
+
+
+## 12 décembre 2026 : les prix seulement dans le menu de la landing
+
+- Ancien supprimé : la section « Les prix » de la landing (`#prix`, cartes Gratuit et Pro) et ses styles (`mz2-offre`, `mz3-formule`, `mz3-prix`, `mz3-pro`, `mz3-points`, `mz3-garantie`, `mz3-metiers`…), la lecture des prix pour la landing (`lirePrixLanding`, `PrixLanding`), le lien « Voir les prix » sous le bouton du haut, les montants de la réponse « Combien ça coûte ? », le lien « Tarifs » du pied de la landing, les `Offer` des données structurées (`offres` de `donneesOrganisation`). Le test e2e vérifie qu'il ne reste qu'un lien vers /tarifs, celui du menu.

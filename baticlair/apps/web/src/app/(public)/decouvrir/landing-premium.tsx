@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/landing-premium";
 import { PAGES_LEGALES } from "@/lib/legal";
-import { ContenuPro } from "@/components/contenu-pro";
 import { PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
 import { SceneDevis } from "@/components/scene-devis";
-import { CONTENU_PRO, OFFRES, PHRASE_PRIX_GARANTI, PRIX_LANCEMENT_PRO_HT, prixAnnuelDeLOffre, prixDeLOffre } from "../../../../../../packages/domain/src/groupe/tarifs";
 import "./premium.css";
 
 /**
@@ -17,7 +15,8 @@ import "./premium.css";
  * 2. comment marche le groupé, en trois étapes, chacune avec son vrai écran ;
  * 3. « plus on est, moins on paie » en trois paliers (exemple fictif, jamais une économie promise) et trois garanties ;
  * 4. « Et aussi » : la liste de matériaux envoyée aux négoces, et Mon site (trois modèles réels) ;
- * 5. « Pourquoi Mobiiz ? », les prix, les métiers, le dernier appel, six questions.
+ * 5. « Pourquoi Mobiiz ? », le dernier appel, les questions. Les prix : seulement par « Prix » du menu (page Tarifs ;
+ * Greg, 12 décembre 2026, RÈGLE CHANGÉE : avant, une section « Les prix » sur la landing).
  * Interdits : faux avis, faux chiffres, logos de clients, magasins d'applications, Mission, comparaison automatique des
  * devis, « IA », économie garantie.
  */
@@ -28,7 +27,7 @@ function compterLaVisite() {
   void fetch(`${api}/v1/public/visite`, { method: "POST", signal: AbortSignal.timeout(1500) }).catch(() => undefined);
 }
 
-/** Le bouton principal, partout sur la page (en haut, dans les prix, en bas, et fixe sur téléphone). */
+/** Le bouton principal, partout sur la page (en haut, en bas, et fixe sur téléphone). */
 export const CTA_PRINCIPAL = { bouton: "Essayer gratuitement", sous: "Gratuit, sans carte bancaire." } as const;
 
 function Icone({ id, className }: { id: string; className?: string }) {
@@ -97,7 +96,7 @@ function Sprite() {
 
 
 /** Les questions (7), affichées ET données aux moteurs (`FAQPage`), mot pour mot. Le groupé d'abord. */
-export function questionsLanding(p: PrixLanding): { q: string; r: string }[] {
+export function questionsLanding(): { q: string; r: string }[] {
   return [
     {
       q: "Comment marchent les achats groupés ?",
@@ -113,7 +112,7 @@ export function questionsLanding(p: PrixLanding): { q: string; r: string }[] {
     },
     {
       q: "Combien ça coûte ?",
-      r: `Les achats groupés sont gratuits, comme ta liste saisie à la main et l'envoi à tes négoces, avec 3 analyses offertes. Pro coûte ${p.mois}${p.annee ? `, ou ${p.annee}` : ""}, sans engagement. Il ajoute la lecture de tes devis, de tes photos et de ta voix, et la mise en ligne de ton site.`,
+      r: "Les achats groupés sont gratuits, comme ta liste saisie à la main et l'envoi à tes négoces, avec 3 analyses offertes. Pro ajoute la lecture de tes devis, de tes photos et de ta voix, et la mise en ligne de ton site, sans engagement. Les prix sont dans le menu, sous « Prix ».",
     },
     {
       q: "Mes négoces doivent-ils s'inscrire ?",
@@ -128,47 +127,6 @@ export function questionsLanding(p: PrixLanding): { q: string; r: string }[] {
       r: "Mobiiz s'ouvre métier par métier. Si le tien n'est pas encore ouvert, ta liste saisie à la main, l'envoi à tes négoces et ton site marchent déjà. Inscris-toi : on te prévient dès qu'il ouvre en entier.",
     },
   ];
-}
-
-export interface PrixLanding {
-  lancement: boolean;
-  mois: string;
-  moisBarre: string | null;
-  annee: string | null;
-  anneeBarre: string | null;
-}
-
-const PRO_LANCEMENT = { ...OFFRES.pro, prixHt: PRIX_LANCEMENT_PRO_HT };
-const PRIX_PAR_DEFAUT: PrixLanding = {
-  lancement: true,
-  mois: prixDeLOffre(PRO_LANCEMENT),
-  moisBarre: prixDeLOffre(OFFRES.pro),
-  annee: prixAnnuelDeLOffre(PRO_LANCEMENT),
-  anneeBarre: prixAnnuelDeLOffre(OFFRES.pro),
-};
-
-/**
- * Les prix, lus au serveur (`/v1/public/tarif`, comme la page Tarifs) : la fin de l'offre de lancement, décidée dans l'admin,
- * se voit ici aussi. Sans réponse en 1,5 s, l'offre en cours au départ.
- */
-export async function lirePrixLanding(): Promise<PrixLanding> {
-  const api = (process.env.API_URL ?? "http://localhost:4000").replace(/\/$/, "");
-  try {
-    const r = await fetch(`${api}/v1/public/tarif`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(1500), cache: "no-store" });
-    if (!r.ok) return PRIX_PAR_DEFAUT;
-    const b = (await r.json()) as { offreLancement?: boolean; offres?: { formule: string; prix: string; prixBarre?: string | null; annuel?: { prix: string; prixBarre?: string | null } | null }[] };
-    const pro = b.offres?.find((o) => o.formule === "pro");
-    if (!pro) return PRIX_PAR_DEFAUT;
-    return { lancement: !!b.offreLancement, mois: pro.prix, moisBarre: pro.prixBarre ?? null, annee: pro.annuel?.prix ?? null, anneeBarre: pro.annuel?.prixBarre ?? null };
-  } catch {
-    return PRIX_PAR_DEFAUT;
-  }
-}
-
-/** « 19,90 € HT par mois » → « 19,90 € » et « HT par mois ». */
-function enDeux(prix: string): [string, string] {
-  const m = /^(.+?€)\s+(.+)$/.exec(prix);
-  return m ? [m[1]!, m[2]!] : [prix, ""];
 }
 
 /** Un téléphone sans marque, avec une vraie capture de l'appli (`public/landing/v4/`). */
@@ -220,10 +178,9 @@ const GARANTIES = [
   { ico: "i-people", titre: "Gratuit", texte: "Participer au groupé ne coûte rien." },
 ] as const;
 
-export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding }) {
+export function LandingPremium() {
   compterLaVisite();
-  const questions = questionsLanding(prix);
-  const [mois, moisDetail] = enDeux(prix.mois);
+  const questions = questionsLanding();
   return (
     <div className="mzp">
       <Sprite />
@@ -257,7 +214,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
                 </a>
               </div>
               <p className="under-cta">
-                {CTA_PRINCIPAL.sous} · <Link href="#prix">Voir les prix</Link>
+                {CTA_PRINCIPAL.sous}
               </p>
               <nav className="mz4-pastilles" aria-label="Ce que fait Mobiiz">
                 {PILIERS.map((p) => (
@@ -454,72 +411,6 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
           </div>
         </section>
 
-        {/* 9. LES PRIX, lus au serveur comme sur la page Tarifs */}
-        <section className="mz2-offre" id="prix" aria-labelledby="offreTitle">
-          <div className="wrap">
-            <h2 id="offreTitle" className="mz3-titre-prix">
-              Les prix
-            </h2>
-            <div className="mz3-formules">
-              <section className="mz2-offre-carte mz3-formule" aria-labelledby="f-gratuit">
-                <span className="label">Sans carte bancaire</span>
-                <h3 id="f-gratuit">Gratuit</h3>
-                <p className="mz3-prix">
-                  <strong>0 €</strong> sans limite de temps
-                </p>
-                <ul className="mz3-points">
-                  {["Les achats groupés", "Ta liste saisie à la main, sans limite", "L'envoi à 5 négoces par demande", "3 analyses offertes : devis, photo ou liste", "Ton site, à construire"].map((x) => (
-                    <li key={x}>
-                      <Icone id="i-check" /> {x}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section className="mz2-offre-carte mz3-formule mz3-formule-pro" aria-labelledby="f-pro">
-                <div className="mz3-pro-tete">
-                  <span className="label">{prix.lancement ? "Offre de lancement" : "Sans engagement"}</span>
-                  <p className="mz3-pro-cent" aria-hidden="true">
-                    {CONTENU_PRO.pourcent}
-                  </p>
-                  <h3 id="f-pro">
-                    Pro <span className="mz3-pro-titre">{CONTENU_PRO.titre}</span>
-                  </h3>
-                  <p className="mz3-pro-sous">{CONTENU_PRO.sousTitre}</p>
-                  <p className="mz3-prix">
-                    <strong>{mois}</strong> {moisDetail}
-                    {prix.moisBarre ? (
-                      <>
-                        {" "}
-                        <s aria-label={`au lieu de ${prix.moisBarre}`}>{enDeux(prix.moisBarre)[0]}</s>
-                      </>
-                    ) : null}
-                  </p>
-                  {prix.annee ? (
-                    <p className="mz3-prix-an">
-                      ou {prix.annee}
-                      {prix.anneeBarre ? (
-                        <>
-                          {" "}
-                          <s aria-label={`au lieu de ${prix.anneeBarre}`}>{enDeux(prix.anneeBarre)[0]}</s>
-                        </>
-                      ) : null}
-                      , deux mois offerts
-                    </p>
-                  ) : null}
-                  {prix.lancement ? <p className="mz3-garantie">{PHRASE_PRIX_GARANTI}</p> : null}
-                  <Link className="btn btn-yellow" href="/commencer">
-                    {CTA_PRINCIPAL.bouton} <Icone id="i-arrow" className="arrow" />
-                  </Link>
-                </div>
-                <ContenuPro className="mz3-pro-liste" />
-              </section>
-            </div>
-            <p className="mz3-metiers">
-              <strong>Mobiiz s&apos;ouvre métier par métier.</strong> Ton métier n&apos;est pas encore ouvert ? <Link href="/commencer">Inscris-toi</Link> : on te prévient dès qu&apos;il l&apos;est. Tous les détails sur la page <Link href="/tarifs">Tarifs</Link>.
-            </p>
-          </div>
-        </section>
-
         {/* 7. LE DERNIER APPEL */}
         <section className="final-section" id="commencer" aria-labelledby="finalTitle">
           <div className="wrap">
@@ -565,7 +456,6 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
               <img src="/marque/logo-mobiiz-sombre-334.webp" alt="Mobiiz" width={129} height={34} loading="lazy" />
             </a>
             <nav className="footer-links" aria-label="Liens utiles">
-              <Link href="/tarifs">Tarifs</Link>
               {PAGES_LEGALES.map((p) => (
                 <Link key={p.href} href={p.href}>
                   {p.label}

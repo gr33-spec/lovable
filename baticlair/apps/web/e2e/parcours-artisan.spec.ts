@@ -2427,17 +2427,15 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
     expect(lignes === 0 || Number(compteur.split(" ")[0] || 0) >= lignes).toBe(true);
     await page.waitForTimeout(450);
   }
-  // Les prix : Gratuit, Pro au prix de lancement, le prix normal barré.
-  const prix = page.locator("#prix");
-  await expect(prix.getByRole("heading", { name: "Gratuit" })).toBeVisible();
-  await expect(prix.getByText(/Mobiiz s'ouvre métier par métier/)).toBeVisible();
+  // LES PRIX SEULEMENT DANS LE MENU (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, une section « Les prix ») : plus de
+  // section ni de montant sur la page ; « Prix » du menu mène à la page Tarifs.
+  await expect(page.locator("#prix")).toHaveCount(0);
+  expect(await page.locator("main").innerText()).not.toMatch(/\d+,\d{2}\s?€|€ HT|Voir les prix/);
+  await expect(page.locator('#navMenu a', { hasText: "Prix" })).toHaveAttribute("href", "/tarifs");
+  await expect(page.locator('a[href="/tarifs"]')).toHaveCount(1);
   // Intemporelle et neutre (Greg, 12 décembre 2026) : le couvreur n'est qu'un exemple.
   await expect(page.locator(".mz3-exemple")).toHaveText(/^Exemple : un couvreur/);
   expect((await page.locator("main").innerText()).match(/couvreur/gi) ?? []).toHaveLength(1);
-  await expect(prix.getByText(/^19,90\s?€$/)).toBeVisible();
-  await expect(prix.locator("s").first()).toHaveText(/29,90\s?€/);
-  await expect(prix.getByText(/199\s?€ HT par an/)).toBeVisible();
-  await expect(prix.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
   // Les questions : six, qui s'ouvrent ; les mêmes dans les données structurées (FAQPage).
   const faq = page.locator("#questions");
   await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Et Missions, c'est quoi ?", "Mon métier est-il concerné ?"]);
@@ -2447,15 +2445,13 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   const graphe = ld.map((t) => JSON.parse(t) as { "@graph"?: { "@type": string; mainEntity?: unknown[]; offers?: { price: string }[] }[] }).flatMap((d) => d["@graph"] ?? []);
   expect(graphe.map((n) => n["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "FAQPage"]));
   expect(graphe.find((n) => n["@type"] === "FAQPage")!.mainEntity).toHaveLength(7);
-  expect(graphe.find((n) => n["@type"] === "SoftwareApplication")!.offers!.map((o) => o.price)).toEqual(["0.00", "19.90"]);
+  expect(graphe.find((n) => n["@type"] === "SoftwareApplication")!.offers).toBeUndefined();
   expect(JSON.stringify(graphe)).not.toMatch(/aggregateRating|review/i);
   // Les interdits : ni « IA », ni « automatique », « précis », « exact » ; ni Mission, ni magasin d'applications, ni Flouzeo,
   // ni comparaison automatique des devis ; ni avis, ni témoignage, ni chiffre d'utilisateurs.
   const texte = await page.locator("main").innerText();
   expect(texte).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
   expect(texte).not.toMatch(/App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
-  // Missions n'ouvre pas au lancement : jamais dans la grille de prix.
-  expect(await prix.innerText()).not.toMatch(/mission/i);
   // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied et ses liens utiles.
   for (const id of ["#heroPrimaryCTA", "#finalPrimaryCTA"]) {
     await expect(page.locator(id)).toHaveText("Essayer gratuitement");
@@ -2463,7 +2459,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   }
   await expect(page.locator(".site-header a", { hasText: "Se connecter" }).first()).toHaveAttribute("href", "/connexion");
   const pied = page.getByRole("navigation", { name: "Liens utiles" });
-  for (const [nom, href] of <[string, string][]>[["Tarifs", "/tarifs"], ["Accès négoce", "/negoce/connexion"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"]])
+  for (const [nom, href] of <[string, string][]>[["Accès négoce", "/negoce/connexion"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"]])
     await expect(pied.getByRole("link", { name: nom })).toHaveAttribute("href", href);
   // DISCRÉTION (Greg, 28 novembre 2026) : ni l'adresse, ni le SIRET, ni le RCS, ni le capital.
   await expect(page.locator("footer")).toContainText("contact@mobiiz.fr");

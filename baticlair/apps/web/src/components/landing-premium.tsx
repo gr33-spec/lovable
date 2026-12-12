@@ -22,7 +22,7 @@ const ANCRES = [
   { href: "#fonctionnement", label: "Achats groupés" },
   { href: "#liste", label: "Liste" },
   { href: "#site", label: "Site" },
-  { href: "#prix", label: "Prix" },
+  { href: "/tarifs", label: "Prix" },
   { href: "#questions", label: "Questions" },
 ] as const;
 

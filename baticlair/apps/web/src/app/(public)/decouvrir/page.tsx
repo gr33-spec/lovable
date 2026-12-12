@@ -5,7 +5,7 @@ import { ACCROCHE_APP, NOM_APP } from "@/lib/nom";
 import { donneesOrganisation } from "@/lib/organisation";
 import { origineCanonique } from "@/lib/origine";
 import { metadonneesPubliques } from "@/lib/partage";
-import { LandingPremium, lirePrixLanding, questionsLanding } from "./landing-premium";
+import { LandingPremium, questionsLanding } from "./landing-premium";
 
 /**
  * Servie à la place de « / » pour un visiteur (voir `proxy.ts`) : rendue à chaque demande, jamais gardée dans le cache du
@@ -21,24 +21,18 @@ export const metadata: Metadata = { ...base, alternates: { canonical: "/" }, ope
 
 export default async function BienvenuePage() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const prix = await lirePrixLanding();
-  const prixHt = (t: string) => Number((/([\d\s]+(?:,\d+)?)\s*€/.exec(t)?.[1] ?? "0").replace(/\s/g, "").replace(",", "."));
   const donnees = donneesOrganisation(await origineCanonique(), {
     nom: NOM_APP,
     editeur: EDITEUR.nom,
     email: EDITEUR.contact,
     accroche: ACCROCHE_APP,
     description: DESCRIPTION,
-    offres: [
-      { nom: "Gratuit", prixHt: 0, description: "Achats groupés, liste saisie à la main, envoi à 5 négoces par demande, 3 analyses offertes." },
-      { nom: "Pro", prixHt: prixHt(prix.mois), description: `${prix.mois}, sans engagement : lecture des devis, des photos et de la voix, site en ligne.` },
-    ],
-    faq: questionsLanding(prix),
+    faq: questionsLanding(),
   });
   return (
     <>
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(donnees).replace(/</g, "\\u003c") }} />
-      <LandingPremium prix={prix} />
+      <LandingPremium />
     </>
   );
 }

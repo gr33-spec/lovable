@@ -10,8 +10,6 @@ export interface DonneesLanding {
   email: string;
   accroche: string;
   description: string;
-  /** Les prix affichés sur la landing (Greg, 12 décembre 2026), en euros HT par mois ; jamais un prix qui n'y est pas. */
-  offres?: readonly { nom: string; prixHt: number; description: string }[];
   /** Les questions de la landing, mot pour mot (`FAQPage`). */
   faq?: readonly { q: string; r: string }[];
 }
@@ -34,8 +32,8 @@ export function donneesOrganisation(origine: string, d: DonneesLanding) {
       },
       {
         // L'application elle-même (Greg, 8 décembre 2026, référencement de lancement ; RÈGLE CHANGÉE le 12 décembre 2026 :
-        // avant `WebApplication` sans prix, la landing n'en montrait aucun → `SoftwareApplication` avec les prix affichés sur
-        // la landing). Jamais une note ni un avis.
+        // avant `WebApplication` → `SoftwareApplication` ; RÈGLE CHANGÉE le même jour : les prix ne sont plus sur la landing,
+        // donc plus d'`Offer` ici). Jamais une note ni un avis.
         "@type": "SoftwareApplication",
         "@id": `${racine}#application`,
         name: d.nom,
@@ -46,18 +44,6 @@ export function donneesOrganisation(origine: string, d: DonneesLanding) {
         description: d.description,
         audience: { "@type": "BusinessAudience", audienceType: "Artisans du bâtiment" },
         publisher: { "@id": `${racine}#organisation` },
-        ...(d.offres?.length
-          ? {
-              offers: d.offres.map((o) => ({
-                "@type": "Offer",
-                name: o.nom,
-                description: o.description,
-                price: o.prixHt.toFixed(2),
-                priceCurrency: "EUR",
-                ...(o.prixHt > 0 ? { priceSpecification: { "@type": "UnitPriceSpecification", price: o.prixHt.toFixed(2), priceCurrency: "EUR", unitText: "mois", valueAddedTaxIncluded: false } } : {}),
-              })),
-            }
-          : {}),
       },
       {
         "@type": "WebSite",

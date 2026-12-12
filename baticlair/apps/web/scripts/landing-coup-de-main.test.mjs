@@ -54,7 +54,7 @@ test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", (
 // LA LANDING (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, la « premium V3 » sans prix) : jamais les mots interdits,
 // jamais une adresse écrite en dur, les prix tirés du domaine (jamais écrits à la main), ni Mission, ni magasin
 // d'applications, ni Flouzeo, ni comparaison automatique, ni avis ; le pied discret.
-test("la landing : prix du domaine, aucun mot interdit, aucun lien en dur", () => {
+test("la landing : aucun prix hors du menu, aucun mot interdit, aucun lien en dur", () => {
   const landing = sansCommentaires(lire("app/(public)/decouvrir/landing-premium.tsx"));
   assert.doesNotMatch(landing, INTERDITS);
   assert.doesNotMatch(landing, /automatisée?s?/i);
@@ -63,11 +63,12 @@ test("la landing : prix du domaine, aucun mot interdit, aucun lien en dur", () =
   // MISSIONS N'OUVRE PAS AU LANCEMENT (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, jamais un mot de Mission) : elle
   // apparaît avec « Bientôt disponible » et un « Préviens-moi », jamais dans la grille de prix.
   assert.ok(landing.includes("Bientôt disponible") && landing.includes("<PrevenirMissions />"));
-  const prix = landing.slice(landing.indexOf('id="prix"'), landing.indexOf('id="commencer"'));
-  assert.doesNotMatch(prix, /mission/i);
-  // Les prix viennent du domaine et du serveur : aucun « 19,90 » ni « 29,90 » écrit à la main.
-  assert.doesNotMatch(landing, /19,90|29,90|199 €|299 €/);
-  for (const t of ["PRIX_LANCEMENT_PRO_HT", "OFFRES.pro", "/v1/public/tarif", "PHRASE_PRIX_GARANTI"]) assert.ok(landing.includes(t), t);
+  // LES PRIX SEULEMENT DANS LE MENU (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, une section « Les prix ») : aucun
+  // montant ni section de prix sur la landing ; « Prix » du menu mène à /tarifs.
+  assert.ok(!landing.includes('id="prix"') && !landing.includes("#prix"));
+  assert.doesNotMatch(landing, /€|PRIX_LANCEMENT_PRO_HT|OFFRES\.pro|\/v1\/public\/tarif|PHRASE_PRIX_GARANTI|lirePrixLanding/);
+  const menu = lire("components/landing-premium.tsx");
+  assert.ok(menu.includes('{ href: "/tarifs", label: "Prix" }') && !menu.includes('"#prix"'));
   // Discrétion (Greg, 28 novembre 2026) : le pied mène aux mentions légales ; aucun bloc légal complet.
   assert.ok(landing.includes("PAGES_LEGALES") && !landing.includes("BLOC_LEGAL"));
   assert.ok(landing.includes('"Essayer gratuitement"'));

@@ -478,13 +478,6 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz2-ms-tel-avant{width:276px;right:4%;top:18px;transform:rotate(4deg)}
 
 /* « Commence gratuitement » : un bloc compact, sans prix, qui renvoie à la page Tarifs. */
-.mz2-offre{background:#0C0A08;padding:84px 0 0}
-.mz2-offre-carte{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:44px;align-items:center;border:1px solid #49402D;border-radius:30px;padding:36px 42px;background:linear-gradient(130deg,#1A140E,#0D0A08)}
-.mz2-offre h2{font-size:clamp(28px,3vw,40px);line-height:1.06;letter-spacing:-.05em;font-weight:900;color:#FBF8F3;margin:14px 0 0;max-width:280px}
-.mz2-offre-corps ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
-.mz2-offre-corps li{display:flex;gap:11px;align-items:flex-start;font-size:15.5px;line-height:1.4;font-weight:650;color:#F2ECE1}
-.mz2-offre-corps li svg{flex-shrink:0;width:18px;height:18px;margin-top:2px;color:var(--yellow)}
-.mz2-offre-corps p{margin:16px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.5;color:#B5ADA1}
 
 @media(max-width:900px){
 .mz2-hero{padding:26px 0 96px}
@@ -534,12 +527,6 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz2-ms .mz2-tel{order:0;max-width:none}
 .mz2-ms-tel-arriere{width:134px;left:6%;top:54px}
 .mz2-ms-tel-avant{width:158px;right:8%;top:10px}
-.mz2-offre{padding:54px 0 0}
-.mz2-offre-carte{grid-template-columns:1fr;gap:22px;padding:28px 20px 24px;border-radius:24px}
-.mz2-offre h2{max-width:none;margin-top:10px}
-.mz2-offre-corps ul{grid-template-columns:1fr;gap:11px}
-.mz2-offre-corps li{font-size:15px}
-.mz2-offre .btn{width:100%}
 .mz2-benefices li{padding:0}
 .mz2-benefices li+li{border-left:0}
 .mz2-benefices-wrap{padding:8px 0 44px;border-radius:0 0 30px 30px}
@@ -609,24 +596,6 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz3-pdf figcaption{margin-top:12px;font-size:13px;color:#A8A29A}
 
 /* Les prix */
-.mz3-titre-prix{font-size:clamp(30px,3.4vw,44px);font-weight:900;letter-spacing:-.045em;color:#FBF8F3;margin:0 0 26px}
-.mz3-formules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.mz2-offre-carte.mz3-formule{display:flex;flex-direction:column;align-items:flex-start;gap:0}
-.mz3-formule .label{color:#FBF8F3}
-.mz3-formule > h3,.mz3-pro-tete h3{font-size:30px;font-weight:900;letter-spacing:-.04em;color:#FBF8F3;margin:14px 0 6px}
-.mz3-formule-pro{border-color:rgba(254,210,6,.6)!important;box-shadow:0 0 0 1px rgba(254,210,6,.35),0 30px 70px rgba(254,210,6,.08)}
-.mz3-prix{margin:0;color:#D9D0C2;font-size:16px}
-.mz3-prix strong{font-size:40px;letter-spacing:-.04em;color:#FBF8F3;font-weight:900}
-.mz3-prix s,.mz3-prix-an s{color:#9A938A;margin-left:4px}
-.mz3-prix-an{margin:6px 0 0;color:#D9D0C2;font-size:15px}
-.mz3-garantie{margin:10px 0 0;color:var(--yellow);font-size:14px;font-weight:700}
-.mz3-points{list-style:none;margin:20px 0 24px;padding:0;display:grid;gap:11px}
-.mz3-points li{display:flex;gap:11px;align-items:flex-start;font-size:15.5px;line-height:1.4;font-weight:650;color:#F2ECE1}
-.mz3-points svg{flex-shrink:0;width:18px;height:18px;margin-top:2px;color:var(--yellow)}
-.mz3-formule .btn{margin-top:auto}
-.mz3-metiers{margin:24px 0 0;color:#D9D0C2;font-size:15px;line-height:1.55;max-width:760px}
-.mz3-metiers strong{color:#FBF8F3}
-.mz3-metiers a{color:var(--yellow);text-decoration:underline;text-underline-offset:3px}
 
 @media(max-width:900px){
 .mz3-hero-tels{height:380px}
@@ -634,9 +603,6 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz3-tel-arriere{width:140px;left:6%;top:56px}
 .mz3-tel-avant{width:168px;right:6%;top:8px}
 .mz3-pdf figcaption{font-size:12px}
-.mz3-formules{grid-template-columns:1fr}
-.mz3-formule .btn{width:100%}
-.mz3-prix strong{font-size:34px}
 }
 
 /* Les paliers vivants (Greg, 12 décembre 2026) : compteur, casques, prix qui descend. */
@@ -658,23 +624,9 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 
 /* LA CARTE PRO, « ACCÈS COMPLET À MOBIIZ » (Greg, 12 décembre 2026) : plus large que Gratuit, « 100 % » en très grand,
    le prix et le bouton à gauche, tout ce que comprend Pro à droite (sur téléphone, l'un sous l'autre). */
-.mz3-formules{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);align-items:stretch}
-.mz2-offre-carte.mz3-formule-pro{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:36px;align-items:start;position:relative;overflow:hidden;isolation:isolate}
-.mz3-formule-pro::before{content:"";position:absolute;z-index:-1;top:-140px;left:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(closest-side,rgba(254,210,6,.16),rgba(254,210,6,0))}
-.mz3-pro-tete{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-.mz3-pro-cent{margin:18px 0 0;white-space:nowrap;font-size:clamp(72px,6.6vw,104px);line-height:.82;font-weight:900;letter-spacing:-.065em;color:var(--yellow)}
-.mz3-pro-tete h3{display:flex;flex-direction:column;gap:2px;margin:14px 0 6px}
-.mz3-pro-titre{font-size:22px;letter-spacing:-.025em;line-height:1.1}
-.mz3-pro-sous{margin:0 0 18px;color:#D9D0C2;font-size:15px;line-height:1.45;max-width:32ch}
-.mz3-formule-pro .btn{margin-top:22px}
-.mz3-pro-liste{border-left:1px solid rgba(251,248,243,.1);padding-left:36px;align-self:stretch}
 @media (max-width:1080px){
-  .mz3-formules{grid-template-columns:1fr}
 }
 @media (max-width:760px){
-  .mz2-offre-carte.mz3-formule-pro{grid-template-columns:1fr;gap:28px}
-  .mz3-pro-liste{border-left:0;padding-left:0;border-top:1px solid rgba(251,248,243,.1);padding-top:26px}
-  .mz3-formule-pro .btn{width:100%}
 }
 
 /*
