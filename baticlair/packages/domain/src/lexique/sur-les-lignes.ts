@@ -63,6 +63,11 @@ function rangeSurLaDestination(poste: string, tete: MentionDuLexique, mentions: 
   if (!pour || tete.debut > pour.index || famillesDuConcept(tete.id).includes(fam)) return false;
   return mentions.some((m) => m.debut > pour.index && famillesDuConcept(m.id).includes(fam));
 }
+/** Un nombre seul en fin de poste (« …, 2 »), sinon null. */
+function nombreFinal(poste: string): number | null {
+  const m = /[,\s](\d{1,3})\s*\.?\s*$/.exec(poste);
+  return m ? Number(m[1]) : null;
+}
 /** Une phrase qui commence par une négation (« Aucun remplacement… », « Pas de… ») ne commande rien. */
 const NEGATION = /^(?:aucun|aucune|pas de|pas d|jamais|ne pas)\b/;
 
@@ -135,6 +140,12 @@ export function leLexiqueSurLesLignes(
         const motDit = m.forme.replace(/s$/, "");
         const nomComptoir = nomDit === normaliserLexique(poste) || contient(nomDit, motDit) || contient(nomDit, `${motDit}s`) ? nomDuConcept(m.id) : null;
         if (nomComptoir) f = { ...f, nom: `${nomComptoir}${/\bzinc\b/.test(normaliserLexique(poste)) ? " zinc" : ""}` };
+        // La quantité dite du mot d'atelier (« deux jambons », ou « Jambon zinc pour descente, 2 » récrit par l'IA) va à la
+        // fourniture, jamais perdue au profit d'un compte de l'ouvrage (rejeu J1 du 12 décembre 2026 : 1 au lieu de 2).
+        if (f.quantite == null) {
+          const n = nombreAvant(poste, m) ?? (l.quantite == null ? nombreFinal(poste) : null);
+          if (n !== null) f = { ...f, quantite: String(n), unite: "u" };
+        }
         const actuelle = familleDe(ref, f);
         if (actuelle && fams.includes(actuelle)) continue;
         const surSonOuvrage = f.ouvrage ? ref.workItems.find((w) => w.id === baseOuvrage(f.ouvrage!))?.slots.find((s) => fams.includes(s.family)) : null;
@@ -144,8 +155,7 @@ export function leLexiqueSurLesLignes(
           // avec la quantité dite devant le mot quand la ligne n'en a pas.
           const ailleurs = ouvrageQuiPorte(fams) ?? ouvrageDuReferentiel(fams);
           if (ailleurs) {
-            const n = f.quantite == null && l.quantite == null ? nombreAvant(poste, m) : null;
-            f = { ...f, ...ailleurs, ...(n !== null ? { quantite: String(n), unite: "u" } : {}) };
+            f = { ...f, ...ailleurs };
           }
         }
       }

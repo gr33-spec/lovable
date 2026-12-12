@@ -146,3 +146,12 @@ describe("rejeu à la vraie IA du 12 décembre 2026 (J1, J4)", () => {
     expect(libelles(e)).not.toMatch(/Jambons/);
   });
 });
+
+describe("rejeu J1 : la quantité dite reste", () => {
+  it("« Jambon zinc pour descente, 2 » (texte de l'IA) : 2 cuvettes, jamais 1", () => {
+    expect(libelles(liste("Jambon zinc pour descente, 2"))).toMatch(/Cuvette de descente zinc=2/);
+  });
+  it("« 1 descente zinc 3 m avec deux jambons » : 2 cuvettes (ce qui est dit), 1 descente", () => {
+    expect(libelles(liste("1 descente zinc 3 m avec deux jambons"))).toMatch(/Cuvettes?[^=;]*=2/);
+  });
+});

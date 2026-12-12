@@ -408,6 +408,16 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       return [s];
     })
     .map((s) => s.trim())
+    // « Jambon zinc pour descente, 2 » : un nombre seul après une ligne sans nombre en tête en est la quantité (rejeu J1 du
+    // 12 décembre 2026 : la remise au propre par l'IA met parfois la quantité en fin de ligne).
+    .reduce<string[]>((acc, s) => {
+      const avant = acc[acc.length - 1];
+      if (avant && /^\d{1,3}\.?$/.test(s) && !/^\s*(?:\d|une?\b|deux|trois|quatre|cinq)/i.test(avant)) {
+        acc[acc.length - 1] = `${s.replace(".", "")} ${avant.replace(/^(?:le|la|les|l['’])\s*/i, "")}`;
+        return acc;
+      }
+      return [...acc, s];
+    }, [])
     .filter((s) => /\p{L}{3,}/u.test(s))
     // « une toiture qui fait 54 m², (pente) en ardoise fibrociment » : la toiture mesurée, puis sa matière dite à part, sans
     // mesure, sont UN ouvrage (vraie dictée de Greg, 11 décembre 2026 ; avant : « Toiture qui fait » et « En ardoise… »).
