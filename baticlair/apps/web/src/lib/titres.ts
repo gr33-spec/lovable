@@ -39,3 +39,12 @@ const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", 
 export function dateEnMots(texte: string): string {
   return texte.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, _a: string, m: string, j: string) => `${Number(j) === 1 ? "1er" : Number(j)} ${MOIS_COURTS[Number(m) - 1] ?? m}`);
 }
+
+/**
+ * « Chantier Reims », jamais « Chantier Chantier Reims » (Greg, 12 décembre 2026) : le nom d'un chantier commence souvent
+ * déjà par « Chantier » (il prend le nom de la commune) ; on ne l'ajoute que s'il n'y est pas.
+ */
+export function libelleChantier(nom: string, max = 56): string {
+  const n = titreCourt(nom.trim(), max);
+  return /^chantier\b/i.test(n) ? n : `Chantier ${n}`;
+}

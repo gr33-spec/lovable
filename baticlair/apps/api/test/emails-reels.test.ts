@@ -4,7 +4,7 @@ import { loadConfig } from "../src/platform/config/config.js";
 import { EmailSortantSender } from "../src/platform/email/email-sortant.sender.js";
 import { CapturingEmailSender } from "../src/platform/email/capturing-email.sender.js";
 import { resetPasswordEmail, verificationEmail } from "../src/modules/identity/infrastructure/emails.js";
-import { garder, lienDesabonnement, miseEnPage, PHRASE_REPONSES, PIED_LEGAL } from "../src/platform/email/mise-en-page.js";
+import { garder, lienDesabonnement, miseEnPage, PHRASE_REPONSES, PIED_LEGAL, vouvoie } from "../src/platform/email/mise-en-page.js";
 import type { AppLogger } from "../src/platform/logging/logger.js";
 import { ARDOISE, couvreurAvecListe, mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, WEB_ORIGIN, type TestContext } from "./support/test-app.js";
@@ -96,6 +96,14 @@ describe("la mise en page", () => {
     expect(m.html).toContain("&lt;123&gt;");
     expect(m.html).toContain(`href="${WEB_ORIGIN}/compte"`);
     expect(m.html).toContain("Gérer tes e-mails");
+  });
+  it("un e-mail à un négoce ou à un client vouvoie jusque dans son pied (Greg, 12 décembre 2026)", () => {
+    const negoce = miseEnPage({ to: "n@negoce.test", subject: "Devis bien reçu · BATI invest", text: "Bonjour,\n\nVotre devis est bien arrivé chez BATI invest.\nBATI invest vous recontacte directement.\n\nMerci,\nMobiiz" }, WEB_ORIGIN);
+    expect(negoce.html).toContain("Gérer vos e-mails");
+    expect(negoce.html).not.toContain("Gérer tes e-mails");
+    expect(vouvoie({ text: "Ton site est en ligne. Tu peux le partager." })).toBe(false);
+    expect(vouvoie({ text: "Bonjour", envoi: { companyId: "x", sorte: "demande" } })).toBe(true);
+    expect(vouvoie({ text: "Vous et toi", vous: true })).toBe(true);
   });
   it("chaque phrasé de désabonnement des services est reconnu", () => {
     for (const l of ["Ne plus recevoir ces e-mails", "Se désabonner", "Stop", "Pour ne plus rien recevoir"]) {

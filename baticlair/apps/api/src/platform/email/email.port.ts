@@ -35,6 +35,8 @@ export interface TransactionalEmail {
    * `logo` : l'adresse du logo public de son site (`/v1/public/pages/…/logo`), ou null.
    */
   client?: { nom: string; logo: string | null };
+  /** Vouvoiement du pied (« Gérer vos e-mails ») : un e-mail à un négoce ou à un client. Absent : deviné (`vouvoie`). */
+  vous?: boolean;
   /** En-têtes ajoutés par la mise en page (List-Unsubscribe). */
   headers?: Record<string, string>;
   /**
@@ -49,7 +51,7 @@ export interface TransactionalEmail {
   envoi?: EnvoiAuNomDe;
 }
 
-export type SorteEnvoi = "demande" | "commande" | "reponse" | "relance" | "prevenir" | "client";
+export type SorteEnvoi = "demande" | "commande" | "reponse" | "relance" | "prevenir" | "client" | "transfert";
 export interface EnvoiAuNomDe {
   companyId: string;
   sorte: SorteEnvoi;

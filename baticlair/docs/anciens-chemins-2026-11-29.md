@@ -543,3 +543,12 @@ Ancien supprimé :
 - Supprimé : les listes Pro propres à la landing (« Tout le Gratuit », …) et à la page Tarifs (`TARIFS.pro.points` n'est plus affiché ; gardé dans le domaine pour ses tests). Remplacés par `CONTENU_PRO`.
 - Test : e2e « Abonnement » (`parcours-artisan.spec.ts`) vérifie qu'il ne reste ni « Débloque tout Mobiiz » ni « Toujours gratuit ».
 
+
+## 12 décembre 2026 : un message ouvert, la barre d'Apple Mail et d'Outlook
+
+- Supprimé : le menu du bas pendant la lecture d'un message de négoce ou de client sur téléphone (`/messages/negoce/…`, `/messages/site/…`) : la barre Supprimer · Archiver · Répondre · Transférer prend sa place.
+- Supprimé : la carte « Répondre à … » avec son grand titre, remplacée par la zone de réponse « À : … » (curseur placé par « Répondre », pièce jointe possible).
+- Supprimé : le lien « Signaler comme indésirable » en bas du message (il est dans « ··· », avec Épingler et Marquer comme non lu).
+- Supprimé : « Chantier Chantier Reims » (le mot n'est plus ajouté quand le nom le porte déjà, `libelleChantier`).
+- Supprimé : « Gérer tes e-mails » au pied d'un e-mail à un négoce ou à un client (« Gérer vos e-mails », `vouvoie`).
+- Tests : e2e `messagerie.spec.ts` (« Reçus par chantier » : barre, menu du bas caché, R, F, Supprimer puis Annuler, pas de « Chantier Chantier »), `demandes-clients.spec.ts` (Transférer) ; API `messagerie.test.ts`, `emails-reels.test.ts`, `emails-bout-en-bout.test.ts` (aucun « Gérer tes e-mails » chez un négoce).
