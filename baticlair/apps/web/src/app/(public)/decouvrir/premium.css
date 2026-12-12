@@ -651,11 +651,18 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz4-liste-section{background:#0C0A08;color:#FBF8F3}
 .mz4-liste-section:before{content:'';position:absolute;z-index:-1;inset:0;background:radial-gradient(50% 55% at 80% 40%,rgba(254,210,6,.09),transparent 65%)}
 .mz4-liste-section .mz4-tete p{color:#E7DFD2}
-/* LE SITE (fond ivoire) */
-.mz4-site-section{background:#FBF8F3;color:#17130E;border-radius:38px;margin:0 0 -38px;z-index:1}
+/* LE SITE (fond noir, Greg, 12 décembre 2026, dossier « MOBIIZ_Animation » : le texte à gauche, les appareils à droite
+   sous une lumière jaune ; avant, fond ivoire) */
+.mz4-site-section{background:#050505;color:#FBF8F3;border-radius:38px;margin:0 0 -38px;z-index:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.mz4-site-section:before{content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(38% 55% at 70% 0%,rgba(254,210,6,.20),rgba(254,210,6,0) 70%),
+    linear-gradient(118deg,rgba(254,210,6,0) 50%,rgba(254,210,6,.07) 58%,rgba(254,210,6,0) 70%),
+    radial-gradient(45% 22% at 68% 92%,rgba(255,255,255,.05),rgba(255,255,255,0) 70%)}
 .mz4-site-section .label:before{box-shadow:0 0 0 5px rgba(254,210,6,.25)}
-.mz4-site-section .mz4-tete p{color:#4F4B45}
-.mz4-site-grille{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px;align-items:center}
+.mz4-site-section .mz4-tete p{color:#D9D2C7}
+.mz4-site-section .mz4-modele{color:#BDB6AB}
+.mz4-site-section .mz4-modele b{color:#FBF8F3}
+.mz4-site-grille{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:48px;align-items:center}
 .mz4-puces{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:10px}
 .mz4-puces li{display:flex;gap:10px;align-items:center;font-size:15.5px;font-weight:700}
 .mz4-puces svg{width:20px;height:20px;padding:3px;border-radius:50%;background:var(--yellow);color:#111;flex-shrink:0}
@@ -666,6 +673,8 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz4-points button{width:24px;height:24px;padding:0;border:0;background:none;display:grid;place-items:center}
 .mz4-points button:after{content:'';width:8px;height:8px;border-radius:50%;background:#CFC8BC;transition:background .3s,width .3s}
 .mz4-points button.on:after{background:#17130E;width:18px;border-radius:4px}
+.mz4-site-section .mz4-points button:after{background:#6A6A6A}
+.mz4-site-section .mz4-points button.on:after{background:var(--yellow)}
 
 /* MISSIONS (court, sombre) */
 .mz4-missions{background:#0C0A08;color:#FBF8F3;padding:118px 0 72px}
@@ -726,8 +735,11 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz4-endroit p{font-size:15.5px}
 }
 @media(prefers-reduced-motion:reduce){
-.mz6-ecran img,.mz7-site img,.mz7-notif,.mz4-points button:after{transition:none}
+.mz6-ecran img,.mz7-site img,.mz4-points button:after,.mz7-mac,.mz7-ombre-mac,.mz6-tel,.mz7-carte,.mz7-carte-point{transition:none}
 .mz6-ecran img,.mz7-site img{transform:none}
+.mz7-mac,.mz6-tel,.mz7-carte{opacity:1;translate:none;scale:none;rotate:none}
+.mz7-ombre-mac{opacity:1}
+.mz7-carte-point{scale:1}
 }
 
 /* LE DEVIS DEVIENT LA DEMANDE DE PRIX, 2e VERSION (Greg, 12 décembre 2026 : « pas top, je te fais confiance ») : plus de
@@ -832,34 +844,32 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mzp #questions details p a{color:#111111;font-weight:800;text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:2px;text-underline-offset:3px;white-space:nowrap}
 .mzp .under-cta a,.mzp .final-card small a{white-space:nowrap}
 
-/* TON SITE PRO, LA SCÈNE PREMIUM (Greg, 12 décembre 2026 : « l'ordinateur en entier mis en travers, le téléphone beaucoup
-   plus pro, inspire-toi d'autres sites ») : un portable entier en perspective, de biais, avec son socle et son ombre au
-   sol ; devant, un iPhone dessiné en CSS (contour métal, boutons, barre d'état, îlot, reflet). Tailles en unités du cadre
-   (cqw) : la même scène à toutes les largeurs. Transform et opacité seulement pour ce qui bouge. Jamais de marron. */
-.mz6-scene{position:relative;container-type:inline-size;aspect-ratio:16/10.8;border-radius:28px;overflow:hidden;isolation:isolate;
-  background:radial-gradient(90% 70% at 62% 38%,#232323 0%,rgba(35,35,35,0) 70%),linear-gradient(170deg,#151515 0%,#090909 100%);
-  box-shadow:0 40px 90px -30px rgba(17,17,17,.5),inset 0 0 0 1px rgba(255,255,255,.07)}
-.mz6-scene:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;
-  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 25%)}
-.mz6-lueur{position:absolute;left:24%;top:14%;width:70%;height:76%;border-radius:50%;background:radial-gradient(closest-side,rgba(254,210,6,.22),rgba(254,210,6,0));z-index:0}
-/* Le portable : écran et socle ensemble, de biais. */
-.mz7-mac{position:absolute;z-index:1;left:21%;top:12%;width:70%;transform:perspective(220cqw) rotateX(9deg) rotateY(-24deg) rotateZ(2deg);transform-origin:50% 60%;transform-style:preserve-3d}
+/* TON SITE PRO, LA SCÈNE (Greg, 12 décembre 2026, dossier « MOBIIZ_Animation » : « appareils réalistes, apparition du PC
+   puis du téléphone au défilement, vrais modèles synchronisés, fond noir et zone libre à gauche pour le texte ») : un
+   portable entier de biais, un iPhone détaillé devant à gauche, la carte « Nouvelle demande de devis » en bas à droite.
+   Pas de cadre : les appareils sont posés sur le noir de la section. L'entrée (classe `vu`) ne joue qu'une fois, en
+   translate / scale / rotate / opacité seulement. Tailles en unités du cadre (cqw). Jamais de marron. */
+.mz6-scene{position:relative;container-type:inline-size;aspect-ratio:16/11.6}
+/* Le portable */
+.mz7-mac{position:absolute;z-index:1;left:15%;top:5%;width:83%;transform:perspective(240cqw) rotateX(6deg) rotateY(-20deg) rotateZ(1.5deg);transform-origin:50% 60%;
+  opacity:0;translate:9% 7%;scale:.94;transition:opacity .9s cubic-bezier(.22,1,.36,1),translate 1.2s cubic-bezier(.22,1,.36,1),scale 1.2s cubic-bezier(.22,1,.36,1)}
 .mz7-mac-capot{position:relative;padding:1.3cqw 1.3cqw 1.6cqw;border-radius:2.2cqw 2.2cqw .6cqw .6cqw;background:#0C0C0D;
-  box-shadow:inset 0 0 0 .18cqw #2C2C2F,inset 0 0 0 .35cqw #0C0C0D,0 0 0 .12cqw #4A4A4F}
+  box-shadow:inset 0 0 0 .18cqw #2C2C2F,inset 0 0 0 .35cqw #0C0C0D,0 0 0 .12cqw #55555A,0 3cqw 6cqw -2cqw rgba(0,0,0,.9)}
 .mz7-camera{position:absolute;top:.45cqw;left:50%;width:.55cqw;height:.55cqw;margin-left:-.27cqw;border-radius:50%;background:#1E2530;box-shadow:inset 0 0 0 .1cqw #2F3846}
 .mz6-ecran{position:relative;margin:0;aspect-ratio:16/10;overflow:hidden;border-radius:.4cqw;background:#F4F2EE}
-.mz6-ecran:after,.mz7-site:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 38%)}
+.mz6-ecran:after,.mz7-site:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,0) 38%)}
 .mz6-ecran img,.mz7-site img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transform:scale(1.035);transition:opacity .8s cubic-bezier(.65,0,.35,1),transform 1.4s cubic-bezier(.22,1,.36,1)}
 .mz6-ecran img.on,.mz7-site img.on{opacity:1;transform:none}
 .mz7-mac-socle{position:relative;height:2.1cqw;margin:0 -7%;border-radius:.3cqw .3cqw 2.4cqw 2.4cqw;
-  background:linear-gradient(180deg,#E9E9EC 0%,#C9C9CE 45%,#9C9CA2 100%);box-shadow:inset 0 .15cqw 0 rgba(255,255,255,.8)}
+  background:linear-gradient(180deg,#EDEDF0 0%,#C9C9CE 45%,#8E8E94 100%);box-shadow:inset 0 .15cqw 0 rgba(255,255,255,.85)}
 .mz7-mac-socle span{position:absolute;top:0;left:50%;width:16%;height:.75cqw;margin-left:-8%;border-radius:0 0 1cqw 1cqw;background:linear-gradient(180deg,#A9A9AE,#C6C6CB)}
-.mz7-ombre-mac{position:absolute;z-index:0;left:14%;top:76%;width:86%;height:16%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,0));transform:rotate(3deg)}
-/* L'iPhone : contour métal, verre noir, boutons, barre d'état, reflet. */
-.mz6-tel{position:absolute;z-index:3;margin:0;left:5%;top:22%;width:23%;padding:.55cqw;border-radius:4.6cqw;
-  background:linear-gradient(135deg,#8E8E93 0%,#3A3A3E 22%,#1A1A1C 50%,#4B4B50 80%,#9A9AA0 100%);
-  transform:perspective(160cqw) rotateY(18deg) rotateX(4deg) rotateZ(-4deg);transform-origin:50% 50%;
-  box-shadow:0 4cqw 6cqw -1.5cqw rgba(0,0,0,.85),0 1.2cqw 2.2cqw -.6cqw rgba(0,0,0,.6)}
+.mz7-ombre-mac{position:absolute;z-index:0;left:8%;top:74%;width:92%;height:18%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.9),rgba(0,0,0,0));transform:rotate(2deg);opacity:0;transition:opacity 1.2s ease .2s}
+/* L'iPhone */
+.mz6-tel{position:absolute;z-index:3;margin:0;left:6%;top:14%;width:23%;padding:.55cqw;border-radius:4.6cqw;
+  background:linear-gradient(135deg,#9A9AA0 0%,#3A3A3E 22%,#1A1A1C 50%,#4B4B50 80%,#A4A4AA 100%);
+  transform:perspective(160cqw) rotateY(16deg) rotateX(3deg) rotateZ(-4deg);transform-origin:50% 50%;
+  box-shadow:0 4cqw 6cqw -1.5cqw rgba(0,0,0,.9),0 1.2cqw 2.2cqw -.6cqw rgba(0,0,0,.7),0 0 0 .08cqw rgba(255,255,255,.12);
+  opacity:0;translate:-22% 16%;rotate:-5deg;transition:opacity .8s cubic-bezier(.22,1,.36,1) .5s,translate 1.1s cubic-bezier(.22,1,.36,1) .5s,rotate 1.1s cubic-bezier(.22,1,.36,1) .5s}
 .mz6-tel:before{content:"";position:absolute;inset:.55cqw;border-radius:4.1cqw;background:#050505}
 .mz7-bouton{position:absolute;width:.4cqw;border-radius:.3cqw;background:linear-gradient(90deg,#3A3A3E,#8E8E93)}
 .mz7-bouton.b1{left:-.3cqw;top:17%;height:3%}
@@ -873,27 +883,31 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz7-icones{display:flex;gap:.45cqw;align-items:center}
 .mz7-icones svg{height:.9cqw;width:auto}
 .mz7-site{position:absolute;left:0;right:0;top:6.6%;bottom:0}
-.mz7-notif{position:absolute;z-index:3;left:4%;right:4%;top:7.5%;display:flex;gap:.8cqw;align-items:center;padding:.9cqw;border-radius:2cqw;
-  background:rgba(245,245,247,.82);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);
-  box-shadow:0 1.2cqw 2.4cqw rgba(0,0,0,.25);font:400 1.02cqw/1.25 -apple-system,"SF Pro Text",system-ui,sans-serif;color:#1C1C1E;
-  opacity:0;transform:translateY(-120%) scale(.96);transition:transform .6s cubic-bezier(.22,1,.36,1),opacity .4s ease}
-.mz7-notif.on{opacity:1;transform:none}
-.mz7-notif-ico{display:grid;place-items:center;flex-shrink:0;width:2.6cqw;height:2.6cqw;border-radius:.7cqw;background:#111;color:var(--yellow);font-weight:900;font-size:1.3cqw}
-.mz7-notif-txt{display:block;min-width:0}
-.mz7-notif-txt>b{display:block;font-weight:600;font-size:1.08cqw}
-.mz7-notif-haut{display:flex;justify-content:space-between;gap:.6cqw;font-size:.85cqw;color:#6C6C70;text-transform:uppercase;letter-spacing:.02em;margin-bottom:.15cqw}
-.mz7-notif-haut b{font-weight:600}
-.mz7-notif-haut i{font-style:normal;text-transform:none}
-.mz4-sites .mz4-modele{margin-top:16px}
+/* La carte « Nouvelle demande de devis » */
+.mz7-carte{position:absolute;z-index:4;right:0;bottom:6%;display:flex;align-items:center;gap:1.5cqw;padding:1.5cqw 2.4cqw 1.5cqw 1.5cqw;border-radius:2cqw;
+  background:#FFFFFF;color:#111;box-shadow:0 2.4cqw 5cqw -1cqw rgba(0,0,0,.8),0 0 0 .1cqw rgba(0,0,0,.06);font-size:1.6cqw;line-height:1.3;
+  opacity:0;translate:0 30%;scale:.92;transition:opacity .6s ease 1.25s,translate .8s cubic-bezier(.34,1.4,.64,1) 1.25s,scale .8s cubic-bezier(.34,1.4,.64,1) 1.25s}
+.mz7-carte-ico{display:grid;place-items:center;flex-shrink:0;width:4.6cqw;height:4.6cqw;border-radius:1.2cqw;background:var(--yellow);color:#111}
+.mz7-carte-ico svg{width:56%;height:56%}
+.mz7-carte-txt{display:block;color:#4F4B45}
+.mz7-carte-txt b{display:block;color:#111;font-size:1.95cqw;font-weight:800;letter-spacing:-.01em}
+.mz7-carte-point{position:absolute;top:-.8cqw;right:-.8cqw;width:2cqw;height:2cqw;border-radius:50%;background:#E5383B;box-shadow:0 0 0 .4cqw #FFFFFF;scale:0;transition:scale .4s cubic-bezier(.34,1.6,.64,1) 1.9s}
+/* L'entrée : le portable, puis le téléphone, puis la carte. */
+.mz6-scene.vu .mz7-mac{opacity:1;translate:none;scale:none}
+.mz6-scene.vu .mz7-ombre-mac{opacity:1}
+.mz6-scene.vu .mz6-tel{opacity:1;translate:none;rotate:none}
+.mz6-scene.vu .mz7-carte{opacity:1;translate:none;scale:none}
+.mz6-scene.vu .mz7-carte-point{scale:1}
+.mz4-sites .mz4-modele{margin-top:14px}
 @media(max-width:900px){
-.mz6-scene{aspect-ratio:1/0.92;border-radius:24px}
-.mz7-mac{left:22%;top:12%;width:72%}
-.mz7-ombre-mac{left:14%;top:58%;width:88%}
-.mz6-tel{left:4%;top:34%;width:28%}
+.mz6-scene{aspect-ratio:1/1.1}
+.mz7-mac{left:19%;top:4%;width:78%}
+.mz7-ombre-mac{left:10%;top:46%;width:88%}
+.mz6-tel{left:8%;top:23%;width:29%}
 .mz7-etat{font-size:1.5cqw}
 .mz7-icones svg{height:1.15cqw}
-.mz7-notif{font-size:1.32cqw;padding:1.1cqw;gap:1cqw;border-radius:2.6cqw}
-.mz7-notif-txt>b{font-size:1.4cqw}
-.mz7-notif-haut{font-size:1.1cqw}
-.mz7-notif-ico{width:3.4cqw;height:3.4cqw;font-size:1.7cqw;border-radius:.9cqw}
+.mz7-carte{bottom:4%;right:1%;gap:2.4cqw;padding:2.4cqw 4cqw 2.4cqw 2.4cqw;border-radius:3.2cqw;font-size:3cqw}
+.mz7-carte-ico{width:7.6cqw;height:7.6cqw;border-radius:2cqw}
+.mz7-carte-txt b{font-size:3.5cqw}
+.mz7-carte-point{width:3.2cqw;height:3.2cqw;top:-1.2cqw;right:-1.2cqw}
 }

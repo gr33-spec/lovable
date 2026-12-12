@@ -2392,7 +2392,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   const sites = page.locator(".mz4-sites");
   await sites.scrollIntoViewIfNeeded();
   await expect(sites.locator(".mz4-modele b")).toHaveText("Horizon");
-  await expect(sites.locator(".mz4-modele b")).toHaveText("Héritage", { timeout: 5_000 });
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Héritage", { timeout: 8_000 });
   await sites.getByRole("button", { name: "Voir le modèle Relief" }).click();
   await expect(sites.locator(".mz4-modele b")).toHaveText("Relief");
   await expect.poll(() => sites.locator(".mz6-ecran img.on").evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/site-relief-ordi-\d+\.webp$/);

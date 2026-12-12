@@ -45,32 +45,47 @@ export const MODELES_LANDING = [
   { id: "relief", nom: "Relief" },
 ] as const;
 const PAS_SITE = 3000;
-/** La notification « Nouvelle demande de devis » arrive sur le téléphone pendant ces modèles-là. */
-const NOTIF_SUR = new Set([1, 3]);
+/** Durée de l'entrée des deux appareils, avant que les modèles défilent. */
+const ENTREE_SITE = 1700;
 
 export function SitesDefilants() {
   const [ref, aLEcran] = useALEcran<HTMLDivElement>();
   const [i, setI] = useState(0);
-  const [notifPour, setNotifPour] = useState(-1);
-  const notif = notifPour === i;
+  // L'ENTRÉE AU DÉFILEMENT (Greg, 12 décembre 2026, dossier « MOBIIZ_Animation ») : la première fois que la scène
+  // arrive à l'écran, l'ordinateur entre, puis le téléphone ; la notification se pose ensuite ; les modèles ne
+  // défilent qu'une fois les deux appareils en place. Sous « réduire les animations » : tout est déjà là.
+  const [vu, setVu] = useState(false);
+  const [pret, setPret] = useState(false);
   const [arret, setArret] = useState(false);
   useEffect(() => {
-    if (!aLEcran || arret || animationsReduites()) return;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        setVu(true);
+        io.disconnect();
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  useEffect(() => {
+    if (!vu) return;
+    const t = window.setTimeout(() => setPret(true), animationsReduites() ? 0 : ENTREE_SITE);
+    return () => window.clearTimeout(t);
+  }, [vu]);
+  useEffect(() => {
+    if (!aLEcran || !pret || arret || animationsReduites()) return;
     const m = window.setInterval(() => setI((x) => (x + 1) % MODELES_LANDING.length), PAS_SITE);
     return () => window.clearInterval(m);
-  }, [aLEcran, arret]);
-  useEffect(() => {
-    if (!NOTIF_SUR.has(i) || animationsReduites()) return;
-    const t = window.setTimeout(() => setNotifPour(i), 700);
-    return () => window.clearTimeout(t);
-  }, [i]);
+  }, [aLEcran, pret, arret]);
   return (
     <div ref={ref} className="mz4-sites">
-      {/* LA SCÈNE (Greg, 12 décembre 2026 : « beaucoup plus premium, l'ordinateur en entier mis en travers, le téléphone
-          beaucoup plus pro ») : un ordinateur portable entier, en perspective, posé de biais sur un fond noir avec une lumière
-          jaune ; devant, un iPhone détaillé (contour métal, boutons, barre d'état, îlot, reflet). Les vrais sites défilent. */}
-      <div className="mz6-scene">
-        <div className="mz6-lueur" aria-hidden="true" />
+      {/* LA SCÈNE : sur le fond noir de la section, un ordinateur portable entier de biais et, devant à gauche, un iPhone
+          détaillé. Les deux montrent le même vrai modèle de site, en même temps. */}
+      <div className={`mz6-scene${vu ? " vu" : ""}`}>
         <div className="mz7-mac">
           <div className="mz7-mac-capot">
             <span className="mz7-camera" aria-hidden="true" />
@@ -82,7 +97,7 @@ export function SitesDefilants() {
                   className={k === i ? "on" : ""}
                   src={`/landing/v5/site-${m.id}-ordi-640.webp`}
                   srcSet={`/landing/v5/site-${m.id}-ordi-640.webp 640w, /landing/v5/site-${m.id}-ordi-1100.webp 1100w`}
-                  sizes="(max-width: 900px) 80vw, 560px"
+                  sizes="(max-width: 900px) 80vw, 620px"
                   alt={k === i ? `Exemple : le site d'une entreprise de couverture, modèle ${m.nom}, sur ordinateur.` : ""}
                   aria-hidden={k === i ? undefined : true}
                   width={640}
@@ -130,19 +145,18 @@ export function SitesDefilants() {
                 />
               ))}
             </div>
-            <div className={`mz7-notif${notif ? " on" : ""}`} aria-hidden="true">
-              <span className="mz7-notif-ico">M</span>
-              <span className="mz7-notif-txt">
-                <span className="mz7-notif-haut">
-                  <b>Mobiiz</b>
-                  <i>maintenant</i>
-                </span>
-                <b>Nouvelle demande de devis</b>
-                Réfection de toiture à Ploubazlanec
-              </span>
-            </div>
           </div>
         </figure>
+        <div className="mz7-carte" aria-hidden="true">
+          <span className="mz7-carte-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>
+          </span>
+          <span className="mz7-carte-txt">
+            <b>Nouvelle demande de devis</b>
+            Depuis ton site pro
+          </span>
+          <span className="mz7-carte-point" />
+        </div>
       </div>
       <div className="mz4-modele">
         Modèle <b>{MODELES_LANDING[i]!.nom}</b>
