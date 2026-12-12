@@ -2356,16 +2356,38 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   for (const [nom, href] of <[string, string][]>[["Achats groupés", "#fonctionnement"], ["Ta liste de matériaux", "#liste"], ["Ton site pro", "#site"]]) await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link", { name: nom, exact: true })).toHaveAttribute("href", href);
   const menu = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link");
   await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Achats groupés", "Liste", "Site", "Prix", "Questions"] : []);
-  // La liste qui se construit : à l'écran, elle repart de zéro puis finit avec les quatre lignes et trois négoces.
+  // LE DEVIS DEVIENT LA DEMANDE DE PRIX, EN UNE SCÈNE (Greg, 12 décembre 2026) : à l'écran, la scène repart de zéro, la
+  // demande de prix se construit en gros plan sur son tableau, se montre entière, puis part chez trois négoces.
   const anim4 = page.locator(".mz4-liste-anim");
+  const feuille = anim4.locator(".mz4-feuille");
   await anim4.scrollIntoViewIfNeeded();
-  await expect(anim4).not.toHaveAttribute("data-etape", "12", { timeout: 9_000 });
-  await expect(anim4).toHaveAttribute("data-etape", "12", { timeout: 9_000 });
+  await expect(anim4).not.toHaveAttribute("data-etape", "13", { timeout: 11_000 });
+  await expect(feuille).toHaveClass(/\bon\b/, { timeout: 5_000 });
+  await expect(feuille).not.toHaveClass(/entiere/);
+  await expect(feuille).toHaveClass(/entiere/, { timeout: 8_000 });
+  await expect(anim4).toHaveAttribute("data-etape", "13", { timeout: 6_000 });
   await expect(anim4.locator(".mz4-negoces li.on")).toHaveCount(3);
   // Exemple corrigé par Greg (12 décembre 2026) : crochets en boîtes de 500 (1 à pointe, 4 à agrafe), 12 ml de gouttière
   // = 3 longueurs de 4 m ; le compteur suit les lignes affichées (« 4 articles », jamais « 0 articles » sous des lignes).
-  await expect(anim4.locator(".mz4-liste > ul").first().locator("li.on .mz4-qte")).toHaveText(["2 203 pièces", "4 boîtes de 500", "1 boîte de 500", "3 longueurs de 4 m"]);
-  await expect(anim4.locator(".mz4-liste-tete span")).toHaveText("4 articles");
+  await expect(anim4.locator("tbody tr.on td:nth-child(2)")).toHaveText(["2 203", "4", "1", "3"]);
+  await expect(anim4.locator("tbody tr.on td:nth-child(3)")).toHaveText(["pièces", "boîtes de 500", "boîte de 500", "longueurs de 4 m"]);
+  await expect(anim4.locator(".mz4-compte")).toHaveText("4 articles");
+  await expect(anim4.getByText("500 crochets")).toHaveCount(0);
+  // Plus de PDF fixe ni de « Voir en grand » sous la scène : le PDF est dans l'animation.
+  await expect(page.getByRole("button", { name: "Voir en grand" })).toHaveCount(0);
+  await expect(page.locator(".mz3-pdf, .mz4-pdf")).toHaveCount(0);
+  for (const f of ["pdf-demande-640.webp", "pdf-demande-page-1240.webp", "exemple-demande-de-prix.pdf"]) expect((await page.request.get(`/landing/v4/${f}`)).ok()).toBe(false);
+  // Le bouton fixe du téléphone ne recouvre jamais un titre (capture de Greg : il cachait « Ton site pro »).
+  if (page.viewportSize()!.width <= 900) {
+    for (const titre of ["#siteTitle", "#listeTitle"]) {
+      await page.evaluate((sel) => {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        window.scrollBy(0, r.bottom - window.innerHeight + 30);
+      }, titre);
+      await page.waitForTimeout(400);
+      await expect(page.locator(".sticky-cta")).not.toHaveClass(/visible/);
+    }
+  }
   // Le site pro : cinq vrais modèles, l'étiquette suit l'écran, un point choisit un modèle.
   const sites = page.locator(".mz4-sites");
   await sites.scrollIntoViewIfNeeded();
@@ -2387,31 +2409,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await missions.getByLabel("Ton e-mail, pour être prévenu de l'ouverture").fill(`missions-${Date.now()}@example.fr`);
   await missions.getByRole("button", { name: "Me prévenir" }).click();
   await expect(missions.getByRole("status")).toHaveText("C'est noté. On t'écrit dès que Missions ouvre.");
-  // Le vrai PDF que reçoit le négoce (Greg, 12 décembre 2026) ; les paliers vivants : les 20 casques s'allument, le dernier
-  // palier aussi, et « Rejouer » relance.
-  await expect(page.locator(".mz3-pdf img")).toHaveAttribute("alt", /demande de prix en PDF/);
-  // L'exemple en grand (Greg, 12 décembre 2026) : un aperçu par-dessus la landing, jamais un fichier PDF ; ✕, un toucher
-  // à côté, Échap et le retour le ferment, on reste sur la landing.
-  const adresse = page.url();
-  const apercu = page.getByRole("dialog", { name: "Exemple de demande de prix" });
-  await page.getByRole("button", { name: "Voir l'exemple de demande de prix en grand" }).click();
-  await expect(apercu.locator("img")).toBeVisible();
-  await page.getByRole("button", { name: "Fermer l'aperçu" }).click();
-  await expect(apercu).toHaveCount(0);
-  await page.getByRole("button", { name: "Voir en grand" }).click();
-  await expect(apercu).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(apercu).toHaveCount(0);
-  await page.getByRole("button", { name: "Voir en grand" }).click();
-  await expect(apercu).toBeVisible();
-  await page.goBack();
-  await expect(apercu).toHaveCount(0);
-  expect(page.url()).toBe(adresse);
-  await page.getByRole("button", { name: "Voir en grand" }).click();
-  await apercu.click({ position: { x: 5, y: 5 } });
-  await expect(apercu).toHaveCount(0);
-  expect(page.url()).toBe(adresse);
-  expect((await page.request.get("/landing/v4/exemple-demande-de-prix.pdf")).ok()).toBe(false);
+  // Les paliers vivants : les 20 casques s'allument, le dernier palier aussi, et « Rejouer » relance.
   const anim = page.locator(".mz3-anim");
   await anim.scrollIntoViewIfNeeded();
   await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
@@ -2419,16 +2417,14 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await anim.getByRole("button", { name: "Rejouer" }).click();
   await expect(anim).not.toHaveAttribute("data-artisans", "20");
   await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
-  // Le compteur de la liste, échantillonné sur un tour d'animation.
+  // Le compteur de la demande, échantillonné sur un tour d'animation : aucune ligne visible sans être comptée.
   await anim4.scrollIntoViewIfNeeded();
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 22; i++) {
     const { lignes, compteur } = await anim4.evaluate((el) => ({
-      lignes: [...el.querySelectorAll(".mz4-liste > ul:first-of-type li")].filter((li) => getComputedStyle(li).opacity !== "0").length,
-      compteur: el.querySelector(".mz4-liste-tete span")?.textContent ?? "",
+      lignes: [...el.querySelectorAll("tbody tr")].filter((tr) => getComputedStyle(tr).opacity !== "0").length,
+      compteur: el.querySelector(".mz4-compte")?.textContent ?? "",
     }));
-    const compte = Number(compteur.split(" ")[0] || 0);
-    // Une ligne en train d'apparaître est déjà comptée ; aucune ligne visible sans compteur.
-    expect(lignes === 0 || compte >= lignes).toBe(true);
+    expect(lignes === 0 || Number(compteur.split(" ")[0] || 0) >= lignes).toBe(true);
     await page.waitForTimeout(450);
   }
   // Les prix : Gratuit, Pro au prix de lancement, le prix normal barré.

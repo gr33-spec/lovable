@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/landing-premium";
 import { PAGES_LEGALES } from "@/lib/legal";
 import { ContenuPro } from "@/components/contenu-pro";
-import { ApercuPdf, ListeAnimee, PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
+import { ListeAnimee, PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
 import { CONTENU_PRO, OFFRES, PHRASE_PRIX_GARANTI, PRIX_LANCEMENT_PRO_HT, prixAnnuelDeLOffre, prixDeLOffre } from "../../../../../../packages/domain/src/groupe/tarifs";
 import "./premium.css";
 
@@ -348,10 +348,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
               <p>Depuis le devis de ton client, une photo ou à la voix : Mobiiz prépare ta liste, avec les quantités. Tu vérifies, tu corriges, puis elle part jusqu&apos;à 5 négoces en un envoi.</p>
             </div>
             <ListeAnimee />
-            <p className="mz4-legende">Exemple : un chantier d&apos;ardoise à Paimpol. Les lignes de la liste sont celles du vrai PDF que reçoit le négoce.</p>
-            <figure className="mz3-pdf mz4-pdf">
-              <ApercuPdf />
-            </figure>
+            <p className="mz4-legende">Exemple : un chantier d&apos;ardoise à Paimpol. La demande de prix est celle que reçoit le négoce.</p>
           </div>
         </section>
 
@@ -564,7 +561,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
           <div className="footer-flex">
             <a className="brand" href="#haut" aria-label="Mobiiz, retour en haut">
               {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette */}
-              <img src="/marque/logo-mobiiz-sombre.png" alt="Mobiiz" width={129} height={34} loading="lazy" />
+              <img src="/marque/logo-mobiiz-sombre-334.webp" alt="Mobiiz" width={129} height={34} loading="lazy" />
             </a>
             <nav className="footer-links" aria-label="Liens utiles">
               <Link href="/tarifs">Tarifs</Link>

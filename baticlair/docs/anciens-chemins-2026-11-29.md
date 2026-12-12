@@ -590,3 +590,7 @@ Ancien supprimé :
 ## 12 décembre 2026 : l'exemple « Ta liste de matériaux » de la landing
 
 - Ancien supprimé : « 500 crochets » (crochets à pointe), « 4 longueurs de 4 m » (gouttière), le compteur « 0 articles » sous des lignes visibles, les anciennes images du PDF d'exemple (`public/landing/v4/pdf-demande-*`, remplacées par la version aux mêmes quantités que la liste). Vérifié par `scripts/landing-coup-de-main.test.mjs` et l'e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : le PDF entre dans l'animation de la landing
+
+- Ancien supprimé : la liste sombre « Ta liste de matériaux » de l'animation (remplacée par la demande de prix qui se construit), le PDF fixe en image sous la scène, le bouton « Voir en grand » et son aperçu par-dessus la page (`ApercuPdf`), les images `public/landing/v4/pdf-demande-640.webp`, `-1100.webp` et `-page-1240.webp`, la phrase « Les lignes de la liste sont celles du vrai PDF… ». Vérifié par `scripts/landing-coup-de-main.test.mjs` (aucune trace dans le code, fichiers absents) et l'e2e « La page d'accueil publique » (aucun bouton « Voir en grand », images en 404).

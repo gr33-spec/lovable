@@ -34,7 +34,7 @@ export function EntetePremium() {
       <div className="wrap nav">
         <a href="#haut" className="brand" aria-label="Mobiiz, retour en haut">
           {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette, déjà à la bonne taille */}
-          <img src="/marque/logo-mobiiz-sombre.png" alt="Mobiiz" width={167} height={44} />
+          <img src="/marque/logo-mobiiz-sombre-334.webp" alt="Mobiiz" width={167} height={44} />
         </a>
         <nav className={`nav-links${ouvert ? " open" : ""}`} id="navMenu" aria-label="Navigation principale">
           {ancres.map((a) => (
@@ -63,6 +63,31 @@ export function EntetePremium() {
   );
 }
 
+/**
+ * LE BOUTON FIXE NE RECOUVRE JAMAIS DE CONTENU (Greg, 12 décembre 2026, capture iPhone : il cachait le titre « Ton site
+ * pro ») : il ne se montre que si la bande où il se pose, en bas de l'écran, ne tombe que sur du fond (une section, sa
+ * marge, un conteneur sans fond) ; dès qu'un titre, un texte, une image, une carte ou un bouton y passe, il s'efface.
+ */
+const FONDS = new Set(["SECTION", "MAIN", "BODY", "HTML", "FOOTER", "ARTICLE"]);
+function estDuFond(el: Element) {
+  if (FONDS.has(el.tagName)) return true;
+  if (el.tagName !== "DIV") return false;
+  const c = getComputedStyle(el);
+  return (c.backgroundColor === "rgba(0, 0, 0, 0)" || c.backgroundColor === "transparent") && c.backgroundImage === "none" && c.borderTopWidth === "0px" && c.boxShadow === "none";
+}
+function placeLibre() {
+  if (typeof document.elementsFromPoint !== "function") return true;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  for (const y of [h - 64, h - 40, h - 14]) {
+    for (const x of [w / 2 - 110, w / 2 - 55, w / 2, w / 2 + 55, w / 2 + 110]) {
+      const dessus = document.elementsFromPoint(x, y).find((el) => !el.closest(".sticky-cta"));
+      if (dessus && !estDuFond(dessus)) return false;
+    }
+  }
+  return true;
+}
+
 /** `haut` et `bas` : les identifiants des deux boutons d'inscription de la page. */
 /** `aussi` : d'autres boutons principaux de la page ; le bouton fixe s'efface quand l'un d'eux est à l'écran (un seul à la fois). */
 export function CtaFixePremium({ haut, bas, aussi = [], bouton }: { haut: string; bas: string; aussi?: readonly string[]; bouton: string }) {
@@ -81,7 +106,7 @@ export function CtaFixePremium({ haut, bas, aussi = [], bouton }: { haut: string
         const r = document.getElementById(id)?.getBoundingClientRect();
         return !!r && r.bottom > 60 && r.top < window.innerHeight - 15;
       });
-      setVisible(!hautVisible && !basVisible && !autreVisible && !menuOuvert && window.scrollY > 240);
+      setVisible(!hautVisible && !basVisible && !autreVisible && !menuOuvert && window.scrollY > 240 && placeLibre());
     };
     const planifier = () => {
       if (!image) image = requestAnimationFrame(synchro);

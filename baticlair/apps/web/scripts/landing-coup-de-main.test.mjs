@@ -84,16 +84,16 @@ test("Ma liste de matériaux : aucun compteur à l'écran ; la fenêtre « Analy
 });
 
 
-// L'EXEMPLE EN GRAND (Greg, 12 décembre 2026 : « je veux juste un visuel ») : la miniature ouvre un aperçu par-dessus la
-// landing (l'image de la page entière) ; plus aucun fichier PDF ni lien vers un PDF.
-test("la landing : l'exemple s'ouvre en image, jamais en fichier PDF", () => {
+// LE PDF DANS L'ANIMATION (Greg, 12 décembre 2026) : la demande de prix se construit dans la scène ; plus de PDF fixe, plus
+// de « Voir en grand », plus aucun fichier PDF ni image de PDF sur la landing.
+test("la landing : la demande de prix est dans l'animation, sans PDF fixe", () => {
   const landing = lire("app/(public)/decouvrir/landing-premium.tsx");
   const sections = lire("components/landing-sections.tsx");
-  assert.ok(landing.includes("<ApercuPdf />"));
+  assert.ok(!landing.includes("ApercuPdf") && !sections.includes("ApercuPdf"));
+  assert.ok(!sections.includes("Voir en grand"));
+  assert.ok(sections.includes("Demande de prix — Matériaux") && sections.includes("Le chantier en bref") && sections.includes("1. Fournitures à chiffrer"));
   assert.ok(!/\.pdf["']/.test(landing) && !/\.pdf["']/.test(sections), "aucun lien vers un fichier PDF");
-  assert.ok(!existsSync(join(src, "..", "public", "landing", "v4", "exemple-demande-de-prix.pdf")), "l'ancien PDF est supprimé");
-  assert.ok(existsSync(join(src, "..", "public", "landing", "v4", "pdf-demande-page-1240.webp")));
-  assert.ok(sections.includes("useFermerAuRetour(ouvert, fermer)"), "le retour du téléphone ferme l'aperçu");
+  for (const f of ["exemple-demande-de-prix.pdf", "pdf-demande-640.webp", "pdf-demande-1100.webp", "pdf-demande-page-1240.webp"]) assert.ok(!existsSync(join(src, "..", "public", "landing", "v4", f)), f);
 });
 
 // L'EXEMPLE « TA LISTE DE MATÉRIAUX » (Greg, 12 décembre 2026) : 2 203 ardoises, un crochet à pointe pour 5 (environ 441 à
