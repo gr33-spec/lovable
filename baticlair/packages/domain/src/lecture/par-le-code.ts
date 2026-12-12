@@ -24,7 +24,7 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
-  return { ...lecture, lignes: lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)) };
+  return { ...lecture, lignes: laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes))) };
 }
 
 /**
@@ -73,6 +73,36 @@ function lesCoudesDeLaDescente(ref: Referential, lignes: readonly LectureLigne[]
       return [{ ...f, nom, ouvrage, emplacement: "coude", quantite: enPieces && !ecrit ? f.quantite : null, unite: enPieces && !ecrit ? f.unite : null, donnees: { ...(f.donnees ?? {}), ...(ecrit ? { coudes_par_descente: ecrit } : {}) } }];
     });
     return { ...l, fournitures };
+  });
+}
+
+/**
+ * LA MATIÈRE DE LA DESCENTE SE LIT DANS LE NOM (banc vraie IA du 12 décembre 2026, D-2026-015 : le modèle nomme « Coudes »,
+ * « Tubes de descente », « Colliers » sur la ligne « Descente d'eau pluviale PVC Ø80 … » ; la matière lue au devis ne
+ * s'écrit que par les mots du devis, la liste disait « Coudes descente Ø80 », sans PVC). Une fourniture de la descente
+ * dont le nom ne dit aucune matière prend celle que sa ligne écrit, quand la ligne n'en écrit qu'une (jamais deviner).
+ */
+function laMatiereDeLaDescente(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const p = ref.workItems.find((w) => w.id === "descente")?.params.find((x) => x.key === "matiere_descente");
+  if (!p?.textValues?.length) return [...lignes];
+  const matieres = (t: string) => {
+    const mots = motsDeLaFiche(t);
+    return p.textValues!.filter((v) => v.keywords.some((k) => new RegExp(`\\b${motsDeLaFiche(k)}\\b`).test(mots)));
+  };
+  return lignes.map((l) => {
+    const dansLaLigne = matieres(l.designation);
+    if (dansLaLigne.length !== 1) return l;
+    const mot = p.display?.[dansLaLigne[0]!.value];
+    if (!mot) return l;
+    let change = false;
+    const fournitures = l.fournitures.map((f) => {
+      if (!f.ouvrage || baseOuvrage(f.ouvrage) !== "descente" || !["tube", "coude", "collier"].includes(f.emplacement ?? "") || matieres(f.nom ?? "").length > 0 || !f.nom) return f;
+      change = true;
+      // « Coudes » → « Coudes de descente PVC », comme la désignation de la fiche (jamais « Coudes PVC descente »).
+      const nom = /\bdescentes?\b/i.test(f.nom) ? f.nom.replace(/\b(descentes?)\b/i, `$1 ${mot}`) : f.nom.replace(/^(\S+)(.*)$/, `$1 de descente$2 ${mot}`).replace(/\s+/g, " ");
+      return { ...f, nom };
+    });
+    return change ? { ...l, fournitures } : l;
   });
 }
 
