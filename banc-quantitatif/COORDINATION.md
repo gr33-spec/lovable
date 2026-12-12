@@ -551,3 +551,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T20:43Z · Quantitatif · LIBRE (e90adda0 en ligne, site et API)
 - 2026-12-12T20:46Z · Landing · JE POUSSE (téléphone de la messagerie)
 - 2026-12-12T20:48Z · Landing · LIBRE (8f9ae526 en ligne, site et API)
+- 2026-12-12T21:12Z · Landing · JE POUSSE (tremblements)
