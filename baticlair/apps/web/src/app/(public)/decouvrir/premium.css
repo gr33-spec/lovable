@@ -735,11 +735,10 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz4-endroit p{font-size:15.5px}
 }
 @media(prefers-reduced-motion:reduce){
-.mz6-ecran img,.mz7-site img,.mz4-points button:after,.mz7-mac,.mz7-ombre-mac,.mz6-tel,.mz7-carte,.mz7-carte-point{transition:none}
-.mz6-ecran img,.mz7-site img{transform:none}
-.mz7-mac,.mz6-tel,.mz7-carte{opacity:1;translate:none;scale:none;rotate:none}
-.mz7-ombre-mac{opacity:1}
-.mz7-carte-point{scale:1}
+html .mz6-ecran img,html .mz7-site img,html .mz4-points button:after,html .mz7-ombre-mac{transition:none}
+html .mz6-scene .mz7-mac,html .mz6-scene .mz6-tel{animation:none;opacity:1;translate:none;rotate:none;filter:none}
+html .mz6-ecran img,html .mz7-site img{filter:none;translate:none}
+html .mz7-ombre-mac{opacity:1}
 }
 
 /* LE DEVIS DEVIENT LA DEMANDE DE PRIX, 2e VERSION (Greg, 12 décembre 2026 : « pas top, je te fais confiance ») : plus de
@@ -844,70 +843,65 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mzp #questions details p a{color:#111111;font-weight:800;text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:2px;text-underline-offset:3px;white-space:nowrap}
 .mzp .under-cta a,.mzp .final-card small a{white-space:nowrap}
 
-/* TON SITE PRO, LA SCÈNE (Greg, 12 décembre 2026, dossier « MOBIIZ_Animation » : « appareils réalistes, apparition du PC
-   puis du téléphone au défilement, vrais modèles synchronisés, fond noir et zone libre à gauche pour le texte ») : un
-   portable entier de biais, un iPhone détaillé devant à gauche, la carte « Nouvelle demande de devis » en bas à droite.
-   Pas de cadre : les appareils sont posés sur le noir de la section. L'entrée (classe `vu`) ne joue qu'une fois, en
-   translate / scale / rotate / opacité seulement. Tailles en unités du cadre (cqw). Jamais de marron. */
-.mz6-scene{position:relative;container-type:inline-size;aspect-ratio:16/11.6}
-/* Le portable */
-.mz7-mac{position:absolute;z-index:1;left:15%;top:5%;width:83%;transform:perspective(240cqw) rotateX(6deg) rotateY(-20deg) rotateZ(1.5deg);transform-origin:50% 60%;
-  opacity:0;translate:9% 7%;scale:.94;transition:opacity .9s cubic-bezier(.22,1,.36,1),translate 1.2s cubic-bezier(.22,1,.36,1),scale 1.2s cubic-bezier(.22,1,.36,1)}
-.mz7-mac-capot{position:relative;padding:1.3cqw 1.3cqw 1.6cqw;border-radius:2.2cqw 2.2cqw .6cqw .6cqw;background:#0C0C0D;
-  box-shadow:inset 0 0 0 .18cqw #2C2C2F,inset 0 0 0 .35cqw #0C0C0D,0 0 0 .12cqw #55555A,0 3cqw 6cqw -2cqw rgba(0,0,0,.9)}
-.mz7-camera{position:absolute;top:.45cqw;left:50%;width:.55cqw;height:.55cqw;margin-left:-.27cqw;border-radius:50%;background:#1E2530;box-shadow:inset 0 0 0 .1cqw #2F3846}
-.mz6-ecran{position:relative;margin:0;aspect-ratio:16/10;overflow:hidden;border-radius:.4cqw;background:#F4F2EE}
-.mz6-ecran:after,.mz7-site:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,0) 38%)}
-.mz6-ecran img,.mz7-site img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transform:scale(1.035);transition:opacity .8s cubic-bezier(.65,0,.35,1),transform 1.4s cubic-bezier(.22,1,.36,1)}
-.mz6-ecran img.on,.mz7-site img.on{opacity:1;transform:none}
-.mz7-mac-socle{position:relative;height:2.1cqw;margin:0 -7%;border-radius:.3cqw .3cqw 2.4cqw 2.4cqw;
-  background:linear-gradient(180deg,#EDEDF0 0%,#C9C9CE 45%,#8E8E94 100%);box-shadow:inset 0 .15cqw 0 rgba(255,255,255,.85)}
-.mz7-mac-socle span{position:absolute;top:0;left:50%;width:16%;height:.75cqw;margin-left:-8%;border-radius:0 0 1cqw 1cqw;background:linear-gradient(180deg,#A9A9AE,#C6C6CB)}
-.mz7-ombre-mac{position:absolute;z-index:0;left:8%;top:74%;width:92%;height:18%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.9),rgba(0,0,0,0));transform:rotate(2deg);opacity:0;transition:opacity 1.2s ease .2s}
-/* L'iPhone */
-.mz6-tel{position:absolute;z-index:3;margin:0;left:6%;top:14%;width:23%;padding:.55cqw;border-radius:4.6cqw;
-  background:linear-gradient(135deg,#9A9AA0 0%,#3A3A3E 22%,#1A1A1C 50%,#4B4B50 80%,#A4A4AA 100%);
-  transform:perspective(160cqw) rotateY(16deg) rotateX(3deg) rotateZ(-4deg);transform-origin:50% 50%;
-  box-shadow:0 4cqw 6cqw -1.5cqw rgba(0,0,0,.9),0 1.2cqw 2.2cqw -.6cqw rgba(0,0,0,.7),0 0 0 .08cqw rgba(255,255,255,.12);
-  opacity:0;translate:-22% 16%;rotate:-5deg;transition:opacity .8s cubic-bezier(.22,1,.36,1) .5s,translate 1.1s cubic-bezier(.22,1,.36,1) .5s,rotate 1.1s cubic-bezier(.22,1,.36,1) .5s}
-.mz6-tel:before{content:"";position:absolute;inset:.55cqw;border-radius:4.1cqw;background:#050505}
-.mz7-bouton{position:absolute;width:.4cqw;border-radius:.3cqw;background:linear-gradient(90deg,#3A3A3E,#8E8E93)}
-.mz7-bouton.b1{left:-.3cqw;top:17%;height:3%}
-.mz7-bouton.b2{left:-.3cqw;top:24%;height:6.5%}
-.mz7-bouton.b3{left:-.3cqw;top:32.5%;height:6.5%}
-.mz7-bouton.b4{right:-.3cqw;top:27%;height:10%;background:linear-gradient(270deg,#3A3A3E,#8E8E93)}
-.mz6-tel-vitre{position:relative;aspect-ratio:390/844;margin:.55cqw;overflow:hidden;border-radius:3.6cqw;background:#FFFFFF}
+/* TON SITE PRO, LA SCÈNE (Greg, 12 décembre 2026, son animation « Animation de site couvreur sur appareils ») : sur le
+   noir, une lumière douce en haut à gauche et un sol. L'ordinateur, presque de face, glisse depuis la droite avec un flou
+   de vitesse ; puis le téléphone, droit, monte d'en bas à gauche et se pose devant lui. Les vrais modèles changent sur
+   l'ordinateur, puis sur le téléphone avec un balayage vertical. L'entrée (classe `vu`) ne joue qu'une fois. Ce qui bouge :
+   translate, rotate, scale, opacité, flou. Tailles en unités du cadre (cqw). Jamais de marron. */
+.mz6-scene{position:relative;container-type:inline-size;aspect-ratio:16/11.2;isolation:isolate}
+.mz6-scene:before{content:"";position:absolute;z-index:-1;left:-4%;top:-6%;width:42%;height:52%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(254,210,6,.16),rgba(254,210,6,0))}
+.mz6-scene:after{content:"";position:absolute;z-index:-1;left:-6%;right:-6%;bottom:2%;height:30%;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 40%,rgba(255,255,255,.06),rgba(255,255,255,0) 72%)}
+/* L'ordinateur */
+.mz7-mac{position:absolute;z-index:1;left:21%;top:7%;width:77%;transform:perspective(260cqw) rotateY(-9deg);transform-origin:60% 50%;
+  opacity:0}
+.mz7-mac-capot{position:relative;padding:1.1cqw 1.1cqw 1.3cqw;border-radius:2cqw 2cqw .5cqw .5cqw;background:#0B0B0C;
+  box-shadow:inset 0 0 0 .15cqw #2C2C2F,0 0 0 .14cqw #8E8E93,0 0 0 .26cqw #3A3A3E,0 3cqw 6cqw -2cqw rgba(0,0,0,.95)}
+.mz7-camera{position:absolute;top:.38cqw;left:50%;width:.5cqw;height:.5cqw;margin-left:-.25cqw;border-radius:50%;background:#1E2530;box-shadow:inset 0 0 0 .1cqw #2F3846}
+.mz6-ecran{position:relative;margin:0;aspect-ratio:16/10;overflow:hidden;border-radius:.35cqw;background:#F4F2EE}
+.mz6-ecran:after,.mz7-site:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 36%)}
+.mz6-ecran img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;filter:blur(.5cqw);
+  transition:opacity .55s ease,filter .55s ease}
+.mz6-ecran img.on{opacity:1;filter:blur(0)}
+.mz7-mac-socle{position:relative;height:1.7cqw;margin:0 -6%;border-radius:.25cqw .25cqw 2cqw 2cqw;
+  background:linear-gradient(180deg,#F1F1F3 0%,#CDCDD2 45%,#8A8A90 100%);box-shadow:inset 0 .12cqw 0 rgba(255,255,255,.9)}
+.mz7-mac-socle span{position:absolute;top:0;left:50%;width:15%;height:.6cqw;margin-left:-7.5%;border-radius:0 0 .9cqw .9cqw;background:linear-gradient(180deg,#A9A9AE,#C6C6CB)}
+.mz7-ombre-mac{position:absolute;z-index:0;left:14%;top:72%;width:90%;height:16%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.9),rgba(0,0,0,0));opacity:0;transition:opacity 1s ease .3s}
+/* Le téléphone */
+.mz6-tel{position:absolute;z-index:3;margin:0;left:5%;top:30%;width:21%;padding:.5cqw;border-radius:4cqw;
+  background:linear-gradient(135deg,#C9C9CE 0%,#5A5A5F 18%,#1C1C1E 50%,#5A5A5F 82%,#C9C9CE 100%);
+  box-shadow:0 4cqw 6cqw -1.5cqw rgba(0,0,0,.95),0 1.2cqw 2.2cqw -.6cqw rgba(0,0,0,.7);
+  opacity:0}
+.mz6-tel:before{content:"";position:absolute;inset:.5cqw;border-radius:3.6cqw;background:#050505}
+.mz7-bouton{position:absolute;width:.35cqw;border-radius:.3cqw;background:linear-gradient(90deg,#4A4A4F,#B5B5BA)}
+.mz7-bouton.b1{left:-.25cqw;top:17%;height:3%}
+.mz7-bouton.b2{left:-.25cqw;top:24%;height:6.5%}
+.mz7-bouton.b3{left:-.25cqw;top:32.5%;height:6.5%}
+.mz7-bouton.b4{right:-.25cqw;top:27%;height:10%;background:linear-gradient(270deg,#4A4A4F,#B5B5BA)}
+.mz6-tel-vitre{position:relative;aspect-ratio:390/844;margin:.5cqw;overflow:hidden;border-radius:3.1cqw;background:#FFFFFF}
 .mz7-etat{position:absolute;z-index:2;left:0;right:0;top:0;height:6.6%;display:flex;align-items:center;justify-content:space-between;padding:0 7% 0 9%;
-  font:600 1.15cqw/1 -apple-system,"SF Pro Text",system-ui,sans-serif;color:#111;background:#FFFFFF}
+  font:600 1.05cqw/1 -apple-system,"SF Pro Text",system-ui,sans-serif;color:#111;background:#FFFFFF}
 .mz7-ilot{position:absolute;left:50%;top:22%;width:30%;height:52%;transform:translateX(-50%);border-radius:99px;background:#050505}
-.mz7-icones{display:flex;gap:.45cqw;align-items:center}
-.mz7-icones svg{height:.9cqw;width:auto}
-.mz7-site{position:absolute;left:0;right:0;top:6.6%;bottom:0}
-/* La carte « Nouvelle demande de devis » */
-.mz7-carte{position:absolute;z-index:4;right:0;bottom:6%;display:flex;align-items:center;gap:1.5cqw;padding:1.5cqw 2.4cqw 1.5cqw 1.5cqw;border-radius:2cqw;
-  background:#FFFFFF;color:#111;box-shadow:0 2.4cqw 5cqw -1cqw rgba(0,0,0,.8),0 0 0 .1cqw rgba(0,0,0,.06);font-size:1.6cqw;line-height:1.3;
-  opacity:0;translate:0 30%;scale:.92;transition:opacity .6s ease 1.25s,translate .8s cubic-bezier(.34,1.4,.64,1) 1.25s,scale .8s cubic-bezier(.34,1.4,.64,1) 1.25s}
-.mz7-carte-ico{display:grid;place-items:center;flex-shrink:0;width:4.6cqw;height:4.6cqw;border-radius:1.2cqw;background:var(--yellow);color:#111}
-.mz7-carte-ico svg{width:56%;height:56%}
-.mz7-carte-txt{display:block;color:#4F4B45}
-.mz7-carte-txt b{display:block;color:#111;font-size:1.95cqw;font-weight:800;letter-spacing:-.01em}
-.mz7-carte-point{position:absolute;top:-.8cqw;right:-.8cqw;width:2cqw;height:2cqw;border-radius:50%;background:#E5383B;box-shadow:0 0 0 .4cqw #FFFFFF;scale:0;transition:scale .4s cubic-bezier(.34,1.6,.64,1) 1.9s}
-/* L'entrée : le portable, puis le téléphone, puis la carte. */
-.mz6-scene.vu .mz7-mac{opacity:1;translate:none;scale:none}
+.mz7-icones{display:flex;gap:.4cqw;align-items:center}
+.mz7-icones svg{height:.8cqw;width:auto}
+.mz7-site{position:absolute;left:0;right:0;top:6.6%;bottom:0;overflow:hidden}
+/* Le balayage du téléphone : le nouveau site monte, flou, puis se fixe. */
+.mz7-site img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;translate:0 14%;filter:blur(.6cqw);
+  transition:opacity .45s ease,translate .7s cubic-bezier(.16,1,.3,1),filter .6s ease}
+.mz7-site img.on{opacity:1;translate:0 0;filter:blur(0)}
+/* L'entrée : l'ordinateur, puis le téléphone. */
+.mz6-scene.vu .mz7-mac{animation:mz7-mac-entre 1.05s cubic-bezier(.16,1,.3,1) both}
 .mz6-scene.vu .mz7-ombre-mac{opacity:1}
-.mz6-scene.vu .mz6-tel{opacity:1;translate:none;rotate:none}
-.mz6-scene.vu .mz7-carte{opacity:1;translate:none;scale:none}
-.mz6-scene.vu .mz7-carte-point{scale:1}
+.mz6-scene.vu .mz6-tel{animation:mz7-tel-entre 1s cubic-bezier(.16,1,.3,1) .55s both}
+@keyframes mz7-mac-entre{from{opacity:0;translate:70% 0;filter:blur(1.4cqw)}45%{opacity:1}to{opacity:1;translate:0 0;filter:blur(0)}}
+@keyframes mz7-tel-entre{from{opacity:0;translate:-30% 55%;rotate:-14deg;filter:blur(1.2cqw)}40%{opacity:1}to{opacity:1;translate:0 0;rotate:0deg;filter:blur(0)}}
 .mz4-sites .mz4-modele{margin-top:14px}
 @media(max-width:900px){
-.mz6-scene{aspect-ratio:1/1.1}
-.mz7-mac{left:19%;top:4%;width:78%}
-.mz7-ombre-mac{left:10%;top:46%;width:88%}
-.mz6-tel{left:8%;top:23%;width:29%}
-.mz7-etat{font-size:1.5cqw}
-.mz7-icones svg{height:1.15cqw}
-.mz7-carte{bottom:4%;right:1%;gap:2.4cqw;padding:2.4cqw 4cqw 2.4cqw 2.4cqw;border-radius:3.2cqw;font-size:3cqw}
-.mz7-carte-ico{width:7.6cqw;height:7.6cqw;border-radius:2cqw}
-.mz7-carte-txt b{font-size:3.5cqw}
-.mz7-carte-point{width:3.2cqw;height:3.2cqw;top:-1.2cqw;right:-1.2cqw}
+.mz6-scene{aspect-ratio:1/0.92}
+.mz7-mac{left:17%;top:6%;width:81%}
+.mz7-ombre-mac{left:8%;top:58%;width:92%}
+.mz6-tel{left:3%;top:30%;width:27%}
+.mz7-etat{font-size:1.4cqw}
+.mz7-icones svg{height:1.05cqw}
 }
