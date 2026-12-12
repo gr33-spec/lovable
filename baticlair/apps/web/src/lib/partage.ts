@@ -6,7 +6,7 @@ import { NOM_APP } from "@/lib/nom";
  * page, Greg, 26 octobre 2026). Next remplace en bloc l'`openGraph` du parent : l'image est donc redonnée ici.
  */
 export function metadonneesPubliques(titre: string, description: string): Metadata {
-  const image = { url: "/marque/partage.png", width: 1200, height: 630, alt: `${NOM_APP} : ton devis, ta liste de matériaux, tes prix` };
+  const image = { url: "/marque/partage.png", width: 1200, height: 630, alt: `${NOM_APP} : les achats groupés des couvreurs, plus on est, moins on paie` };
   return {
     title: { absolute: titre },
     description,

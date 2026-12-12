@@ -30,6 +30,6 @@ test("la session de démonstration (interne) : un espace fictif, le bandeau part
   await page.getByRole("button", { name: "Recommencer" }).click();
   await expect(page.getByTestId("bandeau-demo")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Quitter" }).click();
-  await expect(page.getByRole("button", { name: "Voir Mobiiz en images" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Groupe tes achats entre couvreurs. Achète au prix des gros." })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Découvrir l'application" })).toHaveCount(0);
 });

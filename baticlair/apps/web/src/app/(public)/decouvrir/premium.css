@@ -86,7 +86,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mzp .ticker-item b{display:inline-block;margin-right:15px;font-size:18px;vertical-align:middle}
 .mzp .light{color:var(--ink);background:var(--ivory)}
 .mzp .section{padding:116px 0}
-.mzp .section-kicker{display:flex;align-items:center;gap:9px;color:#907000}
+.mzp .section-kicker{display:flex;align-items:center;gap:9px;color:#4F4B45}
 .mzp .section-kicker:before{content:'';width:21px;height:3px;background:var(--yellow)}
 .mzp .heading-row{display:flex;justify-content:space-between;align-items:end;gap:50px;margin-bottom:45px}
 .mzp .heading-row h2{font-size:clamp(39px,4.5vw,69px);font-weight:870;line-height:1.07;letter-spacing:-.068em;max-width:690px;margin:16px 0 0}
@@ -207,7 +207,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mzp .footer-links{display:flex;flex-wrap:wrap;gap:0 24px}
 .mzp .footer-links a{display:inline-flex;align-items:center;min-height:44px;font-size:12px;color:#AFA69A}
 .mzp .footer-links a:hover{color:white}
-.mzp .footer-bottom{display:flex;justify-content:space-between;color:#746C61;font-size:11px;margin-top:27px}
+.mzp .footer-bottom{display:flex;justify-content:space-between;color:#A8A29A;font-size:11px;margin-top:27px}
 .mzp .sticky-cta{display:none;position:fixed;z-index:85;bottom:0;left:0;right:0;background:linear-gradient(0deg,rgba(12,10,8,.98) 0%,rgba(12,10,8,.96) 68%,transparent 100%);padding:20px max(19px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(19px,env(safe-area-inset-left));transform:translateY(120%);opacity:0;pointer-events:none;transition:opacity .23s,transform .23s}
 .mzp .sticky-cta.visible{transform:translateY(0);opacity:1;pointer-events:auto}
 .mzp .sticky-cta .btn{width:100%;min-height:58px}
@@ -592,3 +592,92 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mzp .mz2-pres-texte p{font-size:14px;line-height:1.45}
 .mzp .mz2-pres-nav{min-height:46px}
 }
+
+/* ======================================================================================================================
+   LA LANDING CENTRÉE SUR LES ACHATS GROUPÉS (Greg, 12 décembre 2026) : le même ADN que la V3, avec les vraies captures de
+   l'appli (`public/landing/v4/`). Préfixe `mz3-`.
+   ====================================================================================================================== */
+.mz3-hero-tels{height:600px;padding:0}
+.mz3-hero-tels .mz2-bande{left:30%;right:auto;top:4%;width:42%;height:92%}
+.mz3-hero-tels .mz2-tel{position:absolute;margin:0;box-shadow:0 44px 90px rgba(0,0,0,.62),0 10px 24px rgba(0,0,0,.4),inset 0 0 0 1.5px #3A3A3A,inset 0 0 0 3px #0E0E0E}
+.mz3-hero-tels .mz2-tel img{border:0;border-radius:0;box-shadow:none}
+.mz3-tel-arriere{width:236px;left:2%;top:96px;transform:rotate(-7deg)}
+.mz3-tel-avant{width:282px;right:4%;top:14px;transform:rotate(4deg)}
+
+/* « Et aussi » : la liste et le site, sur le noir de l'accroche. */
+.mz3-outils{position:relative;isolation:isolate;overflow:hidden;background:#0C0A08;padding:110px 0 100px;color:#FBF8F3}
+.mz3-outils:before{content:'';position:absolute;z-index:-1;inset:0;background:radial-gradient(55% 60% at 85% 30%,rgba(254,210,6,.1),transparent 62%)}
+.mz3-outils .label{color:#FBF8F3}
+.mz3-outils h2{font-size:clamp(34px,4vw,56px);line-height:1.04;letter-spacing:-.05em;font-weight:900;margin:20px 0 0}
+.mz3-outils h2 span{display:block;color:var(--yellow)}
+.mz3-outil{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;margin-top:64px}
+.mz3-outil-texte h3{font-size:clamp(22px,2.2vw,28px);line-height:1.15;letter-spacing:-.03em;font-weight:850;margin:0}
+.mz3-outil-texte p{color:#E7DFD2;font-size:17px;line-height:1.55;margin:14px 0 0;max-width:520px}
+.mz3-outil-visuel{position:relative;height:540px}
+.mz3-outil-visuel .mz2-tel{position:absolute;margin:0;box-shadow:0 40px 80px rgba(0,0,0,.6),inset 0 0 0 1.5px #3A3A3A,inset 0 0 0 3px #0E0E0E}
+.mz3-pdf{position:absolute;right:0;top:170px;width:80%;margin:0;transform:rotate(2deg);z-index:1}
+.mz3-pdf img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+.mz3-pdf figcaption{margin-top:12px;font-size:13px;color:#A8A29A}
+.mz3-tel-liste{width:230px;left:4%;top:0;transform:rotate(-5deg)}
+.mz3-modeles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.mz3-modeles li{display:flex;flex-direction:column;align-items:center;gap:12px;font-weight:800;font-size:15px;color:#E7DFD2}
+.mz3-modeles .mz2-tel{width:100%;max-width:200px;margin:0}
+.mz3-modeles li:nth-child(2) .mz2-tel{transform:translateY(-14px)}
+
+/* Les prix */
+.mz3-titre-prix{font-size:clamp(30px,3.4vw,44px);font-weight:900;letter-spacing:-.045em;color:#FBF8F3;margin:0 0 26px}
+.mz3-formules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.mz2-offre-carte.mz3-formule{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.mz3-formule .label{color:#FBF8F3}
+.mz3-formule h3{font-size:30px;font-weight:900;letter-spacing:-.04em;color:#FBF8F3;margin:14px 0 6px}
+.mz3-formule-pro{border-color:rgba(254,210,6,.6)!important;box-shadow:0 0 0 1px rgba(254,210,6,.35),0 30px 70px rgba(254,210,6,.08)}
+.mz3-prix{margin:0;color:#D9D0C2;font-size:16px}
+.mz3-prix strong{font-size:40px;letter-spacing:-.04em;color:#FBF8F3;font-weight:900}
+.mz3-prix s,.mz3-prix-an s{color:#9A938A;margin-left:4px}
+.mz3-prix-an{margin:6px 0 0;color:#D9D0C2;font-size:15px}
+.mz3-garantie{margin:10px 0 0;color:var(--yellow);font-size:14px;font-weight:700}
+.mz3-points{list-style:none;margin:20px 0 24px;padding:0;display:grid;gap:11px}
+.mz3-points li{display:flex;gap:11px;align-items:flex-start;font-size:15.5px;line-height:1.4;font-weight:650;color:#F2ECE1}
+.mz3-points svg{flex-shrink:0;width:18px;height:18px;margin-top:2px;color:var(--yellow)}
+.mz3-formule .btn{margin-top:auto}
+.mz3-metiers{margin:24px 0 0;color:#D9D0C2;font-size:15px;line-height:1.55;max-width:760px}
+.mz3-metiers strong{color:#FBF8F3}
+.mz3-metiers a{color:var(--yellow);text-decoration:underline;text-underline-offset:3px}
+
+@media(max-width:900px){
+.mz3-hero-tels{height:380px}
+.mz3-hero-tels .mz2-tel{order:0;max-width:none;padding:4px;border-radius:22px}
+.mz3-tel-arriere{width:140px;left:6%;top:56px}
+.mz3-tel-avant{width:168px;right:6%;top:8px}
+.mz3-outils{padding:68px 0 64px}
+.mz3-outils h2{letter-spacing:-.035em;word-spacing:.08em;line-height:1.1;font-size:clamp(30px,8.4vw,40px)}
+.mz3-outil{grid-template-columns:1fr;gap:26px;margin-top:40px}
+.mz3-outil-texte p{font-size:15.5px}
+.mz3-outil-visuel{height:370px}
+.mz3-outil-visuel .mz2-tel{order:0;max-width:none;padding:4px;border-radius:22px}
+.mz3-pdf{width:84%;top:130px}
+.mz3-pdf figcaption{font-size:12px}
+.mz3-tel-liste{width:140px;left:2%;top:0}
+.mz3-modeles{gap:10px}
+.mz3-modeles .mz2-tel{padding:4px;border-radius:18px}
+.mz3-modeles li{font-size:13px}
+.mz3-formules{grid-template-columns:1fr}
+.mz3-formule .btn{width:100%}
+.mz3-prix strong{font-size:34px}
+}
+
+/* Les paliers vivants (Greg, 12 décembre 2026) : compteur, casques, prix qui descend. */
+.mz3-anim{display:flex;flex-direction:column;gap:16px}
+.mz3-compteur{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.mz3-compteur-qui{color:#D9D0C2;font-size:16px;font-weight:700}
+.mz3-compteur-qui strong{color:#FBF8F3;font-size:30px;font-weight:900;letter-spacing:-.03em;margin-right:4px}
+.mz3-compteur-prix{font-size:clamp(30px,3vw,40px);font-weight:900;letter-spacing:-.04em;color:#FBF8F3;transition:color .4s}
+.mz3-compteur-prix.fini{color:var(--yellow)}
+.mz3-casques{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
+.mz3-casques svg{width:100%;height:auto;color:#3A3530;transition:color .25s,transform .25s}
+.mz3-casques svg.on{color:var(--yellow);transform:translateY(-2px)}
+.mz3-rejouer{align-self:flex-end;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;background:none;border:0;color:#D9D0C2;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.mz3-rejouer:hover{color:var(--yellow)}
+.mz3-rejouer:focus-visible{outline:2px solid var(--yellow);outline-offset:2px;border-radius:6px}
+@media(max-width:900px){.mz3-casques{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.mz3-compteur-qui strong{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.mz3-casques svg,.mz3-compteur-prix{transition:none}}

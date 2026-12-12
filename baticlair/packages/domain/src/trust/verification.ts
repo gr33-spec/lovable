@@ -1,3 +1,4 @@
+import { valeurEtUnite } from "./unite.js";
 import type { Assumption } from "../referential/engine.js";
 import { DEFAUTS_AFFICHES, type PurchaseItem } from "./purchase-view.js";
 
@@ -31,8 +32,7 @@ export function verificationDeLaLigne(item: Pick<PurchaseItem, "kind" | "state" 
       if (!raisons.includes(texte)) raisons.push(texte);
       continue;
     }
-    const unite = !a.unit || a.unit === "u" || !/\d/.test(a.value) ? "" : a.unit === "°" ? "°" : ` ${a.unit.replace("m2", "m²")}`;
-    const texte = `${a.label} ${a.value}${unite} : valeur par défaut`;
+    const texte = `${a.label} ${valeurEtUnite(a.value, a.unit)} : valeur par défaut`;
     if (!raisons.includes(texte)) raisons.push(texte);
   }
   if (raisons.length > 0) return { etat: "a_verifier", raisons };

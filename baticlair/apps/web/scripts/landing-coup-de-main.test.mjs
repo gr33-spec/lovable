@@ -51,25 +51,21 @@ test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", (
   assert.doesNotMatch(tarifs, /\d+\s?€/);
 });
 
-// La landing « premium V3 » (Greg, 30 octobre 2026) : les conditions en vigueur, jamais les mots interdits, jamais une
-// adresse écrite en dur (les liens restent ceux du site où elle est servie), l'abonnement dit à côté du premier offert.
-test("la landing premium V3 : conditions en vigueur, aucun mot interdit, aucun lien en dur", () => {
+// LA LANDING (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, la « premium V3 » sans prix) : jamais les mots interdits,
+// jamais une adresse écrite en dur, les prix tirés du domaine (jamais écrits à la main), ni Mission, ni magasin
+// d'applications, ni Flouzeo, ni comparaison automatique, ni avis ; le pied discret.
+test("la landing : prix du domaine, aucun mot interdit, aucun lien en dur", () => {
   const landing = sansCommentaires(lire("app/(public)/decouvrir/landing-premium.tsx"));
-  const client = sansCommentaires(lire("components/landing-premium.tsx"));
-  for (const texte of [landing, client]) {
-    assert.doesNotMatch(texte, INTERDITS);
-    assert.doesNotMatch(texte, /automatisée?s?/i);
-    assert.doesNotMatch(texte, /https?:\/\/[a-z.-]*mobiiz\.fr/);
-  }
-  // Greg, 30 octobre 2026 (décision 1) : les achats groupés sont gratuits ; plus d'abonnement ni de « premier offert ».
-  assert.ok(landing.includes("Gratuit, pour tous les artisans"));
-  assert.doesNotMatch(landing, /premier achat groupé est offert|Sur abonnement/);
-  assert.ok(landing.includes("TARIFS.question.r"));
-  // Discrétion (Greg, 28 novembre 2026) : le pied dit « Mobiiz · contact@mobiiz.fr » et mène aux mentions légales ; plus de
-  // bloc légal complet (adresse, SIRET, RCS, capital) en dehors de la page des mentions.
-  assert.ok(landing.includes("PAGES_LEGALES") && landing.includes('href="/mentions-legales"') && !landing.includes("BLOC_LEGAL"));
-  assert.match(client, /EXEMPLE FICTIF/);
-  assert.match(client, /Aucun prix ni pourcentage d’économie garanti/);
+  assert.doesNotMatch(landing, INTERDITS);
+  assert.doesNotMatch(landing, /automatisée?s?/i);
+  assert.doesNotMatch(landing, /https?:\/\/[a-z.-]*mobiiz\.fr/);
+  assert.doesNotMatch(landing, /missions?|App Store|Google Play|Play Store|Flouzeo|compar|témoign|aggregateRating/i);
+  // Les prix viennent du domaine et du serveur : aucun « 19,90 » ni « 29,90 » écrit à la main.
+  assert.doesNotMatch(landing, /19,90|29,90|199 €|299 €/);
+  for (const t of ["PRIX_LANCEMENT_PRO_HT", "OFFRES.pro", "/v1/public/tarif", "PHRASE_PRIX_GARANTI"]) assert.ok(landing.includes(t), t);
+  // Discrétion (Greg, 28 novembre 2026) : le pied mène aux mentions légales ; aucun bloc légal complet.
+  assert.ok(landing.includes("PAGES_LEGALES") && !landing.includes("BLOC_LEGAL"));
+  assert.ok(landing.includes('"Essayer gratuitement"'));
 });
 
 // RÈGLE CHANGÉE (Greg, 15 novembre 2026, nouveaux tarifs) : avant, « Analyses disponibles » et deux compteurs (devis,
