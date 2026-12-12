@@ -71,3 +71,17 @@ describe("coudes de descente : une question, une ligne", () => {
     expect(lignesCoudes(e)).toEqual([]);
   });
 });
+
+describe("coudes de descente : la vraie lecture de D-2026-015 (banc vraie IA du 12 décembre 2026)", () => {
+  it("le modèle nomme « Coudes », « Tubes de descente », « Colliers » : la liste dit la matière de la ligne, une question, une ligne de coudes", () => {
+    const brut = JSON.parse(readFileSync(new URL("./vraie-ia/d015-execution-1.json", import.meta.url), "utf8"));
+    const lecture = lectureParLeCode(ref, { metier: null, lots: [], ...brut } as LectureDevis);
+    const e = ecranDeLecture({ ref, lecture, ...PARCOURS });
+    expect(questionsCoudes(e).map((x) => x.text)).toEqual(["Combien de coudes par descente ?"]);
+    const apres = ecranDeLecture({ ref, lecture, ...PARCOURS, answers: { "param:coudes_par_descente": { value: "2", unit: "u" } } });
+    expect(questionsCoudes(apres)).toEqual([]);
+    const descente = apres.purchase.toBuy.filter((b) => /descente/i.test(b.label)).map((b) => `${b.label} · ${b.quantity}`);
+    expect(descente).toEqual(["Tubes de descente PVC Ø80, longueur 2 m · 4 pièces", "Coudes de descente PVC Ø80 · 4 pièces", "Colliers de descente PVC Ø80 · 6 pièces"]);
+    expect(lignesCoudes(apres).some((b) => /jeux?/i.test(b.label))).toBe(false);
+  });
+});

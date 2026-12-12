@@ -1548,7 +1548,7 @@
   "metier": "roofing",
   "lignes": [
    {
-    "designation": "Descente d'eau pluviale, diamètre descentes 80 mm",
+    "designation": "Descente PVC d'eau pluviale, diamètre descentes 80 mm",
     "quantite": null,
     "unite": null,
     "etat": "check",
@@ -2142,7 +2142,7 @@
     "raison": null
    },
    {
-    "designation": "Descente d'eau pluviale, diamètre descentes 80 mm",
+    "designation": "Descente zinc d'eau pluviale, diamètre descentes 80 mm",
     "quantite": null,
     "unite": null,
     "etat": "check",
@@ -3581,7 +3581,7 @@
     "raison": null
    },
    {
-    "designation": "Colliers de descente Ø80",
+    "designation": "Colliers de descente PVC Ø80",
     "quantite": "6 pièces",
     "unite": "pièces",
     "etat": "ok",
