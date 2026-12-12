@@ -449,3 +449,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T07:03Z · Landing · JE POUSSE (landing publique refaite ; aucune migration)
 - 2026-12-12T07:06Z · Landing · LIBRE (b227fb8d en ligne, site et API)
 - 2026-12-12T07:08Z · SaaS achat artisans · JE POUSSE (erreurs corrigées : relance négoce, chiffrement des morceaux, tests rouges remis au vert : landing-coup-de-main, erreurs-precises, retours-couvreur-testeur-29-novembre, relances-lot-final, chiffrement-fichiers ; la note « non touché » plus haut est réglée)
+- 2026-12-12T07:14Z · SaaS achat artisans · LIBRE (ff38cbaa en ligne, site et API)
