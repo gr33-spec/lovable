@@ -681,3 +681,4 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz3-rejouer:focus-visible{outline:2px solid var(--yellow);outline-offset:2px;border-radius:6px}
 @media(max-width:900px){.mz3-casques{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.mz3-compteur-qui strong{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.mz3-casques svg,.mz3-compteur-prix{transition:none}}
+.mz3-exemple{margin:14px 0 0;font-size:15px;line-height:1.5;color:#4F4B45;max-width:680px}

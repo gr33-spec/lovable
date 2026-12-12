@@ -5,7 +5,7 @@ import { boutonsDeLaQuestion, carteHabitudes, passerLaCarteDesHabitudes, calcule
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
 /** Le titre de la landing (Greg, 12 décembre 2026 : les achats groupés d'abord). */
-const HERO_LANDING = "Groupe tes achats entre couvreurs. Achète au prix des gros.";
+const HERO_LANDING = "Groupe tes achats entre artisans. Achète au prix des gros.";
 
 test.beforeEach(async ({ page }) => {
   await confirmerAnalyseDoffice(page);
@@ -2368,14 +2368,17 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   // Les prix : Gratuit, Pro au prix de lancement, le prix normal barré.
   const prix = page.locator("#prix");
   await expect(prix.getByRole("heading", { name: "Gratuit" })).toBeVisible();
-  await expect(prix.getByText(/Mobiiz démarre avec les couvreurs/)).toBeVisible();
+  await expect(prix.getByText(/Mobiiz s'ouvre métier par métier/)).toBeVisible();
+  // Intemporelle et neutre (Greg, 12 décembre 2026) : le couvreur n'est qu'un exemple.
+  await expect(page.locator(".mz3-exemple")).toHaveText(/^Exemple : un couvreur/);
+  expect((await page.locator("main").innerText()).match(/couvreur/gi) ?? []).toHaveLength(1);
   await expect(prix.getByText(/^19,90\s?€$/)).toBeVisible();
   await expect(prix.locator("s").first()).toHaveText(/29,90\s?€/);
   await expect(prix.getByText(/199\s?€ HT par an/)).toBeVisible();
   await expect(prix.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
   // Les questions : six, qui s'ouvrent ; les mêmes dans les données structurées (FAQPage).
   const faq = page.locator("#questions");
-  await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Je ne suis pas couvreur, c'est pour moi ?"]);
+  await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Mon métier est-il concerné ?"]);
   await faq.locator("summary").nth(2).click();
   await expect(faq.getByText(/^Non\. Les artisans d'un groupé ne voient jamais/)).toBeVisible();
   const ld = await page.locator('script[type="application/ld+json"]').allInnerTexts();
