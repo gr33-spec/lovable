@@ -1113,5 +1113,6 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE : avant, une question mot par mot avant l'envoi (« Tu as dit "coup" : c'est corps, coude, couv ou croupe ? ») → plus jamais : la phrase entière est comprise (« du coup », « donc », « là », hésitations, répétitions, « un demi » pour « un devis », phrase coupée, commune dite deux fois retirés par le code, `sansBruitsDeDictee`, `dictee.ts` ; consigne du cerveau v18). Une question seulement après, à boutons, si un vrai doute change les quantités.
 - RÈGLE CHANGÉE : « pente à 30 % » dite (dictée, conversation, IA) est convertie en degrés (16,7°), jamais 30° (`fiche-de-chantier.ts`, `validerUne`). « 12 m linéaires » = 12 ml. « sur la commune de Paimpol » = lieu du chantier (zone 3, 22500).
 - Cadre « Relis et corrige si besoin » : il grandit avec le texte, entier sans défilement interne.
+- Rejeu vraie IA de V3 (0,10 $) : la phrase « Il me manque quelques infos pour ta commande, comme le format… » est maintenant retirée en entier (avant : il restait « 16,7°., comme le format… »).
 - Banc à la vraie IA : V3 (la dictée brute, fautes et répétition comprises) ; le workflow prend un plafond (`budget`, 5 € par défaut). Tests : domaine `dictee-v3-greg`, e2e « À la voix ».
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { nouveauTour, reponseConforme } from "../src/cerveau/cerveau.js";
 import { ROOFING_REFERENTIAL, calculerLaFiche, dicteeAuPropre, ficheDeLaDictee, sansBruitsDeDictee, validerModifications, vueDeLaFiche } from "../src/index.js";
 
 /**
@@ -49,5 +50,14 @@ describe("V3 : la vraie dictée de Greg, sans rien demander mot par mot", () => 
     const b = validerModifications(ref, vue, [{ type: "donnee", cle: "param:pente", valeur: "30", unite: "%" }]);
     expect(a.valides[0]).toMatchObject({ valeur: "16.7" });
     expect(b.valides[0]).toMatchObject({ valeur: "16.7" });
+  });
+
+  it("banc vraie IA V3 : « Il me manque quelques infos pour ta commande, comme le format… » part en entier, jamais « 16,7°., comme »", () => {
+    const fiche = ficheDeLaDictee(ref, V3);
+    const tour = nouveauTour(fiche, V3);
+    const purchase = calculerLaFiche(ref, fiche).purchase;
+    const r = reponseConforme("J'ai noté ta pente de 30 % : elle fait environ 16,7°. Il me manque quelques infos pour ta commande, comme le format et la teinte de l'ardoise ou le profil de la gouttière.", tour, purchase, V3);
+    expect(r, r).not.toMatch(/\.,|, comme le format/);
+    expect(r, r).toMatch(/16,7°\.$/);
   });
 });
