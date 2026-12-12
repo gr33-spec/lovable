@@ -2432,7 +2432,13 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(page.locator("#prix")).toHaveCount(0);
   expect(await page.locator("main").innerText()).not.toMatch(/\d+,\d{2}\s?€|€ HT|Voir les prix/);
   await expect(page.locator('#navMenu a', { hasText: "Prix" })).toHaveAttribute("href", "/tarifs");
-  await expect(page.locator('a[href="/tarifs"]')).toHaveCount(1);
+  // Seule trace des tarifs (Greg, 12 décembre 2026) : la petite ligne sous « Essayer gratuitement » (haut et appel final)
+  // et la réponse « Combien ça coûte ? », toutes vers la page Tarifs.
+  for (const zone of [".under-cta", ".final-card small"]) {
+    await expect(page.locator(zone)).toHaveText("Gratuit pour commencer, sans carte bancaire · Voir les tarifs");
+    await expect(page.locator(zone).getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute("href", "/tarifs");
+  }
+  await expect(page.locator('a[href="/tarifs"]')).toHaveCount(4);
   // Intemporelle et neutre (Greg, 12 décembre 2026) : le couvreur n'est qu'un exemple.
   await expect(page.locator(".mz3-exemple")).toHaveText(/^Exemple : un couvreur/);
   expect((await page.locator("main").innerText()).match(/couvreur/gi) ?? []).toHaveLength(1);
@@ -2441,6 +2447,8 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Et Missions, c'est quoi ?", "Mon métier est-il concerné ?"]);
   await faq.locator("summary").nth(2).click();
   await expect(faq.getByText(/^Non\. Les artisans d'un groupé ne voient jamais/)).toBeVisible();
+  await faq.locator("summary").nth(3).click();
+  await expect(faq.locator("details").nth(3).getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute("href", "/tarifs");
   const ld = await page.locator('script[type="application/ld+json"]').allInnerTexts();
   const graphe = ld.map((t) => JSON.parse(t) as { "@graph"?: { "@type": string; mainEntity?: unknown[]; offers?: { price: string }[] }[] }).flatMap((d) => d["@graph"] ?? []);
   expect(graphe.map((n) => n["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "FAQPage"]));

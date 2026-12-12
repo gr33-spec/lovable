@@ -28,7 +28,19 @@ function compterLaVisite() {
 }
 
 /** Le bouton principal, partout sur la page (en haut, en bas, et fixe sur téléphone). */
-export const CTA_PRINCIPAL = { bouton: "Essayer gratuitement", sous: "Gratuit, sans carte bancaire." } as const;
+export const CTA_PRINCIPAL = { bouton: "Essayer gratuitement", sous: "Gratuit pour commencer, sans carte bancaire" } as const;
+
+/**
+ * Sous « Essayer gratuitement » (en haut et à l'appel final), la seule trace des tarifs sur la landing (Greg, 12 décembre
+ * 2026) : une petite ligne, jamais un montant, avec un lien vers la page Tarifs.
+ */
+function LigneTarifs() {
+  return (
+    <>
+      {CTA_PRINCIPAL.sous} · <Link href="/tarifs">Voir les tarifs</Link>
+    </>
+  );
+}
 
 function Icone({ id, className }: { id: string; className?: string }) {
   return (
@@ -96,7 +108,7 @@ function Sprite() {
 
 
 /** Les questions (7), affichées ET données aux moteurs (`FAQPage`), mot pour mot. Le groupé d'abord. */
-export function questionsLanding(): { q: string; r: string }[] {
+export function questionsLanding(): { q: string; r: string; lien?: { href: string; texte: string } }[] {
   return [
     {
       q: "Comment marchent les achats groupés ?",
@@ -112,7 +124,8 @@ export function questionsLanding(): { q: string; r: string }[] {
     },
     {
       q: "Combien ça coûte ?",
-      r: "Les achats groupés sont gratuits, comme ta liste saisie à la main et l'envoi à tes négoces, avec 3 analyses offertes. Pro ajoute la lecture de tes devis, de tes photos et de ta voix, et la mise en ligne de ton site, sans engagement. Les prix sont dans le menu, sous « Prix ».",
+      r: "Les achats groupés sont gratuits, comme ta liste saisie à la main et l'envoi à tes négoces, avec 3 analyses offertes. Pro ajoute la lecture de tes devis, de tes photos et de ta voix, et la mise en ligne de ton site, sans engagement. Tous les prix sont sur la page Tarifs.",
+      lien: { href: "/tarifs", texte: "Voir les tarifs" },
     },
     {
       q: "Mes négoces doivent-ils s'inscrire ?",
@@ -214,7 +227,7 @@ export function LandingPremium() {
                 </a>
               </div>
               <p className="under-cta">
-                {CTA_PRINCIPAL.sous}
+                <LigneTarifs />
               </p>
               <nav className="mz4-pastilles" aria-label="Ce que fait Mobiiz">
                 {PILIERS.map((p) => (
@@ -423,7 +436,9 @@ export function LandingPremium() {
               <Link id="finalPrimaryCTA" className="btn btn-yellow" href="/commencer">
                 {CTA_PRINCIPAL.bouton} <Icone id="i-arrow" className="arrow" />
               </Link>
-              <small>{CTA_PRINCIPAL.sous}</small>
+              <small>
+                <LigneTarifs />
+              </small>
             </div>
           </div>
         </section>
@@ -440,7 +455,15 @@ export function LandingPremium() {
               {questions.map((x) => (
                 <details key={x.q}>
                   <summary>{x.q}</summary>
-                  <p>{x.r}</p>
+                  <p>
+                    {x.r}
+                    {x.lien ? (
+                      <>
+                        {" "}
+                        <Link href={x.lien.href}>{x.lien.texte}</Link>
+                      </>
+                    ) : null}
+                  </p>
                 </details>
               ))}
             </div>

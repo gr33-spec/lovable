@@ -607,3 +607,5 @@ Ancien supprimé :
 ## 12 décembre 2026 : les prix seulement dans le menu de la landing
 
 - Ancien supprimé : la section « Les prix » de la landing (`#prix`, cartes Gratuit et Pro) et ses styles (`mz2-offre`, `mz3-formule`, `mz3-prix`, `mz3-pro`, `mz3-points`, `mz3-garantie`, `mz3-metiers`…), la lecture des prix pour la landing (`lirePrixLanding`, `PrixLanding`), le lien « Voir les prix » sous le bouton du haut, les montants de la réponse « Combien ça coûte ? », le lien « Tarifs » du pied de la landing, les `Offer` des données structurées (`offres` de `donneesOrganisation`). Le test e2e vérifie qu'il ne reste qu'un lien vers /tarifs, celui du menu.
+
+- Suite (12 décembre 2026) : ancien supprimé : « Gratuit, sans carte bancaire. » sans lien sous les deux « Essayer gratuitement » (devenu « Gratuit pour commencer, sans carte bancaire · Voir les tarifs »), « Les prix sont dans le menu, sous « Prix ». » dans la FAQ (devenu un lien « Voir les tarifs »).

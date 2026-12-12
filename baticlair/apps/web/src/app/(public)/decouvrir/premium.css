@@ -834,3 +834,8 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz4-devis-lignes li.on .mz4-surligne:after,.mz4-feuille.on,.mz4-f-table tbody tr.on,.mz4-envoyer.on,.mz4-negoces li.on,.mz4-negoces li.on .mz4-coche,.mz4-negoces li.on .mz4-coche path{transition:none}
 }
 @media(min-width:901px){.mz5-page+.mz5-envoi{margin-left:-36px}}
+
+/* La ligne des tarifs sous l'appel final et le lien de la FAQ (Greg, 12 décembre 2026). */
+.mzp .final-card small a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.mzp #questions details p a{color:#111111;font-weight:800;text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:2px;text-underline-offset:3px;white-space:nowrap}
+.mzp .under-cta a,.mzp .final-card small a{white-space:nowrap}
