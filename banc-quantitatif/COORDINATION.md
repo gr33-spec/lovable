@@ -549,3 +549,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T19:05Z · Landing · LIBRE (31a7e827 en ligne, site et API)
 - 2026-12-12T19:11Z · Quantitatif · JE POUSSE (lexique validé)
 - 2026-12-12T20:43Z · Quantitatif · LIBRE (e90adda0 en ligne, site et API)
+- 2026-12-12T20:46Z · Landing · JE POUSSE (téléphone de la messagerie)
