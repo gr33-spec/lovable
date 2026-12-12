@@ -437,9 +437,10 @@ test("Dossier d'une demande (Greg, 6 novembre 2026) : Suivi, Offres, Documents ;
   }
 });
 
-test("Mission éteinte : invisible partout (menu, ＋, accueil, onboarding), une adresse de Mission ramène à l'accueil, le serveur refuse", async ({ page }) => {
-  // RÈGLE CHANGÉE (Greg, 7 décembre 2026 : « invisible partout quand elle est éteinte ») : avant (16 et 18 novembre), l'onglet
-  // et la tuile du ＋ restaient avec « Bientôt » et un écran expliquait le principe. Ancien supprimé : ces entrées et cet écran.
+test("Mission éteinte : annoncée dans le ＋ (Bientôt disponible, fiche, Préviens-moi), rien d'autre d'accessible, le serveur refuse", async ({ page }, info) => {
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « Missions n'ouvre pas, mais elle est annoncée ») : avant (7 décembre), la tuile
+  // du ＋ n'existait pas quand Mission était éteinte → elle reste avec « Bientôt disponible » et ouvre une fiche courte, jamais
+  // l'écran Missions. L'onglet, l'accueil et les écrans de Mission restent invisibles.
   await inscrire(page);
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   await expect(nav.getByRole("link", { name: /Missions/ })).toHaveCount(0);
@@ -447,8 +448,33 @@ test("Mission éteinte : invisible partout (menu, ＋, accueil, onboarding), une
     await nav.getByRole("button", { name: "Créer" }).click();
     const creer = page.getByRole("dialog", { name: "Créer" });
     await expect(creer.getByRole("button", { name: /^Nouveau quantitatif/ })).toBeVisible();
-    await expect(creer.getByText(/Mission|Bientôt/)).toHaveCount(0);
+    const tuile = creer.getByRole("button", { name: /^Mission/ });
+    await expect(tuile).toContainText("Bientôt disponible");
+    await tuile.click();
+    const fiche = page.getByRole("dialog", { name: "Missions" });
+    await expect(fiche.getByText("Tu te lances à ton compte ? Trouve des missions près de chez toi.")).toBeVisible();
+    await expect(fiche.getByText("Carnet plein ? Trouve du renfort.")).toBeVisible();
+    await expect(fiche.getByText("Mise en relation entre pros du bâtiment.")).toBeVisible();
+    await expect(page).not.toHaveURL(/missions/);
+    await fiche.getByRole("button", { name: "En savoir plus sur Missions" }).click();
+    await expect(fiche.getByText(/Ni intérim, ni recrutement/)).toBeVisible();
+    await fiche.getByRole("button", { name: "En savoir plus sur Missions" }).click();
+    await page.screenshot({ path: `test-results/missions-fiche/${info.project.name}-fiche.png` });
+    // Un toucher, pas de formulaire : l'entreprise est sur la liste d'attente de Missions.
+    await fiche.getByRole("button", { name: "Préviens-moi à l'ouverture" }).click();
+    await expect(fiche.getByRole("status")).toHaveText("C'est noté : on te prévient dès que Missions ouvre.");
+    await page.screenshot({ path: `test-results/missions-fiche/${info.project.name}-inscrit.png` });
+    const etat = await apiJson<{ missions: { inscrit: boolean } }>(page, "GET", "/v1/communaute");
+    expect(etat.body.missions.inscrit).toBe(true);
+    // « Fermer » referme tout, sans quitter l'écran ; rouverte, la fiche se souvient.
+    await fiche.getByRole("button", { name: "Fermer", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    await nav.getByRole("button", { name: "Créer" }).click();
+    await page.getByRole("dialog", { name: "Créer" }).getByRole("button", { name: /^Mission/ }).click();
+    await expect(page.getByRole("dialog", { name: "Missions" }).getByRole("status")).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   }
   await expect(page.getByText("Bientôt", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Missions près de toi" })).toHaveCount(0);

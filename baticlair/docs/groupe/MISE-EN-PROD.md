@@ -181,7 +181,7 @@ vérifie qu'il existe avant de continuer.
 **10. Admin de production.**
 - **Greg**, avec sa double authentification :
   - pose l'adresse d'alerte (Admin › Réglages, double validation ; aujourd'hui sa boîte Hotmail) ;
-  - laisse Mission sur « coupé » ;
+  - laisse Mission sur « coupé » : Missions est FERMÉE au lancement (Greg, 12 décembre 2026), seulement annoncée (tuile « Bientôt disponible » du ＋, fiche, « Préviens-moi à l'ouverture ») ; le compteur « Préviens-moi Missions » est dans Admin › Liste d'attente ;
   - vérifie les plafonds IA (5 € Pro, 20 € Pro Max) ;
   - vérifie que `GROUPE_ADMINS` (Production) ne contient que son adresse.
 
@@ -249,7 +249,7 @@ Il pose ensuite `STRIPE_WEBHOOK_SECRET` (`whsec_…` du point de terminaison liv
   - `GET /v1/health` dit `db: ok` ;
   - `/couvreurs-bretagne` répond 404 et aucun lien n'y mène ;
   - aucun Pro Max à l'écran (`/tarifs`, « Mon abonnement », FAQ) ;
-  - aucune mention de Mission en dehors du « Bientôt » ;
+  - aucune mention de Mission en dehors de la tuile « Bientôt disponible » du ＋ et de sa fiche (ni onglet, ni écran, ni offre Pro) ;
   - inscription avec l'anti-robot ;
   - un quantitatif de bout en bout (un vrai devis de Greg) ;
   - une demande de prix vers l'adresse de Greg.
@@ -503,6 +503,7 @@ Règle changée (Greg, 28 novembre 2026, rappelée le 6 décembre) : avant, la r
 production → pas d'avocat au lancement ; elle vient après, et ne bloque rien du jour J.
 
 - Les CGU / CGV, la politique de confidentialité et les mentions légales publiées le jour J (`docs/legal/`).
+- **Missions** (Greg, 12 décembre 2026) : fermée au lancement ; les CGU de Missions (simple mise en relation, `docs/groupe/relecture-juridique-missions-2026-11-13.md`) sont à relire AVANT d'allumer l'interrupteur. À l'ouverture, écrire aux inscrits « Préviens-moi Missions » (métier `missions` de la liste d'attente ; le bouton « Prévenir les inscrits » ne connaît que les métiers : l'e-mail d'ouverture de Missions reste à coder).
 - Les conditions négoces des achats groupés par sessions (pas de volume garanti, tenue du prix malgré les désistements,
   offre montrée aux artisans qui ont invité le négoce : changement MAJEUR, réacceptation) et le passage des CGU « aucune
   commande ni paiement dans Mobiiz ».

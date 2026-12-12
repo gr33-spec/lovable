@@ -111,7 +111,7 @@ describe("pages régionales", { timeout: 120_000 }, () => {
     const greg = await signUpWithCompany(ctx.app, "greg@example.fr", "Bati Invest");
     await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
     const r = (await greg.agent.get("/v1/admin/liste-attente").expect(200)).body;
-    expect(r.parMetier).toContainEqual({ metier: "missions", libelle: "Missions (bientôt)", nombre: 1 });
+    expect(r.parMetier).toContainEqual({ metier: "missions", libelle: "Missions (préviens-moi)", nombre: 1 });
   });
 
   it("l'espace admin : le décompte par métier et par département ; réservé à l'équipe, consultation au journal", async () => {

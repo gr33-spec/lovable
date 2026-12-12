@@ -3,6 +3,9 @@ import {
   codeInvitationDe,
   codeInvitationValide,
   CONSENTEMENT_LISTE_ATTENTE,
+  CONSENTEMENT_MISSIONS,
+  FICHE_MISSIONS,
+  METIER_MISSIONS,
   BOUTON_GARDE_LISTE_ATTENTE,
   DELAI_SUIVI_INVITATION_MS,
   departement as departementConnu,
@@ -101,7 +104,36 @@ export class CommunauteService {
       invitation: await this.invitation(companyId),
       // Greg, 11 décembre 2026 : le quantitatif avec l'IA (devis, photo, voix) est-il ouvert ? (La même règle que le serveur.)
       iaOuverte: iaOuvertePour(metiers, departement, annoncees, METIERS_INSCRIPTION_OUVERTS),
+      missions: await this.etatMissions(companyId),
     };
+  }
+
+  /** La fiche « Missions, bientôt disponible » du ＋ (Greg, 12 décembre 2026) : l'entreprise est-elle déjà sur la liste ? */
+  async etatMissions(companyId: string) {
+    const ligne = await this.prisma.listeAttenteMetier.findFirst({ where: { companyId, metier: METIER_MISSIONS, desinscritLe: null }, select: { id: true } });
+    return { inscrit: !!ligne, ...FICHE_MISSIONS, consentement: CONSENTEMENT_MISSIONS.texte };
+  }
+
+  /**
+   * « Préviens-moi à l'ouverture » (Missions) : une ligne de la liste d'attente au métier `missions`, une par e-mail ; un
+   * second toucher ne crée pas de doublon et lève une ancienne désinscription. Le toucher est le choix explicite noté.
+   */
+  async inscrireMissions(companyId: string, email: string) {
+    const { departement } = await this.situation(companyId);
+    const adresse = email.trim().toLowerCase();
+    const consentement = { consentementLe: this.now(), consentementVersion: CONSENTEMENT_MISSIONS.version, desinscritLe: null, gardeDepuis: this.now(), rappelGardeLe: null };
+    await this.prisma.listeAttenteMetier.upsert({
+      where: { email_metier: { email: adresse, metier: METIER_MISSIONS } },
+      create: { email: adresse, metier: METIER_MISSIONS, departement, source: "missions", companyId, ...consentement },
+      update: { companyId, ...(departement ? { departement } : {}), ...consentement },
+    });
+    return this.etatMissions(companyId);
+  }
+
+  /** « Ne plus me prévenir » (Missions). */
+  async desinscrireMissions(companyId: string) {
+    await this.prisma.listeAttenteMetier.updateMany({ where: { companyId, metier: METIER_MISSIONS, desinscritLe: null }, data: { desinscritLe: this.now() } });
+    return this.etatMissions(companyId);
   }
 
   /**
@@ -124,7 +156,7 @@ export class CommunauteService {
 
   /** « Me désinscrire » depuis l'application. */
   async desinscrireCompte(companyId: string) {
-    await this.prisma.listeAttenteMetier.updateMany({ where: { companyId, desinscritLe: null }, data: { desinscritLe: this.now() } });
+    await this.prisma.listeAttenteMetier.updateMany({ where: { companyId, desinscritLe: null, metier: { not: METIER_MISSIONS } }, data: { desinscritLe: this.now() } });
     return this.etat(companyId);
   }
 

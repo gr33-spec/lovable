@@ -226,7 +226,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(page.getByText("Coordonnées privées", { exact: true })).toBeVisible();
   await page.getByLabel("Écrire un message").fill("Bonjour, la mission est toujours disponible. Appelez-moi au 06 12 34 56 78.");
   await page.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(page.getByRole("list", { name: "Messages" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "Messages", exact: true }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByLabel("Écrire un message")).toHaveValue("");
 
   // B : la boîte « Messages et réponses » (22), non lu, filtres ; la conversation (12) ; le numéro est masqué.
@@ -238,16 +238,16 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(element).toBeVisible();
   await capture(b.page, "22-messages-et-reponses");
   await element.click();
-  await expect(b.page.getByRole("list", { name: "Messages" })).toContainText("coordonnées masquées");
-  await expect(b.page.getByRole("list", { name: "Messages" })).not.toContainText("06 12 34 56 78");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).toContainText("coordonnées masquées");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).not.toContainText("06 12 34 56 78");
   await b.page.getByLabel("Écrire un message").fill("Bonjour. Nous sommes disponibles. Peut-on échanger sur le chantier ?");
   await b.page.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(b.page.getByRole("list", { name: "Messages" }).getByRole("listitem")).toHaveCount(2);
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true }).getByRole("listitem")).toHaveCount(2);
   // Pièce jointe : refusée si le format ne convient pas, envoyée sinon.
   await b.page.getByLabel(/^Joindre un fichier/).setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("notes") });
   await expect(b.page.getByRole("alert").filter({ hasText: "Format refusé" })).toBeVisible();
   await b.page.getByLabel(/^Joindre un fichier/).setInputFiles({ name: "references.pdf", mimeType: "application/pdf", buffer: PDF });
-  await expect(b.page.getByRole("list", { name: "Messages" }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
   await capture(b.page, "12-conversation");
   // Lue : plus de pastille « non lu » dans la boîte de B.
   await b.page.goto("/messages");
@@ -265,7 +265,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(b.page.getByRole("region", { name: "Coordonnées partagées" })).toHaveCount(0);
   await page.goto(`/messages/${convId}`);
   await expect(page.getByText(`${b.nom} propose d'échanger vos coordonnées`)).toBeVisible();
-  await expect(page.getByRole("list", { name: "Messages" }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Messages", exact: true }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
   await page.getByRole("button", { name: "Répondre à la proposition d'échange" }).click();
   await page.getByRole("checkbox", { name: /J'accepte de partager mes coordonnées/ }).check();
   await page.getByRole("button", { name: "Accepter le partage" }).click();
@@ -273,7 +273,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await capture(page, "12-coordonnees-partagees");
   await b.page.reload();
   await expect(b.page.getByRole("region", { name: "Coordonnées partagées" })).toContainText(a.nom);
-  await expect(b.page.getByRole("list", { name: "Messages" })).toContainText("06 12 34 56 78");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).toContainText("06 12 34 56 78");
 
   // C, UNE TROISIÈME ENTREPRISE : rien de la conversation, ni de la réponse, ni des réponses reçues.
   const c = await nouvelArtisan(browser, "Chloé", "Couverture Bretagne");
