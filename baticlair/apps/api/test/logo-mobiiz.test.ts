@@ -17,7 +17,7 @@ const PUBLIC = path.resolve(__dirname, "../../web/public");
  * mais restent refusés comme logo d'artisan : gardés dans `test/fixtures/anciens-logos-mobiiz` (« ancien/… »).
  */
 const ANCIENS = path.resolve(__dirname, "fixtures/anciens-logos-mobiiz");
-const FICHIERS = ["marque/logo-mobiiz-clair.png", "marque/logo-mobiiz-sombre.png", "marque/logo-email.png", "marque/icone-1024.png", "icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png", "ancien/logo-actuel-clair.png", "ancien/logo-actuel-sombre.png", "ancien/logo-clair.png", "ancien/logo-sombre.png", "ancien/logo-mono.png"];
+const FICHIERS = ["marque/logo-mobiiz-clair.png", "marque/logo-mobiiz-sombre.png", "marque/logo-email.png", "marque/icone-1024.png", "icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png", "ancien/logo-actuel-clair.png", "ancien/logo-actuel-sombre.png", "ancien/logo-clair.png", "ancien/logo-sombre.png", "ancien/logo-mono.png", "ancien/icone-1024.png", "ancien/icon-192.png", "ancien/icon-512-maskable.png", "ancien/apple-touch-icon.png"];
 const fichier = (f: string) => new Uint8Array(readFileSync(f.startsWith("ancien/") ? path.join(ANCIENS, f.slice(7)) : path.join(PUBLIC, f)));
 
 async function logoTexte(texte: string, couleur: string, fond: string) {
