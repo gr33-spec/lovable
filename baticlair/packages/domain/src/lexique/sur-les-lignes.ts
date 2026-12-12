@@ -144,7 +144,10 @@ export function leLexiqueSurLesLignes(
         // fourniture, jamais perdue au profit d'un compte de l'ouvrage (rejeu J1 du 12 décembre 2026 : 1 au lieu de 2).
         if (f.quantite == null) {
           const n = nombreAvant(poste, m) ?? (l.quantite == null ? nombreFinal(poste) : null);
-          if (n !== null) f = { ...f, quantite: String(n), unite: "u" };
+          // Sur son ouvrage (la descente), le moteur compte déjà une cuvette par descente : le nombre dit ne s'impose que s'il
+          // en diffère (« 1 descente avec 1 jambon » garde « Cuvettes de descente (jambons) zinc Ø80 », calculé).
+          const dejaCompte = familleDe(ref, f) !== null && l.quantite !== null && Number(l.quantite) === n;
+          if (n !== null && !dejaCompte) f = { ...f, quantite: String(n), unite: "u" };
         }
         const actuelle = familleDe(ref, f);
         if (actuelle && fams.includes(actuelle)) continue;

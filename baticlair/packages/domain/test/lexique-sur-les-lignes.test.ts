@@ -163,3 +163,10 @@ describe("rejeu J1 (bis) : « Jambon zinc pour la descente : 2 »", () => {
     expect(l).not.toMatch(/(?:^|; )2=/);
   });
 });
+
+describe("rejeu Z-Greg-1 : « 1 descente zinc 3 m avec 1 jambon »", () => {
+  it("la cuvette reste calculée sur la descente, avec sa matière", () => {
+    const l = libelles(liste("1 descente zinc 3 m avec 1 jambon, sans coude"));
+    expect(l).toMatch(/Cuvettes de descente \(jambons\) zinc=1/);
+  });
+});
