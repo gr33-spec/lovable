@@ -20,7 +20,7 @@ import { baseDuMetier, zoneDeLaCommune } from "../referential/base/index.js";
 /** Les mots courants d'une phrase dite : jamais pris pour un mot du métier mal entendu. */
 // Matériaux courants des autres métiers (« sacs de colle ») : jamais pris pour un mot du couvreur mal entendu (« collier »).
 const MOTS_COURANTS = new Set(
-  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon colle colles sable ciment chaux".split(" "),
+  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon colle colles sable ciment chaux".split(" "),
 );
 
 /** Le nombre de lettres à changer pour passer d'une clé de son à l'autre (Levenshtein). */
@@ -54,7 +54,7 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
   // avant toute correction (« carrés » n'est jamais un mot du métier mal entendu ; Greg, 29 novembre 2026).
   const unites = brut
     .replace(/\b(\d+(?:[.,]\d+)?)\s*(?:m[eè]tres?\s+carr[ée]s?|m\s*carr[ée]s?|m2)(?![\p{L}\d])/giu, "$1 m²")
-    .replace(/\b(\d+(?:[.,]\d+)?)\s*m[eè]tres?\s+lin[ée]aires?(?![\p{L}])/giu, "$1 ml")
+    .replace(/\b(\d+(?:[.,]\d+)?)\s*m(?:[eè]tres?)?\s+lin[ée]aires?(?![\p{L}])/giu, "$1 ml")
     // Les erreurs d'écoute du couvreur que le son seul ne rattrape pas (grand test du 9 décembre 2026, dictée de Greg ;
     // les mêmes que celles que l'IA corrige, prompt `cerveau`) : « juin debout » = joint debout, « zingue » = zinc.
     .replace(/\bjuin(s?)\s+debout\b/giu, "joint$1 debout")
@@ -95,7 +95,9 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
       const c = candidats[0]!;
       return mot[0] === mot[0]!.toUpperCase() ? c[0]!.toUpperCase() + c.slice(1) : c;
     }
-    doutes.push({ mot, candidats, question: `Tu as dit « ${mot} » : c'est ${candidats.map((c) => `« ${c} »`).join(" ou ")} ?` });
+    // RÈGLE CHANGÉE (Greg, 11 décembre 2026, nuit : « Tu as dit « coup » : c'est corps, coude, couv ou croupe ? » pour
+    // « du coup ») : avant, plusieurs mots du métier proches = une question avant l'envoi → le mot reste tel quel ; la phrase
+    // entière est comprise ensuite, dans son contexte (l'IA, ou le rangement du code), jamais une question mot par mot.
     return mot;
   });
   // Après un nombre (« deux chatière »), le mot remis au propre prend le pluriel : « deux chatières ».
@@ -204,7 +206,7 @@ function uniteDeLOuvrage(ref: Referential, id: string): string | null {
  */
 export function communeDiteDansLaDictee(texte: string): { commune: string; reste: string } | null {
   const carte = baseDuMetier("couverture")?.carte ?? null;
-  const re = /(?:^|[\s,;.])((?:et\s+)?(?:le\s+)?chantier\s+(?:est\s+|se\s+trouve\s+)?(?:situé\s+)?(?:à|a|au|sur)\s+)([\p{L}'’-]+(?:\s+[\p{L}'’-]+){0,3})/iu;
+  const re = /(?:^|[\s,;.])((?:et\s+)?(?:(?:le\s+)?chantier\s+(?:est\s+|se\s+trouve\s+)?(?:situé\s+)?(?:à|a|au|sur)\s+(?:la\s+commune\s+d[e'’]\s*)?|(?:c['’]est\s+)?(?:sur|dans)\s+la\s+commune\s+d[e'’]\s*))([\p{L}'’-]+(?:\s+[\p{L}'’-]+){0,3})/iu;
   // « … 3 m de faîtage a paimpol », « ardoise 32x22 a paimpol rampant 5 m » : « à <commune> » vaut aussi le lieu du
   // chantier, quand le nom est une commune connue (la carte départage : « il y a deux pans » n'en est pas une).
   const candidats = [re.exec(texte), ...texte.matchAll(/(?:^|\s)((?:à|a)\s+)([\p{L}'’-]{4,}(?:\s+[\p{L}'’-]+){0,2})/giu)].filter((x): x is RegExpExecArray => !!x);
@@ -260,9 +262,33 @@ function couperParOuvrage(ref: Referential, s: string): string[] {
   return [s];
 }
 
+/**
+ * CE QUI S'ENTEND ET NE DIT RIEN DU CHANTIER (vraie dictée de Greg sur iPhone, 11 décembre 2026 : « Dis-moi donc j'ai une
+ * toiture là qui fait 54 m²… et du coup j'aimerais que tu me fasses un demi pour ça ») : mots de liaison, hésitations et la
+ * demande elle-même (« fais-moi un devis », que la dictée entend parfois « un demi ») sortent avant le rangement ; jamais une
+ * question sur eux, jamais une ligne.
+ */
+export function sansBruitsDeDictee(texte: string): string {
+  return texte
+    .replace(/\b(?:j['’]\s*aimerais|je\s+voudrais|je\s+veux|il\s+me\s+faut|peux[\s-]tu|tu\s+peux|pourrais[\s-]tu)\s+(?:que\s+tu\s+)?(?:me\s+)?(?:fasses|faire|fais)\s+(?:un|une|le)\s+(?:devis|demi|d[ée]vie?s?|chiffrage|quantitatif|liste)(?:\s+(?:pour|de)\s+(?:ça|ca|cela))?/giu, ", ")
+    .replace(/\b(?:fais[\s-]moi|faites[\s-]moi)\s+(?:un|une|le)\s+(?:devis|demi|chiffrage|quantitatif|liste)(?:\s+(?:pour|de)\s+(?:ça|ca|cela))?/giu, ", ")
+    .replace(/\b(?:dis[\s-]moi|du\s+coup|en\s+fait|voil[àa]|euh+|bah|ben|bon\s+ben)\b/giu, ", ")
+    .replace(/(^|[\s,])donc(?=[\s,]|$)/giu, "$1, ")
+    .replace(/\s+qui\s+(?:fait|font|mesure|mesurent)\s+(?=(?:environ\s+|à\s+peu\s+près\s+)?\d)/giu, " de ")
+    // « une toiture là qui fait » : « là » parlé, jamais un lieu.
+    .replace(/(\p{L})\s+là(?=\s+(?:qui|que|de|en|avec|,)|[\s,]*$)/gu, "$1")
+    .replace(/\s+(?:et|puis|donc)\s*(?=[,.;]|$)/giu, "")
+    .replace(/\s*,(?:\s*,)+/g, ",")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s,]+|[\s,]+$/g, "");
+}
+
 export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDevis {
-  const lieu = communeDiteDansLaDictee(texteDit);
-  const texte = lieu?.reste ?? texteDit;
+  const dit = sansBruitsDeDictee(texteDit);
+  const lieu = communeDiteDansLaDictee(dit);
+  // La commune dite deux fois (« … sur la commune de Paimpol, et sur la commune de Paimpol ») : une seule fois le lieu.
+  let texte = lieu?.reste ?? dit;
+  for (let encore = lieu ? communeDiteDansLaDictee(texte) : null; encore && lieu && encore.commune === lieu.commune; encore = communeDiteDansLaDictee(texte)) texte = encore.reste;
   const segments = texte
     .split(/[,;.\n](?!\d)|\s+(?:et|puis|ensuite|plus)\s+/i)
     .flatMap((s) => couperParOuvrage(ref, s))
@@ -281,7 +307,17 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       return [s];
     })
     .map((s) => s.trim())
-    .filter((s) => /\p{L}{3,}/u.test(s));
+    .filter((s) => /\p{L}{3,}/u.test(s))
+    // « une toiture qui fait 54 m², (pente) en ardoise fibrociment » : la toiture mesurée, puis sa matière dite à part, sans
+    // mesure, sont UN ouvrage (vraie dictée de Greg, 11 décembre 2026 ; avant : « Toiture qui fait » et « En ardoise… »).
+    .reduce<string[]>((acc, s) => {
+      const avant = acc[acc.length - 1];
+      if (avant && /\b(?:toiture|toit|couverture)\b/i.test(avant) && !ouvrageNomme(ref, avant) && /\d/.test(avant) && !/\d/.test(s) && /^(?:en|d['’]|de)\s*/i.test(s) && ouvrageNomme(ref, s)) {
+        acc[acc.length - 1] = `${avant.replace(/\s+qui\s+fait\b/i, "")} ${s}`;
+        return acc;
+      }
+      return [...acc, s];
+    }, []);
   const lignes: { ouvrage: string | null; mots: string[]; quantite: string | null; unite: string | null }[] = [];
   for (const seg of segments) {
     const parle = seg.replace(DEBUT_PARLE, "");

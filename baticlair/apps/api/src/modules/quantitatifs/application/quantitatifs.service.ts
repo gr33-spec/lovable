@@ -298,11 +298,11 @@ export class QuantitatifsService {
     return this.view(row, await this.ready(tenant, row), rendu);
   }
 
-  /** La dictée remise au propre (mots du métier), ses doutes en boutons, et si elle part au moteur. */
+  /** La dictée remise au propre (mots du métier) et si elle part au moteur. Plus de doutes mot par mot (Greg, 11 décembre 2026, V3). */
   dicteeAuPropre(tenant: TenantContext, texte: string) {
     const ref = referentialFor(this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
     const propre = dicteeAuPropre(ref, texte);
-    return { texte: propre.texte, doutes: propre.doutes.map((d) => ({ mot: d.mot, question: d.question, choix: d.candidats })), versLeMoteur: dicteeVaAuMoteur(ref, propre.texte) };
+    return { texte: propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte) };
   }
 
   async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {

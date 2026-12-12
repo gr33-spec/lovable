@@ -6,6 +6,8 @@ import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
 import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
+import { Decimal } from "../shared/decimal.js";
+import { percentSlopeToDegrees } from "../referential/units.js";
 
 /**
  * LA FICHE CHANTIER, SEULE SOURCE DE VÉRITÉ (Greg, 29 novembre 2026, après son test à la voix : « pente 30° », puis
@@ -154,7 +156,7 @@ export function calculerLaFiche(ref: Referential, fiche: FicheDeChantier, extra:
 
 /** Les params du chantier entier, dits dans une phrase, retirés des mots (ils ne sont jamais un article ni une précision). */
 const CHANTIER_DIT: readonly { nom: string; re: RegExp; unite: string }[] = [
-  { nom: "pente", re: /(?:,\s*|\s+|^)(?:(?:avec\s+)?(?:une|la)\s+)?pente\s+(?:du\s+toit\s+)?(?:(?:est|fait|de|à|a|d['’]environ|environ|c['’]est|c\s+est|ça\s+fait|ca\s+fait|plutôt|plutot|:|=)\s*)*(\d{1,2}(?:[.,]\d+)?)\s*(?:°|degr[ée]s?)?(?![\d%])/iu, unite: "°" },
+  { nom: "pente", re: /(?:,\s*|\s+|^)(?:(?:avec\s+)?(?:une|la)\s+)?pente\s+(?:du\s+toit\s+)?(?:(?:est|fait|de|à|a|d['’]environ|environ|c['’]est|c\s+est|ça\s+fait|ca\s+fait|plutôt|plutot|:|=)\s*)*(\d{1,3}(?:[.,]\d+)?)\s*(°|degr[ée]s?|%|pour\s*cents?)?(?!\s*[\d%])/iu, unite: "°" },
   { nom: "longueur_rampant", re: /(?:,\s*|\s+|^)(?:(?:avec\s+)?(?:un|le)\s+)?rampant\s+(?:(?:est|fait|de|à|a|d['’]environ|environ|c['’]est|c\s+est|ça\s+fait|ca\s+fait|plutôt|plutot|:|=)\s*)*(\d{1,2}(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)?(?![\p{L}\d²])/iu, unite: "m" },
 ];
 
@@ -167,7 +169,10 @@ export function donneesDuChantierDites(ref: Referential, texte: string): { texte
     if (!connus.has(c.nom)) continue;
     const m = c.re.exec(reste);
     if (!m) continue;
-    donnees[`param:${c.nom}`] = { value: num(m[1]!), unit: c.unite };
+    // « pente à 30 % » (vraie dictée de Greg, 11 décembre 2026) : un pourcentage, jamais des degrés : 30 % = 16,7°.
+    const pourcent = c.nom === "pente" && /^(?:%|pour)/i.test(m[2] ?? "");
+    if (!pourcent && c.nom === "pente" && Number(num(m[1]!)) > 90) continue;
+    donnees[`param:${c.nom}`] = { value: pourcent ? percentSlopeToDegrees(new Decimal(num(m[1]!))).toString() : num(m[1]!), unit: c.unite };
     // Une virgule à la place : ce qui suivait n'est jamais recollé à l'article d'avant (« 50 m² d'ardoise 32x22 la pente est à
     // 30° j'ai une gouttière » : la gouttière n'est pas une précision de l'ardoise).
     reste = (reste.slice(0, m.index) + ", " + reste.slice(m.index + m[0].length)).replace(/\s+,/g, ",").replace(/,\s*,/g, ",").replace(/\s{2,}/g, " ").replace(/^[\s,]+|[\s,]+$/g, "");
@@ -246,8 +251,12 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       const d = vue.donnees.find((x) => x.cle === m.cle || x.nom === m.cle || `param:${x.nom}` === m.cle || scopedParam(m.cle)?.name === x.nom);
       if (!d) return null;
       const cle = m.cle.startsWith("param:") && (m.cle === d.cle || scopedParam(m.cle)?.name === d.nom) ? m.cle : d.cle;
-      const valeur = m.valeur.trim();
+      let valeur = m.valeur.trim();
       if (!valeur) return null;
+      // « pente à 30 % » (vraie dictée de Greg, 11 décembre 2026) : une pente dite en pourcentage se convertit en degrés
+      // (30 % = 16,7°), jamais prise pour 30°.
+      const enPourcent = /^(\d+(?:[.,]\d+)?)\s*%$/.exec(valeur) ?? (m.unite && /^%|pour/i.test(m.unite.trim()) && /^\d+(?:[.,]\d+)?$/.test(valeur) ? [valeur, valeur] : null);
+      if (d.nom === "pente" && enPourcent) valeur = percentSlopeToDegrees(new Decimal(num(enPourcent[1]!))).toString();
       if (d.choix.length > 0) {
         // Une qualité qui se nomme garde ses mots dès qu'ils ne sont pas un bouton (« Espagne 2e choix » n'est pas « Espagne »).
         const parMots = d.libre ? undefined : (d.def.textValues ?? []).flatMap((t) => (t.keywords.some((k) => ` ${n(valeur)} `.includes(` ${n(k)} `)) ? [{ value: t.value, label: "" }] : []))[0];

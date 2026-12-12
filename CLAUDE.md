@@ -1106,3 +1106,12 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (Greg) : avant, « Faîtage en bande zinc : développé de la bande zinc ? » (boutons 100 à 400 mm) → jamais demandé : 33 cm par défaut, ⓘ « Faîtage en bande de 33 cm, par défaut, modifiable » sur la ligne du faîtage (ou ses feuilles de zinc) ; un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre le choix (§7 : « dév. 25 à 33 cm »). Code : `DEFAUTS` (`lecture.ts`, clé `developpe`, ouvrage `faitage-zinc`).
 - Vérifié dans les 22 fiches : aucune question en millimètres ou en centimètres sans boutons (le pureau des tuiles a sa valeur du fabricant, jamais demandé). Les autres développés (rives, bandes, porte-solin, arêtier 25 / 33, noue, gouttière, chéneau) gardent leurs boutons.
 - Ancien supprimé : la question du développé du faîtage zinc. Test : domaine `faux-couvreur-r3`.
+
+## Décisions du 11 décembre 2026 (nuit) : la dictée calme (vraie dictée de Greg, V3)
+
+- RÈGLE CHANGÉE (Greg) : avant, 5 pastilles (Surface, Pente…) qui s'allumaient pendant la dictée → écran calme : le micro, l'onde et le texte qui s'écrit ; avant de parler, une ligne grise « Ex. : 80 m² d'ardoise à Paimpol, 12 m de gouttière zinc », qui disparaît dès qu'il parle. Ce qui manque se demande après l'envoi, avec des boutons.
+- RÈGLE CHANGÉE : avant, une question mot par mot avant l'envoi (« Tu as dit "coup" : c'est corps, coude, couv ou croupe ? ») → plus jamais : la phrase entière est comprise (« du coup », « donc », « là », hésitations, répétitions, « un demi » pour « un devis », phrase coupée, commune dite deux fois retirés par le code, `sansBruitsDeDictee`, `dictee.ts` ; consigne du cerveau v18). Une question seulement après, à boutons, si un vrai doute change les quantités.
+- RÈGLE CHANGÉE : « pente à 30 % » dite (dictée, conversation, IA) est convertie en degrés (16,7°), jamais 30° (`fiche-de-chantier.ts`, `validerUne`). « 12 m linéaires » = 12 ml. « sur la commune de Paimpol » = lieu du chantier (zone 3, 22500).
+- Cadre « Relis et corrige si besoin » : il grandit avec le texte, entier sans défilement interne.
+- Banc à la vraie IA : V3 (la dictée brute, fautes et répétition comprises) ; le workflow prend un plafond (`budget`, 5 € par défaut). Tests : domaine `dictee-v3-greg`, e2e « À la voix ».
+

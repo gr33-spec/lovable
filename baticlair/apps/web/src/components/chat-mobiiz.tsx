@@ -349,7 +349,7 @@ const BARRES = 28;
  * navigateur, rien n'est enregistré ni envoyé), un petit chrono, un gros bouton « Arrêter » et « Annuler ». Si le
  * navigateur refuse de donner le niveau, l'onde respire doucement : la dictée, elle, continue.
  */
-export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, penseBete }: { onArreter: () => void; onAnnuler: () => void; /** Chaque résultat de la reconnaissance vocale : il fait bouger l'onde au rythme de la voix. */ activite?: number; /** Le pense-bête de « À la voix » (Greg, 11 décembre 2026) : cinq pastilles cochées par le code. */ penseBete?: readonly { cle: string; libelle: string; coche: boolean }[] }) {
+export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, enDirect }: { onArreter: () => void; onAnnuler: () => void; /** Chaque résultat de la reconnaissance vocale : il fait bouger l'onde au rythme de la voix. */ activite?: number; /** « À la voix » en plein écran (Greg, 11 décembre 2026, nuit) : le texte qui s'écrit pendant qu'il parle ; vide, une ligne d'exemple. */ enDirect?: string }) {
   const [secondes, setSecondes] = useState(0);
   const [niveaux, setNiveaux] = useState<number[]>(() => Array.from({ length: BARRES }, () => 0.15));
   // L'énergie de la voix : relancée à chaque mot reconnu, elle retombe doucement entre deux mots.
@@ -415,10 +415,11 @@ export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, penseBete }:
     };
   }, []);
   const chrono = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, "0")}`;
-  if (penseBete) {
-    // DICTÉE « UN SEUL GESTE », AVEC LE PENSE-BÊTE (Greg, 11 décembre 2026) : « Je t'écoute » et le chrono, l'onde, puis les
-    // cinq pastilles (Surface, Pente, Matériaux, Longueurs, Commune) qui se cochent quand le code les repère ; aucun texte
-    // ne défile pendant qu'il parle (il se relit après) ; « Annuler » et un grand « Arrêter » rouge en bas.
+  if (enDirect !== undefined) {
+    // DICTÉE CALME (Greg, 11 décembre 2026, nuit, vraie dictée sur iPhone : il surveillait les pastilles au lieu de parler et
+    // a redit la commune parce que la sienne ne s'allumait pas). RÈGLE CHANGÉE : avant, cinq pastilles qui se cochaient et
+    // aucun texte → le micro, l'onde et le texte qui s'écrit, rien d'autre qui s'allume ; avant le premier mot, une ligne
+    // d'exemple en gris, qui disparaît dès qu'il parle. Ce qui manque se demande après l'envoi, avec des boutons.
     return (
       <div role="group" aria-label="Dictée en cours" className="flex min-h-0 flex-1 flex-col gap-5 px-1 pt-2">
         <p role="status" className="sr-only">
@@ -436,23 +437,16 @@ export function EcouteEnCours({ onArreter, onAnnuler, activite = 0, penseBete }:
             <span key={i} className="w-[6px] rounded-full transition-[height] duration-75" style={{ height: `${Math.round(n * 64)}px`, backgroundColor: COULEURS_CHAT.jaune }} />
           ))}
         </div>
-        <div className="flex flex-col gap-2">
-          <p className="text-[14px] text-[var(--chat-texte)]/75">Pense-bête : se coche quand tu le dis</p>
-          <ul aria-label="Pense-bête" className="flex flex-wrap gap-2">
-            {penseBete.map((p) => (
-              <li
-                key={p.cle}
-                aria-label={`${p.libelle}${p.coche ? " : dit" : ""}`}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 px-3.5 text-[15px] font-bold transition-colors duration-200 ${p.coche ? "border-transparent text-[#111111]" : ""}`}
-                style={p.coche ? { backgroundColor: COULEURS_CHAT.jaune } : { borderColor: COULEURS_CHAT.trait }}
-              >
-                {p.coche ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : null}
-                {p.libelle}
-              </li>
-            ))}
-          </ul>
+        <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden">
+          {enDirect.trim() ? (
+            <p aria-label="Ce que tu dis" className="text-[20px] font-semibold leading-snug [overflow-wrap:break-word]">
+              {enDirect}
+            </p>
+          ) : (
+            <p className="text-[17px] leading-snug text-[var(--chat-texte)]/55">Ex. : 80 m² d&apos;ardoise à Paimpol, 12 m de gouttière zinc</p>
+          )}
         </div>
-        <div className="mt-auto flex items-center gap-3 pb-1">
+        <div className="flex items-center gap-3 pb-1">
           <button type="button" onClick={onAnnuler} className="pressable min-h-14 rounded-full border-2 px-6 text-[17px] font-bold" style={{ borderColor: COULEURS_CHAT.trait }}>
             Annuler
           </button>

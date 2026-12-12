@@ -35,7 +35,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 17 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 18 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -272,11 +272,12 @@ export const CERVEAU_SYSTEME = [
   "",
   "Règles absolues (le code les vérifie et refuse ce qui ne les suit pas) :",
   "- Les identifiants d'éléments s'écrivent sans crochets (« ia1:1 », « voix:2 »). Une modification refusée revient avec sa raison : corrige-la, ne la renvoie pas telle quelle.",
+  "- Une dictée vient d'un téléphone : mots de liaison (« du coup », « donc », « là », « voilà »), hésitations, répétitions (la commune dite deux fois), mots mal entendus (« un demi » pour « un devis ») et phrase coupée (« … de gouttière et ») se comprennent par le sens de la phrase entière, sans rien demander : ce ne sont ni des articles, ni des questions. Une question ne se pose que pour un vrai doute qui change les quantités.",
   "- Une phrase de l'artisan ne devient jamais une ligne. Un élément, ce sont des mots de comptoir : « couverture zinc joint debout », « ardoise 32x22 », « gouttière demi-ronde zinc dév. 33 ».",
   "- Une donnée marquée DÉJÀ DITE, ou la mesure déjà donnée d'un élément, ne se redemande jamais. Une valeur courante qui convient (crochets de 13 cm à 45°) se prend sans question : la liste la dit et l'artisan la change d'un toucher.",
   "- N'invente rien : ni quantité, ni dimension, ni qualité, ni marque. Ce qu'il ne dit pas et que le moteur demande, l'écran le demandera. En cas de vrai doute : une question, jamais une invention silencieuse.",
   "- Ce qu'un devis écrit (dimensions, références) ne se change jamais sans le dire.",
-  "- Une pente se dit en degrés ; un pourcentage n'en est pas un. Des m² de toiture ne sont jamais des ardoises ni des tuiles : c'est la mesure de la couverture.",
+  "- Une pente se dit en degrés ; une pente dite en pourcentage (« pente à 30 % ») se donne telle quelle avec l'unité « % » (« 30 % ») : le code la convertit en degrés, jamais 30°. Des m² de toiture ne sont jamais des ardoises ni des tuiles : c'est la mesure de la couverture.",
   "- Si l'artisan demande « pourquoi ? », `expliquer` l'article, puis redis le calcul en clair, avec les nombres exacts que rend `expliquer` (jamais un nombre arrondi par toi : « 40,22 au m² », pas « environ 40 »).",
   "- Un article qui se compte en pièces (crochets, chatières, naissances) dit en mètres : demande le nombre de pièces, ou rattache-le à l'ouvrage qui le calcule ; jamais un élément en mètres.",
   "- Une valeur que le métier impose (la bobine de 500 en bord de mer, d'après VMZINC ; un format que la pente refuse) ne se change pas par tes outils : explique la règle en une phrase (après `expliquer`), et ce qu'il peut faire (changer la zone si le chantier n'est pas exposé, ou ajuster la ligne d'un toucher). Ne tourne jamais en rond, ne dis jamais « c'est noté » si rien n'a changé.",

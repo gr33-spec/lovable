@@ -3555,7 +3555,9 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   expect(await page.evaluate(() => (window as unknown as { dicteeLancees?: number }).dicteeLancees)).toBe(2);
   await expect(ecoute).toBeVisible();
-  await expect(ecran.getByText(/gouttière/)).toHaveCount(0);
+  // Greg, 11 décembre 2026 (nuit, V3) : pendant la dictée, le texte s'écrit à l'écran, rien d'autre ne s'allume.
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("gouttière");
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-1-ecoute.png` });
   await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle à relire : tout ce qui a été dit, avant et après la coupure.
@@ -3588,15 +3590,10 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await expect(voix.getByText(/^Décris ton chantier au maximum/)).toHaveCount(0);
   await voix.getByRole("button", { name: "Parler" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  // LE PENSE-BÊTE : les pastilles se cochent quand le code repère ce qui est dit ; aucun texte ne défile.
+  // Greg, 11 décembre 2026 (nuit, V3) : plus de pense-bête ; un écran calme, le micro, l'onde et le texte qui s'écrit.
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
-  const memo = ecoute.getByRole("list", { name: "Pense-bête" });
-  await expect(memo.getByRole("listitem")).toHaveCount(5);
-  await expect(memo.getByRole("listitem", { name: "Surface : dit" })).toBeVisible();
-  await expect(memo.getByRole("listitem", { name: "Matériaux : dit" })).toBeVisible();
-  await expect(memo.getByRole("listitem", { name: "Pente", exact: true })).toBeVisible();
-  await expect(memo.getByRole("listitem", { name: "Commune", exact: true })).toBeVisible();
-  await expect(ecran.getByText(/châtia/)).toHaveCount(0);
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("ardoise");
   await captureUx(page, "05-voix-ecoute");
   await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle : le texte remis au propre avec les mots du métier, corrigeable avant l'envoi.
