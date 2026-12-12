@@ -69,8 +69,14 @@ export function SceneMissions() {
       <div className="mz9-plateau">
       <ul className="mz9-cartes">
         <li className="mz9-carte a">
-          <span className="mz9-visuel">
-            <Personne />
+          <span className="mz9-photo">
+            <picture>
+              <source type="image/avif" srcSet="/landing/missions/artisan-disponible-480.avif 480w, /landing/missions/artisan-disponible-800.avif 800w" sizes="(max-width: 900px) 45vw, 300px" />
+              <img src="/landing/missions/artisan-disponible-480.webp" srcSet="/landing/missions/artisan-disponible-480.webp 480w, /landing/missions/artisan-disponible-800.webp 800w" sizes="(max-width: 900px) 45vw, 300px" alt="Un artisan en casque de chantier, souriant" width={480} height={360} loading="lazy" decoding="async" />
+            </picture>
+            <span className="mz9-visuel">
+              <Personne />
+            </span>
           </span>
           <span className="mz9-tag">Je suis disponible</span>
           <h3>Tu te lances à ton compte&nbsp;?</h3>
@@ -78,8 +84,14 @@ export function SceneMissions() {
           <small>Artisan · Finistère</small>
         </li>
         <li className="mz9-carte b">
-          <span className="mz9-visuel">
-            <Personne deux />
+          <span className="mz9-photo">
+            <picture>
+              <source type="image/avif" srcSet="/landing/missions/renfort-toiture-480.avif 480w, /landing/missions/renfort-toiture-800.avif 800w" sizes="(max-width: 900px) 45vw, 300px" />
+              <img src="/landing/missions/renfort-toiture-480.webp" srcSet="/landing/missions/renfort-toiture-480.webp 480w, /landing/missions/renfort-toiture-800.webp 800w" sizes="(max-width: 900px) 45vw, 300px" alt="Deux couvreurs posent la couverture d'un toit" width={480} height={360} loading="lazy" decoding="async" />
+            </picture>
+            <span className="mz9-visuel">
+              <Personne deux />
+            </span>
           </span>
           <span className="mz9-tag">Besoin de renfort</span>
           <h3>Carnet de commandes plein&nbsp;?</h3>

@@ -688,8 +688,11 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz9-carte{padding:20px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,#1A1A1C,#121214);box-shadow:0 22px 44px rgba(0,0,0,.45);opacity:0;transition:transform .9s cubic-bezier(.22,1,.36,1),opacity .6s ease,border-color .5s ease}
 .mz9-carte.a{transform:translateX(-46px)}
 .mz9-carte.b{transform:translateX(46px)}
-.mz9-visuel{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:rgba(254,210,6,.12);color:var(--yellow)}
-.mz9-visuel svg{width:28px;height:28px}
+.mz9-photo{position:relative;display:block;margin:-8px -8px 0;border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:#222}
+.mz9-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.mz9-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.45))}
+.mz9-visuel{position:absolute;left:10px;bottom:10px;z-index:1;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--yellow);color:#111;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.mz9-visuel svg{width:24px;height:24px}
 .mz9-tag{display:inline-block;margin-top:14px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.08);color:#F2EEE8}
 .mz9-carte h3{font-size:17px;font-weight:850;letter-spacing:-.02em;margin:10px 0 4px;line-height:1.25}
 .mz9-carte p{margin:0;color:#C9C4BC;font-size:14.5px;line-height:1.4}
@@ -744,7 +747,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz9-missions{margin:22px 0 18px}
 .mz9-cartes{gap:34px}
 .mz9-carte{padding:14px}
-.mz9-visuel{width:42px;height:42px;border-radius:13px}.mz9-visuel svg{width:22px;height:22px}
+.mz9-photo{margin:-4px -4px 0;border-radius:11px}.mz9-visuel{left:7px;bottom:7px;width:32px;height:32px;border-radius:10px}.mz9-visuel svg{width:18px;height:18px}
 .mz9-tag{font-size:11px;padding:3px 8px}
 .mz9-carte h3{font-size:15px}.mz9-carte p{font-size:13px}
 .mz9-trait{width:18px;margin-left:-9px}
@@ -1014,3 +1017,8 @@ html .mz7-ombre-mac{opacity:1}
 @media(prefers-reduced-motion:reduce){
 html .mz10 *,html .mz10 .mz10-tel{animation:none!important}
 }
+
+/* Numéros des quatre grandes parties (Greg, 12 décembre 2026). */
+.mzp .mz11-pilier{color:inherit;display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:15px;font-weight:850;letter-spacing:-.01em}
+.mz11-num{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#FED206;color:#111;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.mz4-missions-tete .mz11-pilier{margin-bottom:12px;color:#F2EEE8}

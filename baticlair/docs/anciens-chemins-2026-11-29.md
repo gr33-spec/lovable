@@ -669,6 +669,9 @@ Vérifié : plus aucune référence `mz3-hero-tels` / `mz3-tel-` dans `apps/web/
 - Ancien supprimé : les quatre pastilles « Ce que fait Mobiiz » sous le bouton du haut (doublons des cartes du visuel), `PILIERS`, `.mz4-pastilles`, `.mz4-bientot-mini`, l'icône `i-case`. Le test vérifie que cette navigation n'existe plus.
 - 12 décembre 2026 (soir) : la scène du haut de la landing ne joue plus au chargement ; l'ancien placement sur téléphone (`display:contents`, `order`, 400 px au plus) est supprimé.
 
+## 12 décembre 2026 : photos dans les cartes Missions de la landing
+
+- Ancien supprimé : le grand pictogramme jaune seul en haut des deux cartes « Je suis disponible » et « Besoin de renfort » (`.mz9-visuel` en tête de carte). Il reste en petit, posé sur la photo.
 ## 12 décembre 2026 : lexique couverture / zinguerie
 
 Ancien supprimé :
@@ -677,3 +680,7 @@ Ancien supprimé :
 - La ligne « Finalement N m » d'une correction dite, et la seconde mesure perdue de deux mentions du même ouvrage (dictée).
 - Le remplacement d'un mot du lexique par le correcteur d'orthographe (« porc » → « porte », « je veux » → « Velux »).
 Test : `packages/domain/test/lexique-sur-les-lignes.test.ts` (les anciens chemins ne sont plus atteignables).
+
+## 12 décembre 2026 : numéros des parties de la landing
+
+- Ancien supprimé : les étiquettes en capitales « Ta liste de matériaux » et « Ton site pro » (`span.label`), remplacées par « 2 · Ta liste de matériaux » et « 3 · Ton site pro ».

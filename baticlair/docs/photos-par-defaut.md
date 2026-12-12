@@ -120,3 +120,12 @@ Tant qu'un artisan n'a mis aucun chantier, l'aperçu de son site (éditeur, « V
 | `kitchen-1` | Cuisine avec îlot en bois | Sosey Interiors | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1628797285815-453c1d0d21e3` |
 | `kitchen-2` | Cuisine blanche avec îlot central | Aaron Huber | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1507089947368-19c1da9775ae` |
 | `kitchen-3` | Cuisine rénovée, îlot et plan de travail | Smart Renovations | Licence Unsplash | [source](https://unsplash.com/s/photos/kitchen-renovation) · `images.unsplash.com/photo-1772016127953-19bb88908950` |
+
+## Landing : les deux cartes de « Missions entre artisans » (12 décembre 2026)
+
+Deux vraies photos, licence Unsplash (« Free to use under the Unsplash License », vérifiée sur la page de chaque photo le 12 décembre 2026 ; aucune Unsplash+, aucune image générée par IA, aucun portrait des GIF du dossier de Greg, qui étaient générés). Fichiers : `apps/web/public/landing/missions/` (`<id>-480|800.webp|avif`, recadrées en 4:3).
+
+| Fichier | Carte | Photo | Auteur |
+| --- | --- | --- | --- |
+| `artisan-disponible` | « Je suis disponible » | https://unsplash.com/photos/2VI4kyU7cQ0 | Marc Zeman |
+| `renfort-toiture` | « Besoin de renfort » | https://unsplash.com/photos/zWL_sYw10gs | Sergej (@skstrannik) |
