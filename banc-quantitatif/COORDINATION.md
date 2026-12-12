@@ -447,3 +447,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T06:42Z · Fil comme Apple Mail · JE POUSSE (cartes du fil, citation et signature repliées, pièces jointes en haut ; aucune migration)
 - 2026-12-12T06:44Z · Fil comme Apple Mail · LIBRE (85183e91 en ligne, site et API)
 - 2026-12-12T07:03Z · Landing · JE POUSSE (landing publique refaite ; aucune migration)
+- 2026-12-12T07:06Z · Landing · LIBRE (b227fb8d en ligne, site et API)
