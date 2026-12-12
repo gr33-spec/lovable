@@ -454,3 +454,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T07:21Z · Banc d'essai quantitatif · LIBRE (b3572858 en ligne, site et API)
 - 2026-12-12T07:35Z · Landing · JE POUSSE (landing sombre, achats groupés d'abord)
 - 2026-12-12T07:37Z · Landing · LIBRE (98f7544c en ligne, site et API)
+- 2026-12-12T07:46Z · Landing · JE POUSSE (PDF et paliers vivants)
