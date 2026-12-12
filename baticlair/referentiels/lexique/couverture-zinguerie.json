@@ -415,7 +415,7 @@
       "famille": "ardoises",
       "definition": "Éléments de départ sous le premier rang en pied de couverture. Ne pas remplacer par doublage.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -992,9 +992,9 @@
       "id": "chanlatte",
       "libelle": "Chanlatte",
       "famille": "support",
-      "definition": "Pièce de section adaptée à un détail de pied de toiture. Conserver le terme exact du devis.",
+      "definition": "Pièce de bois biseautée en bas des chevrons, à l'égout (Greg, 12 décembre 2026).",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -1037,7 +1037,7 @@
       "famille": "support",
       "definition": "Planche de finition ou de support en bord de toit, distincte de son habillage.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -1123,7 +1123,7 @@
       "famille": "support",
       "definition": "Caractéristique de perméabilité à la vapeur d’un écran, à distinguer d’un pare-vapeur.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -1764,7 +1764,7 @@
       "famille": "geom",
       "definition": "Mur d’extrémité, souvent sous la forme des versants. Ne pas confondre avec la rive.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -1823,7 +1823,7 @@
       "famille": "geom",
       "definition": "Versant d’extrémité d’un toit.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -1875,7 +1875,7 @@
       "famille": "geom",
       "definition": "Versant inférieur le plus raide d’une toiture à la Mansart.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -1920,7 +1920,7 @@
       "famille": "geom",
       "definition": "Partie supérieure moins pentue d’une toiture à la Mansart.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -1965,7 +1965,7 @@
       "famille": "geom",
       "definition": "Partie courante du versant, hors points singuliers selon le métré.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -2115,7 +2115,7 @@
       "famille": "ouvertures",
       "definition": "Ouverture aménagée dans le rampant. VELUX est une marque à conserver si parlée, ni modèle ni dimensions déduits.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -2171,7 +2171,7 @@
       "famille": "ouvertures",
       "definition": "Kit ou pièces compatibles avec la fenêtre et le profil de couverture.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -2220,7 +2220,7 @@
       "famille": "support",
       "definition": "Assemblage reportant les efforts autour d’une ouverture.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -2263,7 +2263,7 @@
       "famille": "ouvertures",
       "definition": "Partie émergente de la cheminée. La souche et son abergement sont deux objets distincts.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -2726,7 +2726,7 @@
       "famille": "zinguerie_toit",
       "definition": "Petite pièce de raccord disposée avec les rangs de couverture. Garder la matière et le détail saisis.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -3004,7 +3004,7 @@
       "famille": "metaux",
       "definition": "Élément profilé métallique de couverture en acier. Le profil et le revêtement restent à préciser.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -3472,7 +3472,7 @@
       "famille": "ep",
       "definition": "Profil de gouttière à préciser selon la gamme.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -3961,7 +3961,7 @@
       "famille": "ep",
       "definition": "Embout court de sortie. Vérifier si le devis vise une pièce à souder ou une autre forme.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -4173,9 +4173,9 @@
       "id": "jambonneau",
       "libelle": "Jambonneau de descente",
       "famille": "ep",
-      "definition": "Désignation de catalogue existante pour une pièce coudée. Ne pas le confondre automatiquement avec le jambon.",
+      "definition": "Pièce en haut de descente qui récupère plusieurs tuyaux ou coudes (Greg, 12 décembre 2026). Distincte du jambon (cuvette).",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -4673,7 +4673,7 @@
       "famille": "ep",
       "definition": "Fermeture de l’extrémité d’un chéneau, à préciser selon le profil.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -5160,7 +5160,7 @@
       "famille": "etancheite",
       "definition": "Toiture de faible pente. Conserver la destination, le support et le système mentionnés.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -5207,7 +5207,7 @@
       "famille": "etancheite",
       "definition": "Relevé de bord en périphérie de toit-terrasse.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -5247,7 +5247,7 @@
       "famille": "etancheite",
       "definition": "Protection rapportée sur le haut d’un mur ou d’un acrotère.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -5294,7 +5294,7 @@
       "famille": "etancheite",
       "definition": "Retour vertical du système d’étanchéité. Distinguer hauteur et longueur si indiquées.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -5348,7 +5348,7 @@
       "famille": "etancheite",
       "definition": "Couche limitant le passage de vapeur d’eau. Distincte de l’écran sous-toiture.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -5381,7 +5381,7 @@
       "famille": "etancheite",
       "definition": "Membrane en élastomère pour un procédé d’étanchéité. Ne pas déduire épaisseur ou mode de collage.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -5428,7 +5428,7 @@
       "famille": "etancheite",
       "definition": "Système à deux couches. Ne pas répartir à partir du mot seul les consommations ni les références.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -5843,7 +5843,7 @@
       "famille": "gestes",
       "definition": "Démontage d’un ouvrage ou élément. Préserver la distinction entre dépose et fourniture.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -6002,7 +6002,7 @@
       "famille": "support",
       "definition": "Pièce de charpente supportant les chevrons. Hors contexte, peut désigner une panne d’outil ou un dysfonctionnement.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -6123,7 +6123,7 @@
       "famille": "ardoises",
       "definition": "Coupe d’ardoises suivant la ligne du détail, notamment en rive.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -6183,7 +6183,7 @@
       "famille": "ardoises",
       "definition": "Faîtage d’ardoises caractérisé par un débord sur la ligne de faîte selon la technique.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -6296,7 +6296,7 @@
       "famille": "tuiles",
       "definition": "Désignation à confirmer selon le système de rive et la référence. Garder le terme oral si le produit exact reste inconnu.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -6337,7 +6337,7 @@
       "famille": "ardoises",
       "definition": "Détail traditionnel de noue en ardoise. Conserver l’appellation et vérifier le détail de pose.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -6390,7 +6390,7 @@
       "famille": "tuiles",
       "definition": "Finition de raccord en mortier selon le détail de toiture. Conserver la localisation.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],
@@ -6431,7 +6431,7 @@
       "famille": "ep",
       "definition": "Support ou pièce de maintien à qualifier selon le profil. Le mot seul est aussi employé en charpente et maçonnerie.",
       "metier": "couverture_zinguerie",
-      "statut": "a_reviser",
+      "statut": "documente",
       "sources": [
         "interne"
       ],

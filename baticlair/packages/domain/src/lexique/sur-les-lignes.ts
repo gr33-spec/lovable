@@ -110,7 +110,9 @@ export function leLexiqueSurLesLignes(
     // Le terme de tête du poste : une fiche « a_reviser » (« Deux jambonneaux pour la descente ») ne laisse ranger son
     // article dans aucune autre famille (ce qui suit « pour » est la destination, jamais l'article).
     const tete = [...mentions].sort((a, b) => a.debut - b.debut)[0];
-    const teteEnRevue = tete?.statut === "revue" ? tete : null;
+    // Le terme de tête que le référentiel ne sait pas placer (jambonneau : aucune famille) ne laisse jamais ranger son article
+    // sur la destination dite après « pour ».
+    const teteEnRevue = tete && (tete.statut === "revue" || !famillesDuConcept(tete.id).some((x) => familles.has(x))) ? tete : null;
     if (nie && l.fournitures.length) {
       change = true;
       return { ...l, role: "hors_quantitatif" as const, fournitures: [] };
