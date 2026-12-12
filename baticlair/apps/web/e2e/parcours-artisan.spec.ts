@@ -2334,6 +2334,7 @@ test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes va
 });
 
 test("La page d'accueil publique : un visiteur la voit à la racine, un artisan connecté garde l'app", async ({ page }) => {
+  test.setTimeout(60_000); // la landing a plusieurs animations à regarder jusqu'au bout
   // LA LANDING (Greg, 12 décembre 2026, deuxième message ; RÈGLE CHANGÉE : le matin, une page claire qui ouvrait sur le
   // quantitatif) : la direction sombre « premium V3 », centrée sur les ACHATS GROUPÉS, avec les vraies captures de l'appli,
   // les prix et six questions.
@@ -2365,6 +2366,10 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(anim4).not.toHaveAttribute("data-etape", "12", { timeout: 9_000 });
   await expect(anim4).toHaveAttribute("data-etape", "12", { timeout: 9_000 });
   await expect(anim4.locator(".mz4-negoces li.on")).toHaveCount(3);
+  // Exemple corrigé par Greg (12 décembre 2026) : crochets en boîtes de 500 (1 à pointe, 4 à agrafe), 12 ml de gouttière
+  // = 3 longueurs de 4 m ; le compteur suit les lignes affichées (« 4 articles », jamais « 0 articles » sous des lignes).
+  await expect(anim4.locator(".mz4-liste > ul").first().locator("li.on .mz4-qte")).toHaveText(["2 203 pièces", "4 boîtes de 500", "1 boîte de 500", "3 longueurs de 4 m"]);
+  await expect(anim4.locator(".mz4-liste-tete span")).toHaveText("4 articles");
   // Le site pro : cinq vrais modèles, l'étiquette suit l'écran, un point choisit un modèle.
   const sites = page.locator(".mz4-sites");
   await sites.scrollIntoViewIfNeeded();
@@ -2418,6 +2423,18 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await anim.getByRole("button", { name: "Rejouer" }).click();
   await expect(anim).not.toHaveAttribute("data-artisans", "20");
   await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
+  // Le compteur de la liste, échantillonné sur un tour d'animation.
+  await anim4.scrollIntoViewIfNeeded();
+  for (let i = 0; i < 20; i++) {
+    const { lignes, compteur } = await anim4.evaluate((el) => ({
+      lignes: [...el.querySelectorAll(".mz4-liste > ul:first-of-type li")].filter((li) => getComputedStyle(li).opacity !== "0").length,
+      compteur: el.querySelector(".mz4-liste-tete span")?.textContent ?? "",
+    }));
+    const compte = Number(compteur.split(" ")[0] || 0);
+    // Une ligne en train d'apparaître est déjà comptée ; aucune ligne visible sans compteur.
+    expect(lignes === 0 || compte >= lignes).toBe(true);
+    await page.waitForTimeout(450);
+  }
   // Les prix : Gratuit, Pro au prix de lancement, le prix normal barré.
   const prix = page.locator("#prix");
   await expect(prix.getByRole("heading", { name: "Gratuit" })).toBeVisible();

@@ -575,3 +575,7 @@ Ancien supprimé :
 - Supprimé : « Chantier Chantier Reims » (le mot n'est plus ajouté quand le nom le porte déjà, `libelleChantier`).
 - Supprimé : « Gérer tes e-mails » au pied d'un e-mail à un négoce ou à un client (« Gérer vos e-mails », `vouvoie`).
 - Tests : e2e `messagerie.spec.ts` (« Reçus par chantier » : barre, menu du bas caché, R, F, Supprimer puis Annuler, pas de « Chantier Chantier »), `demandes-clients.spec.ts` (Transférer) ; API `messagerie.test.ts`, `emails-reels.test.ts`, `emails-bout-en-bout.test.ts` (aucun « Gérer tes e-mails » chez un négoce).
+
+## 12 décembre 2026 : l'exemple « Ta liste de matériaux » de la landing
+
+- Ancien supprimé : « 500 crochets » (crochets à pointe), « 4 longueurs de 4 m » (gouttière), le compteur « 0 articles » sous des lignes visibles, les anciennes images du PDF d'exemple (`public/landing/v4/pdf-demande-*`, remplacées par la version aux mêmes quantités que la liste). Vérifié par `scripts/landing-coup-de-main.test.mjs` et l'e2e « La page d'accueil publique ».

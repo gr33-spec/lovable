@@ -38,7 +38,9 @@ function useALEcran<T extends Element>() {
 
 /**
  * Le devis et la liste de l'exemple : les quatre lignes de la liste sont celles du vrai PDF produit par Mobiiz pour ce
- * chantier (`public/landing/v4/pdf-demande-*.webp`), jamais des chiffres inventés. La ligne de main-d'œuvre ne donne rien
+ * chantier (`public/landing/v4/pdf-demande-*.webp`), jamais des chiffres inventés. Corrigées par Greg (12 décembre 2026) :
+ * 2 203 ardoises, un crochet à pointe pour 5 (environ 441 à pointe, 1 762 à agrafe), en boîtes de 500 ; 12 ml de
+ * gouttière font 3 longueurs de 4 m. Le PDF montré dessous porte exactement les mêmes quantités. La ligne de main-d'œuvre ne donne rien
  * à commander : elle s'allume en gris.
  */
 const DEVIS = [
@@ -50,8 +52,8 @@ const DEVIS = [
 const LISTE = [
   { nom: "Ardoises naturelles Espagne 1er choix 40×25", qte: "2 203", unite: "pièces" },
   { nom: "Crochets d'ardoise inox à agrafe, 10 cm", qte: "4", unite: "boîtes de 500" },
-  { nom: "Crochets d'ardoise inox à pointe, 10 cm", qte: "500", unite: "crochets" },
-  { nom: "Gouttière zinc demi-ronde dév. 25", qte: "4", unite: "longueurs de 4 m" },
+  { nom: "Crochets d'ardoise inox à pointe, 10 cm", qte: "1", unite: "boîte de 500" },
+  { nom: "Gouttière zinc demi-ronde dév. 25", qte: "3", unite: "longueurs de 4 m" },
 ] as const;
 const NEGOCES = ["Négoce n° 1", "Négoce n° 2", "Négoce n° 3"] as const;
 
@@ -86,6 +88,7 @@ export function ListeAnimee() {
   const [etapeEnCours, setEtape] = useState(FIN_LISTE);
   const anime = aLEcran && !animationsReduites();
   const etape = anime ? etapeEnCours : FIN_LISTE;
+  const nbAffiches = LISTE.filter((_, j) => etape >= ALLUME_LISTE[j]!).length;
   useEffect(() => {
     if (!anime) return;
     let minuteries: number[] = [];
@@ -123,7 +126,8 @@ export function ListeAnimee() {
       <div className="mz4-liste">
         <div className="mz4-liste-tete">
           <strong>Ta liste de matériaux</strong>
-          <span>{LISTE.filter((_, j) => etape >= ALLUME_LISTE[j]!).length} articles</span>
+          {/* Le compteur suit les lignes vraiment affichées (Greg, 12 décembre 2026 : jamais « 0 articles » sous 4 lignes). */}
+          {nbAffiches > 0 ? <span>{nbAffiches} {nbAffiches > 1 ? "articles" : "article"}</span> : null}
         </div>
         <ul>
           {LISTE.map((l, j) => (
@@ -396,7 +400,7 @@ export function ApercuPdf() {
           src="/landing/v4/pdf-demande-640.webp"
           srcSet="/landing/v4/pdf-demande-640.webp 640w, /landing/v4/pdf-demande-1100.webp 1100w"
           sizes="(max-width: 900px) 86vw, 560px"
-          alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets d'ardoise ; gouttière zinc, 4 longueurs de 4 m."
+          alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets en boîtes de 500 ; gouttière zinc, 3 longueurs de 4 m."
           width={640}
           height={428}
           loading="lazy"
