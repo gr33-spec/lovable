@@ -649,3 +649,10 @@ Ancien supprimé :
 - Supprimé : le figeage de la page laissé par une fenêtre fermée dans le désordre (`figerLaPage` compte les fenêtres ouvertes) : la liste défile de nouveau.
 - Supprimé : la ligne orange « Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier » sur la gouttière, et « Valeur par défaut à confirmer : aspect du zinc naturel ; épaisseur du zinc 0,65 mm » sur la bobine : ⓘ seule.
 - Tests : e2e « Z-Greg-1 sur un écran d'iPhone » (ni « Espacement », ni « Teinte », la page défile, pas de « ? » ni de carte du groupé, « N fournitures »).
+## 12 décembre 2026 : Missions et messagerie animées (landing)
+
+Ancien supprimé :
+- la liste fixe des deux cartes Missions (`ul.mz4-missions-cartes`) et ses styles ;
+- la boîte de messages fixe de « Tout arrive au même endroit » (`ul.mz4-boite`, `.mz4-pastille`) et ses styles ;
+- le fond brun-noir #0C0A08 de la section Missions (remplacé par #0B0B0C).
+Vérifié : plus aucune référence à ces classes dans `apps/web/src` ni dans les tests.

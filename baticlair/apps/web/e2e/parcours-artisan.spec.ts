@@ -2398,6 +2398,18 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   const missions = page.locator("#missions");
   await expect(missions.getByText("Bientôt disponible")).toBeVisible();
   await expect(missions.locator("h3")).toHaveText(["Tu te lances à ton compte ?", "Carnet de commandes plein ?"]);
+  // Les deux scènes (dossier de Greg, 12 décembre 2026) : une fois, à l'entrée dans l'écran, puis un état final fixe.
+  await missions.locator(".mz9-missions").scrollIntoViewIfNeeded();
+  await expect(missions.locator(".mz9-missions")).toHaveAttribute("data-etape", "5", { timeout: 8000 });
+  await expect(missions.getByText("Mise en relation")).toBeVisible();
+  await expect(missions.getByText("Je suis disponible")).toBeVisible();
+  await expect(missions.getByText("Besoin de renfort")).toBeVisible();
+  const boite = page.locator(".mz9-messagerie");
+  await boite.scrollIntoViewIfNeeded();
+  await expect(boite).toHaveAttribute("data-etape", "4", { timeout: 8000 });
+  await expect(boite.locator(".mz9-msg b")).toHaveText(["Ton offre groupée est arrivée", "Ton négoce a répondu", "Nouvelle demande de devis"]);
+  await expect(boite.locator('img[src*="logo-mobiiz-sombre"]')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await missions.getByRole("button", { name: "Préviens-moi" }).click();
   await missions.getByRole("button", { name: "Me prévenir" }).click();
   await expect(missions.getByText("Vérifie ton adresse e-mail.")).toBeVisible();
