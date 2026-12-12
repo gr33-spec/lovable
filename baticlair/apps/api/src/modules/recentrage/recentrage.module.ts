@@ -96,6 +96,8 @@ export class RecentrageModule implements OnModuleInit {
     this.demandes.brancherExpediteur((companyId) => this.adresses.expediteur(companyId));
     // Greg, 11 décembre 2026 : le devis déposé par le négoce arrive dans Messages, comme une réponse par e-mail.
     this.demandes.brancherDevisDepose((d) => this.reponses.devisDepose(d));
+    // Greg, 12 décembre 2026 : un dépôt de devis qui échoue côté serveur part en alerte (un négoce ne réessaiera pas).
+    this.demandes.brancherAlerte((m) => this.alerter.alert("depot_devis_negoce", m));
     this.priceRequests.brancherComplement((requestId, recipientId) => this.demandes.complement(requestId, recipientId));
     this.abonnement.brancherOffert((companyId) => this.droits.offertPour(companyId));
     this.meter.brancherLimiteGratuite((companyId) => this.droits.limiteGratuite(companyId));

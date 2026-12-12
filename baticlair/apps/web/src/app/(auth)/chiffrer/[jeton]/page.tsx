@@ -33,6 +33,12 @@ const parUnite = (u: string) => {
   return `€ / ${singulier}`;
 };
 const DEVIS_MAX = 10 * 1024 * 1024;
+/** Un envoi de plus de 3 Mo part en morceaux (Vercel refuse toute requête de plus de 4,5 Mo). */
+const MORCEAU = 3 * 1024 * 1024;
+const idEnvoi = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 const lireNombre = (s: string) =>
   s.trim() === "" ? null : Number(s.replace(/\s/g, "").replace(",", "."));
 
@@ -77,6 +83,7 @@ export default function ChiffrerPage() {
   const [depot, setDepot] = useState(false);
   const [nouveauDevis, setNouveauDevis] = useState(false);
   const [survol, setSurvol] = useState(false);
+  const [avance, setAvance] = useState<string | null>(null);
   const enCours = useRef(false);
   const choix = useRef<HTMLInputElement>(null);
   // Deux liens discrets sous l'action principale (avant : trois boutons « Votre réponse », dont « Je vais répondre »).
@@ -184,7 +191,7 @@ export default function ChiffrerPage() {
           validite_trop_courte: `Validité de ${page.validiteMin} jours au moins.`,
           aucun_prix: "Indiquez au moins un prix.",
           conditions_a_accepter: "Cochez « J'accepte les conditions » pour envoyer votre offre.",
-        }),
+        }, { vous: true }),
       );
     } finally {
       setPending(false);
@@ -196,40 +203,88 @@ export default function ChiffrerPage() {
     if (!f) return;
     if (f.size > DEVIS_MAX) {
       setFichier(null);
-      return setErreurDepot("Ce fichier dépasse 10 Mo. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.");
+      return setErreurDepot("Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.");
     }
     setFichier(f);
   }
 
   /** « Envoyer mon devis » : un seul envoi, même au double clic (bouton bloqué ici, verrou côté serveur). */
+  /**
+   * « Envoyer mon devis » : un seul envoi, même au double clic (bouton bloqué ici, verrou côté serveur).
+   * CAUSE DU 12 DÉCEMBRE 2026 (iPhone de Greg) : Vercel refuse toute requête de plus de 4,5 Mo avant l'API ; au-delà de
+   * 3 Mo, le fichier part donc en morceaux de 3 Mo, recollés par le serveur.
+   */
   async function deposer() {
     if (enCours.current) return;
     if (!fichier) return setErreurDepot("Choisissez votre devis (PDF ou photo).");
     enCours.current = true;
     setDepot(true);
     setErreurDepot(null);
+    setAvance(null);
     try {
       const corps = new FormData();
-      corps.append("devis", fichier, fichier.name);
       if (mot.trim()) corps.append("mot", mot.trim());
+      if (fichier.size <= MORCEAU) {
+        corps.append("devis", fichier, fichier.name);
+      } else {
+        const envoi = idEnvoi();
+        const morceaux = Math.ceil(fichier.size / MORCEAU);
+        for (let rang = 0; rang < morceaux; rang++) {
+          setAvance(`Envoi… ${Math.round((rang / morceaux) * 100)} %`);
+          const m = new FormData();
+          m.append("envoi", envoi);
+          m.append("rang", String(rang));
+          m.append("morceau", fichier.slice(rang * MORCEAU, (rang + 1) * MORCEAU), "morceau");
+          await api(`${chemin}/devis/morceau`, { method: "POST", body: m });
+        }
+        corps.append("envoi", envoi);
+        corps.append("morceaux", String(morceaux));
+        corps.append("nom", fichier.name);
+      }
+      setAvance("Envoi… 100 %");
       await api(`${chemin}/devis`, { method: "POST", body: corps });
       setFichier(null);
       setMot("");
       setNouveauDevis(false);
       charger();
     } catch (e) {
+      const err = e instanceof ApiError ? e : new ApiError("internal_error", 500);
       setErreurDepot(
-        messageErreur(e, {
-          demande_close: "La demande est close : la date de besoin est passée.",
-          deja_commande: "La commande est déjà passée.",
-          fichier_refuse: "Ce fichier n'est ni un PDF ni une photo (JPEG ou PNG).",
-          fichier_trop_lourd: "Ce fichier dépasse 10 Mo. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.",
-          fichier_requis: "Choisissez votre devis (PDF ou photo).",
-        }),
+        err.status === 413
+          ? "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe."
+          : err.status === 0
+            ? "Pas de connexion internet : réessayez dès que le réseau revient. Votre fichier reste choisi."
+            : err.status >= 500 || err.code === "internal_error"
+              ? "Un problème est survenu de notre côté. Vos données sont conservées, réessayez dans un instant."
+              : messageErreur(
+                  err,
+                  {
+                    demande_close: "La demande est close : la date de besoin est passée.",
+                    deja_commande: "La commande est déjà passée.",
+                    fichier_refuse: "Format non accepté : envoyez un PDF ou une photo (JPEG ou PNG).",
+                    fichier_trop_lourd: "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.",
+                    fichier_requis: "Choisissez votre devis (PDF ou photo).",
+                    envoi_incomplet: "L'envoi a été interrompu. Réessayez dans un instant.",
+                  },
+                  { vous: true },
+                ),
       );
+      // Greg, 12 décembre 2026 : un négoce qui échoue ne réessaiera pas ; une panne (pas un refus expliqué) est signalée à
+      // l'admin, sans le lien de la demande (seulement sa fin, pour la retrouver).
+      if (err.status === 0 || err.status === 413 || err.status >= 500)
+        void api("/v1/public/signalements", {
+          method: "POST",
+          body: {
+            origine: "negoce",
+            page: `/chiffrer/…${jeton.slice(-6)}`,
+            message: `Dépôt de devis échoué chez ${page?.negoce ?? "un négoce"} (demande de ${page?.artisan ?? "?"}) : ${err.status === 413 ? "fichier refusé avant l'API (413)" : err.status === 0 ? "pas de réseau" : `erreur ${err.status}`}. Fichier « ${fichier.name.slice(0, 80)} », ${(fichier.size / 1048576).toFixed(1)} Mo, type ${fichier.type || "inconnu"}.`,
+            contexte: navigator.userAgent.slice(0, 300),
+          },
+        }).catch(() => undefined);
     } finally {
       enCours.current = false;
       setDepot(false);
+      setAvance(null);
     }
   }
 
@@ -248,13 +303,13 @@ export default function ChiffrerPage() {
       setTexte("");
       charger();
     } catch (e) {
-      setErreur(messageErreur(e));
+      setErreur(messageErreur(e, {}, { vous: true }));
     } finally {
       setPending(false);
     }
   }
 
-  if (error) return <ErrorNotice error={error} />;
+  if (error) return <ErrorNotice error={error} vous />;
   if (!page)
     return <Skeleton card="h-72" lines={4} label="Chargement de la demande…" />;
 
@@ -505,6 +560,9 @@ export default function ChiffrerPage() {
             <Button onClick={() => void deposer()} pending={depot} disabled={depot} className="w-full">
               Envoyer mon devis
             </Button>
+            {avance ? (
+              <p role="status" className="text-center text-[14px] text-muted tabular-nums">{avance}</p>
+            ) : null}
             <p className="text-center text-[13px] text-muted">
               En déposant votre devis, vous acceptez les{" "}
               <a href="/conditions-negoce" target="_blank" rel="noopener" className="underline underline-offset-4">

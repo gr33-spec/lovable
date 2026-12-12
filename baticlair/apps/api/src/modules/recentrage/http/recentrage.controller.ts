@@ -13,7 +13,17 @@ import { ZodPipe } from "../../../platform/http/zod.js";
 import { CONFIG } from "../../../platform/tokens.js";
 import { cookieNegoce, EspaceNegoceService } from "../../groupe/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
-import { DEVIS_MAX_OCTETS, DemandePersoService } from "../application/demande-perso.service.js";
+import { DEVIS_MAX_OCTETS, DEVIS_MORCEAU_OCTETS, DemandePersoService } from "../application/demande-perso.service.js";
+
+/**
+ * Le nom du fichier tel que le navigateur l'envoie : multer le lit en latin1, un nom avec accents (« Devis n°125 é.pdf »)
+ * arrivait déformé ; il est relu en UTF-8.
+ */
+const nomDuFichier = (brut: string | undefined): string => {
+  if (!brut) return "devis";
+  const relu = Buffer.from(brut, "latin1").toString("utf8");
+  return relu.includes("\uFFFD") ? brut : relu;
+};
 import { DroitsService } from "../application/droits.service.js";
 import { HypothesesService } from "../application/hypotheses.service.js";
 import { PilotageService } from "../../pilotage/index.js";
@@ -37,7 +47,16 @@ const destinataireBody = z.object({ recipientId: z.uuid() });
 /** Le parcours du négoce (6 novembre 2026) : motif d'un refus, question, réponse de l'artisan. */
 const refusBody = z.object({ motif: z.string().trim().max(300).nullable().optional() }).default({});
 const precisionBody = z.object({ question: z.string().trim().min(3).max(1000) });
-const depotBody = z.object({ mot: z.string().trim().max(1000).optional() }).default({});
+const depotBody = z
+  .object({
+    mot: z.string().trim().max(1000).optional(),
+    /** Un devis envoyé en morceaux : l'identifiant de l'envoi, le nombre de morceaux et le nom du fichier. */
+    envoi: z.string().regex(/^[A-Za-z0-9-]{8,64}$/).optional(),
+    morceaux: z.coerce.number().int().min(1).max(10).optional(),
+    nom: z.string().trim().max(200).optional(),
+  })
+  .default({});
+const morceauBody = z.object({ envoi: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), rang: z.coerce.number().int().min(0).max(9) });
 const reponsePrecisionBody = z.object({ reponse: z.string().trim().min(1).max(1000) });
 /** « Commander » : la date de livraison souhaitée, choisie par l'artisan. */
 const commanderBody = destinataireBody.extend({ livraisonSouhaitee: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((j) => !Number.isNaN(Date.parse(`${j}T00:00:00Z`))).nullable().optional() });
@@ -184,9 +203,23 @@ export class ChiffrageController {
   @Throttle({ default: HOURLY(20) })
   @Post(":jeton/devis")
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor("devis", { storage: memoryStorage(), limits: { fileSize: DEVIS_MAX_OCTETS + 1, files: 1, fields: 2 } }))
+  @UseInterceptors(FileInterceptor("devis", { storage: memoryStorage(), limits: { fileSize: DEVIS_MAX_OCTETS + 1, files: 1, fields: 5 } }))
   deposer(@Param("jeton") jeton: string, @Body(new ZodPipe(depotBody)) body: z.infer<typeof depotBody>, @UploadedFile() devis: { buffer: Buffer; originalname: string } | undefined) {
-    return this.demandes.deposerDevis(jeton, devis ? { nom: devis.originalname ?? "devis", octets: devis.buffer } : null, body.mot ?? null);
+    const envoi = !devis && body.envoi && body.morceaux ? { id: body.envoi, morceaux: body.morceaux, nom: body.nom || "devis" } : null;
+    return this.demandes.deposerDevis(jeton, devis ? { nom: nomDuFichier(devis.originalname), octets: devis.buffer } : null, body.mot ?? null, envoi);
+  }
+
+  /**
+   * Un morceau d'un devis de plus de 3 Mo (Greg, 12 décembre 2026) : Vercel refuse toute requête de plus de 4,5 Mo avant
+   * l'API ; l'écran découpe le fichier, chaque morceau passe, le dépôt les recolle.
+   */
+  @Public()
+  @Throttle({ default: HOURLY(120) })
+  @Post(":jeton/devis/morceau")
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor("morceau", { storage: memoryStorage(), limits: { fileSize: DEVIS_MORCEAU_OCTETS + 1, files: 1, fields: 3 } }))
+  morceau(@Param("jeton") jeton: string, @Body(new ZodPipe(morceauBody)) body: z.infer<typeof morceauBody>, @UploadedFile() morceau: { buffer: Buffer } | undefined) {
+    return this.demandes.recevoirMorceau(jeton, body.envoi, body.rang, morceau?.buffer ?? null);
   }
 
   /** « Voir la demande (PDF) » : le PDF tel qu'il est parti, par le seul lien du négoce. */
