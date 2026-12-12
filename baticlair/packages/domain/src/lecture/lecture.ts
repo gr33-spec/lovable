@@ -1190,8 +1190,8 @@ function ecranDeLectureBrut(input: {
       // cm » ; la bande de 33 est celle du comptoir). Un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre.
       { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, par défaut, modifiable" },
       // Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander : calcul avec la pente par défaut de la
-      // région et un ⓘ ». Le rampant ne sert qu'à partager le pan en rangs entiers : sans lui, le pureau du fabricant.
-      { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut, pureau du fabricant (rampant non dit)` },
+      // région et un ⓘ ». Greg, 12 décembre 2026 : le pureau est le milieu de la fiche, dit dans sa propre ⓘ (moteur).
+      { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
     ];
     for (const i of plan.inputs) {
       const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));

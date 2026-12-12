@@ -28,7 +28,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Tuiles HP10 | 1 251 pièces (≈ 6 palettes) |  | chiffrable |
+| Tuiles HP10 | 1 386 pièces (≈ 6 palettes) |  | chiffrable |
 | Fenêtre de toit Velux GGL MK04 tout confort | 2 pièces |  | chiffrable |
 | Raccords d'étanchéité pour tuiles (type EDW), MK04 (78 × 98) | 2 pièces |  | chiffrable |
 

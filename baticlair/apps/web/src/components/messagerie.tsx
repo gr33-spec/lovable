@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Bell, ChevronDown, CircleHelp, FileText, Handshake, Inbox, Mail, MailOpen, Send, ShieldAlert, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, ChevronDown, CircleHelp, FileText, Handshake, Inbox, Mail, MailOpen, Reply, Send, ShieldAlert, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { type ElementBoite } from "../../../../packages/domain/src/missions/missions";
@@ -41,6 +41,7 @@ interface NegoceDuChantier {
   extrait: string;
   pdf: boolean;
   nonLu: boolean;
+  repondu?: boolean;
   href: string | null;
 }
 interface ChantierRecu {
@@ -51,6 +52,7 @@ interface ChantierRecu {
   repondus: number;
   le: string;
   nonLu: boolean;
+  repondu?: boolean;
   negoces: NegoceDuChantier[];
 }
 interface VueMessagerie {
@@ -567,6 +569,11 @@ function AvecPastille({ nonLu, nombre, children }: { nonLu: boolean; nombre?: nu
   );
 }
 
+/** RÉPONDU (Greg, 12 décembre 2026) : la petite flèche d'Outlook, à gauche du rond, quand l'artisan a répondu. */
+const FlecheRepondu = ({ repondu }: { repondu?: boolean }) => (
+  <span className="flex w-4 shrink-0 justify-center self-center">{repondu ? <Reply data-repondu size={16} strokeWidth={2.5} aria-hidden="true" className="text-muted" /> : null}</span>
+);
+
 type Entree = { cle: string; le: string; nonLu: boolean } & ({ chantier: ChantierRecu; autre?: undefined } | { autre: ElementBoite; chantier?: undefined });
 
 /**
@@ -620,7 +627,8 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
             return (
               <li key={e.cle} className={CARTE}>
                 <Fil cle={e.cle} libelle={c.sujet} nonLu={nl} className={`rounded-t-[20px] ${deplie ? "" : "rounded-b-[20px]"}`}>
-                  <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-3 py-3.5 pr-1 pl-3 text-left">
+                  <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-2.5 py-3.5 pr-1 pl-1.5 text-left">
+                    <FlecheRepondu repondu={c.repondu} />
                     <AvecPastille nonLu={nl} nombre={c.negoces.filter((n) => nonLuDe(`negoce:${n.href?.split("/").pop()}`, n.nonLu)).length}>
                       <Pastille sorte="negoce" />
                     </AvecPastille>
@@ -645,6 +653,7 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
                         <>
                           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="flex items-center gap-2">
+                              {n.repondu ? <Reply data-repondu size={15} strokeWidth={2.5} aria-label="Répondu" className="shrink-0 text-muted" /> : null}
                               <span className={`min-w-0 truncate text-[15px] ${nonLuDe(`negoce:${n.href?.split("/").pop()}`, n.nonLu) ? "font-extrabold" : "font-semibold"}`}>{n.negoce}</span>
                               {n.pdf ? <span className="shrink-0 rounded-md bg-(--voile-2) px-1.5 text-[12px] font-bold">PDF</span> : null}
                               {n.etat === "commande" ? <span className="shrink-0 rounded-md bg-accent px-1.5 text-[12px] font-bold text-on-accent">Commandé</span> : null}
@@ -699,9 +708,10 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
                   href={i.href}
                   onClick={o ? ouvrir(o) : undefined}
                   aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
-                  aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : aClasserIci ? "E-mail à relier à une demande" : "E-mail"}, ${i.titre}${nl ? ", non lu" : ""}`}
-                  className="pressable flex items-center gap-3 py-3.5 pr-1 pl-3 aria-[current]:bg-(--voile-2)"
+                  aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : aClasserIci ? "E-mail à relier à une demande" : "E-mail"}, ${i.titre}${nl ? ", non lu" : ""}${i.repondu ? ", répondu" : ""}`}
+                  className="pressable flex items-center gap-2.5 py-3.5 pr-1 pl-1.5 aria-[current]:bg-(--voile-2)"
                 >
+                  <FlecheRepondu repondu={i.repondu} />
                   <AvecPastille nonLu={nl}>
                     <Pastille sorte={aClasserIci ? "aclasser" : emailNonRelie ? "message" : i.sorte} />
                   </AvecPastille>

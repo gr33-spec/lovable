@@ -1857,7 +1857,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.12-109",
+  version: "roofing-2026.12.12-110",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -3009,13 +3009,18 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // RÈGLE CHANGÉE (Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander ») : avant, le rampant
           // se demandait pour partager le pan en rangs entiers ; sans lui, le plus long pureau du fabricant (le nombre au m² de
           // sa fiche, règle du fondateur), dit sur la ligne ; le rampant dit ou écrit refait le partage en rangs entiers.
+          // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « quand une fiche fabricant donne une fourchette, Mobiiz prend la valeur du
+          // milieu, arrondie simplement, sauf si le devis ou la dictée donne le pureau ou l'entraxe ») : avant, le plus long
+          // pureau de la fiche, et le rampant dit partageait le pan en rangs entiers → le milieu de la fourchette des tuiles au m²
+          // de la fiche (1 / (largeur utile × pureau maxi) à 1 / (largeur utile × pureau mini)), arrondi au dixième (HP 10 :
+          // 9,9 à 12 → 11 au m², pureau 33,9 cm), gardé dans les bornes du fabricant. Le rampant ne change plus rien : un même
+          // devis donne toujours la même liste. Un pureau dit (devis, voix, ⓘ « Modifier ») l'emporte.
           default: {
-            formula: "tuile.pureau_max",
+            formula: "max(tuile.pureau_min, min(tuile.pureau_max, regle.un_m2 * 10 / (tuile.largeur_utile * arrondi_inf(5 * regle.un_m2 * (1 / (tuile.largeur_utile * tuile.pureau_min) + 1 / (tuile.largeur_utile * tuile.pureau_max)) + 0.5))))",
             source: FICHE,
             verification: FICHE_VERIFIEE,
-            version: 3,
-            note: "pureau du fabricant (rampant non dit)",
-            whenGiven: { param: "longueur_rampant", formula: "max(tuile.pureau_min, longueur_rampant / arrondi_sup(longueur_rampant / tuile.pureau_max))", note: "rampant partagé en rangs entiers, au plus long pureau admis par le fabricant" },
+            version: 4,
+            note: "milieu de la fourchette de la fiche du fabricant",
           },
         },
         ENTRAXE_PARAM,
@@ -3051,6 +3056,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         ventilation_sans_ecran: condition("0.000333", "u", RECH_ACCESSOIRES_TUILES, ACCESSOIRES_TUILES_VERIFIE, "1/3000 de la surface projetée, sans écran (DTU 40.23 tableau 6) : 3,3 cm² par m²."),
         // Recherche fixations du 20/11/2026 : liteaux vendus en 4 m en Bretagne (bois.json) ; une pointe de plus par bout de liteau.
         liteau_vendu: rule("4", "m", RECH_FIXATIONS, FIXATIONS_VERIFIE, "liteau de {v} : une pointe de plus à chaque bout"),
+        // Un mètre carré, pour lire « tuiles au m² » en nombre dans la règle du milieu de la fourchette (conversion d'unité).
+        un_m2: condition("1", "m2", "baticlair-geometrie-couverture", FOUNDER_VALIDATED, "1 m²"),
         ...ECRAN_CONSTANTS,
         zone_littorale: ZONE_LITTORALE,
       },
@@ -3061,6 +3068,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: "surface / (tuile.largeur_utile * pureau)",
           unit: "u",
           core: true,
+          // Greg, 12 décembre 2026 : « la ⓘ de la ligne dit : Moyenne de la fiche [fabricant] (de 9,9 à 12 au m²). Ajuste selon
+          // ton pureau. » Seulement quand le pureau est celui de la fiche (`{sidefaut:pureau}`) ; « Modifier » rouvre le pureau.
+          hypothese: "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_max)} à {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_min)} au m²). Ajuste selon ton pureau.",
+          hypotheseCle: "pureau",
+          hypotheseVisible: true,
           exclusions: "Hors tuiles de rive, faîtières et accessoires (calculés à part).",
           source: "baticlair-geometrie-couverture",
           verification: FOUNDER_VALIDATED,
@@ -3074,6 +3086,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "ml",
           precision: "lattage {surface|m2}, une file tous les {pureau|cm}",
           core: true,
+          hypothese: "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / tuile.pureau_max} à {~ regle.un_m2 / tuile.pureau_min} ml au m²). Ajuste selon ton pureau.",
+          hypotheseCle: "pureau",
           exclusions: "Hors doublage du liteau d'égout et liteaux de faîtage.",
           source: "baticlair-geometrie-couverture",
           verification: FOUNDER_VALIDATED,

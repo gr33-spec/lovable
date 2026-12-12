@@ -439,7 +439,7 @@
    "mots": [
     "liteau"
    ],
-   "quantite": 279,
+   "quantite": 309,
    "unite": "ml"
   },
   {
@@ -450,7 +450,7 @@
     "!faiti",
     "!douille"
    ],
-   "quantite": 993,
+   "quantite": 1098,
    "unite": "n"
   },
   {
@@ -459,7 +459,7 @@
     "rive",
     "gauche"
    ],
-   "quantite": 16,
+   "quantite": 18,
    "unite": "n"
   },
   {
@@ -468,7 +468,7 @@
     "rive",
     "droit|droite"
    ],
-   "quantite": 16,
+   "quantite": 18,
    "unite": "n"
   },
   {

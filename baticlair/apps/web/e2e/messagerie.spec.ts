@@ -144,6 +144,9 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
     await page.getByRole("button", { name: "Retour" }).click();
     await expect(page).toHaveURL(/\/messages$/);
     await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ })).toHaveAttribute("aria-expanded", "true");
+    // Répondu : la petite flèche d'Outlook, sur le chantier et sur le négoce (Greg, 12 décembre 2026).
+    await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ }).locator("[data-repondu]")).toBeVisible();
+    await expect(page.getByLabel("Répondu")).toBeVisible();
   }
   // Envoyés : la demande de prix et la réponse, au nom de l'artisan.
   await page.getByRole("group", { name: "Dossiers" }).getByRole("button", { name: "Envoyés" }).click();

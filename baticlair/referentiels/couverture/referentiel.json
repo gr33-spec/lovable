@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.12-109",
+  "version": "roofing-2026.12.12-110",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -7088,20 +7088,15 @@
             "pureau"
           ],
           "default": {
-            "formula": "tuile.pureau_max",
+            "formula": "max(tuile.pureau_min, min(tuile.pureau_max, regle.un_m2 * 10 / (tuile.largeur_utile * arrondi_inf(5 * regle.un_m2 * (1 / (tuile.largeur_utile * tuile.pureau_min) + 1 / (tuile.largeur_utile * tuile.pureau_max)) + 0.5))))",
             "source": "fiche-couverture",
             "verification": {
               "status": "verified",
               "verifiedAt": "2026-11-19",
               "verifiedBy": "Fondateur (couvreur), règle confirmée par la recherche du 19/11/2026"
             },
-            "version": 3,
-            "note": "pureau du fabricant (rampant non dit)",
-            "whenGiven": {
-              "param": "longueur_rampant",
-              "formula": "max(tuile.pureau_min, longueur_rampant / arrondi_sup(longueur_rampant / tuile.pureau_max))",
-              "note": "rampant partagé en rangs entiers, au plus long pureau admis par le fabricant"
-            }
+            "version": 4,
+            "note": "milieu de la fourchette de la fiche du fabricant"
           }
         },
         {
@@ -7540,6 +7535,20 @@
           "version": 1,
           "label": "liteau de {v} : une pointe de plus à chaque bout"
         },
+        "un_m2": {
+          "kind": "installation_condition",
+          "value": "1",
+          "unit": "m2",
+          "source": "baticlair-geometrie-couverture",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-02",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Validée sur présentation de la formule et d'un exemple chiffré (D-2026-015)."
+          },
+          "version": 1,
+          "note": "1 m²"
+        },
         "seuil_pente_ecran": {
           "kind": "installation_condition",
           "value": "16.7",
@@ -7602,6 +7611,9 @@
           "formula": "surface / (tuile.largeur_utile * pureau)",
           "unit": "u",
           "core": true,
+          "hypothese": "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_max)} à {~ regle.un_m2 / (tuile.largeur_utile * tuile.pureau_min)} au m²). Ajuste selon ton pureau.",
+          "hypotheseCle": "pureau",
+          "hypotheseVisible": true,
           "exclusions": "Hors tuiles de rive, faîtières et accessoires (calculés à part).",
           "source": "baticlair-geometrie-couverture",
           "verification": {
@@ -7619,6 +7631,8 @@
           "unit": "ml",
           "precision": "lattage {surface|m2}, une file tous les {pureau|cm}",
           "core": true,
+          "hypothese": "{sidefaut:pureau}Moyenne {fiche:tuile} (de {~ regle.un_m2 / tuile.pureau_max} à {~ regle.un_m2 / tuile.pureau_min} ml au m²). Ajuste selon ton pureau.",
+          "hypotheseCle": "pureau",
           "exclusions": "Hors doublage du liteau d'égout et liteaux de faîtage.",
           "source": "baticlair-geometrie-couverture",
           "verification": {

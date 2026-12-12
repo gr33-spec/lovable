@@ -142,10 +142,23 @@ export class BoiteService {
       this.prisma.messageEnvoye.count({ where: { companyId: t.companyId } }),
       this.prisma.lectureBoite.findMany({ where: { companyId: t.companyId, cle: { startsWith: "reponse:" } }, select: { cle: true } }),
     ]);
+    // RÉPONDU, LA PETITE FLÈCHE D'OUTLOOK (Greg, 12 décembre 2026) : l'artisan a répondu depuis Mobiiz APRÈS le dernier
+    // message reçu du fil (négoce : `reponse` sur la même demande ; client : réponse à sa demande).
+    const mesReponses = await this.prisma.messageEnvoye.findMany({
+      where: { companyId: t.companyId, OR: [{ sorte: "reponse", recipientId: { not: null } }, { messageSiteId: { not: null } }] },
+      select: { recipientId: true, messageSiteId: true, envoyeLe: true },
+    });
+    const derniereReponse = new Map<string, string>();
+    for (const m of mesReponses) {
+      const cle = m.messageSiteId ? `site:${m.messageSiteId}` : `negoce:${m.recipientId}`;
+      const le = m.envoyeLe.toISOString();
+      if ((derniereReponse.get(cle) ?? "") < le) derniereReponse.set(cle, le);
+    }
+    const aRepondu = (cle: string, le: string) => (derniereReponse.get(cle) ?? "") > le;
     const dejaLues = new Set(lues.map((l) => l.cle));
     const parDestinataire = new Map<string, typeof emails>();
     for (const e of emails) parDestinataire.set(e.recipientId!, [...(parDestinataire.get(e.recipientId!) ?? []), e]);
-    type Negoce = { recipientId: string; negoce: string; etat: "repondu" | "attente" | "commande" | "refuse"; le: string; extrait: string; pdf: boolean; nonLu: boolean; href: string | null };
+    type Negoce = { recipientId: string; negoce: string; etat: "repondu" | "attente" | "commande" | "refuse"; le: string; extrait: string; pdf: boolean; nonLu: boolean; repondu: boolean; href: string | null };
     const chantiers = new Map<string, { projectId: string; nom: string; negoces: Map<string, Negoce> }>();
     for (const r of destinataires) {
       const projet = r.priceRequest.projectId;
@@ -164,6 +177,7 @@ export class BoiteService {
         extrait: dernier ? apercuEmail(dernier.texte, 140) || (dernier.fichiers[0]?.nom ?? "") : r.reponduLe ? "Prix donnés ligne par ligne." : repondu ? "Devis reçu." : refuse ? `Ne peut pas chiffrer${r.refusMotif ? ` : ${r.refusMotif.replace(/\s+/g, " ").trim().slice(0, 110)}` : "."}` : "En attente",
         pdf: recus.some((e) => e.fichiers.some((f) => /\.pdf$/i.test(f.nom))),
         nonLu: recus.some((e) => !e.luLe) || (!!r.reponduLe && !dejaLues.has(`reponse:${r.id}`) && !r.commandeLe),
+        repondu: aRepondu(`negoce:${r.id}`, le),
         href: dernier ? `/messages/negoce/${dernier.id}` : r.reponduLe || repondu || refuse ? `/chantiers/${projet}#fournisseurs` : null,
       };
       // Un négoce une seule fois par chantier (plusieurs demandes d'un même lot) : on garde son état le plus avancé.
@@ -183,13 +197,15 @@ export class BoiteService {
           repondus: negoces.filter((n) => n.etat !== "attente").length,
           le: negoces.reduce((m, n) => (n.le > m ? n.le : m), ""),
           nonLu: negoces.some((n) => n.nonLu),
+          // La flèche sur le chantier quand le dernier échange du chantier est une réponse de l'artisan.
+          repondu: negoces.some((n) => n.repondu && n.le === negoces.reduce((m, x) => (x.le > m ? x.le : m), "")),
           negoces,
         };
       })
       .sort((a, b) => b.le.localeCompare(a.le))
       .slice(0, 60);
     // Les autres messages : tout sauf les réponses déjà rangées sous leur chantier.
-    const autres = boite.items.filter((i) => !(i.sorte === "negoce" && i.rattache) && !i.cle.startsWith("reponse:"));
+    const autres = boite.items.filter((i) => !(i.sorte === "negoce" && i.rattache) && !i.cle.startsWith("reponse:")).map((i) => ({ ...i, repondu: i.sorte === "site" && aRepondu(i.cle, i.le) }));
     return { chantiers: liste, autres, missions: boite.missions, envoyes };
   }
 

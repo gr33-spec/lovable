@@ -460,3 +460,8 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T07:57Z · Messages · JE POUSSE (filtres en haut, dossiers sous la recherche)
 - 2026-12-12T08:01Z · Messages · LIBRE (4b0b653e en ligne, site et API ; poussé alors que Landing avait noté JE POUSSE à 07:57 : leur travail est dans ce commit)
 - 2026-12-12T08:01Z · Messages · JE POUSSE (pastille des non-lus)
+- 2026-12-12T08:16Z · Messages · LIBRE (e6478d76 en ligne, site et API)
+- 2026-12-12T08:16Z · Messages · JE POUSSE (flèche répondu)
+- 2026-12-12T08:19Z · Messages · LIBRE (91b40e60 en ligne, site et API)
+- 2026-12-12T08:19Z · Quantitatif · JE POUSSE (fiches fabricants : milieu de la fourchette)
+- 2026-12-12T08:24Z · Quantitatif · LIBRE (5986058f en ligne, site et API)

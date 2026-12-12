@@ -26,11 +26,12 @@ describe("fiches fabricants : un même devis, une même liste", () => {
     const a = liste(brut).lignes;
     const b = liste(brut, true).lignes;
     expect(b).toEqual(a);
-    expect(qte(a, /^Tuiles HP10/)).toBe("1 251 pièces");
-    expect(qte(a, /^Liteaux 27×40/)).toBe("492 ml");
+    // Greg, 12 décembre 2026 (fourchette) : HP 10, 9,9 à 12 au m² → 11 au m² (pureau 33,9 cm) ; 120 m² × 11 + 5 % = 1 386.
+    expect(qte(a, /^Tuiles HP10/)).toBe("1 386 pièces");
+    expect(qte(a, /^Liteaux 27×40/)).toBe("530 ml");
     expect(qte(a, /^Faîtières/)).toBe("25 pièces");
-    expect(qte(a, /^Tuiles de rive gauches/)).toBe("32 pièces");
-    expect(qte(a, /^Tuiles de rive droites/)).toBe("32 pièces");
+    expect(qte(a, /^Tuiles de rive gauches/)).toBe("36 pièces");
+    expect(qte(a, /^Tuiles de rive droites/)).toBe("36 pièces");
     expect(qte(a, /^Chatières/)).toBe("10 pièces");
   });
   it("le rampant d'un toit en tuiles ne se demande ni ne se confirme, devis compris", () => {
@@ -38,14 +39,32 @@ describe("fiches fabricants : un même devis, une même liste", () => {
     expect(e.purchase.questions.map((q) => q.key).join(" ")).not.toMatch(/rampant/);
     const tuiles = e.purchase.toBuy.find((b) => /^Tuiles HP10/.test(b.label))!;
     expect(JSON.stringify(tuiles)).not.toMatch(/rampant Jusqu|m m\b/);
-    expect(tuiles.hypotheses).toContain("Pente 45° par défaut, pureau du fabricant (rampant non dit)");
+    expect(tuiles.hypotheses).toContain("Pente 45° par défaut");
+  });
+  it("une fourchette de la fiche : le milieu, dit sur la ligne, sauf si le pureau est dit ; le rampant n'y change rien", () => {
+    const { e } = liste(brut);
+    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles HP10/.test(b.label))!;
+    expect(tuiles.hypotheses?.[0]).toBe("Moyenne de la fiche Edilians (de 9,9 à 12 au m²). Ajuste selon ton pureau.");
+    expect(tuiles.hypotheseCle).toBe("param:pureau");
+    const liteaux = e.purchase.toBuy.find((b) => /^Liteaux 27×40/.test(b.label))!;
+    expect(liteaux.hypotheses?.[0]).toBe("Moyenne de la fiche Edilians (de 2,7 à 3,2 ml au m²). Ajuste selon ton pureau.");
+    // Un rampant dit ne change plus la liste : même devis, même liste.
+    const l = JSON.parse(brut);
+    const avecRampant = lectureParLeCode(ref, { metier: null, lots: [], ...l, fiche: { donnees: [...(l.fiche?.donnees ?? []), { cle: "longueur_rampant", libelle: "Rampant", valeur: "6,5 m", origine: "devis" }] } });
+    const r = ecranDeLecture({ ref, lecture: avecRampant, demanderLaCommune: true, answers: { "param:coudes_par_descente": { value: "2", unit: "u" } } });
+    expect(r.purchase.toBuy.find((b) => /^Tuiles HP10/.test(b.label))!.quantity).toBe("1 386 pièces");
+    // Un pureau dit l'emporte, et la phrase de la moyenne s'efface.
+    const dit = ecranDeLecture({ ref, lecture: lectureParLeCode(ref, { metier: null, lots: [], ...l }), demanderLaCommune: true, answers: { "param:coudes_par_descente": { value: "2", unit: "u" }, "param:pureau": { value: "37", unit: "cm" } } });
+    const t2 = dit.purchase.toBuy.find((b) => /^Tuiles HP10/.test(b.label))!;
+    expect(t2.quantity).toBe("1 271 pièces");
+    expect((t2.hypotheses ?? []).join(" ")).not.toMatch(/Moyenne/);
   });
   it("un modèle de tuile non reconnu : la valeur moyenne de la famille, avec son ⓘ, jamais « Quel produit ? »", () => {
     const inconnu = brut.replace(/ type HP10| HP10|HP10 /g, "").replace(/"tuile_hp10": ?"1"/g, '"zz": "0"');
     const { e, lignes } = liste(inconnu);
     const tuiles = e.purchase.toBuy.find((b) => /^Tuiles ·|^Tuiles$/.test(`${b.label} ·`) || b.label === "Tuiles")!;
-    expect(tuiles.quantity).toBe("1 361 pièces");
-    expect(tuiles.hypotheses?.[0]).toBe("Valeur moyenne, modèle non reconnu");
+    expect(tuiles.quantity).toBe("1 449 pièces");
+    expect(tuiles.hypotheses?.[0]).toBe("Valeur moyenne, modèle non reconnu ; Moyenne des fiches (de 10,8 à 12,2 au m²). Ajuste selon ton pureau.");
     expect(e.purchase.questions.map((q) => q.text).join(" ")).not.toMatch(/Quel produit/);
     expect(lignes).toEqual(liste(inconnu, true).lignes);
   });

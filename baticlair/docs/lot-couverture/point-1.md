@@ -33,7 +33,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Tuiles HP10 | 1 251 pièces (≈ 6 palettes) |  | chiffrable |
+| Tuiles HP10 | 1 386 pièces (≈ 6 palettes) |  | chiffrable |
 | Arêtiers | 72 pièces |  | chiffrable |
 | Feuilles zinc naturel 2 × 1 m, 0,65 mm | 2 pièces | pour 8 ml de noue, développé 50 cm | chiffrable |
 
