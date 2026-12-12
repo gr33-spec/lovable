@@ -274,6 +274,7 @@ export function LandingPremium() {
         {/* 2. COMMENT MARCHE LE GROUPÉ */}
         <section className="mz2-carte" id="fonctionnement" aria-labelledby="stepsTitle">
           <div className="wrap">
+            <div className="mz11-pilier"><span className="mz11-num">1</span><span className="mz11-nom">Achats groupés</span></div>
             <h2 id="stepsTitle" className="mz2-souligne">
               Les achats groupés, comment ça marche ?
             </h2>
@@ -337,7 +338,7 @@ export function LandingPremium() {
         <section className="mz4-section mz4-liste-section" id="liste" aria-labelledby="listeTitle">
           <div className="wrap">
             <div className="mz4-tete">
-              <span className="label">Ta liste de matériaux</span>
+              <div className="mz11-pilier"><span className="mz11-num">2</span><span className="mz11-nom">Ta liste de matériaux</span></div>
               <h2 id="listeTitle">Ton devis devient ta liste de matériaux.</h2>
               <p>Depuis le devis de ton client, une photo ou à la voix : Mobiiz prépare ta liste, avec les quantités. Tu vérifies, tu corriges, puis elle part jusqu&apos;à 5 négoces en un envoi.</p>
             </div>
@@ -350,7 +351,7 @@ export function LandingPremium() {
         <section className="mz4-section mz4-site-section" id="site" aria-labelledby="siteTitle">
           <div className="wrap mz4-site-grille">
             <div className="mz4-tete">
-              <span className="label">Ton site pro</span>
+              <div className="mz11-pilier"><span className="mz11-num">3</span><span className="mz11-nom">Ton site pro</span></div>
               <h2 id="siteTitle">Un vrai site pour ton entreprise, fait depuis ton téléphone.</h2>
               <p>Tes chantiers en photos, tes prestations, ta zone d&apos;intervention. Choisis un modèle, mets tes couleurs. Les demandes de devis de tes clients arrivent dans Mobiiz.</p>
               <ul className="mz4-puces">
@@ -373,6 +374,7 @@ export function LandingPremium() {
         <section className="mz4-section mz4-missions" id="missions" aria-labelledby="missionsTitle">
           <div className="wrap">
             <div className="mz4-missions-tete">
+              <div className="mz11-pilier"><span className="mz11-num">4</span><span className="mz11-nom">Missions</span></div>
               <span className="mz4-bientot">Bientôt disponible</span>
               <h2 id="missionsTitle">Missions entre artisans</h2>
               <p>Mobiiz met en relation les artisans. Vous vous arrangez entre vous, contrat et assurances compris.</p>

@@ -1017,3 +1017,8 @@ html .mz7-ombre-mac{opacity:1}
 @media(prefers-reduced-motion:reduce){
 html .mz10 *,html .mz10 .mz10-tel{animation:none!important}
 }
+
+/* Numéros des quatre grandes parties (Greg, 12 décembre 2026). */
+.mzp .mz11-pilier{color:inherit;display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:15px;font-weight:850;letter-spacing:-.01em}
+.mz11-num{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#FED206;color:#111;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.mz4-missions-tete .mz11-pilier{margin-bottom:12px;color:#F2EEE8}

@@ -680,3 +680,7 @@ Ancien supprimé :
 - La ligne « Finalement N m » d'une correction dite, et la seconde mesure perdue de deux mentions du même ouvrage (dictée).
 - Le remplacement d'un mot du lexique par le correcteur d'orthographe (« porc » → « porte », « je veux » → « Velux »).
 Test : `packages/domain/test/lexique-sur-les-lignes.test.ts` (les anciens chemins ne sont plus atteignables).
+
+## 12 décembre 2026 : numéros des parties de la landing
+
+- Ancien supprimé : les étiquettes en capitales « Ta liste de matériaux » et « Ton site pro » (`span.label`), remplacées par « 2 · Ta liste de matériaux » et « 3 · Ton site pro ».
