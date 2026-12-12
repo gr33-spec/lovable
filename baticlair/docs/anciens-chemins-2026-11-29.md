@@ -547,3 +547,7 @@ Ancien supprimé :
 ## 12 décembre 2026 : Missions fermée mais annoncée (Greg)
 
 - Ancien supprimé : la carte du ＋ sans tuile Mission quand Mission est éteinte (règle du 7 décembre). Maintenant la tuile reste avec « Bientôt disponible » et ouvre la fiche courte, jamais l'écran Missions. Rien d'autre ne revient : ni onglet, ni écran « Bientôt », ni bloc d'accueil, ni Missions dans l'offre Pro (test e2e « Mission éteinte », API `missions-coupees`).
+
+## 12 décembre 2026 : aucun slogan dans les e-mails (Greg)
+
+- Ancien supprimé : « Mobiiz. Plus on est, moins on paie. » en pied de tous les e-mails (`miseEnPage`) ; « Plusieurs artisans du secteur achètent ensemble. Mobiiz regroupe leurs besoins et vous demande votre meilleur prix. » (consultation d'une session groupée) ; « C'est une demande groupée : … achètent ensemble. » (demande groupée par panier) ; « Mobiiz, des artisans qui achètent ensemble. » (relance groupée) ; « … achètent ensemble » sur la page négoce d'une session. Test : `slogan-jamais-dans-les-emails`.

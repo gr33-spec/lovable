@@ -83,9 +83,11 @@ describe("la mise en page", () => {
     expect(m.html).toContain("Ne plus recevoir ces e-mails");
     expect(m.text.match(/https:\/\/x\.fr\/stop\/9/g)).toHaveLength(1);
     expect(m.text).toContain(PIED_LEGAL);
-    // Lot 8 (prompt maître point 17) : la signature officielle en pied de chaque e-mail.
-    expect(m.text).toContain("\n--\nMobiiz. Plus on est, moins on paie.\n");
-    expect(m.html).toContain("Mobiiz. Plus on est, moins on paie.");
+    // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant (lot 8), « Mobiiz. Plus on est, moins on paie. » en pied de chaque
+    // e-mail → plus aucun slogan dans un e-mail : le pied neutre seulement.
+    expect(m.text).toContain("\n--\nMobiiz · contact@mobiiz.fr · Mentions légales");
+    expect(m.text).not.toMatch(/Plus on est|moins on paie/);
+    expect(m.html).not.toMatch(/Plus on est|moins on paie/);
     // L'information sur les réponses reçues (26 octobre 2026), sans le nom de la société depuis le 28 novembre.
     expect(m.text).toContain(PHRASE_REPONSES);
     expect(m.html).toContain("peut être reçue par Mobiiz pour être");

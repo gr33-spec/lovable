@@ -1,4 +1,4 @@
-import { NOM_APP, SIGNATURE_APP } from "@baticlair/domain";
+import { NOM_APP } from "@baticlair/domain";
 import type { TransactionalEmail } from "./email.port.js";
 
 /**
@@ -74,13 +74,12 @@ export function miseEnPage(email: TransactionalEmail, webAppUrl: string): Transa
     `<div style="padding:0 0 16px"><img src="${webAppUrl}/marque/logo-email.png" alt="${NOM_APP}" width="118" height="40" style="height:40px;width:auto;display:block;border:0"></div>`,
     `<div class="m-carte" style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E">${corps}</div>`,
     `<div class="m-pied" style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#555555">`,
-    `<p class="m-signature" style="margin:0 0 8px;font-weight:700;color:#0E0E0E">${echapper(SIGNATURE_APP)}</p>`,
-    `<p style="margin:0 0 8px">${echapper(PIED_LEGAL)} · <a href="${lienMentions(webAppUrl)}" style="color:#555555">Mentions légales</a></p>`,
+    `<p style="margin:0 0 8px">${echapper(PIED_LEGAL)} · <a href="${lienMentions(webAppUrl)}" style="color:#555555;white-space:nowrap">Mentions légales</a></p>`,
     `<p style="margin:0 0 8px">${echapper(PHRASE_REPONSES)}</p>`,
     `<p style="margin:0"><a href="${stop.url}" style="color:#555555">${motStop}</a></p>`,
     `</div></div></body></html>`,
   ].join("");
-  const text = `${texteSansStop}\n\n--\n${SIGNATURE_APP}\n${PIED_LEGAL} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}\n${motStop} : ${stop.url}`;
+  const text = `${texteSansStop}\n\n--\n${PIED_LEGAL} · Mentions légales : ${lienMentions(webAppUrl)}\n${PHRASE_REPONSES}\n${motStop} : ${stop.url}`;
   return { ...email, text, html, headers: { "List-Unsubscribe": `<${stop.url}>` } };
 }
 
@@ -109,7 +108,7 @@ function miseEnPageClient(email: TransactionalEmail, client: { nom: string; logo
     `${echapper(client.nom)}</div>`,
     `<div class="m-carte" style="background:#FFFFFF;border-radius:16px;padding:24px;font-size:16px;line-height:1.55;color:#0E0E0E">${corps}</div>`,
     `<div class="m-pied" style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#777777">`,
-    `<p style="margin:0 0 6px">Envoyé via ${NOM_APP} · <a href="${lienMentions(webAppUrl)}" style="color:#777777">Mentions légales</a></p>`,
+    `<p style="margin:0 0 6px">Envoyé via ${NOM_APP} · <a href="${lienMentions(webAppUrl)}" style="color:#777777;white-space:nowrap">Mentions légales</a></p>`,
     `<p style="margin:0 0 6px">${echapper(PHRASE_REPONSES)}</p>`,
     `<p style="margin:0"><a href="${stop.url}" style="color:#777777">${motStop}</a></p>`,
     `</div></div></body></html>`,

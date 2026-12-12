@@ -74,7 +74,7 @@ export function mailRelanceDemande(m: { entreprise: string; dateLimite: Date; li
       "Vous pouvez aussi répondre directement à ce mail, il lui arrive.",
       "",
       "--",
-      `${NOM_APP}, des artisans qui achètent ensemble.`,
+      `Demande de prix envoyée avec ${NOM_APP}.`,
     ].join("\n"),
   };
 }

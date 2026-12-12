@@ -55,7 +55,7 @@ describe("A. un achat groupé = un métier + une zone + une période, un panier"
       [
         "Bonjour,",
         "Voici une demande de prix pour un achat groupé de couverture, secteur Paimpol (liste en pièce jointe, 2 articles).",
-        "C'est une demande groupée : plusieurs artisans du secteur achètent ensemble.",
+        "C'est une commande regroupée de plusieurs artisans du secteur.",
         "Réponse attendue avant le 19 novembre.",
         "Pour répondre : répondez simplement à cet e-mail avec votre devis, ou chiffrez en ligne en 2 minutes :",
         "https://x/achat-groupe/j",
@@ -70,7 +70,8 @@ describe("A. un achat groupé = un métier + une zone + une période, un panier"
     expect(d.texte).not.toContain("2 artisans");
     // Le nombre d'artisans ne se dit qu'à partir du seuil d'anonymat.
     const seul = demandeNegocePanier({ clients: ["A"], metier: "couverture", artisans: 4, seuilAnonymat: 3, lignes: [A3222, LITEAU], livraisons: [], reponseAvantLe: new Date(), lien: "l", commissionPct: 0 });
-    expect(seul.texte).toContain("C'est une demande groupée : 4 artisans du secteur achètent ensemble.");
+    expect(seul.texte).toContain("C'est une commande regroupée de 4 artisans du secteur.");
+    expect(seul.texte).not.toMatch(/achètent ensemble/);
     expect(seul.texte).toContain("(liste en pièce jointe, 2 articles)");
   });
 });

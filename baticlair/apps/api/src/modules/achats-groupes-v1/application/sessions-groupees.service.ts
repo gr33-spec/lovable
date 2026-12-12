@@ -819,7 +819,7 @@ export class SessionsGroupeesService {
     return [
       "Bonjour,",
       "",
-      relance ? "Petit rappel : votre prix est attendu pour la demande groupée ci-dessous." : "Plusieurs artisans du secteur achètent ensemble. Mobiiz regroupe leurs besoins et vous demande votre meilleur prix.",
+      relance ? "Petit rappel : votre prix est attendu pour la demande groupée ci-dessous." : "Voici une commande regroupée de plusieurs artisans du secteur. Merci de nous indiquer votre prix.",
       "",
       ...refs.map((r) => `- ${r.libelle} : ${r.quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} (${uniteComparaison(r.uniteComparaison)?.court ?? r.uniteComparaison})`),
       "",
