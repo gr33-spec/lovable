@@ -354,9 +354,22 @@ export function planDeLecture(
   }
   // Le même emplacement écrit sur deux lignes avec des données différentes (deux tailles de fenêtre) : une pièce par ligne ;
   // avec les mêmes données (9 points simples + 3 va-et-vient), les lignes s'additionnent dans le même ouvrage.
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « 2 boîtes de crochets de gouttière » ajoutées, et Mobiiz redemandait le modèle
+  // de la gouttière écrit au devis) : avant, une ligne ajoutée après la liste (« dit1:1 ») séparait l'ouvrage dès que ses
+  // données n'étaient pas identiques (Ø 80 dit en plus) → une ligne ajoutée ne sépare que si une MÊME donnée a deux valeurs.
+  // Les lignes du devis gardent leur règle.
   const splitSlot = (k: string) => {
     const lines = bySlot.get(k) ?? [];
-    return new Set(lines.map((x) => x.ref)).size >= 2 && new Set(lines.map((x) => x.donnees)).size >= 2;
+    if (new Set(lines.map((x) => x.ref)).size < 2) return false;
+    const ajoutee = (r: string) => /^dit\d+:/.test(r);
+    const conflit = (a: string, b: string) => {
+      const x = JSON.parse(a) as Record<string, unknown>;
+      const y = JSON.parse(b) as Record<string, unknown>;
+      return Object.keys(x).some((c) => c in y && JSON.stringify(x[c]) !== JSON.stringify(y[c]));
+    };
+    return lines.some((a, i) =>
+      lines.slice(i + 1).some((b) => a.ref !== b.ref && (ajoutee(a.ref) || ajoutee(b.ref) ? conflit(a.donnees, b.donnees) : a.donnees !== b.donnees)),
+    );
   };
   const idFor = (w: WorkItemType, lineRef: string) =>
     (w.perLine && (refsByWork.get(w.id)?.size ?? 0) >= 2) || w.slots.some((s) => splitSlot(`${w.id}/${s.key}`)) ? `${w.id}${INSTANCE_SEP}${lineRef.replace(/[^a-zA-Z0-9_-]/g, "-")}` : w.id;
