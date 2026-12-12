@@ -5,6 +5,7 @@ import { cleDeSon, corrigerTexte, vocabulaireDuMetier, type Doute } from "./orth
 import { donneesEcrites, ouvrageNomme, ouvragePorte } from "./par-le-code.js";
 import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 import { baseDuMetier, zoneDeLaCommune } from "../referential/base/index.js";
+import { mentionsDuPoste } from "../lexique/lexique.js";
 
 /**
  * LE QUANTITATIF À LA VOIX (Greg, 28 novembre 2026, test réel sur iPhone : « je dois environ 50 m² d'ardoise 32x22, j'ai une
@@ -20,7 +21,7 @@ import { baseDuMetier, zoneDeLaCommune } from "../referential/base/index.js";
 /** Les mots courants d'une phrase dite : jamais pris pour un mot du métier mal entendu. */
 // Matériaux courants des autres métiers (« sacs de colle ») : jamais pris pour un mot du couvreur mal entendu (« collier »).
 const MOTS_COURANTS = new Set(
-  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon colle colles sable ciment chaux".split(" "),
+  "alors aussi autre autres avec avoir beaucoup bien cela cette ceux chaque chez combien comme dans deja deux donc dois doit elle encore entre environ etre faire faut leur mais meme metre metres moins nous notre pour pourquoi prevoir puis quand quelque sans selon tout toute toutes tous tres trois quatre cinq vingt cent mille voila vous ensuite egalement voudrais aimerais fasses faire fais coup demi devis commune pente donc voila bonjour merci besoin chantier maison toiture toit cote cotes chacun chacune ajoute ajoutes ajouter rajoute rajouter enleve enlever retire retirer mets mettre change changer remplace remplacer finalement plutot pardon veux veut colle colles sable ciment chaux".split(" "),
 );
 
 /** Le nombre de lettres à changer pour passer d'une clé de son à l'autre (Levenshtein). */
@@ -69,6 +70,8 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
     // « je façonne » n'est pas « façonné » : un verbe dit ne prend jamais l'accent final d'un participe du métier.
     if (ecrit && ecrit !== mot.toLowerCase() && sansAccent(ecrit) === cle && mot === mot.toLowerCase() && !(/[ée]s?$/.test(ecrit) && /é(?:e?s?)$/.test(ecrit) && /e(?:s)?$/.test(mot))) return ecrit;
     if (vocab.connus.has(cle) || MOTS_COURANTS.has(cle) || doutes.some((d) => d.mot === mot)) return mot;
+    // Un mot du lexique ou de ses indices négatifs (« porc », « croûte », « sandwich ») : un vrai mot, jamais remplacé.
+    if (vocab.intouchables?.has(cle)) return mot;
     const choisi = choix[mot];
     if (choisi !== undefined) return choisi;
     // À l'oral, « ai », « ei » et « è » se disent « é » : « fêtage » est « faîtage ».
@@ -431,6 +434,21 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       continue;
     }
     if (!mots) continue;
+    // « 10 m de gouttière zinc, finalement 8 m » : une correction dite remplace la quantité de la ligne d'avant, jamais une
+    // ligne « Finalement » (lexique couverture, cas « correction_orale », Greg, 12 décembre 2026).
+    if (lu.quantite !== null && lignes.length > 0 && /^(?:finalement|plutot|plutôt|enfin|pardon|non|en fait)$/i.test(mots.trim())) {
+      const avant = lignes[lignes.length - 1]!;
+      if (avant.unite === null || avant.unite === lu.unite) Object.assign(avant, { quantite: lu.quantite, unite: lu.unite });
+      continue;
+    }
+    // Un poste dont le terme de tête est une fiche du lexique « à réviser » (« un jambonneau pour l'autre descente ») reste
+    // une mention à part, telle que dite : jamais fusionnée dans l'ouvrage nommé après « pour » (lexique couverture, cas
+    // « mention_double », Greg, 12 décembre 2026).
+    const teteDuPoste = [...mentionsDuPoste(mots)].sort((a, b) => a.debut - b.debut)[0];
+    if (teteDuPoste?.statut === "revue" && lignes.length > 0 && /\spour\s/i.test(mots.slice(teteDuPoste.fin)) && ref.families.some((f) => f.code === "downpipe_hopper")) {
+      lignes.push({ ouvrage: null, mots: [mots], quantite: lu.quantite, unite: lu.unite });
+      continue;
+    }
     const w = ouvrageNomme(ref, mots);
     // Faux couvreur G1-r19 (5 décembre 2026) : « longueur environ 17 m » seul (l'artisan hésitait : « de largeur, de longueur
     // pardon ») devenait une ligne « Longueur ». Une dimension sans ouvrage ni donnée connue n'est ni une ligne ni une mesure
@@ -483,6 +501,9 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     if (deja) {
       deja.mots.push(mots.charAt(0).toLowerCase() + mots.slice(1));
       if (!deja.quantite && quantite) Object.assign(deja, { quantite, unite });
+      // « 10 m de gouttière zinc et 8 m de gouttière zinc » : deux mentions mesurées du même ouvrage s'additionnent (18 m),
+      // jamais la seconde perdue (lexique couverture, cas « double_mention »).
+      else if (deja.quantite && quantite && deja.unite === unite && unite !== "u") deja.quantite = String(Math.round((Number(deja.quantite.replace(",", ".")) + Number(quantite.replace(",", "."))) * 100) / 100);
       continue;
     }
     // Ce qui n'est ni un ouvrage, ni une quantité, ni un mot du métier (« bonjour », « voilà ») n'est pas un article.

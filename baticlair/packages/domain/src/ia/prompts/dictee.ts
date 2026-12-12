@@ -1,5 +1,6 @@
 import { SOCLE_ARTISAN } from "./socle.js";
 import { blocLexiqueDuCouvreur } from "../../referential/vocabulaire-couvreur.js";
+import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js";
 
 /**
  * LA DICTÉE REMISE AU PROPRE PAR L'IA (Greg, 12 décembre 2026, dictée réelle d'un chantier zinc) : « avant tout calcul, l'IA
@@ -7,7 +8,8 @@ import { blocLexiqueDuCouvreur } from "../../referential/vocabulaire-couvreur.js
  * texte brut ». Le modèle ne fait QUE récrire : il ne calcule rien, n'ajoute aucun article et aucun nombre (le code le
  * vérifie, `dicteePropreValide`). Le texte propre part ensuite au moteur, comme un devis.
  */
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 1 } as const;
+// v2 (Greg, 12 décembre 2026) : le lexique couverture / zinguerie donné au modèle ; un terme du lexique n'est jamais remplacé.
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 2 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -31,6 +33,7 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- Un mot que tu ne comprends pas et qui n'a pas de sens proche dans le métier : garde-le tel quel dans sa ligne. Ne devine pas.",
   "- N'écris ni question, ni commentaire, ni titre, ni puce, ni numéro : seulement les lignes du chantier.",
   blocLexiqueDuCouvreur(),
+  blocLexiquePourLaDictee(),
   "Réponds seulement avec le JSON demandé : `texte`.",
 ].join("\n");
 
@@ -41,12 +44,14 @@ const NOMBRES_DITS: Record<string, number> = { un: 1, une: 1, seul: 1, seule: 1,
 /**
  * Le garde-fou du code : le texte propre ne porte que des nombres DITS (écrits en chiffres ou en lettres), ou la différence,
  * la somme ou le produit de deux nombres dits (« le reste », la surface d'un pan). Sinon il est refusé et le code seul
- * remet la dictée au propre (jamais un nombre inventé montré à l'artisan).
+ * remet la dictée au propre (jamais un nombre inventé montré à l'artisan). LE LEXIQUE (Greg, 12 décembre 2026) : un terme du
+ * lexique reconnu dans la dictée doit rester dans le texte propre (jamais « jambon » devenu « dauphin ») ; sinon, refusé.
  */
 export function dicteePropreValide(brut: string, propre: string): boolean {
   const t = propre.trim();
   if (t.length < 3 || t.length > 2400) return false;
   if (/\?\s*$/m.test(t)) return false;
+  if (termesPerdus(brut, t).length > 0) return false;
   const dits = new Set<number>(nombres(brut));
   for (const mot of brut.toLowerCase().split(/[^\p{L}]+/u)) if (NOMBRES_DITS[mot] !== undefined) dits.add(NOMBRES_DITS[mot]!);
   const liste = [...dits];

@@ -1,5 +1,6 @@
 import { estMoyenne } from "../referential/engine.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
+import { leLexiqueSurLesLignes } from "../lexique/sur-les-lignes.js";
 import { Decimal } from "../shared/decimal.js";
 import { parseUnit, type UnitCode } from "../quantity/unit.js";
 import { paramsFromContext, type ChantierContext, type SiteFact } from "../referential/context.js";
@@ -1092,7 +1093,10 @@ function ecranDeLectureBrut(input: {
   const { ref } = input;
   // Greg, 22 novembre 2026 : le devis remis au propre (fautes d'orthographe) avant tout calcul ; les doutes sont des questions.
   const auPropre = devisAuPropre(ref, input.lecture, input.answers ?? {});
-  const lecture = lectureParLeCode(ref, auPropre.lecture);
+  // LE LEXIQUE DU MÉTIER (Greg, 12 décembre 2026) : la même résolution par poste pour la dictée et le devis, avant le
+  // rangement par le code (`leLexiqueSurLesLignes`) : un mot d'atelier avec un indice est appliqué (ⓘ), sans indice demandé.
+  const parLeLexique = leLexiqueSurLesLignes(ref, lectureParLeCode(ref, auPropre.lecture), input.answers ?? {});
+  const lecture = parLeLexique.lecture;
   const answers = input.answers ?? {};
   const lignes = lignesDeLecture(lecture, input.ids).map((l) => {
     const edited = input.lines?.get(l.id);
@@ -1604,6 +1608,9 @@ function ecranDeLectureBrut(input: {
     text: d.question,
     options: [...d.candidats.map((c) => ({ label: c, value: c })), { label: `Non, c'est bien « ${d.mot} »`, value: d.mot }],
   }));
+  // Un mot d'atelier sans indice dans son poste (Greg, 12 décembre 2026 : « Jambon : une cuvette de descente ? »).
+  const doutesLexique: Question[] = parLeLexique.doutes.map((d) => ({ key: d.key, kind: "choose", text: d.texte, options: d.boutons.map((b) => ({ label: b.label, value: b.valeur })) }));
+  doutesOrthographe.push(...doutesLexique);
   const questions = [...doutesOrthographe, ...live.filter((a) => !answered(a) && !doublon(a)).map((a) => a.question)];
   // Un article proposé par le cerveau de Mobiiz (`propose:<repère>`, Greg, 29 novembre 2026) : « À vérifier » avec son calcul.
   const proposeDe = (ref: string) => (typeof answers[`propose:${ref}`] === "string" ? (answers[`propose:${ref}`] as string) : undefined);
@@ -1837,7 +1844,18 @@ function ecranDeLectureBrut(input: {
   // article au m²) la fait attendre. Elle ne bloque jamais rien (hors des questions).
   const avecRouleaux = parRouleaux(sansCommuneAvant, answers);
   const vue = avecRouleaux.livraison && avecRouleaux.questions.some((q) => q.question) ? (({ livraison: _l, ...reste }) => reste)(avecRouleaux) : avecRouleaux;
-  return { plan, validation, roles, view, purchase: vue, questions, lignes, sansFourniture, suggestions };
+  // L'ⓘ du lexique (Greg, 12 décembre 2026 : « « jambon » = cuvette de descente ») sur l'article qu'il nomme, dans l'appli
+  // seulement (jamais chez le négoce).
+  const avecLexique = parLeLexique.infos.size === 0 ? vue : { ...vue, toBuy: vue.toBuy.map((b) => {
+    const refs = new Set(lignes.filter((l) => b.lineIds.includes(l.id)).map((l) => l.ligne.ref));
+    const nom = normalizeText(b.label);
+    const dites = [...refs].flatMap((r) => parLeLexique.infos.get(r) ?? []).filter((i) => {
+      const [, mot = "", concept = ""] = /« (.+) » = (.+)$/.exec(i) ?? [];
+      return [mot, concept.split(" ")[0] ?? ""].some((w) => w && nom.includes(normalizeText(w)));
+    });
+    return dites.length ? { ...b, hypotheses: [...new Set([...dites, ...(b.hypotheses ?? [])])] } : b;
+  }) };
+  return { plan, validation, roles, view, purchase: avecLexique, questions, lignes, sansFourniture, suggestions };
 }
 
 /**

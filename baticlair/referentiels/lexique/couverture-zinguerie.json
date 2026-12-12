@@ -1,0 +1,6474 @@
+{
+  "version": "1.0.0",
+  "langue": "fr-FR",
+  "sources": {
+    "svk": {
+      "categorie": "fabricant",
+      "titre": "SVK — Données techniques ardoises, édition 2025",
+      "url": "https://svk.global/uploads/files/Downloads/SVK_FR_DonneesTechniques_Ardoises_20250201.pdf",
+      "repere": "Outillage, supports, crochets, recouvrements et détails de finition. Domaine fibres-ciment uniquement pour les prescriptions."
+    },
+    "cupa": {
+      "categorie": "fabricant",
+      "titre": "Cupa Pizarras — Pureau et nombre d’ardoises au m²",
+      "url": "https://www.cupapizarras.com/fr/centre-ressources/faqs/pureau-ardoises-au-m2/",
+      "repere": "Ardoises naturelles, pureau, format et crochet. Aucun ratio repris."
+    },
+    "ed": {
+      "categorie": "fabricant",
+      "titre": "Edilians — Tuiles faiblement galbées, documentation 2026",
+      "url": "https://edilians.com/media/wysiwyg/Encyclopedie/2026/documentations-tuiles-faiblement-galbees-2026-bd.pdf",
+      "repere": "Accessoires et caractéristiques des séries. Noter que chaque profil reste lié à son système."
+    },
+    "vm": {
+      "categorie": "fabricant",
+      "titre": "VMZINC — Documentation technique France",
+      "url": "https://www.vmzinc.com/fr-fr/documentation",
+      "repere": "Fiches de collecte des eaux pluviales et détails de couverture à joint debout ou tasseaux."
+    },
+    "cuvette": {
+      "categorie": "fabricant",
+      "titre": "VMZINC — Fiche produit Cuvette carrée",
+      "url": "https://assets.fedrusinternational.be/gen/VMZINC/Documentation/France/Collecte%20des%20eaux%20pluviales/CUVETTE%20CARREE.pdf",
+      "repere": "Page 1. La cuvette sert de boîte à eau pour le raccordement pluvial. Cette fiche n’atteste pas le mot jambon."
+    },
+    "soudure": {
+      "categorie": "fabricant",
+      "titre": "VMZINC — Targette sans plomb",
+      "url": "https://www.vmzinc.com/fr-fr/accessoires-et-finitions/targette-sans-plomb",
+      "repere": "Vocabulaire de soudure, targette et panne."
+    },
+    "jouanel": {
+      "categorie": "fabricant",
+      "titre": "Jouanel — Marteau de couvreur à droite, modèle français",
+      "url": "https://www.jouanel.com/fr/produit/marteau-de-couvreur-a-droite-forge-manche-cuir-panne-large.php",
+      "repere": "Désignation de l’outil et fonction de retaille."
+    },
+    "interne": {
+      "categorie": "interne",
+      "titre": "Référentiels et catalogue de variantes Mobiiz, base 65a8bdde",
+      "url": null,
+      "repere": "docs/referentiel-couverture.md et docs/catalogue/couverture.csv, zinguerie.csv, charpente.csv, etancheite.csv. Certaines fiches restent à recouper."
+    },
+    "greg": {
+      "categorie": "artisan",
+      "titre": "Retour oral de Greg, couvreur",
+      "url": null,
+      "repere": "Jambon désigne une cuvette selon son usage de chantier. La forme exacte et l’aire de diffusion restent à valider."
+    }
+  },
+  "entrees": [
+    {
+      "id": "ardoise_naturelle",
+      "libelle": "Ardoise naturelle",
+      "famille": "ardoises",
+      "definition": "Pierre débitée en éléments minces de couverture. Confirmer le matériau si le devis dit seulement ardoise.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "cupa"
+      ],
+      "alias": [
+        {
+          "forme": "ardoises naturelles",
+          "normalisee": "ardoises naturelles",
+          "mode": "lexical",
+          "source": "cupa",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "ardoise_fibrociment",
+      "libelle": "Ardoise en fibres-ciment",
+      "famille": "ardoises",
+      "definition": "Élément de couverture en fibres-ciment. Une mention sur l’existant n’établit pas l’absence d’amiante.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "ardoise fibres-ciment",
+          "normalisee": "ardoise fibres ciment",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ardoise fibro-ciment",
+          "normalisee": "ardoise fibro ciment",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ardoise fibrociment",
+          "normalisee": "ardoise fibrociment",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ardoises en fibres ciment",
+          "normalisee": "ardoises en fibres ciment",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ardoise fibro",
+          "normalisee": "ardoise fibro",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "ardoise_pied",
+      "libelle": "Ardoise de pied",
+      "famille": "ardoises",
+      "definition": "Ardoise située au pied du versant, dont la forme dépend du détail de départ.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "ardoise de pied",
+          "normalisee": "ardoise de pied",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ardoises de pied",
+          "normalisee": "ardoises de pied",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "ardoise_epaufree",
+      "libelle": "Ardoise à bords épaufrés",
+      "famille": "ardoises",
+      "definition": "Ardoise au bord biseauté ou ébréché de façon caractéristique.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "ardoise épaufrée",
+          "normalisee": "ardoise epaufree",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ardoises épaufrées",
+          "normalisee": "ardoises epaufrees",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bord épaufré",
+          "normalisee": "bord epaufre",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "pureau",
+      "libelle": "Pureau",
+      "famille": "ardoises",
+      "definition": "Partie apparente après pose ou pas de pose correspondant selon le produit.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk",
+        "cupa"
+      ],
+      "alias": [
+        {
+          "forme": "pureau",
+          "normalisee": "pureau",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pureau apparent",
+          "normalisee": "pureau apparent",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pure eau",
+          "normalisee": "pure eau",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "faux_pureau",
+      "libelle": "Faux pureau",
+      "famille": "ardoises",
+      "definition": "Partie simplement couverte par le rang supérieur dans le recouvrement double.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "faux pureau",
+          "normalisee": "faux pureau",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "recouvrement",
+      "libelle": "Recouvrement",
+      "famille": "geom",
+      "definition": "Portion couverte par un élément voisin ou supérieur. Ne pas déduire une valeur du mot seul.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk",
+        "cupa"
+      ],
+      "alias": [
+        {
+          "forme": "recouvrement d’ardoise",
+          "normalisee": "recouvrement d ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "recouvrement des ardoises",
+          "normalisee": "recouvrement des ardoises",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "recouvrement",
+          "normalisee": "recouvrement",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "doublis",
+      "libelle": "Doublis",
+      "famille": "ardoises",
+      "definition": "Éléments de départ sous le premier rang en pied de couverture. Ne pas remplacer par doublage.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "doublis",
+          "normalisee": "doublis",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "double lit",
+          "normalisee": "double lit",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "crochet_ardoise",
+      "libelle": "Crochet d’ardoise",
+      "famille": "fixations",
+      "definition": "Attache qui maintient l’ardoise. Préciser type, longueur, matériau et diamètre si nécessaires.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk",
+        "cupa"
+      ],
+      "alias": [
+        {
+          "forme": "crochet d’ardoise",
+          "normalisee": "crochet d ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochets d’ardoise",
+          "normalisee": "crochets d ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochet ardoisier",
+          "normalisee": "crochet ardoisier",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochet",
+          "normalisee": "crochet",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "crochets",
+          "normalisee": "crochets",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "gouttieres",
+          "joint debout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": "S’agit-il d’un crochet d’ardoise, de gouttière ou d’un autre type ?"
+    },
+    {
+      "id": "crochet_piquer",
+      "libelle": "Crochet d’ardoise à piquer",
+      "famille": "fixations",
+      "definition": "Crochet dont la pointe se fiche dans le support.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "crochet d’ardoise à piquer",
+          "normalisee": "crochet d ardoise a piquer",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochets d’ardoise à piquer",
+          "normalisee": "crochets d ardoise a piquer",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochet à piquer",
+          "normalisee": "crochet a piquer",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "crochets à piquer",
+          "normalisee": "crochets a piquer",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "gouttieres",
+          "joint debout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "crochet_pincer",
+      "libelle": "Crochet d’ardoise à pincer",
+      "famille": "fixations",
+      "definition": "Crochet qui se fixe autour du liteau selon le type de pose.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "crochet d’ardoise à pincer",
+          "normalisee": "crochet d ardoise a pincer",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochets d’ardoise à pincer",
+          "normalisee": "crochets d ardoise a pincer",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochet à pincer",
+          "normalisee": "crochet a pincer",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "crochets à pincer",
+          "normalisee": "crochets a pincer",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "gouttieres",
+          "joint debout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "crochet_bossele",
+      "libelle": "Crochet d’ardoise bosselé",
+      "famille": "fixations",
+      "definition": "Crochet à tige formée comportant un relief. Confirmer le modèle et la longueur.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "crochet bosselé",
+          "normalisee": "crochet bossele",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochets bosselés",
+          "normalisee": "crochets bosseles",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochet d’ardoise bosselé",
+          "normalisee": "crochet d ardoise bossele",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "gouttieres",
+          "joint debout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "clou_ardoise",
+      "libelle": "Clou d’ardoise",
+      "famille": "fixations",
+      "definition": "Clou destiné à fixer une ardoise. La matière et les dimensions restent à confirmer.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "clou d’ardoise",
+          "normalisee": "clou d ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "clous d’ardoise",
+          "normalisee": "clous d ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "clou ardoisier",
+          "normalisee": "clou ardoisier",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "clou",
+          "normalisee": "clou",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "clous",
+          "normalisee": "clous",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "gouttieres",
+          "joint debout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "liteau",
+      "libelle": "Liteau",
+      "famille": "support",
+      "definition": "Pièce de bois qui porte les éléments de couverture. Le lattage est l’ensemble des liteaux.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "liteau",
+          "normalisee": "liteau",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "liteaux",
+          "normalisee": "liteaux",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "lattage de couverture",
+          "normalisee": "lattage de couverture",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "latte",
+          "normalisee": "latte",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "lattes",
+          "normalisee": "lattes",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "contre_liteau",
+      "libelle": "Contre-liteau",
+      "famille": "support",
+      "definition": "Pièce située sous les liteaux permettant notamment de ménager un espace sous couverture.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "contre-liteau",
+          "normalisee": "contre liteau",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "contre-liteaux",
+          "normalisee": "contre liteaux",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "contrelatte",
+          "normalisee": "contrelatte",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "contre-latte",
+          "normalisee": "contre latte",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "contre-lattes",
+          "normalisee": "contre lattes",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "contre-lattage",
+          "normalisee": "contre lattage",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "volige",
+      "libelle": "Volige",
+      "famille": "support",
+      "definition": "Planche du support. Le voligeage désigne l’ensemble du support en voliges.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "volige",
+          "normalisee": "volige",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "voliges",
+          "normalisee": "voliges",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "voligeage",
+          "normalisee": "voligeage",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "chevron",
+      "libelle": "Chevron",
+      "famille": "support",
+      "definition": "Pièce inclinée de charpente qui supporte les éléments de couverture ou leur support.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "chevron",
+          "normalisee": "chevron",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chevrons",
+          "normalisee": "chevrons",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chevronnage",
+          "normalisee": "chevronnage",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "chanlatte",
+      "libelle": "Chanlatte",
+      "famille": "support",
+      "definition": "Pièce de section adaptée à un détail de pied de toiture. Conserver le terme exact du devis.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "chanlatte",
+          "normalisee": "chanlatte",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chanlattes",
+          "normalisee": "chanlattes",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "planche_rive",
+      "libelle": "Planche de rive",
+      "famille": "support",
+      "definition": "Planche de finition ou de support en bord de toit, distincte de son habillage.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "planche de rive",
+          "normalisee": "planche de rive",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "planches de rive",
+          "normalisee": "planches de rive",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "ecran_sous_toiture",
+      "libelle": "Écran de sous-toiture",
+      "famille": "support",
+      "definition": "Écran placé sous les petits éléments de couverture. Conserver le classement mentionné.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "écran de sous-toiture",
+          "normalisee": "ecran de sous toiture",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "écran sous-toiture",
+          "normalisee": "ecran sous toiture",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "hpv",
+      "libelle": "Écran HPV",
+      "famille": "support",
+      "definition": "Caractéristique de perméabilité à la vapeur d’un écran, à distinguer d’un pare-vapeur.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "écran HPV",
+          "normalisee": "ecran hpv",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "écran hautement perméable à la vapeur d’eau",
+          "normalisee": "ecran hautement permeable a la vapeur d eau",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "HPV",
+          "normalisee": "hpv",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "rampant",
+      "libelle": "Rampant",
+      "famille": "geom",
+      "definition": "Surface inclinée ou longueur suivant la pente, selon la phrase. Identifier l’unité.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "rampant",
+          "normalisee": "rampant",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "rampants",
+          "normalisee": "rampants",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "versant",
+      "libelle": "Versant",
+      "famille": "geom",
+      "definition": "Surface inclinée d’une toiture.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "versant",
+          "normalisee": "versant",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "versants",
+          "normalisee": "versants",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pan de toiture",
+          "normalisee": "pan de toiture",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pans de toiture",
+          "normalisee": "pans de toiture",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pan",
+          "normalisee": "pan",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "pans",
+          "normalisee": "pans",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "egout",
+      "libelle": "Égout de toiture",
+      "famille": "geom",
+      "definition": "Bord inférieur du versant par lequel les eaux s’écoulent. Peut aussi désigner un réseau d’assainissement hors toiture.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm",
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "égout de toiture",
+          "normalisee": "egout de toiture",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "égout du toit",
+          "normalisee": "egout du toit",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ligne d’égout",
+          "normalisee": "ligne d egout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "égout",
+          "normalisee": "egout",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "égouts",
+          "normalisee": "egouts",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": [
+          "assainissement",
+          "eaux usees",
+          "tout a l egout"
+        ]
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "faitage",
+      "libelle": "Faîtage",
+      "famille": "geom",
+      "definition": "Ligne supérieure du toit ou ouvrage de finition qui la protège. Distinguer d’une pièce faîtière.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm",
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "faîtage",
+          "normalisee": "faitage",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ligne de faîte",
+          "normalisee": "ligne de faite",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ligne de faîtage",
+          "normalisee": "ligne de faitage",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "faitiere",
+      "libelle": "Faîtière",
+      "famille": "tuiles",
+      "definition": "Pièce de couverture destinée à traiter le faîtage. Préciser système ou modèle.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "faîtière",
+          "normalisee": "faitiere",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "faîtières",
+          "normalisee": "faitieres",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuile faîtière",
+          "normalisee": "tuile faitiere",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuiles faîtières",
+          "normalisee": "tuiles faitieres",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "arete",
+      "libelle": "Arêtier",
+      "famille": "geom",
+      "definition": "Intersection saillante de deux versants. Peut désigner l’ouvrage de finition associé.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk",
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "arêtier",
+          "normalisee": "aretier",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "arêtiers",
+          "normalisee": "aretiers",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ligne d’arêtier",
+          "normalisee": "ligne d aretier",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "noue",
+      "libelle": "Noue de toiture",
+      "famille": "geom",
+      "definition": "Intersection rentrante de deux versants. Le terme peut aussi désigner la pièce de collecte ou une noue paysagère.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm",
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "noue de toiture",
+          "normalisee": "noue de toiture",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "noue zinc",
+          "normalisee": "noue zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "noue en zinc",
+          "normalisee": "noue en zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "noue",
+          "normalisee": "noue",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "noues",
+          "normalisee": "noues",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": [
+          "paysagere",
+          "infiltration",
+          "bassin"
+        ]
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "rive",
+      "libelle": "Rive de toiture",
+      "famille": "geom",
+      "definition": "Bord latéral d’un versant. Identifier si la ligne décrit le bord, une tuile, une planche ou une bande.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed",
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "rive de toiture",
+          "normalisee": "rive de toiture",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "rive de toit",
+          "normalisee": "rive de toit",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "rives de toiture",
+          "normalisee": "rives de toiture",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "rive",
+          "normalisee": "rive",
+          "mode": "contextuel",
+          "source": "ed",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "rives",
+          "normalisee": "rives",
+          "mode": "contextuel",
+          "source": "ed",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "rive_rabat",
+      "libelle": "Tuile de rive à rabat",
+      "famille": "tuiles",
+      "definition": "Accessoire de tuile formant le rabat latéral. Conserver côté gauche ou droit.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "tuile de rive à rabat",
+          "normalisee": "tuile de rive a rabat",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "rives à rabat",
+          "normalisee": "rives a rabat",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "rive à rabat",
+          "normalisee": "rive a rabat",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "demi-tuile de rive à rabat",
+          "normalisee": "demi tuile de rive a rabat",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "rive_individuelle",
+      "libelle": "Tuile de rive individuelle",
+      "famille": "tuiles",
+      "definition": "Accessoire de rive individuel dont l’emploi dépend du système de tuiles.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "rive individuelle",
+          "normalisee": "rive individuelle",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuile de rive individuelle",
+          "normalisee": "tuile de rive individuelle",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "rives individuelles",
+          "normalisee": "rives individuelles",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "pignon",
+      "libelle": "Pignon",
+      "famille": "geom",
+      "definition": "Mur d’extrémité, souvent sous la forme des versants. Ne pas confondre avec la rive.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "mur pignon",
+          "normalisee": "mur pignon",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pignon de maison",
+          "normalisee": "pignon de maison",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pignon",
+          "normalisee": "pignon",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "pignons",
+          "normalisee": "pignons",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "croupe",
+      "libelle": "Croupe",
+      "famille": "geom",
+      "definition": "Versant d’extrémité d’un toit.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "croupe de toiture",
+          "normalisee": "croupe de toiture",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "toit à croupe",
+          "normalisee": "toit a croupe",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "croupe",
+          "normalisee": "croupe",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "brisis",
+      "libelle": "Brisis",
+      "famille": "geom",
+      "definition": "Versant inférieur le plus raide d’une toiture à la Mansart.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "brisis",
+          "normalisee": "brisis",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "brisis de mansarde",
+          "normalisee": "brisis de mansarde",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "terrasson",
+      "libelle": "Terrasson",
+      "famille": "geom",
+      "definition": "Partie supérieure moins pentue d’une toiture à la Mansart.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "terrasson",
+          "normalisee": "terrasson",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "terrasson de mansarde",
+          "normalisee": "terrasson de mansarde",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "pleincarre",
+      "libelle": "Plein carré",
+      "famille": "geom",
+      "definition": "Partie courante du versant, hors points singuliers selon le métré.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "plein carré",
+          "normalisee": "plein carre",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pose en plein carré",
+          "normalisee": "pose en plein carre",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "faitage",
+          "gouttiere",
+          "rampant",
+          "toit",
+          "toiture",
+          "versant",
+          "versants",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "lucarne",
+      "libelle": "Lucarne",
+      "famille": "ouvertures",
+      "definition": "Ouverture en saillie dans le toit, à distinguer d’une fenêtre dans le plan du rampant.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "lucarne",
+          "normalisee": "lucarne",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "lucarnes",
+          "normalisee": "lucarnes",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "lucarne de toit",
+          "normalisee": "lucarne de toit",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "cheminee",
+          "couverture",
+          "lucarne",
+          "toit",
+          "toiture",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "jouee",
+      "libelle": "Jouée de lucarne",
+      "famille": "ouvertures",
+      "definition": "Face latérale de la lucarne.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "jouée de lucarne",
+          "normalisee": "jouee de lucarne",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "jouées de lucarne",
+          "normalisee": "jouees de lucarne",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "jouée",
+          "normalisee": "jouee",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "jouées",
+          "normalisee": "jouees",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "cheminee",
+          "couverture",
+          "lucarne",
+          "toit",
+          "toiture",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "fenetre_toit",
+      "libelle": "Fenêtre de toit",
+      "famille": "ouvertures",
+      "definition": "Ouverture aménagée dans le rampant. VELUX est une marque à conserver si parlée, ni modèle ni dimensions déduits.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "fenêtre de toit",
+          "normalisee": "fenetre de toit",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fenêtres de toit",
+          "normalisee": "fenetres de toit",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "châssis de toit",
+          "normalisee": "chassis de toit",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "velux",
+          "normalisee": "velux",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "cheminee",
+          "couverture",
+          "lucarne",
+          "toit",
+          "toiture",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "raccord_fenetre",
+      "libelle": "Raccord d’étanchéité de fenêtre de toit",
+      "famille": "ouvertures",
+      "definition": "Kit ou pièces compatibles avec la fenêtre et le profil de couverture.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "raccord de fenêtre de toit",
+          "normalisee": "raccord de fenetre de toit",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "raccord d’étanchéité de fenêtre de toit",
+          "normalisee": "raccord d etancheite de fenetre de toit",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "raccord velux",
+          "normalisee": "raccord velux",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "cheminee",
+          "couverture",
+          "lucarne",
+          "toit",
+          "toiture",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "chevetre",
+      "libelle": "Chevêtre",
+      "famille": "support",
+      "definition": "Assemblage reportant les efforts autour d’une ouverture.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "chevêtre",
+          "normalisee": "chevetre",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chevêtres",
+          "normalisee": "chevetres",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "souche",
+      "libelle": "Souche de cheminée",
+      "famille": "ouvertures",
+      "definition": "Partie émergente de la cheminée. La souche et son abergement sont deux objets distincts.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "souche de cheminée",
+          "normalisee": "souche de cheminee",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "souches de cheminée",
+          "normalisee": "souches de cheminee",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "souche",
+          "normalisee": "souche",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "cheminee",
+          "couverture",
+          "lucarne",
+          "toit",
+          "toiture",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "abergement",
+      "libelle": "Abergement",
+      "famille": "ouvertures",
+      "definition": "Ensemble des raccords d’étanchéité autour d’une émergence.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed",
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "abergement",
+          "normalisee": "abergement",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "abergements",
+          "normalisee": "abergements",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "abergement de cheminée",
+          "normalisee": "abergement de cheminee",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "cheminee",
+          "couverture",
+          "lucarne",
+          "toit",
+          "toiture",
+          "zinc"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "solin",
+      "libelle": "Solin",
+      "famille": "zinguerie_toit",
+      "definition": "Raccord protégeant la jonction d’une couverture avec un mur ou une émergence.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "solin",
+          "normalisee": "solin",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "solins",
+          "normalisee": "solins",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "solin de toiture",
+          "normalisee": "solin de toiture",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "solin de cheminée",
+          "normalisee": "solin de cheminee",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bande_solin",
+      "libelle": "Bande de solin",
+      "famille": "zinguerie_toit",
+      "definition": "Bande formant une partie du raccord de solin.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "bande de solin",
+          "normalisee": "bande de solin",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bandes de solin",
+          "normalisee": "bandes de solin",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "porte_solin",
+      "libelle": "Bande porte-solin",
+      "famille": "zinguerie_toit",
+      "definition": "Profil associé au solin. Ne pas fusionner avec une bande de solin générale.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "bande porte-solin",
+          "normalisee": "bande porte solin",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "porte-solin",
+          "normalisee": "porte solin",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "profil porte-solin",
+          "normalisee": "profil porte solin",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bavette",
+      "libelle": "Bavette",
+      "famille": "zinguerie_toit",
+      "definition": "Bande de raccord ou de rejet des eaux. Conserver matière et emplacement.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "bavette de toiture",
+          "normalisee": "bavette de toiture",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bavette zinc",
+          "normalisee": "bavette zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bavette en zinc",
+          "normalisee": "bavette en zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bavette",
+          "normalisee": "bavette",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "bavettes",
+          "normalisee": "bavettes",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "larmier",
+      "libelle": "Larmier",
+      "famille": "zinguerie_toit",
+      "definition": "Profil ou pli rejetant la goutte d’eau. L’expression seule ne garantit pas la pièce.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "larmier",
+          "normalisee": "larmier",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "larmiers",
+          "normalisee": "larmiers",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pli larmier",
+          "normalisee": "pli larmier",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "goutte d’eau",
+          "normalisee": "goutte d eau",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bande_egout",
+      "libelle": "Bande d’égout",
+      "famille": "zinguerie_toit",
+      "definition": "Bande en pied de couverture dirigée vers la collecte des eaux selon le système.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "bande d’égout",
+          "normalisee": "bande d egout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bandes d’égout",
+          "normalisee": "bandes d egout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bande_rive",
+      "libelle": "Bande de rive",
+      "famille": "zinguerie_toit",
+      "definition": "Pièce d’habillage ou de protection du bord latéral de couverture.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "bande de rive",
+          "normalisee": "bande de rive",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bandes de rive",
+          "normalisee": "bandes de rive",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "habillage de rive",
+          "normalisee": "habillage de rive",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "noquet",
+      "libelle": "Noquet",
+      "famille": "zinguerie_toit",
+      "definition": "Petite pièce de raccord disposée avec les rangs de couverture. Garder la matière et le détail saisis.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "noquet",
+          "normalisee": "noquet",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "noquets",
+          "normalisee": "noquets",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "joint_debout",
+      "libelle": "Joint debout",
+      "famille": "zinguerie_toit",
+      "definition": "Système de couverture ou de bardage à joints longitudinaux relevés.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "joint debout",
+          "normalisee": "joint debout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "joints debout",
+          "normalisee": "joints debout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "zinc joint debout",
+          "normalisee": "zinc joint debout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "couverture_tasseaux",
+      "libelle": "Couverture à tasseaux",
+      "famille": "zinguerie_toit",
+      "definition": "Système de couverture métallique avec tasseaux et couvre-joints. Un tasseau seul est ambigu.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "couverture à tasseaux",
+          "normalisee": "couverture a tasseaux",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "zinc à tasseaux",
+          "normalisee": "zinc a tasseaux",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "couverture zinc à tasseaux",
+          "normalisee": "couverture zinc a tasseaux",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tasseau",
+          "normalisee": "tasseau",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "tasseaux",
+          "normalisee": "tasseaux",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "couvre_joint",
+      "libelle": "Couvre-joint de couverture",
+      "famille": "zinguerie_toit",
+      "definition": "Pièce rapportée recouvrant un joint ou un tasseau selon le procédé.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "couvre-joint de tasseau",
+          "normalisee": "couvre joint de tasseau",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "couvre-joint zinc",
+          "normalisee": "couvre joint zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "couvre-joint",
+          "normalisee": "couvre joint",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "couvre-joints",
+          "normalisee": "couvre joints",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bac_zinc",
+      "libelle": "Bac en zinc",
+      "famille": "zinguerie_toit",
+      "definition": "Élément profilé de couverture zinc. Ne pas confondre avec un bac acier.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "bac en zinc",
+          "normalisee": "bac en zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bac zinc",
+          "normalisee": "bac zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bacs de joint debout",
+          "normalisee": "bacs de joint debout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bac",
+          "normalisee": "bac",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "bacs",
+          "normalisee": "bacs",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bac_acier",
+      "libelle": "Bac acier",
+      "famille": "metaux",
+      "definition": "Élément profilé métallique de couverture en acier. Le profil et le revêtement restent à préciser.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "bac acier",
+          "normalisee": "bac acier",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bacs acier",
+          "normalisee": "bacs acier",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tôle nervurée acier",
+          "normalisee": "tole nervuree acier",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bac en acier",
+          "normalisee": "bac en acier",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "patte_fixe",
+      "libelle": "Patte fixe",
+      "famille": "fixations",
+      "definition": "Fixation limitant le déplacement du bac à un emplacement défini.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "patte fixe",
+          "normalisee": "patte fixe",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pattes fixes",
+          "normalisee": "pattes fixes",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "patte de fixation fixe",
+          "normalisee": "patte de fixation fixe",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "gouttieres",
+          "joint debout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "patte_coulissante",
+      "libelle": "Patte coulissante",
+      "famille": "fixations",
+      "definition": "Fixation permettant le déplacement lié à la dilatation.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "patte coulissante",
+          "normalisee": "patte coulissante",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pattes coulissantes",
+          "normalisee": "pattes coulissantes",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "patte glissante",
+          "normalisee": "patte glissante",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "gouttieres",
+          "joint debout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "agrafure",
+      "libelle": "Agrafure",
+      "famille": "zinguerie_toit",
+      "definition": "Assemblage par plis emboîtés. Conserver le nombre et le type de plis.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "agrafure",
+          "normalisee": "agrafure",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "double agrafure",
+          "normalisee": "double agrafure",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "simple agrafure",
+          "normalisee": "simple agrafure",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "sertissage",
+      "libelle": "Sertissage du joint debout",
+      "famille": "zinguerie_toit",
+      "definition": "Fermeture d’un assemblage par déformation. Le mot seul existe aussi en plomberie.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "sertissage du joint debout",
+          "normalisee": "sertissage du joint debout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fermeture du joint debout",
+          "normalisee": "fermeture du joint debout",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "sertissage",
+          "normalisee": "sertissage",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "bac",
+          "cheminee",
+          "couverture",
+          "joint debout",
+          "lucarne",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": [
+          "multicouche",
+          "plomberie",
+          "per"
+        ]
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "gouttiere",
+      "libelle": "Gouttière",
+      "famille": "ep",
+      "definition": "Collecteur à l’égout du toit. Conserver matériau, profil et développé.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "gouttière",
+          "normalisee": "gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "gouttières",
+          "normalisee": "gouttieres",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "gouttière zinc",
+          "normalisee": "gouttiere zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "gouttière en zinc",
+          "normalisee": "gouttiere en zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "gouttiere_demi_ronde",
+      "libelle": "Gouttière demi-ronde",
+      "famille": "ep",
+      "definition": "Gouttière de section demi-ronde, distincte des autres profils.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "gouttière demi-ronde",
+          "normalisee": "gouttiere demi ronde",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "gouttières demi-rondes",
+          "normalisee": "gouttieres demi rondes",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "demi-ronde",
+          "normalisee": "demi ronde",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "gouttiere_havraise",
+      "libelle": "Gouttière havraise",
+      "famille": "ep",
+      "definition": "Profil de gouttière à préciser selon la gamme.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "gouttière havraise",
+          "normalisee": "gouttiere havraise",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "profil havrais",
+          "normalisee": "profil havrais",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "havraise",
+          "normalisee": "havraise",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "gouttiere_lyonnaise",
+      "libelle": "Gouttière lyonnaise",
+      "famille": "ep",
+      "definition": "Profil de gouttière à préciser selon la gamme.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "gouttière lyonnaise",
+          "normalisee": "gouttiere lyonnaise",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "profil lyonnais",
+          "normalisee": "profil lyonnais",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "lyonnaise",
+          "normalisee": "lyonnaise",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "gouttiere_nantaise",
+      "libelle": "Gouttière nantaise",
+      "famille": "ep",
+      "definition": "Profil de gouttière à préciser selon la gamme.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "gouttière nantaise",
+          "normalisee": "gouttiere nantaise",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "profil nantais",
+          "normalisee": "profil nantais",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "nantaise",
+          "normalisee": "nantaise",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "gouttiere_mouluree",
+      "libelle": "Gouttière moulurée",
+      "famille": "ep",
+      "definition": "Gouttière avec profil mouluré. Conserver le profil exact.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "gouttière moulurée",
+          "normalisee": "gouttiere mouluree",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "gouttière moulurée carrée",
+          "normalisee": "gouttiere mouluree carree",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "gouttiere_carree",
+      "libelle": "Gouttière carrée",
+      "famille": "ep",
+      "definition": "Collecteur de profil carré, à distinguer de la cuvette carrée.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "gouttière carrée",
+          "normalisee": "gouttiere carree",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "gouttières carrées",
+          "normalisee": "gouttieres carrees",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "cheneau",
+      "libelle": "Chéneau",
+      "famille": "ep",
+      "definition": "Collecteur d’eaux intégré ou implanté entre versants ou contre un mur selon la réalisation.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "chéneau",
+          "normalisee": "cheneau",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chéneaux",
+          "normalisee": "cheneaux",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chéneau encaissé",
+          "normalisee": "cheneau encaisse",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chéneau contre mur",
+          "normalisee": "cheneau contre mur",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "developpe",
+      "libelle": "Développé de gouttière",
+      "famille": "ep",
+      "definition": "Largeur de la feuille développée avant formage. Ne pas confondre avec diamètre de descente.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "développé de gouttière",
+          "normalisee": "developpe de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "développement de gouttière",
+          "normalisee": "developpement de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "développé",
+          "normalisee": "developpe",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "dév",
+          "normalisee": "dev",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "crochet_gouttiere",
+      "libelle": "Crochet de gouttière",
+      "famille": "ep",
+      "definition": "Support de gouttière compatible avec le profil et le développé.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "crochet de gouttière",
+          "normalisee": "crochet de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochets de gouttière",
+          "normalisee": "crochets de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crochet gouttière",
+          "normalisee": "crochet gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "fond_gouttiere",
+      "libelle": "Fond de gouttière",
+      "famille": "ep",
+      "definition": "Pièce fermant une extrémité. Conserver le côté si mentionné.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "fond de gouttière",
+          "normalisee": "fond de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fonds de gouttière",
+          "normalisee": "fonds de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "talon de gouttière",
+          "normalisee": "talon de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "equerre_gouttiere",
+      "libelle": "Équerre de gouttière",
+      "famille": "ep",
+      "definition": "Pièce d’angle du collecteur. Distinguer angle intérieur ou extérieur.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "équerre de gouttière",
+          "normalisee": "equerre de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "angle de gouttière",
+          "normalisee": "angle de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "équerre",
+          "normalisee": "equerre",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "équerres",
+          "normalisee": "equerres",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "naissance",
+      "libelle": "Naissance de gouttière",
+      "famille": "ep",
+      "definition": "Pièce de départ reliant le collecteur à la descente. Ne pas assimiler à une cuvette ni à tout type de raccord.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "naissance de gouttière",
+          "normalisee": "naissance de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "naissance agrafable",
+          "normalisee": "naissance agrafable",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "naissances de gouttière",
+          "normalisee": "naissances de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "naissance",
+          "normalisee": "naissance",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "naissances",
+          "normalisee": "naissances",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "moignon",
+      "libelle": "Moignon de descente",
+      "famille": "ep",
+      "definition": "Embout court de sortie. Vérifier si le devis vise une pièce à souder ou une autre forme.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "moignon de descente",
+          "normalisee": "moignon de descente",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "moignon à souder",
+          "normalisee": "moignon a souder",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "moignon",
+          "normalisee": "moignon",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "moignons",
+          "normalisee": "moignons",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "cuvette",
+      "libelle": "Cuvette de descente d’eaux pluviales",
+      "famille": "ep",
+      "definition": "Pièce de collecte en tête de descente. L’appellation orale jambon est fournie par un couvreur et demande validation locale.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm",
+        "cuvette",
+        "greg"
+      ],
+      "alias": [
+        {
+          "forme": "cuvette de descente",
+          "normalisee": "cuvette de descente",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "cuvette d’eaux pluviales",
+          "normalisee": "cuvette d eaux pluviales",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "cuvette EP",
+          "normalisee": "cuvette ep",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "cuvette carrée de descente",
+          "normalisee": "cuvette carree de descente",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "cuvette",
+          "normalisee": "cuvette",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "cuvettes",
+          "normalisee": "cuvettes",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "jambon",
+          "normalisee": "jambon",
+          "mode": "confirmation",
+          "source": "greg",
+          "provenance": "oral_artisan"
+        },
+        {
+          "forme": "jambons",
+          "normalisee": "jambons",
+          "mode": "confirmation",
+          "source": "greg",
+          "provenance": "oral_artisan"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": [
+          "wc",
+          "toilette",
+          "toilettes",
+          "sandwich",
+          "sandwichs",
+          "sandwiches",
+          "traiteur",
+          "charcuterie",
+          "porc",
+          "gruyere",
+          "fromage",
+          "pizza",
+          "casse croute"
+        ]
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": "Par « jambon », tu parles bien d’une cuvette de descente pour eaux pluviales ?"
+    },
+    {
+      "id": "boite_eau",
+      "libelle": "Boîte à eau",
+      "famille": "ep",
+      "definition": "Élément collecteur recevant les eaux avant descente. Usage voisin de cuvette dans certains catalogues, référence à confirmer.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "boîte à eau",
+          "normalisee": "boite a eau",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "boîtes à eau",
+          "normalisee": "boites a eau",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "boite à eau zinc",
+          "normalisee": "boite a eau zinc",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "jambonneau",
+      "libelle": "Jambonneau de descente",
+      "famille": "ep",
+      "definition": "Désignation de catalogue existante pour une pièce coudée. Ne pas le confondre automatiquement avec le jambon.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "jambonneau de descente",
+          "normalisee": "jambonneau de descente",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "moignon coudé",
+          "normalisee": "moignon coude",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "jambonneau",
+          "normalisee": "jambonneau",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "jambonneaux",
+          "normalisee": "jambonneaux",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": [
+          "charcuterie",
+          "porc",
+          "sandwich",
+          "cuisine"
+        ]
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": "S’agit-il bien de la pièce coudée de descente appelée jambonneau ?"
+    },
+    {
+      "id": "descente_ep",
+      "libelle": "Descente d’eaux pluviales",
+      "famille": "ep",
+      "definition": "Tube et parcours d’évacuation verticale des eaux pluviales.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "descente d’eaux pluviales",
+          "normalisee": "descente d eaux pluviales",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "descente EP",
+          "normalisee": "descente ep",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuyau EP",
+          "normalisee": "tuyau ep",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "descente de gouttière",
+          "normalisee": "descente de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "descente",
+          "normalisee": "descente",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "descentes",
+          "normalisee": "descentes",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "coude_descente",
+      "libelle": "Coude de descente",
+      "famille": "ep",
+      "definition": "Raccord de changement de direction. Identifier système, diamètre et angle.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "coude de descente",
+          "normalisee": "coude de descente",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "coude EP",
+          "normalisee": "coude ep",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "coude rotule",
+          "normalisee": "coude rotule",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "coude",
+          "normalisee": "coude",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "coudes",
+          "normalisee": "coudes",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "collier_descente",
+      "libelle": "Collier de descente",
+      "famille": "ep",
+      "definition": "Pièce de maintien de la descente sur son support.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "collier de descente",
+          "normalisee": "collier de descente",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "collier de gouttière",
+          "normalisee": "collier de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "collier EP",
+          "normalisee": "collier ep",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "collier",
+          "normalisee": "collier",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "colliers",
+          "normalisee": "colliers",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "dauphin",
+      "libelle": "Dauphin de descente",
+      "famille": "ep",
+      "definition": "Partie basse de protection ou de raccordement de la descente.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "dauphin de descente",
+          "normalisee": "dauphin de descente",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "dauphin fonte",
+          "normalisee": "dauphin fonte",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "dauphin en fonte",
+          "normalisee": "dauphin en fonte",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "dauphin",
+          "normalisee": "dauphin",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "dauphins",
+          "normalisee": "dauphins",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "crapaudine",
+      "libelle": "Crapaudine",
+      "famille": "ep",
+      "definition": "Grille ou filtre protégeant une entrée d’évacuation des débris.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "crapaudine",
+          "normalisee": "crapaudine",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crapaudines",
+          "normalisee": "crapaudines",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "crapaudine de gouttière",
+          "normalisee": "crapaudine de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "trop_plein",
+      "libelle": "Trop-plein d’eaux pluviales",
+      "famille": "ep",
+      "definition": "Sortie de sécurité ou de débordement. Ne pas assimiler à la boîte à eau.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "trop-plein de toiture",
+          "normalisee": "trop plein de toiture",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "trop-plein EP",
+          "normalisee": "trop plein ep",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "trop-plein de chéneau",
+          "normalisee": "trop plein de cheneau",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "trop plein",
+          "normalisee": "trop plein",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "joint_dilatation",
+      "libelle": "Joint de dilatation de gouttière",
+      "famille": "ep",
+      "definition": "Pièce ou détail compensant la dilatation du collecteur.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "vm"
+      ],
+      "alias": [
+        {
+          "forme": "joint de dilatation de gouttière",
+          "normalisee": "joint de dilatation de gouttiere",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "joint de dilatation de chéneau",
+          "normalisee": "joint de dilatation de cheneau",
+          "mode": "lexical",
+          "source": "vm",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "joint de dilatation",
+          "normalisee": "joint de dilatation",
+          "mode": "contextuel",
+          "source": "vm",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "talon_zinc",
+      "libelle": "Talon de chéneau",
+      "famille": "ep",
+      "definition": "Fermeture de l’extrémité d’un chéneau, à préciser selon le profil.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "talon de chéneau",
+          "normalisee": "talon de cheneau",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fond de chéneau",
+          "normalisee": "fond de cheneau",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "talon",
+          "normalisee": "talon",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "tuiles_emboitement",
+      "libelle": "Tuile à emboîtement",
+      "famille": "tuiles",
+      "definition": "Élément de couverture avec emboîtements ; la référence reste à préciser.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "tuile à emboîtement",
+          "normalisee": "tuile a emboitement",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuiles à emboîtement",
+          "normalisee": "tuiles a emboitement",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuile mécanique",
+          "normalisee": "tuile mecanique",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuiles mécaniques",
+          "normalisee": "tuiles mecaniques",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "tuile_plate",
+      "libelle": "Tuile plate",
+      "famille": "tuiles",
+      "definition": "Élément plat dont le type exact et le mode de pose dépendent de la référence.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "tuile plate",
+          "normalisee": "tuile plate",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuiles plates",
+          "normalisee": "tuiles plates",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "tuile_canal",
+      "libelle": "Tuile canal",
+      "famille": "tuiles",
+      "definition": "Tuile au profil canal. Conserver le rôle de courant ou de couvert si indiqué.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "tuile canal",
+          "normalisee": "tuile canal",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuiles canal",
+          "normalisee": "tuiles canal",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "tuile_chatiere",
+      "libelle": "Tuile chatière",
+      "famille": "tuiles",
+      "definition": "Accessoire de ventilation. Le mot a d’autres sens hors toiture.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "tuile chatière",
+          "normalisee": "tuile chatiere",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tuiles chatières",
+          "normalisee": "tuiles chatieres",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chatière de toiture",
+          "normalisee": "chatiere de toiture",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "chatière",
+          "normalisee": "chatiere",
+          "mode": "contextuel",
+          "source": "ed",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "chatières",
+          "normalisee": "chatieres",
+          "mode": "contextuel",
+          "source": "ed",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "closoir",
+      "libelle": "Closoir de faîtage",
+      "famille": "tuiles",
+      "definition": "Accessoire sous les pièces de faîtage ou d’arêtier selon le système.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "closoir",
+          "normalisee": "closoir",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "closoir ventilé",
+          "normalisee": "closoir ventile",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "closoir de faîtage",
+          "normalisee": "closoir de faitage",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "closoir d’arêtier",
+          "normalisee": "closoir d aretier",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "fronton",
+      "libelle": "Fronton de faîtière",
+      "famille": "tuiles",
+      "definition": "Pièce de finition d’extrémité d’un ensemble de faîtage.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "fronton de faîtière",
+          "normalisee": "fronton de faitiere",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fronton de faîtage",
+          "normalisee": "fronton de faitage",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fronton",
+          "normalisee": "fronton",
+          "mode": "contextuel",
+          "source": "ed",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "about_faitiere",
+      "libelle": "About de faîtière",
+      "famille": "tuiles",
+      "definition": "Pièce de finition ou extrémité d’une ligne de faîtage ou d’arêtier.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "about de faîtière",
+          "normalisee": "about de faitiere",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "about d’arêtier",
+          "normalisee": "about d aretier",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "about",
+          "normalisee": "about",
+          "mode": "contextuel",
+          "source": "ed",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "demi_tuile",
+      "libelle": "Demi-tuile",
+      "famille": "tuiles",
+      "definition": "Accessoire de largeur partielle du système. Ne pas la remplacer par une demi-quantité.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "ed"
+      ],
+      "alias": [
+        {
+          "forme": "demi-tuile",
+          "normalisee": "demi tuile",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "demi-tuiles",
+          "normalisee": "demi tuiles",
+          "mode": "lexical",
+          "source": "ed",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "fixation_tempete",
+      "libelle": "Agrafe-tempête",
+      "famille": "fixations",
+      "definition": "Accessoire de maintien suivant le système de couverture.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "agrafe-tempête",
+          "normalisee": "agrafe tempete",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "agrafes-tempête",
+          "normalisee": "agrafes tempete",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "gouttieres",
+          "joint debout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "toiture_terrasse",
+      "libelle": "Toiture-terrasse",
+      "famille": "etancheite",
+      "definition": "Toiture de faible pente. Conserver la destination, le support et le système mentionnés.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "toiture-terrasse",
+          "normalisee": "toiture terrasse",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "toit terrasse",
+          "normalisee": "toit terrasse",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "toitures-terrasses",
+          "normalisee": "toitures terrasses",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "etancheite",
+          "isolant",
+          "membrane",
+          "terrasse",
+          "toit",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "acrotere",
+      "libelle": "Acrotère",
+      "famille": "etancheite",
+      "definition": "Relevé de bord en périphérie de toit-terrasse.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "acrotère",
+          "normalisee": "acrotere",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "acrotères",
+          "normalisee": "acroteres",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "etancheite",
+          "isolant",
+          "membrane",
+          "terrasse",
+          "toit",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "couvertine",
+      "libelle": "Couvertine",
+      "famille": "etancheite",
+      "definition": "Protection rapportée sur le haut d’un mur ou d’un acrotère.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "couvertine",
+          "normalisee": "couvertine",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "couvertines",
+          "normalisee": "couvertines",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "couvertine d’acrotère",
+          "normalisee": "couvertine d acrotere",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "etancheite",
+          "isolant",
+          "membrane",
+          "terrasse",
+          "toit",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "releve_etanche",
+      "libelle": "Relevé d’étanchéité",
+      "famille": "etancheite",
+      "definition": "Retour vertical du système d’étanchéité. Distinguer hauteur et longueur si indiquées.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "relevé d’étanchéité",
+          "normalisee": "releve d etancheite",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "relevés d’étanchéité",
+          "normalisee": "releves d etancheite",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "relevé",
+          "normalisee": "releve",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "relevés",
+          "normalisee": "releves",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "etancheite",
+          "isolant",
+          "membrane",
+          "terrasse",
+          "toit",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "pare_vapeur",
+      "libelle": "Pare-vapeur",
+      "famille": "etancheite",
+      "definition": "Couche limitant le passage de vapeur d’eau. Distincte de l’écran sous-toiture.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "pare-vapeur",
+          "normalisee": "pare vapeur",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "etancheite",
+          "isolant",
+          "membrane",
+          "terrasse",
+          "toit",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "membrane_epdm",
+      "libelle": "Membrane EPDM",
+      "famille": "etancheite",
+      "definition": "Membrane en élastomère pour un procédé d’étanchéité. Ne pas déduire épaisseur ou mode de collage.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "membrane EPDM",
+          "normalisee": "membrane epdm",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "étanchéité EPDM",
+          "normalisee": "etancheite epdm",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "EPDM",
+          "normalisee": "epdm",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "etancheite",
+          "isolant",
+          "membrane",
+          "terrasse",
+          "toit",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bicouche",
+      "libelle": "Étanchéité bicouche",
+      "famille": "etancheite",
+      "definition": "Système à deux couches. Ne pas répartir à partir du mot seul les consommations ni les références.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "étanchéité bicouche",
+          "normalisee": "etancheite bicouche",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "complexe bicouche",
+          "normalisee": "complexe bicouche",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bicouche",
+          "normalisee": "bicouche",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "etancheite",
+          "isolant",
+          "membrane",
+          "terrasse",
+          "toit",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "marteau_ardoisier",
+      "libelle": "Marteau d’ardoisier",
+      "famille": "outillage",
+      "definition": "Outil de frappe et de retaille. Le mot marteau seul reste générique.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "jouanel",
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "marteau d’ardoisier",
+          "normalisee": "marteau d ardoisier",
+          "mode": "lexical",
+          "source": "jouanel",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "marteau ardoisier",
+          "normalisee": "marteau ardoisier",
+          "mode": "lexical",
+          "source": "jouanel",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "marteau de couvreur",
+          "normalisee": "marteau de couvreur",
+          "mode": "lexical",
+          "source": "jouanel",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "ardoisier",
+          "couvreur",
+          "soudure",
+          "zinc",
+          "zingueur"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "enclume_ardoisier",
+      "libelle": "Enclume d’ardoisier",
+      "famille": "outillage",
+      "definition": "Appui métallique de retaille. Vérifier si le mot pont de fer désigne cet outil dans le contexte.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "enclume d’ardoisier",
+          "normalisee": "enclume d ardoisier",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "enclume de couvreur",
+          "normalisee": "enclume de couvreur",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pont de fer d’ardoisier",
+          "normalisee": "pont de fer d ardoisier",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "enclume",
+          "normalisee": "enclume",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "pont de fer",
+          "normalisee": "pont de fer",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "ardoisier",
+          "couvreur",
+          "soudure",
+          "zinc",
+          "zingueur"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "tire_clou",
+      "libelle": "Tire-clou d’ardoisier",
+      "famille": "outillage",
+      "definition": "Outil glissé sous un élément pour retirer les clous.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "tire-clou",
+          "normalisee": "tire clou",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tire-clous",
+          "normalisee": "tire clous",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "arrache-clou de couvreur",
+          "normalisee": "arrache clou de couvreur",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "ardoisier",
+          "couvreur",
+          "soudure",
+          "zinc",
+          "zingueur"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "pince_ardoise",
+      "libelle": "Pince à ardoise",
+      "famille": "outillage",
+      "definition": "Outil de coupe ou de retaille. Confirmer le type d’outil si demandé.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "pince à ardoise",
+          "normalisee": "pince a ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pince à ardoises",
+          "normalisee": "pince a ardoises",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "cisaille à ardoise",
+          "normalisee": "cisaille a ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "ardoisier",
+          "couvreur",
+          "soudure",
+          "zinc",
+          "zingueur"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "targette",
+      "libelle": "Targette de soudure zinc",
+      "famille": "outillage",
+      "definition": "Métal d’apport pour la soudure du zinc lorsqu’il est identifié par le contexte.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "soudure"
+      ],
+      "alias": [
+        {
+          "forme": "targette à souder",
+          "normalisee": "targette a souder",
+          "mode": "lexical",
+          "source": "soudure",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "targette de soudure",
+          "normalisee": "targette de soudure",
+          "mode": "lexical",
+          "source": "soudure",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "targette",
+          "normalisee": "targette",
+          "mode": "contextuel",
+          "source": "soudure",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "targettes",
+          "normalisee": "targettes",
+          "mode": "contextuel",
+          "source": "soudure",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "ardoisier",
+          "couvreur",
+          "soudure",
+          "zinc",
+          "zingueur"
+        ],
+        "negatifs": [
+          "serrure",
+          "verrou"
+        ]
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "fer_zinc",
+      "libelle": "Fer à souder le zinc",
+      "famille": "outillage",
+      "definition": "Outil de chauffe et de soudure. Panne peut aussi désigner une pièce de charpente.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "soudure"
+      ],
+      "alias": [
+        {
+          "forme": "fer à souder le zinc",
+          "normalisee": "fer a souder le zinc",
+          "mode": "lexical",
+          "source": "soudure",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fer de zingueur",
+          "normalisee": "fer de zingueur",
+          "mode": "lexical",
+          "source": "soudure",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fer à souder",
+          "normalisee": "fer a souder",
+          "mode": "contextuel",
+          "source": "soudure",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "panne du fer",
+          "normalisee": "panne du fer",
+          "mode": "contextuel",
+          "source": "soudure",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "ardoisier",
+          "couvreur",
+          "soudure",
+          "zinc",
+          "zingueur"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "retaille",
+      "libelle": "Retaille d’ardoise",
+      "famille": "gestes",
+      "definition": "Mise à format ou en forme par coupe. Un geste seul ne crée pas une ligne d’achat.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "retaille d’ardoise",
+          "normalisee": "retaille d ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "retaille des ardoises",
+          "normalisee": "retaille des ardoises",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "retaille",
+          "normalisee": "retaille",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "depose",
+      "libelle": "Dépose",
+      "famille": "gestes",
+      "definition": "Démontage d’un ouvrage ou élément. Préserver la distinction entre dépose et fourniture.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "dépose de couverture",
+          "normalisee": "depose de couverture",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "dépose d’ardoises",
+          "normalisee": "depose d ardoises",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "dépose de gouttière",
+          "normalisee": "depose de gouttiere",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "dépose",
+          "normalisee": "depose",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "déposer",
+          "normalisee": "deposer",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "pose_crochet",
+      "libelle": "Pose au crochet",
+      "famille": "gestes",
+      "definition": "Mode de fixation des éléments de couverture par crochets.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk",
+        "cupa"
+      ],
+      "alias": [
+        {
+          "forme": "pose au crochet",
+          "normalisee": "pose au crochet",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "pose d’ardoise au crochet",
+          "normalisee": "pose d ardoise au crochet",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "soudure_zinc",
+      "libelle": "Soudure du zinc",
+      "famille": "gestes",
+      "definition": "Assemblage au métal d’apport selon le procédé. Distinguer geste et métal d’apport.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "soudure"
+      ],
+      "alias": [
+        {
+          "forme": "soudure du zinc",
+          "normalisee": "soudure du zinc",
+          "mode": "lexical",
+          "source": "soudure",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "soudure zinc",
+          "normalisee": "soudure zinc",
+          "mode": "lexical",
+          "source": "soudure",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "souder le zinc",
+          "normalisee": "souder le zinc",
+          "mode": "lexical",
+          "source": "soudure",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "soudure",
+          "normalisee": "soudure",
+          "mode": "contextuel",
+          "source": "soudure",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "gouttiere",
+          "toiture",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "panne_charpente",
+      "libelle": "Panne de charpente",
+      "famille": "support",
+      "definition": "Pièce de charpente supportant les chevrons. Hors contexte, peut désigner une panne d’outil ou un dysfonctionnement.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "panne de charpente",
+          "normalisee": "panne de charpente",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "panne faîtière",
+          "normalisee": "panne faitiere",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "panne intermédiaire",
+          "normalisee": "panne intermediaire",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "panne sablière",
+          "normalisee": "panne sabliere",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "panne",
+          "normalisee": "panne",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "pannes",
+          "normalisee": "pannes",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "charpente",
+          "chevron",
+          "chevrons",
+          "couverture",
+          "ecran",
+          "liteau",
+          "toiture"
+        ],
+        "negatifs": [
+          "fer a souder",
+          "en panne"
+        ]
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": "S’agit-il de la pièce de charpente ?"
+    },
+    {
+      "id": "ardoise_generique",
+      "libelle": "Ardoise, matériau à préciser",
+      "famille": "ardoises",
+      "definition": "Désignation générique. Demander naturelle, fibres-ciment ou autre seulement si la distinction est utile.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk",
+        "cupa"
+      ],
+      "alias": [
+        {
+          "forme": "ardoise",
+          "normalisee": "ardoise",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ardoises",
+          "normalisee": "ardoises",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": "Quel type d’ardoise est prévu, si le matériau est connu ?"
+    },
+    {
+      "id": "tranchis",
+      "libelle": "Tranchis d’ardoise",
+      "famille": "ardoises",
+      "definition": "Coupe d’ardoises suivant la ligne du détail, notamment en rive.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "tranchis",
+          "normalisee": "tranchis",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "rive à tranchis",
+          "normalisee": "rive a tranchis",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tranchis biais",
+          "normalisee": "tranchis biais",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "tranchis droit",
+          "normalisee": "tranchis droit",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "lignolet",
+      "libelle": "Faîtage en lignolet",
+      "famille": "ardoises",
+      "definition": "Faîtage d’ardoises caractérisé par un débord sur la ligne de faîte selon la technique.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "lignolet",
+          "normalisee": "lignolet",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "faîtage en lignolet",
+          "normalisee": "faitage en lignolet",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "faîtage à lignolet",
+          "normalisee": "faitage a lignolet",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bardeli_svk",
+      "libelle": "Faîtage en bardeli",
+      "famille": "ardoises",
+      "definition": "Désignation du guide SVK pour une finition de faîtage en ardoises. Ne pas l’appliquer au bardelis de rive par proximité de graphie.",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "svk"
+      ],
+      "alias": [
+        {
+          "forme": "faîtage en bardeli",
+          "normalisee": "faitage en bardeli",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "faîtage strackort",
+          "normalisee": "faitage strackort",
+          "mode": "lexical",
+          "source": "svk",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bardeli",
+          "normalisee": "bardeli",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "strackort",
+          "normalisee": "strackort",
+          "mode": "contextuel",
+          "source": "svk",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "bardelis_rive",
+      "libelle": "Bardelis de rive",
+      "famille": "tuiles",
+      "definition": "Désignation à confirmer selon le système de rive et la référence. Garder le terme oral si le produit exact reste inconnu.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "bardelis de rive",
+          "normalisee": "bardelis de rive",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "bardelis",
+          "normalisee": "bardelis",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "fendis_renvers",
+      "libelle": "Noue à fendis et renvers",
+      "famille": "ardoises",
+      "definition": "Détail traditionnel de noue en ardoise. Conserver l’appellation et vérifier le détail de pose.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "noue à fendis et renvers",
+          "normalisee": "noue a fendis et renvers",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "fendis",
+          "normalisee": "fendis",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        },
+        {
+          "forme": "renvers",
+          "normalisee": "renvers",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "crochet",
+          "crochets",
+          "egout",
+          "liteau",
+          "liteaux",
+          "pureau",
+          "recouvrement",
+          "toiture",
+          "versant"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "ruellee",
+      "libelle": "Ruellée",
+      "famille": "tuiles",
+      "definition": "Finition de raccord en mortier selon le détail de toiture. Conserver la localisation.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "ruellée",
+          "normalisee": "ruellee",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "ruellée de rive",
+          "normalisee": "ruellee de rive",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "aretier",
+          "couverture",
+          "faitage",
+          "rive",
+          "toiture",
+          "tuile",
+          "tuiles"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    },
+    {
+      "id": "etrier_gouttiere",
+      "libelle": "Étrier de gouttière",
+      "famille": "ep",
+      "definition": "Support ou pièce de maintien à qualifier selon le profil. Le mot seul est aussi employé en charpente et maçonnerie.",
+      "metier": "couverture_zinguerie",
+      "statut": "a_reviser",
+      "sources": [
+        "interne"
+      ],
+      "alias": [
+        {
+          "forme": "étrier de gouttière",
+          "normalisee": "etrier de gouttiere",
+          "mode": "lexical",
+          "source": "interne",
+          "provenance": "terme_ou_variante_redactionnelle"
+        },
+        {
+          "forme": "étrier",
+          "normalisee": "etrier",
+          "mode": "contextuel",
+          "source": "interne",
+          "provenance": "variante_graphique_ou_orale_a_valider"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "cheneau",
+          "cheneaux",
+          "descente",
+          "descentes",
+          "eaux pluviales",
+          "ep",
+          "evacuation pluviale",
+          "gouttiere",
+          "gouttieres",
+          "zinc",
+          "zinguerie"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    }
+  ]
+}

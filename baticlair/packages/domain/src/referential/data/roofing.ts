@@ -2262,7 +2262,7 @@ export const ROOFING_REFERENTIAL: Referential = {
     { code: "downpipe", label: "Tube de descente", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["descente", "tuyau de descente", "dep", "desc ep", "descente ep"] }, // « DEP », « desc. EP » : les abréviations des couvreurs (banc du calcul, C07, C15)
     { code: "downpipe_shoe", label: "Dauphin", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["dauphin", "dauphins"] },
     // Greg, 12 décembre 2026 : « jambon » = la cuvette (boîte à eau) qui reçoit l'eau en tête de descente ; jamais un dauphin.
-    { code: "downpipe_hopper", label: "Cuvette de descente (jambon)", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["jambon", "jambons", "jambonneau", "jambonneaux", "cuvette", "cuvettes", "boite a eau", "boites a eau"] },
+    { code: "downpipe_hopper", label: "Cuvette de descente (jambon)", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["jambon", "jambons", "cuvette", "cuvettes", "boite a eau", "boites a eau"] },
     { code: "downpipe_elbow", label: "Coude de descente", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["coude"] },
     {
       code: "downpipe_clamp",
