@@ -74,8 +74,10 @@ const egal = (a: number, b: number, unite: string) => Math.abs(a - b) <= (unite 
 export function rejouer(c: Chantier) {
   const lecture = parseLecture(c.lecture)!;
   const ref = ROOFING_REFERENTIAL;
-  const answers: Record<string, EngineAnswer> = {};
-  const posees: string[] = [];
+  // Greg, 12 décembre 2026 : un modèle non reconnu ne se demande plus (valeur moyenne, ⓘ) ; le modèle que le couvreur du banc
+  // a choisi (« product:… ») se règle comme par le « Modifier » de l'ⓘ.
+  const answers: Record<string, EngineAnswer> = Object.fromEntries(Object.entries(c.reponses).filter(([k, r]) => k.startsWith("product:") && r.valeur && ref.products.some((p) => p.id === r.valeur)).map(([k, r]) => [k, r.valeur!]));
+  const posees: string[] = Object.keys(answers);
   const sansReponse: string[] = [];
   let e = ecranDeLecture({ ref, lecture, answers, preferences: {} });
   for (let tour = 0; tour < 12; tour++) {

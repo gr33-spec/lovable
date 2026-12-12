@@ -517,3 +517,11 @@ Ancien supprimé :
 - Ancien supprimé : le HTML reçu aplati sans retour à la ligne pour les « div » d'Outlook (`texteDuHtml` de l'API, qui collait le texte nouveau à la citation) : l'API passe par `texteDuHtml` du domaine.
 - Ancien supprimé : les pièces jointes sous le texte, sans taille, et les logos de signature (« image001.png ») listés comme pièces jointes.
 - Ancien supprimé : « [Mobiiz] » affiché dans l'objet, la citation et l'aperçu de la liste des Messages.
+
+## 12 décembre 2026 (suite) : quantités des fiches fabricants, rampant des tuiles, commune (Greg)
+
+- Ancien supprimé : la question « Quel produit pour : tuiles ? » (et la ligne orange « Produit pour : à préciser ») quand le modèle n'est pas reconnu : la valeur moyenne des tuiles de la table, avec l'ⓘ « Valeur moyenne, modèle non reconnu » (`tuile-emboitement-moyenne`, `usual.surLaLigne`). La question du modèle posée par l'IA (`produit_tuile`) n'est plus gardée. Tests : domaine `fiches-fabricants-12-decembre`, `autre-reponse-ecrite`, `quantitatif-a-la-voix`, banc des 179 lectures.
+- Ancien supprimé : la ligne orange « Quantité à préciser » sans quantité d'un modèle écrit sous « Autre » : la ligne porte le nom écrit et se calcule avec la valeur moyenne. Test : domaine `autre-reponse-ecrite`.
+- Ancien supprimé : la question et la confirmation « Longueur du rampant » d'un toit en tuiles lu sur un devis (« Valeur par défaut à confirmer : longueur du rampant Jusqu'à 5,5 m m ») : pente de la région et pureau du fabricant, ⓘ. Test : domaine `fiches-fabricants-12-decembre`.
+- Ancien supprimé : l'unité ajoutée en double après une valeur qui la porte déjà (« 5,5 m m ») : `valeurEtUnite` partout où une hypothèse se dit (liste, « à vérifier », conversation, récapitulatif). Test : domaine `fiches-fabricants-12-decembre` (« jamais l'unité en double »).
+- Ancien supprimé : la question « ton chantier est dans quelle commune ? » quand la commune est écrite en tête du devis (« 51100 Reims ») ou lue par l'IA dans la fiche. Test : domaine `fiches-fabricants-12-decembre`.

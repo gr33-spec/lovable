@@ -7,7 +7,7 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Tuiles, quatre arêtiers et une noue | 2 | 1 | 0 | 2 |
+| Tuiles, quatre arêtiers et une noue | 2 | 1 | 0 | 1 |
 | Ardoises, arêtier zinc et noue de 66 | 1 | 2 | 0 | 5 |
 
 ## Tuiles, quatre arêtiers et une noue
@@ -24,7 +24,6 @@ Devis de test :
 
 Questions du comptoir :
 - Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ? (Je façonne (feuilles ou bobineau) / Je commande façonné)
-- J'ai identifié : Tuiles HP10. C'est bien ce modèle ? (Oui / Modifier)
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |

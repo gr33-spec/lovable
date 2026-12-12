@@ -21,7 +21,7 @@ const CAS: Metier[] = [
       { ref: "2", designation: "Arêtiers, toit à 4 pans", quantity: "24", unit: "ml" },
       { ref: "3", designation: "Noue zinc", quantity: "8", unit: "ml" },
     ],
-    questions: ["Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ?", "J'ai identifié : Tuiles HP10. C'est bien ce modèle ?"],
+    questions: ["Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ?"], // Greg, 12 décembre 2026 : « HP10 » écrit au devis n'est plus redemandé
     couleurs: { vert: 2, orange: 1, gris: 0 },
   },
   {

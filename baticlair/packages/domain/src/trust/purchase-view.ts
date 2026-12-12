@@ -1,3 +1,4 @@
+import { valeurEtUnite } from "./unite.js";
 import { baseOf } from "../referential/model.js";
 import { Decimal } from "../shared/decimal.js";
 import { CONSUMABLES_QUESTION, DEVIS_MARK, withoutDevisMark, type Assumption, type NeedResult, type Question, type RuleToConfirm } from "../referential/engine.js";
@@ -473,7 +474,7 @@ function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
     ).values(),
   ].sort((a, b) => a.key.localeCompare(b.key)); // toujours le même ordre : la même phrase sur chaque ligne qui les porte
   if (defaults.length > 0 && !estimee(group)) {
-    const said = defaults.map((a) => `${a.label.toLowerCase()} ${a.value.replace(new RegExp(`^${a.label.toLowerCase().split(" ").pop()}\\s+`, "i"), "")}${a.unit && a.unit !== "u" && /\d/.test(a.value) ? `${a.unit === "°" ? "" : " "}${a.unit}` : ""}`).join(" ; ");
+    const said = defaults.map((a) => `${a.label.toLowerCase()} ${valeurEtUnite(a.value.replace(new RegExp(`^${a.label.toLowerCase().split(" ").pop()}\\s+`, "i"), ""), a.unit)}`).join(" ; ");
     out.push({ key: `defaut:${defaults.map((a) => `${a.key}=${a.value}`).join("&")}`, text: `Valeur par défaut à confirmer : ${said}`, local: true, said: true });
   }
   return out;
@@ -683,6 +684,14 @@ export function purchaseView(
     link.plan.characteristicsBySlot,
     consumableFamilies,
   );
+  // Greg, 12 décembre 2026 : un modèle écrit par l'artisan que la table ne connaît pas se calcule avec la valeur moyenne de sa
+  // famille ; la ligne porte son nom tel qu'écrit (le négoce lit le bon modèle).
+  for (const n of engine.needs) {
+    const custom = engine.customProducts?.[n.slot];
+    if (!custom || n.status !== "calculated") continue;
+    const i = toBuy.findIndex((b) => b.key === `${n.workItemId ?? "?"}/${n.slot}` || b.key === `product:${n.label}`);
+    if (i >= 0) toBuy[i] = { ...toBuy[i]!, label: custom.charAt(0).toUpperCase() + custom.slice(1) };
+  }
   // §45.8 : les consommables suggérés (besoins non « cœur » d'une famille consommable), réunis par article comme le reste.
   // Un besoin « à proposer » (égout et faîtage du joint debout, §47.8) rejoint le bloc, sauf si le devis le cite déjà.
   const quoteText = view.ouvrages.map((o) => norm(o.designation)).join(" | ");

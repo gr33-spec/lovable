@@ -860,7 +860,37 @@ export class TakeoffService {
     if (lecteur) {
       const numberedText = lines.map((l, i) => `[1:${String(i + 1).padStart(3, "0")}] L${i + 1}  ${l.designation.trim()}  ${[l.quantity?.trim(), l.unit?.trim()].filter(Boolean).join(" ")}`).join("\n");
       const siteNotes = (await this.reading.projectNotes?.(tenant, projectId)) ?? null;
-      const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, async () => {});
+      // Le coût de chaque appel est noté (Greg, 12 décembre 2026 : « le banc doit toujours noter le coût exact de chaque
+      // rejeu ») : avant, une lecture de lignes (partenaire, banc) ne laissait aucune trace dans ai_execution.
+      const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, async (n, r, prompt) => {
+        // Le lecteur de test (« fake ») ne coûte rien : seul un vrai appel au modèle est noté.
+        if (r.provider === "fake") return;
+        try {
+          await this.recorder.record({
+            companyId: tenant.companyId,
+            projectId,
+            documentId: null,
+            processingId: null,
+            analysisId: null,
+            userId: tenant.userId,
+            task: prompt.id,
+            route: "text",
+            provider: r.provider,
+            model: r.model,
+            promptId: prompt.id,
+            promptVersion: prompt.version,
+            attempt: n,
+            pagesText: 0,
+            pagesVision: 0,
+            usage: r.usage,
+            status: r.status,
+            errorCode: r.errorCode,
+            durationMs: r.durationMs,
+          });
+        } catch (error) {
+          this.onRecordFailure(error);
+        }
+      });
       const result = lu?.result ?? null;
       if (lu && lu.trade !== trade) {
         trade = lu.trade;

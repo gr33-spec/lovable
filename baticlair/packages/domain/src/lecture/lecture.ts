@@ -1,3 +1,4 @@
+import { estMoyenne } from "../referential/engine.js";
 import { devisAuPropre, ORTHOGRAPHE_KEY } from "./orthographe.js";
 import { Decimal } from "../shared/decimal.js";
 import { parseUnit, type UnitCode } from "../quantity/unit.js";
@@ -293,7 +294,7 @@ const LINE_UNITS: Record<string, string> = { U: "u", M: "m", ML: "m", M2: "m2", 
 
 /** Le produit nommé par la lecture, parmi ceux de l'emplacement : par identifiant, sinon par son nom (court ou complet). */
 function produitDe(ref: Referential, slot: Slot, named: string): { id: string } | undefined {
-  const candidates = ref.products.filter((p) => p.family === slot.family);
+  const candidates = ref.products.filter((p) => p.family === slot.family && !estMoyenne(ref, p.id));
   const wanted = normalizeText(named);
   return candidates.find((p) => p.id === named) ?? candidates.find((p) => normalizeText(p.shortLabel) === wanted || normalizeText(p.label) === wanted) ?? candidates.find((p) => p.aliases.some((a) => normalizeText(a) === wanted));
 }
@@ -307,7 +308,7 @@ function produitDe(ref: Referential, slot: Slot, named: string): { id: string } 
  */
 function produitDansLeNom(ref: Referential, slot: Slot, nom: string, references = false): { id: string } | undefined {
   // Un emplacement qui a déjà son article courant (les liteaux 18×40) garde son hypothèse, dite et modifiable.
-  if (slot.usual) return undefined;
+  if (slot.usual && !slot.usual.surLaLigne) return undefined;
   // La ponctuation ne colle pas au format (« Ardoise 32x22, clous d'ardoise » : le 32x22 était perdu, faux couvreur G2,
   // 4 décembre 2026) ; « 0,65 » garde sa virgule.
   const texte = ` ${normalizeText(nom).replace(/(?<!\d)[,;:()]|[,;:()](?!\d)/g, " ")} `;
@@ -485,7 +486,11 @@ export function planDeLecture(
   // d'ardoise font quelle taille ? » lue, écartée, et les crochets partaient « longueur » sans taille).
   for (const input of inputs.values()) {
     const work = ref.workItems.find((w) => w.id === baseOf(input.workItemId));
-    const keys = lecture.questions.filter((q) => asked.has(q.cle) || plans.some((p) => p.status === "planned" && p.workItemId === input.workItemId && (p.ref === q.ligne || p.ref.startsWith(`${q.ligne}.`)))).map((q) => q.cle).filter((cle) => work?.params.some((p) => p.key === cle && !p.neverAsk && !p.default?.formula) && !input.params[cle]);
+    const keys = lecture.questions.filter((q) => asked.has(q.cle) || plans.some((p) => p.status === "planned" && p.workItemId === input.workItemId && (p.ref === q.ligne || p.ref.startsWith(`${q.ligne}.`)))).map((q) => q.cle).filter((cle) => work?.params.some((p) => p.key === cle && !p.neverAsk && !p.default?.formula) && !input.params[cle])
+      // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : le rampant d'un toit en tuiles ne se demande ni ne se confirme, devis compris
+      // (avant : la question du modèle « Longueur du rampant ? » faisait prendre « Jusqu'à 5,5 m », à confirmer) ; sans lui,
+      // la pente de la région et le pureau du fabricant, avec une ⓘ, comme pour la dictée (11 décembre 2026).
+      .filter((cle) => !(cle === "longueur_rampant" && /^couverture-tuiles/.test(work?.id ?? "")));
     if (keys.length > 0) input.askInstead = [...new Set([...(input.askInstead ?? []), ...keys])];
   }
   const context: ChantierContext = { facts };
@@ -798,9 +803,16 @@ export function communeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier
   return communeNommeeDansLaLecture(lecture, carte)?.z ?? null;
 }
 function communeNommeeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier("couverture")?.carte ?? null): { z: ZoneCommune; nom: string } | null {
-  const textes = [...lecture.lignes.map((l) => l.designation), ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string")];
+  // Greg, 12 décembre 2026 (« Reims était au devis, la commune redemandée ») : aussi le lieu que l'IA a lu dans la fiche
+  // (en-tête du devis), et une ville écrite après son code postal (« 51100 Reims »).
+  const lieuDeLaFiche = (lecture.fiche?.donnees ?? []).filter((d) => d.origine !== "manquante" && /commune|ville|lieu|adresse|localit/i.test(`${d.cle} ${d.libelle}`)).map((d) => `à ${d.valeur}`);
+  const textes = [...lecture.lignes.map((l) => l.designation), ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string"), ...lieuDeLaFiche];
   const trouvees = new Map<string, { z: ZoneCommune; nom: string }>();
   for (const t of textes) {
+    for (const m of t.matchAll(/(?:^|[\s,(:])\d{5}\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:sur|sous|en|le|la|les|de|du|des|aux|et|\p{Lu}[\p{L}'’]+))*)/gu)) {
+      const z = zoneDeLaCommune(carte, m[1]!);
+      if (z) trouvees.set(z.insee, { z, nom: m[1]! });
+    }
     for (const m of t.matchAll(/(?:^|[\s,(])(?:à|a|au|sur la commune de|commune de|chantier de)\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:sur|sous|en|le|la|les|de|du|des|aux|et|\p{Lu}[\p{L}'’]+))*)/gu)) {
       const z = zoneDeLaCommune(carte, m[1]!);
       if (z) trouvees.set(z.insee, { z, nom: m[1]! });
@@ -1246,6 +1258,8 @@ function ecranDeLectureBrut(input: {
     // d'ardoises, couvreur testeur, 28 novembre 2026 : jamais).
     if (q.cle.startsWith("produit_")) {
       const slot = q.cle.slice("produit_".length);
+      // Greg, 12 décembre 2026 : un modèle non reconnu prend la valeur moyenne de sa famille (ⓘ), jamais « Quel produit ? ».
+      if (ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot && s.usual?.surLaLigne))) return null;
       return ref.workItems.length === 0 || ref.workItems.some((w) => ouvragesDuPlan.has(w.id) && w.slots.some((s) => s.key === slot)) ? q : null;
     }
     // Une donnée que la fiche ne connaît pas (une contradiction du devis, « ZWC ou Pratikal ? » ; la matière d'une ligne

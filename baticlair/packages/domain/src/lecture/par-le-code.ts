@@ -24,7 +24,7 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
-  return { ...lecture, lignes: laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes))) };
+  return { ...lecture, lignes: lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))) };
 }
 
 /**
@@ -101,6 +101,46 @@ function laMatiereDeLaDescente(ref: Referential, lignes: readonly LectureLigne[]
       // « Coudes » → « Coudes de descente PVC », comme la désignation de la fiche (jamais « Coudes PVC descente »).
       const nom = /\bdescentes?\b/i.test(f.nom) ? f.nom.replace(/\b(descentes?)\b/i, `$1 ${mot}`) : f.nom.replace(/^(\S+)(.*)$/, `$1 de descente$2 ${mot}`).replace(/\s+/g, " ");
       return { ...f, nom };
+    });
+    return change ? { ...l, fournitures } : l;
+  });
+}
+
+/** Les données du toit que le code lit lui-même dans le texte du devis, pour tout le chantier. */
+const DONNEES_DU_TOIT_ECRITES = ["entraxe_supports"] as const;
+
+/**
+ * UN MÊME DEVIS, UNE MÊME LISTE (Greg, 12 décembre 2026 : deux passages du même devis tuiles donnaient liteaux 562 puis
+ * 500 m, tuiles de rive 32 puis 33). L'entraxe (« sur fermettes d'entraxe 90 cm ») et la longueur des rives (« 4 rives de
+ * 6 m ») étaient notés par le modèle une fois sur deux. Le code les lit dans le texte du devis, une seule valeur écrite sur
+ * tout le devis, et les donne à chaque fourniture dont l'ouvrage les connaît ; ce que la lecture a noté n'est jamais remplacé
+ * par autre chose que ce texte. Deux valeurs écrites : rien (la question tranche).
+ */
+function lesDonneesDuToitEcrites(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const ecrites: Record<string, string> = {};
+  for (const cle of DONNEES_DU_TOIT_ECRITES) {
+    const def = ref.workItems.flatMap((w) => w.params).find((p) => p.key === cle);
+    if (!def) continue;
+    const lues = new Set(lignes.map((l) => donneesEcrites([def], l.designation)[cle]).filter((v): v is string => !!v));
+    if (lues.size === 1) ecrites[cle] = [...lues][0]!.replace(/\s*(?:cm|mm|m)$/, "");
+  }
+  // « 4 rives de 6 m » : la longueur totale des rives (4 × 6 = 24 m), sur la ligne qui le dit.
+  const rives = (t: string) => {
+    const m = /\b(\d+) rives? (?:laterales? )?(?:de |d )(\d+(?:[.,]\d+)?) ?m\b/.exec(motsDeLaFiche(t));
+    return m ? String(Number(m[1]) * Number(m[2]!.replace(",", "."))) : undefined;
+  };
+  return lignes.map((l) => {
+    const r = rives(l.designation);
+    let change = false;
+    const fournitures = l.fournitures.map((f) => {
+      const w = ref.workItems.find((x) => x.id === baseOuvrage(f.ouvrage ?? ""));
+      if (!w) return f;
+      const ajout: Record<string, string> = {};
+      for (const [k, v] of Object.entries(ecrites)) if (w.params.some((p) => p.key === k)) ajout[k] = v;
+      if (r && w.params.some((p) => p.key === "longueur_rives")) ajout.longueur_rives = r;
+      if (Object.entries(ajout).every(([k, v]) => f.donnees?.[k] === v)) return f;
+      change = true;
+      return { ...f, donnees: { ...(f.donnees ?? {}), ...ajout } };
     });
     return change ? { ...l, fournitures } : l;
   });

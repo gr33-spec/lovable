@@ -47,15 +47,17 @@ describe("décisions de Greg du 11 décembre 2026", () => {
   it("tuiles dictées sans rampant : jamais « Longueur du rampant ? », pente par défaut et pureau du fabricant en ⓘ", () => {
     const { posees, e } = jusquAuxSuggestions("toiture en tuiles mécaniques de 90 m2 avec 10 m de faitage chantier a guingamp", "Guingamp");
     expect(posees).not.toContain("param:longueur_rampant");
-    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles HP10/.test(b.label))!;
-    expect(tuiles.quantity).toBe("938 pièces");
+    // Greg, 12 décembre 2026 : le modèle n'est pas dit, la valeur moyenne de la famille (avant : « Quel produit ? », HP10 au bouton).
+    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles\b/.test(b.label))!;
+    expect(tuiles.quantity).toBe("1 021 pièces"); // 90 ÷ (0,2455 × 0,37725) × 1,05
+    expect(tuiles.hypotheses).toContain("Valeur moyenne, modèle non reconnu");
     expect(tuiles.hypotheses).toContain("Pente 45° par défaut, pureau du fabricant (rampant non dit)");
   });
 
   it("tuiles avec le rampant dit : le pan se partage en rangs entiers, sans ⓘ de pente", () => {
     const { posees, e } = jusquAuxSuggestions("toiture en tuiles mécaniques de 90 m2 rampant de 6 m avec 10 m de faitage chantier a guingamp", "Guingamp");
     expect(posees).not.toContain("param:longueur_rampant");
-    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles HP10/.test(b.label))!;
+    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles\b/.test(b.label))!;
     expect(tuiles.hypotheses ?? []).not.toContain("Pente 45° par défaut, pureau du fabricant (rampant non dit)");
   });
 

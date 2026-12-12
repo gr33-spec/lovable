@@ -1,6 +1,6 @@
 // LE FAUX COUVREUR SUR LE VRAI SERVEUR (Greg, 29 novembre 2026) : un agent joue l'artisan contre l'API locale (le cerveau
 // est joué par un autre agent, par le relais). Aucune donnée réelle, aucun appel à la clé de Mobiiz.
-//   node scripts/couvreur-api.mjs <dossier> <api> nouveau <conv> [lecture.json]
+//   node scripts/couvreur-api.mjs <dossier> <api> nouveau <conv> [lecture.json] [en-tête du devis]
 //   … ecran <conv> | dire <conv> <texte> | toucher <conv> <question> <valeur> | calculer <conv> [suggestions] | fin <conv>
 import { spawn } from "node:child_process";
 import http from "node:http";
@@ -92,7 +92,7 @@ switch (commande) {
       const brut = JSON.parse(readFileSync(reste[0], "utf8"));
       // Le repère « JEU-FC-<nom> » : le serveur de test rend la lecture réelle enregistrée de ce devis (jamais la lecture simulée).
       const nom = reste[0].split("/").pop().replace(/\.json$/, "");
-      const lignes = brut.devis.map((l) => ({ libelle: l.designation, quantite: l.quantity ?? null, unite: l.unit ?? null, prix: null }));
+      const lignes = [...(reste[1] ? [{ libelle: reste[1], quantite: null, unite: null, prix: null }] : []), ...brut.devis.map((l) => ({ libelle: l.designation, quantite: l.quantity ?? null, unite: l.unit ?? null, prix: null }))];
       lignes.push({ libelle: `Référence du devis JEU-FC-${nom}`, quantite: null, unite: null, prix: null });
       const { json: q, status: s } = await appel("POST", "/v1/quantitatifs?ecran=1", { projetId: p.id, lignes });
       if (s >= 300) throw new Error(`devis : ${s} ${JSON.stringify(q).slice(0, 300)}`);
