@@ -1252,7 +1252,15 @@ function ecranDeLectureBrut(input: {
     // qu'aucun ouvrage ne calcule) : le code ne sait pas la poser, la question de la lecture reste.
     // Une donnée inconnue de la fiche qui est une quantité, sans boutons (« Porte-solin : longueur totale en mètres ? » sur
     // « 2 unités », une lecture sur cinq de D-2026-024) : jamais demandée (règle permanente : aucune quantité demandée).
-    if (!ref.workItems.some((w) => w.params.some((p) => p.key === q.cle))) return QUANTITE_DEMANDEE.test(q.cle) && q.boutons.length === 0 ? null : q;
+    if (!ref.workItems.some((w) => w.params.some((p) => p.key === q.cle))) {
+      // Greg, 12 décembre 2026 (D-2026-015 : « jeux de coudes avec dévoiement ? » posée à la fin, en plus de « Combien de
+      // coudes par descente ? ») : une question du modèle qui nomme, par ses mots, un choix demandé de la fiche d'un ouvrage
+      // du devis (`demandee`, `textLabels`) EST ce choix : le calcul le pose, une seule fois, avec ses boutons.
+      const sesMots = normalizeText(`${q.cle.replace(/_/g, " ")} ${q.donnee ?? ""} ${q.texte}`);
+      const choix = ref.workItems.filter((w) => ouvragesDuPlan.has(w.id)).flatMap((w) => w.params).find((p) => p.demandee && (p.textLabels ?? []).some((m) => sesMots.includes(normalizeText(m))));
+      if (choix && input.demanderLaCommune === true) return null;
+      return QUANTITE_DEMANDEE.test(q.cle) && q.boutons.length === 0 ? null : q;
+    }
     // La donnée de l'ouvrage de SA ligne d'abord (le façonnage des bacs n'est pas celui des bandes), sinon du premier
     // ouvrage du devis qui la connaît.
     const deSaLigne = q.ligne ? plan.lines.find((x) => x.status === "planned" && x.ref.split(".")[0] === q.ligne) : undefined;

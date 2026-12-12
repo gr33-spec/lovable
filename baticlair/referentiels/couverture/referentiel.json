@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.11-107",
+  "version": "roofing-2026.12.12-108",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -24937,6 +24937,18 @@
           "unit": "u",
           "kind": "site_data",
           "question": "Combien de coudes par descente ?",
+          "demandee": true,
+          "siEmplacement": [
+            "coude"
+          ],
+          "textLabels": [
+            "coudes par descente",
+            "jeux de coudes",
+            "jeu de coudes",
+            "nombre de coudes",
+            "dévoiement",
+            "dévoiements"
+          ],
           "default": {
             "value": "2",
             "source": "fondateur-referentiel-2026-10-03",
@@ -24951,16 +24963,39 @@
           },
           "choices": [
             {
-              "label": "Aucun",
-              "value": "0"
-            },
-            {
-              "label": "2 (un dévoiement)",
+              "label": "2",
               "value": "2"
             },
             {
-              "label": "4 (deux dévoiements)",
+              "label": "3",
+              "value": "3"
+            },
+            {
+              "label": "4",
               "value": "4"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "2",
+              "keywords": [
+                "2 coudes par descente",
+                "deux coudes par descente"
+              ]
+            },
+            {
+              "value": "3",
+              "keywords": [
+                "3 coudes par descente",
+                "trois coudes par descente"
+              ]
+            },
+            {
+              "value": "4",
+              "keywords": [
+                "4 coudes par descente",
+                "quatre coudes par descente"
+              ]
             }
           ]
         }

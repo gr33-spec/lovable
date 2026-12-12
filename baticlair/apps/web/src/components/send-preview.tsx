@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown, FileText, Send, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Send, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PdfPages } from "@/components/pdf-pages";
 import { Button, ErrorNotice, Spinner } from "@/components/ui";
 import { api, getActiveCompanyId, type QuotePreview } from "@/lib/api";
@@ -13,9 +13,10 @@ import { useResource } from "@/lib/use-resource";
  * mail mot pour mot, et le PDF joint, sortis du même générateur que ce qui part (§45.9). Rien ne part d'ici ; « Envoyer au
  * fournisseur » mène seulement à « À qui j'envoie ? ».
  *
- * RÈGLE CHANGÉE (Greg, 5 décembre 2026, point 6) : avant, le mail en premier et le PDF derrière « Voir le PDF » → le PDF
- * s'affiche EN GRAND dès l'ouverture (c'est ce que le négoce lit), « Voir l'e-mail envoyé » le déplie dessous ;
- * « Demander les prix à mes négoces » reste en bas.
+ * RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « Voir l'e-mail » ouvrait l'e-mail sous le PDF, hors de l'écran, il a cru que ça
+ * ne marchait pas) : avant, le PDF en grand puis les boutons « Voir l'e-mail envoyé / Masquer l'e-mail » et « Voir le PDF »
+ * → deux onglets sous le titre, « L'e-mail » (affiché en premier) et « Le PDF » ; le contenu change sur place, en haut de
+ * l'écran. « Demander les prix à mes négoces » et « Revenir à ma liste » restent fixes en bas.
  */
 export function SendPreview({ projectId, onSend, onClose }: { projectId: string; onSend: () => void; onClose: () => void }) {
   const id = encodeURIComponent(projectId);
@@ -24,7 +25,12 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
   const urlPdf = `/v1/projects/${id}/demande-de-devis.pdf?apercu=1`;
   const [pdf, setPdf] = useState<Blob | null>(null);
   const [pdfEnPanne, setPdfEnPanne] = useState(false);
-  const [voirMail, setVoirMail] = useState(false);
+  const [onglet, setOnglet] = useState<"email" | "pdf">("email");
+  const contenu = useRef<HTMLDivElement>(null);
+  // Le contenu de l'onglet choisi s'affiche en haut, jamais sous l'écran.
+  useEffect(() => {
+    contenu.current?.scrollTo({ top: 0 });
+  }, [onglet]);
   useEffect(() => {
     let annule = false;
     const headers: Record<string, string> = {};
@@ -58,43 +64,64 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
           <X size={20} aria-hidden="true" />
         </button>
       </div>
-      <div className="min-h-0 grow overflow-y-auto px-3 pb-4">
+      <div role="tablist" aria-label="Ce que reçoit le fournisseur" className="mx-auto flex w-full max-w-2xl shrink-0 gap-1 px-3 pb-2">
+        {(
+          [
+            ["email", "L'e-mail"],
+            ["pdf", "Le PDF"],
+          ] as const
+        ).map(([cle, nom]) => (
+          <button
+            key={cle}
+            type="button"
+            role="tab"
+            id={`apercu-onglet-${cle}`}
+            aria-selected={onglet === cle}
+            aria-controls={`apercu-panneau-${cle}`}
+            onClick={() => setOnglet(cle)}
+            className={`min-h-11 grow rounded-xl px-4 text-[16px] font-bold transition-colors ${onglet === cle ? "border-2 border-accent bg-surface text-ink shadow-card" : "border border-line bg-transparent text-muted"}`}
+          >
+            {nom}
+          </button>
+        ))}
+      </div>
+      <div ref={contenu} className="min-h-0 grow overflow-y-auto px-3 pb-4">
         <div className="mx-auto flex max-w-2xl flex-col gap-3">
           {error && !data ? <ErrorNotice error={error} onRetry={reload} /> : null}
           {!data && !error ? <Spinner /> : null}
-          {data ? (
-            <>
-              <section aria-label="Le PDF envoyé au négoce" className="overflow-hidden rounded-xl bg-surface shadow-card">
-                {pdf && !pdfEnPanne ? (
+          {data && onglet === "email" ? (
+            <section role="tabpanel" id="apercu-panneau-email" aria-labelledby="apercu-onglet-email" aria-label="Le mail" className="rounded-xl bg-surface p-4 shadow-card">
+              <p className="text-[15px]">
+                <span className="font-bold">Objet : </span>
+                {data.subject}
+              </p>
+              <pre className="mt-3 font-sans text-[14px] leading-snug whitespace-pre-wrap">{data.mail}</pre>
+            </section>
+          ) : null}
+          {data && onglet === "pdf" ? (
+            <section role="tabpanel" id="apercu-panneau-pdf" aria-labelledby="apercu-onglet-pdf" aria-label="Le PDF envoyé au négoce" className="overflow-hidden rounded-xl bg-surface shadow-card">
+              {pdf && !pdfEnPanne ? (
+                <>
                   <PdfPages file={pdf} title="Le PDF envoyé au négoce" onError={() => setPdfEnPanne(true)} largeur />
-                ) : pdfEnPanne ? (
-                  <p className="p-4 text-[15px] text-muted">Le PDF ne s&apos;affiche pas ici. Ouvre-le en plein écran.</p>
-                ) : (
-                  <div className="p-6">
-                    <Spinner />
+                  <div className="flex justify-center p-2">
+                    <button type="button" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })} className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-muted underline underline-offset-4">
+                      Ouvrir en plein écran
+                    </button>
                   </div>
-                )}
-              </section>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" className="grow" aria-expanded={voirMail} onClick={() => setVoirMail((v) => !v)}>
-                  <ChevronDown size={18} aria-hidden="true" className={voirMail ? "rotate-180" : ""} />
-                  {voirMail ? "Masquer l'e-mail" : "Voir l'e-mail envoyé"}
-                </Button>
-                <Button variant="secondary" className="grow" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })}>
-                  <FileText size={18} aria-hidden="true" />
-                  Voir le PDF
-                </Button>
-              </div>
-              {voirMail ? (
-                <section aria-label="Le mail" className="rounded-xl bg-surface p-4 shadow-card">
-                  <p className="text-[15px]">
-                    <span className="font-bold">Objet : </span>
-                    {data.subject}
-                  </p>
-                  <pre className="mt-3 font-sans text-[14px] leading-snug whitespace-pre-wrap">{data.mail}</pre>
-                </section>
-              ) : null}
-            </>
+                </>
+              ) : pdfEnPanne ? (
+                <div className="flex flex-col items-start gap-3 p-4">
+                  <p className="text-[15px] text-muted">Le PDF ne s&apos;affiche pas ici.</p>
+                  <Button variant="secondary" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })}>
+                    Ouvrir en plein écran
+                  </Button>
+                </div>
+              ) : (
+                <div className="p-6">
+                  <Spinner />
+                </div>
+              )}
+            </section>
           ) : null}
         </div>
       </div>
