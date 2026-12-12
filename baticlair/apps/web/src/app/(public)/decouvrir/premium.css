@@ -624,11 +624,6 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
  * au lieu de la décrire (la liste qui se construit depuis un devis, le site pro sur ordinateur et téléphone, Missions
  * « bientôt »), et une bande « Tout arrive au même endroit ». Les animations sont tenues par `landing-sections.tsx`.
  */
-.mz4-pastilles{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px;max-width:640px}
-.mz4-pastilles a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px 8px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#EFE8DD;font-size:13.5px;font-weight:750;transition:background .2s,border-color .2s}
-.mz4-pastilles a:hover{background:rgba(254,210,6,.1);border-color:rgba(254,210,6,.45)}
-.mz4-pastilles svg{width:17px;height:17px;color:var(--yellow);flex-shrink:0}
-.mz4-bientot-mini{font-size:10.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:#111;background:var(--yellow);border-radius:999px;padding:2px 7px}
 
 .mz4-section{position:relative;isolation:isolate;overflow:hidden;padding:110px 0}
 .mz4-tete{max-width:640px}
@@ -995,13 +990,10 @@ html .mz7-ombre-mac{opacity:1}
 @keyframes mz10-fondu{from{opacity:0}to{opacity:1}}
 @keyframes mz10-missions{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translateX(-50%)}}
 @media(max-width:900px){
-/* Le visuel vient juste sous le bouton, les pastilles après lui : on le voit sans descendre loin. */
+/* Le visuel vient juste sous le bouton : on le voit sans descendre loin. */
 .mz2-hero-grid:has(>.mz10){gap:0}
 .mz2-hero-grid:has(>.mz10)>.mz2-hero-copy{display:contents}
 .mz2-hero-grid>.mz10{order:1;margin:22px auto 4px;max-width:400px}
-.mz2-hero-grid:has(>.mz10) .mz4-pastilles{order:2}
-.mz4-pastilles{margin-top:20px}
-.mz4-pastilles a{font-size:13px;min-height:44px}
 .mz10 .mz10-tel{padding:4px;border-radius:24px}
 .mz10 .mz10-tel:before,.mz10 .mz10-tel:after{display:none}
 .mz10 .mz2-tel-ecran{border-radius:20px}

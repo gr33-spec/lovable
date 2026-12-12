@@ -77,10 +77,6 @@ function Sprite() {
         <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
         <path d="M3.6 12h16.8M12 3.4c2.3 2.4 3.4 5.3 3.4 8.6s-1.1 6.2-3.4 8.6c-2.3-2.4-3.4-5.3-3.4-8.6S9.7 5.8 12 3.4z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
       </symbol>
-      <symbol id="i-case" viewBox="0 0 24 24">
-        <rect x="3" y="7.5" width="18" height="12.5" rx="2.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M9 7.5V6a2 2 0 012-2h2a2 2 0 012 2v1.5M3 13h18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </symbol>
       <symbol id="i-inbox" viewBox="0 0 24 24">
         <path d="M4 5.5h16v10H8.5L4 19.5z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
         <path d="M8 9.5h8M8 12.5h5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
@@ -223,14 +219,6 @@ const ETAPES = [
   { titre: "Tu reçois ton offre, tu décides", texte: "Chacun reçoit le prix pour sa quantité, livrée sur son chantier. Rien n'est commandé d'office.", ecran: "ecran-groupe", alt: "L'appli Mobiiz : l'onglet Groupés, avec ses besoins en cours et la prochaine session." },
 ] as const;
 
-/** Les quatre pastilles de l'accroche : chacune descend à sa section. Missions n'ouvre pas au lancement. */
-const PILIERS = [
-  { href: "#fonctionnement", label: "Achats groupés", ico: "i-people", bientot: false },
-  { href: "#liste", label: "Ta liste de matériaux", ico: "i-list", bientot: false },
-  { href: "#site", label: "Ton site pro", ico: "i-globe", bientot: false },
-  { href: "#missions", label: "Missions", ico: "i-case", bientot: true },
-] as const;
-
 const GARANTIES = [
   { ico: "i-lock", titre: "Anonyme", texte: "Personne ne voit ton nom ni ta quantité." },
   { ico: "i-check", titre: "Sans engagement", texte: "Ajouter un besoin n'est pas une commande." },
@@ -275,15 +263,6 @@ export function LandingPremium() {
               <p className="under-cta">
                 <LigneTarifs />
               </p>
-              <nav className="mz4-pastilles" aria-label="Ce que fait Mobiiz">
-                {PILIERS.map((p) => (
-                  <a key={p.href} href={p.href}>
-                    <Icone id={p.ico} />
-                    {p.label}
-                    {p.bientot ? <span className="mz4-bientot-mini">bientôt</span> : null}
-                  </a>
-                ))}
-              </nav>
             </div>
             <HeroCouteau />
           </div>

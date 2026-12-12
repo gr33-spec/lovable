@@ -2347,9 +2347,8 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   for (const img of await page.locator("main img:not([aria-hidden=true])").all()) expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(5);
   await expect(page.locator("#fonctionnement h3")).toHaveText(["Ajoute ton besoin", "Le groupe se forme", "Tu reçois ton offre, tu décides"]);
   await expect(page.getByText("Exemple fictif : les prix réels dépendent des offres reçues, aucune économie n'est garantie.")).toBeVisible();
-  // REFONTE CIBLÉE (Greg, 12 décembre 2026) : quatre pastilles dans l'accroche, chacune descend à sa section ; le menu.
-  await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link")).toHaveText(["Achats groupés", "Ta liste de matériaux", "Ton site pro", /^Missions\s*bientôt$/i]);
-  for (const [nom, href] of <[string, string][]>[["Achats groupés", "#fonctionnement"], ["Ta liste de matériaux", "#liste"], ["Ton site pro", "#site"]]) await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link", { name: nom, exact: true })).toHaveAttribute("href", href);
+  // Plus de pastilles sous le bouton (Greg, 12 décembre 2026 : doublons des cartes du haut).
+  await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" })).toHaveCount(0);
   const menu = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link");
   await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Achats groupés", "Liste", "Site", "Prix", "Questions"] : []);
   // LE DEVIS DEVIENT LA DEMANDE DE PRIX, 2e VERSION (Greg, 12 décembre 2026) : à l'écran, la scène repart de zéro, les

@@ -663,3 +663,7 @@ Ancien supprimé :
 - les deux téléphones fixes du haut de page (`mz3-hero-tels`, `mz3-tel-arriere`, `mz3-tel-avant`) et leurs styles ; l'écran « ajouter au groupé » n'y figure plus (il reste dans « comment ça marche ») ;
 - le halo et la bande jaune derrière ces téléphones sur la landing (remplacés par un halo atténué).
 Vérifié : plus aucune référence `mz3-hero-tels` / `mz3-tel-` dans `apps/web/src` ni dans les tests.
+
+## 12 décembre 2026 : les pastilles sous le haut de la landing
+
+- Ancien supprimé : les quatre pastilles « Ce que fait Mobiiz » sous le bouton du haut (doublons des cartes du visuel), `PILIERS`, `.mz4-pastilles`, `.mz4-bientot-mini`, l'icône `i-case`. Le test vérifie que cette navigation n'existe plus.
