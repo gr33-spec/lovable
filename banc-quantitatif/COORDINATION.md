@@ -494,3 +494,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T11:21Z · Landing · LIBRE (e380c870 en ligne, site et API)
 - 2026-12-12T12:05Z · Quantitatif · JE POUSSE (Z-Greg-1 : façonné en zinc, dictée remise au propre, questions courtes)
 - 2026-12-12T12:15Z · Quantitatif · LIBRE (e3a9ce16 en ligne, site et API)
+- 2026-12-12T15:14Z · SaaS achat artisans · JE POUSSE (nouveau logo officiel partout + nom des photos de devis ; aucune migration)
