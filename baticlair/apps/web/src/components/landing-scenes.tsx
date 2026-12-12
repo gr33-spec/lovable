@@ -159,18 +159,31 @@ export function SceneMessagerie() {
               <b>9:41</b>
               <i />
               <span className="mz9-icones">
-                <span />
-                <span />
+                <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+                <svg viewBox="0 0 16 12" width="16" height="12"><path d="M8 2.2c2.4 0 4.6.9 6.3 2.5l1.3-1.4A10.8 10.8 0 0 0 8 .3 10.8 10.8 0 0 0 .4 3.3l1.3 1.4A9 9 0 0 1 8 2.2Zm0 3.7c1.4 0 2.7.5 3.7 1.4l1.3-1.4A7.2 7.2 0 0 0 8 4a7.2 7.2 0 0 0-5 1.9l1.3 1.4c1-.9 2.3-1.4 3.7-1.4Zm0 3.6c.5 0 1 .2 1.3.5L8 11.8 6.7 10c.3-.3.8-.5 1.3-.5Z" /></svg>
+                <span className="mz9-batterie"><span /></span>
               </span>
             </span>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/marque/logo-mobiiz-sombre-334.webp" alt="" aria-hidden="true" width={334} height={88} className="mz9-logo" />
+            <span className="mz9-appbar">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/marque/logo-mobiiz-sombre-334.webp" alt="" aria-hidden="true" width={334} height={88} className="mz9-logo" />
+              <span className="mz9-cloche">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
+                <i>3</i>
+              </span>
+              <span className="mz9-avatar">LG</span>
+            </span>
           </div>
           <div className="mz9-ecran">
             <p className="mz9-titre">Messages</p>
+            <p className="mz9-recherche">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              Rechercher
+            </p>
             <p className="mz9-dossiers">
-              <span className="on">Reçus</span>
+              <span className="on">Reçus <em>3</em></span>
               <span>Envoyés</span>
+              <span>Indésirables</span>
             </p>
             <ul className="mz9-liste">
               {MESSAGES.map((m, k) => (
@@ -187,9 +200,16 @@ export function SceneMessagerie() {
                 </li>
               ))}
               <li className="mz9-ancien" />
-              <li className="mz9-ancien" />
             </ul>
           </div>
+          <div className="mz9-nav">
+            <span><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></svg>Accueil</span>
+            <span><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7" /></svg>Demandes</span>
+            <span className="plus"><b>+</b></span>
+            <span><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5" /><circle cx="17" cy="10" r="2.6" /><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 15c3 0 5.5 1.8 5.5 5" /></svg>Groupés</span>
+            <span className="on"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /></svg><i>3</i>Messages</span>
+          </div>
+          <span className="mz9-barre-home" />
         </div>
       </div>
     </div>

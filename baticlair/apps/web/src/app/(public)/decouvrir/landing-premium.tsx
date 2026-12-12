@@ -245,6 +245,12 @@ export function LandingPremium() {
 
         {/* 1. L'ACCROCHE : LES ACHATS GROUPÉS */}
         <section className="mz2-hero" aria-labelledby="heroTitle">
+          {/* Les reflets jaunes qui bougent (Greg, 12 décembre 2026 : « rendre dynamiques les reflets jaunes »). */}
+          <div className="mz12-lueurs" aria-hidden="true">
+            <span className="l1" />
+            <span className="l2" />
+            <span className="l3" />
+          </div>
           <div className="wrap mz2-hero-grid">
             <div className="mz2-hero-copy">
               <span className="mz2-kicker">Plus on est, moins on paie</span>

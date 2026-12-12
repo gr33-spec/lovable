@@ -364,7 +364,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mzp main{position:relative}
 .mzp main>section{position:relative;z-index:1}
 .mz2-nappes{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.mz2-nappes span{position:absolute;display:block;border-radius:46% 54% 58% 42%/52% 44% 56% 48%;filter:blur(70px);opacity:.55;will-change:transform}
+.mz2-nappes span{position:absolute;display:block;border-radius:50%;opacity:.55;will-change:transform}
 .mz2-nappes .n1{width:52vw;height:38vw;left:-14vw;top:0;background:radial-gradient(closest-side,rgba(254,210,6,.30),transparent);animation:mz2-derive 46s ease-in-out infinite alternate}
 .mz2-nappes .n2{width:44vw;height:44vw;right:-12vw;top:9%;background:radial-gradient(closest-side,rgba(255,236,170,.26),transparent);animation:mz2-derive 58s ease-in-out -12s infinite alternate-reverse}
 .mz2-nappes .n3{width:60vw;height:40vw;left:10vw;top:26%;background:radial-gradient(closest-side,rgba(254,210,6,.22),transparent);animation:mz2-derive 64s ease-in-out -30s infinite alternate}
@@ -403,7 +403,8 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz2-etape{position:relative;display:flex;flex-direction:column}
 .mz2-etape:before{content:'';position:absolute;left:50%;top:58%;width:230px;height:230px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(254,210,6,.28),rgba(254,210,6,0));pointer-events:none}
 .mz2-etape-texte{display:flex;gap:14px;align-items:flex-start;position:relative}
-.mz2-num{width:38px;height:38px;border-radius:50%;background:var(--yellow);color:#17130E;display:grid;place-items:center;font-weight:900;font-size:18px;flex-shrink:0;box-shadow:0 6px 16px rgba(254,210,6,.35)}
+/* Étapes : un rond cerclé de noir, pour ne pas ressembler aux grands numéros jaunes des parties (Greg, 12 décembre 2026). */
+.mz2-num{width:34px;height:34px;border-radius:50%;background:transparent;border:2px solid #17130E;color:#17130E;display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0;font-variant-numeric:tabular-nums}
 .mz2-etape h3{font-size:21px;line-height:1.2;letter-spacing:-.03em;margin:4px 0 6px;font-weight:850}
 .mz2-etape-texte p{font-size:15px;line-height:1.5;color:#5E574D;margin:0}
 /* Le téléphone : un cadre neutre (aucune marque), une vraie capture de l'app dedans (Greg, 31 octobre 2026). */
@@ -494,7 +495,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz2-etape-texte{grid-column:1/-1;order:1;align-items:center}
 .mz2-etape h3{font-size:17px;margin:0}
 .mz2-etape-texte p{font-size:13.5px}
-.mz2-num{width:32px;height:32px;font-size:15px}
+.mz2-num{width:30px;height:30px;font-size:14px}
 .mz2-tel{order:2;width:100%;max-width:150px;margin:14px auto 0;padding:4px;border-radius:22px}
 .mz2-tel:before,.mz2-tel:after{display:none}
 .mz2-tel-ecran{border-radius:18px}
@@ -716,19 +717,37 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz9-tel{position:relative;width:min(320px,100%);padding:10px;border-radius:50px;background:linear-gradient(145deg,#3A3A3D,#1B1B1D);box-shadow:0 34px 60px rgba(60,45,0,.35),inset 0 0 0 1.5px rgba(255,255,255,.18)}
 .mz9-tel-b1,.mz9-tel-b2,.mz9-tel-b3{position:absolute;width:4px;border-radius:2px;background:#2A2A2C}
 .mz9-tel-b1{left:-3px;top:110px;height:30px}.mz9-tel-b2{left:-3px;top:152px;height:52px}.mz9-tel-b3{right:-3px;top:140px;height:76px}
-.mz9-tel-vitre{position:relative;border-radius:41px;background:#FBF8F3;min-height:520px}
-.mz9-tel-haut{background:#111;border-radius:41px 41px 0 0;padding:12px 20px 14px}
-.mz9-etat{position:relative;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;height:26px}
-.mz9-etat i{position:absolute;left:50%;top:2px;width:88px;height:24px;margin-left:-44px;border-radius:14px;background:#000}
-.mz9-icones{display:flex;gap:4px}.mz9-icones span{width:16px;height:9px;border-radius:2px;border:1.5px solid #fff}.mz9-icones span:first-child{width:12px;border:0;background:#fff;clip-path:polygon(0 100%,100% 0,100% 100%)}
-.mz9-logo{display:block;height:22px;width:auto;margin-top:12px}
-.mz9-ecran{padding:16px 14px 18px}
+.mz9-tel-vitre{position:relative;display:flex;flex-direction:column;border-radius:41px;background:#FBF8F3;min-height:560px}
+.mz9-tel-haut{background:#111;border-radius:41px 41px 0 0;padding:12px 18px 12px}
+.mz9-etat{position:relative;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:14px;height:26px;padding:0 6px 0 10px}
+.mz9-etat b{font-weight:700;letter-spacing:-.01em}
+.mz9-etat i{position:absolute;left:50%;top:1px;width:90px;height:26px;margin-left:-45px;border-radius:14px;background:#000}
+.mz9-icones{display:flex;align-items:center;gap:5px;color:#fff}.mz9-icones svg{display:block;fill:currentColor}
+.mz9-batterie{position:relative;display:block;width:24px;height:12px;border-radius:3.5px;border:1px solid rgba(255,255,255,.55);padding:1.5px;box-sizing:border-box}
+.mz9-batterie::after{content:"";position:absolute;right:-3.5px;top:3.5px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.55)}
+.mz9-batterie span{display:block;width:80%;height:100%;border-radius:1.5px;background:#fff}
+.mz9-appbar{display:flex;align-items:center;gap:10px;margin-top:12px}
+.mz9-logo{display:block;height:22px;width:auto;margin-right:auto}
+.mz9-cloche{position:relative;display:grid;place-items:center;width:32px;height:32px;color:#fff}
+.mz9-cloche i{position:absolute;top:2px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:999px;background:var(--yellow);color:#111;font:800 10px/15px inherit;font-style:normal;text-align:center}
+.mz9-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#2B2B2E;color:#fff;font-size:11px;font-weight:800}
+.mz9-ecran{flex:1;padding:14px 14px 10px}
 .mz9-titre{margin:0;font-size:22px;font-weight:900;letter-spacing:-.03em;color:#111}
+.mz9-recherche{display:flex;align-items:center;gap:7px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#EFEAE2;color:#77716A;font-size:12.5px}
 .mz9-dossiers{display:flex;gap:6px;margin:10px 0 12px}
-.mz9-dossiers span{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:750;background:#EFEAE2;color:#4F4B45}
+.mz9-dossiers span{padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:750;background:#EFEAE2;color:#4F4B45;white-space:nowrap}
 .mz9-dossiers .on{background:#111;color:#fff}
+.mz9-dossiers em{font-style:normal;margin-left:3px;padding:0 5px;border-radius:999px;background:var(--yellow);color:#111}
+.mz9-nav{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:8px 6px 6px;background:#fff;border-top:1px solid #ECE6DC}
+.mz9-nav span{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#8A847C}
+.mz9-nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.mz9-nav .on{color:#111}
+.mz9-nav .on i{position:absolute;top:-3px;left:50%;margin-left:4px;min-width:15px;height:15px;border-radius:999px;background:#111;color:var(--yellow);font:800 9.5px/15px inherit;font-style:normal;text-align:center}
+.mz9-nav .plus b{display:grid;place-items:center;width:42px;height:42px;margin-top:-18px;border-radius:50%;background:var(--yellow);color:#111;font-size:26px;font-weight:600;line-height:1;box-shadow:0 6px 14px rgba(60,45,0,.25)}
+.mz9-barre-home{position:relative;display:block;height:20px;background:#fff;border-radius:0 0 41px 41px}
+.mz9-barre-home::after{content:"";position:absolute;left:50%;top:6px;width:110px;height:4px;margin-left:-55px;border-radius:2px;background:#111}
 .mz9-liste{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.mz9-msg{position:relative;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:14px;background:#fff;box-shadow:inset 3px 0 0 #111,0 1px 0 #ECE6DC;opacity:0;transform:translateX(70px) scale(1.06);transition:transform .8s cubic-bezier(.22,1,.36,1),opacity .4s ease,box-shadow .8s ease}
+.mz9-msg{position:relative;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:14px;background:#fff;box-shadow:inset 3px 0 0 #111,0 1px 0 #ECE6DC;opacity:0;transform:translateX(70px);transition:transform .8s cubic-bezier(.22,1,.36,1),opacity .4s ease,box-shadow .8s ease}
 .mz9-texte{flex:1;min-width:0;font-size:11.5px;line-height:1.3;color:#4F4B45}
 .mz9-texte b{display:block;color:#111;font-size:12.5px;font-weight:850}
 .mz9-texte span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1022,3 +1041,30 @@ html .mz10 *,html .mz10 .mz10-tel{animation:none!important}
 .mzp .mz11-pilier{color:inherit;display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:15px;font-weight:850;letter-spacing:-.01em}
 .mz11-num{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#FED206;color:#111;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
 .mz4-missions-tete .mz11-pilier{margin-bottom:12px;color:#F2EEE8}
+
+/* Les reflets jaunes du haut de page, dynamiques (Greg, 12 décembre 2026) : une grande lueur fait l'arc dessiné par Greg
+   (en haut à gauche, puis le long du titre, puis vers la droite et le bas), deux autres respirent à contretemps.
+   Transform et opacité seulement, aucun flou calculé ; immobiles sous « réduire les animations ». */
+.mz2-hero{position:relative}
+.mz2-hero>.wrap{position:relative;z-index:1}
+.mz12-lueurs{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.mz12-lueurs span{position:absolute;display:block;border-radius:50%;will-change:transform,opacity}
+.mz12-lueurs .l1{width:min(78vw,620px);aspect-ratio:1;left:-22%;top:-6%;background:radial-gradient(closest-side,rgba(254,210,6,.34),rgba(254,210,6,.12) 45%,transparent);animation:mz12-arc 13s cubic-bezier(.45,0,.55,1) infinite alternate,mz12-souffle 4.5s ease-in-out infinite}
+.mz12-lueurs .l2{width:min(56vw,460px);aspect-ratio:1;right:-18%;top:38%;background:radial-gradient(closest-side,rgba(255,226,120,.24),transparent);animation:mz12-contre 10s cubic-bezier(.45,0,.55,1) -3s infinite alternate,mz12-souffle 5.5s ease-in-out -2s infinite}
+.mz12-lueurs .l3{width:min(64vw,520px);aspect-ratio:1.6;left:-8%;bottom:4%;background:radial-gradient(closest-side,rgba(254,210,6,.2),transparent);animation:mz12-souffle 6s ease-in-out -1s infinite}
+@keyframes mz12-arc{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  35%{transform:translate3d(38vw,-4%,0) scale(1.12)}
+  70%{transform:translate3d(62vw,38%,0) scale(.95)}
+  100%{transform:translate3d(46vw,78%,0) scale(1.05)}
+}
+@keyframes mz12-contre{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(-30vw,-20%,0) scale(1.15)}
+  100%{transform:translate3d(-12vw,24%,0) scale(.9)}
+}
+@keyframes mz12-souffle{0%,100%{opacity:.65}50%{opacity:1}}
+@media(min-width:901px){
+  @keyframes mz12-arc{0%{transform:translate3d(0,0,0) scale(1)}35%{transform:translate3d(24vw,-6%,0) scale(1.12)}70%{transform:translate3d(40vw,30%,0) scale(.95)}100%{transform:translate3d(30vw,60%,0) scale(1.05)}}
+}
+@media(prefers-reduced-motion:reduce){.mz12-lueurs span{animation:none!important;opacity:.8}}

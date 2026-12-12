@@ -94,6 +94,7 @@ export function CtaFixePremium({ haut, bas, aussi = [], bouton }: { haut: string
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     let image = 0;
+    let attente = 0;
     const synchro = () => {
       image = 0;
       const h = document.getElementById(haut)?.getBoundingClientRect();
@@ -106,7 +107,14 @@ export function CtaFixePremium({ haut, bas, aussi = [], bouton }: { haut: string
         const r = document.getElementById(id)?.getBoundingClientRect();
         return !!r && r.bottom > 60 && r.top < window.innerHeight - 15;
       });
-      setVisible(!hautVisible && !basVisible && !autreVisible && !menuOuvert && window.scrollY > 240 && placeLibre());
+      const libre = !hautVisible && !basVisible && !autreVisible && !menuOuvert && window.scrollY > 240 && placeLibre();
+      // Il s'efface tout de suite ; il ne revient qu'une fois le défilement arrêté, jamais par éclairs entre deux blocs
+      // (Greg, 12 décembre 2026 : « ça tremble »).
+      window.clearTimeout(attente);
+      if (!libre) return setVisible(false);
+      attente = window.setTimeout(() => {
+        if (placeLibre()) setVisible(true);
+      }, 350);
     };
     const planifier = () => {
       if (!image) image = requestAnimationFrame(synchro);
@@ -118,6 +126,7 @@ export function CtaFixePremium({ haut, bas, aussi = [], bouton }: { haut: string
       window.removeEventListener("scroll", planifier);
       window.removeEventListener("resize", planifier);
       if (image) cancelAnimationFrame(image);
+      window.clearTimeout(attente);
     };
   }, [haut, bas, aussi]);
   return (
