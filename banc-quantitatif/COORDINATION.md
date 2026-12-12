@@ -474,3 +474,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T09:08Z · Messages · JE POUSSE (non-lus en noir)
 - 2026-12-12T09:11Z · Messages · LIBRE (90932b15 en ligne, site et API)
 - 2026-12-12T10:05Z · Quantitatif · JE POUSSE (dictée lue par le code : deux matériaux ne fusionnent jamais ; parcours Missions)
+- 2026-12-12T10:16Z · Quantitatif · LIBRE (cc716c6c en ligne, site et API)
