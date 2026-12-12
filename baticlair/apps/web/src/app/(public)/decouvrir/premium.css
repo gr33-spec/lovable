@@ -735,6 +735,11 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz4-coche{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#2F9E44;color:#fff;flex-shrink:0;transform:scale(.4);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .mz4-negoces li.on .mz4-coche{transform:none}
 .mz4-coche svg{width:14px;height:14px}
+.mz4-pdf-lien{position:relative;display:block;border-radius:10px;color:inherit;text-decoration:none}
+.mz4-pdf-lien:focus-visible{outline:3px solid #FED206;outline-offset:4px}
+.mz4-pdf figcaption{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.mz4-pdf .mz4-pdf-ouvrir{min-height:44px;padding:10px 20px;font-size:15px}
+@media (hover:hover){.mz4-pdf-lien:hover img{box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 2px #FED206}}
 .mz4-pdf.mz3-pdf{position:relative;inset:auto;width:min(460px,100%);margin:48px auto 0;transform:rotate(1deg)}
 
 /* LE SITE (fond ivoire) */
