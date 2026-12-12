@@ -403,7 +403,8 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz2-etape{position:relative;display:flex;flex-direction:column}
 .mz2-etape:before{content:'';position:absolute;left:50%;top:58%;width:230px;height:230px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(254,210,6,.28),rgba(254,210,6,0));pointer-events:none}
 .mz2-etape-texte{display:flex;gap:14px;align-items:flex-start;position:relative}
-.mz2-num{width:38px;height:38px;border-radius:50%;background:var(--yellow);color:#17130E;display:grid;place-items:center;font-weight:900;font-size:18px;flex-shrink:0;box-shadow:0 6px 16px rgba(254,210,6,.35)}
+/* Étapes : un rond cerclé de noir, pour ne pas ressembler aux grands numéros jaunes des parties (Greg, 12 décembre 2026). */
+.mz2-num{width:34px;height:34px;border-radius:50%;background:transparent;border:2px solid #17130E;color:#17130E;display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0;font-variant-numeric:tabular-nums}
 .mz2-etape h3{font-size:21px;line-height:1.2;letter-spacing:-.03em;margin:4px 0 6px;font-weight:850}
 .mz2-etape-texte p{font-size:15px;line-height:1.5;color:#5E574D;margin:0}
 /* Le téléphone : un cadre neutre (aucune marque), une vraie capture de l'app dedans (Greg, 31 octobre 2026). */
@@ -494,7 +495,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz2-etape-texte{grid-column:1/-1;order:1;align-items:center}
 .mz2-etape h3{font-size:17px;margin:0}
 .mz2-etape-texte p{font-size:13.5px}
-.mz2-num{width:32px;height:32px;font-size:15px}
+.mz2-num{width:30px;height:30px;font-size:14px}
 .mz2-tel{order:2;width:100%;max-width:150px;margin:14px auto 0;padding:4px;border-radius:22px}
 .mz2-tel:before,.mz2-tel:after{display:none}
 .mz2-tel-ecran{border-radius:18px}
