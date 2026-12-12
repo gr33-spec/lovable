@@ -31,6 +31,8 @@ export interface EtatV1 {
   zone: { code: string; nom: string } | null;
   /** Le département a ses sessions (29 novembre 2026) : la clôture est celle de la session, pas une date choisie. */
   sessions?: boolean;
+  /** Le lieu de chantier déjà connu (dernier besoin, sinon l'adresse de l'entreprise), pour préremplir le code postal. */
+  lieuConnu?: string | null;
   verification: { entreprise: string; siret: string | null; siretVerifie: boolean; siretVerifieLe: string | null; email: string | null; emailVerifie: boolean; habilitation: string | null; complete: boolean };
   habilitations: { id: string; libelle: string }[];
   raisons: { id: string; libelle: string }[];
@@ -99,7 +101,7 @@ export interface SessionBesoinV1 {
     session: number;
     referenceMobiiz: string;
     validiteJusquau: string;
-    negoce: { nom: string; email: string; telephone: string | null; siret: string };
+    negoce: { nom: string; email: string; telephone: string | null; siret: string; ville?: string };
     livraison: { conditions: string; retraitPossible: boolean; francoAPartirDeHt: number | null };
     offre: OffrePersoV1;
     comparatives: { nom: string; applicableIndividuellement: boolean; validiteJusquau: string; offre: OffrePersoV1 }[];
@@ -107,6 +109,9 @@ export interface SessionBesoinV1 {
   masque: boolean;
   commandeDeclaree: string | null;
   peutDeclarerCommande: boolean;
+  /** « Je viens chercher au dépôt » choisi (date), après le choix du négoce (Greg, 12 décembre 2026). */
+  retraitDepot?: string | null;
+  peutChoisirDepot?: boolean;
   peutPasserSuivante: boolean;
 }
 

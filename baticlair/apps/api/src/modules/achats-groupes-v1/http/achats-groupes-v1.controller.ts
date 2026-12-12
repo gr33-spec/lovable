@@ -12,7 +12,14 @@ import { SessionsGroupeesService } from "../application/sessions-groupees.servic
 
 const jour = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
 const attributs = z.record(z.string().max(40), z.string().trim().max(60));
-const reception = z.enum(["livraison", "retrait"]);
+/**
+ * LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : l'artisan ne sait pas encore quel négoce sera retenu, il ne choisit plus
+ * « livraison ou retrait » en publiant ; c'est toujours une livraison, au code postal du chantier. Le retrait au dépôt se
+ * choisit après le choix du négoce (`POST /v1/ag/besoins/:id/depot`). Avant : « livraison » ou « retrait » au choix.
+ */
+const reception = z.literal("livraison").default("livraison");
+/** Le lieu du chantier : il porte un code postal (« Paimpol (22500) », « 22500 »), qui sert au négoce pour chiffrer la livraison. */
+const lieuChantier = z.string().trim().min(5).max(300).refine((l) => /(?:^|\D)\d{5}(?!\d)/.test(l), { message: "Indique le code postal du chantier." });
 const compatibiliteBody = z.object({ type: z.string().min(1).max(40), attributs, reception, dateBesoin: jour });
 const besoinBody = z.object({
   type: z.string().min(1).max(40),
@@ -22,7 +29,7 @@ const besoinBody = z.object({
   parUnite: z.number().positive().max(1_000_000).nullable().optional(),
   conversionConfirmee: z.boolean().optional(),
   reception,
-  lieu: z.string().trim().min(3).max(300),
+  lieu: lieuChantier,
   contraintes: z.string().trim().max(300).nullable().optional(),
   dateBesoin: jour,
   achatId: z.uuid().nullable().optional(),

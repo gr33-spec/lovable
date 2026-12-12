@@ -181,7 +181,10 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     const a = await entreprise("a@toitures.fr", "Toitures A");
     const b = await entreprise("b@couvreur.fr", "Couvreur B");
     const ba = (await confirmer(a.agent, [ARDOISE({ lieu: "Lannion (22300)" })]).expect(201)).body.besoins[0];
-    const bb = (await confirmer(b.agent, [ARDOISE({ quantite: 2000, reception: "retrait" })]).expect(201)).body.besoins[0];
+    // LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : plus de « retrait » à la publication ; B est livré à son code postal.
+    expect((await confirmer(b.agent, [ARDOISE({ quantite: 2000, reception: "retrait" })])).status).toBe(400);
+    expect((await confirmer(b.agent, [ARDOISE({ quantite: 2000, lieu: "Lannion" })])).status).toBe(400);
+    const bb = (await confirmer(b.agent, [ARDOISE({ quantite: 2000 })]).expect(201)).body.besoins[0];
     // Les deux invitent le même négoce (chacun depuis son carnet) ; A invite aussi un second.
     const sa1 = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
     const sa2 = (await a.agent.post("/v1/suppliers").send({ name: "Matériaux du Trégor", email: "prix@tregor.test", specialites: [] }).expect(201)).body;
@@ -208,8 +211,10 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/relance`)).status).toBe(409);
     expect(ctx.emails.lastTo("prix@tregor.test")?.text).toContain("Mobiiz ne garantit aucun volume de commandes.");
     const page = (await request(ctx.app.getHttpServer()).get(`/v1/negoce-session/${j1}`).expect(200)).body;
-    // 4 800 + 2 000 ardoises = 6,8 mille ; une livraison (A), un retrait (B) ; aucune adresse, aucun nom d'artisan.
-    expect(page).toMatchObject({ ouverte: true, famille: "Ardoise", references: [{ referenceId: ref.id, quantite: 6.8, unite: "au mille" }], livraisons: { nombre: 1, retraits: 1, communes: ["Lannion"] } });
+    // 4 800 + 2 000 ardoises = 6,8 mille ; deux livraisons au même code postal ; aucune adresse, aucun nom d'artisan.
+    expect(page).toMatchObject({ ouverte: true, famille: "Ardoise", references: [{ referenceId: ref.id, quantite: 6.8, unite: "au mille" }], livraisons: { nombre: 2, retraits: 0, communes: ["Lannion"], codesPostaux: [{ codePostal: "22300", commune: "Lannion", chantiers: 2 }] } });
+    expect(page.informations).toContain("Si l'artisan vient chercher sa commande au dépôt, la livraison est retirée de sa facture.");
+    expect(ctx.emails.lastTo("prix@tregor.test")?.text).toContain("Si l'artisan vient chercher sa commande au dépôt, la livraison est retirée de sa facture.");
     expect(JSON.stringify(page)).not.toMatch(/Toitures A|Couvreur B|rue du Port/);
     expect((await request(ctx.app.getHttpServer()).get("/v1/negoce-session/jeton-faux-de-trente-caracteres-xx")).status).toBe(404);
     // Sans PDF : refus ; un faux PDF : refus ; sans la case de conformité : refus.
@@ -217,30 +222,44 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await deposer(j1, offre([{ referenceId: ref.id }], [900]), Buffer.from("pas un pdf"))).status).toBe(400);
     expect((await deposer(j1, offre([{ referenceId: ref.id }], [900], { confirmeConforme: false }))).status).toBe(400);
     // Breizh : complet. Trégor : plus cher mais complet.
-    await deposer(j1, offre([{ referenceId: ref.id }], [900], { totalHt: 6120 })).expect(200);
+    // Breizh chiffre la livraison par code postal et dit la ville de son dépôt.
+    await deposer(j1, offre([{ referenceId: ref.id }], [900], { totalHt: 6120, livraison: { fraisParCodePostal: { "22300": 50 }, villeDepot: "Guingamp", conditions: "Livraison sous 5 jours ouvrés" } })).expect(200);
     await deposer(j2, offre([{ referenceId: ref.id }], [950], { siret: "98765432100019", totalHt: 6460, applicableIndividuellement: true })).expect(200);
     // L'admin : fin du délai (essai), la comparaison par le code.
     const vue = (await g.post(`/v1/admin/ag/sessions/${session.id}/fin-du-delai`).expect(200)).body;
     expect(vue.statut).toBe("analyse");
     const breizh = vue.offres.find((o: { negoce: string }) => o.negoce === "Négoce Breizh");
     const tregor = vue.offres.find((o: { negoce: string }) => o.negoce === "Matériaux du Trégor");
-    // Coût global = 900 × 6,8 + 50 × 1 livraison = 6 170 € HT.
-    expect(breizh.analyse).toMatchObject({ complete: true, fiable: true, coutGlobalHt: 6170 });
+    // Coût global = 900 × 6,8 + 50 × 2 livraisons = 6 220 € HT.
+    expect(breizh.analyse).toMatchObject({ complete: true, fiable: true, coutGlobalHt: 6220 });
     expect(vue.proposee).toBe(breizh.id);
     expect(tregor.rang).toBe(2);
     // Mobiiz valide : chaque artisan reçoit SON offre.
     await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: breizh.id }).expect(200);
     const va = (await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body;
     expect(va.session.statut).toBe("transmise");
-    expect(va.session.offre).toMatchObject({ negoce: { nom: "Négoce Breizh", email: "devis@breizh-negoce.test" }, referenceMobiiz: expect.stringMatching(/^MZ-22-S\d+-[0-9A-F]{4}$/), validiteJusquau: jour(45) });
+    expect(va.session.offre).toMatchObject({ negoce: { nom: "Négoce Breizh", email: "devis@breizh-negoce.test", ville: "Guingamp" }, referenceMobiiz: expect.stringMatching(/^MZ-22-S\d+-[0-9A-F]{4}$/), validiteJusquau: jour(45) });
     // A : 4,8 mille × 900 = 4 320 € + 50 € de livraison ; jamais la quantité de B.
     expect(va.session.offre.offre).toMatchObject({ lignes: [{ quantite: 4.8, prixUnitaireHt: 900, totalHt: 4320 }], livraisonHt: 50, totalHt: 4370 });
     // A avait invité Trégor : son offre, en comparaison (le tarif s'applique aussi seul, dit le négoce).
     expect(va.session.offre.comparatives).toMatchObject([{ nom: "Matériaux du Trégor", applicableIndividuellement: true, offre: { totalHt: 4610 } }]);
     const vb = (await b.agent.get(`/v1/ag/besoins/${bb.id}`).expect(200)).body;
-    // B en retrait : pas de frais ; il n'avait invité que Breizh, le gagnant : pas de doublon.
-    expect(vb.session.offre.offre).toMatchObject({ lignes: [{ quantite: 2, totalHt: 1800 }], livraisonHt: 0, totalHt: 1800 });
+    // B est livré : 1 800 € + 50 € ; il n'avait invité que Breizh, le gagnant : pas de doublon.
+    expect(vb.session.offre.offre).toMatchObject({ lignes: [{ quantite: 2, totalHt: 1800 }], livraisonHt: 50, totalHt: 1850 });
     expect(vb.session.offre.comparatives).toEqual([]);
+    expect(vb.session).toMatchObject({ peutChoisirDepot: true, retraitDepot: null });
+    // « Je viens chercher au dépôt » : la livraison sort de l'offre de B, Breizh est prévenu de retirer la ligne.
+    await b.agent.post(`/v1/ag/besoins/${bb.id}/depot`).send({ depot: true }).expect(200);
+    const vbDepot = (await b.agent.get(`/v1/ag/besoins/${bb.id}`).expect(200)).body.session;
+    expect(vbDepot.offre.offre).toMatchObject({ livraisonHt: 0, livraisons: [], reception: "retrait", totalHt: 1800 });
+    expect(vbDepot.retraitDepot).toBeTruthy();
+    expect(ctx.emails.lastTo("devis@breizh-negoce.test")).toMatchObject({ subject: expect.stringMatching(/^Retrait au dépôt · MZ-22-/) });
+    expect(ctx.emails.lastTo("devis@breizh-negoce.test")?.text).toContain("Merci de retirer la ligne de livraison (code postal 22300) de sa facture.");
+    // Possible jusqu'à la commande, dans les deux sens ; l'offre de A ne bouge pas.
+    await b.agent.post(`/v1/ag/besoins/${bb.id}/depot`).send({ depot: false }).expect(200);
+    expect((await b.agent.get(`/v1/ag/besoins/${bb.id}`).expect(200)).body.session.offre.offre).toMatchObject({ livraisonHt: 50, totalHt: 1850 });
+    expect((await a.agent.get(`/v1/ag/besoins/${ba.id}`).expect(200)).body.session.offre.offre).toMatchObject({ livraisonHt: 50, totalHt: 4370 });
+    expect((await a.agent.post(`/v1/ag/besoins/${bb.id}/depot`).send({ depot: true })).status).toBe(404);
     // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : l'offre est l'alerte A5 « Ton offre est arrivée » (téléphone, appli, puis
     // l'e-mail du matin « Ton groupé du jour ») ; plus d'e-mail de message à part au moment de la validation.
     expect(ctx.emails.sent.some((e) => e.to === "a@toitures.fr" && /nouveau message du groupé/.test(e.subject))).toBe(false);
@@ -273,7 +292,7 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     const b = await entreprise("b@couvreur.fr", "Couvreur B");
     const ba = (await confirmer(a.agent, [ARDOISE({ quantite: 2500, lieu: "Lannion (22300)" })]).expect(201)).body.besoins[0];
     // Le second chantier de A n'est pas « un couvreur qui s'ajoute » : aucune alerte de plus, pour personne.
-    await confirmer(b.agent, [ARDOISE({ quantite: 2000, reception: "retrait" })]).expect(201);
+    await confirmer(b.agent, [ARDOISE({ quantite: 2000, lieu: "Plouha (22580)" })]).expect(201);
     const alertes = async () => ctx.prisma.alerteGroupe.count();
     const avantAlertes = await alertes();
     const ba2 = (await confirmer(a.agent, [ARDOISE({ quantite: 1200, lieu: "Paimpol (22500)" })]).expect(201)).body.besoins[0];
@@ -297,7 +316,8 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/cloture`).expect(200)).body.etat).toBe("consultation");
     const j = lienDe("devis@breizh-negoce.test");
     const page = (await request(ctx.app.getHttpServer()).get(`/v1/negoce-session/${j}`).expect(200)).body;
-    expect(page).toMatchObject({ references: [{ referenceId: ref.id, quantite: 6 }], livraisons: { nombre: 2, retraits: 1, communes: ["Lannion", "Paimpol"] } });
+    // Chaque artisan a son code postal : le négoce chiffre une livraison par code postal.
+    expect(page).toMatchObject({ references: [{ referenceId: ref.id, quantite: 6 }], livraisons: { nombre: 3, retraits: 0, communes: ["Lannion", "Paimpol", "Plouha"], codesPostaux: [{ codePostal: "22300" }, { codePostal: "22500" }, { codePostal: "22580" }] } });
     await deposer(j, offre([{ referenceId: ref.id }], [900], { totalHt: 5400 })).expect(200);
     const vue = (await g.post(`/v1/admin/ag/sessions/${session.id}/fin-du-delai`).expect(200)).body;
     expect(vue.offres[0].analyse, JSON.stringify(vue.offres[0].analyse)).toMatchObject({ complete: true });
@@ -360,7 +380,7 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     const a = await entreprise("a@toitures.fr", "Toitures A");
     const b = await entreprise("b@couvreur.fr", "Couvreur B");
     const ba = (await confirmer(a.agent, [ARDOISE()]).expect(201)).body.besoins[0];
-    const bb = (await confirmer(b.agent, [ARDOISE({ reception: "retrait" })]).expect(201)).body.besoins[0];
+    const bb = (await confirmer(b.agent, [ARDOISE()]).expect(201)).body.besoins[0];
     const s1 = (await a.agent.post("/v1/suppliers").send({ name: "Négoce Breizh", email: "devis@breizh-negoce.test", specialites: [] }).expect(201)).body;
     await a.agent.put(`/v1/ag/besoins/${ba.id}/invitations`).send({ supplierIds: [s1.id] }).expect(200);
     const session = await ctx.prisma.agSession.findFirstOrThrow({ where: { statut: "ouverte" } });
@@ -368,7 +388,7 @@ describe("la consultation des négoces, la comparaison, la transmission", () => 
     // Des frais de livraison non dits ne valent jamais 0 : l'offre est incomplète.
     await deposer(lienDe("devis@breizh-negoce.test"), offre([{ referenceId: ref.id }], [900], { totalHt: 8640, livraison: { fraisParLivraisonHt: null, francoAPartirDeHt: null, retraitPossible: true, conditions: "" } })).expect(200);
     const vue = (await g.post(`/v1/admin/ag/sessions/${session.id}/fin-du-delai`).expect(200)).body;
-    expect(vue.offres[0].analyse).toMatchObject({ complete: false, coutGlobalHt: null, manques: ["Frais de livraison manquants"] });
+    expect(vue.offres[0].analyse).toMatchObject({ complete: false, coutGlobalHt: null, manques: ["Frais de livraison manquants : 22300"] });
     expect(vue.proposee).toBeNull();
     expect((await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: vue.offres[0].id })).status).toBe(409);
     await g.post(`/v1/admin/ag/sessions/${session.id}/validation`).send({ offreId: null }).expect(200);

@@ -66,7 +66,7 @@ test("Achats groupés de l'accueil : « Rejoindre », la règle des 3, le chrono
   // A publie un besoin de couverture dans son département : un groupé ouvert, une seule entreprise.
   const a = await artisan(browser, "Anne");
   expect((await apiJson(a.page, "POST", "/v1/ag/habilitation", { role: "autorise" })).status).toBe(200);
-  const r = await apiJson(a.page, "POST", "/v1/ag/besoins", { confirmation: true, cleIdempotence: `e2e-${unique()}`, besoins: [{ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", reception: "livraison", lieu: zone().ville, dateBesoin: jourDans(40) }] });
+  const r = await apiJson(a.page, "POST", "/v1/ag/besoins", { confirmation: true, cleIdempotence: `e2e-${unique()}`, besoins: [{ type: "gouttiere", attributs: { matiere: "zinc", developpe: "33" }, quantite: 40, unite: "m", reception: "livraison", lieu: `${zone().ville} (${zone().cp})`, dateBesoin: jourDans(40) }] });
   expect(r.status, JSON.stringify(r.body)).toBe(201);
 
   // B, couvreur du même département : le groupé qui se ferme le plus tôt, avec « Rejoindre ».

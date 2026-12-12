@@ -134,19 +134,19 @@ describe("la comparaison des offres par le code", () => {
   const auj = new Date("2026-12-10T10:00:00Z");
   const base = { livraison: { fraisParLivraisonHt: 60, francoAPartirDeHt: null, retraitPossible: true, conditions: "" }, validiteJusquau: "2027-01-31", pdf: true };
   it("une offre complète a un coût global : prix × quantités + frais × livraisons", () => {
-    const a = analyserOffre({ ...base, totalHt: 19_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "palette de 480", disponibilite: "stock", delaiJours: null }, { referenceId: "lit", prixUnitaireHt: 1, conditionnement: "botte", disponibilite: "stock", delaiJours: null }] }, volumes, 3, auj);
+    const a = analyserOffre({ ...base, totalHt: 19_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "palette de 480", disponibilite: "stock", delaiJours: null }, { referenceId: "lit", prixUnitaireHt: 1, conditionnement: "botte", disponibilite: "stock", delaiJours: null }] }, volumes, ["22500", "22500", "22700"], auj);
     expect(a).toMatchObject({ complete: true, fiable: true, coutGlobalHt: 19_180, detailHt: 19_000 });
   });
   it("une donnée manquante n'est jamais un prix nul : l'offre n'est pas complète, pas de coût", () => {
-    const a = analyserOffre({ ...base, totalHt: 18_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "", disponibilite: "stock", delaiJours: null }] }, volumes, 3, auj);
+    const a = analyserOffre({ ...base, totalHt: 18_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "", disponibilite: "stock", delaiJours: null }] }, volumes, ["22500", "22500", "22700"], auj);
     expect(a.complete).toBe(false);
     expect(a.coutGlobalHt).toBeNull();
     expect(a.manques).toContain("Prix manquant : Liteau 27 × 40");
-    const sansFrais = analyserOffre({ ...base, livraison: { ...base.livraison, fraisParLivraisonHt: null }, totalHt: 19_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "", disponibilite: "stock", delaiJours: null }, { referenceId: "lit", prixUnitaireHt: 1, conditionnement: "", disponibilite: "stock", delaiJours: null }] }, volumes, 3, auj);
-    expect(sansFrais.manques).toContain("Frais de livraison manquants");
+    const sansFrais = analyserOffre({ ...base, livraison: { ...base.livraison, fraisParLivraisonHt: null }, totalHt: 19_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "", disponibilite: "stock", delaiJours: null }, { referenceId: "lit", prixUnitaireHt: 1, conditionnement: "", disponibilite: "stock", delaiJours: null }] }, volumes, ["22500", "22500", "22700"], auj);
+    expect(sansFrais.manques).toContain("Frais de livraison manquants : 22500, 22700");
   });
   it("un total qui ne correspond pas au détail rend l'offre peu fiable (jamais gagnante d'office)", () => {
-    const a = analyserOffre({ ...base, totalHt: 15_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "", disponibilite: "stock", delaiJours: null }, { referenceId: "lit", prixUnitaireHt: 1, conditionnement: "", disponibilite: "stock", delaiJours: null }] }, volumes, 0, auj);
+    const a = analyserOffre({ ...base, totalHt: 15_000, lignes: [{ referenceId: "r32", prixUnitaireHt: 900, conditionnement: "", disponibilite: "stock", delaiJours: null }, { referenceId: "lit", prixUnitaireHt: 1, conditionnement: "", disponibilite: "stock", delaiJours: null }] }, volumes, [], auj);
     expect(a).toMatchObject({ complete: true, fiable: false });
   });
   it("le classement : la moins chère des offres complètes et fiables ; aucune : pas de gagnant forcé", () => {
