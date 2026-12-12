@@ -902,6 +902,9 @@ export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: str
       if (slot.suggested.onlyOnMeasuredWork && !(input.mentioned.includes(work.slots[0]?.key ?? "") && surfaceConnue)) continue;
       // Le devis en parle déjà ailleurs (une sortie de toit écrite) : rien à proposer.
       if (slot.suggested.unlessWorks?.some((id) => plan.inputs.some((i) => baseOf(i.workItemId) === id))) continue;
+      // Greg, 12 décembre 2026 (dictée zinc) : un seul pan dit → pas de faîtage ; une rive déjà dictée → pas de « Bandes de rive ».
+      if (slot.suggested.unlessParam && input.params[slot.suggested.unlessParam.key]?.value === slot.suggested.unlessParam.value) continue;
+      if (slot.suggested.unlessPiece?.some((mot) => plan.inputs.some((i) => i !== input && normalizeText(i.label ?? "").split(/[^a-z0-9]+/).includes(mot)))) continue;
       out.push({ key, label: slot.suggested.label, categorie: categorieDeSuggestion(slot.family) });
     }
   }
@@ -1177,10 +1180,33 @@ function ecranDeLectureBrut(input: {
     const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
     const matiereGouttiere = !gouttiere ? null : gouttiere.w === "gouttiere" ? "1" : plan.inputs.find((i) => i.workItemId === gouttiere.l.workItemId)?.params.matiere_gouttiere?.value === "2" ? "3" : "2";
     const MOTS_MATIERE: Record<string, string> = { "1": "zinc", "2": "PVC", "3": "alu" };
-    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string }[] = [
+    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
       { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
       { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]} : même matière que la gouttière, par défaut` },
+      // Greg, 12 décembre 2026 (dictée zinc Z-Greg-1, V3) : « gouttière dév. 25 → descente Ø 80 par défaut (ⓘ) », « développé 25
+      // par défaut avec ⓘ », « teinte noire par défaut ». Avant : trois questions. Ce qui est dit ou écrit l'emporte.
+      { cle: "developpe_gouttiere", sur: /^(Gouttière|Crochets de gouttière|Naissances)/i, valeur: () => "25", texte: () => "Gouttière de 25, par défaut" },
+      {
+        cle: "diametre_descente",
+        sur: /descente|coude|collier|dauphin|naissance|cuvette/i,
+        valeur: () => (Number(plan.inputs.find((x) => baseOf(x.workItemId) === "gouttiere" || baseOf(x.workItemId) === "gouttiere-pvc-alu")?.params.developpe_gouttiere?.value ?? "25") >= 33 ? "100" : "80"),
+        texte: (v) => `Descente Ø ${v}, par défaut${v === "80" ? " avec une gouttière de 25" : " avec une gouttière de 33"}`,
+      },
+      // Un solin de zinc dit sans développé : la bande de solin du comptoir, développé 100 mm (référentiel §36.4, « bande de
+      // solin à biseau, développé 100 mm »). Une bande porte-solin, elle, garde sa question (aucune valeur sourcée).
+      { cle: "developpe", sur: /solin|^Feuilles/i, ouvrages: /^bandes-zinc/, ligne: /(?<!porte[\s-])\bsolins?\b/i, valeur: () => "100", texte: () => "Solin en bande de 10 cm, par défaut" },
+      // RÈGLE « FAÇONNÉ » (Greg, 12 décembre 2026) : l'artisan qui dit façonner lui-même une pièce (« une sortie Ø 125, je la
+      // façonne ») plie aussi ses habillages, rives et solins : le pliage ne se redemande pas, ⓘ modifiable. Avant : « Tes
+      // pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » alors qu'il venait de le dire.
+      {
+        cle: "faconnage",
+        sur: /^Feuilles/i,
+        ouvrages: /^(bandes-zinc|bande-porte-solin|faitage-zinc|noue|abergement-cheminee|aretier)$/,
+        valeur: () => (plan.inputs.some((x) => baseOf(x.workItemId) === "sortie-de-toit" && x.params.sortie_faconnee?.value === "1") ? "1" : null),
+        texte: () => "Tu plies tes pièces toi-même, comme ta sortie",
+      },
+      { cle: "teinte_fc", sur: /^Ardoises fibres/i, valeur: () => "2", texte: () => "Teinte noire, par défaut" },
       { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, valeur: () => (zoneDuPlan >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
       { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
       // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
@@ -1197,8 +1223,14 @@ function ecranDeLectureBrut(input: {
       const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));
       for (const d of DEFAUTS) {
         const def = work?.params.find((p) => p.key === d.cle);
-        if (!def || i.params[d.cle] || repondu(d.cle)) continue;
+        // Une donnée propre à une pièce (le développé d'une bande, son pliage) : la réponse d'une AUTRE pièce ne ferme pas
+        // sa valeur par défaut (le développé du porte-solin répondu ne retire pas les 10 cm du solin).
+        const dejaRepondu = d.ouvrages
+          ? [`param:${d.cle}`, `param:${d.cle}@${i.workItemId}`, `param:${d.cle}@${baseOf(i.workItemId)}`, ...(d.cle === "faconnage" ? ["param:faconnage@pieces-pliees"] : [])].some((k) => k in answers)
+          : repondu(d.cle);
+        if (!def || i.params[d.cle] || dejaRepondu) continue;
         if (d.ouvrages && !d.ouvrages.test(work!.id)) continue;
+        if (d.ligne && !plan.lines.some((x) => x.status === "planned" && x.workItemId === i.workItemId && d.ligne!.test(lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? ""))) continue;
         if (d.siInconnu && (i.params[d.siInconnu] || repondu(d.siInconnu) || i.askInstead?.includes(d.siInconnu))) continue;
         const v = d.valeur(def);
         if (v === null) continue;
@@ -1208,6 +1240,16 @@ function ecranDeLectureBrut(input: {
         for (const l of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId)) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), { texte, cle: `param:${d.cle}`, sur: d.sur }]);
       }
     }
+  }
+  // PENTE SOUS LE MINIMUM (Greg, 12 décembre 2026 : « avertissement clair sur la liste, sans bloquer, avec la source ») : une
+  // ardoise fibres-ciment sous 17° (référentiel du fondateur §28.1 : « 17 à 22° selon la zone, NF DTU 40.13 »). La liste se
+  // calcule quand même ; l'avertissement reste dans l'appli, jamais chez le négoce.
+  for (const i of plan.inputs) {
+    const dite = answers["param:pente"];
+    const pente = i.params.pente ?? (dite && typeof dite === "object" ? dite : undefined);
+    if (baseOf(i.workItemId) !== "couverture-ardoises-fibres-ciment" || !pente || !(Number(pente.value) > 0) || Number(pente.value) >= 17) continue;
+    const texte = `Pente ${String(Math.round(Number(pente.value) * 10) / 10).replace(".", ",")}° : sous le minimum courant de l'ardoise fibres-ciment (17 à 22° selon la zone, NF DTU 40.13). Vérifie la fiche du fabricant avant de commander.`;
+    plan.warnings = [...new Set([...(plan.warnings ?? []), texte])];
   }
   // « JE NE SAIS PAS » À UNE DONNÉE DU TOIT (18 novembre 2026) : l'ouvrage qui a une valeur courante pour elle la reprend (le
   // rampant d'une couverture en ardoises, qui ne règle que son recouvrement) ; celui qui n'en a pas reste à préciser (la

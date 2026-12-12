@@ -228,9 +228,10 @@ export function SupplyList({
   // Les lignes qu'on peut cocher : prêtes (pas orange), avec un article, pas encore parties à part.
   const cochable = (r: ScreenRow) => r.status !== "check" && !nonRegle(r) && Boolean(articleOf(r)) && !selection?.sent.has(articleOf(r)!);
   const selectable = rows.filter(cochable).map((r) => articleOf(r)!);
-  const rangee = (r: ScreenRow) => (
+  const rangee = (r: ScreenRow, point = false) => (
           <Row
             key={r.key}
+            point={point}
             pourLeGroupe={Boolean(r.itemKey && groupePreciser?.has(r.itemKey))}
             {...(r.itemKey && auGroupe?.has(r.itemKey) ? { auGroupe: auGroupe.get(r.itemKey) ?? null } : {})}
             {...(selection && articleOf(r) && selection.sent.has(articleOf(r)!) ? { sentTo: selection.sent.get(articleOf(r)!)! } : {})}
@@ -292,7 +293,7 @@ export function SupplyList({
           </h3>
           <p className="px-1 text-[13px] leading-snug text-muted">Ces points ne partent pas au négoce tant qu&apos;ils ne sont pas réglés.</p>
           <ul aria-label="Points à valider" className="flex flex-col">
-            {points.map((r) => rangee(r))}
+            {points.map((r) => rangee(r, true))}
           </ul>
         </section>
       ) : null}
@@ -311,6 +312,13 @@ export function SupplyList({
           <p className="mt-2 self-start rounded-full bg-warn-bg px-3 py-1 text-[12px] font-semibold text-warn">Ratios en cours de validation</p>
         ) : null}
         {/* Lecture lot par lot (décision du fondateur, 24 octobre 2026) : une partie non lue est dite, les autres restent. */}
+        {/* Ce que l'artisan doit savoir (Greg, 12 décembre 2026 : une pente sous le minimum du matériau), sans bloquer ;
+            jamais envoyé au négoce. */}
+        {(takeoff.purchase.warnings ?? []).map((phrase) => (
+          <p key={phrase} role="alert" className="mt-2 rounded-2xl bg-warn-bg px-3 py-2 text-[14px] leading-snug font-semibold text-warn">
+            {phrase}
+          </p>
+        ))}
         {(takeoff.lotsNonLus ?? []).map((phrase) => (
           <p key={phrase} role="status" className="mt-2 rounded-2xl bg-warn-bg px-3 py-2 text-[14px] font-semibold text-warn">
             {phrase}
@@ -377,7 +385,7 @@ export function SupplyList({
         </h4>
       ) : null}
       <ul aria-label={section.label ? `Fournitures · ${section.label}` : "Fournitures"} className={`flex flex-col ${selecting ? "gap-2" : "border-t border-line"}`}>
-        {section.rows.map(rangee)}
+        {section.rows.map((r) => rangee(r))}
       </ul>
       </div>
       ))}
@@ -391,7 +399,7 @@ export function SupplyList({
             </span>
           </summary>
           <ul aria-label="Autres fournitures" className="flex flex-col border-t border-line">
-            {autres.map(rangee)}
+            {autres.map((r) => rangee(r))}
           </ul>
         </details>
       ) : null}
@@ -838,8 +846,14 @@ function Row({
   ouvrir = false,
   onFerme,
   error = null,
+  point = false,
 }: {
   error?: ApiError | null;
+  /**
+   * Un point du bloc « À valider avant l'envoi » (Greg, 12 décembre 2026, dictée zinc : « Solin zinc · 4 m » sans un mot ni
+   * un bouton) : il dit TOUJOURS pourquoi il ne part pas, en une phrase, et « Préciser » ouvre sa correction.
+   */
+  point?: boolean;
   /** « Commencer » (Greg, 8 décembre 2026) : la ligne s'ouvre d'elle-même ; refermée, elle passe au point suivant. */
   ouvrir?: boolean;
   onFerme?: () => void;
@@ -943,6 +957,9 @@ function Row({
         (item?.hypothese ? (item.hypothese.texte === "Une réponse est attendue" && row.reason ? { ...item.hypothese, texte: row.reason } : item.hypothese) : null) ??
         (row.status === "check" ? { texte: row.reason ?? "Une précision manque", cle: null } : aVerifier ? { texte: "Lu sur ton devis, à relire", cle: null } : null);
   const [modifierHypothese, setModifierHypothese] = useState(false);
+  const raisonDuPoint = point
+    ? (hypothese?.texte ?? row.reason ?? quote?.reason ?? (raw && !/\?|à préciser/i.test(raw) ? "Mobiiz ne sait pas quoi commander pour cette ligne : précise-la." : "Il manque la quantité."))
+    : null;
   const dot = sentTo ? DOT.supplier : vague ? { ok: false, label: "à préciser" } : DOT[row.status];
   const parsed = item?.quantity ? parseQuantity(item.quantity) : null;
   const stepper = editable && !sentTo && item && parsed && Number.isFinite(toNumber(parsed.quantity)) ? { value: toNumber(parsed.quantity), unit: parsed.unit } : null;
@@ -1187,6 +1204,23 @@ function Row({
             }}
             onAnnuler={() => setModifierHypothese(false)}
           />
+        ) : null}
+        {raisonDuPoint && !open && opens && (dot.ok || !hypothese) ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="min-w-0 grow text-[13px] leading-snug text-muted">{raisonDuPoint}</p>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setNaming(false);
+                setOpen(true);
+              }}
+              aria-label={`À préciser, ouvrir : ${label}`}
+              className="pressable inline-flex min-h-10 shrink-0 items-center rounded-full bg-ink px-3.5 text-[13px] font-semibold text-white disabled:opacity-50"
+            >
+              Préciser
+            </button>
+          </div>
         ) : null}
         {/* Maquette de Greg (22 novembre 2026) : la ligne garde le nom, la quantité et le crayon ; dessous, en petit, « Voir le
             calcul » (la flèche) et, sur une ligne à vérifier, « Valider » ou « Préciser ». */}

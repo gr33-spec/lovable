@@ -108,7 +108,7 @@ const slot = z.object({
   formOf: z.string().optional(),
   indissociable: z.literal(true).optional(),
   dicteAvec: z.literal(true).optional(),
-  suggested: z.object({ label: str, vaut: z.record(z.string(), z.string()).optional(), unlessWorks: z.array(str).min(1).optional(), onlyOnMeasuredWork: z.literal(true).optional(), onlyWith: z.array(str).min(1).optional(), avecOuvrage: z.array(str).min(1).optional() }).strict().optional(),
+  suggested: z.object({ label: str, vaut: z.record(z.string(), z.string()).optional(), unlessWorks: z.array(str).min(1).optional(), unlessParam: z.object({ key: str, value: str }).optional(), unlessPiece: z.array(str).min(1).optional(), onlyOnMeasuredWork: z.literal(true).optional(), onlyWith: z.array(str).min(1).optional(), avecOuvrage: z.array(str).min(1).optional() }).strict().optional(),
   piecesFrom: z.object({ count: str, length: str, piece: z.object({ one: str, many: str }).optional() }).optional(),
   citedBy: z.array(str).optional(),
 });

@@ -1966,7 +1966,7 @@ test("les habitudes sur UNE carte (Greg, 6 décembre 2026, iPhone) : « Je pars 
   const questions = zoneDesQuestions(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
   // Règle changée : avant, une bulle « Façonnage : Je façonne, comme d'habitude » par habitude, mêlée aux questions.
-  await expect(questions.getByText("Je pars sur tes habitudes, tu confirmes ?")).toBeVisible();
+  await expect(questions.getByText(/je garde/i).first()).toBeVisible();
   const carte = questions.getByRole("list", { name: "Mes habitudes" });
   await expect(carte.getByText(/^Façonnage : Je façonne/)).toBeVisible();
   await expect(questions.getByText(/comme d'habitude/)).toHaveCount(0);
@@ -4027,4 +4027,73 @@ test("check UX : la feuille « Ajouter » se ferme d'abord au retour du navigate
   await expect(page).toHaveURL(/entree=photo/);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("« Ce que reçoit le fournisseur » tient dans la largeur du téléphone (Greg, 12 décembre 2026, iPhone : il glissait de côté)", async ({ page }) => {
+  // Captures 5 et 6 de Greg : la fenêtre (titre, onglets, PDF, bouton jaune) dépassait l'écran d'environ 5 % et glissait de
+  // gauche à droite. Vérifié sur iPhone SE (320 et 375), iPhone 15 (393) et Android (412) : aucune largeur au-delà de l'écran,
+  // sur l'onglet e-mail comme sur le PDF.
+  await signUp(page);
+  await createProject(page, "Toiture Kerjean", "M. Kerjean", "5 rue du Port, Douarnenez");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
+  await passQuestions(page);
+  await openList(page);
+  const sortie = process.env.CAPTURES_SORTIE;
+  for (const [nom, largeur, hauteur] of [["iphone-se", 375, 667], ["iphone-se-1", 320, 568], ["iphone-15", 393, 852], ["android", 412, 915]] as const) {
+    await page.setViewportSize({ width: largeur, height: hauteur });
+    await page.getByRole("group", { name: "Envoyer la liste" }).getByRole("button", { name: "Aperçu" }).click();
+    const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
+    await expect(apercu.getByText("Objet :")).toBeVisible();
+    for (const onglet of ["L'e-mail", "Le PDF"]) {
+      await apercu.getByRole("tab", { name: onglet }).click();
+      if (onglet === "Le PDF") await expect(apercu.getByRole("img").first()).toBeVisible({ timeout: 15_000 });
+      const mesures = await page.evaluate(() => {
+        const d = document.querySelector("[aria-label='Ce que reçoit le fournisseur'][role='dialog']") as HTMLElement;
+        const trop = [...d.querySelectorAll("*")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          // Le PDF zoomé défile dans son propre cadre : seul ce qui sort de l'écran compte.
+          return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1) && !el.closest("[aria-label='Le PDF envoyé au négoce'] [tabindex='0']");
+        });
+        return { page: document.documentElement.scrollWidth, ecran: window.innerWidth, dialogue: d.getBoundingClientRect().width, trop: trop.map((el) => el.tagName).slice(0, 5) };
+      });
+      expect(mesures.dialogue, `${nom} ${onglet}`).toBeLessThanOrEqual(mesures.ecran);
+      expect(mesures.page, `${nom} ${onglet}`).toBeLessThanOrEqual(mesures.ecran);
+      expect(mesures.trop, `${nom} ${onglet}`).toEqual([]);
+      if (sortie) await page.screenshot({ path: path.join(sortie, `apercu-${nom}-${onglet === "Le PDF" ? "pdf" : "email"}.png`) });
+    }
+    await apercu.getByRole("button", { name: "Revenir à mon chantier" }).click();
+    await expect(apercu).toHaveCount(0);
+  }
+});
+
+test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  test("la dictée zinc de Greg (12 décembre 2026) : questions de 8 mots au plus, une carte des habitudes jamais vide, des points à valider qui disent pourquoi", async ({ page }) => {
+    const DICTEE =
+      "couverture zinc joint debout un pan longueur 17 m rampant 5,50 m, solin zinc 4 m, gouttière pendante zinc dév. 25 sur bandeau 13 m avec crochets tous les 50 cm, 1 descente zinc 3 m avec jambon sans coude, sortie de toit zinc Ø 125 que je façonne, habillage bandeau zinc dév. 25 17 m, rive zinc dév. 25 5,50 m, bande porte-solin zinc 10 m";
+    await quantitatifALaVoix(page, DICTEE);
+    const sortie = process.env.CAPTURES_SORTIE;
+    const posees = await repondreAuxQuestions(page, async (q) => {
+      if (sortie) await page.screenshot({ path: path.join(sortie, `zgreg-question-${q.slice(0, 20).replace(/[^\p{L}\d]+/gu, "-")}.png`) });
+      if (/Commune/.test(q)) {
+        await ecrireDansLaDiscussion(page, "Lannion");
+        return true;
+      }
+      return null;
+    });
+    // 8 mots au plus, jamais la question du pliage (il a dit façonner sa sortie), jamais deux sujets.
+    for (const q of posees) expect(q.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length, q).toBeLessThanOrEqual(8);
+    expect(posees.join(" | ")).not.toMatch(/pièces pliées|plies toi-même/);
+    await calculerEtVoirMaListe(page);
+    const liste = page.getByRole("region", { name: "Liste des fournitures" });
+    await expect(liste).toBeVisible({ timeout: 60_000 });
+    await expect(liste.getByText(/à façonner/i)).toHaveCount(0);
+    await expect(liste.getByText(/^Feuilles zinc/).first()).toBeVisible();
+    // Un point à valider dit toujours pourquoi, et « Préciser » ouvre sa correction.
+    const bloc = page.getByRole("region", { name: "À valider avant l'envoi" });
+    if (await bloc.isVisible()) {
+      for (const point of await bloc.getByRole("listitem").all()) await expect(point.getByRole("button", { name: /^À préciser, ouvrir : / })).toBeVisible();
+    }
+    if (sortie) await page.screenshot({ path: path.join(sortie, "zgreg-liste.png"), fullPage: true });
+  });
 });

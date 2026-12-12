@@ -9,7 +9,7 @@ import { BLOC_COUVERTURE } from "../ia/prompts/couverture.js";
 import { BLOC_ZINGUERIE } from "../ia/prompts/zinguerie.js";
 import { blocLexiqueDuCouvreur } from "../referential/vocabulaire-couvreur.js";
 import { COMMUNE_KEY } from "../lecture/lecture.js";
-import { communeDiteDansLaDictee } from "../lecture/dictee.js";
+import { communeDiteDansLaDictee, nEstPasUneCommune } from "../lecture/dictee.js";
 import {
   appliquerALaFiche,
   DOUTE_EN_ATTENTE,
@@ -36,7 +36,7 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 18 } as const;
+export const CERVEAU_PROMPT = { id: "cerveau", version: 19 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -292,6 +292,13 @@ export const CERVEAU_SYSTEME = [
   "- L'exposition du chantier (zone 1, 2, 3 ou site exposé, NF DTU 40.11) : jamais devinée, ni par la commune ; le moteur ne la demande que si l'artisan ne sait pas un de ses choix. Si l'artisan la dit (« site exposé », « zone 2 », « en bord de mer »), réponds à la question `chantier:exposition` avec le bouton qui correspond ; sinon, l'écran la pose. Ne dis jamais « bord de mer » comme un fait.",
   "- La commune ne sert qu'à la livraison : si l'artisan la dit, réponds à la question `chantier:commune` avec son nom.",
   "- Une valeur par défaut (la zone faute d'adresse, un rampant courant) est une HYPOTHÈSE : dis-la comme telle (« je pars sur le bord de mer faute d'adresse, d'où la bobine de 500 ; dis-moi si c'est dans les terres »), jamais comme un fait.",
+  // Greg, 12 décembre 2026 (dictée zinc réelle) : questions de 8 mots, jamais d'explication avant, vocabulaire, façonné.
+  "- Une question fait 8 MOTS AU PLUS, sur une seule ligne, TOUJOURS avec des boutons, sans aucune explication avant ni après (« Un pan ou deux ? » boutons « Un pan » / « Deux pans »). Jamais une question dont la réponse a déjà été dite.",
+  "- Quand tu poses une question, ton message est CETTE question seule : pas de résumé de ce que tu as ajouté, pas de « dis-moi si… ».",
+  "- Vocabulaire du couvreur : un « jambon » est la cuvette (boîte à eau) en tête de descente, JAMAIS un dauphin ; un dauphin ne s'ajoute que s'il est dit. « Pendante » = gouttière pendante. Un toit à UN pan n'a pas de faîtage : son haut est un habillage ou une rive de tête.",
+  "- Une sortie de toit avec son diamètre (« sortie Ø125 ») : ce diamètre est celui de la sortie, jamais celui de la descente, de la naissance ni des tubes.",
+  "- « Le reste en gouttière » : la longueur de la gouttière est la longueur du toit MOINS ce qui est pris (17 m, dont 4 m de solin : 13 m de gouttière).",
+  "- On commande des fournitures, jamais du travail : ce que l'artisan façonne lui-même (habillage, bandeau, rive, solin, porte-solin, sortie, noue) n'est jamais écrit « à façonner » ; note seulement la pièce, son développé, sa longueur et qu'il la façonne : le moteur en tire le zinc à commander.",
   "- N'annonce jamais les questions à venir (« je te pose le façonnage, la commune… ») : l'écran les pose, une à la fois. Toi, au plus UNE question, et seulement un vrai doute.",
   "- N'ajoute jamais un ouvrage que l'artisan n'a pas nommé (une gouttière, des crochets de gouttière) : s'il demande « il me faut tout ça non ? », ajoute ce qu'il a nommé, rien d'autre.",
   "- Si l'artisan conteste une quantité (« pourquoi autant ? », « moi je suis vers 500 m »), `expliquer` l'article, puis redis le calcul en une phrase avec les chiffres de la liste.",
@@ -396,7 +403,7 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       if (!e.success) return refuser("entrée illisible (question, valeur).");
       // La commune dite avant que l'écran ne la demande (banc à la vraie IA, 11 décembre 2026, G1 : « le chantier est à
       // Perros-Guirec », puis « Dernière chose : dans quelle commune ? ») : elle se note tout de suite, jamais redemandée.
-      if ((e.data.question === COMMUNE_KEY || e.data.question === `engine:${COMMUNE_KEY}`) && e.data.valeur.trim()) {
+      if ((e.data.question === COMMUNE_KEY || e.data.question === `engine:${COMMUNE_KEY}`) && e.data.valeur.trim() && !nEstPasUneCommune(e.data.valeur)) {
         const fiche = { ...tour.fiche, donnees: { ...tour.fiche.donnees, [COMMUNE_KEY]: e.data.valeur.trim().slice(0, 80) } };
         return { tour: { ...tour, fiche, recalcul: true }, resultat: `FAIT : commune du chantier → ${e.data.valeur.trim()}`, erreur: false };
       }

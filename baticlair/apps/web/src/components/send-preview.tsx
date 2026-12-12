@@ -56,8 +56,19 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
       document.body.style.overflow = previous;
     };
   }, []);
+  // Cause du glissement sur iPhone (Greg, 12 décembre 2026, captures 5 et 6) : un contenu de la page DERRIÈRE qui dépasse de la
+  // largeur élargit l'écran de Safari, et une fenêtre `fixed` prend alors cette largeur. Tant que l'aperçu est ouvert, la page
+  // ne peut plus déborder de côté (`overflow-x: clip`, qui ne touche ni au défilement vertical ni aux éléments collés).
+  useEffect(() => {
+    const cibles = [document.documentElement, document.body];
+    const avant = cibles.map((el) => el.style.overflowX);
+    for (const el of cibles) el.style.overflowX = "clip";
+    return () => cibles.forEach((el, i) => (el.style.overflowX = avant[i] ?? ""));
+  }, []);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Ce que reçoit le fournisseur" className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
+    <div role="dialog" aria-modal="true" aria-label="Ce que reçoit le fournisseur" // Greg, 12 décembre 2026 (iPhone : l'écran débordait et glissait de gauche à droite) : la fenêtre ne dépasse jamais la
+      // largeur du téléphone et rien n'y défile de côté ; le PDF garde son zoom à deux doigts (dans son cadre).
+      className="fixed top-0 right-0 left-0 z-50 flex h-dvh w-full max-w-[100vw] flex-col overflow-x-hidden bg-ground">
       <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
         <h2 className="font-display text-[20px] font-extrabold">Ce que reçoit le fournisseur</h2>
         <button type="button" onClick={onClose} aria-label="Revenir à mon chantier" className="inline-flex size-11 items-center justify-center rounded-xl">
@@ -85,21 +96,21 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
           </button>
         ))}
       </div>
-      <div ref={contenu} className="min-h-0 grow overflow-y-auto px-3 pb-4">
-        <div className="mx-auto flex max-w-2xl flex-col gap-3">
+      <div ref={contenu} className="min-h-0 min-w-0 grow overflow-x-hidden overflow-y-auto px-3 pb-4">
+        <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col gap-3">
           {error && !data ? <ErrorNotice error={error} onRetry={reload} /> : null}
           {!data && !error ? <Spinner /> : null}
           {data && onglet === "email" ? (
-            <section role="tabpanel" id="apercu-panneau-email" aria-labelledby="apercu-onglet-email" aria-label="Le mail" className="rounded-xl bg-surface p-4 shadow-card">
-              <p className="text-[15px]">
+            <section role="tabpanel" id="apercu-panneau-email" aria-labelledby="apercu-onglet-email" aria-label="Le mail" className="w-full max-w-full min-w-0 rounded-xl bg-surface p-4 shadow-card">
+              <p className="text-[15px] [overflow-wrap:anywhere]">
                 <span className="font-bold">Objet : </span>
                 {data.subject}
               </p>
-              <pre className="mt-3 font-sans text-[14px] leading-snug whitespace-pre-wrap">{data.mail}</pre>
+              <pre className="mt-3 max-w-full font-sans text-[14px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{data.mail}</pre>
             </section>
           ) : null}
           {data && onglet === "pdf" ? (
-            <section role="tabpanel" id="apercu-panneau-pdf" aria-labelledby="apercu-onglet-pdf" aria-label="Le PDF envoyé au négoce" className="overflow-hidden rounded-xl bg-surface shadow-card">
+            <section role="tabpanel" id="apercu-panneau-pdf" aria-labelledby="apercu-onglet-pdf" aria-label="Le PDF envoyé au négoce" className="w-full max-w-full min-w-0 overflow-hidden rounded-xl bg-surface shadow-card">
               {pdf && !pdfEnPanne ? (
                 <>
                   <PdfPages file={pdf} title="Le PDF envoyé au négoce" onError={() => setPdfEnPanne(true)} largeur />

@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.12-110",
+  "version": "roofing-2026.12.12-111",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -612,7 +612,15 @@
         "habillage de rive en zinc",
         "habillage de rive zinc",
         "rive zinc",
-        "rive en zinc"
+        "rive en zinc",
+        "solin zinc",
+        "solin en zinc",
+        "habillage bandeau",
+        "habillage de bandeau",
+        "habillage du bandeau",
+        "habillage zinc",
+        "habillage en zinc",
+        "habillage de rive"
       ]
     },
     {
@@ -821,6 +829,23 @@
       "keywords": [
         "dauphin",
         "dauphins"
+      ]
+    },
+    {
+      "code": "downpipe_hopper",
+      "label": "Cuvette de descente (jambon)",
+      "needUnit": "u",
+      "attributes": [],
+      "keyAttributes": [],
+      "keywords": [
+        "jambon",
+        "jambons",
+        "jambonneau",
+        "jambonneaux",
+        "cuvette",
+        "cuvettes",
+        "boite a eau",
+        "boites a eau"
       ]
     },
     {
@@ -5125,6 +5150,37 @@
       "family": "downpipe_elbow",
       "label": "Coude de descente (modèle à préciser)",
       "shortLabel": "Coudes",
+      "aliases": [],
+      "generic": true,
+      "attributes": {},
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "cuvette-descente-standard",
+      "family": "downpipe_hopper",
+      "label": "Cuvette de descente (jambon), au diamètre de la descente",
+      "shortLabel": "Cuvettes (jambons)",
       "aliases": [],
       "generic": true,
       "attributes": {},
@@ -11493,9 +11549,7 @@
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "clou-ardoise-fc"
           },
-          "suggested": {
-            "label": "Clous d'ardoise fibres-ciment"
-          }
+          "indissociable": true
         },
         {
           "key": "antivent",
@@ -11509,7 +11563,8 @@
             "text": "Un crochet d'antivent par ardoise (§4).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "antivent-ardoise-fc"
-          }
+          },
+          "indissociable": true
         },
         {
           "key": "liteau",
@@ -17002,7 +17057,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "Bandes : {= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
+              "libelle": "{piece} : {= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
               "formule": "si(developpe / regle.largeur_feuille > 1, 0, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_bande / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), 0))",
               "cle": "longueur_bande"
             },
@@ -19676,6 +19731,172 @@
       ],
       "params": [
         {
+          "key": "sortie_faconnee",
+          "label": "Sortie façonnée par l'artisan",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Ta sortie de toit : tu la façonnes ?",
+          "neverAsk": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "façonnage non dit",
+            "sur": true
+          },
+          "choices": [
+            {
+              "label": "Oui",
+              "value": "1"
+            },
+            {
+              "label": "Non",
+              "value": "0"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "faconne",
+                "faconnee",
+                "faconner",
+                "faconnes",
+                "faconnage",
+                "que je fais",
+                "fabrique",
+                "fabriquee"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "epaisseur_zinc",
+          "label": "Épaisseur du zinc",
+          "unit": "mm",
+          "kind": "artisan_preference",
+          "question": "Épaisseur du zinc ?",
+          "textLabels": [
+            "epaisseur",
+            "ep"
+          ],
+          "default": {
+            "value": "0.65",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "zinc 0,65 mm, l'épaisseur courante (§7)"
+          },
+          "choices": [
+            {
+              "label": "0,65 mm",
+              "value": "0.65"
+            },
+            {
+              "label": "0,70 mm",
+              "value": "0.7"
+            },
+            {
+              "label": "0,80 mm",
+              "value": "0.8"
+            }
+          ],
+          "display": {
+            "0.65": "0,65",
+            "0.7": "0,70",
+            "0.8": "0,80"
+          }
+        },
+        {
+          "key": "aspect_zinc",
+          "label": "Aspect du zinc",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Zinc prépatiné : Quartz-Zinc (gris) ou Anthra-Zinc (noir) ?",
+          "hint": "Le devis dit « prépatiné » sans la teinte : le comptoir sert l'un ou l'autre.",
+          "default": {
+            "value": "1",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "zinc naturel : le devis ne dit pas prépatiné",
+            "unlessText": [
+              "prepatine",
+              "pre patine",
+              "pre-patine"
+            ]
+          },
+          "choices": [
+            {
+              "label": "Zinc naturel",
+              "value": "1"
+            },
+            {
+              "label": "Quartz-Zinc (prépatiné gris)",
+              "value": "2"
+            },
+            {
+              "label": "Anthra-Zinc (prépatiné noir)",
+              "value": "3"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "2",
+              "keywords": [
+                "quartz",
+                "quartz zinc",
+                "quartz-zinc"
+              ]
+            },
+            {
+              "value": "3",
+              "keywords": [
+                "anthra",
+                "anthra zinc",
+                "anthra-zinc",
+                "anthracite"
+              ]
+            },
+            {
+              "value": "4",
+              "keywords": [
+                "pigmento"
+              ]
+            },
+            {
+              "value": "1",
+              "keywords": [
+                "zinc naturel"
+              ]
+            }
+          ],
+          "display": {
+            "1": "zinc naturel",
+            "2": "Quartz-Zinc",
+            "3": "Anthra-Zinc",
+            "4": "Pigmento"
+          },
+          "named": true,
+          "onlyFromPrincipal": true
+        },
+        {
           "key": "nb_sorties",
           "label": "Nombre de sorties de toit",
           "unit": "u",
@@ -19862,6 +20083,17 @@
           "measureOnly": true
         },
         {
+          "key": "feuille",
+          "family": "zinc_sheet",
+          "label": "Feuilles zinc 2 × 1 m",
+          "usual": {
+            "text": "Feuilles de zinc naturel 2 × 1 m, façonnées sur place (§48.6).",
+            "source": "fondateur-referentiel-2026-10-03",
+            "productId": "feuille-zinc-2x1"
+          },
+          "formOf": "sortie"
+        },
+        {
           "key": "embase",
           "family": "outlet_base",
           "label": "Embase plomb",
@@ -19929,6 +20161,20 @@
         }
       ],
       "constants": {
+        "feuille_par_sortie": {
+          "kind": "installation_condition",
+          "value": "0.5",
+          "unit": "u",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Estimation : une demi-feuille 2 × 1 m par sortie façonnée (fût et platine)."
+        },
         "vmc": {
           "kind": "installation_condition",
           "value": "0",
@@ -19944,9 +20190,41 @@
       },
       "needs": [
         {
+          "id": "feuilles-sortie",
+          "slot": "feuille",
+          "when": "sortie_faconnee > 0",
+          "formula": "nb_sorties * regle.feuille_par_sortie",
+          "partage": true,
+          "postes": [
+            {
+              "id": "sorties",
+              "libelle": "Sortie de toit {diametre_sortie} : {= nb_sorties} à façonner, une demi-feuille chacune",
+              "formule": "nb_sorties * regle.feuille_par_sortie",
+              "cle": "nb_sorties"
+            }
+          ],
+          "unit": "u",
+          "core": true,
+          "exclusions": "Zinc plat pour le fût et la platine d'une sortie façonnée sur place.",
+          "precision": "pour {nb_sorties} sortie de toit {diametre_sortie}",
+          "estimate": "Estimation : ajuste selon ton façonnage",
+          "designation": "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
+          "precisionRequires": [
+            "aspect_zinc"
+          ],
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        {
           "id": "embase-sortie",
           "slot": "embase",
-          "when": "si(support_sortie >= 3, si(usage_sortie >= 2, 0, 1), si(support_sortie < 2, 1, 0))",
+          "when": "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 0, 1), si(support_sortie < 2, 1, 0)))",
           "formula": "nb_sorties",
           "unit": "u",
           "core": true,
@@ -19966,7 +20244,7 @@
         {
           "id": "platine-sortie",
           "slot": "platine",
-          "when": "si(support_sortie >= 2, si(support_sortie < 3, 1, 0), 0)",
+          "when": "si(sortie_faconnee > 0, 0, si(support_sortie >= 2, si(support_sortie < 3, 1, 0), 0))",
           "formula": "nb_sorties",
           "unit": "u",
           "core": true,
@@ -19986,7 +20264,7 @@
         {
           "id": "chapeau-sortie",
           "slot": "chapeau",
-          "when": "si(si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0), 0, 1)",
+          "when": "si(sortie_faconnee > 0, 0, si(si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0), 0, 1))",
           "formula": "nb_sorties",
           "unit": "u",
           "core": true,
@@ -20006,7 +20284,7 @@
         {
           "id": "tuile-a-douille",
           "slot": "douille",
-          "when": "si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0)",
+          "when": "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           "formula": "nb_sorties",
           "unit": "u",
           "core": true,
@@ -20027,7 +20305,7 @@
         {
           "id": "lanterne-sortie",
           "slot": "lanterne",
-          "when": "si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0)",
+          "when": "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           "formula": "nb_sorties",
           "unit": "u",
           "core": true,
@@ -20048,7 +20326,7 @@
         {
           "id": "collerette-sortie",
           "slot": "collerette",
-          "when": "si(diametre_sortie > regle.vmc, si(usage_sortie < 2, 1, 0), 0)",
+          "when": "si(sortie_faconnee > 0, 0, si(diametre_sortie > regle.vmc, si(usage_sortie < 2, 1, 0), 0))",
           "formula": "nb_sorties",
           "unit": "u",
           "core": true,
@@ -20987,6 +21265,60 @@
           "neverAsk": true
         },
         {
+          "key": "monopente",
+          "label": "Toit à un seul pan",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Ton toit n'a qu'un seul pan ?",
+          "neverAsk": true,
+          "default": {
+            "value": "0",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "pans non dits",
+            "sur": true
+          },
+          "choices": [
+            {
+              "label": "Oui",
+              "value": "1"
+            },
+            {
+              "label": "Non",
+              "value": "0"
+            }
+          ],
+          "textValues": [
+            {
+              "value": "1",
+              "keywords": [
+                "monopente",
+                "mono pente",
+                "1 pan",
+                "un pan",
+                "un seul pan",
+                "1 seul pan",
+                "appentis"
+              ]
+            },
+            {
+              "value": "0",
+              "keywords": [
+                "2 pans",
+                "deux pans",
+                "double pente",
+                "bipente"
+              ]
+            }
+          ]
+        },
+        {
           "key": "nb_rives_jd",
           "label": "Rives par pan",
           "unit": "u",
@@ -21152,7 +21484,11 @@
             "productId": "bande-faitage-zinc-standard"
           },
           "suggested": {
-            "label": "Faîtage zinc"
+            "label": "Faîtage zinc",
+            "unlessParam": {
+              "key": "monopente",
+              "value": "1"
+            }
           }
         },
         {
@@ -21165,7 +21501,11 @@
             "productId": "bande-rive-zinc-jd"
           },
           "suggested": {
-            "label": "Bandes de rive zinc"
+            "label": "Bandes de rive zinc",
+            "unlessPiece": [
+              "rive",
+              "rives"
+            ]
           }
         },
         {
@@ -21953,6 +22293,7 @@
           "id": "faitage-joint-debout",
           "slot": "faitage",
           "core": false,
+          "when": "monopente < 1",
           "offer": {
             "unlessQuoteSays": [
               "faitage"
@@ -23203,7 +23544,9 @@
                 "demi ronde",
                 "1/2 ronde",
                 "demi-rondes",
-                "demi rondes"
+                "demi rondes",
+                "pendante",
+                "pendantes"
               ]
             },
             {
@@ -25244,6 +25587,22 @@
           ],
           "textValues": [
             {
+              "value": "0",
+              "keywords": [
+                "aucun coude",
+                "aucun jeu de coude",
+                "aucun jeu de coudes",
+                "sans coude",
+                "sans coudes",
+                "sans jeu de coude",
+                "sans jeu de coudes",
+                "pas de coude",
+                "pas de coudes",
+                "pas de jeu de coude",
+                "pas de jeu de coudes"
+              ]
+            },
+            {
               "value": "2",
               "keywords": [
                 "2 coudes par descente",
@@ -25304,7 +25663,11 @@
             "productId": "coude-descente-standard"
           },
           "suggested": {
-            "label": "Coudes de descente"
+            "label": "Coudes de descente",
+            "unlessParam": {
+              "key": "coudes_par_descente",
+              "value": "0"
+            }
           }
         },
         {
@@ -25342,6 +25705,20 @@
             "vaut": {
               "dauphin": "1"
             }
+          }
+        },
+        {
+          "key": "cuvette",
+          "family": "downpipe_hopper",
+          "label": "Cuvettes",
+          "charsFrom": "tube",
+          "usual": {
+            "text": "Une cuvette (jambon) en tête de chaque descente, au diamètre de la descente.",
+            "source": "fondateur-referentiel-2026-10-03",
+            "productId": "cuvette-descente-standard"
+          },
+          "suggested": {
+            "label": "Cuvettes (jambons) en tête de descente"
           }
         }
       ],
@@ -25388,6 +25765,7 @@
         {
           "id": "coudes",
           "slot": "coude",
+          "when": "coudes_par_descente > 0",
           "formula": "nb_descentes * coudes_par_descente",
           "unit": "u",
           "core": true,
@@ -25421,6 +25799,26 @@
             "status": "verified",
             "verifiedAt": "2026-10-05",
             "verifiedBy": "Fondateur (couvreur)"
+          },
+          "version": 1
+        },
+        {
+          "id": "cuvettes",
+          "slot": "cuvette",
+          "formula": "nb_descentes",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Une cuvette (jambon) en tête de chaque descente.",
+          "designation": "Cuvettes de descente (jambons) {matiere_descente} Ø{diametre_descente|mm#}",
+          "precisionRequires": [
+            "diametre_descente"
+          ],
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
           "version": 1
         },

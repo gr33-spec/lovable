@@ -456,6 +456,19 @@ function phraseEstimation(label: string, group: readonly OwnedNeed[]): string {
   return [...morceaux, morceaux.length ? "quantité estimée d'après le développé, à vérifier" : "Quantité estimée d'après le développé, à vérifier"].join(", ");
 }
 
+/**
+ * Greg, 12 décembre 2026 : la ⓘ des feuilles rappelle à l'artisan ce qu'il façonnera (« Pour ce que tu façonnes : solin
+ * zinc, habillage bandeau, sortie de toit Ø 125 »). Jamais chez le négoce (`hypothesesNegoce` ne la porte pas).
+ */
+function phraseDesPiecesFaconnees(group: readonly OwnedNeed[]): string | null {
+  // Seulement les pièces dites une à une (bandes, habillages, solins) et la sortie façonnée : les autres feuilles (faîtage,
+  // abergement de cheminée) disent déjà leur calcul dans leur propre phrase.
+  const dites = group.filter((n) => n.needId === "feuilles-sortie" || n.needId === "feuilles-bandes");
+  const noms = [...new Set(dites.flatMap((n) => n.postes ?? []).map((p) => /^(.+?)\s*:/.exec(p.texte)?.[1]?.trim()).filter((x): x is string => !!x && !/^ta réponse/i.test(x)))];
+  if (noms.length === 0) return null;
+  return `Pour ce que tu façonnes : ${noms.map((n) => `${n.charAt(0).toLocaleLowerCase("fr-FR")}${n.slice(1)}`).join(", ")}`;
+}
+
 function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
   const out: RuleToConfirm[] = [];
   const cited = group.find((n) => n.citedAs)?.citedAs;
@@ -588,7 +601,7 @@ function aggregate(
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
-      ...(group.some((n) => n.hypothese) || estimee(group) ? { hypotheses: [...new Set([...(estimee(group) ? [phraseEstimation(label, group)] : []), ...group.flatMap((n) => (n.hypothese ? [n.hypothese] : []))])] } : {}),
+      ...(group.some((n) => n.hypothese) || estimee(group) ? { hypotheses: [...new Set([...(estimee(group) ? [phraseEstimation(label, group), ...(phraseDesPiecesFaconnees(group) ? [phraseDesPiecesFaconnees(group)!] : [])] : []), ...group.flatMap((n) => (n.hypothese ? [n.hypothese] : []))])] } : {}),
       ...(group.some((n) => n.hypothese && n.hypotheseVisible) ? { hypotheseVisible: true as const } : {}),
       ...(group.some((n) => n.hypothese && n.hypotheseSupposee) || estimee(group) ? { hypothesesNegoce: [...new Set([...group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])), ...(estimee(group) ? ["quantité estimée"] : [])])] } : {}),
       // FEUILLES DE ZINC (Greg, 11 décembre 2026) : plus d'étape « C'est bon » (« Estimation d'après le développé : ajuste

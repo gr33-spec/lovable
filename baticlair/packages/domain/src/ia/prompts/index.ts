@@ -41,3 +41,4 @@ export const PROMPT_REPONSES_SYSTEME = [
   "Réponds seulement avec le JSON demandé, sans explication.",
 ].join("\n");
 export { PROMPT_FICHE, PROMPT_FICHE_SYSTEME } from "./fiche.js";
+export { PROMPT_DICTEE, PROMPT_DICTEE_SYSTEME, dicteePropreValide } from "./dictee.js";

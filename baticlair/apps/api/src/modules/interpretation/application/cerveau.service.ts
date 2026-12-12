@@ -18,10 +18,14 @@ export interface TourDuModele {
 export interface ModeleCerveau {
   readonly provider: string;
   readonly model: string;
+  /**
+   * `longue` (Greg, 12 décembre 2026, dictée zinc Z-Greg-1) : la première dictée d'un chantier, longue, a 75 secondes et dix
+   * appels d'outils (avant : 25 secondes et six, comme un tour court ; au-delà, le code seul rangeait la dictée, très mal).
+   */
   /** Le double de test seulement : il ne joue que les phrases qu'il connaît (les autres passent au code, sans trace). */
   peutRepondre?(phrase: string): boolean;
   tour(
-    entree: { systeme: string; outils: typeof OUTILS_CERVEAU; message: string; phrase: string; cle?: string },
+    entree: { systeme: string; outils: typeof OUTILS_CERVEAU; message: string; phrase: string; cle?: string; longue?: boolean },
     executer: (nom: string, entree: unknown) => Promise<{ resultat: string; erreur: boolean }>,
   ): Promise<TourDuModele>;
 }
@@ -46,7 +50,7 @@ export class CerveauService {
   /** Un tour du cerveau, ou `null` quand l'IA ne peut pas répondre (le code prend le relais). */
   async tour(
     qui: { companyId: string; userId: string | null },
-    entree: { systeme: string; outils: typeof OUTILS_CERVEAU; message: string; phrase: string; cle?: string },
+    entree: { systeme: string; outils: typeof OUTILS_CERVEAU; message: string; phrase: string; cle?: string; longue?: boolean },
     executer: (nom: string, entree: unknown) => Promise<{ resultat: string; erreur: boolean }>,
   ): Promise<(TourDuModele & { microUsd: number | null }) | null> {
     if (!this.modele) return null;

@@ -702,8 +702,12 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   const donnees: Record<string, string> = {};
   // Jamais une qualité qui se nomme (l'aspect du zinc d'une bande n'est pas celui de la couverture).
   // Ni une donnée propre à sa ligne (`ownOnly` : l'égout d'une jouée n'est pas celui du toit).
-  for (const p of w.params.filter((x) => x.textValues?.length && !x.named && !x.ownOnly)) {
-    const ailleurs = toutes.filter((o) => o.ref !== l.ref).map((o) => donneesEcrites([p], o.designation)[p.key]).filter((v): v is string => v !== undefined);
+  // Ni le développé d'une autre pièce (`onlyFromPrincipal` : « habillage dév. 25 » ne fait pas le développé du solin).
+  for (const p of w.params.filter((x) => x.textValues?.length && !x.named && !x.ownOnly && !x.onlyFromPrincipal)) {
+    // Un diamètre écrit sur la ligne d'un AUTRE ouvrage qui a le sien (« sortie de toit Ø 125 ») n'est jamais celui de la
+    // descente ni de la naissance (Greg, 12 décembre 2026, dictée zinc : « Tubes de descente Ø125 », « Naissances Ø125 »).
+    const preteuse = (o: LectureLigne) => !/^diametre_/.test(p.key) || !ouvrageNomme(ref, o.designation) || ouvrageNomme(ref, o.designation)!.params.some((x) => x.key === p.key);
+    const ailleurs = toutes.filter((o) => o.ref !== l.ref && preteuse(o)).map((o) => donneesEcrites([p], o.designation)[p.key]).filter((v): v is string => v !== undefined);
     if (new Set(ailleurs).size === 1) donnees[p.key] = ailleurs[0]!;
   }
   Object.assign(donnees, donneesEcrites(w.params, l.designation));

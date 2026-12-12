@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { QUESTION_EXPOSITION } from "./support/exposition.js";
+import { createTestApp, resetDatabase, signUpWithCompany, type Agent, type TestContext } from "./support/test-app.js";
+
+/**
+ * Z-GREG-1 PAR L'API (Greg, 12 décembre 2026, dictée zinc réelle sur iPhone). La dictée est d'abord remise au propre par l'IA
+ * (« slow » = solin, « sauvetage » = faîtage), relue par le code, montrée sous « Ce que j'ai compris » ; puis le chantier se
+ * calcule et part : jamais « Chantier Aucun », jamais « à façonner » dans le PDF ni l'e-mail du négoce. L'IA est jouée par son
+ * double (zéro appel).
+ */
+let ctx: TestContext | null = null;
+const avant = { ASSISTANT_IA: process.env.ASSISTANT_IA };
+afterEach(async () => {
+  await ctx?.app.close();
+  ctx = null;
+  for (const [k, v] of Object.entries(avant)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+});
+async function artisan(ia: "on" | "off"): Promise<Agent> {
+  process.env.ASSISTANT_IA = ia;
+  ctx = await createTestApp();
+  await resetDatabase(ctx.prisma);
+  return (await signUpWithCompany(ctx.app, `zinc-${ia}@toitures.fr`, "Toitures Zinc", ["roofing"])).agent;
+}
+const BRUT =
+  "J'ai un chantier en zinc j'ai environ une longueur de 17 m avec un rampant de 5,50 m j'ai un petit morceau de slow qui fait environ 4 m le reste c'est de la gouttière pane de 25 sur bandeau crochet tous les 50 cm";
+const PROPRE =
+  "couverture zinc joint debout un pan longueur 17 m rampant 5,50 m, solin zinc 4 m, gouttière pendante zinc dév. 25 sur bandeau 13 m avec crochets tous les 50 cm, 1 descente zinc 3 m avec jambon sans coude, sortie de toit zinc Ø 125 que je façonne, habillage bandeau zinc dév. 25 17 m, rive zinc dév. 25 5,50 m, bande porte-solin zinc 10 m";
+type Q = { id: string; texte: string; boutons?: { label: string; valeur: string }[] };
+
+describe("« Ce que j'ai compris » : la remise au propre par l'IA", () => {
+  it("l'IA allumée corrige les mots entendus (slow → solin, pane → pendante) ; le code garde les nombres", async () => {
+    const agent = await artisan("on");
+    const r = await agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: BRUT }).expect(200);
+    expect(r.body.parLIa).toBe(true);
+    expect(r.body.versLeMoteur).toBe(true);
+    expect(r.body.texte).toMatch(/solin/);
+    expect(r.body.texte).toMatch(/pendante/);
+    expect(r.body.texte).not.toMatch(/\bslow\b|\bpane\b/);
+  });
+  it("un nombre inventé par l'IA est refusé : le code seul répond", async () => {
+    const agent = await artisan("on");
+    const r = await agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: `${BRUT} invente` }).expect(200);
+    expect(r.body.parLIa).toBe(false);
+    expect(r.body.texte).not.toMatch(/99 m/);
+  });
+  it("éteinte : le code seul, comme avant", async () => {
+    const agent = await artisan("off");
+    const r = await agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: BRUT }).expect(200);
+    expect(r.body.parLIa).toBe(false);
+  });
+});
+
+describe("le chantier zinc de bout en bout", () => {
+  it("sans commune : jamais « Aucun » ; le chantier prend le nom de son contenu ; rien de « façonn » chez le négoce", async () => {
+    const agent = await artisan("off");
+    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: PROPRE, propre: true });
+    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+    const id = res.body.id as string;
+    const projetId = res.body.projetId as string;
+    let e = res.body as { questions: Q[] };
+    const posees: string[] = [];
+    for (let i = 0; i < 15 && e.questions.length > 0; i++) {
+      const q = e.questions[0]!;
+      posees.push(`${q.id} · ${q.texte}`);
+      const valeur = q.id === QUESTION_EXPOSITION ? "2" : /chantier:commune/.test(q.id) ? "Aucun" : /developpe/.test(q.id) ? "250" : (q.boutons?.[0]?.valeur ?? null);
+      const r = await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur }] });
+      expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
+      e = r.body as { questions: Q[] };
+    }
+    expect(posees.join(" | ")).not.toMatch(/faconnage@pieces-pliees/);
+    await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] }).expect(200);
+    await agent.get(`/v1/quantitatifs/${id}?ecran=1`).expect(200);
+    const projet = await ctx!.prisma.project.findUnique({ where: { id: projetId }, select: { name: true } });
+    expect(projet?.name).not.toMatch(/Aucun/i);
+    expect(projet?.name).toMatch(/zinc/i);
+    const apercu = (await agent.post(`/v1/projects/${projetId}/price-requests/preview`).send({}).expect(200)).body as { subject: string; mail: string; document: unknown };
+    const tout = `${apercu.subject} ${apercu.mail} ${JSON.stringify(apercu.document)}`;
+    expect(tout).not.toMatch(/fa[çc]onn/i);
+    expect(tout).not.toMatch(/Aucun/);
+    expect(tout).toMatch(/Feuilles zinc/);
+    expect(tout).toMatch(/Gouttière zinc demi-ronde dév\. 25/);
+    expect(tout).not.toMatch(/Ø ?125.{0,30}(descente|naissance)|(descente|naissance).{0,30}Ø ?125/i);
+  });
+});

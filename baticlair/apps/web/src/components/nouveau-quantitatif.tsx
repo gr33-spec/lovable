@@ -191,7 +191,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
    * les suggestions et la liste. Jamais des m² recopiés dans une liste. Rend `false` quand la description ne nomme aucun
    * ouvrage (des articles comptés : « 10 sacs de colle ») : la conversation habituelle les prend.
    */
-  async function versLeMoteur(texte: string, dejaAuPropre?: boolean): Promise<boolean> {
+  async function versLeMoteur(texte: string, dejaAuPropre?: boolean, parLIa?: boolean): Promise<boolean> {
     if (surAjout) return false;
     const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
     if (!propre?.versLeMoteur) return false;
@@ -207,13 +207,13 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     const changer = (texte: string) => setElements((xs) => xs.map((x) => (x.id === id && x.de === "mobiiz" ? { ...x, texte } : x)));
     const minuteurs = [setTimeout(() => changer("Je calcule ta liste…"), 1500), setTimeout(() => changer("J'analyse ton chantier, encore un instant…"), 5000)];
     try {
-      const q = await api<Quantitatif>("/v1/quantitatifs?ecran=1", { method: "POST", body: { dictee: propre.texte }, idempotencyKey: newActionKey() });
+      const q = await api<Quantitatif>("/v1/quantitatifs?ecran=1", { method: "POST", body: { dictee: propre.texte, ...(parLIa ? { propre: true } : {}) }, idempotencyKey: newActionKey() });
       changer("C'est prêt, j'ouvre ta liste.");
       router.push(versListe(q.projetId));
       return true;
     } catch (e) {
       setElements((xs) => xs.flatMap((x) => (x.id === id ? [] : [x])));
-      ajouterElement({ de: "mobiiz", texte: `Rien n'est créé : ${messageErreur(e)}`, reessayer: () => void versLeMoteur(propre.texte, true) });
+      ajouterElement({ de: "mobiiz", texte: `Rien n'est créé : ${messageErreur(e)}`, reessayer: () => void versLeMoteur(propre.texte, true, parLIa) });
       return true;
     } finally {
       minuteurs.forEach(clearTimeout);
@@ -538,9 +538,9 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
           <ALaVoix
             plein={voixPleinEcran}
             occupe={occupe || Boolean(lecture)}
-            onEnvoyer={(texte, auMoteur) => {
+            onEnvoyer={(texte, auMoteur, parLIa) => {
               setALaVoix(false);
-              void (auMoteur ? versLeMoteur(texte, true) : Promise.resolve(false)).then((parti) => (parti ? undefined : envoyer(texte)));
+              void (auMoteur ? versLeMoteur(texte, true, parLIa) : Promise.resolve(false)).then((parti) => (parti ? undefined : envoyer(texte)));
             }}
             onEcrire={() => setALaVoix(false)}
           />
@@ -601,7 +601,7 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
  * ce qu'il a dit arrive dans une bulle qu'il corrige, puis « Envoyer à l'analyse ». Rien ne part tout seul : ni au silence
  * (Safari coupe l'écoute, elle repart et garde tout), ni à l'arrêt. « Annuler » efface ce qui a été dit.
  */
-function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean }) {
+function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean, parLIa: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean }) {
   const [etape, setEtape] = useState<"pret" | "ecoute" | "relire">("pret");
   const [texte, setTexte] = useState("");
   // Greg, 28 novembre 2026 : la dictée recopie des sons (« châtia ») ; le texte est remis au propre avec les mots du métier
@@ -609,6 +609,9 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
   // pour « du coup ») : plus aucune question mot par mot avant l'envoi ; la phrase entière est comprise après, dans son
   // contexte, et un vrai doute qui change les quantités se demande alors, avec des boutons.
   const [auMoteur, setAuMoteur] = useState(false);
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant, le texte brut sous « Relis et corrige » → la dictée récrite par Mobiiz en
+  // mots de couvreur, sous « Ce que j'ai compris », modifiable au doigt (`parLIa` : le serveur l'a récrite ; sinon le texte dit).
+  const [parLIa, setParLIa] = useState(false);
   const caseTexte = useRef<HTMLTextAreaElement>(null);
   // Le cadre « Relis et corrige » prend la hauteur de tout le texte (Safari ne connaît pas `field-sizing`).
   useEffect(() => {
@@ -623,12 +626,14 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
   const remettreAuPropre = useCallback((brut: string) => {
     setTexte(brut);
     setAuMoteur(false);
+    setParLIa(false);
     if (!brut) return;
     setTranscrit(true);
-    void api<{ texte: string; versLeMoteur: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
+    void api<{ texte: string; versLeMoteur: boolean; parLIa?: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
       .then((r) => {
         setTexte(r.texte);
         setAuMoteur(r.versLeMoteur);
+        setParLIa(r.parLIa === true);
       })
       .catch(() => undefined)
       .finally(() => setTranscrit(false));
@@ -684,7 +689,7 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
           }}
         />
       ) : etape === "relire" ? (
-        <section aria-label="Ce que tu as dit" className="flex flex-col gap-2 rounded-[28px] p-3" style={{ backgroundColor: "var(--chat-carte)" }}>
+        <section aria-label={parLIa ? "Ce que j'ai compris" : "Ce que tu as dit"} className="flex flex-col gap-2 rounded-[28px] p-3" style={{ backgroundColor: "var(--chat-carte)" }}>
           {transcrit ? (
             <p role="status" className="animate-pulse px-1 py-3 text-[16px] font-semibold text-[#111111]">
               Je transcris…
@@ -692,11 +697,11 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
           ) : texte ? (
             <>
               <label className="px-1 text-[14px] font-semibold text-[#111111]/70" htmlFor="ce-que-tu-as-dit">
-                Relis et corrige si besoin :
+                {parLIa ? "Ce que j'ai compris (corrige au doigt si besoin) :" : "Relis et corrige si besoin :"}
               </label>
               {/* Le cadre grandit avec le texte (Greg, 11 décembre 2026, nuit : « tout le texte visible, sans défilement dans le cadre »). */}
               <textarea ref={caseTexte} id="ce-que-tu-as-dit" value={texte} onChange={(e) => setTexte(e.target.value)} rows={2} className="w-full resize-none overflow-hidden rounded-[20px] px-4 py-3 text-[17px] leading-snug text-[#111111] [field-sizing:content]" style={{ backgroundColor: COULEURS_CHAT.jaune }} />
-              <button type="button" disabled={occupe || !texte.trim()} onClick={() => onEnvoyer(texte.trim(), auMoteur)} className="pressable min-h-12 rounded-full bg-[#111111] px-5 text-[16px] font-extrabold text-white disabled:opacity-50">
+              <button type="button" disabled={occupe || !texte.trim()} onClick={() => onEnvoyer(texte.trim(), auMoteur, parLIa)} className="pressable min-h-12 rounded-full bg-[#111111] px-5 text-[16px] font-extrabold text-white disabled:opacity-50">
                 Envoyer
               </button>
             </>
