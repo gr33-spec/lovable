@@ -3,6 +3,7 @@ import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/la
 import { PAGES_LEGALES } from "@/lib/legal";
 import { PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
 import { SceneDevis } from "@/components/scene-devis";
+import { SceneMessagerie, SceneMissions } from "@/components/landing-scenes";
 import "./premium.css";
 
 /**
@@ -354,18 +355,7 @@ export function LandingPremium() {
               <h2 id="missionsTitle">Missions entre artisans</h2>
               <p>Mobiiz met en relation les artisans. Vous vous arrangez entre vous, contrat et assurances compris.</p>
             </div>
-            <ul className="mz4-missions-cartes">
-              <li>
-                <Icone id="i-person" />
-                <h3>Tu te lances à ton compte&nbsp;?</h3>
-                <p>Trouve des missions près de chez toi.</p>
-              </li>
-              <li>
-                <Icone id="i-people" />
-                <h3>Carnet de commandes plein&nbsp;?</h3>
-                <p>Trouve du renfort.</p>
-              </li>
-            </ul>
+            <SceneMissions />
             <PrevenirMissions />
           </div>
         </section>
@@ -377,33 +367,7 @@ export function LandingPremium() {
               <h2 id="endroitTitle">Tout arrive au même endroit.</h2>
               <p>Les demandes de tes clients, les réponses de tes négoces, les nouvelles de tes groupés : dans ta messagerie Mobiiz.</p>
             </div>
-            <ul className="mz4-boite" aria-label="Exemple de messagerie Mobiiz">
-              <li>
-                <span className="mz4-pastille client">C</span>
-                <span>
-                  <b>Nouvelle demande de devis</b>
-                  Réfection de toiture à Ploubazlanec
-                </span>
-              </li>
-              <li>
-                <span className="mz4-pastille negoce">
-                  <Icone id="i-inbox" />
-                </span>
-                <span>
-                  <b>Ton négoce a répondu</b>
-                  Chantier Paimpol · devis en PDF
-                </span>
-              </li>
-              <li>
-                <span className="mz4-pastille groupe">
-                  <Icone id="i-people" />
-                </span>
-                <span>
-                  <b>Ton offre groupée est arrivée</b>
-                  Ardoise 32 × 22 · Espagne 1er choix
-                </span>
-              </li>
-            </ul>
+            <SceneMessagerie />
           </div>
         </section>
 

@@ -628,3 +628,11 @@ Ancien supprimé :
 ## 12 décembre 2026 : animation « devis → liste » sur téléphone
 
 - Ancien supprimé (téléphone seulement) : l'en-tête de la demande de prix animée (logo, entreprise, titre, chantier) et « Le chantier en bref ».
+
+## 12 décembre 2026 : Missions et messagerie animées (landing)
+
+Ancien supprimé :
+- la liste fixe des deux cartes Missions (`ul.mz4-missions-cartes`) et ses styles ;
+- la boîte de messages fixe de « Tout arrive au même endroit » (`ul.mz4-boite`, `.mz4-pastille`) et ses styles ;
+- le fond brun-noir #0C0A08 de la section Missions (remplacé par #0B0B0C).
+Vérifié : plus aucune référence à ces classes dans `apps/web/src` ni dans les tests.

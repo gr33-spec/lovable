@@ -1,0 +1,185 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * Deux scènes de la landing (dossier « MOBIIZ_Animations_Missions_Messagerie », Greg, 12 décembre 2026) :
+ * Missions (deux cartes qui se rapprochent, un lien jaune, « Mise en relation ») et la messagerie (un téléphone, trois
+ * notifications qui arrivent puis se rangent dans la vraie liste des messages). Les textes restent en HTML. Les portraits
+ * des maquettes sont générés : ici, aucun visage, seulement des icônes. Une seule fois, à l'entrée dans l'écran, environ
+ * 4 secondes, puis un état final fixe ; sous « réduire les animations », l'état final tout de suite.
+ */
+
+function reduit() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** L'étape de la scène : 0 avant l'entrée dans l'écran, puis chaque étape à son heure, une seule fois. */
+function useEtapes(heures: readonly number[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [etape, setEtape] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const minuteries: number[] = [];
+    const io = new IntersectionObserver(
+      (entrees) => {
+        if (!entrees.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        if (reduit()) {
+          minuteries.push(window.setTimeout(() => setEtape(heures.length), 0));
+          return;
+        }
+        heures.forEach((h, k) => minuteries.push(window.setTimeout(() => setEtape(k + 1), h)));
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      minuteries.forEach((m) => window.clearTimeout(m));
+    };
+  }, [heures]);
+  return [ref, etape] as const;
+}
+
+const HEURES_MISSIONS = [100, 700, 1500, 2300, 3200] as const;
+const HEURES_MESSAGES = [300, 1200, 2100, 3300] as const;
+
+function Personne({ deux = false }: { deux?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx={deux ? 9 : 12} cy="8" r="3.6" />
+      <path d={deux ? "M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6" : "M5 20.5c.7-4 3.5-6.2 7-6.2s6.3 2.2 7 6.2"} />
+      {deux ? (
+        <>
+          <path d="M15.6 4.6a3.4 3.4 0 0 1 0 6.6" />
+          <path d="M17.6 14.6c2 .6 3.4 2.4 3.9 5.4" />
+        </>
+      ) : null}
+    </svg>
+  );
+}
+
+/** Missions : « Je suis disponible » et « Besoin de renfort » se rapprochent, le lien jaune s'allume, puis « Mise en relation ». */
+export function SceneMissions() {
+  const [ref, etape] = useEtapes(HEURES_MISSIONS);
+  return (
+    <div ref={ref} className="mz9-missions" data-etape={etape}>
+      <div className="mz9-plateau">
+      <ul className="mz9-cartes">
+        <li className="mz9-carte a">
+          <span className="mz9-visuel">
+            <Personne />
+          </span>
+          <span className="mz9-tag">Je suis disponible</span>
+          <h3>Tu te lances à ton compte&nbsp;?</h3>
+          <p>Trouve des missions près de chez toi.</p>
+          <small>Artisan · Finistère</small>
+        </li>
+        <li className="mz9-carte b">
+          <span className="mz9-visuel">
+            <Personne deux />
+          </span>
+          <span className="mz9-tag">Besoin de renfort</span>
+          <h3>Carnet de commandes plein&nbsp;?</h3>
+          <p>Trouve du renfort.</p>
+          <small>Chantier de toiture</small>
+        </li>
+      </ul>
+      <span className="mz9-trait" aria-hidden="true" />
+      <span className="mz9-lien" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+          <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+        </svg>
+      </span>
+      </div>
+      <p className="mz9-relation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+        Mise en relation
+      </p>
+      <p className="mz9-exemple">Exemple illustratif.</p>
+    </div>
+  );
+}
+
+/** Le plus récent en haut, comme dans l'appli : la demande du client arrive d'abord (en bas), l'offre groupée en dernier. */
+const MESSAGES = [
+  { sorte: "groupe", titre: "Ton offre groupée est arrivée", sous: "Ardoise 32 × 22 · Espagne 1er choix", heure: "9:41" },
+  { sorte: "negoce", titre: "Ton négoce a répondu", sous: "Chantier Paimpol · devis en PDF", heure: "9:40" },
+  { sorte: "client", titre: "Nouvelle demande de devis", sous: "Réfection de toiture à Ploubazlanec", heure: "9:39" },
+] as const;
+
+function Pastille({ sorte }: { sorte: (typeof MESSAGES)[number]["sorte"] }) {
+  return (
+    <span className={`mz9-pastille ${sorte}`} aria-hidden="true">
+      {sorte === "negoce" ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2.5 6.5h11v9h-11z" />
+          <path d="M13.5 9.5h4l3 3.2v2.8h-7" />
+          <circle cx="6.5" cy="17" r="1.8" />
+          <circle cx="16.8" cy="17" r="1.8" />
+        </svg>
+      ) : sorte === "client" ? (
+        <Personne />
+      ) : (
+        <Personne deux />
+      )}
+    </span>
+  );
+}
+
+/** La messagerie : un téléphone, trois notifications qui arrivent l'une après l'autre, puis rangées dans la liste. */
+export function SceneMessagerie() {
+  const [ref, etape] = useEtapes(HEURES_MESSAGES);
+  return (
+    <div ref={ref} className="mz9-messagerie" data-etape={etape} role="img" aria-label="Exemple de messagerie Mobiiz : une demande de devis d'un client, la réponse d'un négoce et une offre groupée.">
+      <div className="mz9-tel" aria-hidden="true">
+        <span className="mz9-tel-b1" />
+        <span className="mz9-tel-b2" />
+        <span className="mz9-tel-b3" />
+        <div className="mz9-tel-vitre">
+          <div className="mz9-tel-haut">
+            <span className="mz9-etat">
+              <b>9:41</b>
+              <i />
+              <span className="mz9-icones">
+                <span />
+                <span />
+              </span>
+            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marque/logo-mobiiz-sombre-334.webp" alt="" aria-hidden="true" width={334} height={88} className="mz9-logo" />
+          </div>
+          <div className="mz9-ecran">
+            <p className="mz9-titre">Messages</p>
+            <p className="mz9-dossiers">
+              <span className="on">Reçus</span>
+              <span>Envoyés</span>
+            </p>
+            <ul className="mz9-liste">
+              {MESSAGES.map((m, k) => (
+                <li key={m.titre} className={`mz9-msg m${k + 1}`}>
+                  <Pastille sorte={m.sorte} />
+                  <span className="mz9-texte">
+                    <b>{m.titre}</b>
+                    <span>{m.sous}</span>
+                  </span>
+                  <span className="mz9-heure">
+                    {m.heure}
+                    <i className="mz9-point" />
+                  </span>
+                </li>
+              ))}
+              <li className="mz9-ancien" />
+              <li className="mz9-ancien" />
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
