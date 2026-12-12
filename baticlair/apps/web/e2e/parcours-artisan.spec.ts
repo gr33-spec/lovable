@@ -2340,7 +2340,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   );
   expect([...ordre].sort((x, y) => x - y)).toEqual(ordre);
   // L'accroche : deux vrais écrans du groupé, chargés, avec leur texte de remplacement.
-  const hero = page.locator(".mz3-tel-avant img");
+  const hero = page.locator(".mz10-tel img");
   await expect(hero).toHaveAttribute("alt", /onglet Groupés/);
   await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-groupe-\d+\.webp$/);
   // Chaque image a son texte de remplacement ; trois étapes du groupé ; trois modèles de site réels.

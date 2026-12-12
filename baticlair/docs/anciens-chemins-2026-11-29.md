@@ -656,3 +656,10 @@ Ancien supprimé :
 - la boîte de messages fixe de « Tout arrive au même endroit » (`ul.mz4-boite`, `.mz4-pastille`) et ses styles ;
 - le fond brun-noir #0C0A08 de la section Missions (remplacé par #0B0B0C).
 Vérifié : plus aucune référence à ces classes dans `apps/web/src` ni dans les tests.
+
+## 12 décembre 2026 : le haut de page en « couteau suisse » (landing)
+
+Ancien supprimé :
+- les deux téléphones fixes du haut de page (`mz3-hero-tels`, `mz3-tel-arriere`, `mz3-tel-avant`) et leurs styles ; l'écran « ajouter au groupé » n'y figure plus (il reste dans « comment ça marche ») ;
+- le halo et la bande jaune derrière ces téléphones sur la landing (remplacés par un halo atténué).
+Vérifié : plus aucune référence `mz3-hero-tels` / `mz3-tel-` dans `apps/web/src` ni dans les tests.

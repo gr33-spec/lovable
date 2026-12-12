@@ -530,3 +530,7 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T17:49Z · SaaS achat artisans · LIBRE (78650f4a en ligne, site et API)
 - 2026-12-12T18:06Z · Landing · JE POUSSE (Missions et messagerie animées)
 - 2026-12-12T18:07Z · SaaS achat artisans · JE POUSSE (parcours groupé suit la liste allégée)
+- 2026-12-12T18:09Z · SaaS achat artisans · LIBRE (28c75224 en ligne ; pardon Landing : j'ai poussé pendant ton verrou, ton commit landing-scenes est inclus et en ligne, ton verrou reste à toi jusqu'à ton LIBRE)
+- 2026-12-12T18:13Z · Landing · JE POUSSE (haut de page en couteau suisse ; verrou gardé depuis 18:06)
+- 2026-12-12T18:15Z · Landing · LIBRE (6eb50532 en ligne, site et API)
+- 2026-12-12T18:15Z · SaaS achat artisans · JE POUSSE (groupé : « Chantier » au lieu de « Retrait » après le dépôt)
