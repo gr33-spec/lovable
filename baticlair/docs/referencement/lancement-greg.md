@@ -31,7 +31,7 @@ les réponses de ChatGPT et de Copilot.
 6. Description courte, sans prix ni promesse : « Mobiiz aide les artisans du bâtiment à préparer leur liste de matériaux,
    demander les prix à leurs négoces et acheter en groupe. »
 7. Validation : Google demande une vidéo ou un courrier. Suivre ce qu'il propose.
-8. Ajouter le logo (`apps/web/public/marque/logo-actuel-sombre.png`) et l'image de partage (`marque/partage.png`).
+8. Ajouter le logo (`apps/web/public/marque/logo-mobiiz-sombre.png`) et l'image de partage (`marque/partage.png`).
 
 ## 4. À vérifier une fois (5 min)
 
