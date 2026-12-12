@@ -27,7 +27,7 @@ export function donneesOrganisation(origine: string, d: DonneesLanding) {
         name: d.nom,
         legalName: d.editeur,
         url: racine,
-        logo: `${origine}/marque/logo-mobiiz-clair.png`,
+        logo: `${origine}/marque/icone-1024.png`,
         email: d.email,
         slogan: d.accroche,
         areaServed: "FR",
