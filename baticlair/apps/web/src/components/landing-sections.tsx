@@ -38,21 +38,23 @@ function useALEcran<T extends Element>() {
 
 /** Cinq vrais modèles de Mon site, avec une entreprise de démonstration (captures de l'app, `public/landing/v5/`). */
 export const MODELES_LANDING = [
+  { id: "atelier", nom: "Original" },
   { id: "horizon", nom: "Horizon" },
   { id: "heritage", nom: "Héritage" },
-  { id: "atelier", nom: "Original" },
   { id: "impact", nom: "Impact" },
   { id: "relief", nom: "Relief" },
 ] as const;
 const PAS_SITE = 3000;
 /** Durée de l'entrée des deux appareils, avant que les modèles défilent. */
-const ENTREE_SITE = 1700;
+const ENTREE_SITE = 1900;
 
 export function SitesDefilants() {
   const [ref, aLEcran] = useALEcran<HTMLDivElement>();
   const [i, setI] = useState(0);
+  // Le téléphone montre toujours le même modèle que l'ordinateur, au même instant (Greg, 12 décembre 2026).
+  const iTel = i;
   // L'ENTRÉE AU DÉFILEMENT (Greg, 12 décembre 2026, dossier « MOBIIZ_Animation ») : la première fois que la scène
-  // arrive à l'écran, l'ordinateur entre, puis le téléphone ; la notification se pose ensuite ; les modèles ne
+  // arrive à l'écran, l'ordinateur entre, puis le téléphone ; les modèles ne
   // défilent qu'une fois les deux appareils en place. Sous « réduire les animations » : tout est déjà là.
   const [vu, setVu] = useState(false);
   const [pret, setPret] = useState(false);
@@ -83,8 +85,9 @@ export function SitesDefilants() {
   }, [aLEcran, pret, arret]);
   return (
     <div ref={ref} className="mz4-sites">
-      {/* LA SCÈNE : sur le fond noir de la section, un ordinateur portable entier de biais et, devant à gauche, un iPhone
-          détaillé. Les deux montrent le même vrai modèle de site, en même temps. */}
+      {/* LA SCÈNE (d'après l'animation de Greg) : sur le fond noir, l'ordinateur presque de face glisse depuis la droite,
+          puis le téléphone arrive d'en bas à gauche et se redresse devant lui. Les deux montrent le même vrai modèle ;
+          le téléphone change un instant après l'ordinateur, avec un balayage. */}
       <div className={`mz6-scene${vu ? " vu" : ""}`}>
         <div className="mz7-mac">
           <div className="mz7-mac-capot">
@@ -132,12 +135,12 @@ export function SitesDefilants() {
                 // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
                 <img
                   key={m.id}
-                  className={k === i ? "on" : ""}
+                  className={k === iTel ? "on" : ""}
                   src={`/landing/v5/site-${m.id}-tel-240.webp`}
                   srcSet={`/landing/v5/site-${m.id}-tel-240.webp 240w, /landing/v5/site-${m.id}-tel-420.webp 420w`}
                   sizes="(max-width: 900px) 30vw, 180px"
-                  alt={k === i ? `Le même site, modèle ${m.nom}, sur téléphone.` : ""}
-                  aria-hidden={k === i ? undefined : true}
+                  alt={k === iTel ? `Le même site, modèle ${m.nom}, sur téléphone.` : ""}
+                  aria-hidden={k === iTel ? undefined : true}
                   width={240}
                   height={519}
                   loading="lazy"
@@ -147,16 +150,6 @@ export function SitesDefilants() {
             </div>
           </div>
         </figure>
-        <div className="mz7-carte" aria-hidden="true">
-          <span className="mz7-carte-ico">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>
-          </span>
-          <span className="mz7-carte-txt">
-            <b>Nouvelle demande de devis</b>
-            Depuis ton site pro
-          </span>
-          <span className="mz7-carte-point" />
-        </div>
       </div>
       <div className="mz4-modele">
         Modèle <b>{MODELES_LANDING[i]!.nom}</b>

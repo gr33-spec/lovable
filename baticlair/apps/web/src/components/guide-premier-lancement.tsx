@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { Logo } from "@/components/logo";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { figerLaPage } from "../lib/figer-page";
 
 /** Le profil (« Revoir le guide ») rouvre le guide par cet événement, sans rien changer au compte. */
 export const EVENEMENT_REVOIR_GUIDE = "mobiiz:revoir-guide";
@@ -143,8 +144,7 @@ function Onboarding({ fermer, missions }: { fermer: () => void; missions: boolea
 
   useEffect(() => {
     // Une vraie fenêtre : la page derrière est figée et inerte.
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     const derriere = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== cadre.current && !el.inert);
     for (const el of derriere) {
       el.inert = true;
@@ -156,7 +156,7 @@ function Onboarding({ fermer, missions }: { fermer: () => void; missions: boolea
     };
     window.addEventListener("keydown", touche);
     return () => {
-      document.body.style.overflow = avant;
+      avant();
       for (const el of derriere) {
         el.inert = false;
         el.removeAttribute("aria-hidden");

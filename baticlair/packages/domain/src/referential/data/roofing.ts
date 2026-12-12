@@ -4620,7 +4620,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           when: "faconnage < 2",
           formula: partDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin"),
           partage: true,
-          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin", "Porte-solin"),
+          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_porte_solin", "Bande porte-solin"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat découpé dans des feuilles de 2 × 1 m (§48.6) ; chutes non réemployées.",
@@ -5820,7 +5820,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "ml",
           core: true,
           exclusions: "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
-          aVerifier: "Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier",
+          // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « la liste arrive prête, aucune ligne à valider ») : avant, la ligne sortait
+          // « À vérifier » → la ⓘ seule dit le calcul, modifiable d'un toucher ; le compte ne change pas.
           // Faux couvreur D46-r20 (juge : « ⓘ Hypothèse à confirmer » sans dire d'où vient la longueur).
           hypothese: "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
           hypotheseCle: "longueur_gouttiere",

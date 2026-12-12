@@ -69,32 +69,20 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
   await expect(assistant).toBeVisible();
   // L'aide d'une fois.
-  await expect(assistant.getByRole("note")).toHaveText(/Réponds par écrit, utilise le micro ou passe directement à ta liste\./);
+  await expect(assistant.getByRole("note")).toHaveText(/Écris ou dicte ce que tu veux changer/);
   await assistant.getByRole("button", { name: "Compris" }).click();
   await expect(assistant.getByRole("note")).toHaveCount(0);
-  // Toutes les questions dans un seul message, jamais une quantité.
-  // Les questions DU DOCUMENT d'abord (l'ardoise ne dit ni son origine ni son choix ; les crochets disent inox et 90 mm, rien
-  // à demander), puis le chantier.
-  await expect(assistant.getByText("J'ai préparé ta liste : 3 lignes. Il me manque 3 précisions. Tu peux répondre à plusieurs d'un coup, ou passer.")).toBeVisible();
-  // La question active, dans sa bulle, avec ses réponses d'un tap et « Passer » ; une seule à la fois.
-  const active = assistant.getByRole("group", { name: "Ardoise naturelle 32×22 : origine ?" });
-  await expect(active).toBeVisible();
-  await expect(active.getByRole("button", { name: "Passer" })).toBeVisible();
-  await expect(assistant.getByRole("group", { name: /^Crochet ardoise/ })).toHaveCount(0);
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : rien à préciser après la liste. Avant : « J'ai préparé ta liste : 3 lignes.
+  // Il me manque 3 précisions… » et une question par bulle (origine de l'ardoise, adresse…). Ce qui reste à préciser sur une
+  // ligne se règle sur la ligne (« Préciser »).
+  await expect(assistant.getByText("Ta liste est prête : 3 lignes. Dis-moi ce que tu veux changer.")).toBeVisible();
+  await expect(assistant.getByText(/Il me manque/)).toHaveCount(0);
+  await expect(assistant.getByRole("group", { name: /: (origine|choix) \?$/ })).toHaveCount(0);
   await expect(assistant.getByRole("group", { name: "Où se trouve le chantier ?" })).toHaveCount(0);
-  await expect(assistant.getByText(/combien/i)).toHaveCount(0);
+  await expect(assistant.getByRole("button", { name: "Passer" })).toHaveCount(0);
   // Le micro est là (la dictée remplit la case, n'envoie rien) ; ici, on écrit.
   await expect(assistant.getByRole("button", { name: "Dicter" })).toBeVisible();
   const champ = assistant.getByLabel("Ton message");
-  // Quatre réponses d'un coup, en une phrase.
-  await champ.fill("Espagne, 1er choix. 3 rue du Port 22300 Lannion. Livraison sur chantier demain");
-  await assistant.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(assistant.getByText("C'est noté : Espagne et 1er choix pour « Ardoise naturelle 32×22 ». C'est fait : adresse notée : 3 rue du Port 22300 Lannion, noté : livraison sur le chantier, demain. C'est tout bon de mon côté : relis le PDF, puis envoie-le à tes négoces.")).toBeVisible();
-  await expect(assistant.getByRole("group", { name: "Ardoise naturelle 32×22 : origine ?" })).toHaveCount(0);
-  await expect(assistant.getByRole("group", { name: "Où se trouve le chantier ?" })).toHaveCount(0);
-  expect((await ecran(page, id)).chantier).toEqual({ adresse: "3 rue du Port 22300 Lannion", livraison: "Livraison sur le chantier, demain" });
-  // La réponse s'écrit dans la ligne (ce que reçoit le négoce).
-  expect((await ecran(page, id)).purchase.toBuy.map((b) => b.label)).toContain("Ardoise naturelle 32×22 Espagne 1er choix");
   // Deux consignes dans une phrase : retirer, ajouter (quantité dite seulement).
   await champ.fill("retire les vis et ajoute 10 sacs de colle C2");
   await champ.press("Enter");
@@ -136,32 +124,9 @@ test("Assistant Mobiiz : questions d'un coup, réponses multiples, consignes, an
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   await expect(assistant).toHaveCount(0);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/Je n'ai rien à te demander/)).toBeVisible();
-});
-
-test("Assistant Mobiiz : « Passer » ferme une question pour de bon ; « Je ne sais pas » aussi", async ({ page }) => {
-  test.setTimeout(120_000);
-  const { projetId } = await compteEtListe(page);
-  await page.goto(`/chantiers/${projetId}`);
-  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  // « Passer », petit, sur la question active.
-  await assistant.getByRole("group", { name: "Ardoise naturelle 32×22 : origine ?" }).getByRole("button", { name: "Passer" }).click();
-  await expect(assistant.getByRole("group", { name: "Ardoise naturelle 32×22 : origine ?" })).toHaveCount(0);
-  await expect(assistant.getByRole("group", { name: "Ardoise naturelle 32×22 : choix ?" })).toBeVisible();
-  // « Je ne sais pas » passe la question en cours.
-  await assistant.getByLabel("Ton message").fill("je ne sais pas");
-  await assistant.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(assistant.getByText("Pas de souci, on passe.")).toBeVisible();
-  await expect(assistant.getByRole("group", { name: "Où se trouve le chantier ?" })).toBeVisible();
-  await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
-  // Reprendre plus tard : le fil est gardé, les questions passées ne reviennent pas.
-  await page.reload();
-  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  const rouvert = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(rouvert.getByText("je ne sais pas")).toBeVisible();
-  await expect(rouvert.getByRole("group", { name: "Où se trouve le chantier ?" })).toBeVisible();
-  await expect(rouvert.getByRole("group", { name: /^Ardoise naturelle 32×22 : (origine|choix) \?$/ })).toHaveCount(0);
+  // La liste a changé depuis l'ouverture : l'état du moment s'ajoute une fois au fil, jamais une ouverture par réouverture.
+  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/).first()).toBeVisible();
+  expect(await page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/).count()).toBeLessThanOrEqual(2);
 });
 
 // « Décris ton chantier » (31 octobre 2026) est devenu LA conversation de départ (Greg, 7 novembre 2026) : e2e
@@ -188,44 +153,28 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
   expect(h2).toBeLessThan(h1 * 6);
   await a.getByLabel("Ton message").fill("75011 Paris");
   await a.getByRole("button", { name: "Envoyer le message" }).click();
-  // Le fil descend tout seul : le dernier élément (la question suivante) est visible, la barre aussi.
-  await expect(a.getByRole("group", { name: "Ardoise naturelle 32×22 : origine ?" })).toBeInViewport();
+  // Le fil descend tout seul : le dernier message est visible, la barre aussi.
+  await expect(a.getByText("75011 Paris", { exact: true }).last()).toBeInViewport();
   await expect(a.getByLabel("Ton message")).toBeInViewport({ ratio: 1 });
 });
 
-test("Contrôle de conformité : après la photo d'une liste, l'assistant s'ouvre seul et pose les questions DU DOCUMENT ; réponses libres groupées ; une seule ouverture", async ({ page }) => {
+test("Après la photo d'une liste (Greg, 12 décembre 2026, nuit) : la liste s'ouvre prête, l'assistant ne s'ouvre pas seul et ne pose aucune question", async ({ page }) => {
   test.setTimeout(180_000);
-  // Les tests gardent l'écran de liste ; celui-ci active l'ouverture automatique de l'assistant (comme pour un artisan).
+  // RÈGLE CHANGÉE : avant, l'assistant s'ouvrait seul et posait « les questions du document » (« Il me manque 5 précisions »).
   await page.addInitScript(() => localStorage.setItem("mobiiz-assistant-auto", "oui"));
   await compteEtListe(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "liste-manuscrite.png"));
   await expect(page).toHaveURL(/\/chantiers\/[0-9a-f-]{36}$/, { timeout: 60_000 });
-  const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant).toBeVisible({ timeout: 60_000 });
-  const projetId = /\/chantiers\/([0-9a-f-]{36})/.exec(page.url())![1]!;
-  // Des questions tirées des lignes lues (pas une liste générique) : la première, la marque de la tuile, est active.
-  await expect(assistant.getByText("J'ai préparé ta liste : 5 lignes. Il me manque 5 précisions. Tu peux répondre à plusieurs d'un coup, ou passer.")).toBeVisible();
-  await expect(assistant.getByRole("group", { name: "Tuile romane canal rouge : marque ?" })).toBeVisible();
-  // Une ligne déjà précise n'a pas de question (le liteau dit sa section).
-  await expect(assistant.getByRole("group", { name: /^Liteau sapin 27x38/ })).toHaveCount(0);
-  // Deux réponses d'un coup, en texte libre.
-  await assistant.getByLabel("Ton message").fill("HPV et pointes 2,8×40");
-  await assistant.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(assistant.getByText(/C'est noté : HPV pour « Écran sous-toiture », 2,8×40 pour « Pointes inox »\./)).toBeVisible();
-  const q = await apiJson<{ items: { ecran: Ecran }[] }>(page, "GET", `/v1/quantitatifs?projetId=${projetId}&ecran=1`);
-  const labels = q.body.items[0]!.ecran.purchase.toBuy.map((b) => b.label);
-  expect(labels).toContain("Écran sous-toiture HPV");
-  expect(labels.some((l) => /^Pointes inox 2,8×40/.test(l))).toBe(true);
-  // Revenir sur un choix : « Annuler » rend l'ancienne désignation.
-  await assistant.getByRole("button", { name: "Annuler la dernière modification" }).click();
-  await expect(assistant.getByText(/J'ai annulé « 2,8×40 » sur Pointes inox\./)).toBeVisible();
-  // Passer tout de suite : la liste ; l'assistant ne se rouvre pas seul.
-  await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
-  await expect(assistant).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+  const assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  await expect(assistant.getByText(/^Ta liste est prête : \d+ lignes?\. Dis-moi ce que tu veux changer\.$/)).toBeVisible();
+  await expect(assistant.getByText(/Il me manque/)).toHaveCount(0);
 });
 
 test("La dictée : remplit la case sans envoyer ; navigateur sans dictée ou micro refusé : une phrase et le clavier", async ({ page }) => {
@@ -367,24 +316,24 @@ test("Audit UX (1er novembre 2026) : rouvert trois fois, l'assistant ne répète
   await page.goto(`/chantiers/${projetId}`);
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
   let assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-  await expect(assistant.getByText(/^J'ai préparé ta liste/)).toHaveCount(1);
+  await expect(assistant.getByText(/^Ta liste est prête/)).toHaveCount(1);
   // Une réponse écrite, puis trois réouvertures (rechargement compris) : le fil est gardé, l'ouverture n'est pas répétée.
-  await assistant.getByLabel("Ton message").fill("je ne sais pas");
+  await assistant.getByLabel("Ton message").fill("retire les vis");
   await assistant.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(assistant.getByText("Pas de souci, on passe.")).toBeVisible();
+  await expect(assistant.getByText(/Compris : je retire « Vis inox 4×40 »/)).toBeVisible();
   for (let i = 0; i < 3; i++) {
     await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
     if (i === 1) await page.reload();
     await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
     assistant = page.getByRole("dialog", { name: "Assistant Mobiiz" });
-    await expect(assistant.getByText("je ne sais pas")).toBeVisible();
+    await expect(assistant.getByText("retire les vis", { exact: true })).toBeVisible();
   }
-  // L'état a changé une fois (une question passée) : au plus deux messages d'ouverture, jamais un par réouverture.
-  expect(await assistant.getByText(/^J'ai préparé ta liste/).count()).toBeLessThanOrEqual(2);
-  const avant = await assistant.getByText(/^J'ai préparé ta liste/).count();
+  // L'état a changé une fois (une ligne retirée) : au plus deux messages d'ouverture, jamais un par réouverture.
+  expect(await assistant.getByText(/^Ta liste est prête/).count()).toBeLessThanOrEqual(2);
+  const avant = await assistant.getByText(/^Ta liste est prête/).count();
   await assistant.getByRole("button", { name: "Fermer l'assistant" }).click();
   await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
-  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^J'ai préparé ta liste/)).toHaveCount(avant);
+  await expect(page.getByRole("dialog", { name: "Assistant Mobiiz" }).getByText(/^Ta liste est prête/)).toHaveCount(avant);
   // Le bouton de fermeture fait 44 px au doigt.
   const fermer = (await page.getByRole("button", { name: "Fermer l'assistant" }).boundingBox())!;
   expect(fermer.width).toBeGreaterThanOrEqual(44);

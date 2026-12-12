@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, messageErreur } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
+import { figerLaPage } from "../lib/figer-page";
 
 interface Tuile {
   href: string;
@@ -44,12 +45,11 @@ export function CarteCreer({ missions, groupe, onFermer }: { missions: boolean; 
     const touche = (e: KeyboardEvent) => e.key === "Escape" && fermer();
     window.addEventListener("popstate", retour);
     window.addEventListener("keydown", touche);
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     return () => {
       window.removeEventListener("popstate", retour);
       window.removeEventListener("keydown", touche);
-      document.body.style.overflow = avant;
+      avant();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
