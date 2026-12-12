@@ -292,7 +292,7 @@ test("PHOTO D'IPHONE EN HEIC (Greg, 12 décembre 2026 : « ne refuse pas les pho
   // Illisible par le navigateur : jamais l'envoi d'un fichier que le serveur refuserait, une phrase qui dit quoi faire.
   await champ.setInputFiles({ name: "IMG_0002.HEIC", mimeType: "image/heic", buffer: Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypheic"), Buffer.alloc(64)]) });
   await expect(depot.getByRole("alert")).toContainText("Cette photo (format HEIC) n'a pas pu être lue.");
-  // Lisible (Safari lit le HEIC ; ici, Chromium lit le contenu) : convertie en JPEG, envoyée sous « IMG_0001.jpg ».
+  // Lisible (Safari lit le HEIC ; ici, Chromium lit le contenu) : convertie en JPEG avant l'envoi.
   // Une vraie photo de devis pèse plus de 12 Ko (sous ce poids, une image passe pour une signature d'e-mail) : faite ici.
   const photo = await n.evaluate(() => {
     const t = document.createElement("canvas");
@@ -310,12 +310,12 @@ test("PHOTO D'IPHONE EN HEIC (Greg, 12 décembre 2026 : « ne refuse pas les pho
   await depot.getByRole("button", { name: "Envoyer mon devis" }).click();
   await expect(n.getByRole("heading", { name: "Devis envoyé à BATI invest" })).toBeVisible();
   await contexte.close();
-  // Côté artisan : la photo est arrivée en JPEG, dans Messages.
+  // Côté artisan : la photo est arrivée en JPEG, dans Messages, sous « Devis <négoce> <date>.jpg ».
   await page.goto("/messages");
   const chantier = page.getByRole("button", { name: /Négoce · .*1 réponse sur 2/ });
   if ((await chantier.getAttribute("aria-expanded")) !== "true") await chantier.click();
   await page.getByRole("link", { name: /^Tuilerie de l'Ouest/ }).click();
   const zone = info.project.name === "ordinateur" ? page.getByRole("region", { name: "Message ouvert" }) : page;
-  await expect(zone.getByText("IMG_0001.jpg")).toBeVisible();
+  await expect(zone.getByText(/^Devis Tuilerie de l'Ouest \d{2}-\d{2}-\d{4}\.jpg$/)).toBeVisible();
 });
 
