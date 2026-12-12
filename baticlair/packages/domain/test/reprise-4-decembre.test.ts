@@ -34,14 +34,15 @@ describe("reprise du 4 décembre 2026", () => {
     for (const b of [agrafe!, pointe!]) expect((b.toConfirm ?? []).map((r) => r.text)).toContain("Type de crochet : à agrafe, pris par défaut (tu ne savais pas)");
   });
 
-  it("gouttière (Greg) : longueurs de 4 m arrondies au-dessus, une de plus si le total tombe juste ; « À vérifier »", () => {
+  it("gouttière (Greg) : longueurs de 4 m arrondies au-dessus, une de plus si le total tombe juste ; ⓘ seule (Greg, 12 décembre 2026 : plus « À vérifier »)", () => {
     const gouttiere = (m: number) =>
       calc(jouer([["modifier_fiche", { modifications: [{ type: "ajouter", texte: `gouttière zinc demi-ronde de 25 sur ${m} m avec crochets` }] }]]).fiche).purchase.toBuy.find((b) => /^Gouttière/.test(b.label))!;
     expect(gouttiere(12).quantity).toBe("4 longueurs de 4 m");
     expect(gouttiere(13).quantity).toBe("4 longueurs de 4 m");
     expect(gouttiere(8).quantity).toBe("3 longueurs de 4 m");
     expect(gouttiere(7).quantity).toBe("2 longueurs de 4 m");
-    expect((gouttiere(12).toConfirm ?? []).map((r) => r.text)).toContain("Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier");
+    expect((gouttiere(12).toConfirm ?? []).map((r) => r.text)).not.toContain("Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier");
+    expect((gouttiere(12).hypotheses ?? []).join(" ")).toMatch(/longueurs de 4 m arrondies au-dessus/);
   });
 
   it("devis d'ardoises qui n'écrit pas les crochets (D46) : crochets ajoutés d'office, avec leurs questions, jamais en suggestion", { timeout: 60000 }, () => {

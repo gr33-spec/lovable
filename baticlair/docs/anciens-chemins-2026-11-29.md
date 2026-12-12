@@ -597,4 +597,5 @@ Ancien supprimé :
 - Supprimé : la grande carte « Ton chantier n'est pas pressé ? … tu compares et tu choisis » en haut de la liste : une étiquette « Dispo en groupé » sur les lignes concernées.
 - Supprimé : le bandeau jaune « Liste préparée à partir de ton devis… » (une petite ligne grise avec ⓘ, qui se ferme), le bouton « ? » à côté de « Fournitures », les valeurs à droite des postes de « Calcul proposé » (sauf un compte de pièces).
 - Supprimé : le figeage de la page laissé par une fenêtre fermée dans le désordre (`figerLaPage` compte les fenêtres ouvertes) : la liste défile de nouveau.
+- Supprimé : la ligne orange « Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier » sur la gouttière, et « Valeur par défaut à confirmer : aspect du zinc naturel ; épaisseur du zinc 0,65 mm » sur la bobine : ⓘ seule.
 - Tests : e2e « Z-Greg-1 sur un écran d'iPhone » (ni « Espacement », ni « Teinte », la page défile, pas de « ? » ni de carte du groupé, « N fournitures »).

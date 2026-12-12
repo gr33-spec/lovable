@@ -61,6 +61,17 @@ describe("Z-Greg-1 : la liste attendue du chantier zinc de Greg", () => {
     expect(q).toContain("param:faconnage@couverture-zinc-joint-debout");
   });
 
+  it("la bande porte-solin est nommée dans la ⓘ des feuilles (Greg : « la porte-solin manque »)", () => {
+    const feuilles = e.purchase.toBuy.find((b) => /^Feuilles/.test(b.label))!;
+    expect((feuilles.hypotheses ?? []).join(" ")).toMatch(/Pour ce que tu façonnes : .*bande porte-solin/);
+  });
+
+  it("la liste arrive prête : ni « Valeur par défaut à confirmer » sur le zinc, ni « à vérifier » sur la gouttière", () => {
+    const regles = e.purchase.toBuy.flatMap((b) => (b.rules ?? []).map((r) => r.text));
+    expect(regles.filter((t) => /Valeur par défaut à confirmer|Longueurs arrondies/.test(t))).toEqual([]);
+    expect(e.purchase.toBuy.find((b) => /^Gouttière/.test(b.label))!.hypotheses?.join(" ")).toMatch(/longueurs de 4 m arrondies au-dessus/);
+  });
+
   it("plus rien « à chiffrer » une fois répondu", () => {
     expect(e.purchase.toQuote).toEqual([]);
   });

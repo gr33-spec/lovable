@@ -89,12 +89,13 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
       expect.stringMatching(/^Tôles bac acier/),
     ]);
     // Retour du fondateur (2026-10-12) : les crochets se choisissent au développé de la gouttière, orange tant qu'il manque (§49.2).
-    expect(vue.lignes.map((l) => l.couleur)).toEqual(["orange", "orange", "orange", "orange", "vert", "orange", "vert", "orange", "orange"]);
+    // Greg, 12 décembre 2026 : la gouttière calculée n'est plus « À vérifier » (longueurs arrondies : ⓘ seule).
+    expect(vue.lignes.map((l) => l.couleur)).toEqual(["vert", "orange", "orange", "orange", "vert", "orange", "vert", "orange", "orange"]);
     expect(vue.lignes[1]!.raison).toMatch(/pose/i);
     expect(vue.lignes[0]!.texte).toBe("5 longueurs de 4 m");
     expect(vue.lignes[4]!.texte).toBe("4 pièces");
     expect(vue.lignes[8]!.texte).toBe("10");
-    expect(vue.lignes[0]!.raison).not.toMatch(/développé/i);
+    expect(vue.lignes[0]!.raison ?? "").not.toMatch(/développé/i);
     expect(vue.lignes[5]!.raison).toMatch(/ZWC ou Pratikal/i);
     expect(vue.lignes[8]!.raison).toMatch(/unité|profil|teinte/i);
     expect(vue.sansFourniture).toHaveLength(5);
@@ -108,10 +109,9 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
     await agent.post(`/v1/quantitatifs/${id}/reponses`).send({ reponses: [{ question: raccord.id, valeur: "ZWC" }] }).expect(201);
     const after = await ecran(agent, projetId);
     const gouttiere = after.lignes.find((l) => /^Gouttière/.test(l.libelle))!;
-    // Greg, 4 décembre 2026 : la gouttière reste « À vérifier » (longueurs arrondies au-dessus, une de plus si le compte tombe
-    // juste) ; la question du développé, elle, est réglée.
-    expect(gouttiere.couleur).toBe("orange");
-    expect(gouttiere.raison).not.toMatch(/développé/i);
+    // Greg, 12 décembre 2026 : plus de « À vérifier » sur les longueurs arrondies (ⓘ seule) : la gouttière est verte.
+    expect(gouttiere.couleur).toBe("vert");
+    expect(gouttiere.raison ?? "").not.toMatch(/développé/i);
     expect(gouttiere.texte).toBe("5 longueurs de 4 m");
     const raccords = after.lignes.filter((l) => /^Raccords? /.test(l.libelle));
     expect(raccords.map((l) => l.couleur)).toEqual(["vert", "vert"]);

@@ -17865,7 +17865,7 @@
           "postes": [
             {
               "id": "pieces",
-              "libelle": "Porte-solin : {= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
+              "libelle": "Bande porte-solin : {= arrondi_sup(longueur_bande / longueur_pieces)} pièces de {longueur_pieces|m} ({longueur_bande|ml}), développé {developpe|cm}, {= max(1, arrondi_inf(regle.largeur_feuille / developpe))} par feuille",
               "formule": "si(developpe / regle.largeur_feuille > 1, 0, si(developpe / regle.largeur_feuille > 0, arrondi_sup(arrondi_sup(longueur_bande / longueur_pieces) / max(1, arrondi_inf(regle.longueur_feuille / longueur_pieces))) / max(1, arrondi_inf(regle.largeur_feuille / developpe)), 0))",
               "cle": "longueur_bande"
             },
@@ -24205,7 +24205,6 @@
           "unit": "ml",
           "core": true,
           "exclusions": "Longueurs de 4 m arrondies au-dessus, une de plus quand le total tombe juste (règle de Greg, 4 décembre 2026).",
-          "aVerifier": "Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier",
           "hypothese": "Calculé sur {longueur_gouttiere|m} de gouttière, en longueurs de 4 m arrondies au-dessus",
           "hypotheseCle": "longueur_gouttiere",
           "covers": "longueur_gouttiere",

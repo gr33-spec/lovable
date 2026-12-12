@@ -43,7 +43,8 @@ describe("faux couvreur G2, passage 8", () => {
     const { tour } = jouer(nouveauTour(vide()), [["modifier_fiche", { modifications: [{ type: "element", mots: "gouttière zinc dév. 25", quantite: "12", unite: "ml" }] }]]);
     const p = calc(tour.fiche).purchase;
     const g = p.toBuy.find((b) => /Gouttière/.test(b.label))!;
-    expect(g.rules?.some((r) => r.key.startsWith("averifier:"))).toBe(true);
+    // Greg, 12 décembre 2026 : la gouttière calculée n'a plus de « À vérifier » (ⓘ seule).
+    expect(g.rules?.some((r) => r.key.startsWith("averifier:")) ?? false).toBe(false);
     const apres = applyPurchaseOverrides(p, { [`quantite:${g.key}`]: { value: "3", unit: "longueurs" } });
     const g2 = apres.toBuy.find((b) => b.key === g.key)!;
     expect(g2.quantity).toBe("3 longueurs");
