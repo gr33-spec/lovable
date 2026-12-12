@@ -470,7 +470,9 @@ export function LandingPremium() {
           <div className="footer-flex">
             <a className="brand" href="#haut" aria-label="Mobiiz, retour en haut">
               {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette */}
-              <img src="/marque/logo-mobiiz-sombre-334.webp" alt="Mobiiz" width={129} height={34} loading="lazy" />
+              <img className="logo-nuit" src="/marque/logo-mobiiz-sombre-334.webp" alt="Mobiiz" width={129} height={34} loading="lazy" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="logo-jour" src="/marque/logo-mobiiz-clair-334.webp" alt="" aria-hidden="true" width={129} height={34} loading="lazy" />
             </a>
             <nav className="footer-links" aria-label="Liens utiles">
               {PAGES_LEGALES.map((p) => (

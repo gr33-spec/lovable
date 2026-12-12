@@ -1068,3 +1068,29 @@ html .mz10 *,html .mz10 .mz10-tel{animation:none!important}
   @keyframes mz12-arc{0%{transform:translate3d(0,0,0) scale(1)}35%{transform:translate3d(24vw,-6%,0) scale(1.12)}70%{transform:translate3d(40vw,30%,0) scale(.95)}100%{transform:translate3d(30vw,60%,0) scale(1.05)}}
 }
 @media(prefers-reduced-motion:reduce){.mz12-lueurs span{animation:none!important;opacity:.8}}
+
+/* ======================================================================================================================
+   JOUR / NUIT (Greg, 12 décembre 2026). Le bouton de l'en-tête et la version claire de la landing : même réglage que
+   l'appli (`html[data-theme="clair"]`, posé avant l'affichage). Les scènes de démonstration gardent leur fond sombre.
+   ====================================================================================================================== */
+.mzp .jour-nuit{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex-shrink:0;border-radius:12px;background:#201A14;border:1px solid var(--line);color:#FBF8F3}
+.mzp .jour-nuit svg{width:21px;height:21px}
+.mzp .logo-jour,.mzp .brand img.logo-jour{display:none}
+html[data-theme="clair"] .mzp .brand img.logo-nuit{display:none}
+html[data-theme="clair"] .mzp .brand img.logo-jour{display:block}
+html[data-theme="clair"] .mzp{background:#FBF8F3;color:#17130E}
+html[data-theme="clair"] .mzp .mz2-hero h1{color:#17130E}
+html[data-theme="clair"] .mzp .mz2-hero h1 span:not(.l1){color:#17130E;background:linear-gradient(transparent 62%,rgba(254,210,6,.85) 62%);-webkit-box-decoration-break:clone;box-decoration-break:clone;display:inline}
+html[data-theme="clair"] .mzp .mz2-kicker{color:#8A6A00}
+html[data-theme="clair"] .mzp .mz2-lead{color:#4F4B45}
+html[data-theme="clair"] .mzp .mz2-hero .text-link,html[data-theme="clair"] .mzp .ligne-tarifs{color:#5E574D}
+html[data-theme="clair"] .mzp .site-header{background:rgba(251,248,243,.92);border-bottom-color:rgba(23,19,14,.1)}
+html[data-theme="clair"] .mzp .jour-nuit,html[data-theme="clair"] .mzp .menu-toggle{background:#FFFFFF;color:#17130E;border-color:rgba(23,19,14,.14)}
+/* Blocs qui restent sombres en mode jour (dessin du collectif, appel final, pied de page) : texte clair, logo blanc. */
+html[data-theme="clair"] .mzp .bridge,html[data-theme="clair"] .mzp .final-section,html[data-theme="clair"] .mzp .site-footer{color:#FBF8F3}
+html[data-theme="clair"] .mzp .site-footer .brand img.logo-nuit{display:block}
+html[data-theme="clair"] .mzp .site-footer .brand img.logo-jour{display:none}
+html[data-theme="clair"] .mzp .nav-links a{color:#3A352E}
+html[data-theme="clair"] .mzp .nav-links.open{background:#FBF8F3;border-bottom-color:#E4DCCF}
+html[data-theme="clair"] .mzp .nav-links.open a{border-bottom-color:#ECE5DA}
+html[data-theme="clair"] .mzp .nav-links.open .nav-mobile{color:#8A6A00}
