@@ -429,3 +429,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T05:16Z · Banc d'essai quantitatif · JE POUSSE (dictée calme V3)
 - 2026-12-12T05:18Z · Banc d'essai quantitatif · LIBRE (0a191a62 en ligne, site et API)
 - 2026-12-12T05:22Z · Banc d'essai quantitatif · JE POUSSE (V3 : phrase coupée)
+- 2026-12-12T05:23Z · Banc d'essai quantitatif · LIBRE (889231db en ligne, site et API)
