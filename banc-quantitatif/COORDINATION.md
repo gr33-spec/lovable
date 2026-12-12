@@ -536,3 +536,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T18:15Z · SaaS achat artisans · JE POUSSE (groupé : « Chantier » au lieu de « Retrait » après le dépôt)
 - 2026-12-12T18:17Z · SaaS achat artisans · LIBRE (64d916da en ligne, site et API)
 - 2026-12-12T18:26Z · Landing · JE POUSSE (pastilles retirées)
+- 2026-12-12T18:28Z · Landing · LIBRE (537e6bb4 en ligne, site et API)
