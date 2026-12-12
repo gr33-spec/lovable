@@ -106,7 +106,7 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
   });
   // Après un nombre (« deux chatière »), le mot remis au propre prend le pluriel : « deux chatières ».
   // Le lookbehind : « 32x22 avec » n'est pas « 22 avecs » (un format n'est jamais un nombre de pièces).
-  const auPluriel = texte.replace(/(?<![\dx×.,])\b(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|vingt|cent)\s+([\p{L}]+?)(?<![sx])(?=[\s,.;]|$)/giu, (m, n: string, w: string) => (n === "1" || vocab.connus.has(sansAccent(w.toLowerCase())) === false || MOTS_COURANTS.has(sansAccent(w.toLowerCase())) ? m : `${n} ${w}s`));
+  const auPluriel = texte.replace(/(?<![\dx×.,])\b(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|vingt|cent)\s+([\p{L}]+?)(?<![sx])(?=[\s,.;]|$)/giu, (m, n: string, w: string) => (n === "1" || vocab.connus.has(sansAccent(w.toLowerCase())) === false || MOTS_COURANTS.has(sansAccent(w.toLowerCase())) ? m : `${n} ${w}s`));
   return { texte: auPluriel, doutes: [...doutes, ...doutesDuCouvreur(auPluriel, choix)] };
 }
 
@@ -443,8 +443,17 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     const parle = seg.replace(DEBUT_PARLE, "");
     // « sortie de toit zinc Ø 125 » (dictée remise au propre, sans article) : un nom au singulier en vaut un aussi.
     const unSeul = /^(?:une|un|l['’]|le|la)\s*(?=\p{L})/iu.test(parle) || /^\p{L}*[^sx\s\d]\s+(?:de|du|en|zinc|ø)\b/iu.test(parle);
-    const lu = quantiteDite(parle.replace(/^(?:une|un)\s+(?=\p{L})/iu, ""));
+    let lu = quantiteDite(parle.replace(/^(?:une|un)\s+(?=\p{L})/iu, ""));
     const mots = motsDeLArticle(lu.reste);
+    // « UN » = 1 (Greg, 12 décembre 2026 : « un jambon sur le chéneau » partait sans quantité) : un article du lexique dit en
+    // tête avec « un » ou « une » en vaut un, sauf un ouvrage qui se mesure (« une gouttière de 25 » attend ses mètres).
+    if (lu.quantite === null && /^(?:une|un)\s+(?=\p{L})/iu.test(parle)) {
+      const article = mots.split(/\s+(?:pour|sur)\s+/i)[0] ?? mots;
+      const w0 = ouvrageNomme(ref, article);
+      const mesure = w0?.params.some((x) => x.fromLineQuantity && /^(?:m|m2)$/.test(x.unit));
+      const tete = [...mentionsDuPoste(article)].sort((a, b) => a.debut - b.debut)[0];
+      if (!mesure && tete && tete.debut === 0 && famillesDuConcept(tete.id).some((x) => ref.families.some((f) => f.code === x))) lu = { ...lu, quantite: "1", unite: "u" };
+    }
     // « une couverture ardoise 32x22, environ 54 m² » : une mesure dite seule est celle de l'ouvrage d'avant qui n'en a pas
     // encore (jamais perdue, jamais redemandée ; Greg, 29 novembre 2026 : « j'avais dit 54 m² et Mobiiz m'a redemandé la surface »).
     if (!mots && lu.quantite !== null && lu.unite !== "u") {
@@ -582,7 +591,23 @@ export function lignesDeLaDictee(lecture: LectureDevis): { ref: string; designat
  * demande ou les prend tels quels.
  */
 export function dicteeVaAuMoteur(ref: Referential, texte: string): boolean {
-  return lectureDeLaDictee(ref, texte).lignes.some((l) => ouvrageNomme(ref, l.designation) !== null && l.quantite !== null && (l.unite === "m²" || l.unite === "ml"));
+  return lectureDeLaDictee(ref, texte).lignes.some(
+    (l) =>
+      l.quantite !== null &&
+      ((ouvrageNomme(ref, l.designation) !== null && (l.unite === "m²" || l.unite === "ml")) ||
+        // J4 (Greg, 12 décembre 2026 : « deux jambonneaux pour la descente zinc ») : une pièce comptée POUR un ouvrage du
+        // métier (« pour la descente », « sur le chéneau ») part au moteur aussi : la liste se crée avec les valeurs par
+        // défaut de l'ouvrage, jamais une phrase sans bouton ni une liste vide quand le code reprend la main.
+        ouvrageDeDestination(ref, l.designation) !== null ||
+        // « un jambon sur le chéneau » : un mot d'atelier du lexique que son poste rend sûr (« applique ») a sa place.
+        mentionsDuPoste(l.designation).some((m) => m.debut === 0 && m.statut === "applique")),
+  );
+}
+
+/** L'ouvrage nommé après « pour » ou « sur » dans une ligne (« Jambonneaux pour la descente zinc » → la descente). */
+function ouvrageDeDestination(ref: Referential, designation: string) {
+  const m = /\s(?:pour|sur)\s+(.+)$/i.exec(designation);
+  return m ? ouvrageNomme(ref, m[1]!) : null;
 }
 
 /**
