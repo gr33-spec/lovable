@@ -559,3 +559,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T21:28Z · Landing · LIBRE (a9c0d937 en ligne, site et API)
 - 2026-12-12T21:36Z · Quantitatif · JE POUSSE (liste de courses, 3 défauts)
 - 2026-12-12T21:40Z · Quantitatif · LIBRE (65a6a16a en ligne, site et API)
+- 2026-12-12T21:43Z · Landing · JE POUSSE (jour/nuit)
