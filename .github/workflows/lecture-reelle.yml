@@ -130,6 +130,9 @@ jobs:
           psql "$DATABASE_URL" -At -c "select 'Coût total du rejeu : ' || coalesce(round(sum(\"costMicroUsd\")/1e6, 4), 0) || ' \$ (' || count(*) || ' appels)' from ai_execution" | tee apps/api/banc/cout.txt || true
           psql "$DATABASE_URL" -c "select phrase, reponse, appels::text from tour_cerveau order by 1" > apps/api/banc/tours-cerveau.txt 2>&1 || true
           psql "$DATABASE_URL" -At -c "select lecture::text from takeoff where lecture is not null" > apps/api/banc/lectures.jsonl 2>&1 || true
+          # Banc du 12 décembre 2026 (D015 sans lecture enregistrée) : le statut de chaque appel et les erreurs du serveur.
+          psql "$DATABASE_URL" -c "select task, model, status, \"errorCode\", \"durationMs\" from ai_execution order by \"createdAt\"" > apps/api/banc/appels.txt 2>&1 || true
+          grep -iE "error|exception|échec" apps/api/serveur.log | cut -c1-400 | head -200 > apps/api/banc/erreurs-serveur.txt 2>/dev/null || true
       - name: Journal du serveur
         if: failure()
         run: tail -100 baticlair/apps/api/serveur.log

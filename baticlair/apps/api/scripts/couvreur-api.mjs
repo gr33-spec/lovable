@@ -67,7 +67,10 @@ async function ecran() {
   out.push(`MOBIIZ : ${dernier?.message ?? v.message_mobiiz ?? "(rien)"}`);
   const boutons = dernier?.boutons?.length ? dernier.boutons : v.doute?.cerveau ? v.doute.boutons : [];
   if (boutons.length) out.push(`BOUTONS DE MOBIIZ : ${boutons.map((b) => `« ${b} »`).join(" ")} (touche-les en les disant avec « dire »)`);
-  const qs = (v.questions ?? []).filter((q) => q.id && q.id !== "suggestions:choisies");
+  // Comme l'appli (journey.tsx) : une question passée par « Je ne sais pas » n'est plus reposée dans la discussion ; elle
+  // reste sur sa ligne, « à préciser ». (Banc du 12 décembre 2026, J5 : la longueur des bacs reposée sans fin.)
+  const passees = lire("passees") ?? [];
+  const qs = (v.questions ?? []).filter((q) => q.id && q.id !== "suggestions:choisies" && !passees.includes(q.id));
   const sugg = v.ecran?.suggestions ?? [];
   out.push(`ÉTAPE : ${v.phase ?? v.etat}`);
   if (qs.length) {
@@ -162,6 +165,7 @@ switch (commande) {
     const q = (v.questions ?? []).find((x) => x.id === question) ?? (v.livraison?.id === question ? v.livraison : undefined);
     const val = valeur === "null" ? null : valeur;
     etape({ type: "toucher", question, valeur: val });
+    if (val === null) ecrire("passees", [...new Set([...(lire("passees") ?? []), question])]);
     const r = await appel("POST", `/v1/quantitatifs/${id}/reponses?ecran=1`, { reponses: [{ question, valeur: val, ...(q?.unite && val !== null && /^\d/.test(val) ? { unite: q.unite } : {}) }] });
     fil("ecran", `${q?.texte ?? question} → ${val === null ? "Je ne sais pas" : ((q?.boutons ?? []).find((b) => b.valeur === val)?.label ?? val)}`);
     if (r.status >= 300) sortir(`REFUSÉ : ${JSON.stringify(r.json).slice(0, 300)}`);

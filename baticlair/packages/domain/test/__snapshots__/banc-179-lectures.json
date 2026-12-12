@@ -852,7 +852,7 @@
   "metier": "roofing",
   "lignes": [
    {
-    "designation": "Couverture zinc joint debout à",
+    "designation": "Couverture zinc joint debout",
     "quantite": null,
     "unite": null,
     "etat": "check",
@@ -4159,7 +4159,7 @@
   "metier": "roofing",
   "lignes": [
    {
-    "designation": "Gouttière alu anthracite de",
+    "designation": "Gouttière alu anthracite",
     "quantite": "3 longueurs de 4 m",
     "unite": "longueurs de 4 m",
     "etat": "check",

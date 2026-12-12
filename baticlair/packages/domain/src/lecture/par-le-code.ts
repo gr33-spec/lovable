@@ -661,7 +661,8 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   const nommeAuTitre = w.slots.filter((s) => !s.formOf && motsDEmplacement(ref, w, s).some((k) => contient(avantPour(avantAvec(sansLesExclus(titreMots))), k)));
   // Une ligne qui MESURE l'ouvrage (32 m², 8 m) se range sur son emplacement mesuré, même si son titre cite un article
   // (« couverture zinc à tasseaux ») ; une ligne en pièces (« 40 crochets de gouttière ») sur l'article qu'elle nomme.
-  const mesure = !/^(?:u|unite|unites|piece|pieces|pce|pcs|ens)?$/.test(motsDeLaFiche(l.unite ?? ""));
+  // Un contenant (« 2 boîtes de crochets de gouttière ») compte des pièces, jamais une mesure de l'ouvrage (Greg, 12 décembre 2026).
+  const mesure = !/^(?:u|unite|unites|piece|pieces|pce|pcs|ens|boites?|sacs?|rouleaux?|rouleau|cartons?|paquets?|bottes?|seaux?|seau|palettes?|cartouches?|bidons?|pots?)?$/.test(motsDeLaFiche(l.unite ?? ""));
   const premier = w.slots[0]!;
   // Une ligne mesurée en mètres ne mesure jamais un article qui se compte en pièces : « gouttière de 25 sur le pourtour, y
   // compris 4 angles », 44 ml, mesure la gouttière ; les angles sont cités (banc du calcul, C11, 21 novembre 2026).

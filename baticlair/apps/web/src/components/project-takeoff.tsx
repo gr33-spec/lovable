@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 
-import { ArrowLeft, ChevronRight, CircleCheck, Plus, Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleCheck, Mic, Plus, Users } from "lucide-react";
+import { useChampDicte } from "@/components/chat-mobiiz";
+import { useDictee } from "@/lib/dictee";
 import Link from "next/link";
 import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -433,7 +435,9 @@ export function ProjectTakeoff({
           <ArrowLeft size={18} aria-hidden="true" />
           Revenir à ma liste
         </button>
-        {editable ? (
+        {editable && quantitatif ? (
+          <AjouterUnArticle onDire={dire} onFini={() => setShowList(false)} />
+        ) : editable ? (
           <AddLine
             startOpen
             pending={pending}
@@ -700,6 +704,89 @@ interface LineFieldsInput {
   quantity: string | null;
   unit: string | null;
   reference: string | null;
+}
+
+/**
+ * AJOUTER UN ARTICLE COMME SUR UNE LISTE DE COURSES (Greg, 12 décembre 2026) : une seule case, on tape ou on dicte
+ * (« 2 boîtes de crochets »), et Mobiiz range la ligne avec sa référence (le même chemin que toute phrase : la fiche du
+ * chantier, puis le moteur). Un vrai doute revient en une question à boutons. RÈGLE CHANGÉE : avant, un formulaire à quatre
+ * cases (désignation, quantité, unité, référence), gardé seulement pour une liste sans quantitatif.
+ */
+function AjouterUnArticle({ onDire, onFini }: { onDire: (texte: string) => Promise<ReponseDire | null>; onFini: () => void }) {
+  const champ = useChampDicte();
+  const dictee = useDictee(champ.surVoix);
+  const [occupe, setOccupe] = useState(false);
+  const [reponse, setReponse] = useState<ReponseDire | null>(null);
+  const [erreur, setErreur] = useState<ApiError | null>(null);
+  const envoyer = async (texte: string, deja = false) => {
+    const t = texte.trim();
+    if (!t || occupe) return;
+    dictee.arreter();
+    setOccupe(true);
+    setErreur(null);
+    try {
+      const r = await onDire(deja || /^(?:ajoute|rajoute|mets|il me faut)\b/i.test(t) ? t : `Ajoute ${t}`);
+      champ.setSaisie("");
+      if (r && r.boutons.length > 0) setReponse(r);
+      else onFini();
+    } catch (e) {
+      setErreur(e instanceof ApiError ? e : new ApiError("network", 0));
+    } finally {
+      setOccupe(false);
+    }
+  };
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <h2 className="text-[18px] font-extrabold">Ajouter un article</h2>
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void envoyer(champ.saisie);
+        }}
+      >
+        <input
+          autoFocus
+          aria-label="Article à ajouter"
+          value={champ.saisie}
+          onChange={(e) => champ.setSaisie(e.target.value)}
+          placeholder="Ex. : 2 boîtes de crochets"
+          maxLength={300}
+          className="min-h-12 min-w-0 flex-1 rounded-2xl bg-ground px-3 text-[16px] outline-none"
+        />
+        <button
+          type="button"
+          aria-label={dictee.ecoute ? "Arrêter la dictée" : "Dicter l'article"}
+          onClick={() => {
+            if (dictee.ecoute) return dictee.arreter();
+            champ.avantDictee();
+            dictee.demarrer();
+          }}
+          className={`pressable flex size-12 shrink-0 items-center justify-center rounded-full ${dictee.ecoute ? "bg-danger text-white" : "bg-ground text-ink"}`}
+        >
+          <Mic size={20} aria-hidden="true" />
+        </button>
+      </form>
+      {dictee.probleme ? <p className="text-[14px] text-muted">{dictee.probleme}</p> : null}
+      {reponse ? (
+        <div className="flex flex-col gap-2 rounded-2xl bg-ground p-3">
+          <p className="text-[15px] font-bold">{reponse.texte}</p>
+          <div className="flex flex-wrap gap-2">
+            {reponse.boutons.map((b) => (
+              <button key={b} type="button" disabled={occupe} onClick={() => { setReponse(null); void envoyer(b, true); }} className="pressable min-h-11 rounded-full border border-line bg-surface px-4 text-[15px] font-bold">
+                {b}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {erreur ? <ErrorNotice error={erreur} /> : null}
+      <Button pending={occupe} disabled={!champ.saisie.trim()} onClick={() => void envoyer(champ.saisie)}>
+        <Plus size={18} aria-hidden="true" />
+        Ajouter à ma liste
+      </Button>
+    </Card>
+  );
 }
 
 function AddLine({ pending, onAdd, startOpen = false }: { pending: boolean; onAdd: (fields: LineFieldsInput) => Promise<void>; startOpen?: boolean }) {

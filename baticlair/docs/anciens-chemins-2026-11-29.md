@@ -688,3 +688,7 @@ Test : `packages/domain/test/lexique-sur-les-lignes.test.ts` (les anciens chemin
 ## 12 décembre 2026 : le téléphone de la messagerie (landing)
 
 Ancien supprimé : la barre d'état réduite du téléphone de « Tout arrive au même endroit » (triangle et batterie vide en CSS), la seconde ligne grise de la liste. Remplacés par la barre d'état complète et la barre du bas de l'appli.
+
+## 12 décembre 2026 (nuit) : la liste comme une liste de courses
+
+- Ancien supprimé : le formulaire « Ajouter un article » à 4 cases (nom, quantité, unité, précision) sur la liste d'un quantitatif ; remplacé par une seule case (texte ou voix) qui passe par la fiche chantier. Le formulaire reste seulement pour une liste sans quantitatif (ancien chantier, partenaire). Test : e2e « la liste comme une liste de courses ».

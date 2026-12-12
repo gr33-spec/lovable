@@ -4209,3 +4209,89 @@ test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
     }
   });
 });
+
+/**
+ * LA LISTE COMME UNE LISTE DE COURSES (Greg, 12 décembre 2026) : « + Ajouter un article » (une case, on tape ou on dicte),
+ * glisser à gauche puis « Annuler », − / + et le nombre tapé, toucher le nom ; une seule confirmation, « Tout effacer » ; la
+ * phrase « Mobiiz peut se tromper : vérifie ta liste avant l'envoi. » au-dessus de l'envoi. Captures dans `LISTE_CAPTURES`.
+ */
+test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +, tout effacer avec confirmation", async ({ page }, info) => {
+  const dossier = process.env.LISTE_CAPTURES;
+  const cliche = async (nom: string) => {
+    if (!dossier) return;
+    fs.mkdirSync(dossier, { recursive: true });
+    await page.screenshot({ path: path.join(dossier, `${info.project.name}-${nom}.png`) });
+  };
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await signUp(page);
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
+  await passQuestions(page);
+  await openList(page);
+  const list = page.getByRole("region", { name: "Liste des fournitures" });
+  await expect(page.getByText("Mobiiz peut se tromper : vérifie ta liste avant l'envoi.")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await cliche("1-liste");
+
+  // + Ajouter un article : une seule case, Mobiiz range la ligne.
+  await page.getByRole("button", { name: "Ajouter un article" }).click();
+  await page.getByRole("textbox", { name: "Article à ajouter" }).fill("2 boîtes de crochets de gouttière");
+  await expect(page.getByRole("button", { name: /^Dicter l'article$/ })).toBeVisible();
+  await cliche("2-ajouter");
+  await page.getByRole("button", { name: "Ajouter à ma liste" }).click();
+  await expect(list).toBeVisible({ timeout: 30_000 });
+
+  // Glisser à gauche : la ligne part, « Annuler » la remet.
+  const ligne = list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first();
+  await ligne.scrollIntoViewIfNeeded();
+  if (info.project.name === "telephone") {
+    const boite = (await ligne.boundingBox())!;
+    await page.mouse.move(boite.x + boite.width - 30, boite.y + boite.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(boite.x + boite.width - 100, boite.y + boite.height / 2, { steps: 4 });
+    await page.mouse.move(boite.x + 20, boite.y + boite.height / 2, { steps: 6 });
+    await page.mouse.up();
+  } else {
+    // Sur ordinateur, le crayon ouvre la ligne et « Retirer de la liste » la retire (même « Annuler »).
+    await ligne.getByRole("button", { name: /^Modifier la ligne : / }).click();
+    await ligne.getByRole("button", { name: "Retirer de la liste" }).click();
+  }
+  const retiree = page.getByRole("status").filter({ hasText: "Ligne retirée" });
+  await expect(retiree).toBeVisible();
+  await cliche("3-retiree-annuler");
+  await retiree.getByRole("button", { name: /Annuler/ }).click();
+  await expect(list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first()).toBeVisible();
+
+  // − / + au pas du conditionnement, ou le nombre tapé.
+  const crayon = list.getByRole("button", { name: /^Modifier la ligne : Gouttière .*zinc/ }).first();
+  const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
+  await crayon.click();
+  const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
+  const nombre = feuille.getByRole("button", { name: `Taper la quantité : ${nom}` });
+  const avant = Number((await nombre.innerText()).replace(",", "."));
+  await feuille.getByRole("button", { name: `Plus : ${nom}` }).click();
+  await expect(nombre).toHaveText(String(avant + 1));
+  await cliche("4-plus-moins");
+  await feuille.getByRole("button", { name: `Moins : ${nom}` }).click();
+  await expect(nombre).toHaveText(String(avant));
+  await page.getByRole("button", { name: new RegExp(`^Fermer la fiche : `) }).first().click().catch(() => undefined);
+  await closeOpenLine(page);
+
+  // « Tout effacer » : la seule confirmation ; « Garder ma liste » ne touche à rien.
+  await page.getByRole("button", { name: "Tout effacer", exact: true }).click();
+  const confirmer = page.getByRole("alertdialog", { name: "Tout effacer" });
+  await expect(confirmer).toBeVisible();
+  await confirmer.scrollIntoViewIfNeeded();
+  await cliche("5-tout-effacer");
+  await confirmer.getByRole("button", { name: "Garder ma liste" }).click();
+  await expect(confirmer).toHaveCount(0);
+  await expect(list.getByRole("listitem").first()).toBeVisible();
+  // L'iPhone (même rendu, autre taille d'écran) pour la planche.
+  if (dossier && info.project.name === "telephone") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: path.join(dossier, "iphone-1-liste.png") });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.screenshot({ path: path.join(dossier, "iphone-6-bas-de-liste.png") });
+  }
+});

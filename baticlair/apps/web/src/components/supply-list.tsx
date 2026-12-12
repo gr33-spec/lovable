@@ -92,6 +92,7 @@ export function SupplyList({
   const quotes = new Map(p.toQuote.map((q) => [q.key, q]));
   const decisions = new Map(takeoff.view.decisions.map((d) => [d.key, d]));
   const [removing, setRemoving] = useState<string[]>([]);
+  const [effacerTout, setEffacerTout] = useState(false);
   // §48.5 : cases à cocher seulement après le petit bouton ; par défaut l'écran ne change pas.
   const [selecting, setSelecting] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -440,6 +441,36 @@ export function SupplyList({
           Ajouter un article
         </button>
       ) : null}
+      {/* « Tout effacer » (Greg, 12 décembre 2026) : le seul geste de la liste qui demande une confirmation. */}
+      {editable && !selecting && !sent && tout.length > 1 ? (
+        effacerTout ? (
+          <div role="alertdialog" aria-label="Tout effacer" className="mt-2 rounded-2xl border border-line bg-surface p-3 shadow-card">
+            <p className="text-[15px] leading-snug font-bold text-ink">{`Effacer les ${tout.length} lignes de ta liste ?`}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button variant="secondary" className="min-w-0 flex-1" onClick={() => setEffacerTout(false)}>
+                Garder ma liste
+              </Button>
+              <Button
+                className="min-w-0 flex-1"
+                onClick={() => {
+                  setEffacerTout(false);
+                  envoyerLAttente();
+                  setAnnulable(null);
+                  const toutes = [...tout];
+                  setRemoving((keys) => [...keys, ...toutes.map((r) => r.key)]);
+                  for (const r of toutes) envoyerRetrait(r);
+                }}
+              >
+                Tout effacer
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setEffacerTout(true)} className="mt-1 flex min-h-11 w-full items-center justify-center text-[13px] font-semibold text-muted underline-offset-2 active:underline">
+            Tout effacer
+          </button>
+        )
+      ) : null}
       {/* Proposition 01 : « Le chantier en bref » (ce que lit le négoce en tête du PDF) vient après les articles. */}
       {takeoff.bref && takeoff.bref.length > 0 ? <div className="mt-3"><Brief takeoff={takeoff} editable={editable && Boolean(onBrief)} pending={pending} onBrief={onBrief} /></div> : null}
       {/* §49.9 : les lignes du devis sans fourniture (heures, forfait, évacuation) ne sont pas dans la liste et ne partent
@@ -529,6 +560,9 @@ export function SupplyList({
               aria-label="Envoyer la liste"
               className={`sticky z-10 -mx-4 mt-2 flex flex-wrap gap-2 border-t border-line bg-ground px-4 pt-3 lg:mx-0 lg:px-0 ${docked ? "bottom-[68px] pb-3 lg:bottom-[70px]" : "bottom-0 pb-[calc(var(--nav-height)+var(--nav-gap)+12px)] lg:pb-[max(8px,env(safe-area-inset-bottom))]"}`}
             >
+              {/* COMME UNE LISTE DE COURSES (Greg, 12 décembre 2026) : une seule phrase discrète au-dessus de l'envoi, ni alerte
+                  ni case à cocher. */}
+              {!sent ? <p className="w-full text-center text-[12px] leading-snug text-muted">Mobiiz peut se tromper : vérifie ta liste avant l&apos;envoi.</p> : null}
               {sent ? (
                 <Button className="min-w-0 flex-1 px-3" variant="secondary" onClick={() => apresLesRetraits(onSend)}>
                   <Send size={18} aria-hidden="true" />

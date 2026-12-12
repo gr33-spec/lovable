@@ -354,9 +354,22 @@ export function planDeLecture(
   }
   // Le même emplacement écrit sur deux lignes avec des données différentes (deux tailles de fenêtre) : une pièce par ligne ;
   // avec les mêmes données (9 points simples + 3 va-et-vient), les lignes s'additionnent dans le même ouvrage.
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « 2 boîtes de crochets de gouttière » ajoutées, et Mobiiz redemandait le modèle
+  // de la gouttière écrit au devis) : avant, une ligne ajoutée après la liste (« dit1:1 ») séparait l'ouvrage dès que ses
+  // données n'étaient pas identiques (Ø 80 dit en plus) → une ligne ajoutée ne sépare que si une MÊME donnée a deux valeurs.
+  // Les lignes du devis gardent leur règle.
   const splitSlot = (k: string) => {
     const lines = bySlot.get(k) ?? [];
-    return new Set(lines.map((x) => x.ref)).size >= 2 && new Set(lines.map((x) => x.donnees)).size >= 2;
+    if (new Set(lines.map((x) => x.ref)).size < 2) return false;
+    const ajoutee = (r: string) => /^dit\d+:/.test(r);
+    const conflit = (a: string, b: string) => {
+      const x = JSON.parse(a) as Record<string, unknown>;
+      const y = JSON.parse(b) as Record<string, unknown>;
+      return Object.keys(x).some((c) => c in y && JSON.stringify(x[c]) !== JSON.stringify(y[c]));
+    };
+    return lines.some((a, i) =>
+      lines.slice(i + 1).some((b) => a.ref !== b.ref && (ajoutee(a.ref) || ajoutee(b.ref) ? conflit(a.donnees, b.donnees) : a.donnees !== b.donnees)),
+    );
   };
   const idFor = (w: WorkItemType, lineRef: string) =>
     (w.perLine && (refsByWork.get(w.id)?.size ?? 0) >= 2) || w.slots.some((s) => splitSlot(`${w.id}/${s.key}`)) ? `${w.id}${INSTANCE_SEP}${lineRef.replace(/[^a-zA-Z0-9_-]/g, "-")}` : w.id;
@@ -2010,8 +2023,11 @@ function nomAvecCalcul(nom: string, calcule: string): string {
   let common = 0;
   while (common < mine.length && common < theirs.length && mine[common] === same(theirs[common]!)) common++;
   const extra = common > 0 ? theirs.slice(common).filter((w) => !/\?/.test(w) && !mine.some((m) => m === same(w) || (same(w).length >= 2 && m.includes(same(w))))) : [];
-  // Un mot qui ne dit rien seul (« dév. » sans sa valeur) ne s'ajoute pas.
+  // Un mot qui ne dit rien seul (« dév. » sans sa valeur) ne s'ajoute pas ; ni un petit mot de liaison resté seul (Greg,
+  // 12 décembre 2026 : « …pattes coulissantes à », le « à » de « Couverture zinc à joint debout » recollé au nom dit).
+  const LIAISON = /^(?:à|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|l['’]|un|une)$/i;
   const kept = extra.filter((w, i) => !/\.$/.test(w) || (extra[i + 1] !== undefined && /\d/.test(extra[i + 1]!)));
+  while (kept.length > 0 && LIAISON.test(kept[kept.length - 1]!)) kept.pop();
   // La virgule du calcul avant ce qu'il ajoute (« Ø100, longueur 4 m ») reste.
   const before = kept.length > 0 ? theirs[theirs.indexOf(kept[0]!) - 1] : undefined;
   const sep = common > 0 && /,$/.test(before ?? "") ? "," : "";
