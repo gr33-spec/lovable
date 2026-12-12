@@ -13,10 +13,10 @@ import { LandingPremium, lirePrixLanding, questionsLanding } from "./landing-pre
  */
 export const dynamic = "force-dynamic";
 
-// La landing (Greg, 12 décembre 2026) : ce que fait Mobiiz pour un couvreur, en une phrase.
+// La landing (Greg, 12 décembre 2026) : d'abord les achats groupés, « Plus on est, moins on paie ».
 // Référencement (Greg, 28 novembre 2026) : une seule adresse pour la landing, « / » (aussi servie sous /decouvrir).
-const DESCRIPTION = `${NOM_APP}, l'appli des couvreurs : dis ton chantier ou envoie ton devis, ta liste de matériaux part chez tes négoces. Achats groupés entre artisans et site pro.`;
-const base = metadonneesPubliques(`${NOM_APP}, l'appli des couvreurs : ta liste de matériaux, tes négoces, ton site`, DESCRIPTION);
+const DESCRIPTION = `${NOM_APP} regroupe les achats des couvreurs d'un même département : les négoces chiffrent le volume de tous, chacun reçoit son offre et décide. Aussi : ta liste de matériaux envoyée à tes négoces, et ton site pro.`;
+const base = metadonneesPubliques(`${NOM_APP} · Plus on est, moins on paie. Les achats groupés des couvreurs`, DESCRIPTION);
 export const metadata: Metadata = { ...base, alternates: { canonical: "/" }, openGraph: { ...base.openGraph, url: "/" } };
 
 export default async function BienvenuePage() {

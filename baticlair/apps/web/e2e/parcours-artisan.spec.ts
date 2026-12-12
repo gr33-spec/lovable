@@ -4,6 +4,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { boutonsDeLaQuestion, carteHabitudes, passerLaCarteDesHabitudes, calculerEtVoirMaListe, revenirAuxFeuilles, calculerMaListe, lancerLeCalcul, carteSuggestions, ecrireDansLaDiscussion, passerLesSuggestions, repondreAuxQuestions, SORTIE_DE_VENTILATION, voirMaListe, zoneDesQuestions, continuerQuandLesSuggestionsSOuvrent } from "./discussion";
 import { confirmerAnalyseDoffice, garderFenetreAnalyse } from "./confirmer-analyse";
 
+/** Le titre de la landing (Greg, 12 décembre 2026 : les achats groupés d'abord). */
+const HERO_LANDING = "Groupe tes achats entre couvreurs. Achète au prix des gros.";
+
 test.beforeEach(async ({ page }) => {
   await confirmerAnalyseDoffice(page);
 });
@@ -54,7 +57,7 @@ async function signUp(page: Page, email = `artisan-${unique()}@example.fr`) {
   await page.goto("/");
   // Sans session : la page publique, puis « Créer un compte » mène à l'inscription.
   // Landing « niveau studio » (Greg, 26 octobre 2026) : l'accroche.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dis ton chantier. Mobiiz prépare ta liste de matériaux.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(HERO_LANDING);
   // L'aperçu WhatsApp : écrit dès le serveur avec l'adresse du site, jamais vercel.app.
   const html = await (await page.request.get("/")).text();
   expect(html).toContain(`<meta property="og:image" content="${new URL("/marque/partage.png", page.url()).href}"`);
@@ -2331,41 +2334,40 @@ test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes va
 });
 
 test("La page d'accueil publique : un visiteur la voit à la racine, un artisan connecté garde l'app", async ({ page }) => {
-  // LA LANDING (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, la « premium V3 » du 30 octobre, sans prix, avec Missions
-  // et « Voir Mobiiz en images ») : ce que fait Mobiiz pour un couvreur, les trois piliers, comment ça marche, les prix,
-  // les métiers, six questions.
+  // LA LANDING (Greg, 12 décembre 2026, deuxième message ; RÈGLE CHANGÉE : le matin, une page claire qui ouvrait sur le
+  // quantitatif) : la direction sombre « premium V3 », centrée sur les ACHATS GROUPÉS, avec les vraies captures de l'appli,
+  // les prix et six questions.
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dis ton chantier. Mobiiz prépare ta liste de matériaux.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(HERO_LANDING);
   const ordre = await Promise.all(
-    ["Trois outils, une seule appli", "Ta liste de matériaux, envoyée à tes négoces", /^Les achats groupés\. Plus on est, moins on paie\./, /^Mon site/, "Comment ça marche", "Les prix", "Mobiiz démarre avec les couvreurs", "Tes questions"].map(
+    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", /^Ta liste de matériaux\. Ton site pro\./, /^Les gros ont les prix des gros/, "Les prix", "Tu te poses des questions ?"].map(
       async (t) => (await page.getByRole("heading", { name: t }).first().boundingBox())!.y,
     ),
   );
   expect([...ordre].sort((x, y) => x - y)).toEqual(ordre);
-  // Le téléphone de l'accroche : une vraie capture de l'appli, chargée, avec son texte de remplacement.
-  const hero = page.locator(".ml-tel-hero img");
-  await expect(hero).toHaveAttribute("alt", /liste de matériaux dans Mobiiz/);
-  await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-liste-\d+\.webp$/);
-  // Chaque image a son texte de remplacement ; trois modèles de site réels.
+  // L'accroche : deux vrais écrans du groupé, chargés, avec leur texte de remplacement.
+  const hero = page.locator(".mz3-tel-avant img");
+  await expect(hero).toHaveAttribute("alt", /onglet Groupés/);
+  await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-groupe-\d+\.webp$/);
+  // Chaque image a son texte de remplacement ; trois étapes du groupé ; trois modèles de site réels.
   for (const img of await page.locator("main img").all()) expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(5);
-  await expect(page.getByRole("list", { name: "Trois modèles de site, avec le même contenu" }).getByRole("listitem")).toHaveText(["Horizon", "Héritage", "Original"]);
-  // Comment ça marche : la dictée d'exemple et la liste qu'elle a donnée.
-  const comment = page.locator("#comment");
-  await expect(comment.getByText("« 80 m² d'ardoise à Paimpol, 12 m de gouttière zinc »")).toBeVisible();
-  await expect(comment.getByRole("row", { name: /Ardoises naturelles Espagne 1er choix 40 × 25 2 203 pièces/ })).toBeVisible();
+  await expect(page.locator("#fonctionnement h3")).toHaveText(["Ajoute ton besoin", "Le groupe se forme", "Tu reçois ton offre, tu décides"]);
+  await expect(page.getByText("Exemple fictif : les prix réels dépendent des offres reçues, aucune économie n'est garantie.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Trois modèles de site, avec le même contenu" }).locator("li > span")).toHaveText(["Horizon", "Héritage", "Original"]);
   // Les prix : Gratuit, Pro au prix de lancement, le prix normal barré.
   const prix = page.locator("#prix");
   await expect(prix.getByRole("heading", { name: "Gratuit" })).toBeVisible();
+  await expect(prix.getByText(/Mobiiz démarre avec les couvreurs/)).toBeVisible();
   await expect(prix.getByText(/^19,90\s?€$/)).toBeVisible();
   await expect(prix.locator("s").first()).toHaveText(/29,90\s?€/);
   await expect(prix.getByText(/199\s?€ HT par an/)).toBeVisible();
   await expect(prix.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
   // Les questions : six, qui s'ouvrent ; les mêmes dans les données structurées (FAQPage).
   const faq = page.locator("#questions");
-  await expect(faq.locator("summary")).toHaveText(["Combien ça coûte ?", "Je peux arrêter quand je veux ?", "Que deviennent mes données ?", "Mes négoces doivent-ils s'inscrire ?", "Je ne suis pas couvreur, c'est pour moi ?", "Le site, comment ça marche ?"]);
-  await faq.locator("summary").nth(3).click();
-  await expect(faq.getByText(/^Non\. Ils reçoivent ta demande par e-mail/)).toBeVisible();
+  await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Je ne suis pas couvreur, c'est pour moi ?"]);
+  await faq.locator("summary").nth(2).click();
+  await expect(faq.getByText(/^Non\. Les artisans d'un groupé ne voient jamais/)).toBeVisible();
   const ld = await page.locator('script[type="application/ld+json"]').allInnerTexts();
   const graphe = ld.map((t) => JSON.parse(t) as { "@graph"?: { "@type": string; mainEntity?: unknown[]; offers?: { price: string }[] }[] }).flatMap((d) => d["@graph"] ?? []);
   expect(graphe.map((n) => n["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "FAQPage"]));
@@ -2377,17 +2379,15 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   const texte = await page.locator("main").innerText();
   expect(texte).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
   expect(texte).not.toMatch(/missions?|App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
-  // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied compact, sans réseaux tant
-  // qu'aucun n'existe.
+  // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied et ses liens utiles.
   for (const id of ["#heroPrimaryCTA", "#finalPrimaryCTA"]) {
     await expect(page.locator(id)).toHaveText("Essayer gratuitement");
     await expect(page.locator(id)).toHaveAttribute("href", "/commencer");
   }
-  await expect(page.getByRole("banner").getByRole("link", { name: "Se connecter" })).toHaveAttribute("href", "/connexion");
+  await expect(page.locator(".site-header a", { hasText: "Se connecter" }).first()).toHaveAttribute("href", "/connexion");
   const pied = page.getByRole("navigation", { name: "Liens utiles" });
   for (const [nom, href] of <[string, string][]>[["Tarifs", "/tarifs"], ["Accès négoce", "/negoce/connexion"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"]])
     await expect(pied.getByRole("link", { name: nom })).toHaveAttribute("href", href);
-  await expect(page.getByRole("navigation", { name: "Suivez Mobiiz" })).toHaveCount(0);
   // DISCRÉTION (Greg, 28 novembre 2026) : ni l'adresse, ni le SIRET, ni le RCS, ni le capital.
   await expect(page.locator("footer")).toContainText("contact@mobiiz.fr");
   await expect(page.locator("footer")).not.toContainText(/SIRET|RCS|capital|Ouipoure|BATI INVEST/);
