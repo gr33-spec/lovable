@@ -5,7 +5,7 @@ import { cleDeSon, corrigerTexte, vocabulaireDuMetier, type Doute } from "./orth
 import { donneesEcrites, ouvrageNomme, ouvragePorte } from "./par-le-code.js";
 import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 import { baseDuMetier, zoneDeLaCommune } from "../referential/base/index.js";
-import { mentionsDuPoste } from "../lexique/lexique.js";
+import { famillesDuConcept, mentionsDuPoste } from "../lexique/lexique.js";
 
 /**
  * LE QUANTITATIF À LA VOIX (Greg, 28 novembre 2026, test réel sur iPhone : « je dois environ 50 m² d'ardoise 32x22, j'ai une
@@ -471,7 +471,8 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       lignes.push({ ouvrage: null, mots: [mots], quantite: lu.quantite, unite: lu.unite });
       continue;
     }
-    if (teteDuPoste?.statut === "revue" && lignes.length > 0 && /\spour\s/i.test(mots.slice(teteDuPoste.fin)) && ref.families.some((f) => f.code === "downpipe_hopper")) {
+    const teteSansPlace = teteDuPoste && (teteDuPoste.statut === "revue" || !famillesDuConcept(teteDuPoste.id).some((x) => ref.families.some((f) => f.code === x)));
+    if (teteSansPlace && lignes.length > 0 && /\spour\s/i.test(mots.slice(teteDuPoste.fin)) && ref.families.some((f) => f.code === "downpipe_hopper")) {
       lignes.push({ ouvrage: null, mots: [mots], quantite: lu.quantite, unite: lu.unite });
       continue;
     }

@@ -74,7 +74,7 @@
       "inclut": [
         [
           "jambonneau",
-          "revue"
+          "reconnu"
         ]
       ],
       "exclut": [
@@ -91,7 +91,7 @@
         ],
         [
           "jambonneau",
-          "revue"
+          "reconnu"
         ]
       ],
       "exclut": [],
@@ -189,7 +189,7 @@
       "inclut": [
         [
           "panne_charpente",
-          "revue"
+          "reconnu"
         ]
       ],
       "exclut": []
@@ -318,7 +318,7 @@
         ],
         [
           "souche",
-          "revue"
+          "reconnu"
         ],
         [
           "solin",
@@ -380,7 +380,7 @@
       "inclut": [
         [
           "lignolet",
-          "revue"
+          "reconnu"
         ]
       ],
       "exclut": [],
