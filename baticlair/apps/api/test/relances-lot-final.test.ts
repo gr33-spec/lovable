@@ -63,7 +63,9 @@ describe("les relances du lot final", { timeout: 60_000 }, () => {
     expect(negoce.subject).toBe("Toitures A : votre proposition tarifaire");
     expect(negoce.text).toContain(`une réponse avant le ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(due).replace(/^1 /, "1er ")} lui rendrait service.`);
     expect(negoce.text).not.toMatch(/closes|achètent ensemble/);
-    expect(negoce.html).toContain(">Chiffrer en ligne</a>");
+    expect(negoce.html).toContain(">Déposer mon devis</a>");
+    // Greg, 12 décembre 2026 : le lien est un bouton, jamais une adresse en texte brut.
+    expect(negoce.html).not.toMatch(/sans inscription : https?:/);
     // Même jour : rien de plus.
     expect((await tache(new Date(mi.getTime() + 3_600_000))).body).toMatchObject({ relances: 0, rappels: 0 });
     // La veille : l'artisan seulement.
