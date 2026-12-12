@@ -507,3 +507,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T15:54Z · SaaS achat artisans · JE POUSSE (retour de l'icône d'appli d'origine ; images et script seuls)
 - 2026-12-12T15:56Z · SaaS achat artisans · LIBRE (8449f079 en ligne, site et API)
 - 2026-12-12T15:59Z · Landing · JE POUSSE (animation en caméra continue)
+- 2026-12-12T16:01Z · Landing · LIBRE (62312e56 en ligne, site et API)
