@@ -624,3 +624,7 @@ Ancien supprimé :
 ## 12 décembre 2026 : « Ton site pro », le même site sur l'ordinateur et le téléphone
 
 - Ancien supprimé : le retard du téléphone sur l'ordinateur (`RETARD_TEL`, 380 ms) ; Horizon en premier modèle du défilé (Original passe en premier).
+
+## 12 décembre 2026 : animation « devis → liste » sur téléphone
+
+- Ancien supprimé (téléphone seulement) : l'en-tête de la demande de prix animée (logo, entreprise, titre, chantier) et « Le chantier en bref ».

@@ -822,8 +822,9 @@ html .mz7-ombre-mac{opacity:1}
 .mz8-pont{flex-direction:column}
 .mz8-pont-ligne{width:1px;height:auto;flex:1;background:repeating-linear-gradient(180deg,rgba(255,255,255,.28) 0 5px,transparent 5px 10px)}
 .mz4-feuille{padding:16px 14px 14px;border-radius:12px}
-.mz8-f-tete{grid-template-columns:auto 1fr;font-size:10.5px}
-.mz8-f-titre{grid-column:1/-1;text-align:left}
+/* Sur téléphone, la demande de prix commence au tableau : ni en-tête ni bref (Greg, 12 décembre 2026). */
+.mz8-f-tete,.mz8-f-bref{display:none}
+.mz8-f-h{margin-top:0}
 .mz4-f-table{font-size:11.5px}
 .mz4-f-table th{font-size:10.5px;padding:6px}
 .mz4-f-table td{padding:7px 6px}
