@@ -490,3 +490,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T10:59Z · Messages · LIBRE (adf92eea en ligne, site et API)
 - 2026-12-12T11:13Z · Messages · JE POUSSE (négoces « (démo) » refusés en production ; aucune migration)
 - 2026-12-12T11:15Z · Messages · LIBRE (051aac86 en ligne, site et API)
+- 2026-12-12T11:19Z · Landing · JE POUSSE (exemple en grand, sans fichier PDF)
