@@ -479,3 +479,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T10:20Z · SaaS achat artisans · LIBRE (559680c5 en ligne, site et API)
 - 2026-12-12T10:31Z · Landing · JE POUSSE (refonte ciblée : liste animée, site pro, Missions bientôt ; aucune migration)
 - 2026-12-12T10:36Z · Landing · LIBRE (24672e59 en ligne, site et API)
+- 2026-12-12T10:39Z · SaaS achat artisans · JE POUSSE (page négoce : photo HEIC convertie en JPEG ; aucune migration)
