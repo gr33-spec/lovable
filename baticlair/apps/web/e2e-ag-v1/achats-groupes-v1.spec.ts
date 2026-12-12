@@ -518,9 +518,13 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
   await expect(page.getByText("Précise pour l'ajouter au groupé")).toHaveCount(1);
   await expect(page.locator('[id^="ligne-"]').filter({ hasText: /Écran sous-toiture/ }).getByText("Précise pour l'ajouter au groupé")).toHaveCount(0);
   await expect(page.getByText(/regroupement/i)).toHaveCount(0);
-  const carte = page.getByRole("region", { name: "Achat groupé" });
-  await expect(carte.getByText(/^Ton chantier n'est pas pressé \? Mets tes ardoises et ta volige dans le groupé du \d{1,2} \S+\.$/)).toBeVisible();
-  await capture(page, "30-carte-groupe");
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, liste allégée, discussion Quantitatif) : plus de carte du groupé sur la liste ;
+  // chaque ligne que le groupé prend a son étiquette « Dispo en groupé » (l'ardoise 32 × 22 et la volige, pas l'écran).
+  await expect(page.getByRole("region", { name: "Achat groupé" })).toHaveCount(0);
+  const dispo = (nom: RegExp) => page.getByRole("listitem").filter({ has: page.getByRole("button", { name: nom }) }).getByRole("link", { name: "Dispo en groupé" });
+  await expect(page.getByRole("link", { name: "Dispo en groupé" })).toHaveCount(2);
+  await expect(dispo(/^Modifier : Écran sous-toiture/)).toHaveCount(0);
+  await capture(page, "30-dispo-en-groupe");
   // Ancien supprimé : la question « … peuvent partir dans l'achat groupé. Tu les ajoutes ? » au clic sur « Demander les prix ».
   await demanderLesPrix(page);
   await expect(page.getByRole("dialog", { name: "Achat groupé" })).toHaveCount(0);
@@ -529,20 +533,24 @@ test("groupé depuis la liste (Greg, 7 décembre 2026) : « Précise… » seule
 
   // Liste 2 : « Ajouter au groupé » : les deux lignes arrivent cochées, à « Vérifie et valide ».
   const q = await ouvrirListe();
-  await page.getByRole("region", { name: "Achat groupé" }).getByRole("link", { name: "Ajouter au groupé" }).click();
-  await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Besoins à confirmer" }).getByRole("listitem")).toHaveCount(2);
-  await page.getByLabel("Code postal du chantier").fill(zone().cp);
-  await page.getByLabel("Code postal du chantier").blur();
-  await expect(page.getByText(/^Groupé du \d{1,2} \S+$/)).toHaveCount(2);
-  await page.getByText("Ton entreprise").waitFor();
-  await page.getByText("Dirigeant", { exact: true }).click();
-  await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
-  await capture(page, "31-verifie-et-valide");
-  await page.getByRole("button", { name: "Publier mes 2 articles" }).click();
-  // Retour au chantier : la carte dit que c'est au groupé ; la demande aux négoces reste libre.
-  await expect(page).toHaveURL(new RegExp(`/chantiers/${q.projetId}$`));
-  await expect(page.getByText(/^Tes ardoises et ta volige sont dans le groupé du \d{1,2} \S+\.$/)).toBeVisible();
+  // « Dispo en groupé » sur une ligne : « Vérifie et valide » avec cette ligne cochée, puis retour au chantier.
+  for (const [nom, premier] of [[/^Modifier : Ardoise naturelle 32x22/, true], [/^Modifier : Volige/, false]] as const) {
+    await dispo(nom).click();
+    await expect(page.getByRole("heading", { name: "Vérifie et valide" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Besoins à confirmer" }).getByRole("listitem")).toHaveCount(1);
+    await page.getByLabel("Code postal du chantier").fill(zone().cp);
+    await page.getByLabel("Code postal du chantier").blur();
+    await expect(page.getByText(/^Groupé du \d{1,2} \S+$/)).toHaveCount(1);
+    if (premier) {
+      // Le rôle se déclare une fois : au second article, il est déjà connu.
+      await page.getByText("Ton entreprise").waitFor();
+      await page.getByText("Dirigeant", { exact: true }).click();
+    }
+    await page.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
+    if (premier) await capture(page, "31-verifie-et-valide");
+    await page.getByRole("button", { name: "Publier mon besoin" }).click();
+    await expect(page).toHaveURL(new RegExp(`/chantiers/${q.projetId}$`));
+  }
   // Chaque ligne au groupé le dit dans la liste (Greg, 7 décembre 2026) : « Aussi dans le groupé du [date] ».
   await expect(page.getByText(/^Aussi dans le groupé du \d{1,2} \S+$/)).toHaveCount(2);
   await capture(page, "32-deja-au-groupe");
