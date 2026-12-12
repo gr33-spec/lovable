@@ -431,3 +431,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T05:22Z · Banc d'essai quantitatif · JE POUSSE (V3 : phrase coupée)
 - 2026-12-12T05:23Z · Banc d'essai quantitatif · LIBRE (889231db en ligne, site et API)
 - 2026-12-12T05:38Z · SaaS achat artisans · JE POUSSE (page du négoce : devis PDF d'abord ; migration additive 20261211210000_devis_depose ; touche chiffrer/[jeton], demande-perso.service, recentrage.controller, reponses-recues.service (devisDepose), supplier-packet (texte de l'e-mail)). Note pour le banc d'essai : apps/api/test/demande-de-devis-45.test.ts n° 2 est rouge sur la branche depuis la ⓘ « quantité estimée » des feuilles de zinc (purchase-view.ts) ; non touché.
+- 2026-12-12T05:40Z · SaaS achat artisans · LIBRE (87340dc0 en ligne, site et API)
