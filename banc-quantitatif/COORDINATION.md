@@ -445,3 +445,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - Note : apps/web/scripts/landing-coup-de-main.test.mjs, test « l'app : trois choix… », est rouge sur la branche (un mot interdit, IA, automatique, précis ou exact, dans components/choix-creation.tsx) ; non touché.
 - 2026-12-12T06:24Z · SaaS achat artisans · LIBRE (30c505c8 en ligne, site et API)
 - 2026-12-12T06:42Z · Fil comme Apple Mail · JE POUSSE (cartes du fil, citation et signature repliées, pièces jointes en haut ; aucune migration)
+- 2026-12-12T06:44Z · Fil comme Apple Mail · LIBRE (85183e91 en ligne, site et API)
