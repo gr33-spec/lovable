@@ -620,3 +620,7 @@ Ancien supprimé :
 - L'écran à bord fin et l'ancien téléphone de « Ton site pro » (`.mz6` d'avant, `.mz4-notif`) : remplacés par l'ordinateur portable entier de biais et l'iPhone détaillé (`.mz7-*`). Test : e2e « La page d'accueil publique ».
 - « Ton site pro » (même jour, dossier « MOBIIZ_Animation ») : le fond ivoire de la section, le cadre noir arrondi de la scène, `.mz6-lueur`, la notification dans le téléphone (`.mz7-notif`, `NOTIF_SUR`) : remplacés par la section noire, l'entrée au défilement et la carte `.mz7-carte`. Test : e2e « La page d'accueil publique ».
 - « Ton site pro », suite (même jour, d'après l'animation de Greg) : la carte « Nouvelle demande de devis » (`.mz7-carte`) et les appareils de biais : remplacés par l'ordinateur de face et le téléphone droit, entrée avec flou de vitesse. Test : e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : « Ton site pro », le même site sur l'ordinateur et le téléphone
+
+- Ancien supprimé : le retard du téléphone sur l'ordinateur (`RETARD_TEL`, 380 ms) ; Horizon en premier modèle du défilé (Original passe en premier).

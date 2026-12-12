@@ -38,27 +38,21 @@ function useALEcran<T extends Element>() {
 
 /** Cinq vrais modèles de Mon site, avec une entreprise de démonstration (captures de l'app, `public/landing/v5/`). */
 export const MODELES_LANDING = [
+  { id: "atelier", nom: "Original" },
   { id: "horizon", nom: "Horizon" },
   { id: "heritage", nom: "Héritage" },
-  { id: "atelier", nom: "Original" },
   { id: "impact", nom: "Impact" },
   { id: "relief", nom: "Relief" },
 ] as const;
 const PAS_SITE = 3000;
 /** Durée de l'entrée des deux appareils, avant que les modèles défilent. */
 const ENTREE_SITE = 1900;
-/** Le téléphone change de modèle un peu après l'ordinateur. */
-const RETARD_TEL = 380;
 
 export function SitesDefilants() {
   const [ref, aLEcran] = useALEcran<HTMLDivElement>();
   const [i, setI] = useState(0);
-  // Le téléphone suit l'ordinateur avec un temps de retard (comme dans l'animation de Greg).
-  const [iTel, setITel] = useState(0);
-  useEffect(() => {
-    const t = window.setTimeout(() => setITel(i), animationsReduites() ? 0 : RETARD_TEL);
-    return () => window.clearTimeout(t);
-  }, [i]);
+  // Le téléphone montre toujours le même modèle que l'ordinateur, au même instant (Greg, 12 décembre 2026).
+  const iTel = i;
   // L'ENTRÉE AU DÉFILEMENT (Greg, 12 décembre 2026, dossier « MOBIIZ_Animation ») : la première fois que la scène
   // arrive à l'écran, l'ordinateur entre, puis le téléphone ; les modèles ne
   // défilent qu'une fois les deux appareils en place. Sous « réduire les animations » : tout est déjà là.

@@ -2391,11 +2391,13 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   // Le site pro : cinq vrais modèles, l'étiquette suit l'écran, un point choisit un modèle.
   const sites = page.locator(".mz4-sites");
   await sites.scrollIntoViewIfNeeded();
-  await expect(sites.locator(".mz4-modele b")).toHaveText("Horizon");
-  await expect(sites.locator(".mz4-modele b")).toHaveText("Héritage", { timeout: 8_000 });
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Original");
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Horizon", { timeout: 8_000 });
   await sites.getByRole("button", { name: "Voir le modèle Relief" }).click();
   await expect(sites.locator(".mz4-modele b")).toHaveText("Relief");
   await expect.poll(() => sites.locator(".mz6-ecran img.on").evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/site-relief-ordi-\d+\.webp$/);
+  // Le téléphone montre le même modèle que l'ordinateur (Greg, 12 décembre 2026).
+  await expect(sites.locator(".mz7-site img.on")).toHaveAttribute("src", /site-relief-tel/);
   // Missions : « Bientôt disponible », deux cartes, « Préviens-moi » inscrit l'e-mail sur la liste d'attente.
   const missions = page.locator("#missions");
   await expect(missions.getByText("Bientôt disponible")).toBeVisible();
