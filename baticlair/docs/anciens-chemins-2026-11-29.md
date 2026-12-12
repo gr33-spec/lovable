@@ -595,3 +595,8 @@ Ancien supprimé :
 ## 12 décembre 2026 : le PDF entre dans l'animation de la landing
 
 - Ancien supprimé : la liste sombre « Ta liste de matériaux » de l'animation (remplacée par la demande de prix qui se construit), le PDF fixe en image sous la scène, le bouton « Voir en grand » et son aperçu par-dessus la page (`ApercuPdf`), les images `public/landing/v4/pdf-demande-640.webp`, `-1100.webp` et `-page-1240.webp`, la phrase « Les lignes de la liste sont celles du vrai PDF… ». Vérifié par `scripts/landing-coup-de-main.test.mjs` (aucune trace dans le code, fichiers absents) et l'e2e « La page d'accueil publique » (aucun bouton « Voir en grand », images en 404).
+
+
+## 12 décembre 2026 : l'animation de la landing en caméra continue
+
+- Ancien supprimé : `ListeAnimee` et ses constantes (`landing-sections.tsx`), le zoom CSS par étapes (scale 1,2 sur une feuille en `cqw`), le flash des cellules (`@keyframes mz4-ligne-lue`) et toutes les anciennes règles `.mz4-liste-anim`, `.mz4-cadre`, `.mz4-feuille`, `.mz4-fleche`, `.mz4-mesure` de `premium.css`, la barre « Demande de prix · PDF » (devenue « Du devis à la demande de prix »). Le test `landing-coup-de-main` vérifie que `ListeAnimee` n'existe plus.

@@ -90,8 +90,12 @@ test("la landing : la demande de prix est dans l'animation, sans PDF fixe", () =
   const landing = lire("app/(public)/decouvrir/landing-premium.tsx");
   const sections = lire("components/landing-sections.tsx");
   assert.ok(!landing.includes("ApercuPdf") && !sections.includes("ApercuPdf"));
-  assert.ok(!sections.includes("Voir en grand"));
-  assert.ok(sections.includes("Demande de prix — Matériaux") && sections.includes("Le chantier en bref") && sections.includes("1. Fournitures à chiffrer"));
+  const scene = lire("components/scene-devis.tsx");
+  assert.ok(!sections.includes("Voir en grand") && !scene.includes("Voir en grand"));
+  assert.ok(landing.includes("<SceneDevis"));
+  assert.ok(scene.includes("Demande de prix — Matériaux") && scene.includes("Le chantier en bref") && scene.includes("1. Fournitures à chiffrer"));
+  assert.ok(!sections.includes("ListeAnimee") && !landing.includes("ListeAnimee"), "l'ancienne animation est retirée");
+  assert.ok(!/\.pdf["']/.test(scene));
   assert.ok(!/\.pdf["']/.test(landing) && !/\.pdf["']/.test(sections), "aucun lien vers un fichier PDF");
   for (const f of ["exemple-demande-de-prix.pdf", "pdf-demande-640.webp", "pdf-demande-1100.webp", "pdf-demande-page-1240.webp"]) assert.ok(!existsSync(join(src, "..", "public", "landing", "v4", f)), f);
 });
@@ -99,10 +103,11 @@ test("la landing : la demande de prix est dans l'animation, sans PDF fixe", () =
 // L'EXEMPLE « TA LISTE DE MATÉRIAUX » (Greg, 12 décembre 2026) : 2 203 ardoises, un crochet à pointe pour 5 (environ 441 à
 // pointe, 1 762 à agrafe) en boîtes de 500, 12 ml de gouttière en 3 longueurs de 4 m ; jamais « 500 crochets ».
 test("la landing : la liste d'exemple a les quantités corrigées", () => {
-  const sections = lire("components/landing-sections.tsx");
-  assert.ok(sections.includes('qte: "4", unite: "boîtes de 500"'));
-  assert.ok(sections.includes('qte: "1", unite: "boîte de 500"'));
-  assert.ok(sections.includes('qte: "3", unite: "longueurs de 4 m"'));
+  const sections = lire("components/scene-devis.tsx");
+  assert.ok(sections.includes('qte: 2203, unite: "pièces"'));
+  assert.ok(sections.includes('qte: 4, unite: "boîtes de 500"'));
+  assert.ok(sections.includes('qte: 1, unite: "boîte de 500"'));
+  assert.ok(sections.includes('qte: 3, unite: "longueurs de 4 m"'));
   assert.ok(!sections.includes('unite: "crochets"'));
   assert.equal(Math.ceil(Math.round(2203 / 5) / 500), 1);
   assert.equal(Math.ceil((2203 - Math.round(2203 / 5)) / 500), 4);
