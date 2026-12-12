@@ -15,6 +15,7 @@ import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js"
 import { AchatsGroupesV1Service } from "../application/achats-groupes-v1.service.js";
 import { SessionsGroupeesService } from "../application/sessions-groupees.service.js";
 
+const depotBody = z.object({ depot: z.boolean() });
 const dep = z.string().trim().regex(/^(\d{2}|2A|2B|97\d)$/);
 const familleBody = z.object({ metier: z.string().min(2).max(40), nom: z.string().trim().min(2).max(60), departements: z.array(dep).min(1).max(30), rythmeJours: z.number().int().min(7).max(90), minimumArtisans: z.number().int().min(1).max(50) });
 const familleModif = z.object({ nom: z.string().trim().min(2).max(60).optional(), departements: z.array(dep).min(1).max(30).optional(), rythmeJours: z.number().int().min(7).max(90).optional(), minimumArtisans: z.number().int().min(1).max(50).optional(), actif: z.boolean().optional(), misEnAvant: z.boolean().optional() });
@@ -45,6 +46,14 @@ export class SessionsArtisanController {
   commande(@Tenant() t: TenantContext, @Param("id") id: string) {
     this.ag.exigerActif();
     return this.sessions.declarerCommande(t, id);
+  }
+
+  /** « Je viens chercher au dépôt » (ou « Finalement, livrez-moi ») : après le choix du négoce, jusqu'à la commande. */
+  @Post("besoins/:id/depot")
+  @HttpCode(200)
+  depot(@Tenant() t: TenantContext, @Param("id") id: string, @Body(new ZodPipe(depotBody)) b: z.infer<typeof depotBody>) {
+    this.ag.exigerActif();
+    return this.sessions.choisirDepot(t, id, b.depot);
   }
 
   /** La vignette des alertes du groupé (accueil, onglet Groupés) : une seule à la fois. */

@@ -49,6 +49,8 @@ describe("l'étape « Suggestions » : proposée par la fiche, répondue une foi
       { key: "gouttiere/angle", label: "Angles de gouttière (si tu ne les fabriques pas)", categorie: "Zinguerie" },
       { key: "descente/collier", label: "Colliers de descente", categorie: "Zinguerie" },
       { key: "descente/dauphin", label: "Dauphins (pied de descente)", categorie: "Zinguerie" },
+      // Greg, 12 décembre 2026 (Z-Greg-1) : le jambon (cuvette en tête de descente) en case, jamais d'office.
+      { key: "descente/cuvette", label: "Cuvettes (jambons) en tête de descente", categorie: "Zinguerie" },
       { key: "bandes-zinc/mastic+bande-porte-solin/mastic", label: "Cartouches de silicone zinc", categorie: "Zinguerie" },
       // Fixations
       { key: "couverture-ardoises-crochet/clou", label: "Clous d'ardoise (égout, rives, faîtage)", categorie: "Fixations" },
@@ -68,7 +70,7 @@ describe("l'étape « Suggestions » : proposée par la fiche, répondue une foi
     const { id, projetId } = await chantier(agent);
     expect((await repondre(agent, id, "gouttiere/etain")).status).toBe(400);
     expect((await repondre(agent, id, "couverture-ardoise/liteau")).status).toBe(400);
-    expect((await ecran(agent, projetId)).suggestions).toHaveLength(13); // Greg, 5 décembre 2026 (D46-r16) : les colliers de descente en plus (avant 12) ; Réponse B de Greg (5 décembre 2026) : liteaux, contre-liteaux, écran en plus (avant 9) ; Greg, 22 novembre 2026 : les clous d'ardoise en plus (avant 8) ; Greg, 21 novembre 2026 : la sortie de ventilation en plus (avant 8) ; Greg, 22 novembre 2026 : « Pointes pour liteaux » seulement s'il y a des liteaux dans la liste (avant 9).
+    expect((await ecran(agent, projetId)).suggestions).toHaveLength(14); // Greg, 12 décembre 2026 : la cuvette (jambon) en plus (avant 13) ; Greg, 5 décembre 2026 (D46-r16) : les colliers de descente en plus (avant 12) ; Réponse B de Greg (5 décembre 2026) : liteaux, contre-liteaux, écran en plus (avant 9) ; Greg, 22 novembre 2026 : les clous d'ardoise en plus (avant 8) ; Greg, 21 novembre 2026 : la sortie de ventilation en plus (avant 8) ; Greg, 22 novembre 2026 : « Pointes pour liteaux » seulement s'il y a des liteaux dans la liste (avant 9).
   }, 60000); // Lecture du PDF D-2026-020 : plus de 5 s quand la machine est chargée (même limite que commande-claire-negoce).
 
   it("G2-r14 (5 décembre 2026) : toutes les cases cochées d'un coup sont prises, sans limite de nombre ni de longueur (avant : plus de 5 cases ou 300 caractères, refusé)", async () => {

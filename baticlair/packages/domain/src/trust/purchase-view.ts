@@ -423,7 +423,9 @@ export function supplierTest(designation: string, unit: string | null, trade?: s
  * Défauts affichés, jamais demandés (§49.4.3 : zone climatique, entraxe, taux de perte, pureau ; situation exposée, lue à la
  * commune). RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la pente aussi (valeur de la région, ⓘ), jamais « à confirmer ».
  */
-const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation", "param:pente", "param:diametre_crochet"]);
+// Greg, 12 décembre 2026 : le zinc est naturel et en 0,65 mm par défaut, sans question ni « à confirmer » (la désignation le
+// dit, modifiable d'un toucher ; une couleur ou une épaisseur dite au devis ou à la voix l'emporte).
+const SHOWN_ONLY = new Set(["param:zone", "param:region_ardoise", "param:entraxe", "param:pureau", "param:situation", "param:pente", "param:diametre_crochet", "param:aspect_zinc", "param:epaisseur_zinc"]);
 export const DEFAUTS_AFFICHES: ReadonlySet<string> = SHOWN_ONLY;
 
 /**
@@ -463,7 +465,8 @@ function phraseEstimation(label: string, group: readonly OwnedNeed[]): string {
 function phraseDesPiecesFaconnees(group: readonly OwnedNeed[]): string | null {
   // Seulement les pièces dites une à une (bandes, habillages, solins) et la sortie façonnée : les autres feuilles (faîtage,
   // abergement de cheminée) disent déjà leur calcul dans leur propre phrase.
-  const dites = group.filter((n) => n.needId === "feuilles-sortie" || n.needId === "feuilles-bandes");
+  // La bande porte-solin aussi (Greg, 12 décembre 2026 : « la porte-solin manque ») : elle était comptée, sans être nommée.
+  const dites = group.filter((n) => n.needId === "feuilles-sortie" || n.needId === "feuilles-bandes" || n.needId === "feuilles-porte-solin");
   const noms = [...new Set(dites.flatMap((n) => n.postes ?? []).map((p) => /^(.+?)\s*:/.exec(p.texte)?.[1]?.trim()).filter((x): x is string => !!x && !/^ta réponse/i.test(x)))];
   if (noms.length === 0) return null;
   return `Pour ce que tu façonnes : ${noms.map((n) => `${n.charAt(0).toLocaleLowerCase("fr-FR")}${n.slice(1)}`).join(", ")}`;

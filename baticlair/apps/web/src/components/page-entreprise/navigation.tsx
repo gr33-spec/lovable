@@ -8,6 +8,7 @@ import { Photo } from "./photo";
 import { Comparateur } from "./avant-apres";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import Link from "next/link";
+import { figerLaPage } from "../../lib/figer-page";
 
 /**
  * Les gestes de la page publique, en îlots client (le reste est rendu par le serveur) : le menu déroulant du téléphone,
@@ -213,12 +214,11 @@ function Visionneuse({ realisation: r, nom, hote, depart, fermer }: { realisatio
       if (e.key === "ArrowLeft") allerDe(-1);
     };
     document.addEventListener("keydown", touche);
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     bande.current?.children[depart]?.scrollIntoView({ inline: "start", block: "nearest" });
     return () => {
       document.removeEventListener("keydown", touche);
-      document.body.style.overflow = avant;
+      avant();
     };
   }, [depart, fermer]);
   // La visionneuse se ferme aussi au retour (flèche du navigateur, geste du téléphone), sans quitter le site (Greg, 8 décembre 2026).

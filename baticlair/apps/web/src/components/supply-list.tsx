@@ -2,7 +2,7 @@
 
 import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
-import { AideBouton } from "@/components/aide";
+import Link from "next/link";
 import { Check, ChevronDown, Eye, Info, ListChecks, Mic, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { openDocument } from "@/lib/open-document";
 import { useEffect, useId, useRef, useState } from "react";
@@ -47,7 +47,11 @@ export function SupplyList({
   error = null,
   groupePreciser,
   auGroupe,
+  groupeDispo,
 }: {
+  /** Les lignes que le groupé du département peut prendre (Greg, 12 décembre 2026) : une étiquette « Dispo en groupé » sur
+   *  la ligne, un toucher l'ajoute (clé de la ligne → lien). Avant : une grande carte en haut de la liste. */
+  groupeDispo?: ReadonlyMap<string, string>;
   /** Les lignes du catalogue ACTIF du groupé qui attendent leur référence (Greg, 5 décembre 2026) : seules elles disent « Précise pour l'ajouter au groupé ». */
   groupePreciser?: ReadonlySet<string>;
   /** Les lignes déjà au groupé, avec la date de clôture de leur session (« Aussi dans le groupé du 22 décembre »). */
@@ -91,6 +95,21 @@ export function SupplyList({
   // §48.5 : cases à cocher seulement après le petit bouton ; par défaut l'écran ne change pas.
   const [selecting, setSelecting] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  // La note « Liste tirée de ton devis » se ferme d'un toucher, pour cette liste, sur l'appareil.
+  const cleNote = `note-devis-fermee:${takeoff.id}`;
+  const [noteFermee, setNoteFermee] = useState(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem(cleNote) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const fermerNote = () => {
+    setNoteFermee(true);
+    try {
+      localStorage.setItem(cleNote, "1");
+    } catch {}
+  };
   // « Envoyer » touché avec des lignes orange : la phrase dit pourquoi rien ne part.
   const [blocked, setBlocked] = useState(false);
   const articleOf = (r: ScreenRow) => r.itemKey ?? (r.quoteKey ? `quote:${r.quoteKey}` : null);
@@ -234,6 +253,7 @@ export function SupplyList({
             point={point}
             pourLeGroupe={Boolean(r.itemKey && groupePreciser?.has(r.itemKey))}
             {...(r.itemKey && auGroupe?.has(r.itemKey) ? { auGroupe: auGroupe.get(r.itemKey) ?? null } : {})}
+            {...(r.itemKey && !selecting && groupeDispo?.has(r.itemKey) ? { groupeDispo: groupeDispo.get(r.itemKey)! } : {})}
             {...(selection && articleOf(r) && selection.sent.has(articleOf(r)!) ? { sentTo: selection.sent.get(articleOf(r)!)! } : {})}
             {...(selecting
               ? {
@@ -301,10 +321,15 @@ export function SupplyList({
           que reçoit le négoce. » au-dessus de la liste ; le titre reste pour les lecteurs d'écran, l'aide va à « Fournitures ». */}
       <header className="flex flex-col gap-0.5">
         <h2 className="sr-only">Ton chantier</h2>
-        {/* Point 31 (27 octobre 2026) : la liste préparée depuis un devis le dit, tant qu'elle n'est pas validée. */}
-        {takeoff.documentId && takeoff.status === "draft" ? (
-          <p role="note" className="mt-2 rounded-2xl bg-accent-soft px-3 py-2 text-[14px] font-semibold">
-            Liste préparée à partir de ton devis. Vérifie les quantités avant d&apos;envoyer.
+        {/* Point 31 (27 octobre 2026), allégé (Greg, 12 décembre 2026 : « une petite ligne grise discrète avec ⓘ, qu'on peut
+            fermer ») : la liste préparée depuis un devis le dit en une ligne. Avant : un bandeau jaune. */}
+        {takeoff.documentId && takeoff.status === "draft" && !noteFermee ? (
+          <p role="note" className="mt-1 flex items-center gap-1.5 text-[13px] leading-snug text-muted">
+            <Info size={14} aria-hidden="true" className="shrink-0" />
+            <span className="min-w-0 flex-1">Liste tirée de ton devis : vérifie les quantités.</span>
+            <button type="button" aria-label="Fermer la note" onClick={fermerNote} className="grid size-9 shrink-0 place-items-center rounded-full active:bg-ground">
+              <X size={14} aria-hidden="true" />
+            </button>
           </p>
         ) : null}
         {/* §52 (retour du fondateur, 2026-10-12) : un métier pas encore relu par un artisan le dit, ici et dans le PDF. */}
@@ -330,8 +355,8 @@ export function SupplyList({
           une phrase dit quoi faire et « Tout cocher » / « Tout décocher » règle la liste d'un geste. */}
       <div className="mb-1 flex min-h-10 items-center justify-between gap-2">
         <span className="flex items-center gap-1">
-          <h3 className="text-[13px] font-bold tracking-[0.06em] text-muted uppercase">{`Fournitures · ${rows.length}`}</h3>
-          {selecting ? null : <AideBouton sujet="quantitatif" />}
+          {/* Greg, 12 décembre 2026 : « 12 fournitures » et « Envoyer une partie » sur une ligne, sans le bouton « ? ». */}
+          <h3 className="text-[15px] font-extrabold">{`${rows.length} fourniture${rows.length > 1 ? "s" : ""}`}</h3>
         </span>
         {selecting ? (
           <button
@@ -843,6 +868,7 @@ function Row({
   selectMode,
   sentTo,
   auGroupe,
+  groupeDispo,
   ouvrir = false,
   onFerme,
   error = null,
@@ -862,6 +888,8 @@ function Row({
    * et choisit) : la date de clôture de sa session, ou null si elle n'est pas connue.
    */
   auGroupe?: string | null;
+  /** Le lien qui ajoute la ligne au groupé : étiquette « Dispo en groupé ». */
+  groupeDispo?: string;
   /** §48.5 : mode sélection, une case à cocher à la place du point ; toucher la ligne la coche. */
   selectMode?: { checked: boolean; disabled: boolean; onToggle: () => void; /** Ce que la case fait (« Proposer au groupé »), « Envoyer à part » sinon. */ label?: string; /** Pourquoi la case est grisée. */ note?: string };
   /** §48.5 : déjà envoyée à part (« Envoyé · fournisseur »), toujours visible dans la liste. */
@@ -1157,7 +1185,7 @@ function Row({
               }}
               aria-expanded={open}
               aria-label={`${open ? "Fermer" : "Modifier"} : ${label}`}
-              className="-my-1 -ml-1 flex min-h-11 min-w-0 grow items-start gap-2.5 rounded-xl py-1 pl-1 text-left transition-colors duration-100 active:bg-surface"
+              className="-my-1 -ml-1 flex min-h-11 min-w-0 grow items-start gap-2.5 rounded-xl py-1 pl-1 text-left transition-colors duration-100 active:bg-[var(--voile-3)]"
             >
               {body}
             </button>
@@ -1177,6 +1205,14 @@ function Row({
         ) : (
           <div className="flex min-h-11 w-full min-w-0 items-start gap-2.5">{body}</div>
         )}
+        {groupeDispo && auGroupe === undefined ? (
+          <Link
+            href={groupeDispo}
+            className="ml-1 inline-flex min-h-8 self-start items-center rounded-full bg-accent px-3 text-[12.5px] font-bold text-black"
+          >
+            Dispo en groupé
+          </Link>
+        ) : null}
         {/* Check UX, point 6 (Greg, 8 décembre 2026) : une règle marquée visible (agrafe et pointe) se lit aussi sur une ligne
             prête, sans l'ouvrir ; elle s'y lit seulement (le choix se change dans la discussion ou en ouvrant la ligne). */}
         {hypothese && !open && (!dot.ok || item?.hypotheseVisible) ? (
@@ -1467,7 +1503,9 @@ function CalculPropose({
                 {x.texte}
                 {x.modifie ? <span className="ml-1.5 text-[12px] font-bold text-accent-text not-italic">modifié par toi</span> : null}
               </span>
-              {x.info ? null : <span className="shrink-0 font-bold tabular-nums">{valeurDuPoste(x)}</span>}
+              {/* Greg, 12 décembre 2026 (« 2 m » à droite de « 3 longueurs », incompréhensible) : à droite, seulement un compte
+                  de pièces (« = 2 020 ») ; une longueur ou une surface est déjà dans le texte du poste. */}
+              {x.info || !valeurDuPoste(x).startsWith("=") ? null : <span className="shrink-0 font-bold tabular-nums">{valeurDuPoste(x)}</span>}
             </span>
             {x.cle && x.mesure ? (
               <label className="flex items-center gap-2 text-[13px] font-semibold text-muted">

@@ -619,6 +619,11 @@ Ancien supprimé :
 - La scène du devis filmée par une caméra (zoom / dézoom, `.mz5-*`, miniatures volantes, `.mz4-demande-barre`, « Réf. CH-… », pied « Merci d'envoyer… ») : remplacée par la scène côte à côte (`.mz8-*`).
 - L'écran à bord fin et l'ancien téléphone de « Ton site pro » (`.mz6` d'avant, `.mz4-notif`) : remplacés par l'ordinateur portable entier de biais et l'iPhone détaillé (`.mz7-*`). Test : e2e « La page d'accueil publique ».
 - « Ton site pro » (même jour, dossier « MOBIIZ_Animation ») : le fond ivoire de la section, le cadre noir arrondi de la scène, `.mz6-lueur`, la notification dans le téléphone (`.mz7-notif`, `NOTIF_SUR`) : remplacés par la section noire, l'entrée au défilement et la carte `.mz7-carte`. Test : e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : groupé, toujours une livraison (Greg)
+
+- Ancien supprimé : les boutons « Livré sur chantier / Retrait au dépôt » (écran « Vérifie et valide » et ajout rapide), le message « Il manque livraison ou retrait », le champ libre « Lieu de livraison / de retrait (privé) » (`ag-lieu-prive.tsx` supprimé), la publication en « retrait » (refusée par le serveur), la case négoce « Retrait au dépôt possible » et le champ unique « Frais par livraison sur chantier » (remplacé par un prix par code postal). Données d'avant gardées lisibles. Tests : `sessions-achats-groupes` (« retrait » refusé à la publication), parcours `e2e-ag-v1`.
+
 - « Ton site pro », suite (même jour, d'après l'animation de Greg) : la carte « Nouvelle demande de devis » (`.mz7-carte`) et les appareils de biais : remplacés par l'ordinateur de face et le téléphone droit, entrée avec flou de vitesse. Test : e2e « La page d'accueil publique ».
 
 ## 12 décembre 2026 : « Ton site pro », le même site sur l'ordinateur et le téléphone
@@ -629,6 +634,21 @@ Ancien supprimé :
 
 - Ancien supprimé (téléphone seulement) : l'en-tête de la demande de prix animée (logo, entreprise, titre, chantier) et « Le chantier en bref ».
 
+## 12 décembre 2026 (nuit) : retour terrain de Greg, dictée zinc et liste
+
+- Supprimé : le bouton « Calculer ma liste » : dès que tout est répondu, le calcul part seul (« Relancer le calcul » seulement après un refus du serveur).
+- Supprimé : « Je réfléchis… » figé (discussion des questions, assistant de la liste) : trois points qui respirent et des phrases qui défilent (`Reflexion`).
+- Supprimé : l'écran récapitulatif après le calcul (`RecapScreen`) avec les réglages pièce par pièce (« Ton choix vaut pour tout le devis. Tu peux le changer pour une pièce : », « À agrafe / À pointe », « 2 m / 1 m », « Je façonne / Je commande façonné ») et « Voir ma liste » : on arrive directement sur la liste.
+- Supprimé : la question « Teinte ? » (avec « Au choix du fournisseur ») sur un article en zinc : zinc naturel par défaut, une couleur dite reste dans le nom.
+- Supprimé : la question « Longueur ? » des crochets d'ardoise quand la longueur est écrite en centimètres (« longueur 9 cm »).
+- Supprimé : « Il me manque X précisions » et les questions du document reposées par l'assistant après la liste ; l'assistant ne s'ouvre plus tout seul après une lecture.
+- Supprimé : « J'ai lu ton devis. Il me manque quelques infos pour ta commande. » et « Il me manque N infos …, ensuite ta liste. » avant une question.
+- Supprimé : une valeur par défaut (espacement des crochets…) posée en question après la carte des valeurs courantes ; la relecture IA ne rouvre plus une donnée « jamais demandée » ou par défaut.
+- Supprimé : la grande carte « Ton chantier n'est pas pressé ? … tu compares et tu choisis » en haut de la liste : une étiquette « Dispo en groupé » sur les lignes concernées.
+- Supprimé : le bandeau jaune « Liste préparée à partir de ton devis… » (une petite ligne grise avec ⓘ, qui se ferme), le bouton « ? » à côté de « Fournitures », les valeurs à droite des postes de « Calcul proposé » (sauf un compte de pièces).
+- Supprimé : le figeage de la page laissé par une fenêtre fermée dans le désordre (`figerLaPage` compte les fenêtres ouvertes) : la liste défile de nouveau.
+- Supprimé : la ligne orange « Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier » sur la gouttière, et « Valeur par défaut à confirmer : aspect du zinc naturel ; épaisseur du zinc 0,65 mm » sur la bobine : ⓘ seule.
+- Tests : e2e « Z-Greg-1 sur un écran d'iPhone » (ni « Espacement », ni « Teinte », la page défile, pas de « ? » ni de carte du groupé, « N fournitures »).
 ## 12 décembre 2026 : Missions et messagerie animées (landing)
 
 Ancien supprimé :

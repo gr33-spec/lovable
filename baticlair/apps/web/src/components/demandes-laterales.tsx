@@ -24,7 +24,7 @@ export function DemandesLaterales({ courant }: { courant: string }) {
             <Link
               href={`/chantiers/${p.id}`}
               aria-current={p.id === courant ? "page" : undefined}
-              className={`flex min-h-11 flex-col justify-center rounded-xl px-3 py-2 text-[14px] ${p.id === courant ? "bg-surface font-bold text-ink shadow-card" : "text-ink/85 hover:bg-surface/10"}`}
+              className={`flex min-h-11 flex-col justify-center rounded-xl px-3 py-2 text-[14px] ${p.id === courant ? "bg-surface font-bold text-ink shadow-card" : "text-ink/85 hover:bg-[var(--voile-2)]"}`}
             >
               <span className="truncate">{p.name}</span>
               {p.resume?.statut ? <span className={`truncate text-[12px] ${p.id === courant ? "text-muted" : "opacity-75"}`}>{p.resume.statut}</span> : null}
