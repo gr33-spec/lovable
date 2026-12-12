@@ -536,3 +536,10 @@ Ancien supprimé :
 - Ancien supprimé : le pureau des tuiles pris au PLUS LONG de la fiche (`tuile.pureau_max`) et le partage du rampant en rangs entiers (`whenGiven: longueur_rampant`) ; maintenant le milieu de la fourchette des tuiles au m² de la fiche, arrondi au dixième (HP 10 : 11 au m²), sauf pureau dit. Le rampant ne change plus la liste.
 - Ancien supprimé : la phrase « Pente 45° par défaut, pureau du fabricant (rampant non dit) » ; maintenant « Pente 45° par défaut » et, sur les tuiles et les liteaux, « Moyenne de la fiche Edilians (de 9,9 à 12 au m²). Ajuste selon ton pureau. » (« Modifier » rouvre le pureau).
 - Tests : domaine `fiches-fabricants-12-decembre` (« une fourchette de la fiche : le milieu… » : rampant dit = même liste, pureau dit = la phrase s'efface), `decisions-11-decembre`, `fixation-tuiles`, `hypotheses-par-defaut`, bancs couverture (C02, C12, C15) et conversationnel (C07, C30).
+
+## 12 décembre 2026 : l'offre Pro, « Accès complet à Mobiiz » (Greg)
+
+- Supprimé : le titre « Débloque tout Mobiiz », la liste courte du panneau (« Mobiiz lit tes devis et ta voix », « Ton site en ligne », « Toutes les fonctions à venir ») et la phrase « Toujours gratuit : achats groupés et ta liste de matériaux saisie à la main ».
+- Supprimé : les listes Pro propres à la landing (« Tout le Gratuit », …) et à la page Tarifs (`TARIFS.pro.points` n'est plus affiché ; gardé dans le domaine pour ses tests). Remplacés par `CONTENU_PRO`.
+- Test : e2e « Abonnement » (`parcours-artisan.spec.ts`) vérifie qu'il ne reste ni « Débloque tout Mobiiz » ni « Toujours gratuit ».
+

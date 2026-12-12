@@ -629,7 +629,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz3-formules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .mz2-offre-carte.mz3-formule{display:flex;flex-direction:column;align-items:flex-start;gap:0}
 .mz3-formule .label{color:#FBF8F3}
-.mz3-formule h3{font-size:30px;font-weight:900;letter-spacing:-.04em;color:#FBF8F3;margin:14px 0 6px}
+.mz3-formule > h3,.mz3-pro-tete h3{font-size:30px;font-weight:900;letter-spacing:-.04em;color:#FBF8F3;margin:14px 0 6px}
 .mz3-formule-pro{border-color:rgba(254,210,6,.6)!important;box-shadow:0 0 0 1px rgba(254,210,6,.35),0 30px 70px rgba(254,210,6,.08)}
 .mz3-prix{margin:0;color:#D9D0C2;font-size:16px}
 .mz3-prix strong{font-size:40px;letter-spacing:-.04em;color:#FBF8F3;font-weight:900}
@@ -682,3 +682,24 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 @media(max-width:900px){.mz3-casques{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.mz3-compteur-qui strong{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.mz3-casques svg,.mz3-compteur-prix{transition:none}}
 .mz3-exemple{margin:14px 0 0;font-size:15px;line-height:1.5;color:#4F4B45;max-width:680px}
+
+/* LA CARTE PRO, « ACCÈS COMPLET À MOBIIZ » (Greg, 12 décembre 2026) : plus large que Gratuit, « 100 % » en très grand,
+   le prix et le bouton à gauche, tout ce que comprend Pro à droite (sur téléphone, l'un sous l'autre). */
+.mz3-formules{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);align-items:stretch}
+.mz2-offre-carte.mz3-formule-pro{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:36px;align-items:start;position:relative;overflow:hidden;isolation:isolate}
+.mz3-formule-pro::before{content:"";position:absolute;z-index:-1;top:-140px;left:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(closest-side,rgba(254,210,6,.16),rgba(254,210,6,0))}
+.mz3-pro-tete{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.mz3-pro-cent{margin:18px 0 0;white-space:nowrap;font-size:clamp(72px,6.6vw,104px);line-height:.82;font-weight:900;letter-spacing:-.065em;color:var(--yellow)}
+.mz3-pro-tete h3{display:flex;flex-direction:column;gap:2px;margin:14px 0 6px}
+.mz3-pro-titre{font-size:22px;letter-spacing:-.025em;line-height:1.1}
+.mz3-pro-sous{margin:0 0 18px;color:#D9D0C2;font-size:15px;line-height:1.45;max-width:32ch}
+.mz3-formule-pro .btn{margin-top:22px}
+.mz3-pro-liste{border-left:1px solid rgba(251,248,243,.1);padding-left:36px;align-self:stretch}
+@media (max-width:1080px){
+  .mz3-formules{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .mz2-offre-carte.mz3-formule-pro{grid-template-columns:1fr;gap:28px}
+  .mz3-pro-liste{border-left:0;padding-left:0;border-top:1px solid rgba(251,248,243,.1);padding-top:26px}
+  .mz3-formule-pro .btn{width:100%}
+}

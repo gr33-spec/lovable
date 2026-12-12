@@ -182,6 +182,60 @@ export function reponseAnnee(offreLancement: boolean): string {
 /** Gardé pour les anciens appels : les analyses offertes à un compte gratuit. */
 export const LISTES_PREPAREES_OFFERTES = ANALYSES_OFFERTES;
 
+/**
+ * TOUT CE QUE COMPREND PRO (Greg, 12 décembre 2026 : « mettre un maximum de choses, même ce qui est dans le gratuit,
+ * accès complet à Mobiiz, 100 % » ; RÈGLE CHANGÉE : avant, trois lignes, « Mobiiz lit tes devis et ta voix », « Ton site
+ * en ligne », « Toutes les fonctions à venir »). Une seule liste pour le panneau « Mobiiz Pro » de l'appli, la carte Pro
+ * de la landing et la page Tarifs. Rien que ce que l'appli fait vraiment ; jamais « illimité », jamais « IA » (la landing
+ * la lit), aucun chiffre qui vieillit (nombre de modèles, fréquence des sessions). Mission n'y est pas : elle s'ajoute dans
+ * l'appli seulement quand elle est ouverte (`groupeMission`).
+ */
+export const CONTENU_PRO = {
+  titre: "Accès complet à Mobiiz",
+  pourcent: "100 %",
+  sousTitre: "Toutes les fonctions, sans exception. Celles d'aujourd'hui et celles qui arrivent.",
+  groupes: [
+    {
+      cle: "quantitatif",
+      titre: "Ton quantitatif",
+      points: [
+        "Mobiiz lit tes devis, en PDF ou en photo",
+        "Ton chantier dit à la voix, transformé en liste",
+        "Tes corrections dites ou écrites, comprises tout de suite",
+        "Les analyses incluses, rien à compter",
+        "Ta liste saisie à la main, sans limite",
+      ],
+    },
+    {
+      cle: "achats",
+      titre: "Tes achats",
+      points: [
+        "Ta demande de prix jusqu'à 5 négoces en un envoi",
+        "Un PDF clair pour chaque négoce",
+        "Leurs réponses rangées par chantier",
+        "Les achats groupés de ton métier et de ton département",
+        "Tout l'historique de «\u00a0Mes prix\u00a0»",
+      ],
+    },
+    {
+      cle: "site",
+      titre: "Ton site pro",
+      points: [
+        "Ton site en ligne, à ton adresse",
+        "Des modèles au choix, à tes couleurs",
+        "Tes chantiers en photos, avant et après",
+        "Les demandes de tes clients dans tes messages",
+      ],
+    },
+    {
+      cle: "plus",
+      titre: "Et toujours",
+      points: ["Chaque nouvelle fonction, dès sa sortie", "Sans engagement, résiliable à tout moment"],
+    },
+  ],
+  groupeMission: { cle: "mission", titre: "Mission", points: ["Publier une mission ou tes disponibilités", "Échanger avec les entreprises vérifiées"] },
+} as const;
+
 export const TARIFS = {
   /** Sous le bouton d'inscription, et en tête de la page Tarifs. */
   enUneLigne: `Gratuit : tes listes, tes négoces, la comparaison et les achats groupés. ${P.nom} ajoute l'analyse de tes devis, photos et listes.`,

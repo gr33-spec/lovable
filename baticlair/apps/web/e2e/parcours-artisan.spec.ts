@@ -2937,7 +2937,10 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
     await expect(page.getByRole("heading", { name: etape })).toBeVisible();
   }
   const formules = page.getByRole("region", { name: "Les formules" });
-  await expect(formules.getByRole("heading")).toHaveText([/^Gratuit/, /^Pro Offre de lancement 19,90 € HT par mois$/]);
+  // ACCÈS COMPLET À MOBIIZ (Greg, 12 décembre 2026) : la carte Pro dit « 100 % », le prix, puis tout ce que comprend Pro.
+  await expect(formules.getByRole("heading", { level: 2 })).toHaveText([/^Gratuit/, /^Pro Offre de lancement\s*100 %\s*Accès complet à Mobiiz$/]);
+  await expect(formules.getByText(/^19,90 € HT par mois$/).first()).toBeVisible();
+  await expect(formules.getByTestId("contenu-pro").getByRole("heading", { level: 3 })).toHaveText(["Ton quantitatif", "Tes achats", "Ton site pro", "Et toujours"]);
   await expect(formules.getByText("Prix normal 29,90 € HT par mois", { exact: true })).toBeVisible();
   await expect(formules.locator("s").first()).toHaveText("29,90 € HT par mois");
   await expect(formules.getByText("Ton prix de lancement est garanti tant que tu restes abonné.", { exact: true })).toBeVisible();
@@ -2966,7 +2969,9 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   // MOBIIZ PRO (Greg, 7 décembre 2026) : un seul composant, un seul message. Mensuel choisi d'office (Greg, 8 décembre 2026).
   const offre = page.getByTestId("offre-pro");
   await expect(offre.getByText("Mobiiz Pro", { exact: true })).toBeVisible();
-  await expect(offre.getByRole("heading", { name: "Débloque tout Mobiiz", exact: true })).toBeVisible();
+  // ACCÈS COMPLET À MOBIIZ (Greg, 12 décembre 2026) : « 100 % » en grand, puis tout ce que comprend Pro.
+  await expect(offre.getByRole("heading", { name: "Accès complet à Mobiiz", exact: true })).toBeVisible();
+  await expect(offre.getByText("100 %", { exact: true })).toBeVisible();
   expect(await offre.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(17, 17, 17)");
   const paiement = offre.getByRole("radiogroup", { name: "Paiement" });
   await expect(paiement.getByRole("radio", { name: "Mensuel" })).toHaveAttribute("aria-checked", "true");
@@ -2977,10 +2982,14 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(prix).toContainText("HT/an");
   await expect(prix.locator("s")).toHaveText("299 € HT/an");
   await expect(offre.getByText("Prix de lancement garanti à vie", { exact: true })).toBeVisible();
-  const debloque = offre.getByRole("list", { name: "Ce que débloque le Pro" });
-  // La liste courte (Greg, 9 décembre 2026).
-  await expect(debloque.getByRole("listitem")).toHaveText(["Mobiiz lit tes devis et ta voix", "Ton site en ligne", "Toutes les fonctions à venir"]);
-  await expect(offre.getByText("Toujours gratuit : achats groupés et ta liste de matériaux saisie à la main", { exact: true })).toBeVisible();
+  // Tout ce que comprend Pro, gratuit compris, rangé par usage (Greg, 12 décembre 2026 ; avant : trois lignes).
+  const inclus = offre.getByTestId("contenu-pro");
+  await expect(inclus.getByRole("heading", { level: 3 })).toHaveText(["Ton quantitatif", "Tes achats", "Ton site pro", "Et toujours"]);
+  await expect(inclus.getByRole("list", { name: "Ton quantitatif" })).toContainText("Mobiiz lit tes devis, en PDF ou en photo");
+  await expect(inclus.getByRole("list", { name: "Tes achats" })).toContainText("Les achats groupés de ton métier et de ton département");
+  await expect(inclus.getByRole("list", { name: "Ton site pro" })).toContainText("Ton site en ligne, à ton adresse");
+  // Ancien supprimé : « Débloque tout Mobiiz », la liste courte et « Toujours gratuit : … ».
+  await expect(offre.getByText(/Débloque tout Mobiiz|Toujours gratuit/)).toHaveCount(0);
   await expect(offre.getByText("Sans engagement, résiliable à tout moment.", { exact: true })).toBeVisible();
   const passerPro = offre.getByRole("button", { name: "Passer en Pro" });
   expect(await passerPro.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(254, 210, 6)");
@@ -3061,7 +3070,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   await expect(apres.getByText("Abonnement terminé le", { exact: true })).toBeVisible();
   await capture(apres, "abonnement-termine");
   await apres.getByRole("button", { name: "Me réabonner" }).click();
-  await expect(apres.getByTestId("offre-pro").getByRole("heading", { name: "Débloque tout Mobiiz", exact: true })).toBeVisible();
+  await expect(apres.getByTestId("offre-pro").getByRole("heading", { name: "Accès complet à Mobiiz", exact: true })).toBeVisible();
   await expect(apres.getByTestId("prix-pro")).toContainText("19,90 €");
   await capture(apres, "abonnement-reabonner");
   await fin.close();

@@ -99,7 +99,7 @@ function Etat({ abonnement: a, onChange }: { abonnement: Abonnement; onChange: (
       : a.acces === "grace" && !a.renouvellementEnCours
         ? "refuse"
         : "actif";
-  // MOBIIZ PRO (Greg, 7 décembre 2026) : sans abonnement, la page est le composant unique « Débloque tout Mobiiz. » ; un
+  // MOBIIZ PRO (Greg, 7 décembre 2026) : sans abonnement, la page est le composant unique « Accès complet à Mobiiz » ; un
   // abonnement terminé le dit en une ligne, puis « Me réabonner » ouvre le même composant.
   if (a.acces === "bloque" || a.acces === "gratuit") {
     const termine = a.statut === "resilie";

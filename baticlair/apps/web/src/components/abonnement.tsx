@@ -48,7 +48,7 @@ export function BandeauAbonnement({ seulementRouge = false }: { seulementRouge?:
 /**
  * Le panneau qui s'ouvre quand l'API refuse une action payante (`abonnement_requis` : analyses offertes utilisées, lecture
  * d'un devis…). MOBIIZ PRO (Greg, 7 décembre 2026 ; avant : « Je continue », les formules et « Pas maintenant ») : le
- * composant unique « Débloque tout Mobiiz. ». Un abonné qui atteint sa limite d'usage lit seulement la phrase du serveur.
+ * composant unique « Accès complet à Mobiiz ». Un abonné qui atteint sa limite d'usage lit seulement la phrase du serveur.
  */
 export function PaywallAbonnement() {
   // Rien n'est chargé tant qu'aucune action n'a été refusée : l'écran ne lit l'abonnement qu'à l'ouverture.

@@ -83,7 +83,7 @@ test("1. Publier sans Pro : le panneau « Passe en Pro », le prix barré, le pa
   await page.getByRole("dialog", { name: "Créer ou modifier mon site" }).getByRole("button", { name: "Publier mon site" }).click();
   // MOBIIZ PRO (Greg, 7 décembre 2026) : le même composant que « Mon abonnement », un seul message.
   const panneau = page.getByRole("dialog", { name: "Mobiiz Pro" });
-  await expect(panneau.getByRole("heading", { name: "Débloque tout Mobiiz", exact: true })).toBeVisible();
+  await expect(panneau.getByRole("heading", { name: "Accès complet à Mobiiz", exact: true })).toBeVisible();
   const prix = panneau.getByTestId("prix-pro");
   // Mensuel choisi d'office (Greg, 8 décembre 2026).
   await expect(prix).toContainText("19,90 €");

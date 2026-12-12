@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/landing-premium";
 import { PAGES_LEGALES } from "@/lib/legal";
-import { OFFRES, PHRASE_PRIX_GARANTI, PRIX_LANCEMENT_PRO_HT, prixAnnuelDeLOffre, prixDeLOffre } from "../../../../../../packages/domain/src/groupe/tarifs";
+import { ContenuPro } from "@/components/contenu-pro";
+import { CONTENU_PRO, OFFRES, PHRASE_PRIX_GARANTI, PRIX_LANCEMENT_PRO_HT, prixAnnuelDeLOffre, prixDeLOffre } from "../../../../../../packages/domain/src/groupe/tarifs";
 import "./premium.css";
 
 /**
@@ -404,40 +405,42 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
                 </ul>
               </section>
               <section className="mz2-offre-carte mz3-formule mz3-formule-pro" aria-labelledby="f-pro">
-                <span className="label">{prix.lancement ? "Offre de lancement" : "Sans engagement"}</span>
-                <h3 id="f-pro">Pro</h3>
-                <p className="mz3-prix">
-                  <strong>{mois}</strong> {moisDetail}
-                  {prix.moisBarre ? (
-                    <>
-                      {" "}
-                      <s aria-label={`au lieu de ${prix.moisBarre}`}>{enDeux(prix.moisBarre)[0]}</s>
-                    </>
-                  ) : null}
-                </p>
-                {prix.annee ? (
-                  <p className="mz3-prix-an">
-                    ou {prix.annee}
-                    {prix.anneeBarre ? (
+                <div className="mz3-pro-tete">
+                  <span className="label">{prix.lancement ? "Offre de lancement" : "Sans engagement"}</span>
+                  <p className="mz3-pro-cent" aria-hidden="true">
+                    {CONTENU_PRO.pourcent}
+                  </p>
+                  <h3 id="f-pro">
+                    Pro <span className="mz3-pro-titre">{CONTENU_PRO.titre}</span>
+                  </h3>
+                  <p className="mz3-pro-sous">{CONTENU_PRO.sousTitre}</p>
+                  <p className="mz3-prix">
+                    <strong>{mois}</strong> {moisDetail}
+                    {prix.moisBarre ? (
                       <>
                         {" "}
-                        <s aria-label={`au lieu de ${prix.anneeBarre}`}>{enDeux(prix.anneeBarre)[0]}</s>
+                        <s aria-label={`au lieu de ${prix.moisBarre}`}>{enDeux(prix.moisBarre)[0]}</s>
                       </>
                     ) : null}
-                    , deux mois offerts
                   </p>
-                ) : null}
-                {prix.lancement ? <p className="mz3-garantie">{PHRASE_PRIX_GARANTI}</p> : null}
-                <ul className="mz3-points">
-                  {["Tout le Gratuit", "Mobiiz lit tes devis, tes photos et ta voix", "Ton site en ligne, à ton adresse", "Sans engagement, résiliable à tout moment"].map((x) => (
-                    <li key={x}>
-                      <Icone id="i-check" /> {x}
-                    </li>
-                  ))}
-                </ul>
-                <Link className="btn btn-yellow" href="/commencer">
-                  {CTA_PRINCIPAL.bouton} <Icone id="i-arrow" className="arrow" />
-                </Link>
+                  {prix.annee ? (
+                    <p className="mz3-prix-an">
+                      ou {prix.annee}
+                      {prix.anneeBarre ? (
+                        <>
+                          {" "}
+                          <s aria-label={`au lieu de ${prix.anneeBarre}`}>{enDeux(prix.anneeBarre)[0]}</s>
+                        </>
+                      ) : null}
+                      , deux mois offerts
+                    </p>
+                  ) : null}
+                  {prix.lancement ? <p className="mz3-garantie">{PHRASE_PRIX_GARANTI}</p> : null}
+                  <Link className="btn btn-yellow" href="/commencer">
+                    {CTA_PRINCIPAL.bouton} <Icone id="i-arrow" className="arrow" />
+                  </Link>
+                </div>
+                <ContenuPro className="mz3-pro-liste" />
               </section>
             </div>
             <p className="mz3-metiers">
