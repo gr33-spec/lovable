@@ -171,6 +171,51 @@ function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = 
   );
 }
 
+/**
+ * Le haut de page, « le couteau suisse des artisans » (dossier de Greg, 12 décembre 2026) : le téléphone s'allume avec
+ * le vrai écran du groupé, puis Quantitatifs, Négoces, Achats groupés et Mon site pro se déploient autour, reliés par un
+ * trait jaune, et « Missions · Bientôt disponible » en dernier. CSS seul : une fois au chargement, environ 5 secondes,
+ * puis fixe ; sans JavaScript comme sous « réduire les animations », l'état final.
+ */
+const OUTILS = [
+  { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix" },
+  { cle: "c2", ico: "i-inbox", titre: "Négoces", sous: "Demande tes prix" },
+  { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Plus on est, moins on paie" },
+  { cle: "c4", ico: "i-globe", titre: "Mon site pro", sous: "Ton site en ligne" },
+] as const;
+
+function HeroCouteau() {
+  return (
+    <div className="mz2-hero-visuel mz10">
+      <span className="mz10-halo" aria-hidden="true" />
+      <svg className="mz10-liens" viewBox="0 0 560 600" preserveAspectRatio="none" aria-hidden="true">
+        <ellipse className="mz10-anneau" cx="280" cy="330" rx="262" ry="250" />
+        <path className="l1" d="M96 214 C104 262 140 270 188 262" />
+        <path className="l2" d="M464 204 C456 252 420 262 372 256" />
+        <path className="l3" d="M96 478 C104 520 140 528 192 520" />
+        <path className="l4" d="M464 470 C456 514 420 522 368 516" />
+      </svg>
+      <Cadre nom="ecran-groupe" classe="mz10-tel" exemple prioritaire tailles="(max-width: 900px) 150px, 230px" alt="L'onglet Groupés de Mobiiz : 2 500 ardoises dans les besoins en cours, et la prochaine session du département." />
+      <ul className="mz10-cartes" aria-label="Ce que tu trouves dans Mobiiz">
+        {OUTILS.map((o) => (
+          <li key={o.cle} className={`mz10-carte ${o.cle}`}>
+            <span className="mz10-ico">
+              <Icone id={o.ico} />
+            </span>
+            <b>{o.titre}</b>
+            <small>{o.sous}</small>
+          </li>
+        ))}
+        <li className="mz10-missions">
+          <Icone id="i-helmet" />
+          <b>Missions</b>
+          <em>Bientôt disponible</em>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
 /** Le groupé en trois étapes, chacune avec son vrai écran de l'appli. */
 const ETAPES = [
   { titre: "Ajoute ton besoin", texte: "Le matériau, la quantité et ta commune. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises Espagne 1er choix au groupé, livrées à Paimpol." },
@@ -240,12 +285,7 @@ export function LandingPremium() {
                 ))}
               </nav>
             </div>
-            <div className="mz2-hero-visuel mz3-hero-tels">
-              <span className="mz2-hero-halo" aria-hidden="true" />
-              <span className="mz2-bande" aria-hidden="true" />
-              <Cadre nom="ecran-groupe-ajout" classe="mz3-tel-arriere" tailles="(max-width: 900px) 150px, 250px" alt="L'appli Mobiiz : ajouter 2 500 ardoises au groupé, livrées sur le chantier." />
-              <Cadre nom="ecran-groupe" classe="mz3-tel-avant" exemple prioritaire tailles="(max-width: 900px) 180px, 290px" alt="L'onglet Groupés de Mobiiz : 2 500 ardoises dans les besoins en cours, et la prochaine session du département." />
-            </div>
+            <HeroCouteau />
           </div>
         </section>
 
