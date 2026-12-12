@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { ROOFING_REFERENTIAL, ecranDeLecture } from "../src/index.js";
+import type { LectureDevis } from "../src/lecture/lecture.js";
+import { ouvrageNomme } from "../src/lecture/par-le-code.js";
+import { dicteeAuPropre, lectureDeLaDictee } from "../src/lecture/dictee.js";
+import { baseDuMetier } from "../src/referential/base/index.js";
+import { zoneDeLaCommune } from "../src/referential/base/base.js";
+import { devisAuPropre } from "../src/lecture/orthographe.js";
+
+/**
+ * RECETTE DE LANCEMENT DU QUANTITATIF (Greg, 12 décembre 2026) : 30 devis et 10 dictées de recette passés dans la vraie
+ * chaîne, à la vraie IA. Les lectures réelles sont enregistrées (`vraie-ia/recette-lancement-12-decembre.jsonl`) ; ce test
+ * rejoue les défauts qui revenaient plusieurs fois, corrigés à la cause, sans aucun appel IA.
+ */
+const ref = ROOFING_REFERENTIAL;
+const LECTURES: LectureDevis[] = readFileSync(new URL("./vraie-ia/recette-lancement-12-decembre.jsonl", import.meta.url), "utf8")
+  .trim()
+  .split("\n")
+  .map((l) => ({ metier: null, lots: [], ...JSON.parse(l) }) as LectureDevis);
+const lecture = (motif: string) => {
+  const l = LECTURES.find((x) => JSON.stringify(x).includes(motif));
+  if (!l) throw new Error(`lecture absente : ${motif}`);
+  return l;
+};
+const ecran = (l: LectureDevis, answers: Record<string, { value: string; unit: string }> = {}) => ecranDeLecture({ ref, lecture: l, demanderLaCommune: true, answers });
+const lignes = (e: ReturnType<typeof ecranDeLecture>) => [...e.purchase.toBuy.map((b) => ({ label: b.label, quantity: b.quantity })), ...e.purchase.toQuote.map((b) => ({ label: b.label, quantity: null as string | null }))];
+const dictee = (t: string) => ecranDeLecture({ ref, lecture: lectureDeLaDictee(ref, dicteeAuPropre(ref, t).texte), demanderLaCommune: true, answers: {} });
+
+describe("recette de lancement : le raccord d'une fenêtre de toit n'est jamais commandé deux fois", () => {
+  it("R29 : « Velux GGL M04 » + « Raccord ardoise » : UN raccord EDL à la taille MK04 (ancien code lu)", () => {
+    const l = lignes(ecran(lecture("Velux GGL M04")));
+    const raccords = l.filter((x) => /raccord/i.test(x.label));
+    expect(raccords).toHaveLength(1);
+    expect(raccords[0]!.label).toBe("Raccords d'étanchéité pour ardoises (type EDL), MK04 (78 × 98)");
+  });
+  it("R26 : « Raccord ardoise CK02 » écrit : un seul raccord, jamais rangé sur les ardoises", () => {
+    const l = lignes(ecran(lecture("Raccord ardoise CK02")));
+    expect(l.filter((x) => /raccord/i.test(x.label)).map((x) => x.label)).toEqual(["Raccords d'étanchéité pour ardoises (type EDL), CK02 (55 × 78)"]);
+  });
+  it("R27 : « Raccord combiné » écrit avec deux fenêtres jumelées : le combiné calculé seul, rien « à chiffrer »", () => {
+    const e = ecran(lecture("Raccord combiné"));
+    expect(lignes(e).filter((x) => /raccord/i.test(x.label)).map((x) => x.label)).toEqual(["Raccords combinés pour tuiles (type EKW), MK06 (78 × 118)"]);
+    expect(e.purchase.toQuote.some((b) => /raccord/i.test(b.label))).toBe(false);
+  });
+});
+
+describe("recette de lancement : un article écrit seul va à l'ouvrage du devis qui le porte", () => {
+  it("R25 : « Naissances Ø100, 3 U » avec une gouttière zinc : 3 naissances commandées, jamais « à chiffrer »", () => {
+    const e = ecran(lecture("Naissances Ø100"), { "param:hauteur_descente": { value: "5", unit: "m" }, "param:fixation_crochet": { value: "1", unit: "u" } });
+    expect(lignes(e).find((x) => /naissance/i.test(x.label))).toEqual({ label: "Naissances Ø100", quantity: "3 pièces" });
+    expect(e.purchase.toBuy.find((b) => /^Gouttière/.test(b.label))!.label).toBe("Gouttière zinc nantaise dév. 40");
+    expect(e.purchase.toBuy.find((b) => /^Tubes/.test(b.label))!.quantity).toBe("9 pièces");
+  });
+});
+
+describe("recette de lancement : jamais un nombre faux, jamais une question qu'un couvreur ne comprend pas", () => {
+  it("R23 : la tuile plate n'est pas comptée comme une tuile à emboîtement, et aucun « paquet fait combien de m² »", () => {
+    const e = ecran(lecture("petit moule"));
+    expect(e.purchase.toBuy.some((b) => /^Tuiles?$/.test(b.label))).toBe(false);
+    expect(e.purchase.toQuote.some((b) => /tuiles plates/i.test(b.label))).toBe(true);
+    expect(e.purchase.questions.some((q) => /paquet/i.test(q.text))).toBe(false);
+  });
+  it("R20 : un habillage en zinc au m² se commande en feuilles de 2 × 1 m, sans question", () => {
+    const e = ecran(lecture("jouées de lucarne"));
+    expect(e.purchase.questions.some((q) => /paquet/i.test(q.text))).toBe(false);
+    const feuilles = e.purchase.toBuy.find((b) => /^Feuilles de zinc 2 × 1 m pour habillage/.test(b.label));
+    expect(feuilles?.quantity).toBe("3 feuilles");
+  });
+});
+
+describe("recette de lancement : ce qui est dit n'est jamais redemandé (dictées)", () => {
+  it("V07 : « ardoise fibro 40 24, là, 65 m², donc 65 m² » : l'ardoise fibres-ciment 40×24 sur 65 m², jamais la surface redemandée", () => {
+    const e = dictee("Bon ben du coup c'est de l'ardoise fibro 40 24, là, 65 m², donc 65 m² à Guingamp, et la gouttière PVC 15 m");
+    expect(e.purchase.questions.some((q) => /surface|ardoise|format/i.test(q.text))).toBe(false);
+    expect(e.purchase.toBuy.find((b) => /fibres-ciment/.test(b.label))!.label).toBe("Ardoises fibres-ciment noir 40×24");
+    expect(e.purchase.toBuy.find((b) => /^Gouttière PVC/.test(b.label))).toBeTruthy();
+  });
+  it("V10 : « trois descentes PVC de 100 de 5 mètres avec 2 coudes chacune » : aucune question", () => {
+    const e = dictee("Trois descentes PVC de 100 de 5 mètres avec 2 coudes chacune et les dauphins, à Binic");
+    expect(e.purchase.questions).toHaveLength(0);
+    expect(lignes(e)).toEqual([
+      { label: "Tubes de descente PVC Ø100, longueur 2 m", quantity: "9 pièces" },
+      { label: "Coudes de descente PVC Ø100", quantity: "6 pièces" },
+      { label: "Dauphins Ø100, 1 m", quantity: "3 pièces" },
+    ]);
+  });
+  it("une mesure dite seule après une virgule va à l'ouvrage d'avant (« ardoise 32x22, 65 m² »)", () => {
+    const l = lectureDeLaDictee(ref, "ardoise 32x22, 65 m²");
+    expect(l.lignes.map((x) => [x.quantite, x.unite])).toEqual([["65", "m²"]]);
+  });
+  it("« ardoise fibro » est l'ardoise fibres-ciment ; « ardoise 32x22 » reste l'ardoise naturelle", () => {
+    expect(ouvrageNomme(ref, "C'est de l'ardoise fibro 40x24")?.id).toBe("couverture-ardoises-fibres-ciment");
+    expect(ouvrageNomme(ref, "ardoise 32x22")?.id).toBe("couverture-ardoises-crochet");
+  });
+});
+
+describe("recette de lancement : la commune écrite en tête du devis", () => {
+  it("un nom composé (« Plestin-les-Grèves ») et un nom court (« Lamballe ») trouvent leur zone", () => {
+    const carte = baseDuMetier("couverture")?.carte ?? null;
+    expect(zoneDeLaCommune(carte, "Plestin-les-Grèves")).toBeTruthy();
+    expect(zoneDeLaCommune(carte, "Lamballe")).toBeTruthy();
+  });
+  it("le correcteur ne touche jamais un nom de commune (« Perros » n'est plus « Pureau ») et corrige toujours « zing »", () => {
+    const l = { metier: null, lots: [], bref: [], fiche: { donnees: [] }, notes: [], questions: [], lignes: [{ ref: "1", role: "fourniture_et_pose", unite: "ml", quantite: "20", designation: "goutiere zing 33 chantier à Perros-Guirec", fournitures: [] }] } as unknown as LectureDevis;
+    expect(devisAuPropre(ref, l).lecture.lignes[0]!.designation).toBe("gouttière zinc 33 chantier à Perros-Guirec");
+  });
+});

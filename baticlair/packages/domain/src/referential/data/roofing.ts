@@ -553,6 +553,13 @@ const DEVELOPPE_CHENEAU_PARAM: ParamDef = {
     { label: "Jusqu'à 65 cm", value: "650" },
     { label: "Jusqu'à 1 m", value: "1000" },
   ],
+  // Recette de lancement (Greg, 12 décembre 2026, R17 : « Chéneau encaissé zinc dév. 50 » écrit, la question posée quand même) :
+  // un développé écrit en centimètres sans unité (« dév. 50 ») se range sur le bobineau qui le contient.
+  textValues: [
+    { value: "500", keywords: ["dev 30", "developpe 30", "dev de 30", "dev 33", "developpe 33", "dev de 33", "dev 35", "developpe 35", "dev de 35", "dev 40", "developpe 40", "dev de 40", "dev 45", "developpe 45", "dev de 45", "dev 50", "developpe 50", "dev de 50", "dev 500", "developpe 500", "dev de 500"] },
+    { value: "650", keywords: ["dev 55", "developpe 55", "dev de 55", "dev 60", "developpe 60", "dev de 60", "dev 65", "developpe 65", "dev de 65", "dev 650", "developpe 650", "dev de 650"] },
+    { value: "1000", keywords: ["dev 70", "developpe 70", "dev de 70", "dev 75", "developpe 75", "dev de 75", "dev 80", "developpe 80", "dev de 80", "dev 90", "developpe 90", "dev de 90", "dev 100", "developpe 100", "dev de 100", "dev 1000", "developpe 1000", "dev de 1000"] },
+  ],
 };
 /**
  * Joint debout (Greg, 5 décembre 2026) : la case « Bandes de rive » cochée, les rives se comptent pan par pan, au rampant ;
@@ -779,10 +786,10 @@ const DEVELOPPE_GOUTTIERE_PARAM: ParamDef = {
     { label: "De 40", value: "40" },
   ],
   textValues: [
-    { value: "25", keywords: ["demi ronde 25", "demi-ronde 25", "nantaise 25", "gouttiere 25", "gouttiere de 25", "pvc 25", "pvc de 25", "alu 25", "alu de 25", "dev 25", "dev. 25", "developpe 25", "developpe 250", "dev 250", "de 25"] },
-    { value: "28", keywords: ["demi ronde 28", "demi-ronde 28", "nantaise 28", "gouttiere 28", "gouttiere de 28", "pvc 28", "pvc de 28", "alu 28", "alu de 28", "dev 28", "dev. 28", "developpe 28", "developpe 285", "dev 285", "de 28"] },
-    { value: "33", keywords: ["demi ronde 33", "demi-ronde 33", "nantaise 33", "gouttiere 33", "gouttiere de 33", "pvc 33", "pvc de 33", "alu 33", "alu de 33", "dev 33", "dev. 33", "developpe 33", "developpe 330", "developpe 333", "dev 333", "dev 330", "de 33"] },
-    { value: "40", keywords: ["demi ronde 40", "demi-ronde 40", "nantaise 40", "gouttiere 40", "gouttiere de 40", "pvc 40", "pvc de 40", "alu 40", "alu de 40", "dev 40", "dev. 40", "developpe 40", "developpe 400", "dev 400", "de 40"] },
+    { value: "25", keywords: ["demi ronde 25", "demi-ronde 25", "nantaise 25", "havraise 25", "pendante 25", "zinc 25", "zinc de 25", "gouttiere 25", "gouttiere de 25", "pvc 25", "pvc de 25", "alu 25", "alu de 25", "dev 25", "dev. 25", "developpe 25", "developpe 250", "dev 250", "de 25"] },
+    { value: "28", keywords: ["demi ronde 28", "demi-ronde 28", "nantaise 28", "havraise 28", "pendante 28", "zinc 28", "zinc de 28", "gouttiere 28", "gouttiere de 28", "pvc 28", "pvc de 28", "alu 28", "alu de 28", "dev 28", "dev. 28", "developpe 28", "developpe 285", "dev 285", "de 28"] },
+    { value: "33", keywords: ["demi ronde 33", "demi-ronde 33", "nantaise 33", "havraise 33", "pendante 33", "zinc 33", "zinc de 33", "gouttiere 33", "gouttiere de 33", "pvc 33", "pvc de 33", "alu 33", "alu de 33", "dev 33", "dev. 33", "developpe 33", "developpe 330", "developpe 333", "dev 333", "dev 330", "de 33"] },
+    { value: "40", keywords: ["demi ronde 40", "demi-ronde 40", "nantaise 40", "havraise 40", "pendante 40", "zinc 40", "zinc de 40", "gouttiere 40", "gouttiere de 40", "pvc 40", "pvc de 40", "alu 40", "alu de 40", "dev 40", "dev. 40", "developpe 40", "developpe 400", "dev 400", "de 40"] },
   ],
 };
 /** Crochets de gouttière : sur les chevrons, ou vissés en façade (« crochet bandeau ») : deux articles au comptoir. */
@@ -1857,7 +1864,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.12-111",
+  version: "roofing-2026.12.12-112",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2356,7 +2363,7 @@ export const ROOFING_REFERENTIAL: Referential = {
         { key: "liteaux_par_m2", label: "Liteaux au m²", unit: "m/m2" },
       ],
       keyAttributes: ["largeur", "longueur"],
-      keywords: ["fibres ciment", "fibre ciment", "fibres-ciment", "fibre-ciment", "fibrociment", "fibro ciment", "fibro-ciment", "artificielle", "artificielles", "eternit"],
+      keywords: ["fibres ciment", "fibre ciment", "fibres-ciment", "fibre-ciment", "fibrociment", "fibro", "fibro ciment", "fibro-ciment", "artificielle", "artificielles", "eternit"],
     },
     { code: "slate_nail", label: "Clou d'ardoise", needUnit: "u", attributes: [], keyAttributes: [] },
     { code: "slate_wind_hook", label: "Crochet d'antivent", needUnit: "u", attributes: [], keyAttributes: [] },
@@ -6126,7 +6133,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "matière laissée au négoce", sur: true },
         },
         // « hauteur 4 m », et « 2 descentes de 3 m » (D-2026-020) ; « descente 100 mm » n'est pas une hauteur (textRange).
-        { key: "hauteur_descente", label: "Hauteur d'une descente", unit: "m", kind: "site_data", question: "Hauteur d'une descente ?", textLabels: ["hauteur", "descente", "ht", "haut"], textRange: { min: "1", max: "30" } },
+        { key: "hauteur_descente", label: "Hauteur d'une descente", unit: "m", kind: "site_data", question: "Hauteur d'une descente ?", textLabels: ["hauteur", "descente", "ht", "haut"], textRange: { min: "1", max: "30" }, labelGap: 2 },
         {
           key: "longueur_tube",
           label: "Longueur des tubes",
@@ -6187,9 +6194,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           textValues: [
             // Greg, 12 décembre 2026 : « il y a aucun jeu de coude » : dit, jamais demandé, aucune ligne de coudes.
             { value: "0", keywords: ["aucun coude", "aucun jeu de coude", "aucun jeu de coudes", "sans coude", "sans coudes", "sans jeu de coude", "sans jeu de coudes", "pas de coude", "pas de coudes", "pas de jeu de coude", "pas de jeu de coudes"] },
-            { value: "2", keywords: ["2 coudes par descente", "deux coudes par descente"] },
-            { value: "3", keywords: ["3 coudes par descente", "trois coudes par descente"] },
-            { value: "4", keywords: ["4 coudes par descente", "quatre coudes par descente"] },
+            { value: "2", keywords: ["2 coudes par descente", "deux coudes par descente", "2 coudes chacune", "deux coudes chacune", "2 coudes chacun", "deux coudes chacun", "2 coudes a chaque descente", "deux coudes a chaque descente"] },
+            { value: "3", keywords: ["3 coudes par descente", "trois coudes par descente", "3 coudes chacune", "trois coudes chacune", "3 coudes chacun", "trois coudes chacun", "3 coudes a chaque descente", "trois coudes a chaque descente"] },
+            { value: "4", keywords: ["4 coudes par descente", "quatre coudes par descente", "4 coudes chacune", "quatre coudes chacune", "4 coudes chacun", "quatre coudes chacun", "4 coudes a chaque descente", "quatre coudes a chaque descente"] },
           ],
         },
       ],

@@ -318,6 +318,10 @@ export function sansBruitsDeDictee(texte: string): string {
     .replace(/\s+qui\s+(?:fait|font|mesure|mesurent)\s+(?=(?:environ\s+|à\s+peu\s+près\s+)?\d)/giu, " de ")
     // « une toiture là qui fait » : « là » parlé, jamais un lieu.
     .replace(/(\p{L})\s+là(?=\s+(?:qui|que|de|en|avec|,)|[\s,]*$)/gu, "$1")
+    // « 40 24, là, 65 m² » : « là » seul entre deux virgules (recette de lancement, V07).
+    .replace(/(^|[\s,])là(?=\s*,)/gu, "$1")
+    // « 65 m², donc 65 m² à Guingamp » : la même mesure redite n'en fait qu'une (recette de lancement, V07).
+    .replace(/(\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|m)(?![\p{L}\d]))(?:\s*,)+\s*\1(?![\d\p{L}])/giu, "$1")
     .replace(/\s+(?:et|puis|donc)\s*(?=[,.;]|$)/giu, "")
     .replace(/\s*,(?:\s*,)+/g, ",")
     .replace(/\s{2,}/g, " ")
@@ -377,6 +381,9 @@ export function uneLigneUnArticle(ligne: string): string {
   if (fin && !/^\s*\d/.test(l)) l = `${fin[1]} ${fin[2]} de ${l.slice(0, fin.index)}`;
   return l
     .replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ")
+    // « trois descentes PVC de 100 de 5 mètres » : le nombre sans unité qui suit la descente est son diamètre (recette de
+    // lancement, V10 : la hauteur de 5 m et les coudes redemandés).
+    .replace(DIAMETRE_DIT, "$1$2 Ø$3")
     .replace(/\s*,(?!\d)\s*|(?<!\d),\s*/g, " ")
     .replace(/\bde\s+(?=[aeiouyhéèêàâ])/giu, "d'")
     .replace(/(\d)\s+de\s+d['’]/g, "$1 d'")
@@ -385,10 +392,14 @@ export function uneLigneUnArticle(ligne: string): string {
     .replace(/(\d\s*(?:m²|m2|ml|m)\s+(?:de|d['’])\s*)(\p{Lu})/u, (_, a: string, b: string) => a + b.toLowerCase());
 }
 
+/** « trois descentes PVC de 100 de 5 mètres » : le nombre sans unité qui suit la descente est son diamètre (recette de lancement, V10). */
+const DIAMETRE_DIT = /\b(descentes?|tuyaux?|tubes?)((?:\s+(?:de\s+descente|en\s+zinc|en\s+pvc|zinc|pvc|alu|grise?s?|blanche?s?))*)\s+de\s+(\d{2,3})(?![\d,.]|\s*(?:m|cm|mm|ml|mètres?|metres?|%|°)(?![\p{L}]))/giu;
+
 export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDevis {
   // « dév. 25 », « diam. 125 » : le point d'une abréviation ne coupe pas la ligne (Greg, 12 décembre 2026, dictée zinc).
   const dit = sansBruitsDeDictee(texteDit)
     .replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ")
+    .replace(DIAMETRE_DIT, "$1$2 Ø$3")
     // « Jambon zinc pour la descente : 2 », « …, 2 » : une ligne qui finit par un nombre seul (sans unité) et n'en a pas en tête
     // prend ce nombre comme quantité, en tête (rejeux J1 du 12 décembre 2026 : la remise au propre par l'IA l'écrit en fin).
     .split("\n")
@@ -436,7 +447,9 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       }
       return [...acc, s];
     }, [])
-    .filter((s) => /\p{L}{3,}/u.test(s))
+    // « ardoise 32x22, 65 m² » : une mesure dite seule reste (elle va à l'ouvrage d'avant) ; avant, jetée faute de mot
+    // (recette de lancement, V07 : « 65 m² » redemandé).
+    .filter((s) => /\p{L}{3,}/u.test(s) || /^\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|m)$/iu.test(s))
     // « une toiture qui fait 54 m², (pente) en ardoise fibrociment » : la toiture mesurée, puis sa matière dite à part, sans
     // mesure, sont UN ouvrage (vraie dictée de Greg, 11 décembre 2026 ; avant : « Toiture qui fait » et « En ardoise… »).
     .reduce<string[]>((acc, s) => {

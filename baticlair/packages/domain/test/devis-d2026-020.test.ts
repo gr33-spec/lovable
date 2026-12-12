@@ -127,7 +127,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
       // « Je garde lequel ? » attend, la ligne n'a pas de quantité (avant : « 5 boîtes de 500 » sur les 11 cm du devis).
       ["Crochets d'ardoise inox standard, longueur 11 cm", null],
       ["Gouttière zinc Havraise", "3 longueurs de 4 m"],
-      ["Naissances Ø80", "2 pièces"],
+      ["Naissances zinc havraise Ø80", "2 pièces"],
       ["Crochets de gouttière Havraise", "20 pièces"],
       // Le nom des feuilles ne dit plus leur usage (Greg, 17 novembre 2026) : il est dans le détail de la ligne.
       ["Feuilles zinc naturel 2 × 1 m, 0,65 mm", "1 pièce"],
@@ -140,7 +140,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
       ["Mortier de ciment pour solin", "1 sac de 25 kg"],
       ["Tuyau de descente zinc diam. 80mm", "2 tubes de 3 m"],
       ["Coude zinc diam. 80mm", "4 pièces"],
-      ["Colliers de descente Ø80", "6 pièces"],
+      ["Colliers de descente zinc Ø80", "6 pièces"],
     ]);
     expect(v.toQuote).toEqual([]);
     expect(v.suggestions).toEqual([]);
@@ -176,7 +176,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     for (const b of [gouttiere, naissance]) expect(row(b.key)).toMatchObject({ status: "check", decisionKey: "engine:param:developpe_gouttiere", reason: "Développé à préciser" });
     expect(liste(repondu).slice(2, 4)).toEqual([
       ["Gouttière zinc Havraise dév. 33", "3 longueurs de 4 m"],
-      ["Naissances dév. 33 Ø80", "2 pièces"],
+      ["Naissances zinc havraise dév. 33 Ø80", "2 pièces"],
     ]);
   });
 

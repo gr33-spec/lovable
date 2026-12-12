@@ -1,4 +1,5 @@
 import { entreesDuLexique } from "../lexique/lexique.js";
+import { baseDuMetier } from "../referential/base/index.js";
 import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 import type { Referential } from "../referential/model.js";
 import type { LectureDevis } from "./lecture.js";
@@ -105,6 +106,12 @@ export function vocabulaireDuMetier(ref: Referential): VocabulaireDuMetier {
   const intouchables = new Set<string>();
   if (ref.families.some((f) => f.code === "gutter" || f.code === "downpipe_hopper"))
     for (const e of entreesDuLexique()) for (const t of [...e.alias.map((a) => a.normalisee), ...e.contexte.negatifs]) for (const w of t.split(" ")) if (w.length >= 4 && !connus.has(w)) intouchables.add(w);
+  // LES NOMS DE COMMUNES (recette de lancement, Greg, 12 décembre 2026, V04 : « Perros-Guirec » devenait « Pureau-Guirec ») :
+  // un mot d'un nom de commune de la carte n'est jamais changé en un mot du métier au même son.
+  if (ref.trade === "roofing") {
+    const table = (baseDuMetier("couverture")?.carte as { zones_communes?: { lignes: [string, string][] } } | null | undefined)?.zones_communes?.lignes ?? [];
+    for (const l of table) for (const w of l[1].split(" ")) if (w.length >= 4 && !connus.has(w)) intouchables.add(w);
+  }
   const vocab = { connus, parSon, intouchables };
   DEJA.set(ref, vocab);
   return vocab;

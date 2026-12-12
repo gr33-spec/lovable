@@ -20,11 +20,79 @@ import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js
  */
 export function lectureParLeCode(ref: Referential, lecture: LectureDevis): LectureDevis {
   if (ref.workItems.length === 0) return lecture;
-  const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lecture.lignes)));
+  const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
-  return { ...lecture, lignes: lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))) };
+  return { ...lecture, lignes: laTuilePlate(lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes))))) };
+}
+
+/**
+ * LA TUILE PLATE N'EST PAS UNE TUILE À EMBOÎTEMENT (recette de lancement, Greg, 12 décembre 2026, R23 : « Tuiles plates
+ * petit moule 17×27 », 40 m², comptées avec la moyenne des tuiles à emboîtement : 483 tuiles au lieu de plusieurs milliers).
+ * La fiche n'a pas encore de table sourcée pour la tuile plate : la ligne part telle qu'écrite (sa surface), le négoce compte,
+ * jamais un nombre faux.
+ */
+function laTuilePlate(lignes: readonly LectureLigne[]): LectureLigne[] {
+  return lignes.map((l) => {
+    if (!/\btuiles? plates?\b|\bpetit moule\b/.test(motsDeLaFiche(l.designation))) return l;
+    const garde = l.fournitures.filter((f) => !(f.ouvrage && baseOuvrage(f.ouvrage) === "couverture-tuiles-emboitement"));
+    return garde.length === l.fournitures.length ? l : { ...l, fournitures: garde };
+  });
+}
+
+/**
+ * UN ARTICLE ÉCRIT SEUL VA À L'OUVRAGE DU DEVIS QUI LE PORTE (recette de lancement, Greg, 12 décembre 2026, R25 :
+ * « Naissances Ø100, 3 U » rendue sans fourniture par la lecture, partie « à chiffrer » à côté de la gouttière zinc).
+ * Une ligne achetée, avec sa quantité, que la lecture n'a rangée nulle part et dont le titre nomme un article d'UN SEUL
+ * ouvrage déjà au devis, devient cet article, avec sa quantité écrite (§49.2) et ce que la ligne écrit (Ø). Plusieurs
+ * ouvrages possibles : rien (jamais deviner).
+ */
+function lesArticlesDesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const auDevis = new Set(lignes.flatMap((l) => l.fournitures.map((f) => (f.ouvrage ? baseOuvrage(f.ouvrage) : null)).filter((x): x is string => !!x)));
+  if (auDevis.size === 0) return [...lignes];
+  return lignes.map((l) => {
+    if (l.fournitures.length > 0 || l.role === "hors_quantitatif" || l.role === "pose" || !l.quantite) return l;
+    const titre = motsDeLaFiche(withoutLabour(titreDe(l.designation)).split(/ pour | avec /)[0]!);
+    const trouves = ref.workItems
+      .filter((w) => auDevis.has(w.id))
+      .flatMap((w) => w.slots.filter((sl) => !sl.formOf && motsDEmplacement(ref, w, sl).some((k) => k.length > 3 && contient(titre, k))).map((sl) => ({ w, sl })));
+    if (trouves.length !== 1) return l;
+    const { w, sl } = trouves[0]!;
+    const nom = withoutLabour(l.designation).trim() || sl.label;
+    return { ...l, fournitures: [{ nom, quantite: l.quantite, unite: l.unite, ouvrage: w.id, emplacement: sl.key, donnees: donneesEcrites(w.params.filter((p) => !p.fromLineQuantity), l.designation), attend: [], aPreciser: [], precision: null }] };
+  });
+}
+
+/**
+ * LE RACCORD D'UNE FENÊTRE DE TOIT N'EST PAS UN ARTICLE DE PLUS (recette de lancement, Greg, 12 décembre 2026, R26, R27,
+ * R29 : « Raccord ardoise CK02 » écrit au devis ET « Raccords d'étanchéité pour ardoises (type EDL), CK02 » calculé, le
+ * négoce recevait deux raccords ; « Raccord ardoise » était même rangé sur les ardoises, avec des crochets). Avec une fenêtre
+ * de toit au devis, une ligne qui ne nomme qu'un raccord (ni Velux, ni fenêtre) est le raccord de cette fenêtre : le calcul
+ * le compte déjà, un par fenêtre, à sa taille et selon la couverture (EDL, EDW, combiné). La ligne reste dans « lignes sans
+ * fourniture » ; ses mots (« ardoise », « combiné ») servent encore aux données de la fenêtre.
+ */
+function lesRaccordsDesFenetres(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const fenetre = ref.workItems.find((w) => w.id === "fenetre-de-toit");
+  if (!fenetre) return [...lignes];
+  const nommeFenetre = (t: string) => /\b(?:velux|fenetre|fenetres|integra|roto|fakro|ggl|ggu|gpl|gpu)\b|\b[a-z]{1,2}k?\d{2}\b.*\bfenetre/.test(t);
+  const estFenetre = (l: LectureLigne) => nommeFenetre(motsDeLaFiche(l.designation)) || l.fournitures.some((f) => f.ouvrage && baseOuvrage(f.ouvrage) === fenetre.id && f.emplacement !== "raccord");
+  if (!lignes.some(estFenetre)) return [...lignes];
+  const estRaccord = (l: LectureLigne) => {
+    const t = motsDeLaFiche(l.designation);
+    return /\braccord\b/.test(t) && !nommeFenetre(t) && !/\b(?:gouttiere|descente|naissance|ventilation|sortie|tuyau|conduit|eau|gaz)\b/.test(t);
+  };
+  // La couverture dite par la ligne du raccord (« Raccord ardoise ») va aux fenêtres : le raccord calculé la prend.
+  const pRaccord = fenetre.params.filter((p) => p.key === "raccord_couverture");
+  const dite = lignes.filter(estRaccord).map((l) => donneesEcrites(pRaccord, l.designation).raccord_couverture).find(Boolean);
+  return lignes.map((l) => {
+    if (estRaccord(l)) return { ...l, role: "pose" as const, fournitures: [] };
+    if (!estFenetre(l)) return l;
+    // Ce que la ligne de la fenêtre écrit (« Velux GGL M04 » = MK04, même dans « Remplacement … ») va à la fenêtre, sans
+    // rien remplacer (recette R29 : la fenêtre restait « M04 » et son raccord « à la taille de la fenêtre »).
+    const lues = { ...donneesEcrites(fenetre.params.filter((p) => !p.named && !p.fromLineQuantity), l.designation), ...(dite ? { raccord_couverture: dite } : {}) };
+    return { ...l, fournitures: l.fournitures.map((f) => (f.ouvrage && baseOuvrage(f.ouvrage) === fenetre.id ? { ...f, donnees: { ...lues, ...(f.donnees ?? {}) } } : f)) };
+  });
 }
 
 /**
@@ -405,8 +473,12 @@ function ouvrageNommeSansSupport(ref: Referential, texte: string, lu?: string | 
   const t = motsDeLaFiche(texte.replace(/[\p{L}]+é(?:e|s|es)?(?![\p{L}])/gu, (m) => (/ées?$/u.test(m) && connus.has(motsDeLaFiche(m)) ? m : " ")));
   let best: { w: WorkItemType; n: number; len: number }[] = [];
   for (const w of ref.workItems) {
-    const hits = [...new Set(w.triggers.flatMap((f) => motsDeFamille(ref, f)))].filter((k) => contient(t, k));
-    if (hits.length === 0) continue;
+    const propres = [...new Set(w.triggers.flatMap((f) => motsDeFamille(ref, f)))].filter((k) => contient(t, k));
+    if (propres.length === 0) continue;
+    // Une famille qui en affine une autre (l'ardoise fibres-ciment affine l'ardoise) compte aussi les mots de la famille
+    // affinée quand ses propres mots sont là : « ardoise fibro 40x24 » est l'ardoise fibres-ciment (recette de lancement, V07).
+    const parents = w.triggers.map((f) => ref.families.find((x) => x.code === f)?.refines).filter((x): x is string => !!x);
+    const hits = [...new Set([...propres, ...parents.flatMap((f) => motsDeFamille(ref, f)).filter((k) => contient(t, k))])];
     const score = { w, n: hits.length, len: Math.max(...hits.map((h) => h.length)) };
     const top = best[0];
     if (!top || score.n > top.n) best = [score];
@@ -441,7 +513,9 @@ const motsDEmplacement = (ref: Referential, w: WorkItemType, s: Slot) =>
 
 /** Les données d'un ouvrage écrites dans un texte, par le code : « bacs de 4 m », « Ø125 », « pour les 2 côtés ». */
 export function donneesEcrites(params: readonly ParamDef[], texte: string): Record<string, string> {
-  const t = motsDeLaFiche(texte);
+  // Un diamètre (« Ø 100 ») se lit à part ; il ne sépare jamais un mot de sa valeur (recette de lancement, V10 : « 3 descentes
+  // PVC Ø 100 de 5 m » : la hauteur de 5 m redemandée).
+  const t = motsDeLaFiche(texte.replace(/[øØ]\s*\d{2,3}\b/g, " "));
   const out: Record<string, string> = {};
   for (const p of params) {
     // Un diamètre écrit en chiffres (« Ø125 ») passe devant un mot (« pour VMC ») : c'est le plus précis.

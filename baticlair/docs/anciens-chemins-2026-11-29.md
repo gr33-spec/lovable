@@ -697,3 +697,10 @@ Ancien supprimé : la barre d'état réduite du téléphone de « Tout arrive au
 
 - Ancien supprimé : le repli silencieux d'une liste de lignes (saisie à la main, partenaire, banc) sur les lignes brutes quand la lecture IA échouait ou rendait un autre nombre de lignes (`takeoff.service.ts`, `fromLines`). Remplacé par : lecture recalée sur les lignes envoyées (`lectureRecaleeSurLesLignes`), sinon un nouvel essai, puis le message « liste_non_lue » à l'artisan et l'alerte « Lecture de devis échouée » ; rien n'est créé. Test : `apps/api/test/lecture-jamais-en-silence.test.ts` (deux échecs = 502, aucune liste créée).
 - Ancien supprimé : la lecture des devis, le repérage des métiers et le scan d'une liste qui partaient sans regarder `BUDGET_IA_JOUR`, et un budget vérifié seulement après coup (`VeilleBudgetIa.autorise()` sans estimation). Remplacés par une vérification du coût probable AVANT chaque appel (`autorise(tâche)`, `LecteurSousBudget`, `ListeurSousBudget`).
+
+## 12 décembre 2026 (nuit) : recette de lancement du quantitatif
+
+- Ancien supprimé : le second raccord de Velux, quand le devis écrivait « Raccord ardoise » à côté de la fenêtre (la ligne écrite et le raccord calculé partaient tous les deux ; « Raccord ardoise CK02 » était même rangé sur les ardoises avec des crochets). Test : `recette-lancement-12-decembre.test.ts`.
+- Ancien supprimé : la question « … : un paquet fait combien de m² ? » pour du zinc, des liteaux, des tuiles ou des ardoises (`parRouleaux`).
+- Ancien supprimé : le compte des tuiles plates avec la moyenne des tuiles à emboîtement.
+- Ancien supprimé : le modèle et la matière de la gouttière retirés de la désignation quand ils étaient lus au devis (« Gouttière dév. 40 », « Naissances dév. 33 Ø80 »).

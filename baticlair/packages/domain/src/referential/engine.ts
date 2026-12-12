@@ -1212,7 +1212,9 @@ function computeNeed(
           // Une donnée lue dans les mots d'un devis écrit (`luDansLesMots`) garde les mots du devis ; la désignation la dit
           // répondue par l'artisan ou dite à la voix (faux couvreur G2-r21 : « Gouttière zinc demi-ronde dév. 25 »).
           // Dite à la voix (`dit`), elle s'écrit comme si elle était au devis (Greg, 5 décembre 2026).
-          if (input.params[name]?.origin === "devis" && !input.params[name]?.dit && work.params.find((x) => x.key === name)?.luDansLesMots) return "";
+          // RECETTE DE LANCEMENT (Greg, 12 décembre 2026, R16, R25) : avant, une donnée lue dans les mots du devis (`luDansLesMots` :
+          // « nantaise », « pendante », « zinc ») n'était pas écrite, en attendant les mots du devis par un chemin qui n'existe
+          // plus depuis la lecture par le code ; le négoce lisait « Gouttière dév. 40 ». Elle s'écrit maintenant comme une réponse.
           // Une qualité écrite sous « Autre » (« Ardoise d'Angers ») : telle quelle.
           const written = input.params[name]?.text;
           if (written) return written;

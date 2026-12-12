@@ -168,5 +168,5 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 15 boîtes de 500 (7 232 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
 | Crochets d'ardoise inox à pointe standard, longueur 10 cm | 1 900 crochets |  | chiffrable |
 | Gouttière zinc demi-ronde dév. 33 | 7 longueurs de 4 m (24 ml à couvrir) |  | chiffrable |
-| Naissances dév. 33 Ø80 | 1 pièce |  | chiffrable |
+| Naissances zinc demi-ronde dév. 33 Ø80 | 1 pièce |  | chiffrable |
 

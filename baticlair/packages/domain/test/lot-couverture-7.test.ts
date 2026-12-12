@@ -48,11 +48,11 @@ describe("descentes : longueurs de 2 m, coudes, colliers tous les 2 m, dauphin d
     expect(v.questions).toEqual([]);
     expect(got(v)).toEqual({
       "Tubes de descente zinc Ø100, longueur 2 m": "6 pièces", // 2 × arrondi_sup(5 / 2)
-      "Coudes de descente Ø100": "4 pièces",
-      "Colliers de descente Ø100": "8 pièces", // 2 × (arrondi_sup(5 / 2) + 1)
+      "Coudes de descente zinc Ø100": "4 pièces",
+      "Colliers de descente zinc Ø100": "8 pièces", // 2 × (arrondi_sup(5 / 2) + 1)
       "Dauphins Ø100, 1 m": "2 pièces",
       // Greg, 12 décembre 2026 : la cuvette (jambon) en tête de descente, une par descente (ici : tous les articles de la fiche).
-      "Cuvettes de descente (jambons) Ø100": "2 pièces",
+      "Cuvettes de descente (jambons) zinc Ø100": "2 pièces",
     });
   });
 

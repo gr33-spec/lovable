@@ -273,7 +273,10 @@ export function zoneDeLaCommune(carte: CarteRegions | null, nom: string | null |
   if (!table || !nom) return null;
   const ville = sansAccents(nom).replace(/^(st|ste)\b/, (x) => (x === "st" ? "saint" : "sainte")).trim();
   if (ville.length < 2) return null;
-  const memes = table.filter((l) => l[1] === ville);
+  let memes = table.filter((l) => l[1] === ville);
+  // Une commune nouvelle porte souvent l'ancien nom en tête (« Lamballe » → « Lamballe-Armor ») : retenue seulement si une
+  // seule commune de la carte commence ainsi (recette de lancement, Greg, 12 décembre 2026).
+  if (memes.length === 0 && ville.length >= 5) memes = table.filter((l) => l[1].startsWith(`${ville} `));
   if (memes.length !== 1) return null;
   const l = memes[0]!;
   const cp = /\d{5}/.exec(String(l[2] ?? ""))?.[0];

@@ -820,14 +820,17 @@ function communeNommeeDansLaLecture(lecture: LectureDevis, carte = baseDuMetier(
   // Greg, 12 décembre 2026 (« Reims était au devis, la commune redemandée ») : aussi le lieu que l'IA a lu dans la fiche
   // (en-tête du devis), et une ville écrite après son code postal (« 51100 Reims »).
   const lieuDeLaFiche = (lecture.fiche?.donnees ?? []).filter((d) => d.origine !== "manquante" && /commune|ville|lieu|adresse|localit/i.test(`${d.cle} ${d.libelle}`)).map((d) => `à ${d.valeur}`);
-  const textes = [...lecture.lignes.map((l) => l.designation), ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string"), ...lieuDeLaFiche];
+  // Recette de lancement (Greg, 12 décembre 2026) : l'IA rend l'en-tête du devis à part (« ville du chantier » : « Tréveneuc »,
+  // « code postal du chantier » : « 22410 ») ; avant, la ville seule ne se lisait pas et la commune était redemandée à la fin.
+  const lieuDuContexte = Object.entries(lecture.contexte ?? {}).flatMap(([k, v]) => (typeof v === "string" && ((/ville|commune|lieu|localit/i.test(k) && !/entreprise|artisan|client|siege/i.test(k)) || /^chantier\s/i.test(v)) ? [`à ${v.replace(/^chantier\s+(?:à\s+)?/i, "")}`] : []));
+  const textes = [...lecture.lignes.map((l) => l.designation), ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string"), ...lieuDuContexte, ...lieuDeLaFiche];
   const trouvees = new Map<string, { z: ZoneCommune; nom: string }>();
   for (const t of textes) {
-    for (const m of t.matchAll(/(?:^|[\s,(:])\d{5}\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:sur|sous|en|le|la|les|de|du|des|aux|et|\p{Lu}[\p{L}'’]+))*)/gu)) {
+    for (const m of t.matchAll(/(?:^|[\s,(:])\d{5}\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:(?:sur|sous|en|les|le|la|des|de|du|aux|et)(?![\p{L}])|\p{Lu}[\p{L}'’]+))*)/gu)) {
       const z = zoneDeLaCommune(carte, m[1]!);
       if (z) trouvees.set(z.insee, { z, nom: m[1]! });
     }
-    for (const m of t.matchAll(/(?:^|[\s,(])(?:à|a|au|sur la commune de|commune de|chantier de)\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:sur|sous|en|le|la|les|de|du|des|aux|et|\p{Lu}[\p{L}'’]+))*)/gu)) {
+    for (const m of t.matchAll(/(?:^|[\s,(])(?:à|a|au|sur la commune de|commune de|chantier de)\s+((?:Saint|Sainte|St|Ste|Le|La|Les|L')?[-\s]?\p{Lu}[\p{L}'’]+(?:[-\s](?:(?:sur|sous|en|les|le|la|des|de|du|aux|et)(?![\p{L}])|\p{Lu}[\p{L}'’]+))*)/gu)) {
       const z = zoneDeLaCommune(carte, m[1]!);
       if (z) trouvees.set(z.insee, { z, nom: m[1]! });
     }
@@ -1896,7 +1899,24 @@ function parRouleaux(purchase: PurchaseView, answers: Answers): PurchaseView {
       continue;
     }
     const cle = `${ROULEAU_KEY}${ligne}`;
-    const mot = /natte|ecran|film|membrane|pare|feutre|rouleau|bache|epdm|lé/.test(normalizeText(q.label)) ? "rouleau" : "paquet";
+    const nom = normalizeText(q.label);
+    const mot = /natte|ecran|film|membrane|pare|feutre|rouleau|bache|epdm|lé/.test(nom) ? "rouleau" : /\b(?:liteaux?|contre[- ]liteaux?|voliges?|tuiles?|ardoises?|chevrons?|zinc|cuivre|quartz|plomb|habillages?)\b/.test(nom) ? null : "paquet";
+    // Recette de lancement (Greg, 12 décembre 2026, R20 et R23) : « Habillage des jouées en zinc : un paquet fait combien de
+    // m² ? », « Liteaux : un paquet fait combien de m² ? » : un couvreur ne comprend pas. Le zinc (ou le cuivre) au m² se
+    // commande en feuilles de 2 × 1 m (§48.6), arrondi au-dessus ; le reste (liteaux, tuiles) part avec sa surface, le négoce
+    // compte, sans question.
+    if (!mot) {
+      const metal = /\b(zinc|cuivre|quartz)\b/.exec(nom)?.[1];
+      if (metal) {
+        const surface = Number(m[1]!.replace(/\s/g, "").replace(",", "."));
+        const n = Math.ceil(surface / 2 - 1e-9);
+        const matiere = metal === "cuivre" ? "cuivre" : "zinc";
+        toBuy.push({ key: q.key, label: `Feuilles de ${matiere} 2 × 1 m pour ${q.label.charAt(0).toLowerCase()}${q.label.slice(1)}`, quantity: `${n} ${n > 1 ? "feuilles" : "feuille"}`, order: { count: String(n), unit: n > 1 ? "feuilles" : "feuille" }, approx: `${m[1]!.trim()} m² ÷ 2 m² par feuille`, kind: "computed", needIds: [], lineIds: q.lineIds, state: "ready", assumptionKeys: [], hypotheses: [`${m[1]!.trim()} m² au devis, en feuilles de 2 m², sans chute comptée : à vérifier`] });
+        continue;
+      }
+      toQuote.push(q);
+      continue;
+    }
     const taille = nombre(answers[cle]);
     if (taille) {
       const surface = Number(m[1]!.replace(/\s/g, "").replace(",", "."));

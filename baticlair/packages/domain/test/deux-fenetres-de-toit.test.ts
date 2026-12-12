@@ -58,8 +58,8 @@ describe("deux fenêtres de toit de tailles différentes (fondateur, 2026-10-11)
       { "param:taille_fenetre@fenetre-de-toit__a": { value: "114118", unit: "u" }, "param:raccord_couverture@couverture-des-fenetres": { value: "2", unit: "u" } },
     );
     expect(ardoises.toBuy.map((b) => b.label).filter((l) => /^Raccords/.test(l)).sort()).toEqual([
+      "Raccords d'étanchéité pour ardoises (type EDL), MK04 (78 × 98)", // « 78x98 » écrit sur la ligne : la taille va à la fenêtre (recette de lancement, 12 décembre 2026)
       "Raccords d'étanchéité pour ardoises (type EDL), SK06 (114 × 118)",
-      "Raccords d'étanchéité pour ardoises (type EDL), à la taille de la fenêtre de toit", // la lecture enregistrée ne donne pas la taille de « 78x98 »
     ]);
   });
 

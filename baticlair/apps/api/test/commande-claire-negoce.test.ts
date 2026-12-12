@@ -82,7 +82,7 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       // À pointe : ⌈2 192 × 0,2⌉ = 439, comptés en pièces et arrondis à la centaine : 500 crochets (Greg, 7 décembre 2026 ; avant : 1 boîte de 700).
       ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 14 cm", "500 crochets"],
       ["Gouttière havraise zinc dév. 25", "3 longueurs de 4 m"],
-      ["Naissances dév. 25 Ø80", "2 pièces"],
+      ["Naissances zinc havraise dév. 25 Ø80", "2 pièces"],
       ["Crochets de gouttière havraise, acier galvanisé ou zinc", "20 pièces"],
       // Point 3 : une seule ligne par article identique, avec le total (rive, faîtage et porte-solin : 1 + 1 + 1 feuille).
       ["Feuilles zinc naturel 2 × 1 m, 0,65 mm", "3 pièces"],

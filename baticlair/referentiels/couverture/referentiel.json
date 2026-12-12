@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.12-111",
+  "version": "roofing-2026.12.12-112",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -1101,6 +1101,7 @@
         "fibres-ciment",
         "fibre-ciment",
         "fibrociment",
+        "fibro",
         "fibro ciment",
         "fibro-ciment",
         "artificielle",
@@ -23033,6 +23034,74 @@
               "label": "Jusqu'à 1 m",
               "value": "1000"
             }
+          ],
+          "textValues": [
+            {
+              "value": "500",
+              "keywords": [
+                "dev 30",
+                "developpe 30",
+                "dev de 30",
+                "dev 33",
+                "developpe 33",
+                "dev de 33",
+                "dev 35",
+                "developpe 35",
+                "dev de 35",
+                "dev 40",
+                "developpe 40",
+                "dev de 40",
+                "dev 45",
+                "developpe 45",
+                "dev de 45",
+                "dev 50",
+                "developpe 50",
+                "dev de 50",
+                "dev 500",
+                "developpe 500",
+                "dev de 500"
+              ]
+            },
+            {
+              "value": "650",
+              "keywords": [
+                "dev 55",
+                "developpe 55",
+                "dev de 55",
+                "dev 60",
+                "developpe 60",
+                "dev de 60",
+                "dev 65",
+                "developpe 65",
+                "dev de 65",
+                "dev 650",
+                "developpe 650",
+                "dev de 650"
+              ]
+            },
+            {
+              "value": "1000",
+              "keywords": [
+                "dev 70",
+                "developpe 70",
+                "dev de 70",
+                "dev 75",
+                "developpe 75",
+                "dev de 75",
+                "dev 80",
+                "developpe 80",
+                "dev de 80",
+                "dev 90",
+                "developpe 90",
+                "dev de 90",
+                "dev 100",
+                "developpe 100",
+                "dev de 100",
+                "dev 1000",
+                "developpe 1000",
+                "dev de 1000"
+              ]
+            }
           ]
         },
         {
@@ -23820,6 +23889,10 @@
                 "demi ronde 25",
                 "demi-ronde 25",
                 "nantaise 25",
+                "havraise 25",
+                "pendante 25",
+                "zinc 25",
+                "zinc de 25",
                 "gouttiere 25",
                 "gouttiere de 25",
                 "pvc 25",
@@ -23840,6 +23913,10 @@
                 "demi ronde 28",
                 "demi-ronde 28",
                 "nantaise 28",
+                "havraise 28",
+                "pendante 28",
+                "zinc 28",
+                "zinc de 28",
                 "gouttiere 28",
                 "gouttiere de 28",
                 "pvc 28",
@@ -23860,6 +23937,10 @@
                 "demi ronde 33",
                 "demi-ronde 33",
                 "nantaise 33",
+                "havraise 33",
+                "pendante 33",
+                "zinc 33",
+                "zinc de 33",
                 "gouttiere 33",
                 "gouttiere de 33",
                 "pvc 33",
@@ -23882,6 +23963,10 @@
                 "demi ronde 40",
                 "demi-ronde 40",
                 "nantaise 40",
+                "havraise 40",
+                "pendante 40",
+                "zinc 40",
+                "zinc de 40",
                 "gouttiere 40",
                 "gouttiere de 40",
                 "pvc 40",
@@ -24785,6 +24870,10 @@
                 "demi ronde 25",
                 "demi-ronde 25",
                 "nantaise 25",
+                "havraise 25",
+                "pendante 25",
+                "zinc 25",
+                "zinc de 25",
                 "gouttiere 25",
                 "gouttiere de 25",
                 "pvc 25",
@@ -24805,6 +24894,10 @@
                 "demi ronde 28",
                 "demi-ronde 28",
                 "nantaise 28",
+                "havraise 28",
+                "pendante 28",
+                "zinc 28",
+                "zinc de 28",
                 "gouttiere 28",
                 "gouttiere de 28",
                 "pvc 28",
@@ -24825,6 +24918,10 @@
                 "demi ronde 33",
                 "demi-ronde 33",
                 "nantaise 33",
+                "havraise 33",
+                "pendante 33",
+                "zinc 33",
+                "zinc de 33",
                 "gouttiere 33",
                 "gouttiere de 33",
                 "pvc 33",
@@ -24847,6 +24944,10 @@
                 "demi ronde 40",
                 "demi-ronde 40",
                 "nantaise 40",
+                "havraise 40",
+                "pendante 40",
+                "zinc 40",
+                "zinc de 40",
                 "gouttiere 40",
                 "gouttiere de 40",
                 "pvc 40",
@@ -25437,7 +25538,8 @@
           "textRange": {
             "min": "1",
             "max": "30"
-          }
+          },
+          "labelGap": 2
         },
         {
           "key": "longueur_tube",
@@ -25603,21 +25705,39 @@
               "value": "2",
               "keywords": [
                 "2 coudes par descente",
-                "deux coudes par descente"
+                "deux coudes par descente",
+                "2 coudes chacune",
+                "deux coudes chacune",
+                "2 coudes chacun",
+                "deux coudes chacun",
+                "2 coudes a chaque descente",
+                "deux coudes a chaque descente"
               ]
             },
             {
               "value": "3",
               "keywords": [
                 "3 coudes par descente",
-                "trois coudes par descente"
+                "trois coudes par descente",
+                "3 coudes chacune",
+                "trois coudes chacune",
+                "3 coudes chacun",
+                "trois coudes chacun",
+                "3 coudes a chaque descente",
+                "trois coudes a chaque descente"
               ]
             },
             {
               "value": "4",
               "keywords": [
                 "4 coudes par descente",
-                "quatre coudes par descente"
+                "quatre coudes par descente",
+                "4 coudes chacune",
+                "quatre coudes chacune",
+                "4 coudes chacun",
+                "quatre coudes chacun",
+                "4 coudes a chaque descente",
+                "quatre coudes a chaque descente"
               ]
             }
           ]
