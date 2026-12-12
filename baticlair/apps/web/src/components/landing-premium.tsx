@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { choisirTheme, useTheme } from "@/lib/theme";
 
 /**
  * Les mouvements de la landing « premium V3 » (Greg, 30 octobre 2026 ; revenue le 12 décembre 2026, centrée sur les
@@ -15,6 +16,29 @@ function Fleche() {
     <svg className="arrow" aria-hidden="true">
       <use href="#i-arrow" />
     </svg>
+  );
+}
+
+/**
+ * JOUR / NUIT (Greg, 12 décembre 2026 : « mets l'option jour/nuit en haut, à côté du menu »). Un toucher passe de l'un à
+ * l'autre ; le choix est le même que celui de l'appli (gardé sur l'appareil, `mobiiz-theme`).
+ */
+function BoutonJourNuit() {
+  const theme = useTheme();
+  const jour = theme === "clair";
+  return (
+    <button type="button" className="jour-nuit" aria-label={jour ? "Passer en mode nuit" : "Passer en mode jour"} onClick={() => choisirTheme(jour ? "sombre" : "clair")}>
+      {jour ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2" />
+          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+        </svg>
+      )}
+    </button>
   );
 }
 
@@ -34,7 +58,9 @@ export function EntetePremium() {
       <div className="wrap nav">
         <a href="#haut" className="brand" aria-label="Mobiiz, retour en haut">
           {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette, déjà à la bonne taille */}
-          <img src="/marque/logo-mobiiz-sombre-334.webp" alt="Mobiiz" width={167} height={44} />
+          <img className="logo-nuit" src="/marque/logo-mobiiz-sombre-334.webp" alt="Mobiiz" width={167} height={44} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="logo-jour" src="/marque/logo-mobiiz-clair-334.webp" alt="" aria-hidden="true" width={167} height={44} />
         </a>
         <nav className={`nav-links${ouvert ? " open" : ""}`} id="navMenu" aria-label="Navigation principale">
           {ancres.map((a) => (
@@ -52,6 +78,7 @@ export function EntetePremium() {
           <Link className="btn btn-yellow" href="/commencer">
             Essayer gratuitement <Fleche />
           </Link>
+          <BoutonJourNuit />
           <button type="button" className="menu-toggle" aria-label={ouvert ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={ouvert} aria-controls="navMenu" onClick={() => setOuvert((o) => !o)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />

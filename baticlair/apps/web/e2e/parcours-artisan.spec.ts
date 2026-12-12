@@ -2333,6 +2333,12 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(HERO_LANDING);
+  // JOUR / NUIT (Greg, 12 décembre 2026) : le bouton de l'en-tête bascule la landing, le même réglage que l'appli.
+  await page.getByRole("button", { name: "Passer en mode jour" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "clair");
+  await expect(page.locator(".site-header .logo-jour")).toBeVisible();
+  await page.getByRole("button", { name: "Passer en mode nuit" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "sombre");
   const ordre = await Promise.all(
     ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Missions entre artisans", "Tout arrive au même endroit.", /^Les gros ont les prix des gros/, "Les prix", "Tu te poses des questions ?"].map(
       async (t) => (await page.getByRole("heading", { name: t }).first().boundingBox())!.y,
