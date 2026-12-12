@@ -135,7 +135,7 @@ export function Pastille({ sorte }: { sorte: "negoce" | "mission" | "site" | "mo
   );
 }
 
-const Point = () => <span data-non-lu aria-hidden="true" className="size-3 shrink-0 rounded-full bg-danger" />;
+const Point = () => <span data-non-lu aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-ink"><span className="size-1.5 rounded-full bg-accent" /></span>;
 
 /** La date d'une ligne, comme Outlook : l'heure aujourd'hui, « Hier », puis « 30 oct. » (l'année quand elle n'est pas celle-ci). */
 export function dateDuFil(iso: string, maintenant: Date): string {
@@ -553,7 +553,7 @@ const FILTRES: readonly { id: Filtre; libelle: string }[] = [
 
 /**
  * NON LU, UNE VRAIE PASTILLE (Greg, 12 décembre 2026 : « on ne voit pas les messages non lus ») : avant, un petit point
- * jaune à gauche, presque invisible sur la carte claire → la pastille rouge du menu, posée sur le rond de l'expéditeur
+ * jaune à gauche, presque invisible sur la carte claire → une pastille noire au point jaune (pas de rouge, Greg, 12 décembre 2026), posée sur le rond de l'expéditeur
  * (le nombre de réponses non lues pour un chantier), le titre et l'heure en gras.
  */
 function AvecPastille({ nonLu, nombre, children }: { nonLu: boolean; nombre?: number; children: ReactNode }) {
@@ -561,13 +561,17 @@ function AvecPastille({ nonLu, nombre, children }: { nonLu: boolean; nombre?: nu
     <span className="relative shrink-0 self-center">
       {children}
       {nonLu ? (
-        <span data-non-lu aria-hidden="true" className="absolute -top-1 -right-1 flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-none font-extrabold text-white tabular-nums ring-2 ring-surface">
-          {nombre && nombre > 1 ? nombre : ""}
+        <span data-non-lu aria-hidden="true" className="absolute -top-1 -right-1 flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-ink px-1 text-[11px] leading-none font-extrabold text-accent tabular-nums ring-2 ring-surface">
+          {nombre && nombre > 1 ? nombre : <span className="size-2 rounded-full bg-accent" />}
         </span>
       ) : null}
     </span>
   );
 }
+
+/** La barre noire d'un fil non lu, sur le bord gauche de sa carte (comme la barre bleue d'Outlook) ; Greg, 12 décembre 2026 : pas de rouge, le jaune seul se voit mal sur la carte claire. */
+const BarreNonLu = ({ nonLu }: { nonLu: boolean }) =>
+  nonLu ? <span data-barre-non-lu aria-hidden="true" className="pointer-events-none absolute inset-y-3.5 left-[7px] w-[5px] rounded-full bg-ink" /> : null;
 
 /** RÉPONDU (Greg, 12 décembre 2026) : la petite flèche d'Outlook, à gauche du rond, quand l'artisan a répondu. */
 const FlecheRepondu = ({ repondu }: { repondu?: boolean }) => (
@@ -620,14 +624,17 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
       <ul aria-label="Messages reçus" className="flex flex-col gap-3">
         {entrees.map((e) => {
           const nl = e.nonLu;
-          const poids = nl ? "font-extrabold" : "font-medium";
+          // Greg, 12 décembre 2026 (« je n'arrive toujours pas à différencier les non-lus ») : non lu = barre noire à gauche,
+          // titre en gras et texte foncé ; lu = titre normal, plus pâle.
+          const poids = nl ? "font-extrabold text-ink" : "font-normal text-ink/70";
           if (e.chantier) {
             const c = e.chantier;
             const deplie = ouverts.includes(c.projectId) || (!!q.trim() && !correspond(q, c.nom, c.sujet));
             return (
-              <li key={e.cle} className={CARTE}>
+              <li key={e.cle} data-fil-non-lu={nl ? "" : undefined} className={CARTE}>
                 <Fil cle={e.cle} libelle={c.sujet} nonLu={nl} className={`rounded-t-[20px] ${deplie ? "" : "rounded-b-[20px]"}`}>
-                  <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-2.5 py-3.5 pr-1 pl-1.5 text-left">
+                  <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable relative flex w-full items-center gap-2.5 py-3.5 pr-1 pl-1.5 text-left">
+                    <BarreNonLu nonLu={nl} />
                     <FlecheRepondu repondu={c.repondu} />
                     <AvecPastille nonLu={nl} nombre={c.negoces.filter((n) => nonLuDe(`negoce:${n.href?.split("/").pop()}`, n.nonLu)).length}>
                       <Pastille sorte="negoce" />
@@ -702,15 +709,16 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
           const aClasserIci = emailNonRelie && !!i.aClasser;
           const titre = emailNonRelie ? i.titre : i.sorte === "site" ? i.titre : i.sujet ? i.sujet : i.titre;
           return (
-            <li key={e.cle}>
+            <li key={e.cle} data-fil-non-lu={nl ? "" : undefined}>
               <Fil cle={i.cle} libelle={titre} nonLu={nl} indesirable={emailNonRelie} className={CARTE}>
                 <Link
                   href={i.href}
                   onClick={o ? ouvrir(o) : undefined}
                   aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
                   aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : aClasserIci ? "E-mail à relier à une demande" : "E-mail"}, ${i.titre}${nl ? ", non lu" : ""}${i.repondu ? ", répondu" : ""}`}
-                  className="pressable flex items-center gap-2.5 py-3.5 pr-1 pl-1.5 aria-[current]:bg-(--voile-2)"
+                  className="pressable relative flex items-center gap-2.5 py-3.5 pr-1 pl-1.5 aria-[current]:bg-(--voile-2)"
                 >
+                  <BarreNonLu nonLu={nl} />
                   <FlecheRepondu repondu={i.repondu} />
                   <AvecPastille nonLu={nl}>
                     <Pastille sorte={aClasserIci ? "aclasser" : emailNonRelie ? "message" : i.sorte} />
@@ -721,7 +729,7 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
                       <span className={`shrink-0 text-[13px] tabular-nums ${nl ? "font-extrabold text-ink" : "text-muted"}`}>{dateDuFil(i.le, maintenant)}</span>
                     </span>
                     {i.sorte === "site" ? <EtiquetteClient /> : null}
-                    <span className="line-clamp-2 text-[14px] break-words text-muted">
+                    <span className={`line-clamp-2 text-[14px] break-words ${nl ? "font-semibold text-ink" : "text-muted"}`}>
                       {i.sorte === "mission" ? `${i.titre} · ` : emailNonRelie && i.sujet ? `${i.sujet} · ` : ""}
                       {coupeAuMot(i.extrait, 90)}
                     </span>
