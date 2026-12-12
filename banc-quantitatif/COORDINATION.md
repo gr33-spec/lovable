@@ -427,3 +427,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-11T20:42Z · Banc d'essai quantitatif · JE POUSSE (développé du faîtage zinc : 33 cm par défaut, ⓘ)
 - 2026-12-11T20:46Z · Banc d'essai quantitatif · LIBRE (d3f21646 en ligne, site et API)
 - 2026-12-12T05:16Z · Banc d'essai quantitatif · JE POUSSE (dictée calme V3)
+- 2026-12-12T05:18Z · Banc d'essai quantitatif · LIBRE (0a191a62 en ligne, site et API)
