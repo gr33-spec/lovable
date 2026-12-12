@@ -540,3 +540,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T18:36Z · Landing · JE POUSSE (scène du haut en défilant)
 - 2026-12-12T18:38Z · Landing · LIBRE (3e5eba89 en ligne, site et API)
 - 2026-12-12T18:39Z · Quantitatif · JE POUSSE (lexique couverture / zinguerie)
+- 2026-12-12T18:44Z · Quantitatif · LIBRE (72386be6 en ligne, site et API)
