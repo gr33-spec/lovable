@@ -298,7 +298,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
                 <li key={c.besoinId} className="flex flex-col gap-1.5 border-t border-line py-2 first:border-t-0 first:pt-0 text-[14px] leading-snug text-muted">
                   <p>
                     <span className="font-semibold text-ink">{c.quantite.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} {c.quantite > 1 ? b.quantite.reference.pluriel : b.quantite.reference.singulier}</span>
-                    {c.nom ? ` · ${c.nom}` : ""} · {c.reception === "retrait" ? "Retrait" : "Livraison"} : {c.lieu}
+                    {c.nom ? ` · ${c.nom}` : ""} · {libelleLieu(c.reception, !!b.session?.retraitDepot)} : {c.lieu}
                   </p>
                   {/* « Retirer ce chantier » (Greg, 5 décembre 2026) : ce chantier seul sort, le total baisse d'autant. */}
                   {b.actions.retirer ? (
@@ -323,7 +323,7 @@ export function BesoinV1Detail({ id, etat }: { id: string; etat: EtatV1 }) {
           </div>
         ) : (
           <p className="text-[14px] leading-snug text-muted">
-            {b.reception === "retrait" ? "Retrait" : "Livraison"} : {b.lieu} · visible par toi seul
+            {libelleLieu(b.reception, !!b.session?.retraitDepot)} : {b.lieu} · visible par toi seul
             {b.contraintes ? ` · ${b.contraintes}` : ""}
           </p>
         )}
@@ -423,4 +423,14 @@ function Repli({ titre, id, children }: { titre: string; id?: string; children: 
       {ouvert ? <div className="px-4 pb-4">{children}</div> : null}
     </section>
   );
+}
+
+/**
+ * Le mot devant le lieu (Greg, 12 décembre 2026, toujours une livraison) : le lieu est le chantier. Après « Je viens
+ * chercher au dépôt », c'est toujours le chantier (le dépôt est celui du négoce) ; seul un ancien besoin « retrait »
+ * garde « Retrait », son lieu étant alors l'endroit choisi pour le retrait.
+ */
+function libelleLieu(reception: string, depotChoisi: boolean) {
+  if (depotChoisi) return "Chantier";
+  return reception === "retrait" ? "Retrait" : "Livraison";
 }

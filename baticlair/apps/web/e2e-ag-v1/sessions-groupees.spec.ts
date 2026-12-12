@@ -224,6 +224,9 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await expect(b.page.getByText("C'est noté : le négoce retire la livraison de ta facture.")).toBeVisible();
   await expect(b.page.getByText(/1\s728/).first()).toBeVisible();
   await expect(b.page.getByText(/1\s778/)).toHaveCount(0);
+  // Le lieu reste le chantier : jamais « Retrait : <adresse du chantier> ».
+  await expect(b.page.getByText(/^Chantier : .* · visible par toi seul/)).toBeVisible();
+  await expect(b.page.getByText(/^Retrait : /)).toHaveCount(0);
   await capture(b.page, "offre-retrait-depot");
   const mailsNegoce = (await (await b.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(emailNegoce)}`, { headers: SECRET })).json()) as { emails: { subject: string }[] };
   expect(mailsNegoce.emails.some((m) => /^Retrait au dépôt · MZ-/.test(m.subject))).toBe(true);
