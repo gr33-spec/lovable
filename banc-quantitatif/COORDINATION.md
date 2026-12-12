@@ -453,3 +453,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T07:15Z · Banc d'essai quantitatif · JE POUSSE (fiches fabricants, moyenne d'un modèle inconnu, rampant des tuiles, commune de l'en-tête, unité en double, coût du banc)
 - 2026-12-12T07:21Z · Banc d'essai quantitatif · LIBRE (b3572858 en ligne, site et API)
 - 2026-12-12T07:35Z · Landing · JE POUSSE (landing sombre, achats groupés d'abord)
+- 2026-12-12T07:37Z · Landing · LIBRE (98f7544c en ligne, site et API)
