@@ -2396,6 +2396,9 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(page.locator("#fonctionnement").getByText(/iPhone|Apple/)).toHaveCount(0);
   await expect(page.getByText(/Recommandé/)).toHaveCount(0);
   for (const b of ["Simple et rapide", "Plus de visibilité", "Plus de poids"]) await expect(page.getByRole("heading", { name: b })).toBeVisible();
+  // Greg, 12 décembre 2026 : les réponses arrivent surtout en PDF, sans comparaison automatique.
+  await expect(page.getByText("Tu reçois toutes les propositions au même endroit.")).toBeVisible();
+  await expect(page.getByText(/compares facilement/)).toHaveCount(0);
   // « Commence gratuitement » (Greg, 11 novembre 2026) : un bloc compact, sans prix ni cartes de formules ; un seul bouton,
   // vers la page Tarifs. Missions coupées ici : ni section, ni entrée de menu, ni ligne « Missions », ni question.
   const offre = page.getByRole("region", { name: "Commence gratuitement" });
