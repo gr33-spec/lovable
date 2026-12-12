@@ -672,3 +672,11 @@ Vérifié : plus aucune référence `mz3-hero-tels` / `mz3-tel-` dans `apps/web/
 ## 12 décembre 2026 : photos dans les cartes Missions de la landing
 
 - Ancien supprimé : le grand pictogramme jaune seul en haut des deux cartes « Je suis disponible » et « Besoin de renfort » (`.mz9-visuel` en tête de carte). Il reste en petit, posé sur la photo.
+## 12 décembre 2026 : lexique couverture / zinguerie
+
+Ancien supprimé :
+- « jambonneau », « jambonneaux » comme mots de la cuvette de descente (`roofing.ts`, famille `downpipe_hopper`).
+- « jambon » rangé en cuvette sans condition : remplacé par la résolution par poste (indice → ⓘ, sans indice → question oui / non).
+- La ligne « Finalement N m » d'une correction dite, et la seconde mesure perdue de deux mentions du même ouvrage (dictée).
+- Le remplacement d'un mot du lexique par le correcteur d'orthographe (« porc » → « porte », « je veux » → « Velux »).
+Test : `packages/domain/test/lexique-sur-les-lignes.test.ts` (les anciens chemins ne sont plus atteignables).

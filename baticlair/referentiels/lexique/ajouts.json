@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "langue": "fr-FR",
+  "note": "Termes ajoutés plus tard (mots régionaux, mots d'atelier). Une entrée par terme, au même format que couverture-zinguerie.json (schema.json). Une entrée nouvelle naît « a_reviser » : elle n'agit sur aucune liste tant que Greg ne l'a pas passée à « documente ». Mode des formes : « lexical » (le mot suffit), « contextuel » (il faut un indice du métier dans le même poste), « confirmation » (indice présent : appliqué avec un ⓘ ; sans indice : une question courte à boutons).",
+  "sources": {},
+  "entrees": []
+}

@@ -1,4 +1,4 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
 import { calculerLaFiche, CERVEAU_SYSTEME, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
@@ -450,6 +450,15 @@ export class QuantitatifsService {
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, orthographeKey, choisi);
         continue;
       }
+      // Un mot d'atelier dit sans indice (lexique couverture, Greg, 12 décembre 2026) : « Jambon : une cuvette de descente ? »,
+      // « oui » l'applique, « non » laisse la ligne telle qu'écrite.
+      const lexiqueKey = r.question.replace(/^engine:/, "");
+      if (lexiqueKey.startsWith(LEXIQUE_KEY)) {
+        const choisi = r.valeur?.trim() ?? "";
+        if (choisi !== "oui" && choisi !== "non") throw validationFailed("This question takes « oui » or « non »", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, lexiqueKey, choisi);
+        continue;
+      }
       // L'apprentissage (Greg, 24 octobre 2026) : « Annuler » sur une ligne « Ajusté selon tes habitudes ».
       const habitudeKey = r.question.replace(/^engine:/, "");
       if (/^habitude:.{1,200}$/.test(habitudeKey)) {
@@ -871,7 +880,7 @@ function uniteDeLaFiche(trade: string, key: string): string | undefined {
 function cleDeFermeture(d: { key: string; question?: { key: string } | null }): string | null {
   const k = d.key.replace(/^engine:/, "");
   if (k.startsWith(A_PRECISER) && /^a-preciser:[0-9a-f-]{36}$/.test(k)) return k;
-  if (k.startsWith(ORTHOGRAPHE_KEY) || /^habitude:/.test(k) || k === SUGGESTIONS_KEY) return null;
+  if (k.startsWith(ORTHOGRAPHE_KEY) || k.startsWith(LEXIQUE_KEY) || /^habitude:/.test(k) || k === SUGGESTIONS_KEY) return null;
   if (k.startsWith(UNITE_KEY)) return k;
   if ([FORBIDDEN, AI_DOUBT, AI_ADDITION, MISSING_INFO, A_PRECISER, RATIO].some((p) => d.key.startsWith(p))) return null;
   if (!d.question) return null;

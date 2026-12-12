@@ -1,3 +1,4 @@
+import { entreesDuLexique } from "../lexique/lexique.js";
 import { VOCABULAIRE_COUVREUR } from "../referential/vocabulaire-couvreur.js";
 import type { Referential } from "../referential/model.js";
 import type { LectureDevis } from "./lecture.js";
@@ -50,6 +51,12 @@ export interface VocabulaireDuMetier {
   connus: Map<string, string>;
   /** Clé de son → formes écrites (plusieurs : un doute). */
   parSon: Map<string, Set<string>>;
+  /**
+   * LES MOTS QU'ON NE CORRIGE JAMAIS (Greg, 12 décembre 2026, lexique couverture / zinguerie) : chaque mot des termes du
+   * lexique et de leurs indices négatifs (« porc », « sandwich », « casse-croûte ») est un vrai mot ; le code ne le change
+   * pas en un mot du métier au même son (« porc » devenait « porte », « croûte » devenait « croupe »).
+   */
+  intouchables?: Set<string>;
 }
 
 const MOT = /[A-Za-zÀ-ÖØ-öø-ÿŒœ]+/g;
@@ -95,7 +102,10 @@ export function vocabulaireDuMetier(ref: Referential): VocabulaireDuMetier {
     const racines = new Set([...formes].map((f) => sansAccent(f).replace(/(?:s|x)$/, "")));
     if (racines.size === 1) parSon.set(son, new Set([[...formes].sort((a, b) => a.length - b.length)[0]!]));
   }
-  const vocab = { connus, parSon };
+  const intouchables = new Set<string>();
+  if (ref.families.some((f) => f.code === "gutter" || f.code === "downpipe_hopper"))
+    for (const e of entreesDuLexique()) for (const t of [...e.alias.map((a) => a.normalisee), ...e.contexte.negatifs]) for (const w of t.split(" ")) if (w.length >= 4 && !connus.has(w)) intouchables.add(w);
+  const vocab = { connus, parSon, intouchables };
   DEJA.set(ref, vocab);
   return vocab;
 }
@@ -148,6 +158,7 @@ export function corrigerTexte(texte: string, vocab: VocabulaireDuMetier, doutes:
       // Un sigle en capitales (HP, PVC, HPV, EPDM) : une référence.
       if (mot === mot.toUpperCase() && mot.length <= 5) return mot;
       const cle = sansAccent(mot.toLowerCase());
+      if (vocab.intouchables?.has(cle)) return mot;
       if (vocab.connus.has(cle)) {
         // Le mot du métier sans ses accents (« faitage ») : écrit comme la fiche (« faîtage »). Seulement un mot long : sur un
         // mot court, l'accent change le sens (« pose », « posé »).

@@ -1,0 +1,2374 @@
+{
+  "version": "1.0.0",
+  "commit": "65a8bdde",
+  "activation": "aucune",
+  "metiers": {
+    "charpente": {
+      "source": "docs/catalogue/charpente.csv",
+      "concepts": [
+        {
+          "famille": "Bois de charpente",
+          "produit": "Bastaing",
+          "alias_a_revoir": [
+            "bastaing",
+            "bastaings",
+            "basting"
+          ]
+        },
+        {
+          "famille": "Bois de charpente",
+          "produit": "Chevron",
+          "alias_a_revoir": [
+            "chevron",
+            "chevronnage",
+            "chevrons"
+          ]
+        },
+        {
+          "famille": "Bois de charpente",
+          "produit": "Lambourde",
+          "alias_a_revoir": [
+            "lambourde",
+            "lambourdes"
+          ]
+        },
+        {
+          "famille": "Bois de charpente",
+          "produit": "Madrier",
+          "alias_a_revoir": [
+            "madrier",
+            "madriers"
+          ]
+        },
+        {
+          "famille": "Bois de charpente",
+          "produit": "Panne",
+          "alias_a_revoir": [
+            "panne",
+            "panne faîtière",
+            "panne intermédiaire",
+            "panne sablière",
+            "pannes",
+            "ventrière"
+          ]
+        },
+        {
+          "famille": "Bois de charpente",
+          "produit": "Poteau",
+          "alias_a_revoir": [
+            "pilier bois",
+            "poteau"
+          ]
+        },
+        {
+          "famille": "Bois de charpente",
+          "produit": "Poutre",
+          "alias_a_revoir": [
+            "arbalétrier",
+            "entrait",
+            "poinçon",
+            "poutre"
+          ]
+        },
+        {
+          "famille": "Bois de charpente",
+          "produit": "Solive",
+          "alias_a_revoir": [
+            "plancher",
+            "solivage",
+            "solive"
+          ]
+        },
+        {
+          "famille": "Connecteurs et ferrures",
+          "produit": "Boulon tête hexagonale galvanisé",
+          "alias_a_revoir": [
+            "boulon",
+            "boulons"
+          ]
+        },
+        {
+          "famille": "Connecteurs et ferrures",
+          "produit": "Feuillard perforé",
+          "alias_a_revoir": [
+            "contreventement",
+            "feuillard"
+          ]
+        },
+        {
+          "famille": "Connecteurs et ferrures",
+          "produit": "Platine de pied de poteau",
+          "alias_a_revoir": [
+            "pied de poteau",
+            "platine"
+          ]
+        },
+        {
+          "famille": "Connecteurs et ferrures",
+          "produit": "Sabot de charpente",
+          "alias_a_revoir": [
+            "sabot",
+            "sabots",
+            "étrier"
+          ]
+        },
+        {
+          "famille": "Connecteurs et ferrures",
+          "produit": "Tige filetée galvanisée",
+          "alias_a_revoir": [
+            "boulonnage",
+            "tige",
+            "tige filetée"
+          ]
+        },
+        {
+          "famille": "Connecteurs et ferrures",
+          "produit": "Équerre renforcée",
+          "alias_a_revoir": [
+            "cornière",
+            "equerre",
+            "equerres"
+          ]
+        },
+        {
+          "famille": "Connecteurs et ferrures",
+          "produit": "Étrier à visser",
+          "alias_a_revoir": [
+            "etrier"
+          ]
+        },
+        {
+          "famille": "Fixations",
+          "produit": "Pointe annelée pour cloueur",
+          "alias_a_revoir": [
+            "clou cloueur",
+            "pointes en bande"
+          ]
+        },
+        {
+          "famille": "Fixations",
+          "produit": "Pointe torsadée galvanisée",
+          "alias_a_revoir": [
+            "clou",
+            "pointe",
+            "pointes crantées"
+          ]
+        },
+        {
+          "famille": "Fixations",
+          "produit": "Tire-fond",
+          "alias_a_revoir": [
+            "tire fond",
+            "tirefond"
+          ]
+        },
+        {
+          "famille": "Fixations",
+          "produit": "Vis charpente tête fraisée",
+          "alias_a_revoir": [
+            "tirefond",
+            "vis",
+            "vis bois"
+          ]
+        },
+        {
+          "famille": "Lamellé-collé",
+          "produit": "Bois massif reconstitué (BMR) raboté",
+          "alias_a_revoir": [
+            "bmr",
+            "duo",
+            "kvh",
+            "trio"
+          ]
+        },
+        {
+          "famille": "Lamellé-collé",
+          "produit": "Poutre lamellé-collé GL24h",
+          "alias_a_revoir": [
+            "bois collé",
+            "gl24",
+            "lamelle colle",
+            "lamellé"
+          ]
+        },
+        {
+          "famille": "Panneaux",
+          "produit": "Contreplaqué CTBX",
+          "alias_a_revoir": [
+            "contre plaqué",
+            "contreplaque",
+            "cp",
+            "ctbx"
+          ]
+        },
+        {
+          "famille": "Panneaux",
+          "produit": "Panneau OSB 3",
+          "alias_a_revoir": [
+            "contreventement",
+            "osb",
+            "osb3",
+            "panneau osb"
+          ]
+        },
+        {
+          "famille": "Panneaux",
+          "produit": "Panneau de particules CTB-H plancher",
+          "alias_a_revoir": [
+            "agglo",
+            "aggloméré",
+            "ctbh",
+            "plancher"
+          ]
+        },
+        {
+          "famille": "Panneaux",
+          "produit": "Panneau pare-pluie fibre de bois",
+          "alias_a_revoir": [
+            "fibre de bois",
+            "panneau pare pluie"
+          ]
+        },
+        {
+          "famille": "Traitement du bois",
+          "produit": "Produit de traitement des coupes",
+          "alias_a_revoir": [
+            "badigeon",
+            "traitement coupe"
+          ]
+        },
+        {
+          "famille": "Traitement du bois",
+          "produit": "Traitement insecticide fongicide",
+          "alias_a_revoir": [
+            "anti termite",
+            "capricorne",
+            "traitement charpente",
+            "xylophene"
+          ]
+        },
+        {
+          "famille": "Écrans et membranes",
+          "produit": "Pare-pluie de mur",
+          "alias_a_revoir": [
+            "ecran",
+            "membrane",
+            "pare pluie"
+          ]
+        }
+      ]
+    },
+    "maconnerie": {
+      "source": "docs/catalogue/maconnerie.csv",
+      "concepts": [
+        {
+          "famille": "Acier",
+          "produit": "Chaînage en U",
+          "alias_a_revoir": [
+            "armature",
+            "chainage"
+          ]
+        },
+        {
+          "famille": "Acier",
+          "produit": "Fer à béton HA",
+          "alias_a_revoir": [
+            "fer",
+            "ha",
+            "rond a beton"
+          ]
+        },
+        {
+          "famille": "Acier",
+          "produit": "Treillis soudé",
+          "alias_a_revoir": [
+            "ferraillage",
+            "grillage soude",
+            "treillis"
+          ]
+        },
+        {
+          "famille": "Assainissement",
+          "produit": "Regard béton",
+          "alias_a_revoir": [
+            "regard"
+          ]
+        },
+        {
+          "famille": "Assainissement",
+          "produit": "Tube PVC assainissement",
+          "alias_a_revoir": [
+            "evacuation",
+            "tube pvc",
+            "tuyau"
+          ]
+        },
+        {
+          "famille": "Blocs",
+          "produit": "Bloc béton cellulaire",
+          "alias_a_revoir": [
+            "beton cellulaire",
+            "siporex"
+          ]
+        },
+        {
+          "famille": "Blocs",
+          "produit": "Bloc à bancher",
+          "alias_a_revoir": [
+            "bloc a bancher"
+          ]
+        },
+        {
+          "famille": "Blocs",
+          "produit": "Brique monomur",
+          "alias_a_revoir": [
+            "brique",
+            "monomur"
+          ]
+        },
+        {
+          "famille": "Blocs",
+          "produit": "Brique plâtrière",
+          "alias_a_revoir": [
+            "brique plâtrière",
+            "platriere"
+          ]
+        },
+        {
+          "famille": "Blocs",
+          "produit": "Parpaing creux",
+          "alias_a_revoir": [
+            "agglo",
+            "bloc beton",
+            "parpaing"
+          ]
+        },
+        {
+          "famille": "Coffrage et linteaux",
+          "produit": "Linteau béton précontraint",
+          "alias_a_revoir": [
+            "linteau"
+          ]
+        },
+        {
+          "famille": "Coffrage et linteaux",
+          "produit": "Planelle",
+          "alias_a_revoir": [
+            "planelle"
+          ]
+        },
+        {
+          "famille": "Enduits",
+          "produit": "Enduit de façade monocouche",
+          "alias_a_revoir": [
+            "crepi",
+            "enduit",
+            "monocouche"
+          ]
+        },
+        {
+          "famille": "Granulats",
+          "produit": "Grave 0/31,5",
+          "alias_a_revoir": [
+            "grave",
+            "tout venant"
+          ]
+        },
+        {
+          "famille": "Granulats",
+          "produit": "Gravillon 4/20",
+          "alias_a_revoir": [
+            "caillou",
+            "gravier",
+            "gravillons"
+          ]
+        },
+        {
+          "famille": "Granulats",
+          "produit": "Sable 0/4",
+          "alias_a_revoir": [
+            "sable",
+            "sable a beton"
+          ]
+        },
+        {
+          "famille": "Liants",
+          "produit": "Béton prêt à l'emploi",
+          "alias_a_revoir": [
+            "beton sac"
+          ]
+        },
+        {
+          "famille": "Liants",
+          "produit": "Chaux hydraulique NHL 3,5",
+          "alias_a_revoir": [
+            "chaux",
+            "nhl"
+          ]
+        },
+        {
+          "famille": "Liants",
+          "produit": "Ciment CEM II 32,5",
+          "alias_a_revoir": [
+            "cem2",
+            "ciment"
+          ]
+        },
+        {
+          "famille": "Liants",
+          "produit": "Mortier prêt à l'emploi",
+          "alias_a_revoir": [
+            "mortier",
+            "mortier sec"
+          ]
+        },
+        {
+          "famille": "Étanchéité",
+          "produit": "Film polyane",
+          "alias_a_revoir": [
+            "film",
+            "polyane"
+          ]
+        }
+      ]
+    },
+    "electricite": {
+      "source": "docs/catalogue/electricite.csv",
+      "concepts": [
+        {
+          "famille": "Appareillage",
+          "produit": "Boîte DCL avec douille",
+          "alias_a_revoir": [
+            "dcl",
+            "point lumineux"
+          ]
+        },
+        {
+          "famille": "Appareillage",
+          "produit": "Boîte d'encastrement",
+          "alias_a_revoir": [
+            "boite",
+            "boite encastrement",
+            "boite placo"
+          ]
+        },
+        {
+          "famille": "Appareillage",
+          "produit": "Interrupteur va-et-vient",
+          "alias_a_revoir": [
+            "interrupteur",
+            "va et vient"
+          ]
+        },
+        {
+          "famille": "Appareillage",
+          "produit": "Prise de courant 2P+T",
+          "alias_a_revoir": [
+            "pc",
+            "prise"
+          ]
+        },
+        {
+          "famille": "Câbles",
+          "produit": "Câble R2V",
+          "alias_a_revoir": [
+            "cable",
+            "fil",
+            "r2v"
+          ]
+        },
+        {
+          "famille": "Câbles",
+          "produit": "Câble RJ45 catégorie 6",
+          "alias_a_revoir": [
+            "cable reseau",
+            "ethernet",
+            "rj45"
+          ]
+        },
+        {
+          "famille": "Câbles",
+          "produit": "Fil H07V-U",
+          "alias_a_revoir": [
+            "conducteur",
+            "fil",
+            "h07vu"
+          ]
+        },
+        {
+          "famille": "Gaines",
+          "produit": "Gaine ICTA",
+          "alias_a_revoir": [
+            "gaine",
+            "icta"
+          ]
+        },
+        {
+          "famille": "Gaines",
+          "produit": "Gaine ICTA préfilée",
+          "alias_a_revoir": [
+            "gaine prefilee",
+            "icta"
+          ]
+        },
+        {
+          "famille": "Tableau",
+          "produit": "Disjoncteur divisionnaire",
+          "alias_a_revoir": [
+            "disjoncteur",
+            "disjoncteurs"
+          ]
+        },
+        {
+          "famille": "Tableau",
+          "produit": "Interrupteur différentiel 30 mA",
+          "alias_a_revoir": [
+            "differentiel",
+            "inter diff"
+          ]
+        },
+        {
+          "famille": "Tableau",
+          "produit": "Tableau électrique pré-équipé",
+          "alias_a_revoir": [
+            "coffret",
+            "tableau"
+          ]
+        },
+        {
+          "famille": "Éclairage",
+          "produit": "Hublot LED extérieur",
+          "alias_a_revoir": [
+            "applique",
+            "hublot"
+          ]
+        },
+        {
+          "famille": "Éclairage",
+          "produit": "Spot LED encastrable",
+          "alias_a_revoir": [
+            "led",
+            "spot"
+          ]
+        }
+      ]
+    },
+    "plomberie": {
+      "source": "docs/catalogue/plomberie.csv",
+      "concepts": [
+        {
+          "famille": "Eau chaude",
+          "produit": "Chauffe-eau électrique vertical",
+          "alias_a_revoir": [
+            "ballon",
+            "chauffe eau",
+            "cumulus"
+          ]
+        },
+        {
+          "famille": "Fixations et étanchéité",
+          "produit": "Collier simple",
+          "alias_a_revoir": [
+            "collier",
+            "fixation tube"
+          ]
+        },
+        {
+          "famille": "Fixations et étanchéité",
+          "produit": "Filasse et pâte à joint",
+          "alias_a_revoir": [
+            "filasse",
+            "pate a joint"
+          ]
+        },
+        {
+          "famille": "Fixations et étanchéité",
+          "produit": "Silicone sanitaire",
+          "alias_a_revoir": [
+            "joint sanitaire",
+            "silicone"
+          ]
+        },
+        {
+          "famille": "Raccords",
+          "produit": "Raccord multicouche à sertir",
+          "alias_a_revoir": [
+            "raccord",
+            "sertir"
+          ]
+        },
+        {
+          "famille": "Raccords",
+          "produit": "Vanne d'arrêt quart de tour",
+          "alias_a_revoir": [
+            "robinet",
+            "vanne"
+          ]
+        },
+        {
+          "famille": "Robinetterie",
+          "produit": "Mitigeur lavabo",
+          "alias_a_revoir": [
+            "mitigeur",
+            "robinet"
+          ]
+        },
+        {
+          "famille": "Robinetterie",
+          "produit": "Mitigeur thermostatique douche",
+          "alias_a_revoir": [
+            "mitigeur douche",
+            "thermostatique"
+          ]
+        },
+        {
+          "famille": "Sanitaires",
+          "produit": "Lavabo céramique",
+          "alias_a_revoir": [
+            "lavabo",
+            "vasque"
+          ]
+        },
+        {
+          "famille": "Sanitaires",
+          "produit": "Pack WC au sol",
+          "alias_a_revoir": [
+            "cuvette",
+            "wc"
+          ]
+        },
+        {
+          "famille": "Sanitaires",
+          "produit": "Receveur de douche extra-plat",
+          "alias_a_revoir": [
+            "bac douche",
+            "receveur"
+          ]
+        },
+        {
+          "famille": "Sanitaires",
+          "produit": "WC suspendu avec bâti-support",
+          "alias_a_revoir": [
+            "bati support",
+            "toilettes",
+            "wc"
+          ]
+        },
+        {
+          "famille": "Tubes",
+          "produit": "Tube PER gainé",
+          "alias_a_revoir": [
+            "per",
+            "per gainé"
+          ]
+        },
+        {
+          "famille": "Tubes",
+          "produit": "Tube cuivre écroui",
+          "alias_a_revoir": [
+            "cuivre",
+            "tube cuivre"
+          ]
+        },
+        {
+          "famille": "Tubes",
+          "produit": "Tube multicouche",
+          "alias_a_revoir": [
+            "multicouche",
+            "per alu"
+          ]
+        },
+        {
+          "famille": "Évacuation",
+          "produit": "Coude PVC",
+          "alias_a_revoir": [
+            "coude"
+          ]
+        },
+        {
+          "famille": "Évacuation",
+          "produit": "Tube PVC évacuation",
+          "alias_a_revoir": [
+            "evacuation",
+            "pvc",
+            "tuyau pvc"
+          ]
+        }
+      ]
+    },
+    "chauffage": {
+      "source": "docs/catalogue/chauffage.csv",
+      "concepts": [
+        {
+          "famille": "Fumisterie",
+          "produit": "Conduit de fumée inox double paroi",
+          "alias_a_revoir": [
+            "conduit",
+            "fumisterie",
+            "tubage"
+          ]
+        },
+        {
+          "famille": "Fumisterie",
+          "produit": "Ventouse",
+          "alias_a_revoir": [
+            "ventouse"
+          ]
+        },
+        {
+          "famille": "Plancher chauffant",
+          "produit": "Collecteur plancher chauffant",
+          "alias_a_revoir": [
+            "collecteur",
+            "nourrice"
+          ]
+        },
+        {
+          "famille": "Plancher chauffant",
+          "produit": "Isolant plancher chauffant à plots",
+          "alias_a_revoir": [
+            "plaque a plots"
+          ]
+        },
+        {
+          "famille": "Plancher chauffant",
+          "produit": "Tube PER plancher chauffant",
+          "alias_a_revoir": [
+            "per",
+            "plancher chauffant"
+          ]
+        },
+        {
+          "famille": "Raccordement",
+          "produit": "Circulateur",
+          "alias_a_revoir": [
+            "circulateur",
+            "pompe"
+          ]
+        },
+        {
+          "famille": "Raccordement",
+          "produit": "Robinet thermostatique",
+          "alias_a_revoir": [
+            "robinet thermo",
+            "tete thermostatique"
+          ]
+        },
+        {
+          "famille": "Raccordement",
+          "produit": "Vase d'expansion",
+          "alias_a_revoir": [
+            "vase"
+          ]
+        },
+        {
+          "famille": "Ventilation",
+          "produit": "Gaine souple isolée",
+          "alias_a_revoir": [
+            "gaine vmc"
+          ]
+        },
+        {
+          "famille": "Ventilation",
+          "produit": "VMC simple flux hygroréglable",
+          "alias_a_revoir": [
+            "ventilation",
+            "vmc"
+          ]
+        },
+        {
+          "famille": "Émetteurs",
+          "produit": "Radiateur acier panneau",
+          "alias_a_revoir": [
+            "radiateur",
+            "radiateur eau chaude"
+          ]
+        },
+        {
+          "famille": "Émetteurs",
+          "produit": "Radiateur sèche-serviettes",
+          "alias_a_revoir": [
+            "seche serviette"
+          ]
+        },
+        {
+          "famille": "Émetteurs",
+          "produit": "Radiateur électrique à inertie",
+          "alias_a_revoir": [
+            "inertie",
+            "radiateur electrique"
+          ]
+        }
+      ]
+    },
+    "platrerie_isolation": {
+      "source": "docs/catalogue/platrerie_isolation.csv",
+      "concepts": [
+        {
+          "famille": "Fixations et finitions",
+          "produit": "Bande à joint papier",
+          "alias_a_revoir": [
+            "bande",
+            "bande joint"
+          ]
+        },
+        {
+          "famille": "Fixations et finitions",
+          "produit": "Cornière d'angle",
+          "alias_a_revoir": [
+            "baguette d'angle",
+            "corniere"
+          ]
+        },
+        {
+          "famille": "Fixations et finitions",
+          "produit": "Enduit à joint",
+          "alias_a_revoir": [
+            "enduit",
+            "enduit joint"
+          ]
+        },
+        {
+          "famille": "Fixations et finitions",
+          "produit": "Vis TTPC",
+          "alias_a_revoir": [
+            "ttpc",
+            "vis placo",
+            "vis plaque"
+          ]
+        },
+        {
+          "famille": "Isolants",
+          "produit": "Doublage plâtre + polystyrène",
+          "alias_a_revoir": [
+            "complexe isolant",
+            "doublage"
+          ]
+        },
+        {
+          "famille": "Isolants",
+          "produit": "Laine de bois en panneau",
+          "alias_a_revoir": [
+            "fibre de bois",
+            "laine de bois"
+          ]
+        },
+        {
+          "famille": "Isolants",
+          "produit": "Laine de roche en panneau",
+          "alias_a_revoir": [
+            "laine de roche",
+            "rockwool"
+          ]
+        },
+        {
+          "famille": "Isolants",
+          "produit": "Laine de verre en panneau semi-rigide",
+          "alias_a_revoir": [
+            "isolant mur",
+            "panneau laine"
+          ]
+        },
+        {
+          "famille": "Isolants",
+          "produit": "Laine de verre en rouleau",
+          "alias_a_revoir": [
+            "isolant",
+            "isover",
+            "laine",
+            "laine de verre"
+          ]
+        },
+        {
+          "famille": "Isolants",
+          "produit": "Panneau polyuréthane PIR",
+          "alias_a_revoir": [
+            "pir",
+            "polyurethane",
+            "pu"
+          ]
+        },
+        {
+          "famille": "Isolants",
+          "produit": "Pare-vapeur",
+          "alias_a_revoir": [
+            "frein vapeur",
+            "pare vapeur"
+          ]
+        },
+        {
+          "famille": "Isolants",
+          "produit": "Polystyrène expansé PSE",
+          "alias_a_revoir": [
+            "isolant facade",
+            "polystyrene",
+            "pse"
+          ]
+        },
+        {
+          "famille": "Ossature",
+          "produit": "Fourrure",
+          "alias_a_revoir": [
+            "f530",
+            "fourrure"
+          ]
+        },
+        {
+          "famille": "Ossature",
+          "produit": "Lisse clipsable",
+          "alias_a_revoir": [
+            "lisse"
+          ]
+        },
+        {
+          "famille": "Ossature",
+          "produit": "Montant 48",
+          "alias_a_revoir": [
+            "m48",
+            "montant"
+          ]
+        },
+        {
+          "famille": "Ossature",
+          "produit": "Rail 48",
+          "alias_a_revoir": [
+            "r48",
+            "rail"
+          ]
+        },
+        {
+          "famille": "Ossature",
+          "produit": "Suspente",
+          "alias_a_revoir": [
+            "pivot",
+            "suspente"
+          ]
+        },
+        {
+          "famille": "Plaques de plâtre",
+          "produit": "Plaque de plâtre BA13 standard",
+          "alias_a_revoir": [
+            "ba13",
+            "placo",
+            "plaque",
+            "platre"
+          ]
+        },
+        {
+          "famille": "Plaques de plâtre",
+          "produit": "Plaque de plâtre feu BA13",
+          "alias_a_revoir": [
+            "placo rose",
+            "plaque feu"
+          ]
+        },
+        {
+          "famille": "Plaques de plâtre",
+          "produit": "Plaque de plâtre hydrofuge BA13",
+          "alias_a_revoir": [
+            "hydro",
+            "placo vert",
+            "plaque hydrofuge"
+          ]
+        },
+        {
+          "famille": "Plaques de plâtre",
+          "produit": "Plaque de plâtre phonique BA13",
+          "alias_a_revoir": [
+            "acoustique",
+            "placo phonique"
+          ]
+        }
+      ]
+    },
+    "carrelage": {
+      "source": "docs/catalogue/carrelage.csv",
+      "concepts": [
+        {
+          "famille": "Carrelage",
+          "produit": "Carrelage grès cérame sol",
+          "alias_a_revoir": [
+            "carreaux",
+            "carrelage",
+            "gres cerame",
+            "sol"
+          ]
+        },
+        {
+          "famille": "Carrelage",
+          "produit": "Faïence murale",
+          "alias_a_revoir": [
+            "carrelage mural",
+            "faience"
+          ]
+        },
+        {
+          "famille": "Carrelage",
+          "produit": "Plinthe carrelage",
+          "alias_a_revoir": [
+            "plinthe"
+          ]
+        },
+        {
+          "famille": "Colles et joints",
+          "produit": "Joint de carrelage",
+          "alias_a_revoir": [
+            "joint",
+            "joints"
+          ]
+        },
+        {
+          "famille": "Colles et joints",
+          "produit": "Mortier-colle C2",
+          "alias_a_revoir": [
+            "colle",
+            "colle carrelage",
+            "mortier colle"
+          ]
+        },
+        {
+          "famille": "Colles et joints",
+          "produit": "Mortier-colle C2 S1 déformable",
+          "alias_a_revoir": [
+            "c2s1",
+            "colle flex"
+          ]
+        },
+        {
+          "famille": "Profilés",
+          "produit": "Croisillons",
+          "alias_a_revoir": [
+            "croisillon"
+          ]
+        },
+        {
+          "famille": "Profilés",
+          "produit": "Profilé de finition",
+          "alias_a_revoir": [
+            "baguette",
+            "nez de marche",
+            "profile"
+          ]
+        },
+        {
+          "famille": "Préparation",
+          "produit": "Primaire d'accrochage",
+          "alias_a_revoir": [
+            "primaire"
+          ]
+        },
+        {
+          "famille": "Préparation",
+          "produit": "Ragréage autolissant",
+          "alias_a_revoir": [
+            "autolissant",
+            "ragreage"
+          ]
+        },
+        {
+          "famille": "Préparation",
+          "produit": "Système d'étanchéité sous carrelage (SPEC)",
+          "alias_a_revoir": [
+            "etancheite",
+            "spec"
+          ]
+        }
+      ]
+    },
+    "menuiserie": {
+      "source": "docs/catalogue/menuiserie.csv",
+      "concepts": [
+        {
+          "famille": "Bois de menuiserie",
+          "produit": "Lame de bardage",
+          "alias_a_revoir": [
+            "bardage",
+            "clin",
+            "lame"
+          ]
+        },
+        {
+          "famille": "Bois de menuiserie",
+          "produit": "Lame de terrasse",
+          "alias_a_revoir": [
+            "deck",
+            "platelage",
+            "terrasse"
+          ]
+        },
+        {
+          "famille": "Bois de menuiserie",
+          "produit": "Planche sapin rabotée",
+          "alias_a_revoir": [
+            "planche",
+            "raboté",
+            "sapin"
+          ]
+        },
+        {
+          "famille": "Bois de menuiserie",
+          "produit": "Tasseau raboté",
+          "alias_a_revoir": [
+            "liteau rabote",
+            "tasseau"
+          ]
+        },
+        {
+          "famille": "Fenêtres",
+          "produit": "Fenêtre PVC 2 vantaux",
+          "alias_a_revoir": [
+            "fenetre",
+            "menuiserie pvc"
+          ]
+        },
+        {
+          "famille": "Fenêtres",
+          "produit": "Fenêtre aluminium 2 vantaux",
+          "alias_a_revoir": [
+            "fenetre alu"
+          ]
+        },
+        {
+          "famille": "Fenêtres",
+          "produit": "Porte-fenêtre PVC 2 vantaux",
+          "alias_a_revoir": [
+            "porte fenetre"
+          ]
+        },
+        {
+          "famille": "Fixations",
+          "produit": "Mastic acrylique",
+          "alias_a_revoir": [
+            "acrylique",
+            "joint",
+            "mastic"
+          ]
+        },
+        {
+          "famille": "Fixations",
+          "produit": "Mousse expansive",
+          "alias_a_revoir": [
+            "mousse",
+            "mousse pu"
+          ]
+        },
+        {
+          "famille": "Fixations",
+          "produit": "Vis bois agglo",
+          "alias_a_revoir": [
+            "vis",
+            "vis agglo"
+          ]
+        },
+        {
+          "famille": "Panneaux",
+          "produit": "Contreplaqué peuplier",
+          "alias_a_revoir": [
+            "contreplaque",
+            "cp peuplier"
+          ]
+        },
+        {
+          "famille": "Panneaux",
+          "produit": "Panneau MDF",
+          "alias_a_revoir": [
+            "mdf",
+            "medium"
+          ]
+        },
+        {
+          "famille": "Panneaux",
+          "produit": "Panneau mélaminé blanc",
+          "alias_a_revoir": [
+            "agglo blanc",
+            "melamine"
+          ]
+        },
+        {
+          "famille": "Portes",
+          "produit": "Bloc-porte intérieur âme alvéolaire",
+          "alias_a_revoir": [
+            "bloc porte",
+            "huisserie",
+            "porte interieure"
+          ]
+        },
+        {
+          "famille": "Portes",
+          "produit": "Porte d'entrée",
+          "alias_a_revoir": [
+            "porte entree"
+          ]
+        },
+        {
+          "famille": "Quincaillerie",
+          "produit": "Ensemble de poignées sur rosace",
+          "alias_a_revoir": [
+            "béquille",
+            "poignee"
+          ]
+        },
+        {
+          "famille": "Quincaillerie",
+          "produit": "Paumelle",
+          "alias_a_revoir": [
+            "charniere",
+            "gond"
+          ]
+        },
+        {
+          "famille": "Quincaillerie",
+          "produit": "Serrure à larder",
+          "alias_a_revoir": [
+            "serrure"
+          ]
+        }
+      ]
+    },
+    "peinture": {
+      "source": "docs/catalogue/peinture.csv",
+      "concepts": [
+        {
+          "famille": "Bois extérieur",
+          "produit": "Lasure bois phase aqueuse",
+          "alias_a_revoir": [
+            "a l'eau",
+            "bois",
+            "lasure"
+          ]
+        },
+        {
+          "famille": "Bois extérieur",
+          "produit": "Saturateur bois",
+          "alias_a_revoir": [
+            "bardage",
+            "saturateur",
+            "terrasse"
+          ]
+        },
+        {
+          "famille": "Bois extérieur",
+          "produit": "Vernis bois",
+          "alias_a_revoir": [
+            "vernis",
+            "vitrificateur"
+          ]
+        },
+        {
+          "famille": "Boiseries et métaux",
+          "produit": "Laque boiseries acrylique",
+          "alias_a_revoir": [
+            "boiserie",
+            "fenetre",
+            "laque",
+            "plinthe",
+            "porte"
+          ]
+        },
+        {
+          "famille": "Boiseries et métaux",
+          "produit": "Laque boiseries alkyde en phase aqueuse",
+          "alias_a_revoir": [
+            "alkyde",
+            "boiserie",
+            "laque"
+          ]
+        },
+        {
+          "famille": "Boiseries et métaux",
+          "produit": "Laque boiseries glycéro",
+          "alias_a_revoir": [
+            "glycero",
+            "glycerophtalique",
+            "laque",
+            "solvant"
+          ]
+        },
+        {
+          "famille": "Boiseries et métaux",
+          "produit": "Peinture fer antirouille",
+          "alias_a_revoir": [
+            "antirouille",
+            "fer",
+            "ferronnerie",
+            "metal",
+            "portail"
+          ]
+        },
+        {
+          "famille": "Façades",
+          "produit": "Fixateur de fond façade",
+          "alias_a_revoir": [
+            "durcisseur",
+            "fixateur",
+            "impression facade"
+          ]
+        },
+        {
+          "famille": "Façades",
+          "produit": "Hydrofuge façade et toiture",
+          "alias_a_revoir": [
+            "hydrofuge",
+            "impermeabilisant",
+            "toiture",
+            "tuile"
+          ]
+        },
+        {
+          "famille": "Façades",
+          "produit": "Peinture façade acrylique",
+          "alias_a_revoir": [
+            "exterieur",
+            "facade",
+            "ravalement"
+          ]
+        },
+        {
+          "famille": "Façades",
+          "produit": "Peinture façade minérale silicate",
+          "alias_a_revoir": [
+            "facade",
+            "minerale",
+            "silicate"
+          ]
+        },
+        {
+          "famille": "Façades",
+          "produit": "Peinture façade pliolite",
+          "alias_a_revoir": [
+            "facade",
+            "pliolite",
+            "solvant"
+          ]
+        },
+        {
+          "famille": "Façades",
+          "produit": "Peinture façade siloxane",
+          "alias_a_revoir": [
+            "facade",
+            "hydrophobe",
+            "siloxane"
+          ]
+        },
+        {
+          "famille": "Façades",
+          "produit": "Peinture toiture",
+          "alias_a_revoir": [
+            "peinture tuile",
+            "resine toiture",
+            "toiture"
+          ]
+        },
+        {
+          "famille": "Impressions",
+          "produit": "Primaire antirouille",
+          "alias_a_revoir": [
+            "antirouille",
+            "minium",
+            "primaire metal"
+          ]
+        },
+        {
+          "famille": "Impressions",
+          "produit": "Primaire d'accrochage multi-supports",
+          "alias_a_revoir": [
+            "accroche",
+            "carrelage",
+            "primaire",
+            "pvc"
+          ]
+        },
+        {
+          "famille": "Impressions",
+          "produit": "Sous-couche bois",
+          "alias_a_revoir": [
+            "impression bois",
+            "sous couche bois"
+          ]
+        },
+        {
+          "famille": "Impressions",
+          "produit": "Sous-couche murs et plafonds acrylique",
+          "alias_a_revoir": [
+            "impression",
+            "primaire",
+            "sous couche"
+          ]
+        },
+        {
+          "famille": "Murs et plafonds",
+          "produit": "Peinture murs et plafonds acrylique",
+          "alias_a_revoir": [
+            "a l'eau",
+            "acrylique",
+            "peinture",
+            "peinture mur",
+            "peinture plafond",
+            "phase aqueuse"
+          ]
+        },
+        {
+          "famille": "Murs et plafonds",
+          "produit": "Peinture murs et plafonds alkyde en phase aqueuse",
+          "alias_a_revoir": [
+            "alkyde",
+            "alkyde aqueuse",
+            "glycero a l'eau",
+            "peinture mur"
+          ]
+        },
+        {
+          "famille": "Murs et plafonds",
+          "produit": "Peinture pièces humides acrylique",
+          "alias_a_revoir": [
+            "cuisine",
+            "fongicide",
+            "pieces humides",
+            "salle d'eau",
+            "salle de bain"
+          ]
+        },
+        {
+          "famille": "Murs et plafonds",
+          "produit": "Peinture plafond",
+          "alias_a_revoir": [
+            "anti traces",
+            "peinture plafond",
+            "plafond"
+          ]
+        },
+        {
+          "famille": "Outillage",
+          "produit": "Mastic acrylique peintre",
+          "alias_a_revoir": [
+            "acrylique",
+            "mastic"
+          ]
+        },
+        {
+          "famille": "Outillage",
+          "produit": "Rouleau microfibre",
+          "alias_a_revoir": [
+            "rouleau"
+          ]
+        },
+        {
+          "famille": "Peintures extérieures",
+          "produit": "Lasure bois",
+          "alias_a_revoir": [
+            "lasure"
+          ]
+        },
+        {
+          "famille": "Peintures extérieures",
+          "produit": "Peinture façade pliolite",
+          "alias_a_revoir": [
+            "facade",
+            "pliolite"
+          ]
+        },
+        {
+          "famille": "Peintures intérieures",
+          "produit": "Peinture acrylique blanc mat",
+          "alias_a_revoir": [
+            "acrylique",
+            "blanc mat",
+            "peinture"
+          ]
+        },
+        {
+          "famille": "Peintures intérieures",
+          "produit": "Peinture acrylique blanc satin",
+          "alias_a_revoir": [
+            "blanc satin",
+            "satin"
+          ]
+        },
+        {
+          "famille": "Peintures intérieures",
+          "produit": "Peinture acrylique blanc velours",
+          "alias_a_revoir": [
+            "velours"
+          ]
+        },
+        {
+          "famille": "Peintures intérieures",
+          "produit": "Peinture glycéro blanc brillant",
+          "alias_a_revoir": [
+            "glycero",
+            "laque"
+          ]
+        },
+        {
+          "famille": "Peintures intérieures",
+          "produit": "Peinture plafond blanc mat profond",
+          "alias_a_revoir": [
+            "plafond"
+          ]
+        },
+        {
+          "famille": "Préparation",
+          "produit": "Bâche de protection",
+          "alias_a_revoir": [
+            "bache",
+            "protection"
+          ]
+        },
+        {
+          "famille": "Préparation",
+          "produit": "Enduit de lissage",
+          "alias_a_revoir": [
+            "enduit lissage",
+            "lissage"
+          ]
+        },
+        {
+          "famille": "Préparation",
+          "produit": "Enduit de rebouchage",
+          "alias_a_revoir": [
+            "enduit",
+            "rebouchage"
+          ]
+        },
+        {
+          "famille": "Préparation",
+          "produit": "Ruban de masquage",
+          "alias_a_revoir": [
+            "adhesif",
+            "masquage",
+            "scotch"
+          ]
+        },
+        {
+          "famille": "Préparation",
+          "produit": "Toile de verre à peindre",
+          "alias_a_revoir": [
+            "fibre de verre",
+            "toile de verre"
+          ]
+        },
+        {
+          "famille": "Sols",
+          "produit": "Peinture sol acrylique",
+          "alias_a_revoir": [
+            "acrylique",
+            "sol"
+          ]
+        },
+        {
+          "famille": "Sols",
+          "produit": "Peinture sol polyuréthane",
+          "alias_a_revoir": [
+            "polyurethane",
+            "pu",
+            "sol"
+          ]
+        },
+        {
+          "famille": "Sols",
+          "produit": "Peinture sol époxy",
+          "alias_a_revoir": [
+            "beton",
+            "epoxy",
+            "garage",
+            "sol"
+          ]
+        },
+        {
+          "famille": "Sous-couches",
+          "produit": "Impression plaques de plâtre",
+          "alias_a_revoir": [
+            "impression placo"
+          ]
+        },
+        {
+          "famille": "Sous-couches",
+          "produit": "Sous-couche universelle",
+          "alias_a_revoir": [
+            "impression",
+            "primaire",
+            "sous couche"
+          ]
+        }
+      ]
+    },
+    "etancheite": {
+      "source": "docs/catalogue/etancheite.csv",
+      "concepts": [
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Colle pour panneaux isolants",
+          "alias_a_revoir": [
+            "colle isolant",
+            "colle panneau",
+            "colle pu",
+            "mousse colle"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Fixation mécanique d'isolant (vis et plaquette)",
+          "alias_a_revoir": [
+            "attelage",
+            "fixation isolant",
+            "plaquette",
+            "rondelle de repartition",
+            "vis isolant"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Isolant à pente intégrée",
+          "alias_a_revoir": [
+            "forme de pente",
+            "isolant pente",
+            "panneau penté",
+            "pente integree"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Panneau PSE support d'étanchéité 1 200 × 1 000",
+          "alias_a_revoir": [
+            "isolant toiture terrasse",
+            "polystyrene",
+            "polystyrene expanse",
+            "pse"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Panneau isolant PIR support d'étanchéité 1 200 × 1 000",
+          "alias_a_revoir": [
+            "1200x1000",
+            "isolant toit plat",
+            "isolant toiture terrasse",
+            "panneau isolant",
+            "pir",
+            "polyurethane"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Panneau isolant PIR support d'étanchéité 600 × 600",
+          "alias_a_revoir": [
+            "efigreen",
+            "isolant toit plat",
+            "isolant toiture terrasse",
+            "mousse rigide",
+            "panneau isolant",
+            "pir",
+            "polyurethane",
+            "thane"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Panneau laine de roche support d'étanchéité 1 200 × 1 000",
+          "alias_a_revoir": [
+            "isolant bac acier",
+            "isolant toiture terrasse",
+            "laine de roche",
+            "panneau soudable",
+            "rockacier"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Panneau perlite expansée",
+          "alias_a_revoir": [
+            "ecran thermique",
+            "fesco",
+            "panneau surfacage",
+            "perlite"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Panneau polystyrène extrudé pour toiture inversée",
+          "alias_a_revoir": [
+            "isolation inversee",
+            "polystyrene extrude",
+            "toiture inversee",
+            "xps"
+          ]
+        },
+        {
+          "famille": "Isolants de toiture-terrasse",
+          "produit": "Panneau verre cellulaire",
+          "alias_a_revoir": [
+            "foamglas",
+            "isolant incompressible",
+            "verre cellulaire"
+          ]
+        },
+        {
+          "famille": "Membranes PVC et TPO",
+          "produit": "Angle préformé pour membrane synthétique",
+          "alias_a_revoir": [
+            "angle pvc",
+            "angle tpo",
+            "coin pvc"
+          ]
+        },
+        {
+          "famille": "Membranes PVC et TPO",
+          "produit": "Membrane PVC armée",
+          "alias_a_revoir": [
+            "alkorplan",
+            "flagon",
+            "membrane pvc",
+            "membrane synthetique",
+            "pvc",
+            "sikaplan",
+            "toit plat"
+          ]
+        },
+        {
+          "famille": "Membranes PVC et TPO",
+          "produit": "Membrane TPO",
+          "alias_a_revoir": [
+            "fpo",
+            "membrane synthetique",
+            "polyolefine",
+            "tpo"
+          ]
+        },
+        {
+          "famille": "Membranes PVC et TPO",
+          "produit": "Tôle colaminée PVC",
+          "alias_a_revoir": [
+            "releve",
+            "rive",
+            "tole colaminee",
+            "tole plastee",
+            "tole pvc"
+          ]
+        },
+        {
+          "famille": "Membranes PVC et TPO",
+          "produit": "Écran de séparation non tissé",
+          "alias_a_revoir": [
+            "ecran de desolidarisation",
+            "feutre de separation",
+            "geotextile",
+            "non tisse"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Bande bitume aluminium soudable",
+          "alias_a_revoir": [
+            "bande alu",
+            "bande chape alu",
+            "bande de releve",
+            "bande de solin",
+            "paxalu bande"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Bande d'étanchéité bitume aluminium autocollante",
+          "alias_a_revoir": [
+            "bande adhesive",
+            "bande alu",
+            "bande autocollante",
+            "bande bitumineuse",
+            "reparation"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Bouteille de gaz propane",
+          "alias_a_revoir": [
+            "bouteille gaz",
+            "chalumeau",
+            "gaz",
+            "propane"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Chape bitume armée autoprotégée aluminium",
+          "alias_a_revoir": [
+            "alu chape",
+            "bitume alu",
+            "chape alu",
+            "chape aluminium",
+            "etanchalu",
+            "feuille alu",
+            "mammouth alu",
+            "membrane alu",
+            "pax alu",
+            "paxalu"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Colle bitume à froid",
+          "alias_a_revoir": [
+            "colle a froid",
+            "colle bitumineuse",
+            "colle membrane"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Enduit d'imprégnation à froid (EIF)",
+          "alias_a_revoir": [
+            "eif",
+            "impression",
+            "primaire bitume",
+            "primaire d accrochage",
+            "vernis bitumineux"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Feuille bitume anti-racines",
+          "alias_a_revoir": [
+            "anti racine",
+            "antiracine",
+            "jardiniere",
+            "toiture vegetalisee"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Mastic bitume",
+          "alias_a_revoir": [
+            "mastic bitumineux",
+            "mastic toiture",
+            "reparation"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Membrane bitume SBS autoprotégée ardoisée soudable",
+          "alias_a_revoir": [
+            "ardoisee",
+            "autoprotegee",
+            "bicouche",
+            "couche de finition",
+            "deuxieme couche",
+            "elastophene",
+            "mammouth",
+            "membrane bitume",
+            "paillettes d ardoise",
+            "sopralene"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Membrane bitume SBS monocouche autoprotégée",
+          "alias_a_revoir": [
+            "ardoisee",
+            "fixation mecanique",
+            "membrane bitume",
+            "monocouche"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Membrane bitume SBS sous-couche soudable",
+          "alias_a_revoir": [
+            "bicouche",
+            "chalumeau",
+            "elastomere",
+            "elastophene",
+            "feuille bitume",
+            "membrane bitume",
+            "paradiene",
+            "premiere couche",
+            "sopralene",
+            "sous couche"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Membrane bitume autoadhésive",
+          "alias_a_revoir": [
+            "auto adhesive",
+            "autoadhesive",
+            "autocollante",
+            "pose a froid",
+            "sans flamme",
+            "stick"
+          ]
+        },
+        {
+          "famille": "Membranes bitume",
+          "produit": "Équerre de renfort bitume",
+          "alias_a_revoir": [
+            "angle",
+            "bande d equerre",
+            "equerre",
+            "releve",
+            "renfort de releve"
+          ]
+        },
+        {
+          "famille": "Pare-vapeur et écrans",
+          "produit": "Film pare-vapeur polyéthylène",
+          "alias_a_revoir": [
+            "film polyethylene",
+            "pare vapeur",
+            "pare vapeur synthetique",
+            "polyane"
+          ]
+        },
+        {
+          "famille": "Pare-vapeur et écrans",
+          "produit": "Pare-vapeur aluminium autoadhésif",
+          "alias_a_revoir": [
+            "pare vapeur",
+            "pare vapeur autocollant",
+            "pare vapeur bac acier",
+            "parevapeur",
+            "stick alu"
+          ]
+        },
+        {
+          "famille": "Pare-vapeur et écrans",
+          "produit": "Pare-vapeur bitume SBS soudable",
+          "alias_a_revoir": [
+            "ecran pare vapeur",
+            "irex",
+            "pare vapeur",
+            "parevapeur",
+            "voile de verre"
+          ]
+        },
+        {
+          "famille": "Pare-vapeur et écrans",
+          "produit": "Pare-vapeur bitume aluminium soudable",
+          "alias_a_revoir": [
+            "forte hygrometrie",
+            "pare vapeur",
+            "pare vapeur alu",
+            "parevapeur",
+            "sopravap"
+          ]
+        },
+        {
+          "famille": "Pare-vapeur et écrans",
+          "produit": "Écran d'indépendance voile de verre",
+          "alias_a_revoir": [
+            "100 g",
+            "ecran d independance",
+            "ecran de separation",
+            "voile de verre"
+          ]
+        },
+        {
+          "famille": "Pare-vapeur et écrans",
+          "produit": "Écran perforé de diffusion de vapeur",
+          "alias_a_revoir": [
+            "diffusion de vapeur",
+            "ecran perfore",
+            "semi independance"
+          ]
+        },
+        {
+          "famille": "Protection et finition",
+          "produit": "Bande de séparation des gravillons",
+          "alias_a_revoir": [
+            "bande sterile",
+            "bordure gravier",
+            "profil de separation",
+            "zone sterile"
+          ]
+        },
+        {
+          "famille": "Protection et finition",
+          "produit": "Dalle béton pour pose sur plots",
+          "alias_a_revoir": [
+            "dalle",
+            "dalle gravillonnee",
+            "dalle terrasse",
+            "dalles sur plots"
+          ]
+        },
+        {
+          "famille": "Protection et finition",
+          "produit": "Gravillons roulés de protection",
+          "alias_a_revoir": [
+            "galets",
+            "gravier",
+            "gravillon",
+            "lestage",
+            "protection lourde"
+          ]
+        },
+        {
+          "famille": "Protection et finition",
+          "produit": "Géotextile non tissé",
+          "alias_a_revoir": [
+            "bidim",
+            "couche filtrante",
+            "feutre",
+            "geotextile",
+            "non tisse"
+          ]
+        },
+        {
+          "famille": "Protection et finition",
+          "produit": "Nappe drainante",
+          "alias_a_revoir": [
+            "couche drainante",
+            "drain",
+            "drainage",
+            "nappe a excroissances"
+          ]
+        },
+        {
+          "famille": "Protection et finition",
+          "produit": "Plot réglable pour dalles",
+          "alias_a_revoir": [
+            "dalles sur plots",
+            "plot",
+            "plot terrasse",
+            "plots",
+            "verin"
+          ]
+        },
+        {
+          "famille": "Protection et finition",
+          "produit": "Substrat pour toiture végétalisée",
+          "alias_a_revoir": [
+            "substrat",
+            "terre vegetale",
+            "toiture vegetalisee",
+            "vegetalisation"
+          ]
+        },
+        {
+          "famille": "Protection et finition",
+          "produit": "Tapis de sedum précultivé",
+          "alias_a_revoir": [
+            "sedum",
+            "tapis vegetal",
+            "toiture vegetalisee",
+            "vegetalisation"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Angle EPDM préformé",
+          "alias_a_revoir": [
+            "angle epdm",
+            "angle rentrant",
+            "angle sortant",
+            "coin epdm"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Bande de jonction EPDM autoadhésive",
+          "alias_a_revoir": [
+            "bande d assemblage",
+            "bande de jonction",
+            "bande epdm",
+            "jonction des les",
+            "splice tape"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Bande de pontage EPDM autoadhésive",
+          "alias_a_revoir": [
+            "bande de finition",
+            "bande de pontage",
+            "bande epdm",
+            "couvre joint",
+            "formflash",
+            "releve"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Colle EPDM en phase aqueuse",
+          "alias_a_revoir": [
+            "colle a l eau",
+            "colle epdm",
+            "colle support bois",
+            "colle surface"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Colle de contact pour EPDM",
+          "alias_a_revoir": [
+            "bonding",
+            "colle contact",
+            "colle epdm",
+            "colle releve",
+            "spray"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Manchon EPDM de traversée de toiture",
+          "alias_a_revoir": [
+            "collerette",
+            "manchon",
+            "passage de tuyau",
+            "sortie de toiture",
+            "traversee"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Mastic pour EPDM",
+          "alias_a_revoir": [
+            "lap sealant",
+            "mastic d etancheite",
+            "mastic de finition",
+            "mastic epdm"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Membrane EPDM",
+          "alias_a_revoir": [
+            "bache epdm",
+            "caoutchouc",
+            "epdm",
+            "firestone",
+            "membrane caoutchouc",
+            "rubbercover",
+            "rubbergard",
+            "toit plat"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Membrane EPDM autoadhésive",
+          "alias_a_revoir": [
+            "auto adhesive",
+            "autoadhesive",
+            "autocollante",
+            "caoutchouc",
+            "epdm"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Primaire pour bandes EPDM",
+          "alias_a_revoir": [
+            "primaire epdm",
+            "primer",
+            "quickprime"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Profil de rive aluminium pour EPDM",
+          "alias_a_revoir": [
+            "bande de rive",
+            "profil de rive",
+            "profile de finition",
+            "rive toit plat"
+          ]
+        },
+        {
+          "famille": "Étanchéité EPDM",
+          "produit": "Profil de serrage aluminium",
+          "alias_a_revoir": [
+            "bande de serrage",
+            "barre de serrage",
+            "profil de terminaison",
+            "solin alu"
+          ]
+        },
+        {
+          "famille": "Étanchéité liquide",
+          "produit": "Enduit de protection aluminium",
+          "alias_a_revoir": [
+            "finition aluminium",
+            "peinture alu",
+            "reflechissant",
+            "vernis alu"
+          ]
+        },
+        {
+          "famille": "Étanchéité liquide",
+          "produit": "Primaire pour résine d'étanchéité",
+          "alias_a_revoir": [
+            "accrochage",
+            "primaire",
+            "primaire resine"
+          ]
+        },
+        {
+          "famille": "Étanchéité liquide",
+          "produit": "Résine d'étanchéité bitume-polyuréthane pour relevés",
+          "alias_a_revoir": [
+            "alsan",
+            "etancheite liquide",
+            "flashing",
+            "releve",
+            "resine",
+            "resine bitume",
+            "sel"
+          ]
+        },
+        {
+          "famille": "Étanchéité liquide",
+          "produit": "Résine d'étanchéité polyuréthane",
+          "alias_a_revoir": [
+            "balcon",
+            "etancheite liquide",
+            "polyurethane",
+            "resine",
+            "sel",
+            "terrasse"
+          ]
+        },
+        {
+          "famille": "Étanchéité liquide",
+          "produit": "Silice de saupoudrage",
+          "alias_a_revoir": [
+            "antiderapant",
+            "sable de silice",
+            "silice"
+          ]
+        },
+        {
+          "famille": "Étanchéité liquide",
+          "produit": "Voile de renfort pour résine",
+          "alias_a_revoir": [
+            "armature",
+            "renfort",
+            "toile de renfort",
+            "voile",
+            "voile flashing"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Bande de rive aluminium pour toit plat",
+          "alias_a_revoir": [
+            "acrotere",
+            "bande de rive",
+            "profil de rive",
+            "rive toit plat"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Bande de solin aluminium",
+          "alias_a_revoir": [
+            "bande solin",
+            "bavette",
+            "porte solin",
+            "solin",
+            "solin alu"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Boîte à eau avec trop-plein",
+          "alias_a_revoir": [
+            "boite a eau",
+            "cuvette",
+            "trop plein"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Costière métallique",
+          "alias_a_revoir": [
+            "costiere",
+            "costiere acier",
+            "costiere de rive",
+            "releve"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Crapaudine",
+          "alias_a_revoir": [
+            "crapaudine",
+            "grille d evacuation",
+            "pare feuilles"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Entrée d'eau pluviale latérale",
+          "alias_a_revoir": [
+            "barbacane",
+            "eep laterale",
+            "evacuation acrotere",
+            "gargouille",
+            "sortie horizontale"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Entrée d'eau pluviale à platine",
+          "alias_a_revoir": [
+            "avaloir",
+            "descente",
+            "eep",
+            "entree d eau",
+            "evacuation",
+            "moignon",
+            "naissance"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Fixation mécanique d'étanchéité (vis et plaquette)",
+          "alias_a_revoir": [
+            "attelage",
+            "fixation mecanique",
+            "plaquette",
+            "vis etancheite"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Garde-grève",
+          "alias_a_revoir": [
+            "garde gravier",
+            "garde greve",
+            "pare gravier"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Lanterneau",
+          "alias_a_revoir": [
+            "coupole",
+            "exutoire",
+            "lanterneau",
+            "puits de lumiere",
+            "skydome"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Sortie de ventilation à platine",
+          "alias_a_revoir": [
+            "chapeau de ventilation",
+            "crosse",
+            "platine",
+            "sortie de toiture",
+            "ventilation"
+          ]
+        },
+        {
+          "famille": "Évacuations et relevés",
+          "produit": "Trop-plein à platine",
+          "alias_a_revoir": [
+            "gargouille",
+            "surverse",
+            "trop plein"
+          ]
+        }
+      ]
+    }
+  }
+}

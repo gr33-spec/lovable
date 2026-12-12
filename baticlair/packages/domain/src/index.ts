@@ -47,6 +47,8 @@ export * from "./trust/completion.js";
 export * from "./trust/short-reason.js";
 export * from "./projects/site-name.js";
 export * from "./lecture/lecture.js";
+export * from "./lexique/lexique.js";
+export * from "./lexique/sur-les-lignes.js";
 export * from "./lecture/orthographe.js";
 export * from "./lecture/dictee.js";
 export * from "./lecture/par-le-code.js";

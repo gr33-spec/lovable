@@ -1,0 +1,24 @@
+{
+ "id": "J2",
+ "commune": "Lannion",
+ "phrases": [
+  {
+   "texte": "Deux jambons."
+  }
+ ],
+ "reponses": [
+  {
+   "si": "lexique:",
+   "valeur": "oui"
+  },
+  {
+   "si": "xposition",
+   "valeur": "2"
+  },
+  {
+   "si": "chantier:commune",
+   "valeur": "Lannion"
+  }
+ ],
+ "suggestions": "aucune"
+}

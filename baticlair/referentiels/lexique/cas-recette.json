@@ -1,0 +1,406 @@
+{
+  "version": "1.0.0",
+  "regle": "Les paires attendues testent la reconnaissance. recette_integration décrit une assertion distincte à rejouer dans le moteur métier, non exécutée par le script.",
+  "cas": [
+    {
+      "id": "oral_jambon",
+      "texte": "Pour la descente zinc, deux jambons diamètre 80.",
+      "inclut": [
+        [
+          "cuvette",
+          "confirmer"
+        ]
+      ],
+      "exclut": [
+        "jambonneau"
+      ],
+      "recette_integration": "Conserver deux, diamètre 80 et zinc tels qu’exprimés. Confirmer l’organe, sans choisir de référence."
+    },
+    {
+      "id": "jambon_singulier",
+      "texte": "Un jambon sur le chéneau.",
+      "inclut": [
+        [
+          "cuvette",
+          "confirmer"
+        ],
+        [
+          "cheneau",
+          "reconnu"
+        ]
+      ],
+      "exclut": [
+        "jambonneau"
+      ]
+    },
+    {
+      "id": "jambon_isole",
+      "texte": "Deux jambons.",
+      "inclut": [
+        [
+          "cuvette",
+          "clarifier"
+        ]
+      ],
+      "exclut": [
+        "jambonneau"
+      ]
+    },
+    {
+      "id": "jambon_repas",
+      "texte": "Deux sandwichs au jambon pour les couvreurs.",
+      "inclut": [],
+      "exclut": [
+        "cuvette",
+        "jambonneau"
+      ]
+    },
+    {
+      "id": "jambon_lot_mixte",
+      "texte": "Lot restauration : 3 sandwichs jambon ; lot couverture : liteaux.",
+      "inclut": [
+        [
+          "liteau",
+          "reconnu"
+        ]
+      ],
+      "exclut": [
+        "cuvette"
+      ]
+    },
+    {
+      "id": "jambonneau_moignon",
+      "texte": "Deux jambonneaux pour la descente zinc.",
+      "inclut": [
+        [
+          "jambonneau",
+          "revue"
+        ]
+      ],
+      "exclut": [
+        "cuvette"
+      ]
+    },
+    {
+      "id": "mention_double",
+      "texte": "Une cuvette de descente et un jambonneau pour l’autre descente.",
+      "inclut": [
+        [
+          "cuvette",
+          "reconnu"
+        ],
+        [
+          "jambonneau",
+          "revue"
+        ]
+      ],
+      "exclut": [],
+      "recette_integration": "Ne pas fusionner les deux postes."
+    },
+    {
+      "id": "cuvette_wc",
+      "texte": "Remplacement cuvette WC suspendu.",
+      "inclut": [],
+      "exclut": [
+        "cuvette"
+      ]
+    },
+    {
+      "id": "cuvette_boite_eau",
+      "texte": "Une cuvette de descente après la boîte à eau.",
+      "inclut": [
+        [
+          "cuvette",
+          "reconnu"
+        ],
+        [
+          "boite_eau",
+          "reconnu"
+        ]
+      ],
+      "exclut": [],
+      "recette_integration": "Préserver les deux mentions. Contrôler la compatibilité dans le catalogue, sans cumuler automatiquement."
+    },
+    {
+      "id": "pureau_homophonie",
+      "texte": "Le pure eau de cette toiture est de onze centimètres.",
+      "inclut": [
+        [
+          "pureau",
+          "reconnu"
+        ]
+      ],
+      "exclut": [],
+      "recette_integration": "Garder 11 cm saisis, aucune règle de recouvrement induite."
+    },
+    {
+      "id": "pureau_eau",
+      "texte": "Pour ce filtre je veux de la pure eau.",
+      "inclut": [],
+      "exclut": [
+        "pureau"
+      ]
+    },
+    {
+      "id": "faux_pureau",
+      "texte": "Indiquer le faux-pureau avant le calcul.",
+      "inclut": [
+        [
+          "faux_pureau",
+          "reconnu"
+        ]
+      ],
+      "exclut": [
+        "pureau"
+      ]
+    },
+    {
+      "id": "crochet_conflit",
+      "texte": "Dix crochets de gouttière et douze crochets d’ardoise.",
+      "inclut": [
+        [
+          "crochet_gouttiere",
+          "reconnu"
+        ],
+        [
+          "crochet_ardoise",
+          "reconnu"
+        ]
+      ],
+      "exclut": [],
+      "recette_integration": "Préserver 10 et 12, chaque quantité sur son poste."
+    },
+    {
+      "id": "panne_fer",
+      "texte": "Changer la panne du fer à souder le zinc.",
+      "inclut": [
+        [
+          "fer_zinc",
+          "reconnu"
+        ]
+      ],
+      "exclut": [
+        "panne_charpente"
+      ]
+    },
+    {
+      "id": "panne_charpente",
+      "texte": "Deux pannes de charpente à changer.",
+      "inclut": [
+        [
+          "panne_charpente",
+          "revue"
+        ]
+      ],
+      "exclut": []
+    },
+    {
+      "id": "egout_assainissement",
+      "texte": "Raccordement au tout-à-l’égout.",
+      "inclut": [],
+      "exclut": [
+        "egout"
+      ]
+    },
+    {
+      "id": "egout_toiture",
+      "texte": "Bande d’égout sur le versant nord.",
+      "inclut": [
+        [
+          "bande_egout",
+          "reconnu"
+        ]
+      ],
+      "exclut": [
+        "egout"
+      ]
+    },
+    {
+      "id": "noue_paysage",
+      "texte": "Créer une noue paysagère pour infiltration.",
+      "inclut": [],
+      "exclut": [
+        "noue"
+      ]
+    },
+    {
+      "id": "noue_zinc",
+      "texte": "Poser une noue en zinc enterrée non renseignée.",
+      "inclut": [
+        [
+          "noue",
+          "reconnu"
+        ]
+      ],
+      "exclut": []
+    },
+    {
+      "id": "ardoise_matiere",
+      "texte": "Une ardoise et deux ardoises naturelles.",
+      "inclut": [
+        [
+          "ardoise_naturelle",
+          "reconnu"
+        ],
+        [
+          "ardoise_generique",
+          "reconnu"
+        ]
+      ],
+      "exclut": [
+        "ardoise_fibrociment"
+      ],
+      "recette_integration": "Le vrai moteur doit garder les deux mentions séparées avec leurs positions, même si les tokens se recouvrent ailleurs."
+    },
+    {
+      "id": "ardoise_generique",
+      "texte": "Remplacer 200 ardoises.",
+      "inclut": [
+        [
+          "ardoise_generique",
+          "reconnu"
+        ]
+      ],
+      "exclut": [
+        "ardoise_naturelle",
+        "ardoise_fibrociment"
+      ]
+    },
+    {
+      "id": "ardoise_fibro",
+      "texte": "Dépose de l’ardoise fibro-ciment.",
+      "inclut": [
+        [
+          "ardoise_fibrociment",
+          "reconnu"
+        ]
+      ],
+      "exclut": [
+        "ardoise_naturelle"
+      ],
+      "recette_integration": "Reconnaître le matériau à déposer, sans proposer systématiquement sa fourniture ni conclure sur l’amiante."
+    },
+    {
+      "id": "chatiere_animal",
+      "texte": "Installer une chatière pour le chat.",
+      "inclut": [],
+      "exclut": [
+        "tuile_chatiere"
+      ]
+    },
+    {
+      "id": "chatiere_toit",
+      "texte": "Poser deux tuiles chatières sur le toit.",
+      "inclut": [
+        [
+          "tuile_chatiere",
+          "reconnu"
+        ]
+      ],
+      "exclut": []
+    },
+    {
+      "id": "jambonneau_repas",
+      "texte": "Jambonneau et porc en charcuterie.",
+      "inclut": [],
+      "exclut": [
+        "jambonneau",
+        "cuvette"
+      ]
+    },
+    {
+      "id": "abergement",
+      "texte": "Abergement de la souche de cheminée, solin zinc.",
+      "inclut": [
+        [
+          "abergement",
+          "reconnu"
+        ],
+        [
+          "souche",
+          "revue"
+        ],
+        [
+          "solin",
+          "reconnu"
+        ]
+      ],
+      "exclut": []
+    },
+    {
+      "id": "separation_metiers",
+      "texte": "Sertissage multicouche en plomberie.",
+      "inclut": [],
+      "exclut": [
+        "sertissage"
+      ]
+    },
+    {
+      "id": "joint_debout_ligne",
+      "texte": "Couverture zinc en joint debout avec pattes coulissantes.",
+      "inclut": [
+        [
+          "joint_debout",
+          "reconnu"
+        ],
+        [
+          "patte_coulissante",
+          "reconnu"
+        ]
+      ],
+      "exclut": []
+    },
+    {
+      "id": "double_mention",
+      "texte": "10 m de gouttière zinc et 8 m de gouttière zinc.",
+      "inclut": [
+        [
+          "gouttiere",
+          "reconnu"
+        ]
+      ],
+      "exclut": [],
+      "recette_integration": "Garder les deux segments et mesures, sans dédupliquer par terme. Le calcul du total vient du moteur métier."
+    },
+    {
+      "id": "correction_orale",
+      "texte": "10 m de gouttière zinc, finalement 8 m.",
+      "inclut": [
+        [
+          "gouttiere",
+          "reconnu"
+        ]
+      ],
+      "exclut": [],
+      "recette_integration": "Préserver la correction et laisser la couche métier déterminer le remplacement. Le lexique ne tranche pas."
+    },
+    {
+      "id": "zero_prix",
+      "texte": "Aucun remplacement de faire du faîtage en lignolet.",
+      "inclut": [
+        [
+          "lignolet",
+          "revue"
+        ]
+      ],
+      "exclut": [],
+      "recette_integration": "Un terme détecté sous négation ne crée ni matériau ni chiffre."
+    },
+    {
+      "id": "unite_produit",
+      "texte": "Gouttière demi-ronde développé 33, descente EP Ø 80.",
+      "inclut": [
+        [
+          "gouttiere_demi_ronde",
+          "reconnu"
+        ],
+        [
+          "descente_ep",
+          "reconnu"
+        ]
+      ],
+      "exclut": [],
+      "recette_integration": "Garder développé et diamètre sur leurs composants. Ne pas traiter 33 comme un diamètre ni 80 comme une quantité."
+    }
+  ]
+}

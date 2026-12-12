@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mobiiz — Lexique couverture et zinguerie",
+  "type": "object",
+  "properties": {
+    "version": {
+      "enum": [
+        "1.0.0"
+      ]
+    },
+    "langue": {
+      "enum": [
+        "fr-FR"
+      ]
+    },
+    "sources": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "categorie": {
+            "enum": [
+              "fabricant",
+              "interne",
+              "artisan"
+            ]
+          },
+          "titre": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repere": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "categorie",
+          "titre",
+          "url",
+          "repere"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "entrees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "libelle": {
+            "type": "string",
+            "minLength": 1
+          },
+          "famille": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "definition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "metier": {
+            "enum": [
+              "couverture_zinguerie"
+            ]
+          },
+          "statut": {
+            "enum": [
+              "documente",
+              "a_reviser"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "alias": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "forme": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "normalisee": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "mode": {
+                  "enum": [
+                    "lexical",
+                    "contextuel",
+                    "confirmation"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "provenance": {
+                  "enum": [
+                    "oral_artisan",
+                    "variante_graphique_ou_orale_a_valider",
+                    "terme_ou_variante_redactionnelle"
+                  ]
+                }
+              },
+              "required": [
+                "forme",
+                "normalisee",
+                "mode",
+                "source",
+                "provenance"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "contexte": {
+            "type": "object",
+            "properties": {
+              "positifs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "negatifs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "positifs",
+              "negatifs"
+            ],
+            "additionalProperties": false
+          },
+          "action": {
+            "enum": [
+              "identifier_le_terme_uniquement"
+            ]
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "libelle",
+          "famille",
+          "definition",
+          "metier",
+          "statut",
+          "sources",
+          "alias",
+          "contexte",
+          "action",
+          "question"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "version",
+    "langue",
+    "sources",
+    "entrees"
+  ],
+  "additionalProperties": false
+}
