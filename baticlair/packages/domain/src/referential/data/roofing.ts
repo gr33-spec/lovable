@@ -1855,7 +1855,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.11-107",
+  version: "roofing-2026.12.12-108",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -6007,16 +6007,31 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           display: { "0": "sans dauphin", "1": "avec dauphin" },
         },
         {
+          // RÈGLE CHANGÉE (Greg, 12 décembre 2026, D-2026-015 : deux lignes « Coudes de descente » et « Jeux de coudes », la
+          // question des coudes posée deux fois, puis « jeux de coudes avec dévoiement ? » à la fin) : UNE question pour toutes
+          // les descentes, posée une fois quand il y a des coudes, boutons 2 · 3 · 4 (« Autre » pour un autre nombre) ;
+          // quantité = coudes par descente × nombre de descentes, sur UNE ligne. Écrit au devis ou dit (« 3 coudes par
+          // descente ») : jamais demandé. Avant : « Aucun / 2 (un dévoiement) / 4 (deux dévoiements) », jamais posée d'office.
+          // « Je ne sais pas » : 2 (règle du fondateur, un dévoiement sous la gouttière).
           key: "coudes_par_descente",
           label: "Coudes par descente",
           unit: "u",
           kind: "site_data",
           question: "Combien de coudes par descente ?",
+          demandee: true,
+          siEmplacement: ["coude"],
+          // Les mots d'une question du modèle sur cette donnée (« jeux de coudes », « dévoiement ») : c'est elle, posée une fois.
+          textLabels: ["coudes par descente", "jeux de coudes", "jeu de coudes", "nombre de coudes", "dévoiement", "dévoiements"],
           default: { value: "2", source: F, verification: FOUNDER_DOC, version: 1, note: "un dévoiement sous la gouttière = 2 coudes" },
           choices: [
-            { label: "Aucun", value: "0" },
-            { label: "2 (un dévoiement)", value: "2" },
-            { label: "4 (deux dévoiements)", value: "4" },
+            { label: "2", value: "2" },
+            { label: "3", value: "3" },
+            { label: "4", value: "4" },
+          ],
+          textValues: [
+            { value: "2", keywords: ["2 coudes par descente", "deux coudes par descente"] },
+            { value: "3", keywords: ["3 coudes par descente", "trois coudes par descente"] },
+            { value: "4", keywords: ["4 coudes par descente", "quatre coudes par descente"] },
           ],
         },
       ],

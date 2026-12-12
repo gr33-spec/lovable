@@ -492,3 +492,9 @@ Ancien supprimé :
 
 - Ancien supprimé : les 5 pastilles du pense-bête pendant la dictée (Surface, Pente, Matériaux, Longueurs, Commune) et leur code `apps/web/src/lib/pense-bete.ts` (fichier retiré). Pendant la dictée : le micro, l'onde, le texte qui s'écrit ; avant de parler, une ligne d'exemple grise. Test : `e2e/parcours-artisan.spec.ts` (« À la voix » et « châtia » : plus de liste « Pense-bête », le texte « Ce que tu dis » à l'écran).
 - Ancien supprimé : les questions mot par mot avant l'envoi (« Tu as dit "coup" : c'est corps, coude, couv ou croupe ? ») : `dicteeAuPropre` ne rend plus de doutes, la route `POST /v1/quantitatifs/dictee/au-propre` ne renvoie plus `doutes`, l'écran « Relis et corrige » n'a plus de boutons de mots. Tests : domaine `dictee-v3-greg` (aucun doute sur la dictée de Greg), e2e « À la voix ».
+
+## 12 décembre 2026 : les coudes de descente et l'aperçu du fournisseur (Greg)
+
+- Ancien supprimé : la ligne « Jeux de coudes » à côté de « Coudes de descente » (une fourniture qui nomme des coudes est l'emplacement « coudes » de la descente, `lesCoudesDeLaDescente`, `par-le-code.ts`) et toute question du modèle sur les « jeux de coudes » ou le « dévoiement » (elle est la question de la fiche, posée une fois). Test : domaine `coudes-de-descente` (D-2026-015 comme chez Greg : une ligne, une question, jamais « Jeux de coudes »).
+- Ancien supprimé : les boutons « Aucun », « 2 (un dévoiement) », « 4 (deux dévoiements) » de la question des coudes (remplacés par 2 · 3 · 4 et « Autre »). Test : domaine `coudes-de-descente`.
+- Ancien supprimé : dans « Ce que reçoit le fournisseur », les boutons « Voir l'e-mail envoyé / Masquer l'e-mail » et « Voir le PDF » (remplacés par les onglets « L'e-mail » · « Le PDF »). Test : e2e `parcours-artisan.spec.ts` (« §50.7 : en bas, deux boutons figés » : ces boutons n'existent plus, les onglets changent le contenu sur place).

@@ -163,7 +163,7 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
     expect(text).toMatch(/Pattes coulissantes/);
     // RÈGLE CHANGÉE (Greg, 17 novembre 2026) : jamais l'usage dans le document (« pour bande zinc d'égout », « pour 13 m
     // de bande ») : l'article et sa quantité.
-    expect(text).toMatch(/Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm\s+\d+\s+pièces?/);
+    expect(text).toMatch(/Feuilles Quartz-Zinc 2 × 1 m, 0,65 mm\s+quantité estimée\s+\d+\s+pièces?/);
     expect(text).not.toMatch(/pour 13 m de bande|bande zinc d'égout|estimation|ajuste/);
   });
 
