@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { PAGES_LEGALES } from "@/lib/legal";
@@ -11,9 +10,9 @@ import { NOM_APP, SLOGAN_APP } from "@/lib/nom";
 export function EnteteVitrine({ negoce = false }: { negoce?: boolean }) {
   return (
     <header className="mz-entete">
-      {/* La marque de la vignette (Greg, 29 octobre 2026) : l'icône jaune aux deux casques, puis le nom, sur la nuit. */}
+      {/* La marque (Greg, 12 décembre 2026) : le nouveau logo, dont les « ii » sont déjà les deux casques ; avant, l'icône
+          jaune aux deux casques puis le nom (doublon retiré). */}
       <Link href="/" aria-label={`${NOM_APP}, accueil`} className="mz-marque" style={{ minHeight: 44 }}>
-        <Image src="/icon-192.png" alt="" width={34} height={34} priority />
         <Logo fond="sombre" hauteur={26} />
       </Link>
       <nav aria-label="Menu" className="mz-nav">

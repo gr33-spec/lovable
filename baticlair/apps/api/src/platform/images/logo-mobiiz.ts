@@ -4,11 +4,11 @@ import type { PrismaService } from "../database/prisma.service.js";
 /**
  * LE LOGO MOBIIZ N'EST JAMAIS LE LOGO D'UN ARTISAN (Greg, 6 décembre 2026 : sur le site de test, le profil BATI INVEST
  * portait le logo de Mobiiz). Le logo envoyé est comparé aux logos et icônes de Mobiiz (`apps/web/public/marque`, icônes
- * de l'appli) par une empreinte d'image (dHash 64 bits) : fond blanc et fond noir, avec et sans ses marges. Il reconnaît le
+ * de l'appli, et les anciens logos gardés dans `test/fixtures/anciens-logos-mobiiz`) par une empreinte d'image (dHash 64 bits) : fond blanc et fond noir, avec et sans ses marges. Il reconnaît le
  * fichier de Mobiiz même redimensionné ou recompressé ; des logos d'artisans (lettres, initiales, fond jaune) restent loin.
  * Les empreintes de référence sont recalculées par le test `logo-mobiiz.test.ts` à partir des fichiers.
  */
-export const EMPREINTES_MOBIIZ: readonly string[] = ["1414133393536373","1414133313536353","1313139313131313","1313121353135393","2c0c0c2c2c0cac4c","2c0c0c0c2c8cac4c","93ebebecdeea9cac","1c14133315546353","23a3002121245101","84148584a2a2821a","32c8c869c88c9669","ccccccd4cc8e9696","32cccc69c8cc9669","ccccccd4cc8e9796","14686969e8cccc23","ccccccd4cc8e9797","33ccc869c88c9669","0c1c9cac8c4c4c4c","1414132393536353","141493b393d37373","7755333333333333","83b3635353339393","88aacccccccccccc","a3eb6b4d6f2b8d8c","abebecdc6eab9c8c"];
+export const EMPREINTES_MOBIIZ: readonly string[] = ["4c14131393535353","13f3f3d353139393","3351333371317133","0c2c2c0c0c8c4c2c","cc8acccc8e8e8ecc","93ebebeceeb7acac","a2dc949292f27290","4c14133313135353","45dc949292f27255","32c8c869c88c9669","ccccccd4cc8e9696","32cccc69c8cc9669","ccccccd4cc8e9796","14686969e8cccc23","ccccccd4cc8e9797","33ccc869c88c9669","141493b393d37373","1414132393536353","83b3635353339393","7755333333333333","0c1c9cac8c4c4c4c","88aacccccccccccc","a3eb6b4d6f2b8d8c","abebecdc6eab9c8c","1414133393536373","1414133313536353","1313139313131313","1313121353135393","2c0c0c2c2c0cac4c","2c0c0c0c2c8cac4c","93ebebecdeea9cac","1c14133315546353","23a3002121245101","84148584a2a2821a"];
 
 /** À cette distance (bits différents sur 64) ou moins, c'est le logo de Mobiiz. Les essais : Mobiiz ≤ 10, autres ≥ 15. */
 export const SEUIL_LOGO_MOBIIZ = 10;

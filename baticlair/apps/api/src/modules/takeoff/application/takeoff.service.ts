@@ -63,6 +63,7 @@ import {
   ficheDeLaDictee,
   communeDeLaDictee,
   COMMUNE_KEY,
+  nEstPasUneCommune,
   controleFinal,
   type FicheDeChantier,
   type ProblemeDeControle,
@@ -1030,7 +1031,7 @@ export class TakeoffService {
       // « mets 5 boîtes de crochets » : l'ajustement à la main d'un article calculé (« Dit par toi »), au journal comme le + / −.
       else if (/^quantite:/.test(key)) await this.answer(tenant, takeoff.id, key, value);
       else if (/^(?:retire|controle|conversation):/.test(key)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
-      else if (key === COMMUNE_KEY && typeof value === "string") await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
+      else if (key === COMMUNE_KEY && typeof value === "string" && !nEstPasUneCommune(value)) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
       // Les cases « Suggestions » dites dans la discussion (« mets-moi aussi les pointes ») : gardées pour les tours suivants.
       else if (key === SUGGESTIONS_DITES) await this.takeoffs.setAnswer(tenant, takeoff.id, key, value);
     }

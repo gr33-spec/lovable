@@ -1857,7 +1857,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.12-110",
+  version: "roofing-2026.12.12-111",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2226,7 +2226,9 @@ export const ROOFING_REFERENTIAL: Referential = {
       needUnit: "u",
       attributes: [],
       keyAttributes: [],
-      keywords: ["bande de ventilation", "bande zinc", "bande en zinc", "bande de solin", "bande solin", "bande de rive zinc", "bande de rive en zinc", "bande d'egout", "bande egout", "couvre-joint zinc", "bavette zinc", "habillage de rive en zinc", "habillage de rive zinc", "rive zinc", "rive en zinc"],
+      keywords: ["bande de ventilation", "bande zinc", "bande en zinc", "bande de solin", "bande solin", "bande de rive zinc", "bande de rive en zinc", "bande d'egout", "bande egout", "couvre-joint zinc", "bavette zinc", "habillage de rive en zinc", "habillage de rive zinc", "rive zinc", "rive en zinc",
+        // Greg, 12 décembre 2026 (dictée zinc Z-Greg-1) : un solin et un habillage de bandeau en zinc sont des bandes zinc.
+        "solin zinc", "solin en zinc", "habillage bandeau", "habillage de bandeau", "habillage du bandeau", "habillage zinc", "habillage en zinc", "habillage de rive"],
     },
     { code: "zinc_sheet", label: "Feuille de zinc", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["feuille de zinc", "feuille zinc"] },
     { code: "zinc_narrow_coil", label: "Bobineau de zinc", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["bobineau"] },
@@ -2259,6 +2261,8 @@ export const ROOFING_REFERENTIAL: Referential = {
     { code: "gutter_outlet", label: "Naissance", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["naissance"] },
     { code: "downpipe", label: "Tube de descente", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["descente", "tuyau de descente", "dep", "desc ep", "descente ep"] }, // « DEP », « desc. EP » : les abréviations des couvreurs (banc du calcul, C07, C15)
     { code: "downpipe_shoe", label: "Dauphin", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["dauphin", "dauphins"] },
+    // Greg, 12 décembre 2026 : « jambon » = la cuvette (boîte à eau) qui reçoit l'eau en tête de descente ; jamais un dauphin.
+    { code: "downpipe_hopper", label: "Cuvette de descente (jambon)", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["jambon", "jambons", "jambonneau", "jambonneaux", "cuvette", "cuvettes", "boite a eau", "boites a eau"] },
     { code: "downpipe_elbow", label: "Coude de descente", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["coude"] },
     {
       code: "downpipe_clamp",
@@ -2847,6 +2851,7 @@ export const ROOFING_REFERENTIAL: Referential = {
     generic("tube-descente-standard", "downpipe", "Tube de descente (longueur du chantier)", "Tubes de descente"),
     generic("dauphin-standard", "downpipe_shoe", "Dauphin de pied de descente, 1 m", "Dauphins"),
     generic("coude-descente-standard", "downpipe_elbow", "Coude de descente (modèle à préciser)", "Coudes"),
+    generic("cuvette-descente-standard", "downpipe_hopper", "Cuvette de descente (jambon), au diamètre de la descente", "Cuvettes (jambons)"),
     // Fiche couverture (2026-11-19) : faîtage et arêtier zinc façonnés vendus en longueurs de 2 m (avant 3 m, §3).
     generic("bande-faitage-zinc-standard", "zinc_ridge", "Bande de faîtage zinc, développé 25 à 33 cm, longueurs de 2 m", "Faîtage zinc (bande)", {
       sellingUnits: [{ id: "longueur", label: { one: "longueur de 2 m", many: "longueurs de 2 m" }, contains: longueurFiche("zinguerie.longueur_faitage_aretier_faconne"), primary: true }],
@@ -3726,8 +3731,10 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       params: [SURFACE_PARAM, TEINTE_FC_PARAM, ENTRAXE_PARAM, PENTE_PARAM, TOIT_COMPLIQUE_PARAM],
       slots: [
         { key: "ardoise", family: "roof_slate_fc", label: "Ardoises fibres-ciment", ask: "Ardoises fibres-ciment : 40 × 24, 40 × 27, 60 × 30 ou 60 × 40 ?" },
-        { key: "clou", family: "slate_nail", label: "Clous", usual: { text: "Deux clous inox par ardoise (§4).", source: F, productId: "clou-ardoise-fc" }, suggested: { label: "Clous d'ardoise fibres-ciment" } },
-        { key: "antivent", family: "slate_wind_hook", label: "Crochets d'antivent", keywords: ["antivent", "crochet"], usual: { text: "Un crochet d'antivent par ardoise (§4).", source: F, productId: "antivent-ardoise-fc" } },
+        { key: "clou", family: "slate_nail", label: "Clous", usual: { text: "Deux clous inox par ardoise (§4).", source: F, productId: "clou-ardoise-fc" }, indissociable: true },
+        // Greg, 12 décembre 2026 : « ardoises fibres-ciment : crochets inox ajoutés automatiquement (quantité selon la fiche),
+        // plus clous si la fiche les prévoit ». Avant : les clous en case « Suggestions », les crochets seulement écrits.
+        { key: "antivent", family: "slate_wind_hook", label: "Crochets d'antivent", keywords: ["antivent", "crochet"], usual: { text: "Un crochet d'antivent par ardoise (§4).", source: F, productId: "antivent-ardoise-fc" }, indissociable: true },
         {
           key: "liteau",
           family: "batten",
@@ -4509,7 +4516,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // §48.6 : « 1 feuille 2 × 1 m, développé 25 cm → 4 bandes de 2 m = 8 m par feuille ; 8 m de porte-solin ⇒ 1 feuille ».
           formula: partDeFeuille("longueur_bande", "developpe", "feuilles_bande"),
           partage: true,
-          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_bande", "Bandes"),
+          postes: postesDeFeuille("longueur_bande", "developpe", "feuilles_bande", "{piece}"),
           unit: "u",
           core: true,
           exclusions: "Zinc plat, développé × longueur, découpé dans des feuilles de 2 × 1 m (§25.2) ; chutes non réemployées.",
@@ -4937,6 +4944,24 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       label: "Sortie de toit",
       triggers: ["roof_outlet"],
       params: [
+        // Greg, 12 décembre 2026 : « on commande des fournitures, jamais du travail ». Une sortie que l'artisan façonne
+        // lui-même (« sortie Ø125 que je façonne ») se commande en zinc : sa part de feuille, réunie aux autres feuilles.
+        {
+          key: "sortie_faconnee",
+          label: "Sortie façonnée par l'artisan",
+          unit: "u",
+          kind: "site_data",
+          question: "Ta sortie de toit : tu la façonnes ?",
+          neverAsk: true,
+          default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "façonnage non dit", sur: true },
+          choices: [
+            { label: "Oui", value: "1" },
+            { label: "Non", value: "0" },
+          ],
+          textValues: [{ value: "1", keywords: ["faconne", "faconnee", "faconner", "faconnes", "faconnage", "que je fais", "fabrique", "fabriquee"] }],
+        },
+        EPAISSEUR_ZINC_PARAM,
+        ASPECT_ZINC_PARAM,
         { key: "nb_sorties", label: "Nombre de sorties de toit", unit: "u", kind: "site_data", question: "Combien de sorties de toit ?", fromLineQuantity: true },
         {
           key: "diametre_sortie",
@@ -5004,6 +5029,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       ],
       slots: [
         { key: "sortie", family: "roof_outlet", label: "Sortie de toit", measureOnly: true },
+        { key: "feuille", family: "zinc_sheet", label: "Feuilles zinc 2 × 1 m", usual: { text: "Feuilles de zinc naturel 2 × 1 m, façonnées sur place (§48.6).", source: F, productId: "feuille-zinc-2x1" }, formOf: "sortie" },
         { key: "embase", family: "outlet_base", label: "Embase plomb", usual: { text: "Embase plomb au diamètre du conduit, pour ardoise et tuile.", source: FR_REPLY, productId: "embase-plomb-sortie" }, formOf: "sortie" },
         { key: "platine", family: "outlet_plate", label: "Platine zinc soudée", usual: { text: "Platine zinc soudée au diamètre du conduit, pour couverture zinc.", source: FR_REPLY, productId: "platine-zinc-sortie" }, formOf: "sortie" },
         { key: "chapeau", family: "outlet_cap", label: "Chapeau", usual: { text: "Un chapeau par sortie, au diamètre du conduit.", source: FR_REPLY, productId: "chapeau-sortie" }, formOf: "sortie" },
@@ -5013,14 +5039,34 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       ],
       constants: {
         // « VMC » se répond 0 mm : une sortie VMC n'a pas de collerette.
+        // Une demi-feuille par sortie façonnée (fût et platine) : estimation de Mobiiz, à valider par Greg.
+        feuille_par_sortie: condition("0.5", "u", F, FOUNDER_DOC, "Estimation : une demi-feuille 2 × 1 m par sortie façonnée (fût et platine)."),
         vmc: condition("0", "mm", "definition", { status: "verified", verifiedAt: "2026-10-04", verifiedBy: "BatiClair (définition)" }),
       },
       needs: [
         {
+          id: "feuilles-sortie",
+          slot: "feuille",
+          when: "sortie_faconnee > 0",
+          formula: "nb_sorties * regle.feuille_par_sortie",
+          partage: true,
+          postes: [{ id: "sorties", libelle: "Sortie de toit {diametre_sortie} : {= nb_sorties} à façonner, une demi-feuille chacune", formule: "nb_sorties * regle.feuille_par_sortie", cle: "nb_sorties" }],
+          unit: "u",
+          core: true,
+          exclusions: "Zinc plat pour le fût et la platine d'une sortie façonnée sur place.",
+          precision: "pour {nb_sorties} sortie de toit {diametre_sortie}",
+          estimate: "Estimation : ajuste selon ton façonnage",
+          designation: "Feuilles {aspect_zinc} 2 × 1 m, {epaisseur_zinc} mm",
+          precisionRequires: ["aspect_zinc"],
+          source: F,
+          verification: FOUNDER_DOC,
+          version: 1,
+        },
+        {
           id: "embase-sortie",
           slot: "embase",
           // Ardoise, ou conduit de fumée sur tuile : l'embase plomb. Ventilation sur tuile : la tuile à douille (plus bas).
-          when: "si(support_sortie >= 3, si(usage_sortie >= 2, 0, 1), si(support_sortie < 2, 1, 0))",
+          when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 0, 1), si(support_sortie < 2, 1, 0)))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -5034,7 +5080,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "platine-sortie",
           slot: "platine",
-          when: "si(support_sortie >= 2, si(support_sortie < 3, 1, 0), 0)",
+          when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 2, si(support_sortie < 3, 1, 0), 0))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -5048,7 +5094,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "chapeau-sortie",
           slot: "chapeau",
-          when: "si(si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0), 0, 1)",
+          when: "si(sortie_faconnee > 0, 0, si(si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0), 0, 1))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -5062,7 +5108,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "tuile-a-douille",
           slot: "douille",
-          when: "si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0)",
+          when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -5076,7 +5122,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "lanterne-sortie",
           slot: "lanterne",
-          when: "si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0)",
+          when: "si(sortie_faconnee > 0, 0, si(support_sortie >= 3, si(usage_sortie >= 2, 1, 0), 0))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -5091,7 +5137,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           id: "collerette-sortie",
           slot: "collerette",
           // Seulement pour un conduit de fumée ; une sortie VMC n'en a pas.
-          when: "si(diametre_sortie > regle.vmc, si(usage_sortie < 2, 1, 0), 0)",
+          when: "si(sortie_faconnee > 0, 0, si(diametre_sortie > regle.vmc, si(usage_sortie < 2, 1, 0), 0))",
           formula: "nb_sorties",
           unit: "u",
           core: true,
@@ -5192,6 +5238,25 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // G1 (4 décembre 2026) : « deux pans, un seul faîtage ». La surface couvre tous les pans ; le faîtage, lui, ne court
         // qu'une fois. Jamais demandé : un seul pan tant que l'artisan ne dit pas « deux pans » (comme avant).
         { ...PANS_BAC_PARAM, question: "Toit à un pan ou à deux pans ?", neverAsk: true, default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "un pan tant que l'artisan ne dit pas deux pans" } },
+        // Greg, 12 décembre 2026 (dictée zinc Z-Greg-1) : « un seul pan → aucun faîtage ». Un pan DIT (dictée, réponse « Un
+        // pan ») n'a pas de faîtage : il n'est ni calculé, ni proposé. Sans pans dits, rien ne change (le faîtage se propose).
+        {
+          key: "monopente",
+          label: "Toit à un seul pan",
+          unit: "u",
+          kind: "site_data",
+          question: "Ton toit n'a qu'un seul pan ?",
+          neverAsk: true,
+          default: { value: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "pans non dits", sur: true },
+          choices: [
+            { label: "Oui", value: "1" },
+            { label: "Non", value: "0" },
+          ],
+          textValues: [
+            { value: "1", keywords: ["monopente", "mono pente", "1 pan", "un pan", "un seul pan", "1 seul pan", "appentis"] },
+            { value: "0", keywords: ["2 pans", "deux pans", "double pente", "bipente"] },
+          ],
+        },
         RIVES_JOINT_DEBOUT_PARAM,
       ],
       slots: [
@@ -5209,8 +5274,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // Greg, 5 décembre 2026 (réponse B) : faîtage, rives, égout et natte d'un joint debout dicté sans eux sont proposés en
         // Suggestions, décochés ; cochés, ils se calculent (longueurs tirées de la largeur, du rampant et des pans).
         { key: "egout", family: "eaves_strip", label: "Bandes d'égout", keywords: ["egout"], usual: { text: "Bande d'égout à ourlet, développé 33 cm, longueurs de 2 m (§7).", source: F, productId: "bande-egout-zinc-330" }, suggested: { label: "Bandes d'égout zinc" } },
-        { key: "faitage", family: "zinc_ridge", label: "Faîtage zinc", usual: { text: "Bande de faîtage zinc en longueurs de 2 m (fiche couverture).", source: F, productId: "bande-faitage-zinc-standard" }, suggested: { label: "Faîtage zinc" } },
-        { key: "rive", family: "verge_strip", label: "Bandes de rive", usual: { text: "Bande de rive zinc sur pattes, recouvrement de 50 mm, longueurs de 2 m (VMZINC G3).", source: "vmzinc-g3-pose", productId: "bande-rive-zinc-jd" }, suggested: { label: "Bandes de rive zinc" } },
+        { key: "faitage", family: "zinc_ridge", label: "Faîtage zinc", usual: { text: "Bande de faîtage zinc en longueurs de 2 m (fiche couverture).", source: F, productId: "bande-faitage-zinc-standard" }, suggested: { label: "Faîtage zinc", unlessParam: { key: "monopente", value: "1" } } },
+        { key: "rive", family: "verge_strip", label: "Bandes de rive", usual: { text: "Bande de rive zinc sur pattes, recouvrement de 50 mm, longueurs de 2 m (VMZINC G3).", source: "vmzinc-g3-pose", productId: "bande-rive-zinc-jd" }, suggested: { label: "Bandes de rive zinc", unlessPiece: ["rive", "rives"] } },
         { key: "natte", family: "seam_underlay", label: "Natte structurée", usual: { text: "Natte structurée entre le support et le zinc, lés recouverts de 12 à 14 cm (VMZINC Delta).", source: "vmzinc-delta-dit-520p23", productId: "natte-structuree-zinc" }, suggested: { label: "Natte structurée sous le zinc (sur panneaux ou toiture non ventilée)" } },
         { key: "volige", family: "sheathing", label: "Voliges", keywords: ["volige"], usual: { text: "Volige sapin 18 mm sous le zinc (§7).", source: F, productId: "volige-sapin-standard" } },
       ],
@@ -5431,6 +5496,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Comme l'égout : proposé dans « On ajoute ? », sauf si le devis cite déjà le faîtage. Développé 33 cm, le
           // haut de la fourchette du §7 (« dév. 25 à 33 cm »), comme la bande d'égout.
           core: false,
+          when: "monopente < 1",
           offer: { unlessQuoteSays: ["faitage"] },
           designation: "Faîtage {aspect_zinc} {epaisseur_zinc} mm, bande dév. 33 cm",
           // Faux couvreur G1-r14 : 17 m de faîtage → 9 longueurs de 2 m. Les 5 % de recouvrement des bandes façonnées sont
@@ -5684,7 +5750,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           autre: "Autre (je précise)",
           basculeVers: { valeur: "4", ouvrage: "gouttiere-pvc-alu", donnees: { matiere_gouttiere: "1" } },
           textValues: [
-            { value: "1", keywords: ["demi-ronde", "demi ronde", "1/2 ronde", "demi-rondes", "demi rondes"] },
+            // Greg, 12 décembre 2026 : « gouttière pendante » (sur bandeau ou sur chevrons) : la demi-ronde ; nantaise et havraise se posent sur le toit.
+            { value: "1", keywords: ["demi-ronde", "demi ronde", "1/2 ronde", "demi-rondes", "demi rondes", "pendante", "pendantes"] },
             { value: "2", keywords: ["nantaise", "nantaises"] },
             { value: "3", keywords: ["havraise", "havraises"] },
           ],
@@ -6117,6 +6184,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             { label: "4", value: "4" },
           ],
           textValues: [
+            // Greg, 12 décembre 2026 : « il y a aucun jeu de coude » : dit, jamais demandé, aucune ligne de coudes.
+            { value: "0", keywords: ["aucun coude", "aucun jeu de coude", "aucun jeu de coudes", "sans coude", "sans coudes", "sans jeu de coude", "sans jeu de coudes", "pas de coude", "pas de coudes", "pas de jeu de coude", "pas de jeu de coudes"] },
             { value: "2", keywords: ["2 coudes par descente", "deux coudes par descente"] },
             { value: "3", keywords: ["3 coudes par descente", "trois coudes par descente"] },
             { value: "4", keywords: ["4 coudes par descente", "quatre coudes par descente"] },
@@ -6125,10 +6194,11 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       ],
       slots: [
         { key: "tube", family: "downpipe", label: "Tubes de descente", usual: { text: "Le diamètre et la matière suivent le devis.", source: F, productId: "tube-descente-standard" }, piecesFrom: { count: "nb_descentes", length: "hauteur_descente", piece: { one: "tube", many: "tubes" } }, suggested: { label: "Tuyaux de descente", avecOuvrage: ["gouttiere", "gouttiere-pvc-alu"] } },
-        { key: "coude", family: "downpipe_elbow", label: "Coudes", charsFrom: "tube", usual: { text: "Coudes du même système que la descente.", source: F, productId: "coude-descente-standard" }, suggested: { label: "Coudes de descente" } },
+        { key: "coude", family: "downpipe_elbow", label: "Coudes", charsFrom: "tube", usual: { text: "Coudes du même système que la descente.", source: F, productId: "coude-descente-standard" }, suggested: { label: "Coudes de descente", unlessParam: { key: "coudes_par_descente", value: "0" } } },
         // §49.6 : « fixation … des tuyaux de descente » sur la ligne de pose cite les colliers sans les chiffrer.
         { key: "collier", family: "downpipe_clamp", label: "Colliers", citedBy: ["fixation", "fixations"], usual: { text: "Un collier tous les 2 m, plus un.", source: FR_REPLY_DESCENTES, productId: "collier-descente-standard" }, suggested: { label: "Colliers de descente", avecOuvrage: ["gouttiere", "gouttiere-pvc-alu"] } },
         { key: "dauphin", family: "downpipe_shoe", label: "Dauphins", usual: { text: "Un dauphin par descente, 1 m (§15).", source: F, productId: "dauphin-standard" }, suggested: { label: "Dauphins (pied de descente)", vaut: { dauphin: "1" } } },
+        { key: "cuvette", family: "downpipe_hopper", label: "Cuvettes", charsFrom: "tube", usual: { text: "Une cuvette (jambon) en tête de chaque descente, au diamètre de la descente.", source: F, productId: "cuvette-descente-standard" }, suggested: { label: "Cuvettes (jambons) en tête de descente" } },
       ],
       constants: {
         espacement_collier: condition("2", "m", FR_REPLY_DESCENTES, FOUNDER_REPLY_DESCENTES, "« colliers tous les 2 m » (réponse du fondateur, 2026-10-05)."),
@@ -6152,6 +6222,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "coudes",
           slot: "coude",
+          when: "coudes_par_descente > 0",
           formula: "nb_descentes * coudes_par_descente",
           unit: "u",
           core: true,
@@ -6173,6 +6244,20 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           precisionRequires: ["diametre_descente"],
           source: FR_REPLY_DESCENTES,
           verification: FOUNDER_REPLY_DESCENTES,
+          version: 1,
+        },
+        {
+          // Greg, 12 décembre 2026 : « 1 descente avec un jambon » : une cuvette par descente, au diamètre de la descente.
+          id: "cuvettes",
+          slot: "cuvette",
+          formula: "nb_descentes",
+          unit: "u",
+          core: true,
+          exclusions: "Une cuvette (jambon) en tête de chaque descente.",
+          designation: "Cuvettes de descente (jambons) {matiere_descente} Ø{diametre_descente|mm#}",
+          precisionRequires: ["diametre_descente"],
+          source: F,
+          verification: FOUNDER_DOC,
           version: 1,
         },
         {

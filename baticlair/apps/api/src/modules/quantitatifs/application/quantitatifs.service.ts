@@ -15,7 +15,7 @@ import type { ProjectsService } from "../../projects/index.js";
 import { takeoffDto, type ReviewedTakeoff, type TakeoffService } from "../../takeoff/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { quantitatifView } from "./quantitatif-view.js";
-import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nomDeListe } from "@baticlair/domain";
+import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nEstPasUneCommune, nomDApresLeContenu, nomDeListe } from "@baticlair/domain";
 
 export interface LigneEntree {
   libelle: string;
@@ -36,6 +36,8 @@ export interface Contexte {
   metier?: string | undefined;
   /** Clé API partenaire à l'origine de l'appel : le quantitatif lui est compté (quota mensuel). */
   apiKey?: { id: string; monthlyQuota: number } | undefined;
+  /** La dictée a déjà été remise au propre par l'IA (écran « Ce que j'ai compris ») : le code seul la range, sans second appel. */
+  propre?: boolean | undefined;
 }
 
 /** `ecran` : l'appli reçoit en plus le détail de son écran (lignes lues, décisions, preuves). */
@@ -258,7 +260,7 @@ export class QuantitatifsService {
     const fil = filDeLaConversation(enregistree.donnees);
     const e = calc(fiche);
     const message = messageDuCerveau(fil, douteEnAttente(fiche), dossierDuCerveau(ref, vueDeLaFiche(ref, fiche, e), e.purchase), texte);
-    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: CERVEAU_SYSTEME, outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId }, async (nom, entree) => {
+    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: CERVEAU_SYSTEME, outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId, ...(depart ? { longue: true } : {}) }, async (nom, entree) => {
       const x = executerOutil(ref, tour, nom, entree, calc);
       tour = x.tour;
       appels.push({ outil: nom, entree, resultat: x.resultat });
@@ -299,10 +301,18 @@ export class QuantitatifsService {
   }
 
   /** La dictée remise au propre (mots du métier) et si elle part au moteur. Plus de doutes mot par mot (Greg, 11 décembre 2026, V3). */
-  dicteeAuPropre(tenant: TenantContext, texte: string) {
+  /**
+   * RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant, le code seul remettait la dictée au propre (les mots du métier au son) →
+   * l'IA la récrit d'abord en mots de couvreur (« slow » = solin, « pane » = pendante, autocorrections dites), relue par le
+   * code (aucun nombre qui ne soit dit) ; `parLIa` dit à l'écran que le texte part tel quel au moteur. Éteinte, hors budget,
+   * sans droit ou refusée : le code seul, comme avant.
+   */
+  async dicteeAuPropre(tenant: TenantContext, texte: string) {
     const ref = referentialFor(this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
+    const parLIa = ref.trade === "roofing" && this.comprehension ? await this.comprehension.auPropre(texte, { companyId: tenant.companyId, userId: tenant.userId }).catch(() => null) : null;
+    if (parLIa) return { texte: parLIa, versLeMoteur: true, parLIa: true };
     const propre = dicteeAuPropre(ref, texte);
-    return { texte: propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte) };
+    return { texte: propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false };
   }
 
   async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {
@@ -315,7 +325,9 @@ export class QuantitatifsService {
     });
     // LE CERVEAU (Greg, 29 novembre 2026) : la dictée brute part à l'IA, depuis une fiche vide ; le rangement par le code
     // (ci-dessus) ne reste que si l'IA ne peut pas répondre.
-    if (this.cerveau?.actif) {
+    // Une dictée déjà remise au propre par l'IA (`ctx.propre`) est rangée par le code seul : même texte, même liste, sans
+    // second appel (le cerveau reprend la main dès la phrase suivante).
+    if (this.cerveau?.actif && !ctx.propre) {
       const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, reviewed.takeoff.id);
       const vide: FicheDeChantier = { lecture: { ...fiche.lecture, lignes: [] }, donnees: {} };
       const parLeCerveau = await this.direParLeCerveau(tenant, row, reviewed, texte, rendu, vide);
@@ -374,6 +386,8 @@ export class QuantitatifsService {
   async answer(tenant: TenantContext, id: string, reponses: readonly { question: string; valeur: string | null; unite?: string | undefined }[], rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
     let reviewed = await this.ready(tenant, row);
+    // « Aucune », « je ne sais pas » à la commune (Greg, 12 décembre 2026 : jamais « Chantier Aucun ») : la question reste ouverte.
+    reponses = reponses.filter((r) => !(r.question.replace(/^engine:/, "") === COMMUNE_KEY && typeof r.valeur === "string" && nEstPasUneCommune(r.valeur)));
     // « Tout est bon » : les lignes gardées telles qu'écrites (ou comptées à la pièce) se confirment en une fois, avec
     // une entrée au journal par ligne, au lieu d'un recalcul par ligne.
     const together = reponses.filter((r) => {
@@ -795,8 +809,14 @@ export class QuantitatifsService {
     // commune est dite (dictée, réponse) ; un nom choisi par l'artisan n'est jamais touché. Check UX, point 12 (Greg, 8 décembre
     // 2026) : « Nouveau chantier » aussi (un devis déposé sans adresse lisible), jamais le nom du client (RGPD).
     const commune = reviewed.takeoff.answers[COMMUNE_KEY];
-    if (project && typeof commune === "string" && commune.trim() && (/^Liste du /.test(project.name) || project.name === NEW_PROJECT_NAME)) {
-      await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: `Chantier ${commune.trim()}`.slice(0, 120) } });
+    const communeDite = typeof commune === "string" && commune.trim() && !nEstPasUneCommune(commune) ? commune.trim() : null;
+    if (project && communeDite && (/^Liste du /.test(project.name) || project.name === NEW_PROJECT_NAME || project.name === nomDApresLeContenu(reviewed.takeoff.lines.map((l) => l.designation)))) {
+      await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: `Chantier ${communeDite}`.slice(0, 120) } });
+    } else if (project && !communeDite && /^Liste du /.test(project.name) && reviewed.takeoff.lecture?.lignes.some((l) => l.dite)) {
+      // SANS COMMUNE (Greg, 12 décembre 2026) : jamais « Chantier Aucun » ; le chantier dicté se nomme d'après son contenu
+      // (« Couverture zinc joint debout 1 pan ») en attendant la commune, demandée dans la discussion avant l'envoi.
+      const nom = nomDApresLeContenu(reviewed.takeoff.lines.map((l) => l.designation));
+      if (nom) await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: nom.slice(0, 120) } });
     }
     return {
       ...quantitatifView(this.base(row), reviewed),

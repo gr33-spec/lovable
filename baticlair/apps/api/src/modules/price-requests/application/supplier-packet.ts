@@ -1,4 +1,4 @@
-import { MENTION_RATIOS, priceLeak, NEW_PROJECT_NAME, brefComplet, brefMorceauComplet } from "@baticlair/domain";
+import { MENTION_RATIOS, priceLeak, NEW_PROJECT_NAME, brefComplet, brefMorceauComplet, sansFaconnage } from "@baticlair/domain";
 import { NOM_APP, CONDITIONS_PDF, hexCouleurPdf, MODELE_PDF_DEFAUT, PHRASE_REPONSE_PDF, quantiteEtUnite, TITRE_PDF, type ModelePdf } from "@baticlair/domain";
 // Le test du prix (§42.2, §43.5) vit dans le domaine, à côté du bref (§50.7) qui s'en sert aussi.
 export { priceLeak };
@@ -149,7 +149,7 @@ export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | n
   // « un chantier de couverture ardoise à Ploubazlanec » : le chantier tel que le bref le nomme, sans ses mesures ; sinon
   // le métier et la commune.
   const nomme = /\bpour (un chantier[^:.]*)/.exec(p.phrase ?? "")?.[1]?.trim();
-  const chantier = nomme ?? `un chantier${metier ? ` de ${metier}` : ""}${p.commune ? ` à ${p.commune}` : ""}`;
+  const chantier = (nomme ? sansFaconnage(nomme) : null) || `un chantier${metier ? ` de ${metier}` : ""}${p.commune ? ` à ${p.commune}` : ""}`;
   const voici = `Voici une demande de prix pour ${chantier} (liste en pièce jointe, ${n} article${n > 1 ? "s" : ""}).`;
   return [
     "Bonjour,",
@@ -289,11 +289,13 @@ export function packetDocument(p: SupplierPacket, options: { destinataire?: stri
   const phrases = brefNet
     ? [brefNet]
     : p.resume.flatMap((t) => t.split(/(?<=[.!?])\s+/)).map((t) => sansRedite(t.trim())).map((t) => (t ? descriptionCompacte(t) : null)).filter((t): t is string => !!t && brefComplet(t));
-  if (phrases.length > 0) blocs.push({ numero: 0, titre: BREF, kind: "list", lignes: phrases.slice(0, 3) });
+  const sansTravail = phrases.map((t) => sansFaconnage(t)).filter((t) => t.length > 1).map((t) => (/[.!?]$/.test(t) ? t : `${t}.`));
+  if (sansTravail.length > 0) blocs.push({ numero: 0, titre: BREF, kind: "list", lignes: sansTravail.slice(0, 3) });
   // Du gros au petit, matériau principal en premier, consommables en dernier (§45.3).
   // Retour du fondateur (2026-10-12) : « 222 ml : écris 222 m » ; un mètre linéaire se dit « m » dans le document.
   const metres = (t: string) => t.replace(/(\d)\s*ml\b/g, "$1 m");
-  const propre = (t: string) => t.replace(/\s*[;,]?\s*[^;,]*au choix du fournisseur/gi, "").replace(/\s*\([^)]*\?[^)]*\)/g, "").trim();
+  // Greg, 12 décembre 2026 : « on commande des fournitures, jamais du travail » : aucun mot de façonnage chez le négoce.
+  const propre = (t: string) => sansFaconnage(t.replace(/\s*[;,]?\s*[^;,]*au choix du fournisseur/gi, "").replace(/\s*\([^)]*\?[^)]*\)/g, "").trim());
   const rows = supplies(p).map((r) => ({ ...r, designation: propre(r.designation), quantite: metres(r.quantite), precision: r.precision ? propre(metres(r.precision)) || null : null }));
   const chiffrees = rows.filter((r) => r.quantite.trim() && !/\?|à préciser/i.test(r.quantite));
   const ordered = [...chiffrees.filter((r) => !r.consommable), ...chiffrees.filter((r) => r.consommable)];

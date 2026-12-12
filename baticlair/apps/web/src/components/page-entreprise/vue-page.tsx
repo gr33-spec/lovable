@@ -428,7 +428,7 @@ export function PiedSite({ c, activite, zone, lien, apercu }: { c: ContenuPage; 
             la petite icône et un lien vers mobiiz.fr. */}
         <a href="https://mobiiz.fr" className="pe-mobiiz">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon-192.png" alt="" width={14} height={14} className="pe-mobiiz-icone" />
+          <img src="/marque/pastille-mobiiz.png" alt="" width={14} height={14} className="pe-mobiiz-icone" />
           Site créé avec Mobiiz
         </a>
       </div>

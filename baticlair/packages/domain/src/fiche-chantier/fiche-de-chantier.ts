@@ -4,7 +4,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
-import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee } from "../lecture/dictee.js";
+import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 import { Decimal } from "../shared/decimal.js";
 import { percentSlopeToDegrees } from "../referential/units.js";
@@ -104,7 +104,20 @@ const num = (t: string) => t.replace(",", ".").replace(/\s/g, "");
 
 /** La fiche d'une dictée : le texte remis au propre, rangé en éléments ; les données du chantier dites (« pente 30° ») à part. */
 export function ficheDeLaDictee(ref: Referential, brut: string): FicheDeChantier {
-  const propre = dicteeAuPropre(ref, brut).texte;
+  // Le texte remis au propre par l'IA (« Ce que j'ai compris », une ligne par article) : chaque ligne passe seule, dans la forme
+  // du comptoir (`uneLigneUnArticle` : « longueur 17 m, rampant 5,50 m » donne la surface du toit avant que le rampant parte aux
+  // données) ; les lignes ne se recollent jamais (rejeu de Z-Greg-1 à la vraie IA, 12 décembre 2026).
+  const physiques = brut.split(/\n+/).map((l) => l.trim()).filter((l) => /\p{L}{3,}/u.test(l));
+  if (physiques.length >= 2) {
+    const donnees: Record<string, EngineAnswer> = {};
+    const lignes = physiques.map((l) => {
+      const dite = donneesDuChantierDites(ref, uneLigneUnArticle(dicteeAuPropre(ref, l).texte));
+      Object.assign(donnees, dite.donnees);
+      return dite.texte;
+    });
+    return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, lignes.filter((l) => /\p{L}{3,}/u.test(l)).join("\n")), donnees });
+  }
+  const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
   return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees });
 }
@@ -159,6 +172,13 @@ const CHANTIER_DIT: readonly { nom: string; re: RegExp; unite: string }[] = [
   { nom: "pente", re: /(?:,\s*|\s+|^)(?:(?:avec\s+)?(?:une|la)\s+)?pente\s+(?:du\s+toit\s+)?(?:(?:est|fait|de|à|a|d['’]environ|environ|c['’]est|c\s+est|ça\s+fait|ca\s+fait|plutôt|plutot|:|=)\s*)*(\d{1,3}(?:[.,]\d+)?)\s*(°|degr[ée]s?|%|pour\s*cents?)?(?!\s*[\d%])/iu, unite: "°" },
   { nom: "longueur_rampant", re: /(?:,\s*|\s+|^)(?:(?:avec\s+)?(?:un|le)\s+)?rampant\s+(?:(?:est|fait|de|à|a|d['’]environ|environ|c['’]est|c\s+est|ça\s+fait|ca\s+fait|plutôt|plutot|:|=)\s*)*(\d{1,2}(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)?(?![\p{L}\d²])/iu, unite: "m" },
 ];
+
+/** Le nombre de pans dit (« un pan », « deux pans ») : noté sur la fiche, avec « un seul pan » quand l'ouvrage le connaît. */
+function noterLesPans(ref: Referential, donnees: Record<string, EngineAnswer>, valeur: string): void {
+  const connus = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
+  if (connus.has("nb_pans") && donnees["param:nb_pans"] === undefined) donnees["param:nb_pans"] = { value: valeur === "1" ? "1" : "2", unit: "u" };
+  if (connus.has("monopente")) donnees["param:monopente"] = { value: valeur === "1" ? "1" : "0", unit: "u" };
+}
 
 /** Les données du chantier dites dans une phrase (« pente 30° », « rampant de 6 m »), et le texte sans elles. */
 export function donneesDuChantierDites(ref: Referential, texte: string): { texte: string; donnees: Record<string, EngineAnswer> } {
@@ -289,7 +309,7 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       return { type: "mots", element: m.element, mots };
     }
     case "ajouter":
-      return m.texte.trim().length > 0 && m.texte.length <= 300 ? { type: "ajouter", texte: m.texte.trim() } : null;
+      return m.texte.trim().length > 0 && m.texte.length <= 900 ? { type: "ajouter", texte: m.texte.trim() } : null;
     case "retirer":
       return element(m.element) ? m : null;
     case "quantite_article": {
@@ -393,6 +413,8 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
     switch (m.type) {
       case "donnee":
         donnees[m.cle] = m.unite ? { value: m.valeur, unit: m.unite } : m.valeur;
+        // Greg, 12 décembre 2026 : « un seul pan → aucun faîtage ». Un pan DIT se note aussi comme tel (`monopente`).
+        if (scopedParam(m.cle)?.name === "nb_pans" || m.cle === "param:nb_pans") noterLesPans(ref, donnees, m.valeur);
         break;
       case "mesure":
         lecture = {
@@ -406,10 +428,27 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
         lecture = { ...lecture, lignes: lecture.lignes.map((l) => (l.ref !== m.element ? l : { ...l, designation: m.mots, fournitures: l.dite ? l.fournitures.map((f) => ({ ...f, nom: m.mots })) : avecLaNouvelleDimension(l.designation, m.mots, l.fournitures) })) };
         break;
       case "ajouter": {
-        const { texte, donnees: dites } = donneesDuChantierDites(ref, dicteeAuPropre(ref, m.texte).texte);
+        const { texte: sansDonnees, donnees: dites } = donneesDuChantierDites(ref, dicteeAuPropre(ref, m.texte).texte);
         Object.assign(donnees, dites);
+        // « un pan », « deux pans » dits avec le chantier : notés (jamais redemandés).
+        const pans = /\b(?:un\s+seul\s+pan|un\s+pan|1\s+(?:seul\s+)?pan|monopente|mono[\s-]pente)\b/i.test(sansDonnees) ? "1" : /\b(?:deux|2)\s+pans\b/i.test(sansDonnees) ? "2" : null;
+        if (pans) noterLesPans(ref, donnees, pans);
+        // « longueur 17 m, rampant 5,50 m, un pan » (dictée zinc de Greg, 12 décembre 2026) : la longueur du toit n'est pas une
+        // quantité de couverture ; avec le rampant et les pans dits, elle donne la surface (17 × 5,5 × 1 = 93,5 m²).
+        const large = /(?:,\s*|\s+)(?:(?:de\s+|d['’]une\s+|une\s+)?(?:longueur|largeur|long|large)\s+(?:de\s+|d['’]environ\s+|environ\s+)*(\d+(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)(?![\p{L}\d²])|(\d+(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)\s+de\s+(?:long|large|longueur|largeur)(?![\p{L}]))/iu.exec(sansDonnees);
+        const texte = large ? (sansDonnees.slice(0, large.index) + sansDonnees.slice(large.index + large[0].length)).replace(/\s{2,}/g, " ") : sansDonnees;
         const reste = cocherLesSuggestionsDites(ref, { lecture, donnees }, texte, donnees);
-        if (reste.trim()) lecture = ajouterALaLecture(ref, lecture, reste).lecture;
+        if (reste.trim()) {
+          const ajout = ajouterALaLecture(ref, lecture, reste);
+          lecture = ajout.lecture;
+          const rampant = donnees["param:longueur_rampant"];
+          const nbPans = donnees["param:nb_pans"];
+          const toit = large ? ajout.nouvelles.find((l) => l.quantite === null && ref.workItems.find((w) => w.id === ouvrageNomme(ref, l.designation)?.id)?.params.some((x) => x.fromLineQuantity && x.unit === "m2")) : undefined;
+          if (large && toit && rampant && typeof rampant !== "string" && nbPans && typeof nbPans !== "string") {
+            const surface = Math.round(Number(num(large[1] ?? large[2]!)) * Number(rampant.value) * Number(nbPans.value) * 100) / 100;
+            lecture = { ...lecture, lignes: lecture.lignes.map((l) => (l.ref !== toit.ref ? l : { ...l, quantite: String(surface), unite: "m²" })) };
+          }
+        }
         break;
       }
       case "retirer":

@@ -12,8 +12,13 @@ import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } fro
  * PDF au négoce) : le nom de l'entreprise à la place, et le profil dit « Ajoute ton propre logo ».
  */
 const PUBLIC = path.resolve(__dirname, "../../web/public");
-const FICHIERS = ["marque/logo-actuel-clair.png", "marque/logo-actuel-sombre.png", "marque/logo-clair.png", "marque/logo-sombre.png", "marque/logo-mono.png", "marque/icone-1024.png", "icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png"];
-const fichier = (f: string) => new Uint8Array(readFileSync(path.join(PUBLIC, f)));
+/**
+ * Le nouveau logo officiel (Greg, 12 décembre 2026) et les icônes, servis par le site ; les anciens logos ne sont plus servis
+ * mais restent refusés comme logo d'artisan : gardés dans `test/fixtures/anciens-logos-mobiiz` (« ancien/… »).
+ */
+const ANCIENS = path.resolve(__dirname, "fixtures/anciens-logos-mobiiz");
+const FICHIERS = ["marque/logo-mobiiz-clair.png", "marque/logo-mobiiz-sombre.png", "marque/logo-email.png", "marque/icone-1024.png", "icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png", "ancien/logo-actuel-clair.png", "ancien/logo-actuel-sombre.png", "ancien/logo-clair.png", "ancien/logo-sombre.png", "ancien/logo-mono.png"];
+const fichier = (f: string) => new Uint8Array(readFileSync(f.startsWith("ancien/") ? path.join(ANCIENS, f.slice(7)) : path.join(PUBLIC, f)));
 
 async function logoTexte(texte: string, couleur: string, fond: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="728" height="166"><rect width="100%" height="100%" fill="${fond}"/><text x="10" y="140" font-family="Arial Black, sans-serif" font-weight="900" font-size="150" fill="${couleur}">${texte}</text></svg>`;
@@ -34,7 +39,7 @@ describe("la reconnaissance du logo de Mobiiz", () => {
       const reduit = new Uint8Array(await sharp(b).flatten({ background: "#ffffff" }).resize(200).jpeg({ quality: 60 }).toBuffer());
       expect(await estLogoMobiiz(reduit), `${f} réduit`).toBe(true);
     }
-    for (const f of ["marque/logo-actuel-clair.png", "marque/logo-actuel-sombre.png", "marque/logo-clair.png", "marque/icone-1024.png"]) {
+    for (const f of ["marque/logo-mobiiz-clair.png", "marque/logo-mobiiz-sombre.png", "ancien/logo-actuel-clair.png", "ancien/logo-clair.png", "marque/icone-1024.png"]) {
       const marges = new Uint8Array(await sharp(fichier(f)).flatten({ background: "#ffffff" }).extend({ top: 120, bottom: 120, left: 60, right: 60, background: "#ffffff" }).resize(400).jpeg({ quality: 70 }).toBuffer());
       expect(await estLogoMobiiz(marges), `${f} avec marges`).toBe(true);
     }
@@ -63,7 +68,7 @@ const anon = () => request(ctx.app.getHttpServer());
 describe("le logo de Mobiiz dans un profil d'artisan", () => {
   it("refusé à l'envoi, avec sa phrase ; un vrai logo passe", async () => {
     const a = await signUpWithCompany(ctx.app, "a@exemple.fr", "Toits Martin");
-    const refus = await a.agent.put("/v1/company/logo").attach("file", Buffer.from(fichier("marque/logo-clair.png")), "logo.png").expect(400);
+    const refus = await a.agent.put("/v1/company/logo").attach("file", Buffer.from(fichier("marque/logo-mobiiz-clair.png")), "logo.png").expect(400);
     expect(refus.body.error.details).toMatchObject({ reason: "logo_mobiiz" });
     expect(refus.body.error.details.phrase).toMatch(/^C'est le logo de Mobiiz : ajoute ton propre logo\./);
     expect((await a.agent.get("/v1/company/profile").expect(200)).body.hasLogo).toBe(false);

@@ -34,7 +34,7 @@ export function EntetePremium() {
       <div className="wrap nav">
         <a href="#haut" className="brand" aria-label="Mobiiz, retour en haut">
           {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette, déjà à la bonne taille */}
-          <img src="/landing/v3/logo-mobiiz.png" alt="Mobiiz" width={151} height={44} />
+          <img src="/marque/logo-mobiiz-sombre.png" alt="Mobiiz" width={167} height={44} />
         </a>
         <nav className={`nav-links${ouvert ? " open" : ""}`} id="navMenu" aria-label="Navigation principale">
           {ancres.map((a) => (

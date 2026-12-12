@@ -51,6 +51,8 @@ describe("descentes : longueurs de 2 m, coudes, colliers tous les 2 m, dauphin d
       "Coudes de descente Ø100": "4 pièces",
       "Colliers de descente Ø100": "8 pièces", // 2 × (arrondi_sup(5 / 2) + 1)
       "Dauphins Ø100, 1 m": "2 pièces",
+      // Greg, 12 décembre 2026 : la cuvette (jambon) en tête de descente, une par descente (ici : tous les articles de la fiche).
+      "Cuvettes de descente (jambons) Ø100": "2 pièces",
     });
   });
 

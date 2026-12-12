@@ -139,7 +139,7 @@ export async function repondreAuxQuestions(
     }
     // Greg, 23 novembre 2026 : « Je ne sais pas » au développé fait demander « Combien de feuilles ? » ; sans choix du
     // parcours, l'artisan dit un nombre (2), pour que la liste ait ses feuilles.
-    if (!voulu && /combien de feuilles de zinc/.test(question)) {
+    if (!voulu && /combien de feuilles/i.test(question)) {
       await boutons.getByRole("button", { name: "2", exact: true }).click();
       await expect(reponses).toHaveCount(avant + 1);
       continue;
@@ -195,7 +195,7 @@ export async function revenirAuxFeuilles(page: Page) {
   const voir = page.getByRole("button", { name: "Voir ma liste", exact: true });
   const boutons = boutonsDeLaQuestion(page);
   await expect(voir.or(boutons).or(page.getByRole("region", { name: "Récapitulatif" })).or(page.getByRole("region", { name: "Page des fournitures" })).first()).toBeVisible({ timeout: 120_000 });
-  if (!(await boutons.isVisible()) || !/combien de feuilles de zinc/.test((await boutons.getAttribute("aria-label")) ?? "")) return;
+  if (!(await boutons.isVisible()) || !/combien de feuilles/i.test((await boutons.getAttribute("aria-label")) ?? "")) return;
   await repondreAuxQuestions(page);
   await lancerLeCalcul(page);
 }
