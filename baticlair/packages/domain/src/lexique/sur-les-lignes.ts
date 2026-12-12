@@ -129,6 +129,12 @@ export function leLexiqueSurLesLignes(
         // Appliqué (indice dans le poste, ou « Oui ») : l'emplacement du concept, et l'ⓘ sur la ligne.
         const info = infoDuLexique(m);
         infos.set(l.ref, [...new Set([...(infos.get(l.ref) ?? []), info])]);
+        // Une fourniture qui n'a que les mots du poste, ou le mot d'atelier (« Jambons »), prend le nom du comptoir chez le
+        // négoce (« Cuvette de descente zinc ») ; la ligne garde ses mots dans l'appli.
+        const nomDit = normaliserLexique(f.nom ?? "");
+        const motDit = m.forme.replace(/s$/, "");
+        const nomComptoir = nomDit === normaliserLexique(poste) || contient(nomDit, motDit) || contient(nomDit, `${motDit}s`) ? nomDuConcept(m.id) : null;
+        if (nomComptoir) f = { ...f, nom: `${nomComptoir}${/\bzinc\b/.test(normaliserLexique(poste)) ? " zinc" : ""}` };
         const actuelle = familleDe(ref, f);
         if (actuelle && fams.includes(actuelle)) continue;
         const surSonOuvrage = f.ouvrage ? ref.workItems.find((w) => w.id === baseOuvrage(f.ouvrage!))?.slots.find((s) => fams.includes(s.family)) : null;
@@ -139,12 +145,7 @@ export function leLexiqueSurLesLignes(
           const ailleurs = ouvrageQuiPorte(fams) ?? ouvrageDuReferentiel(fams);
           if (ailleurs) {
             const n = f.quantite == null && l.quantite == null ? nombreAvant(poste, m) : null;
-            // Une fourniture qui n'a que les mots du poste prend le nom du comptoir (la ligne garde ses mots).
-            const nomDit = normaliserLexique(f.nom ?? "");
-            const motDit = m.forme.replace(/s$/, "");
-            const nom = nomDit === normaliserLexique(poste) || contient(nomDit, motDit) || contient(nomDit, `${motDit}s`) ? nomDuConcept(m.id) : null;
-            const matiere = nom && /\bzinc\b/.test(normaliserLexique(poste)) ? " zinc" : "";
-            f = { ...f, ...ailleurs, ...(n !== null ? { quantite: String(n), unite: "u" } : {}), ...(nom ? { nom: `${nom}${matiere}` } : {}) };
+            f = { ...f, ...ailleurs, ...(n !== null ? { quantite: String(n), unite: "u" } : {}) };
           }
         }
       }

@@ -184,7 +184,7 @@ export function blocLexiquePourLaDictee(): string {
  * ses formes. Rend les termes perdus (vide : rien n'est perdu) ; un seul suffit à refuser le texte du modèle.
  */
 export function termesPerdus(brut: string, propre: string): string[] {
-  const ids = (t: string) => new Set(mentionsDuTexte(t).filter((m) => m.statut !== "revue").map((m) => m.id));
+  const ids = (t: string) => new Set(mentionsDuTexte(t).map((m) => m.id));
   const avant = ids(brut);
   const apres = new Set(mentionsDuTexte(propre).map((m) => m.id));
   const formesDans = (id: string, t: string) => {

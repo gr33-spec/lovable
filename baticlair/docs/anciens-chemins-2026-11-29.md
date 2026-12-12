@@ -644,3 +644,12 @@ Ancien supprimé :
 - Supprimé : le figeage de la page laissé par une fenêtre fermée dans le désordre (`figerLaPage` compte les fenêtres ouvertes) : la liste défile de nouveau.
 - Supprimé : la ligne orange « Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier » sur la gouttière, et « Valeur par défaut à confirmer : aspect du zinc naturel ; épaisseur du zinc 0,65 mm » sur la bobine : ⓘ seule.
 - Tests : e2e « Z-Greg-1 sur un écran d'iPhone » (ni « Espacement », ni « Teinte », la page défile, pas de « ? » ni de carte du groupé, « N fournitures »).
+
+## 12 décembre 2026 : lexique couverture / zinguerie
+
+Ancien supprimé :
+- « jambonneau », « jambonneaux » comme mots de la cuvette de descente (`roofing.ts`, famille `downpipe_hopper`).
+- « jambon » rangé en cuvette sans condition : remplacé par la résolution par poste (indice → ⓘ, sans indice → question oui / non).
+- La ligne « Finalement N m » d'une correction dite, et la seconde mesure perdue de deux mentions du même ouvrage (dictée).
+- Le remplacement d'un mot du lexique par le correcteur d'orthographe (« porc » → « porte », « je veux » → « Velux »).
+Test : `packages/domain/test/lexique-sur-les-lignes.test.ts` (les anciens chemins ne sont plus atteignables).

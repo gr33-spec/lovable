@@ -134,3 +134,15 @@ describe("le lexique sur un devis importé", () => {
     expect(tout).toMatch(/jambonneaux/i);
   });
 });
+
+describe("rejeu à la vraie IA du 12 décembre 2026 (J1, J4)", () => {
+  it("J4 : « jambonneaux » récrit en « jambons » par la remise au propre est refusé (le code seul répond)", () => {
+    expect(dicteePropreValide("Deux jambonneaux pour la descente zinc.", "Deux jambons pour la descente zinc")).toBe(false);
+    expect(dicteePropreValide("Deux jambonneaux pour la descente zinc.", "2 jambonneaux pour la descente zinc")).toBe(true);
+  });
+  it("J1 : « 2 jambons pour la descente zinc » part chez le négoce sous le nom « Cuvette de descente zinc »", () => {
+    const e = liste("2 jambons pour la descente zinc");
+    expect(libelles(e)).toMatch(/Cuvette de descente zinc=2/);
+    expect(libelles(e)).not.toMatch(/Jambons/);
+  });
+});
