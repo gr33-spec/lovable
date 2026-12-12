@@ -1040,3 +1040,30 @@ html .mz10 *,html .mz10 .mz10-tel{animation:none!important}
 .mzp .mz11-pilier{color:inherit;display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:15px;font-weight:850;letter-spacing:-.01em}
 .mz11-num{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#FED206;color:#111;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
 .mz4-missions-tete .mz11-pilier{margin-bottom:12px;color:#F2EEE8}
+
+/* Les reflets jaunes du haut de page, dynamiques (Greg, 12 décembre 2026) : une grande lueur fait l'arc dessiné par Greg
+   (en haut à gauche, puis le long du titre, puis vers la droite et le bas), deux autres respirent à contretemps.
+   Transform et opacité seulement, aucun flou calculé ; immobiles sous « réduire les animations ». */
+.mz2-hero{position:relative}
+.mz2-hero>.wrap{position:relative;z-index:1}
+.mz12-lueurs{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.mz12-lueurs span{position:absolute;display:block;border-radius:50%;will-change:transform,opacity}
+.mz12-lueurs .l1{width:min(78vw,620px);aspect-ratio:1;left:-22%;top:-6%;background:radial-gradient(closest-side,rgba(254,210,6,.34),rgba(254,210,6,.12) 45%,transparent);animation:mz12-arc 13s cubic-bezier(.45,0,.55,1) infinite alternate,mz12-souffle 4.5s ease-in-out infinite}
+.mz12-lueurs .l2{width:min(56vw,460px);aspect-ratio:1;right:-18%;top:38%;background:radial-gradient(closest-side,rgba(255,226,120,.24),transparent);animation:mz12-contre 10s cubic-bezier(.45,0,.55,1) -3s infinite alternate,mz12-souffle 5.5s ease-in-out -2s infinite}
+.mz12-lueurs .l3{width:min(64vw,520px);aspect-ratio:1.6;left:-8%;bottom:4%;background:radial-gradient(closest-side,rgba(254,210,6,.2),transparent);animation:mz12-souffle 6s ease-in-out -1s infinite}
+@keyframes mz12-arc{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  35%{transform:translate3d(38vw,-4%,0) scale(1.12)}
+  70%{transform:translate3d(62vw,38%,0) scale(.95)}
+  100%{transform:translate3d(46vw,78%,0) scale(1.05)}
+}
+@keyframes mz12-contre{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(-30vw,-20%,0) scale(1.15)}
+  100%{transform:translate3d(-12vw,24%,0) scale(.9)}
+}
+@keyframes mz12-souffle{0%,100%{opacity:.65}50%{opacity:1}}
+@media(min-width:901px){
+  @keyframes mz12-arc{0%{transform:translate3d(0,0,0) scale(1)}35%{transform:translate3d(24vw,-6%,0) scale(1.12)}70%{transform:translate3d(40vw,30%,0) scale(.95)}100%{transform:translate3d(30vw,60%,0) scale(1.05)}}
+}
+@media(prefers-reduced-motion:reduce){.mz12-lueurs span{animation:none!important;opacity:.8}}
