@@ -327,11 +327,24 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
             <div className="mz3-outil">
               <div className="mz3-outil-texte">
                 <h3>Ta liste de matériaux, envoyée à tes négoces</h3>
-                <p>Envoie le devis de ton client, en PDF ou en photo, ou dis ton chantier à voix haute. Mobiiz pose les questions du comptoir et prépare ta liste. Tu la vérifies, puis elle part jusqu&apos;à 5 négoces en un envoi. Leurs réponses arrivent rangées avec ton chantier.</p>
+                <p>Envoie le devis de ton client, en PDF ou en photo, ou dis ton chantier à voix haute. Mobiiz pose les questions du comptoir et prépare ta liste. Tu la vérifies, puis elle part jusqu&apos;à 5 négoces en un envoi : chacun reçoit une demande de prix claire, en PDF. Leurs réponses arrivent rangées avec ton chantier.</p>
               </div>
               <div className="mz3-outil-visuel">
-                <Cadre nom="ecran-questions" classe="mz3-tel-g" tailles="(max-width: 900px) 140px, 220px" alt="Une question du comptoir dans Mobiiz : le développé de la gouttière, avec ses boutons." />
-                <Cadre nom="ecran-liste" classe="mz3-tel-d" exemple tailles="(max-width: 900px) 160px, 250px" alt="La liste de matériaux dans Mobiiz : ardoises, crochets et gouttière zinc, avec le bouton Demander les prix." />
+                <Cadre nom="ecran-liste" classe="mz3-tel-liste" tailles="(max-width: 900px) 150px, 230px" alt="La liste de matériaux dans Mobiiz : ardoises, crochets et gouttière zinc, avec le bouton Demander les prix." />
+                <figure className="mz3-pdf">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
+                  <img
+                    src="/landing/v4/pdf-demande-640.webp"
+                    srcSet="/landing/v4/pdf-demande-640.webp 640w, /landing/v4/pdf-demande-1100.webp 1100w"
+                    sizes="(max-width: 900px) 86vw, 520px"
+                    alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets d'ardoise ; gouttière zinc, 4 longueurs de 4 m."
+                    width={640}
+                    height={428}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption>Le PDF que reçoit ton négoce · exemple</figcaption>
+                </figure>
               </div>
             </div>
             <div className="mz3-outil mz3-outil-site">

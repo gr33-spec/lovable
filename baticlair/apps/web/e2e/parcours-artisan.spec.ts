@@ -2355,6 +2355,16 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(page.locator("#fonctionnement h3")).toHaveText(["Ajoute ton besoin", "Le groupe se forme", "Tu reçois ton offre, tu décides"]);
   await expect(page.getByText("Exemple fictif : les prix réels dépendent des offres reçues, aucune économie n'est garantie.")).toBeVisible();
   await expect(page.getByRole("list", { name: "Trois modèles de site, avec le même contenu" }).locator("li > span")).toHaveText(["Horizon", "Héritage", "Original"]);
+  // Le vrai PDF que reçoit le négoce (Greg, 12 décembre 2026) ; les paliers vivants : les 20 casques s'allument, le dernier
+  // palier aussi, et « Rejouer » relance.
+  await expect(page.locator(".mz3-pdf img")).toHaveAttribute("alt", /demande de prix en PDF/);
+  const anim = page.locator(".mz3-anim");
+  await anim.scrollIntoViewIfNeeded();
+  await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
+  await expect(anim.locator(".mz2-palier.dernier")).toHaveClass(/\bon\b/);
+  await anim.getByRole("button", { name: "Rejouer" }).click();
+  await expect(anim).not.toHaveAttribute("data-artisans", "20");
+  await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });
   // Les prix : Gratuit, Pro au prix de lancement, le prix normal barré.
   const prix = page.locator("#prix");
   await expect(prix.getByRole("heading", { name: "Gratuit" })).toBeVisible();

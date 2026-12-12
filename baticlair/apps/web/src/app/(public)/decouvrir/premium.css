@@ -613,10 +613,12 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz3-outil{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;margin-top:64px}
 .mz3-outil-texte h3{font-size:clamp(22px,2.2vw,28px);line-height:1.15;letter-spacing:-.03em;font-weight:850;margin:0}
 .mz3-outil-texte p{color:#E7DFD2;font-size:17px;line-height:1.55;margin:14px 0 0;max-width:520px}
-.mz3-outil-visuel{position:relative;height:500px}
+.mz3-outil-visuel{position:relative;height:540px}
 .mz3-outil-visuel .mz2-tel{position:absolute;margin:0;box-shadow:0 40px 80px rgba(0,0,0,.6),inset 0 0 0 1.5px #3A3A3A,inset 0 0 0 3px #0E0E0E}
-.mz3-tel-g{width:220px;left:8%;top:50px;transform:rotate(-6deg)}
-.mz3-tel-d{width:250px;right:8%;top:0;transform:rotate(4deg)}
+.mz3-pdf{position:absolute;right:0;top:170px;width:80%;margin:0;transform:rotate(2deg);z-index:1}
+.mz3-pdf img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+.mz3-pdf figcaption{margin-top:12px;font-size:13px;color:#A8A29A}
+.mz3-tel-liste{width:230px;left:4%;top:0;transform:rotate(-5deg)}
 .mz3-modeles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .mz3-modeles li{display:flex;flex-direction:column;align-items:center;gap:12px;font-weight:800;font-size:15px;color:#E7DFD2}
 .mz3-modeles .mz2-tel{width:100%;max-width:200px;margin:0}
@@ -651,10 +653,11 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz3-outils h2{letter-spacing:-.035em;word-spacing:.08em;line-height:1.1;font-size:clamp(30px,8.4vw,40px)}
 .mz3-outil{grid-template-columns:1fr;gap:26px;margin-top:40px}
 .mz3-outil-texte p{font-size:15.5px}
-.mz3-outil-visuel{height:330px}
+.mz3-outil-visuel{height:370px}
 .mz3-outil-visuel .mz2-tel{order:0;max-width:none;padding:4px;border-radius:22px}
-.mz3-tel-g{width:136px;left:6%;top:36px}
-.mz3-tel-d{width:156px;right:6%}
+.mz3-pdf{width:84%;top:130px}
+.mz3-pdf figcaption{font-size:12px}
+.mz3-tel-liste{width:140px;left:2%;top:0}
 .mz3-modeles{gap:10px}
 .mz3-modeles .mz2-tel{padding:4px;border-radius:18px}
 .mz3-modeles li{font-size:13px}
@@ -662,3 +665,19 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz3-formule .btn{width:100%}
 .mz3-prix strong{font-size:34px}
 }
+
+/* Les paliers vivants (Greg, 12 décembre 2026) : compteur, casques, prix qui descend. */
+.mz3-anim{display:flex;flex-direction:column;gap:16px}
+.mz3-compteur{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.mz3-compteur-qui{color:#D9D0C2;font-size:16px;font-weight:700}
+.mz3-compteur-qui strong{color:#FBF8F3;font-size:30px;font-weight:900;letter-spacing:-.03em;margin-right:4px}
+.mz3-compteur-prix{font-size:clamp(30px,3vw,40px);font-weight:900;letter-spacing:-.04em;color:#FBF8F3;transition:color .4s}
+.mz3-compteur-prix.fini{color:var(--yellow)}
+.mz3-casques{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
+.mz3-casques svg{width:100%;height:auto;color:#3A3530;transition:color .25s,transform .25s}
+.mz3-casques svg.on{color:var(--yellow);transform:translateY(-2px)}
+.mz3-rejouer{align-self:flex-end;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;background:none;border:0;color:#D9D0C2;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.mz3-rejouer:hover{color:var(--yellow)}
+.mz3-rejouer:focus-visible{outline:2px solid var(--yellow);outline-offset:2px;border-radius:6px}
+@media(max-width:900px){.mz3-casques{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.mz3-compteur-qui strong{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.mz3-casques svg,.mz3-compteur-prix{transition:none}}

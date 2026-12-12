@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Les mouvements de la landing « premium V3 » (Greg, 30 octobre 2026 ; revenue le 12 décembre 2026, centrée sur les
@@ -105,59 +105,113 @@ export function CtaFixePremium({ haut, bas, aussi = [], bouton }: { haut: string
 }
 
 /**
- * « PLUS ON EST, MOINS ON PAIE » EN TROIS PALIERS (maquette de Greg, 31 octobre 2026) : 1 artisan, 5, puis 20 ; les prix
- * d'exemple baissent, le dernier en jaune. Les paliers s'allument l'un après l'autre quand la bande arrive à l'écran
- * (`data-palier` de 0 à 3) ; sous « réduire les animations », tout est allumé d'emblée. Exemple fictif, jamais un prix réel.
+ * « PLUS ON EST, MOINS ON PAIE » EN TROIS PALIERS (maquette de Greg, 31 octobre 2026), RENDUE VIVANTE (Greg, 12 décembre
+ * 2026 : « l'animation des prix dynamique, comme avant ») : quand la bande arrive à l'écran, les casques s'allument un à un
+ * jusqu'à 20, le compteur d'artisans monte, le prix d'exemple descend (1 480 € seul, 1 280 € à 5, 1 190 € à 20) et chaque
+ * palier s'allume quand il est atteint. Elle repart à chaque retour dans l'écran, et « Rejouer » la relance. Sous « réduire
+ * les animations », l'état final d'emblée. Exemple fictif, jamais un prix réel.
  */
 const PALIERS = [
-  { artisans: 1, prix: "1 480 €", ico: "i-person" },
-  { artisans: 5, prix: "1 280 €", ico: "i-people" },
-  { artisans: 20, prix: "1 190 €", ico: "i-people" },
+  { artisans: 1, prix: 1480, ico: "i-person" },
+  { artisans: 5, prix: 1280, ico: "i-people" },
+  { artisans: 20, prix: 1190, ico: "i-people" },
 ] as const;
+const TOTAL = 20;
+const DUREE_MS = 4200;
+const euros = (v: number) => `${Math.round(v).toLocaleString("fr-FR").replace(/\s/g, "\u00a0")}\u00a0€`;
+
+/** Le prix d'exemple pour n artisans : en ligne droite d'un palier à l'autre. */
+function prixPour(n: number) {
+  for (let i = 1; i < PALIERS.length; i++) {
+    const a = PALIERS[i - 1]!;
+    const b = PALIERS[i]!;
+    if (n <= b.artisans) return a.prix + ((b.prix - a.prix) * (n - a.artisans)) / (b.artisans - a.artisans);
+  }
+  return PALIERS[PALIERS.length - 1]!.prix;
+}
 
 export function PaliersCollectif() {
   const ref = useRef<HTMLDivElement>(null);
-  const [palier, setPalier] = useState(0);
+  const anim = useRef(0);
+  const [n, setN] = useState(1);
+  const jouer = useCallback(() => {
+    if (anim.current) cancelAnimationFrame(anim.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setN(TOTAL);
+      return;
+    }
+    setN(1);
+    let debut = 0;
+    const image = (t: number) => {
+      if (!debut) debut = t;
+      const p = Math.min(1, (t - debut) / DUREE_MS);
+      const adouci = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      setN(1 + adouci * (TOTAL - 1));
+      anim.current = p < 1 ? requestAnimationFrame(image) : 0;
+    };
+    anim.current = requestAnimationFrame(image);
+  }, []);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const id = requestAnimationFrame(() => setPalier(PALIERS.length));
+    if (!("IntersectionObserver" in window)) {
+      const id = requestAnimationFrame(() => setN(TOTAL));
       return () => cancelAnimationFrame(id);
     }
-    let minuteries: number[] = [];
+    let dedans = false;
     const obs = new IntersectionObserver(
       ([e]) => {
-        if (!e?.isIntersecting) return;
-        obs.disconnect();
-        minuteries = PALIERS.map((_, i) => window.setTimeout(() => setPalier(i + 1), 250 + i * 650));
+        if (e?.isIntersecting && !dedans) {
+          dedans = true;
+          jouer();
+        } else if (!e?.isIntersecting) dedans = false;
       },
-      { threshold: 0.4 },
+      { threshold: 0.45 },
     );
     obs.observe(el);
     return () => {
       obs.disconnect();
-      minuteries.forEach((t) => window.clearTimeout(t));
+      if (anim.current) cancelAnimationFrame(anim.current);
     };
-  }, []);
+  }, [jouer]);
+  const entier = Math.floor(n + 1e-6);
+  const fini = entier >= TOTAL;
   return (
-    <div ref={ref} className="mz2-paliers" data-palier={palier} role="img" aria-label="Exemple fictif : 1 480 € seul, 1 280 € à 5 artisans, 1 190 € à 20 artisans">
-      {PALIERS.map((p, i) => (
-        <div key={p.artisans} className={`mz2-palier${i < palier ? " on" : ""}${i === PALIERS.length - 1 ? " dernier" : ""}`}>
-          <svg className="mz2-palier-ico" aria-hidden="true">
-            <use href={`#${p.ico}`} />
+    <div ref={ref} className="mz3-anim" data-artisans={entier}>
+      <div className="mz3-compteur" aria-hidden="true">
+        <span className="mz3-compteur-qui">
+          <strong>{entier}</strong> artisan{entier > 1 ? "s" : ""}
+        </span>
+        <span className={`mz3-compteur-prix${fini ? " fini" : ""}`}>{euros(prixPour(n))}</span>
+      </div>
+      <div className="mz3-casques" aria-hidden="true">
+        {Array.from({ length: TOTAL }, (_, i) => (
+          <svg key={i} className={i < entier ? "on" : undefined} viewBox="0 0 32 32">
+            <use href="#i-helmet" />
           </svg>
-          <span className="mz2-palier-qui">
-            {p.artisans} artisan{p.artisans > 1 ? "s" : ""}
-          </span>
-          <span className="mz2-palier-prix">{p.prix}</span>
-          {i < PALIERS.length - 1 ? (
-            <span className="mz2-palier-fleche" aria-hidden="true">
-              →
+        ))}
+      </div>
+      <div className="mz2-paliers" data-palier={PALIERS.filter((p) => entier >= p.artisans).length} role="img" aria-label="Exemple fictif : 1 480 € seul, 1 280 € à 5 artisans, 1 190 € à 20 artisans">
+        {PALIERS.map((p, i) => (
+          <div key={p.artisans} className={`mz2-palier${entier >= p.artisans ? " on" : ""}${i === PALIERS.length - 1 ? " dernier" : ""}`}>
+            <svg className="mz2-palier-ico" aria-hidden="true">
+              <use href={`#${p.ico}`} />
+            </svg>
+            <span className="mz2-palier-qui">
+              {p.artisans} artisan{p.artisans > 1 ? "s" : ""}
             </span>
-          ) : null}
-        </div>
-      ))}
+            <span className="mz2-palier-prix">{euros(p.prix)}</span>
+            {i < PALIERS.length - 1 ? (
+              <span className="mz2-palier-fleche" aria-hidden="true">
+                →
+              </span>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <button type="button" className="mz3-rejouer" onClick={jouer}>
+        <span aria-hidden="true">↻</span> Rejouer
+      </button>
     </div>
   );
 }
