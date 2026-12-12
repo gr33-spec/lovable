@@ -464,3 +464,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T08:16Z · Messages · JE POUSSE (flèche répondu)
 - 2026-12-12T08:19Z · Messages · LIBRE (91b40e60 en ligne, site et API)
 - 2026-12-12T08:19Z · Quantitatif · JE POUSSE (fiches fabricants : milieu de la fourchette)
+- 2026-12-12T08:24Z · Quantitatif · LIBRE (5986058f en ligne, site et API)
