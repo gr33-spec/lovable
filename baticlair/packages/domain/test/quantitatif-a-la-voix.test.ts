@@ -77,8 +77,10 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
     expect(r.liste).toEqual(expect.arrayContaining(["Gouttière dév. 33 = 4 longueurs de 4 m", "Crochets de gouttière sur chevron dév. 33 = 31 pièces"]));
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 15 m ÷ 0,5 + 1 = 31 (avant 40 cm en zone 3 : 39).
     expect(r.liste.some((x) => /^Tubes de descente/.test(x))).toBe(true);
-    // Le modèle de tuile n'est pas dit : il se demande, jamais choisi à la place de l'artisan.
-    expect(r.posees.some((q) => /tuiles/i.test(q))).toBe(true);
+    // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : le modèle de tuile n'est pas dit : la valeur moyenne de la famille, dite en ⓘ,
+    // jamais « Quel produit pour : tuiles ? » (avant : la question).
+    expect(r.posees.some((q) => /Quel produit/i.test(q))).toBe(false);
+    expect(r.liste.some((x) => /^Tuiles = [\d ]+ pièces$/.test(x))).toBe(true);
   });
 
   it("« l'habergement de la cheminée » : l'abergement, une pièce, et « Combien de feuilles ? » (sans la taille de la souche)", () => {

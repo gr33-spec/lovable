@@ -728,15 +728,13 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Produit pour : à préciser"
+    "quantite": "1 134 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -894,8 +892,7 @@
    }
   ],
   "questions": [
-   "param:faconnage@pieces-pliees",
-   "product:tuile"
+   "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
  },
@@ -1651,9 +1648,7 @@
     "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -2201,15 +2196,13 @@
   "lignes": [
    {
     "designation": "Tuiles HP10 rouge",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Produit pour : à préciser"
+    "quantite": "1 134 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -2527,9 +2520,7 @@
     "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -3286,9 +3277,7 @@
     "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -3362,15 +3351,13 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Produit pour : à préciser"
+    "quantite": "1 361 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
-  "questions": [
-   "product:tuile"
-  ],
+  "questions": [],
   "aChiffrer": []
  },
  {
@@ -3619,8 +3606,7 @@
   "questions": [
    "param:diametre_sortie",
    "param:usage_sortie",
-   "param:fixation_crochet",
-   "product:tuile"
+   "param:fixation_crochet"
   ],
   "aChiffrer": []
  },
@@ -4442,17 +4428,16 @@
    },
    {
     "designation": "Tuiles HP10",
-    "quantite": null,
-    "unite": null,
-    "etat": "check",
-    "raison": "Produit pour : à préciser"
+    "quantite": "227 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    }
   ],
   "questions": [
    "param:longueur_rampant",
    "param:egout_compris",
    "param:type_crochet@crochets-ardoise",
-   "product:tuile",
    "param:qualite_ardoise"
   ],
   "aChiffrer": []

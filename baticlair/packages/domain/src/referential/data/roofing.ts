@@ -101,6 +101,8 @@ const F = "fondateur-referentiel-2026-10-03";
  * prouvée par des chiffres confirmés de `fiche-couverture.json`) se lit ici par sa clé, jamais recopiée.
  */
 const FICHE = "fiche-couverture";
+/** Greg, 12 décembre 2026 : fiches officielles des fabricants relevées en ligne, une à une, le 12/12/2026. */
+const FICHES_RELEVEES_12_DEC = { status: "verified", verifiedAt: "2026-12-12", verifiedBy: "Fiche officielle du fabricant relue en ligne par Mobiiz (12 décembre 2026)" } as const;
 /** Données produit de la fiche (longueurs vendues, conditionnements) : relevées chez les fabricants et les négoces. */
 const FICHE_PRODUITS = "fiche-couverture-produits";
 const FICHE_VERIFIEE = {
@@ -1855,7 +1857,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.12-108",
+  version: "roofing-2026.12.12-109",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -1902,8 +1904,35 @@ export const ROOFING_REFERENTIAL: Referential = {
       title: "Documentation HP 10 Huguenot (Edilians)",
       publisher: "Edilians",
       url: "https://edilians.com/media/productattach/2/0/205_fag_hp_10_huguenot_19042024_bd.pdf",
-      note: "Version du 19/04/2024 (données relevées par le fondateur sur le document officiel ; page à préciser).",
-      retrievedAt: "2026-10-01",
+      note: "Version du 19/04/2024, relue le 12/12/2026 : largeur utile ≈ 268 mm ; pureau 310 à 376 mm ; 9,9 à 12 tuiles au m² selon le recouvrement ; liteaux 3,22 / 2,91 / 2,66 ml au m² (pureau 310 / 343 / 376) ; faîtière 1/2 ronde et losangée 2,5 au ml, angulaire 3 au ml ; rive universelle 3 au ml ; chatière 50 cm² ; palette de 240.",
+      retrievedAt: "2026-12-12",
+    },
+    {
+      id: "edilians-romane-sans",
+      kind: "manufacturer",
+      title: "Documentation Romane Sans, réf. 110 (Edilians)",
+      publisher: "Edilians",
+      url: "https://cdn.chausson.fr/catalog-document/84edf372-474c-4efa-ae1e-d7caa1ad1372/110-fog-romane-sans-20012023-bd.pdf",
+      note: "Document Edilians de décembre 2022 (fichier du 20/01/2023, diffusé par Chausson), relu le 12/12/2026 : largeur utile ≈ 209 mm ; pureau de 355 mm ; 13,2 à 13,8 tuiles au m² selon le recouvrement ; liteaux 2,82 ml au m² ; faîtière à bourrelet 2,5 au ml.",
+      retrievedAt: "2026-12-12",
+    },
+    {
+      id: "koramic-alegra-10",
+      kind: "manufacturer",
+      title: "Fiche technique Alegra 10 TE (Koramic, Wienerberger)",
+      publisher: "Wienerberger",
+      url: "https://www.wienerberger.be/content/dam/wienerberger/belgium/marketing/documents-magazines/commercial/Alegra%2010%20TE_FR.pdf",
+      note: "Fiche Wienerberger (Belgique), relue le 12/12/2026 : largeur utile ± 254 mm ; distance de lattage ± 333 à 370 mm ; ± 10,6 à 11,8 pièces au m² (EN 1024).",
+      retrievedAt: "2026-12-12",
+    },
+    {
+      id: "moyenne-tuiles-emboitement",
+      kind: "trade_practice",
+      title: "Moyenne des tuiles à emboîtement de la table (Mobiiz)",
+      publisher: "Mobiiz",
+      documentRef: "Moyenne des fiches edilians-hp10, terreal-volnay-pv, edilians-romane-sans et koramic-alegra-10",
+      note: "Moyenne simple des fiches de la table (HP 10, Volnay PV, Romane Sans, Alegra 10), calculée le 12/12/2026 : largeur utile (268 + 251 + 209 + 254) ÷ 4 = 245,5 mm ; pureau mini (310 + 340 + 355 + 333) ÷ 4 = 334,5 mm ; pureau maxi (376 + 408 + 355 + 370) ÷ 4 = 377,25 mm. Sert seulement quand le modèle n'est pas reconnu.",
+      retrievedAt: "2026-12-12",
     },
     {
       id: "soprema-sop-ecran-hpv-r2",
@@ -2724,6 +2753,51 @@ export const ROOFING_REFERENTIAL: Referential = {
         { id: "palette", label: { one: "palette", many: "palettes" }, contains: packaging("240", "u", "terreal-volnay-pv", FOUNDER_CHECKED) },
       ],
     },
+    // Greg, 12 décembre 2026 : « les quantités viennent des fiches techniques des fabricants ». Relevées en ligne le 12/12/2026.
+    {
+      id: "edilians-romane-sans",
+      family: "roof_tile",
+      label: "Tuile terre cuite Romane Sans, réf. 110 (Edilians)",
+      shortLabel: "Tuiles Romane Sans",
+      manufacturer: "Edilians",
+      aliases: ["romane sans", "romane-sans"],
+      attributes: {
+        largeur_utile: spec("0.209", "m", "edilians-romane-sans", FICHES_RELEVEES_12_DEC, "≈ 209 mm (Edilians)."),
+        pureau_min: spec("0.355", "m", "edilians-romane-sans", FICHES_RELEVEES_12_DEC, "Pureau de 355 mm (Edilians)."),
+        pureau_max: spec("0.355", "m", "edilians-romane-sans", FICHES_RELEVEES_12_DEC, "Pureau de 355 mm (Edilians)."),
+      },
+      sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
+    },
+    {
+      id: "koramic-alegra-10",
+      family: "roof_tile",
+      label: "Tuile terre cuite Alegra 10 (Koramic, Wienerberger)",
+      shortLabel: "Tuiles Alegra 10",
+      manufacturer: "Wienerberger",
+      aliases: ["alegra 10", "alegra", "koramic alegra"],
+      attributes: {
+        largeur_utile: spec("0.254", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "± 254 mm (EN 1024)."),
+        pureau_min: spec("0.333", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "Distance de lattage ± 333 mm."),
+        pureau_max: spec("0.370", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "Distance de lattage ± 370 mm."),
+      },
+      sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
+    },
+    // Greg, 12 décembre 2026 : « produit inconnu de la table → valeur moyenne de sa famille, avec ⓘ ». Jamais proposée parmi
+    // les modèles : seulement quand aucun modèle n'est reconnu (`usual` de l'emplacement « tuile »).
+    {
+      id: "tuile-emboitement-moyenne",
+      family: "roof_tile",
+      generic: true,
+      label: "Tuile à emboîtement (modèle à préciser au négoce)",
+      shortLabel: "Tuiles",
+      aliases: [],
+      attributes: {
+        largeur_utile: spec("0.2455", "m", "moyenne-tuiles-emboitement", FICHES_RELEVEES_12_DEC, "Moyenne de la table : 245,5 mm."),
+        pureau_min: spec("0.3345", "m", "moyenne-tuiles-emboitement", FICHES_RELEVEES_12_DEC, "Moyenne de la table : 334,5 mm."),
+        pureau_max: spec("0.37725", "m", "moyenne-tuiles-emboitement", FICHES_RELEVEES_12_DEC, "Moyenne de la table : 377,25 mm."),
+      },
+      sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
+    },
     generic("tuile-rive-standard", "verge_tile", "Tuile de rive (modèle de la tuile)", "Tuiles de rive"),
     generic("tuile-rive-gauche-standard", "verge_tile", "Tuile de rive gauche (modèle de la tuile)", "Tuiles de rive gauches"),
     generic("tuile-rive-droite-standard", "verge_tile", "Tuile de rive droite (modèle de la tuile)", "Tuiles de rive droites"),
@@ -2957,7 +3031,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "longueur_rives", label: "Longueur de rives", unit: "m", kind: "site_data", question: "Longueur totale des rives ?", fromLineQuantity: true, forSlots: ["rive"] },
       ],
       slots: [
-        { key: "tuile", family: "roof_tile", label: "Tuiles" },
+        { key: "tuile", family: "roof_tile", label: "Tuiles", usual: { text: "valeur moyenne, modèle non reconnu", source: "moyenne-tuiles-emboitement", productId: "tuile-emboitement-moyenne", surLaLigne: true } },
         { key: "liteau", family: "batten", label: "Liteaux", keywords: ["lattage", "liteau", "latte"], usual: USUAL_LITEAU_TUILE },
         { key: "contre_liteau", family: "batten", label: "Contre-liteaux", keywords: ["contre lattage", "contre latte", "contre liteau"], usual: USUAL_CONTRE_LITEAU },
         { key: "ecran", family: "underlay", label: "Écran sous-toiture", usual: USUAL_ECRAN },

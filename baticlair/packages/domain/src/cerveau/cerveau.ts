@@ -1,3 +1,4 @@
+import { valeurEtUnite } from "../trust/unite.js";
 import { z } from "zod";
 import type { Referential } from "../referential/model.js";
 import type { EngineAnswer } from "../trust/artisan-view.js";
@@ -463,7 +464,7 @@ export function executerOutil(ref: Referential, tour: TourDuCerveau, nom: string
       const p = ecran().purchase;
       const b = p.toBuy.find((x) => x.key === e.data.article);
       if (!b) return refuser(`l'article « ${e.data.article} » n'est pas dans la liste.`);
-      const hyp = p.assumptions.filter((a) => b.assumptionKeys.includes(a.key)).map((a) => `${a.label} : ${a.value}${a.unit && a.unit !== "u" ? ` ${a.unit}` : ""}`);
+      const hyp = p.assumptions.filter((a) => b.assumptionKeys.includes(a.key)).map((a) => `${a.label} : ${valeurEtUnite(a.value, a.unit)}`);
       // Le détail du calcul, poste par poste (celui de la flèche de la ligne) : l'IA explique avec les vrais chiffres.
       const postes = (b.postes ?? []).map((x) => `Détail : ${x.texte}${x.valeur ? ` = ${x.valeur}${x.unite && x.unite !== "u" ? ` ${x.unite}` : ""}` : ""}`);
       return {

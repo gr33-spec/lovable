@@ -674,7 +674,7 @@ function computeNeed(
     //    le besoin se calcule quand même : seule la conversion en unités de vente attend le produit.
     const usesProduct = formulaVariables(parseFormula(rule.formula)).some((v) => v.startsWith(`${slot.key}.`));
     if (!product && usesProduct) {
-      const candidates = ref.products.filter((p) => p.family === slot.family);
+      const candidates = ref.products.filter((p) => p.family === slot.family && !estMoyenne(ref, p.id));
       if (candidates.length === 0) {
         throw new Stop({ status: "unknown", reason: `Calcul impossible sans les données du produit (${slot.label}).`, missing: gap({ kind: "product", label: slot.label }) });
       }
@@ -791,7 +791,7 @@ function computeNeed(
         // chiffrer » sans la question qui la débloque.
         if (!p) {
           const headSlot = work.slots.find((s) => s.key === head);
-          const candidates = headSlot ? ref.products.filter((x) => x.family === headSlot.family) : [];
+          const candidates = headSlot ? ref.products.filter((x) => x.family === headSlot.family && !estMoyenne(ref, x.id)) : [];
           if (headSlot && candidates.length > 0 && !input.declined?.includes(headSlot.key)) {
             throw new Stop({
               status: "question",
@@ -1303,7 +1303,7 @@ function computeNeed(
       return out;
     })();
     // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : « Compté pour 2 cheminées de 1 m × 1 m, soit 8 m de solin ».
-    const hypothese = (() => {
+    const hypothese0 = (() => {
       if (!rule.hypothese || !exact) return undefined;
       for (const modele of Array.isArray(rule.hypothese) ? rule.hypothese : [rule.hypothese]) {
         const [tl, ml, al] = [trace.length, missing.length, assumptions.length];
@@ -1326,6 +1326,9 @@ function computeNeed(
       }
       return undefined;
     })();
+    // Greg, 12 décembre 2026 : un modèle non reconnu se calcule avec la valeur moyenne de sa famille, dite sous l'article.
+    const usuelle = (resolved?.choice.origin === "default" || resolved?.choice.origin === "declined") && slot.usual?.surLaLigne ? slot.usual.text.charAt(0).toUpperCase() + slot.usual.text.slice(1) : undefined;
+    const hypothese = [usuelle, hypothese0].filter(Boolean).join(" ; ") || undefined;
     // Une désignation calculée (« Bobineau 500 × 17 m, 0,65 ») remplace le nom du produit générique.
     // Elle s'écrit dès que SES données sont connues (le développé inconnu ne change pas un bobineau de 500 mm).
     // Le développé dit deux fois (« Bande de rive dév. 25, …, dév. 25 cm ») : celui que le devis écrit dans la pièce reste seul.
@@ -1421,4 +1424,12 @@ function toPurchase(
       }
     });
   return { orderLo: order.lo, orderHi: order.hi, unit: primary.label, approx };
+}
+
+/** Le produit « valeur moyenne » d'une famille (Greg, 12 décembre 2026) : pris faute de modèle reconnu, jamais proposé en bouton. */
+const moyennes = new WeakMap<Referential, Set<string>>();
+export function estMoyenne(ref: Referential, productId: string): boolean {
+  let m = moyennes.get(ref);
+  if (!m) moyennes.set(ref, (m = new Set(ref.workItems.flatMap((w) => w.slots.flatMap((s) => (s.usual?.surLaLigne && s.usual.productId ? [s.usual.productId] : []))))));
+  return m.has(productId);
 }

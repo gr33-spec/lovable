@@ -2,7 +2,7 @@
 // questions de l'écran réglées par des règles simples) contre le serveur ; le serveur, lui, appelle la vraie IA (cerveau,
 // fiche chantier, lecture). Lancé seulement à la main, par le workflow « Vraie lecture » (entrée « banc »).
 //   node scripts/banc-vraie-ia.mjs <dossier> <api> <scenario.json>…
-// scenario : { id, depart? (lecture enregistrée, chemin depuis ce dossier), commune, phrases: [{ texte }], reponses: [{ si, valeur }] }
+// scenario : { id, depart? (lecture enregistrée, chemin depuis ce dossier), entete? (en-tête du devis), commune, phrases: [{ texte }], reponses: [{ si, valeur }] }
 import { execFileSync } from "node:child_process";
 import { readFileSync, appendFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -62,7 +62,8 @@ for (const fichier of fichiers) {
     return attendre();
   };
   writeFileSync(journal, "");
-  if (s.depart) cli("nouveau", s.id, resolve(dirname(fichier), s.depart));
+  // L'en-tête du vrai devis (« Chantier : 51100 Reims ») : le banc l'envoie comme le PDF le donne (Greg, 12 décembre 2026).
+  if (s.depart) cli("nouveau", s.id, resolve(dirname(fichier), s.depart), ...(s.entete ? [s.entete] : []));
   else cli("nouveau", s.id);
   // En CI (BANC_DUMP=1) : la lecture d'origine, avant toute correction (une correction la réécrit).
   if (s.depart && process.env.BANC_DUMP && process.env.DATABASE_URL) {
