@@ -543,3 +543,7 @@ Ancien supprimé :
 - Supprimé : les listes Pro propres à la landing (« Tout le Gratuit », …) et à la page Tarifs (`TARIFS.pro.points` n'est plus affiché ; gardé dans le domaine pour ses tests). Remplacés par `CONTENU_PRO`.
 - Test : e2e « Abonnement » (`parcours-artisan.spec.ts`) vérifie qu'il ne reste ni « Débloque tout Mobiiz » ni « Toujours gratuit ».
 
+
+## 12 décembre 2026 : Missions fermée mais annoncée (Greg)
+
+- Ancien supprimé : la carte du ＋ sans tuile Mission quand Mission est éteinte (règle du 7 décembre). Maintenant la tuile reste avec « Bientôt disponible » et ouvre la fiche courte, jamais l'écran Missions. Rien d'autre ne revient : ni onglet, ni écran « Bientôt », ni bloc d'accueil, ni Missions dans l'offre Pro (test e2e « Mission éteinte », API `missions-coupees`).
