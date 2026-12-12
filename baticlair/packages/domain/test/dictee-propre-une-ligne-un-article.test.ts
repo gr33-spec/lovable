@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { questionsDuMoteur } from "../src/cerveau/cerveau.js";
-import { ROOFING_REFERENTIAL, calculerLaFiche, ficheDeLaDictee, uneLigneUnArticle, type FicheDeChantier } from "../src/index.js";
+import { ROOFING_REFERENTIAL, calculerLaFiche, ficheDeLaDictee, surfaceDuToitDite, uneLigneUnArticle, type FicheDeChantier } from "../src/index.js";
 
 /**
  * LE TEXTE REMIS AU PROPRE PAR L'IA, UNE LIGNE = UN ARTICLE (rejeu de Z-Greg-1 et V3 à la vraie IA, 12 décembre 2026). Les deux
@@ -66,5 +66,12 @@ describe("une ligne du texte propre = un article", () => {
     expect(f.donnees["param:pente"]).toEqual({ value: "16.7", unit: "°" });
     expect(questions).not.toContain("param:surface");
     expect(questions).toEqual(["product:ardoise"]);
+  });
+
+  it("sans IA, d'un seul souffle : le toit dit par sa longueur et son rampant prend sa surface (jamais « 17 m » de couverture)", () => {
+    expect(surfaceDuToitDite("couverture zinc joint debout un pan longueur 17 m rampant 5,50 m, solin zinc 4 m")).toBe("couverture zinc joint debout un pan 93,5 m² rampant 5,50 m, solin zinc 4 m");
+    expect(surfaceDuToitDite("ardoise 60 m² longueur 10 m rampant 6 m")).toBe("ardoise 60 m² longueur 10 m rampant 6 m");
+    const { f } = calcul("couverture zinc joint debout un pan longueur 17 m rampant 5,50 m, solin zinc 4 m, bande porte-solin zinc 10 m");
+    expect(f.lecture.lignes[0]).toMatchObject({ quantite: "93.5", unite: "m²" });
   });
 });

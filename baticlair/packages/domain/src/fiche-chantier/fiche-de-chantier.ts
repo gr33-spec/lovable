@@ -4,7 +4,7 @@ import { normalizeText } from "../trades/trade-profile.js";
 import { applyPurchaseOverrides, type PurchaseItem } from "../trust/purchase-view.js";
 import { scopedParam, type EngineAnswer } from "../trust/artisan-view.js";
 import { communeDansLaLecture, COMMUNE_KEY, ecranDeLecture, SUGGESTIONS_KEY, SUGGESTIONS_DITES, SUGGESTIONS_AUCUNE, type EcranDeLecture, type LectureDevis, type LectureFourniture, type LectureLigne } from "../lecture/lecture.js";
-import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, uneLigneUnArticle } from "../lecture/dictee.js";
+import { ajouterALaLecture, dicteeAuPropre, lectureDeLaDictee, surfaceDuToitDite, uneLigneUnArticle } from "../lecture/dictee.js";
 import { donneesEcrites, ouvrageNomme } from "../lecture/par-le-code.js";
 import { Decimal } from "../shared/decimal.js";
 import { percentSlopeToDegrees } from "../referential/units.js";
@@ -117,7 +117,7 @@ export function ficheDeLaDictee(ref: Referential, brut: string): FicheDeChantier
     });
     return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, lignes.filter((l) => /\p{L}{3,}/u.test(l)).join("\n")), donnees });
   }
-  const propre = dicteeAuPropre(ref, brut).texte;
+  const propre = surfaceDuToitDite(dicteeAuPropre(ref, brut).texte);
   const { texte, donnees } = donneesDuChantierDites(ref, propre);
   return communeDeLaDictee({ lecture: lectureDeLaDictee(ref, texte), donnees });
 }

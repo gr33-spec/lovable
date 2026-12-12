@@ -322,6 +322,28 @@ const lu = (t: string): number => Number(t.replace(",", "."));
  * rampant × pans : 17 × 5,50 = 93,5 m², le rampant reste écrit) ; « surface 54 m² » passe devant ; « 1 rive 5,50 m » fait
  * 5,5 m. Aucun nombre inventé : seulement ceux de la ligne.
  */
+/**
+ * LE TOIT DIT PAR SA LONGUEUR ET SON RAMPANT, DANS UNE DICTÉE D'UN SEUL SOUFFLE (Z-Greg-1, chemin sans IA) : « couverture zinc
+ * un pan longueur 17 m rampant 5,50 m, solin 4 m… » donnait une couverture de « 17 m » (au mètre, orange « Interdit ») et
+ * jamais sa surface. Dans le morceau qui dit le toit (jusqu'à la virgule), la longueur devient la surface : longueur ×
+ * rampant × pans (17 × 5,50 = 93,5 m²) ; le rampant reste dit (il va aux données). Rien quand une surface est déjà dite.
+ */
+export function surfaceDuToitDite(texte: string): string {
+  if (/\d\s*(?:m²|m2|mètres?\s+carrés?)/i.test(texte)) return texte;
+  return texte
+    .split(/(,(?!\d))/)
+    .map((seg) => {
+      if (seg === "," || !/\b(?:couverture|toiture|toit|chantier|pans?|joint\s+debout|zinc|ardoises?|tuiles?|bacs?)\b/i.test(seg)) return seg;
+      const longueur = /(?:une\s+)?longueur\s+(?:de\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?)(?![\p{L}\d²])/iu.exec(seg);
+      const rampant = /\brampants?\s+(?:de\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?)(?![\p{L}\d²])/iu.exec(seg);
+      if (!longueur || !rampant) return seg;
+      const pans = /\b(deux|2|trois|3|quatre|4)\s+pans?\b/i.exec(seg);
+      const nb = pans ? ({ deux: 2, trois: 3, quatre: 4 } as Record<string, number>)[pans[1]!.toLowerCase()] ?? Number(pans[1]) : 1;
+      return seg.replace(longueur[0], ` ${nombreFr(lu(longueur[1]!) * lu(rampant[1]!) * nb)} m² `).replace(/\s{2,}/g, " ");
+    })
+    .join("");
+}
+
 export function uneLigneUnArticle(ligne: string): string {
   let l = ligne.replace(/[.;]\s*$/, "").trim();
   const m2 = /(?:^|[\s,])(?:d['’]une\s+)?(?:surface|superficie)\s+(?:de\s+|totale\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m²|m2|mètres?\s+carrés?)/iu.exec(l);

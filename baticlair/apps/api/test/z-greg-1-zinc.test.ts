@@ -71,7 +71,9 @@ describe("le chantier zinc de bout en bout", () => {
       e = r.body as { questions: Q[] };
     }
     expect(posees.join(" | ")).not.toMatch(/faconnage@pieces-pliees/);
-    await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] }).expect(200);
+    const calcul = (await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] }).expect(200)).body as { questions?: Q[] };
+    // « crochets tous les 50 cm » dit : l'espacement n'est jamais redemandé, ni avant ni après le calcul.
+    expect((calcul.questions ?? []).map((q) => q.texte).join(" | ")).not.toMatch(/espacement|crochets/i);
     await agent.get(`/v1/quantitatifs/${id}?ecran=1`).expect(200);
     const projet = await ctx!.prisma.project.findUnique({ where: { id: projetId }, select: { name: true } });
     expect(projet?.name).not.toMatch(/Aucun/i);
