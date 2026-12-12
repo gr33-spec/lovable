@@ -538,3 +538,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T18:26Z · Landing · JE POUSSE (pastilles retirées)
 - 2026-12-12T18:28Z · Landing · LIBRE (537e6bb4 en ligne, site et API)
 - 2026-12-12T18:36Z · Landing · JE POUSSE (scène du haut en défilant)
+- 2026-12-12T18:38Z · Landing · LIBRE (3e5eba89 en ligne, site et API)
