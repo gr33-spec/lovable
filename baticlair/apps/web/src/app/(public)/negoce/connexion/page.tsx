@@ -43,7 +43,7 @@ export default function ConnexionNegocePage() {
             </h1>
             <ul className="mz-negoce-points">
               <li>Une ligne par fourniture, au nom du comptoir, avec la quantité et l&apos;unité. Rien à retaper.</li>
-              <li>Vous répondez avec votre devis PDF : en réponse à l'e-mail, ou déposé sur la page de la demande, sans compte.</li>
+              <li>Vous répondez avec votre devis PDF : en réponse à l&apos;e-mail, ou déposé sur la page de la demande, sans compte.</li>
               <li>Quand plusieurs artisans du secteur ont besoin des mêmes gros matériaux, les volumes sont regroupés.</li>
             </ul>
           </section>
