@@ -31,4 +31,7 @@ it("devis lu et répondu, puis « Ajoute 2 boîtes de crochets de gouttière » 
   expect(r.body.phase).toBe("resultat");
   expect(r.body.questions ?? []).toEqual([]);
   expect((r.body.lignes as { libelle: string }[]).map((l) => l.libelle)).toEqual(expect.arrayContaining([expect.stringMatching(/crochets de gouttière/i)]));
+  // « 2 boîtes » : le contenant est l'unité, l'article est ce qui suit « de » (avant : « Boites de crochets de gouttière · 2 pièces »).
+  const ajoutee = (r.body.lignes as Record<string, unknown>[]).find((l) => l.libelle === "Crochets de gouttière");
+  expect(JSON.stringify(ajoutee)).toMatch(/bo[iî]tes/);
 });

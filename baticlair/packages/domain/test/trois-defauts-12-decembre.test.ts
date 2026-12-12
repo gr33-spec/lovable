@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dicteeAuPropre, dicteeVaAuMoteur, ecranDeLecture, lectureDeLaDictee, ROOFING_REFERENTIAL as ref, withoutLabour } from "../src/index.js";
+import { lectureParLeCode, dicteeAuPropre, dicteeVaAuMoteur, ecranDeLecture, lectureDeLaDictee, ROOFING_REFERENTIAL as ref, withoutLabour } from "../src/index.js";
 
 // Les 3 défauts restants (Greg, 12 décembre 2026), corrigés à la cause et gardés au banc.
 const liste = (texte: string) => {
@@ -48,5 +48,12 @@ describe("les 3 défauts du 12 décembre 2026", () => {
     const { e } = liste("Couverture zinc en joint debout 60 m² avec pattes coulissantes");
     for (const b of e.purchase.toBuy) expect(b.label).not.toMatch(/\s(?:à|de|en|et|avec|pour|sur)$/i);
     expect(withoutLabour("Couverture zinc en joint debout avec pattes coulissantes à")).toBe("Couverture zinc en joint debout avec pattes coulissantes");
+  });
+
+  it("« 2 boîtes de crochets de gouttière » : le contenant est l'unité, l'article est ce qui suit « de »", () => {
+    const l = lectureParLeCode(ref, lectureDeLaDictee(ref, "2 boîtes de crochets de gouttière")).lignes[0]!;
+    expect([l.designation, l.quantite, l.unite]).toEqual(["Crochets de gouttière", "2", "boîtes"]);
+    expect(l.fournitures.map((f) => [f.emplacement, f.quantite])).toEqual([["crochet", "2"]]);
+    expect(lectureDeLaDictee(ref, "1 rouleau d'écran sous toiture").lignes[0]!.unite).toBe("rouleau");
   });
 });

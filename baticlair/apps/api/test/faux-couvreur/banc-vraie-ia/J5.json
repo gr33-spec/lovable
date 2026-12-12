@@ -12,6 +12,10 @@
    "valeur": "oui"
   },
   {
+   "si": "rampant",
+   "valeur": "5"
+  },
+  {
    "si": "xposition",
    "valeur": "2"
   },

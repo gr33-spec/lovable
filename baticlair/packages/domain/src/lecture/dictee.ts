@@ -160,6 +160,15 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
   const n = /^(\d{1,3}(?:[  ]\d{3})+|\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|cent)\s+(?=[\p{L}])(?!(?:m²|m2|ml|m|mètres?|metres?)(?![\p{L}]))/iu.exec(t);
   if (n) {
     const v = /^\d/.test(n[1]!) ? n[1]!.replace(/[  ]/g, "") : String(NOMBRES[n[1]!.toLowerCase()]);
+    // « 2 boîtes de crochets de gouttière » (Greg, 12 décembre 2026, liste de courses) : le contenant dit est l'unité, l'article
+    // est ce qui suit « de » ; avant, « Boites de crochets de gouttière · 2 pièces ».
+    const c = /^(bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|seaux?|palettes?|cartouches?|bidons?|pots?)\s+(?:de|d['’])\s*(?=\p{L})/iu.exec(t.slice(n[0].length));
+    if (c) {
+      const nom = normalizeText(c[1]!).replace(/x$|s$/, "");
+      const pluriel = { boite: "boîtes", rouleau: "rouleaux", seau: "seaux" }[nom] ?? `${nom}s`;
+      const singulier = { boite: "boîte" }[nom] ?? nom;
+      return { quantite: v, unite: v === "1" ? singulier : pluriel, reste: t.slice(n[0].length + c[0].length).trim() };
+    }
     return { quantite: v, unite: "u", reste: t.slice(n[0].length).replace(/(\d+(?:[.,]\d+)?)\s*(?:mètres?|metres?)(?![\p{L}])/iu, "$1 m").trim() };
   }
   const m = /(?:\s(?:sur|de|d'|d’|à|en))?\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|mètres? carrés?|metres? carres?|ml|mètres? linéaires?|metres? lineaires?|mètres?|metres?|m)(?![\p{L}\d])/iu.exec(` ${t}`);

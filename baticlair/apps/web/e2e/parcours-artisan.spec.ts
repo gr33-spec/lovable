@@ -4236,21 +4236,28 @@ test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +
   await expect(list).toBeVisible({ timeout: 30_000 });
 
   // Glisser à gauche : la ligne part, « Annuler » la remet.
-  const ligne = list.getByRole("listitem").filter({ hasText: /Gouttière zinc demi-ronde/ }).first();
-  const boite = (await ligne.boundingBox())!;
-  await page.mouse.move(boite.x + boite.width - 30, boite.y + boite.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(boite.x + boite.width - 100, boite.y + boite.height / 2, { steps: 4 });
-  await page.mouse.move(boite.x + 20, boite.y + boite.height / 2, { steps: 6 });
-  await page.mouse.up();
+  const ligne = list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first();
+  await ligne.scrollIntoViewIfNeeded();
+  if (info.project.name === "telephone") {
+    const boite = (await ligne.boundingBox())!;
+    await page.mouse.move(boite.x + boite.width - 30, boite.y + boite.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(boite.x + boite.width - 100, boite.y + boite.height / 2, { steps: 4 });
+    await page.mouse.move(boite.x + 20, boite.y + boite.height / 2, { steps: 6 });
+    await page.mouse.up();
+  } else {
+    // Sur ordinateur, le crayon ouvre la ligne et « Retirer de la liste » la retire (même « Annuler »).
+    await ligne.getByRole("button", { name: /^Modifier la ligne : / }).click();
+    await ligne.getByRole("button", { name: "Retirer de la liste" }).click();
+  }
   const retiree = page.getByRole("status").filter({ hasText: "Ligne retirée" });
   await expect(retiree).toBeVisible();
   await cliche("3-retiree-annuler");
   await retiree.getByRole("button", { name: /Annuler/ }).click();
-  await expect(list.getByRole("listitem").filter({ hasText: /Gouttière zinc demi-ronde/ }).first()).toBeVisible();
+  await expect(list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first()).toBeVisible();
 
   // − / + au pas du conditionnement, ou le nombre tapé.
-  const crayon = list.getByRole("button", { name: /^Modifier la ligne : Gouttière zinc demi-ronde/ }).first();
+  const crayon = list.getByRole("button", { name: /^Modifier la ligne : Gouttière .*zinc/ }).first();
   const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
   await crayon.click();
   const feuille = page.getByRole("group", { name: `Ligne ouverte : ${nom}` });
