@@ -551,3 +551,7 @@ Ancien supprimé :
 ## 12 décembre 2026 : aucun slogan dans les e-mails (Greg)
 
 - Ancien supprimé : « Mobiiz. Plus on est, moins on paie. » en pied de tous les e-mails (`miseEnPage`) ; « Plusieurs artisans du secteur achètent ensemble. Mobiiz regroupe leurs besoins et vous demande votre meilleur prix. » (consultation d'une session groupée) ; « C'est une demande groupée : … achètent ensemble. » (demande groupée par panier) ; « Mobiiz, des artisans qui achètent ensemble. » (relance groupée) ; « … achètent ensemble » sur la page négoce d'une session. Test : `slogan-jamais-dans-les-emails`.
+## 12 décembre 2026 (soir) : deux matériaux dictés ne fusionnent jamais
+
+- Ancien supprimé : la dictée sans ponctuation lue par le code seul en UNE ligne (« Ardoise 32 22 premier choix d'Espagne j'ai besoin d'une gouttière… ») ; le test serveur qui l'attendait (« la phrase dictée reste en une ligne ») est remplacé par deux lignes. Preuve : domaine `deux-materiaux-jamais-fusionnes.test.ts`, API `assistant-ia.test.ts`.
+
