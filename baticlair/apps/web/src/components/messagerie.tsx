@@ -394,12 +394,15 @@ export function Messagerie() {
         <div className="flex min-w-0 flex-col gap-4 lg:min-h-0">
           <div className="contents xl:hidden">
             <PageTitle>Messages</PageTitle>
-            {/* Sur téléphone, les cinq dossiers défilent sur une ligne (Greg, 11 décembre 2026). */}
-            <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} />
           </div>
-          <Recherche valeur={q} onChange={setQ} placeholder="Chercher un chantier, un négoce, un mot" />
+          {/* Greg, 12 décembre 2026 : les filtres en haut, puis la recherche, puis les dossiers (avant : l'inverse). */}
           {/* Quatre puces, « Tout » d'abord (Greg, 11 décembre 2026) : rien d'autre, pas de menu de tri. */}
           {dossier === "recus" ? <Puces label="Filtrer les messages" choix={FILTRES} valeur={filtre} onChange={setFiltre} entieres /> : null}
+          <Recherche valeur={q} onChange={setQ} placeholder="Chercher un chantier, un négoce, un mot" />
+          {/* Sur téléphone, les cinq dossiers défilent sur une ligne (Greg, 11 décembre 2026). */}
+          <div className="contents xl:hidden">
+            <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} />
+          </div>
           {selection ? (
             <div role="toolbar" aria-label="Sélection" className={`sticky top-2 z-20 flex items-center gap-2 px-2 py-1 ${CARTE}`}>
               <button type="button" onClick={() => setSelection(null)} className="pressable inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[15px] font-extrabold">
