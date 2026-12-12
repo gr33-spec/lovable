@@ -66,37 +66,33 @@ export function SitesDefilants() {
   }, [i]);
   return (
     <div ref={ref} className="mz4-sites">
-      <div className="mz4-ecrans">
-        <figure className="mz4-ordi">
-          <div className="mz4-ordi-cadre">
-            <div className="mz4-ordi-barre" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="mz4-ordi-ecran">
-              {MODELES_LANDING.map((m, k) => (
-                // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
-                <img
-                  key={m.id}
-                  className={k === i ? "on" : ""}
-                  src={`/landing/v5/site-${m.id}-ordi-640.webp`}
-                  srcSet={`/landing/v5/site-${m.id}-ordi-640.webp 640w, /landing/v5/site-${m.id}-ordi-1100.webp 1100w`}
-                  sizes="(max-width: 900px) 86vw, 640px"
-                  alt={k === i ? `Exemple : le site d'une entreprise de couverture, modèle ${m.nom}, sur ordinateur.` : ""}
-                  aria-hidden={k === i ? undefined : true}
-                  width={640}
-                  height={400}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ))}
-            </div>
+      {/* La scène (Greg, 12 décembre 2026, d'après la carte « Mon site » de l'accueil) : le téléphone devant, à gauche, et un
+          grand écran à bord fin derrière, qui déborde du cadre ; fond sombre et chaud, une lumière jaune derrière. */}
+      <div className="mz6-scene">
+        <div className="mz6-lueur" aria-hidden="true" />
+        <figure className="mz6-ecran">
+          <div className="mz6-ecran-vitre">
+            {MODELES_LANDING.map((m, k) => (
+              // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
+              <img
+                key={m.id}
+                className={k === i ? "on" : ""}
+                src={`/landing/v5/site-${m.id}-ordi-640.webp`}
+                srcSet={`/landing/v5/site-${m.id}-ordi-640.webp 640w, /landing/v5/site-${m.id}-ordi-1100.webp 1100w`}
+                sizes="(max-width: 900px) 96vw, 700px"
+                alt={k === i ? `Exemple : le site d'une entreprise de couverture, modèle ${m.nom}, sur ordinateur.` : ""}
+                aria-hidden={k === i ? undefined : true}
+                width={640}
+                height={400}
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
           </div>
-          <div className="mz4-ordi-pied" aria-hidden="true" />
         </figure>
-        <figure className="mz4-tel">
-          <div className="mz4-tel-ecran">
+        <figure className="mz6-tel">
+          <div className="mz6-tel-vitre">
+            <span className="mz6-ilot" aria-hidden="true" />
             {MODELES_LANDING.map((m, k) => (
               // eslint-disable-next-line @next/next/no-img-element -- vraies captures, deux tailles en srcset
               <img
@@ -104,7 +100,7 @@ export function SitesDefilants() {
                 className={k === i ? "on" : ""}
                 src={`/landing/v5/site-${m.id}-tel-240.webp`}
                 srcSet={`/landing/v5/site-${m.id}-tel-240.webp 240w, /landing/v5/site-${m.id}-tel-420.webp 420w`}
-                sizes="(max-width: 900px) 120px, 200px"
+                sizes="(max-width: 900px) 34vw, 220px"
                 alt={k === i ? `Le même site, modèle ${m.nom}, sur téléphone.` : ""}
                 aria-hidden={k === i ? undefined : true}
                 width={240}

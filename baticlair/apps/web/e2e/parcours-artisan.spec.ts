@@ -2395,7 +2395,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(sites.locator(".mz4-modele b")).toHaveText("Héritage", { timeout: 5_000 });
   await sites.getByRole("button", { name: "Voir le modèle Relief" }).click();
   await expect(sites.locator(".mz4-modele b")).toHaveText("Relief");
-  await expect.poll(() => sites.locator(".mz4-ordi-ecran img.on").evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/site-relief-ordi-\d+\.webp$/);
+  await expect.poll(() => sites.locator(".mz6-ecran img.on").evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/site-relief-ordi-\d+\.webp$/);
   // Missions : « Bientôt disponible », deux cartes, « Préviens-moi » inscrit l'e-mail sur la liste d'attente.
   const missions = page.locator("#missions");
   await expect(missions.getByText("Bientôt disponible")).toBeVisible();
