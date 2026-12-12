@@ -720,14 +720,16 @@ function reponseRelue(texte: string, tour: TourDuCerveau, purchase: PurchaseView
   const rienChangeAUneQuestion = tour.modifications.length === 0 && conteste && /je n'ai rien changé/i.test(texte);
   // « Il me manque quelques infos pour ta commande » seulement quand une question reste ouverte (jamais une promesse vide).
   const ouvertes = questionsOuvertes || purchase.livraison !== undefined;
-  if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande\.?/g, "").trim();
+  // Banc vraie IA V3 (11 décembre 2026) : « …, comme le format et la teinte » qui suit la phrase part avec elle (avant : il
+  // restait « 16,7°., comme le format… »).
+  if (!ouvertes) texte = texte.replace(/\s*Il me manque (?:quelques|une|des) infos? pour ta commande(?:\s*[:,][^.!?]*)?[.!?]?/g, "").trim();
   // Faux couvreur G1 (4 décembre 2026, juge : « quelques infos » reste vague) : le code dit combien, et où elles arrivent.
   else {
     // Faux couvreur G2-r9 (4 décembre 2026, juge : « il me manque 4 infos », puis dix écrans) : les réponses en ouvrent
     // d'autres (descentes, angles…), un nombre serait une promesse fausse ; le code dit où elles arrivent, pas combien.
     // Faux couvreur G1-r20 (5 décembre 2026, juge : « je te les pose juste en dessous » est du remplissage, la question est
     // déjà à l'écran) : la phrase tombe.
-    texte = texte.replace(/\s*Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*:[^.]*)?\.?/g, "").trim();
+    texte = texte.replace(/\s*Il me manque (?:quelques|une|des|\d+) infos? pour ta commande(?:\s*[:,][^.!?]*)?[.!?]?/g, "").trim();
     // Faux couvreur G2-r16 (5 décembre 2026, juge : « Il me reste deux réponses à avoir, juste en dessous » redit ce que la question montre).
     texte = texte.replace(/\s*Il me (?:reste|faut encore) (?:une|deux|trois|quatre|cinq|quelques|\d+) (?:réponses?|infos?|questions?|précisions?)[^.!?]*[.!?]?/gi, "").trim();
   }

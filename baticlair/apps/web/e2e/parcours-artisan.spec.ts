@@ -3625,6 +3625,42 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-liste-voix.png`, fullPage: true });
 });
 
+test.describe("V3 sur un écran d'iPhone (390 × 844)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune question mot par mot, cadre entier, pente en % et commune comprises", async ({ page }) => {
+  const DICTEE = "Dis-moi donc j'ai une toiture là qui fait 54 m2 avec une pente à 30 % en ardoise fibrociment et du coup j'aimerais que tu me fasses un demi pour ça j'ai également 12 m linéaires de gouttière et Donc c'est sur la commune de Paimpol Et sur la commune de Paimpol";
+  await fausseDicteeContinue(page, [DICTEE]);
+  await signUp(page);
+  await page.goto("/chantiers/nouveau");
+  await page.getByRole("link", { name: /^À la voix/ }).click();
+  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" }).click();
+  const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
+  await expect(ecoute).toBeVisible();
+  await captureUx(page, "v3-1-avant-de-parler");
+  await expect.poll(() => dicteeEntendue(page)).toBe(true);
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("Paimpol");
+  await expect(ecoute.getByText(/^Ex\. :/)).toHaveCount(0);
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
+  await captureUx(page, "v3-2-pendant");
+  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
+  const relire = ecran.getByRole("region", { name: "Ce que tu as dit" });
+  const texte = relire.getByRole("textbox");
+  await expect(texte).toBeVisible();
+  // Aucune question mot par mot (« coup » : corps, coude, couv ou croupe ?).
+  await expect(relire.getByText(/Tu as dit/)).toHaveCount(0);
+  await expect(relire.getByRole("button", { name: /croupe|coude/i })).toHaveCount(0);
+  // Le cadre grandit avec le texte : tout est visible, sans défilement interne.
+  expect(await texte.evaluate((t: HTMLTextAreaElement) => t.scrollHeight <= t.clientHeight + 2)).toBe(true);
+  await captureUx(page, "v3-3-relire");
+  await relire.getByRole("button", { name: "Envoyer", exact: true }).click();
+  await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
+  const posees = await repondreAuxQuestions(page);
+  expect(posees.join(" | ")).not.toMatch(/[Pp]ente|Commune|chantier est où|Surface|coup/);
+  await captureUx(page, "v3-4-apres");
+});
+});
+
 async function quantitatifALaVoix(page: Page, dictee: string) {
   await fausseDicteeContinue(page, [dictee]);
   await signUp(page);
