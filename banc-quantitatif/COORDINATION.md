@@ -439,3 +439,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T06:08Z · Banc d'essai quantitatif · JE POUSSE (matière de la descente)
 - 2026-12-12T06:11Z · Banc d'essai quantitatif · LIBRE (83e7d709 en ligne, site et API)
 - 2026-12-12T06:19Z · SaaS achat artisans · JE POUSSE (dépôt du devis négoce en morceaux au-delà de 3 Mo ; migration additive 20261212080000_depot_devis_morceaux ; touche lib/api.ts (code 413), ui.tsx (ErrorNotice vous), alerter.ts)
+- 2026-12-12T06:20Z · SaaS achat artisans · LIBRE (9ea3574d en ligne, site et API)
