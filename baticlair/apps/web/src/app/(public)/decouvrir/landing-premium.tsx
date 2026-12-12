@@ -588,7 +588,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
           <div className="footer-flex">
             <a className="brand" href="#haut" aria-label="Mobiiz, retour en haut">
               {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette */}
-              <img src="/landing/v3/logo-mobiiz.png" alt="Mobiiz" width={115} height={34} loading="lazy" />
+              <img src="/marque/logo-mobiiz-sombre.png" alt="Mobiiz" width={129} height={34} loading="lazy" />
             </a>
             <nav className="footer-links" aria-label="Liens utiles">
               <Link href="/tarifs">Tarifs</Link>

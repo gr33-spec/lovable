@@ -561,3 +561,7 @@ Ancien supprimé :
 - Supprimé : l'entrée de menu « Liste et site » (`#outils`), remplacée par « Liste » (`#liste`) et « Site » (`#site`).
 - Supprimé : la règle « la landing ne parle jamais de Mission » (test `missions.spec.ts` et `landing-coup-de-main.test.mjs`) : Missions y est « Bientôt disponible », jamais dans la grille de prix.
 - Test : e2e « La page d'accueil publique » (ordre des sections, pastilles, menu, liste animée, cinq modèles, « Préviens-moi ») et « page publique, missions ouvertes : la landing dit toujours « Bientôt disponible » ».
+
+## 12 décembre 2026 : nouveau logo officiel (Greg)
+
+- Ancien supprimé (plus servi par le site) : `marque/logo-actuel-clair.png`, `marque/logo-actuel-sombre.png`, `marque/logo-clair.png`, `marque/logo-sombre.png`, `marque/logo-mono.png`, `marque/og.png`, `landing/v3/logo-mobiiz.png` ; l'ancien logo des PDF (base64) ; l'icône seule devant le nom dans l'en-tête des pages publiques (doublon des casques du nouveau logo). Gardés seulement comme pièces de test de la reconnaissance (`apps/api/test/fixtures/anciens-logos-mobiiz`). Test : `logo-mobiiz.test.ts`.

@@ -195,7 +195,7 @@ function donneesStructurees(fiche: FichePageLocale, origine: string) {
         "@type": "Organization",
         name: "Mobiiz",
         url: origine,
-        logo: `${origine}/landing/v3/logo-mobiiz.png`,
+        logo: `${origine}/marque/logo-mobiiz-clair.png`,
       },
     },
     {
@@ -503,9 +503,9 @@ export function PageLocale({ fiche, origine, nonce }: { fiche: FichePageLocale; 
           <div className="footer-flex">
             <Link className="brand" href="/" aria-label="Mobiiz, accueil">
               {/* eslint-disable-next-line @next/next/no-img-element -- le logo de la maquette */}
-              <img className="mzr-logo-sombre" src="/landing/v3/logo-mobiiz.png" alt="Mobiiz" width={115} height={34} loading="lazy" />
+              <img className="mzr-logo-sombre" src="/marque/logo-mobiiz-sombre.png" alt="Mobiiz" width={129} height={34} loading="lazy" />
               {/* eslint-disable-next-line @next/next/no-img-element -- le logo aux lettres noires, pour le thème clair */}
-              <img className="mzr-logo-clair" src="/marque/logo-actuel-clair.png" alt="" aria-hidden="true" width={115} height={34} loading="lazy" />
+              <img className="mzr-logo-clair" src="/marque/logo-mobiiz-clair.png" alt="" aria-hidden="true" width={129} height={34} loading="lazy" />
             </Link>
             <nav className="footer-links" aria-label="Informations et liens légaux">
               <Link href="/">Mobiiz</Link>
