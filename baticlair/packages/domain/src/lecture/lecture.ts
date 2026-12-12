@@ -2433,6 +2433,68 @@ function nombre(v: string | null | undefined): number | null {
  * fourniture telle qu'écrite, sans ouvrage ni calcul ; une unité en heures, forfait ou jour n'est jamais une fourniture
  * (§49.9). Aucun mot n'est cherché dans la ligne.
  */
+/**
+ * LA LECTURE RECALÉE SUR LES LIGNES ENVOYÉES (Greg, 12 décembre 2026, D015 : « Chantier : 51100 Reims » ne doit jamais
+ * devenir une ligne). Le modèle saute une ligne qui n'est pas un article (l'en-tête, la référence du devis) : sa lecture
+ * a alors moins de lignes que l'envoi. Avant, elle était jetée en silence et la liste repartait des lignes brutes. Chaque
+ * ligne lue est remise à sa place par son repère (« 3 », « L3 », « 1:003 ») ; une ligne sautée sans quantité est hors
+ * quantitatif (repliée, jamais envoyée) ; une ligne sautée AVEC une quantité reste telle qu'écrite (rien ne disparaît,
+ * §49.1). Repères illisibles, en double ou hors de l'envoi : null (la lecture ne se recale pas).
+ */
+export function lectureRecaleeSurLesLignes(
+  lecture: LectureDevis,
+  lines: readonly { designation: string; quantity: string | null; unit: string | null }[],
+): LectureDevis | null {
+  if (lecture.lignes.length === lines.length) return lecture;
+  if (lecture.lignes.length > lines.length || lecture.lignes.length === 0) return null;
+  const places = placesParRepere(lecture.lignes, lines) ?? placesParOrdre(lecture.lignes, lines);
+  if (!places) return null;
+  const lignes = lines.map((l, i): LectureLigne => {
+    const lue = places.get(i + 1);
+    if (lue) return lue;
+    const quantite = l.quantity?.trim() || null;
+    if (!quantite) return { ref: String(i + 1), designation: l.designation.trim(), quantite: null, unite: l.unit?.trim() || null, role: "hors_quantitatif", fournitures: [] };
+    return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: quantite, unit: l.unit?.trim() || null }]).lignes[0]!;
+  });
+  // Un repère en double après le recalage (une ligne lue « 2 » et une ligne remise « 2 ») : chaque ligne garde le sien.
+  if (new Set(lignes.map((l) => l.ref)).size !== lignes.length) return null;
+  return { ...lecture, lignes };
+}
+
+const motsDe = (t: string) => new Set(t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 3));
+/** Une ligne lue est bien celle envoyée : la moitié au moins de ses mots (ou de ceux de l'envoi) s'y retrouvent. */
+function memeLigne(lue: string, envoyee: string): boolean {
+  const a = motsDe(lue);
+  const b = motsDe(envoyee);
+  if (a.size === 0 || b.size === 0) return false;
+  let communs = 0;
+  for (const m of a) if (b.has(m)) communs += 1;
+  return communs / Math.min(a.size, b.size) >= 0.5;
+}
+/** Par le repère (« 3 », « L3 », « 1:003 »), chaque ligne vérifiée par ses mots. */
+function placesParRepere(lues: readonly LectureLigne[], lines: readonly { designation: string }[]): Map<number, LectureLigne> | null {
+  const places = new Map<number, LectureLigne>();
+  for (const l of lues) {
+    const m = /(\d+)\s*$/.exec(l.ref.trim());
+    const k = m ? Number(m[1]) : NaN;
+    if (!Number.isInteger(k) || k < 1 || k > lines.length || places.has(k) || !memeLigne(l.designation, lines[k - 1]!.designation)) return null;
+    places.set(k, l);
+  }
+  return places;
+}
+/** Le modèle a renuméroté : chaque ligne lue, dans l'ordre, prend la prochaine ligne envoyée qui a ses mots. */
+function placesParOrdre(lues: readonly LectureLigne[], lines: readonly { designation: string }[]): Map<number, LectureLigne> | null {
+  const places = new Map<number, LectureLigne>();
+  let i = 0;
+  for (const l of lues) {
+    while (i < lines.length && !memeLigne(l.designation, lines[i]!.designation)) i += 1;
+    if (i >= lines.length) return null;
+    places.set(i + 1, { ...l, ref: String(i + 1) });
+    i += 1;
+  }
+  return places;
+}
+
 export function lectureDepuisLignes(lines: readonly { id: string; designation: string; quantity: string | null; unit: string | null }[]): LectureDevis {
   return {
     metier: null,

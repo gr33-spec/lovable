@@ -692,3 +692,8 @@ Ancien supprimé : la barre d'état réduite du téléphone de « Tout arrive au
 ## 12 décembre 2026 (nuit) : la liste comme une liste de courses
 
 - Ancien supprimé : le formulaire « Ajouter un article » à 4 cases (nom, quantité, unité, précision) sur la liste d'un quantitatif ; remplacé par une seule case (texte ou voix) qui passe par la fiche chantier. Le formulaire reste seulement pour une liste sans quantitatif (ancien chantier, partenaire). Test : e2e « la liste comme une liste de courses ».
+
+## 12 décembre 2026 (nuit) : une lecture IA ne repart jamais en silence
+
+- Ancien supprimé : le repli silencieux d'une liste de lignes (saisie à la main, partenaire, banc) sur les lignes brutes quand la lecture IA échouait ou rendait un autre nombre de lignes (`takeoff.service.ts`, `fromLines`). Remplacé par : lecture recalée sur les lignes envoyées (`lectureRecaleeSurLesLignes`), sinon un nouvel essai, puis le message « liste_non_lue » à l'artisan et l'alerte « Lecture de devis échouée » ; rien n'est créé. Test : `apps/api/test/lecture-jamais-en-silence.test.ts` (deux échecs = 502, aucune liste créée).
+- Ancien supprimé : la lecture des devis, le repérage des métiers et le scan d'une liste qui partaient sans regarder `BUDGET_IA_JOUR`, et un budget vérifié seulement après coup (`VeilleBudgetIa.autorise()` sans estimation). Remplacés par une vérification du coût probable AVANT chaque appel (`autorise(tâche)`, `LecteurSousBudget`, `ListeurSousBudget`).

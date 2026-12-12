@@ -1,3 +1,5 @@
+import { VeilleBudgetIa } from "../../platform/reglages/veille-budget-ia.js";
+import { LecteurSousBudget, ListeurSousBudget } from "./infrastructure/lecteur-sous-budget.js";
 import { signalerException } from "../../platform/supervision/exceptions.js";
 import { FILE_REPRISE } from "../../platform/reprise/reprise.module.js";
 import type { FileReprise } from "../../platform/reprise/file-reprise.js";
@@ -40,20 +42,21 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
     {
       // §51.5 : la lecture du devis par le modèle le plus capable, en un appel ; simulée (lectures enregistrées) en test.
       provide: LECTURE_READER,
-      useFactory: (config: AppConfig): LectureReader | null => {
+      useFactory: (config: AppConfig, veille: VeilleBudgetIa): LectureReader | null => {
         const ia = fabriqueIa(config);
-        return ia ? new IaLectureReader(ia, config.ai.extractionModel, config.ai.effort, config.ai.quantitatifModel, config.ai.reflexion) : config.ai.provider === "fake" ? new FakeLectureReader() : null;
+        // Chaque vrai appel vérifie d'abord son coût probable face au budget du jour (Greg, 12 décembre 2026).
+        return ia ? new LecteurSousBudget(new IaLectureReader(ia, config.ai.extractionModel, config.ai.effort, config.ai.quantitatifModel, config.ai.reflexion), veille) : config.ai.provider === "fake" ? new FakeLectureReader() : null;
       },
-      inject: [CONFIG],
+      inject: [CONFIG, VeilleBudgetIa],
     },
     {
       // « J'ai déjà ma liste » : la lecture d'image ou de PDF d'une liste déjà comptée, sans calcul ; même client que les devis.
       provide: LISTE_READER,
-      useFactory: (config: AppConfig): ListeReader | null => {
+      useFactory: (config: AppConfig, veille: VeilleBudgetIa): ListeReader | null => {
         const ia = fabriqueIa(config);
-        return ia ? new IaListeReader(ia, config.ai.extractionModel, config.ai.effort) : config.ai.provider === "fake" ? new FakeListeReader() : null;
+        return ia ? new ListeurSousBudget(new IaListeReader(ia, config.ai.extractionModel, config.ai.effort), veille) : config.ai.provider === "fake" ? new FakeListeReader() : null;
       },
-      inject: [CONFIG],
+      inject: [CONFIG, VeilleBudgetIa],
     },
     {
       // §51.2 : la relecture d'une réponse « Autre », par le modèle de la lecture (le plus capable).

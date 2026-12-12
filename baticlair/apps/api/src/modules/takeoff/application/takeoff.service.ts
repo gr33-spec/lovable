@@ -58,6 +58,7 @@ import {
   exportPourLecture,
   ficheAvecBref,
   lectureDepuisLignes,
+  lectureRecaleeSurLesLignes,
   lignesDeLecture,
   ajouterALaLecture,
   ficheDeLaDictee,
@@ -792,7 +793,7 @@ export class TakeoffService {
       // Une panne passagère (fournisseur indisponible, trop lent, 429) repart seule ; un refus (crédit épuisé, requête
       // refusée) ou une réponse illisible attend l'artisan. `essaiAuto` le dit à l'écran.
       const essaiAuto = result.status === "timeout" || (result.status === "provider_error" && !/^http_4(?!29)/.test(result.errorCode ?? ""));
-      throw new DomainError("analysis_failed", "The AI could not read this quote", { reason: result.status, essaiAuto });
+      throw new DomainError("analysis_failed", "The AI could not read this quote", { reason: result.errorCode === "budget_ia_jour" ? "budget_ia_jour" : result.status, essaiAuto });
     }
     // Le même devis donne toujours la même liste (Greg, 20 novembre 2026) : la désignation de chaque ligne est reprise du
     // texte du devis, jamais des mots du modèle (titre seul, « : », « — », « . » selon la lecture).
@@ -863,9 +864,10 @@ export class TakeoffService {
       const siteNotes = (await this.reading.projectNotes?.(tenant, projectId)) ?? null;
       // Le coût de chaque appel est noté (Greg, 12 décembre 2026 : « le banc doit toujours noter le coût exact de chaque
       // rejeu ») : avant, une lecture de lignes (partenaire, banc) ne laissait aucune trace dans ai_execution.
-      const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, async (n, r, prompt) => {
-        // Le lecteur de test (« fake ») ne coûte rien : seul un vrai appel au modèle est noté.
-        if (r.provider === "fake") return;
+      const compter = async (n: number, r: ReadAttempt<unknown>, prompt: { id: string; version: number }) => {
+        // Le lecteur de test (« fake ») ne coûte rien : seul un vrai appel au modèle est noté. Un appel retenu par le budget
+        // du jour n'est pas parti : rien à noter.
+        if (r.provider === "fake" || r.errorCode === "budget_ia_jour") return;
         try {
           await this.recorder.record({
             companyId: tenant.companyId,
@@ -891,15 +893,33 @@ export class TakeoffService {
         } catch (error) {
           this.onRecordFailure(error);
         }
-      });
-      const result = lu?.result ?? null;
+      };
+      // UNE LECTURE IA QUI ÉCHOUE NE REPART JAMAIS EN SILENCE SUR LES LIGNES BRUTES (Greg, 12 décembre 2026, D015 :
+      // « Chantier : 51100 Reims » devenait une ligne). Avant : une lecture au mauvais nombre de lignes, en panne ou
+      // illisible était jetée sans rien dire et la liste reprenait les lignes telles qu'écrites. Maintenant : la lecture se
+      // recale sur les lignes envoyées (le modèle saute l'en-tête), sinon UN nouvel essai, puis un message clair et une
+      // alerte à l'équipe ; rien n'est créé.
+      const lireUneFois = async () => {
+        const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, compter);
+        const r = lu?.result ?? null;
+        const recalee = r && r.status === "success" && r.output ? lectureRecaleeSurLesLignes(r.output, lines) : null;
+        return { lu, recalee, raison: !r ? "no_lecture" : r.status !== "success" ? String(r.errorCode ?? r.status) : !r.output ? "invalid_output" : "lignes_non_recalees" };
+      };
+      let essai = await lireUneFois();
+      // Un refus du budget du jour ne se retente pas : l'appel n'est pas parti, il ne partirait pas mieux.
+      if (!essai.recalee && essai.raison !== "budget_ia_jour") essai = await lireUneFois();
+      if (!essai.recalee) {
+        this.reading.onReadingFailed?.(`liste de lignes lue deux fois sans succès : ${essai.raison} (rien n'est créé, l'artisan voit « liste_non_lue »)`);
+        throw new DomainError("analysis_failed", "The list could not be read", { reason: essai.raison === "budget_ia_jour" ? "budget_ia_jour" : "liste_non_lue" });
+      }
+      const lu = essai.lu;
       if (lu && lu.trade !== trade) {
         trade = lu.trade;
         ref = referentialFor(trade);
         if (ref) await this.reading.referentials?.ensure(ref);
       }
       // Une ligne lue par ligne envoyée (une ligne peut donner plusieurs fournitures : la fenêtre et sa pose, §52).
-      if (result && result.status === "success" && result.output && result.output.lignes.length === lines.length) lecture = result.output;
+      lecture = essai.recalee;
     }
     const takeoff = await this.takeoffs.create(tenant, {
       projectId,
