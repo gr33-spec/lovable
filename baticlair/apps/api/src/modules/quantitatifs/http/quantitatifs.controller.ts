@@ -164,7 +164,10 @@ export class QuantitatifsController {
         r,
       );
     } else if (body.lignes) {
-      result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r);
+      // LISTE À LA MAIN D'UN MÉTIER PAS ENCORE OUVERT (Greg, 11 décembre 2026) : elle passe telle quelle (désignation,
+      // quantité, unité), sans lecture ni calcul de couvreur ; les calculs ne valent que pour les métiers ouverts.
+      const telleQuelle = !(await this.meter.metierOuvert(tenant.companyId));
+      result = await this.quantitatifs.fromLines(tenant, body.lignes.map(ligneEntree), ctx, r, { telleQuelle });
       // « Écris ta liste » (Greg, 30 octobre 2026) : les intitulés de l'artisan nourrissent les suggestions ; jamais ceux
       // d'un partenaire (clé API), et une panne ici ne retient jamais la liste.
       if (!req.apiKey) await this.catalogue.noterLibelles(tenant.companyId, body.lignes).catch(() => undefined);

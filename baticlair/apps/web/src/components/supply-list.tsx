@@ -1039,6 +1039,8 @@ function Row({
           <span className="sr-only">{quantity}</span>
           <span aria-hidden="true" className="text-[19px] font-extrabold tabular-nums">{quantiteEnDeux(quantity).nombre}</span>
           {quantiteEnDeux(quantity).unite ? <span aria-hidden="true" className="text-[13px] font-semibold text-muted">{quantiteEnDeux(quantity).unite}</span> : null}
+          {/* Greg, 11 décembre 2026 : une quantité estimée (les feuilles de zinc) le dit sur la ligne, sans « C'est bon ». */}
+          {item?.estimation && !sentTo ? <span className="mt-0.5 rounded-full border border-line px-2 py-px text-[11px] font-semibold text-muted">estimation</span> : null}
         </span>
       ) : null}
     </>

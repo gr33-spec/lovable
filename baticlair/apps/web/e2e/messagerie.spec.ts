@@ -150,7 +150,7 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   // Un message sans demande, signalé indésirable, puis remis.
   await emailRecu(page, adresse, "Promo du mois", { from: "Pub <promo@pub.example>", attachmentsBase64: [] });
   await page.getByRole("group", { name: "Dossiers" }).getByRole("button", { name: /^Reçus/ }).click();
-  await page.getByRole("link", { name: /E-mail à classer, Pub/ }).click();
+  await page.getByRole("link", { name: /E-mail à relier à une demande, Pub/ }).click();
   const zone2 = ordi ? page.getByRole("region", { name: "Message ouvert" }) : page;
   await zone2.getByRole("button", { name: "Signaler comme indésirable" }).click();
   await expect(zone2.getByText("Ce message est dans les indésirables")).toBeVisible();
@@ -185,17 +185,17 @@ test("messagerie façon Outlook : glisser, sélection, menu ···, Archives, Co
   await page.goto("/messages");
   const dossiers = page.getByRole("group", { name: "Dossiers" });
   await expect(dossiers.getByRole("button")).toHaveText([/^Reçus/, "Envoyés", "Indésirables", "Archives", "Corbeille"]);
-  const pub = page.getByRole("link", { name: /E-mail à classer, Pub/ });
+  const pub = page.getByRole("link", { name: /E-mail à relier à une demande, Pub/ });
   await expect(pub).toBeVisible();
   const clePub = (await page.locator("[data-fil^='negoce:']").first().getAttribute("data-fil"))!;
   const cleChantier = `chantier:${projectId}`;
 
   // Menu « ··· » : épingler en haut (le fil passe avant le chantier), puis supprimer et Annuler.
-  await page.getByRole("button", { name: /^Plus d'actions : À classer · Pub/ }).click();
+  await page.getByRole("button", { name: /^Plus d'actions : Pub/ }).click();
   await expect(page.getByRole("menu")).toContainText("Signaler indésirable");
   await page.getByRole("menuitem", { name: "Épingler en haut" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Épinglé en haut" })).toBeVisible();
-  await page.getByRole("button", { name: /^Plus d'actions : À classer · Pub/ }).click();
+  await page.getByRole("button", { name: /^Plus d'actions : Pub/ }).click();
   await page.getByRole("menuitem", { name: "Supprimer" }).click();
   const toast = page.getByRole("status").filter({ hasText: /^Supprimé/ });
   await expect(toast).toBeVisible();
@@ -219,13 +219,13 @@ test("messagerie façon Outlook : glisser, sélection, menu ···, Archives, Co
     await expect(page.getByText("Effacé dans 30 jours")).toBeAttached();
     await page.waitForTimeout(400);
     await page.screenshot({ path: "test-results/messagerie-outlook/telephone-corbeille.png" });
-    await page.getByRole("button", { name: /^Plus d'actions : À classer · Pub/ }).click();
+    await page.getByRole("button", { name: /^Plus d'actions : Pub/ }).click();
     await page.getByRole("menuitem", { name: "Restaurer" }).click();
     await expect(page.getByText("La corbeille est vide")).toBeVisible();
     await dossiers.getByRole("button", { name: /^Reçus/ }).click();
     // Glisser à droite jusqu'au bout = Lu / Non lu.
     await glisser(page, cleChantier, 320);
-    await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ }).locator("span.size-3.bg-accent")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ }).locator("[data-non-lu]")).toHaveCount(0);
     // Appui long : la sélection, « Tout sélectionner », puis Archiver dans la barre du bas.
     const zone = page.locator(`[data-fil="${cleChantier}"] > div`).last();
     await zone.dispatchEvent("pointerdown", { pointerType: "touch", pointerId: 9, isPrimary: true, clientX: 60, clientY: 10, bubbles: true });
@@ -240,7 +240,7 @@ test("messagerie façon Outlook : glisser, sélection, menu ···, Archives, Co
   } else {
     // Ordinateur : l'icône au survol, puis le clavier (E archive).
     await page.locator(`[data-fil="${clePub}"]`).hover();
-    await page.getByRole("button", { name: /^Archiver : À classer · Pub/ }).click();
+    await page.getByRole("button", { name: /^Archiver : Pub/ }).click();
     await expect(page.getByRole("status").filter({ hasText: /^Archivé/ })).toBeVisible();
     await page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ }).focus();
     await page.keyboard.press("e");
@@ -265,4 +265,60 @@ test("messagerie façon Outlook : glisser, sélection, menu ···, Archives, Co
     await dossiers.getByRole("button", { name: "Corbeille" }).click();
     await expect(pub).toBeVisible();
   }
+});
+
+/**
+ * UNE SEULE LISTE (Greg, 11 décembre 2026 : « comme Outlook, en restant ultra simple ») : le dernier message reçu en
+ * haut, les épinglés tout en haut, plus de titres de sections, quatre puces de filtre, non lus en gras avec un point à
+ * gauche, l'heure aujourd'hui, le titre sur une ligne.
+ */
+test("messagerie : une seule liste, la plus récente en haut, épinglés en haut, quatre filtres", async ({ page }, info) => {
+  const { adresse } = await inscrire(page);
+  const { etiquette } = await demandeEnvoyee(page);
+  const nom = adresse.split("@")[0]!;
+  await emailRecu(page, `${nom}+r${etiquette}@mobiiz.test`, "Re: votre demande", { attachmentsBase64: [] });
+  // Arrivé après : il passe au-dessus du chantier.
+  await emailRecu(page, adresse, "Promo du mois", { from: "Pub <promo@pub.example>", attachmentsBase64: [] });
+  await page.goto("/messages");
+  const liste = page.getByRole("list", { name: "Messages reçus" });
+  const lignes = liste.locator(":scope > li");
+  await expect(lignes).toHaveCount(2);
+  await expect(lignes.nth(0)).toContainText("Pub");
+  await expect(lignes.nth(1)).toContainText(/Négoce · /);
+  // Plus de titres de sections.
+  await expect(page.getByRole("region", { name: "Réponses des négoces" })).toHaveCount(0);
+  await expect(page.getByText("Autres messages", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/n'a pas su relier à une demande/)).toBeVisible();
+  // L'heure aujourd'hui, à droite.
+  await expect(lignes.nth(0)).toContainText(/\d{2}:\d{2}/);
+  // Non lu : point à gauche et titre en gras.
+  await expect(lignes.nth(1).locator("[data-non-lu]")).toHaveCount(1);
+  const titre = lignes.nth(1).locator("span.truncate").first();
+  expect(Number(await titre.evaluate((e) => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(800);
+  // Le titre tient sur une ligne, coupé avec « … ».
+  const h = await titre.evaluate((e) => ({ h: e.getBoundingClientRect().height, l: parseFloat(getComputedStyle(e).lineHeight) }));
+  expect(h.h).toBeLessThanOrEqual(h.l * 1.2);
+  // Quatre puces.
+  const filtres = page.getByRole("group", { name: "Filtrer les messages" });
+  await expect(filtres.getByRole("button")).toHaveText(["Tout", "Non lus", "Négoces", "Clients"]);
+  await expect(filtres.getByRole("button", { name: "Tout" })).toHaveAttribute("aria-pressed", "true");
+  await filtres.getByRole("button", { name: "Clients" }).click();
+  await expect(page.getByText("Aucune demande de client")).toBeVisible();
+  await filtres.getByRole("button", { name: "Négoces" }).click();
+  await expect(lignes).toHaveCount(2);
+  await filtres.getByRole("button", { name: "Tout" }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `test-results/messagerie-liste/${info.project.name}-liste.png` });
+  // Épinglé : le chantier remonte tout en haut.
+  await lignes.nth(1).getByRole("button", { name: /^Plus d'actions/ }).click();
+  await page.getByRole("menuitem", { name: /Épingler/ }).click();
+  await expect(lignes.nth(0)).toContainText(/Négoce · /);
+  // Ouvert, le fil passe en normal (plus de point).
+  const chantier = page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ });
+  await chantier.click();
+  await page.getByRole("link", { name: /^Négoce Dupont/ }).click();
+  if (info.project.name !== "ordinateur") await page.getByRole("button", { name: "Retour" }).click();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole("list", { name: "Messages reçus" }).locator(":scope > li").first().locator("[data-non-lu]")).toHaveCount(0);
+  await page.screenshot({ path: `test-results/messagerie-liste/${info.project.name}.png` });
 });

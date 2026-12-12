@@ -13,6 +13,7 @@ const adresseBody = z.object({ adresse: z.string().min(1).max(80) });
 const rattacherBody = z.object({ recipientId: z.string().uuid() });
 const repondreBody = z.object({ texte: z.string().min(1).max(10_000) });
 const indesirableBody = z.object({ indesirable: z.boolean() });
+const simpleBody = z.object({ simple: z.boolean() });
 
 /** R7 : l'adresse Mobiiz de l'entreprise, et les e-mails reçus dessus. */
 @Controller("v1")
@@ -57,10 +58,10 @@ export class AdresseMobiizController {
     return { items: await this.recus.indesirables(tenant) };
   }
 
-  /** Les demandes parties, pour « Rattacher à une demande » (déclarée avant `recus/:id`). */
+  /** Pour classer en un geste : les demandes devinées et les demandes récentes (déclarée avant `recus/:id`). */
   @Get("recus/demandes")
   demandes(@Tenant() tenant: TenantContext, @Query("email") email?: string) {
-    return this.recus.demandesParties(tenant, email || undefined);
+    return this.recus.propositions(tenant, email || undefined);
   }
 
   @Get("recus/:id")
@@ -111,6 +112,13 @@ export class AdresseMobiizController {
   @HttpCode(200)
   indesirable(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(indesirableBody)) body: z.infer<typeof indesirableBody>) {
     return this.recus.indesirable(tenant, id, body.indesirable);
+  }
+
+  /** « Aucune, c'est un simple message » (Greg, 11 décembre 2026), et son « Annuler ». */
+  @Post("recus/:id/simple-message")
+  @HttpCode(200)
+  simpleMessage(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(simpleBody)) body: z.infer<typeof simpleBody>) {
+    return this.recus.simpleMessage(tenant, id, body.simple);
   }
 
   /** « Ce n'est pas la bonne demande » : l'e-mail retourne dans les réponses à classer, sans rien supprimer. */

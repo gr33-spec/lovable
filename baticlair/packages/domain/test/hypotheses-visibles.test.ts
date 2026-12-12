@@ -53,7 +53,7 @@ describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", (
     const e = calc(devis({ ...enM(reponsesDuRectangle(def, "4")!), "param:developpe": { value: "330", unit: "mm" }, "param:faconnage@pieces-pliees": { value: "1", unit: "u" } }));
     const feuilles = e.purchase.toBuy.find((b) => /^Feuilles zinc/.test(b.label))!;
     const phrase = phraseDHypothese(feuilles, [])!;
-    expect(phrase.texte, phrase.texte).toMatch(/^Compté pour 2 cheminées de 1 m × 1 m ; faîtage : [\d,]+ m en bande de 33 cm$/);
+    expect(phrase.texte, phrase.texte).toMatch(/^Compté pour 2 cheminées de 1 m × 1 m ; zinc naturel 0,65 mm, pièces de 2 m, quantité estimée d'après le développé, à vérifier ; faîtage : [\d,]+ m en bande de 33 cm$/);
     expect(phrase.cle).toBe("param:perimetre_cheminee");
     const gouttiere = e.purchase.toBuy.find((b) => /^Gouttière/.test(b.label))!;
     expect(phraseDHypothese(gouttiere, [])?.texte).toMatch(/^Calculé sur [\d,]+ m de gouttière, en longueurs de 4 m arrondies au-dessus$/);

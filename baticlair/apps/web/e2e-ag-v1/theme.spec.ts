@@ -105,7 +105,7 @@ test("aucun écran principal ne déborde en largeur, en clair comme en sombre", 
   await inscrire(page);
   for (const theme of ["clair", "sombre"] as const) {
     await page.evaluate((t) => localStorage.setItem("mobiiz-theme", t), theme);
-    for (const chemin of ["/chantiers", "/missions", "/recus", "/messages", "/compte", "/abonnement", "/fournisseurs", "/notifications"]) {
+    for (const chemin of ["/chantiers", "/missions", "/messages", "/compte", "/abonnement", "/fournisseurs", "/notifications"]) {
       await page.goto(chemin);
       await expect(page.locator(theme === "clair" ? ".app-clair" : ".app-nuit")).toHaveCount(1);
       await expect(page.getByRole("button", { name: /^Apparence : / })).toBeVisible();

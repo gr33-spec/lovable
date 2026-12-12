@@ -5,7 +5,7 @@ import { paramsFromContext, type ChantierContext, type SiteFact } from "../refer
 import { CONSUMABLES_KEY, CONSUMABLES_QUESTION, type CompanyPreferences, type EngineOptions, type ParamValue, type Question, type RuleToConfirm, type WorkItemInput } from "../referential/engine.js";
 import { FICHE_PARAMS_CHANTIER, ficheFacts, paramOfDonnee, paramParNom, parseFiche, parseFicheEnregistree, type FicheChantier } from "../referential/fiche.js";
 import type { LineRole, RoleProposal } from "../referential/line-roles.js";
-import { baseOf, INSTANCE_SEP, type Referential, type Slot, type WorkItemType } from "../referential/model.js";
+import { baseOf, INSTANCE_SEP, type ParamDef, type Referential, type Slot, type WorkItemType } from "../referential/model.js";
 import { baseDuMetier, zoneDeLAdresse, zoneDeLaCommune, type ZoneCommune } from "../referential/base/index.js";
 import { readDimension, type LinePlan, type QuotePlan } from "../referential/plan.js";
 import { parseRefUnit, sameDim } from "../referential/units.js";
@@ -658,7 +658,8 @@ export interface EcranDeLecture {
   /** §49.9 : les lignes sans fourniture, dans l'ordre du devis. */
   sansFourniture: { lineId: string; label: string; measure: string | null }[];
   /** Étape « Suggestions » : les oublis probables à proposer en cases, tant que l'artisan n'y a pas répondu ; vide : pas d'étape. */
-  suggestions: { key: string; label: string; categorie: string }[];
+  /** `quantite` : ce que la case ajouterait, déjà calculé (« 9 longueurs de 2 m », Greg, 11 décembre 2026). */
+  suggestions: { key: string; label: string; categorie: string; quantite?: string }[];
 }
 
 /** La validation d'une ligne issue de la lecture : rien à relire, le modèle a lu le devis entier. */
@@ -1164,19 +1165,30 @@ function ecranDeLectureBrut(input: {
     const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
     const matiereGouttiere = !gouttiere ? null : gouttiere.w === "gouttiere" ? "1" : plan.inputs.find((i) => i.workItemId === gouttiere.l.workItemId)?.params.matiere_gouttiere?.value === "2" ? "3" : "2";
     const MOTS_MATIERE: Record<string, string> = { "1": "zinc", "2": "PVC", "3": "alu" };
-    const DEFAUTS: { cle: string; sur: RegExp; valeur: () => string | null; texte: (v: string) => string }[] = [
+    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
       { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
-      { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]}, comme la gouttière` },
+      { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]} : même matière que la gouttière, par défaut` },
       { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, valeur: () => (zoneDuPlan >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
       { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
+      // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
+      // questions, valeurs par défaut avec ⓘ ») : une rive de chaque côté, comme les tasseaux ; « Modifier » rouvre la question.
+      { cle: "nb_rives_jd", sur: /^Bandes de rive/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
+      // Greg, 11 décembre 2026 : « le développé du faîtage zinc ne se demande plus. Par défaut 33 cm » (§7 : « dév. 25 à 33
+      // cm » ; la bande de 33 est celle du comptoir). Un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre.
+      { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, par défaut, modifiable" },
+      // Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander : calcul avec la pente par défaut de la
+      // région et un ⓘ ». Le rampant ne sert qu'à partager le pan en rangs entiers : sans lui, le pureau du fabricant.
+      { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut, pureau du fabricant (rampant non dit)` },
     ];
     for (const i of plan.inputs) {
       const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));
       for (const d of DEFAUTS) {
         const def = work?.params.find((p) => p.key === d.cle);
         if (!def || i.params[d.cle] || repondu(d.cle)) continue;
-        const v = d.valeur();
+        if (d.ouvrages && !d.ouvrages.test(work!.id)) continue;
+        if (d.siInconnu && (i.params[d.siInconnu] || repondu(d.siInconnu) || i.askInstead?.includes(d.siInconnu))) continue;
+        const v = d.valeur(def);
         if (v === null) continue;
         const texte = d.texte(v);
         i.params[d.cle] = { value: v, unit: def.unit, origin: "artisan", evidence: texte };
@@ -1708,7 +1720,35 @@ function ecranDeLectureBrut(input: {
     }
     return [...parNom].map(([label, cles]) => ({ key: cles.join("+"), label, categorie: categorieDeSuggestion(familleDe.get(label) ?? "") }));
   };
-  const suggestions = answers[SUGGESTIONS_KEY] === undefined ? rangerLesSuggestions([...suggestionsDuPlan(ref, plan), ...consommables()].filter(pasDite)) : [];
+  const suggestionsBrutes = answers[SUGGESTIONS_KEY] === undefined ? rangerLesSuggestions([...suggestionsDuPlan(ref, plan), ...consommables()].filter(pasDite)) : [];
+  // QUANTITÉS DÉJÀ CALCULÉES (Greg, 11 décembre 2026 : « Mobiiz les propose en cases à cocher, quantités déjà calculées, rien
+  // n'est ajouté sans coche ») : une fois les questions finies, chaque case dit ce qu'elle ajouterait (« 9 longueurs de 2 m ») ;
+  // le calcul se refait une fois, toutes cases cochées, sans rien changer à la liste. Une case qui attend une donnée de plus
+  // (la longueur des rives) ne dit rien : sa question vient une fois cochée.
+  const suggestions = (() => {
+    // Le lieu (exposition, commune) ne change pas ce qu'une case ajoute : seules les questions du calcul attendent.
+    if (suggestionsBrutes.length === 0 || questions.some((q) => !q.key.startsWith("chantier:"))) return suggestionsBrutes;
+    const cles = new Set(suggestionsBrutes.flatMap((x) => x.key.split("+")));
+    const planAvec: QuotePlan = {
+      ...plan,
+      inputs: plan.inputs.map((i) => {
+        const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));
+        const ajout = (work?.slots ?? []).filter((x) => cles.has(`${work!.id}/${x.key}`) && !i.mentioned.includes(x.key)).map((x) => x.key);
+        return ajout.length ? { ...i, mentioned: [...i.mentioned, ...ajout] } : i;
+      }),
+    };
+    const avec = computeWithAnswers(ref, planAvec, { ...answers, [`param:${CONSUMABLES_KEY}`]: { value: "1", unit: "u" } }, input.preferences ?? {}, options, given);
+    return suggestionsBrutes.map((x) => {
+      const parts = x.key.split("+");
+      const besoins = avec.needs.filter((n) => parts.includes(`${baseOf(n.workItemId)}/${n.slot}`) && n.status !== "unknown" && n.purchase?.order);
+      const unite = besoins[0]?.purchase?.order.unit;
+      if (!unite || besoins.some((n) => n.purchase!.order.unit.many !== unite.many)) return x;
+      const total = besoins.reduce((sum, n) => sum + Number(n.purchase!.order.count), 0);
+      if (!(total > 0)) return x;
+      const [entier, decimales] = String(total).split(".");
+      return { ...x, quantite: `${entier!.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}${decimales ? `,${decimales}` : ""} ${total === 1 ? unite.one : unite.many}` };
+    });
+  })();
   // UN ARTICLE ÉCRIT NE DISPARAÎT JAMAIS (§49.1 ; retour de Greg du 18 novembre 2026, D-2026-024 : « tout ce qui fait partie
   // du devis doit être pris en considération, l'analyse doit être complète »). Une ligne que le devis dit « fourniture »
   // (ou « fourniture et pose ») et dont la lecture n'a tiré aucun article n'est pas une ligne « sans fourniture » : elle

@@ -405,7 +405,6 @@ export function OuLireLesReponses() {
         ))}
       </div>
       <CarteLien href="/messages" icone={Mail} titre="Ouvrir « Messages et réponses »" sous="Conversations Missions et réponses des négoces" />
-      <CarteLien href="/recus" icone={FolderOpen} titre="Réponses à classer" sous="Les réponses de négoces que Mobiiz n'a pas reconnues" />
       <CarteLien href="/compte/notifications" icone={BellRing} titre="Régler les alertes" sous="Demandes de prix, achats groupés, missions" />
     </>
   );

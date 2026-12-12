@@ -393,7 +393,13 @@ const PROFILE_WORDS = new Set(["havraise", "nantaise", "mouluree", "carree", "re
 const METAL_WORDS = /\b(zinc|cuivre|alu|aluminium|inox|acier|galva|galvanise|plomb|tole|metal)\b/;
 const SHEET_WORDS = /\b(voliges?|voligeage|osb|contreplaques?|panneaux?|ecrans?|membranes?|pare[ -]?(?:pluie|vapeur)|isolant|laine|frein[ -]?vapeur|epdm|feutre)\b/;
 const DIMENSION = /\d\s*(?:mm|cm)\b|\bd[ée]v\.?\s*\d|d[ée]velopp|ø\s*\d|\bdiam|\blargeur\b|\bep\.?\s*\d|\bepaisseur\b|\d\s*[×x]\s*\d/;
-export function supplierTest(designation: string, unit: string | null): string | null {
+/**
+ * Métiers où « du métal au mètre » se plie ou se découpe en bande (zinc, bac, couvertine) : le comptoir demande la largeur.
+ * Ailleurs, un tube de cuivre ou un rail alu au mètre se charge tel qu'écrit (Greg, 11 décembre 2026 : la liste à la main
+ * d'un plombier part telle quelle ; les calculs de couverture ne s'appliquent qu'aux couvreurs).
+ */
+const METIERS_DU_METAL_EN_BANDE = new Set(["roofing", "waterproofing", "cladding"]);
+export function supplierTest(designation: string, unit: string | null, trade?: string): string | null {
   const u = (unit ?? "").trim().toLowerCase().replace("²", "2");
   const d = norm(designation);
   // Les panneaux et rouleaux se vendent au m² (volige, OSB, écran, isolant) : le fournisseur sait les charger.
@@ -403,7 +409,7 @@ export function supplierTest(designation: string, unit: string | null): string |
   if (/\b(desamiantage|amiante|amiantees?|ligne de vie|lignes de vie)\b/.test(d)) return null;
   if (/^(m2|m²)$/.test(u)) return "Une surface en m² ne se charge pas dans un camion : il faut des pièces aux dimensions. Le fournisseur proposera pour cette mesure.";
   if (/^(lot|lots|forfait|forfaits|ft|ens|ensembles?|selon besoin)$/.test(u)) return `« ${unit!.trim()} » n'est pas une unité de commande : le fournisseur ne sait pas quoi charger.`;
-  if (/^(ml|m)$/.test(u) && METAL_WORDS.test(d) && !DIMENSION.test(d)) return "Du métal au mètre sans largeur ni épaisseur : le fournisseur ne sait pas quoi charger.";
+  if ((trade === undefined || METIERS_DU_METAL_EN_BANDE.has(trade)) && /^(ml|m)$/.test(u) && METAL_WORDS.test(d) && !DIMENSION.test(d)) return "Du métal au mètre sans largeur ni épaisseur : le fournisseur ne sait pas quoi charger.";
   return null;
 }
 
@@ -432,6 +438,23 @@ export function hypothesePourLeNegoce(h: string): string {
     .trim();
 }
 
+/** Une quantité ESTIMÉE (les feuilles d'un zinc façonné, `NeedRule.estimate`). */
+const estimee = (group: readonly OwnedNeed[]) => group.some((n) => (n.toConfirm ?? []).some((r) => r.key.startsWith("estimation:")));
+
+/**
+ * La ⓘ d'une quantité estimée (Greg, 11 décembre 2026) : « Zinc naturel 0,65 mm, pièces de 2 m, quantité estimée d'après le
+ * développé, à vérifier ». Aspect et épaisseur lus dans le nom de la ligne, longueur des pièces dans ses données.
+ */
+function phraseEstimation(label: string, group: readonly OwnedNeed[]): string {
+  const m = /^Feuilles\s+(.+?)\s+2\s*×\s*1\s*m,\s*([\d,.]+\s*mm)/i.exec(label);
+  const longueur = group.flatMap((n) => n.assumptions).find((a) => /longueur des pi[eè]ces/i.test(a.label));
+  const morceaux = [
+    ...(m ? [`${m[1]!.charAt(0).toLocaleUpperCase("fr-FR")}${m[1]!.slice(1)} ${m[2]!.replace(/\s*mm$/, " mm")}`] : []),
+    ...(m ? [`pièces de ${longueur ? `${longueur.value}${longueur.unit && !/\bm$/.test(longueur.value) ? ` ${longueur.unit}` : ""}` : "2 m"}`] : []),
+  ];
+  return [...morceaux, morceaux.length ? "quantité estimée d'après le développé, à vérifier" : "Quantité estimée d'après le développé, à vérifier"].join(", ");
+}
+
 function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
   const out: RuleToConfirm[] = [];
   const cited = group.find((n) => n.citedAs)?.citedAs;
@@ -449,7 +472,7 @@ function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
         .map((a) => [a.key, a]),
     ).values(),
   ].sort((a, b) => a.key.localeCompare(b.key)); // toujours le même ordre : la même phrase sur chaque ligne qui les porte
-  if (defaults.length > 0) {
+  if (defaults.length > 0 && !estimee(group)) {
     const said = defaults.map((a) => `${a.label.toLowerCase()} ${a.value.replace(new RegExp(`^${a.label.toLowerCase().split(" ").pop()}\\s+`, "i"), "")}${a.unit && a.unit !== "u" && /\d/.test(a.value) ? `${a.unit === "°" ? "" : " "}${a.unit}` : ""}`).join(" ; ");
     out.push({ key: `defaut:${defaults.map((a) => `${a.key}=${a.value}`).join("&")}`, text: `Valeur par défaut à confirmer : ${said}`, local: true, said: true });
   }
@@ -564,9 +587,12 @@ function aggregate(
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
-      ...(group.some((n) => n.hypothese) ? { hypotheses: [...new Set(group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])))] } : {}),
+      ...(group.some((n) => n.hypothese) || estimee(group) ? { hypotheses: [...new Set([...(estimee(group) ? [phraseEstimation(label, group)] : []), ...group.flatMap((n) => (n.hypothese ? [n.hypothese] : []))])] } : {}),
       ...(group.some((n) => n.hypothese && n.hypotheseVisible) ? { hypotheseVisible: true as const } : {}),
-      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) ? { hypothesesNegoce: [...new Set(group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])))] } : {}),
+      ...(group.some((n) => n.hypothese && n.hypotheseSupposee) || estimee(group) ? { hypothesesNegoce: [...new Set([...group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])), ...(estimee(group) ? ["quantité estimée"] : [])])] } : {}),
+      // FEUILLES DE ZINC (Greg, 11 décembre 2026) : plus d'étape « C'est bon » (« Estimation d'après le développé : ajuste
+      // selon ton façonnage. Valeur par défaut à confirmer : … ») ; la ligne dit « estimation » et une ⓘ en français simple.
+      ...(estimee(group) ? { hypotheseVisible: true as const } : {}),
       // « Modifier » rouvre la dimension supposée (« Compté pour… ») d'abord, avant celle d'une autre pièce de la ligne.
       ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); return n ? { hypotheseCle: n.hypotheseCle! } : {}; })()),
       ...(() => {
@@ -703,7 +729,7 @@ export function purchaseView(
     if (!o.read.quantity && travail && engine.needs.some((n) => baseOf(n.workItemId) !== travail.id && (n.postes ?? []).some((p) => p.cle && travail.params.some((x) => x.fromLineQuantity && p.cle!.startsWith(`param:${x.key}@`))))) continue;
     const written = o.read.quantity ? writtenQuantity(o.read.quantity, o.read.unit) : null;
     // Le test du fournisseur (§40) : une mesure n'est jamais une commande.
-    const refused = supplierTest(o.designation, o.read.unit);
+    const refused = supplierTest(o.designation, o.read.unit, link.ref.trade);
     if (refused) {
       failedSupplierTest.push({ key: `line:${o.lineId}`, label: withoutLabour(o.designation), measure: [o.read.quantity, o.read.unit].filter(Boolean).join(" "), reason: refused, lineIds: [o.lineId] });
       continue;
@@ -1212,7 +1238,8 @@ export function applyRuleConfirmations(
   validated: ReadonlySet<string> = new Set(),
 ): PurchaseView {
   const decisions: Decision[] = [];
-  const enAttente = (item: PurchaseItem) => (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && (r.local || !validated.has(r.key)));
+  // Une quantité estimée (les feuilles de zinc) n'est plus une question « C'est bon » (Greg, 11 décembre 2026) : sa ⓘ le dit.
+  const enAttente = (item: PurchaseItem) => (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && !r.key.startsWith("estimation:") && (r.local || !validated.has(r.key)));
   // Faux couvreur r3-G2 (30 novembre 2026) : « Valeur par défaut à confirmer : … » revenait une fois par ligne qui la porte
   // (ardoises, crochets à agrafe, crochets à pointe), avec la même phrase. Un « C'est bon » vaut pour toutes les lignes dont
   // il ne reste QUE ces mêmes défauts à confirmer : jamais la même question deux fois.

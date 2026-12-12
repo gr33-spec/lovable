@@ -30,6 +30,10 @@ on:
         description: "Chantiers du banc (vide = les 5), ex. G1,V2"
         type: string
         default: ""
+      budget:
+        description: "Plafond IA du banc en euros (vide = 5)"
+        type: string
+        default: ""
       modele:
         description: "Modèle de lecture (vide = celui du code)"
         type: string
@@ -79,7 +83,7 @@ jobs:
       LOG_LEVEL: warn
       LECTURES_IA_GRATUIT_TOTAL: "1000"
       # Plafond de Greg : 5 € de crédit API pour tout le banc (au-delà, le serveur répond sans IA).
-      BUDGET_IA_JOUR: "5"
+      BUDGET_IA_JOUR: ${{ inputs.budget || '5' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

@@ -1855,7 +1855,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.09-106",
+  version: "roofing-2026.12.11-107",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -2932,12 +2932,16 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // Fiche couverture (2026-11-19 ; Edilians, Koramic, Terreal) : le couvreur partage le rampant en un nombre ENTIER de
           // rangs, au pureau le plus long admis par le fabricant ; aucune source ne lie le pureau à la zone ou à la pente
           // (avant : pureau mini en zone 3 ou sous 19,3°, sinon maxi). Dit comme hypothèse, modifiable.
+          // RÈGLE CHANGÉE (Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander ») : avant, le rampant
+          // se demandait pour partager le pan en rangs entiers ; sans lui, le plus long pureau du fabricant (le nombre au m² de
+          // sa fiche, règle du fondateur), dit sur la ligne ; le rampant dit ou écrit refait le partage en rangs entiers.
           default: {
-            formula: "max(tuile.pureau_min, longueur_rampant / arrondi_sup(longueur_rampant / tuile.pureau_max))",
+            formula: "tuile.pureau_max",
             source: FICHE,
             verification: FICHE_VERIFIEE,
-            version: 2,
-            note: "rampant partagé en rangs entiers, au plus long pureau admis par le fabricant",
+            version: 3,
+            note: "pureau du fabricant (rampant non dit)",
+            whenGiven: { param: "longueur_rampant", formula: "max(tuile.pureau_min, longueur_rampant / arrondi_sup(longueur_rampant / tuile.pureau_max))", note: "rampant partagé en rangs entiers, au plus long pureau admis par le fabricant" },
           },
         },
         ENTRAXE_PARAM,

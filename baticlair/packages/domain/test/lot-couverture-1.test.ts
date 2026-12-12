@@ -21,8 +21,8 @@ const CAS: Metier[] = [
       { ref: "2", designation: "Arêtiers, toit à 4 pans", quantity: "24", unit: "ml" },
       { ref: "3", designation: "Noue zinc", quantity: "8", unit: "ml" },
     ],
-    questions: ["Longueur du rampant (de l'égout au faîtage) ?", "Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ?", "J'ai identifié : Tuiles HP10. C'est bien ce modèle ?"],
-    couleurs: { vert: 1, orange: 2, gris: 0 },
+    questions: ["Tes pièces pliées (rive, bandes, noue, faîtage…) : tu les plies toi-même, ou tu les achètes toutes faites ?", "J'ai identifié : Tuiles HP10. C'est bien ce modèle ?"],
+    couleurs: { vert: 2, orange: 1, gris: 0 },
   },
   {
     nom: "Ardoises, arêtier zinc et noue de 66",

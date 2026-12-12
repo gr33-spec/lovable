@@ -1,9 +1,9 @@
 "use client";
 
-import { Archive, ArchiveRestore, Bell, ChevronDown, FileText, Handshake, Inbox, Mail, MailOpen, Send, ShieldAlert, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, ChevronDown, CircleHelp, FileText, Handshake, Inbox, Mail, MailOpen, Send, ShieldAlert, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { quandBoite, type ElementBoite } from "../../../../packages/domain/src/missions/missions";
+import { type ElementBoite } from "../../../../packages/domain/src/missions/missions";
 import { api, type ApiError } from "@/lib/api";
 import { titreCourt, coupeAuMot } from "@/lib/titres";
 import { useResource } from "@/lib/use-resource";
@@ -122,16 +122,27 @@ function garderEtat(e: EtatGarde) {
  * La pastille ronde : camion jaune pour un négoce, poignée de main grise pour une mission (Greg, 22 novembre 2026), personne
  * sur fond bleu pour un client du site (Greg, 6 décembre 2026 : « Client », distinct des négoces).
  */
-export function Pastille({ sorte }: { sorte: "negoce" | "mission" | "site" | "mobiiz" | "envoye" }) {
-  const fond = sorte === "negoce" ? "bg-accent text-on-accent" : sorte === "site" ? "bg-[#2f6fb0] text-white" : "bg-(--voile-2) text-ink";
+export function Pastille({ sorte }: { sorte: "negoce" | "mission" | "site" | "mobiiz" | "envoye" | "aclasser" | "message" }) {
+  const fond = sorte === "negoce" ? "bg-accent text-on-accent" : sorte === "site" ? "bg-[#2f6fb0] text-white" : sorte === "aclasser" ? "border-2 border-dashed border-accent bg-(--voile-2) text-ink" : "bg-(--voile-2) text-ink";
   return (
     <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center rounded-full ${fond}`}>
-      {sorte === "negoce" ? <Truck size={20} /> : sorte === "mission" ? <Handshake size={20} /> : sorte === "site" ? <UserRound size={20} /> : sorte === "envoye" ? <Mail size={20} /> : <Bell size={20} />}
+      {sorte === "negoce" ? <Truck size={20} /> : sorte === "mission" ? <Handshake size={20} /> : sorte === "site" ? <UserRound size={20} /> : sorte === "envoye" || sorte === "message" ? <Mail size={20} /> : sorte === "aclasser" ? <CircleHelp size={20} /> : <Bell size={20} />}
     </span>
   );
 }
 
-const Point = () => <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-accent" />;
+const Point = () => <span data-non-lu aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-accent ring-1 ring-ink/25" />;
+
+/** La date d'une ligne, comme Outlook : l'heure aujourd'hui, « Hier », puis « 30 oct. » (l'année quand elle n'est pas celle-ci). */
+export function dateDuFil(iso: string, maintenant: Date): string {
+  const d = new Date(iso);
+  const jour = (x: Date) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(x);
+  const ecart = Math.round((Date.parse(`${jour(maintenant)}T00:00:00Z`) - Date.parse(`${jour(d)}T00:00:00Z`)) / 86_400_000);
+  if (ecart <= 0) return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(d);
+  if (ecart === 1) return "Hier";
+  const memeAnnee = jour(d).slice(0, 4) === jour(maintenant).slice(0, 4);
+  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", ...(memeAnnee ? {} : { year: "numeric" }), timeZone: "Europe/Paris" }).format(d);
+}
 
 /** Sur ordinateur (≥ 1024 px), un message s'ouvre à droite de la liste ; sur téléphone, sur son propre écran. */
 function useOrdinateur() {
@@ -152,6 +163,7 @@ export function Messagerie() {
   const [ouvert, setOuvert] = useState<Ouvert>(null);
   const [pret, setPret] = useState(false);
   const [q, setQ] = useState("");
+  const [filtre, setFiltre] = useState<Filtre>("tout");
   const ordi = useOrdinateur();
   // Reçus, lu ici une fois : la liste et le nombre de non-lus à côté du dossier (Greg, 8 décembre 2026).
   const vue = useResource(useCallback((signal: AbortSignal) => api<VueMessagerie>("/v1/messagerie", { signal }), []));
@@ -185,7 +197,10 @@ export function Messagerie() {
     return !e?.archive || cherche;
   };
   const epingleDabord = <T,>(l: T[], cle: (x: T) => string) => (mode === "normal" ? [...l].sort((a, b) => Number(!!etats.get(cle(b))?.epingle) - Number(!!etats.get(cle(a))?.epingle)) : l);
-  const nonLuDe = (cle: string, serveur: boolean) => serveur || !!etats.get(cle)?.nonLu;
+  // Ouvert à droite (ordinateur), un message est lu tout de suite : la ligne passe en normal sans attendre le serveur.
+  const [lusIci, setLusIci] = useState<ReadonlySet<string>>(new Set());
+  const nonLuDe = (cle: string, serveur: boolean) => (serveur && !lusIci.has(cle)) || !!etats.get(cle)?.nonLu;
+  const epingle = (cle: string) => mode === "normal" && !!etats.get(cle)?.epingle;
 
   const nonLus = vue.data
     ? vue.data.chantiers.filter((c) => visibleRecu(`chantier:${c.projectId}`)).reduce((n, c) => n + Math.max(c.negoces.filter((x) => x.nonLu).length, etats.get(`chantier:${c.projectId}`)?.nonLu ? 1 : 0), 0) +
@@ -207,7 +222,13 @@ export function Messagerie() {
   const autres = avecRecus && vue.data ? epingleDabord(vue.data.autres.filter((i) => montre(i.cle) && correspond(q, i.titre, i.sujet, i.extrait)), (i) => i.cle) : [];
   const envoyesF = (dossier === "envoyes" || mode !== "normal") && envoyes.data ? epingleDabord(envoyes.data.items.filter((m) => montre(`envoye:${m.id}`) && correspond(q, m.destinataire, m.chantier, m.objet, m.extrait, m.libelle)), (m) => `envoye:${m.id}`) : [];
   const indesF = (dossier === "indesirables" || mode !== "normal") && indesirables.data ? epingleDabord(indesirables.data.items.filter((m) => montre(`negoce:${m.id}`) && correspond(q, m.expediteur, m.objet, m.extrait)), (m) => `negoce:${m.id}`) : [];
-  const visibles = [...chantiers.map((c) => `chantier:${c.projectId}`), ...autres.map((i) => i.cle), ...envoyesF.map((m) => `envoye:${m.id}`), ...indesF.map((m) => `negoce:${m.id}`)];
+  // Le filtre des Reçus s'applique aux deux sources (et donc à « Tout sélectionner »).
+  const filtreRecus: Filtre = dossier === "recus" ? filtre : "tout";
+  const nonLuChantier = (c: ChantierRecu) => nonLuDe(`chantier:${c.projectId}`, c.nonLu);
+  const chantiersF = filtreRecus === "clients" || filtreRecus === "arelier" ? [] : filtreRecus === "nonlus" ? chantiers.filter(nonLuChantier) : chantiers;
+  const autresF = autres.filter((i) => (filtreRecus === "nonlus" ? nonLuDe(i.cle, i.nonLu) : filtreRecus === "negoces" ? i.sorte === "negoce" : filtreRecus === "clients" ? i.sorte === "site" : filtreRecus === "arelier" ? !!i.aClasser : true));
+  const nAClasser = autres.filter((i) => i.aClasser).length;
+  const visibles = [...chantiersF.map((c) => `chantier:${c.projectId}`), ...autresF.map((i) => i.cle), ...envoyesF.map((m) => `envoye:${m.id}`), ...indesF.map((m) => `negoce:${m.id}`)];
 
   // Retour ramène exactement où l'on était (Greg, 22 novembre 2026).
   useLayoutEffect(() => {
@@ -218,8 +239,20 @@ export function Messagerie() {
       setDossier(e.dossier);
       setOuverts(e.ouverts);
     }
+    // L'ancienne adresse « /recus » et les liens « Voir » ouvrent Messages filtré sur les e-mails à relier.
+    if (new URLSearchParams(window.location.search).get("a-relier")) {
+      setDossier("recus");
+      setFiltre("arelier");
+    }
     setPret(true);
   }, []);
+  // Un e-mail classé (ou « simple message ») dans le message ouvert : la liste et les compteurs suivent tout de suite.
+  const recharger = vue.reload;
+  useEffect(() => {
+    const maj = () => recharger();
+    window.addEventListener("mobiiz:recus-maj", maj);
+    return () => window.removeEventListener("mobiiz:recus-maj", maj);
+  }, [recharger]);
   useEffect(() => {
     if (pret) garderEtat({ dossier, ouverts, defilement: lireEtat()?.defilement ?? 0 });
   }, [dossier, ouverts, pret]);
@@ -230,6 +263,10 @@ export function Messagerie() {
     if (ordi) {
       ev.preventDefault();
       setOuvert(o);
+      const lu = new Set(lusIci).add(`${o.sorte}:${o.id}`);
+      const c = o.sorte === "negoce" ? vue.data?.chantiers.find((x) => x.negoces.some((n) => n.href === `/messages/negoce/${o.id}`)) : undefined;
+      if (c && c.negoces.every((n) => !n.nonLu || !n.href || lu.has(`negoce:${n.href.split("/").pop()}`))) lu.add(`chantier:${c.projectId}`);
+      setLusIci(lu);
     } else avantDePartir();
   };
   const choisirDossier = (d: Dossier) => {
@@ -359,6 +396,8 @@ export function Messagerie() {
             <Puces label="Dossiers" choix={dossiers} valeur={dossier} onChange={choisirDossier} />
           </div>
           <Recherche valeur={q} onChange={setQ} placeholder="Chercher un chantier, un négoce, un mot" />
+          {/* Quatre puces, « Tout » d'abord (Greg, 11 décembre 2026) : rien d'autre, pas de menu de tri. */}
+          {dossier === "recus" ? <Puces label="Filtrer les messages" choix={FILTRES} valeur={filtre} onChange={setFiltre} entieres /> : null}
           {selection ? (
             <div role="toolbar" aria-label="Sélection" className={`sticky top-2 z-20 flex items-center gap-2 px-2 py-1 ${CARTE}`}>
               <button type="button" onClick={() => setSelection(null)} className="pressable inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[15px] font-extrabold">
@@ -375,7 +414,7 @@ export function Messagerie() {
           ) : null}
           <div className={`flex min-w-0 flex-col gap-4 lg:-mx-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-1 lg:pb-2 ${selection ? "pb-24 lg:pb-24" : ""}`}>
             {!pret ? null : dossier === "recus" ? (
-              <Recus data={vue.data} error={vue.error} reload={vue.reload} chantiers={chantiers} autres={autres} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} />
+              <Recus data={vue.data} error={vue.error} reload={vue.reload} chantiers={chantiersF} autres={autresF} total={chantiers.length + autres.length} nAClasser={nAClasser} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} epingle={epingle} filtre={filtre} setFiltre={setFiltre} />
             ) : dossier === "envoyes" ? (
               <Envoyes res={envoyes} items={envoyesF} q={q} ouvrir={ouvrir} actif={ouvert} />
             ) : dossier === "indesirables" ? (
@@ -395,7 +434,7 @@ export function Messagerie() {
                   )
                 ) : (
                   <>
-                    {chantiers.length || autres.length ? <Recus data={vue.data} error={null} reload={vue.reload} chantiers={chantiers} autres={autres} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} sansAClasser /> : null}
+                    {chantiers.length || autres.length ? <Recus data={vue.data} error={null} reload={vue.reload} chantiers={chantiers} autres={autres} total={chantiers.length + autres.length} nAClasser={0} q={q} ouverts={ouverts} setOuverts={setOuverts} ouvrir={ouvrir} actif={ouvert} nonLuDe={nonLuDe} epingle={epingle} /> : null}
                     {envoyesF.length ? (
                       <section aria-label="Envoyés" className="flex flex-col gap-3">
                         <TitreSection>Envoyés</TitreSection>
@@ -495,150 +534,171 @@ const ouvertDe = (href: string): NonNullable<Ouvert> | null => {
 
 type Ouvrir = (o: NonNullable<Ouvert>) => (ev: React.MouseEvent) => void;
 
-function Recus({ data: tout, error, reload, chantiers, autres, q, ouverts, setOuverts, ouvrir, actif, nonLuDe, sansAClasser = false }: { data: VueMessagerie | null; error: ApiError | null; reload: () => void; chantiers: ChantierRecu[]; autres: ElementBoite[]; q: string; ouverts: string[]; setOuverts: (v: string[]) => void; ouvrir: Ouvrir; actif: Ouvert; nonLuDe: (cle: string, serveur: boolean) => boolean; sansAClasser?: boolean }) {
+/** « arelier » : les e-mails que Mobiiz n'a pas su relier à une demande (le bandeau « Voir », Greg, 11 décembre 2026). */
+type Filtre = "tout" | "nonlus" | "negoces" | "clients" | "arelier";
+const FILTRES: readonly { id: Filtre; libelle: string }[] = [
+  { id: "tout", libelle: "Tout" },
+  { id: "nonlus", libelle: "Non lus" },
+  { id: "negoces", libelle: "Négoces" },
+  { id: "clients", libelle: "Clients" },
+];
+
+/** Le point des non-lus, petit et à gauche, comme Outlook. */
+const PointGauche = ({ nonLu }: { nonLu: boolean }) => <span className="flex w-2.5 shrink-0 justify-center self-center">{nonLu ? <span data-non-lu aria-hidden="true" className="size-2.5 rounded-full bg-accent ring-1 ring-ink/25" /> : null}</span>;
+
+type Entree = { cle: string; le: string; nonLu: boolean } & ({ chantier: ChantierRecu; autre?: undefined } | { autre: ElementBoite; chantier?: undefined });
+
+/**
+ * UNE SEULE LISTE (Greg, 11 décembre 2026 : « comme Outlook, en restant ultra simple ») : chantiers et autres messages
+ * mêlés, le dernier message reçu en haut, les fils épinglés tout en haut ; plus de titres « Négoces » / « Autres messages ».
+ */
+function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser, q, ouverts, setOuverts, ouvrir, actif, nonLuDe, epingle, filtre = "tout", setFiltre }: { setFiltre?: (f: Filtre) => void; data: VueMessagerie | null; error: ApiError | null; reload: () => void; chantiers: ChantierRecu[]; autres: ElementBoite[]; total: number; nAClasser: number; q: string; ouverts: string[]; setOuverts: (v: string[]) => void; ouvrir: Ouvrir; actif: Ouvert; nonLuDe: (cle: string, serveur: boolean) => boolean; epingle: (cle: string) => boolean; filtre?: Filtre }) {
   if (!tout) return <EtatEcran erreur={error} onReessayer={reload} />;
   const maintenant = new Date();
-  if (q.trim() && chantiers.length === 0 && autres.length === 0) return <RienNeCorrespond q={q} />;
-  if (chantiers.length === 0 && autres.length === 0)
-    return (
-      <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
-        <p className="text-[17px] font-extrabold">Aucun message pour le moment</p>
-        <p className="text-[15px] text-muted">Les réponses de tes négoces arrivent ici, rangées par chantier.</p>
-      </div>
-    );
+  const toutes: Entree[] = [
+    ...chantiers.map((c): Entree => ({ cle: `chantier:${c.projectId}`, le: c.le, nonLu: nonLuDe(`chantier:${c.projectId}`, c.nonLu), chantier: c })),
+    ...autres.map((i): Entree => ({ cle: i.cle, le: i.le, nonLu: nonLuDe(i.cle, i.nonLu), autre: i })),
+  ];
+  const entrees = toutes.sort((a, b) => Number(epingle(b.cle)) - Number(epingle(a.cle)) || Date.parse(b.le) - Date.parse(a.le));
+  const aClasser = nAClasser;
   const basculer = (id: string) => setOuverts(ouverts.includes(id) ? ouverts.filter((x) => x !== id) : [...ouverts, id]);
-  const aClasser = sansAClasser ? 0 : autres.filter((i) => i.aClasser).length;
+  // D (Greg, 11 décembre 2026) : un bandeau, jamais un autre écran ; « Voir » filtre la liste sur ces e-mails.
+  const bandeau =
+    aClasser > 0 && setFiltre ? (
+      <div role="region" aria-label="E-mails à relier" className={`flex items-center gap-3 border-2 border-accent px-4 py-3 ${CARTE}`}>
+        <p className="min-w-0 flex-1 text-[15px] font-bold">
+          {filtre === "arelier" ? "Seulement les e-mails à relier à une demande" : `${aClasser} e-mail${aClasser > 1 ? "s" : ""} que Mobiiz n'a pas su relier à une demande`}
+        </p>
+        <button type="button" onClick={() => setFiltre(filtre === "arelier" ? "tout" : "arelier")} className="pressable min-h-11 shrink-0 px-2 text-[15px] font-extrabold text-[#0b6b43] underline underline-offset-4">
+          {filtre === "arelier" ? "Tout voir" : "Voir"}
+        </button>
+      </div>
+    ) : null;
+  if (q.trim() && total === 0) return <RienNeCorrespond q={q} />;
+  if (entrees.length === 0)
+    return (
+      <>
+        {bandeau}
+        <div className={`flex flex-col gap-1 p-5 ${CARTE}`}>
+          <p className="text-[17px] font-extrabold">{filtre === "nonlus" ? "Aucun message non lu" : filtre === "negoces" ? "Aucun message de négoce" : filtre === "clients" ? "Aucune demande de client" : filtre === "arelier" ? "Aucun e-mail à relier" : "Aucun message pour le moment"}</p>
+          {filtre === "tout" ? <p className="text-[15px] text-muted">Les réponses de tes négoces arrivent ici, rangées par chantier.</p> : null}
+        </div>
+      </>
+    );
   return (
     <>
       {/* Greg, 12 novembre 2026 : ce qui demande une action se lit d'abord. */}
-      {aClasser > 0 ? (
-        <Link href="/recus" onClick={() => garderEtat({ dossier: "recus", ouverts, defilement: window.scrollY })} className={`pressable flex items-center gap-3 border-2 border-accent p-4 ${CARTE}`}>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[16px] font-extrabold">
-              {aClasser} réponse{aClasser > 1 ? "s" : ""} à classer
-            </span>
-            <span className="text-[14px] text-muted">Mobiiz n&apos;a pas reconnu la demande : choisis-la.</span>
-          </span>
-          <span className="shrink-0 text-[15px] font-extrabold text-[#0b6b43]">Classer</span>
-        </Link>
-      ) : null}
-      {chantiers.length ? (
-        <section aria-label="Réponses des négoces" className="flex flex-col gap-3">
-          <TitreSection>Négoces</TitreSection>
-          <ul className="flex flex-col gap-3">
-            {chantiers.map((c) => {
-              const deplie = ouverts.includes(c.projectId) || (!!q.trim() && !correspond(q, c.nom, c.sujet));
-              const cle = `chantier:${c.projectId}`;
-              const nl = nonLuDe(cle, c.nonLu);
-              return (
-                <li key={c.projectId} className={CARTE}>
-                  <Fil cle={cle} libelle={titreCourt(c.sujet, 64)} nonLu={nl} className={`rounded-t-[20px] ${deplie ? "" : "rounded-b-[20px]"}`}>
-                    <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-3 p-4 pr-1 text-left">
-                      <Pastille sorte="negoce" />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="line-clamp-2 text-[17px] font-extrabold break-words">{titreCourt(c.sujet, 64)}</span>
-                        <span className="text-[15px] text-muted">
+      {bandeau}
+      <ul aria-label="Messages reçus" className="flex flex-col gap-3">
+        {entrees.map((e) => {
+          const nl = e.nonLu;
+          const poids = nl ? "font-extrabold" : "font-medium";
+          if (e.chantier) {
+            const c = e.chantier;
+            const deplie = ouverts.includes(c.projectId) || (!!q.trim() && !correspond(q, c.nom, c.sujet));
+            return (
+              <li key={e.cle} className={CARTE}>
+                <Fil cle={e.cle} libelle={c.sujet} nonLu={nl} className={`rounded-t-[20px] ${deplie ? "" : "rounded-b-[20px]"}`}>
+                  <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-2.5 py-3.5 pr-1 pl-2 text-left">
+                    <PointGauche nonLu={nl} />
+                    <Pastille sorte="negoce" />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex items-baseline gap-2">
+                        <span className={`min-w-0 flex-1 truncate text-[16px] ${poids}`}>{c.sujet}</span>
+                        <span className={`shrink-0 text-[13px] tabular-nums ${nl ? "font-extrabold text-ink" : "text-muted"}`}>{dateDuFil(c.le, maintenant)}</span>
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-[14px] text-muted">
                           {c.repondus} réponse{c.repondus > 1 ? "s" : ""} sur {c.consultes}
                         </span>
-                        <span aria-hidden="true" className="mt-1 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-(--voile-2)">
-                          <span className="block h-full rounded-full bg-accent" style={{ width: `${c.consultes ? Math.round((100 * c.repondus) / c.consultes) : 0}%` }} />
-                        </span>
+                        <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-muted transition-transform ${deplie ? "rotate-180" : ""}`} />
                       </span>
-                      <span className="flex shrink-0 flex-col items-end gap-2">
-                        <span className="text-[13px] text-muted">{quandBoite(c.le, maintenant)}</span>
-                        {nl ? <Point /> : null}
-                        <ChevronDown size={20} aria-hidden="true" className={`transition-transform ${deplie ? "rotate-180" : ""}`} />
-                      </span>
-                    </button>
-                  </Fil>
-                  {deplie ? (
-                    <ul aria-label={`Négoces consultés pour ${c.nom}`} className="flex flex-col overflow-hidden rounded-b-[20px] border-t border-line">
-                      {c.negoces.map((n) => {
-                        const contenu = (
-                          <>
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                              <span className="flex items-center gap-2">
-                                <span className="min-w-0 text-[16px] font-extrabold break-words">{n.negoce}</span>
-                                {n.pdf ? <span className="shrink-0 rounded-md bg-(--voile-2) px-1.5 text-[12px] font-bold">PDF</span> : null}
-                                {n.etat === "commande" ? <span className="shrink-0 rounded-md bg-accent px-1.5 text-[12px] font-bold text-on-accent">Commandé</span> : null}
-                              </span>
-                              <span className={`text-[14px] break-words ${n.etat === "attente" ? "text-muted italic" : "text-muted"}`}>{n.etat === "attente" ? "En attente" : coupeAuMot(n.extrait, 90)}</span>
+                    </span>
+                  </button>
+                </Fil>
+                {deplie ? (
+                  <ul aria-label={`Négoces consultés pour ${c.nom}`} className="flex flex-col overflow-hidden rounded-b-[20px] border-t border-line">
+                    {c.negoces.map((n) => {
+                      const contenu = (
+                        <>
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="flex items-center gap-2">
+                              <span className={`min-w-0 truncate text-[15px] ${nonLuDe(`negoce:${n.href?.split("/").pop()}`, n.nonLu) ? "font-extrabold" : "font-semibold"}`}>{n.negoce}</span>
+                              {n.pdf ? <span className="shrink-0 rounded-md bg-(--voile-2) px-1.5 text-[12px] font-bold">PDF</span> : null}
+                              {n.etat === "commande" ? <span className="shrink-0 rounded-md bg-accent px-1.5 text-[12px] font-bold text-on-accent">Commandé</span> : null}
                             </span>
-                            <span className="flex shrink-0 flex-col items-end gap-2">
-                              {n.etat !== "attente" ? <span className="text-[13px] text-muted">{quandBoite(n.le, maintenant)}</span> : null}
-                              {n.nonLu ? <Point /> : null}
-                            </span>
-                          </>
-                        );
-                        const o = n.href ? ouvertDe(n.href) : null;
-                        return (
-                          <li key={n.recipientId} className="border-b border-line last:border-b-0">
-                            {n.href ? (
-                              <Link
-                                href={n.href}
-                                onClick={o ? ouvrir(o) : undefined}
-                                aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
-                                aria-label={`${n.negoce}${n.etat === "commande" ? ", commandé" : ""}${n.nonLu ? ", non lu" : ""}`}
-                                className="pressable flex items-start gap-3 px-4 py-3 aria-[current]:bg-(--voile-2)"
-                              >
-                                {contenu}
-                              </Link>
-                            ) : (
-                              <div className="flex items-start gap-3 px-4 py-3 opacity-80">{contenu}</div>
-                            )}
-                          </li>
-                        );
-                      })}
-                      <li className="flex flex-wrap gap-2 px-4 py-3">
-                        <Link href={`/chantiers/${c.projectId}`} className="pressable inline-flex min-h-11 items-center rounded-full border border-ink/35 px-4 text-[15px] font-extrabold">
-                          Voir la demande
-                        </Link>
-                      </li>
-                    </ul>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-      {autres.length ? (
-        <section aria-label="Autres messages" className="flex flex-col gap-3">
-          <TitreSection>{chantiers.length ? "Autres messages" : "Messages"}</TitreSection>
-          <ul className="flex flex-col gap-3">
-            {autres.map((i) => {
-              const o = ouvertDe(i.href);
-              const sorte = i.sorte === "negoce" ? "negoce" : i.sorte;
-              const nl = nonLuDe(i.cle, i.nonLu);
-              const titre = i.sorte === "negoce" ? `À classer · ${i.titre}` : i.sorte === "site" ? i.titre : i.sujet ? titreCourt(i.sujet, 64) : i.titre;
-              return (
-                <li key={i.cle}>
-                  <Fil cle={i.cle} libelle={titre} nonLu={nl} indesirable={i.sorte === "negoce"} className={CARTE}>
-                    <Link
-                      href={i.href}
-                      onClick={o ? ouvrir(o) : undefined}
-                      aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
-                      aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : "E-mail à classer"}, ${i.titre}${nl ? ", non lu" : ""}`}
-                      className="pressable flex items-start gap-3 p-4 pr-1 aria-[current]:bg-(--voile-2)"
-                    >
-                      <Pastille sorte={sorte} />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="line-clamp-2 text-[16px] font-extrabold break-words">{titre}</span>
-                        {i.sorte === "site" ? <EtiquetteClient /> : null}
-                        <span className="text-[14px] break-words text-muted">{i.sorte === "mission" ? `${i.titre} · ` : ""}{coupeAuMot(i.extrait, 90)}</span>
-                      </span>
-                      <span className="flex shrink-0 flex-col items-end gap-2">
-                        <span className="text-[13px] text-muted">{quandBoite(i.le, maintenant)}</span>
-                        {nl ? <Point /> : null}
-                      </span>
-                    </Link>
-                  </Fil>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
+                            <span className={`text-[14px] break-words ${n.etat === "attente" ? "text-muted italic" : "text-muted"}`}>{n.etat === "attente" ? "En attente" : coupeAuMot(n.extrait, 90)}</span>
+                          </span>
+                          <span className="flex shrink-0 flex-col items-end gap-2">
+                            {n.etat !== "attente" ? <span className="text-[13px] text-muted tabular-nums">{dateDuFil(n.le, maintenant)}</span> : null}
+                            {nonLuDe(`negoce:${n.href?.split("/").pop()}`, n.nonLu) ? <Point /> : null}
+                          </span>
+                        </>
+                      );
+                      const o = n.href ? ouvertDe(n.href) : null;
+                      return (
+                        <li key={n.recipientId} className="border-b border-line last:border-b-0">
+                          {n.href ? (
+                            <Link
+                              href={n.href}
+                              onClick={o ? ouvrir(o) : undefined}
+                              aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
+                              aria-label={`${n.negoce}${n.etat === "commande" ? ", commandé" : ""}${n.nonLu ? ", non lu" : ""}`}
+                              className="pressable flex items-start gap-3 px-4 py-3 aria-[current]:bg-(--voile-2)"
+                            >
+                              {contenu}
+                            </Link>
+                          ) : (
+                            <div className="flex items-start gap-3 px-4 py-3 opacity-80">{contenu}</div>
+                          )}
+                        </li>
+                      );
+                    })}
+                    <li className="flex flex-wrap gap-2 px-4 py-3">
+                      <Link href={`/chantiers/${c.projectId}`} className="pressable inline-flex min-h-11 items-center rounded-full border border-ink/35 px-4 text-[15px] font-extrabold">
+                        Voir la demande
+                      </Link>
+                    </li>
+                  </ul>
+                ) : null}
+              </li>
+            );
+          }
+          const i = e.autre;
+          const o = ouvertDe(i.href);
+          // B (Greg, 11 décembre 2026) : un e-mail non relié est un message normal, avec la pastille « ? » ; il se lit sans rien classer.
+          const emailNonRelie = i.sorte === "negoce";
+          const aClasserIci = emailNonRelie && !!i.aClasser;
+          const titre = emailNonRelie ? i.titre : i.sorte === "site" ? i.titre : i.sujet ? i.sujet : i.titre;
+          return (
+            <li key={e.cle}>
+              <Fil cle={i.cle} libelle={titre} nonLu={nl} indesirable={emailNonRelie} className={CARTE}>
+                <Link
+                  href={i.href}
+                  onClick={o ? ouvrir(o) : undefined}
+                  aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
+                  aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : aClasserIci ? "E-mail à relier à une demande" : "E-mail"}, ${i.titre}${nl ? ", non lu" : ""}`}
+                  className="pressable flex items-center gap-2.5 py-3.5 pr-1 pl-2 aria-[current]:bg-(--voile-2)"
+                >
+                  <PointGauche nonLu={nl} />
+                  <Pastille sorte={aClasserIci ? "aclasser" : emailNonRelie ? "message" : i.sorte} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-baseline gap-2">
+                      <span className={`min-w-0 flex-1 truncate text-[16px] ${poids}`}>{titre}</span>
+                      <span className={`shrink-0 text-[13px] tabular-nums ${nl ? "font-extrabold text-ink" : "text-muted"}`}>{dateDuFil(i.le, maintenant)}</span>
+                    </span>
+                    {i.sorte === "site" ? <EtiquetteClient /> : null}
+                    <span className="line-clamp-2 text-[14px] break-words text-muted">
+                      {i.sorte === "mission" ? `${i.titre} · ` : emailNonRelie && i.sujet ? `${i.sujet} · ` : ""}
+                      {coupeAuMot(i.extrait, 90)}
+                    </span>
+                  </span>
+                </Link>
+              </Fil>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }
@@ -666,10 +726,10 @@ function Envoyes({ res, items, q, ouvrir, actif }: { res: Ressource<{ items: Env
               <Pastille sorte="envoye" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-[14px] font-bold text-muted">{m.libelle}</span>
-                <span className="line-clamp-2 text-[16px] font-extrabold break-words">À {nomSeul(m.destinataire)}</span>
+                <span className="min-w-0 truncate text-[16px] font-extrabold">À {nomSeul(m.destinataire)}</span>
                 <span className="text-[14px] break-words text-muted">{m.chantier ? titreCourt(m.chantier, 60) : coupeAuMot(m.objet, 70)}</span>
               </span>
-              <span className="shrink-0 text-[13px] text-muted">{quandBoite(m.le, maintenant)}</span>
+              <span className="shrink-0 text-[13px] text-muted">{dateDuFil(m.le, maintenant)}</span>
             </Link>
           </Fil>
         </li>
@@ -703,11 +763,11 @@ function Indesirables({ res, items, q, ouvrir, actif, sansIntro = false }: { res
                     <Mail size={20} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="line-clamp-2 text-[16px] font-extrabold break-words">{m.expediteur}</span>
+                    <span className="min-w-0 truncate text-[16px] font-extrabold">{m.expediteur}</span>
                     <span className="text-[14px] break-words text-muted">{coupeAuMot(m.objet || m.extrait, 70)}</span>
                     <span className="text-[13px] font-bold text-warn">{m.raison}</span>
                   </span>
-                  <span className="shrink-0 text-[13px] text-muted">{quandBoite(m.le, maintenant)}</span>
+                  <span className="shrink-0 text-[13px] text-muted">{dateDuFil(m.le, maintenant)}</span>
                 </Link>
               </Fil>
             </li>

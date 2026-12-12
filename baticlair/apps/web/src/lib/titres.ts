@@ -33,3 +33,9 @@ export function coupeAuMot(texte: string, max: number): string {
 
 /** Le titre d'une liste à l'écran : mois abrégé, coupé proprement. */
 export const titreCourt = (nom: string, max = 40): string => coupeAuMot(moisAbrege(nom), max);
+
+const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+/** Une date écrite « 2026-10-28 » dans un nom devient « 28 oct. » (Greg, 11 décembre 2026 : jamais une date de machine). */
+export function dateEnMots(texte: string): string {
+  return texte.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, _a: string, m: string, j: string) => `${Number(j) === 1 ? "1er" : Number(j)} ${MOIS_COURTS[Number(m) - 1] ?? m}`);
+}

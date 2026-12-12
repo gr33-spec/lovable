@@ -43,7 +43,7 @@ export class BoiteService {
         where: { companyId: t.companyId, indesirable: false, messageSiteId: null },
         orderBy: { recuLe: "desc" },
         take: 150,
-        select: { id: true, de: true, objet: true, texte: true, recuLe: true, luLe: true, projectId: true, fichiers: { select: { nom: true } }, recipient: { select: { supplier: { select: { name: true } }, priceRequest: { select: { project: { select: { name: true } } } } } } },
+        select: { id: true, de: true, objet: true, texte: true, recuLe: true, luLe: true, projectId: true, simpleMessage: true, fichiers: { select: { nom: true } }, recipient: { select: { supplier: { select: { name: true } }, priceRequest: { select: { project: { select: { name: true } } } } } } },
       }),
       this.prisma.priceRequestRecipient.findMany({
         where: { priceRequest: { companyId: t.companyId }, reponduLe: { not: null } },
@@ -80,7 +80,9 @@ export class BoiteService {
           nonLu: !e.luLe,
           href: `/messages/negoce/${e.id}`,
           // Greg, 12 novembre 2026 : une réponse non reconnue se dit « à classer » ; une réponse reconnue est déjà dans son quantitatif.
-          aClasser: !e.recipient,
+          // Greg, 11 décembre 2026 : « Aucune, c'est un simple message » retire la pastille « ? », le message reste.
+          aClasser: !e.recipient && !e.simpleMessage,
+          rattache: !!e.recipient,
         };
       }),
       ...reponses.map((r) => ({
@@ -187,7 +189,7 @@ export class BoiteService {
       .sort((a, b) => b.le.localeCompare(a.le))
       .slice(0, 60);
     // Les autres messages : tout sauf les réponses déjà rangées sous leur chantier.
-    const autres = boite.items.filter((i) => !(i.sorte === "negoce" && !i.aClasser) && !i.cle.startsWith("reponse:"));
+    const autres = boite.items.filter((i) => !(i.sorte === "negoce" && i.rattache) && !i.cle.startsWith("reponse:"));
     return { chantiers: liste, autres, missions: boite.missions, envoyes };
   }
 

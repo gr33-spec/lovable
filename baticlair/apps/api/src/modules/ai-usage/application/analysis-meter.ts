@@ -72,6 +72,13 @@ export class AnalysisMeter {
   verifierMetier(companyId: string): Promise<void> {
     return this.metierPermis(companyId);
   }
+  /** Le métier du compte a-t-il l'IA et les calculs (couvreur, ou métier ouvert par l'admin) ? Jamais bloquant. */
+  metierOuvert(companyId: string): Promise<boolean> {
+    return this.metierPermis(companyId).then(
+      () => true,
+      () => false,
+    );
+  }
   /** Garde-fou (Greg, 15 novembre 2026) : une analyse demande une adresse e-mail vérifiée ; branché par le module des droits. */
   private emailPermis: (userId: string | null) => Promise<void> = async () => undefined;
   brancherEmail(f: (userId: string | null) => Promise<void>): void {

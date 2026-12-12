@@ -55,7 +55,7 @@ const demandesItem: NavItem = {
   href: "/demandes",
   label: "Demandes",
   icon: FolderOpen,
-  match: (p: string) => p.startsWith("/demandes") || p.startsWith("/chantiers") || p.startsWith("/recus"),
+  match: (p: string) => p.startsWith("/demandes") || p.startsWith("/chantiers"),
 };
 const groupesTelItem: NavItem = {
   href: "/achats-groupes",

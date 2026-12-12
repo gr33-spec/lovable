@@ -59,7 +59,7 @@ describe("D46-r26 : la matière des descentes", () => {
     expect(calc(coche).purchase.questions.find((x) => x.question?.key === "param:matiere_descente")).toBeUndefined();
     const tubes = calc(coche).purchase.toBuy.find((b) => /^Tubes de descente/.test(b.label))!;
     expect(tubes.label).toMatch(/descente zinc/);
-    expect(tubes.hypotheses).toContain("Descentes en zinc, comme la gouttière");
+    expect(tubes.hypotheses).toContain("Descentes en zinc : même matière que la gouttière, par défaut");
     const zinc = calc({ ...coche, donnees: { ...coche.donnees, "param:matiere_descente": { value: "1", unit: "u" } } } as FicheDeChantier).purchase.toBuy.map((b) => b.label);
     expect(zinc.filter((l) => /descente/i.test(l)).every((l) => /descente zinc/.test(l)), zinc.join(" | ")).toBe(true);
     expect(zinc.some((l) => /^Tubes de descente zinc/.test(l)), zinc.join(" | ")).toBe(true);

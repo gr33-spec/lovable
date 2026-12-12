@@ -475,6 +475,8 @@ export interface AppConfig {
   connexionsLogiciel: boolean;
   /** Le chantier fictif d'un vrai compte (`CHANTIER_FICTIF`), retiré de l'interface par défaut. */
   chantierFictif: boolean;
+  /** Production Vercel (`VERCEL_ENV=production`) : ni recette interne ni données « (démo) » chez un artisan. */
+  vercelProduction: boolean;
   /** Les métiers utilisables (`METIERS_OUVERTS`) ; les autres se lisent « Bientôt ». */
   metiersOuverts: MetiersOuverts;
   /** L'abonnement artisan (`ABONNEMENT`, `PAIEMENT`). */
@@ -593,6 +595,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   if (e.DEMO_PUBLIQUE === "on" && e.VERCEL_ENV === "production") {
     problemes.push("DEMO_PUBLIQUE : la démonstration publique est retirée, jamais en production");
   }
+  if (e.CHANTIER_FICTIF === "on" && e.VERCEL_ENV === "production") {
+    problemes.push("CHANTIER_FICTIF : le chantier fictif et ses négoces « (démo) » sont réservés à la prévisualisation, jamais en production");
+  }
   if (e.ACCES_DEMO === "on" && e.VERCEL_ENV === "production") {
     problemes.push("ACCES_DEMO : l'accès démo est réservé à la prévisualisation (test.mobiiz.fr), jamais en production");
   }
@@ -655,6 +660,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     memoireVisible: e.MEMOIRE_VISIBLE === "on",
     connexionsLogiciel: e.CONNEXIONS_LOGICIEL === "on",
     chantierFictif: e.CHANTIER_FICTIF === "on",
+    vercelProduction: e.VERCEL_ENV === "production",
     metiersOuverts: lireMetiersOuverts(e.METIERS_OUVERTS, e.NODE_ENV === "production"),
     abonnement: {
       actif: e.ABONNEMENT === "on",

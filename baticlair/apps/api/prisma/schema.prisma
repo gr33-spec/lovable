@@ -250,6 +250,7 @@ model Company {
   alertesCourtes            AlerteCourte[]
   etatsAFaire               EtatAFaire[]
   etatsFil                  EtatFil[]
+  adressesApprises          AdresseNegoceApprise[]
   imageProfil               ImageProfil?
   reglageAlertes            ReglageAlertes?
   profilPublic              ProfilPublic?
@@ -705,6 +706,7 @@ model Supplier {
 
   company    Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
   recipients PriceRequestRecipient[]
+  adressesApprises AdresseNegoceApprise[]
 
   @@index([companyId, archivedAt, name])
   @@map("supplier")
@@ -2191,6 +2193,11 @@ model EmailRecuArtisan {
   etiquetteVisee String?   @map("etiquette_visee")
   /// Greg, 6 décembre 2026 : la réponse d'un client, rattachée à sa demande (même adresse, expéditeur authentifié).
   messageSiteId  String?   @map("message_site_id") @db.Uuid
+  /// Greg, 11 décembre 2026 : classé tout seul par Mobiiz (« reference » : le repère de la demande ; « adresse » : l'adresse
+  /// du négoce et une seule demande possible), sinon null (classé par l'artisan, ou pas classé).
+  rangePar       String?   @map("range_par")
+  /// « Aucune, c'est un simple message » : l'e-mail n'attend plus d'être relié à une demande.
+  simpleMessage  Boolean   @default(false) @map("simple_message")
 
   company     Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
   recipient   PriceRequestRecipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
@@ -3246,6 +3253,24 @@ model EtatFil {
 
   @@unique([companyId, cle])
   @@map("etat_fil")
+}
+
+/// L'ADRESSE APPRISE (Greg, 11 décembre 2026) : quand l'artisan relie à la main un e-mail à la demande d'un négoce, Mobiiz
+/// retient « cette adresse = ce négoce » pour ranger les suivants (toujours avec une seule demande possible).
+model AdresseNegoceApprise {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  email      String
+  supplierId String   @map("supplier_id") @db.Uuid
+  /// L'e-mail dont le classement l'a apprise (« Annuler » l'oublie).
+  emailId    String?  @map("email_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, email])
+  @@map("adresse_negoce_apprise")
 }
 
 /// Les réglages de notification d'une entreprise : une case par catégorie, une par canal (e-mail, push). Les alertes dans

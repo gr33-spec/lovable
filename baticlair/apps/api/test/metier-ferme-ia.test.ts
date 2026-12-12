@@ -56,6 +56,29 @@ describe("métier pas encore ouvert : l'IA réservée aux couvreurs, le reste ou
     expect((await agent.get("/v1/ma-page")).status).toBe(200);
   });
 
+  it("LISTE À LA MAIN D'UN PLOMBIER (Greg, 11 décembre 2026) : 3 articles passent tels qu'écrits et partent au fournisseur ajouté par e-mail", async () => {
+    const { agent } = await plombier();
+    const lignes = [
+      { libelle: "Tube cuivre 14/16", quantite: "10", unite: "m" },
+      { libelle: "Robinet mitigeur lavabo", quantite: "2", unite: "u" },
+      { libelle: "Raccord laiton 15/21", quantite: "12", unite: "u" },
+    ];
+    const q = (await agent.post("/v1/quantitatifs").send({ reference: "Salle de bains", lignes })).body;
+    let vue = (await agent.get(`/v1/quantitatifs/${q.id}`)).body;
+    for (let i = 0; i < 10 && vue.questions.length > 0; i++) {
+      const question = vue.questions[0];
+      vue = (await agent.post(`/v1/quantitatifs/${q.id}/reponses`).send({ reponses: [{ question: question.id, valeur: question.boutons[0]?.valeur ?? "ok" }] })).body;
+    }
+    // Telles qu'écrites : les mots, la quantité, l'unité ; aucun calcul de couvreur.
+    const sortie = (vue.lignes as { libelle: string; quantite: number | string; unite: string }[]).map((l) => `${l.libelle} · ${l.quantite} ${l.unite}`);
+    expect(sortie, JSON.stringify(vue.lignes)).toEqual(["Tube cuivre 14/16 · 10 ml", "Robinet mitigeur lavabo · 2 pièces", "Raccord laiton 15/21 · 12 pièces"]);
+    const valide = await agent.post(`/v1/quantitatifs/${q.id}/validation`);
+    expect(valide.status, JSON.stringify(valide.body).slice(0, 300)).toBe(200);
+    const fournisseur = (await agent.post("/v1/suppliers").send({ name: "Mon fournisseur", email: "devis@mon-fournisseur.example" })).body;
+    const envoi = await agent.post(`/v1/projects/${q.projetId}/price-requests`).send({ supplierIds: [fournisseur.id] });
+    expect(envoi.status, JSON.stringify(envoi.body).slice(0, 300)).toBe(201);
+  });
+
   it("un couvreur garde l'IA ; un métier ouvert par l'admin dans son département la retrouve", async () => {
     const couvreur = await signUpWithCompany(ctx.app, "couvreur@example.fr", "Toitures Martin");
     expect((await couvreur.agent.post("/v1/quantitatifs/dictee/au-propre").send({ texte: DICTEE })).status).toBe(200);
