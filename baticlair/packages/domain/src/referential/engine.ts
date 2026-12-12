@@ -1309,11 +1309,37 @@ function computeNeed(
         const [tl, ml, al] = [trace.length, missing.length, assumptions.length];
         try {
           let inconnu = false;
-          const texte = modele.replace(/\{=\s*([^}]+)\}/g, (_m, f: string) => {
-            const x = evaluateInterval(parseFormula(f), valueOf);
-            if (!isPoint(x)) inconnu = true;
-            return isPoint(x) ? fr(x.lo) : "?";
-          });
+          // Greg, 12 décembre 2026 (fourchette d'une fiche) : « {sidefaut:pureau} » écarte la phrase quand la donnée est dite ;
+          // « {fiche:tuile} » nomme la fiche du produit (« de la fiche Edilians », « des fiches » pour la moyenne de la famille) ;
+          // « {~ formule} » dit un nombre au dixième (« 9,9 »).
+          const texte = modele
+            .replace(/\{sidefaut:([a-z_]+)\}/g, (_m, k: string) => {
+              if (input.params[k]) inconnu = true;
+              return "";
+            })
+            .replace(/\{fiche:([a-z_]+)\}/g, (_m, k: string) => {
+              const p = productFor(k)?.product;
+              if (!p) {
+                inconnu = true;
+                return "?";
+              }
+              if (estMoyenne(ref, p.id)) return "des fiches";
+              const src = Object.values(p.attributes).map((a) => a.source).find(Boolean);
+              const editeur = src ? sources.get(src)?.publisher : undefined;
+              return editeur ? `de la fiche ${editeur}` : "de la fiche du fabricant";
+            })
+            .replace(/\{~\s*([^}]+)\}/g, (_m, f: string) => {
+              const x = evaluateInterval(parseFormula(f), valueOf);
+              if (!isPoint(x)) inconnu = true;
+              return isPoint(x) ? fr(x.lo, 1) : "?";
+            })
+            .replace(/\{=\s*([^}]+)\}/g, (_m, f: string) => {
+              const x = evaluateInterval(parseFormula(f), valueOf);
+              if (!isPoint(x)) inconnu = true;
+              return isPoint(x) ? fr(x.lo) : "?";
+            })
+            // Une fiche qui ne donne qu'une valeur : « (13,5 au m²) », jamais « de 13,5 à 13,5 ».
+            .replace(/\(de ([\d ,]+) à \1 /g, "($1 ");
           const rendu = render(texte, true, true) ?? texte;
           if (!inconnu && !/\?/.test(rendu) && !/(?<![\d,])0 m\b/.test(rendu)) return rendu;
         } catch {
