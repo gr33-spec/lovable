@@ -68,6 +68,13 @@ import { bonDeCommandePdf } from "../../../platform/pdf/bon-de-commande.js";
 
 /** Le devis déposé par le négoce : 10 Mo au plus, comme les autres dépôts. */
 export const DEVIS_MAX_OCTETS = 10 * 1024 * 1024;
+/**
+ * LA CAUSE DU 12 DÉCEMBRE 2026 (iPhone de Greg, « Un problème est survenu de notre côté ») : chez Vercel, une requête de plus
+ * de 4,5 Mo est refusée AVANT d'arriver à l'API (413 FUNCTION_PAYLOAD_TOO_LARGE). Un devis plus gros part donc en morceaux
+ * de 3 Mo au plus, recollés ici.
+ */
+export const DEVIS_MORCEAU_OCTETS = 3 * 1024 * 1024;
+const MORCEAUX_MAX = Math.ceil(DEVIS_MAX_OCTETS / DEVIS_MORCEAU_OCTETS);
 /** Le type du fichier lu sur son contenu (jamais sur son nom) : PDF, JPEG ou PNG ; null sinon. */
 export function typeDuDevis(o: Uint8Array): "application/pdf" | "image/jpeg" | "image/png" | null {
   if (o.length >= 5 && o[0] === 0x25 && o[1] === 0x50 && o[2] === 0x44 && o[3] === 0x46 && o[4] === 0x2d) return "application/pdf";
@@ -137,6 +144,12 @@ export class DemandePersoService {
   private devisDepose: ((d: { companyId: string; recipientId: string; projectId: string; chantier: string | null; negoce: { nom: string; email: string }; fichier: { nom: string; type: string; contenu: Uint8Array }; mot: string | null }) => Promise<{ id: string }>) | null = null;
   brancherDevisDepose(f: NonNullable<typeof this.devisDepose>): void {
     this.devisDepose = f;
+  }
+
+  /** L'alerte admin (Greg, 12 décembre 2026) : un négoce dont le dépôt échoue ne réessaiera pas. */
+  private alerte: (message: string) => void = () => undefined;
+  brancherAlerte(f: (message: string) => void): void {
+    this.alerte = f;
   }
 
   /** Lot final, point 6 : l'expéditeur « Entreprise via Mobiiz » et l'adresse de réponse de la demande (étiquette). */
@@ -567,16 +580,53 @@ export class DemandePersoService {
    * comme une réponse par e-mail ; Mobiiz ne le lit pas. Un double clic n'envoie qu'une fois (verrou sur la ligne). Le
    * négoce reçoit un e-mail de confirmation.
    */
-  async deposerDevis(jeton: string, fichier: { nom: string; octets: Buffer } | null, mot: string | null) {
+  /** Un morceau d'un devis de plus de 3 Mo (rang 0, 1, 2…), gardé jusqu'au dépôt. */
+  async recevoirMorceau(jeton: string, envoi: string, rang: number, octets: Buffer | null) {
     const r = await this.parJeton(jeton);
+    const maintenant = this.now();
+    if (r.priceRequest.closLe && maintenant >= r.priceRequest.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
+    if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
+    if (!octets || octets.length === 0) throw validationFailed("Chunk required", { reason: "fichier_requis", message: "Choisissez votre devis (PDF ou photo)." });
+    if (rang < 0 || rang >= MORCEAUX_MAX || octets.length > DEVIS_MORCEAU_OCTETS) throw validationFailed("File too large", { reason: "fichier_trop_lourd", message: "Fichier trop lourd : 10 Mo maximum." });
+    // Le ménage : les morceaux d'un envoi abandonné depuis plus de 24 heures.
+    await this.prisma.depotDevisMorceau.deleteMany({ where: { createdAt: { lt: new Date(maintenant.getTime() - 86_400_000) } } });
+    await this.prisma.depotDevisMorceau.upsert({ where: { recipientId_envoi_rang: { recipientId: r.id, envoi, rang } }, create: { recipientId: r.id, envoi, rang, contenu: new Uint8Array(octets) }, update: { contenu: new Uint8Array(octets) } });
+    return { fait: true };
+  }
+
+  /** Les morceaux d'un envoi, recollés dans l'ordre (null s'il en manque un). */
+  private async recoller(recipientId: string, envoi: string, morceaux: number): Promise<Buffer | null> {
+    const lus = await this.prisma.depotDevisMorceau.findMany({ where: { recipientId, envoi }, orderBy: { rang: "asc" }, select: { rang: true, contenu: true } });
+    if (lus.length !== morceaux || lus.some((m, i) => m.rang !== i)) return null;
+    return Buffer.concat(lus.map((m) => Buffer.from(m.contenu)));
+  }
+
+  async deposerDevis(jeton: string, fichier: { nom: string; octets: Buffer } | null, mot: string | null, envoi: { id: string; morceaux: number; nom: string } | null = null) {
+    try {
+      return await this.deposer(jeton, fichier, mot, envoi);
+    } catch (e) {
+      // Un refus expliqué au négoce (fichier, demande close) n'est pas une panne ; le reste part en alerte à l'admin.
+      if (!(e instanceof DomainError) || e.code === "internal_error") this.alerte(`Dépôt d'un devis négoce échoué : ${e instanceof Error ? e.message.slice(0, 300) : String(e).slice(0, 300)}. Fichier « ${(fichier?.nom ?? envoi?.nom ?? "?").slice(0, 80)} », ${fichier ? `${(fichier.octets.length / 1048576).toFixed(1)} Mo` : `${envoi?.morceaux ?? 0} morceaux`}.`);
+      throw e;
+    }
+  }
+
+  private async deposer(jeton: string, fichierDirect: { nom: string; octets: Buffer } | null, mot: string | null, envoi: { id: string; morceaux: number; nom: string } | null) {
+    const r = await this.parJeton(jeton);
+    let fichier = fichierDirect;
+    if (!fichier && envoi) {
+      const octets = await this.recoller(r.id, envoi.id, envoi.morceaux);
+      if (!octets) throw validationFailed("Missing chunk", { reason: "envoi_incomplet", message: "L'envoi a été interrompu. Réessayez dans un instant." });
+      fichier = { nom: envoi.nom, octets };
+    }
     const d = r.priceRequest;
     const maintenant = this.now();
     if (d.closLe && maintenant >= d.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
     if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
     if (!fichier || fichier.octets.length === 0) throw validationFailed("File required", { reason: "fichier_requis", message: "Choisissez votre devis (PDF ou photo)." });
-    if (fichier.octets.length > DEVIS_MAX_OCTETS) throw validationFailed("File too large", { reason: "fichier_trop_lourd", message: "Ce fichier dépasse 10 Mo. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe." });
+    if (fichier.octets.length > DEVIS_MAX_OCTETS) throw validationFailed("File too large", { reason: "fichier_trop_lourd", message: "Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe." });
     const type = typeDuDevis(fichier.octets);
-    if (!type) throw validationFailed("Unsupported file", { reason: "fichier_refuse", message: "Ce fichier n'est ni un PDF ni une photo (JPEG ou PNG)." });
+    if (!type) throw validationFailed("Unsupported file", { reason: "fichier_refuse", message: "Format non accepté : envoyez un PDF ou une photo (JPEG ou PNG)." });
     if (!this.devisDepose) throw new DomainError("conflict", "Deposit unavailable", { reason: "depot_indisponible" });
     // Le verrou : un second envoi dans la minute (double clic, réseau qui rejoue) ne range rien de plus.
     // Greg, 11 décembre 2026 : « En déposant votre devis, vous acceptez les conditions » (sans case) ; la version acceptée
@@ -590,10 +640,11 @@ export class DemandePersoService {
     try {
       await this.devisDepose({ companyId: d.company.id, recipientId: r.id, projectId: d.projectId, chantier: d.project.name ?? null, negoce: { nom: r.supplier.name, email: r.supplier.email }, fichier: { nom: `${base}.${extension}`, type, contenu: new Uint8Array(fichier.octets) }, mot: mot?.trim().slice(0, 1000) || null });
     } catch (e) {
-      // Rien de rangé : le verrou se relâche, le négoce peut réessayer.
+      // Rien de rangé : le verrou se relâche, le négoce peut réessayer (les morceaux restent pour le nouvel essai).
       await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { devisDeposeLe: null } });
       throw e;
     }
+    if (envoi) await this.prisma.depotDevisMorceau.deleteMany({ where: { recipientId: r.id, envoi: envoi.id } });
     await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { refuseLe: null, ...(r.status === "sent" || r.status === "declined" ? { status: "received" as const } : {}) } }).catch(() => undefined);
     await this.mailer
       .send({

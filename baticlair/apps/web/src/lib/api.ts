@@ -98,7 +98,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
   // Deux formats : l'API métier ({ error: { code } }) et l'authentification ({ code }).
   const body = (data ?? {}) as { error?: { code?: string; supportId?: string; details?: unknown }; code?: string };
-  const code = body.error?.code ?? body.code ?? (res.status >= 500 ? "internal_error" : "validation_failed");
+  const brut = body.error?.code ?? body.code ?? null;
+  // Greg, 12 décembre 2026 : Vercel refuse lui-même une requête de plus de 4,5 Mo, en JSON, avec le code « 413 » ; inconnu
+  // du site, il donnait « Un problème est survenu de notre côté ». Un code en chiffres (plateforme) se lit par son statut.
+  const code = brut && !/^\d+$/.test(brut) ? brut : res.status === 413 ? "payload_too_large" : res.status >= 500 ? "internal_error" : "validation_failed";
   const details = body.error?.details;
   const fieldErrors = Array.isArray(details) ? (details as { path: string; message: string }[]) : undefined;
   const reason = details && typeof details === "object" && "reason" in details ? String(details.reason) : undefined;

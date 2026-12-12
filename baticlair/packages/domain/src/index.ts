@@ -74,6 +74,7 @@ export * from "./groupe/reponse-negoce.js";
 export * from "./groupe/adresse-mobiiz.js";
 export * from "./messagerie/entrant.js";
 export * from "./messagerie/notification-message.js";
+export * from "./messagerie/citation.js";
 export * from "./groupe/adresse-mobiiz-phrases.js";
 export * from "./groupe/achat-groupe.js";
 export * from "./groupe/achat-groupe-panier.js";

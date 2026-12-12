@@ -164,7 +164,7 @@ test("PAGE DU NÉGOCE, LE PDF D'ABORD : résumé, « Voir la demande (PDF) », d
   const choisir = depot.locator('input[type="file"]');
   await choisir.setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: Buffer.from("ceci n'est pas un pdf") });
   await depot.getByRole("button", { name: "Envoyer mon devis" }).click();
-  await expect(depot.getByRole("alert")).toHaveText("Ce fichier n'est ni un PDF ni une photo (JPEG ou PNG).");
+  await expect(depot.getByRole("alert")).toHaveText("Format non accepté : envoyez un PDF ou une photo (JPEG ou PNG).");
   // Le bon fichier, un mot ; un double clic n'envoie qu'une fois.
   await choisir.setInputFiles({ name: "Devis 2026-118.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(depot.getByText("Devis 2026-118.pdf")).toBeVisible();
@@ -221,4 +221,60 @@ test("PAGE DU NÉGOCE, LE PDF D'ABORD : résumé, « Voir la demande (PDF) », d
   await page.getByRole("link", { name: /^Matériaux Dupont/ }).click();
   await expect(zone.getByText("devis-dupont.pdf")).toBeVisible();
   await capture(page, "6-messages-email", info.project.name);
+});
+
+test("UN VRAI GROS DEVIS (Greg, 12 décembre 2026, iPhone : « Devis Morellec .pdf » refusé par « Un problème est survenu ») : 7 Mo partent en morceaux, « Devis envoyé », l'e-mail de confirmation, le devis dans Messages ; le refus 413 de la plateforme se dit en clair et part en signalement", async ({ page, browser }, info) => {
+  test.setTimeout(180_000);
+  await inscrire(page);
+  const { negoces } = await demandeEnvoyee(page);
+  const tuilerie = negoces.find((x) => x.nom === "Tuilerie de l'Ouest")!;
+  const dupont = negoces.find((x) => x.nom === "Matériaux Dupont")!;
+  const contexte = await browser.newContext({ viewport: page.viewportSize()!, isMobile: info.project.name === "telephone", hasTouch: info.project.name === "telephone" });
+  const n = await contexte.newPage();
+
+  // 1. Le refus de la plateforme (Vercel, au-delà de 4,5 Mo) tel qu'il arrive : 413, en JSON, code « 413 ».
+  await n.route("**/v1/public/chiffrer/*/devis", (r) => r.fulfill({ status: 413, contentType: "application/json", body: '{"error": {"code": "413", "message": "Request Entity Too Large"}}' }));
+  const signalements: string[] = [];
+  n.on("request", (r) => {
+    if (r.url().endsWith("/v1/public/signalements") && r.method() === "POST") signalements.push(r.postData() ?? "");
+  });
+  await n.goto(`/chiffrer/${dupont.jeton}`);
+  const depot = n.getByRole("region", { name: "Votre devis" });
+  await depot.locator('input[type="file"]').setInputFiles({ name: "Devis Morellec .pdf", mimeType: "application/pdf", buffer: Buffer.concat([PDF, Buffer.alloc(200_000)]) });
+  await depot.getByRole("button", { name: "Envoyer mon devis" }).click();
+  await expect(depot.getByRole("alert")).toHaveText("Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.");
+  await expect(n.getByText(/Tes données|réessaie/)).toHaveCount(0);
+  await expect.poll(() => signalements.length).toBe(1);
+  expect(signalements[0]).toMatch(/Dépôt de devis échoué.*413.*Devis Morellec \.pdf/);
+  expect(signalements[0]).not.toContain(dupont.jeton);
+  await n.unroute("**/v1/public/chiffrer/*/devis");
+
+  // 2. Le vrai parcours : un PDF de 7 Mo d'un logiciel de devis, au nom avec un espace avant « .pdf ».
+  const gros = Buffer.concat([PDF, Buffer.alloc(7 * 1024 * 1024, 32), Buffer.from("\n%%EOF\n")]);
+  const morceaux: number[] = [];
+  n.on("request", (r) => {
+    if (r.url().includes("/devis/morceau")) morceaux.push(r.postDataBuffer()?.length ?? 0);
+  });
+  await n.goto(`/chiffrer/${tuilerie.jeton}`);
+  await depot.locator('input[type="file"]').setInputFiles({ name: "Devis Morellec .pdf", mimeType: "application/pdf", buffer: gros });
+  await depot.getByLabel("Un mot pour l'artisan (facultatif)").fill("Bonjour, ci joint ton devis\nCordialement\nGreg");
+  await depot.getByRole("button", { name: "Envoyer mon devis" }).click();
+  await expect(n.getByRole("heading", { name: "Devis envoyé à BATI invest" })).toBeVisible({ timeout: 60_000 });
+  // Trois morceaux, chacun sous la limite de 4,5 Mo de la plateforme.
+  expect(morceaux).toHaveLength(3);
+  for (const m of morceaux) expect(m).toBeLessThan(4.5 * 1024 * 1024);
+  await capture(n, "7-gros-devis-envoye", info.project.name);
+  const confirmations = await page.evaluate(async (to) => (await (await fetch(`/v1/internal/test/emails?to=${encodeURIComponent(to)}`, { headers: { authorization: "Bearer e2e-secret-de-la-tache" } })).json()).emails as { subject: string }[], tuilerie.email);
+  expect(confirmations.filter((m) => m.subject === "Devis bien reçu · BATI invest")).toHaveLength(1);
+  await contexte.close();
+
+  // 3. Côté artisan : dans Messages, le mot et le PDF, qui s'ouvre.
+  await page.goto("/messages");
+  const chantier = page.getByRole("button", { name: /Négoce · .*1 réponse sur 2/ });
+  if ((await chantier.getAttribute("aria-expanded")) !== "true") await chantier.click();
+  await page.getByRole("link", { name: /^Tuilerie de l'Ouest/ }).click();
+  const zone = info.project.name === "ordinateur" ? page.getByRole("region", { name: "Message ouvert" }) : page;
+  await expect(zone.getByText("Bonjour, ci joint ton devis")).toBeVisible();
+  await expect(zone.getByText("Devis Morellec.pdf")).toBeVisible();
+  await capture(page, "8-gros-devis-messages", info.project.name);
 });

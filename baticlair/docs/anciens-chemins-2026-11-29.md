@@ -509,3 +509,11 @@ Ancien supprimé :
 ## 12 décembre 2026 : la landing publique refaite
 
 - Supprimés : `components/landing-premium.tsx`, `components/presentation-images.tsx` (« Voir Mobiiz en images »), `components/landing-missions.tsx`, `e2e/presentation-publique.spec.ts` ; le bloc « Pourquoi Mobiiz ? », la démo des 20 artisans, la section Missions de la landing, le bouton « Commencer gratuitement » (devenu « Essayer gratuitement »). Test : e2e « La page d'accueil publique » (aucun de ces textes).
+
+## 12 décembre 2026 : un fil comme Apple Mail et Outlook (Greg)
+
+- Ancien supprimé : les bulles du fil dans l'ordre chronologique, toutes ouvertes, la page qui descendait seule sur la dernière réponse (`versLaReponse`) ; remplacées par des cartes, la plus récente en haut et ouverte, les autres repliées (`fil-email.tsx`, `FilEmails`). Test : `e2e/messagerie.spec.ts` (« fil de 3 messages »).
+- Ancien supprimé : `sansCitation` et `TexteSansCitation` (« Voir le message d'avant » / « Masquer le message d'avant »), qui ne reconnaissaient qu'une ligne « Le … a écrit : » seule sur sa ligne ; remplacés par `lireEmail` (domaine `messagerie/citation.ts` : Apple Mail, Gmail, Outlook web et appli, Orange, Free) et « Afficher le message précédent ». Test : le même parcours (le bouton « Voir le message d'avant » n'existe plus) et domaine `emails-cites`.
+- Ancien supprimé : le HTML reçu aplati sans retour à la ligne pour les « div » d'Outlook (`texteDuHtml` de l'API, qui collait le texte nouveau à la citation) : l'API passe par `texteDuHtml` du domaine.
+- Ancien supprimé : les pièces jointes sous le texte, sans taille, et les logos de signature (« image001.png ») listés comme pièces jointes.
+- Ancien supprimé : « [Mobiiz] » affiché dans l'objet, la citation et l'aperçu de la liste des Messages.
