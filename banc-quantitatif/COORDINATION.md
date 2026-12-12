@@ -459,3 +459,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T07:57Z · Landing · JE POUSSE (landing neutre)
 - 2026-12-12T07:57Z · Messages · JE POUSSE (filtres en haut, dossiers sous la recherche)
 - 2026-12-12T08:01Z · Messages · LIBRE (4b0b653e en ligne, site et API ; poussé alors que Landing avait noté JE POUSSE à 07:57 : leur travail est dans ce commit)
+- 2026-12-12T08:01Z · Messages · JE POUSSE (pastille des non-lus)
