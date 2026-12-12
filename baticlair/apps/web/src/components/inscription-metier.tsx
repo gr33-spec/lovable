@@ -182,6 +182,12 @@ export function ListeAttente({
           className={`${INPUT} ${etat === "email" ? "border-danger" : ""}`}
         />
         {etat === "email" ? <p className="text-[14px] font-semibold text-danger">Vérifie ton adresse e-mail.</p> : null}
+        <p className="text-[13px] text-muted">
+          Ton e-mail sert uniquement à te prévenir de l’ouverture.{" "}
+          <Link href="/confidentialite" className="underline">
+            Confidentialité
+          </Link>
+        </p>
       </div>
       <ChampDepartement id="departement-attente" value={departement} onChange={onDepartement} />
       {etat === "erreur" ? <p className="text-[14px] font-semibold text-danger">Ça n’est pas passé. Réessaie dans un instant.</p> : null}

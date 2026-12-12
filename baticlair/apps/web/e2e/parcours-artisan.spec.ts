@@ -2380,12 +2380,22 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await missions.getByRole("button", { name: "Préviens-moi" }).click();
   await missions.getByRole("button", { name: "Me prévenir" }).click();
   await expect(missions.getByText("Vérifie ton adresse e-mail.")).toBeVisible();
+  // RGPD (Greg, 12 décembre 2026) : sous le champ, à quoi sert l'e-mail et le lien vers la confidentialité.
+  await expect(missions.getByText("Ton e-mail sert uniquement à te prévenir de l'ouverture.")).toBeVisible();
+  await expect(missions.getByRole("link", { name: "Confidentialité" })).toHaveAttribute("href", "/confidentialite");
   await missions.getByLabel("Ton e-mail, pour être prévenu de l'ouverture").fill(`missions-${Date.now()}@example.fr`);
   await missions.getByRole("button", { name: "Me prévenir" }).click();
   await expect(missions.getByRole("status")).toHaveText("C'est noté. On t'écrit dès que Missions ouvre.");
   // Le vrai PDF que reçoit le négoce (Greg, 12 décembre 2026) ; les paliers vivants : les 20 casques s'allument, le dernier
   // palier aussi, et « Rejouer » relance.
   await expect(page.locator(".mz3-pdf img")).toHaveAttribute("alt", /demande de prix en PDF/);
+  // L'exemple cliquable (Greg, 12 décembre 2026) : l'image et « Voir le PDF en entier » ouvrent le vrai PDF d'exemple.
+  const lienPdf = page.getByRole("link", { name: "Ouvrir l'exemple de demande de prix en PDF" });
+  await expect(lienPdf).toHaveAttribute("href", "/landing/v4/exemple-demande-de-prix.pdf");
+  await expect(page.getByRole("link", { name: "Voir le PDF en entier" })).toHaveAttribute("target", "_blank");
+  const reponsePdf = await page.request.get("/landing/v4/exemple-demande-de-prix.pdf");
+  expect(reponsePdf.ok()).toBe(true);
+  expect(reponsePdf.headers()["content-type"]).toContain("application/pdf");
   const anim = page.locator(".mz3-anim");
   await anim.scrollIntoViewIfNeeded();
   await expect(anim).toHaveAttribute("data-artisans", "20", { timeout: 10_000 });

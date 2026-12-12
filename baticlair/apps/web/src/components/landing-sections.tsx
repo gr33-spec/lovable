@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -341,7 +342,10 @@ export function PrevenirMissions() {
           Ça n&apos;est pas passé. Réessaie dans un instant.
         </p>
       ) : null}
-      <p className="mz4-prevenir-note">On t&apos;écrit à l&apos;ouverture. Désinscription en un clic.</p>
+      <p className="mz4-prevenir-note">
+        Ton e-mail sert uniquement à te prévenir de l&apos;ouverture.{" "}
+        <Link href="/confidentialite">Confidentialité</Link>
+      </p>
     </form>
   );
 }
