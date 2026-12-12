@@ -304,7 +304,9 @@ export interface LigneDecrite {
   unite: string | null;
 }
 
-const VERBES_DE_CHANTIER = /^(?:je|j'|on|il faut|il me faut|faut|prevoir|prevois|pour|avec|plus|et|puis|aussi|ensuite|alors|donc)\b\s*(?:(?:vais|va|dois|doit|refais|refait|fais|fait|pose|poser|change|changer|remplace|remplacer|mets|mettre|ai besoin d[e']|aurai besoin d[e']|prends|prendre|commande|commander)\s*)?/;
+const NOUVELLE_DEMANDE = /\s+(?=(?:j['’](?:ai|aurais|aurai)\s+besoin|il me faut|il me faudrait|je voudrais|je veux|je prends)\b)|\s+(?=\d+(?:[.,]\d+)?\s*(?:m²|m2|ml|m|mètres?|metres?|kg|litres?|l|sacs?|rouleaux?|pièces?|pieces?|boîtes?|boites?|longueurs?)\s+(?:de |d'|d’)(?!\s*(?:large|long|haut|hauteur|longueur|largeur)\b))/i;
+
+const VERBES_DE_CHANTIER = /^(?:je|j'|on|il faut|il me faut|faut|prevoir|prevois|pour|avec|plus|et|puis|aussi|ensuite|alors|donc)\b\s*(?:(?:vais|va|dois|doit|refais|refait|fais|fait|pose|poser|change|changer|remplace|remplacer|mets|mettre|ai besoin d[e']|aurais besoin d[e']|aurai besoin d[e']|prends|prendre|commande|commander)\s*)?/;
 
 export function lireDescription(texteBrut: string): { lignes: LigneDecrite[]; aConfirmer: LigneDecrite[] } {
   // « 1 000 ardoises » (Greg, 7 novembre 2026) : l'espace des milliers fait partie du nombre, jamais « 1 » et « 000 ardoises ».
@@ -312,6 +314,10 @@ export function lireDescription(texteBrut: string): { lignes: LigneDecrite[]; aC
   const texte = texteBrut.replace(/(?<![\d,.])(\d{1,3})(?:[ \u00a0\u202f](\d{3}))+(?!\d)/g, (m) => m.replace(/[ \u00a0\u202f]/g, ""));
   const morceaux = texte
     .split(/\n|;|(?<!\b(?:dév|dev|ép|ep|épaisseur|diam|réf|ref|env|dim|long|larg|haut|qté|n°|no))\.(?=\s|$)|,|\s+et\s+(?=\d|un\b|une\b|des\b|du\b|de la\b)|\s+(?:puis|plus|avec)\s+(?=\d)/i)
+    // DEUX MATÉRIAUX NE FUSIONNENT JAMAIS (Greg, 12 décembre 2026) : une dictée sans ponctuation (« 52 m² d'ardoise 32 22
+    // … j'ai besoin d'une gouttière… », « 52 m² d'ardoise 32x22 12 m de gouttière zinc ») se coupe aussi là où une nouvelle
+    // demande commence (« j'ai besoin », « il me faut »…) et devant une nouvelle quantité avec son unité suivie de « de ».
+    .flatMap((m) => m.split(NOUVELLE_DEMANDE))
     .map((m) => m.trim())
     .filter((m) => m.length >= 2);
   const lignes: LigneDecrite[] = [];
@@ -324,7 +330,10 @@ export function lireDescription(texteBrut: string): { lignes: LigneDecrite[]; aC
     // Un nombre en chiffres : dit, la ligne est sûre. Un nombre en lettres (« un WC », « une salle de bain ») : proposé, à
     // cocher par l'artisan (« une salle de bain » n'est pas une fourniture).
     const enChiffres = new RegExp(`(^|\\s)${NOMBRE}\\s*(?:${UNITES})?\\s+(?:de |d'|d’)?\\S`, "i").exec(reste);
-    if (enChiffres) {
+    // « une gouttière de 25 … » : le nombre après « de » décrit l'article déjà compté en lettres (un développé, une taille),
+    // jamais sa quantité.
+    const caracteristique = enChiffres && /^(?:un|une)\s+\S.*\bde\s*$/i.test(reste.slice(0, enChiffres.index + enChiffres[1]!.length));
+    if (enChiffres && !caracteristique) {
       const a = lireArticle(reste.slice(enChiffres.index).trim());
       if (a.libelle && a.quantite) {
         lignes.push(a);
