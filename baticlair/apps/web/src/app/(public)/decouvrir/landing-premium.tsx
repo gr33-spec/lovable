@@ -3,7 +3,7 @@ import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/la
 import { PAGES_LEGALES } from "@/lib/legal";
 import { PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
 import { SceneDevis } from "@/components/scene-devis";
-import { SceneMessagerie, SceneMissions } from "@/components/landing-scenes";
+import { DeclencheAuDefilement, SceneMessagerie, SceneMissions } from "@/components/landing-scenes";
 import "./premium.css";
 
 /**
@@ -182,7 +182,10 @@ const OUTILS = [
 
 function HeroCouteau() {
   return (
-    <div className="mz2-hero-visuel mz10">
+    <DeclencheAuDefilement className="mz2-hero-visuel mz10">
+      <noscript>
+        <style>{".mz10 *{animation:none!important}"}</style>
+      </noscript>
       <span className="mz10-halo" aria-hidden="true" />
       <svg className="mz10-liens" viewBox="0 0 560 600" preserveAspectRatio="none" aria-hidden="true">
         <ellipse className="mz10-anneau" cx="280" cy="330" rx="262" ry="250" />
@@ -191,7 +194,7 @@ function HeroCouteau() {
         <path className="l3" d="M96 478 C104 520 140 528 192 520" />
         <path className="l4" d="M464 470 C456 514 420 522 368 516" />
       </svg>
-      <Cadre nom="ecran-groupe" classe="mz10-tel" exemple prioritaire tailles="(max-width: 900px) 150px, 230px" alt="L'onglet Groupés de Mobiiz : 2 500 ardoises dans les besoins en cours, et la prochaine session du département." />
+      <Cadre nom="ecran-groupe" classe="mz10-tel" exemple prioritaire tailles="(max-width: 900px) 200px, 230px" alt="L'onglet Groupés de Mobiiz : 2 500 ardoises dans les besoins en cours, et la prochaine session du département." />
       <ul className="mz10-cartes" aria-label="Ce que tu trouves dans Mobiiz">
         {OUTILS.map((o) => (
           <li key={o.cle} className={`mz10-carte ${o.cle}`}>
@@ -208,7 +211,7 @@ function HeroCouteau() {
           <em>Bientôt disponible</em>
         </li>
       </ul>
-    </div>
+    </DeclencheAuDefilement>
   );
 }
 

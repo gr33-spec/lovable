@@ -183,3 +183,32 @@ export function SceneMessagerie() {
     </div>
   );
 }
+
+/**
+ * Le haut de page « couteau suisse » (Greg, 12 décembre 2026 : « qu'on ne voie l'animation qu'en scrollant ») : les
+ * animations CSS de `.mz10` restent en pause jusqu'à ce que la scène entre dans l'écran (classe `vu`), puis jouent une
+ * fois. Sans JavaScript, la balise `noscript` de la page montre l'état final.
+ */
+export function DeclencheAuDefilement({ className, children }: { className: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [vu, setVu] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entrees) => {
+        if (!entrees.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        setVu(true);
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={`${className}${vu ? " vu" : ""}`}>
+      {children}
+    </div>
+  );
+}
