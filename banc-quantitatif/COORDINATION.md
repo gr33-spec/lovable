@@ -519,3 +519,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T16:51Z · Landing · JE POUSSE (Ton site pro, dossier de Greg)
 - 2026-12-12T16:53Z · Landing · LIBRE (e7f40503 en ligne, site et API)
 - 2026-12-12T17:08Z · Landing · JE POUSSE (Ton site pro, animation de Greg)
+- 2026-12-12T17:10Z · Landing · LIBRE (d42109fd en ligne, site et API)
