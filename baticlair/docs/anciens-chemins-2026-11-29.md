@@ -668,3 +668,7 @@ Vérifié : plus aucune référence `mz3-hero-tels` / `mz3-tel-` dans `apps/web/
 
 - Ancien supprimé : les quatre pastilles « Ce que fait Mobiiz » sous le bouton du haut (doublons des cartes du visuel), `PILIERS`, `.mz4-pastilles`, `.mz4-bientot-mini`, l'icône `i-case`. Le test vérifie que cette navigation n'existe plus.
 - 12 décembre 2026 (soir) : la scène du haut de la landing ne joue plus au chargement ; l'ancien placement sur téléphone (`display:contents`, `order`, 400 px au plus) est supprimé.
+
+## 12 décembre 2026 : photos dans les cartes Missions de la landing
+
+- Ancien supprimé : le grand pictogramme jaune seul en haut des deux cartes « Je suis disponible » et « Besoin de renfort » (`.mz9-visuel` en tête de carte). Il reste en petit, posé sur la photo.
