@@ -60,7 +60,7 @@ describe("le lexique sur la liste", () => {
  * LES 32 CAS DE RECETTE DU LEXIQUE, PASSÉS DANS LA VRAIE CHAÎNE (dictée → fiche → code → lexique → moteur), sans IA. Chaque
  * cas garde ses mots, ses quantités et ses corrections ; aucun ne crée de cuvette ni de question en dehors de ce qu'il dit.
  */
-const libelles = (e: ReturnType<typeof liste>) => [...e.purchase.toBuy, ...e.purchase.toQuote].map((b) => `${b.label}=${b.quantity ?? ""}`).join(" ; ");
+const libelles = (e: ReturnType<typeof liste>) => [...e.purchase.toBuy, ...e.purchase.toQuote].map((b) => `${b.label}=${"quantity" in b ? (b.quantity ?? "") : ""}`).join(" ; ");
 describe("les 32 cas de recette dans la chaîne de la dictée", () => {
   const cas = (texte: string) => liste(texte);
   it("oral_jambon : deux cuvettes de descente zinc, ⓘ, aucune question", () => {
