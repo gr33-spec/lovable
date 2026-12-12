@@ -467,3 +467,6 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T08:24Z · Quantitatif · LIBRE (5986058f en ligne, site et API)
 - 2026-12-12T08:46Z · Landing · JE POUSSE (offre Pro, accès complet)
 - 2026-12-12T08:50Z · Landing · LIBRE (6544f73d en ligne, site et API)
+- 2026-12-12T08:59Z · Messages · JE POUSSE (non-lus bien visibles)
+- 2026-12-12T09:01Z · Messages · LIBRE (450418d5 en ligne, site et API)
+- 2026-12-12T09:04Z · SaaS achat artisans · JE POUSSE (Groupés : cartes « Mes besoins en cours », − / + jaunes ; ag-v1-mes-besoins.tsx ; aucune migration)

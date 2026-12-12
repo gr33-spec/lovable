@@ -329,6 +329,10 @@ test("messagerie façon Outlook : glisser, sélection, menu ···, Archives, Co
     // Glisser à droite jusqu'au bout = Lu / Non lu.
     await glisser(page, cleChantier, 320);
     await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ }).locator("[data-non-lu]")).toHaveCount(0);
+    // Lu : ni barre rouge, ni gras (Greg, 12 décembre 2026, 2e retour).
+    const chantierLu = page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ });
+    await expect(chantierLu.locator("[data-barre-non-lu]")).toHaveCount(0);
+    expect(Number(await chantierLu.locator("span.truncate").first().evaluate((e) => getComputedStyle(e).fontWeight))).toBeLessThan(500);
     // Appui long : la sélection, « Tout sélectionner », puis Archiver dans la barre du bas.
     const zone = page.locator(`[data-fil="${cleChantier}"] > div`).last();
     await zone.dispatchEvent("pointerdown", { pointerType: "touch", pointerId: 9, isPrimary: true, clientX: 60, clientY: 10, bubbles: true });
@@ -406,8 +410,12 @@ test("messagerie : une seule liste, la plus récente en haut, épinglés en haut
   await expect(pastille).toBeVisible();
   expect((await pastille.boundingBox())!.width).toBeGreaterThanOrEqual(18);
   expect(await pastille.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toMatch(/rgba?\(25[0-5], 2[01]\d, \d/);
+  // Greg, 12 décembre 2026 (2e retour) : la barre rouge à gauche d'un non-lu, jamais sur un lu.
+  await expect(lignes.nth(1).locator("[data-barre-non-lu]")).toBeVisible();
   const titre = lignes.nth(1).locator("span.truncate").first();
   expect(Number(await titre.evaluate((e) => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(800);
+  await expect(liste.locator(":scope > li:not([data-fil-non-lu]) [data-barre-non-lu]")).toHaveCount(0);
+  await expect(liste.locator(":scope > li[data-fil-non-lu]")).toHaveCount(await liste.locator(":scope > li [data-barre-non-lu]").count());
   // Le titre tient sur une ligne, coupé avec « … ».
   const h = await titre.evaluate((e) => ({ h: e.getBoundingClientRect().height, l: parseFloat(getComputedStyle(e).lineHeight) }));
   expect(h.h).toBeLessThanOrEqual(h.l * 1.2);
