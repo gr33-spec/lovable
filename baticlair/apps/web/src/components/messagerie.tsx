@@ -135,7 +135,7 @@ export function Pastille({ sorte }: { sorte: "negoce" | "mission" | "site" | "mo
   );
 }
 
-const Point = () => <span data-non-lu aria-hidden="true" className="size-3 shrink-0 rounded-full bg-danger" />;
+const Point = () => <span data-non-lu aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-ink"><span className="size-1.5 rounded-full bg-accent" /></span>;
 
 /** La date d'une ligne, comme Outlook : l'heure aujourd'hui, « Hier », puis « 30 oct. » (l'année quand elle n'est pas celle-ci). */
 export function dateDuFil(iso: string, maintenant: Date): string {
@@ -553,7 +553,7 @@ const FILTRES: readonly { id: Filtre; libelle: string }[] = [
 
 /**
  * NON LU, UNE VRAIE PASTILLE (Greg, 12 décembre 2026 : « on ne voit pas les messages non lus ») : avant, un petit point
- * jaune à gauche, presque invisible sur la carte claire → la pastille rouge du menu, posée sur le rond de l'expéditeur
+ * jaune à gauche, presque invisible sur la carte claire → une pastille noire au point jaune (pas de rouge, Greg, 12 décembre 2026), posée sur le rond de l'expéditeur
  * (le nombre de réponses non lues pour un chantier), le titre et l'heure en gras.
  */
 function AvecPastille({ nonLu, nombre, children }: { nonLu: boolean; nombre?: number; children: ReactNode }) {
@@ -561,17 +561,17 @@ function AvecPastille({ nonLu, nombre, children }: { nonLu: boolean; nombre?: nu
     <span className="relative shrink-0 self-center">
       {children}
       {nonLu ? (
-        <span data-non-lu aria-hidden="true" className="absolute -top-1 -right-1 flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-none font-extrabold text-white tabular-nums ring-2 ring-surface">
-          {nombre && nombre > 1 ? nombre : ""}
+        <span data-non-lu aria-hidden="true" className="absolute -top-1 -right-1 flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-ink px-1 text-[11px] leading-none font-extrabold text-accent tabular-nums ring-2 ring-surface">
+          {nombre && nombre > 1 ? nombre : <span className="size-2 rounded-full bg-accent" />}
         </span>
       ) : null}
     </span>
   );
 }
 
-/** La barre rouge d'un fil non lu, sur le bord gauche de sa carte (comme la barre bleue d'Outlook), du rouge des pastilles. */
+/** La barre noire d'un fil non lu, sur le bord gauche de sa carte (comme la barre bleue d'Outlook) ; Greg, 12 décembre 2026 : pas de rouge, le jaune seul se voit mal sur la carte claire. */
 const BarreNonLu = ({ nonLu }: { nonLu: boolean }) =>
-  nonLu ? <span data-barre-non-lu aria-hidden="true" className="pointer-events-none absolute inset-y-2.5 left-0 w-[6px] rounded-r-full bg-danger" /> : null;
+  nonLu ? <span data-barre-non-lu aria-hidden="true" className="pointer-events-none absolute inset-y-3.5 left-[7px] w-[5px] rounded-full bg-ink" /> : null;
 
 /** RÉPONDU (Greg, 12 décembre 2026) : la petite flèche d'Outlook, à gauche du rond, quand l'artisan a répondu. */
 const FlecheRepondu = ({ repondu }: { repondu?: boolean }) => (
@@ -624,7 +624,7 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
       <ul aria-label="Messages reçus" className="flex flex-col gap-3">
         {entrees.map((e) => {
           const nl = e.nonLu;
-          // Greg, 12 décembre 2026 (« je n'arrive toujours pas à différencier les non-lus ») : non lu = barre rouge à gauche,
+          // Greg, 12 décembre 2026 (« je n'arrive toujours pas à différencier les non-lus ») : non lu = barre noire à gauche,
           // titre en gras et texte foncé ; lu = titre normal, plus pâle.
           const poids = nl ? "font-extrabold text-ink" : "font-normal text-ink/70";
           if (e.chantier) {
