@@ -255,7 +255,7 @@ function communeDuMorceau(texte: string, m: RegExpExecArray | RegExpMatchArray, 
     if (z) {
       const debut = (m.index ?? 0) + m[0].indexOf(m[1]!);
       const fin = debut + m[1]!.length + nom.length;
-      return { commune: /\p{Lu}/u.test(z.nom) ? z.nom : enMajuscules, reste: `${texte.slice(0, debut)} ${texte.slice(fin)}`.replace(/\s+/g, " ").trim() };
+      return { commune: /\p{Lu}/u.test(z.nom) ? z.nom : enMajuscules, reste: `${texte.slice(0, debut)} ${texte.slice(fin)}`.replace(/[^\S\n]+/g, " ").replace(/ *\n[\s]*/g, "\n").trim() };
     }
   }
   return null;
@@ -312,6 +312,45 @@ export function sansBruitsDeDictee(texte: string): string {
     .replace(/^[\s,]+|[\s,]+$/g, "");
 }
 
+
+const nombreFr = (n: number): string => String(Math.round(n * 100) / 100).replace(".", ",");
+const lu = (t: string): number => Number(t.replace(",", "."));
+
+/**
+ * Une ligne du texte propre devient la forme du comptoir que le rangement lit : la quantité devant (« 17 m de habillage
+ * bandeau zinc dév 25 »), les virgules en espaces. Le toit dit par sa longueur et son rampant prend sa surface (longueur ×
+ * rampant × pans : 17 × 5,50 = 93,5 m², le rampant reste écrit) ; « surface 54 m² » passe devant ; « 1 rive 5,50 m » fait
+ * 5,5 m. Aucun nombre inventé : seulement ceux de la ligne.
+ */
+export function uneLigneUnArticle(ligne: string): string {
+  let l = ligne.replace(/[.;]\s*$/, "").trim();
+  const m2 = /(?:^|[\s,])(?:d['’]une\s+)?(?:surface|superficie)\s+(?:de\s+|totale\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m²|m2|mètres?\s+carrés?)/iu.exec(l);
+  if (m2) l = `${m2[1]} m² de ${l.replace(m2[0], " ")}`;
+  const longueur = /(?:^|[\s,])(?:longueur|long|largeur du toit)\s+(?:de\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?)(?![\p{L}\d²])/iu.exec(l);
+  const rampant = /\brampants?\s+(?:de\s+)?(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|mètres?)(?![\p{L}\d²])/iu.exec(l);
+  if (!m2 && !/\d\s*(?:m²|m2)/i.test(l) && longueur && rampant) {
+    const pans = /\b(deux|2|trois|3|quatre|4)\s+pans?\b/i.exec(l);
+    const nb = pans ? ({ deux: 2, trois: 3, quatre: 4 } as Record<string, number>)[pans[1]!.toLowerCase()] ?? Number(pans[1]) : 1;
+    l = `${nombreFr(lu(longueur[1]!) * lu(rampant[1]!) * nb)} m² de ${l.replace(longueur[0], " ")}`;
+  }
+  const rives = /(?:^|[\s,])(\d+|une?)\s+(rives?|pièces?)\s+(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:m|ml|mètres?)(?![\p{L}\d²])/iu.exec(l);
+  if (rives && !/^\s*\d/.test(l)) {
+    const n = /^une?$/i.test(rives[1]!) ? 1 : Number(rives[1]);
+    l = `${nombreFr(n * lu(rives[3]!))} m de ${l.replace(rives[0], " ")}`;
+  }
+  // Une mesure en fin de ligne (« Habillage bandeau zinc dév. 25, 17 m ») passe devant.
+  const fin = /,\s*(?:environ\s+)?(\d+(?:[.,]\d+)?)\s*(m²|m2|ml|m)\s*$/iu.exec(l);
+  if (fin && !/^\s*\d/.test(l)) l = `${fin[1]} ${fin[2]} de ${l.slice(0, fin.index)}`;
+  return l
+    .replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ")
+    .replace(/\s*,(?!\d)\s*|(?<!\d),\s*/g, " ")
+    .replace(/\bde\s+(?=[aeiouyhéèêàâ])/giu, "d'")
+    .replace(/(\d)\s+de\s+d['’]/g, "$1 d'")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .replace(/(\d\s*(?:m²|m2|ml|m)\s+(?:de|d['’])\s*)(\p{Lu})/u, (_, a: string, b: string) => a + b.toLowerCase());
+}
+
 export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDevis {
   // « dév. 25 », « diam. 125 » : le point d'une abréviation ne coupe pas la ligne (Greg, 12 décembre 2026, dictée zinc).
   const dit = sansBruitsDeDictee(texteDit).replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ");
@@ -319,7 +358,14 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
   // La commune dite deux fois (« … sur la commune de Paimpol, et sur la commune de Paimpol ») : une seule fois le lieu.
   let texte = lieu?.reste ?? dit;
   for (let encore = lieu ? communeDiteDansLaDictee(texte) : null; encore && lieu && encore.commune === lieu.commune; encore = communeDiteDansLaDictee(texte)) texte = encore.reste;
-  const segments = texte
+  // LE TEXTE REMIS AU PROPRE (une ligne par article, « Ce que j'ai compris ») : chaque ligne est UN article, jamais coupée à
+  // ses virgules ni collée à la ligne d'avant (rejeu de Z-Greg-1 à la vraie IA, 12 décembre 2026 : « Solin zinc, sans coude
+  // Sortie de toit Ø 125… » sur une seule ligne, le toit sans surface, puis « Surface du toit ? » redemandée).
+  const physiques = texte.split(/\n+/).map((s) => s.trim()).filter((s) => /\p{L}{3,}/u.test(s));
+  const unParLigne = physiques.length >= 2;
+  const segments = (unParLigne
+    ? physiques.map(uneLigneUnArticle)
+    : texte
     .split(/[,;.\n](?!\d)|\s+(?:et|puis|ensuite|plus)\s+/i)
     .flatMap((s) => couperParOuvrage(ref, s))
     // « deux noues de 6 m chacune sur une couverture ardoise de 60 m² » : deux ouvrages dans un même souffle, deux lignes.
@@ -347,7 +393,7 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
         return acc;
       }
       return [...acc, s];
-    }, []);
+    }, []));
   const lignes: { ouvrage: string | null; mots: string[]; quantite: string | null; unite: string | null }[] = [];
   for (const seg of segments) {
     const parle = seg.replace(DEBUT_PARLE, "");

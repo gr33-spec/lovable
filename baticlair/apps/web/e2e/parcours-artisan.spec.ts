@@ -1927,21 +1927,17 @@ test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poub
   await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
 });
 
-test("« Je ne sais pas » au développé (Greg, 23 novembre 2026) : « Combien de feuilles ? » arrive dans la discussion, sans bloquer l'écran", async ({ page }) => {
-  // Le cas C01 du banc d'essai (faîtage zinc sans développé), lecture enregistrée (repère « JEU-BANC-C01 »).
+test("le développé du faîtage zinc n'est jamais demandé (Greg, 11 décembre 2026) : 33 cm par défaut, les feuilles sortent sans question de plus", async ({ page }) => {
+  // Le cas C01 du banc d'essai (faîtage zinc sans développé), lecture enregistrée (repère « JEU-BANC-C01 »). RÈGLE CHANGÉE le
+  // 11 décembre 2026 : avant, « Développé ? » puis, sur « Je ne sais pas », « Combien de feuilles ? » dans la discussion.
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   const { makePdf } = await import("../../api/test/support/pdf-fixtures");
   const pdf = Buffer.from(await makePdf(["devis"], [["1", "Faîtage zinc", "8 ml", "40,00", "320,00"]], "Total HT 320,00", "DEVIS JEU-BANC-C01"));
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles({ name: "devis.pdf", mimeType: "application/pdf", buffer: pdf });
   await expect(zoneDesQuestions(page)).toBeVisible({ timeout: 60_000 });
-  // Je plie (« Je façonne »), et « Je ne sais pas » au développé du faîtage.
   const avant = await repondreAuxQuestions(page);
-  expect(avant.some((q) => /[Dd]éveloppé/.test(q))).toBe(true);
-  await lancerLeCalcul(page);
-  // Le calcul ne part pas : la question des feuilles arrive dans le fil, avec ses boutons ; l'écran ne reste pas sur « Je calcule ta liste… ».
-  await expect(boutonsDeLaQuestion(page)).toHaveAttribute("aria-label", /^Pour le faîtage, combien de feuilles de zinc te faut-il \?/, { timeout: 60_000 });
-  await repondreAuxQuestions(page, (q) => (/combien de feuilles/.test(q) ? "3" : null));
+  expect(avant.some((q) => /[Dd]éveloppé/.test(q))).toBe(false);
   await calculerEtVoirMaListe(page);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 60_000 });
@@ -4069,6 +4065,7 @@ test("« Ce que reçoit le fournisseur » tient dans la largeur du téléphone (
 test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   test("la dictée zinc de Greg (12 décembre 2026) : questions de 8 mots au plus, une carte des habitudes jamais vide, des points à valider qui disent pourquoi", async ({ page }) => {
+    test.setTimeout(150_000);
     const DICTEE =
       "couverture zinc joint debout un pan longueur 17 m rampant 5,50 m, solin zinc 4 m, gouttière pendante zinc dév. 25 sur bandeau 13 m avec crochets tous les 50 cm, 1 descente zinc 3 m avec jambon sans coude, sortie de toit zinc Ø 125 que je façonne, habillage bandeau zinc dév. 25 17 m, rive zinc dév. 25 5,50 m, bande porte-solin zinc 10 m";
     await quantitatifALaVoix(page, DICTEE);

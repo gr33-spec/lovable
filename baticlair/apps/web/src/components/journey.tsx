@@ -1108,7 +1108,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             estReponseSimple(m) && i > 0 && estReponseSimple(messages[i - 1]!) ? null : estReponseSimple(m) ? (
               <BulleDeReponses
                 key={i}
-                reponses={suiteDeReponses(messages, i).map(({ m: r, i: j }) => ({ texte: r.texte, cle: r.cle!, question: questions.find((q) => q.key === r.cle)?.text ?? null, ouvrable: Boolean((given[r.cle!] || retired.has(r.cle!)) && !pending && questions.some((q) => q.key === r.cle) && messages.findLastIndex((x) => x.cle === r.cle) === j) }))}
+                reponses={suiteDeReponses(messages, i).map(({ m: r, i: j }) => ({ texte: r.texte, cle: r.cle!, question: ordonnees.find((q) => q.key === r.cle)?.simple.texte ?? questions.find((q) => q.key === r.cle)?.text ?? null, ouvrable: Boolean((given[r.cle!] || retired.has(r.cle!)) && !pending && questions.some((q) => q.key === r.cle) && messages.findLastIndex((x) => x.cle === r.cle) === j) }))}
                 onReprendre={reprendre}
               />
             ) : m.carte ? (
