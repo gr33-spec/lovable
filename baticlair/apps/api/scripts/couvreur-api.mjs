@@ -105,6 +105,35 @@ switch (commande) {
     await ecran();
     break;
   }
+  case "nouveau-pdf": {
+    // RECETTE DE LANCEMENT (Greg, 12 décembre 2026) : le devis part comme un vrai fichier (PDF propre, scanné, photo,
+    // manuscrit), par la même porte que l'appli, et la lecture est suivie jusqu'aux questions.
+    const { json: p, status } = await appel("POST", "/v1/projects", { name: conv });
+    if (status >= 300) throw new Error(`chantier : ${status} ${JSON.stringify(p)}`);
+    ecrire("projet", p.id);
+    etape({ type: "nouveau-pdf", fichier: reste[0].split("/").pop() });
+    const corps = new FormData();
+    corps.append("file", new Blob([readFileSync(reste[0])], { type: "application/pdf" }), reste[0].split("/").pop());
+    corps.append("projetId", p.id);
+    const debut = Date.now();
+    const r = await fetch(`${api}/v1/quantitatifs?ecran=1`, { method: "POST", body: corps, headers: { cookie: await cookie(), origin: "http://localhost:3000", "idempotency-key": `k${Date.now()}` } });
+    const q = await r.json().catch(() => ({}));
+    if (r.status >= 300) {
+      ecrire("chrono", { lecture_ms: Date.now() - debut, erreur: r.status });
+      throw new Error(`devis : ${r.status} ${JSON.stringify(q).slice(0, 300)}`);
+    }
+    ecrire("id", q.id);
+    // Une lecture longue répond « en_cours » : l'écran suit l'état (comme l'appli), toutes les 2 secondes, 6 minutes au plus.
+    let v = q;
+    for (let i = 0; i < 180 && (v.etat === "en_cours" || v.phase === "lecture"); i++) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      v = (await appel("GET", `/v1/quantitatifs/${q.id}?ecran=1`)).json;
+    }
+    ecrire("chrono", { lecture_ms: Date.now() - debut, etat: v.etat ?? null, erreur: v.erreur ?? null });
+    fil("mobiiz", `J'ai lu ton devis (${v.etat ?? v.phase}).`);
+    await ecran();
+    break;
+  }
   case "dire": {
     // Un message déjà parti ne se renvoie pas : Mobiiz y réfléchit (un seul message par étape).
     if (existsSync(f("envoi"))) {
@@ -205,6 +234,7 @@ switch (commande) {
       writeFileSync(f("pdf"), Buffer.from(await pdf.arrayBuffer()));
       textePdf = await new Promise((ok) => { const p = spawn("pdftotext", ["-layout", f("pdf"), "-"]); let o = ""; p.stdout.on("data", (d) => (o += d)); p.on("close", () => ok(o)); p.on("error", () => ok("")); });
     }
+    writeFileSync(f("fin.json"), JSON.stringify(v, null, 1));
     sortir([
       "CONVERSATION :",
       ...lignesFil.map((m) => `${m.de === "artisan" ? "ARTISAN" : m.de === "mobiiz" ? "MOBIIZ" : "ÉCRAN"} : ${m.texte}`),

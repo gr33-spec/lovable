@@ -14,6 +14,9 @@ mkdirSync(dossier, { recursive: true });
 
 for (const fichier of fichiers) {
   const s = JSON.parse(readFileSync(fichier, "utf8"));
+  const debutScenario = Date.now();
+  let questionsPosees = 0;
+  try {
   const journal = join(dossier, `${s.id}.journal.txt`);
   const log = (t) => appendFileSync(journal, `${t}\n`);
   const cli = (...a) => {
@@ -45,11 +48,13 @@ for (const fichier of fichiers) {
         const boutons = [...q[3].matchAll(/(\S+)=« /g)].map((m) => m[1]);
         const v = choisir(q[2], q[1], boutons);
         if (v === "null") sansReponse.add(q[1]);
+        questionsPosees++;
         cli("toucher", s.id, q[1], v);
         continue;
       }
       const l = /DERNIÈRE QUESTION À L'ÉCRAN \(livraison\) : \[([^\]]+)\]/.exec(e);
       if (l) {
+        questionsPosees++;
         cli("toucher", s.id, l[1], s.commune);
         continue;
       }
@@ -63,7 +68,8 @@ for (const fichier of fichiers) {
   };
   writeFileSync(journal, "");
   // L'en-tête du vrai devis (« Chantier : 51100 Reims ») : le banc l'envoie comme le PDF le donne (Greg, 12 décembre 2026).
-  if (s.depart) cli("nouveau", s.id, resolve(dirname(fichier), s.depart), ...(s.entete ? [s.entete] : []));
+  if (s.pdf) cli("nouveau-pdf", s.id, resolve(dirname(fichier), s.pdf));
+  else if (s.depart) cli("nouveau", s.id, resolve(dirname(fichier), s.depart), ...(s.entete ? [s.entete] : []));
   else cli("nouveau", s.id);
   // En CI (BANC_DUMP=1) : la lecture d'origine, avant toute correction (une correction la réécrit).
   if (s.depart && process.env.BANC_DUMP && process.env.DATABASE_URL) {
@@ -74,12 +80,18 @@ for (const fichier of fichiers) {
       log(`lecture initiale : ${e.message}`);
     }
   }
-  if (s.depart) regler();
+  if (s.depart || s.pdf) regler();
   for (const p of s.phrases) {
     cli("dire", s.id, p.texte);
     regler();
   }
   cli("termine", s.id);
   writeFileSync(join(dossier, `${s.id}.fin.txt`), cli("fin", s.id));
+  writeFileSync(join(dossier, `${s.id}.mesure.json`), JSON.stringify({ duree_ms: Date.now() - debutScenario, questions: questionsPosees }));
   process.stdout.write(`${s.id} : fini\n`);
+  } catch (e) {
+    // Recette : un chantier en échec (budget atteint, lecture refusée) est noté, les suivants continuent.
+    writeFileSync(join(dossier, `${s.id}.mesure.json`), JSON.stringify({ duree_ms: Date.now() - debutScenario, questions: questionsPosees, erreur: String(e.message ?? e).slice(0, 600) }));
+    process.stdout.write(`${s.id} : ÉCHEC ${String(e.message ?? e).slice(0, 200)}\n`);
+  }
 }
