@@ -534,3 +534,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T18:13Z · Landing · JE POUSSE (haut de page en couteau suisse ; verrou gardé depuis 18:06)
 - 2026-12-12T18:15Z · Landing · LIBRE (6eb50532 en ligne, site et API)
 - 2026-12-12T18:15Z · SaaS achat artisans · JE POUSSE (groupé : « Chantier » au lieu de « Retrait » après le dépôt)
+- 2026-12-12T18:17Z · SaaS achat artisans · LIBRE (64d916da en ligne, site et API)
