@@ -684,3 +684,7 @@ Test : `packages/domain/test/lexique-sur-les-lignes.test.ts` (les anciens chemin
 ## 12 décembre 2026 : numéros des parties de la landing
 
 - Ancien supprimé : les étiquettes en capitales « Ta liste de matériaux » et « Ton site pro » (`span.label`), remplacées par « 2 · Ta liste de matériaux » et « 3 · Ton site pro ».
+
+## 12 décembre 2026 : le téléphone de la messagerie (landing)
+
+Ancien supprimé : la barre d'état réduite du téléphone de « Tout arrive au même endroit » (triangle et batterie vide en CSS), la seconde ligne grise de la liste. Remplacés par la barre d'état complète et la barre du bas de l'appli.
