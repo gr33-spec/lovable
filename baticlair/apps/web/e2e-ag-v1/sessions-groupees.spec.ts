@@ -169,7 +169,11 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   await np.getByLabel("Prix unitaire HT (au mille)").fill("900");
   await np.getByLabel("Unité de vente et conditionnement").fill("Palette de 480");
   await np.getByLabel("Disponibilité").selectOption("stock");
-  await np.getByLabel("Frais par livraison sur chantier, HT (0 si franco)").fill("50");
+  // LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : une ligne de livraison par code postal de chantier, et la phrase sur le retrait.
+  await expect(np.getByText("Si l'artisan vient chercher sa commande au dépôt, la livraison est retirée de sa facture.")).toBeVisible();
+  await expect(np.getByLabel("Retrait au dépôt possible")).toHaveCount(0);
+  await np.getByLabel(/^Livraison \d{5}.*\(2 chantiers\)/).fill("50");
+  await np.getByLabel("Ville de votre dépôt (où l'artisan peut venir chercher)").fill("Limoges");
   await np.getByLabel("Offre valable jusqu'au").fill(jourDans(45));
   await np.getByLabel("Montant total HT de votre devis").fill("6148");
   await np.getByLabel(/Votre devis PDF officiel/).setInputFiles({ name: "devis-groupe.pdf", mimeType: "application/pdf", buffer: PDF });
@@ -212,6 +216,21 @@ test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invit�
   expect(mailA.emails.map((m) => m.subject)).not.toContain("Tu as un nouveau message du groupé sur Mobiiz");
   await b.page.goto(`/achats-groupes/besoins/${bb.id}`);
   await expect(b.page.getByRole("heading", { name: "Ton offre groupée" })).toBeVisible();
+  await expect(b.page.getByText(/1\s778/).first()).toBeVisible();
+  // « Je viens chercher au dépôt » (Greg, 12 décembre 2026) : le négoce et sa ville se voient, la livraison sort de l'offre,
+  // le négoce est prévenu (boîte de test) ; possible jusqu'à la commande.
+  await expect(b.page.getByText("· Limoges")).toBeVisible();
+  await b.page.getByRole("button", { name: "Je viens chercher au dépôt" }).click();
+  await expect(b.page.getByText("C'est noté : le négoce retire la livraison de ta facture.")).toBeVisible();
+  await expect(b.page.getByText(/1\s728/).first()).toBeVisible();
+  await expect(b.page.getByText(/1\s778/)).toHaveCount(0);
+  // Le lieu reste le chantier : jamais « Retrait : <adresse du chantier> ».
+  await expect(b.page.getByText(/^Chantier : .* · visible par toi seul/)).toBeVisible();
+  await expect(b.page.getByText(/^Retrait : /)).toHaveCount(0);
+  await capture(b.page, "offre-retrait-depot");
+  const mailsNegoce = (await (await b.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(emailNegoce)}`, { headers: SECRET })).json()) as { emails: { subject: string }[] };
+  expect(mailsNegoce.emails.some((m) => /^Retrait au dépôt · MZ-/.test(m.subject))).toBe(true);
+  await b.page.getByRole("button", { name: "Finalement, je veux être livré" }).click();
   await expect(b.page.getByText(/1\s778/).first()).toBeVisible();
   await Promise.all([a.ctx.close(), b.ctx.close(), g.ctx.close()]);
 });
@@ -261,19 +280,19 @@ test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participati
   const combien = feuille.getByLabel("Combien ?");
   await combien.fill("7000");
   await combien.blur();
-  await expect(feuille.getByRole("radio", { name: "Livré sur chantier" })).toHaveAttribute("aria-checked", "true");
-  const lieu = feuille.getByLabel("Lieu de livraison (privé)");
-  const communes = a.page.getByRole("list", { name: "Communes proposées" });
+  // LIVRAISON TOUJOURS (Greg, 12 décembre 2026) : un seul champ, le code postal ; plusieurs communes : un toucher.
+  await expect(feuille.getByRole("radio", { name: /Livré sur chantier|Retrait au dépôt/ })).toHaveCount(0);
+  const lieu = feuille.getByLabel("Code postal du chantier");
+  const communes = feuille.getByRole("radiogroup", { name: "Commune du chantier" });
+  // L'annuaire en panne : le code postal reste, rien ne bloque.
+  await a.page.route("**/v1/communes?codePostal=22580", (route) => route.abort());
+  await lieu.fill("22580");
+  await expect(feuille.getByRole("button", { name: /^Ajouter 7 000 ardoises/ })).toBeVisible();
   await lieu.fill("22500");
-  await expect(communes.getByRole("button", { name: "Paimpol (22500)" })).toBeVisible();
-  await expect(communes.getByRole("button", { name: "Kerfot (22500)" })).toBeVisible();
-  // L'annuaire en panne : la saisie reste, rien ne bloque.
-  await a.page.route("**/v1/communes?nom=Indisponible&complet=1", (route) => route.abort());
-  await lieu.fill("Indisponible");
-  await expect(a.page.getByText(/Tu peux conserver ta saisie/)).toBeVisible();
-  await lieu.fill("Paimpol");
-  await communes.getByRole("button", { name: "Paimpol (22500)" }).click();
-  await expect(lieu).toHaveValue("Paimpol (22500)");
+  await expect(communes.getByRole("radio", { name: "Paimpol" })).toBeVisible();
+  await expect(communes.getByRole("radio", { name: "Kerfot" })).toBeVisible();
+  await communes.getByRole("radio", { name: "Paimpol" }).click();
+  await expect(feuille.getByText("22500 – Paimpol")).toBeVisible();
   await lieu.blur();
   await capture(a.page, "paimpol-communes");
   await feuille.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();

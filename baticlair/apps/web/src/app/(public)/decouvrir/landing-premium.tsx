@@ -3,6 +3,7 @@ import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/la
 import { PAGES_LEGALES } from "@/lib/legal";
 import { PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
 import { SceneDevis } from "@/components/scene-devis";
+import { DeclencheAuDefilement, SceneMessagerie, SceneMissions } from "@/components/landing-scenes";
 import "./premium.css";
 
 /**
@@ -75,10 +76,6 @@ function Sprite() {
       <symbol id="i-globe" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
         <path d="M3.6 12h16.8M12 3.4c2.3 2.4 3.4 5.3 3.4 8.6s-1.1 6.2-3.4 8.6c-2.3-2.4-3.4-5.3-3.4-8.6S9.7 5.8 12 3.4z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      </symbol>
-      <symbol id="i-case" viewBox="0 0 24 24">
-        <rect x="3" y="7.5" width="18" height="12.5" rx="2.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M9 7.5V6a2 2 0 012-2h2a2 2 0 012 2v1.5M3 13h18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       </symbol>
       <symbol id="i-inbox" viewBox="0 0 24 24">
         <path d="M4 5.5h16v10H8.5L4 19.5z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
@@ -170,19 +167,59 @@ function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = 
   );
 }
 
+/**
+ * Le haut de page, « le couteau suisse des artisans » (dossier de Greg, 12 décembre 2026) : le téléphone s'allume avec
+ * le vrai écran du groupé, puis Quantitatifs, Négoces, Achats groupés et Mon site pro se déploient autour, reliés par un
+ * trait jaune, et « Missions · Bientôt disponible » en dernier. CSS seul : une fois au chargement, environ 5 secondes,
+ * puis fixe ; sans JavaScript comme sous « réduire les animations », l'état final.
+ */
+const OUTILS = [
+  { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix" },
+  { cle: "c2", ico: "i-inbox", titre: "Négoces", sous: "Demande tes prix" },
+  { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Plus on est, moins on paie" },
+  { cle: "c4", ico: "i-globe", titre: "Mon site pro", sous: "Ton site en ligne" },
+] as const;
+
+function HeroCouteau() {
+  return (
+    <DeclencheAuDefilement className="mz2-hero-visuel mz10">
+      <noscript>
+        <style>{".mz10 *{animation:none!important}"}</style>
+      </noscript>
+      <span className="mz10-halo" aria-hidden="true" />
+      <svg className="mz10-liens" viewBox="0 0 560 600" preserveAspectRatio="none" aria-hidden="true">
+        <ellipse className="mz10-anneau" cx="280" cy="330" rx="262" ry="250" />
+        <path className="l1" d="M96 214 C104 262 140 270 188 262" />
+        <path className="l2" d="M464 204 C456 252 420 262 372 256" />
+        <path className="l3" d="M96 478 C104 520 140 528 192 520" />
+        <path className="l4" d="M464 470 C456 514 420 522 368 516" />
+      </svg>
+      <Cadre nom="ecran-groupe" classe="mz10-tel" exemple prioritaire tailles="(max-width: 900px) 200px, 230px" alt="L'onglet Groupés de Mobiiz : 2 500 ardoises dans les besoins en cours, et la prochaine session du département." />
+      <ul className="mz10-cartes" aria-label="Ce que tu trouves dans Mobiiz">
+        {OUTILS.map((o) => (
+          <li key={o.cle} className={`mz10-carte ${o.cle}`}>
+            <span className="mz10-ico">
+              <Icone id={o.ico} />
+            </span>
+            <b>{o.titre}</b>
+            <small>{o.sous}</small>
+          </li>
+        ))}
+        <li className="mz10-missions">
+          <Icone id="i-helmet" />
+          <b>Missions</b>
+          <em>Bientôt disponible</em>
+        </li>
+      </ul>
+    </DeclencheAuDefilement>
+  );
+}
+
 /** Le groupé en trois étapes, chacune avec son vrai écran de l'appli. */
 const ETAPES = [
   { titre: "Ajoute ton besoin", texte: "Le matériau, la quantité et ta commune. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises Espagne 1er choix au groupé, livrées à Paimpol." },
   { titre: "Le groupe se forme", texte: "À chaque session, les besoins de ton métier et de ton département partent ensemble. Les négoces chiffrent le volume total.", ecran: "ecran-groupe-fiche", alt: "L'appli Mobiiz : le besoin dans la session du groupé, la date de clôture et le nombre d'artisans inscrits." },
   { titre: "Tu reçois ton offre, tu décides", texte: "Chacun reçoit le prix pour sa quantité, livrée sur son chantier. Rien n'est commandé d'office.", ecran: "ecran-groupe", alt: "L'appli Mobiiz : l'onglet Groupés, avec ses besoins en cours et la prochaine session." },
-] as const;
-
-/** Les quatre pastilles de l'accroche : chacune descend à sa section. Missions n'ouvre pas au lancement. */
-const PILIERS = [
-  { href: "#fonctionnement", label: "Achats groupés", ico: "i-people", bientot: false },
-  { href: "#liste", label: "Ta liste de matériaux", ico: "i-list", bientot: false },
-  { href: "#site", label: "Ton site pro", ico: "i-globe", bientot: false },
-  { href: "#missions", label: "Missions", ico: "i-case", bientot: true },
 ] as const;
 
 const GARANTIES = [
@@ -229,22 +266,8 @@ export function LandingPremium() {
               <p className="under-cta">
                 <LigneTarifs />
               </p>
-              <nav className="mz4-pastilles" aria-label="Ce que fait Mobiiz">
-                {PILIERS.map((p) => (
-                  <a key={p.href} href={p.href}>
-                    <Icone id={p.ico} />
-                    {p.label}
-                    {p.bientot ? <span className="mz4-bientot-mini">bientôt</span> : null}
-                  </a>
-                ))}
-              </nav>
             </div>
-            <div className="mz2-hero-visuel mz3-hero-tels">
-              <span className="mz2-hero-halo" aria-hidden="true" />
-              <span className="mz2-bande" aria-hidden="true" />
-              <Cadre nom="ecran-groupe-ajout" classe="mz3-tel-arriere" tailles="(max-width: 900px) 150px, 250px" alt="L'appli Mobiiz : ajouter 2 500 ardoises au groupé, livrées sur le chantier." />
-              <Cadre nom="ecran-groupe" classe="mz3-tel-avant" exemple prioritaire tailles="(max-width: 900px) 180px, 290px" alt="L'onglet Groupés de Mobiiz : 2 500 ardoises dans les besoins en cours, et la prochaine session du département." />
-            </div>
+            <HeroCouteau />
           </div>
         </section>
 
@@ -354,18 +377,7 @@ export function LandingPremium() {
               <h2 id="missionsTitle">Missions entre artisans</h2>
               <p>Mobiiz met en relation les artisans. Vous vous arrangez entre vous, contrat et assurances compris.</p>
             </div>
-            <ul className="mz4-missions-cartes">
-              <li>
-                <Icone id="i-person" />
-                <h3>Tu te lances à ton compte&nbsp;?</h3>
-                <p>Trouve des missions près de chez toi.</p>
-              </li>
-              <li>
-                <Icone id="i-people" />
-                <h3>Carnet de commandes plein&nbsp;?</h3>
-                <p>Trouve du renfort.</p>
-              </li>
-            </ul>
+            <SceneMissions />
             <PrevenirMissions />
           </div>
         </section>
@@ -377,33 +389,7 @@ export function LandingPremium() {
               <h2 id="endroitTitle">Tout arrive au même endroit.</h2>
               <p>Les demandes de tes clients, les réponses de tes négoces, les nouvelles de tes groupés : dans ta messagerie Mobiiz.</p>
             </div>
-            <ul className="mz4-boite" aria-label="Exemple de messagerie Mobiiz">
-              <li>
-                <span className="mz4-pastille client">C</span>
-                <span>
-                  <b>Nouvelle demande de devis</b>
-                  Réfection de toiture à Ploubazlanec
-                </span>
-              </li>
-              <li>
-                <span className="mz4-pastille negoce">
-                  <Icone id="i-inbox" />
-                </span>
-                <span>
-                  <b>Ton négoce a répondu</b>
-                  Chantier Paimpol · devis en PDF
-                </span>
-              </li>
-              <li>
-                <span className="mz4-pastille groupe">
-                  <Icone id="i-people" />
-                </span>
-                <span>
-                  <b>Ton offre groupée est arrivée</b>
-                  Ardoise 32 × 22 · Espagne 1er choix
-                </span>
-              </li>
-            </ul>
+            <SceneMessagerie />
           </div>
         </section>
 

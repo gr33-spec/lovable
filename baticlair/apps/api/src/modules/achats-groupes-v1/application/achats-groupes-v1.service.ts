@@ -3,6 +3,7 @@ import {
   CASE_UNE_LIGNE,
   classerLigneV1,
   cleProduitV1,
+  codePostalDe,
   departement as departementConnu,
   identiteAConfirmer,
   estLotV1,
@@ -177,6 +178,18 @@ export class AchatsGroupesV1Service {
     };
   }
 
+  /**
+   * Le lieu du chantier déjà connu, pour préremplir le code postal (Greg, 12 décembre 2026) : celui du dernier besoin de
+   * l'entreprise qui en porte un, sinon le code postal de son adresse. Jamais celui d'une autre entreprise.
+   */
+  private async lieuConnu(companyId: string): Promise<string | null> {
+    const dernier = await this.prisma.besoinGroupeV1.findMany({ where: { companyId }, orderBy: { createdAt: "desc" }, take: 10, select: { lieu: true } });
+    const avecCode = dernier.find((b) => codePostalDe(b.lieu))?.lieu;
+    if (avecCode) return avecCode;
+    const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { address: true } });
+    return codePostalDe(c?.address);
+  }
+
   async etat(tenant: TenantContext) {
     this.exigerActif();
     const zone = await this.zone(tenant.companyId);
@@ -190,6 +203,7 @@ export class AchatsGroupesV1Service {
       // Greg, 29 novembre 2026 : le groupé se fait TOUJOURS par sessions (plus de date de besoin à choisir, nulle part).
       sessions: true,
       verification: await this.verification(tenant),
+      lieuConnu: await this.lieuConnu(tenant.companyId),
       habilitations: HABILITATIONS_V1,
       // Sessions : un seul regroupement par référence, département et session ; une autre date ou une autre réception ne
       // font plus un autre achat (Greg, 29 novembre 2026). Seule une caractéristique différente change de référence.

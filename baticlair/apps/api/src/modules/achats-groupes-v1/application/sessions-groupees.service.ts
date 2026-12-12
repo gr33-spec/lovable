@@ -17,6 +17,8 @@ import {
   negocesAConsulter,
   nomDeReference,
   offreNegoceSchema,
+  codePostalDe,
+  offreAuDepot,
   offrePersonnelle,
   phraseReport,
   PHRASE_COMMANDE_DECLAREE,
@@ -77,9 +79,15 @@ export interface OffreSessionFigee {
   referenceMobiiz: string;
   transmiseLe: string;
   validiteJusquau: string;
-  negoce: { nom: string; email: string; telephone: string | null; siret: string };
+  /** `ville` : la ville du dépôt dite par le négoce (offres depuis le 12 décembre 2026). */
+  negoce: { nom: string; email: string; telephone: string | null; siret: string; ville?: string };
   livraison: { conditions: string; retraitPossible: boolean; francoAPartirDeHt: number | null };
   offre: OffrePerso;
+  /**
+   * « Je viens chercher au dépôt » (Greg, 12 décembre 2026) : choisi après la transmission de l'offre, jusqu'à la commande.
+   * `offreLivree` garde l'offre livrée d'origine pour revenir en arrière ; `offre` est alors l'offre sans livraison.
+   */
+  retraitDepot?: { le: string; offreLivree: OffrePerso } | null;
   /** Les offres des négoces que CET artisan a invités, s'ils ont répondu (comparatives, sauf tarif applicable seul). */
   comparatives: { nom: string; applicableIndividuellement: boolean; validiteJusquau: string; offre: OffrePerso }[];
 }
@@ -451,6 +459,9 @@ export class SessionsGroupeesService {
       offre,
       masque,
       commandeDeclaree: b.offreDecision === "commandee" ? (b.offreDecideeLe?.toISOString() ?? null) : null,
+      retraitDepot: offre?.retraitDepot ? offre.retraitDepot.le : null,
+      // Le choix du dépôt reste possible jusqu'à la commande (Greg, 12 décembre 2026).
+      peutChoisirDepot: !!offre && !masque && b.offreDecision !== "commandee",
       peutDeclarerCommande: !!offre && !masque && b.offreDecision !== "commandee",
       peutPasserSuivante: statut === "sans_offre" && BESOIN_ACTIF.includes(b.statut),
     };
@@ -495,6 +506,40 @@ export class SessionsGroupeesService {
     const fait = await this.prisma.besoinGroupeV1.updateMany({ where: { achatId: b.achatId, companyId: tenant.companyId, offreDecision: null, statut: { in: BESOIN_ACTIF } }, data: { offreDecision: "commandee", offreDecideeLe: maintenant } });
     if (fait.count) await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: "commande_declaree" } });
     return { message: PHRASE_COMMANDE_DECLAREE };
+  }
+
+  /**
+   * « JE VIENS CHERCHER AU DÉPÔT » (Greg, 12 décembre 2026) : après le choix du négoce, jusqu'à la commande. La livraison
+   * sort de l'offre de l'artisan (tous les chantiers de la ligne), le négoce retenu est prévenu par e-mail de retirer la ligne
+   * de livraison. `depot: false` remet la livraison (et le négoce est prévenu de nouveau).
+   */
+  async choisirDepot(tenant: TenantContext, besoinId: string, depot: boolean) {
+    assertCanWrite(tenant);
+    const b = await this.besoinEnSession(tenant, besoinId);
+    const figee = b.offreSession as unknown as OffreSessionFigee | null;
+    if (!figee) throw conflit("sans_offre", "Il n'y a pas encore d'offre sur ce besoin.");
+    if (b.offreDecision === "commandee") throw conflit("deja_commandee", "Tu as déjà commandé : vois directement avec le négoce.");
+    if (!!figee.retraitDepot === depot) return { depot };
+    const rangees = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, companyId: tenant.companyId, statut: { in: BESOIN_ACTIF } } });
+    const maintenant = this.now();
+    for (const r of rangees) {
+      const f = r.offreSession as unknown as OffreSessionFigee | null;
+      if (!f) continue;
+      const suivante: OffreSessionFigee = depot
+        ? { ...f, offre: offreAuDepot(f.retraitDepot?.offreLivree ?? f.offre), retraitDepot: { le: maintenant.toISOString(), offreLivree: f.retraitDepot?.offreLivree ?? f.offre } }
+        : { ...f, offre: f.retraitDepot?.offreLivree ?? f.offre, retraitDepot: null };
+      await this.prisma.besoinGroupeV1.update({ where: { id: r.id }, data: { offreSession: suivante as object, reception: depot ? "retrait" : "livraison" } });
+    }
+    await this.prisma.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: tenant.companyId, type: depot ? "retrait_depot" : "livraison_reprise" } });
+    const codes = [...new Set(rangees.map((r) => codePostalDe(r.lieu)).filter((x): x is string => !!x))].join(", ");
+    const lignes = depot
+      ? ["Bonjour,", "", `Pour la commande regroupée ${figee.referenceMobiiz}, l'artisan viendra chercher sa commande à votre dépôt.`, `Merci de retirer la ligne de livraison${codes ? ` (code postal ${codes})` : ""} de sa facture.`]
+      : ["Bonjour,", "", `Pour la commande regroupée ${figee.referenceMobiiz}, l'artisan souhaite finalement être livré${codes ? ` (code postal ${codes})` : ""}.`, "La ligne de livraison de votre offre s'applique de nouveau."];
+    if (figee.negoce.email)
+      await this.email
+        .send({ to: figee.negoce.email, subject: depot ? `Retrait au dépôt · ${figee.referenceMobiiz}` : `Livraison reprise · ${figee.referenceMobiiz}`, text: [...lignes, "", "Bien cordialement,", "Mobiiz"].join("\n") })
+        .catch(() => undefined);
+    return { depot };
   }
 
   /** « Passer à la session suivante » après une session sans offre complète : jamais d'office, d'un toucher. */
@@ -878,29 +923,40 @@ export class SessionsGroupeesService {
       ouverte: s.statut === "consultation" && !!s.reponsesAvant && s.reponsesAvant > maintenant && !c.refuseLe,
       reponsesAvant: s.reponsesAvant?.toISOString() ?? null,
       references: refs.map((r) => ({ referenceId: r.referenceId, libelle: r.libelle, quantite: r.quantite, unite: uniteComparaison(r.uniteComparaison)?.libelle ?? r.uniteComparaison })),
-      livraisons: { nombre: lieux.livraisons, retraits: lieux.retraits, communes: lieux.communes },
+      livraisons: { nombre: lieux.livraisons, retraits: lieux.retraits, communes: lieux.communes, codesPostaux: lieux.codesPostaux },
       informations: INFORMATIONS_NEGOCE,
       refuse: !!c.refuseLe,
       offre: o ? { siret: o.siret, lignes: o.lignes, livraison: o.livraison, validiteJusquau: jourIso(o.validiteJusquau), totalHt: n(o.totalHt), applicableIndividuellement: o.applicableIndividuellement, pdfNom: o.pdfNom, deposeLe: o.deposeLe.toISOString() } : null,
     };
   }
 
-  /** Les livraisons à chiffrer : combien de chantiers livrés, combien en retrait, dans quelles communes (jamais une adresse). */
+  /**
+   * Les livraisons à chiffrer (Greg, 12 décembre 2026 : toujours une livraison, par code postal) : une par chantier de chaque
+   * artisan, son code postal et sa commune (jamais une adresse ni un nom). `retraits` ne compte que les besoins d'avant qui
+   * portaient « retrait » (gardés lisibles).
+   */
   private async livraisons(sessionId: string) {
     const besoins = await this.prisma.besoinGroupeV1.findMany({ where: { achat: { sessionId }, statut: { in: BESOIN_ACTIF } }, select: { companyId: true, reception: true, lieu: true } });
     const livres = new Map<string, string>();
     const retraits = new Set<string>();
     for (const b of besoins) {
-      if (b.reception === "livraison") livres.set(`${b.companyId}|${b.lieu.trim().toLowerCase()}`, b.lieu);
-      else retraits.add(b.companyId);
+      if (b.reception === "retrait") retraits.add(b.companyId);
+      else livres.set(`${b.companyId}|${b.lieu.trim().toLowerCase()}`, b.lieu);
     }
-    const communes = [...livres.values()].flatMap((lieu) => {
-      // Ne jamais reprendre le texte libre du chantier dans le formulaire du négoce.
-      const nom = /^([\p{L}\p{M}’' -]+) \(\d{5}\)$/u.exec(lieu.trim())?.[1]
-        ?? /(?:^|,\s*)\d{5}\s+([\p{L}\p{M}’' -]+)$/u.exec(lieu.trim())?.[1];
-      return nom ? [nom.trim()] : [];
-    });
-    return { livraisons: livres.size, retraits: retraits.size, communes: [...new Set(communes)].sort() };
+    const commune = (lieu: string) =>
+      // Ne jamais reprendre le texte libre du chantier dans le formulaire du négoce : seulement un nom de commune reconnu.
+      (/^([\p{L}\p{M}’' -]+) \(\d{5}\)$/u.exec(lieu.trim())?.[1] ?? /(?:^|,\s*)\d{5}\s+([\p{L}\p{M}’' -]+)$/u.exec(lieu.trim())?.[1])?.trim() ?? null;
+    const codes = [...livres.values()].map((lieu) => codePostalDe(lieu));
+    const parCode = new Map<string, { codePostal: string; commune: string | null; chantiers: number }>();
+    for (const lieu of livres.values()) {
+      const cp = codePostalDe(lieu);
+      if (!cp) continue;
+      const x = parCode.get(cp) ?? { codePostal: cp, commune: commune(lieu), chantiers: 0 };
+      x.chantiers += 1;
+      parCode.set(cp, x);
+    }
+    const communes = [...new Set([...livres.values()].map(commune).filter((x): x is string => !!x))].sort();
+    return { livraisons: livres.size, retraits: retraits.size, communes, codes, codesPostaux: [...parCode.values()].sort((a, b) => a.codePostal.localeCompare(b.codePostal)) };
   }
 
   /**
@@ -961,7 +1017,7 @@ export class SessionsGroupeesService {
     return (s.references as unknown as ReferenceFigee[]).map((r) => ({ referenceId: r.referenceId, libelle: r.libelle, quantite: r.quantite, uniteComparaison: r.uniteComparaison }));
   }
 
-  private analyse(o: OffreRow, s: SessionRow, livraisons: number): AnalyseOffre {
+  private analyse(o: OffreRow, s: SessionRow, livraisons: readonly (string | null)[]): AnalyseOffre {
     return analyserOffre({ lignes: o.lignes as OffreNegoceSaisie["lignes"], livraison: o.livraison as OffreNegoceSaisie["livraison"], validiteJusquau: jourIso(o.validiteJusquau), totalHt: n(o.totalHt), pdf: o.pdf.length > 0 }, this.volumes(s), livraisons, this.now());
   }
 
@@ -971,7 +1027,7 @@ export class SessionsGroupeesService {
     const s = await this.prisma.agSession.findUnique({ where: { id }, include: { famille: true, consultations: { include: { offre: true }, orderBy: { createdAt: "asc" } } } });
     if (!s) throw notFound("Session");
     const lieux = await this.livraisons(s.id);
-    const offres = s.consultations.filter((c) => c.offre).map((c) => ({ c, o: c.offre!, analyse: this.analyse(c.offre!, s, lieux.livraisons) }));
+    const offres = s.consultations.filter((c) => c.offre).map((c) => ({ c, o: c.offre!, analyse: this.analyse(c.offre!, s, lieux.codes) }));
     const classement = classerOffres(offres.map((x) => ({ id: x.o.id, deposeLe: x.o.deposeLe, analyse: x.analyse, ecartee: !!x.o.ecarteeLe })));
     const groupements = await this.prisma.achatGroupeV1.findMany({ where: { sessionId: s.id }, include: { besoins: { where: { statut: { in: BESOIN_ACTIF } }, select: { companyId: true, quantite: true } }, reference: true } });
     return {
@@ -1075,7 +1131,7 @@ export class SessionsGroupeesService {
       const c = s.consultations.find((x) => x.offre?.id === offreId);
       if (!c?.offre) throw notFound("Offre");
       if (c.offre.ecarteeLe) throw conflit("offre_ecartee", "Cette offre est écartée.");
-      if (!this.analyse(c.offre, s, lieux.livraisons).complete) throw conflit("offre_incomplete", "Cette offre n'est pas complète : elle ne peut pas être retenue.");
+      if (!this.analyse(c.offre, s, lieux.codes).complete) throw conflit("offre_incomplete", "Cette offre n'est pas complète : elle ne peut pas être retenue.");
       gagnante = { o: c.offre, c };
     }
     const fait = await this.prisma.agSession.updateMany({ where: { id: sessionId, statut: { in: ["consultation", "analyse"] } }, data: { statut: gagnante ? "transmise" : "sans_offre", gagnanteId: gagnante?.o.id ?? null, valideLe: maintenant, validePar: admin, transmisLe: maintenant } });
@@ -1110,7 +1166,7 @@ export class SessionsGroupeesService {
           referenceMobiiz: referenceMobiiz(s.departement, s.numero, bs[0]!.id),
           transmiseLe: maintenant.toISOString(),
           validiteJusquau: jourIso(gagnante.o.validiteJusquau),
-          negoce: { nom: gagnante.c.nom, email: gagnante.c.email, telephone: gagnante.c.telephone, siret: gagnante.o.siret },
+          negoce: { nom: gagnante.c.nom, email: gagnante.c.email, telephone: gagnante.c.telephone, siret: gagnante.o.siret, ville: (liv as { villeDepot?: string }).villeDepot || undefined },
           livraison: { conditions: liv.conditions, retraitPossible: liv.retraitPossible, francoAPartirDeHt: liv.francoAPartirDeHt ?? null },
           offre: perso,
           comparatives,

@@ -2340,16 +2340,15 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   );
   expect([...ordre].sort((x, y) => x - y)).toEqual(ordre);
   // L'accroche : deux vrais écrans du groupé, chargés, avec leur texte de remplacement.
-  const hero = page.locator(".mz3-tel-avant img");
+  const hero = page.locator(".mz10-tel img");
   await expect(hero).toHaveAttribute("alt", /onglet Groupés/);
   await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-groupe-\d+\.webp$/);
   // Chaque image a son texte de remplacement ; trois étapes du groupé ; trois modèles de site réels.
   for (const img of await page.locator("main img:not([aria-hidden=true])").all()) expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(5);
   await expect(page.locator("#fonctionnement h3")).toHaveText(["Ajoute ton besoin", "Le groupe se forme", "Tu reçois ton offre, tu décides"]);
   await expect(page.getByText("Exemple fictif : les prix réels dépendent des offres reçues, aucune économie n'est garantie.")).toBeVisible();
-  // REFONTE CIBLÉE (Greg, 12 décembre 2026) : quatre pastilles dans l'accroche, chacune descend à sa section ; le menu.
-  await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link")).toHaveText(["Achats groupés", "Ta liste de matériaux", "Ton site pro", /^Missions\s*bientôt$/i]);
-  for (const [nom, href] of <[string, string][]>[["Achats groupés", "#fonctionnement"], ["Ta liste de matériaux", "#liste"], ["Ton site pro", "#site"]]) await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link", { name: nom, exact: true })).toHaveAttribute("href", href);
+  // Plus de pastilles sous le bouton (Greg, 12 décembre 2026 : doublons des cartes du haut).
+  await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" })).toHaveCount(0);
   const menu = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link");
   await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Achats groupés", "Liste", "Site", "Prix", "Questions"] : []);
   // LE DEVIS DEVIENT LA DEMANDE DE PRIX, 2e VERSION (Greg, 12 décembre 2026) : à l'écran, la scène repart de zéro, les
@@ -2398,6 +2397,18 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   const missions = page.locator("#missions");
   await expect(missions.getByText("Bientôt disponible")).toBeVisible();
   await expect(missions.locator("h3")).toHaveText(["Tu te lances à ton compte ?", "Carnet de commandes plein ?"]);
+  // Les deux scènes (dossier de Greg, 12 décembre 2026) : une fois, à l'entrée dans l'écran, puis un état final fixe.
+  await missions.locator(".mz9-missions").scrollIntoViewIfNeeded();
+  await expect(missions.locator(".mz9-missions")).toHaveAttribute("data-etape", "5", { timeout: 8000 });
+  await expect(missions.getByText("Mise en relation")).toBeVisible();
+  await expect(missions.getByText("Je suis disponible")).toBeVisible();
+  await expect(missions.getByText("Besoin de renfort")).toBeVisible();
+  const boite = page.locator(".mz9-messagerie");
+  await boite.scrollIntoViewIfNeeded();
+  await expect(boite).toHaveAttribute("data-etape", "4", { timeout: 8000 });
+  await expect(boite.locator(".mz9-msg b")).toHaveText(["Ton offre groupée est arrivée", "Ton négoce a répondu", "Nouvelle demande de devis"]);
+  await expect(boite.locator('img[src*="logo-mobiiz-sombre"]')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await missions.getByRole("button", { name: "Préviens-moi" }).click();
   await missions.getByRole("button", { name: "Me prévenir" }).click();
   await expect(missions.getByText("Vérifie ton adresse e-mail.")).toBeVisible();

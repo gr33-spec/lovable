@@ -619,6 +619,11 @@ Ancien supprimé :
 - La scène du devis filmée par une caméra (zoom / dézoom, `.mz5-*`, miniatures volantes, `.mz4-demande-barre`, « Réf. CH-… », pied « Merci d'envoyer… ») : remplacée par la scène côte à côte (`.mz8-*`).
 - L'écran à bord fin et l'ancien téléphone de « Ton site pro » (`.mz6` d'avant, `.mz4-notif`) : remplacés par l'ordinateur portable entier de biais et l'iPhone détaillé (`.mz7-*`). Test : e2e « La page d'accueil publique ».
 - « Ton site pro » (même jour, dossier « MOBIIZ_Animation ») : le fond ivoire de la section, le cadre noir arrondi de la scène, `.mz6-lueur`, la notification dans le téléphone (`.mz7-notif`, `NOTIF_SUR`) : remplacés par la section noire, l'entrée au défilement et la carte `.mz7-carte`. Test : e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : groupé, toujours une livraison (Greg)
+
+- Ancien supprimé : les boutons « Livré sur chantier / Retrait au dépôt » (écran « Vérifie et valide » et ajout rapide), le message « Il manque livraison ou retrait », le champ libre « Lieu de livraison / de retrait (privé) » (`ag-lieu-prive.tsx` supprimé), la publication en « retrait » (refusée par le serveur), la case négoce « Retrait au dépôt possible » et le champ unique « Frais par livraison sur chantier » (remplacé par un prix par code postal). Données d'avant gardées lisibles. Tests : `sessions-achats-groupes` (« retrait » refusé à la publication), parcours `e2e-ag-v1`.
+
 - « Ton site pro », suite (même jour, d'après l'animation de Greg) : la carte « Nouvelle demande de devis » (`.mz7-carte`) et les appareils de biais : remplacés par l'ordinateur de face et le téléphone droit, entrée avec flou de vitesse. Test : e2e « La page d'accueil publique ».
 
 ## 12 décembre 2026 : « Ton site pro », le même site sur l'ordinateur et le téléphone
@@ -644,6 +649,25 @@ Ancien supprimé :
 - Supprimé : le figeage de la page laissé par une fenêtre fermée dans le désordre (`figerLaPage` compte les fenêtres ouvertes) : la liste défile de nouveau.
 - Supprimé : la ligne orange « Longueurs arrondies au-dessus, une de plus si le compte tombe juste : à vérifier » sur la gouttière, et « Valeur par défaut à confirmer : aspect du zinc naturel ; épaisseur du zinc 0,65 mm » sur la bobine : ⓘ seule.
 - Tests : e2e « Z-Greg-1 sur un écran d'iPhone » (ni « Espacement », ni « Teinte », la page défile, pas de « ? » ni de carte du groupé, « N fournitures »).
+## 12 décembre 2026 : Missions et messagerie animées (landing)
+
+Ancien supprimé :
+- la liste fixe des deux cartes Missions (`ul.mz4-missions-cartes`) et ses styles ;
+- la boîte de messages fixe de « Tout arrive au même endroit » (`ul.mz4-boite`, `.mz4-pastille`) et ses styles ;
+- le fond brun-noir #0C0A08 de la section Missions (remplacé par #0B0B0C).
+Vérifié : plus aucune référence à ces classes dans `apps/web/src` ni dans les tests.
+
+## 12 décembre 2026 : le haut de page en « couteau suisse » (landing)
+
+Ancien supprimé :
+- les deux téléphones fixes du haut de page (`mz3-hero-tels`, `mz3-tel-arriere`, `mz3-tel-avant`) et leurs styles ; l'écran « ajouter au groupé » n'y figure plus (il reste dans « comment ça marche ») ;
+- le halo et la bande jaune derrière ces téléphones sur la landing (remplacés par un halo atténué).
+Vérifié : plus aucune référence `mz3-hero-tels` / `mz3-tel-` dans `apps/web/src` ni dans les tests.
+
+## 12 décembre 2026 : les pastilles sous le haut de la landing
+
+- Ancien supprimé : les quatre pastilles « Ce que fait Mobiiz » sous le bouton du haut (doublons des cartes du visuel), `PILIERS`, `.mz4-pastilles`, `.mz4-bientot-mini`, l'icône `i-case`. Le test vérifie que cette navigation n'existe plus.
+- 12 décembre 2026 (soir) : la scène du haut de la landing ne joue plus au chargement ; l'ancien placement sur téléphone (`display:contents`, `order`, 400 px au plus) est supprimé.
 
 ## 12 décembre 2026 : lexique couverture / zinguerie
 
