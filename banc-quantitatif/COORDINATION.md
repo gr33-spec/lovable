@@ -544,3 +544,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T18:54Z · Quantitatif · JE POUSSE (lexique, suite du rejeu)
 - 2026-12-12T18:56Z · Quantitatif · LIBRE (f7140529 en ligne, site et API)
 - 2026-12-12T18:57Z · Landing · JE POUSSE (photos des cartes Missions)
+- 2026-12-12T18:59Z · Landing · LIBRE (de642606 en ligne, site et API)
