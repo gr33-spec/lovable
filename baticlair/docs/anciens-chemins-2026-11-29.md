@@ -543,3 +543,10 @@ Ancien supprimé :
 - Supprimé : les listes Pro propres à la landing (« Tout le Gratuit », …) et à la page Tarifs (`TARIFS.pro.points` n'est plus affiché ; gardé dans le domaine pour ses tests). Remplacés par `CONTENU_PRO`.
 - Test : e2e « Abonnement » (`parcours-artisan.spec.ts`) vérifie qu'il ne reste ni « Débloque tout Mobiiz » ni « Toujours gratuit ».
 
+
+## 12 décembre 2026 : landing, refonte ciblée (liste, site, Missions bientôt)
+
+- Supprimé : la section « Et aussi, dans la même appli · Ta liste de matériaux. Ton site pro. » (`#outils`, classes `.mz3-outils`, `.mz3-outil*`, `.mz3-modeles`, `.mz3-tel-liste`), son téléphone de la liste et ses trois petits téléphones de modèles (constante `MODELES`).
+- Supprimé : l'entrée de menu « Liste et site » (`#outils`), remplacée par « Liste » (`#liste`) et « Site » (`#site`).
+- Supprimé : la règle « la landing ne parle jamais de Mission » (test `missions.spec.ts` et `landing-coup-de-main.test.mjs`) : Missions y est « Bientôt disponible », jamais dans la grille de prix.
+- Test : e2e « La page d'accueil publique » (ordre des sections, pastilles, menu, liste animée, cinq modèles, « Préviens-moi ») et « page publique, missions ouvertes : la landing dit toujours « Bientôt disponible » ».

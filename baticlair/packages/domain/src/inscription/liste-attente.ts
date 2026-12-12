@@ -70,7 +70,9 @@ export const PHRASE_DISPONIBILITE =
   "Mobiiz démarre avec les couvreurs des Côtes-d'Armor (22). Il s'ouvre ensuite à toute la Bretagne, puis aux autres métiers et aux autres régions.";
 
 /** « les plaquistes du 22 ». Sans département connu : « les plaquistes de ton département ». */
-export const publicDe = (metier: string, departement: string | null): string => `les ${metierAuPluriel(metier)} ${departement ? `du ${departement}` : "de ton département"}`;
+/** Missions, qui n'ouvre pas au lancement (Greg, 12 décembre 2026), a sa place sur la même liste d'attente. */
+export const publicDe = (metier: string, departement: string | null): string =>
+  metier === "missions" ? "Missions, la mise en relation entre artisans" : `les ${metierAuPluriel(metier)} ${departement ? `du ${departement}` : "de ton département"}`;
 
 /** Ce que l'artisan inscrit lit (Greg : « On t'écrit dès que Mobiiz ouvre pour les plaquistes du 22 »). */
 export const phraseSurLaListe = (metier: string, departement: string | null): string => `On t'écrit dès que Mobiiz ouvre pour ${publicDe(metier, departement)}.`;

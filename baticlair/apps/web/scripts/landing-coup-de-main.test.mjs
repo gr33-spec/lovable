@@ -59,7 +59,12 @@ test("la landing : prix du domaine, aucun mot interdit, aucun lien en dur", () =
   assert.doesNotMatch(landing, INTERDITS);
   assert.doesNotMatch(landing, /automatisée?s?/i);
   assert.doesNotMatch(landing, /https?:\/\/[a-z.-]*mobiiz\.fr/);
-  assert.doesNotMatch(landing, /missions?|App Store|Google Play|Play Store|Flouzeo|compar|témoign|aggregateRating/i);
+  assert.doesNotMatch(landing, /App Store|Google Play|Play Store|Flouzeo|compar|témoign|aggregateRating/i);
+  // MISSIONS N'OUVRE PAS AU LANCEMENT (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, jamais un mot de Mission) : elle
+  // apparaît avec « Bientôt disponible » et un « Préviens-moi », jamais dans la grille de prix.
+  assert.ok(landing.includes("Bientôt disponible") && landing.includes("<PrevenirMissions />"));
+  const prix = landing.slice(landing.indexOf('id="prix"'), landing.indexOf('id="commencer"'));
+  assert.doesNotMatch(prix, /mission/i);
   // Les prix viennent du domaine et du serveur : aucun « 19,90 » ni « 29,90 » écrit à la main.
   assert.doesNotMatch(landing, /19,90|29,90|199 €|299 €/);
   for (const t of ["PRIX_LANCEMENT_PRO_HT", "OFFRES.pro", "/v1/public/tarif", "PHRASE_PRIX_GARANTI"]) assert.ok(landing.includes(t), t);

@@ -2341,7 +2341,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(HERO_LANDING);
   const ordre = await Promise.all(
-    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", /^Ta liste de matériaux\. Ton site pro\./, /^Les gros ont les prix des gros/, "Les prix", "Tu te poses des questions ?"].map(
+    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Missions entre artisans", "Tout arrive au même endroit.", /^Les gros ont les prix des gros/, "Les prix", "Tu te poses des questions ?"].map(
       async (t) => (await page.getByRole("heading", { name: t }).first().boundingBox())!.y,
     ),
   );
@@ -2351,10 +2351,38 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(hero).toHaveAttribute("alt", /onglet Groupés/);
   await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-groupe-\d+\.webp$/);
   // Chaque image a son texte de remplacement ; trois étapes du groupé ; trois modèles de site réels.
-  for (const img of await page.locator("main img").all()) expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(5);
+  for (const img of await page.locator("main img:not([aria-hidden=true])").all()) expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(5);
   await expect(page.locator("#fonctionnement h3")).toHaveText(["Ajoute ton besoin", "Le groupe se forme", "Tu reçois ton offre, tu décides"]);
   await expect(page.getByText("Exemple fictif : les prix réels dépendent des offres reçues, aucune économie n'est garantie.")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Trois modèles de site, avec le même contenu" }).locator("li > span")).toHaveText(["Horizon", "Héritage", "Original"]);
+  // REFONTE CIBLÉE (Greg, 12 décembre 2026) : quatre pastilles dans l'accroche, chacune descend à sa section ; le menu.
+  await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link")).toHaveText(["Achats groupés", "Ta liste de matériaux", "Ton site pro", /^Missions\s*bientôt$/i]);
+  for (const [nom, href] of <[string, string][]>[["Achats groupés", "#fonctionnement"], ["Ta liste de matériaux", "#liste"], ["Ton site pro", "#site"]]) await expect(page.getByRole("navigation", { name: "Ce que fait Mobiiz" }).getByRole("link", { name: nom, exact: true })).toHaveAttribute("href", href);
+  const menu = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link");
+  await expect(menu.filter({ visible: true })).toHaveText(page.viewportSize()!.width > 900 ? ["Achats groupés", "Liste", "Site", "Prix", "Questions"] : []);
+  // La liste qui se construit : à l'écran, elle repart de zéro puis finit avec les quatre lignes et trois négoces.
+  const anim4 = page.locator(".mz4-liste-anim");
+  await anim4.scrollIntoViewIfNeeded();
+  await expect(anim4).not.toHaveAttribute("data-etape", "12", { timeout: 9_000 });
+  await expect(anim4).toHaveAttribute("data-etape", "12", { timeout: 9_000 });
+  await expect(anim4.locator(".mz4-negoces li.on")).toHaveCount(3);
+  // Le site pro : cinq vrais modèles, l'étiquette suit l'écran, un point choisit un modèle.
+  const sites = page.locator(".mz4-sites");
+  await sites.scrollIntoViewIfNeeded();
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Horizon");
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Héritage", { timeout: 5_000 });
+  await sites.getByRole("button", { name: "Voir le modèle Relief" }).click();
+  await expect(sites.locator(".mz4-modele b")).toHaveText("Relief");
+  await expect.poll(() => sites.locator(".mz4-ordi-ecran img.on").evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/site-relief-ordi-\d+\.webp$/);
+  // Missions : « Bientôt disponible », deux cartes, « Préviens-moi » inscrit l'e-mail sur la liste d'attente.
+  const missions = page.locator("#missions");
+  await expect(missions.getByText("Bientôt disponible")).toBeVisible();
+  await expect(missions.locator("h3")).toHaveText(["Tu te lances à ton compte ?", "Carnet de commandes plein ?"]);
+  await missions.getByRole("button", { name: "Préviens-moi" }).click();
+  await missions.getByRole("button", { name: "Me prévenir" }).click();
+  await expect(missions.getByText("Vérifie ton adresse e-mail.")).toBeVisible();
+  await missions.getByLabel("Ton e-mail, pour être prévenu de l'ouverture").fill(`missions-${Date.now()}@example.fr`);
+  await missions.getByRole("button", { name: "Me prévenir" }).click();
+  await expect(missions.getByRole("status")).toHaveText("C'est noté. On t'écrit dès que Missions ouvre.");
   // Le vrai PDF que reçoit le négoce (Greg, 12 décembre 2026) ; les paliers vivants : les 20 casques s'allument, le dernier
   // palier aussi, et « Rejouer » relance.
   await expect(page.locator(".mz3-pdf img")).toHaveAttribute("alt", /demande de prix en PDF/);
@@ -2378,20 +2406,22 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(prix.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
   // Les questions : six, qui s'ouvrent ; les mêmes dans les données structurées (FAQPage).
   const faq = page.locator("#questions");
-  await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Mon métier est-il concerné ?"]);
+  await expect(faq.locator("summary")).toHaveText(["Comment marchent les achats groupés ?", "Je suis obligé de commander ?", "Les autres artisans voient mon nom ?", "Combien ça coûte ?", "Mes négoces doivent-ils s'inscrire ?", "Et Missions, c'est quoi ?", "Mon métier est-il concerné ?"]);
   await faq.locator("summary").nth(2).click();
   await expect(faq.getByText(/^Non\. Les artisans d'un groupé ne voient jamais/)).toBeVisible();
   const ld = await page.locator('script[type="application/ld+json"]').allInnerTexts();
   const graphe = ld.map((t) => JSON.parse(t) as { "@graph"?: { "@type": string; mainEntity?: unknown[]; offers?: { price: string }[] }[] }).flatMap((d) => d["@graph"] ?? []);
   expect(graphe.map((n) => n["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "FAQPage"]));
-  expect(graphe.find((n) => n["@type"] === "FAQPage")!.mainEntity).toHaveLength(6);
+  expect(graphe.find((n) => n["@type"] === "FAQPage")!.mainEntity).toHaveLength(7);
   expect(graphe.find((n) => n["@type"] === "SoftwareApplication")!.offers!.map((o) => o.price)).toEqual(["0.00", "19.90"]);
   expect(JSON.stringify(graphe)).not.toMatch(/aggregateRating|review/i);
   // Les interdits : ni « IA », ni « automatique », « précis », « exact » ; ni Mission, ni magasin d'applications, ni Flouzeo,
   // ni comparaison automatique des devis ; ni avis, ni témoignage, ni chiffre d'utilisateurs.
   const texte = await page.locator("main").innerText();
   expect(texte).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
-  expect(texte).not.toMatch(/missions?|App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
+  expect(texte).not.toMatch(/App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
+  // Missions n'ouvre pas au lancement : jamais dans la grille de prix.
+  expect(await prix.innerText()).not.toMatch(/mission/i);
   // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied et ses liens utiles.
   for (const id of ["#heroPrimaryCTA", "#finalPrimaryCTA"]) {
     await expect(page.locator(id)).toHaveText("Essayer gratuitement");
