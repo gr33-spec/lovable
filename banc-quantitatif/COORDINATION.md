@@ -487,3 +487,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T10:53Z · SaaS achat artisans · JE POUSSE (page négoce : nom d'une photo de devis ; aucune migration)
 - 2026-12-12T10:56Z · SaaS achat artisans · LIBRE (5ca00373 en ligne, site et API)
 - 2026-12-12T10:57Z · Messages · JE POUSSE (barre Apple Mail / Outlook, Transférer, pièces jointes ; aucune migration)
+- 2026-12-12T10:59Z · Messages · LIBRE (adf92eea en ligne, site et API)
