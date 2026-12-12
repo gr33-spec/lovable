@@ -2,7 +2,7 @@
 
 import { Archive, ArchiveRestore, Bell, ChevronDown, CircleHelp, FileText, Handshake, Inbox, Mail, MailOpen, Send, ShieldAlert, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { type ElementBoite } from "../../../../packages/domain/src/missions/missions";
 import { api, messageErreur, type ApiError } from "@/lib/api";
 import { titreCourt, coupeAuMot } from "@/lib/titres";
@@ -133,7 +133,7 @@ export function Pastille({ sorte }: { sorte: "negoce" | "mission" | "site" | "mo
   );
 }
 
-const Point = () => <span data-non-lu aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-accent ring-1 ring-ink/25" />;
+const Point = () => <span data-non-lu aria-hidden="true" className="size-3 shrink-0 rounded-full bg-danger" />;
 
 /** La date d'une ligne, comme Outlook : l'heure aujourd'hui, « Hier », puis « 30 oct. » (l'année quand elle n'est pas celle-ci). */
 export function dateDuFil(iso: string, maintenant: Date): string {
@@ -549,8 +549,23 @@ const FILTRES: readonly { id: Filtre; libelle: string }[] = [
   { id: "clients", libelle: "Clients" },
 ];
 
-/** Le point des non-lus, petit et à gauche, comme Outlook. */
-const PointGauche = ({ nonLu }: { nonLu: boolean }) => <span className="flex w-2.5 shrink-0 justify-center self-center">{nonLu ? <span data-non-lu aria-hidden="true" className="size-2.5 rounded-full bg-accent ring-1 ring-ink/25" /> : null}</span>;
+/**
+ * NON LU, UNE VRAIE PASTILLE (Greg, 12 décembre 2026 : « on ne voit pas les messages non lus ») : avant, un petit point
+ * jaune à gauche, presque invisible sur la carte claire → la pastille rouge du menu, posée sur le rond de l'expéditeur
+ * (le nombre de réponses non lues pour un chantier), le titre et l'heure en gras.
+ */
+function AvecPastille({ nonLu, nombre, children }: { nonLu: boolean; nombre?: number; children: ReactNode }) {
+  return (
+    <span className="relative shrink-0 self-center">
+      {children}
+      {nonLu ? (
+        <span data-non-lu aria-hidden="true" className="absolute -top-1 -right-1 flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-none font-extrabold text-white tabular-nums ring-2 ring-surface">
+          {nombre && nombre > 1 ? nombre : ""}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 type Entree = { cle: string; le: string; nonLu: boolean } & ({ chantier: ChantierRecu; autre?: undefined } | { autre: ElementBoite; chantier?: undefined });
 
@@ -605,9 +620,10 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
             return (
               <li key={e.cle} className={CARTE}>
                 <Fil cle={e.cle} libelle={c.sujet} nonLu={nl} className={`rounded-t-[20px] ${deplie ? "" : "rounded-b-[20px]"}`}>
-                  <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-2.5 py-3.5 pr-1 pl-2 text-left">
-                    <PointGauche nonLu={nl} />
-                    <Pastille sorte="negoce" />
+                  <button type="button" aria-expanded={deplie} onClick={() => basculer(c.projectId)} className="pressable flex w-full items-center gap-3 py-3.5 pr-1 pl-3 text-left">
+                    <AvecPastille nonLu={nl} nombre={c.negoces.filter((n) => nonLuDe(`negoce:${n.href?.split("/").pop()}`, n.nonLu)).length}>
+                      <Pastille sorte="negoce" />
+                    </AvecPastille>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex items-baseline gap-2">
                         <span className={`min-w-0 flex-1 truncate text-[16px] ${poids}`}>{c.sujet}</span>
@@ -684,10 +700,11 @@ function Recus({ data: tout, error, reload, chantiers, autres, total, nAClasser,
                   onClick={o ? ouvrir(o) : undefined}
                   aria-current={o && actif?.sorte === o.sorte && actif.id === o.id ? "true" : undefined}
                   aria-label={`${i.sorte === "mission" ? "Mission" : i.sorte === "mobiiz" ? "Mobiiz" : i.sorte === "site" ? "Client" : aClasserIci ? "E-mail à relier à une demande" : "E-mail"}, ${i.titre}${nl ? ", non lu" : ""}`}
-                  className="pressable flex items-center gap-2.5 py-3.5 pr-1 pl-2 aria-[current]:bg-(--voile-2)"
+                  className="pressable flex items-center gap-3 py-3.5 pr-1 pl-3 aria-[current]:bg-(--voile-2)"
                 >
-                  <PointGauche nonLu={nl} />
-                  <Pastille sorte={aClasserIci ? "aclasser" : emailNonRelie ? "message" : i.sorte} />
+                  <AvecPastille nonLu={nl}>
+                    <Pastille sorte={aClasserIci ? "aclasser" : emailNonRelie ? "message" : i.sorte} />
+                  </AvecPastille>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-baseline gap-2">
                       <span className={`min-w-0 flex-1 truncate text-[16px] ${poids}`}>{titre}</span>

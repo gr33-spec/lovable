@@ -398,6 +398,11 @@ test("messagerie : une seule liste, la plus récente en haut, épinglés en haut
   await expect(lignes.nth(0)).toContainText(/\d{2}:\d{2}/);
   // Non lu : point à gauche et titre en gras.
   await expect(lignes.nth(1).locator("[data-non-lu]")).toHaveCount(1);
+  // Greg, 12 décembre 2026 : une vraie pastille rouge, bien visible, sur le rond de l'expéditeur.
+  const pastille = lignes.nth(1).locator("[data-non-lu]");
+  await expect(pastille).toBeVisible();
+  expect((await pastille.boundingBox())!.width).toBeGreaterThanOrEqual(18);
+  expect(await pastille.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toMatch(/rgba?\(25[0-5], 2[01]\d, \d/);
   const titre = lignes.nth(1).locator("span.truncate").first();
   expect(Number(await titre.evaluate((e) => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(800);
   // Le titre tient sur une ligne, coupé avec « … ».
