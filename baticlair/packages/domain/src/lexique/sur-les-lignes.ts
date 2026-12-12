@@ -75,6 +75,7 @@ export function leLexiqueSurLesLignes(
   ref: Referential,
   lecture: LectureDevis,
   answers: Readonly<Record<string, unknown>> = {},
+  deuxiemeTour = false,
 ): { lecture: LectureDevis; doutes: DouteDuLexique[]; infos: Map<string, string[]> } {
   const doutes: DouteDuLexique[] = [];
   const infos = new Map<string, string[]>();
@@ -98,6 +99,7 @@ export function leLexiqueSurLesLignes(
     return null;
   };
   let change = false;
+  const ajouts: { ligne: string }[] = [];
   const lignes = lecture.lignes.map((l) => {
     const poste = l.designation;
     const mentions = mentionsDuPoste(poste);
@@ -123,6 +125,14 @@ export function leLexiqueSurLesLignes(
         if (m.statut !== "applique" && m.statut !== "clarifier") continue;
         const fams = famillesDuConcept(m.id).filter((x) => familles.has(x));
         if (!fams.length || !designee(ref, l, f, m)) continue;
+        // La seule fourniture de la ligne est déjà rangée sur un AUTRE emplacement (« Descente zinc 3 m sans coude 1 jambon
+        // zinc » : les tubes) : on ne la vole pas ; le mot d'atelier devient une fourniture à lui (deux mentions, deux articles).
+        const parLeNom = (() => { const n = normaliserLexique(f.nom ?? ""); const w = m.forme.replace(/s$/, ""); return contient(n, w) || contient(n, `${w}s`); })();
+        const famActuelle = familleDe(ref, f);
+        if (!parLeNom && famActuelle && !fams.includes(famActuelle)) {
+          if (!ajouts.some((a) => a.ligne === l.ref)) ajouts.push({ ligne: l.ref });
+          continue;
+        }
         const key = `${LEXIQUE_KEY}${m.id}@${l.ref}`;
         const rep = typeof answers[key] === "string" ? (answers[key] as string) : null;
         if (m.statut === "clarifier" && rep !== "oui") {
@@ -168,5 +178,9 @@ export function leLexiqueSurLesLignes(
     change = true;
     return { ...l, fournitures };
   });
+  if (ajouts.length && !deuxiemeTour) {
+    const avecAjouts: LectureDevis = { ...lecture, lignes: lignes.map((l) => (ajouts.some((a) => a.ligne === l.ref) ? { ...l, fournitures: [...l.fournitures, { ...l.fournitures[0]!, nom: l.designation, quantite: null, unite: null, ouvrage: null, emplacement: null }] } : l)) };
+    return leLexiqueSurLesLignes(ref, avecAjouts, answers, true);
+  }
   return { lecture: change ? { ...lecture, lignes } : lecture, doutes, infos };
 }

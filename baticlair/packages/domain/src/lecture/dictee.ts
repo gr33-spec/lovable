@@ -464,6 +464,13 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     // une mention à part, telle que dite : jamais fusionnée dans l'ouvrage nommé après « pour » (lexique couverture, cas
     // « mention_double », Greg, 12 décembre 2026).
     const teteDuPoste = [...mentionsDuPoste(mots)].sort((a, b) => a.debut - b.debut)[0];
+    // De même un mot d'atelier dit en tête avec sa quantité (« 1 jambon zinc » sous « 1 descente zinc 3 m ») : une mention à
+    // part, jamais collée à la descente (rejeu Z-Greg-1 du 12 décembre 2026 : les tubes disparaissaient).
+    const motDAtelierEnTete = teteDuPoste?.statut === "applique" && teteDuPoste.debut === 0 && lu.quantite !== null;
+    if (motDAtelierEnTete && lignes.length > 0 && ref.families.some((f) => f.code === "downpipe_hopper")) {
+      lignes.push({ ouvrage: null, mots: [mots], quantite: lu.quantite, unite: lu.unite });
+      continue;
+    }
     if (teteDuPoste?.statut === "revue" && lignes.length > 0 && /\spour\s/i.test(mots.slice(teteDuPoste.fin)) && ref.families.some((f) => f.code === "downpipe_hopper")) {
       lignes.push({ ouvrage: null, mots: [mots], quantite: lu.quantite, unite: lu.unite });
       continue;

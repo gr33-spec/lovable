@@ -170,3 +170,13 @@ describe("rejeu Z-Greg-1 : « 1 descente zinc 3 m avec 1 jambon »", () => {
     expect(l).toMatch(/Cuvettes de descente \(jambons\) zinc=1/);
   });
 });
+
+describe("rejeu Z-Greg-1 (bis) : « 1 jambon zinc » sur sa propre ligne", () => {
+  it("la descente garde ses tubes, la cuvette est une mention à part", () => {
+    // Le texte de l'IA, une ligne par article (chemin « Ce que j'ai compris »), tel que rendu au rejeu.
+    const e = ecranDeLecture({ ref, preferences: {}, lecture: lectureDeLaDictee(ref, "1 descente zinc 3 m, sans coude\n1 jambon zinc") });
+    const l = libelles(e as ReturnType<typeof liste>);
+    expect(l).toMatch(/Tubes de descente zinc/);
+    expect(l).toMatch(/Cuvettes? de descente[^=;]*zinc[^=;]*=1/);
+  });
+});
