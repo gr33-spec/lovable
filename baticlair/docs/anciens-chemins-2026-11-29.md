@@ -555,3 +555,9 @@ Ancien supprimé :
 
 - Ancien supprimé : la dictée sans ponctuation lue par le code seul en UNE ligne (« Ardoise 32 22 premier choix d'Espagne j'ai besoin d'une gouttière… ») ; le test serveur qui l'attendait (« la phrase dictée reste en une ligne ») est remplacé par deux lignes. Preuve : domaine `deux-materiaux-jamais-fusionnes.test.ts`, API `assistant-ia.test.ts`.
 
+## 12 décembre 2026 : landing, refonte ciblée (liste, site, Missions bientôt)
+
+- Supprimé : la section « Et aussi, dans la même appli · Ta liste de matériaux. Ton site pro. » (`#outils`, classes `.mz3-outils`, `.mz3-outil*`, `.mz3-modeles`, `.mz3-tel-liste`), son téléphone de la liste et ses trois petits téléphones de modèles (constante `MODELES`).
+- Supprimé : l'entrée de menu « Liste et site » (`#outils`), remplacée par « Liste » (`#liste`) et « Site » (`#site`).
+- Supprimé : la règle « la landing ne parle jamais de Mission » (test `missions.spec.ts` et `landing-coup-de-main.test.mjs`) : Missions y est « Bientôt disponible », jamais dans la grille de prix.
+- Test : e2e « La page d'accueil publique » (ordre des sections, pastilles, menu, liste animée, cinq modèles, « Préviens-moi ») et « page publique, missions ouvertes : la landing dit toujours « Bientôt disponible » ».

@@ -1,8 +1,11 @@
 import { CONSENTEMENT_LISTE_ATTENTE, departement as departementConnu, METIER_MISSIONS, estLotV1, lotsComprisV1, metierInscriptionOuvert, PARCOURS_ESSAI, TRADES, zoneDuCodePostal, type LotV1 } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 
-/** Les métiers qui peuvent s'inscrire en liste d'attente : tous ceux qui ne sont pas ouverts, « Autre métier » compris. */
-export const METIERS_EN_ATTENTE: readonly string[] = TRADES.map((t) => t.id).filter((id) => !metierInscriptionOuvert(id));
+/**
+ * Ce qui peut s'inscrire en liste d'attente : les métiers qui ne sont pas ouverts (« Autre métier » compris), et Missions,
+ * qui n'ouvre pas au lancement (Greg, 12 décembre 2026 : « Préviens-moi » de la landing, sans compte).
+ */
+export const METIERS_EN_ATTENTE: readonly string[] = [...TRADES.map((t) => t.id).filter((id) => !metierInscriptionOuvert(id)), METIER_MISSIONS];
 const LIBELLES = new Map(TRADES.map((t) => [t.id, t.label]));
 export const libelleMetier = (id: string) => (id === METIER_MISSIONS ? "Missions (préviens-moi)" : (LIBELLES.get(id) ?? id));
 

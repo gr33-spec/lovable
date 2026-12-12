@@ -415,13 +415,17 @@ test("compte : le menu, « Profil et paramètres », notifications par catégori
   await expect(page.getByRole("button", { name: "Revoir le guide" })).toBeVisible();
 });
 
-// RÈGLE CHANGÉE (Greg, 12 décembre 2026, nouvelle landing) : avant, missions ouvertes, la landing avait sa section
-// « Missions », son entrée de menu et un écran de plus dans « Voir Mobiiz en images » → la landing ne montre jamais Mission.
-test("page publique, missions ouvertes : la landing ne parle jamais de Mission", async ({ page }) => {
+// RÈGLE CHANGÉE (Greg, 12 décembre 2026, deux fois) : le matin, la landing ne montrait jamais Mission → Missions n'ouvre
+// pas au lancement : la landing la montre « Bientôt disponible », même quand l'interrupteur de l'admin l'allume, avec un
+// « Préviens-moi » (liste d'attente) et jamais un lien vers l'app ni une ligne dans la grille de prix.
+test("page publique, missions ouvertes : la landing dit toujours « Bientôt disponible »", async ({ page }) => {
   await page.goto("/decouvrir");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator("#missions")).toHaveCount(0);
-  expect(await page.locator("body").innerText()).not.toMatch(/missions?/i);
+  const missions = page.locator("#missions");
+  await expect(missions.getByText("Bientôt disponible")).toBeVisible();
+  await expect(missions.getByRole("link")).toHaveCount(0);
+  await expect(missions.getByRole("button", { name: "Préviens-moi" })).toBeVisible();
+  expect(await page.locator("#prix").innerText()).not.toMatch(/mission/i);
   await expect(page.getByRole("button", { name: "Voir Mobiiz en images" })).toHaveCount(0);
 });
 

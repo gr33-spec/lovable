@@ -99,6 +99,21 @@ describe("pages régionales", { timeout: 120_000 }, () => {
     expect(await ctx.prisma.user.count()).toBe(0);
   });
 
+  // MISSIONS N'OUVRE PAS AU LANCEMENT (Greg, 12 décembre 2026) : le « Préviens-moi » de la landing passe par la même
+  // liste d'attente, sous la clé `missions`, sans département ; l'admin la lit comme un métier.
+  it("Missions, bientôt : « Préviens-moi » inscrit l'e-mail sur la liste d'attente, lu dans l'admin", async () => {
+    await publicAgent().post("/v1/public/liste-attente").send({ email: "Lance@Exemple.fr", metier: "missions", source: "landing-missions", consentement: true }).expect(204);
+    await publicAgent().post("/v1/public/liste-attente").send({ email: "lance@exemple.fr", metier: "missions", consentement: true }).expect(204);
+    const ligne = await ctx.prisma.listeAttenteMetier.findFirstOrThrow({ where: { metier: "missions" } });
+    expect(ligne).toMatchObject({ email: "lance@exemple.fr", departement: null, source: "landing-missions" });
+    expect(ligne.consentementLe).not.toBeNull();
+    expect(await ctx.prisma.listeAttenteMetier.count()).toBe(1);
+    const greg = await signUpWithCompany(ctx.app, "greg@example.fr", "Bati Invest");
+    await doubleAuthentification(ctx, greg.agent, "greg@example.fr");
+    const r = (await greg.agent.get("/v1/admin/liste-attente").expect(200)).body;
+    expect(r.parMetier).toContainEqual({ metier: "missions", libelle: "Missions (préviens-moi)", nombre: 1 });
+  });
+
   it("l'espace admin : le décompte par métier et par département ; réservé à l'équipe, consultation au journal", async () => {
     await publicAgent().post("/v1/public/liste-attente").send({ email: "e1@exemple.fr", metier: "electrical", departement: "22" }).expect(204);
     await publicAgent().post("/v1/public/liste-attente").send({ email: "e2@exemple.fr", metier: "electrical", departement: "29" }).expect(204);
