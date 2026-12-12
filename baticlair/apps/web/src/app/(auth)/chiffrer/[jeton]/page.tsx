@@ -33,6 +33,28 @@ const parUnite = (u: string) => {
   return `€ / ${singulier}`;
 };
 const DEVIS_MAX = 10 * 1024 * 1024;
+/** Une photo HEIC (iPhone) : par son type, sinon par son nom (certains navigateurs ne donnent aucun type). */
+const estHeic = (f: File) => /^image\/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+
+/**
+ * Une photo HEIC convertie en JPEG dans le navigateur (Safari sait la lire), sans rien installer : dessinée dans une toile de
+ * 2 400 px de côté au plus (assez pour lire un devis), puis enregistrée en JPEG.
+ */
+async function heicEnJpeg(f: File): Promise<File> {
+  const image = await createImageBitmap(f);
+  const echelle = Math.min(1, 2400 / Math.max(image.width, image.height));
+  const toile = document.createElement("canvas");
+  toile.width = Math.round(image.width * echelle);
+  toile.height = Math.round(image.height * echelle);
+  const ctx = toile.getContext("2d");
+  if (!ctx) throw new Error("toile");
+  ctx.drawImage(image, 0, 0, toile.width, toile.height);
+  image.close();
+  const blob = await new Promise<Blob | null>((ok) => toile.toBlob(ok, "image/jpeg", 0.88));
+  if (!blob) throw new Error("jpeg");
+  return new File([blob], f.name.replace(/\.hei[cf]$/i, "") + ".jpg", { type: "image/jpeg" });
+}
+
 /** Un envoi de plus de 3 Mo part en morceaux (Vercel refuse toute requête de plus de 4,5 Mo). */
 const MORCEAU = 3 * 1024 * 1024;
 const idEnvoi = () =>
@@ -198,9 +220,22 @@ export default function ChiffrerPage() {
     }
   }
 
-  function choisir(f: File | null) {
+  async function choisir(choisi: File | null) {
     setErreurDepot(null);
-    if (!f) return;
+    if (!choisi) return;
+    let f = choisi;
+    // PHOTO D'IPHONE EN HEIC (Greg, 12 décembre 2026) : prise à l'appareil, Safari la convertit déjà en JPEG (le champ
+    // n'accepte que PDF, JPEG et PNG) ; une photo HEIC choisie dans « Fichiers » arrive telle quelle : on la convertit ici.
+    if (estHeic(f)) {
+      setAvance("Préparation de la photo…");
+      const jpeg = await heicEnJpeg(f).catch(() => null);
+      setAvance(null);
+      if (!jpeg) {
+        setFichier(null);
+        return setErreurDepot("Cette photo (format HEIC) n'a pas pu être lue. Prenez la photo directement depuis ce bouton, ou envoyez une capture d'écran du devis.");
+      }
+      f = jpeg;
+    }
     if (f.size > DEVIS_MAX) {
       setFichier(null);
       return setErreurDepot("Fichier trop lourd : 10 Mo maximum. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.");
@@ -507,7 +542,7 @@ export default function ChiffrerPage() {
               onDrop={(e) => {
                 e.preventDefault();
                 setSurvol(false);
-                choisir(e.dataTransfer.files?.[0] ?? null);
+                void choisir(e.dataTransfer.files?.[0] ?? null);
               }}
               className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${survol ? "border-accent bg-accent/10" : "border-line bg-ground"}`}
             >
@@ -517,7 +552,7 @@ export default function ChiffrerPage() {
                 accept="application/pdf,image/jpeg,image/png"
                 className="sr-only"
                 onChange={(e) => {
-                  choisir(e.target.files?.[0] ?? null);
+                  void choisir(e.target.files?.[0] ?? null);
                   e.target.value = "";
                 }}
               />
