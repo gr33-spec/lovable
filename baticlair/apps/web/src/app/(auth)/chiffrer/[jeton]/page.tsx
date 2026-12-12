@@ -505,6 +505,13 @@ export default function ChiffrerPage() {
             <Button onClick={() => void deposer()} pending={depot} disabled={depot} className="w-full">
               Envoyer mon devis
             </Button>
+            <p className="text-center text-[13px] text-muted">
+              En déposant votre devis, vous acceptez les{" "}
+              <a href="/conditions-negoce" target="_blank" rel="noopener" className="underline underline-offset-4">
+                conditions
+              </a>
+              .
+            </p>
             <p className="text-center text-[14px] text-muted">
               Ou répondez simplement à l&apos;e-mail avec votre devis en pièce jointe.
             </p>

@@ -74,6 +74,11 @@ describe("le parcours du négoce", () => {
     const un = (await publique().post(`/v1/public/chiffrer/${jeton}/devis`).field("mot", "Dispo sous 5 jours.").attach("devis", pdf, { filename: "Devis 118.pdf", contentType: "application/pdf" }).expect(200)).body;
     const deux = (await publique().post(`/v1/public/chiffrer/${jeton}/devis`).attach("devis", pdf, { filename: "Devis 118.pdf", contentType: "application/pdf" }).expect(200)).body;
     expect(un).toEqual({ fait: true, deja: false });
+    // « En déposant votre devis, vous acceptez les conditions » : la version est gardée avec le dépôt (empreinte de l'e-mail).
+    const acceptations = await ctx.prisma.acceptationConditionsNegoce.findMany({ where: { source: "depot" } });
+    expect(acceptations).toHaveLength(1);
+    expect(acceptations[0]!.version).toBe((await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.conditions.version);
+    expect(acceptations[0]!.emailHash).not.toContain("@");
     expect(deux).toEqual({ fait: true, deja: true });
     const recus = await ctx.prisma.emailRecuArtisan.findMany({ where: { companyId: a.companyId }, include: { fichiers: true } });
     expect(recus).toHaveLength(1);

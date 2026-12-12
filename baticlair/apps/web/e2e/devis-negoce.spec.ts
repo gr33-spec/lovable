@@ -149,6 +149,10 @@ test("PAGE DU NÉGOCE, LE PDF D'ABORD : résumé, « Voir la demande (PDF) », d
   await expect(n.getByRole("region", { name: "Votre réponse" })).toHaveCount(0);
   const depot = n.getByRole("region", { name: "Votre devis" });
   await expect(depot.getByText("Ou répondez simplement à l'e-mail avec votre devis en pièce jointe.")).toBeVisible();
+  // Pas de case : une ligne discrète, avec le lien des conditions négoces.
+  await expect(depot.getByText(/En déposant votre devis, vous acceptez les/)).toBeVisible();
+  await expect(depot.getByRole("link", { name: "conditions" })).toHaveAttribute("href", "/conditions-negoce");
+  await expect(depot.getByRole("checkbox")).toHaveCount(0);
   await expect(n.getByRole("button", { name: "J'ai besoin d'une précision" })).toBeVisible();
   await expect(n.getByRole("button", { name: "Je ne peux pas chiffrer" })).toBeVisible();
   // Le plan B est replié.

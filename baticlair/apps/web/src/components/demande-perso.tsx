@@ -252,7 +252,7 @@ function Demande({ d, onChange }: { d: DemandePerso; onChange: () => void }) {
           ))}
         </ol>
       ) : (
-        <p className="text-[14px] text-muted">Les réponses arrivent ici, comparées livraison comprise. Relance automatique à 48 h ouvrées.</p>
+        <p className="text-[14px] text-muted">Les réponses des négoces arrivent ici. Relance automatique à 48 h ouvrées.</p>
       )}
       {erreur ? (
         <p role="alert" className="text-[15px] font-semibold text-danger">

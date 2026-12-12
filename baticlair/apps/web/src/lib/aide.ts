@@ -44,7 +44,7 @@ export const AIDES: Record<SujetAide, { titre: string; lignes: readonly [string,
     lignes: [
       "« Créer un quantitatif » te laisse le choix : tu saisis ta liste toi-même, ou Mobiiz t'aide à partir de ce que tu dictes, écris ou importes.",
       "Dans les deux cas, c'est toi qui vérifies et valides chaque ligne : rien ne part sans ton accord.",
-      "Touche un quantitatif pour le reprendre : le compléter, l'envoyer à tes négoces ou comparer leurs réponses.",
+      "Touche un quantitatif pour le reprendre : le compléter, l'envoyer à tes négoces ou lire leurs réponses.",
     ],
   },
 };

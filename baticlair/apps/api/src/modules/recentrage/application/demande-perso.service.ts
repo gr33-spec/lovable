@@ -579,6 +579,10 @@ export class DemandePersoService {
     if (!type) throw validationFailed("Unsupported file", { reason: "fichier_refuse", message: "Ce fichier n'est ni un PDF ni une photo (JPEG ou PNG)." });
     if (!this.devisDepose) throw new DomainError("conflict", "Deposit unavailable", { reason: "depot_indisponible" });
     // Le verrou : un second envoi dans la minute (double clic, réseau qui rejoue) ne range rien de plus.
+    // Greg, 11 décembre 2026 : « En déposant votre devis, vous acceptez les conditions » (sans case) ; la version acceptée
+    // est gardée comme pour la saisie des prix (empreinte de l'e-mail seulement), une fois par version majeure.
+    if (!(await this.conditionsAJour(r.supplier.email)))
+      await this.prisma.acceptationConditionsNegoce.create({ data: { emailHash: createHash("sha256").update(r.supplier.email.trim().toLowerCase()).digest("hex"), version: CONDITIONS_NEGOCE_VERSION, accepteLe: maintenant, source: "depot" } });
     const pris = await this.prisma.priceRequestRecipient.updateMany({ where: { id: r.id, OR: [{ devisDeposeLe: null }, { devisDeposeLe: { lt: new Date(maintenant.getTime() - 60_000) } }] }, data: { devisDeposeLe: maintenant } });
     if (pris.count === 0) return { fait: true, deja: true };
     const extension = type === "application/pdf" ? "pdf" : type === "image/png" ? "png" : "jpg";

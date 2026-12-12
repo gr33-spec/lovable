@@ -42,7 +42,7 @@ const ECRANS: readonly Ecran[] = [
     cle: "quantitatif",
     titre: "Ton quantitatif,",
     accent: "simple et rapide.",
-    texte: "Importe ton devis, prends une photo de ta liste ou dicte tes besoins. Mobiiz t'aide à préparer ton quantitatif. Envoie tes demandes à plusieurs négoces, reçois et compare leurs offres au même endroit.",
+    texte: "Importe ton devis, prends une photo de ta liste ou dicte tes besoins. Mobiiz t'aide à préparer ton quantitatif. Envoie tes demandes à plusieurs négoces, reçois toutes leurs réponses au même endroit.",
     exemple: true,
     mobile: { largeurs: [480, 800, 1290], ratio: 1290 / 1150 },
     pc: { largeurs: [720, 1100, 1450], ratio: 1450 / 1270 },

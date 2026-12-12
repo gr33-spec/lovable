@@ -507,7 +507,7 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
           <p className="text-[13px] text-muted">Elle part de ton adresse Mobiiz ; sa réponse reviendra ici, dans ce chantier.</p>
         </section>
       ) : null}
-      {e.demande ? <LienContour href={`/chantiers/${e.demande.projectId}#fournisseurs`}>Voir la demande et comparer</LienContour> : null}
+      {e.demande ? <LienContour href={`/chantiers/${e.demande.projectId}#fournisseurs`}>Voir la demande</LienContour> : null}
       {e.indesirable ? (
         <BoutonContour onClick={() => void ranger(false)}>Ce n&apos;est pas un indésirable</BoutonContour>
       ) : (
