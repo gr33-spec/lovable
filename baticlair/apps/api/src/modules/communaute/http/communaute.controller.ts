@@ -53,6 +53,19 @@ export class CommunauteController {
     return this.communaute.desinscrireCompte(tenant.companyId);
   }
 
+  /** Missions, bientôt disponible : « Préviens-moi à l'ouverture » (Greg, 12 décembre 2026). Un toucher, le choix noté. */
+  @Throttle({ default: HOURLY(30) })
+  @Post("missions")
+  inscrireMissions(@Tenant() tenant: TenantContext, @CurrentUser() user: AuthenticatedUser, @Body(new ZodPipe(inscriptionBody)) b: z.infer<typeof inscriptionBody>) {
+    void b.consentement;
+    return this.communaute.inscrireMissions(tenant.companyId, user.email);
+  }
+
+  @Delete("missions")
+  desinscrireMissions(@Tenant() tenant: TenantContext) {
+    return this.communaute.desinscrireMissions(tenant.companyId);
+  }
+
   /** Juste après l'inscription par un lien d'invitation : qui a invité qui (rien d'autre). */
   @Throttle({ default: HOURLY(10) })
   @Post("invitation")

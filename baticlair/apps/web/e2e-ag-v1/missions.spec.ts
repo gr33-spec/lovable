@@ -226,7 +226,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(page.getByText("Coordonnées privées", { exact: true })).toBeVisible();
   await page.getByLabel("Écrire un message").fill("Bonjour, la mission est toujours disponible. Appelez-moi au 06 12 34 56 78.");
   await page.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(page.getByRole("list", { name: "Messages" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "Messages", exact: true }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByLabel("Écrire un message")).toHaveValue("");
 
   // B : la boîte « Messages et réponses » (22), non lu, filtres ; la conversation (12) ; le numéro est masqué.
@@ -238,16 +238,16 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(element).toBeVisible();
   await capture(b.page, "22-messages-et-reponses");
   await element.click();
-  await expect(b.page.getByRole("list", { name: "Messages" })).toContainText("coordonnées masquées");
-  await expect(b.page.getByRole("list", { name: "Messages" })).not.toContainText("06 12 34 56 78");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).toContainText("coordonnées masquées");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).not.toContainText("06 12 34 56 78");
   await b.page.getByLabel("Écrire un message").fill("Bonjour. Nous sommes disponibles. Peut-on échanger sur le chantier ?");
   await b.page.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(b.page.getByRole("list", { name: "Messages" }).getByRole("listitem")).toHaveCount(2);
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true }).getByRole("listitem")).toHaveCount(2);
   // Pièce jointe : refusée si le format ne convient pas, envoyée sinon.
   await b.page.getByLabel(/^Joindre un fichier/).setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("notes") });
   await expect(b.page.getByRole("alert").filter({ hasText: "Format refusé" })).toBeVisible();
   await b.page.getByLabel(/^Joindre un fichier/).setInputFiles({ name: "references.pdf", mimeType: "application/pdf", buffer: PDF });
-  await expect(b.page.getByRole("list", { name: "Messages" }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
   await capture(b.page, "12-conversation");
   // Lue : plus de pastille « non lu » dans la boîte de B.
   await b.page.goto("/messages");
@@ -265,7 +265,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await expect(b.page.getByRole("region", { name: "Coordonnées partagées" })).toHaveCount(0);
   await page.goto(`/messages/${convId}`);
   await expect(page.getByText(`${b.nom} propose d'échanger vos coordonnées`)).toBeVisible();
-  await expect(page.getByRole("list", { name: "Messages" }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Messages", exact: true }).getByRole("button", { name: /references\.pdf/ })).toBeVisible();
   await page.getByRole("button", { name: "Répondre à la proposition d'échange" }).click();
   await page.getByRole("checkbox", { name: /J'accepte de partager mes coordonnées/ }).check();
   await page.getByRole("button", { name: "Accepter le partage" }).click();
@@ -273,7 +273,7 @@ test("missions : publier, répondre avec un document, alerte, conversation, non-
   await capture(page, "12-coordonnees-partagees");
   await b.page.reload();
   await expect(b.page.getByRole("region", { name: "Coordonnées partagées" })).toContainText(a.nom);
-  await expect(b.page.getByRole("list", { name: "Messages" })).toContainText("06 12 34 56 78");
+  await expect(b.page.getByRole("list", { name: "Messages", exact: true })).toContainText("06 12 34 56 78");
 
   // C, UNE TROISIÈME ENTREPRISE : rien de la conversation, ni de la réponse, ni des réponses reçues.
   const c = await nouvelArtisan(browser, "Chloé", "Couverture Bretagne");
@@ -415,13 +415,17 @@ test("compte : le menu, « Profil et paramètres », notifications par catégori
   await expect(page.getByRole("button", { name: "Revoir le guide" })).toBeVisible();
 });
 
-// RÈGLE CHANGÉE (Greg, 12 décembre 2026, nouvelle landing) : avant, missions ouvertes, la landing avait sa section
-// « Missions », son entrée de menu et un écran de plus dans « Voir Mobiiz en images » → la landing ne montre jamais Mission.
-test("page publique, missions ouvertes : la landing ne parle jamais de Mission", async ({ page }) => {
+// RÈGLE CHANGÉE (Greg, 12 décembre 2026, deux fois) : le matin, la landing ne montrait jamais Mission → Missions n'ouvre
+// pas au lancement : la landing la montre « Bientôt disponible », même quand l'interrupteur de l'admin l'allume, avec un
+// « Préviens-moi » (liste d'attente) et jamais un lien vers l'app ni une ligne dans la grille de prix.
+test("page publique, missions ouvertes : la landing dit toujours « Bientôt disponible »", async ({ page }) => {
   await page.goto("/decouvrir");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator("#missions")).toHaveCount(0);
-  expect(await page.locator("body").innerText()).not.toMatch(/missions?/i);
+  const missions = page.locator("#missions");
+  await expect(missions.getByText("Bientôt disponible")).toBeVisible();
+  await expect(missions.getByRole("link")).toHaveCount(0);
+  await expect(missions.getByRole("button", { name: "Préviens-moi" })).toBeVisible();
+  expect(await page.locator("#prix").innerText()).not.toMatch(/mission/i);
   await expect(page.getByRole("button", { name: "Voir Mobiiz en images" })).toHaveCount(0);
 });
 

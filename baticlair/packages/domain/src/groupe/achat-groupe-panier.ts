@@ -274,7 +274,7 @@ export function demandeNegocePanier(d: DemandeNegocePanier): { objet: string; te
   const texte = [
     "Bonjour,",
     `Voici une demande de prix pour un achat groupé de ${metier}${d.secteur ? `, secteur ${d.secteur}` : ""} (liste en pièce jointe, ${n} article${n > 1 ? "s" : ""}).`,
-    `C'est une demande groupée : ${combien} du secteur achètent ensemble.`,
+    `C'est une commande regroupée de ${combien} du secteur.`,
     `Réponse attendue avant le ${jourFr(d.reponseAvantLe)}.`,
     // Le lien est seul sur sa ligne, sans point derrière : un point collé à une adresse la casse dans certaines messageries.
     `Pour répondre : répondez simplement à cet e-mail avec votre devis, ou chiffrez en ligne en 2 minutes :\n${d.lien}`,

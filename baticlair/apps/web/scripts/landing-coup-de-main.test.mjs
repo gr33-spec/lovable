@@ -59,7 +59,12 @@ test("la landing : prix du domaine, aucun mot interdit, aucun lien en dur", () =
   assert.doesNotMatch(landing, INTERDITS);
   assert.doesNotMatch(landing, /automatisée?s?/i);
   assert.doesNotMatch(landing, /https?:\/\/[a-z.-]*mobiiz\.fr/);
-  assert.doesNotMatch(landing, /missions?|App Store|Google Play|Play Store|Flouzeo|compar|témoign|aggregateRating/i);
+  assert.doesNotMatch(landing, /App Store|Google Play|Play Store|Flouzeo|compar|témoign|aggregateRating/i);
+  // MISSIONS N'OUVRE PAS AU LANCEMENT (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, jamais un mot de Mission) : elle
+  // apparaît avec « Bientôt disponible » et un « Préviens-moi », jamais dans la grille de prix.
+  assert.ok(landing.includes("Bientôt disponible") && landing.includes("<PrevenirMissions />"));
+  const prix = landing.slice(landing.indexOf('id="prix"'), landing.indexOf('id="commencer"'));
+  assert.doesNotMatch(prix, /mission/i);
   // Les prix viennent du domaine et du serveur : aucun « 19,90 » ni « 29,90 » écrit à la main.
   assert.doesNotMatch(landing, /19,90|29,90|199 €|299 €/);
   for (const t of ["PRIX_LANCEMENT_PRO_HT", "OFFRES.pro", "/v1/public/tarif", "PHRASE_PRIX_GARANTI"]) assert.ok(landing.includes(t), t);
@@ -78,3 +83,26 @@ test("Ma liste de matériaux : aucun compteur à l'écran ; la fenêtre « Analy
   for (const t of ["Analyser ce document ?", "Ce document semble être un devis", "Ce document semble être une liste", "Annuler", "Analyser le document"]) assert.ok(fenetre.includes(t), t);
 });
 
+
+// L'EXEMPLE CLIQUABLE (Greg, 12 décembre 2026 : « Met un vrai exemple cliquable ») : le vrai PDF d'exemple s'ouvre depuis
+// la landing ; c'est un PDF, et il ne porte ni SIRET ni numéro d'entreprise (entreprise fictive « Le Goff Couverture »).
+test("la landing : le PDF d'exemple s'ouvre, sans SIRET", async () => {
+  const { inflateSync } = await import("node:zlib");
+  const landing = lire("app/(public)/decouvrir/landing-premium.tsx");
+  assert.ok(landing.includes('href="/landing/v4/exemple-demande-de-prix.pdf"'));
+  const pdf = readFileSync(join(src, "..", "public", "landing", "v4", "exemple-demande-de-prix.pdf"));
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+  const textes = [pdf.toString("latin1")];
+  const brut = pdf.toString("latin1");
+  for (const m of brut.matchAll(/stream\r?\n([\s\S]*?)endstream/g)) {
+    try {
+      textes.push(inflateSync(Buffer.from(m[1], "latin1")).toString("latin1"));
+    } catch {
+      textes.push(m[1]);
+    }
+  }
+  // Le texte affiché : les chaînes « <…> Tj » du PDF, décodées.
+  const affiche = [...textes.join("\n").matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)].map((m) => Buffer.from(m[1], "hex").toString("latin1")).join("\n");
+  assert.ok(affiche.includes("Le Goff Couverture"), "l'entreprise fictive de l'exemple");
+  assert.ok(!/SIRET|\d{14}|\d{3} ?\d{3} ?\d{3} ?\d{5}/.test(affiche), "aucun SIRET dans le PDF d'exemple");
+});

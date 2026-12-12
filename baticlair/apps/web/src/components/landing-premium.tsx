@@ -20,7 +20,8 @@ function Fleche() {
 
 const ANCRES = [
   { href: "#fonctionnement", label: "Achats groupés" },
-  { href: "#outils", label: "Liste et site" },
+  { href: "#liste", label: "Liste" },
+  { href: "#site", label: "Site" },
   { href: "#prix", label: "Prix" },
   { href: "#questions", label: "Questions" },
 ] as const;

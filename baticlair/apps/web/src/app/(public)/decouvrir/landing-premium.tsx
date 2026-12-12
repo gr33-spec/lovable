@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/landing-premium";
 import { PAGES_LEGALES } from "@/lib/legal";
 import { ContenuPro } from "@/components/contenu-pro";
+import { ListeAnimee, PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
 import { CONTENU_PRO, OFFRES, PHRASE_PRIX_GARANTI, PRIX_LANCEMENT_PRO_HT, prixAnnuelDeLOffre, prixDeLOffre } from "../../../../../../packages/domain/src/groupe/tarifs";
 import "./premium.css";
 
@@ -59,6 +60,10 @@ function Sprite() {
         <circle cx="12" cy="7.5" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
         <path d="M4.5 20.5v-1.6A5.9 5.9 0 0110.4 13h3.2a5.9 5.9 0 015.9 5.9v1.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M3.6 12h16.8M12 3.4c2.3 2.4 3.4 5.3 3.4 8.6s-1.1 6.2-3.4 8.6c-2.3-2.4-3.4-5.3-3.4-8.6S9.7 5.8 12 3.4z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      </symbol>
       <symbol id="i-case" viewBox="0 0 24 24">
         <rect x="3" y="7.5" width="18" height="12.5" rx="2.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
         <path d="M9 7.5V6a2 2 0 012-2h2a2 2 0 012 2v1.5M3 13h18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -90,7 +95,7 @@ function Sprite() {
 }
 
 
-/** Les questions (6), affichées ET données aux moteurs (`FAQPage`), mot pour mot. Le groupé d'abord. */
+/** Les questions (7), affichées ET données aux moteurs (`FAQPage`), mot pour mot. Le groupé d'abord. */
 export function questionsLanding(p: PrixLanding): { q: string; r: string }[] {
   return [
     {
@@ -112,6 +117,10 @@ export function questionsLanding(p: PrixLanding): { q: string; r: string }[] {
     {
       q: "Mes négoces doivent-ils s'inscrire ?",
       r: "Non. Ils reçoivent la demande par e-mail, avec la liste en PDF, et répondent avec leur devis : par e-mail ou sur une page simple, sans compte. Rien ne leur est facturé.",
+    },
+    {
+      q: "Et Missions, c'est quoi ?",
+      r: "Bientôt disponible : la mise en relation entre artisans. Tu te lances à ton compte et tu cherches des missions près de chez toi, ou ton carnet est plein et tu cherches du renfort. Mobiiz vous met en relation, vous vous arrangez entre vous, contrat et assurances compris. Laisse ton e-mail dans la section Missions : on te prévient à l'ouverture.",
     },
     {
       q: "Mon métier est-il concerné ?",
@@ -196,16 +205,18 @@ const ETAPES = [
   { titre: "Tu reçois ton offre, tu décides", texte: "Chacun reçoit le prix pour sa quantité, livrée sur son chantier. Rien n'est commandé d'office.", ecran: "ecran-groupe", alt: "L'appli Mobiiz : l'onglet Groupés, avec ses besoins en cours et la prochaine session." },
 ] as const;
 
+/** Les quatre pastilles de l'accroche : chacune descend à sa section. Missions n'ouvre pas au lancement. */
+const PILIERS = [
+  { href: "#fonctionnement", label: "Achats groupés", ico: "i-people", bientot: false },
+  { href: "#liste", label: "Ta liste de matériaux", ico: "i-list", bientot: false },
+  { href: "#site", label: "Ton site pro", ico: "i-globe", bientot: false },
+  { href: "#missions", label: "Missions", ico: "i-case", bientot: true },
+] as const;
+
 const GARANTIES = [
   { ico: "i-lock", titre: "Anonyme", texte: "Personne ne voit ton nom ni ta quantité." },
   { ico: "i-check", titre: "Sans engagement", texte: "Ajouter un besoin n'est pas une commande." },
   { ico: "i-people", titre: "Gratuit", texte: "Participer au groupé ne coûte rien." },
-] as const;
-
-const MODELES = [
-  { nom: "site-horizon", titre: "Horizon" },
-  { nom: "site-heritage", titre: "Héritage" },
-  { nom: "site-original", titre: "Original" },
 ] as const;
 
 export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding }) {
@@ -247,6 +258,15 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
               <p className="under-cta">
                 {CTA_PRINCIPAL.sous} · <Link href="#prix">Voir les prix</Link>
               </p>
+              <nav className="mz4-pastilles" aria-label="Ce que fait Mobiiz">
+                {PILIERS.map((p) => (
+                  <a key={p.href} href={p.href}>
+                    <Icone id={p.ico} />
+                    {p.label}
+                    {p.bientot ? <span className="mz4-bientot-mini">bientôt</span> : null}
+                  </a>
+                ))}
+              </nav>
             </div>
             <div className="mz2-hero-visuel mz3-hero-tels">
               <span className="mz2-hero-halo" aria-hidden="true" />
@@ -319,54 +339,131 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
           </ul>
         </section>
 
-        {/* 4. ET AUSSI : LA LISTE ET LE SITE */}
-        <section className="mz3-outils" id="outils" aria-labelledby="outilsTitle">
+        {/* 4. TON DEVIS DEVIENT TA LISTE DE MATÉRIAUX */}
+        <section className="mz4-section mz4-liste-section" id="liste" aria-labelledby="listeTitle">
           <div className="wrap">
-            <span className="label">Et aussi, dans la même appli</span>
-            <h2 id="outilsTitle">
-              Ta liste de matériaux. <span>Ton site pro.</span>
-            </h2>
-            <div className="mz3-outil">
-              <div className="mz3-outil-texte">
-                <h3>Ta liste de matériaux, envoyée à tes négoces</h3>
-                <p>Envoie le devis de ton client, en PDF ou en photo, ou dis ton chantier à voix haute. Mobiiz pose les questions du comptoir et prépare ta liste. Tu la vérifies, puis elle part jusqu&apos;à 5 négoces en un envoi : chacun reçoit une demande de prix claire, en PDF. Leurs réponses arrivent rangées avec ton chantier.</p>
-              </div>
-              <div className="mz3-outil-visuel">
-                <Cadre nom="ecran-liste" classe="mz3-tel-liste" tailles="(max-width: 900px) 150px, 230px" alt="La liste de matériaux dans Mobiiz : ardoises, crochets et gouttière zinc, avec le bouton Demander les prix." />
-                <figure className="mz3-pdf">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
-                  <img
-                    src="/landing/v4/pdf-demande-640.webp"
-                    srcSet="/landing/v4/pdf-demande-640.webp 640w, /landing/v4/pdf-demande-1100.webp 1100w"
-                    sizes="(max-width: 900px) 86vw, 520px"
-                    alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets d'ardoise ; gouttière zinc, 4 longueurs de 4 m."
-                    width={640}
-                    height={428}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <figcaption>Le PDF que reçoit ton négoce · exemple</figcaption>
-                </figure>
-              </div>
+            <div className="mz4-tete">
+              <span className="label">Ta liste de matériaux</span>
+              <h2 id="listeTitle">Ton devis devient ta liste de matériaux.</h2>
+              <p>Depuis le devis de ton client, une photo ou à la voix : Mobiiz prépare ta liste, avec les quantités. Tu vérifies, tu corriges, puis elle part jusqu&apos;à 5 négoces en un envoi.</p>
             </div>
-            <div className="mz3-outil mz3-outil-site">
-              <div className="mz3-outil-texte">
-                <h3>Mon site : un site pro pour ton entreprise</h3>
-                <p>Choisis un modèle parmi plusieurs, ajoute tes prestations, tes chantiers en photos et ta zone, depuis ton téléphone. Tes clients te demandent un devis depuis ton site, et la demande arrive dans Mobiiz.</p>
-              </div>
-              <ul className="mz3-modeles" aria-label="Trois modèles de site, avec le même contenu">
-                {MODELES.map((m) => (
-                  <li key={m.nom}>
-                    <Cadre nom={m.nom} tailles="(max-width: 900px) 30vw, 200px" alt={`Exemple : le site d'un couvreur de Paimpol avec le modèle ${m.titre}.`} />
-                    <span>{m.titre}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ListeAnimee />
+            <p className="mz4-legende">Exemple : un chantier d&apos;ardoise à Paimpol. Les lignes de la liste sont celles du vrai PDF que reçoit le négoce.</p>
+            <figure className="mz3-pdf mz4-pdf">
+              <a
+                href="/landing/v4/exemple-demande-de-prix.pdf"
+                target="_blank"
+                rel="noopener"
+                className="mz4-pdf-lien"
+                aria-label="Ouvrir l'exemple de demande de prix en PDF"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
+                <img
+                  src="/landing/v4/pdf-demande-640.webp"
+                  srcSet="/landing/v4/pdf-demande-640.webp 640w, /landing/v4/pdf-demande-1100.webp 1100w"
+                  sizes="(max-width: 900px) 86vw, 560px"
+                  alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets d'ardoise ; gouttière zinc, 4 longueurs de 4 m."
+                  width={640}
+                  height={428}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+              <figcaption>
+                Le PDF que reçoit ton négoce · exemple.
+                <a href="/landing/v4/exemple-demande-de-prix.pdf" target="_blank" rel="noopener" className="btn btn-yellow mz4-pdf-ouvrir">
+                  Voir le PDF en entier
+                </a>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
-        {/* 5. POURQUOI MOBIIZ ? */}
+        {/* 5. TON SITE PRO */}
+        <section className="mz4-section mz4-site-section" id="site" aria-labelledby="siteTitle">
+          <div className="wrap mz4-site-grille">
+            <div className="mz4-tete">
+              <span className="label">Ton site pro</span>
+              <h2 id="siteTitle">Un vrai site pour ton entreprise, fait depuis ton téléphone.</h2>
+              <p>Tes chantiers en photos, tes prestations, ta zone d&apos;intervention. Choisis un modèle, mets tes couleurs. Les demandes de devis de tes clients arrivent dans Mobiiz.</p>
+              <ul className="mz4-puces">
+                <li>
+                  <Icone id="i-check" /> Plusieurs modèles, tes couleurs
+                </li>
+                <li>
+                  <Icone id="i-check" /> Tes chantiers, avant et après
+                </li>
+                <li>
+                  <Icone id="i-check" /> Les demandes de tes clients dans tes messages
+                </li>
+              </ul>
+            </div>
+            <SitesDefilants />
+          </div>
+        </section>
+
+        {/* 6. MISSIONS ENTRE ARTISANS : BIENTÔT */}
+        <section className="mz4-section mz4-missions" id="missions" aria-labelledby="missionsTitle">
+          <div className="wrap">
+            <div className="mz4-missions-tete">
+              <span className="mz4-bientot">Bientôt disponible</span>
+              <h2 id="missionsTitle">Missions entre artisans</h2>
+              <p>Mobiiz met en relation les artisans. Vous vous arrangez entre vous, contrat et assurances compris.</p>
+            </div>
+            <ul className="mz4-missions-cartes">
+              <li>
+                <Icone id="i-person" />
+                <h3>Tu te lances à ton compte&nbsp;?</h3>
+                <p>Trouve des missions près de chez toi.</p>
+              </li>
+              <li>
+                <Icone id="i-people" />
+                <h3>Carnet de commandes plein&nbsp;?</h3>
+                <p>Trouve du renfort.</p>
+              </li>
+            </ul>
+            <PrevenirMissions />
+          </div>
+        </section>
+
+        {/* 7. TOUT ARRIVE AU MÊME ENDROIT */}
+        <section className="mz4-endroit" aria-labelledby="endroitTitle">
+          <div className="wrap mz4-endroit-grille">
+            <div>
+              <h2 id="endroitTitle">Tout arrive au même endroit.</h2>
+              <p>Les demandes de tes clients, les réponses de tes négoces, les nouvelles de tes groupés : dans ta messagerie Mobiiz.</p>
+            </div>
+            <ul className="mz4-boite" aria-label="Exemple de messagerie Mobiiz">
+              <li>
+                <span className="mz4-pastille client">C</span>
+                <span>
+                  <b>Nouvelle demande de devis</b>
+                  Réfection de toiture à Ploubazlanec
+                </span>
+              </li>
+              <li>
+                <span className="mz4-pastille negoce">
+                  <Icone id="i-inbox" />
+                </span>
+                <span>
+                  <b>Ton négoce a répondu</b>
+                  Chantier Paimpol · devis en PDF
+                </span>
+              </li>
+              <li>
+                <span className="mz4-pastille groupe">
+                  <Icone id="i-people" />
+                </span>
+                <span>
+                  <b>Ton offre groupée est arrivée</b>
+                  Ardoise 32 × 22 · Espagne 1er choix
+                </span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        {/* 8. POURQUOI MOBIIZ ? */}
         <section className="bridge" id="pourquoi" aria-labelledby="pourquoiTitle">
           <div className="wrap">
             <div className="bridge-content">
@@ -383,7 +480,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
           </div>
         </section>
 
-        {/* 6. LES PRIX, lus au serveur comme sur la page Tarifs */}
+        {/* 9. LES PRIX, lus au serveur comme sur la page Tarifs */}
         <section className="mz2-offre" id="prix" aria-labelledby="offreTitle">
           <div className="wrap">
             <h2 id="offreTitle" className="mz3-titre-prix">

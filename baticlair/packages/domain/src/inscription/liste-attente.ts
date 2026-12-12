@@ -70,7 +70,8 @@ export const PHRASE_DISPONIBILITE =
   "Mobiiz démarre avec les couvreurs des Côtes-d'Armor (22). Il s'ouvre ensuite à toute la Bretagne, puis aux autres métiers et aux autres régions.";
 
 /** « les plaquistes du 22 ». Sans département connu : « les plaquistes de ton département ». */
-export const publicDe = (metier: string, departement: string | null): string => `les ${metierAuPluriel(metier)} ${departement ? `du ${departement}` : "de ton département"}`;
+export const publicDe = (metier: string, departement: string | null): string =>
+  metier === METIER_MISSIONS ? "Missions, la mise en relation entre pros du bâtiment" : `les ${metierAuPluriel(metier)} ${departement ? `du ${departement}` : "de ton département"}`;
 
 /** Ce que l'artisan inscrit lit (Greg : « On t'écrit dès que Mobiiz ouvre pour les plaquistes du 22 »). */
 export const phraseSurLaListe = (metier: string, departement: string | null): string => `On t'écrit dès que Mobiiz ouvre pour ${publicDe(metier, departement)}.`;
@@ -85,6 +86,29 @@ export const questionListeAttente = (metier: string, departement: string | null)
 export const CONSENTEMENT_LISTE_ATTENTE = {
   version: "2026-11-28",
   texte: "Je veux recevoir un e-mail de Mobiiz quand il ouvre pour mon métier dans mon département. Un seul e-mail pour cette ouverture, désinscription en un clic.",
+} as const;
+
+/**
+ * MISSIONS AU LANCEMENT (Greg, 12 décembre 2026) : Missions n'ouvre pas, mais elle est annoncée. L'entrée du ＋ ouvre cette
+ * fiche, et « Préviens-moi à l'ouverture » inscrit l'entreprise sur la liste d'attente, comme pour un métier fermé (une
+ * ligne de `liste_attente_metier` au métier `missions`). Un toucher : le bouton EST le choix explicite, la phrase du
+ * consentement est écrite dessous.
+ */
+export const METIER_MISSIONS = "missions";
+
+export const CONSENTEMENT_MISSIONS = {
+  version: "2026-12-12",
+  texte: "En touchant ce bouton, tu acceptes de recevoir un e-mail de Mobiiz quand Missions ouvre. Un seul e-mail, désinscription en un clic.",
+} as const;
+
+export const FICHE_MISSIONS = {
+  titre: "Missions",
+  badge: "Bientôt disponible",
+  lignes: ["Tu te lances à ton compte ? Trouve des missions près de chez toi.", "Carnet plein ? Trouve du renfort.", "Mise en relation entre pros du bâtiment."],
+  info: "Mobiiz met les entreprises en relation, rien de plus. Vous vous arrangez entre vous : contrat, assurances, attestation de vigilance URSSAF. Ni intérim, ni recrutement.",
+  bouton: "Préviens-moi à l'ouverture",
+  confirmation: "C'est noté : on te prévient dès que Missions ouvre.",
+  fermer: "Fermer",
 } as const;
 
 /** Combien d'e-mails part chaque lot d'une annonce (petits lots : le prestataire et son plafond du jour sont ménagés). */

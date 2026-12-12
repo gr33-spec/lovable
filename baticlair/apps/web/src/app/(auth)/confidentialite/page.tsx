@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** La version de cette page (une date, comme les CGU). */
-const VERSION = "28/11/2026";
+const VERSION = "12/12/2026";
 
 /**
  * La politique de confidentialité (RGPD, Greg, 24 octobre 2026) : en tableau, chaque traitement avec ses données, sa base
@@ -112,6 +112,13 @@ const TRAITEMENTS: readonly { finalite: string; donnees: string; base: string; d
     donnees: "Le nom, le téléphone ou l'e-mail, la commune du chantier et le message du visiteur ; l'heure de l'envoi et une empreinte chiffrée de son adresse IP (contre les abus)",
     base: "Mesures précontractuelles à la demande du visiteur (transmettre sa demande à l'artisan)",
     duree: "12 mois dans l'espace de l'artisan, puis suppression automatique ; l'heure et l'empreinte : 30 jours",
+  },
+  {
+    // Greg, 12 décembre 2026 : le « Préviens-moi » (métiers pas encore ouverts, Missions).
+    finalite: "La liste d'attente (« Préviens-moi » d'un métier pas encore ouvert ou de Missions)",
+    donnees: "Ton e-mail, le métier, le département s'il est donné, la date et la version de ton accord",
+    base: "Consentement (la case ou le bouton « Préviens-moi »)",
+    duree: "Ton e-mail sert uniquement à te prévenir de l'ouverture. Effacé dès l'envoi de l'e-mail d'ouverture ; sans ouverture, 12 mois au plus. Désinscription en un clic, par le lien de chaque e-mail",
   },
   {
     finalite: "La liste d'exclusion (« ne plus jamais être contacté »)",

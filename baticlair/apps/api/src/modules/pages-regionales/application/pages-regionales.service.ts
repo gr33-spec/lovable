@@ -1,10 +1,13 @@
-import { CONSENTEMENT_LISTE_ATTENTE, departement as departementConnu, estLotV1, lotsComprisV1, metierInscriptionOuvert, PARCOURS_ESSAI, TRADES, zoneDuCodePostal, type LotV1 } from "@baticlair/domain";
+import { CONSENTEMENT_LISTE_ATTENTE, departement as departementConnu, METIER_MISSIONS, estLotV1, lotsComprisV1, metierInscriptionOuvert, PARCOURS_ESSAI, TRADES, zoneDuCodePostal, type LotV1 } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 
-/** Les métiers qui peuvent s'inscrire en liste d'attente : tous ceux qui ne sont pas ouverts, « Autre métier » compris. */
-export const METIERS_EN_ATTENTE: readonly string[] = TRADES.map((t) => t.id).filter((id) => !metierInscriptionOuvert(id));
+/**
+ * Ce qui peut s'inscrire en liste d'attente : les métiers qui ne sont pas ouverts (« Autre métier » compris), et Missions,
+ * qui n'ouvre pas au lancement (Greg, 12 décembre 2026 : « Préviens-moi » de la landing, sans compte).
+ */
+export const METIERS_EN_ATTENTE: readonly string[] = [...TRADES.map((t) => t.id).filter((id) => !metierInscriptionOuvert(id)), METIER_MISSIONS];
 const LIBELLES = new Map(TRADES.map((t) => [t.id, t.label]));
-export const libelleMetier = (id: string) => LIBELLES.get(id) ?? id;
+export const libelleMetier = (id: string) => (id === METIER_MISSIONS ? "Missions (préviens-moi)" : (LIBELLES.get(id) ?? id));
 
 /** Au plus cinq achats montrés sur une page publique : le nom du produit et sa date de fin, jamais une entreprise. */
 const ACHATS_MONTRES = 5;
@@ -92,6 +95,8 @@ export class PagesRegionalesService {
     const compter = (cles: string[]) => [...cles.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     return {
       total: await this.prisma.listeAttenteMetier.count(),
+      // Greg, 12 décembre 2026 : les entreprises à prévenir à l'ouverture de Missions (ni désinscrites, ni déjà prévenues).
+      missions: await this.prisma.listeAttenteMetier.count({ where: { metier: METIER_MISSIONS, desinscritLe: null, prevenuLe: null } }),
       parMetier: compter(lignes.map((l) => l.metier)).map(([metier, nombre]) => ({ metier, libelle: libelleMetier(metier), nombre })),
       parDepartement: compter(lignes.map((l) => l.departement ?? "")).map(([code, nombre]) => ({ code: code || null, nom: code ? (departementConnu(code)?.nom ?? code) : "Non indiqué", nombre })),
       inscrits: lignes.slice(0, 500).map((l) => ({ id: l.id, email: l.email, metier: l.metier, libelle: libelleMetier(l.metier), departement: l.departement, nomDepartement: l.departement ? (departementConnu(l.departement)?.nom ?? l.departement) : null, source: l.source, le: l.createdAt.toISOString(), etat: l.desinscritLe ? "desinscrit" : l.prevenuLe ? "prevenu" : "inscrit", compte: !!l.companyId })),

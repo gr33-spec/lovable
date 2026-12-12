@@ -125,7 +125,7 @@ export default function PageNegoceSession() {
     <div className="flex flex-col gap-5">
       <PageTitle>Demande de prix groupée</PageTitle>
       <p className="text-[16px]">
-        Bonjour {page.negoce}, plusieurs artisans du département {page.departement.nom} ({page.departement.code}) achètent ensemble : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
+        Bonjour {page.negoce}, voici une commande regroupée de plusieurs artisans du département {page.departement.nom} ({page.departement.code}) : {page.famille.toLowerCase()}. Votre prix est attendu avant le <strong>{date(page.reponsesAvant)}</strong>.
       </p>
       {page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Vous avez indiqué ne pas chiffrer cette demande. Merci de votre réponse.</p> : null}
       {!page.ouverte && !page.refuse ? <p className="rounded-2xl bg-ground p-4 text-[16px] font-semibold">Le délai de réponse est passé.</p> : null}

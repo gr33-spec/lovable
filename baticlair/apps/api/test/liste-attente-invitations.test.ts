@@ -268,7 +268,8 @@ describe("chantier 05 : les invitations", { timeout: 120_000 }, () => {
 });
 
 describe("LISTE D'ATTENTE, DURÉE DE CONSERVATION (Greg, 6 décembre 2026, ligne 24 du registre)", () => {
-  it("une inscription vit jusqu'à l'e-mail d'ouverture, puis 12 mois ; une désinscription 12 mois ; une inscription qui attend reste", async () => {
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant, gardée 12 mois après l'e-mail d'ouverture → effacée dès qu'il est parti.
+  it("une inscription est effacée dès l'e-mail d'ouverture parti ; une désinscription 12 mois ; une inscription qui attend reste", async () => {
     const { purgerSelonLeRegistre } = await import("../src/modules/privacy/index.js");
     const maintenant = new Date("2027-12-06T03:00:00Z");
     const il = (mois: number) => new Date(Date.UTC(2027, 11 - mois, 6));
@@ -283,9 +284,9 @@ describe("LISTE D'ATTENTE, DURÉE DE CONSERVATION (Greg, 6 décembre 2026, ligne
       ],
     });
     const bilan = await purgerSelonLeRegistre(ctx.prisma, maintenant);
-    expect(bilan.listeAttente).toBe(2);
+    expect(bilan.listeAttente).toBe(3);
     const restent = (await ctx.prisma.listeAttenteMetier.findMany({ select: { email: true } })).map((x) => x.email).sort();
-    expect(restent).toEqual(["attend@example.fr", "desinscrit-recent@example.fr", "prevenu-recent@example.fr"]);
+    expect(restent).toEqual(["attend@example.fr", "desinscrit-recent@example.fr"]);
     // Rejouée, elle n'efface rien de plus.
     expect((await purgerSelonLeRegistre(ctx.prisma, maintenant)).listeAttente).toBe(0);
   });
@@ -337,9 +338,9 @@ describe("LISTE D'ATTENTE SANS OUVERTURE : 12 MOIS AU PLUS, RAPPEL AU 11e MOIS (
 
     // Au 12e mois : « silence » est effacée, « garde » reste ; les autres suivent leurs propres règles.
     const bilan = await purgerSelonLeRegistre(ctx.prisma, jour("2027-01-11"));
-    expect(bilan.listeAttente).toBe(1);
+    expect(bilan.listeAttente).toBe(2);
     const restent = (await ctx.prisma.listeAttenteMetier.findMany({ select: { email: true } })).map((x) => x.email).sort();
-    expect(restent).toEqual(["desinscrit@example.fr", "garde@example.fr", "prevenu@example.fr", "recent@example.fr"]);
+    expect(restent).toEqual(["desinscrit@example.fr", "garde@example.fr", "recent@example.fr"]);
 
     // La période gardée repart du clic (aujourd'hui) : nouvel e-mail au 11e mois suivant, effacée au 12e sans nouveau clic.
     const garde = await ctx.prisma.listeAttenteMetier.findFirstOrThrow({ where: { email: "garde@example.fr" } });
