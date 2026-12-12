@@ -505,3 +505,7 @@ Ancien supprimé :
 - Ancien supprimé : la ligne « Jeux de coudes » à côté de « Coudes de descente » (une fourniture qui nomme des coudes est l'emplacement « coudes » de la descente, `lesCoudesDeLaDescente`, `par-le-code.ts`) et toute question du modèle sur les « jeux de coudes » ou le « dévoiement » (elle est la question de la fiche, posée une fois). Test : domaine `coudes-de-descente` (D-2026-015 comme chez Greg : une ligne, une question, jamais « Jeux de coudes »).
 - Ancien supprimé : les boutons « Aucun », « 2 (un dévoiement) », « 4 (deux dévoiements) » de la question des coudes (remplacés par 2 · 3 · 4 et « Autre »). Test : domaine `coudes-de-descente`.
 - Ancien supprimé : dans « Ce que reçoit le fournisseur », les boutons « Voir l'e-mail envoyé / Masquer l'e-mail » et « Voir le PDF » (remplacés par les onglets « L'e-mail » · « Le PDF »). Test : e2e `parcours-artisan.spec.ts` (« §50.7 : en bas, deux boutons figés » : ces boutons n'existent plus, les onglets changent le contenu sur place).
+
+## 12 décembre 2026 : la landing publique refaite
+
+- Supprimés : `components/landing-premium.tsx`, `components/presentation-images.tsx` (« Voir Mobiiz en images »), `components/landing-missions.tsx`, `e2e/presentation-publique.spec.ts` ; le bloc « Pourquoi Mobiiz ? », la démo des 20 artisans, la section Missions de la landing, le bouton « Commencer gratuitement » (devenu « Essayer gratuitement »). Test : e2e « La page d'accueil publique » (aucun de ces textes).

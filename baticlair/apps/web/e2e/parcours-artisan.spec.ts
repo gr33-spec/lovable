@@ -54,13 +54,14 @@ async function signUp(page: Page, email = `artisan-${unique()}@example.fr`) {
   await page.goto("/");
   // Sans session : la page publique, puis « Créer un compte » mène à l'inscription.
   // Landing « niveau studio » (Greg, 26 octobre 2026) : l'accroche.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Compare les négoces\. Achète tes matériaux au bon prix\.$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dis ton chantier. Mobiiz prépare ta liste de matériaux.");
   // L'aperçu WhatsApp : écrit dès le serveur avec l'adresse du site, jamais vercel.app.
   const html = await (await page.request.get("/")).text();
   expect(html).toContain(`<meta property="og:image" content="${new URL("/marque/partage.png", page.url()).href}"`);
-  // RÈGLE CHANGÉE (nouvel onboarding, 19 novembre 2026) : « Commencer gratuitement » mène à la carte (`/commencer`, son
-  // parcours a sa série, `onboarding.spec.ts`) ; ces parcours gardent l'inscription complète, toujours servie à `/inscription`.
-  await page.getByRole("link", { name: "Commencer gratuitement" }).first().click();
+  // RÈGLE CHANGÉE (nouvel onboarding, 19 novembre 2026) : le bouton de la landing (« Essayer gratuitement » depuis le
+  // 12 décembre 2026) mène à la carte (`/commencer`, son parcours a sa série, `onboarding.spec.ts`) ; ces parcours gardent
+  // l'inscription complète, toujours servie à `/inscription`.
+  await page.getByRole("link", { name: "Essayer gratuitement" }).first().click();
   await expect(page).toHaveURL(/\/commencer/);
   await page.goto("/inscription?metier=roofing");
   await page.getByLabel("Prénom et nom").fill("Jean Martin");
@@ -2330,168 +2331,73 @@ test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes va
 });
 
 test("La page d'accueil publique : un visiteur la voit à la racine, un artisan connecté garde l'app", async ({ page }) => {
-  // La landing « premium V3 » (Greg, 30 octobre 2026, maquette du ZIP) : l'accroche, comment ça marche, le pont, « Plus on
-  // est, moins on paie » et ses 20 artisans, l'offre, les questions, le dernier appel.
+  // LA LANDING (Greg, 12 décembre 2026 ; RÈGLE CHANGÉE : avant, la « premium V3 » du 30 octobre, sans prix, avec Missions
+  // et « Voir Mobiiz en images ») : ce que fait Mobiiz pour un couvreur, les trois piliers, comment ça marche, les prix,
+  // les métiers, six questions.
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Compare les négoces\. Achète tes matériaux au bon prix\.$/);
-  await expect(page.getByText("Par des artisans, pour les artisans", { exact: true })).toBeVisible();
-  // Greg, 31 octobre 2026 (maquette jointe) : le héros, « Comment ça marche ? » en trois étapes, la bande « Achète en
-  // collectif (si tu le souhaites) », les bénéfices, « Pourquoi Mobiiz ? », les questions, le dernier appel.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dis ton chantier. Mobiiz prépare ta liste de matériaux.");
   const ordre = await Promise.all(
-    [/^Compare les négoces/, "Comment ça marche ?", /^Achète en collectif/, "Simple et rapide", /^Un même matériau/, "Commence gratuitement", /^Le prochain bon prix/, "Tu te poses des questions ?"].map(
-      async (t) => (await page.getByRole("heading", { name: t }).boundingBox())!.y,
+    ["Trois outils, une seule appli", "Ta liste de matériaux, envoyée à tes négoces", /^Les achats groupés\. Plus on est, moins on paie\./, /^Mon site/, "Comment ça marche", "Les prix", "Mobiiz démarre avec les couvreurs", "Tes questions"].map(
+      async (t) => (await page.getByRole("heading", { name: t }).first().boundingBox())!.y,
     ),
   );
   expect([...ordre].sort((x, y) => x - y)).toEqual(ordre);
-  // Greg, 31 octobre 2026, soir (capture iPhone) : sur téléphone, les mots des grands titres ne se touchent jamais.
-  if (page.viewportSize()!.width <= 900)
-    for (const id of ["pourquoiTitle", "finalTitle", "faqTitle"]) expect(Number.parseFloat(await page.locator(`#${id}`).evaluate((e) => getComputedStyle(e).letterSpacing))).toBeGreaterThan(-1.6);
-  await expect(page.getByText("Une seule demande, envoyée jusqu’à 5 négoces.", { exact: false })).toBeVisible();
-  // Le visuel du premier écran (Greg, 31 octobre 2026, soir) : la photo choisie, chargée, coins arrondis ; le cadrage serré
-  // sur téléphone, le panoramique sur ordinateur.
-  const visuel = page.locator(".mz2-hero-visuel img");
-  // (Greg, 11 novembre 2026) : sa photo de référence, avec un vrai écran Quantitatif et un vrai PDF de demande de prix ;
-  // deux cadrages de la même composition, carrés tous les deux : le navigateur ne recadre rien.
-  await expect(visuel).toHaveAttribute("alt", /quantitatif Mobiiz.*demande de prix/);
-  await expect.poll(() => visuel.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(page.viewportSize()!.width <= 900 ? /hero-quantitatif-mobile-\d+\.webp$/ : /hero-quantitatif-\d+\.webp$/);
-  const cadre = await visuel.evaluate((e: HTMLImageElement) => ({ l: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, nl: e.naturalWidth, nh: e.naturalHeight, fit: getComputedStyle(e).objectFit }));
-  expect(Math.abs(cadre.l / cadre.h - cadre.nl / cadre.nh), "le visuel garde les proportions de son fichier").toBeLessThan(0.01);
-  // Le halo et le reflet flou restent dans la colonne du visuel : rien de photographique derrière le titre.
-  const titreHero = (await page.locator("#heroTitle").boundingBox())!;
-  const reflet = (await page.locator(".mz2-hero-reflet").boundingBox())!;
-  if (page.viewportSize()!.width > 900) expect(reflet.x, "le reflet commence après le titre").toBeGreaterThanOrEqual(titreHero.x + titreHero.width - 1);
-  else expect(reflet.y, "le reflet commence sous le texte").toBeGreaterThanOrEqual(titreHero.y + titreHero.height);
-  expect(Number.parseFloat(await page.locator(".mz2-hero-reflet").evaluate((e) => getComputedStyle(e).opacity))).toBeLessThanOrEqual(0.1);
-  // « Pourquoi Mobiiz ? » : le décor (charpente et casques) est en bas, jamais derrière un paragraphe ni le titre.
-  const decor = await page.locator("#pourquoi").evaluate((e) => {
-    const r = e.getBoundingClientRect(), c = getComputedStyle(e, "::after");
-    const l = Number.parseFloat(c.width), h = Number.parseFloat(c.height), droite = Number.parseFloat(c.right);
-    return { gauche: r.right - droite - l, haut: r.bottom - h, image: c.backgroundImage };
-  });
-  expect(decor.image).toContain("collectif-bas.svg");
-  for (const bloc of await page.locator("#pourquoi h2, #pourquoi p").all()) {
-    const b = await bloc.evaluate((e) => { const r = e.getBoundingClientRect(); return { droite: r.right, bas: r.bottom }; });
-    expect(b.bas <= decor.haut + 1 || b.droite <= decor.gauche + 1, "aucun texte devant le décor").toBe(true);
+  // Le téléphone de l'accroche : une vraie capture de l'appli, chargée, avec son texte de remplacement.
+  const hero = page.locator(".ml-tel-hero img");
+  await expect(hero).toHaveAttribute("alt", /liste de matériaux dans Mobiiz/);
+  await expect.poll(() => hero.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0 && e.currentSrc)).toMatch(/\/landing\/v4\/ecran-liste-\d+\.webp$/);
+  // Chaque image a son texte de remplacement ; trois modèles de site réels.
+  for (const img of await page.locator("main img").all()) expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(5);
+  await expect(page.getByRole("list", { name: "Trois modèles de site, avec le même contenu" }).getByRole("listitem")).toHaveText(["Horizon", "Héritage", "Original"]);
+  // Comment ça marche : la dictée d'exemple et la liste qu'elle a donnée.
+  const comment = page.locator("#comment");
+  await expect(comment.getByText("« 80 m² d'ardoise à Paimpol, 12 m de gouttière zinc »")).toBeVisible();
+  await expect(comment.getByRole("row", { name: /Ardoises naturelles Espagne 1er choix 40 × 25 2 203 pièces/ })).toBeVisible();
+  // Les prix : Gratuit, Pro au prix de lancement, le prix normal barré.
+  const prix = page.locator("#prix");
+  await expect(prix.getByRole("heading", { name: "Gratuit" })).toBeVisible();
+  await expect(prix.getByText(/^19,90\s?€$/)).toBeVisible();
+  await expect(prix.locator("s").first()).toHaveText(/29,90\s?€/);
+  await expect(prix.getByText(/199\s?€ HT par an/)).toBeVisible();
+  await expect(prix.getByText("Ton prix de lancement est garanti tant que tu restes abonné.")).toBeVisible();
+  // Les questions : six, qui s'ouvrent ; les mêmes dans les données structurées (FAQPage).
+  const faq = page.locator("#questions");
+  await expect(faq.locator("summary")).toHaveText(["Combien ça coûte ?", "Je peux arrêter quand je veux ?", "Que deviennent mes données ?", "Mes négoces doivent-ils s'inscrire ?", "Je ne suis pas couvreur, c'est pour moi ?", "Le site, comment ça marche ?"]);
+  await faq.locator("summary").nth(3).click();
+  await expect(faq.getByText(/^Non\. Ils reçoivent ta demande par e-mail/)).toBeVisible();
+  const ld = await page.locator('script[type="application/ld+json"]').allInnerTexts();
+  const graphe = ld.map((t) => JSON.parse(t) as { "@graph"?: { "@type": string; mainEntity?: unknown[]; offers?: { price: string }[] }[] }).flatMap((d) => d["@graph"] ?? []);
+  expect(graphe.map((n) => n["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "FAQPage"]));
+  expect(graphe.find((n) => n["@type"] === "FAQPage")!.mainEntity).toHaveLength(6);
+  expect(graphe.find((n) => n["@type"] === "SoftwareApplication")!.offers!.map((o) => o.price)).toEqual(["0.00", "19.90"]);
+  expect(JSON.stringify(graphe)).not.toMatch(/aggregateRating|review/i);
+  // Les interdits : ni « IA », ni « automatique », « précis », « exact » ; ni Mission, ni magasin d'applications, ni Flouzeo,
+  // ni comparaison automatique des devis ; ni avis, ni témoignage, ni chiffre d'utilisateurs.
+  const texte = await page.locator("main").innerText();
+  expect(texte).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
+  expect(texte).not.toMatch(/missions?|App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
+  // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied compact, sans réseaux tant
+  // qu'aucun n'existe.
+  for (const id of ["#heroPrimaryCTA", "#finalPrimaryCTA"]) {
+    await expect(page.locator(id)).toHaveText("Essayer gratuitement");
+    await expect(page.locator(id)).toHaveAttribute("href", "/commencer");
   }
-  expect(Number.parseFloat(await visuel.evaluate((e) => getComputedStyle(e).borderTopLeftRadius))).toBeGreaterThan(10);
-  for (const etape of ["Prépare ta liste", "Consulte tes négoces", "Compare et choisis"]) await expect(page.getByRole("heading", { name: etape, exact: true })).toBeVisible();
-  await expect(page.locator("#fonctionnement .mz2-etape")).toHaveCount(3);
-  // Les écrans mis en scène : trois téléphones, chacun incliné autrement ; les prix marqués « Exemple ».
-  const angles = await page.locator(".mz2-tel").evaluateAll((els) => els.map((e) => getComputedStyle(e).transform));
-  expect(new Set(angles).size).toBe(3);
-  await expect(page.locator(".mz2-tel-3").getByText("Exemple")).toHaveCount(1);
-  // Greg, 31 octobre 2026 : de vraies captures de l'app (données fictives), chargées, dans un cadre sans marque.
-  const ecrans = page.locator(".mz2-tel img");
-  await expect(ecrans).toHaveCount(3);
-  for (const [i, nom] of ["ecran-liste", "ecran-negoces", "ecran-reponses"].entries()) {
-    const img = ecrans.nth(i);
-    await img.scrollIntoViewIfNeeded();
-    await expect(img).toHaveAttribute("src", `/landing/v3/${nom}.webp`);
-    // Greg, 31 octobre 2026, soir : jamais une capture plus petite que deux fois l'écran affiché (texte net, sans pixels).
-    // (avec srcset, naturalWidth est la largeur déclarée : elle doit dépasser la largeur affichée ; la 1170 px est proposée).
-    await expect(img).toHaveAttribute("srcset", new RegExp(`${nom}-1170\\.webp 1170w`));
-    await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth >= e.getBoundingClientRect().width)).toBe(true);
-  }
-  await expect(page.locator("#fonctionnement").getByText(/iPhone|Apple/)).toHaveCount(0);
-  await expect(page.getByText(/Recommandé/)).toHaveCount(0);
-  for (const b of ["Simple et rapide", "Plus de visibilité", "Plus de poids"]) await expect(page.getByRole("heading", { name: b })).toBeVisible();
-  // « Commence gratuitement » (Greg, 11 novembre 2026) : un bloc compact, sans prix ni cartes de formules ; un seul bouton,
-  // vers la page Tarifs. Missions coupées ici : ni section, ni entrée de menu, ni ligne « Missions », ni question.
-  const offre = page.getByRole("region", { name: "Commence gratuitement" });
-  for (const t of ["Quantitatifs et listes saisies à la main", "Demandes jusqu’à 5 négoces, et la comparaison des réponses", "Les achats groupés : participer et voir le négoce retenu", "3 analyses de documents offertes"]) await expect(offre.getByText(t, { exact: true })).toBeVisible();
-  await expect(offre.getByText("Les analyses de tes devis, photos et listes sont incluses avec Pro.")).toBeVisible();
-  await expect(offre.getByRole("link")).toHaveCount(1);
-  await expect(offre.getByRole("link", { name: "Voir les offres et les tarifs" })).toHaveAttribute("href", "/tarifs");
-  await expect(page.locator(".mz2-formule")).toHaveCount(0);
-  await expect(page.locator("#missions")).toHaveCount(0);
-  await expect(page.getByText(/missions?/i)).toHaveCount(0);
-  await expect(page.locator(".nav-links a", { hasText: "Tarifs" })).toHaveAttribute("href", "/tarifs");
-  // Greg, 30 octobre 2026, nuit : « Pourquoi Mobiiz ? » neutre et collectif, sans l'identité du fondateur.
-  const pourquoi = page.getByRole("region", { name: /^Un même matériau ne devrait pas être une surprise à chaque commande\./ });
-  await expect(pourquoi.getByText(/^Dans le bâtiment, on l’a tous vu/)).toBeVisible();
-  await expect(pourquoi.getByText("Mobiiz. Plus on est, moins on paie.")).toBeVisible();
-  await expect(page.getByText(/Grégory|Paimpol|fondateur/)).toHaveCount(0);
-  await expect(page.getByText(/rejoindre gratuitement|rejoins gratuitement/i)).toHaveCount(0);
-  await expect(page.getByText(/^Gratuit · Sans carte bancaire/).first()).toBeVisible();
-  // Greg, 30 octobre 2026 (décision 1) : les achats groupés sont gratuits, pour tous ; le collectif reste facultatif.
-  await expect(page.getByText("si tu le souhaites", { exact: true })).toBeVisible();
-  await expect(page.getByText(/^Gratuit, pour tous les artisans\. Exemple fictif/)).toBeVisible();
-  await expect(page.getByText(/premier achat groupé est offert/)).toHaveCount(0);
-  const faq = page.getByRole("region", { name: "Tu te poses des questions ?" });
-  await expect(faq.locator("summary")).toHaveText(["Je peux garder mes négoces habituels ?", "Où arrivent les réponses des négoces ?", "Combien de négoces je peux consulter ?", "Est-ce que Mobiiz est gratuit ?", "Est-ce que je dois obligatoirement commander ?", "Est-ce que je vais forcément payer moins cher ?", "Avec qui je suis regroupé ?"]);
-  for (const s of await faq.locator("summary").all()) await s.click();
-  await expect(faq.getByText("Oui. C'est toi qui les ajoutes, et Mobiiz leur demande un prix de ta part.")).toBeVisible();
-  await expect(faq.getByText("Oui : tes listes, l'envoi à tes négoces, la comparaison et les achats groupés sont gratuits, sans limite de temps.", { exact: false })).toBeVisible();
-  await expect(faq.getByText(/On t'offre aussi 3 analyses de documents\./)).toBeVisible();
-  await expect(faq.getByText(/première commande groupée/)).toHaveCount(0);
-  // RÈGLE CHANGÉE (Greg, 14 novembre 2026) : jamais obligé de commander, la FAQ dit comme l'application.
-  await expect(faq.getByText("Non. Tu demandes des prix, tu compares, et tu commandes seulement si ça te va.", { exact: false })).toBeVisible();
-  await expect(faq.getByText(/Oui, mais seulement ce que tu as coché/)).toHaveCount(0);
-  await expect(faq.getByText(/^Non, aucun prix ni niveau d’économie n’est garanti\./)).toBeVisible();
-  // Jamais les mots « IA », « automatique », « précis », « exact » ; aucun montant d'abonnement.
-  expect(await page.locator("main").innerText()).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
-  await expect(page.getByText(/€ HT (par|\/) (mois|an)/)).toHaveCount(0);
-  // Les paliers du collectif : éteints tant que la bande n'est pas à l'écran, puis 1, 5 et 20 artisans s'allument, le
-  // dernier prix (d'exemple) en jaune.
-  const paliers = page.locator(".mz2-paliers");
-  await expect(paliers).toHaveAttribute("data-palier", "0");
-  await paliers.scrollIntoViewIfNeeded();
-  await expect(paliers).toHaveAttribute("data-palier", "3", { timeout: 10_000 });
-  await expect(paliers.locator(".mz2-palier.on")).toHaveCount(3);
-  await expect(paliers).toHaveAttribute("aria-label", "Exemple fictif : 1 480 € seul, 1 280 € à 5 artisans, 1 190 € à 20 artisans");
-  // Le fond : des nappes de lumière décoratives, hors de l'arbre d'accessibilité.
-  await expect(page.locator(".mz2-nappes")).toHaveAttribute("aria-hidden", "true");
-  // Les liens : l'inscription (deux boutons et l'en-tête), la connexion, les tarifs, les pages légales, l'accès négoce. En
-  // haut de page, le bouton fixe du téléphone est caché (hors de l'arbre d'accessibilité).
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(page.locator(".sticky-cta")).not.toHaveAttribute("data-visible", "");
-  // Greg, 30 octobre 2026, nuit : « Commencer gratuitement » en haut et en bas ; « Rejoindre le collectif » dans sa section.
-  for (const id of ["#heroPrimaryCTA", "#finalPrimaryCTA"]) await expect(page.locator(id)).toHaveText(/^Commencer gratuitement/);
-  await expect(page.locator("#collectif").getByRole("link", { name: "Rejoindre le collectif", exact: true })).toHaveAttribute("href", "/commencer");
-  // L'en-tête (caché sur téléphone, comme la maquette : le menu et le bouton fixe y suffisent).
-  await expect(page.locator(".nav-right a", { hasText: "Commencer gratuitement" })).toHaveAttribute("href", "/commencer");
-  await expect(page.locator(".nav-right a", { hasText: "Se connecter" })).toHaveAttribute("href", "/connexion");
-  const pied = page.getByRole("navigation", { name: "Informations et liens légaux" });
-  for (const [nom, href] of <[string, string][]>[["Tarifs", "/tarifs"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"], ["Contact", "/mentions-legales#contact"], ["Accès négoce", "/negoce/connexion"]])
+  await expect(page.getByRole("banner").getByRole("link", { name: "Se connecter" })).toHaveAttribute("href", "/connexion");
+  const pied = page.getByRole("navigation", { name: "Liens utiles" });
+  for (const [nom, href] of <[string, string][]>[["Tarifs", "/tarifs"], ["Accès négoce", "/negoce/connexion"], ["Mentions légales", "/mentions-legales"], ["CGU", "/cgu"], ["Conditions négoces", "/conditions-negoce"], ["Confidentialité", "/confidentialite"]])
     await expect(pied.getByRole("link", { name: nom })).toHaveAttribute("href", href);
-  // DISCRÉTION (Greg, 28 novembre 2026 ; RÈGLE CHANGÉE : avant, le bloc légal complet en pied de la landing) : « Mobiiz »,
-  // le contact et le lien des mentions légales ; ni l'adresse, ni le SIRET, ni le RCS, ni le capital.
-  await expect(page.locator("footer")).toContainText("Mobiiz · contact@mobiiz.fr · Mentions légales");
+  await expect(page.getByRole("navigation", { name: "Suivez Mobiiz" })).toHaveCount(0);
+  // DISCRÉTION (Greg, 28 novembre 2026) : ni l'adresse, ni le SIRET, ni le RCS, ni le capital.
+  await expect(page.locator("footer")).toContainText("contact@mobiiz.fr");
   await expect(page.locator("footer")).not.toContainText(/SIRET|RCS|capital|Ouipoure|BATI INVEST/);
-  // Sur téléphone : le menu s'ouvre et mène à sa section ; le bouton fixe n'apparaît qu'une fois celui de l'accroche passé,
-  // et s'efface devant celui du bas.
+  // Rien d'extérieur ; aucun débordement, sur le téléphone le plus étroit compris.
+  const externes = await page.evaluate(() => [...document.querySelectorAll("script[src], img, link[rel=stylesheet], iframe")].map((e) => (e as HTMLElement).getAttribute("src") ?? (e as HTMLElement).getAttribute("href") ?? "").filter((u) => /^https?:/.test(u) && !u.startsWith(location.origin)));
+  expect(externes).toEqual([]);
   const taille = page.viewportSize();
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const fixe = page.locator(".sticky-cta");
-  await expect(fixe).not.toHaveAttribute("data-visible", "");
-  await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-  // « Se connecter », caché dans l'en-tête du téléphone, est dans le menu.
-  await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Se connecter" })).toHaveAttribute("href", "/connexion");
-  await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Comment ça marche" }).click();
-  await expect(page.getByRole("button", { name: "Ouvrir le menu" })).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("heading", { name: "Comment ça marche ?" })).toBeInViewport();
-  await expect(fixe).toHaveAttribute("data-visible", "");
-  await expect(fixe.getByRole("link", { name: "Commencer gratuitement" })).toBeVisible();
-  // Greg, 30 octobre 2026, soir : le bouton fixe est un bouton seul, sans bandeau ni dégradé, qui ne cache pas la lecture.
-  await expect(fixe).toHaveCSS("background-image", "none");
-  expect((await fixe.boundingBox())!.height).toBeLessThan(80);
-  expect((await fixe.getByRole("link", { name: "Commencer gratuitement" }).boundingBox())!.width).toBeLessThan(330);
-  // Un seul bouton principal à la fois : devant celui du collectif, le bouton fixe s'efface.
-  await page.locator("#collectifCTA").scrollIntoViewIfNeeded();
-  await expect(fixe).not.toHaveAttribute("data-visible", "");
-  // Greg, 31 octobre 2026 (capture iPhone) : le bouton fixe ne cache jamais le texte du collectif, dès son titre.
-  await page.locator("#collectiveTitle").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 120));
-  await expect(fixe).not.toHaveAttribute("data-visible", "");
-  await page.locator("#finalPrimaryCTA").scrollIntoViewIfNeeded();
-  await expect(fixe).not.toHaveAttribute("data-visible", "");
+  await page.setViewportSize({ width: 320, height: 640 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   if (taille) await page.setViewportSize(taille);
-  // Rien d'extérieur ; aucun débordement.
-  const externes = await page.evaluate(() => [...document.querySelectorAll("script[src], img, link[rel=stylesheet], iframe")].map((e) => (e as HTMLElement).getAttribute("src") ?? (e as HTMLElement).getAttribute("href") ?? "").filter((u) => /^https?:\/\//.test(u)));
-  expect(externes).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   // L'aperçu WhatsApp : écrit dès le serveur avec l'adresse du site.
   const html = await (await page.request.get("/")).text();
   expect(html).toContain(`<meta property="og:image" content="${new URL("/marque/partage.png", page.url()).href}"`);
@@ -2504,13 +2410,12 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await page.getByRole("link", { name: "Revoir la démo" }).click();
   await expect(page.getByText("Démo · écran 1 sur 3 · données fictives")).toBeVisible();
   await page.getByRole("button", { name: "Passer" }).click();
-  const partage = page.getByRole("region", { name: "Fais venir tes collègues" });
-  await expect(partage.getByRole("button", { name: "Copier le lien" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Fais venir tes collègues" }).getByRole("button", { name: "Copier le lien" })).toBeVisible();
   // Connecté : la racine reste l'accueil de l'app.
   await signUp(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /^(Bonjour Jean|Paie tes matériaux moins cher)/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Commencer gratuitement" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Essayer gratuitement" })).toHaveCount(0);
   // Inviter d'autres artisans depuis l'app, après l'inscription (accueil ; chantier 05 du 28 novembre 2026).
   // Sur téléphone, l'invitation tient en une ligne (Greg, 11 décembre 2026) qui mène à Profil › Inviter des artisans.
   if (test.info().project.name === "telephone") await expect(page.getByRole("link", { name: "Invite d'autres artisans" })).toHaveAttribute("href", "/compte/inviter");
@@ -3008,7 +2913,7 @@ test("Abonnement (RÈGLE CHANGÉE le 28 novembre 2026, offre de lancement) : « 
   // La landing mène aux tarifs : la phrase, les trois formules et leurs prix, trois étapes, gratuit pour les négoces, la FAQ.
   await page.goto("/");
   // Landing premium V3 (30 octobre 2026) : « Tarifs » dans le pied de page.
-  await page.getByRole("navigation", { name: "Informations et liens légaux" }).getByRole("link", { name: "Tarifs" }).click();
+  await page.getByRole("navigation", { name: "Liens utiles" }).getByRole("link", { name: "Tarifs" }).click();
   await expect(page).toHaveURL(/\/tarifs$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tarifs" })).toBeVisible();
   // Greg, 28 novembre 2026 : Gratuit (achats groupés compris) et Pro en offre de lancement ; aucun nombre d'analyses par mois.
