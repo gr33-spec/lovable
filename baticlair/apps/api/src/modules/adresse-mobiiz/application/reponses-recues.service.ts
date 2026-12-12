@@ -1,4 +1,4 @@
-import { adresseNue, etiquetteDansObjet, lireAdresseMobiiz, nomExpediteur, objetAvecRepere } from "@baticlair/domain";
+import { adresseNue, etiquetteDansObjet, lireAdresseMobiiz, nomExpediteur, objetAvecRepere, texteDuHtml as texteDuHtmlDuDomaine } from "@baticlair/domain";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { alertePropositionNegoce, extraitDuMessage } from "@baticlair/domain";
 import { verdictDuRecu } from "../../../platform/email/contact-entrant.js";
@@ -691,10 +691,12 @@ function mots(texte: string): Set<string> {
   return new Set(texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 4 && !vides.has(m)));
 }
 
-/** Le texte d'un e-mail qui n'a que du HTML. */
+/**
+ * Le texte d'un e-mail qui n'a que du HTML (Greg, 12 décembre 2026) : une ligne par bloc (Outlook écrit chaque ligne dans
+ * une « div » : avant, tout se collait et la citation ne se repliait pas), liens et gras gardés, le bloc cité repéré.
+ */
 export function texteDuHtml(html: string | null): string | null {
-  if (!html) return null;
-  return html.replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() || null;
+  return texteDuHtmlDuDomaine(html);
 }
 
 /** Une date d'e-mail illisible ne fait jamais échouer la réception : l'heure d'arrivée la remplace (relecture du 30 octobre 2026). */

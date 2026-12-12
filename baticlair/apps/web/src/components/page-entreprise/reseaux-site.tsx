@@ -8,7 +8,7 @@ import { reseauxAffiches, type ContenuPage } from "@baticlair/domain/page-entrep
  */
 
 /** Les icônes, au trait (24 × 24, `currentColor`), de la même famille que les autres icônes du site. */
-function Icone({ id }: { id: string }) {
+export function IconeReseau({ id }: { id: string }) {
   const p = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (id) {
     case "facebook":
@@ -64,7 +64,7 @@ export function ReseauxSite({ c, lien, variante = "bloc" }: { c: Pick<ContenuPag
       {liste.map((r) => (
         <li key={r.id}>
           <a href={lien(r.lien)} target="_blank" rel="noopener" className="pe-reseau" aria-label={`${r.nom} de ${c.nom} (nouvel onglet)`} title={r.nom}>
-            <Icone id={r.id} />
+            <IconeReseau id={r.id} />
           </a>
         </li>
       ))}

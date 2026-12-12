@@ -1,0 +1,928 @@
+/*
+ * LA LANDING (Greg, 12 décembre 2026). Bornée à `.ml`. Ivoire, encre, ardoise (un bleu-gris de toit, pas un noir teinté),
+ * jaune Mobiiz pour l'action seulement. Plus Jakarta Sans partout. Clair par défaut, sombre selon le réglage de
+ * l'appareil. Un seul moment animé : la bulle de la dictée puis le téléphone, au chargement ; ensuite, des blocs qui
+ * s'éclairent en entrant à l'écran (rien sous « réduire les animations »).
+ */
+.ml {
+  --ml-fond: #fbf8f3;
+  --ml-carte: #ffffff;
+  --ml-encre: #15181b;
+  --ml-gris: #545b62;
+  --ml-trait: rgba(21, 24, 27, 0.12);
+  --ml-ardoise: #232b33;
+  --ml-ardoise-texte: #eef0f2;
+  --ml-ardoise-gris: #b4bcc4;
+  --ml-jaune: #fed206;
+  --ml-jaune-encre: #15181b;
+  --ml-ombre: 0 1px 2px rgba(21, 24, 27, 0.06), 0 18px 40px -18px rgba(21, 24, 27, 0.28);
+  --ml-cadre: 1160px;
+  background: var(--ml-fond);
+  color: var(--ml-encre);
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+}
+@media (prefers-color-scheme: dark) {
+  .ml {
+    --ml-fond: #12161a;
+    --ml-carte: #1b2127;
+    --ml-encre: #f1efea;
+    --ml-gris: #aab2ba;
+    --ml-trait: rgba(241, 239, 234, 0.12);
+    --ml-ardoise: #1f282f;
+    --ml-ombre: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 48px -20px rgba(0, 0, 0, 0.7);
+  }
+}
+.ml *,
+.ml *::before,
+.ml *::after {
+  box-sizing: border-box;
+}
+.ml a {
+  color: inherit;
+}
+.ml :focus-visible {
+  outline: 3px solid var(--ml-jaune);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.ml-cadre {
+  width: 100%;
+  max-width: var(--ml-cadre);
+  margin: 0 auto;
+  padding: 0 16px;
+}
+@media (min-width: 768px) {
+  .ml-cadre {
+    padding: 0 32px;
+  }
+}
+.ml-invisible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ml-saut {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 50;
+  background: var(--ml-jaune);
+  color: var(--ml-jaune-encre);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.ml-saut:focus {
+  top: 12px;
+}
+
+/* Les boutons : jaune pour l'action, trait pour le reste. 48 px de haut au moins. */
+.ml-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 17px;
+  text-decoration: none;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.ml-btn:active {
+  transform: translateY(1px);
+}
+.ml-btn-jaune {
+  background: var(--ml-jaune);
+  color: var(--ml-jaune-encre) !important;
+}
+.ml-btn-jaune:hover {
+  background: #ffdc33;
+}
+.ml-btn-trait {
+  border: 1.5px solid var(--ml-trait);
+  background: transparent;
+}
+.ml-btn-trait:hover {
+  border-color: currentColor;
+}
+.ml-btn-petit {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+.ml-btn-large {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* L'en-tête : collé, verre dépoli (fond plein si l'appareil demande moins de transparence). */
+.ml-entete {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--ml-fond) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--ml-trait);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ml-entete {
+    background: var(--ml-fond);
+    backdrop-filter: none;
+  }
+}
+.ml-entete-ligne {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+}
+.ml-logo {
+  display: block;
+  height: 26px;
+  width: auto;
+}
+.ml-nav {
+  display: none;
+  gap: 28px;
+  margin-left: 24px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.ml-nav a {
+  text-decoration: none;
+  color: var(--ml-gris);
+}
+.ml-nav a:hover {
+  color: var(--ml-encre);
+}
+.ml-entete-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ml-lien-connexion {
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  padding: 10px 2px;
+}
+@media (min-width: 1024px) {
+  .ml-nav {
+    display: flex;
+  }
+}
+.ml-entete-actions a {
+  white-space: nowrap;
+}
+/* Sur téléphone, l'en-tête garde « Se connecter » ; l'essai est dans l'accroche, les prix et le bas de page. */
+@media (max-width: 479px) {
+  .ml-entete-actions .ml-btn {
+    display: none;
+  }
+}
+
+/* 1. L'accroche. */
+.ml-hero {
+  padding: 40px 0 56px;
+  overflow: hidden;
+}
+.ml-hero-grille {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+}
+.ml-pour {
+  margin: 0 0 14px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ml-gris);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.ml-pour::before {
+  content: "";
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ml-jaune);
+}
+.ml h1 {
+  margin: 0;
+  font-size: clamp(34px, 8.6vw, 60px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  text-wrap: balance;
+  max-width: 15ch;
+}
+.ml-chapeau {
+  margin: 20px 0 0;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ml-gris);
+  max-width: 36ch;
+}
+.ml-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.ml-hero-actions .ml-btn {
+  flex: 1 1 220px;
+}
+@media (min-width: 640px) {
+  .ml-hero-actions .ml-btn {
+    flex: 0 0 auto;
+  }
+}
+.ml-note {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--ml-gris);
+}
+.ml-note a {
+  font-weight: 700;
+}
+.ml-note-centre {
+  text-align: center;
+  margin-top: 28px;
+}
+.ml-hero-visuel {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 64px;
+}
+/* Les rangs d'ardoise derrière le téléphone : des pureaux, à peine marqués. */
+.ml-hero-visuel::before {
+  content: "";
+  position: absolute;
+  inset: 24px -40px -60px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 33px, var(--ml-trait) 33px 34px),
+    radial-gradient(closest-side, color-mix(in srgb, var(--ml-jaune) 26%, transparent), transparent);
+  -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  pointer-events: none;
+}
+.ml-bulle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(330px, 92%);
+  padding: 12px 16px 12px 12px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--ml-carte);
+  box-shadow: var(--ml-ombre);
+  border: 1px solid var(--ml-trait);
+}
+.ml-bulle blockquote {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+.ml-bulle-micro {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ml-jaune);
+  color: var(--ml-jaune-encre);
+}
+.ml-micro {
+  width: 20px;
+  height: 20px;
+}
+@media (min-width: 1024px) {
+  .ml-hero {
+    padding: 72px 0 96px;
+  }
+  .ml-hero-grille {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 56px;
+  }
+  .ml-bulle {
+    left: -24px;
+    translate: none;
+    top: 40px;
+  }
+  .ml-hero-visuel {
+    padding-top: 0;
+    justify-content: flex-end;
+    padding-right: 24px;
+  }
+}
+
+/* Le téléphone : sans marque, un bord sombre et arrondi. */
+.ml-tel {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  padding: 8px;
+  border-radius: 40px;
+  background: #0f1215;
+  box-shadow: var(--ml-ombre), inset 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+}
+.ml-tel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 390 / 844;
+  border-radius: 32px;
+  background: #e9e6e0;
+}
+.ml-tel-hero {
+  max-width: 270px;
+}
+@media (min-width: 1024px) {
+  .ml-tel-hero {
+    max-width: 320px;
+  }
+}
+
+/* Le seul moment orchestré : la bulle, puis le téléphone. */
+@media (prefers-reduced-motion: no-preference) {
+  .ml-bulle {
+    animation: ml-bulle 0.6s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ml-tel-hero {
+    animation: ml-monte 0.8s 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes ml-bulle {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+@keyframes ml-monte {
+  from {
+    opacity: 0.001;
+    transform: translateY(28px);
+  }
+}
+
+/* Les apparitions sobres en défilant (posées par `ApparitionLanding`). */
+.ml-anime [data-apparait] {
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ml-anime [data-apparait]:not([data-vu]) {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+/* Les sections. */
+.ml-section {
+  padding: 64px 0;
+}
+@media (min-width: 1024px) {
+  .ml-section {
+    padding: 104px 0;
+  }
+}
+.ml-h2 {
+  margin: 0;
+  font-size: clamp(30px, 6vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.ml-intro {
+  margin: 12px 0 0;
+  color: var(--ml-gris);
+  font-size: 18px;
+}
+.ml h3 {
+  margin: 0;
+  font-size: clamp(24px, 4.6vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+/* 2. Les piliers : texte et écran, en alternance. */
+.ml-pilier {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+  margin-top: 48px;
+  padding-top: 48px;
+  border-top: 1px solid var(--ml-trait);
+}
+.ml-h2 + .ml-pilier {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 32px;
+}
+.ml-pilier-texte p {
+  margin: 14px 0 0;
+  color: var(--ml-gris);
+  max-width: 44ch;
+}
+.ml-points {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  font-weight: 600;
+}
+.ml-points li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.ml-coche {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--ml-jaune);
+  color: var(--ml-jaune-encre);
+  margin-top: 1px;
+}
+.ml-pilier-visuel {
+  display: flex;
+  justify-content: center;
+}
+.ml-duo {
+  position: relative;
+  min-height: 0;
+}
+.ml-duo .ml-tel {
+  max-width: 250px;
+}
+/* Sur téléphone, l'accroche montre déjà la liste : ici, la question du comptoir. */
+.ml-duo .ml-tel:not(.ml-tel-arriere) {
+  display: none;
+}
+@media (min-width: 640px) {
+  .ml-duo .ml-tel:not(.ml-tel-arriere) {
+    display: block;
+  }
+  .ml-duo .ml-tel-arriere {
+    max-width: 220px;
+    margin-right: -48px;
+    margin-top: 48px;
+    opacity: 0.96;
+  }
+}
+@media (min-width: 1024px) {
+  .ml-pilier {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    margin-top: 72px;
+    padding-top: 72px;
+  }
+  .ml-pilier-inverse .ml-pilier-texte {
+    order: 2;
+  }
+  .ml-pilier-site {
+    grid-template-columns: 0.8fr 1.2fr;
+  }
+  .ml-duo .ml-tel {
+    max-width: 280px;
+  }
+}
+.ml-modeles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.ml-modeles li {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.ml-modeles .ml-tel {
+  padding: 5px;
+  border-radius: 24px;
+}
+.ml-modeles .ml-tel img {
+  border-radius: 20px;
+}
+.ml-modeles li:nth-child(2) {
+  margin-top: 28px;
+}
+@media (min-width: 640px) {
+  .ml-modeles {
+    gap: 18px;
+  }
+  .ml-modeles .ml-tel {
+    padding: 7px;
+    border-radius: 32px;
+  }
+  .ml-modeles .ml-tel img {
+    border-radius: 26px;
+  }
+}
+
+/* 3. Comment ça marche : sur l'ardoise. */
+.ml-section-ardoise {
+  border-block: 1px solid var(--ml-trait);
+  background: var(--ml-ardoise);
+  color: var(--ml-ardoise-texte);
+}
+.ml-section-ardoise .ml-intro {
+  color: var(--ml-ardoise-gris);
+}
+.ml-etapes {
+  list-style: none;
+  counter-reset: etape;
+  margin: 40px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.ml-etapes > li {
+  counter-increment: etape;
+  position: relative;
+  padding: 24px 20px 24px 20px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ml-etapes > li::before {
+  content: counter(etape);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--ml-jaune);
+  color: var(--ml-jaune-encre);
+  font-weight: 800;
+}
+.ml-etapes h3 {
+  font-size: 22px;
+}
+.ml-etapes p {
+  margin: 8px 0 0;
+  color: var(--ml-ardoise-gris);
+}
+.ml-dit {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 18px !important;
+  padding: 14px 16px;
+  border-radius: 16px 16px 16px 6px;
+  background: rgba(254, 210, 6, 0.12);
+  color: var(--ml-ardoise-texte) !important;
+  font-weight: 700;
+}
+.ml-dit .ml-micro {
+  flex: none;
+  color: var(--ml-jaune);
+  margin-top: 2px;
+}
+.ml-reponses {
+  margin: 18px 0 0;
+  display: grid;
+  gap: 10px;
+}
+.ml-reponses div {
+  display: grid;
+  gap: 6px;
+}
+.ml-reponses dt {
+  font-size: 15px;
+  color: var(--ml-ardoise-gris);
+}
+.ml-reponses dd {
+  margin: 0;
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ml-jaune);
+  color: var(--ml-jaune-encre);
+  font-weight: 700;
+  font-size: 15px;
+}
+.ml-liste {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.ml-liste th,
+.ml-liste td {
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  vertical-align: top;
+  text-align: left;
+}
+.ml-liste th {
+  font-weight: 600;
+  padding-right: 12px;
+}
+.ml-liste td {
+  font-weight: 800;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  .ml-etapes {
+    grid-template-columns: 0.9fr 0.9fr 1.2fr;
+    gap: 20px;
+  }
+  .ml-etapes > li {
+    padding: 28px;
+  }
+}
+
+/* 4. Les prix. */
+.ml-formules {
+  display: grid;
+  gap: 16px;
+  margin-top: 40px;
+}
+@media (min-width: 900px) {
+  .ml-formules {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: stretch;
+  }
+}
+.ml-formule {
+  padding: 28px 24px;
+  border-radius: 24px;
+  background: var(--ml-carte);
+  border: 1px solid var(--ml-trait);
+}
+.ml-formule h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+}
+.ml-badge {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--ml-jaune);
+  color: var(--ml-jaune-encre);
+}
+.ml-prix {
+  margin: 16px 0 0;
+  color: var(--ml-gris);
+  font-weight: 600;
+}
+.ml-prix-grand {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  color: var(--ml-encre);
+  font-variant-numeric: tabular-nums;
+}
+.ml-prix s,
+.ml-prix-an s {
+  white-space: nowrap;
+  color: var(--ml-gris);
+  font-weight: 600;
+  margin-left: 4px;
+}
+.ml-prix-an {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+.ml-garantie {
+  margin: 12px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ml-formule-pro {
+  background: var(--ml-ardoise);
+  color: var(--ml-ardoise-texte);
+  border-color: transparent;
+}
+.ml-formule-pro .ml-prix,
+.ml-formule-pro .ml-prix s,
+.ml-formule-pro .ml-prix-an s {
+  color: var(--ml-ardoise-gris);
+}
+.ml-formule-pro .ml-prix-grand {
+  color: var(--ml-ardoise-texte);
+}
+.ml-formule-pro .ml-garantie {
+  color: var(--ml-jaune);
+}
+@media (prefers-color-scheme: dark) {
+  .ml-formule-pro {
+    border-color: color-mix(in srgb, var(--ml-jaune) 55%, transparent);
+  }
+}
+
+/* 5. Les métiers. */
+.ml-metiers {
+  padding-top: 0;
+}
+.ml-metiers-grille {
+  display: grid;
+  gap: 24px;
+}
+.ml-metiers-grille > div > p {
+  margin: 14px 0 0;
+  color: var(--ml-gris);
+  max-width: 46ch;
+}
+.ml-metiers-autre {
+  padding: 24px;
+  border-radius: 20px;
+  border: 1.5px dashed var(--ml-trait);
+}
+.ml-metiers-autre p {
+  margin: 0 0 18px;
+}
+@media (min-width: 900px) {
+  .ml-metiers-grille {
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 48px;
+    align-items: center;
+  }
+}
+
+/* 6. Les questions. */
+.ml-faq {
+  display: grid;
+  gap: 28px;
+}
+@media (min-width: 900px) {
+  .ml-faq {
+    grid-template-columns: 0.7fr 1.3fr;
+    gap: 48px;
+    align-items: start;
+  }
+}
+.ml-faq-liste details {
+  border-top: 1px solid var(--ml-trait);
+}
+.ml-faq-liste details:last-child {
+  border-bottom: 1px solid var(--ml-trait);
+}
+.ml-faq-liste summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  min-height: 64px;
+  padding: 14px 0;
+  font-weight: 700;
+  font-size: 18px;
+}
+.ml-faq-liste summary::-webkit-details-marker {
+  display: none;
+}
+.ml-faq-liste summary::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -3px;
+  transition: rotate 0.2s ease, translate 0.2s ease;
+}
+.ml-faq-liste details[open] summary::after {
+  rotate: 225deg;
+  translate: 0 3px;
+}
+.ml-faq-liste details p {
+  margin: 0 0 20px;
+  color: var(--ml-gris);
+  max-width: 62ch;
+}
+
+/* Le dernier appel. */
+.ml-final {
+  padding: 72px 0 80px;
+  text-align: center;
+  background: var(--ml-jaune);
+  color: var(--ml-jaune-encre);
+}
+.ml-final h2 {
+  margin: 0 auto 28px;
+  font-size: clamp(30px, 6vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  max-width: 18ch;
+  text-wrap: balance;
+}
+.ml-final .ml-btn-jaune {
+  background: var(--ml-jaune-encre);
+  color: #fbf8f3 !important;
+}
+.ml-final .ml-btn-jaune:hover {
+  background: #2a2f34;
+}
+.ml-final .ml-note {
+  color: #3a3f44;
+}
+
+/* Le pied compact. */
+.ml-pied {
+  padding: 32px 0 40px;
+  border-top: 1px solid var(--ml-trait);
+  font-size: 15px;
+}
+.ml-pied-grille {
+  display: grid;
+  gap: 20px;
+}
+.ml-pied-liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.ml-pied-liens a {
+  color: var(--ml-gris);
+  text-decoration: none;
+  padding: 10px 0;
+}
+.ml-pied-liens a:hover {
+  color: var(--ml-encre);
+  text-decoration: underline;
+}
+.ml-reseaux {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 700;
+}
+.ml-reseaux ul {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.ml-reseaux a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--ml-trait);
+}
+.ml-pied-bas {
+  margin: 0;
+  color: var(--ml-gris);
+}
+.ml-pied-bas a {
+  font-weight: 700;
+  color: var(--ml-encre);
+}
+@media (min-width: 900px) {
+  .ml-pied-grille {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 32px;
+  }
+  .ml-pied-liens {
+    justify-content: center;
+  }
+  .ml-pied-bas {
+    grid-column: 1 / -1;
+  }
+}
