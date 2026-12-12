@@ -424,3 +424,23 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-11T19:38Z · Messagerie une seule liste · LIBRE (b338e7f6 en ligne, site et API)
 - 2026-12-11T20:38Z · Classer les réponses · JE POUSSE (classement auto sans doute, bandeau dans le message, Réponses à classer supprimé)
 - 2026-12-11T20:40Z · Classer les réponses · LIBRE (863b54bb en ligne, site et API)
+- 2026-12-11T20:42Z · Banc d'essai quantitatif · JE POUSSE (développé du faîtage zinc : 33 cm par défaut, ⓘ)
+- 2026-12-11T20:46Z · Banc d'essai quantitatif · LIBRE (d3f21646 en ligne, site et API)
+- 2026-12-12T05:16Z · Banc d'essai quantitatif · JE POUSSE (dictée calme V3)
+- 2026-12-12T05:18Z · Banc d'essai quantitatif · LIBRE (0a191a62 en ligne, site et API)
+- 2026-12-12T05:22Z · Banc d'essai quantitatif · JE POUSSE (V3 : phrase coupée)
+- 2026-12-12T05:23Z · Banc d'essai quantitatif · LIBRE (889231db en ligne, site et API)
+- 2026-12-12T05:38Z · SaaS achat artisans · JE POUSSE (page du négoce : devis PDF d'abord ; migration additive 20261211210000_devis_depose ; touche chiffrer/[jeton], demande-perso.service, recentrage.controller, reponses-recues.service (devisDepose), supplier-packet (texte de l'e-mail)). Note pour le banc d'essai : apps/api/test/demande-de-devis-45.test.ts n° 2 est rouge sur la branche depuis la ⓘ « quantité estimée » des feuilles de zinc (purchase-view.ts) ; non touché.
+- 2026-12-12T05:40Z · SaaS achat artisans · LIBRE (87340dc0 en ligne, site et API)
+- 2026-12-12T05:45Z · Banc d'essai quantitatif · JE POUSSE (coudes de descente, aperçu en onglets)
+- 2026-12-12T05:49Z · Banc d'essai quantitatif · LIBRE (89110873 en ligne, site et API)
+- 2026-12-12T05:58Z · SaaS achat artisans · JE POUSSE (conditions au dépôt du devis, textes sans comparaison automatique ; aucune migration)
+- 2026-12-12T06:00Z · SaaS achat artisans · LIBRE (28934319 en ligne, site et API)
+- 2026-12-12T06:08Z · Banc d'essai quantitatif · JE POUSSE (matière de la descente)
+- 2026-12-12T06:11Z · Banc d'essai quantitatif · LIBRE (83e7d709 en ligne, site et API)
+- 2026-12-12T06:19Z · SaaS achat artisans · JE POUSSE (dépôt du devis négoce en morceaux au-delà de 3 Mo ; migration additive 20261212080000_depot_devis_morceaux ; touche lib/api.ts (code 413), ui.tsx (ErrorNotice vous), alerter.ts)
+- 2026-12-12T06:20Z · SaaS achat artisans · LIBRE (9ea3574d en ligne, site et API)
+- 2026-12-12T06:23Z · SaaS achat artisans · JE POUSSE (page d'accueil publique : « Tu reçois toutes les propositions au même endroit » ; aucune migration)
+- À FAIRE PENDANT LA PASSE FINALE (Greg, 12 décembre 2026) : reprendre les CGU (page /cgu, version du 27/10/2026). Phrase à revoir : « Les réponses sont comparées livraison comprise » (les réponses des négoces arrivent surtout en PDF, sans comparaison automatique ; seuls les prix saisis en ligne se comparent).
+- Note : apps/web/scripts/landing-coup-de-main.test.mjs, test « l'app : trois choix… », est rouge sur la branche (un mot interdit, IA, automatique, précis ou exact, dans components/choix-creation.tsx) ; non touché.
+- 2026-12-12T06:24Z · SaaS achat artisans · LIBRE (30c505c8 en ligne, site et API)

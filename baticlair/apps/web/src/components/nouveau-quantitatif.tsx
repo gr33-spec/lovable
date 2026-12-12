@@ -19,7 +19,6 @@ import { PHRASES_DICTEE, useDictee } from "@/lib/dictee";
 import { NEW_PROJECT_NAME } from "@/lib/project-name";
 import { useSession } from "@/lib/session";
 import { attachFile } from "@/lib/upload";
-import { PENSE_BETE, penseBete } from "@/lib/pense-bete";
 import { AuFil, BarreSaisie, Bulle, COULEURS_CHAT, EcouteEnCours, EnTeteChat, EtapesIa, TexteMobiiz, useChampDicte, useFil, useZoneVisible, type EtapeIa } from "./chat-mobiiz";
 
 /**
@@ -606,35 +605,37 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
   const [etape, setEtape] = useState<"pret" | "ecoute" | "relire">("pret");
   const [texte, setTexte] = useState("");
   // Greg, 28 novembre 2026 : la dictée recopie des sons (« châtia ») ; le texte est remis au propre avec les mots du métier
-  // AVANT d'arriver dans la bulle, et un vrai doute a ses boutons (« chatière », « châssis », Autre).
-  const [doutes, setDoutes] = useState<{ mot: string; question: string; choix: string[] }[]>([]);
+  // AVANT d'arriver dans la bulle. RÈGLE CHANGÉE (Greg, 11 décembre 2026, nuit : « Tu as dit coup : c'est corps, coude… ? »
+  // pour « du coup ») : plus aucune question mot par mot avant l'envoi ; la phrase entière est comprise après, dans son
+  // contexte, et un vrai doute qui change les quantités se demande alors, avec des boutons.
   const [auMoteur, setAuMoteur] = useState(false);
   const caseTexte = useRef<HTMLTextAreaElement>(null);
+  // Le cadre « Relis et corrige » prend la hauteur de tout le texte (Safari ne connaît pas `field-sizing`).
+  useEffect(() => {
+    const c = caseTexte.current;
+    if (!c) return;
+    c.style.height = "auto";
+    c.style.height = `${c.scrollHeight + 2}px`;
+  });
   // « Je transcris… » s'affiche dès l'arrêt (aucun temps mort, Greg, 5 décembre 2026), puis la bulle remise au propre ;
   // sans réponse du serveur, la bulle garde ce que la dictée a entendu.
   const [transcrit, setTranscrit] = useState(false);
   const remettreAuPropre = useCallback((brut: string) => {
     setTexte(brut);
-    setDoutes([]);
     setAuMoteur(false);
     if (!brut) return;
     setTranscrit(true);
-    void api<{ texte: string; doutes: { mot: string; question: string; choix: string[] }[]; versLeMoteur: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
+    void api<{ texte: string; versLeMoteur: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
       .then((r) => {
         setTexte(r.texte);
-        setDoutes(r.doutes);
         setAuMoteur(r.versLeMoteur);
       })
       .catch(() => undefined)
       .finally(() => setTranscrit(false));
   }, []);
-  const choisir = (mot: string, choix: string) => {
-    setTexte((t) => t.replace(new RegExp(`(^|[^\\p{L}])${mot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u"), `$1${choix}`));
-    setDoutes((ds) => ds.filter((d) => d.mot !== mot));
-  };
   const dit = useRef("");
   const annulee = useRef(false);
-  // Le pense-bête (Greg, 11 décembre 2026) : ce qui a été entendu, lu par le code pour cocher ses pastilles ; jamais affiché.
+  // Ce qui a été entendu : il s'écrit à l'écran pendant qu'il parle (Greg, 11 décembre 2026, nuit).
   const [entendu, setEntendu] = useState("");
   const dictee = useDictee(
     useCallback((t: string) => {
@@ -673,10 +674,7 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
       {etape === "ecoute" && dictee.ecoute ? (
         <EcouteEnCours
           activite={dictee.activite}
-          penseBete={(() => {
-            const vu = penseBete(entendu);
-            return PENSE_BETE.map((x) => ({ ...x, coche: vu[x.cle] }));
-          })()}
+          enDirect={entendu}
           onArreter={dictee.arreter}
           onAnnuler={() => {
             annulee.current = true;
@@ -696,23 +694,9 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
               <label className="px-1 text-[14px] font-semibold text-[#111111]/70" htmlFor="ce-que-tu-as-dit">
                 Relis et corrige si besoin :
               </label>
-              <textarea ref={caseTexte} id="ce-que-tu-as-dit" value={texte} onChange={(e) => setTexte(e.target.value)} rows={4} className="w-full resize-none rounded-[20px] px-4 py-3 text-[16px] leading-snug text-[#111111]" style={{ backgroundColor: COULEURS_CHAT.jaune }} />
-              {doutes.map((d) => (
-                <div key={d.mot} role="group" aria-label={d.question} className="flex flex-col gap-2 px-1">
-                  <p className="text-[15px] font-semibold text-[#111111]">{d.question}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {d.choix.map((c) => (
-                      <button key={c} type="button" onClick={() => choisir(d.mot, c)} className="pressable min-h-11 rounded-full border border-[#111111]/20 bg-white px-4 text-[15px] font-semibold text-[#111111]">
-                        {c.charAt(0).toUpperCase() + c.slice(1)}
-                      </button>
-                    ))}
-                    <button type="button" onClick={() => { setDoutes((ds) => ds.filter((x) => x.mot !== d.mot)); caseTexte.current?.focus(); }} className="pressable min-h-11 rounded-full border border-[#111111]/20 bg-white px-4 text-[15px] font-semibold text-[#111111]">
-                      Autre
-                    </button>
-                  </div>
-                </div>
-              ))}
-              <button type="button" disabled={occupe || !texte.trim()} onClick={() => onEnvoyer(texte.trim(), auMoteur && doutes.length === 0)} className="pressable min-h-12 rounded-full bg-[#111111] px-5 text-[16px] font-extrabold text-white disabled:opacity-50">
+              {/* Le cadre grandit avec le texte (Greg, 11 décembre 2026, nuit : « tout le texte visible, sans défilement dans le cadre »). */}
+              <textarea ref={caseTexte} id="ce-que-tu-as-dit" value={texte} onChange={(e) => setTexte(e.target.value)} rows={2} className="w-full resize-none overflow-hidden rounded-[20px] px-4 py-3 text-[17px] leading-snug text-[#111111] [field-sizing:content]" style={{ backgroundColor: COULEURS_CHAT.jaune }} />
+              <button type="button" disabled={occupe || !texte.trim()} onClick={() => onEnvoyer(texte.trim(), auMoteur)} className="pressable min-h-12 rounded-full bg-[#111111] px-5 text-[16px] font-extrabold text-white disabled:opacity-50">
                 Envoyer
               </button>
             </>

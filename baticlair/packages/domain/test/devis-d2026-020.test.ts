@@ -221,7 +221,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     for (const b of [v.toBuy[9]!, v.toBuy[10]!]) expect(row(b.key)?.status).toBe("ok");
     expect(v.toBuy[9]!.order).toEqual({ count: "2", unit: "tubes de 3 m" });
     expect(v.toBuy[11]!).toMatchObject({ lineIds: ["14"] });
-    expect(row(v.toBuy[11]!.key)).toMatchObject({ status: "check", reason: "Le devis parle de colliers sans les chiffrer : quantité calculée, à vérifier" });
+    expect(row(v.toBuy[11]!.key)).toMatchObject({ status: "check", reason: "Le devis parle de colliers de descente zinc sans les chiffrer : quantité calculée, à vérifier" });
   });
 
   it("consommables : jamais d'office ni de question oui / non (Greg, 18 novembre 2026 : ils se cochent) ; un « oui » déjà donné les garde, liés aux lignes écrites, orange et en fin de liste", () => {

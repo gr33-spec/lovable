@@ -78,12 +78,15 @@ export interface PageChiffrage {
     dechargement?: string | null;
   } | null;
   commande: { le: string; suivi: string | null } | null;
-  /** Le parcours du négoce (6 novembre 2026) : « Je vais répondre », motif d'un refus, précision et sa réponse. */
-  vaRepondre?: boolean;
+  /** Le parcours du négoce : motif d'un refus, précision et sa réponse. */
   refusMotif?: string | null;
   /** Greg, 30 novembre 2026 : la case « J'accepte les conditions », obligatoire à chaque version majeure. */
   conditions?: { version: string; aAccepter: boolean };
   precision?: { question: string; reponse: string | null; repondueLe: string | null } | null;
+  /** Greg, 11 décembre 2026 : le résumé du chantier en haut de la page. */
+  demande?: { description: string[]; date: string; telephone: string | null; pdf: boolean };
+  /** Le devis du négoce est arrivé (déposé sur la page, ou joint à sa réponse par e-mail). */
+  devis?: { le: string; depose: boolean } | null;
 }
 
 export interface MesPrix {

@@ -1154,14 +1154,22 @@ test("§50.7 : en bas, deux boutons figés : l'aperçu (le mail et le PDF du fou
   // L'aperçu : l'objet et le mail mot pour mot, et le PDF joint qui s'ouvre dans BatiClair. Rien ne part.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-  // Greg, 5 décembre 2026 (point 6) : le PDF en grand d'abord, l'e-mail se déplie dessous.
-  await expect(apercu.getByRole("region", { name: "Le PDF envoyé au négoce" }).getByRole("img", { name: "Page 1" })).toBeVisible({ timeout: 20_000 });
-  await expect(apercu.getByText("Objet :")).toHaveCount(0);
-  await apercu.getByRole("button", { name: "Voir l'e-mail envoyé" }).click();
-  await expect(apercu.getByText("Objet :")).toBeVisible();
+  // Greg, 12 décembre 2026 : deux onglets sous le titre, « L'e-mail » d'abord, puis « Le PDF » ; le contenu change sur place,
+  // à l'écran (avant : « Voir l'e-mail envoyé » l'ouvrait sous le PDF, hors de l'écran). Plus de « Voir l'e-mail » ni de « Voir le PDF ».
+  await expect(apercu.getByRole("button", { name: /^(Voir l'e-mail envoyé|Masquer l'e-mail|Voir le PDF)$/ })).toHaveCount(0);
+  const ongletMail = apercu.getByRole("tab", { name: "L'e-mail" });
+  await expect(ongletMail).toHaveAttribute("aria-selected", "true");
+  await expect(apercu.getByText("Objet :")).toBeInViewport();
   // Lot final, point 3 : l'objet est « Entreprise : demande de prix [famille], [commune] ».
   await expect(apercu.getByText(/: demande de prix/).first()).toBeVisible();
-  await apercu.getByRole("button", { name: "Voir le PDF" }).click();
+  await captureUx(page, "apercu-1-email");
+  await apercu.getByRole("tab", { name: "Le PDF" }).click();
+  await expect(apercu.getByText("Objet :")).toHaveCount(0);
+  await expect(apercu.getByRole("tabpanel", { name: "Le PDF" }).getByRole("img", { name: "Page 1" })).toBeInViewport({ timeout: 20_000 });
+  await captureUx(page, "apercu-2-pdf");
+  await expect(apercu.getByRole("button", { name: "Demander les prix à mes négoces" })).toBeInViewport();
+  await expect(apercu.getByRole("button", { name: "Revenir à ma liste" })).toBeInViewport();
+  await apercu.getByRole("button", { name: "Ouvrir en plein écran" }).click();
   const pdf = page.getByRole("dialog", { name: "Le PDF joint" });
   await expect(pdf.getByRole("button", { name: "Fermer le document" })).toBeVisible();
   // Le PDF est arrivé (le même générateur que celui du fournisseur) : il se télécharge.
@@ -1209,9 +1217,9 @@ test("§50.7 : les deux boutons du bas sont là même s'il reste des lignes oran
   // L'aperçu, lui, s'ouvre tout de suite : le mail et le PDF tels qu'ils partiraient.
   await actions.getByRole("button", { name: "Aperçu" }).click();
   const apercu = page.getByRole("dialog", { name: "Ce que reçoit le fournisseur" });
-  await apercu.getByRole("button", { name: "Voir l'e-mail envoyé" }).click();
   await expect(apercu.getByText("Objet :")).toBeVisible();
-  await apercu.getByRole("button", { name: "Voir le PDF" }).click();
+  await apercu.getByRole("tab", { name: "Le PDF" }).click();
+  await apercu.getByRole("button", { name: "Ouvrir en plein écran" }).click();
   const pdf = page.getByRole("dialog", { name: "Le PDF joint" });
   await expect(pdf.getByRole("link", { name: "Télécharger" })).toBeVisible();
 });
@@ -2388,6 +2396,9 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(page.locator("#fonctionnement").getByText(/iPhone|Apple/)).toHaveCount(0);
   await expect(page.getByText(/Recommandé/)).toHaveCount(0);
   for (const b of ["Simple et rapide", "Plus de visibilité", "Plus de poids"]) await expect(page.getByRole("heading", { name: b })).toBeVisible();
+  // Greg, 12 décembre 2026 : les réponses arrivent surtout en PDF, sans comparaison automatique.
+  await expect(page.getByText("Tu reçois toutes les propositions au même endroit.")).toBeVisible();
+  await expect(page.getByText(/compares facilement/)).toHaveCount(0);
   // « Commence gratuitement » (Greg, 11 novembre 2026) : un bloc compact, sans prix ni cartes de formules ; un seul bouton,
   // vers la page Tarifs. Missions coupées ici : ni section, ni entrée de menu, ni ligne « Missions », ni question.
   const offre = page.getByRole("region", { name: "Commence gratuitement" });
@@ -3555,7 +3566,9 @@ test("« À la voix » (Greg, 27 novembre 2026) : l'onde, le chrono, Arrêter et
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
   expect(await page.evaluate(() => (window as unknown as { dicteeLancees?: number }).dicteeLancees)).toBe(2);
   await expect(ecoute).toBeVisible();
-  await expect(ecran.getByText(/gouttière/)).toHaveCount(0);
+  // Greg, 11 décembre 2026 (nuit, V3) : pendant la dictée, le texte s'écrit à l'écran, rien d'autre ne s'allume.
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("gouttière");
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-1-ecoute.png` });
   await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle à relire : tout ce qui a été dit, avant et après la coupure.
@@ -3588,15 +3601,10 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await expect(voix.getByText(/^Décris ton chantier au maximum/)).toHaveCount(0);
   await voix.getByRole("button", { name: "Parler" }).click();
   await expect.poll(() => dicteeEntendue(page)).toBe(true);
-  // LE PENSE-BÊTE : les pastilles se cochent quand le code repère ce qui est dit ; aucun texte ne défile.
+  // Greg, 11 décembre 2026 (nuit, V3) : plus de pense-bête ; un écran calme, le micro, l'onde et le texte qui s'écrit.
   const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
-  const memo = ecoute.getByRole("list", { name: "Pense-bête" });
-  await expect(memo.getByRole("listitem")).toHaveCount(5);
-  await expect(memo.getByRole("listitem", { name: "Surface : dit" })).toBeVisible();
-  await expect(memo.getByRole("listitem", { name: "Matériaux : dit" })).toBeVisible();
-  await expect(memo.getByRole("listitem", { name: "Pente", exact: true })).toBeVisible();
-  await expect(memo.getByRole("listitem", { name: "Commune", exact: true })).toBeVisible();
-  await expect(ecran.getByText(/châtia/)).toHaveCount(0);
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("ardoise");
   await captureUx(page, "05-voix-ecoute");
   await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
   // La bulle : le texte remis au propre avec les mots du métier, corrigeable avant l'envoi.
@@ -3626,6 +3634,42 @@ test("le quantitatif à la voix (Greg, 28 novembre 2026, sa phrase exacte) : « 
   await expect(liste.getByText(/^[\d  ,]+ m²$/)).toHaveCount(0);
   await expect(liste.getByText(/Espagne/)).toHaveCount(0);
   if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-liste-voix.png`, fullPage: true });
+});
+
+test.describe("V3 sur un écran d'iPhone (390 × 844)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+test("la vraie dictée de Greg (V3, 11 décembre 2026) : écran calme, aucune question mot par mot, cadre entier, pente en % et commune comprises", async ({ page }) => {
+  const DICTEE = "Dis-moi donc j'ai une toiture là qui fait 54 m2 avec une pente à 30 % en ardoise fibrociment et du coup j'aimerais que tu me fasses un demi pour ça j'ai également 12 m linéaires de gouttière et Donc c'est sur la commune de Paimpol Et sur la commune de Paimpol";
+  await fausseDicteeContinue(page, [DICTEE]);
+  await signUp(page);
+  await page.goto("/chantiers/nouveau");
+  await page.getByRole("link", { name: /^À la voix/ }).click();
+  const ecran = page.getByRole("dialog", { name: "Nouveau quantitatif" });
+  await ecran.getByRole("region", { name: "À la voix" }).getByRole("button", { name: "Parler" }).click();
+  const ecoute = ecran.getByRole("group", { name: "Dictée en cours" });
+  await expect(ecoute).toBeVisible();
+  await captureUx(page, "v3-1-avant-de-parler");
+  await expect.poll(() => dicteeEntendue(page)).toBe(true);
+  await expect(ecoute.getByLabel("Ce que tu dis")).toContainText("Paimpol");
+  await expect(ecoute.getByText(/^Ex\. :/)).toHaveCount(0);
+  await expect(ecoute.getByRole("list", { name: "Pense-bête" })).toHaveCount(0);
+  await captureUx(page, "v3-2-pendant");
+  await ecoute.getByRole("button", { name: "Arrêter la dictée" }).click();
+  const relire = ecran.getByRole("region", { name: "Ce que tu as dit" });
+  const texte = relire.getByRole("textbox");
+  await expect(texte).toBeVisible();
+  // Aucune question mot par mot (« coup » : corps, coude, couv ou croupe ?).
+  await expect(relire.getByText(/Tu as dit/)).toHaveCount(0);
+  await expect(relire.getByRole("button", { name: /croupe|coude/i })).toHaveCount(0);
+  // Le cadre grandit avec le texte : tout est visible, sans défilement interne.
+  expect(await texte.evaluate((t: HTMLTextAreaElement) => t.scrollHeight <= t.clientHeight + 2)).toBe(true);
+  await captureUx(page, "v3-3-relire");
+  await relire.getByRole("button", { name: "Envoyer", exact: true }).click();
+  await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
+  const posees = await repondreAuxQuestions(page);
+  expect(posees.join(" | ")).not.toMatch(/[Pp]ente|Commune|chantier est où|Surface|coup/);
+  await captureUx(page, "v3-4-apres");
+});
 });
 
 async function quantitatifALaVoix(page: Page, dictee: string) {

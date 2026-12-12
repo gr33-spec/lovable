@@ -488,6 +488,24 @@ Ancien supprimé :
 - Ancien supprimé : la notification d'un e-mail non relié vers `/recus` et celle d'une réponse vers le chantier : les deux mènent au message (`/messages/negoce/<id>`). Test : `apps/api/test/classement-reponses.test.ts`.
 - Ancien supprimé : le préfixe « À classer · » dans le titre d'une ligne de Messages (la pastille « ? » le dit).
 
+## 11 décembre 2026 (nuit) : la dictée calme (vraie dictée de Greg, V3)
+
+- Ancien supprimé : les 5 pastilles du pense-bête pendant la dictée (Surface, Pente, Matériaux, Longueurs, Commune) et leur code `apps/web/src/lib/pense-bete.ts` (fichier retiré). Pendant la dictée : le micro, l'onde, le texte qui s'écrit ; avant de parler, une ligne d'exemple grise. Test : `e2e/parcours-artisan.spec.ts` (« À la voix » et « châtia » : plus de liste « Pense-bête », le texte « Ce que tu dis » à l'écran).
+- Ancien supprimé : les questions mot par mot avant l'envoi (« Tu as dit "coup" : c'est corps, coude, couv ou croupe ? ») : `dicteeAuPropre` ne rend plus de doutes, la route `POST /v1/quantitatifs/dictee/au-propre` ne renvoie plus `doutes`, l'écran « Relis et corrige » n'a plus de boutons de mots. Tests : domaine `dictee-v3-greg` (aucun doute sur la dictée de Greg), e2e « À la voix ».
+## 11 décembre 2026 (soir) : la page du négoce, le devis PDF d'abord
+
+- Ancien supprimé : les trois boutons « Votre réponse » de la page `/chiffrer/<jeton>` ; « Je vais répondre » n'existe plus (route `POST /v1/public/chiffrer/:jeton/intention` : 404, test API `parcours-negoce`) ; le badge « Va répondre » côté artisan (suivi et fiche d'une demande) est retiré ; « J'ai besoin d'une précision » et « Je ne peux pas chiffrer » deviennent deux liens.
+- Ancien supprimé : « Disponibilité : partielle (N lignes chiffrées sur M) » (remplacé par « N article chiffré sur M ») ; « € » seul à côté d'un prix (remplacé par « € / pièce », « € / m »…) ; « u » dans la liste vue par le négoce.
+- Ancien supprimé : « chiffrez en ligne en 2 minutes » dans l'e-mail de demande, « Vous pouvez aussi chiffrer en ligne » dans la relance, « Vous chiffrez en ligne, sans compte » sur la connexion négoce et dans l'aide de l'espace négoce.
+- Tests qui le prouvent : e2e `devis-negoce.spec.ts` (« Je vais répondre » absent, route 404, plan B replié), `accueil-mes-listes.spec.ts` (« Va répondre » absent).
+
+
+## 12 décembre 2026 : les coudes de descente et l'aperçu du fournisseur (Greg)
+
+- Ancien supprimé : la ligne « Jeux de coudes » à côté de « Coudes de descente » (une fourniture qui nomme des coudes est l'emplacement « coudes » de la descente, `lesCoudesDeLaDescente`, `par-le-code.ts`) et toute question du modèle sur les « jeux de coudes » ou le « dévoiement » (elle est la question de la fiche, posée une fois). Test : domaine `coudes-de-descente` (D-2026-015 comme chez Greg : une ligne, une question, jamais « Jeux de coudes »).
+- Ancien supprimé : les boutons « Aucun », « 2 (un dévoiement) », « 4 (deux dévoiements) » de la question des coudes (remplacés par 2 · 3 · 4 et « Autre »). Test : domaine `coudes-de-descente`.
+- Ancien supprimé : dans « Ce que reçoit le fournisseur », les boutons « Voir l'e-mail envoyé / Masquer l'e-mail » et « Voir le PDF » (remplacés par les onglets « L'e-mail » · « Le PDF »). Test : e2e `parcours-artisan.spec.ts` (« §50.7 : en bas, deux boutons figés » : ces boutons n'existent plus, les onglets changent le contenu sur place).
+
 ## 12 décembre 2026 : un fil comme Apple Mail et Outlook (Greg)
 
 - Ancien supprimé : les bulles du fil dans l'ordre chronologique, toutes ouvertes, la page qui descendait seule sur la dernière réponse (`versLaReponse`) ; remplacées par des cartes, la plus récente en haut et ouverte, les autres repliées (`fil-email.tsx`, `FilEmails`). Test : `e2e/messagerie.spec.ts` (« fil de 3 messages »).

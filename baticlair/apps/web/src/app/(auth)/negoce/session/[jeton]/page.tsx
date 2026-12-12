@@ -81,7 +81,7 @@ export default function PageNegoceSession() {
     return () => c.abort();
   }, [jeton]);
 
-  if (erreur) return <ErrorNotice error={erreur} />;
+  if (erreur) return <ErrorNotice error={erreur} vous />;
   if (!page) return <Skeleton card="h-60" label="Chargement…" />;
   const ligne = (id: string): Ligne => lignes[id] ?? { prix: "", conditionnement: "", disponibilite: "", delai: "" };
   const majLigne = (id: string, m: Partial<Ligne>) => setLignes((l) => ({ ...l, [id]: { ...ligne(id), ...m } }));

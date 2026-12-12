@@ -17,7 +17,7 @@ import { PriceRequestsModule, PriceRequestsService } from "../price-requests/ind
 import { TenancyModule } from "../tenancy/index.js";
 import { PilotageModule } from "../pilotage/index.js";
 import { DemandePersoService } from "./application/demande-perso.service.js";
-import { AdresseMobiizModule, AdresseMobiizService } from "../adresse-mobiiz/index.js";
+import { AdresseMobiizModule, AdresseMobiizService, ReponsesRecuesService } from "../adresse-mobiiz/index.js";
 import { DroitsService } from "./application/droits.service.js";
 import { HypothesesService } from "./application/hypotheses.service.js";
 import { ObservatoireService } from "./application/observatoire.service.js";
@@ -83,6 +83,7 @@ export class RecentrageModule implements OnModuleInit {
     @Inject(DroitsService) private readonly droits: DroitsService,
     @Inject(DemandePersoService) private readonly demandes: DemandePersoService,
     @Inject(AdresseMobiizService) private readonly adresses: AdresseMobiizService,
+    @Inject(ReponsesRecuesService) private readonly reponses: ReponsesRecuesService,
     @Inject(ObservatoireService) private readonly observatoire: ObservatoireService,
     @Inject(VerificationNegoceService) private readonly verification: VerificationNegoceService,
     @Inject(EspaceNegoceService) private readonly espace: EspaceNegoceService,
@@ -93,6 +94,10 @@ export class RecentrageModule implements OnModuleInit {
     // R7 : le SMS « Préviens ton négoce » nomme l'adresse Mobiiz qui envoie la demande.
     this.demandes.brancherAdresseEnvoi(async (companyId) => (await this.adresses.expediteur(companyId))?.from.match(/<([^>]+)>/)?.[1] ?? null);
     this.demandes.brancherExpediteur((companyId) => this.adresses.expediteur(companyId));
+    // Greg, 11 décembre 2026 : le devis déposé par le négoce arrive dans Messages, comme une réponse par e-mail.
+    this.demandes.brancherDevisDepose((d) => this.reponses.devisDepose(d));
+    // Greg, 12 décembre 2026 : un dépôt de devis qui échoue côté serveur part en alerte (un négoce ne réessaiera pas).
+    this.demandes.brancherAlerte((m) => this.alerter.alert("depot_devis_negoce", m));
     this.priceRequests.brancherComplement((requestId, recipientId) => this.demandes.complement(requestId, recipientId));
     this.abonnement.brancherOffert((companyId) => this.droits.offertPour(companyId));
     this.meter.brancherLimiteGratuite((companyId) => this.droits.limiteGratuite(companyId));

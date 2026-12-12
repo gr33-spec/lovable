@@ -1174,6 +1174,9 @@ function ecranDeLectureBrut(input: {
       // Greg, 11 décembre 2026 : les bandes de rive d'un joint debout proposées en Suggestions sont déjà calculées (« éviter les
       // questions, valeurs par défaut avec ⓘ ») : une rive de chaque côté, comme les tasseaux ; « Modifier » rouvre la question.
       { cle: "nb_rives_jd", sur: /^Bandes de rive/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },
+      // Greg, 11 décembre 2026 : « le développé du faîtage zinc ne se demande plus. Par défaut 33 cm » (§7 : « dév. 25 à 33
+      // cm » ; la bande de 33 est celle du comptoir). Un développé écrit au devis ou dicté l'emporte ; « Modifier » rouvre.
+      { cle: "developpe", sur: /^(Faîtage|Feuilles)/i, ouvrages: /^faitage-zinc/, valeur: () => "330", texte: () => "Faîtage en bande de 33 cm, par défaut, modifiable" },
       // Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander : calcul avec la pente par défaut de la
       // région et un ⓘ ». Le rampant ne sert qu'à partager le pan en rangs entiers : sans lui, le pureau du fabricant.
       { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut, pureau du fabricant (rampant non dit)` },
@@ -1249,7 +1252,15 @@ function ecranDeLectureBrut(input: {
     // qu'aucun ouvrage ne calcule) : le code ne sait pas la poser, la question de la lecture reste.
     // Une donnée inconnue de la fiche qui est une quantité, sans boutons (« Porte-solin : longueur totale en mètres ? » sur
     // « 2 unités », une lecture sur cinq de D-2026-024) : jamais demandée (règle permanente : aucune quantité demandée).
-    if (!ref.workItems.some((w) => w.params.some((p) => p.key === q.cle))) return QUANTITE_DEMANDEE.test(q.cle) && q.boutons.length === 0 ? null : q;
+    if (!ref.workItems.some((w) => w.params.some((p) => p.key === q.cle))) {
+      // Greg, 12 décembre 2026 (D-2026-015 : « jeux de coudes avec dévoiement ? » posée à la fin, en plus de « Combien de
+      // coudes par descente ? ») : une question du modèle qui nomme, par ses mots, un choix demandé de la fiche d'un ouvrage
+      // du devis (`demandee`, `textLabels`) EST ce choix : le calcul le pose, une seule fois, avec ses boutons.
+      const sesMots = normalizeText(`${q.cle.replace(/_/g, " ")} ${q.donnee ?? ""} ${q.texte}`);
+      const choix = ref.workItems.filter((w) => ouvragesDuPlan.has(w.id)).flatMap((w) => w.params).find((p) => p.demandee && (p.textLabels ?? []).some((m) => sesMots.includes(normalizeText(m))));
+      if (choix && input.demanderLaCommune === true) return null;
+      return QUANTITE_DEMANDEE.test(q.cle) && q.boutons.length === 0 ? null : q;
+    }
     // La donnée de l'ouvrage de SA ligne d'abord (le façonnage des bacs n'est pas celui des bandes), sinon du premier
     // ouvrage du devis qui la connaît.
     const deSaLigne = q.ligne ? plan.lines.find((x) => x.status === "planned" && x.ref.split(".")[0] === q.ligne) : undefined;

@@ -24,8 +24,89 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
-  return { ...lecture, lignes: articlesQuiSuivent(ref, lignes) };
+  return { ...lecture, lignes: laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes))) };
 }
+
+/**
+ * LES COUDES SONT CEUX DE LA DESCENTE, UNE SEULE LIGNE (Greg, 12 décembre 2026, D-2026-015 « comprenant 2 jeux de coudes » :
+ * « Coudes de descente PVC Ø80 » (4) ET « Jeux de coudes » (2) dans la liste). Avec une descente au devis, toute fourniture
+ * qui nomme des coudes (« jeux de coudes », « coudes de dévoiement ») est l'emplacement « coudes » de la descente, sans
+ * quantité à elle : le calcul les compte, coudes par descente × descentes, et la question se pose une fois. Un nombre de
+ * coudes écrit (« 6 coudes » pour 3 descentes, « 3 coudes par descente ») règle la donnée : jamais demandée. Un « jeu »
+ * (combien de coudes ?) ne règle rien. Dans une ligne, deux fournitures de coudes n'en font qu'une.
+ */
+function lesCoudesDeLaDescente(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const descente = ref.workItems.find((w) => w.id === "descente");
+  if (!descente?.slots.some((s) => s.key === "coude")) return [...lignes];
+  const deLaDescente = (f: LectureFourniture) => !!f.ouvrage && baseOuvrage(f.ouvrage) === "descente";
+  const ouvrageDe = (l: LectureLigne) => l.fournitures.find(deLaDescente)?.ouvrage ?? lignes.flatMap((x) => x.fournitures).find(deLaDescente)?.ouvrage;
+  if (!lignes.some((l) => ouvrageDe(l))) return [...lignes];
+  const coudes = (t: string) => /\bcoudes?\b|\bdevoiements?\b/.test(motsDeLaFiche(t)) && !/\bgouttiere\b/.test(motsDeLaFiche(t));
+  // Le nombre de descentes du devis (la ligne de tubes, ou « 2 descentes »), pour lire « 6 coudes » par descente.
+  const nbDescentes = (() => {
+    for (const l of lignes)
+      for (const f of l.fournitures) {
+        if (!deLaDescente(f)) continue;
+        const n = Number(String(f.donnees?.nb_descentes ?? "").replace(/[^\d.]/g, "")) || (f.emplacement === "tube" && /^(?:u|unites?|pieces?|ens|ensembles?)$/i.test(normalizeText(f.unite ?? "")) ? Number(String(f.quantite ?? "").replace(",", ".")) : 0);
+        if (n > 0) return n;
+      }
+    return 0;
+  })();
+  return lignes.map((l) => {
+    const ouvrage = ouvrageDe(l);
+    if (!ouvrage || !l.fournitures.some((f) => coudes(f.nom ?? "") && !(deLaDescente(f) && f.emplacement === "coude" && !f.quantite))) {
+      if (!ouvrage || l.fournitures.filter((f) => deLaDescente(f) && f.emplacement === "coude").length < 2) return l;
+    }
+    // La fourniture gardée : celle que la lecture a déjà rangée sur les coudes de la descente (son nom du comptoir), sinon la première.
+    const estCoude = (f: LectureFourniture) => (deLaDescente(f) && f.emplacement === "coude") || coudes(f.nom ?? "");
+    const gardee = l.fournitures.find((f) => deLaDescente(f) && f.emplacement === "coude") ?? l.fournitures.find(estCoude);
+    const fournitures = l.fournitures.flatMap((f) => {
+      if (!estCoude(f)) return [f];
+      if (f !== gardee) return [];
+      // Son nom du comptoir (« Coudes zinc Ø 80 »), sauf un « jeu » ou un « dévoiement », qui ne nomment pas l'article.
+      const nom = (deLaDescente(f) && f.emplacement === "coude") || !/\bjeux?\b|\bdevoiements?\b/.test(motsDeLaFiche(f.nom ?? "")) ? f.nom : "Coudes de descente";
+      const texte = motsDeLaFiche(`${f.nom ?? ""} ${l.designation}`);
+      const parDescente = /(\d+)\s*coudes?\s+par\s+descente/.exec(texte)?.[1];
+      const n = Number(String(f.quantite ?? "").replace(",", "."));
+      const enPieces = !/\bjeux?\b/.test(motsDeLaFiche(`${f.nom ?? ""} ${f.unite ?? ""}`)) && n > 0;
+      const ecrit = parDescente ?? (enPieces && nbDescentes > 0 && Number.isInteger(n / nbDescentes) ? String(n / nbDescentes) : undefined);
+      return [{ ...f, nom, ouvrage, emplacement: "coude", quantite: enPieces && !ecrit ? f.quantite : null, unite: enPieces && !ecrit ? f.unite : null, donnees: { ...(f.donnees ?? {}), ...(ecrit ? { coudes_par_descente: ecrit } : {}) } }];
+    });
+    return { ...l, fournitures };
+  });
+}
+
+/**
+ * LA MATIÈRE DE LA DESCENTE SE LIT DANS LE NOM (banc vraie IA du 12 décembre 2026, D-2026-015 : le modèle nomme « Coudes »,
+ * « Tubes de descente », « Colliers » sur la ligne « Descente d'eau pluviale PVC Ø80 … » ; la matière lue au devis ne
+ * s'écrit que par les mots du devis, la liste disait « Coudes descente Ø80 », sans PVC). Une fourniture de la descente
+ * dont le nom ne dit aucune matière prend celle que sa ligne écrit, quand la ligne n'en écrit qu'une (jamais deviner).
+ */
+function laMatiereDeLaDescente(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const p = ref.workItems.find((w) => w.id === "descente")?.params.find((x) => x.key === "matiere_descente");
+  if (!p?.textValues?.length) return [...lignes];
+  const matieres = (t: string) => {
+    const mots = motsDeLaFiche(t);
+    return p.textValues!.filter((v) => v.keywords.some((k) => new RegExp(`\\b${motsDeLaFiche(k)}\\b`).test(mots)));
+  };
+  return lignes.map((l) => {
+    const dansLaLigne = matieres(l.designation);
+    if (dansLaLigne.length !== 1) return l;
+    const mot = p.display?.[dansLaLigne[0]!.value];
+    if (!mot) return l;
+    let change = false;
+    const fournitures = l.fournitures.map((f) => {
+      if (!f.ouvrage || baseOuvrage(f.ouvrage) !== "descente" || !["tube", "coude", "collier"].includes(f.emplacement ?? "") || matieres(f.nom ?? "").length > 0 || !f.nom) return f;
+      change = true;
+      // « Coudes » → « Coudes de descente PVC », comme la désignation de la fiche (jamais « Coudes PVC descente »).
+      const nom = /\bdescentes?\b/i.test(f.nom) ? f.nom.replace(/\b(descentes?)\b/i, `$1 ${mot}`) : f.nom.replace(/^(\S+)(.*)$/, `$1 de descente$2 ${mot}`).replace(/\s+/g, " ");
+      return { ...f, nom };
+    });
+    return change ? { ...l, fournitures } : l;
+  });
+}
+
+const baseOuvrage = (id: string) => id.split("__")[0]!;
 
 /**
  * L'ARTICLE EST CE QUI PRÉCÈDE « POUR » (banc vraie IA du 11 décembre 2026, D46 : « Liteaux bois pour ardoises,

@@ -158,7 +158,9 @@ export function packetMail(p: SupplierPacket, o: { prenomCommercial?: string | n
     phraseLivraison(p.commune),
     ...(p.echeance ? [tu ? `Si possible, réponse souhaitée avant le ${p.echeance}.` : `Si possible, réponse souhaitée avant le ${p.echeance}.`] : []),
     // Le lien est seul sur sa ligne, sans point derrière : un point collé à une adresse la casse dans certaines messageries.
-    `Pour répondre : ${tu ? "réponds" : "répondez"} simplement à cet e-mail avec ${tu ? "ton" : "votre"} devis${o.lien ? `, ou ${tu ? "chiffre" : "chiffrez"} en ligne en 2 minutes :\n${o.lien}` : "."}`,
+    // RÈGLE CHANGÉE (Greg, 11 décembre 2026 : « presque tous font leur devis dans leur logiciel ») : le devis PDF d'abord,
+    // comme la page du lien ; avant, « chiffrez en ligne en 2 minutes ».
+    `Pour répondre : ${tu ? "réponds" : "répondez"} simplement à cet e-mail avec ${tu ? "ton" : "votre"} devis PDF en pièce jointe${o.lien ? `, ou ${tu ? "dépose-le" : "déposez-le"} sur cette page (sans compte) :\n${o.lien}` : "."}`,
     ...(tel ? [`Une question ? ${tel}.`] : []),
     `Merci d'avance,\n${packetSignature(p)}`,
   ].join("\n");

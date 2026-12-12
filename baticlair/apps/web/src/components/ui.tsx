@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
-import type { ApiError } from "@/lib/api";
+import { messageErreur, type ApiError } from "@/lib/api";
 import { fr } from "@/lib/fr";
 import { useBack } from "@/lib/history";
 
@@ -232,11 +232,12 @@ export function BackButton({ fallback, label = fr.actions.back, compact = false 
 }
 
 /** Erreur utile : ce qui s'est passé, si c'est récupérable, le code support. */
-export function ErrorNotice({ error, onRetry }: { error: ApiError; onRetry?: () => void }) {
+/** `vous` : les pages des négoces (vouvoiement, Greg, 12 décembre 2026) disent leur propre texte. */
+export function ErrorNotice({ error, onRetry, vous = false }: { error: ApiError; onRetry?: () => void; vous?: boolean }) {
   const pathname = usePathname();
   return (
     <div role="alert" className="flex flex-col gap-3 rounded-xl bg-danger-bg p-4 text-danger">
-      <p className="font-semibold">{error.message}</p>
+      <p className="font-semibold">{vous ? messageErreur(error, { not_found: "Ce lien n'est plus valable. Vérifiez qu'il est complet, ou répondez simplement à l'e-mail reçu." }, { vous: true }).replace(/ Code support : .*$/, "") : error.message}</p>
       {error.supportId ? <p className="text-[14px]">Code support : {error.supportId}</p> : null}
       {/* Plan « finition », bloc 6 : une session expirée en pleine action dit quoi faire, et ramène ici après. */}
       {error.code === "unauthenticated" ? (

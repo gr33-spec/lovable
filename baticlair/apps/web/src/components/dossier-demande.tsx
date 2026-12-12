@@ -153,7 +153,6 @@ export function SuiviDemande({ projectId }: { projectId: string }) {
           statut: STATUT_DEMANDE[r.status],
           envoye: jour(r.sentAt),
           email: r.supplier.email,
-          vaRepondre: Boolean(r.negoce?.vaRepondreLe) && r.status === "sent",
           refusMotif: r.negoce?.refusMotif ?? null,
           precision: r.negoce?.precision ?? null,
           conditions: r.negoce?.conditions ?? null,
@@ -162,7 +161,7 @@ export function SuiviDemande({ projectId }: { projectId: string }) {
     ...data.perso.flatMap((d) =>
       d.destinataires
         .filter((r) => r.statut !== "a_envoyer")
-        .map((r) => ({ cle: r.id, nom: r.nom, statut: STATUT_PERSO[r.statut], envoye: null as string | null, email: null as string | null, vaRepondre: Boolean(r.vaRepondre), refusMotif: r.refusMotif ?? null, precision: r.precision ?? null })),
+        .map((r) => ({ cle: r.id, nom: r.nom, statut: STATUT_PERSO[r.statut], envoye: null as string | null, email: null as string | null, refusMotif: r.refusMotif ?? null, precision: r.precision ?? null })),
     ),
   ];
   // UN NÉGOCE UNE SEULE FOIS SUR LA FICHE (Greg, 22 novembre 2026) : le nom, la date d'envoi et l'état sont déjà dans la liste
@@ -212,7 +211,6 @@ interface LigneNegoce {
   statut: { texte: string; ton: "ok" | "warn" | "neutral" };
   envoye: string | null;
   email: string | null;
-  vaRepondre: boolean;
   refusMotif: string | null;
   precision: { question: string; reponse: string | null } | null;
   /** Greg, 7 novembre 2026 : ce que le négoce a dit pour le coût réellement livré. */
@@ -246,7 +244,7 @@ function LigneSuiviNegoce({ l, onRepondu }: { l: LigneNegoce; onRepondu: () => v
           {l.envoye ? <p className="text-[13px] text-muted">Envoyé le {l.envoye}</p> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={l.vaRepondre ? "ok" : l.statut.ton}>{l.vaRepondre ? "Va répondre" : l.statut.texte}</Badge>
+          <Badge tone={l.statut.ton}>{l.statut.texte}</Badge>
           {/* Plus de « Écrire à » (mailto) : les échanges passent par la messagerie de Mobiiz (Greg, 22 novembre 2026). */}
         </div>
       </div>

@@ -59,7 +59,7 @@ function compterLaVisite() {
 const ETAPES = [
   { titre: "Dépose ton devis", texte: "Le PDF du devis client, tel quel, ou ta liste en photo. Rien à recopier.", ecran: ECRANS.depot },
   { titre: `${NOM_APP} prépare ton quantitatif`, texte: "Une ligne par fourniture, au nom du comptoir. Tu corriges d'un tap.", ecran: ECRANS.liste },
-  { titre: "Envoie à tes négoces et compare", texte: "Leurs prix côte à côte, livraison comprise. Tu commandes où tu veux.", ecran: ECRANS.prix },
+  { titre: "Envoie à tes négoces", texte: "Leurs réponses arrivent au même endroit. Tu commandes où tu veux.", ecran: ECRANS.prix },
 ] as const;
 
 /** L'écart pot seul / palette négociée (Greg, 26 octobre 2026) : la peinture, sans marque ni enseigne, marqué « Exemple ». */

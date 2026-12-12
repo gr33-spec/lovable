@@ -704,8 +704,8 @@ model Supplier {
   /// Spécialités déclarées par l'artisan (generaliste, couverture, charpente…), corrigeables (Greg, 1er novembre 2026).
   specialites String[]  @default([])
 
-  company    Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  recipients PriceRequestRecipient[]
+  company          Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  recipients       PriceRequestRecipient[]
   adressesApprises AdresseNegoceApprise[]
 
   @@index([companyId, archivedAt, name])
@@ -779,9 +779,9 @@ model PriceRequestRecipient {
   /// Demande perso (25 octobre 2026) : le lien de chiffrage en ligne sans compte (haché), la réponse du négoce (prix par
   /// ligne, livraison, délai, validité qu'il fixe), la relance à 48 h ouvrées, puis la commande et son suivi
   /// (recue → confirmee → livree). `negoceId` : le négoce de la zone quand l'artisan l'a choisi là (ses résultats).
-  tokenHash           String?   @unique
+  tokenHash           String?             @unique
   prix                Json?
-  livraisonHt         Decimal?  @db.Decimal(14, 2)
+  livraisonHt         Decimal?            @db.Decimal(14, 2)
   delaiJours          Int?
   validiteJours       Int?
   reponduLe           DateTime?
@@ -791,30 +791,33 @@ model PriceRequestRecipient {
   suivi               String?
   confirmeLe          DateTime?
   livreLe             DateTime?
-  negoceId            String?   @db.Uuid
+  negoceId            String?             @db.Uuid
   /// R7 : l'étiquette de réponse de cette demande (`adresse+r<étiquette>@mobiiz.fr`, « [réf. …] » dans l'objet).
-  etiquette           String?   @unique
+  etiquette           String?             @unique
   /// LOT FINAL, point 6 : l'artisan prévenu que ce négoce n'a pas répondu, à mi-délai puis la veille de la date limite.
-  rappelMiLe          DateTime? @map("rappel_mi_le") @db.Timestamptz(3)
-  rappelVeilleLe      DateTime? @map("rappel_veille_le") @db.Timestamptz(3)
+  rappelMiLe          DateTime?           @map("rappel_mi_le") @db.Timestamptz(3)
+  rappelVeilleLe      DateTime?           @map("rappel_veille_le") @db.Timestamptz(3)
   /// Ce que l'artisan savait du négoce à l'envoi (nom, e-mail, spécialités, lots envoyés), figé (Greg, 1er novembre 2026).
   instantane          Json?
   /// LE PARCOURS DU NÉGOCE (Greg, 6 novembre 2026, prompt maître point 13) : « Je vais répondre » (intention), « Je ne
   /// peux pas chiffrer » (refuseLe + motif), « J'ai besoin d'une précision » (question, puis la réponse de l'artisan).
-  intention           String?   @map("intention")
-  intentionLe         DateTime? @map("intention_le") @db.Timestamptz(3)
-  refusMotif          String?   @map("refus_motif")
-  precisionQuestion   String?   @map("precision_question")
-  precisionDemandeeLe DateTime? @map("precision_demandee_le") @db.Timestamptz(3)
-  precisionReponse    String?   @map("precision_reponse")
-  precisionRepondueLe DateTime? @map("precision_repondue_le") @db.Timestamptz(3)
+  intention           String?             @map("intention")
+  intentionLe         DateTime?           @map("intention_le") @db.Timestamptz(3)
+  refusMotif          String?             @map("refus_motif")
+  precisionQuestion   String?             @map("precision_question")
+  precisionDemandeeLe DateTime?           @map("precision_demandee_le") @db.Timestamptz(3)
+  precisionReponse    String?             @map("precision_reponse")
+  precisionRepondueLe DateTime?           @map("precision_repondue_le") @db.Timestamptz(3)
+  /// Greg, 11 décembre 2026 : le devis PDF (ou la photo) déposé par le négoce sur la page de la demande ; sert aussi de verrou contre le double envoi.
+  devisDeposeLe       DateTime?           @map("devis_depose_le") @db.Timestamptz(3)
+  morceauxDevis       DepotDevisMorceau[]
   /// Le coût réellement livré (Greg, 7 novembre 2026) : livraison unique ou plusieurs, minimum de commande s'il existe,
   /// contrainte de déchargement (facultative). La disponibilité se déduit des lignes chiffrées (jamais redemandée).
-  livraisons          String?   @map("livraisons")
-  minimumCommandeHt   Decimal?  @map("minimum_commande_ht") @db.Decimal(14, 2)
-  dechargement        String?   @map("dechargement")
+  livraisons          String?             @map("livraisons")
+  minimumCommandeHt   Decimal?            @map("minimum_commande_ht") @db.Decimal(14, 2)
+  dechargement        String?             @map("dechargement")
   /// La date de livraison souhaitée, choisie par l'artisan au moment de commander (Greg, 16 novembre 2026).
-  livraisonSouhaitee  DateTime? @map("livraison_souhaitee") @db.Date
+  livraisonSouhaitee  DateTime?           @map("livraison_souhaitee") @db.Date
 
   priceRequest PriceRequest       @relation(fields: [priceRequestId], references: [id], onDelete: Cascade)
   emailsRecus  EmailRecuArtisan[]
@@ -3238,14 +3241,14 @@ model EtatAFaire {
 /// (« chantier:<projet> », « negoce:<e-mail> », « site:… », « mission:… », « alerte:… », « envoye:… »). Corbeille gardée
 /// 30 jours puis le fil disparaît de la messagerie ; un fil lié à une commande ou à un achat groupé en cours n'y va jamais.
 model EtatFil {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  companyId String    @map("company_id") @db.Uuid
-  cle       String
-  epingleLe DateTime? @map("epingle_le") @db.Timestamptz(3)
-  archiveLe DateTime? @map("archive_le") @db.Timestamptz(3)
+  id         String    @id @default(uuid(7)) @db.Uuid
+  companyId  String    @map("company_id") @db.Uuid
+  cle        String
+  epingleLe  DateTime? @map("epingle_le") @db.Timestamptz(3)
+  archiveLe  DateTime? @map("archive_le") @db.Timestamptz(3)
   supprimeLe DateTime? @map("supprime_le") @db.Timestamptz(3)
-  nonLuLe   DateTime? @map("non_lu_le") @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  nonLuLe    DateTime? @map("non_lu_le") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -3960,4 +3963,21 @@ model AlerteEnvoyee {
   sautees    Int      @default(0)
 
   @@map("alerte_envoyee")
+}
+
+/// Greg, 12 décembre 2026 : un devis déposé de plus de 3 Mo arrive en morceaux (limite de 4,5 Mo par requête chez Vercel) ;
+/// recollés et effacés au dépôt, ceux d'un envoi abandonné effacés après 24 heures.
+model DepotDevisMorceau {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  recipientId String   @map("recipient_id") @db.Uuid
+  envoi       String
+  rang        Int
+  contenu     Bytes
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  recipient PriceRequestRecipient @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([recipientId, envoi, rang])
+  @@index([createdAt])
+  @@map("depot_devis_morceau")
 }

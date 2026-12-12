@@ -191,13 +191,15 @@ test.describe("Recentrage du 25 octobre 2026", () => {
     const nctx = await browser.newContext();
     const npage = await nctx.newPage();
     await npage.goto(`/chiffrer/${jetonDe((await emailsVers(page, email)).at(-1)!.text)}`);
+    // Greg, 11 décembre 2026 : la saisie des prix est le plan B, repliée sous « Pas de devis PDF ? ».
+    await npage.getByRole("button", { name: "Pas de devis PDF ? Saisir mes prix ici" }).click();
     await npage.getByLabel(`Prix unitaire HT de ${ARDOISE}`).fill("1,10");
     await npage.getByLabel("Livraison HT (€)").fill("0");
     await npage.getByLabel(/^Validité/).fill("5");
     // Greg, 30 novembre 2026 : la case des conditions, obligatoire pour une adresse qui ne les a pas encore acceptées.
     const conditions = npage.getByRole("checkbox", { name: /J'accepte les conditions/ });
     await expect(conditions).not.toBeChecked();
-    await expect(npage.getByRole("link", { name: "conditions", exact: true })).toHaveAttribute("href", "/conditions-negoce");
+    await expect(npage.getByRole("form", { name: "Saisir mes prix" }).getByRole("link", { name: "conditions", exact: true })).toHaveAttribute("href", "/conditions-negoce");
     await conditions.check();
     await npage.getByRole("button", { name: "Envoyer mon offre" }).click();
     await expect(npage.getByRole("alert").filter({ hasText: "Validité de 7 jours au moins." })).toBeVisible();
