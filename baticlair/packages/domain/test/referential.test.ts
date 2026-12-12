@@ -323,7 +323,9 @@ describe("moteur : ouvrage → besoins → achat", () => {
 
     const { tuile: _t, ...others } = ALL_PRODUCTS;
     const missing = computeWorkItem(ref, { ...CASE, products: others });
-    expect(need(missing, "tuiles").question).toMatchObject({ kind: "choose_product", options: [{ label: "Tuiles HP10" }, { label: "Tuiles Volnay PV" }] });
+    // Référentiel sans hypothèses (`sansHypotheses`) : la question du modèle, avec les tuiles de la table relevées sur leur fiche
+    // (Greg, 12 décembre 2026), jamais la « valeur moyenne » en bouton.
+    expect(need(missing, "tuiles").question).toMatchObject({ kind: "choose_product", options: expect.arrayContaining([expect.objectContaining({ label: "Tuiles HP10" }), expect.objectContaining({ label: "Tuiles Volnay PV" }), expect.objectContaining({ label: "Tuiles Romane Sans" }), expect.objectContaining({ label: "Tuiles Alegra 10" })]) });
 
     const outside = computeWorkItem(ref, { ...CASE, params: { ...CASE.params, pureau: { value: "40", unit: "cm", origin: "artisan" } } });
     expect(need(outside, "tuiles").question).toMatchObject({ key: "param:pureau", hint: "Entre 31 et 37,6 cm." });

@@ -7,7 +7,7 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Tuiles et deux fenêtres Velux MK04 | 3 | 0 | 0 | 1 |
+| Tuiles et deux fenêtres Velux MK04 | 3 | 0 | 0 | 0 |
 | Ardoises et une fenêtre de toit sans taille | 1 | 2 | 0 | 5 |
 | Une fenêtre de toit seule, sur tuiles plates | 2 | 0 | 0 | 0 |
 
@@ -22,8 +22,7 @@ Devis de test :
 
 **À l'ouverture : 3 vertes · 0 orange · 0 grise.**
 
-Questions du comptoir :
-- J'ai identifié : Tuiles HP10. C'est bien ce modèle ? (Oui / Modifier)
+Questions du comptoir : aucune.
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 

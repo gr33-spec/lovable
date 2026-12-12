@@ -19,7 +19,7 @@ const CAS: Metier[] = [
       { ref: "1", designation: "Couverture tuiles HP10 terre cuite", quantity: "120", unit: "m²" },
       { ref: "2", designation: "Fenêtre de toit Velux GGL MK04 tout confort", quantity: "2", unit: "u" },
     ],
-    questions: ["J'ai identifié : Tuiles HP10. C'est bien ce modèle ?"],
+    questions: [], // Greg, 12 décembre 2026 : « HP10 » écrit au devis n'est plus redemandé
     // + le raccord, d'office avec la fenêtre (Greg, 7 décembre 2026). Les tuiles attendent leur rampant (Greg, 8 décembre 2026 :
     // jamais supposé), demandé une fois le modèle confirmé.
     couleurs: { vert: 3, orange: 0, gris: 0 },

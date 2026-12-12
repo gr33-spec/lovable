@@ -448,3 +448,7 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T06:44Z · Fil comme Apple Mail · LIBRE (85183e91 en ligne, site et API)
 - 2026-12-12T07:03Z · Landing · JE POUSSE (landing publique refaite ; aucune migration)
 - 2026-12-12T07:06Z · Landing · LIBRE (b227fb8d en ligne, site et API)
+- 2026-12-12T07:08Z · SaaS achat artisans · JE POUSSE (erreurs corrigées : relance négoce, chiffrement des morceaux, tests rouges remis au vert : landing-coup-de-main, erreurs-precises, retours-couvreur-testeur-29-novembre, relances-lot-final, chiffrement-fichiers ; la note « non touché » plus haut est réglée)
+- 2026-12-12T07:14Z · SaaS achat artisans · LIBRE (ff38cbaa en ligne, site et API)
+- 2026-12-12T07:15Z · Banc d'essai quantitatif · JE POUSSE (fiches fabricants, moyenne d'un modèle inconnu, rampant des tuiles, commune de l'en-tête, unité en double, coût du banc)
+- 2026-12-12T07:21Z · Banc d'essai quantitatif · LIBRE (b3572858 en ligne, site et API)

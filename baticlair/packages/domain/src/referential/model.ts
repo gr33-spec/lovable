@@ -449,7 +449,7 @@ export interface Slot {
    * utilisée sans question, dite à l'artisan dans les hypothèses et modifiable.
    * Elle s'efface dès que le devis nomme un produit.
    */
-  usual?: { text: string; source: string; productShort?: string; productId?: string; /** Article par défaut validé (voir `ParamDefault.sur`). */ sur?: true };
+  usual?: { text: string; source: string; productShort?: string; productId?: string; /** Article par défaut validé (voir `ParamDefault.sur`). */ sur?: true; /** Le texte se lit sous l'article (ⓘ) quand ce produit est pris faute de modèle reconnu (Greg, 12 décembre 2026). */ surLaLigne?: true };
   /** La ligne du devis donne une MESURE (« 91 m² de joint debout ») ; rien ne se commande sous ce nom. */
   measureOnly?: true;
   /**

@@ -101,7 +101,7 @@ const slot = z.object({
   label: str,
   keywords: z.array(str).optional(),
   ask: z.string().optional(),
-  usual: z.object({ text: str, source: str, productShort: z.string().optional(), productId: z.string().optional(), sur: z.literal(true).optional() }).optional(),
+  usual: z.object({ text: str, source: str, productShort: z.string().optional(), productId: z.string().optional(), sur: z.literal(true).optional(), surLaLigne: z.literal(true).optional() }).optional(),
   measureOnly: z.literal(true).optional(),
   orderedAsWritten: z.literal(true).optional(),
   charsFrom: z.string().optional(),

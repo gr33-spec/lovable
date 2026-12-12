@@ -135,9 +135,9 @@ describe("envoi fournisseur : un document, aucun prix", () => {
     expect(ctx.emails.sent.filter((m) => /créez votre accès/.test(m.subject))).toHaveLength(0);
     // Lot final, point 5 : le texte en clair accompagne le HTML. Greg, 12 novembre 2026 : répondre à l'e-mail vient
     // d'abord ; la saisie en ligne est un bouton secondaire (contour), plus le bouton jaune « Répondre en ligne ».
-    expect(mail.html).toContain("Chiffrer en ligne</a>");
+    expect(mail.html).toContain("Déposer mon devis</a>");
     expect(mail.html).not.toContain("Répondre en ligne</a>");
-    expect(mail.html!.indexOf("répondre directement à cet e-mail")).toBeLessThan(mail.html!.indexOf("Chiffrer en ligne</a>"));
+    expect(mail.html!.indexOf("répondre directement à cet e-mail")).toBeLessThan(mail.html!.indexOf("Déposer mon devis</a>"));
     expect(mail.html).not.toMatch(/bit\.ly|tinyurl|<img/i);
     expect(mail.attachments).toHaveLength(1);
     expect(mail.attachments![0]).toMatchObject({ filename: "demande-de-devis-dupont-refection-toiture.pdf", contentType: "application/pdf" });

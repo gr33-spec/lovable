@@ -4,7 +4,7 @@ import { Archive, ArchiveRestore, Bell, ChevronDown, CircleHelp, FileText, Hands
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { type ElementBoite } from "../../../../packages/domain/src/missions/missions";
-import { api, type ApiError } from "@/lib/api";
+import { api, messageErreur, type ApiError } from "@/lib/api";
 import { titreCourt, coupeAuMot } from "@/lib/titres";
 import { useResource } from "@/lib/use-resource";
 import { Fil, FilsContexte, JOURS_CORBEILLE, vibrer, type EtatFil, type GesteFil, type ModeDossier } from "./fil-glissable";
@@ -321,8 +321,9 @@ export function Messagerie() {
           vue.reload();
           indesirables.reload();
         });
-    } catch {
-      montrerToast("Ça n'a pas marché. Réessaie dans un instant.");
+    } catch (e) {
+      // Jamais une phrase vague (règle des écrans, `scripts/erreurs-precises.test.mjs`) : la vraie raison, ou le code support.
+      montrerToast(messageErreur(e));
     }
   }
   const basculer = (cle: string, ouvrirSelection = false) =>
