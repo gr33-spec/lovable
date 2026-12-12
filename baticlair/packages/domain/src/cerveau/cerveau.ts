@@ -139,7 +139,7 @@ export const OUTILS_CERVEAU = [
 
 export type NomOutilCerveau = (typeof OUTILS_CERVEAU)[number]["name"];
 
-const texte = z.string().max(400).optional().nullable();
+const texte = z.string().max(900).optional().nullable();
 const entreeModifier = z.object({
   modifications: z
     .array(z.object({ type: z.string().max(40), texte, mots: texte, quantite: texte, unite: texte, element: texte, cle: texte, valeur: texte, article: texte }))

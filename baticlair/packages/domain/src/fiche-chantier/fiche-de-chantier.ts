@@ -289,7 +289,7 @@ function validerUne(ref: Referential, vue: VueDeFiche, m: Modification): Modific
       return { type: "mots", element: m.element, mots };
     }
     case "ajouter":
-      return m.texte.trim().length > 0 && m.texte.length <= 300 ? { type: "ajouter", texte: m.texte.trim() } : null;
+      return m.texte.trim().length > 0 && m.texte.length <= 900 ? { type: "ajouter", texte: m.texte.trim() } : null;
     case "retirer":
       return element(m.element) ? m : null;
     case "quantite_article": {
