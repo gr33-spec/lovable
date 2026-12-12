@@ -378,7 +378,16 @@ export function uneLigneUnArticle(ligne: string): string {
 
 export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDevis {
   // « dév. 25 », « diam. 125 » : le point d'une abréviation ne coupe pas la ligne (Greg, 12 décembre 2026, dictée zinc).
-  const dit = sansBruitsDeDictee(texteDit).replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ");
+  const dit = sansBruitsDeDictee(texteDit)
+    .replace(/\b(d[ée]v|diam|[ée]p|larg|long|haut)\.\s*(?=\d)/giu, "$1 ")
+    // « Jambon zinc pour la descente : 2 », « …, 2 » : une ligne qui finit par un nombre seul (sans unité) et n'en a pas en tête
+    // prend ce nombre comme quantité, en tête (rejeux J1 du 12 décembre 2026 : la remise au propre par l'IA l'écrit en fin).
+    .split("\n")
+    .map((l) => {
+      const m = /^(?!\s*\d)(.*\p{L}.*?)\s*[:,]\s*(\d{1,3})\s*\.?\s*$/u.exec(l);
+      return m ? `${m[2]} ${m[1]!.trim()}` : l;
+    })
+    .join("\n");
   const lieu = communeDiteDansLaDictee(dit);
   // La commune dite deux fois (« … sur la commune de Paimpol, et sur la commune de Paimpol ») : une seule fois le lieu.
   let texte = lieu?.reste ?? dit;

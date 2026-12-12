@@ -9,12 +9,12 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
  * vérifie, `dicteePropreValide`). Le texte propre part ensuite au moteur, comme un devis.
  */
 // v2 (Greg, 12 décembre 2026) : le lexique couverture / zinguerie donné au modèle ; un terme du lexique n'est jamais remplacé.
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 2 } as const;
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 3 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
   "Il vient de DICTER son chantier à son téléphone. La reconnaissance vocale se trompe sur les mots du métier. Ta seule tâche : récrire ce qu'il a voulu dire, au propre, avec les mots du couvreur, pour qu'il le relise d'un coup d'œil.",
-  "Ce que tu rends (champ `texte`) : une ligne par ouvrage ou par article, courte, comme au comptoir, séparées par un retour à la ligne. La première ligne dit le toit (matériau, nombre de pans s'il est dit, longueur, rampant, pente, surface) ; puis une ligne par article avec sa quantité et ses caractéristiques dites (développé, diamètre, matière, modèle). Si la commune du chantier est dite, une dernière ligne « Chantier à <commune> ».",
+  "Ce que tu rends (champ `texte`) : une ligne par ouvrage ou par article, courte, comme au comptoir, séparées par un retour à la ligne. La première ligne dit le toit (matériau, nombre de pans s'il est dit, longueur, rampant, pente, surface) ; puis une ligne par article qui COMMENCE par sa quantité (« 2 cuvettes de descente zinc », jamais « …, 2 » ni « … : 2 ») et ses caractéristiques dites (développé, diamètre, matière, modèle). Si la commune du chantier est dite, une dernière ligne « Chantier à <commune> ».",
   "Exemple de forme : « Couverture zinc joint debout, longueur 17 m, rampant 5,50 m » puis « Solin zinc 4 m » puis « Gouttière pendante zinc dév. 25 sur bandeau 13 m, crochets tous les 50 cm ».",
   "Comment comprendre :",
   "- Corrige les mots mal entendus PAR LE CONTEXTE du métier. Exemples réels : « slow », « solide », « sol 1 » = solin ; « sauvetage », « filetage », « fêtage », « fait âge » = faîtage ; « pane », « pendant », « panne de 25 » après gouttière = gouttière pendante ; « juin debout » = joint debout ; « zingue » = zinc ; « ardoize » = ardoise ; « châtia » = chatière ; « demi » ou « devis » dans « fais-moi un demi » = devis (à retirer, ce n'est pas un article) ; « développé », « dév », « de 25 » après une gouttière ou une bande = développé 25 ; « qui fond », « qui font » = qui fait.",

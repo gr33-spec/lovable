@@ -155,3 +155,11 @@ describe("rejeu J1 : la quantité dite reste", () => {
     expect(libelles(liste("1 descente zinc 3 m avec deux jambons"))).toMatch(/Cuvettes?[^=;]*=2/);
   });
 });
+
+describe("rejeu J1 (bis) : « Jambon zinc pour la descente : 2 »", () => {
+  it("la quantité en fin de ligne après « : » est lue en tête : 2 cuvettes, jamais une ligne « 2 »", () => {
+    const l = libelles(liste("Jambon zinc pour la descente : 2"));
+    expect(l).toMatch(/Cuvette de descente zinc=2/);
+    expect(l).not.toMatch(/(?:^|; )2=/);
+  });
+});
