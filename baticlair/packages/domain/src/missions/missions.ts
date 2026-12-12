@@ -539,6 +539,8 @@ export interface ElementBoite {
   extrait: string;
   le: string;
   nonLu: boolean;
+  /** L'artisan a répondu depuis Mobiiz après le dernier message reçu (Greg, 12 décembre 2026 : la flèche d'Outlook). */
+  repondu?: boolean;
   href: string;
   /** Réponse d'un négoce que Mobiiz n'a pas reconnue : elle attend d'être classée dans sa demande. */
   aClasser?: boolean;

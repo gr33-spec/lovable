@@ -144,6 +144,9 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
     await page.getByRole("button", { name: "Retour" }).click();
     await expect(page).toHaveURL(/\/messages$/);
     await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ })).toHaveAttribute("aria-expanded", "true");
+    // Répondu : la petite flèche d'Outlook, sur le chantier et sur le négoce (Greg, 12 décembre 2026).
+    await expect(page.getByRole("button", { name: /Négoce · .*1 réponse sur 1/ }).locator("[data-repondu]")).toBeVisible();
+    await expect(page.getByLabel("Répondu")).toBeVisible();
   }
   // Envoyés : la demande de prix et la réponse, au nom de l'artisan.
   await page.getByRole("group", { name: "Dossiers" }).getByRole("button", { name: "Envoyés" }).click();
@@ -383,6 +386,11 @@ test("messagerie : une seule liste, la plus récente en haut, épinglés en haut
   const liste = page.getByRole("list", { name: "Messages reçus" });
   const lignes = liste.locator(":scope > li");
   await expect(lignes).toHaveCount(2);
+  // Greg, 12 décembre 2026 : les filtres en haut, la recherche, puis les dossiers (sur téléphone).
+  if (info.project.name === "telephone") {
+    const y = async (n: string) => (await page.getByRole("group", { name: n }).boundingBox())!.y;
+    expect(await y("Filtrer les messages")).toBeLessThan(await y("Dossiers"));
+  }
   await expect(lignes.nth(0)).toContainText("Pub");
   await expect(lignes.nth(1)).toContainText(/Négoce · /);
   // Plus de titres de sections.
@@ -393,6 +401,11 @@ test("messagerie : une seule liste, la plus récente en haut, épinglés en haut
   await expect(lignes.nth(0)).toContainText(/\d{2}:\d{2}/);
   // Non lu : point à gauche et titre en gras.
   await expect(lignes.nth(1).locator("[data-non-lu]")).toHaveCount(1);
+  // Greg, 12 décembre 2026 : une vraie pastille rouge, bien visible, sur le rond de l'expéditeur.
+  const pastille = lignes.nth(1).locator("[data-non-lu]");
+  await expect(pastille).toBeVisible();
+  expect((await pastille.boundingBox())!.width).toBeGreaterThanOrEqual(18);
+  expect(await pastille.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toMatch(/rgba?\(25[0-5], 2[01]\d, \d/);
   const titre = lignes.nth(1).locator("span.truncate").first();
   expect(Number(await titre.evaluate((e) => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(800);
   // Le titre tient sur une ligne, coupé avec « … ».

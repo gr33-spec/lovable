@@ -94,7 +94,7 @@ export function questionsLanding(p: PrixLanding): { q: string; r: string }[] {
   return [
     {
       q: "Comment marchent les achats groupés ?",
-      r: "Tous les 15 jours, les couvreurs d'un même département mettent leurs besoins ensemble (ardoise, bois pour commencer). Dès 2 artisans, Mobiiz demande un prix aux négoces pour le volume total, et chacun reçoit son offre pour sa quantité, livrée sur son chantier. Sinon, ton besoin passe à la session suivante.",
+      r: "Les artisans d'un même métier et d'un même département mettent leurs besoins ensemble, session après session. Quand ils sont assez nombreux, Mobiiz demande un prix aux négoces pour le volume total, et chacun reçoit son offre pour sa quantité, livrée sur son chantier. Sinon, ton besoin passe à la session suivante.",
     },
     {
       q: "Je suis obligé de commander ?",
@@ -102,7 +102,7 @@ export function questionsLanding(p: PrixLanding): { q: string; r: string }[] {
     },
     {
       q: "Les autres artisans voient mon nom ?",
-      r: "Non. Les artisans d'un groupé ne voient jamais le nom ni la quantité des autres, seulement le volume total à partir de 3 entreprises. Un négoce ne voit jamais les prix d'un autre.",
+      r: "Non. Les artisans d'un groupé ne voient jamais le nom ni la quantité des autres, seulement le volume total, quand le groupe est assez grand. Un négoce ne voit jamais les prix d'un autre.",
     },
     {
       q: "Combien ça coûte ?",
@@ -113,8 +113,8 @@ export function questionsLanding(p: PrixLanding): { q: string; r: string }[] {
       r: "Non. Ils reçoivent la demande par e-mail, avec la liste en PDF, et répondent avec leur devis : par e-mail ou sur une page simple, sans compte. Rien ne leur est facturé.",
     },
     {
-      q: "Je ne suis pas couvreur, c'est pour moi ?",
-      r: "Mobiiz démarre avec la couverture et la zinguerie. Les autres métiers peuvent déjà saisir leur liste à la main, l'envoyer à leurs négoces et faire leur site. Inscris-toi : on te prévient dès que ton métier ouvre en entier.",
+      q: "Mon métier est-il concerné ?",
+      r: "Mobiiz s'ouvre métier par métier. Si le tien n'est pas encore ouvert, ta liste saisie à la main, l'envoi à tes négoces et ton site marchent déjà. Inscris-toi : on te prévient dès qu'il ouvre en entier.",
     },
   ];
 }
@@ -190,8 +190,8 @@ function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = 
 
 /** Le groupé en trois étapes, chacune avec son vrai écran de l'appli. */
 const ETAPES = [
-  { titre: "Ajoute ton besoin", texte: "Ardoises, volige : la quantité et ta commune. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises Espagne 1er choix au groupé, livrées à Paimpol." },
-  { titre: "Le groupe se forme", texte: "Tous les 15 jours, les besoins du département partent ensemble. Dès 2 artisans, les négoces chiffrent le volume total.", ecran: "ecran-groupe-fiche", alt: "L'appli Mobiiz : le besoin dans la session du groupé, la date de clôture et le nombre d'artisans inscrits." },
+  { titre: "Ajoute ton besoin", texte: "Le matériau, la quantité et ta commune. Depuis ta liste de chantier ou en deux touchers.", ecran: "ecran-groupe-ajout", alt: "L'appli Mobiiz : ajouter 2 500 ardoises Espagne 1er choix au groupé, livrées à Paimpol." },
+  { titre: "Le groupe se forme", texte: "À chaque session, les besoins de ton métier et de ton département partent ensemble. Les négoces chiffrent le volume total.", ecran: "ecran-groupe-fiche", alt: "L'appli Mobiiz : le besoin dans la session du groupé, la date de clôture et le nombre d'artisans inscrits." },
   { titre: "Tu reçois ton offre, tu décides", texte: "Chacun reçoit le prix pour sa quantité, livrée sur son chantier. Rien n'est commandé d'office.", ecran: "ecran-groupe", alt: "L'appli Mobiiz : l'onglet Groupés, avec ses besoins en cours et la prochaine session." },
 ] as const;
 
@@ -229,9 +229,9 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
             <div className="mz2-hero-copy">
               <span className="mz2-kicker">Plus on est, moins on paie</span>
               <h1 id="heroTitle">
-                <span className="l1">Groupe tes achats entre couvreurs.</span> <span>Achète au prix des gros.</span>
+                <span className="l1">Groupe tes achats entre artisans.</span> <span>Achète au prix des gros.</span>
               </h1>
-              <p className="mz2-lead">Ardoises, volige : les couvreurs de ton département mettent leurs besoins ensemble, Mobiiz demande un prix aux négoces pour tout le volume. Chacun reçoit son offre et décide. Gratuit et anonyme.</p>
+              <p className="mz2-lead">Les artisans de ton métier et de ton département mettent leurs besoins en commun. Mobiiz demande un prix aux négoces pour tout le volume, chacun reçoit son offre et décide. Gratuit et anonyme.</p>
               <div className="hero-actions">
                 <Link id="heroPrimaryCTA" className="btn btn-yellow" href="/commencer">
                   {CTA_PRINCIPAL.bouton} <Icone id="i-arrow" className="arrow" />
@@ -262,6 +262,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
             <h2 id="stepsTitle" className="mz2-souligne">
               Les achats groupés, comment ça marche ?
             </h2>
+            <p className="mz3-exemple">Exemple : un couvreur ajoute 2 500 ardoises au groupé de son département. Le principe est le même pour chaque métier.</p>
             <ol className="mz2-etapes">
               {ETAPES.map((e, i) => (
                 <li className="mz2-etape" key={e.titre}>
@@ -291,7 +292,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
                 </span>
                 <div>
                   <h2 id="collectiveTitle">Plus on est, moins on paie</h2>
-                  <p>Seul, tu commandes quelques palettes. À plusieurs couvreurs du département, le volume pèse face aux négoces. On démarre avec l&apos;ardoise et le bois.</p>
+                  <p>Seul, ta commande pèse peu. À plusieurs artisans du même métier et du même département, le volume compte face aux négoces.</p>
                   <Link id="collectifCTA" className="mz2-lien-jaune" href="/commencer">
                     Rejoindre le groupé <Icone id="i-arrow" className="arrow" />
                   </Link>
@@ -327,22 +328,35 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
             <div className="mz3-outil">
               <div className="mz3-outil-texte">
                 <h3>Ta liste de matériaux, envoyée à tes négoces</h3>
-                <p>Envoie le devis de ton client, en PDF ou en photo, ou dis ton chantier à voix haute. Mobiiz pose les questions du comptoir et prépare ta liste. Tu la vérifies, puis elle part jusqu&apos;à 5 négoces en un envoi. Leurs réponses arrivent rangées avec ton chantier.</p>
+                <p>Envoie le devis de ton client, en PDF ou en photo, ou dis ton chantier à voix haute. Mobiiz pose les questions du comptoir et prépare ta liste. Tu la vérifies, puis elle part jusqu&apos;à 5 négoces en un envoi : chacun reçoit une demande de prix claire, en PDF. Leurs réponses arrivent rangées avec ton chantier.</p>
               </div>
               <div className="mz3-outil-visuel">
-                <Cadre nom="ecran-questions" classe="mz3-tel-g" tailles="(max-width: 900px) 140px, 220px" alt="Une question du comptoir dans Mobiiz : le développé de la gouttière, avec ses boutons." />
-                <Cadre nom="ecran-liste" classe="mz3-tel-d" exemple tailles="(max-width: 900px) 160px, 250px" alt="La liste de matériaux dans Mobiiz : ardoises, crochets et gouttière zinc, avec le bouton Demander les prix." />
+                <Cadre nom="ecran-liste" classe="mz3-tel-liste" tailles="(max-width: 900px) 150px, 230px" alt="La liste de matériaux dans Mobiiz : ardoises, crochets et gouttière zinc, avec le bouton Demander les prix." />
+                <figure className="mz3-pdf">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
+                  <img
+                    src="/landing/v4/pdf-demande-640.webp"
+                    srcSet="/landing/v4/pdf-demande-640.webp 640w, /landing/v4/pdf-demande-1100.webp 1100w"
+                    sizes="(max-width: 900px) 86vw, 520px"
+                    alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets d'ardoise ; gouttière zinc, 4 longueurs de 4 m."
+                    width={640}
+                    height={428}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption>Le PDF que reçoit ton négoce · exemple</figcaption>
+                </figure>
               </div>
             </div>
             <div className="mz3-outil mz3-outil-site">
               <div className="mz3-outil-texte">
                 <h3>Mon site : un site pro pour ton entreprise</h3>
-                <p>Choisis un modèle parmi dix, ajoute tes prestations, tes chantiers en photos et ta zone, depuis ton téléphone. Tes clients te demandent un devis depuis ton site, et la demande arrive dans Mobiiz.</p>
+                <p>Choisis un modèle parmi plusieurs, ajoute tes prestations, tes chantiers en photos et ta zone, depuis ton téléphone. Tes clients te demandent un devis depuis ton site, et la demande arrive dans Mobiiz.</p>
               </div>
               <ul className="mz3-modeles" aria-label="Trois modèles de site, avec le même contenu">
                 {MODELES.map((m) => (
                   <li key={m.nom}>
-                    <Cadre nom={m.nom} tailles="(max-width: 900px) 30vw, 200px" alt={`Le site d'un couvreur de Paimpol avec le modèle ${m.titre}.`} />
+                    <Cadre nom={m.nom} tailles="(max-width: 900px) 30vw, 200px" alt={`Exemple : le site d'un couvreur de Paimpol avec le modèle ${m.titre}.`} />
                     <span>{m.titre}</span>
                   </li>
                 ))}
@@ -361,7 +375,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
               </h2>
               <div className="histoire">
                 <p>Dans le bâtiment, on l&apos;a tous vu : un excellent tarif quand le volume suit, et des conditions très différentes pour quelques palettes. Un artisan seul pèse peu face à son négoce.</p>
-                <p>Mobiiz est né de ce constat : mettre nos achats en commun, département par département, pour que chaque couvreur profite du volume de tous. Des demandes claires pour les négoces, plus de poids pour les artisans.</p>
+                <p>Mobiiz est né de ce constat : mettre nos achats en commun, département par département, pour que chaque artisan profite du volume de tous. Des demandes claires pour les négoces, plus de poids pour les artisans.</p>
               </div>
               <p className="histoire-signature">Mobiiz. Par des artisans, pour les artisans.</p>
             </div>
@@ -427,7 +441,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
               </section>
             </div>
             <p className="mz3-metiers">
-              <strong>Mobiiz démarre avec les couvreurs</strong> (couverture et zinguerie). Tu fais un autre métier ? <Link href="/commencer">Inscris-toi</Link> : on te prévient dès que ton métier ouvre. Tous les détails sur la page <Link href="/tarifs">Tarifs</Link>.
+              <strong>Mobiiz s&apos;ouvre métier par métier.</strong> Ton métier n&apos;est pas encore ouvert ? <Link href="/commencer">Inscris-toi</Link> : on te prévient dès qu&apos;il l&apos;est. Tous les détails sur la page <Link href="/tarifs">Tarifs</Link>.
             </p>
           </div>
         </section>
