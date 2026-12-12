@@ -529,3 +529,9 @@ Ancien supprimé :
 - Ancien supprimé : la question et la confirmation « Longueur du rampant » d'un toit en tuiles lu sur un devis (« Valeur par défaut à confirmer : longueur du rampant Jusqu'à 5,5 m m ») : pente de la région et pureau du fabricant, ⓘ. Test : domaine `fiches-fabricants-12-decembre`.
 - Ancien supprimé : l'unité ajoutée en double après une valeur qui la porte déjà (« 5,5 m m ») : `valeurEtUnite` partout où une hypothèse se dit (liste, « à vérifier », conversation, récapitulatif). Test : domaine `fiches-fabricants-12-decembre` (« jamais l'unité en double »).
 - Ancien supprimé : la question « ton chantier est dans quelle commune ? » quand la commune est écrite en tête du devis (« 51100 Reims ») ou lue par l'IA dans la fiche. Test : domaine `fiches-fabricants-12-decembre`.
+
+## 12 décembre 2026 (soir) : le milieu de la fourchette de la fiche fabricant (Greg)
+
+- Ancien supprimé : le pureau des tuiles pris au PLUS LONG de la fiche (`tuile.pureau_max`) et le partage du rampant en rangs entiers (`whenGiven: longueur_rampant`) ; maintenant le milieu de la fourchette des tuiles au m² de la fiche, arrondi au dixième (HP 10 : 11 au m²), sauf pureau dit. Le rampant ne change plus la liste.
+- Ancien supprimé : la phrase « Pente 45° par défaut, pureau du fabricant (rampant non dit) » ; maintenant « Pente 45° par défaut » et, sur les tuiles et les liteaux, « Moyenne de la fiche Edilians (de 9,9 à 12 au m²). Ajuste selon ton pureau. » (« Modifier » rouvre le pureau).
+- Tests : domaine `fiches-fabricants-12-decembre` (« une fourchette de la fiche : le milieu… » : rampant dit = même liste, pureau dit = la phrase s'efface), `decisions-11-decembre`, `fixation-tuiles`, `hypotheses-par-defaut`, bancs couverture (C02, C12, C15) et conversationnel (C07, C30).

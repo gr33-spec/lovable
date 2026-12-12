@@ -21,7 +21,7 @@ describe("« Autre » : un modèle écrit par l'artisan", () => {
     const tuiles = p.toBuy.filter((b) => b.lineIds.includes("1") && /tuile/i.test(b.label));
     expect(tuiles.map((b) => b.label)).toEqual(["Tuile Romane Canal Monier"]);
     expect(tuiles[0]!.quantity).toMatch(/pièces$/);
-    expect(tuiles[0]!.hypotheses?.[0]).toBe("Valeur moyenne, modèle non reconnu");
+    expect(tuiles[0]!.hypotheses?.[0]).toBe("Valeur moyenne, modèle non reconnu ; Moyenne des fiches (de 10,8 à 12,2 au m²). Ajuste selon ton pureau.");
   });
 
   it("un modèle du référentiel choisi au bouton se calcule comme avant", () => {

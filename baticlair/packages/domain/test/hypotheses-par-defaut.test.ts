@@ -113,11 +113,10 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
     // Les chatières (A-INTEGRER §1, 22 novembre 2026) : elles ont leurs données (surface, pente, modèle) ; seules les rives manquent.
     expect(computeWorkItem(REFERENTIEL_COMPLET, tuiles).needs.map((n) => n.needId)).toEqual(["tuiles", "liteaux", "pointes-liteaux", "chatieres", "fixation-tuiles", "contre-liteaux", "ecran"]);
     const withRives = computeWorkItem(REFERENTIEL_COMPLET, { ...tuiles, params: { ...tuiles.params, longueur_rives: { value: "24", unit: "m", origin: "devis" } } });
-    // Pureau : rampant 5,5 m (écrit au devis) partagé en 15 rangs entiers au pureau maxi de 0,376 m → 0,3667 m (fiche couverture,
-    // 2026-11-19 ; avant : pureau mini 0,31 m en zone littorale). 24 m / 0,3667 m = 65,45 tuiles de rive → 66 (avant 78).
-    // Greg, 21 novembre 2026 : deux lignes, gauches et droites (12 m de chaque côté) : 12 / 0,3667 = 32,7 → 33 de chaque (avant : une ligne de 66).
-    expect(need(withRives, "tuiles-de-rive-gauches")).toMatchObject({ status: "calculated", purchase: { order: { count: "33" } } });
-    expect(need(withRives, "tuiles-de-rive-droites")).toMatchObject({ status: "calculated", purchase: { order: { count: "33" } } });
+    // Greg, 12 décembre 2026 : pureau = milieu de la fiche HP 10 (9,9 à 12 au m² → 11 au m², 0,3392 m), le rampant n'y change
+    // plus rien (avant : 15 rangs entiers au pureau maxi, 0,3667 m, 33 de chaque côté). 12 m / 0,3392 m = 35,4 → 36 de chaque.
+    expect(need(withRives, "tuiles-de-rive-gauches")).toMatchObject({ status: "calculated", purchase: { order: { count: "36" } } });
+    expect(need(withRives, "tuiles-de-rive-droites")).toMatchObject({ status: "calculated", purchase: { order: { count: "36" } } });
   });
 
   it("pertes du référentiel du fondateur : ardoise 5 %, crochets 0 % (un par ardoise), tuile 3 %, liteaux 10 %, dites dans le calcul", () => {

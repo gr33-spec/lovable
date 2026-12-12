@@ -728,7 +728,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 134 pièces",
+    "quantite": "1 208 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -871,7 +871,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 251 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -1628,7 +1628,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 251 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -2196,7 +2196,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10 rouge",
-    "quantite": "1 134 pièces",
+    "quantite": "1 208 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -2507,7 +2507,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 251 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3257,7 +3257,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 251 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3351,7 +3351,7 @@
   "lignes": [
    {
     "designation": "Tuiles HP10",
-    "quantite": "1 361 pièces",
+    "quantite": "1 449 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -3485,28 +3485,28 @@
    },
    {
     "designation": "Liteaux 27×40",
-    "quantite": "492 ml",
+    "quantite": "530 ml",
     "unite": "ml",
     "etat": "check",
     "raison": "Deux lignes identiques se suivent"
    },
    {
     "designation": "Tuiles HP10 rouge",
-    "quantite": "1 251 pièces",
+    "quantite": "1 386 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Tuiles de rive gauches",
-    "quantite": "32 pièces",
+    "quantite": "36 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Tuiles de rive droites",
-    "quantite": "32 pièces",
+    "quantite": "36 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -4428,7 +4428,7 @@
    },
    {
     "designation": "Tuiles HP10",
-    "quantite": "227 pièces",
+    "quantite": "242 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null

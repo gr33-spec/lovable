@@ -132,7 +132,7 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { voix: "60 m² de tuiles, une gouttière de 33 sur 18 mètres avec crochet sur chevrons, deux descentes de 5 mètres" } },
     attendu: [
       // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : modèle non dit → valeur moyenne de la table (avant : HP10 au premier bouton, 626).
-      "Tuiles = 681 pièces",
+      "Tuiles = 725 pièces",
       "Gouttière dév. 33 = 5 longueurs de 4 m",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : 18 m ÷ 0,5 + 1 = 37 (avant 40 cm en zone 3 : 46).
       "Crochets de gouttière sur chevron dév. 33 = 37 pièces",
@@ -460,7 +460,7 @@ export const CONVERSATIONS: Conversation[] = [
     direct: { entree: { voix: "toiture en tuiles mécaniques de 90 m² avec 10 m de faîtage" } },
     attendu: [
       // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : modèle non dit → valeur moyenne de la table (avant : HP10 au premier bouton, 938).
-      "Tuiles = 1 021 pièces",
+      "Tuiles = 1 087 pièces",
       "Faîtières = 30 pièces",
     ],
   },
