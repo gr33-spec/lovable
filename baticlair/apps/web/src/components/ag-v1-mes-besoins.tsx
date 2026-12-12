@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CARTE } from "@/components/ag-v1-commun";
 import { Button } from "@/components/ui";
 import { api, messageErreur, newActionKey } from "@/lib/api";
-import { CASE_BESOIN_REEL, titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
+import { CASE_BESOIN_REEL, dateAbregee, nomDArticle, titreCourt, type BesoinV1, type LigneQuantitatifV1 } from "@/lib/ag-v1";
 import { useResource } from "@/lib/use-resource";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
@@ -108,8 +108,8 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <button type="button" aria-label={`Enlever ${nombre(pas)}`} onClick={() => plusTard(Math.max(0, lu() - pas))} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full border border-line bg-surface`}>
-          <Minus size={20} aria-hidden="true" />
+        <button type="button" aria-label={`Enlever ${nombre(pas)}`} onClick={() => plusTard(Math.max(0, lu() - pas))} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-[0_2px_8px_rgba(254,210,6,0.35)] active:bg-accent-hover`}>
+          <Minus size={20} strokeWidth={2.6} aria-hidden="true" />
         </button>
         <label className={`flex min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 focus-within:border-accent ${grand ? "flex-col justify-center py-1" : "items-baseline gap-1.5"}`}>
           <span className="sr-only">Quantité ({ref.quantite.reference.pluriel})</span>
@@ -129,8 +129,8 @@ export function QuantiteEnLigne({ besoin, onChange, grand = false }: { besoin: B
           />
           <span className={`shrink-0 font-semibold text-muted ${grand ? "text-[13px] leading-tight" : "text-[14px]"}`}>{ref.quantite.reference.pluriel}</span>
         </label>
-        <button type="button" aria-label={`Ajouter ${nombre(pas)}`} onClick={() => plusTard(lu() + pas)} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full border border-line bg-surface`}>
-          <Plus size={20} aria-hidden="true" />
+        <button type="button" aria-label={`Ajouter ${nombre(pas)}`} onClick={() => plusTard(lu() + pas)} className={`pressable grid ${rond} shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-[0_2px_8px_rgba(254,210,6,0.35)] active:bg-accent-hover`}>
+          <Plus size={20} strokeWidth={2.6} aria-hidden="true" />
         </button>
       </div>
       {etat ? (
@@ -165,18 +165,45 @@ export function MesBesoinsEnCours({ besoins, onChange }: { besoins: BesoinV1[]; 
   return (
     <section aria-label="Mes besoins en cours" className="flex flex-col gap-1.5">
       <h2 className="text-[17px] font-extrabold">Mes besoins en cours</h2>
-      <ul className={`${CARTE} flex flex-col divide-y divide-line`}>
+      {/* GREG, 12 DÉCEMBRE 2026 (capture iPhone) : « − / + » en jaune, ce sont des boutons d'action ; les cartes mises en
+          valeur, c'est le contenu principal de la page. RÈGLE CHANGÉE : avant, une seule carte blanche partagée par des
+          filets, le nom en gras et les « − / + » en contour → une carte par article (liseré jaune), le matériau en gros et
+          sa précision dessous, la date du groupé en pastille, l'avancement en jauge (artisans inscrits / minimum, un
+          nombre, jamais un nom). */}
+      <ul className="flex flex-col gap-3">
         {lignes.map((l) => {
           const modifiable = l.besoins.some((b) => b.actions.modifier);
+          const { materiau, precision } = nomDArticle(l.nom);
+          const s = l.besoins[0]!.session ?? null;
+          const inscrits = s?.artisans ?? 0;
+          const minimum = s?.minimum ?? 0;
           return (
-            <li key={l.achatId} aria-label={titreCourt(l.nom)} className="flex flex-col gap-2 p-4">
+            <li key={l.achatId} aria-label={titreCourt(l.nom)} className="flex flex-col gap-3 overflow-hidden rounded-[22px] border border-accent/45 bg-surface p-4 shadow-card">
               <div className="flex items-start justify-between gap-3">
-                <span className="min-w-0 text-[16px] leading-snug font-bold break-words">{titreCourt(l.nom)}</span>
-                <Link href={`/achats-groupes/besoins/${l.besoins[0]!.id}`} className="flex min-h-11 shrink-0 items-center gap-0.5 text-[14px] font-extrabold">
+                <div className="flex min-w-0 flex-col gap-1">
+                  {s ? (
+                    <span className="self-start rounded-full bg-accent/20 px-2.5 py-0.5 text-[12.5px] font-bold text-ink">
+                      Groupé du {dateAbregee(s.clotureLe)}
+                    </span>
+                  ) : null}
+                  <span className="text-[20px] leading-tight font-extrabold tracking-[-0.01em] break-words">{materiau}</span>
+                  {precision ? <span className="text-[14px] leading-snug font-semibold text-muted">{precision}</span> : null}
+                </div>
+                <Link href={`/achats-groupes/besoins/${l.besoins[0]!.id}`} className="pressable flex min-h-11 shrink-0 items-center gap-0.5 rounded-full bg-ground px-3 text-[14px] font-extrabold">
                   Voir
                   <ChevronRight size={16} aria-hidden="true" />
                 </Link>
               </div>
+              {s && s.statut === "ouverte" && minimum > 0 ? (
+                <div className="flex flex-col gap-1">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-ground" aria-hidden="true">
+                    <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${Math.min(100, Math.round((inscrits / minimum) * 100))}%` }} />
+                  </div>
+                  <p className="text-[13px] font-semibold text-muted">
+                    {inscrits >= minimum ? `${inscrits} artisans sur ${minimum} nécessaires · le groupé part` : `${inscrits} artisan${inscrits > 1 ? "s" : ""} sur ${minimum} nécessaires`}
+                  </p>
+                </div>
+              ) : null}
               <QuantiteEnLigne besoin={l.besoins[0]!} onChange={maj} />
               {message?.achatId === l.achatId ? (
                 <p role="status" className="rounded-xl bg-ok-bg px-3 py-2 text-[14px] font-semibold text-ok">

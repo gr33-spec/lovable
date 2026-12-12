@@ -268,6 +268,9 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   const mesEnCours = page.getByRole("region", { name: "Mes besoins en cours" });
   await expect(mesEnCours).toBeVisible();
   expect(await mesEnCours.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await page.getByText("On démarre avec l'ardoise et le bois. D'autres articles arrivent bientôt : dis-nous lesquels tu veux voir.").evaluate((el) => el.getBoundingClientRect().top));
+  // Greg, 12 décembre 2026 : « − / + » en jaune (des boutons d'action), une carte par article mise en valeur.
+  expect(await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(254, 210, 6)");
+  await capture(page, "11a-mes-besoins-en-cours");
   await mesEnCours.getByRole("button", { name: "Ajouter 100" }).first().click();
   await expect(mesEnCours.getByText("Enregistré : 5 760 ardoises.")).toBeVisible();
   // « Ajouter depuis un autre chantier » : les ardoises d'un autre quantitatif s'additionnent sur la même ligne.
