@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CtaFixePremium, EntetePremium, PaliersCollectif } from "@/components/landing-premium";
 import { PAGES_LEGALES } from "@/lib/legal";
 import { ContenuPro } from "@/components/contenu-pro";
-import { ListeAnimee, PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
+import { ApercuPdf, ListeAnimee, PrevenirMissions, SitesDefilants } from "@/components/landing-sections";
 import { CONTENU_PRO, OFFRES, PHRASE_PRIX_GARANTI, PRIX_LANCEMENT_PRO_HT, prixAnnuelDeLOffre, prixDeLOffre } from "../../../../../../packages/domain/src/groupe/tarifs";
 import "./premium.css";
 
@@ -350,31 +350,7 @@ export function LandingPremium({ prix = PRIX_PAR_DEFAUT }: { prix?: PrixLanding 
             <ListeAnimee />
             <p className="mz4-legende">Exemple : un chantier d&apos;ardoise à Paimpol. Les lignes de la liste sont celles du vrai PDF que reçoit le négoce.</p>
             <figure className="mz3-pdf mz4-pdf">
-              <a
-                href="/landing/v4/exemple-demande-de-prix.pdf"
-                target="_blank"
-                rel="noopener"
-                className="mz4-pdf-lien"
-                aria-label="Ouvrir l'exemple de demande de prix en PDF"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
-                <img
-                  src="/landing/v4/pdf-demande-640.webp"
-                  srcSet="/landing/v4/pdf-demande-640.webp 640w, /landing/v4/pdf-demande-1100.webp 1100w"
-                  sizes="(max-width: 900px) 86vw, 560px"
-                  alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets d'ardoise ; gouttière zinc, 4 longueurs de 4 m."
-                  width={640}
-                  height={428}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </a>
-              <figcaption>
-                Le PDF que reçoit ton négoce · exemple.
-                <a href="/landing/v4/exemple-demande-de-prix.pdf" target="_blank" rel="noopener" className="btn btn-yellow mz4-pdf-ouvrir">
-                  Voir le PDF en entier
-                </a>
-              </figcaption>
+              <ApercuPdf />
             </figure>
           </div>
         </section>

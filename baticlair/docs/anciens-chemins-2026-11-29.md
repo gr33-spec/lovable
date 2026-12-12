@@ -561,3 +561,9 @@ Ancien supprimé :
 - Supprimé : l'entrée de menu « Liste et site » (`#outils`), remplacée par « Liste » (`#liste`) et « Site » (`#site`).
 - Supprimé : la règle « la landing ne parle jamais de Mission » (test `missions.spec.ts` et `landing-coup-de-main.test.mjs`) : Missions y est « Bientôt disponible », jamais dans la grille de prix.
 - Test : e2e « La page d'accueil publique » (ordre des sections, pastilles, menu, liste animée, cinq modèles, « Préviens-moi ») et « page publique, missions ouvertes : la landing dit toujours « Bientôt disponible » ».
+
+## 12 décembre 2026 : l'exemple de demande de prix en grand, sans fichier PDF (landing)
+
+- Règle changée : avant, l'image du PDF et « Voir le PDF en entier » ouvraient le fichier `exemple-demande-de-prix.pdf` (téléchargeable, on quittait la landing) → un aperçu en image par-dessus la landing (`ApercuPdf`), fermé par ✕, un toucher à côté, Échap ou le retour.
+- Supprimé : le fichier `public/landing/v4/exemple-demande-de-prix.pdf` (l'adresse répond 404), les deux liens vers lui, le bouton « Voir le PDF en entier ».
+- Test : `scripts/landing-coup-de-main.test.mjs` (aucun lien `.pdf`, fichier absent), e2e « La page d'accueil publique » (ouverture, fermeture de quatre façons, l'adresse ne change pas, l'ancien PDF en 404).
