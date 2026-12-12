@@ -567,3 +567,11 @@ Ancien supprimé :
 - Règle changée : avant, l'image du PDF et « Voir le PDF en entier » ouvraient le fichier `exemple-demande-de-prix.pdf` (téléchargeable, on quittait la landing) → un aperçu en image par-dessus la landing (`ApercuPdf`), fermé par ✕, un toucher à côté, Échap ou le retour.
 - Supprimé : le fichier `public/landing/v4/exemple-demande-de-prix.pdf` (l'adresse répond 404), les deux liens vers lui, le bouton « Voir le PDF en entier ».
 - Test : `scripts/landing-coup-de-main.test.mjs` (aucun lien `.pdf`, fichier absent), e2e « La page d'accueil publique » (ouverture, fermeture de quatre façons, l'adresse ne change pas, l'ancien PDF en 404).
+## 12 décembre 2026 : un message ouvert, la barre d'Apple Mail et d'Outlook
+
+- Supprimé : le menu du bas pendant la lecture d'un message de négoce ou de client sur téléphone (`/messages/negoce/…`, `/messages/site/…`) : la barre Supprimer · Archiver · Répondre · Transférer prend sa place.
+- Supprimé : la carte « Répondre à … » avec son grand titre, remplacée par la zone de réponse « À : … » (curseur placé par « Répondre », pièce jointe possible).
+- Supprimé : le lien « Signaler comme indésirable » en bas du message (il est dans « ··· », avec Épingler et Marquer comme non lu).
+- Supprimé : « Chantier Chantier Reims » (le mot n'est plus ajouté quand le nom le porte déjà, `libelleChantier`).
+- Supprimé : « Gérer tes e-mails » au pied d'un e-mail à un négoce ou à un client (« Gérer vos e-mails », `vouvoie`).
+- Tests : e2e `messagerie.spec.ts` (« Reçus par chantier » : barre, menu du bas caché, R, F, Supprimer puis Annuler, pas de « Chantier Chantier »), `demandes-clients.spec.ts` (Transférer) ; API `messagerie.test.ts`, `emails-reels.test.ts`, `emails-bout-en-bout.test.ts` (aucun « Gérer tes e-mails » chez un négoce).

@@ -1,4 +1,5 @@
 import request from "supertest";
+import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ARDOISE, LITEAU, couvreurAvecListe, mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, type Agent, type TestContext } from "./support/test-app.js";
@@ -131,11 +132,20 @@ describe("le parcours du négoce", () => {
     await publique().post(`/v1/public/chiffrer/${c}/devis`).attach("devis", Buffer.from("%PDF-1.4\n%%EOF\n"), { filename: "Devis n°125 é.pdf", contentType: "application/pdf" }).expect(200);
     const noms = (await ctx.prisma.emailRecuFichier.findMany({ select: { nom: true } })).map((f) => f.nom);
     expect(noms).toContain("Devis n°125 é.pdf");
-    // Une photo de l'iPhone (JPEG) passe ; un HEIC non converti est refusé avec la raison.
+    // Un HEIC non converti par le téléphone est refusé avec la raison (la conversion se fait sur le téléphone).
     const heic = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypheic"), Buffer.alloc(32)]);
     const refus = await publique().post(`/v1/public/chiffrer/${jeton}/devis`).attach("devis", heic, { filename: "IMG_0001.HEIC", contentType: "image/heic" });
     expect(refus.status).toBe(400);
     expect(JSON.stringify(refus.body)).toMatch(/Format non accepté/);
+  });
+
+  it("UNE PHOTO DE DEVIS (Greg, 12 décembre 2026) arrive chez l'artisan sous « Devis <négoce> <date>.jpg », jamais « IMG_0001.jpg » ; un PDF garde son nom", async () => {
+    await demandeEnvoyee();
+    const photo = await sharp({ create: { width: 60, height: 80, channels: 3, background: "#ddd" } }).jpeg().toBuffer();
+    await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}/devis`).attach("devis", photo, { filename: "IMG_0001.jpg", contentType: "image/jpeg" }).expect(200);
+    const recue = await ctx.prisma.emailRecuFichier.findFirstOrThrow({ select: { nom: true, type: true } });
+    expect(recue.type).toBe("image/jpeg");
+    expect(recue.nom).toMatch(/^Devis Négoce C \d{2}-\d{2}-\d{4}\.jpg$/);
   });
 
   it("UNE PANNE AU DÉPÔT part en alerte à l'admin (un négoce qui échoue ne réessaiera pas) ; un refus expliqué, non", async () => {

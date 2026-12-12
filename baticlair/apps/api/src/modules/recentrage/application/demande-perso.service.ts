@@ -636,7 +636,14 @@ export class DemandePersoService {
     const pris = await this.prisma.priceRequestRecipient.updateMany({ where: { id: r.id, OR: [{ devisDeposeLe: null }, { devisDeposeLe: { lt: new Date(maintenant.getTime() - 60_000) } }] }, data: { devisDeposeLe: maintenant } });
     if (pris.count === 0) return { fait: true, deja: true };
     const extension = type === "application/pdf" ? "pdf" : type === "image/png" ? "png" : "jpg";
-    const base = [...fichier.nom].filter((c) => c >= " " && c !== "/" && c !== "\\").join("").replace(/\.[a-z0-9]{1,5}$/i, "").trim().slice(0, 80) || "devis";
+    const propre = (t: string) => [...t].filter((c) => c >= " " && c !== "/" && c !== "\\").join("").trim();
+    // Une photo (Greg, 12 décembre 2026) : « IMG_0001.jpg » ne dit rien à l'artisan → « Devis Tuilerie de l'Ouest 12-12-2026.jpg ».
+    // Un PDF garde le nom donné par le négoce (souvent le numéro de son devis).
+    const jour = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" }).format(maintenant).replace(/\//g, "-");
+    const base =
+      type === "application/pdf"
+        ? propre(fichier.nom).replace(/\.[a-z0-9]{1,5}$/i, "").trim().slice(0, 80) || "devis"
+        : `Devis ${propre(r.supplier.name).slice(0, 60)} ${jour}`.replace(/\s+/g, " ");
     try {
       await this.devisDepose({ companyId: d.company.id, recipientId: r.id, projectId: d.projectId, chantier: d.project.name ?? null, negoce: { nom: r.supplier.name, email: r.supplier.email }, fichier: { nom: `${base}.${extension}`, type, contenu: new Uint8Array(fichier.octets) }, mot: mot?.trim().slice(0, 1000) || null });
     } catch (e) {

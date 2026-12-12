@@ -6,6 +6,7 @@ import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { EmailRecu, LecteurEmailRecu } from "../src/platform/email/contact-entrant.js";
+import { miseEnPage, vouvoie } from "../src/platform/email/mise-en-page.js";
 import { EMAIL_RECU } from "../src/platform/tokens.js";
 import { ARDOISE, LITEAU, couvreurAvecListe, mailsVers } from "./support/cycle.js";
 import { createTestApp, resetDatabase, type TestContext } from "./support/test-app.js";
@@ -148,4 +149,12 @@ it("demande, PDF, réponse, refus, relance, Répondre : de bout en bout", { time
   const relance = mailsVers(ctx, "gamma@negoce.test")[1]!;
   expect(lien(relance.text), "lien dans la relance").toBeTruthy();
   expect(relance.text).not.toMatch(/plusieurs négoces|autres négoces/i);
+  // Greg, 12 décembre 2026 (capture « Devis bien reçu » : « Gérer tes e-mails » chez un négoce) : tout e-mail à un négoce
+  // vouvoie, pied compris.
+  const auxNegoces = ctx.emails.sent.filter((m) => /@negoce\.test$/i.test(m.to));
+  expect(auxNegoces.length).toBeGreaterThanOrEqual(5);
+  for (const m of auxNegoces) {
+    expect(vouvoie(m), m.subject).toBe(true);
+    expect(miseEnPage(m, "https://test.mobiiz.fr").html, m.subject).not.toContain("Gérer tes e-mails");
+  }
 });

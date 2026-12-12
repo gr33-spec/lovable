@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Bell, Briefcase, CheckCircle2, CreditCard, FileText, Globe, Mail, MoreHorizontal, Paperclip, Phone } from "lucide-react";
+import { ArrowUp, Bell, Briefcase, CreditCard, FileText, Globe, Mail, MoreHorizontal, Paperclip, Phone } from "lucide-react";
 import { AvatarEntreprise } from "./image-profil";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,8 @@ import { cleEnvoi, ouvrirFichierPro, phraseErreur, tailleLisible, type Conversat
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
 import { BoutonContour, BoutonJaune, CARTE, ChampChoix, ChampLong, Coche, EcranTitre, Encart, EtatEcran, Etiquette, GrandTitre, LienContour, LienJaune, Puces, Recherche, Refus, TitreSection } from "./ux-kit";
-import { coupeAuMot, titreCourt } from "@/lib/titres";
+import { coupeAuMot, libelleChantier, titreCourt } from "@/lib/titres";
+import { BarreActionsMessage, ComposeurReponse, ElementsMenuFil, FeuilleTransfert, type ComposeurPoignee } from "./actions-message";
 import { ClasserReponse } from "./classer-reponse";
 import { FilEmails } from "./fil-email";
 import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/citation";
@@ -356,11 +357,11 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
   const recipientId = e?.demande?.recipientId ?? null;
   const filFetcher = useCallback((signal: AbortSignal) => (recipientId ? api<FilNegoce>(`/v1/messagerie/fil/${recipientId}`, { signal }) : Promise.resolve(null)), [recipientId]);
   const { data: fil, reload: rechargerFil } = useResource(filFetcher);
-  const [texte, setTexte] = useState("");
-  const [envoi, setEnvoi] = useState<"repos" | "envoi" | "parti">("repos");
   const [refus, setRefus] = useState<string | null>(null);
   const [changer, setChanger] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [transfert, setTransfert] = useState(false);
+  const composeur = useRef<ComposeurPoignee>(null);
   const [toast, setToast] = useState<{ id: number; texte: string; annuler: () => Promise<void> } | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -376,20 +377,6 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
       </>
     );
   }
-  const repondre = async () => {
-    if (!texte.trim()) return;
-    setEnvoi("envoi");
-    setRefus(null);
-    try {
-      await api(`/v1/recus/${encodeURIComponent(e.id)}/repondre`, { method: "POST", body: { texte } });
-      setTexte("");
-      setEnvoi("parti");
-      rechargerFil();
-    } catch (err) {
-      setRefus(phraseErreur(err));
-      setEnvoi("repos");
-    }
-  };
   const ranger = async (indesirable: boolean) => {
     try {
       setData(await api<EmailRecu>(`/v1/recus/${encodeURIComponent(e.id)}/indesirable`, { method: "POST", body: { indesirable } }));
@@ -405,8 +392,12 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
   };
   const aRelier = !e.demande && !e.indesirable && !e.simpleMessage;
   // Le fil : les messages reçus et envoyés à ce négoce ; sans demande, le message seul.
-
   const messages: FilNegoce["items"] = fil?.items.length ? fil.items : [{ sens: "recu", id: e.id, libelle: e.demande?.negoce ?? e.expediteur, objet: e.objet, texte: e.texte ?? "", le: e.recuLe, fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type, taille: f.taille })) }];
+  // Plusieurs messages : « Répondre » et « Transférer » visent le DERNIER REÇU (Greg, 12 décembre 2026).
+  const dernierRecu = [...messages].reverse().find((m) => m.sens === "recu")?.id ?? e.id;
+  // Le fil, comme dans la liste : une réponse rangée sous un chantier, c'est le chantier.
+  const cle = e.demande ? `chantier:${e.demande.projectId}` : `negoce:${e.id}`;
+  const peutRepondre = !!e.demande && !e.indesirable;
   return (
     <>
       {titre}
@@ -415,32 +406,41 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {e.demande ? (
               <p className="text-[14px] font-bold text-muted">
-                Chantier {titreCourt(e.demande.chantier ?? "", 56)}
+                {libelleChantier(e.demande.chantier ?? "")}
                 {e.rangeParMobiiz ? <span className="font-semibold"> · rangé par Mobiiz</span> : null}
               </p>
             ) : null}
             <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{e.demande?.negoce ?? e.expediteur}</h1>
           </div>
-          {!e.indesirable ? (
-            <div className="relative shrink-0">
-              <button type="button" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
-                <MoreHorizontal size={22} aria-hidden="true" />
-              </button>
-              {menu ? (
-                <div role="menu" className={`absolute right-0 z-30 mt-1 flex w-64 flex-col p-1 ${CARTE}`}>
-                  <button type="button" role="menuitem" onClick={() => { setMenu(false); setChanger(true); }} className="pressable min-h-11 rounded-xl px-3 text-left text-[15px] font-bold">
-                    {e.demande ? "Changer de demande" : "Relier à une demande"}
+          <div className="relative shrink-0">
+            <button type="button" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
+              <MoreHorizontal size={22} aria-hidden="true" />
+            </button>
+            {menu ? (
+              <div role="menu" className={`absolute right-0 z-30 mt-1 flex w-64 flex-col p-1 ${CARTE}`}>
+                <ElementsMenuFil cle={cle} fermer={() => setMenu(false)} />
+                {!e.indesirable ? (
+                  <>
+                    <button type="button" role="menuitem" onClick={() => { setMenu(false); setChanger(true); }} className="pressable min-h-11 rounded-xl px-3 text-left text-[15px] font-bold">
+                      {e.demande ? "Changer de demande" : "Relier à une demande"}
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => { setMenu(false); void ranger(true); }} className="pressable min-h-11 rounded-xl px-3 text-left text-[15px] font-bold">
+                      Signaler comme indésirable
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" role="menuitem" onClick={() => { setMenu(false); void ranger(false); }} className="pressable min-h-11 rounded-xl px-3 text-left text-[15px] font-bold">
+                    Ce n&apos;est pas un indésirable
                   </button>
-                  <button type="button" role="menuitem" onClick={() => { setMenu(false); void ranger(true); }} className="pressable min-h-11 rounded-xl px-3 text-left text-[15px] font-bold">
-                    Signaler comme indésirable
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+                )}
+              </div>
+            ) : null}
+          </div>
         </div>
         <p className="text-[15px] break-words text-muted">{sansPrefixeMobiiz(e.objet).trim() || "Sans objet"}</p>
       </header>
+      <BarreActionsMessage cle={cle} peutRepondre={peutRepondre} peutTransferer={!e.indesirable} onRepondre={() => composeur.current?.ouvrir()} onTransferer={() => setTransfert(true)} />
+      {refus ? <Refus>{refus}</Refus> : null}
       {aRelier || changer ? <ClasserReponse email={e} titre={e.demande ? "Cette réponse va avec quelle autre demande ?" : undefined} onClasse={classe} onFermer={changer ? () => setChanger(false) : undefined} /> : null}
       {e.indesirable ? (
         <Encart titre="Ce message est dans les indésirables">Mobiiz l&apos;a mis de côté, ou tu l&apos;as signalé. Ses liens ne sont pas cliquables et ses pièces dangereuses n&apos;ont pas été gardées.</Encart>
@@ -453,33 +453,12 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
         }}
       />
       {e.tropLourdes.length ? <Encart titre="Pièces trop lourdes, non gardées">{e.tropLourdes.join(", ")}. Demande au négoce de te les renvoyer plus légères.</Encart> : null}
-      {e.demande && !e.indesirable ? (
-        <section aria-label="Répondre" className={`flex flex-col gap-2 p-4 ${CARTE}`}>
-          <label htmlFor="repondre-negoce" className="text-[16px] font-extrabold">
-            Répondre à {e.demande.negoce}
-          </label>
-          <textarea id="repondre-negoce" value={texte} onChange={(ev) => { setTexte(ev.target.value); if (envoi === "parti") setEnvoi("repos"); }} rows={4} maxLength={10_000} placeholder="Ta réponse" className="min-h-28 w-full rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink" />
-          {refus ? <Refus>{refus}</Refus> : null}
-          {envoi === "parti" ? (
-            <p role="status" className="flex items-center gap-2 text-[15px] font-bold text-[#0b6b43]">
-              <CheckCircle2 size={18} aria-hidden="true" className="reussite shrink-0" />
-              Réponse envoyée. Elle est dans « Envoyés ».
-            </p>
-          ) : null}
-          <BoutonJaune onClick={() => void repondre()} disabled={!texte.trim() || envoi === "envoi"}>
-            {envoi === "envoi" ? "Envoi…" : "Envoyer ma réponse"}
-          </BoutonJaune>
-          <p className="text-[13px] text-muted">Elle part de ton adresse Mobiiz ; sa réponse reviendra ici, dans ce chantier.</p>
-        </section>
+      {e.demande && peutRepondre ? (
+        <ComposeurReponse ref={composeur} a={e.demande.negoce} url={`/v1/recus/${encodeURIComponent(dernierRecu)}/repondre`} note="Elle part de ton adresse Mobiiz ; sa réponse reviendra ici, dans ce chantier." onParti={rechargerFil} />
       ) : null}
       {e.demande ? <LienContour href={`/chantiers/${e.demande.projectId}#fournisseurs`}>Voir la demande</LienContour> : null}
-      {e.indesirable ? (
-        <BoutonContour onClick={() => void ranger(false)}>Ce n&apos;est pas un indésirable</BoutonContour>
-      ) : (
-        <button type="button" onClick={() => void ranger(true)} className="pressable min-h-11 self-center px-3 text-[15px] font-bold text-muted underline underline-offset-4">
-          Signaler comme indésirable
-        </button>
-      )}
+      {e.indesirable ? <BoutonContour onClick={() => void ranger(false)}>Ce n&apos;est pas un indésirable</BoutonContour> : null}
+      {transfert ? <FeuilleTransfert url={`/v1/recus/${encodeURIComponent(dernierRecu)}/transferer`} objet={sansPrefixeMobiiz(e.objet).trim().replace(/^(re|tr|fwd?)\s*:\s*/i, "")} fermer={() => setTransfert(false)} /> : null}
       {toast ? (
         <div key={toast.id} role="status" className="fixed inset-x-4 bottom-[calc(var(--nav-height)+var(--nav-gap)+12px)] z-[70] mx-auto flex max-w-[30rem] items-center gap-3 rounded-[20px] bg-ink px-4 py-2 text-ground shadow-card lg:right-8 lg:bottom-6 lg:left-auto lg:mx-0">
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{toast.texte}</span>
@@ -528,10 +507,10 @@ interface DemandeClient {
 export function MessageDuSite({ id }: { id: string }) {
   const fetcher = useCallback((signal: AbortSignal) => api<DemandeClient>(`/v1/boite/site/${id}`, { signal }), [id]);
   const { data: m, error, reload } = useResource(fetcher);
-  const [texte, setTexte] = useState("");
-  const [envoi, setEnvoi] = useState<"repos" | "envoi" | "parti">("repos");
-  const [refus, setRefus] = useState<string | null>(null);
   const [identite, setIdentite] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [transfert, setTransfert] = useState(false);
+  const composeur = useRef<ComposeurPoignee>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   useEffect(() => {
     if (!m?.photo) return;
@@ -560,33 +539,33 @@ export function MessageDuSite({ id }: { id: string }) {
     );
   }
   const quand = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(iso));
-  const repondre = async () => {
-    if (!texte.trim()) return;
-    setEnvoi("envoi");
-    setRefus(null);
-    try {
-      await api(`/v1/boite/site/${encodeURIComponent(m.id)}/repondre`, { method: "POST", body: { texte } });
-      setTexte("");
-      setEnvoi("parti");
-      reload();
-    } catch (err) {
-      setEnvoi("repos");
-      if (err instanceof ApiError && err.reason === "identite_a_confirmer") setIdentite(true);
-      else setRefus(phraseErreur(err));
-    }
-  };
   const appeler = m.telephone ? `tel:${m.telephone.replace(/[^+\d]/g, "")}` : null;
   return (
     <>
       <EcranTitre titre="Demande d'un client" retour="/messages" />
       <header className="flex flex-col gap-1">
-        <EtiquetteClient />
-        <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{m.nom}</h1>
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <EtiquetteClient />
+            <h1 className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em] break-words">{m.nom}</h1>
+          </div>
+          <div className="relative shrink-0">
+            <button type="button" aria-label="Plus d'actions sur ce message" aria-expanded={menu} onClick={() => setMenu(!menu)} className="pressable flex size-11 items-center justify-center rounded-full">
+              <MoreHorizontal size={22} aria-hidden="true" />
+            </button>
+            {menu ? (
+              <div role="menu" className={`absolute right-0 z-30 mt-1 flex w-64 flex-col p-1 ${CARTE}`}>
+                <ElementsMenuFil cle={`site:${m.id}`} fermer={() => setMenu(false)} />
+              </div>
+            ) : null}
+          </div>
+        </div>
         <p className="text-[14px] text-muted">
           Reçue le {quand(m.le)}
           {m.commune ? ` · chantier à ${m.commune}` : ""} · depuis ton site
         </p>
       </header>
+      <BarreActionsMessage cle={`site:${m.id}`} peutRepondre={!!m.email} peutTransferer onRepondre={() => composeur.current?.ouvrir()} onTransferer={() => setTransfert(true)} />
       <section aria-label="Message du client" className={`flex flex-col gap-3 p-4 ${CARTE}`}>
         <p className="text-[16px] leading-snug break-words whitespace-pre-line">{m.message}</p>
         {m.photo ? (
@@ -620,35 +599,27 @@ export function MessageDuSite({ id }: { id: string }) {
           }}
         />
       ) : null}
-      {identite ? (
-        <ConfirmerAvantDeRepondre
-          onFait={() => {
-            setIdentite(false);
-            void repondre();
+      {identite ? <ConfirmerAvantDeRepondre onFait={() => { setIdentite(false); composeur.current?.envoyer(); }} /> : null}
+      {m.email ? (
+        <ComposeurReponse
+          ref={composeur}
+          a={m.nom}
+          url={`/v1/boite/site/${encodeURIComponent(m.id)}/repondre`}
+          note="Elle part de ton adresse Mobiiz. Sa réponse revient ici."
+          onParti={reload}
+          surRefus={(err) => {
+            if (err instanceof ApiError && err.reason === "identite_a_confirmer") {
+              setIdentite(true);
+              return true;
+            }
+            return false;
           }}
         />
-      ) : m.email ? (
-        <section aria-label="Répondre" className={`flex flex-col gap-2 p-4 ${CARTE}`}>
-          <label htmlFor="repondre-client" className="text-[16px] font-extrabold">
-            Répondre à {m.nom}
-          </label>
-          <textarea id="repondre-client" value={texte} onChange={(ev) => { setTexte(ev.target.value); if (envoi === "parti") setEnvoi("repos"); }} rows={4} maxLength={10_000} placeholder="Ta réponse" className="min-h-28 w-full rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink" />
-          {refus ? <Refus>{refus}</Refus> : null}
-          {envoi === "parti" ? (
-            <p role="status" className="flex items-center gap-2 text-[15px] font-bold text-[#0b6b43]">
-              <CheckCircle2 size={18} aria-hidden="true" className="reussite shrink-0" />
-              Réponse envoyée. Elle est dans « Envoyés ».
-            </p>
-          ) : null}
-          <BoutonJaune onClick={() => void repondre()} disabled={!texte.trim() || envoi === "envoi"}>
-            {envoi === "envoi" ? "Envoi…" : "Envoyer ma réponse"}
-          </BoutonJaune>
-          <p className="text-[13px] text-muted">Elle part de ton adresse Mobiiz. Sa réponse revient ici.</p>
-        </section>
       ) : (
         <Encart titre="Pas d'e-mail laissé">{m.nom} a laissé son téléphone seulement : appelle-le pour lui répondre.</Encart>
       )}
       {appeler ? <LienContour href={appeler}>Appeler {m.nom}</LienContour> : null}
+      {transfert ? <FeuilleTransfert url={`/v1/boite/site/${encodeURIComponent(m.id)}/transferer`} objet={`Demande de devis de ${m.nom}`} fermer={() => setTransfert(false)} /> : null}
       <p className="text-center text-[13px] text-muted">Cette demande et vos échanges sont gardés 12 mois dans Mobiiz, puis supprimés.</p>
     </>
   );

@@ -132,13 +132,41 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   await expect(zone.getByRole("region", { name: "Fil des messages" })).toBeVisible();
   // Jamais de bouton « Appeler » dans un échange avec un négoce.
   await expect(zone.getByRole("link", { name: /^Appeler/ })).toHaveCount(0);
+  // La barre d'Apple Mail et d'Outlook (Greg, 12 décembre 2026) : Supprimer · Archiver · Répondre · Transférer ; sur
+  // téléphone à la place du menu du bas, sur ordinateur en haut du message (raccourcis R, F, Suppr, E).
+  const barre = zone.getByRole("toolbar", { name: "Actions sur le message" });
+  for (const n of ["Supprimer", "Archiver", "Répondre", "Transférer"]) await expect(barre.getByRole("button", { name: n })).toBeVisible();
+  if (!ordi) {
+    await expect(page.getByRole("link", { name: /^Groupés/ })).toBeHidden();
+    const b = await barre.boundingBox();
+    expect(b!.y + b!.height).toBeGreaterThan((page.viewportSize()?.height ?? 0) - 4);
+  }
+  // Jamais « Chantier Chantier … ».
+  await expect(zone.getByText(/Chantier Chantier/)).toHaveCount(0);
+  // « Répondre » amène à la zone de réponse, curseur placé, destinataire déjà rempli.
+  if (ordi) await page.keyboard.press("r");
+  else await barre.getByRole("button", { name: "Répondre" }).click();
+  await expect(zone.getByLabel("Répondre à Négoce Dupont")).toBeFocused();
+  await expect(zone.getByText("À : Négoce Dupont")).toBeVisible();
   await zone.getByLabel("Répondre à Négoce Dupont").fill("Merci, c'est possible livré jeudi ?");
+  // Une pièce jointe : un PDF part avec la réponse.
+  await zone.locator("[data-composeur] input[type=file]").setInputFiles({ name: "plan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+  await expect(zone.getByRole("list", { name: "Pièces jointes" }).getByText("plan.pdf")).toBeVisible();
   await zone.getByRole("button", { name: "Envoyer ma réponse" }).click();
   await expect(zone.getByRole("status").filter({ hasText: "Réponse envoyée." })).toBeVisible();
   // Le plus récent en haut et ouvert (Greg, 12 décembre 2026) : sa réponse, signée « Toi ».
   const premier = zone.locator("[data-message-fil]").first();
   await expect(premier).toHaveAttribute("data-ouvert", "oui");
   await expect(premier.getByText("Ta réponse")).toBeVisible();
+  // Transférer : une adresse, le message et ses pièces partent (« TR : … »).
+  if (ordi) await page.keyboard.press("f");
+  else await barre.getByRole("button", { name: "Transférer" }).click();
+  const feuille = page.getByRole("dialog", { name: "Transférer le message" });
+  await expect(feuille.getByText(/^TR : /)).toBeVisible();
+  await feuille.getByLabel("À").fill("collegue@bureau.example");
+  await feuille.getByRole("button", { name: "Transférer" }).click();
+  await expect(feuille.getByRole("status").filter({ hasText: "Message transféré." })).toBeVisible();
+  await expect(feuille).toBeHidden();
   if (!ordi) {
     // Retour ramène exactement où l'on était : la boîte, le chantier toujours déplié.
     await page.getByRole("button", { name: "Retour" }).click();
@@ -158,10 +186,19 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   await page.getByRole("group", { name: "Dossiers" }).getByRole("button", { name: /^Reçus/ }).click();
   await page.getByRole("link", { name: /E-mail à relier à une demande, Pub/ }).click();
   const zone2 = ordi ? page.getByRole("region", { name: "Message ouvert" }) : page;
-  await zone2.getByRole("button", { name: "Signaler comme indésirable" }).click();
+  await zone2.getByRole("button", { name: "Plus d'actions sur ce message" }).click();
+  await zone2.getByRole("menuitem", { name: "Signaler comme indésirable" }).click();
   await expect(zone2.getByText("Ce message est dans les indésirables")).toBeVisible();
   await zone2.getByRole("button", { name: "Ce n'est pas un indésirable" }).click();
-  await expect(zone2.getByRole("button", { name: "Signaler comme indésirable" })).toBeVisible();
+  await expect(zone2.getByText("Ce message est dans les indésirables")).toBeHidden();
+  // Supprimer depuis le message ouvert : retour à la liste, « Supprimé · Annuler », comme le geste de la liste.
+  await zone2.getByRole("toolbar", { name: "Actions sur le message" }).getByRole("button", { name: "Supprimer" }).click();
+  if (!ordi) await expect(page).toHaveURL(/\/messages$/);
+  const toast = page.getByRole("status").filter({ hasText: "Supprimé" });
+  await expect(toast).toBeVisible();
+  await expect(page.getByRole("link", { name: /E-mail à relier à une demande, Pub/ })).toHaveCount(0);
+  await toast.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByRole("link", { name: /E-mail à relier à une demande, Pub/ })).toBeVisible();
 });
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n").toString("base64");

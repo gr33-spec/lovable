@@ -162,4 +162,45 @@ describe("la messagerie", () => {
     expect((await b.post(`/v1/recus/${recu.id}/repondre`).send({ texte: "x" })).status).toBe(404);
     expect((await b.get("/v1/messagerie")).body.chantiers).toHaveLength(0);
   });
+
+  it("Répondre avec une pièce jointe (Greg, 12 décembre 2026) : un PDF ou une photo part avec la réponse ; un autre fichier est refusé", async () => {
+    const { agent } = await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
+    const { etiquette } = await demandeEnvoyee(agent);
+    const recu = (await webhook(`toitures-martin+r${etiquette}@mobiiz.fr`)).body;
+    ctx.emails.clear();
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+    await agent.post(`/v1/recus/${recu.id}/repondre`).field("texte", "").attach("fichiers", pdf, "plan toiture é.pdf").expect(200);
+    const parti = ctx.emails.sent.find((e) => e.to === "ventes@dupont.example")!;
+    expect(parti.attachments?.map((a) => [a.filename, a.contentType])).toEqual([["plan toiture é.pdf", "application/pdf"]]);
+    const env = (await agent.get("/v1/messagerie/envoyes")).body.items;
+    expect(env[0].pieces).toEqual(["plan toiture é.pdf"]);
+    const r = await agent.post(`/v1/recus/${recu.id}/repondre`).field("texte", "Voici").attach("fichiers", Buffer.from("MZ\x90\x00binaire"), "devis.pdf");
+    expect(r.status).toBe(400);
+    expect(JSON.stringify(r.body)).toMatch(/PDF et les photos/);
+    expect((await agent.post(`/v1/recus/${recu.id}/repondre`).send({ texte: "  " })).status).toBe(400);
+  });
+
+  it("Transférer (Greg, 12 décembre 2026) : le message et ses pièces jointes partent à l'adresse choisie, objet « TR : … », noté dans Envoyés", async () => {
+    const { agent } = await signUpWithCompany(ctx.app, "artisan@example.fr", "Toitures Martin");
+    const { etiquette } = await demandeEnvoyee(agent);
+    const recu = (await webhook(`toitures-martin+r${etiquette}@mobiiz.fr`)).body;
+    await ctx.prisma.emailRecuFichier.create({ data: { emailId: recu.id, nom: "Devis Dupont.pdf", type: "application/pdf", taille: 12, contenu: Buffer.from("%PDF-1.4 devis") } });
+    ctx.emails.clear();
+    await agent.post(`/v1/recus/${recu.id}/transferer`).send({ email: "Collegue@Bureau.example", texte: "Tu peux regarder ?" }).expect(200);
+    const parti = ctx.emails.sent.find((e) => e.to === "collegue@bureau.example")!;
+    expect(parti.subject).toBe("TR : votre demande");
+    expect(parti.from).toContain("toitures-martin@mobiiz.fr");
+    expect(parti.text).toContain("Tu peux regarder ?");
+    expect(parti.text).toContain("---------- Message transféré ----------");
+    expect(parti.text).toContain("Bonjour, voici notre devis.");
+    expect(parti.attachments?.map((a) => a.filename)).toEqual(["Devis Dupont.pdf"]);
+    const env = (await agent.get("/v1/messagerie/envoyes")).body.items;
+    expect(env[0]).toMatchObject({ sorte: "transfert", libelle: "Message transféré", pieces: ["Devis Dupont.pdf"] });
+    // Un transfert n'est pas une réponse au négoce : pas de flèche « répondu ».
+    const m = (await agent.get("/v1/messagerie")).body;
+    expect(m.chantiers[0].negoces[0].repondu ?? false).toBe(false);
+    expect((await agent.post(`/v1/recus/${recu.id}/transferer`).send({ email: "pas-une-adresse" })).status).toBe(400);
+    const b = (await signUpWithCompany(ctx.app, "b@example.fr", "Toitures Bernard")).agent;
+    expect((await b.post(`/v1/recus/${recu.id}/transferer`).send({ email: "x@bureau.example" })).status).toBe(404);
+  });
 });

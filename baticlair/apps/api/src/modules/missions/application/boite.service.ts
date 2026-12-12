@@ -8,7 +8,7 @@ import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import type { MissionsService } from "./missions.service.js";
 
 /** Ce qui est parti au nom de l'artisan, en mots simples. */
-const LIBELLE_ENVOI: Record<string, string> = { demande: "Demande de prix", commande: "Bon de commande", reponse: "Ta réponse", relance: "Relance automatique", prevenir: "Autres négoces prévenus" };
+const LIBELLE_ENVOI: Record<string, string> = { demande: "Demande de prix", commande: "Bon de commande", reponse: "Ta réponse", relance: "Relance automatique", prevenir: "Autres négoces prévenus", transfert: "Message transféré", client: "Ta réponse au client" };
 
 /** La corbeille garde un fil 30 jours (Greg, 11 décembre 2026), puis il disparaît de la messagerie. */
 export const JOURS_CORBEILLE = 30;
@@ -145,7 +145,7 @@ export class BoiteService {
     // RÉPONDU, LA PETITE FLÈCHE D'OUTLOOK (Greg, 12 décembre 2026) : l'artisan a répondu depuis Mobiiz APRÈS le dernier
     // message reçu du fil (négoce : `reponse` sur la même demande ; client : réponse à sa demande).
     const mesReponses = await this.prisma.messageEnvoye.findMany({
-      where: { companyId: t.companyId, OR: [{ sorte: "reponse", recipientId: { not: null } }, { messageSiteId: { not: null } }] },
+      where: { companyId: t.companyId, OR: [{ sorte: "reponse", recipientId: { not: null } }, { sorte: "client", messageSiteId: { not: null } }] },
       select: { recipientId: true, messageSiteId: true, envoyeLe: true },
     });
     const derniereReponse = new Map<string, string>();
@@ -416,7 +416,7 @@ export class BoiteService {
     const maintenant = new Date();
     if (!m.luLe) await this.prisma.messageSite.update({ where: { id }, data: { luLe: maintenant } });
     const [envoyes, recus] = await Promise.all([
-      this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId, messageSiteId: id }, orderBy: { envoyeLe: "asc" }, select: { id: true, texte: true, envoyeLe: true } }),
+      this.prisma.messageEnvoye.findMany({ where: { companyId: t.companyId, messageSiteId: id, sorte: "client" }, orderBy: { envoyeLe: "asc" }, select: { id: true, texte: true, envoyeLe: true } }),
       this.prisma.emailRecuArtisan.findMany({ where: { companyId: t.companyId, messageSiteId: id, indesirable: false }, orderBy: { recuLe: "asc" }, select: { id: true, texte: true, recuLe: true, luLe: true, fichiers: { select: { id: true, nom: true, type: true, taille: true } } } }),
     ]);
     if (recus.some((r) => !r.luLe)) await this.prisma.emailRecuArtisan.updateMany({ where: { messageSiteId: id, companyId: t.companyId, luLe: null }, data: { luLe: maintenant } });

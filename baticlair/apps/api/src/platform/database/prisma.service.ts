@@ -2,6 +2,8 @@ import type { OnModuleDestroy } from "@nestjs/common";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client.js";
 import { Chiffreur, estChiffre } from "../chiffrement/chiffreur.js";
+import { estAdresseDemo } from "../demo-domaine.js";
+import { DomainError } from "../errors/domain-error.js";
 
 /** Les écritures qui portent des données (`data`, `create`, `update`). */
 const ECRITURES = new Set(["create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert"]);
@@ -38,6 +40,30 @@ function surLesOctets<T>(v: T, f: (o: Uint8Array) => Uint8Array): T {
   return v;
 }
 
+/** Les données que porte une écriture (`data`, `create` et `update` d'un upsert, une ou plusieurs lignes). */
+function lignesEcrites(args: unknown): Record<string, unknown>[] {
+  if (!estSimple(args)) return [];
+  const morceaux = [args.data, args.create, args.update].flatMap((d) => (Array.isArray(d) ? d : [d]));
+  return morceaux.filter(estSimple);
+}
+
+/**
+ * UN NÉGOCE « (DÉMO) » N'EXISTE JAMAIS EN PRODUCTION (Greg, 12 décembre 2026) : en production Vercel, toute écriture d'un
+ * fournisseur au nom « (démo) » ou à une adresse du domaine fictif est refusée ici, au seul endroit par où passent toutes
+ * les écritures, quel que soit le chemin (chantier fictif, accès démo, carnet, demande perso). Les routes de démonstration
+ * sont déjà fermées en production ; ce verrou tient même si un chemin l'oubliait.
+ */
+export function refuserNegoceDemo(model: string | undefined, operation: string, args: unknown, production: boolean): void {
+  if (!production || model !== "Supplier" || !ECRITURES.has(operation)) return;
+  for (const d of lignesEcrites(args)) {
+    const nom = typeof d.name === "string" ? d.name : "";
+    const email = typeof d.email === "string" ? d.email : "";
+    if (/\(\s*d[ée]mo\s*\)/i.test(nom) || (email && estAdresseDemo(email))) {
+      throw new DomainError("forbidden", "Demo suppliers never exist in production", { reason: "demo_hors_production" });
+    }
+  }
+}
+
 /**
  * Client Prisma unique. Utilisé uniquement dans les couches infrastructure.
  *
@@ -52,7 +78,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     const brut = this;
     const etendu = this.$extends({
       query: {
-        async $allOperations({ operation, args, query }) {
+        async $allOperations({ model, operation, args, query }) {
+          refuserNegoceDemo(model, operation, args, process.env.VERCEL_ENV === "production");
           const ecrit = chiffreur.actif && ECRITURES.has(operation) ? surLesOctets(args, (o) => (estChiffre(o) ? o : chiffreur.chiffrer(o))) : args;
           return surLesOctets(await query(ecrit), (o) => (estChiffre(o) ? chiffreur.dechiffrer(o) : o));
         },

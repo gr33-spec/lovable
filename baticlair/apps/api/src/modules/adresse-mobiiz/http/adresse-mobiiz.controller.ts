@@ -1,4 +1,6 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Res, StreamableFile, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Res, StreamableFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FilesInterceptor } from "@nestjs/platform-express";
+import { memoryStorage } from "multer";
 import { Throttle } from "@nestjs/throttler";
 import { HOURLY } from "../../../platform/http/rate-limit.module.js";
 import { IdentiteConfirmeeGuard } from "../../../platform/http/identite-confirmee.guard.js";
@@ -7,11 +9,17 @@ import { z } from "zod";
 import { ZodPipe } from "../../../platform/http/zod.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
 import { AdresseMobiizService } from "../application/adresse-mobiiz.service.js";
-import { ReponsesRecuesService } from "../application/reponses-recues.service.js";
+import { PIECES_MAX, PIECES_OCTETS_MAX, ReponsesRecuesService } from "../application/reponses-recues.service.js";
 
 const adresseBody = z.object({ adresse: z.string().min(1).max(80) });
 const rattacherBody = z.object({ recipientId: z.string().uuid() });
-const repondreBody = z.object({ texte: z.string().min(1).max(10_000) });
+// Le texte peut être vide quand une pièce jointe part (Greg, 12 décembre 2026 : « pièce jointe possible, PDF, photo »).
+const repondreBody = z.object({ texte: z.string().max(10_000).default("") });
+const transfererBody = z.object({ email: z.string().trim().email().max(200), texte: z.string().max(10_000).default("") });
+/** Trois pièces au plus, 3 Mo en tout (la plateforme refuse une requête de plus de 4,5 Mo avant l'API). */
+const PIECES = FilesInterceptor("fichiers", PIECES_MAX, { storage: memoryStorage(), limits: { fileSize: PIECES_OCTETS_MAX + 1, files: PIECES_MAX, fields: 4 } });
+type Fichier = { originalname: string; buffer: Buffer };
+const pieces = (f: Fichier[] | undefined) => (f ?? []).map((x) => ({ nom: Buffer.from(x.originalname, "latin1").toString("utf8"), contenu: x.buffer }));
 const indesirableBody = z.object({ indesirable: z.boolean() });
 const simpleBody = z.object({ simple: z.boolean() });
 
@@ -93,8 +101,27 @@ export class AdresseMobiizController {
   @HttpCode(200)
   @Throttle({ default: HOURLY(60) })
   @UseGuards(IdentiteConfirmeeGuard)
-  repondreAuClient(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(repondreBody)) body: z.infer<typeof repondreBody>) {
-    return this.recus.repondreAuClient(tenant, id, body.texte);
+  @UseInterceptors(PIECES)
+  repondreAuClient(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(repondreBody)) body: z.infer<typeof repondreBody>, @UploadedFiles() fichiers?: Fichier[]) {
+    return this.recus.repondreAuClient(tenant, id, body.texte, pieces(fichiers));
+  }
+
+  /** « Transférer » une demande de client (Greg, 12 décembre 2026) : le message et sa photo, à l'adresse choisie. */
+  @Post("boite/site/:id/transferer")
+  @HttpCode(200)
+  @Throttle({ default: HOURLY(30) })
+  @UseGuards(IdentiteConfirmeeGuard)
+  transfererClient(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(transfererBody)) body: z.infer<typeof transfererBody>) {
+    return this.recus.transfererClient(tenant, id, body.email, body.texte);
+  }
+
+  /** « Transférer » un e-mail reçu (Greg, 12 décembre 2026) : le message et ses pièces jointes, objet « TR : … ». */
+  @Post("recus/:id/transferer")
+  @HttpCode(200)
+  @Throttle({ default: HOURLY(30) })
+  @UseGuards(IdentiteConfirmeeGuard)
+  transferer(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(transfererBody)) body: z.infer<typeof transfererBody>) {
+    return this.recus.transferer(tenant, id, body.email, body.texte);
   }
 
   /** « Répondre », comme Gmail : la réponse part de l'adresse Mobiiz de l'artisan, au négoce de la demande. */
@@ -103,8 +130,9 @@ export class AdresseMobiizController {
   @Throttle({ default: HOURLY(30) })
   // Comme l'envoi d'une demande : rien ne part chez un négoce tant que l'identité de l'entreprise n'est pas confirmée.
   @UseGuards(IdentiteConfirmeeGuard)
-  repondre(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(repondreBody)) body: z.infer<typeof repondreBody>) {
-    return this.recus.repondre(tenant, id, body.texte);
+  @UseInterceptors(PIECES)
+  repondre(@Tenant() tenant: TenantContext, @Param("id") id: string, @Body(new ZodPipe(repondreBody)) body: z.infer<typeof repondreBody>, @UploadedFiles() fichiers?: Fichier[]) {
+    return this.recus.repondre(tenant, id, body.texte, pieces(fichiers));
   }
 
   /** « Signaler comme indésirable » / « Ce n'est pas un indésirable ». */
