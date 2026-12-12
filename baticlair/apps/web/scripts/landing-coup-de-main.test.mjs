@@ -95,3 +95,15 @@ test("la landing : l'exemple s'ouvre en image, jamais en fichier PDF", () => {
   assert.ok(existsSync(join(src, "..", "public", "landing", "v4", "pdf-demande-page-1240.webp")));
   assert.ok(sections.includes("useFermerAuRetour(ouvert, fermer)"), "le retour du téléphone ferme l'aperçu");
 });
+
+// L'EXEMPLE « TA LISTE DE MATÉRIAUX » (Greg, 12 décembre 2026) : 2 203 ardoises, un crochet à pointe pour 5 (environ 441 à
+// pointe, 1 762 à agrafe) en boîtes de 500, 12 ml de gouttière en 3 longueurs de 4 m ; jamais « 500 crochets ».
+test("la landing : la liste d'exemple a les quantités corrigées", () => {
+  const sections = lire("components/landing-sections.tsx");
+  assert.ok(sections.includes('qte: "4", unite: "boîtes de 500"'));
+  assert.ok(sections.includes('qte: "1", unite: "boîte de 500"'));
+  assert.ok(sections.includes('qte: "3", unite: "longueurs de 4 m"'));
+  assert.ok(!sections.includes('unite: "crochets"'));
+  assert.equal(Math.ceil(Math.round(2203 / 5) / 500), 1);
+  assert.equal(Math.ceil((2203 - Math.round(2203 / 5)) / 500), 4);
+});

@@ -722,6 +722,7 @@ html:has(.mzp){scroll-behavior:smooth;scroll-padding-top:90px}
 .mz4-liste-tete span{font-size:12.5px;color:#A8A29A;font-variant-numeric:tabular-nums}
 .mz4-liste>ul:first-of-type{list-style:none;margin:0;padding:0}
 .mz4-liste>ul:first-of-type li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.04);margin-top:6px;font-size:14px;line-height:1.35;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .45s cubic-bezier(.2,.7,.2,1)}
+.mz4-liste>ul:first-of-type li:not(.on){transition:none}
 .mz4-liste>ul:first-of-type li.on{opacity:1;transform:none}
 .mz4-nom{color:#EFE8DD}
 .mz4-qte{white-space:nowrap;color:#B5ADA1;font-size:13px;text-align:right}

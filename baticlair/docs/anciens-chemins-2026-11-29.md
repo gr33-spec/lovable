@@ -587,3 +587,7 @@ Ancien supprimé :
 - Supprimé : « Gérer tes e-mails » au pied d'un e-mail à un négoce ou à un client (« Gérer vos e-mails », `vouvoie`).
 - Tests : e2e `messagerie.spec.ts` (« Reçus par chantier » : barre, menu du bas caché, R, F, Supprimer puis Annuler, pas de « Chantier Chantier »), `demandes-clients.spec.ts` (Transférer) ; API `messagerie.test.ts`, `emails-reels.test.ts`, `emails-bout-en-bout.test.ts` (aucun « Gérer tes e-mails » chez un négoce).
 - Suite (Greg, 12 décembre 2026) : l'ancien logo dans les captures de l'appli de la landing (`landing/v4/ecran-groupe`, `-ajout`, `-fiche`, 420 et 720) et dans le téléphone de l'image de partage (`marque/partage.png`) remplacé par le nouveau, à la même hauteur (voile sombre de la feuille reproduit). Les autres images de la landing (captures de liste, PDF, sites d'artisans) ne montrent aucun logo Mobiiz.
+
+## 12 décembre 2026 : l'exemple « Ta liste de matériaux » de la landing
+
+- Ancien supprimé : « 500 crochets » (crochets à pointe), « 4 longueurs de 4 m » (gouttière), le compteur « 0 articles » sous des lignes visibles, les anciennes images du PDF d'exemple (`public/landing/v4/pdf-demande-*`, remplacées par la version aux mêmes quantités que la liste). Vérifié par `scripts/landing-coup-de-main.test.mjs` et l'e2e « La page d'accueil publique ».
