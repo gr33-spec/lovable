@@ -98,6 +98,15 @@ test("le particulier écrit depuis le site (photo, « Appeler » à côté), l'a
   await expect(page.getByRole("region", { name: "Fil des messages" }).getByText("je peux passer jeudi matin")).toBeVisible();
   const auClient = (await page.evaluate(async (s) => (await (await fetch("/v1/internal/test/emails?to=claire.martin%40example.org", { headers: { authorization: s } })).json()) as { emails: { from: string | null; replyTo: string | null; subject: string }[] }, SECRET)).emails;
   expect(auClient.at(-1)).toMatchObject({ from: expect.stringMatching(/ via Mobiiz <.+@mobiiz\.(fr|test)>$/), replyTo: expect.stringMatching(/\+r.+@mobiiz\.(fr|test)$/) });
+  // TRANSFÉRER (Greg, 12 décembre 2026) : la demande et sa photo, à l'adresse choisie, objet « TR : … ».
+  await page.getByRole("toolbar", { name: "Actions sur le message" }).getByRole("button", { name: "Transférer" }).click();
+  const feuille = page.getByRole("dialog", { name: "Transférer le message" });
+  await feuille.getByLabel("À").fill("associe@bureau.example");
+  await feuille.getByRole("button", { name: "Transférer" }).click();
+  await expect(feuille.getByRole("status").filter({ hasText: "Message transféré." })).toBeVisible();
+  const transfere = (await page.evaluate(async (s) => (await (await fetch("/v1/internal/test/emails?to=associe%40bureau.example", { headers: { authorization: s } })).json()) as { emails: { subject: string; text: string }[] }, SECRET)).emails;
+  expect(transfere.at(-1)?.subject).toBe("TR : Demande de devis de Claire Martin");
+  expect(transfere.at(-1)?.text).toContain("plusieurs ardoises ont glissé");
 
   // 4. L'E-MAIL REÇU PAR L'ARTISAN : l'expéditeur, le début du message, « Voir le message ».
   const mails = (await page.evaluate(async ({ s, to }) => (await (await fetch(`/v1/internal/test/emails?to=${encodeURIComponent(to)}`, { headers: { authorization: s } })).json()) as { emails: { subject: string; text: string; html: string | null }[] }, { s: SECRET, to: email })).emails;

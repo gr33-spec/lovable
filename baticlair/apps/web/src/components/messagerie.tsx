@@ -2,13 +2,14 @@
 
 import { Archive, ArchiveRestore, Bell, ChevronDown, CircleHelp, FileText, Handshake, Inbox, Mail, MailOpen, Reply, Send, ShieldAlert, Trash2, Truck, Undo2, UserRound, X } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type ElementBoite } from "../../../../packages/domain/src/missions/missions";
 import { api, messageErreur, type ApiError } from "@/lib/api";
 import { titreCourt, coupeAuMot } from "@/lib/titres";
 import { useResource } from "@/lib/use-resource";
 import { Fil, FilsContexte, JOURS_CORBEILLE, vibrer, type EtatFil, type GesteFil, type ModeDossier } from "./fil-glissable";
 import { Conversation, EtiquetteClient, MessageDuSite, ReponseNegoce } from "./messages";
+import { lireToastEnAttente } from "./actions-message";
 import { CARTE, EtatEcran, Puces, Recherche, TitreSection } from "./ux-kit";
 import { PageTitle } from "@/components/ui";
 import { CorpsEmail } from "./fil-email";
@@ -249,6 +250,9 @@ export function Messagerie() {
       setFiltre("arelier");
     }
     setPret(true);
+    // Revenu d'un message ouvert sur son écran (supprimé, archivé…) : le même « Supprimé · Annuler » que dans la liste.
+    const t = lireToastEnAttente();
+    if (t) setToast({ id: Date.now(), texte: t.texte, annuler: t.annuler.length ? () => { for (const a of t.annuler) void faireRef.current(a.cles, a.geste, true); } : undefined });
   }, []);
   // Un e-mail classé (ou « simple message ») dans le message ouvert : la liste et les compteurs suivent tout de suite.
   const recharger = vue.reload;
@@ -328,6 +332,10 @@ export function Messagerie() {
       montrerToast(messageErreur(e));
     }
   }
+  const faireRef = useRef(faire);
+  useEffect(() => {
+    faireRef.current = faire;
+  });
   const basculer = (cle: string, ouvrirSelection = false) =>
     setSelection((s) => {
       const n = new Set(s ?? []);

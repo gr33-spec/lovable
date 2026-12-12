@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -83,3 +83,15 @@ test("Ma liste de matériaux : aucun compteur à l'écran ; la fenêtre « Analy
   for (const t of ["Analyser ce document ?", "Ce document semble être un devis", "Ce document semble être une liste", "Annuler", "Analyser le document"]) assert.ok(fenetre.includes(t), t);
 });
 
+
+// L'EXEMPLE EN GRAND (Greg, 12 décembre 2026 : « je veux juste un visuel ») : la miniature ouvre un aperçu par-dessus la
+// landing (l'image de la page entière) ; plus aucun fichier PDF ni lien vers un PDF.
+test("la landing : l'exemple s'ouvre en image, jamais en fichier PDF", () => {
+  const landing = lire("app/(public)/decouvrir/landing-premium.tsx");
+  const sections = lire("components/landing-sections.tsx");
+  assert.ok(landing.includes("<ApercuPdf />"));
+  assert.ok(!/\.pdf["']/.test(landing) && !/\.pdf["']/.test(sections), "aucun lien vers un fichier PDF");
+  assert.ok(!existsSync(join(src, "..", "public", "landing", "v4", "exemple-demande-de-prix.pdf")), "l'ancien PDF est supprimé");
+  assert.ok(existsSync(join(src, "..", "public", "landing", "v4", "pdf-demande-page-1240.webp")));
+  assert.ok(sections.includes("useFermerAuRetour(ouvert, fermer)"), "le retour du téléphone ferme l'aperçu");
+});

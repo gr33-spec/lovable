@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 
 /**
  * LES TROIS PILIERS QUI BOUGENT (Greg, 12 décembre 2026, refonte ciblée de la landing) : la liste de matériaux tirée d'un
@@ -341,7 +344,92 @@ export function PrevenirMissions() {
           Ça n&apos;est pas passé. Réessaie dans un instant.
         </p>
       ) : null}
-      <p className="mz4-prevenir-note">On t&apos;écrit à l&apos;ouverture. Désinscription en un clic.</p>
+      <p className="mz4-prevenir-note">
+        Ton e-mail sert uniquement à te prévenir de l&apos;ouverture.{" "}
+        <Link href="/confidentialite">Confidentialité</Link>
+      </p>
     </form>
+  );
+}
+
+/**
+ * L'EXEMPLE EN GRAND (Greg, 12 décembre 2026 : « je veux juste un visuel, propre, et revenir en arrière en restant sur la
+ * landing ») : la miniature du PDF de demande de prix ouvre un APERÇU par-dessus la page (l'image entière de la page,
+ * `public/landing/v4/pdf-demande-page-1240.webp`, entreprise fictive, sans SIRET). Aucun fichier PDF, rien à télécharger.
+ * Se ferme par ✕, un toucher à côté, Échap ou le retour du téléphone (`useFermerAuRetour`) : on reste au même endroit.
+ */
+export function ApercuPdf() {
+  const [ouvert, setOuvert] = useState(false);
+  const fermer = () => setOuvert(false);
+  useFermerAuRetour(ouvert, fermer);
+  const declencheur = useRef<HTMLButtonElement | null>(null);
+  const croix = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const avant = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    croix.current?.focus();
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOuvert(false);
+    };
+    window.addEventListener("keydown", touche);
+    const bouton = declencheur.current;
+    return () => {
+      document.body.style.overflow = avant;
+      window.removeEventListener("keydown", touche);
+      bouton?.focus({ preventScroll: true });
+    };
+  }, [ouvert]);
+
+  return (
+    <>
+      <button
+        ref={declencheur}
+        type="button"
+        className="mz4-pdf-lien"
+        aria-label="Voir l'exemple de demande de prix en grand"
+        onClick={() => setOuvert(true)}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
+        <img
+          src="/landing/v4/pdf-demande-640.webp"
+          srcSet="/landing/v4/pdf-demande-640.webp 640w, /landing/v4/pdf-demande-1100.webp 1100w"
+          sizes="(max-width: 900px) 86vw, 560px"
+          alt="La demande de prix en PDF reçue par le négoce : ardoises naturelles Espagne 1er choix, 2 203 pièces ; crochets d'ardoise ; gouttière zinc, 4 longueurs de 4 m."
+          width={640}
+          height={428}
+          loading="lazy"
+          decoding="async"
+        />
+      </button>
+      <figcaption>
+        Le PDF que reçoit ton négoce · exemple.
+        <button type="button" className="btn btn-yellow mz4-pdf-ouvrir" onClick={() => setOuvert(true)}>
+          Voir en grand
+        </button>
+      </figcaption>
+      {ouvert
+        ? createPortal(
+        <div className="mz4-apercu" role="dialog" aria-modal="true" aria-label="Exemple de demande de prix" onClick={fermer}>
+          <button ref={croix} type="button" className="mz4-apercu-fermer" aria-label="Fermer l'aperçu" onClick={fermer}>
+            ✕
+          </button>
+          <div className="mz4-apercu-zone">
+            {/* eslint-disable-next-line @next/next/no-img-element -- capture statique d'un vrai PDF produit par Mobiiz */}
+            <img
+              src="/landing/v4/pdf-demande-page-1240.webp"
+              alt="Exemple de demande de prix reçue par le négoce, page entière : Le Goff Couverture, chantier à Paimpol, ardoises, crochets et gouttière zinc."
+              width={1240}
+              height={1754}
+              onClick={(e) => e.stopPropagation()}
+            />
+            <p className="mz4-apercu-note">Exemple · entreprise fictive</p>
+          </div>
+        </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }

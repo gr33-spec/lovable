@@ -47,6 +47,19 @@ const STYLE_SOMBRE = [
   `}`,
 ].join("");
 
+/**
+ * TUTOIEMENT OU VOUVOIEMENT DU PIED (Greg, 12 décembre 2026, capture « Devis bien reçu » : « Gérer tes e-mails » chez un
+ * négoce). Un e-mail à un négoce ou à un client vouvoie, jusque dans son pied : le drapeau `vous` du service, sinon un
+ * e-mail parti au nom de l'artisan (demande, commande, réponse, relance, transfert : toujours vers un négoce ou un client),
+ * sinon le texte lui-même (« vous », « votre » et jamais « tu », « ton », « tes »). L'artisan, lui, est tutoyé.
+ */
+export function vouvoie(email: Pick<TransactionalEmail, "text" | "vous" | "envoi">): boolean {
+  if (email.vous !== undefined) return email.vous;
+  if (email.envoi) return true;
+  const t = email.text.replace(LIGNE_STOP, "");
+  return /\b(vous|votre|vos)\b/i.test(t) && !/\b(tu|ton|tes|toi|t'as)\b/i.test(t);
+}
+
 /** Le lien de désabonnement de l'e-mail : celui qu'il écrit, sinon la page de ses réglages. */
 export function lienDesabonnement(email: Pick<TransactionalEmail, "text">, webAppUrl: string): { url: string; propre: boolean } {
   const m = LIGNE_STOP.exec(email.text);
@@ -66,7 +79,7 @@ export function miseEnPage(email: TransactionalEmail, webAppUrl: string): Transa
       .split(/\n{2,}/)
       .map((p) => `<p style="margin:0 0 14px">${liens(echapper(p)).replace(/\n/g, "<br>")}</p>`)
       .join("");
-  const motStop = stop.propre ? "Ne plus recevoir ces e-mails" : "Gérer tes e-mails";
+  const motStop = stop.propre ? "Ne plus recevoir ces e-mails" : vouvoie(email) ? "Gérer vos e-mails" : "Gérer tes e-mails";
   const html = [
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${STYLE_SOMBRE}</style></head>`,
     `<body class="m-fond" style="margin:0;background:#F4F4F2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0E0E0E">`,
