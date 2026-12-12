@@ -1230,7 +1230,7 @@ function ecranDeLectureBrut(input: {
           : repondu(d.cle);
         if (!def || i.params[d.cle] || dejaRepondu) continue;
         if (d.ouvrages && !d.ouvrages.test(work!.id)) continue;
-        if (d.ligne && !plan.lines.some((x) => x.status === "planned" && x.workItemId === i.workItemId && d.ligne!.test(lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? ""))) continue;
+        if (d.ligne && !plan.lines.some((x) => x.status === "planned" && x.workItemId === i.workItemId && d.ligne!.test(lignes.find((l) => l.id === x.ref)?.ligne.designation ?? lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? ""))) continue;
         if (d.siInconnu && (i.params[d.siInconnu] || repondu(d.siInconnu) || i.askInstead?.includes(d.siInconnu))) continue;
         const v = d.valeur(def);
         if (v === null) continue;

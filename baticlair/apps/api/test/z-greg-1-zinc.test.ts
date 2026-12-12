@@ -85,3 +85,37 @@ describe("le chantier zinc de bout en bout", () => {
     expect(tout).not.toMatch(/Ø ?125.{0,30}(descente|naissance)|(descente|naissance).{0,30}Ø ?125/i);
   });
 });
+
+describe("le texte réel de l'IA (rejeu du 12 décembre 2026) : une ligne = un article, la liste attendue", () => {
+  const IA = `Couverture zinc, longueur 17 m, rampant 5,50 m
+Solin zinc 4 m
+Gouttière pendante zinc dév. 25 sur bandeau 13 m, crochets tous les 50 cm
+1 descente zinc 3 m avec jambon, sans coude
+Sortie de toit Ø 125 que je façonne
+Habillage bandeau zinc dév. 25, 17 m
+Habillage de rive zinc dév. 25, 1 rive 5,50 m
+Bande porte-solin zinc 10 m`;
+  it("ni « Surface du toit ? » ni pliage redemandés ; 4 gouttières, 27 crochets, 5 feuilles", async () => {
+    const agent = await artisan("off");
+    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ dictee: IA, propre: true });
+    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+    const id = res.body.id as string;
+    let e = res.body as { questions: Q[] };
+    const posees: string[] = [];
+    for (let i = 0; i < 15 && e.questions.length > 0; i++) {
+      const q = e.questions[0]!;
+      posees.push(`${q.id} · ${q.texte}`);
+      const valeur = q.id === QUESTION_EXPOSITION ? "2" : /chantier:commune/.test(q.id) ? "Lannion" : /developpe/.test(q.id) ? "250" : /epaisseur/.test(q.id) ? "0.65" : (q.boutons?.[0]?.valeur ?? null);
+      const r = await agent.post(`/v1/quantitatifs/${id}/reponses?ecran=1`).send({ reponses: [{ question: q.id, valeur }] });
+      expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
+      e = r.body as { questions: Q[] };
+    }
+    expect(posees.join(" | ")).not.toMatch(/param:surface|faconnage@pieces-pliees/);
+    const fin = (await agent.post(`/v1/quantitatifs/${id}/calcul?ecran=1`).send({ reponses: [{ question: "suggestions:choisies", valeur: "aucune" }] }).expect(200)).body as { lignes?: { libelle: string; texte: string }[] };
+    const vue = (await agent.get(`/v1/quantitatifs/${id}?ecran=1`).expect(200)).body as { lignes: { libelle: string; texte: string }[] };
+    const lignes = (vue.lignes ?? fin.lignes ?? []).map((l) => `${l.libelle} · ${l.texte}`);
+    expect(lignes.join("\n"), posees.join("\n")).toMatch(/Gouttière zinc demi-ronde dév\. 25 · 4/);
+    expect(lignes.join("\n")).toMatch(/Crochets de gouttière bandeau dév\. 25 · 27/);
+    expect(lignes.find((l) => /^Feuilles/.test(l)), lignes.join("\n")).toMatch(/· 5/);
+  });
+});
