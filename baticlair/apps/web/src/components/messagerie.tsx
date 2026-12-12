@@ -11,6 +11,8 @@ import { Fil, FilsContexte, JOURS_CORBEILLE, vibrer, type EtatFil, type GesteFil
 import { Conversation, EtiquetteClient, MessageDuSite, ReponseNegoce } from "./messages";
 import { CARTE, EtatEcran, Puces, Recherche, TitreSection } from "./ux-kit";
 import { PageTitle } from "@/components/ui";
+import { CorpsEmail } from "./fil-email";
+import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/citation";
 
 /**
  * LA MESSAGERIE, COMME GMAIL ET OUTLOOK (Greg, 22 novembre 2026, maquettes validées : « Messages pour lire, Demandes pour
@@ -789,10 +791,10 @@ export function MessageEnvoye({ id, panneau = false }: { id: string; panneau?: b
       <header className="flex flex-col gap-1">
         <p className="text-[14px] font-bold text-muted">{m.libelle} · envoyé le {quand}</p>
         <h1 className="font-display text-[24px] leading-[1.15] font-extrabold break-words">À {nomSeul(m.destinataire)}</h1>
-        <p className="text-[15px] break-words text-muted">{m.objet}</p>
+        <p className="text-[15px] break-words text-muted">{sansPrefixeMobiiz(m.objet).trim()}</p>
       </header>
       <section aria-label="Texte envoyé" className={`p-4 ${CARTE}`}>
-        <p className="text-[16px] leading-snug break-words whitespace-pre-line">{m.texte}</p>
+        <CorpsEmail texte={m.texte} />
       </section>
       {m.pieces.length ? (
         <ul aria-label="Pièces jointes envoyées" className="flex flex-col gap-2">

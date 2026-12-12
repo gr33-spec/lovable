@@ -487,3 +487,11 @@ Ancien supprimé :
 - Ancien supprimé : le refus « Cet e-mail est déjà rattaché à une demande. » (remplacé par « Changer de demande ») ; la réponse `items` / `etat` de `GET /v1/recus/demandes` (remplacée par `devinees` et `demandes`, une ligne par demande). Test : `apps/api/test/adresse-mobiiz.test.ts`.
 - Ancien supprimé : la notification d'un e-mail non relié vers `/recus` et celle d'une réponse vers le chantier : les deux mènent au message (`/messages/negoce/<id>`). Test : `apps/api/test/classement-reponses.test.ts`.
 - Ancien supprimé : le préfixe « À classer · » dans le titre d'une ligne de Messages (la pastille « ? » le dit).
+
+## 12 décembre 2026 : un fil comme Apple Mail et Outlook (Greg)
+
+- Ancien supprimé : les bulles du fil dans l'ordre chronologique, toutes ouvertes, la page qui descendait seule sur la dernière réponse (`versLaReponse`) ; remplacées par des cartes, la plus récente en haut et ouverte, les autres repliées (`fil-email.tsx`, `FilEmails`). Test : `e2e/messagerie.spec.ts` (« fil de 3 messages »).
+- Ancien supprimé : `sansCitation` et `TexteSansCitation` (« Voir le message d'avant » / « Masquer le message d'avant »), qui ne reconnaissaient qu'une ligne « Le … a écrit : » seule sur sa ligne ; remplacés par `lireEmail` (domaine `messagerie/citation.ts` : Apple Mail, Gmail, Outlook web et appli, Orange, Free) et « Afficher le message précédent ». Test : le même parcours (le bouton « Voir le message d'avant » n'existe plus) et domaine `emails-cites`.
+- Ancien supprimé : le HTML reçu aplati sans retour à la ligne pour les « div » d'Outlook (`texteDuHtml` de l'API, qui collait le texte nouveau à la citation) : l'API passe par `texteDuHtml` du domaine.
+- Ancien supprimé : les pièces jointes sous le texte, sans taille, et les logos de signature (« image001.png ») listés comme pièces jointes.
+- Ancien supprimé : « [Mobiiz] » affiché dans l'objet, la citation et l'aperçu de la liste des Messages.

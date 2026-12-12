@@ -95,7 +95,7 @@ test("le particulier écrit depuis le site (photo, « Appeler » à côté), l'a
   await expect(page.getByText("Elle part de ton adresse Mobiiz. Sa réponse revient ici.")).toBeVisible();
   await page.getByRole("button", { name: "Envoyer ma réponse" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Réponse envoyée" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Vos échanges" }).getByText("je peux passer jeudi matin")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Fil des messages" }).getByText("je peux passer jeudi matin")).toBeVisible();
   const auClient = (await page.evaluate(async (s) => (await (await fetch("/v1/internal/test/emails?to=claire.martin%40example.org", { headers: { authorization: s } })).json()) as { emails: { from: string | null; replyTo: string | null; subject: string }[] }, SECRET)).emails;
   expect(auClient.at(-1)).toMatchObject({ from: expect.stringMatching(/ via Mobiiz <.+@mobiiz\.(fr|test)>$/), replyTo: expect.stringMatching(/\+r.+@mobiiz\.(fr|test)$/) });
 

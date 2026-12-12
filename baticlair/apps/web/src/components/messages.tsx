@@ -14,6 +14,8 @@ import { useResource } from "@/lib/use-resource";
 import { BoutonContour, BoutonJaune, CARTE, ChampChoix, ChampLong, Coche, EcranTitre, Encart, EtatEcran, Etiquette, GrandTitre, LienContour, LienJaune, Puces, Recherche, Refus, TitreSection } from "./ux-kit";
 import { coupeAuMot, titreCourt } from "@/lib/titres";
 import { ClasserReponse } from "./classer-reponse";
+import { FilEmails } from "./fil-email";
+import { sansPrefixeMobiiz } from "../../../../packages/domain/src/messagerie/citation";
 
 /**
  * « MESSAGES ET RÉPONSES » (Greg, 10 novembre 2026, captures 22, 23, 47, 11, 12, 46) et la cloche (26). L'interface est
@@ -365,14 +367,6 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
     const t = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(t);
   }, [toast]);
-  const ouvertSurReponse = useRef(false);
-  // Il s'ouvre sur la dernière réponse du négoce (Greg, 8 décembre 2026 ; avant : en haut, sur sa propre demande, longue).
-  const versLaReponse = useCallback((li: HTMLLIElement | null) => {
-    if (li && !ouvertSurReponse.current) {
-      ouvertSurReponse.current = true;
-      li.scrollIntoView({ block: "start" });
-    }
-  }, []);
   const titre = panneau ? null : <EcranTitre titre={e?.indesirable ? "Indésirable" : "Message du négoce"} retour="/messages" />;
   if (!e) {
     return (
@@ -382,7 +376,6 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
       </>
     );
   }
-  const quand = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(iso));
   const repondre = async () => {
     if (!texte.trim()) return;
     setEnvoi("envoi");
@@ -413,8 +406,7 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
   const aRelier = !e.demande && !e.indesirable && !e.simpleMessage;
   // Le fil : les messages reçus et envoyés à ce négoce ; sans demande, le message seul.
 
-  const messages: FilNegoce["items"] = fil?.items.length ? fil.items : [{ sens: "recu", id: e.id, libelle: e.demande?.negoce ?? e.expediteur, objet: e.objet, texte: e.texte ?? "", le: e.recuLe, fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type })) }];
-  const dernierRecu = fil ? messages.map((m) => m.sens).lastIndexOf("recu") : -1;
+  const messages: FilNegoce["items"] = fil?.items.length ? fil.items : [{ sens: "recu", id: e.id, libelle: e.demande?.negoce ?? e.expediteur, objet: e.objet, texte: e.texte ?? "", le: e.recuLe, fichiers: e.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type, taille: f.taille })) }];
   return (
     <>
       {titre}
@@ -447,46 +439,19 @@ export function ReponseNegoce({ id, panneau = false }: { id: string; panneau?: b
             </div>
           ) : null}
         </div>
-        <p className="text-[15px] break-words text-muted">{e.objet || "Sans objet"}</p>
+        <p className="text-[15px] break-words text-muted">{sansPrefixeMobiiz(e.objet).trim() || "Sans objet"}</p>
       </header>
       {aRelier || changer ? <ClasserReponse email={e} titre={e.demande ? "Cette réponse va avec quelle autre demande ?" : undefined} onClasse={classe} onFermer={changer ? () => setChanger(false) : undefined} /> : null}
       {e.indesirable ? (
         <Encart titre="Ce message est dans les indésirables">Mobiiz l&apos;a mis de côté, ou tu l&apos;as signalé. Ses liens ne sont pas cliquables et ses pièces dangereuses n&apos;ont pas été gardées.</Encart>
       ) : null}
-      <ol aria-label="Fil des messages" className="flex flex-col gap-3">
-        {messages.map((m, i) => (
-          <li
-            key={`${m.sens}-${m.id}`}
-            ref={i === dernierRecu ? versLaReponse : undefined}
-            className={`flex scroll-mt-24 flex-col gap-2 p-4 ${CARTE} ${m.sens === "envoye" ? "ml-6 border-accent/60" : "mr-6"}`}
-          >
-            <p className="text-[13px] text-muted">
-              <span className="font-extrabold text-ink">{m.sens === "envoye" ? `Toi · ${m.libelle}` : m.libelle}</span> · {quand(m.le)}
-            </p>
-            <TexteSansCitation texte={m.texte} />
-            {m.fichiers.length ? (
-              <ul aria-label="Pièces jointes" className="flex flex-col gap-2">
-                {m.fichiers.map((f) =>
-                  f.id && m.sens === "recu" ? (
-                    <li key={f.id}>
-                      <button type="button" onClick={() => openFile({ url: `/v1/recus/${encodeURIComponent(m.id)}/fichiers/${encodeURIComponent(f.id!)}`, title: f.nom, fileName: f.nom })} className="pressable flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left">
-                        <FileText size={20} aria-hidden="true" className="shrink-0" />
-                        <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{f.nom}</span>
-                        <span className="shrink-0 text-[14px] font-extrabold text-[#0b6b43]">Ouvrir</span>
-                      </button>
-                    </li>
-                  ) : (
-                    <li key={f.nom} className="flex items-center gap-3 rounded-xl border border-line p-3">
-                      <FileText size={20} aria-hidden="true" className="shrink-0" />
-                      <span className="min-w-0 flex-1 truncate text-[15px]">{f.nom}</span>
-                    </li>
-                  ),
-                )}
-              </ul>
-            ) : null}
-          </li>
-        ))}
-      </ol>
+      <FilEmails
+        liens={!e.indesirable}
+        messages={messages.map((m) => ({ cle: `${m.sens}-${m.id}`, id: m.id, sens: m.sens, nom: m.libelle, detail: m.sens === "envoye" ? m.libelle : null, texte: m.texte, le: m.le, fichiers: m.fichiers }))}
+        ouvrirFichier={(m, f) => {
+          if (m.sens === "recu" && f.id) openFile({ url: `/v1/recus/${encodeURIComponent(m.id)}/fichiers/${encodeURIComponent(f.id)}`, title: f.nom, fileName: f.nom });
+        }}
+      />
       {e.tropLourdes.length ? <Encart titre="Pièces trop lourdes, non gardées">{e.tropLourdes.join(", ")}. Demande au négoce de te les renvoyer plus légères.</Encart> : null}
       {e.demande && !e.indesirable ? (
         <section aria-label="Répondre" className={`flex flex-col gap-2 p-4 ${CARTE}`}>
@@ -540,7 +505,7 @@ interface FilNegoce {
   negoce: string;
   projectId: string;
   chantier: string;
-  items: { sens: "recu" | "envoye"; id: string; libelle: string; objet: string; texte: string; le: string; fichiers: { id: string | null; nom: string; type: string | null }[] }[];
+  items: { sens: "recu" | "envoye"; id: string; libelle: string; objet: string; texte: string; le: string; fichiers: { id: string | null; nom: string; type: string | null; taille: number | null }[] }[];
 }
 
 interface DemandeClient {
@@ -552,7 +517,7 @@ interface DemandeClient {
   message: string;
   le: string;
   photo: { largeur: number; hauteur: number } | null;
-  fil: { sens: "envoye" | "recu"; id: string; texte: string; le: string; fichiers: { id: string; nom: string; type: string }[] }[];
+  fil: { sens: "envoye" | "recu"; id: string; texte: string; le: string; fichiers: { id: string; nom: string; type: string; taille?: number }[] }[];
 }
 
 /**
@@ -648,29 +613,12 @@ export function MessageDuSite({ id }: { id: string }) {
         </div>
       </section>
       {m.fil.length ? (
-        <ol aria-label="Vos échanges" className="flex flex-col gap-3">
-          {m.fil.map((x) => (
-            <li key={`${x.sens}-${x.id}`} className={`flex flex-col gap-2 p-4 ${CARTE} ${x.sens === "envoye" ? "ml-6 border-accent/60" : "mr-6"}`}>
-              <p className="text-[13px] text-muted">
-                <span className="font-extrabold text-ink">{x.sens === "envoye" ? "Toi" : m.nom}</span> · {quand(x.le)}
-              </p>
-              <p className="text-[16px] leading-snug break-words whitespace-pre-line">{x.texte || "Ce message n'a pas de texte."}</p>
-              {x.fichiers.length ? (
-                <ul aria-label="Pièces jointes" className="flex flex-col gap-2">
-                  {x.fichiers.map((f) => (
-                    <li key={f.id}>
-                      <button type="button" onClick={() => openFile({ url: `/v1/recus/${encodeURIComponent(x.id)}/fichiers/${encodeURIComponent(f.id)}`, title: f.nom, fileName: f.nom })} className="pressable flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left">
-                        <FileText size={20} aria-hidden="true" className="shrink-0" />
-                        <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{f.nom}</span>
-                        <span className="shrink-0 text-[14px] font-extrabold text-[#0b6b43]">Ouvrir</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+        <FilEmails
+          messages={m.fil.map((x) => ({ cle: `${x.sens}-${x.id}`, id: x.id, sens: x.sens, nom: m.nom, texte: x.texte, le: x.le, fichiers: x.fichiers.map((f) => ({ id: f.id, nom: f.nom, type: f.type, taille: f.taille ?? null })) }))}
+          ouvrirFichier={(x, f) => {
+            if (f.id) openFile({ url: `/v1/recus/${encodeURIComponent(x.id)}/fichiers/${encodeURIComponent(f.id)}`, title: f.nom, fileName: f.nom });
+          }}
+        />
       ) : null}
       {identite ? (
         <ConfirmerAvantDeRepondre
@@ -723,31 +671,5 @@ function ConfirmerAvantDeRepondre({ onFait }: { onFait: () => void }) {
         Confirmer et envoyer
       </button>
     </section>
-  );
-}
-
-/**
- * Le texte d'un e-mail sans la citation de l'échange d'avant (« Le 8 décembre … a écrit : », « > … », « Message d'origine »),
- * qui répétait toute la demande dans chaque bulle (Greg, 8 décembre 2026). La citation reste lisible d'un toucher.
- */
-export function sansCitation(texte: string): string {
-  const lignes = texte.split(/\r?\n/);
-  const debut = lignes.findIndex((l) => /^\s*(Le .{3,120}a écrit\s*:|On .{3,120}wrote\s*:|-{2,}\s*(Message d'origine|Original Message)|De\s*:.+@|From\s*:.+@|>)/i.test(l));
-  return (debut > 0 ? lignes.slice(0, debut) : debut === 0 ? [] : lignes).join("\n").trim();
-}
-
-function TexteSansCitation({ texte }: { texte: string }) {
-  const [tout, setTout] = useState(false);
-  const court = sansCitation(texte);
-  const coupe = court !== texte.trim();
-  return (
-    <>
-      <p className="text-[16px] leading-snug break-words whitespace-pre-line">{(tout || !coupe ? texte.trim() : court) || "Ce message n'a pas de texte."}</p>
-      {coupe ? (
-        <button type="button" onClick={() => setTout((v) => !v)} className="min-h-11 self-start text-[14px] font-semibold text-muted underline underline-offset-4">
-          {tout ? "Masquer le message d'avant" : "Voir le message d'avant"}
-        </button>
-      ) : null}
-    </>
   );
 }

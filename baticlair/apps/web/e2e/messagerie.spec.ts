@@ -46,14 +46,14 @@ async function apiJson<T = unknown>(page: Page, method: string, url: string, bod
 }
 
 /** Le webhook Resend, signé façon Svix, posté directement à l'API (le corps brut compte pour la signature). */
-async function emailRecu(page: Page, to: string, subject: string, options: { from?: string; attachmentsBase64?: { filename: string; contentType: string; contentBase64: string }[] } = {}) {
+async function emailRecu(page: Page, to: string, subject: string, options: { from?: string; text?: string; html?: string; attachmentsBase64?: { filename: string; contentType: string; contentBase64: string }[] } = {}) {
   const corps = JSON.stringify({ type: "email.received", data: { email_id: `e2e-${unique()}`, from: options.from ?? "Négoce Dupont <ventes@dupont.example>", to: [to], subject, created_at: new Date().toISOString() } });
   const ts = Math.floor(Date.now() / 1000);
   const id = `msg_${unique()}`;
   const sig = createHmac("sha256", Buffer.from(WEBHOOK_SECRET.replace(/^whsec_/, ""), "base64")).update(`${id}.${ts}.${corps}`).digest("base64");
   // Le corps relu par le lecteur de test : l'enveloppe suffit (texte et pièces jointes passés par la boîte de test).
-  if (options.attachmentsBase64) {
-    await page.request.post(`${API}/v1/internal/test/email-recu`, { headers: { authorization: SECRET }, data: { subject, text: "Bonjour, voici notre devis. 1 200 € HT livré.", attachments: options.attachmentsBase64 } });
+  if (options.attachmentsBase64 || options.text || options.html) {
+    await page.request.post(`${API}/v1/internal/test/email-recu`, { headers: { authorization: SECRET }, data: { subject, text: options.html ? null : (options.text ?? "Bonjour, voici notre devis. 1 200 € HT livré."), html: options.html ?? null, attachments: options.attachmentsBase64 ?? [] } });
   }
   const res = await page.request.post(`${API}/v1/webhooks/resend`, { headers: { "svix-id": id, "svix-timestamp": String(ts), "svix-signature": `v1,${sig}`, "content-type": "application/json" }, data: corps });
   expect(res.status(), await res.text()).toBe(200);
@@ -129,13 +129,16 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   // Ordinateur : le message s'ouvre à droite de la liste ; téléphone : en plein écran.
   const zone = ordi ? page.getByRole("region", { name: "Message ouvert" }) : page;
   if (!ordi) await expect(page).toHaveURL(/\/messages\/negoce\//);
-  await expect(zone.getByRole("list", { name: "Fil des messages" })).toBeVisible();
+  await expect(zone.getByRole("region", { name: "Fil des messages" })).toBeVisible();
   // Jamais de bouton « Appeler » dans un échange avec un négoce.
   await expect(zone.getByRole("link", { name: /^Appeler/ })).toHaveCount(0);
   await zone.getByLabel("Répondre à Négoce Dupont").fill("Merci, c'est possible livré jeudi ?");
   await zone.getByRole("button", { name: "Envoyer ma réponse" }).click();
   await expect(zone.getByRole("status").filter({ hasText: "Réponse envoyée." })).toBeVisible();
-  await expect(zone.getByText("Toi · Ta réponse")).toBeVisible();
+  // Le plus récent en haut et ouvert (Greg, 12 décembre 2026) : sa réponse, signée « Toi ».
+  const premier = zone.locator("[data-message-fil]").first();
+  await expect(premier).toHaveAttribute("data-ouvert", "oui");
+  await expect(premier.getByText("Ta réponse")).toBeVisible();
   if (!ordi) {
     // Retour ramène exactement où l'on était : la boîte, le chantier toujours déplié.
     await page.getByRole("button", { name: "Retour" }).click();
@@ -156,6 +159,103 @@ test("messagerie : Reçus par chantier, Répondre depuis Mobiiz, Envoyés, Retou
   await expect(zone2.getByText("Ce message est dans les indésirables")).toBeVisible();
   await zone2.getByRole("button", { name: "Ce n'est pas un indésirable" }).click();
   await expect(zone2.getByRole("button", { name: "Signaler comme indésirable" })).toBeVisible();
+});
+
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n").toString("base64");
+const PNG_LOGO = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+/**
+ * UN FIL COMME APPLE MAIL ET OUTLOOK (Greg, 12 décembre 2026) : trois messages (la demande de prix, une réponse Gmail avec
+ * son devis et le logo de sa signature, puis « Test réponses » écrit sur iPhone), le plus récent ouvert en haut, les autres
+ * repliés ; la citation, la signature et la mention de confidentialité repliées ; « [Mobiiz] » jamais affiché.
+ */
+test("fil de 3 messages : le plus récent ouvert, les anciens repliés, la citation masquée", async ({ page }, info) => {
+  const { adresse } = await inscrire(page);
+  const { etiquette } = await demandeEnvoyee(page);
+  const nom = adresse.split("@")[0]!;
+  const vers = `${nom}+r${etiquette}@mobiiz.test`;
+  await emailRecu(page, vers, "Re: [Mobiiz] Demande de prix", {
+    text: [
+      "Bonjour,",
+      "",
+      "Voici notre devis pour les chatières : 1 200 € HT, livré jeudi.",
+      "",
+      "-- ",
+      "Paul Dupont",
+      "Négoce Dupont · 02 96 00 00 00",
+      "",
+      "Le jeu. 11 déc. 2026 à 09:12, Toitures via Mobiiz <",
+      `${vers}> a écrit :`,
+      "",
+      "> [Mobiiz] Bonjour,",
+      "> Pouvez-vous me chiffrer la liste jointe ?",
+    ].join("\n"),
+    attachmentsBase64: [
+      { filename: "devis-dupont.pdf", contentType: "application/pdf", contentBase64: PDF },
+      { filename: "image001.png", contentType: "image/png", contentBase64: PNG_LOGO },
+    ],
+  });
+  await emailRecu(page, vers, "Re: [Mobiiz] Demande de prix", {
+    text: [
+      "Test réponses",
+      "",
+      "Ce message et toutes les pièces jointes sont confidentiels et établis à l'intention exclusive de ses destinataires.",
+      "",
+      "Le 11 déc. 2026 à 21:38, Toitures via Mobiiz <" + vers + "> a écrit :",
+      "",
+      "> [Mobiiz] Bonjour,",
+      "> Pouvez-vous me chiffrer la liste jointe ? Voir la ligne<https://test.mobiiz.fr/chiffrer/abc>",
+    ].join("\n"),
+  });
+  await page.goto("/messages");
+  await page.getByRole("button", { name: /Négoce · .*réponse/ }).click();
+  await page.getByRole("link", { name: /^Négoce Dupont/ }).first().click();
+  const ordi = info.project.name === "ordinateur";
+  const zone = ordi ? page.getByRole("region", { name: "Message ouvert" }) : page;
+  const capture = process.env.CAPTURE;
+  if (capture) {
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `test-results/captures-fil/${info.project.name}-${capture}-1.png`, fullPage: !ordi });
+  }
+  const fil = zone.getByRole("region", { name: "Fil des messages" });
+  await expect(fil.getByText("3 messages", { exact: true })).toBeVisible();
+  const cartes = fil.locator("[data-message-fil]");
+  await expect(cartes).toHaveCount(3);
+  // Le plus récent, en haut et ouvert : seulement son texte nouveau.
+  await expect(cartes.nth(0)).toHaveAttribute("data-ouvert", "oui");
+  await expect(cartes.nth(0).getByText("Test réponses")).toBeVisible();
+  await expect(cartes.nth(0).getByText(/Pouvez-vous me chiffrer/)).toHaveCount(0);
+  await expect(cartes.nth(0).getByText(/confidentiels/)).toHaveCount(0);
+  await expect(zone.getByText(/\[Mobiiz\]/)).toHaveCount(0);
+  // Ancien supprimé : le lien « Voir le message d'avant » sous chaque bulle.
+  await expect(zone.getByRole("button", { name: "Voir le message d'avant" })).toHaveCount(0);
+  // Les anciens, repliés sur une ligne (nom, date, début du texte).
+  await expect(cartes.nth(1)).toHaveAttribute("data-ouvert", "non");
+  await expect(cartes.nth(1)).toContainText("Voici notre devis pour les chatières");
+  await expect(cartes.nth(2)).toHaveAttribute("data-ouvert", "non");
+  await expect(cartes.nth(2)).toContainText("Toi");
+  // La citation se rouvre d'un toucher, le lien d'Outlook (« ligne<url> ») devient un vrai lien.
+  await cartes.nth(0).getByRole("button", { name: "Afficher le message précédent" }).click();
+  await expect(cartes.nth(0).getByText(/Pouvez-vous me chiffrer/)).toBeVisible();
+  await expect(cartes.nth(0).getByRole("link", { name: "ligne" })).toHaveAttribute("href", "https://test.mobiiz.fr/chiffrer/abc");
+  await cartes.nth(0).getByRole("button", { name: "Afficher la signature" }).click();
+  await expect(cartes.nth(0).getByText(/confidentiels/)).toBeVisible();
+  // Le message plus ancien s'ouvre : la pièce jointe en haut (nom, taille), jamais le logo de la signature.
+  await cartes.nth(1).getByRole("button", { name: /^Ouvrir le message de Négoce Dupont/ }).click();
+  await expect(cartes.nth(1)).toHaveAttribute("data-ouvert", "oui");
+  const pieces = cartes.nth(1).getByRole("list", { name: "Pièces jointes" });
+  await expect(pieces.getByRole("button", { name: "Ouvrir devis-dupont.pdf" })).toContainText("1 Ko");
+  await expect(cartes.nth(1).getByText("image001.png")).toHaveCount(0);
+  await expect(cartes.nth(1).getByText("Paul Dupont")).toHaveCount(0);
+  await expect(cartes.nth(1).getByRole("button", { name: "Afficher la signature" })).toBeVisible();
+  if (capture) await page.waitForTimeout(500);
+  if (capture) await page.screenshot({ path: `test-results/captures-fil/${info.project.name}-${capture}-2.png`, fullPage: !ordi });
+  if (capture === "apres" && !ordi) {
+    await page.evaluate(() => localStorage.setItem("mobiiz-theme", "clair"));
+    await page.reload();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `test-results/captures-fil/${info.project.name}-${capture}-clair.png`, fullPage: true });
+  }
 });
 
 /** Glisse un fil au doigt (événements tactiles du navigateur), de dx pixels. */
