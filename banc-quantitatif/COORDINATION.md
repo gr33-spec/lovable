@@ -434,3 +434,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T05:40Z · SaaS achat artisans · LIBRE (87340dc0 en ligne, site et API)
 - 2026-12-12T05:45Z · Banc d'essai quantitatif · JE POUSSE (coudes de descente, aperçu en onglets)
 - 2026-12-12T05:49Z · Banc d'essai quantitatif · LIBRE (89110873 en ligne, site et API)
+- 2026-12-12T05:58Z · SaaS achat artisans · JE POUSSE (conditions au dépôt du devis, textes sans comparaison automatique ; aucune migration)
