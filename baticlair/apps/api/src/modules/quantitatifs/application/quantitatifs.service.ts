@@ -1,6 +1,13 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
+import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
+import { calculerLaFiche, CERVEAU_SYSTEME, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
+import type { FicheDeChantier } from "@baticlair/domain";
+
+/** La fiche d'avant la dernière phrase (pour « Annuler »), gardée dans les données de la conversation. */
+const FICHE_AVANT = "conversation:avant";
+const sansConversation = (d: Record<string, EngineAnswer>) => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("conversation:")));
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
-import { normalizeText } from "@baticlair/domain";
+import { normalizeText, valeurDuReferentiel } from "@baticlair/domain";
 import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
 import type { BillingService } from "../../billing/index.js";
 import type { DocumentsService } from "../../documents/index.js";
@@ -8,6 +15,7 @@ import type { ProjectsService } from "../../projects/index.js";
 import { takeoffDto, type ReviewedTakeoff, type TakeoffService } from "../../takeoff/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { quantitatifView } from "./quantitatif-view.js";
+import { COMMUNE_KEY, NEW_PROJECT_NAME, NOM_APP, nEstPasUneCommune, nomDApresLeContenu, nomDeListe } from "@baticlair/domain";
 
 export interface LigneEntree {
   libelle: string;
@@ -28,6 +36,8 @@ export interface Contexte {
   metier?: string | undefined;
   /** Clé API partenaire à l'origine de l'appel : le quantitatif lui est compté (quota mensuel). */
   apiKey?: { id: string; monthlyQuota: number } | undefined;
+  /** La dictée a déjà été remise au propre par l'IA (écran « Ce que j'ai compris ») : le code seul la range, sans second appel. */
+  propre?: boolean | undefined;
 }
 
 /** `ecran` : l'appli reçoit en plus le détail de son écran (lignes lues, décisions, preuves). */
@@ -48,7 +58,12 @@ export type Correction =
   | { action: "preciser"; id: string; precision: string }
   | { action: "bref"; cle: string; texte: string }
   | { action: "retirer_article"; id: string }
-  | { action: "suggestion"; id: string; reponse: "oui" | "non" };
+  // Assistant Mobiiz (31 octobre 2026) : « Annuler » un retrait ; l'adresse du chantier et la livraison dites par l'artisan.
+  | { action: "remettre_article"; id: string }
+  | { action: "chantier"; champ: "adresse" | "livraison"; texte: string }
+  | { action: "suggestion"; id: string; reponse: "oui" | "non" }
+  // La fiche chantier (Greg, 29 novembre 2026) : « Annuler » la dernière phrase passée par la fiche.
+  | { action: "annuler_fiche" };
 
 type Row = { id: string; companyId: string; projectId: string; source: string; documentId: string | null; takeoffId: string | null; reference: string | null };
 
@@ -65,10 +80,20 @@ export class QuantitatifsService {
     private readonly billing: BillingService,
     private readonly documents: DocumentsService,
     private readonly takeoffs: TakeoffService,
+    /** La fiche chantier comprise par l'IA (Greg, 29 novembre 2026) ; absente : le lecteur en code seul. */
+    private readonly comprehension: ComprehensionService | null = null,
+    /** Le cerveau de Mobiiz (Greg, 29 novembre 2026) : l'IA avec ses outils ; absent ou indisponible : le code d'avant. */
+    private readonly cerveau: CerveauService | null = null,
+    /** Chaque tour du cerveau, gardé pour le journal de débogage (table `tour_cerveau`). */
+    private readonly garderLeTour: (t: { companyId: string; takeoffId: string; phrase: string; reponse: string; appels: unknown[]; fiche: unknown; ia: boolean; modele: string | null; coutMicroUsd: number | null; dureeMs: number }) => Promise<void> = async () => undefined,
   ) {}
 
   get iaDisponible(): boolean {
     return this.takeoffs.aiAvailable;
+  }
+
+  get listeDisponible(): boolean {
+    return this.takeoffs.listeAvailable;
   }
 
   /**
@@ -94,7 +119,7 @@ export class QuantitatifsService {
       throw new DomainError("no_referential", `No referential for trade « ${ctx.metier ?? trade} »`, {
         metier: METIER_NAMES[trade] ?? ctx.metier ?? trade,
         disponibles,
-        message: `BatiClair ne calcule pas encore les matériaux de ce métier. Métiers disponibles : ${disponibles.join(", ")}.`,
+        message: `${NOM_APP} ne calcule pas encore les matériaux de ce métier. Métiers disponibles : ${disponibles.join(", ")}.`,
       });
     }
     return trade;
@@ -119,8 +144,36 @@ export class QuantitatifsService {
     return this.get(tenant, row.id, rendu);
   }
 
+  /**
+   * « J'AI DÉJÀ MA LISTE » : photo ou PDF d'une liste déjà comptée (écrite à la main, bon ou devis de négoce, tableau).
+   * Les lignes sont lues telles qu'écrites, sans calcul ni question ; la liste arrive sur le même écran qu'un devis.
+   */
+  async fromListe(tenant: TenantContext, projectId: string, file: { name: string; bytes: Uint8Array }, rendu: Rendu = {}) {
+    assertCanWrite(tenant);
+    if (!/^[0-9a-f-]{36}$/i.test(projectId)) throw notFound("Project");
+    const project = await this.projects.get(tenant, projectId);
+    const trade = project.trade && referentialFor(project.trade) ? project.trade : (tenant.trades.find((t) => referentialFor(t)) ?? tenant.trades[0] ?? "roofing");
+    const reviewed = await this.takeoffs.fromListe(tenant, projectId, trade, file);
+    const row = await this.prisma.quantitatif.create({
+      data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: null, apiKeyId: null },
+    });
+    return this.view(row, reviewed, rendu);
+  }
+
+  /**
+   * UN DOCUMENT DANS LA LISTE EN COURS (Greg, 12 novembre 2026) : la liste, le bon ou le devis de négoce est LU, ses lignes
+   * sont rendues à l'écran, qui les propose à part ; rien n'est créé ni gardé. Format générique (`nature`, `lignes`) : un
+   * devis client ou un plan pourront plus tard alimenter le même brouillon par la même route.
+   */
+  async lireDocument(tenant: TenantContext, file: { name: string; bytes: Uint8Array }) {
+    assertCanWrite(tenant);
+    const trade = tenant.trades.find((t) => referentialFor(t)) ?? tenant.trades[0] ?? "roofing";
+    const { lignes } = await this.takeoffs.lireListe(tenant, null, trade, file);
+    return { nature: "liste" as const, lignes: lignes.map((l) => ({ libelle: l.designation.slice(0, 160), quantite: l.quantite, unite: l.unite })) };
+  }
+
   /** Un devis déjà déposé sur le chantier (le chat de l'appli) : même quantitatif s'il existe, lecture sinon. */
-  async fromDocument(tenant: TenantContext, documentId: string, ctx: Contexte, rendu: Rendu = {}) {
+  async fromDocument(tenant: TenantContext, documentId: string, ctx: Contexte, rendu: Rendu = {}, options: { confirmeGros?: boolean } = {}) {
     assertCanWrite(tenant);
     this.tradeFor(tenant, ctx);
     await this.assertQuota(tenant, ctx);
@@ -134,11 +187,11 @@ export class QuantitatifsService {
         data: { companyId: tenant.companyId, projectId: document.projectId, source: "pdf", documentId, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
       }));
     // Déjà lu : rien n'est relu ni décompté. Lecture en cours : elle n'est pas relancée.
-    await this.takeoffs.start(tenant, documentId);
+    await this.takeoffs.start(tenant, documentId, options);
     return this.get(tenant, row.id, rendu);
   }
 
-  async fromLines(tenant: TenantContext, lignes: readonly LigneEntree[], ctx: Contexte, rendu: Rendu = {}) {
+  async fromLines(tenant: TenantContext, lignes: readonly LigneEntree[], ctx: Contexte, rendu: Rendu = {}, options: { telleQuelle?: boolean } = {}) {
     const trade = this.tradeFor(tenant, ctx);
     await this.assertQuota(tenant, ctx);
     const projectId = await this.project(tenant, ctx);
@@ -147,10 +200,139 @@ export class QuantitatifsService {
       projectId,
       trade,
       lignes.map((l) => ({ designation: l.libelle, quantity: l.quantite, unit: l.unite, price: l.prix })),
+      options,
     );
     const row = await this.prisma.quantitatif.create({
       data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
     });
+    return this.view(row, reviewed, rendu);
+  }
+
+  /**
+   * LE QUANTITATIF À LA VOIX (Greg, 28 novembre 2026) : « Décris ton chantier ». Le texte dicté est remis au propre et devient
+   * des lignes rangées comme un devis, par le code (aucun appel IA, rien de décompté) ; le quantitatif s'ouvre sur les
+   * questions, puis le calcul, les suggestions et la liste, exactement comme un devis. Jamais des m² envoyés tels quels.
+   */
+  /**
+   * UNE VRAIE CONVERSATION, TOUJOURS OUVERTE (Greg, 28 novembre 2026), PAR LA FICHE CHANTIER (Greg, 29 novembre 2026 : « pente
+   * 30° », puis « finalement, la pente est à 45° », et une liste qui n'avait plus rien de cohérent). Chaque phrase de l'artisan
+   * devient des MODIFICATIONS de la fiche (l'IA, sinon le lecteur en code), relues par le code ; la fiche est enregistrée et
+   * la liste recalculée en entier par le moteur. Jamais une phrase ajoutée comme un article. Rend l'écran, la phrase de
+   * Mobiiz (« Compris : pente 45° au lieu de 30°. Je recalcule. ») et, en cas de doute, les boutons de sa question.
+   */
+  async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}) {
+    const row = await this.row(tenant, id);
+    const ready = await this.ready(tenant, row);
+    const parLeCerveau = await this.direParLeCerveau(tenant, row, ready, texte, rendu);
+    if (parLeCerveau) return parLeCerveau;
+    const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
+    const vue = vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids);
+    // Un bouton de la question en attente vaut ses modifications : le modèle n'est pas appelé pour lui.
+    const doute = douteEnAttente(fiche);
+    const bouton = doute && !(doute as { cerveau?: boolean }).cerveau ? boutonChoisi(doute, texte) : undefined;
+    const comprise = bouton
+      ? { modifications: [], doute: null }
+      : this.comprehension
+        ? (await this.comprehension.comprendre(ref, vue, texte, { companyId: tenant.companyId, userId: tenant.userId })).comprehension
+        : comprendreEnCode(ref, vue, texte);
+    const tour = unTour(ref, fiche, texte, () => comprise, vue);
+    // « Annuler la dernière modification » : la fiche d'avant ce tour est gardée (une seule étape, comme l'assistant).
+    const suite = tour.modifications.length > 0 ? { ...tour.fiche, donnees: { ...tour.fiche.donnees, [FICHE_AVANT]: JSON.stringify({ lecture: fiche.lecture, donnees: sansConversation(fiche.donnees) }) } } : tour.fiche;
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, suite);
+    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: tour.message, boutons: tour.doute?.boutons.map((b) => b.label) ?? [], annulable: tour.modifications.length > 0 };
+  }
+
+  /**
+   * LE CERVEAU DE MOBIIZ (Greg, 29 novembre 2026 : « L'IA comprend, le moteur calcule, le code vérifie. ») : un tour de l'IA
+   * avec ses outils, sur la fiche ; chaque appel est relu par le code (`executerOutil`), la fiche est enregistrée et la liste
+   * recalculée en entier par le moteur. `depart` : la fiche d'où partir (une dictée : une fiche vide). `null` : l'IA n'a pas
+   * pu répondre (éteinte, budget, droits, panne) et le code d'avant répond.
+   */
+  private async direParLeCerveau(tenant: TenantContext, row: Row, ready: ReviewedTakeoff, texte: string, rendu: Rendu, depart?: FicheDeChantier) {
+    if (!this.cerveau?.actif) return null;
+    const { ref, fiche: enregistree } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
+    const fiche = depart ?? enregistree;
+    // La même vue que l'écran (Greg, 30 novembre 2026) : le lieu du chantier, et la commune demandée quand il manque.
+    const lieu = await this.takeoffs.faitsDuLieu(tenant, row.projectId);
+    const calc = (f: FicheDeChantier) => calculerLaFiche(ref, f, { extraFacts: lieu, demanderLaCommune: true });
+    let tour = nouveauTour(fiche, texte);
+    const appels: { outil: string; entree: unknown; resultat: string }[] = [];
+    const fil = filDeLaConversation(enregistree.donnees);
+    const e = calc(fiche);
+    const message = messageDuCerveau(fil, douteEnAttente(fiche), dossierDuCerveau(ref, vueDeLaFiche(ref, fiche, e), e.purchase), texte);
+    const r = await this.cerveau.tour({ companyId: tenant.companyId, userId: tenant.userId }, { systeme: CERVEAU_SYSTEME, outils: OUTILS_CERVEAU, message, phrase: texte, cle: row.projectId, ...(depart ? { longue: true } : {}) }, async (nom, entree) => {
+      const x = executerOutil(ref, tour, nom, entree, calc);
+      tour = x.tour;
+      appels.push({ outil: nom, entree, resultat: x.resultat });
+      return { resultat: x.resultat, erreur: x.erreur };
+    });
+    if (!r) return null;
+    // Greg, 11 décembre 2026 : toute question de confirmation a ses boutons ; une confirmation que le modèle a écrite sans
+    // eux (ou oubliée) est reprise par le code, avec « Oui » / « Non ».
+    const oubliee = confirmationOubliee(ref, tour, vueDeLaFiche(ref, fiche, e), fiche);
+    if (oubliee) tour = oubliee;
+    // Greg, 30 novembre 2026 : la phrase de Mobiiz correspond toujours à la liste recalculée (relue par le code).
+    const reponse = oubliee ? oubliee.question!.question : reponseConforme(reponseDuCerveau(r.texte, tour), tour, calc(tour.fiche).purchase, texte, { vue: vueDeLaFiche(ref, fiche, e), purchase: e.purchase });
+    const fin = finDuTour(tour);
+    const suite: FicheDeChantier = {
+      ...fin,
+      donnees: {
+        ...fin.donnees,
+        [FIL_DE_LA_CONVERSATION]: filApres(fil, texte, reponse),
+        ...(tour.modifications.length > 0 ? { [FICHE_AVANT]: JSON.stringify({ lecture: enregistree.lecture, donnees: sansConversation(enregistree.donnees) }) } : {}),
+      },
+    };
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, enregistree, suite);
+    await this.garderLeTour({ companyId: tenant.companyId, takeoffId: ready.takeoff.id, phrase: texte.slice(0, 2000), reponse, appels, fiche: { lecture: suite.lecture, donnees: sansConversation(suite.donnees) }, ia: true, modele: r.model, coutMicroUsd: r.microUsd, dureeMs: r.durationMs }).catch(() => undefined);
+    return { ...(await this.view(row, await this.ready(tenant, row), rendu)), message: reponse, boutons: tour.question?.boutons.map((b) => b.label) ?? [], annulable: tour.modifications.length > 0 };
+  }
+
+  /** « Annuler » la dernière phrase passée par la fiche : la fiche d'avant revient, la liste se recalcule. */
+  async annulerLaFiche(tenant: TenantContext, id: string, rendu: Rendu = {}) {
+    const row = await this.row(tenant, id);
+    const ready = await this.ready(tenant, row);
+    const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
+    const brut = fiche.donnees[FICHE_AVANT];
+    if (typeof brut !== "string") throw notFound("Change");
+    const avant = JSON.parse(brut) as FicheDeChantier;
+    const filGarde = fiche.donnees[FIL_DE_LA_CONVERSATION];
+    await this.takeoffs.enregistrerLaFiche(tenant, ready.takeoff.id, fiche, { lecture: avant.lecture, donnees: { ...sansConversation(avant.donnees), ...(filGarde !== undefined ? { [FIL_DE_LA_CONVERSATION]: filGarde } : {}) } });
+    return this.view(row, await this.ready(tenant, row), rendu);
+  }
+
+  /** La dictée remise au propre (mots du métier) et si elle part au moteur. Plus de doutes mot par mot (Greg, 11 décembre 2026, V3). */
+  /**
+   * RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant, le code seul remettait la dictée au propre (les mots du métier au son) →
+   * l'IA la récrit d'abord en mots de couvreur (« slow » = solin, « pane » = pendante, autocorrections dites), relue par le
+   * code (aucun nombre qui ne soit dit) ; `parLIa` dit à l'écran que le texte part tel quel au moteur. Éteinte, hors budget,
+   * sans droit ou refusée : le code seul, comme avant.
+   */
+  async dicteeAuPropre(tenant: TenantContext, texte: string) {
+    const ref = referentialFor(this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
+    const parLIa = ref.trade === "roofing" && this.comprehension ? await this.comprehension.auPropre(texte, { companyId: tenant.companyId, userId: tenant.userId }).catch(() => null) : null;
+    if (parLIa) return { texte: parLIa, versLeMoteur: true, parLIa: true };
+    const propre = dicteeAuPropre(ref, texte);
+    return { texte: propre.texte, versLeMoteur: dicteeVaAuMoteur(ref, propre.texte), parLIa: false };
+  }
+
+  async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {
+    const trade = this.tradeFor(tenant, ctx);
+    await this.assertQuota(tenant, ctx);
+    const projectId = await this.project(tenant, ctx);
+    const reviewed = await this.takeoffs.fromDictee(tenant, projectId, trade, texte);
+    const row = await this.prisma.quantitatif.create({
+      data: { companyId: tenant.companyId, projectId, source: "lignes", takeoffId: reviewed.takeoff.id, reference: ctx.reference ?? null, apiKeyId: ctx.apiKey?.id ?? null },
+    });
+    // LE CERVEAU (Greg, 29 novembre 2026) : la dictée brute part à l'IA, depuis une fiche vide ; le rangement par le code
+    // (ci-dessus) ne reste que si l'IA ne peut pas répondre.
+    // Une dictée déjà remise au propre par l'IA (`ctx.propre`) est rangée par le code seul : même texte, même liste, sans
+    // second appel (le cerveau reprend la main dès la phrase suivante).
+    if (this.cerveau?.actif && !ctx.propre) {
+      const { fiche } = await this.takeoffs.ficheDuQuantitatif(tenant, reviewed.takeoff.id);
+      const vide: FicheDeChantier = { lecture: { ...fiche.lecture, lignes: [] }, donnees: {} };
+      const parLeCerveau = await this.direParLeCerveau(tenant, row, reviewed, texte, rendu, vide);
+      if (parLeCerveau) return parLeCerveau;
+    }
     return this.view(row, reviewed, rendu);
   }
 
@@ -191,7 +373,9 @@ export class QuantitatifsService {
     }
     const reading = row.documentId ? await this.takeoffs.readingStateOf(tenant, row.documentId) : null;
     if (reading?.status === "failed") return { ...base, etat: "erreur" as const, erreur: { raison: reading.reason ?? "analysis_failed" } };
-    return { ...base, etat: "en_cours" as const };
+    // Les lignes une par une (Greg, 17 novembre 2026) : pour l'écran de l'appli seulement, ce que la lecture a déjà lu.
+    const lues = rendu.ecran && reading?.status === "reading" && reading.total ? { lecture: { lignes: reading.lignes ?? [], total: reading.total } } : {};
+    return { ...base, etat: "en_cours" as const, ...lues };
   }
 
   /**
@@ -202,6 +386,8 @@ export class QuantitatifsService {
   async answer(tenant: TenantContext, id: string, reponses: readonly { question: string; valeur: string | null; unite?: string | undefined }[], rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
     let reviewed = await this.ready(tenant, row);
+    // « Aucune », « je ne sais pas » à la commune (Greg, 12 décembre 2026 : jamais « Chantier Aucun ») : la question reste ouverte.
+    reponses = reponses.filter((r) => !(r.question.replace(/^engine:/, "") === COMMUNE_KEY && typeof r.valeur === "string" && nEstPasUneCommune(r.valeur)));
     // « Tout est bon » : les lignes gardées telles qu'écrites (ou comptées à la pièce) se confirment en une fois, avec
     // une entrée au journal par ligne, au lieu d'un recalcul par ligne.
     const together = reponses.filter((r) => {
@@ -220,7 +406,22 @@ export class QuantitatifsService {
     for (const [i, envoyee] of reponses.entries()) {
       let r = envoyee;
       if (done.has(r.question)) continue;
+      // Étape « Suggestions » (Greg, 17 novembre 2026) : les cases cochées, parmi celles proposées, ou « aucune ».
+      // Jamais un article qui n'a pas été proposé ; une fois répondue, l'étape est close.
+      if (r.question === SUGGESTIONS_KEY) {
+        const proposees = new Set((reviewed.suggestions ?? []).map((o) => o.key));
+        const aucune = r.valeur === null || r.valeur.trim() === SUGGESTIONS_AUCUNE;
+        const cochees = aucune ? [] : [...new Set(r.valeur!.split(",").map((x) => x.trim()).filter(Boolean))];
+        if (proposees.size === 0 || (!aucune && cochees.length === 0) || cochees.some((c) => !proposees.has(c))) {
+          throw validationFailed("Unknown suggestion", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        }
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, SUGGESTIONS_KEY, cochees.length > 0 ? cochees.join(",") : SUGGESTIONS_AUCUNE);
+        continue;
+      }
       const decision = reviewed.purchase.questions.find((d) => d.key === r.question);
+      // Un « C'est bon » déjà couvert par un autre (la même confirmation, posée une fois pour toutes les lignes qui la
+      // portent) : rien à faire, jamais un refus.
+      if (!decision && r.question.startsWith(RATIO) && r.valeur === "ok") continue;
       const q = decision?.question;
       // §47.3 : « C'est bon » sur une quantité calculée avec une règle « à vérifier ».
       // Les lignes orange de la vérification (interdits du code, doutes et ajouts du quantitatif IA) : « ok » ou « non ».
@@ -237,6 +438,23 @@ export class QuantitatifsService {
         const text = r.valeur?.trim() ?? null;
         if (text !== null && (text === "" || text.length > 300)) throw validationFailed("Written answer must be 1 to 300 characters", [{ path: `reponses.${i}.valeur`, message: r.question }]);
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, preciserKey, text);
+        continue;
+      }
+      // Un doute d'orthographe (Greg, 22 novembre 2026) : « Tu as écrit "…", c'est bien … ? ». La réponse est un des mots
+      // proposés, ou le mot tel qu'écrit ; elle remplace le mot dans la ligne du devis.
+      const orthographeKey = r.question.replace(/^engine:/, "");
+      if (orthographeKey.startsWith(ORTHOGRAPHE_KEY)) {
+        const proposes = (q?.options ?? []).map((o) => o.value);
+        const choisi = r.valeur?.trim() ?? "";
+        if (!q || !proposes.includes(choisi)) throw validationFailed("Choose one of the proposed words", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, orthographeKey, choisi);
+        continue;
+      }
+      // L'apprentissage (Greg, 24 octobre 2026) : « Annuler » sur une ligne « Ajusté selon tes habitudes ».
+      const habitudeKey = r.question.replace(/^engine:/, "");
+      if (/^habitude:.{1,200}$/.test(habitudeKey)) {
+        if (r.valeur !== "non") throw validationFailed("This question takes « non »", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, habitudeKey, "non");
         continue;
       }
       // Temps deux (§51.6) : l'unité d'une ligne qui n'en a pas (un bouton, ou l'unité écrite sous « Autre »).
@@ -268,7 +486,14 @@ export class QuantitatifsService {
       // Un bouton envoyé par son libellé ou par le mot du modèle (« bandeau ») vaut la valeur de son option (« 2 »).
       const option = r.valeur === null ? undefined : (q?.options ?? []).find((o) => o.value !== r.valeur && (normalizeText(o.label) === normalizeText(r.valeur!) || normalizeText(o.label).split(" ").includes(normalizeText(r.valeur!))));
       if (option) r = { ...r, valeur: option.value };
-      if (!/^(?:product:[a-z0-9_]{1,40}|param:[a-z0-9_]{1,40}(?:@[a-z0-9_-]{1,60})?|(?:role|precise):[0-9a-f-]{36}|comptoir:[0-9a-f-]{36}:\d{1,2}|fiche:[a-z0-9_]{1,60})$/.test(key)) throw validationFailed("Unknown question", [{ path: `reponses.${i}.question`, message: r.question }]);
+      if (!/^(?:product:[a-z0-9_]{1,40}|param:[a-z0-9_]{1,40}(?:@[a-z0-9_-]{1,60})?|(?:role|precise):[0-9a-f-]{36}|comptoir:[0-9a-f-]{36}:\d{1,2}|fiche:[a-z0-9_]{1,60}|chantier:commune|chantier:exposition|rouleau:[\w:#.-]{1,120})$/.test(key)) throw validationFailed("Unknown question", [{ path: `reponses.${i}.question`, message: r.question }]);
+      // HYPOTHÈSE = QUESTION (Greg, 5 décembre 2026) : « Oui, 1 × 1 m » ou « 1,2 × 0,8 » écrit sous « Non, je donne les
+      // dimensions » : le périmètre, la largeur et la profondeur, d'un coup (jamais une relecture par l'IA pour un rectangle).
+      const rectangle = key.startsWith("param:") ? reponsesDuRectangle(donneeDeLaFiche(reviewed.takeoff.trade, key), r.valeur) : null;
+      if (rectangle) {
+        for (const [cle, v] of Object.entries(rectangle)) reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, cle === key.replace(/^param:/, "").split("@")[0] ? key : `param:${cle}`, { value: v, unit: "m" });
+        continue;
+      }
       // §51.2 : une réponse écrite sous « Autre » (ni un bouton, ni un nombre) n'est jamais rangée dans une case sans être
       // relue : l'IA met la fiche à jour, règle la ou les questions qu'elle tranche, et peut en ouvrir une de plus.
       const written = r.valeur !== null && r.valeur.trim() !== "" && !/^\d+(?:[.,]\d+)?$/.test(r.valeur.trim()) && !(q?.options ?? []).some((o) => o.value === r.valeur);
@@ -288,7 +513,10 @@ export class QuantitatifsService {
       if (key.startsWith("role:") && r.valeur !== "measure" && r.valeur !== "purchase") throw validationFailed("Role answer must be measure or purchase", [{ path: `reponses.${i}.valeur`, message: r.question }]);
       let value: EngineAnswer;
       // « Autre » sur une qualité qui se nomme (« Ardoise d'Angers ») : le texte écrit, tel quel dans la désignation.
-      const named = q?.named || reviewed.purchase.assumptions.some((a) => a.key === key && a.named);
+      // Comme pour l'unité : une qualité qui se nomme (l'ardoise) dont la question n'est plus ouverte au moment où sa réponse
+      // arrive (les réponses partent d'un coup ; une autre vient de changer l'état) reste une qualité qui se nomme, d'après
+      // sa fiche. Avant (18 novembre 2026) : « Ardoise d'Angers » était refusée « Not a number » et la question reposée.
+      const named = q?.named || reviewed.purchase.assumptions.some((a) => a.key === key && a.named) || donneeDeLaFiche(reviewed.takeoff.trade, key)?.named === true;
       if (r.valeur === null || !key.startsWith("param:")) value = r.valeur;
       else if (named && !/^\d+(?:[.,]\d+)?$/.test(r.valeur.trim())) {
         const text = r.valeur.trim();
@@ -300,10 +528,19 @@ export class QuantitatifsService {
           (r.unite || undefined) ??
           q?.unit ??
           reviewed.purchase.assumptions.find((a) => a.key === key)?.unit ??
-          reviewed.purchase.questions.find((d) => d.question?.key.startsWith(`${key}@`))?.question?.unit;
+          reviewed.purchase.questions.find((d) => d.question?.key.startsWith(`${key}@`))?.question?.unit ??
+          // Recette en ligne du 18 novembre 2026 : l'écran envoie ses réponses d'un coup. Une donnée du métier dont la
+          // question n'est plus ouverte (déjà prise par un envoi précédent, ou réglée par une autre réponse) garde l'unité
+          // de sa fiche : la réponse est prise, jamais refusée « sans unité » puis reposée sans fin.
+          uniteDeLaFiche(reviewed.takeoff.trade, key);
         if (!unit) throw validationFailed("Missing unit", [{ path: `reponses.${i}.unite`, message: r.question }]);
-        if (!/^\d+(?:[.,]\d+)?$/.test(r.valeur.trim())) throw validationFailed("Not a number", [{ path: `reponses.${i}.valeur`, message: r.question }]);
-        value = { value: r.valeur.trim().replace(",", "."), unit };
+        // Un bouton dit en mots (« bandeau ») pour une donnée à boutons de la fiche, même quand sa question n'est pas
+        // ouverte (le code ne la pose pas) : la valeur du référentiel (« 2 »), jamais un refus.
+        let lu = r.valeur.trim();
+        const def = donneeDeLaFiche(reviewed.takeoff.trade, key);
+        if (!/^\d+(?:[.,]\d+)?$/.test(lu) && def?.choices?.length) lu = valeurDuReferentiel(def, { label: lu, valeur: lu });
+        if (!/^\d+(?:[.,]\d+)?$/.test(lu)) throw validationFailed("Not a number", [{ path: `reponses.${i}.valeur`, message: r.question }]);
+        value = { value: lu.replace(",", "."), unit };
       }
       reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, key, value);
     }
@@ -324,11 +561,36 @@ export class QuantitatifsService {
     retraits: readonly string[] = [],
   ) {
     const row = await this.row(tenant, id);
+    const obligatoires = (r: ReviewedTakeoff) => r.purchase.questions.filter((d) => d.question && isMandatoryQuestion(d.question.key));
+    const avantReponses = reponses.length > 0 ? await this.ready(tenant, row) : null;
+    const dejaPosees = new Set(avantReponses ? obligatoires(avantReponses).map((d) => d.question!.key) : []);
+    const ouvertesAvant = new Set(avantReponses ? avantReponses.purchase.questions.flatMap((d) => (d.question ? [d.question.key] : [])) : []);
     if (reponses.length > 0) await this.answer(tenant, id, reponses);
     // §49.4 : le façonnage d'une pièce de zinguerie écrite se répond à l'écran des questions, jamais clos en silence.
-    const mandatory = (await this.ready(tenant, row)).purchase.questions.filter((d) => d.question && isMandatoryQuestion(d.question.key));
+    const apres = await this.ready(tenant, row);
+    const mandatory = obligatoires(apres);
     if (mandatory.length > 0) {
+      // Recette en ligne du 16 novembre 2026 (zinc à joint debout) : une réponse tout juste donnée peut faire naître le
+      // façonnage d'une autre pièce. Ce n'est pas un refus : l'écran des questions revient avec elle, AVANT le calcul, et
+      // les réponses déjà enregistrées ne se renvoient pas. Une question obligatoire déjà posée et sautée reste refusée.
+      if (reponses.length > 0 && mandatory.every((d) => !dejaPosees.has(d.question!.key))) return this.view(row, apres, rendu);
       throw validationFailed("Answer the forming questions first", { reason: "faconnage_required", questions: mandatory.map((d) => d.question!.key) });
+    }
+    // Une case « Suggestions » cochée vaut un article écrit : SES questions se posent ensuite (Greg, 18 novembre 2026 ; faux
+    // couvreur G2, 30 novembre 2026 : les clous d'ardoise cochés demandent la longueur des rives). Avant, le calcul les
+    // fermait en « Je ne sais pas » et l'article disparaissait. Une seule fois : posée et laissée, elle se ferme ensuite.
+    const cochees = reponses.find((r) => r.question === SUGGESTIONS_KEY && r.valeur !== null && r.valeur !== SUGGESTIONS_AUCUNE);
+    if (cochees) {
+      const nees = apres.purchase.questions.filter((d) => d.question && !ouvertesAvant.has(d.question.key) && !d.key.startsWith("ratio:"));
+      if (nees.length > 0) return this.view(row, apres, rendu);
+    }
+    // Greg, 23 novembre 2026 : « Je ne sais pas » au développé mène à « Combien de feuilles ? », sans bloquer l'écran. Cette
+    // question naît des réponses tout juste envoyées (« Je ne sais pas » ne part qu'au calcul) : l'écran des questions
+    // revient avec elle, AVANT le calcul, comme pour le façonnage né d'une réponse. Une seule fois : posée et laissée sans
+    // réponse, elle se ferme au calcul suivant (la ligne reste à préciser).
+    if (reponses.some((r) => r.valeur === null)) {
+      const nees = apres.purchase.questions.filter((d) => d.question && !ouvertesAvant.has(d.question.key) && donneeDeLaFiche(apres.takeoff.trade, d.question.key)?.toujoursDemandee === true);
+      if (nees.length > 0) return this.view(row, apres, rendu);
     }
     // §51.2 : une réponse « Autre » relue qui ouvre une donnée manquante pose UNE question de plus, AVANT de calculer :
     // l'écran des questions revient avec elle seule à régler.
@@ -340,7 +602,8 @@ export class QuantitatifsService {
     if (opened.length > 0) return this.view(row, before, rendu);
     // Temps deux (directive du fondateur, 2026-10-12) : quand tout est répondu, un deuxième appel relit la fiche avec les
     // réponses et peut poser UNE question de plus, avant le calcul ; une seule fois par devis.
-    if (reponses.some((r) => r.valeur !== null)) {
+    // Les réponses sont maintenant enregistrées au fil de la discussion : le calcul peut arriver sans en porter une seule.
+    if (reponses.some((r) => r.valeur !== null) || Object.entries(before.takeoff.answers).some(([k, v]) => v !== null && v !== undefined && /^(param|product|fiche):/.test(k))) {
       const relu = await this.takeoffs.bilan(tenant, before.takeoff.id);
       if (relu?.opened) return this.view(row, relu.reviewed, rendu);
     }
@@ -349,6 +612,13 @@ export class QuantitatifsService {
     const seen = await this.ready(tenant, row);
     const plain = (t: string) => t.toLowerCase().replace(",", ".").trim();
     const kept = seen.purchase.assumptions.flatMap((a) => {
+      // Greg, 30 novembre 2026 : la zone (« bord de mer ») n'est JAMAIS confirmée en silence : elle vient de la commune du
+      // chantier ; sans commune, elle reste une hypothèse « À vérifier », jamais un fait du PDF.
+      if (a.key === "param:zone" || a.key === "param:situation") return [];
+      // Greg, 6 décembre 2026 : une valeur tirée du chantier (taille des crochets d'après le recouvrement, `computed`) ou une
+      // valeur de la région dite par une ⓘ (`shownOnly`) n'est jamais figée en réponse : elle suit la pente ou la zone quand
+      // elles changent. Avant : figée au calcul, la pente changée en conversation laissait les crochets à l'ancienne taille.
+      if (a.computed || a.shownOnly) return [];
       if (!a.key.startsWith("param:") || (a.choices?.length ?? 0) < 2 || a.key in seen.takeoff.answers) return [];
       const choice = a.choices!.find((c) => plain(c.label) === plain(a.value) || plain(c.value) === plain(a.value) || plain(c.label).startsWith(`${plain(a.value)} `));
       return choice && /^\d+(?:[.,]\d+)?$/.test(choice.value) ? [{ question: a.key, valeur: choice.value, unite: a.unit }] : [];
@@ -364,7 +634,17 @@ export class QuantitatifsService {
       const open = (await this.ready(tenant, row)).purchase.questions.filter((d) => d.question && !d.question.key.startsWith("role:"));
       if (open.length === 0) break;
       let closed = 0;
-      for (const d of open) {
+      // La vitesse (Greg, 23 novembre 2026) : les « Je ne sais pas » simples (une donnée, un produit) s'écrivent d'un coup et
+      // l'écran n'est recalculé qu'une fois ; avant, une fois par question. Les autres gardent leur chemin, une à une.
+      const simples = open.flatMap((d) => {
+        const cle = cleDeFermeture(d);
+        return cle ? [{ d, cle }] : [];
+      });
+      if (simples.length > 0) {
+        const reviewed = await this.ready(tenant, row);
+        closed += await this.takeoffs.answerMany(tenant, reviewed.takeoff.id, simples.map((x) => ({ key: x.cle, value: null }))).then(() => simples.length, () => 0);
+      }
+      for (const d of open.filter((x) => !simples.some((y) => y.d === x))) {
         // Une question que le calcul ne sait pas clore reste telle quelle : elle ne bloque jamais le calcul.
         closed += await this.answer(tenant, id, [{ question: d.key, valeur: null }]).then(() => 1, () => 0);
       }
@@ -386,6 +666,8 @@ export class QuantitatifsService {
       return lineId;
     };
     switch (correction.action) {
+      case "annuler_fiche":
+        return this.annulerLaFiche(tenant, id, rendu);
       case "ajouter":
         return this.view(row, await this.takeoffs.addLine(tenant, reviewed.takeoff.id, fields(correction.ligne), { keepStatus: correction.depuisApercu === true }), rendu);
       case "preciser":
@@ -397,6 +679,14 @@ export class QuantitatifsService {
             : await this.takeoffs.answer(tenant, reviewed.takeoff.id, `retire:${correction.id}`, "oui");
         return this.view(row, after, rendu);
       }
+      case "remettre_article": {
+        // Assistant (« Annuler ») : un article retiré revient, tel que le moteur le calcule ; rien d'autre ne bouge.
+        if (reviewed.takeoff.answers[`retire:${correction.id}`] !== "oui") throw notFound("Line");
+        return this.view(row, await this.takeoffs.answer(tenant, reviewed.takeoff.id, `retire:${correction.id}`, null), rendu);
+      }
+      case "chantier":
+        // Assistant (points 9 et 11) : seulement ce que l'artisan dit ; vide, la donnée est retirée. Elle part dans le PDF.
+        return this.view(row, await this.takeoffs.answer(tenant, reviewed.takeoff.id, `chantier:${correction.champ}`, correction.texte.trim() || null), rendu);
       case "bref": {
         // §50.7 : seule une ligne du bref montré se corrige ; vide, elle est retirée (au document comme chez le fournisseur).
         // « avec-client » : l'artisan ajoute (« oui ») ou retire (vide) le client et l'adresse du bref.
@@ -473,8 +763,8 @@ export class QuantitatifsService {
     }
     // Un quantitatif sans chantier en crée un : la formule limite les nouveaux chantiers, comme dans l'app.
     await this.billing.assertCanCreateProject(tenant);
-    const day = new Date().toISOString().slice(0, 10);
-    const project = await this.projects.create(tenant, { name: ctx.reference?.trim() || `Devis du ${day}`, address: ctx.adresse ?? null });
+    // Point 7 (28 octobre 2026) : « Liste du 28 octobre », jamais « Devis du 2026-10-28 ».
+    const project = await this.projects.create(tenant, { name: ctx.reference?.trim() || nomDeListe(new Date()), address: ctx.adresse ?? null });
     return project.id;
   }
 
@@ -512,9 +802,22 @@ export class QuantitatifsService {
   private async view(row: Row, reviewed: ReviewedTakeoff, rendu: Rendu) {
     // Les infos chantier (note, croquis) voyagent avec le quantitatif : l'artisan voit ce qui a servi au calcul.
     const [project, croquis] = await Promise.all([
-      this.prisma.project.findFirst({ where: { id: row.projectId, companyId: row.companyId }, select: { siteNotes: true } }),
+      this.prisma.project.findFirst({ where: { id: row.projectId, companyId: row.companyId }, select: { siteNotes: true, name: true } }),
       this.prisma.document.findMany({ where: { projectId: row.projectId, companyId: row.companyId, purpose: "sketch" }, select: { id: true, originalName: true, itemKey: true, note: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
     ]);
+    // LA COMMUNE DANS LE TITRE (Greg, 5 décembre 2026) : « Chantier Paimpol (22500) », jamais « Liste du 5 décembre », dès que la
+    // commune est dite (dictée, réponse) ; un nom choisi par l'artisan n'est jamais touché. Check UX, point 12 (Greg, 8 décembre
+    // 2026) : « Nouveau chantier » aussi (un devis déposé sans adresse lisible), jamais le nom du client (RGPD).
+    const commune = reviewed.takeoff.answers[COMMUNE_KEY];
+    const communeDite = typeof commune === "string" && commune.trim() && !nEstPasUneCommune(commune) ? commune.trim() : null;
+    if (project && communeDite && (/^Liste du /.test(project.name) || project.name === NEW_PROJECT_NAME || project.name === nomDApresLeContenu(reviewed.takeoff.lines.map((l) => l.designation)))) {
+      await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: `Chantier ${communeDite}`.slice(0, 120) } });
+    } else if (project && !communeDite && /^Liste du /.test(project.name) && reviewed.takeoff.lecture?.lignes.some((l) => l.dite)) {
+      // SANS COMMUNE (Greg, 12 décembre 2026) : jamais « Chantier Aucun » ; le chantier dicté se nomme d'après son contenu
+      // (« Couverture zinc joint debout 1 pan ») en attendant la commune, demandée dans la discussion avant l'envoi.
+      const nom = nomDApresLeContenu(reviewed.takeoff.lines.map((l) => l.designation));
+      if (nom) await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: nom.slice(0, 120) } });
+    }
     return {
       ...quantitatifView(this.base(row), reviewed),
       // Parcours §48 : questions de comptoir (avant le calcul), calcul en cours (appel IA n° 2), ou liste prête.
@@ -548,4 +851,30 @@ export class QuantitatifsService {
     if (line) await this.projects.update(tenant, projectId, { siteNotes: [project.siteNotes?.trim(), line].filter(Boolean).join("\n") });
     return { id: doc.id, nom: doc.originalName };
   }
+}
+
+/** L'unité qu'une donnée (« param:nb_descentes », « param:faconnage@noue ») porte dans la fiche de son métier, ou d'un autre. */
+function donneeDeLaFiche(trade: string, key: string) {
+  const name = key.replace(/^param:/, "").split("@")[0]!;
+  const own = referentialFor(trade);
+  return [...(own ? [own] : []), ...REFERENTIALS].flatMap((r) => r.workItems.flatMap((w) => w.params)).find((d) => d.key === name);
+}
+function uniteDeLaFiche(trade: string, key: string): string | undefined {
+  return donneeDeLaFiche(trade, key)?.unit || undefined;
+}
+
+/**
+ * La clé sous laquelle `answer` enregistrerait « Je ne sais pas » (`valeur: null`) pour cette question, quand c'est une réponse
+ * simple (une donnée, un produit, une précision, une unité) ; `null` pour tout le reste (doutes, ratios, orthographe,
+ * habitudes, lignes « ok / non »), qui garde son chemin. Même règle que `answer`, branche par branche.
+ */
+function cleDeFermeture(d: { key: string; question?: { key: string } | null }): string | null {
+  const k = d.key.replace(/^engine:/, "");
+  if (k.startsWith(A_PRECISER) && /^a-preciser:[0-9a-f-]{36}$/.test(k)) return k;
+  if (k.startsWith(ORTHOGRAPHE_KEY) || /^habitude:/.test(k) || k === SUGGESTIONS_KEY) return null;
+  if (k.startsWith(UNITE_KEY)) return k;
+  if ([FORBIDDEN, AI_DOUBT, AI_ADDITION, MISSING_INFO, A_PRECISER, RATIO].some((p) => d.key.startsWith(p))) return null;
+  if (!d.question) return null;
+  const key = d.question.key;
+  return /^(?:product:[a-z0-9_]{1,40}|param:[a-z0-9_]{1,40}(?:@[a-z0-9_-]{1,60})?|precise:[0-9a-f-]{36}|comptoir:[0-9a-f-]{36}:\d{1,2}|fiche:[a-z0-9_]{1,60})$/.test(key) ? key : null;
 }

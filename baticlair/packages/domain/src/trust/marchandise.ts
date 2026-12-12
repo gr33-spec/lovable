@@ -11,7 +11,8 @@ const LEADING = new RegExp(
   String.raw`(^|[-–—:;,]\s*)(?:fournitures?\s*(?:&|et|\+|\/)\s*poses?|fournitures?\s+et\s+mise\s+en\s+(?:place|œuvre|oeuvre)|mise\s+en\s+(?:place|œuvre|oeuvre)|poses?|fournitures?)\s+(?:de\s+la\s+|de\s+l['’]\s*|des\s+|du\s+|de\s+|d['’]\s*|d\s+)(?:une?\s+)?`,
   "gi",
 );
-const TRAILING = /[,;]?\s*(?:y\s+compris\s+(?:la\s+)?pose|pose\s+(?:comprise|incluse)|et\s+pose|(?:fourniture\s+)?(?:&|et)\s+pose)\b\.?/gi;
+// « Velux mk06 à poser » (grand test du 9 décembre 2026) : « à poser » / « à remplacer » en fin de ligne dit le geste.
+const TRAILING = /[,;]?\s*(?:y\s+compris\s+(?:la\s+)?pose|pose\s+(?:comprise|incluse)|et\s+pose|(?:fourniture\s+)?(?:&|et)\s+pose|à\s+(?:poser|reposer|installer|remplacer)$)\b\.?/gi;
 
 export function withoutLabour(designation: string): string {
   const text = designation
@@ -39,4 +40,27 @@ export function writtenNumber(raw: string): string {
   if (!m) return text;
   const decimals = (m[2] ?? m[3]!).replace(/0+$/, "");
   return decimals ? `${m[1]},${decimals}` : m[1]!;
+}
+
+/**
+ * DES FOURNITURES, JAMAIS DU TRAVAIL (Greg, 12 décembre 2026) : rien de « à façonner » ne part au négoce, ni ligne, ni
+ * mention (« 17 m à façonner », « Sortie à façonner », « façonnage : sur place »). Ce que l'artisan façonne est déjà devenu
+ * du zinc à commander (feuilles, bobine) ; ce filet retire le mot de tout texte du document et de l'e-mail du négoce. Une
+ * pièce commandée toute faite se dit « pliée ».
+ */
+export function sansFaconnage(texte: string): string {
+  return texte
+    .replace(/\s*[,;]?\s*\(?(?<!\p{L})(?:à|a)\s+fa[çc]onner(?!\p{L})[^,;.)]*\)?/giu, "")
+    .replace(/\s*[,;]?\s*\b(?:que|qu['’])\s*(?:je|tu|il|on)\s+fa[çc]onn\p{L}*(?:\s+(?:moi|toi|lui)[\s-]m[êe]me)?/giu, "")
+    .replace(/\s*[,;]?\s*\bpour\s+fa[çc]onner\b[^,;.]*/giu, "")
+    .replace(/\s*[,;]?\s*\bfa[çc]onnage\s*(?::|de|du|des)?\s*[^,;.]*/giu, "")
+    .replace(/\s*[,;]?\s*\bfa[çc]onn[ée]e?s?\s+(?:sur\s+place|par\s+(?:moi|l['’]artisan|nos\s+soins))/giu, "")
+    .replace(/(?<!\p{L})fa[çc]onn(é|ée|és|ées)(?!\p{L})/gu, (_m, f: string) => `pli${f}`)
+    .replace(/(?<!\p{L})Fa[çc]onn(é|ée|és|ées)(?!\p{L})/gu, (_m, f: string) => `Pli${f}`)
+    .replace(/(?<!\p{L})fa[çc]onn\p{L}*/giu, "")
+    .replace(/\s+([,;.])/g, "$1")
+    .replace(/([,;])\s*(?=[,;.])/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s,;]+|[\s,;]+$/g, "")
+    .trim();
 }

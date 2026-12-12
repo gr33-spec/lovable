@@ -4,15 +4,44 @@ name: Vraie lecture (Opus)
 # de lecture, la vraie lecture tourne sur DE00000071 et 7954 ; le bref et les questions sont imprimés mot pour mot dans le
 # journal, puis contrôlés contre le résultat attendu.
 #
-# Lancée seulement à la demande (un appel au modèle coûte) : en posant l'étiquette « lecture-reelle » sur la PR.
-# Pour relancer : retirer l'étiquette, la remettre.
+# DÉCISION DE GREG (25 octobre 2026, 20 $ partis en CI le 24) : aucun test automatique n'appelle l'API réelle. Ce workflow
+# ne part QUE si Greg le lance lui-même, à la main (onglet Actions, « Run workflow »), jamais sur une étiquette, un push
+# ou une PR. Coût d'un passage complet : environ 2,30 $ (DE00000071 0,35 $, 7954 1,91 $, D.2026.105 0,06 $).
 #
 # Les PDF réels ne sont jamais dans le dépôt :
 # - DE00000071, D.2026.105 et 7954 : les devis anonymisés de test/support, régénérés à la volée (désignations,
 #   quantités et unités du devis réel ; ni nom, ni adresse, ni prix).
 on:
-  pull_request:
-    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      # Rejeu de stabilité (Greg, 6 décembre 2026) : D-2026-020, D-2026-024 et D.2026.105 lus deux fois chacun avec le
+      # modèle et l'effort du site de test, pour voir ce qui bouge d'une lecture à l'autre. Rien d'autre ne part.
+      rejeu:
+        description: "Rejeu de stabilité (3 devis, 2 lectures chacun)"
+        type: boolean
+        default: false
+      # Banc à la vraie IA (Greg, 11 décembre 2026) : G1, P3, D46 et deux dictées (V1, V2), une fois chacun, sans agent ;
+      # le serveur appelle la vraie IA (cerveau, fiche chantier, lecture), plafonnée par BUDGET_IA_JOUR=5.
+      banc:
+        description: "Banc à la vraie IA (G1, P3, D46, V1, V2)"
+        type: boolean
+        default: false
+      chantiers:
+        description: "Chantiers du banc (vide = les 5), ex. G1,V2"
+        type: string
+        default: ""
+      budget:
+        description: "Plafond IA du banc en euros (vide = 5)"
+        type: string
+        default: ""
+      modele:
+        description: "Modèle de lecture (vide = celui du code)"
+        type: string
+        default: ""
+      effort:
+        description: "Effort (vide = celui du code)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -22,9 +51,145 @@ defaults:
     working-directory: baticlair
 
 jobs:
+  banc:
+    name: Banc à la vraie IA (G1, P3, D46, V1, V2)
+    if: ${{ inputs.banc }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baticlair_banc
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BATICLAIR_ANTHROPIC_KEY: ${{ secrets.BATICLAIR_ANTHROPIC_KEY }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/baticlair_banc
+      NODE_ENV: test
+      PORT: "4100"
+      CATALOGUE_SYNCHRO_AUTO: "on"
+      AUTH_SECRET: banc-secret-banc-secret-banc-secret-000
+      API_PUBLIC_URL: http://localhost:3000
+      WEB_APP_URL: http://localhost:3000
+      EMAIL_PROVIDER: capture
+      CRON_SECRET: banc-cron-secret-000000
+      EMAIL_DOMAINE: mobiiz.test
+      REPONSES_DOMAINE: reponses.example.com
+      AI_PROVIDER: anthropic
+      ASSISTANT_IA: "on"
+      RATE_LIMIT: "off"
+      LOG_LEVEL: warn
+      LECTURES_IA_GRATUIT_TOTAL: "1000"
+      # Plafond de Greg : 5 € de crédit API pour tout le banc (au-delà, le serveur répond sans IA).
+      BUDGET_IA_JOUR: ${{ inputs.budget || '5' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: sudo apt-get install -y poppler-utils >/dev/null
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @baticlair/domain build
+      - name: La clé est-elle là ?
+        run: |
+          if [ -z "$BATICLAIR_ANTHROPIC_KEY" ]; then echo "::error::Secret BATICLAIR_ANTHROPIC_KEY absent"; exit 1; fi
+          echo "Secret présent (valeur jamais affichée)."
+      - name: Serveur
+        working-directory: baticlair/apps/api
+        run: |
+          npx prisma migrate deploy >/dev/null
+          nohup npx tsx src/main.ts > serveur.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:4100/v1/health >/dev/null && break; sleep 3; done
+          curl -sf localhost:4100/v1/health | head -c 300; echo
+      - name: Les chantiers
+        working-directory: baticlair/apps/api
+        env:
+          CHANTIERS: ${{ inputs.chantiers }}
+        run: |
+          # Le compte du banc, e-mail confirmé : sans lui, le serveur répond sans IA (règle des droits du compte).
+          node scripts/couvreur-api.mjs banc http://localhost:4100 nouveau _compte >/dev/null 2>&1 || true
+          psql "$DATABASE_URL" -c 'update "user" set "emailVerified" = true' | grep -q 'UPDATE 1'
+          liste="${CHANTIERS:-G1,P3,D46,V1,V2}"
+          fichiers=""
+          for c in ${liste//,/ }; do fichiers="$fichiers test/faux-couvreur/banc-vraie-ia/$c.json"; done
+          BANC_DUMP=1 node scripts/banc-vraie-ia.mjs banc http://localhost:4100 $fichiers
+          for c in ${liste//,/ }; do echo "================ $c"; cat banc/$c.fin.txt; done
+      - name: Coût
+        if: always()
+        run: |
+          psql "$DATABASE_URL" -c "select task, model, count(*), round(sum(\"costMicroUsd\")/1e6, 4) as usd from ai_execution group by 1,2 order by 4 desc" || true
+          psql "$DATABASE_URL" -c "select round(sum(\"costMicroUsd\")/1e6, 4) as usd_analyses from ai_analysis" || true
+          # Greg, 12 décembre 2026 : le coût exact de chaque rejeu, toujours noté (total, et fichier joint aux résultats).
+          psql "$DATABASE_URL" -At -c "select 'Coût total du rejeu : ' || coalesce(round(sum(\"costMicroUsd\")/1e6, 4), 0) || ' \$ (' || count(*) || ' appels)' from ai_execution" | tee apps/api/banc/cout.txt || true
+          psql "$DATABASE_URL" -c "select phrase, reponse, appels::text from tour_cerveau order by 1" > apps/api/banc/tours-cerveau.txt 2>&1 || true
+          psql "$DATABASE_URL" -At -c "select lecture::text from takeoff where lecture is not null" > apps/api/banc/lectures.jsonl 2>&1 || true
+      - name: Journal du serveur
+        if: failure()
+        run: tail -100 baticlair/apps/api/serveur.log
+      - name: Résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: banc-vraie-ia
+          path: baticlair/apps/api/banc/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  rejeu:
+    name: Rejeu de stabilité (D-2026-020, D-2026-024, D.2026.105)
+    if: ${{ inputs.rejeu }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BATICLAIR_ANTHROPIC_KEY: ${{ secrets.BATICLAIR_ANTHROPIC_KEY }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inutilisee
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: baticlair/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: baticlair/.nvmrc
+          cache: pnpm
+          cache-dependency-path: baticlair/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @baticlair/domain build
+      - name: Six lectures
+        working-directory: baticlair/apps/api
+        env:
+          MODELE: ${{ inputs.modele }}
+          EFFORT: ${{ inputs.effort }}
+        run: |
+          if [ -n "$MODELE" ]; then export AI_EXTRACTION_MODEL="$MODELE"; fi
+          if [ -n "$EFFORT" ]; then export AI_EXTRACTION_EFFORT="$EFFORT"; fi
+          mkdir -p lectures
+          rc=0
+          for n in 1 2; do
+            pnpm exec tsx scripts/lecture-reelle.ts fixture:D-2026-020 D-2026-020 lectures/D-2026-020-$n.json || rc=1
+            pnpm exec tsx scripts/lecture-reelle.ts texte:D-2026-024 D-2026-024 lectures/D-2026-024-$n.json || rc=1
+            pnpm exec tsx scripts/lecture-reelle.ts fixture:D.2026.105 D.2026.105 lectures/D.2026.105-$n.json || rc=1
+          done
+          exit $rc
+      - name: Lectures rendues
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rejeu
+          path: baticlair/apps/api/lectures/
+          retention-days: 7
+          if-no-files-found: ignore
+
   lecture:
-    if: github.event.label.name == 'lecture-reelle'
     name: Vraie lecture DE00000071, 7954 et D.2026.105
+    if: ${{ !inputs.rejeu && !inputs.banc }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -58,7 +223,7 @@ jobs:
         id: l7954
         continue-on-error: true
         working-directory: baticlair/apps/api
-        run: pnpm exec tsx scripts/lecture-reelle.ts fixture:7954 7954
+        run: mkdir -p lectures && pnpm exec tsx scripts/lecture-reelle.ts fixture:7954 7954 lectures/7954.json
       # Retour du fondateur (2026-10-12) : D.2026.105 lu sans question, la tuile verte sans modèle ni teinte. Le devis
       # anonymisé de test/support, régénéré à la volée (aucune donnée du client).
       - name: D.2026.105
@@ -84,6 +249,15 @@ jobs:
             fi
           done
           exit $rc
+      # La lecture rendue (devis anonymisé, aucune donnée client) gardée 7 jours : un écart se diagnostique sans relancer.
+      - name: Lecture rendue
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lectures
+          path: baticlair/apps/api/lectures/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Bilan
         if: always()
         run: |

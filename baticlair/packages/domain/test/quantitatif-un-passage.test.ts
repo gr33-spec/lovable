@@ -11,7 +11,8 @@ const LINES = [
   { ref: "1", designation: "Gouttière zinc demi-ronde dév. 33", quantity: "20", unit: "ml" },
   { ref: "2", designation: "Liteaux 27x40", quantity: "100", unit: "m²" },
 ];
-const purchase = readTradeQuote(ROOFING_REFERENTIAL, LINES);
+// Greg, 4 décembre 2026 : la gouttière sort « À vérifier » (longueurs arrondies au-dessus) ; confirmée ici, pour ne regarder que le doute.
+const purchase = readTradeQuote(ROOFING_REFERENTIAL, LINES, { "ratio:product:Gouttière dév. 33": "ok" });
 const dossier = completionDossier(purchase, LINES);
 const ref = (re: RegExp) => Object.entries(dossier.refs).find(([, k]) => purchase.toBuy.some((b) => b.key === k && re.test(b.label)))![0];
 

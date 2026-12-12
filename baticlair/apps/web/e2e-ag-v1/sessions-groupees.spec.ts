@@ -1,0 +1,291 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { confirmerEmail } from "../e2e/confirmer-email";
+
+/**
+ * ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : l'admin règle le catalogue sans code, deux artisans d'un même
+ * département rejoignent la session (minimum 2 par famille), l'un invite son négoce, la clôture consulte le négoce par son
+ * lien sécurisé, il dépose son offre et son PDF, l'admin valide la meilleure offre complète, l'artisan lit SON offre et
+ * peut dire « J'ai commandé ». Aucun e-mail réel (boîte de test), aucun paiement. Un département par appareil, jamais
+ * utilisé par les autres parcours : les sessions d'un appareil ne se mêlent pas à celles d'un autre.
+ */
+const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const CAPTURES = process.env.AG_CAPTURES ?? "test-results/ag-v1";
+const ZONES: Record<string, { dep: string; adresse: string }> = {
+  "iphone-se": { dep: "23", adresse: "4 place Bonnyaud, 23000 Guéret" },
+  android: { dep: "19", adresse: "2 quai de Rigny, 19000 Tulle" },
+  ordinateur: { dep: "87", adresse: "8 rue Jean Jaurès, 87000 Limoges" },
+};
+const zone = () => ZONES[test.info().project.name] ?? ZONES["iphone-se"]!;
+const jourDans = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const SECRET = { authorization: "Bearer e2e-secret-de-la-tache" };
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n");
+
+async function apiJson<T = unknown>(page: Page, method: string, url: string, body?: unknown): Promise<{ status: number; body: T }> {
+  return page.evaluate(
+    async ({ method, url, body }) => {
+      const companyId = localStorage.getItem("baticlair.companyId");
+      const res = await fetch(url, { method, headers: { "content-type": "application/json", accept: "application/json", ...(companyId ? { "x-company-id": companyId } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      return { status: res.status, body: (await res.json().catch(() => null)) as T };
+    },
+    { method, url, body },
+  );
+}
+
+async function capture(page: Page, nom: string) {
+  await page.waitForTimeout(150);
+  const deborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(deborde, `débordement horizontal sur « ${nom} »`).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `${CAPTURES}/${test.info().project.name}/sessions-${nom}.png`, fullPage: true });
+}
+
+async function artisan(browser: Browser, prenom: string) {
+  const ctx = await browser.newContext({ ...(test.info().project.use as object) });
+  const page = await ctx.newPage();
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+  });
+  const email = `artisan-${unique()}@example.fr`;
+  await page.goto("/inscription?metier=roofing");
+  await page.getByLabel("Prénom et nom").fill(`${prenom} Martin`);
+  await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
+  await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
+  await page.getByLabel("E-mail professionnel").fill(email);
+  await page.getByLabel("Mot de passe").fill("motdepasse-solide");
+  await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.getByRole("button", { name: "C'est compris" }).click();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Bonjour ${prenom}`) }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
+  expect((await apiJson(page, "PATCH", "/v1/company/profile", { address: zone().adresse, siret: "73282932000074", phone: null, email: null })).status).toBe(200);
+  expect((await apiJson(page, "POST", "/v1/groupe/siret")).status).toBe(200);
+  await confirmerEmail(page, email);
+  expect((await apiJson(page, "POST", "/v1/ag/habilitation", { role: "dirigeant" })).status).toBe(200);
+  return { ctx, page, email };
+}
+
+async function admin(browser: Browser) {
+  const ctx = await browser.newContext({ ...(test.info().project.use as object) });
+  const page = await ctx.newPage();
+  await page.goto("/inscription?metier=roofing");
+  const email = "admin-groupe@example.fr";
+  const r = await page.request.post("/v1/auth/sign-in/email", { data: { email, password: "motdepasse-admin-solide" }, headers: { origin: "http://localhost:3000" } });
+  if (r.status() !== 200) await page.request.post("/v1/auth/sign-up/email", { data: { email, password: "motdepasse-admin-solide", name: "Admin Groupe" }, headers: { origin: "http://localhost:3000" } });
+  await page.request.post("/v1/admin/pilotage/code");
+  const mails = (await (await page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(email)}`, { headers: SECRET })).json()) as { emails: { subject: string; text: string }[] };
+  const code = /(\d{6})/.exec([...mails.emails].reverse().find((m) => /code d'accès au pilotage/.test(m.subject))!.text)![1]!;
+  expect((await page.request.post("/v1/admin/pilotage/code/verifier", { data: { code } })).status()).toBe(200);
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+  });
+  // Un compte admin sans entreprise passe d'abord par « Bienvenue » (l'application s'ouvre toujours sur une entreprise).
+  await page.goto("/");
+  const bienvenue = page.getByRole("heading", { name: "Bienvenue" });
+  await expect(bienvenue.or(page.getByRole("heading", { name: /^Bonjour/ })).or(page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" })).first()).toBeVisible();
+  if (await bienvenue.isVisible()) {
+    await page.getByLabel("Nom de ton entreprise").fill(`Bati Invest ${unique()}`);
+    await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(bienvenue).toHaveCount(0);
+  }
+  if (await page.getByRole("heading", { name: "Voici ton adresse Mobiiz :" }).isVisible()) await page.getByRole("button", { name: "C'est compris" }).click();
+  return { ctx, page };
+}
+
+// L'ardoise se compte en ardoises (30 novembre 2026) : plus aucun conditionnement écrit par Mobiiz.
+const ARDOISE = (quantite: number) => ({ type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1", epaisseur: "5" }, quantite, unite: "piece", reception: "livraison", lieu: zone().adresse, dateBesoin: jourDans(30) });
+
+test("sessions : catalogue réglé par l'admin, deux artisans, le négoce invité chiffre, l'admin valide, chaque artisan lit SON offre", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const { dep } = zone();
+  const g = await admin(browser);
+  {
+    // Le catalogue, sans code : une famille de ce département, sa référence, puis l'activation.
+    const f = (await (await g.page.request.post("/v1/admin/ag/sessions/familles", { data: { metier: "roofing", nom: `Ardoise ${dep}`, departements: [dep], rythmeJours: 15, minimumArtisans: 2 } })).json()) as { id: string };
+    expect((await g.page.request.post(`/v1/admin/ag/sessions/familles/${f.id}/references`, { data: { type: "ardoise", attributs: { format: "32x22", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } })).status()).toBe(201);
+    await g.page.goto("/admin/sessions-groupees");
+    await expect(g.page.getByRole("heading", { name: /Achats groupés/ }).first()).toBeVisible();
+    const carte = g.page.getByRole("tabpanel", { name: "Catalogue" });
+    await expect(carte.getByText("Ardoise naturelle · 32 × 22 · Espagne · 1er choix").first()).toBeVisible();
+    g.page.once("dialog", (d) => void d.accept());
+    // L'activation se fait sur la carte de la famille de ce département (les autres appareils ont la leur).
+    const saCarte = carte.locator("li").filter({ has: g.page.getByRole("heading", { name: `Ardoise ${dep}`, exact: true }) });
+    await saCarte.getByRole("button", { name: "Publier la famille" }).click();
+    await expect(saCarte.getByText("Famille active.")).toBeVisible();
+    await capture(g.page, "admin-catalogue");
+  }
+
+  // Deux artisans du département ; A invite son négoce depuis son carnet.
+  const a = await artisan(browser, "Alain");
+  const b = await artisan(browser, "Bruno");
+  const ba = (await apiJson<{ besoins: { id: string; session: { famille: string; statut: string } }[] }>(a.page, "POST", "/v1/ag/besoins", { besoins: [ARDOISE(4800)], confirmation: true, cleIdempotence: `sess-a-${unique()}` })).body.besoins[0]!;
+  expect(ba.session).toMatchObject({ statut: "ouverte" });
+  const bb = (await apiJson<{ besoins: { id: string }[] }>(b.page, "POST", "/v1/ag/besoins", { besoins: [ARDOISE(1920)], confirmation: true, cleIdempotence: `sess-b-${unique()}` })).body.besoins[0]!;
+  const emailNegoce = `devis-${unique()}@negoce-exemple.test`;
+  expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce du Limousin", email: emailNegoce, specialites: [] })).status).toBe(201);
+  // Le même négoce saisi deux fois sous deux adresses (bug des doublons, Greg, 5 décembre 2026), et un négoce qui ne vend pas la couverture.
+  expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce du Limousin", email: `autre-${unique()}@negoce-exemple.test`, specialites: [] })).status).toBe(201);
+  expect((await apiJson(a.page, "POST", "/v1/suppliers", { name: "Négoce de la peinture", email: `peinture-${unique()}@negoce-exemple.test`, specialites: ["electricite"] })).status).toBe(201);
+
+  // L'accueil des achats groupés dit la session du département.
+  await a.page.goto("/achats-groupes");
+  // Greg, 5 décembre 2026 : la liste des articles ; l'article de A dit « Déjà ajouté » et sa quantité, et ouvre sa fiche.
+  const articles = a.page.getByRole("list", { name: `Articles : Ardoise ${dep}` });
+  await expect(articles.getByRole("link", { name: /Déjà ajouté · 4\s800 ardoises/ })).toHaveAttribute("href", `/achats-groupes/besoins/${ba.id}`);
+  await capture(a.page, "groupes");
+
+  await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
+  await expect(a.page.getByText("Session ouverte").first()).toBeVisible();
+  // Greg, 5 décembre 2026 : « Inviter mes négoces (facultatif) » est replié ; un négoce = une ligne (bug des doublons), et
+  // seulement ceux qui vendent la famille du besoin.
+  await a.page.getByRole("button", { name: "Inviter mes négoces (facultatif)" }).click();
+  const inviter = a.page.getByRole("region", { name: "Inviter mes négoces (facultatif)" });
+  await expect(inviter.getByRole("checkbox", { name: "Négoce du Limousin" })).toHaveCount(1);
+  await expect(inviter.getByRole("checkbox", { name: "Négoce de la peinture" })).toHaveCount(0);
+  await inviter.getByRole("checkbox", { name: "Négoce du Limousin" }).check();
+  await inviter.getByRole("button", { name: "Inviter ces négoces" }).click();
+  await expect(inviter.getByText("C'est noté : ils seront consultés à la clôture.")).toBeVisible();
+  await capture(a.page, "besoin-ouvert");
+
+  // L'admin clôture (geste d'essai) : le minimum de 2 artisans est atteint, le négoce est consulté.
+  await g.page.goto("/admin/sessions-groupees");
+  await g.page.getByRole("tab", { name: "Sessions" }).click();
+  const session = g.page.getByRole("tabpanel", { name: "Sessions" }).getByRole("button", { name: new RegExp(`Ardoise ${dep} · ${dep}`) }).first();
+  await session.click();
+  g.page.once("dialog", (d) => void d.accept());
+  await g.page.getByRole("button", { name: "Clôturer la session maintenant (essai)" }).click();
+  await expect(g.page.getByText(/Négoce du Limousin .* invité par 1 artisan · envoyé/)).toBeVisible();
+
+  // Le négoce : son lien (boîte de test), le formulaire, le PDF obligatoire, la case de conformité.
+  const mails = (await (await g.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(emailNegoce)}`, { headers: SECRET })).json()) as { emails: { text: string }[] };
+  expect(mails.emails).toHaveLength(1);
+  const lien = /\/negoce\/session\/[A-Za-z0-9_-]+/.exec(mails.emails[0]!.text)![0];
+  const n = await browser.newContext({ ...(test.info().project.use as object) });
+  const np = await n.newPage();
+  await np.goto(lien);
+  await expect(np.getByRole("heading", { name: "Demande de prix groupée" })).toBeVisible();
+  // 4 800 + 1 920 ardoises = 6,72 mille ; jamais le nom d'un artisan. Le conditionnement, c'est le négoce qui le donne.
+  await expect(np.getByText(/6,72 · prix demandé au mille/)).toBeVisible();
+  await expect(np.getByText(/Alain|Bruno|Toitures/)).toHaveCount(0);
+  await np.getByLabel("SIRET de votre établissement").fill("12345678900011");
+  await np.getByLabel("Prix unitaire HT (au mille)").fill("900");
+  await np.getByLabel("Unité de vente et conditionnement").fill("Palette de 480");
+  await np.getByLabel("Disponibilité").selectOption("stock");
+  await np.getByLabel("Frais par livraison sur chantier, HT (0 si franco)").fill("50");
+  await np.getByLabel("Offre valable jusqu'au").fill(jourDans(45));
+  await np.getByLabel("Montant total HT de votre devis").fill("6148");
+  await np.getByLabel(/Votre devis PDF officiel/).setInputFiles({ name: "devis-groupe.pdf", mimeType: "application/pdf", buffer: PDF });
+  await np.getByRole("checkbox", { name: "Les informations saisies correspondent à mon devis PDF joint." }).check();
+  await capture(np, "negoce-formulaire");
+  await np.getByRole("button", { name: "Envoyer mon offre" }).click();
+  await expect(np.getByText("Merci, votre offre est enregistrée.", { exact: false })).toBeVisible();
+  await n.close();
+
+  // L'admin : fin du délai (essai), la comparaison par le code, la validation.
+  await g.page.reload();
+  await g.page.getByRole("tab", { name: "Sessions" }).click();
+  await g.page.getByRole("tabpanel", { name: "Sessions" }).getByRole("button", { name: new RegExp(`Ardoise ${dep} · ${dep}`) }).first().click();
+  await g.page.getByRole("button", { name: "Fin du délai maintenant (essai)" }).click();
+  // 900 × 6,72 + 50 × 2 livraisons = 6 148 € HT.
+  await expect(g.page.getByText(/1\. Négoce du Limousin · coût global 6\s148/)).toBeVisible();
+  await capture(g.page, "admin-offres");
+  g.page.once("dialog", (d) => void d.accept());
+  await g.page.getByRole("button", { name: "Valider et transmettre : Négoce du Limousin" }).click();
+  await expect(g.page.getByText(/^Transmise le /)).toBeVisible();
+
+  // A lit SON offre (4 800 ardoises = 4,8 mille × 900 + 50 de livraison), dit qu'il a commandé ; B a la sienne.
+  await a.page.goto(`/achats-groupes/besoins/${ba.id}`);
+  await expect(a.page.getByRole("heading", { name: "Ton offre groupée" })).toBeVisible();
+  await expect(a.page.getByText("Mobiiz a obtenu une offre pour tes matériaux.", { exact: false })).toBeVisible();
+  await expect(a.page.getByText("Négoce du Limousin").first()).toBeVisible();
+  await expect(a.page.getByText(/4\s370/).first()).toBeVisible();
+  // L'historique parle français, jamais un code ; la quantité est figée, le retrait reste possible.
+  // L'historique est replié (Greg, 5 décembre 2026) : un toucher l'ouvre.
+  await a.page.getByRole("button", { name: "Historique", exact: true }).click();
+  await expect(a.page.getByRole("region", { name: "Historique" }).getByText("Offre groupée reçue")).toBeVisible();
+  await expect(a.page.getByText("offre_session_transmise")).toHaveCount(0);
+  await expect(a.page.getByText("Date proche", { exact: false })).toHaveCount(0);
+  await capture(a.page, "offre-artisan");
+  await a.page.getByRole("button", { name: /J'ai commandé/ }).click();
+  await expect(a.page.getByText("Merci ! Ça nous aide à mesurer ce que rapportent les achats groupés.")).toBeVisible();
+  const mailA = (await (await a.page.request.get(`/v1/internal/test/emails?to=${encodeURIComponent(a.email)}`, { headers: SECRET })).json()) as { emails: { subject: string }[] };
+  // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : l'offre est l'alerte « Ton offre est arrivée », puis l'e-mail du matin
+  // « Ton groupé du jour » ; plus d'e-mail de message au moment de la validation.
+  expect(mailA.emails.map((m) => m.subject)).not.toContain("Tu as un nouveau message du groupé sur Mobiiz");
+  await b.page.goto(`/achats-groupes/besoins/${bb.id}`);
+  await expect(b.page.getByRole("heading", { name: "Ton offre groupée" })).toBeVisible();
+  await expect(b.page.getByText(/1\s778/).first()).toBeVisible();
+  await Promise.all([a.ctx.close(), b.ctx.close(), g.ctx.close()]);
+});
+
+test("Admin › « Articles les plus fréquents » : on y va depuis le catalogue, des comptes seulement (Greg, 29 novembre 2026)", async ({ browser }) => {
+  const g = await admin(browser);
+  await g.page.goto("/admin/sessions-groupees");
+  await g.page.getByRole("tabpanel", { name: "Catalogue" }).getByRole("link", { name: /Voir les articles les plus fréquents/ }).click();
+  await expect(g.page.getByRole("heading", { name: "Articles les plus fréquents" })).toBeVisible();
+  await expect(g.page.getByText(/Tirés des listes envoyées aux négoces depuis le/)).toBeVisible();
+  await expect(g.page.getByRole("list", { name: "Articles les plus fréquents" }).getByRole("listitem").first().or(g.page.getByText("Aucune liste envoyée pour le moment."))).toBeVisible();
+  await g.page.getByLabel("Chercher un article").fill("zzz-introuvable");
+  await expect(g.page.getByText("Aucun article ne correspond.").or(g.page.getByText("Aucune liste envoyée pour le moment."))).toBeVisible();
+  await g.page.getByLabel("Chercher un article").fill("");
+  await capture(g.page, "admin-articles");
+  await g.ctx.close();
+});
+
+/**
+ * PAIMPOL : 7 000 ARDOISES (recette de Codex, 3 décembre 2026, reprise sur nos écrans le 4 décembre 2026). Le lieu de
+ * livraison se choisit dans les communes proposées (ou se garde tel quel si l'annuaire ne répond pas), la quantité se dit
+ * en ardoises, et la participation enregistrée garde la quantité, le lieu et le département de l'entreprise.
+ * Cause de l'ancien échec (409) : le test créait une référence « 32 × 22 Espagne 1er choix » dans un département où le
+ * parcours précédent en avait déjà activé une identique ; la protection « catalogue_chevauchement » la refusait, à raison.
+ * Il prend donc une référence à lui (40 × 25).
+ */
+test("Paimpol : 7 000 ardoises, livraison choisie dans les communes, participation enregistrée", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const g = await admin(browser);
+  const a = await artisan(browser, "Luc");
+  const { dep } = zone();
+  const f = await g.page.request.post("/v1/admin/ag/sessions/familles", { data: { metier: "roofing", nom: `Ardoises · Paimpol ${unique()}`, departements: [dep], rythmeJours: 15, minimumArtisans: 2 } });
+  expect(f.status()).toBe(201);
+  const { id } = (await f.json()) as { id: string };
+  expect((await g.page.request.post(`/v1/admin/ag/sessions/familles/${id}/references`, { data: { type: "ardoise", attributs: { format: "40x25", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } })).status()).toBe(201);
+  expect((await g.page.request.patch(`/v1/admin/ag/sessions/familles/${id}`, { data: { actif: true } })).status()).toBe(200);
+  // Une seconde famille identique dans le même département : refusée (409), jamais deux groupements pour une ardoise.
+  const doublon = (await (await g.page.request.post("/v1/admin/ag/sessions/familles", { data: { metier: "roofing", nom: `Doublon ${unique()}`, departements: [dep], rythmeJours: 15, minimumArtisans: 2 } })).json()) as { id: string };
+  await g.page.request.post(`/v1/admin/ag/sessions/familles/${doublon.id}/references`, { data: { type: "ardoise", attributs: { format: "40x25", origine: "espagne", qualite: "1" }, uniteComparaison: "mille" } });
+  expect((await g.page.request.patch(`/v1/admin/ag/sessions/familles/${doublon.id}`, { data: { actif: true } })).status()).toBe(409);
+
+  // L'ancienne adresse du parcours ouvre l'écran unique « Combien ? » sur l'article (Greg, 7 décembre 2026).
+  await a.page.goto("/achats-groupes/nouveau?type=ardoise&format=40x25&origine=espagne&qualite=1&epaisseur=5");
+  await expect(a.page).toHaveURL(/\/achats-groupes\?/);
+  const feuille = a.page.getByRole("dialog", { name: /^Ajouter : / });
+  await expect(feuille).toBeVisible();
+  const combien = feuille.getByLabel("Combien ?");
+  await combien.fill("7000");
+  await combien.blur();
+  await expect(feuille.getByRole("radio", { name: "Livré sur chantier" })).toHaveAttribute("aria-checked", "true");
+  const lieu = feuille.getByLabel("Lieu de livraison (privé)");
+  const communes = a.page.getByRole("list", { name: "Communes proposées" });
+  await lieu.fill("22500");
+  await expect(communes.getByRole("button", { name: "Paimpol (22500)" })).toBeVisible();
+  await expect(communes.getByRole("button", { name: "Kerfot (22500)" })).toBeVisible();
+  // L'annuaire en panne : la saisie reste, rien ne bloque.
+  await a.page.route("**/v1/communes?nom=Indisponible&complet=1", (route) => route.abort());
+  await lieu.fill("Indisponible");
+  await expect(a.page.getByText(/Tu peux conserver ta saisie/)).toBeVisible();
+  await lieu.fill("Paimpol");
+  await communes.getByRole("button", { name: "Paimpol (22500)" }).click();
+  await expect(lieu).toHaveValue("Paimpol (22500)");
+  await lieu.blur();
+  await capture(a.page, "paimpol-communes");
+  await feuille.getByRole("checkbox", { name: /C'est un vrai besoin de mon entreprise/ }).check();
+  await feuille.getByRole("button", { name: "Ajouter 7 000 ardoises" }).click();
+  await expect(feuille).toHaveCount(0);
+  await expect(a.page.getByRole("status").filter({ hasText: /Ajouté : 7 000 ardoises/ })).toBeVisible();
+  // Mes besoins, tout en haut : la ligne et sa quantité.
+  await expect(a.page.getByRole("region", { name: "Mes besoins en cours" })).toBeVisible();
+  const mes = await apiJson<{ aFaire: { id: string }[]; enCours: { id: string }[] }>(a.page, "GET", "/v1/ag/besoins");
+  const idBesoin = [...mes.body.aFaire, ...mes.body.enCours][0]!.id;
+  const besoin = await apiJson<{ quantite: { valeur: number }; lieu: string; reception: string; achat: { zone: { code: string } } }>(a.page, "GET", `/v1/ag/besoins/${idBesoin}`);
+  expect(besoin.status).toBe(200);
+  expect(besoin.body).toMatchObject({ quantite: { valeur: 7000 }, lieu: "Paimpol (22500)", reception: "livraison", achat: { zone: { code: dep } } });
+  await Promise.all([a.ctx.close(), g.ctx.close()]);
+});

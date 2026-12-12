@@ -11,6 +11,7 @@ import { requestContextMiddleware } from "./platform/http/request-context.middle
 import { NestPinoLogger, type AppLogger } from "./platform/logging/logger.js";
 import type { Alerter } from "./platform/alerts/alerter.js";
 import { ALERTER, AUTH, CONFIG, LOGGER } from "./platform/tokens.js";
+import { PrismaService } from "./platform/database/prisma.service.js";
 
 type Helmet = (
   options?: Readonly<HelmetOptions>,
@@ -38,10 +39,14 @@ export function configureApp(app: INestApplication): void {
   express.disable("x-powered-by");
   express.set("trust proxy", 1);
   app.use(helmet());
-  app.enableCors({ origin: config.webAppUrl, credentials: true });
+  // Référencement (Greg, 27 novembre 2026) : l'API n'est jamais une page à indexer (JSON, PDF de demande par lien à jeton,
+  // photos). Un en-tête et non robots.txt : un robots.txt empêcherait le robot de lire ce « noindex ».
+  app.use((_req: IncomingMessage, res: ServerResponse, next: () => void) => { res.setHeader("X-Robots-Tag", "noindex, nofollow"); next(); });
+  app.enableCors({ origin: [...config.webAppOrigins, ...(config.previewOriginPattern ? [config.previewOriginPattern] : [])], credentials: true });
   app.use(requestContextMiddleware(logger));
   express.getHttpAdapter().getInstance().all(`${AUTH_BASE_PATH}/*splat`, toNodeHandler(auth));
-  express.useBodyParser("json", { limit: "1mb" });
-  app.useGlobalFilters(new ErrorFilter(logger, app.get<Alerter>(ALERTER)));
+  // Le corps brut est gardé pour vérifier la signature des webhooks (Resend, étape 8 du groupé).
+  express.useBodyParser("json", { limit: "1mb", verify: (req: { rawBody?: Buffer }, _res: unknown, buf: Buffer) => { req.rawBody = buf; } } as Parameters<typeof express.useBodyParser>[1]);
+  app.useGlobalFilters(new ErrorFilter(logger, app.get<Alerter>(ALERTER), { prisma: app.get(PrismaService), webAppUrl: app.get<AppConfig>(CONFIG).webAppUrl }));
   app.enableShutdownHooks();
 }

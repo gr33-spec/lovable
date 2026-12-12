@@ -23,7 +23,8 @@ describe("le chantier en bref", () => {
     expect(briefSentence(briefOf())).toBe(
       "Je vous envoie la liste des fournitures pour un chantier de couverture zinc à joint debout à Brest : 91 m² en monopente, rampant 7 m, largeur 13 m, zinc prépatiné gris quartz 0,65 mm, pose sur voligeage.",
     );
-    expect(briefFacts(briefOf())).toEqual(["Couverture zinc à joint debout", "91 m² en monopente", "rampant 7 m", "largeur 13 m", "zinc prépatiné gris quartz 0,65 mm", "pose sur voligeage", "Brest, bord de mer"]);
+    expect(briefFacts(briefOf())).toEqual(["Couverture zinc à joint debout", "91 m² en monopente", "rampant 7 m", "largeur 13 m", "zinc prépatiné gris quartz 0,65 mm", "pose sur voligeage", "Brest"]);
+    // Greg, 30 novembre 2026 (rappel du 9 décembre) : la zone du code postal ne dit jamais « bord de mer » ; seule la réponse « Exposé ».
   });
 
   it("une hypothèse non confirmée n'y figure pas : les descentes absentes du devis n'apparaissent qu'une fois répondues (§45.7 test 6)", () => {

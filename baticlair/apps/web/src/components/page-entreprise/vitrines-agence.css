@@ -1,0 +1,240 @@
+/*
+ * SITES VITRINES, NIVEAU AGENCE (Greg, 7 décembre 2026) : on peaufine, on ne refond pas. Mêmes structures, mêmes données,
+ * chaque modèle garde son identité. CSS seul, aucune bibliothèque. Tout mouvement s'arrête sous « réduire les animations ».
+ */
+
+/* ---------------------------------------------------------------- Les cartes des réalisations */
+/* Le titre, puis dessous « Voir le chantier » et le nombre de photos : ils ne se chevauchent plus. */
+.pe .pe-chantier-legende {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 8px;
+  background: linear-gradient(to top, rgb(10 9 8 / 0.86) 0%, rgb(10 9 8 / 0.5) 48%, rgb(10 9 8 / 0) 100%);
+}
+.pe .pe-chantier-titre {
+  max-inline-size: 100%;
+  overflow-wrap: break-word;
+}
+.pe .pe-chantier-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pe .pe-chantier-voir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pe .pe-chantier-meta .pe-chantier-nombre {
+  font-size: inherit;
+  font-weight: 600;
+  opacity: 0.82;
+}
+.pe .pe-chantier img {
+  object-fit: cover;
+}
+
+/* ---------------------------------------------------------------- Le carrousel (téléphone) */
+@container pe (max-width: 639px) {
+  .pe .pe-chantiers > li {
+    transition: opacity 0.45s ease;
+  }
+  .pe .pe-chantiers:has(> li + li) > li:not([data-actif]) {
+    opacity: 0.7;
+  }
+  .pe .pe-point::before {
+    width: 6px;
+    height: 6px;
+  }
+  .pe .pe-point-actif::before {
+    width: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Un zoom lent sur la photo affichée (téléphone) ; au survol sur ordinateur, comme avant. */
+  @container pe (max-width: 639px) {
+    .pe .pe-chantiers > li[data-actif] .pe-chantier img {
+      animation: pe-zoom-lent 7s ease-out both;
+    }
+  }
+
+  /* Les titres de rubrique arrivent doucement quand on les atteint (navigateurs qui savent le faire ; sinon, visibles). */
+  @supports (animation-timeline: view()) {
+    .pe[data-modele] :is(#prestations, #realisations, #a-propos, #contact) :is(h2, .pe-section-tete > :first-child) {
+      animation: pe-titre-arrive ease-out both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+@keyframes pe-zoom-lent {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
+}
+@keyframes pe-titre-arrive {
+  from { opacity: 0.001; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pe .pe-chantiers > li,
+  .pe .pe-chantiers > li:not([data-actif]) {
+    opacity: 1;
+    transition: none;
+  }
+  .pe .pe-chantier img {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Le grand titre */
+/* Une ville longue (« Ploubazlanec ») ne se coupe plus au milieu du mot : le titre garde ses mots entiers. */
+.pe[data-modele] #accueil h1 {
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+/* ---------------------------------------------------------------- Les réalisations : une seule mise en page */
+/*
+ * RÈGLE CHANGÉE (Greg, 8 décembre 2026, aperçu « Ordinateur » : une photo prenait presque toute la largeur). Avant, chaque
+ * modèle avait sa grille (une grande photo d'abord, des colonnes inégales, des hauteurs fixes de 260 à 520 px). Maintenant,
+ * dans les 10 modèles, un carrousel : 1 chantier à la fois sur téléphone, 2 sur tablette, 3 côte à côte sur ordinateur, au
+ * format 4:3 (environ 260 à 350 px de haut selon l'écran, 400 au plus), photo recadrée au centre. Le défilement doux, les
+ * points et l'arrêt au survol sont ceux du carrousel (`ListeChantiers`). Chaque modèle garde son habillage (bords, rayons,
+ * ombres, légende). Les `!important` passent devant les grilles propres à chaque modèle, plus précises.
+ */
+.pe[data-modele] .pe-chantiers {
+  --pe-real-gap: 12px;
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-template-columns: none !important;
+  grid-template-rows: none !important;
+  grid-auto-columns: 78% !important;
+  gap: var(--pe-real-gap) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.pe[data-modele] .pe-chantiers > li {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  margin: 0 !important;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.pe[data-modele] .pe-chantier {
+  display: block;
+  width: 100%;
+  height: auto !important;
+  aspect-ratio: auto !important;
+}
+.pe[data-modele] .pe-chantier img,
+.pe[data-modele] .pe-chantiers > li:first-child:not(:only-child) img {
+  display: block;
+  width: 100%;
+  height: auto !important;
+  max-height: 400px;
+  aspect-ratio: 4 / 3 !important;
+  object-fit: cover;
+  object-position: center;
+}
+@container pe (min-width: 640px) {
+  .pe[data-modele] .pe-chantiers {
+    --pe-real-gap: 18px;
+    grid-auto-columns: calc((100% - var(--pe-real-gap)) / 2) !important;
+    margin-inline: 0 !important;
+    padding: 4px 0 18px !important;
+  }
+}
+@container pe (min-width: 1024px) {
+  .pe[data-modele] .pe-chantiers {
+    --pe-real-gap: 24px;
+    grid-auto-columns: calc((100% - 2 * var(--pe-real-gap)) / 3) !important;
+  }
+}
+
+/* ---------------------------------------------------------------- Jamais un mot coupé par un tiret */
+/*
+ * RÈGLE (Greg, 8 décembre 2026 : « 30 km autour de Ploubaz- » coupé en plein mot) : dans les 10 modèles, un mot passe entier
+ * à la ligne ; il n'est jamais coupé avec un tiret. Avant : `hyphens: auto` sur le bandeau des garanties et
+ * `overflow-wrap: anywhere` (qui laisse couper un mot pour rétrécir une colonne). Seul un mot plus long que toute sa ligne
+ * (une adresse e-mail) peut encore passer à la ligne, sans tiret.
+ */
+.pe,
+.pe * {
+  hyphens: manual !important;
+}
+
+/* ---------------------------------------------------------------- Une carte de chantier : toujours lisible, toujours touchable */
+/*
+ * Greg, 8 décembre 2026 (iPhone) : la 2e réalisation perdait son titre et « Voir le chantier », et une photo touchée ne
+ * faisait rien. Cause : la photo qui zoome doucement passe sur un calque à part ; Safari la dessinait par-dessus la légende
+ * et lui donnait le toucher. Maintenant la carte entière est le bouton : la photo et la légende laissent passer le toucher,
+ * la légende reste toujours au-dessus de la photo, quelle que soit la position du carrousel.
+ */
+.pe .pe-chantier {
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+.pe .pe-chantier > * {
+  pointer-events: none;
+}
+.pe .pe-chantier-legende,
+.pe .pe-chantier-exemple {
+  z-index: 2;
+  transform: translateZ(0);
+}
+
+/* La visionneuse rendue à la racine du document (8 décembre 2026) : son enveloppe ne prend aucune place, et elle passe
+   au-dessus de tout, aperçu de « Mon site » compris. */
+.pe.pe-portail {
+  position: static;
+  min-height: 0;
+  background: none;
+  container-type: normal;
+}
+.pe.pe-portail .pe-visionneuse {
+  z-index: 95;
+}
+
+/* L'adresse de l'entreprise dans « Contact » (« Afficher mon adresse », 8 décembre 2026) : sous le téléphone, une ligne
+   avec son repère, qui ouvre la carte ; elle prend la couleur du texte de la rubrique (claire ou sombre). */
+.pe .pe-adresse {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.4;
+  min-height: 44px;
+}
+.pe .pe-adresse svg {
+  flex: none;
+  margin-top: 2px;
+}
+.pe .pe-adresse > span {
+  display: grid;
+  gap: 2px;
+}
+.pe .pe-adresse-etiquette {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+.pe .pe-adresse-texte {
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

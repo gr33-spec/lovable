@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
+import { createTestApp, resetDatabase, signUpWithCompany, type TestContext , ouvrirLesMetiers } from "./support/test-app.js";
 
 /**
  * TEMPS TROIS, électricité (directive du fondateur, 2026-10-12 ; référentiel électricité, sections 2 et 3), par la porte
@@ -22,6 +22,7 @@ type Q = { metier: string; lignes: { libelle: string; quantite: number | null; u
 describe("temps trois : les points d'un devis d'électricité, additionnés et convertis", () => {
   it("trois lignes de prises (9 + 9 + 6) font une ligne de 24 prises, avec la trace des lignes ; le câble en couronnes", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "e@example.fr", "Élec Armor", ["electrical"]);
+    await ouvrirLesMetiers(ctx.prisma as never);
     const prise = (quantite: string) => ({ libelle: "Prise de courant 16A 2P+T", quantite, unite: "u" });
     const res = await agent.post("/v1/quantitatifs").send({ lignes: [prise("9"), { libelle: "Tableau électrique 3 rangées", quantite: "1", unite: "u" }, prise("9"), prise("6")] });
     expect(res.status, JSON.stringify(res.body)).toBeLessThan(300);

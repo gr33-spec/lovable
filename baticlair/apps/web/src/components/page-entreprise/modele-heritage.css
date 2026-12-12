@@ -1,0 +1,463 @@
+/*
+ * LE MODÈLE « HÉRITAGE » (Greg, 30 novembre 2026 ; cahier « Sites vitrines », fiche 01). Ivoire #F4F0E7, anthracite
+ * #252522, filets bronze #95774F ; la teinte de l'artisan (`--pe-teinte`, ses palettes) porte la zone et le contact ; la
+ * couleur des boutons reste la sienne (`--jaune`, `--sur-jaune`). Titres en Cormorant Garamond, texte en DM Sans
+ * (`polices-modeles.ts`). UNE signature : la photo d'accueil dans un cadre bronze décalé. Rayons : 2 px partout (boutons,
+ * photos, champs), rien d'arrondi. Mise en page par requêtes de conteneur, comme les autres modèles : l'aperçu de
+ * l'éditeur se dessine comme le vrai écran. Toutes les règles sont sous `.pe-m-heritage`.
+ */
+.pe.pe-m-heritage {
+  --ht-ivoire: #f4f0e7;
+  --ht-papier: #fbf9f4;
+  --ht-encre: #252522;
+  --ht-doux: #55524b;
+  --ht-bronze: #95774f;
+  --ht-filet: rgba(149, 119, 79, 0.45);
+  --ivoire: var(--ht-ivoire);
+  --os: var(--ht-papier);
+  --encre: var(--ht-encre);
+  --doux: var(--ht-doux);
+  --ht-titres: var(--font-cormorant), "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  background: var(--ht-ivoire);
+  color: var(--ht-encre);
+  font-family: var(--font-dm-sans), "DM Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.pe.pe-m-heritage h1,
+.pe.pe-m-heritage h2,
+.pe.pe-m-heritage h3,
+.pe.pe-m-heritage .pe-marque-nom {
+  font-family: var(--ht-titres);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.pe.pe-m-heritage .pe-entete {
+  background: rgba(244, 240, 231, 0.96);
+  border-bottom: 1px solid var(--ht-filet);
+}
+.pe.pe-m-heritage .pe-marque-nom {
+  font-size: 21px;
+}
+.pe.pe-m-heritage h2 {
+  font-size: clamp(34px, 5cqi, 52px);
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+.pe.pe-m-heritage h2::before {
+  content: none !important;
+}
+.pe.pe-m-heritage .ht-sous-titre {
+  color: var(--ht-doux);
+  font-size: 17px;
+  line-height: 1.55;
+  max-width: 44ch;
+}
+
+/* Boutons rectangulaires (2 px), la couleur des boutons de l'artisan ; l'autre bouton en contour anthracite. */
+.pe.pe-m-heritage .pe-btn {
+  border-radius: 2px;
+  min-height: 54px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: none;
+}
+.pe.pe-m-heritage .pe-btn-appel {
+  background: var(--jaune);
+  color: var(--sur-jaune) !important;
+  box-shadow: none;
+}
+.pe.pe-m-heritage .ht-btn-contour {
+  background: transparent;
+  border: 1px solid var(--ht-encre);
+  color: var(--ht-encre);
+}
+
+/* ------------------------------------------------------------------------------------------------ Accueil */
+.pe.pe-m-heritage .ht-accueil {
+  padding: 38px 0 56px;
+  background: radial-gradient(ellipse at 86% 16%, #eadcc750, transparent 62%);
+  overflow-x: clip;
+}
+.pe.pe-m-heritage .ht-accueil-grille {
+  display: grid;
+  gap: 36px;
+}
+.pe.pe-m-heritage .ht-nom {
+  font-family: var(--ht-titres);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 20px;
+  color: var(--ht-bronze);
+}
+.pe.pe-m-heritage .ht-accueil h1 {
+  margin-top: 6px;
+  font-size: clamp(46px, 12cqi, 76px);
+  line-height: 0.98;
+  color: var(--ht-encre);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.pe.pe-m-heritage .ht-titre-ligne {
+  display: block;
+}
+.pe.pe-m-heritage .ht-titre-ville {
+  font-weight: 600;
+  font-style: italic;
+  color: var(--pe-teinte);
+}
+.pe.pe-m-heritage .ht-filet {
+  display: block;
+  width: 88px;
+  height: 2px;
+  margin: 26px 0 0;
+  background: var(--ht-bronze);
+}
+.pe.pe-m-heritage .ht-accroche {
+  margin-top: 20px;
+  max-width: 40ch;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--ht-doux);
+}
+.pe.pe-m-heritage .ht-actions {
+  margin-top: 28px;
+}
+.pe.pe-m-heritage .ht-repere {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 18px;
+  color: var(--ht-doux);
+  font-size: 15px;
+}
+.pe.pe-m-heritage .ht-repere > span,
+.pe.pe-m-heritage .ht-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.pe.pe-m-heritage .ht-repere svg {
+  color: var(--ht-bronze);
+  flex-shrink: 0;
+}
+.pe.pe-m-heritage .ht-lien {
+  color: var(--ht-encre);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--ht-bronze);
+  text-underline-offset: 5px;
+}
+
+/* La signature : la photo dans un cadre bronze décalé, comme une gravure. Téléphone : sous le titre et l'appel. */
+.pe.pe-m-heritage .ht-accueil-photo {
+  position: relative;
+  margin: 0 14px 14px 0;
+}
+.pe.pe-m-heritage .ht-cadre-bronze {
+  position: absolute;
+  inset: 14px -14px -14px 14px;
+  border: 1px solid var(--ht-bronze);
+  border-radius: 2px;
+}
+.pe.pe-m-heritage .ht-accueil-image {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--pe-teinte) 22%, var(--ht-papier));
+}
+.pe.pe-m-heritage .ht-accueil-image picture,
+.pe.pe-m-heritage .ht-accueil-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Sans photo : une composition typographique sur l'ivoire, centrée, le filet bronze dessous. */
+.pe.pe-m-heritage.ht-sans-photo .ht-accueil {
+  padding: 64px 0 72px;
+  text-align: center;
+}
+.pe.pe-m-heritage.ht-sans-photo .ht-accueil-texte {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.pe.pe-m-heritage.ht-sans-photo .ht-filet,
+.pe.pe-m-heritage.ht-sans-photo .ht-accroche {
+  margin-inline: auto;
+}
+.pe.pe-m-heritage.ht-sans-photo .ht-actions,
+.pe.pe-m-heritage.ht-sans-photo .ht-repere {
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------------------------------------ Garanties */
+.pe.pe-m-heritage .ht-garanties-liste {
+  display: grid;
+  border-top: 1px solid var(--ht-filet);
+  border-bottom: 1px solid var(--ht-filet);
+  padding: 8px 0;
+}
+.pe.pe-m-heritage .ht-garanties-liste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  font-weight: 500;
+  font-size: 16px;
+}
+.pe.pe-m-heritage .ht-garanties-liste svg {
+  flex-shrink: 0;
+  color: var(--ht-bronze);
+}
+
+/* ------------------------------------------------------------------------------------------------ Rubriques */
+.pe.pe-m-heritage .ht-section {
+  padding: 68px 0;
+}
+.pe.pe-m-heritage .ht-tete {
+  margin-bottom: 30px;
+}
+.pe.pe-m-heritage .ht-prestations {
+  display: grid;
+  gap: 0 36px;
+}
+.pe.pe-m-heritage .ht-prestations li {
+  padding: 24px 0 26px;
+  border-top: 1px solid var(--ht-filet);
+}
+.pe.pe-m-heritage .ht-prestation-icone {
+  color: var(--ht-bronze);
+}
+.pe.pe-m-heritage .ht-prestations h3 {
+  margin-top: 12px;
+  font-size: 25px;
+  line-height: 1.15;
+}
+.pe.pe-m-heritage .ht-prestations p {
+  margin-top: 8px;
+  color: var(--ht-doux);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.pe.pe-m-heritage .ht-realisations {
+  background: var(--ht-papier);
+  border-top: 1px solid var(--ht-filet);
+  border-bottom: 1px solid var(--ht-filet);
+}
+.pe.pe-m-heritage .ht-realisations .pe-chantier,
+.pe.pe-m-heritage .ht-realisations .pe-chantier img {
+  border-radius: 2px;
+}
+.pe.pe-m-heritage .ht-realisations .pe-chantier {
+  box-shadow: none;
+}
+
+.pe.pe-m-heritage .ht-apropos-grille {
+  display: grid;
+  gap: 32px;
+}
+.pe.pe-m-heritage .ht-apropos-photo {
+  overflow: hidden;
+  border-radius: 2px;
+  outline: 1px solid var(--ht-bronze);
+  outline-offset: 10px;
+  margin: 10px;
+}
+.pe.pe-m-heritage .ht-apropos-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.pe.pe-m-heritage .ht-texte {
+  margin-top: 14px;
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.pe.pe-m-heritage .ht-qualifs {
+  display: grid;
+  gap: 6px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ht-filet);
+}
+.pe.pe-m-heritage .ht-qualifs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-weight: 500;
+}
+.pe.pe-m-heritage .ht-qualifs svg {
+  color: var(--ht-bronze);
+  flex-shrink: 0;
+}
+
+/* Zone et contact sur la teinte de l'artisan ; la carte du formulaire sur l'ivoire. */
+.pe.pe-m-heritage .ht-contact {
+  background: var(--pe-teinte);
+  color: #fff;
+  padding: 68px 0;
+}
+.pe.pe-m-heritage .ht-contact h2 {
+  color: #fff;
+}
+.pe.pe-m-heritage .ht-contact .ht-sous-titre {
+  color: rgba(255, 255, 255, 0.86);
+}
+.pe.pe-m-heritage .ht-contact-grille {
+  display: grid;
+  gap: 32px;
+}
+.pe.pe-m-heritage .ht-telephone {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 18px;
+  font-family: var(--ht-titres);
+  font-size: 32px;
+  font-weight: 700;
+  color: #fff;
+}
+.pe.pe-m-heritage .ht-confiance {
+  display: grid;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+}
+.pe.pe-m-heritage .ht-confiance li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pe.pe-m-heritage .ht-confiance svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  opacity: 0.9;
+}
+.pe.pe-m-heritage .ht-confiance-etiquette {
+  display: block;
+  font-size: 14px;
+  opacity: 0.82;
+}
+.pe.pe-m-heritage .ht-confiance-valeur {
+  display: block;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.pe.pe-m-heritage .ht-contact-carte {
+  background: var(--ht-ivoire);
+  color: var(--ht-encre);
+  border-radius: 2px;
+  padding: 24px 20px;
+}
+/* Le formulaire sur l'ivoire : champs blancs à filet, bouton de la couleur des boutons, note lisible. */
+.pe.pe-m-heritage .ht-contact-carte input,
+.pe.pe-m-heritage .ht-contact-carte textarea,
+.pe.pe-m-heritage .ht-contact-carte select {
+  border-radius: 2px;
+  background: #fff;
+  border: 1px solid var(--ht-filet);
+  color: var(--ht-encre);
+}
+.pe.pe-m-heritage .ht-contact-carte .pe-form .pe-btn {
+  border-radius: 2px;
+  background: var(--jaune);
+  color: var(--sur-jaune) !important;
+}
+.pe.pe-m-heritage .ht-contact-carte .pe-form .pe-note,
+.pe.pe-m-heritage .ht-contact-carte .pe-note {
+  color: var(--ht-doux);
+}
+
+.pe.pe-m-heritage .pe-pied {
+  background: var(--ht-ivoire);
+  border-top: 1px solid var(--ht-filet);
+}
+.pe.pe-m-heritage .pe-barre-appel {
+  background: rgba(244, 240, 231, 0.96);
+}
+
+/* ------------------------------------------------------------------------------------------------ Tablette */
+@container pe (min-width: 640px) {
+  .pe.pe-m-heritage .ht-garanties-liste {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    padding: 4px 0;
+  }
+  .pe.pe-m-heritage .ht-garanties-liste li + li {
+    border-left: 1px solid var(--ht-filet);
+    padding-left: 18px;
+  }
+  .pe.pe-m-heritage .ht-prestations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pe.pe-m-heritage .ht-contact-carte {
+    padding: 32px 30px;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------ Ordinateur */
+@container pe (min-width: 960px) {
+  .pe.pe-m-heritage .ht-accueil {
+    padding: 72px 0 88px;
+  }
+  .pe.pe-m-heritage.ht-avec-photo .ht-accueil-grille {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 72px;
+  }
+  .pe.pe-m-heritage .ht-accueil-image {
+    aspect-ratio: 6 / 5;
+  }
+  .pe.pe-m-heritage .ht-section {
+    padding: 96px 0;
+  }
+  .pe.pe-m-heritage .ht-tete {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 40px;
+    margin-bottom: 40px;
+  }
+  .pe.pe-m-heritage .ht-tete h2 {
+    margin-bottom: 0;
+  }
+  .pe.pe-m-heritage .ht-prestations {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Galerie asymétrique : le premier chantier en grand, les suivants autour. */
+  .pe.pe-m-heritage .ht-realisations .pe-chantiers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    gap: 22px;
+  }
+  .pe.pe-m-heritage .ht-realisations .pe-chantiers > li:first-child:not(:only-child) {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  .pe.pe-m-heritage .ht-apropos-avec-photo {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 80px;
+  }
+  .pe.pe-m-heritage .ht-contact {
+    padding: 96px 0;
+  }
+  .pe.pe-m-heritage .ht-contact-grille {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pe.pe-m-heritage .pe-btn {
+    transition: none;
+  }
+}

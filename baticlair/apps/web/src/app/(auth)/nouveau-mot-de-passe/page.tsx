@@ -23,7 +23,8 @@ function ResetForm() {
     setError(null);
     try {
       await api("/v1/auth/reset-password", { method: "POST", body: { token, newPassword: password } });
-      router.replace("/connexion");
+      // Reconnecté directement (Greg, 7 décembre 2026) : le serveur ouvre la session avec le nouveau mot de passe.
+      router.replace("/");
     } catch (e) {
       setError(e instanceof ApiError ? e : new ApiError("internal_error", 500));
       setPending(false);

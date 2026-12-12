@@ -5,7 +5,7 @@ export { computeChantier, computeWorkItem, requiredInputs, CONSUMABLES_KEY, CONS
 export { checkReferential } from "./integrity.js";
 export { referentialSchema, validateReferential, loadReferential, ReferentialFileError } from "./schema.js";
 export type { QuoteLineReading } from "./reading.js";
-export { ROOFING_REFERENTIAL } from "./data/roofing.js";
+export { ROOFING_REFERENTIAL, DEFAUTS_PAR_REGION_COUVERTURE } from "./data/roofing.js";
 export { PLATRERIE_REFERENTIAL } from "./data/platrerie.js";
 export { CARRELAGE_REFERENTIAL } from "./data/carrelage.js";
 export { PEINTURE_REFERENTIAL } from "./data/peinture.js";
@@ -38,3 +38,6 @@ export { climateZone, departmentOf, isCoastal, postalCodeIn } from "./zone.js";
 export * from "./fiche.js";
 export * from "./fiches/index.js";
 export { metiersCouverts, type MetierCouvert } from "./metiers-couverts.js";
+export * from "./base/index.js";
+export * from "./rectangle.js";
+export * from "./vocabulaire-couvreur.js";

@@ -1,10 +1,11 @@
 "use client";
 
-import { Plus, Send } from "lucide-react";
+import { ChevronDown, Plus, Send } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
-import { Button, ErrorNotice } from "@/components/ui";
-import { api, ApiError, newActionKey, type PriceRequest, type Supplier } from "@/lib/api";
+import { Button } from "@/components/ui";
+import { api, ApiError, messageErreur, newActionKey, type PriceRequest, type Supplier } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { NEGOCES_PAR_DEMANDE } from "../../../../packages/domain/src/groupe/offre-artisan";
 
 /**
  * §48.5 « ENVOYER UNE SÉLECTION À UN AUTRE FOURNISSEUR » (usage occasionnel : devis multi-lots ou multi-métiers). Rien ne
@@ -80,18 +81,30 @@ export function SelectionBar({
   const id = useId();
   const fetchSuppliers = useCallback((signal: AbortSignal) => api<{ items: Supplier[] }>("/v1/suppliers", { signal }), []);
   const supplierList = useResource(fetchSuppliers);
-  const suppliers = supplierList.data?.items ?? null;
-  // Tout le carnet coché d'office (un fournisseur ajouté ici aussi), sauf ceux qui ont déjà leur part : on retient seulement
-  // ce qui est décoché.
-  const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set(alreadyServed));
-  const picked = new Set((suppliers ?? []).map((s) => s.id).filter((sid) => !unchecked.has(sid)));
+  // Test réel de Greg (5 décembre 2026) : une ligne par négoce (deux fiches au même nom n'en font qu'une).
+  const suppliers = useMemo(() => {
+    const vus = new Set<string>();
+    return (supplierList.data?.items ?? null)?.filter((s) => {
+      const cle = s.name.trim().toLowerCase();
+      if (vus.has(cle)) return false;
+      vus.add(cle);
+      return true;
+    }) ?? null;
+  }, [supplierList.data]);
+  // Cochés d'office : les premiers négoces du carnet, 5 au plus (la règle de toute demande), sauf ceux qui ont déjà leur
+  // part. Avant : tout le carnet, et le serveur refusait au-delà de 5 (« Un champ n'est pas correctement rempli »).
+  const [choisis, setChoisis] = useState<Set<string> | null>(null);
+  const parDefaut = useMemo(() => new Set((suppliers ?? []).filter((s) => !alreadyServed.includes(s.id)).slice(0, NEGOCES_PAR_DEMANDE).map((s) => s.id)), [suppliers, alreadyServed]);
+  const picked = choisis ?? parDefaut;
   const toggle = (supplierId: string, on: boolean) =>
-    setUnchecked((prev) => {
-      const next = new Set(prev);
-      if (on) next.delete(supplierId);
-      else next.add(supplierId);
+    setChoisis((prev) => {
+      const next = new Set(prev ?? parDefaut);
+      if (on && next.size < NEGOCES_PAR_DEMANDE) next.add(supplierId);
+      else if (!on) next.delete(supplierId);
       return next;
     });
+  // Le panneau reste petit : la liste se coche et se décoche au-dessus ; les négoces se déplient d'un toucher.
+  const [ouvert, setOuvert] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ name: "", email: "" });
   const addKey = useRef(newActionKey());
@@ -114,10 +127,18 @@ export function SelectionBar({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   return (
-    <section aria-label="Envoyer la sélection" className="flex flex-col gap-2 rounded-[22px] bg-surface p-3 shadow-card">
-      <p className="text-[14px] font-extrabold">
-        {count === 0 ? "Coche les lignes à envoyer" : `${count} ligne${count > 1 ? "s" : ""} cochée${count > 1 ? "s" : ""}`}
-      </p>
+    <section aria-label="Envoyer la sélection" className="flex flex-col gap-2 rounded-xl bg-surface p-3 shadow-card">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[14px] font-extrabold">
+          {count === 0 ? "Coche les lignes à envoyer" : `${count} ligne${count > 1 ? "s" : ""} cochée${count > 1 ? "s" : ""}`}
+        </p>
+        {suppliers && suppliers.length > 0 && !adding ? (
+          <button type="button" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-ground px-3 text-[14px] font-bold">
+            {`${picked.size} négoce${picked.size > 1 ? "s" : ""}`}
+            <ChevronDown size={16} aria-hidden="true" className={ouvert ? "rotate-180" : ""} />
+          </button>
+        ) : null}
+      </div>
       {adding || (suppliers && suppliers.length === 0) ? (
         <form
           className="flex flex-col gap-2"
@@ -145,13 +166,14 @@ export function SelectionBar({
             </Button>
           </div>
         </form>
-      ) : (
+      ) : !ouvert ? null : (
         <>
+          <p className="text-[13px] text-muted">{`Jusqu'à ${NEGOCES_PAR_DEMANDE} négoces par demande.`}</p>
           <ul aria-label="Fournisseurs" className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
             {(suppliers ?? []).map((s) => (
               <li key={s.id}>
                 <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-ground px-3">
-                  <input type="checkbox" aria-label={`Fournisseur : ${s.name}`} checked={picked.has(s.id)} onChange={(e) => toggle(s.id, e.target.checked)} className="size-5 shrink-0 accent-accent" />
+                  <input type="checkbox" aria-label={`Fournisseur : ${s.name}`} checked={picked.has(s.id)} disabled={!picked.has(s.id) && picked.size >= NEGOCES_PAR_DEMANDE} onChange={(e) => toggle(s.id, e.target.checked)} className="size-5 shrink-0 accent-accent" />
                   <span className="min-w-0 truncate text-[15px] font-bold">{s.name}</span>
                 </label>
               </li>
@@ -163,7 +185,12 @@ export function SelectionBar({
           </button>
         </>
       )}
-      {error ? <ErrorNotice error={error} /> : null}
+      {/* La vraie phrase du refus (« Jusqu'à 5 négoces par demande. »), jamais seulement « Un champ n'est pas correctement rempli ». */}
+      {error ? (
+        <p role="alert" className="rounded-xl bg-danger-bg p-3 text-[14px] font-semibold text-danger">
+          {messageErreur(error)}
+        </p>
+      ) : null}
       <div className="flex gap-2">
         <Button className="grow" variant="secondary" onClick={onCancel} disabled={pending}>
           Annuler

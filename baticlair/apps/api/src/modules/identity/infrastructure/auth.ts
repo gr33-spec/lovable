@@ -1,11 +1,21 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import type { AppConfig } from "../../../platform/config/config.js";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
+import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
+import { captcha } from "better-auth/plugins";
+import { ENDPOINTS_TURNSTILE } from "../../../platform/http/turnstile.js";
+import { PREVIEW_ORIGIN_JOKER, type AppConfig } from "../../../platform/config/config.js";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { resetPasswordEmail, verificationEmail } from "./emails.js";
+import { NOM_APP } from "@baticlair/domain";
+import { Logger } from "@nestjs/common";
+
+const journal = new Logger("Securite");
 
 export const AUTH_BASE_PATH = "/v1/auth";
+export const PHRASE_COMPTE_SUSPENDU = "Ton compte est suspendu. Écris à contact@mobiiz.fr pour en parler.";
 
 /**
  * Instance Better Auth (ADR-0007). Elle ne sort pas du module identity :
@@ -15,16 +25,86 @@ export const AUTH_BASE_PATH = "/v1/auth";
  * commencer à utiliser le produit ; elle sera exigée avant tout envoi vers
  * des tiers (demandes de prix aux fournisseurs).
  */
+/** La clé du réglage admin « couper les inscriptions gratuites » (`parametre_groupe`). */
+export const CLE_INSCRIPTIONS_FERMEES = "inscriptions:fermees";
+
+/**
+ * MOT DE PASSE OUBLIÉ, RECONNECTÉ DIRECTEMENT (Greg, 7 décembre 2026 ; RÈGLE CHANGÉE : avant, après le nouveau mot de
+ * passe, retour à l'écran Connexion pour le retaper ; et « Recevoir un lien de connexion » à part, retiré). Le lien de
+ * l'e-mail mène au choix du nouveau mot de passe ; une fois enregistré, la personne est connectée sur cet appareil (les
+ * autres sessions restent coupées). Le jeton est lu AVANT d'être consommé (avant : l'utilisateur ; après : la session).
+ */
+const ATTENTE_RESET = new Map<string, string>();
+
 export function createAuth(config: AppConfig, prisma: PrismaService, email: TransactionalEmailSender) {
   const { google, microsoft } = config.oauth;
   return betterAuth({
-    appName: "BatiClair",
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/reset-password") return;
+        const jeton = (ctx.body as { token?: unknown } | undefined)?.token;
+        if (typeof jeton !== "string" || !jeton) return;
+        const v = await ctx.context.internalAdapter.findVerificationValue(`reset-password:${jeton}`);
+        if (v && v.expiresAt > new Date()) ATTENTE_RESET.set(jeton, v.value);
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/reset-password") return;
+        const jeton = (ctx.body as { token?: unknown } | undefined)?.token;
+        if (typeof jeton !== "string") return;
+        const userId = ATTENTE_RESET.get(jeton);
+        ATTENTE_RESET.delete(jeton);
+        const rendu = ctx.context.returned;
+        if (!userId || rendu instanceof Error) return;
+        const user = await ctx.context.internalAdapter.findUserById(userId);
+        if (!user) return;
+        // A3 (Greg, 8 décembre 2026) : la personne a maintenant choisi son mot de passe.
+        await prisma.user.update({ where: { id: user.id }, data: { motDePasseChoisi: true } }).catch(() => undefined);
+        const session = await ctx.context.internalAdapter.createSession(user.id);
+        if (session) await setSessionCookie(ctx, { session, user });
+      }),
+    },
+    appName: NOM_APP,
     baseURL: config.apiPublicUrl,
     basePath: AUTH_BASE_PATH,
     secret: config.authSecret,
     database: prismaAdapter(prisma, { provider: "postgresql" }),
-    trustedOrigins: [config.webAppUrl],
+    trustedOrigins: [...config.webAppOrigins, ...(config.previewOriginPattern ? [PREVIEW_ORIGIN_JOKER] : [])],
     telemetry: { enabled: false },
+    // Un mot de passe déjà fuité est refusé (inscription, changement, réinitialisation) : k-anonymat, rien d'autre ne part.
+    // Turnstile (Cloudflare) sur l'inscription et le mot de passe oublié, dès que la clé secrète est posée.
+    plugins: [
+      ...(config.motsDePasseFuites ? [haveIBeenPwned({ customPasswordCompromisedMessage: "Ce mot de passe a déjà fuité sur Internet. Choisis-en un autre." })] : []),
+      ...(config.turnstileSecret ? [captcha({ provider: "cloudflare-turnstile", secretKey: config.turnstileSecret, endpoints: [...ENDPOINTS_TURNSTILE] })] : []),
+    ],
+    // Recentrage (Greg, 25 octobre 2026) : l'admin peut couper temporairement les inscriptions gratuites (coût IA) ;
+    // un nouveau compte est alors refusé avec une phrase claire. Les comptes existants ne changent pas.
+    databaseHooks: {
+      // Journal de sécurité : un mot de passe changé ou réinitialisé laisse une trace (qui, quand), jamais le mot de passe.
+      account: {
+        update: {
+          after: async (compte) => {
+            if (compte.providerId === "credential") journal.log(`mot_de_passe_modifie user=${compte.userId}`);
+          },
+        },
+      },
+      // Un compte suspendu par l'admin (Greg, 9 décembre 2026) ne peut plus se connecter : aucune session ne se crée.
+      session: {
+        create: {
+          before: async (session) => {
+            const suspendu = await prisma.membership.findFirst({ where: { userId: session.userId, company: { suspenduLe: { not: null } } }, select: { id: true } });
+            if (suspendu) throw new APIError("FORBIDDEN", { message: PHRASE_COMPTE_SUSPENDU, code: "COMPTE_SUSPENDU" });
+          },
+        },
+      },
+      user: {
+        create: {
+          before: async () => {
+            const p = await prisma.parametreGroupe.findUnique({ where: { cle: CLE_INSCRIPTIONS_FERMEES } });
+            if (p?.valeur === true) throw new APIError("FORBIDDEN", { message: "Les inscriptions sont fermées pour quelques jours. Réessaie bientôt.", code: "INSCRIPTIONS_FERMEES" });
+          },
+        },
+      },
+    },
     session: {
       // Session longue et glissante : l'artisan ne ressaisit pas son mot de passe sans cesse.
       expiresIn: 60 * 60 * 24 * 30,
@@ -67,6 +147,8 @@ export function createAuth(config: AppConfig, prisma: PrismaService, email: Tran
         "/request-password-reset": { window: 3600, max: 3 },
         "/forget-password": { window: 3600, max: 3 },
         "/send-verification-email": { window: 3600, max: 3 },
+        // Lot B (Greg, 15 novembre 2026) : le changement de mot de passe depuis le compte, cinq essais par heure.
+        "/change-password": { window: 3600, max: 5 },
       },
     },
     advanced: {

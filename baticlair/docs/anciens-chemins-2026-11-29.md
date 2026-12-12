@@ -1,0 +1,630 @@
+# Anciens chemins : l'audit du 29 novembre 2026
+
+Demande de Greg (capture iPhone du 29 novembre, 17 h) : l'écran « Coche les articles à acheter avec d'autres artisans »
+proposait des tuiles HP10 et une gouttière dév. 25 « À préciser ». C'était l'ancien groupé, contraire aux décisions.
+
+Cause : le groupé par sessions ne s'appliquait que dans un département où une famille était déjà activée. Ailleurs (donc
+partout aujourd'hui, toutes les familles étant en pause), l'ancien groupé libre reprenait la main.
+
+## Ancien supprimé (prouvé par un test)
+
+| Ancien chemin | Où | Ce qu'il contredisait | Ce qui est fait | Test |
+|---|---|---|---|---|
+| Achat groupé libre : ouvert par l'artisan, date choisie, un groupe par article | `achats-groupes-v1.service.ts` (compatibilité, confirmation) | Sessions par famille et département (29 novembre) | Supprimé : hors catalogue actif, refus `non_ouvert` | API « catalogue seulement » |
+| « Quels articles grouper ? » propose tout produit connu (tuiles, gouttières…) | `lignesDuQuantitatif`, `ag-v1-quantitatif.tsx` | « Ne proposer QUE le catalogue actif » | Seules les lignes du catalogue actif apparaissent | API + parcours |
+| Un article « À préciser » se coche, puis se complète | `ag-v1-quantitatif.tsx` | « Préciser d'abord, puis cochable » | Case grisée ; « Préciser » propose les références du catalogue ; cochable ensuite | API (« ardoise sans qualité ») |
+| Liste à cocher vide quand rien n'est éligible | idem | Un message clair et un retour | « Aucun article de ta liste n'est dans le prochain achat groupé (ardoise, bois de couverture). » et « Retour » | API (« sans famille active ») |
+| Date de besoin choisie, « avant le … », « Date proche » | écran du groupé, entrée directe | Pas de date dans une session | Retirées ; la case de confirmation ne cite plus de date | API |
+| Ancien cycle sur un regroupement de session : préparer, clôturer, renégocier, annuler, saisir l'offre à la main (admin), reconfirmer, changer la date, « Commander à ce prix » (artisan) | `achats-groupes-v1.service.ts` | Une session a son calendrier, ses négoces, son offre et « J'ai commandé » | Refus `session` (409) | API |
+| « À reconfirmer avant consultation » sur la carte d'une session | `vuePublique` | Pas de reconfirmation | Retiré | API (« plusieurs entreprises ») |
+| Un ancien achat libre resté en base proposé à « Rejoindre » | `achatsOuverts` | Seules les sessions se rejoignent | Plus listé | API |
+| Ancien achat groupé d'octobre (`POST /v1/achats-groupes`, `POST /v1/projects/:id/achat-groupe`) | `achat-groupe.controller.ts` | Idem | Refus `ancien_groupe` quand le groupé par sessions est allumé | — (route fermée par réglage) |
+| Pages `/groupe` (commande du mois) et `/achats-groupes/lancer` (ancien formulaire) | pages web | Idem | Renvoient à Achats groupés quand le groupé par sessions est allumé | parcours |
+| `/achats-groupes/mes-besoins` : doublon de Demandes › Groupées | page web, e-mails | Doublon d'écran | Redirection vers Demandes › Groupées ; e-mails et « Retour » pointent là | parcours (navigation) |
+| Admin › Réglages : « l'artisan lit « Passe au Pro Max » » | `admin/reglages` | Pro Max masqué au lancement | Texte corrigé | — |
+
+## Vérifié : déjà conforme
+
+- Noms des participants d'un achat groupé : anonymes (28 novembre), test existant.
+- Tarifs : 19,90 € (29,90 € barré) et 199 € (299 € barré) ; Pro Max ni proposé ni payable (réglage `PRO_MAX` coupé) ;
+  FONDATEUR seulement dans l'admin et par le lien que Greg donne.
+- Modèle « Sobre » : retiré (une page en Sobre s'affiche en Original).
+- Infos société : le test permanent `discretion.test.mjs` est vert (adresse, SIRET, RCS, capital seulement dans les
+  mentions légales).
+- « Couvreurs de Bretagne » : non liée, non indexée, « Page introuvable » en production (décision du 19 novembre).
+- Mission : « Bientôt » tant que l'admin ne l'ouvre pas.
+- « Mon site » sur téléphone : aperçu seulement dans Modèles et Couleurs.
+
+## Réponses de Greg (30 novembre 2026)
+
+1. Groupé par sessions allumé au lancement, et les anciens groupés supprimés pour de bon : fait (section suivante).
+2. Anciens achats libres du site de test : supprimés (migration `20261130090000_anciens_groupes_effaces`, DELETE seulement).
+3. Peinture : pas maintenant, à l'ouverture des peintres (noté dans `banc-quantitatif/A-INTEGRER.md`).
+4. `/cgu` : la discussion « Sécurité » s'en charge.
+5. Dictée des questions : c'est la discussion du banc d'essai, rien n'est touché ici.
+6. « Mon site » sur ordinateur : l'aperçu reste dans toutes les rubriques.
+
+## Ancien supprimé (30 novembre 2026)
+
+Règle changée : avant, quatre achats groupés vivaient côte à côte (achat groupé d'octobre, commande du mois et ses grilles,
+regroupement par lots, regroupement négocié avec le chasseur), plus le groupé libre de novembre et le rapprochement
+continu, derrière les réglages `ACHATS_GROUPES_V1`, `COMMANDE_COMMUNE` et `MODE_REGROUPEMENT` → un seul achat groupé, par
+sessions sur le catalogue actif de l'admin, toujours allumé. Preuve : `apps/api/test/anciens-groupes-supprimes.test.ts`
+(chaque ancien chemin répond 404, connecté ou non, tâches planifiées comprises) et les parcours qui vérifient que les
+anciennes pages renvoient à Achats groupés (`e2e-ag-v1/navigation-telephone.spec.ts`).
+
+| Ancien | Où | Ce qui le remplace |
+|---|---|---|
+| Achat groupé d'octobre (`/v1/achats-groupes…`, `/v1/projects/:id/achat-groupe`) | module `achat-groupe` entier | Sessions (`/v1/ag`) |
+| Commande du mois, grilles des négoces (`/v1/commande-du-mois`, `/v1/grille/:jeton`, admin `commande-du-mois`) | `groupe` : commande-du-mois, choix, commande, demande, notifications, jeu de démonstration | Sessions |
+| Regroupement par lots, page de réponse des lots (`/v1/reponse/:jeton`), admin des lots et des factures de commission (`/v1/admin/groupe`) | `groupe` : regroupement, admin-groupe, reponse, extracteur IA des réponses de négoce | Sessions (offre PDF par lien sécurisé) |
+| Rapport mensuel (`/v1/internal/rapport-mensuel`) | `groupe` : rapport-mensuel | — |
+| Regroupement négocié et chasseur (`/v1/negocie…`, `/v1/chasseur…`, `/v1/regroupement/mode`, `/v1/regroupements…`) | `recentrage` : negocie, regroupements | Sessions |
+| Rapprochement continu (`/v1/projects/:id/rapprochement`, `/v1/rapprochements/actions`) | `recentrage`, `lib/rapprochement` | — |
+| « Mets ton négoce dans la boucle » (`/v1/groupe/negoces/boucle`) | `groupe/negoces` | « Mes négoces » (invités avec la première demande de prix) |
+| Groupé libre de novembre : date à choisir, reconfirmation, offre saisie à la main, « Commander à ce prix », « Non merci », admin `/v1/admin/ag/achats` | `achats-groupes-v1` | Sessions (validation de l'admin, « J'ai commandé ✓ ») |
+| Familles de la supervision (`/v1/admin/pilotage/familles`), onglet « Familles » | `pilotage/supervision` | Catalogue des sessions (Admin › Achats groupés) |
+| Alertes de l'ancien groupé (`/v1/me/alertes-achats-groupes`), carte du profil | `groupe`, `compte/[rubrique]` | Réglages « Achats groupés » de la cloche |
+| Mode d'essai / zone offerte des droits, « Passer la fin de l'essai », pastille « N j » de l'essai, bloc « Essai gratuit » de l'abonnement, réglages des jours d'essai dans l'admin ; puis (Greg, 30 novembre 2026) dans Admin › pilotage « Essais qui finissent cette semaine », « En période d'essai », « Essais qui finissent par payer » et le détail `essais_semaine` (403) | `droits.service`, en-tête, `/abonnement`, admin › pilotage | Droits toujours au mode réel ; un compte sans abonnement est « Gratuit » |
+| Ancien accueil des modes « humain » et « mois » (recherche de chantier, « Ma liste de matériaux », encart des regroupements, « dans la boucle ») | `(app)/page.tsx` | L'accueil premium du 20 novembre (« Nouveau quantitatif », « Mon activité », « Achats groupés ») ; la recherche est dans Demandes |
+| Tâches planifiées `regrouper`, `commande-du-mois`, `negocie`, `rapport-mensuel`, `internal/achats-groupes` | `vercel.json` | `/v1/internal/achats-groupes-v1/rappels` (sessions) |
+| Route de test `/v1/internal/test/mode-regroupement` | API | — |
+| Pages `/groupe`, `/achats-groupes/lancer`, `/achats-groupes/[id]`, `/regroupements`, `/regroupements/[id]` | site | Redirection vers `/achats-groupes` |
+| Pages `/grille/…`, `/reponse/…`, `/achat-groupe/…` (négoce), admin `/admin/groupe`, `/admin/chasseur`, `/admin/achats-groupes`, `/admin/achats-groupes-v1` | site | Supprimées (« Page introuvable ») |
+| Bandeau « commande du mois », « Ton quantitatif est prêt », carte du regroupement, « Autres options de regroupement », conflit de groupe, économies du groupe, argument du tarif d'après les économies | composants du site | La carte « Achats groupés » de la fiche (« Ajouter aux achats groupés ») |
+| Guide : « Prochaine clôture » | guide du premier lancement | « Mets tes articles dans le prochain achat groupé de ton métier, dans ton département. » |
+| Espace négoce : clôture, grilles, commandes | `/negoce` | « Vous recevez par e-mail les demandes de prix des artisans de vos départements » |
+| Réglages `ACHATS_GROUPES_V1`, `COMMANDE_COMMUNE`, `MODE_REGROUPEMENT`, `CHASSEURS`, `EMAIL_CHASSEUR` | `config.ts` | Plus lus |
+| Code du moteur : rapprochement, opportunités, regroupement, choix, commande, rapport mensuel, alertes du chasseur | `packages/domain/src/groupe` | — |
+| Données du site de test : lots, besoins, grilles, choix, commandes garanties, cycles, offres négociées, appels du chasseur, rapprochements, achats libres V1 sans session | base (migration `20261130090000_anciens_groupes_effaces`, DELETE seulement, aucune table supprimée) | — |
+| Tests : une quarantaine de fichiers de l'API, sept du moteur, quatre parcours et la passe « lots » des parcours | `apps/api/test`, `packages/domain/test`, `apps/web/e2e` | `anciens-groupes-supprimes.test.ts`, tests des sessions |
+
+Gardé (servait aussi ailleurs) : la vérification du SIRET, « Mes négoces », l'espace négoce, « Prévenir les autres
+négoces », les prix observés du secteur, la vérification des négoces par l'admin, l'export de l'observatoire, le tarif
+public (`/v1/public/tarif`, recréé dans le module abonnement), les archives de bons de commande (`archive_commande`).
+
+Reste, sans chemin ouvert : quelques règles du moteur encore lues par des modules gardés (`commande-du-mois`,
+`regroupements`, `cap-22-octobre`, `negocie`, `achat-groupe`, `multimetier`), à démêler plus tard sans risque.
+
+Trouvé en route : l'e-mail « X a chiffré ta demande » n'avait pas « Ne plus recevoir ces e-mails » (obligation RGPD) :
+ajouté. La réacceptation des conditions négoces à une version majeure ne se vérifiait qu'au dépôt d'une grille : elle
+n'est plus vérifiée nulle part. Tranché par Greg (30 novembre 2026) : case obligatoire « J'accepte les conditions » sur la
+page de chiffrage, redemandée à chaque version majeure (test `apps/api/test/conditions-negoce-chiffrage.test.ts`).
+
+## Conditionnements du groupé (Greg, 30 novembre 2026 : « Combien de palettes de 480 pièces ? » est faux)
+
+Règle changée : avant, Mobiiz écrivait un conditionnement par produit du groupé (sans source) ; maintenant, l'unité de
+base du métier, et le négoce donne son conditionnement dans son offre. Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| « Je compte en palettes / pièces » (et longueurs, bottes, paquets, couronnes, pots) | `ag-v1-direct.tsx` | e2e `achats-groupes-v1.spec.ts` (aucun groupe « Je compte en »), `ce-qui-apparait-se-voit.spec.ts` |
+| « Combien de palettes de 480 pièces ? », « Pas 480 pièces par palette chez toi ? Corriger » | `ag-v1-direct.tsx` (`CombienEn`) | e2e : « Combien d’ardoises ? », aucun texte « palette » ni « 480 » |
+| Bloc « Conditionnement » à confirmer (« Confirmer 480 pièces par palette », « Conditionnement confirmé ») | `ConfirmerConditionnement`, `ag-v1-quantitatif.tsx` | e2e « depuis un quantitatif tapé » (aucun bouton « Confirmer … par ») |
+| « = N pièces » sous « Nouvelle quantité » | `ag-v1-besoins.tsx` | e2e « Nouvelle quantité (ardoises) » |
+| Les 10 conditionnements du catalogue du groupé (ardoise 480, tuile, gouttière 4 m, liteau et contre-liteau en bottes, volige en paquets, ardoise fibres-ciment en palettes, câble en couronnes de 100 m, peinture en pots de 15 L) | `PRODUITS_V1` (domaine) | domaine `achats-groupes-v1.test.ts` (« ANCIEN SUPPRIMÉ » : aucun conditionnement, ni « 480 » ni « palette ») |
+| Refus « conversion non confirmée » ; un besoin en palettes | serveur `achats-groupes-v1.service.ts` | API `achats-groupes-v1.test.ts` : une ardoise en palettes est refusée (400 `unite`) |
+| Besoins et achats déjà enregistrés en conditionnement | base (migration `20261130140000_groupe_sans_conditionnement`, UPDATE seulement) | quantité saisie = quantité de base, conditionnement vidé |
+| Décors chiffrés sans source : « 3 couronnes de 100 m » (dessin de l'accueil), « couronne de 50 m », « boîte de 100 », « boîtes de 1 000 » (chantier d'exemple) | `landing-illustrations.tsx`, `lib/exemple.ts` | `apps/web/scripts/decors-sans-conditionnement.test.mjs` |
+| Phrase « 10 palettes d'ardoise… » prise pour une quantité dans la conversation | `conversation-ag-v1.ts` | domaine `conversation-ag-v1.test.ts` (« Combien d'ardoises ? ») |
+
+## 5 décembre 2026 : hypothèses visibles (trois finitions de Greg)
+
+Règles changées : avant, une cheminée se demandait en boutons de périmètre (2, 3, 4, 5 m), puis « combien de feuilles ? » →
+« J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ? » (« Oui, 1 × 1 m » / « Non, je donne les dimensions ») ;
+avant, une ligne estimée portait le badge orange « À vérifier » → « ⓘ phrase · Modifier » sous l'article ; avant, jamais
+d'hypothèse dans le PDF du négoce → la dimension retenue y est écrite sous l'article, sans « Modifier ». Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Badge « À vérifier » sur une ligne de la liste | `supply-list.tsx` | e2e « §50.7 : les deux boutons du bas » (aucun texte « À vérifier », la ligne ⓘ et « Modifier l'hypothèse ») |
+| Étiquette d'origine « À vérifier » (récapitulatif « N à vérifier ») | `lib/origine-ligne.ts`, `journey.tsx` | devient « Estimé » ; `tsc` refuse l'ancien libellé (type `Origine`) |
+| Boutons de périmètre de cheminée 2 / 3 / 4 / 5 m | fiche couverture (`perimetre_cheminee`) | domaine `hypotheses-visibles.test.ts` (un seul bouton « Oui, 1 × 1 m »), API `hypotheses-visibles.test.ts` |
+| « Combien de feuilles ? » pour l'entourage quand les dimensions sont données | fiche couverture (abergement) | domaine `hypotheses-visibles.test.ts` (plus de `feuilles_cheminee`) |
+
+## Écrans du groupé simplifiés (Greg, 5 décembre 2026, captures iPhone)
+
+Règle changée : avant, la fiche d'un besoin empilait un grand titre, la carte du besoin, une carte « Session », une carte
+« L'achat groupé » et « Retirer ou modifier », et l'onglet « Groupés » montrait « Prochaines sessions » puis
+« Regroupements ouverts » (la même liste) ; maintenant, une carte par besoin et la liste des articles du catalogue. Affichage
+seul : ni serveur, ni règle. Ancien supprimé :
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Grand titre « Mon besoin » + nom répété dans la carte | `ag-v1-besoins.tsx` (`BesoinV1Detail`) | e2e `lot-ux-15-novembre.spec.ts` (une région « Mon besoin ») |
+| Carte « Session … · Session ouverte » et sa phrase ; zone et date redites dans « L'achat groupé » | `ag-sessions.tsx` (`SessionDuBesoin`), `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (« L'achat groupé » absent ; une ligne « Session du … · clôture … · N artisan inscrit … ») |
+| « Entreprises vérifiées », « Dernière évolution », « Comprendre les volumes », « Le volume s'affiche à partir de 3 » | `ag-v1-commun.tsx` (`Volumes`), fiche et écran « Rejoindre » | e2e `achats-groupes-v1.spec.ts`, `lot-ux-15-novembre.spec.ts` (aucun de ces textes) |
+| « Retirer ou modifier », le motif « Quantité modifiée » à cocher, « Nouvelle quantité », « Mettre à jour ma quantité » ; le lien `?geste=modifier` du menu d'une carte | `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (quantité sur place, – / +, boutons absents) |
+| La ligne « N besoins groupés en cours · Voir » de l'onglet Groupés | `ag-v1-accueil.tsx` | remplacée par « Mes besoins en cours » en tête (e2e `achats-groupes-v1.spec.ts`) |
+| « Inviter mes négoces » toujours déplié, chaque négoce en double | `ag-sessions.tsx` (`InviterNegoces`) | e2e `sessions-groupees.spec.ts` (replié ; deux fiches au même nom = une case ; un négoce d'un autre métier absent) |
+| « Prochaines sessions » et « Regroupements ouverts » (deux listes du même contenu) | `ag-v1-accueil.tsx` (`SessionsDuDepartement`, liste « Achats groupés ouverts ») | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (heading absent) |
+| Filtre « Métier » ; recherche sous 15 articles ; « Secteur : … Pour en changer, change l'adresse de ton entreprise dans Profil. » | `ag-v1-accueil.tsx` | e2e `achats-groupes-v1.spec.ts`, `navigation-telephone.spec.ts` (combobox et searchbox absents, phrase absente) |
+| `finDans`, `clotureDans`, `ACHATS_VISIBLES` (« Voir les N autres regroupements ») | `ag-v1-accueil.tsx` | plus aucun appel (vérification de types) |
+| Un chantier ajouté = un besoin de plus : deux lignes dans Demandes › Groupées, deux offres (une ligne d'article par chantier), « Une entreprise vient de rejoindre » envoyé aux autres pour son propre second chantier | `achats-groupes-v1.service.ts` (`vueBesoin`, `mesBesoins`, `prevenirLesParticipants`), `sessions-groupees.ts` (`offrePersonnelle`) | API `sessions-achats-groupes.test.ts` (« deux chantiers, un article ») : une ligne, un total, un e-mail d'offre, une ligne d'article |
+| « Avec ton autre chantier : … en tout » sous la quantité de la fiche (relu par une seconde requête) ; « – / + » qui modifiait le plus grand des besoins | `ag-v1-besoins.tsx`, `ag-v1-mes-besoins.tsx` (`principal`) | e2e `achats-groupes-v1.spec.ts` (la fiche dit « Tes 2 chantiers », la quantité est le total) |
+
+## Vitrines : la confirmation de publication (5 décembre 2026)
+
+| Ancien | Où il était | Preuve qu'il n'existe plus |
+|---|---|---|
+| `window.confirm` « … Publier quand même ? » avant de publier un site avec des exemples | `editeur.tsx` (`publier`, `exemplesRef`) | e2e `site-modeles.spec.ts` (dialogue « Mettre à jour ton site » qui dit « Les exemples ne sont jamais publiés ») |
+| « Page visible » et « Publier » qui publiaient d'un toucher, sans confirmation | `editeur.tsx` | e2e `ma-page.spec.ts` (dialogue « Mettre ton site en ligne », « Annuler » laisse le site privé) |
+| Le chantier public qui n'ouvrait que la visionneuse de photos (titre et photos, sans détails) | `navigation.tsx` (`ChantierRealise`) | e2e `ma-page.spec.ts` (« DÉTAILS D'UN CHANTIER » : la fiche dit commune, année, type, descriptif, puis les photos) |
+| L'illustration toit-terrasse de Wikimedia (Luanr36, CC BY-SA 4.0) et son crédit en pied de page | `photos-defaut.ts` (`waterproofing`), `public/site/photos/waterproofing*` | fichiers remplacés ; plus aucun « Luanr36 » dans le code (`grep`) |
+| Le toit-terrasse sous la neige (Unsplash, `waterproofing`), qui ne montrait pas le métier | `photos-defaut.ts`, `public/site/photos/waterproofing*` | entrée et fichiers supprimés ; test « photos par défaut » : l'étancheur prend la neutre, plus aucun `waterproofing` dans la galerie |
+| « Fais ton site en 5 minutes » sur l'accueil, et « Faire mon site » qui menait seulement à l'écran d'entrée | `carte-mon-site.tsx` | e2e `ma-page.spec.ts` (« Fais ton site en 7 étapes », le parcours s'ouvre) |
+
+## 5 décembre 2026 : quantitatif, faux couvreur G1, G2, D46 (objectif 9/10)
+
+Règles changées : avant, les pattes et la natte du joint debout demandaient chacune un « C'est bon » → la valeur du fabricant
+se dit sur la ligne (ⓘ, « à vérifier sur un vrai chantier » pour les pattes). Avant, ce qui bouge après une correction se
+disait par des flèches avec la désignation entière → « Faîtage : 9 longueurs de 2 m au lieu de 18 », puis « Le reste de ta
+liste ne bouge pas ». Avant, le modèle de gouttière n'avait que le zinc → « PVC » et « Autre (je précise) » en plus.
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| « C'est bon » des pattes coulissantes et fixes du joint debout | fiche couverture (`aVerifier` retiré) | domaine `decisions-greg-5-decembre`, `faux-couvreur-r3` |
+| « C'est bon » de la natte (13 cm de recouvrement) | fiche couverture (`natte-joint-debout`) | domaine `faux-couvreur-r3` |
+| Flèches « avant → après » dans « Dans ta liste » | `cerveau.ts` (`auLieuDe`) | domaine `faux-couvreur-g2-r8` (« G1-r23 ») |
+| Gouttière seulement zinc dans la question du modèle | fiche couverture (`modele_gouttiere`) | domaine `gouttiere-pvc-autre`, API `quantitatif-a-la-voix` |
+
+## 5 décembre 2026 (soir) : quantitatif, envoi propre
+
+Règles changées : avant, un point non réglé partait dans le PDF (« 2. À préciser ») → il reste dans l'app (« À valider avant
+l'envoi »). Avant, la carte « Ouvrir l'assistant » en haut de la liste → le bouton « Modifier avec Mobiiz » dans la barre d'envoi (jamais en position fixe). Avant, le suivi disait « lignes à régler » → « points à valider ». Avant,
+l'aperçu montrait le mail d'abord → le PDF en grand, l'e-mail replié dessous. Avant, une croupe ou une lucarne pouvait passer
+le toit en « compliqué » → jamais seul.
+
+| Ancien | Où | Preuve que c'est fermé |
+|---|---|---|
+| Section « 2. À préciser » du PDF et de l'e-mail au négoce | `supplier-packet.ts` (`packetDocument`) | API `demande-de-devis-45`, `pdf-modeles` (aucun bloc « À préciser ») |
+| Carte « Ouvrir l'assistant » en haut de la liste | `project-takeoff.tsx`, `assistant-mobiiz.tsx` | e2e `assistant-mobiiz.spec.ts` (bouton « Modifier avec Mobiiz » flottant, plus de carte) |
+| Le mail affiché en premier dans l'Aperçu | `send-preview.tsx` | e2e `parcours-artisan.spec.ts` (« Objet : » absent avant « Voir l'e-mail envoyé ») |
+| « Liste du 5 décembre » pour un chantier dont la commune est dite | `quantitatifs.service.ts` (`view`) | API `commune-dite-dans-l-envoi` |
+| Quantités et dimensions dans la description du PDF | `supplier-packet.ts` (`descriptionCompacte`) | API `commune-dite-dans-l-envoi`, `demande-de-devis-45` (test 6) |
+| Croupe, lucarne → « toit compliqué » | fiche couverture (`toit_complique`) | domaine `vocabulaire-couvreur` (lucarne jacobine), banc C05/C11 inchangés |
+
+## Règle permanente (COORDINATION.md)
+
+À chaque changement de règle : chercher et supprimer tous les anciens chemins (écrans, boutons, liens, e-mails, routes,
+tâches planifiées, admin), le prouver dans le compte rendu par une liste « Ancien supprimé », et un test vérifie que
+l'ancien n'est plus accessible.
+
+## Groupé depuis la liste (5 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Précise pour l'ajouter au regroupement » et ses questions sur toute ligne vague (naissances, tuiles, écran…) | `supply-list.tsx` (`vague`) | seulement si `groupePreciser` contient la ligne ; e2e « groupé depuis la liste » (0 sur l'écran) et `parcours-artisan` (0 sans catalogue actif) |
+
+## La liste compacte (5 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Sous la ligne fermée : précision, « Calculé » / « Dit par toi », « Réunit », hypothèse d'une ligne verte, « Voir le calcul » et sa bulle, le « − / + » | `supply-list.tsx` (`DetailDuCalcul`, `BULLE_CALCUL`, stepper de la ligne fermée supprimés) | e2e « la ligne compacte » (0 « Voir le calcul », 0 « Calculé », 0 « − / + » sur la ligne fermée) |
+| Tout le carnet coché d'office dans « Envoyer une partie », panneau des négoces toujours déplié | `selection-send.tsx` | e2e « Envoyer une partie (test réel de Greg…) » |
+| Le bouton « Annuler » seul du parcours en 7 étapes (confondu avec un retour), et « Étape N sur 7 » en texte seul | `parcours-vitrine.tsx` | libellés « Annuler l'essai de couleur » / « Revenir au modèle d'avant » ; e2e « PARCOURS EN 7 ÉTAPES » (0 bouton « Annuler » seul) |
+
+## Finitions du quantitatif (6 décembre 2026, iPhone de Greg)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Une bulle « …, comme d'habitude » par habitude, mêlée aux questions | `journey.tsx` (messages de départ) | carte « Mes habitudes » ; e2e « les habitudes sur UNE carte » (0 « comme d'habitude ») |
+| La question d'une habitude reposée après « comme d'habitude » (crochets 9 cm, puis 11 cm) | `lecture.ts` (`choixAPoser` ignorait les habitudes) | domaine `habitude-jamais-redemandee`, banc conversationnel « une habitude n'est jamais redemandée » (échoue sans la correction) |
+| Les phrases longues des questions (« Dernière chose : ton chantier est dans quelle commune… ») | `questions-simples.ts` (`questionCourte`) | domaine `questions-courtes` |
+| « Je ne sais pas » à la commune du chantier | `journey.tsx` | bouton absent pour le groupe « Livraison » |
+| « Assistant Mobiiz » dans l'en-tête de la discussion (coupé en « Assist… ») | `chat-mobiiz.tsx` (`EnTeteChat`) | titre « Mobiiz » seul |
+| Bouton jaune « Modifier avec Mobiiz » au-dessus de la barre d'envoi, et le « + » du menu sur la liste d'un chantier | `assistant-mobiiz.tsx` (`BoutonModifierAvecMobiiz` supprimé), `app-nav.tsx` | une seule barre d'action (`data-barre-envoi`) ; « + » caché sur `/chantiers/<id>` |
+| Bandeau « Quantités à vérifier » collé en haut, par-dessus la liste | `supply-list.tsx` | plus de `sticky` : simple bandeau en tête de liste |
+| Spinner puis saut entre la validation d'un devis et « Je lis ton devis » | `nouveau-quantitatif.tsx`, `chantiers/[id]/page.tsx`, `project-takeoff.tsx`, `project-documents.tsx` | `AnalysisScreen` dès le toucher, puis tout au long du chargement (`?lecture=1`) |
+| « Modifier » dans la carte des habitudes sans « Autre » (une pente de 38° impossible) | `journey.tsx` | « Autre » : la donnée sort de la carte et se pose comme une vraie question |
+| Fiche d'une ligne ouverte qui recouvrait le ✕ de sa ligne (téléphone) | `supply-list.tsx` | ✕ « Fermer la fiche » dans l'en-tête de la fiche |
+| Ligne ouverte enfermée sous le rouge du glissement (✕ intouchable) | `supply-list.tsx` | `isolate` seulement pendant le glissement |
+| La liste visible entre la barre d'envoi et le menu (téléphone) | `supply-list.tsx` | fond plein de la barre jusque sous le menu |
+| Deux « Compris : » dans un même message, une surface annoncée avant d'être sûre, des messages de quatre phrases ou plus après un changement | `cerveau.ts` (`styleDuMessage`) | domaine `style-du-message` |
+
+## Mon site : deux portes (6 décembre 2026, remplace « un seul éditeur » du même jour)
+
+Greg préférait l'écran à barre latérale : il revient comme écran d'entrée, et le parcours guidé s'ouvre par « Modifier en 7 étapes ». Restent supprimés :
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| L'éditeur « Modifier / Aperçu » à barre d'éléments (Titre, Photo, Téléphone, Prestations, Apparence, Chantiers, Autres réglages), et ses boutons « Modifier » | `editeur.tsx` (`ApercuEditable`, `ApparenceEditable`, `ACTIONS_EDITION`, supprimés) | e2e « DEUX PORTES » (`ma-page.spec.ts`) : absent à l'entrée, après « Retour », « Terminer », le retour et l'avance du navigateur, `/compte/ma-page`, `/mon-site?guide=1` |
+| Le bouton « Fais ton site en 7 étapes / Reprendre mon site » dans la barre latérale (doublon) : remplacé par « Modifier en 7 étapes », le bouton jaune | `editeur.tsx` (`boutonGuide`, supprimé) | e2e « DEUX PORTES » |
+| Le parcours en 7 étapes comme seul éditeur (écran d'entrée de Mon site) : il ne s'ouvre plus que par « Modifier en 7 étapes » ou `?guide=1` (carte de l'accueil) ; son « Retour » ramène à la barre latérale | `editeur.tsx` (`ouvrirGuide`, `fermerGuide`) | e2e « DEUX PORTES », « PARCOURS EN 7 ÉTAPES » |
+| L'interrupteur « Modifier / Aperçu » en tête du parcours (« Modifier » n'était qu'une étiquette, il rappelait l'éditeur supprimé) : « Aperçu » seul | `parcours-vitrine.tsx` | e2e « DEUX PORTES » (groupe « Mode du site » absent) |
+| Le logo affiché dans un carré de 40 px (un logo en longueur devenait minuscule) | `page-entreprise.css` (`.pe-logo`) | e2e « DEUX PORTES » (logo recadré) |
+| Le logo de Mobiiz accepté comme logo d'artisan | `tenancy.service.ts`, `platform/images/logo-mobiiz.ts` | API `logo-mobiiz.test.ts` (refusé à l'envoi, jamais affiché sur le site ni dans le PDF) |
+| Le bloc logo de la carte « Coordonnées et signature » du Profil (`avecLogo`, jamais affiché depuis le 1er novembre : envoi direct, sans recadrage) | `profil-cartes.tsx` | e2e « 7, 8, 9, 14 » (`profil-parametres.spec.ts` : le logo du Profil passe par « Recadrer mon logo ») |
+| Le logo du Profil › Apparence envoyé dès qu'il est choisi, sans recadrage | `apparence-editeur.tsx` (le même outil que Mon site › Photos, `cadrage-logo.tsx`) | e2e « 7, 8, 9, 14 » |
+| « Carrée » qui laissait une bande vide sous une photo (le cadre sortait de l'image) | `cadrage-logo.tsx` (`cadreDe` : le cadre reste dans une image au fond plein) | e2e « DEUX PORTES » (forme vérifiée : carrée et remplie, « En longueur » trois fois plus large) |
+| L'e-mail « Nouveau message depuis votre page Mobiiz » (le message entier, « Répondre » écrivait au visiteur) | `page-entreprise.service.ts` (`contacter` : l'e-mail unique de notification) | API `page-entreprise.test.ts` « contact », `demandes-clients-notifications.test.ts` |
+| « Répondre par e-mail » sur une demande du site (ouvrait la messagerie du téléphone, réponse partie de l'adresse personnelle) | `messages.tsx` (`MessageDuSite` : « Répondre » depuis l'adresse Mobiiz) | e2e `demandes-clients.spec.ts` |
+| L'étiquette « Mon site » (icône globe) des demandes de clients dans la messagerie et le filtre | `messagerie.tsx`, `messages.tsx`, `missions.ts` (« Client », pastille bleue) | e2e `demandes-clients.spec.ts`, `ma-page.spec.ts`, `navigation-telephone.spec.ts` |
+| La COPIE du message d'un négoce par e-mail (« [Externe] … t'a répondu par e-mail », avec les pièces jointes nommées) | `reponses-recues.service.ts` | API `adresse-mobiiz`, `emails-entrants-blindes`, `saboteur-emails-entrants` (l'e-mail unique, objet fixe) |
+| L'e-mail « X a chiffré ta demande » et « X ne peut pas chiffrer ta demande » | `demande-perso.service.ts` | API `demande-perso-recentrage`, `emails-reels` |
+| L'e-mail « Bonne nouvelle ! Ton offre groupée Mobiiz est disponible. » (`EMAIL_OFFRE_ARTISAN`, supprimé) | `sessions-groupees.ts` (`extraitOffreGroupee`), `sessions-groupees.service.ts` | API `sessions-achats-groupes` |
+| L'e-mail de Mission « Nouveau message : … » (alerte copiée en e-mail) | `missions.module.ts` (l'e-mail unique, sans le texte du message) | API `missions.test.ts` |
+| Un e-mail par message, sans limite (aucun regroupement) | `platform/notifications/notifications-messages.ts` (15 minutes entre deux envois, récapitulatif) | API `demandes-clients-notifications.test.ts` |
+| Les notifications de message à l'e-mail de l'entreprise du profil (sinon l'inscription) | `notifications-messages.ts` (`adresseDe` : l'inscription, sauf adresse choisie dans Profil › Notifications) | API « l'adresse : celle de l'inscription… » |
+
+## Mon site : parcours en 8 étapes (6 décembre 2026)
+
+Sur téléphone, on ne voyait pas ce qu'on modifiait (logo invisible, textes peu clairs). Modèle et Couleurs se regardent dans un petit téléphone ; Logo, Textes, Photos, Prestations, Chantiers, Contact s'écrivent en plein écran ; « Voir mon site » ouvre le site pile sur la zone de l'étape ; la fin dit « Ton site est prêt ».
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Le parcours en 7 étapes (le logo rangé dans « Photos », « À propos » pour les textes), « Fais ton site en 7 étapes », « Modifier en 7 étapes » | `parcours-vitrine.tsx` (`ETAPES_VITRINE`), `editeur.tsx`, `carte-mon-site.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (8 numéros, Logo à lui seul, plus de logo dans Photos) |
+| Le bouton « Aperçu » du parcours et son site affiché à la place de l'étape (sans viser la zone réglée) : remplacé par « Voir mon site », à chaque étape, et « Revenir à l'étape … » | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (« Aperçu » absent, zone encadrée, retour du navigateur), « DEUX PORTES » |
+| La liste « Rubriques » du parcours (doublon des numéros d'étape) | `parcours-vitrine.tsx` (`selecteur`, supprimé) | e2e « PARCOURS EN 8 ÉTAPES » (absente) |
+| Le panneau replié sous l'aperçu sur téléphone (poignée « ⌄ Rubrique », la moitié de l'écran) pour toutes les étapes | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (pas d'aperçu pendant la saisie sur téléphone) |
+| « Terminer » et « Publier » côte à côte à la dernière étape : remplacés par l'écran « Ton site est prêt » (« Voir mon site complet », « Publier mon site », « Retour à Mon site ») | `parcours-vitrine.tsx` | e2e « PARCOURS EN 8 ÉTAPES » (« Terminer » absent), « DEUX PORTES » |
+
+## Mon site : 6 corrections après le test de Greg sur iPhone (7 décembre 2026)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| La confirmation « Mettre ton site en ligne » / « Publier mon site » (et rien après : aucune adresse) | `editeur.tsx` (`confirmerPublication`, supprimé) | e2e « 1. Déjà Pro » (« Ton site est en ligne » et l'adresse, aucune confirmation) |
+| « La publication est réservée au Pro. Voir l'abonnement » avec un bouton grisé | `editeur.tsx` | e2e « 1. Publier sans Pro » (le panneau « Passe en Pro » et le paiement sur place) |
+| « Mobiiz m'aide à l'écrire » et « Relis la proposition… » (étape À propos) | `editeur.tsx`, route `POST /v1/ma-page/aide-ecriture`, `aide-ecriture.ts`, `proposerTextes`, `texteSur`, `dossierEcriture`, `ECRITURE_PAGE_*` (domaine) | API « « Mobiiz m'aide à l'écrire » n'existe plus » (404), e2e (bouton absent) |
+| La case de texte libre « Zone d'intervention » et le champ `zone` du réglage | `editeur.tsx` (`champZone`), `corpsReglages.zone` (serveur) | API `zone-intervention` (« l'ancien texte libre n'est plus accepté »), e2e « 4. La zone » (case absente) |
+| « Telle quelle / Carrée / En longueur », le Zoom et les curseurs « Gauche / droite », « Haut / bas » du recadrage du logo | `cadrage-logo.tsx` (`FORMES`, `cadreDe`, supprimés) | e2e « DEUX PORTES » (ni ces boutons ni curseur) |
+| Le recadrage dans un bloc de la page (il s'ouvrait hors de l'écran) | `cadrage-logo.tsx` | e2e « DEUX PORTES » (panneau plein écran, boutons à l'écran) |
+| Le titre et « Voir le chantier » côte à côte sur la carte d'un chantier (ils se chevauchaient) | `navigation.tsx` (`ChantierRealise`) | e2e « 5. Le carrousel » (« Voir le chantier » sous le titre) |
+
+## Bref du négoce et écho de Mobiiz (6 décembre 2026, soir)
+
+Ancien supprimé :
+- le bref du PDF tiré du résumé de l'écran, chiffres retirés (phrases coupées « …, épaisseur du zinc. ») : remplacé par `brefDuNegoce` ; le repli sur l'ancien résumé ne garde qu'une phrase complète (`brefComplet`) ;
+- « Compris : <ce que l'artisan vient de dire> » dans les réponses de Mobiiz (prompt `cerveau` v16 et son exemple) : retiré du prompt (v17) et du message (`styleDuMessage`).
+
+## Valeurs par défaut par région (6 décembre 2026, nuit)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| La question « Tes crochets d'ardoise font quelle taille ? » (boutons 8 à 13 cm, 30 novembre) | `roofing.ts` (`longueur_crochet` sans `demandee`) | domaine `valeurs-par-defaut-region`, `faux-couvreur-r3` (« jamais la taille des crochets »), `reprise-4-decembre` |
+| Le pureau tiré d'un crochet écrit (crochet − 5 mm, `whenGiven`) | `roofing.ts` (pureau) | domaine `valeurs-par-defaut-region` (ardoises inchangées avec un crochet écrit), `devis-d2026-020` |
+| La question « Tes crochets de gouttière : un tous les 50 cm, ou tous les 40 cm ? » et le 40 cm de la zone 3 | `roofing.ts` (`espacement_crochets` : `neverAsk`, valeur de la région) | domaine `crochets-gouttiere-espacement` |
+| La pente et l'espacement « Valeur par défaut à confirmer » (un « C'est bon » chacun) | `purchase-view.ts` (`DEFAUTS_AFFICHES`), `roofing.ts` | domaine `faux-couvreur-r3` (r3-G2), `crochets-gouttiere-espacement` |
+| Le tableau des ardoises « format + crochet → pureau » | `docs/tableau-ardoises.md` (régénéré : format, pente, zone → recouvrement du DTU) | domaine `tableau-ardoises` |
+| « Je ne sais pas » aux crochets de gouttière → 40 cm (`inconnu`), et la constante « 40 cm en zone 3 » (§15) | `roofing.ts` (`espacement_crochets`, `espacement_crochet_littoral` retirée) | API `lecture-51-5` (une gouttière ne fait plus demander la zone) |
+| Une taille de crochets calculée figée en réponse au calcul (elle ne suivait plus une pente changée) | `quantitatifs.service.ts` (valeurs `computed` / `shownOnly` jamais figées) | API `fiche-chantier-conversation` (« finalement la pente est à 45° ») |
+
+## Conditionnements sourcés (7 décembre 2026)
+
+Ancien supprimé :
+- Crochets d'ardoise à pointe en « boîtes de 700 » (moteur) : en pièces, arrondies à la centaine. Tests : `devis-d2026-020`, `jamais-de-quantite-demandee`, banc conversationnel.
+- « Boîtes de 1000 » des crochets d'ardoise inox, « boîtes de 250 » du crochet de tuile, « boîtes de 2000 » des pointes annelées, boîtes sans source (25, 50, 100, 200, 500) et « couronnes de 100 m » du catalogue : remplacées dans le code et dans la base (migration `20261207100000_conditionnements_sources`). Test : `catalogues-par-metier` (CSV du catalogue).
+
+## Velux et ardoise d'Angers (7 décembre 2026)
+
+Ancien supprimé :
+- « Raccord de fenêtre de toit : pour tuiles, pour ardoises ou pour tuiles plates ? » posé fenêtre par fenêtre, et posé sur un toit en bac acier ou en zinc : une seule question pour toutes les fenêtres, seulement si la couverture n'est pas connue (`groupe` `couverture-des-fenetres`). Tests : domaine `velux-raccords`, `deux-fenetres-de-toit`, `lot-couverture-2`.
+- Le raccord sans type ni code (« Raccords d'étanchéité pour tuiles, fenêtre 78 × 98 ») : « … pour tuiles (type EDW), MK04 (78 × 98) ». Tests : `lot-couverture-2`, `suggestions-velux`.
+- « Angers (France) 1er choix » (ardoise) et « Angers (France) » (lignolet) au catalogue : retirés du code, articles en base masqués (migration `20261207110000_catalogue_angers_velux`). Une ardoise d'Angers lue au devis ou dictée devient « Espagne 1er choix (équivalent de l'ardoise d'Angers, plus produite) ». Test : domaine `ardoise-angers`, `catalogues-par-metier`.
+
+## Achats groupés ultra simples et petit tour (7 décembre 2026, nuit)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| Le parcours d'ajout en cinq écrans (« Choisis précisément le produit », « Livraison ou retrait », « Un achat groupé correspond / Aucun achat compatible », « Pourquoi ne te convient pas ? », « Confirmer mon besoin ») | `ag-v1-direct.tsx` supprimé ; `/achats-groupes/nouveau?type=…` ouvre l'écran unique « Combien ? » (`ag-v1-ajout-rapide.tsx`) | e2e `achats-groupes-v1` (« entrée directe »), `sessions-groupees` (« Paimpol : 7 000 ardoises », ancienne adresse) |
+| « Prochain achat groupé : … » et sa phrase en tête de l'onglet, liste sans photo | `ag-v1-accueil.tsx` | e2e `achats-groupes-v1` (`Prochain achat groupé` : 0) |
+| La question au clic sur « Demander les prix » (« … peuvent partir dans l'achat groupé. Tu les ajoutes ? », « Oui, les ajouter » / « Non, tout demander à mes négoces ») et l'ouverture automatique de la demande au retour | `PropositionGroupe`, `cleEnvoiApresGroupe` supprimés (`proposition-groupe.tsx`, `project-takeoff.tsx`) | e2e « groupé depuis la liste » (dialogue « Achat groupé » : 0) |
+| La carte « Achats groupés » de la fiche (« N articles peuvent rejoindre… », « Articles déjà engagés », « Ajouter aux achats groupés ») | `CircuitsDeLaListe` remplacée par `CarteGroupeDuChantier` | e2e « depuis un quantitatif tapé » (liste « Articles déjà engagés » : 0) |
+| La longue case « Je confirme que cette quantité correspond à un besoin réel… » et « Je confirme qu'il s'agit de besoins réels… » | `CASE_UNE_LIGNE`, `CASE_UNE_LIGNE_SESSION`, `CASE_PLUSIEURS_LIGNES` supprimées ; une seule case `CASE_BESOIN_REEL` | e2e (cases par leur nouveau texte) |
+| Sur « Vérifie et valide » : « Mobiiz met chaque article… », « Pas de date à choisir… », « Ton adresse exacte n'est jamais montrée… », « lot … », « Zone … », « Rejoint un achat groupé ouvert / Entre dans la session », « Clôture de la session le … » | `ag-v1-quantitatif.tsx` (`PHRASE_ADRESSE_PRIVEE` supprimée) | e2e `lot-ux-15-novembre` (« Pas de date à choisir » : 0) |
+| Le guide en trois écrans (« Compare tes négoces », « Achète en collectif », « Crée ton site », « Suivant », « Accéder à Mobiiz », « Passer le guide ») et le guide marqué « vu » à l'inscription `/commencer` | `guide-premier-lancement.tsx`, `commencer/page.tsx` | e2e « Petit tour de la première connexion », `onboarding` (le tour s'ouvre après `/commencer`), `missions` |
+
+## Photo : devis et notes seulement (7 décembre 2026)
+
+| Ancien | Où c'était | Preuve qu'il n'existe plus |
+| --- | --- | --- |
+| Une photo de toit, de chantier ou de bâtiment donnait ses matériaux « vus sur la photo », à confirmer, avec les questions du modèle (carte « Vu sur ta photo », pastille « Vu sur ta photo · à confirmer ») | `montrerLeChantier` et `vuSurPhoto` (`nouveau-quantitatif.tsx`), `vuSurPhoto` (`assistant-ia.ts`), champ `vu` (`assistant-ia.service.ts`) supprimés ; consigne `assistant_description` v4 | domaine `assistant-ia` (« PHOTO DE CHANTIER » : aucune ligne), API `assistant-ia` (« PHOTO DE TOIT »), e2e `assistant-ia.spec.ts` (« J'ai compris » : 0) |
+| La suite de la conversation après une photo de chantier (échange `de: "photo"` renvoyé au serveur) | `interpretation.controller.ts`, `fake-decoupeur.ts` | API `assistant-ia` : un échange `photo` est refusé (400) |
+| « Photo », « Partir d'une photo », « Prendre une photo », « À partir d'une photo… » | accueil, feuille « Ajouter », « Mobiiz m'aide », aides | remplacés par « Photo de ton devis ou de tes notes » |
+
+## Assistant IA allumé par défaut, filet photo, Velux sourcés (7 décembre 2026, soir)
+
+| Ancien | Où c'était | Preuve qu'il n'existe plus |
+| --- | --- | --- |
+| L'assistant IA éteint par défaut, à allumer par une variable (`ASSISTANT_IA=on`) le jour du lancement | `config.ts` (défaut `off`), `interpretation.module.ts` (services construits sans modèle), étape 1 de `MISE-EN-PROD.md` | API `assistant-ia-interrupteur` (sans réglage : allumé) ; l'étape « `ASSISTANT_IA` allumé ou non » est retirée de `MISE-EN-PROD.md` |
+| Une photo illisible, assistant éteint : « Je n'ai rien lu sur ce fichier. Reprends la photo… » seul, sans suite | `nouveau-quantitatif.tsx` (`analyser`) | e2e « Cas limites » : la phrase de la photo de chantier, puis la saisie à la voix |
+| Sur un toit en zinc, aucun article pour l'étanchéité de la fenêtre | `roofing.ts` (`raccord_couverture` = 4 pour bac acier ET zinc) | domaine `velux-raccords` (« SOURCES VELUX ») : profilés de dormant ZWC |
+| « Raccords d'étanchéité pour tuiles plates » sans type | `roofing.ts` | domaine `velux-raccords`, `lot-couverture-2` : « (type EDP) » |
+| Plus de 2 fenêtres côte à côte : un raccord combiné pour deux, calculé (4 fenêtres → 2 EKL) | `roofing.ts` (`arrondi_sup(nb_fenetres / 2)`) | domaine `velux-raccords` : une ligne « à voir avec ton négoce » |
+
+## Quatre sujets du 7 décembre 2026 (soir)
+
+| Ancien | Où | Preuve |
+|---|---|---|
+| « Une ligne, un seul circuit » : 409 `dans_un_achat_groupe` à l'envoi, lignes du groupé retirées de « Qui reçoit quoi » et de la demande | `gardeDemandeIndividuelle`, `lignesTenuesParUnGroupe` supprimées (`platform/cycle/lignes.ts`), `brancherGardeCircuit`, `brancherLignesTenues` (`price-requests.service.ts`), `achatGroupeV1` (`peut`) | API `achats-groupes-v1` (« les deux circuits sont libres », « les deux réussissent »), e2e « groupé depuis la liste » |
+| La question « Déjà envoyé à tes négoces. Tu veux quand même le mettre en achat groupé ? » (16 novembre), `dejaEnvoyeConfirme`, `confirmation` | `QUESTION_DEJA_ENVOYE` supprimée (domaine), fenêtre de `ag-v1-quantitatif.tsx`, case de `ag-v1-mes-besoins.tsx`, champ de l'API | e2e « article déjà envoyé aux négoces : il se coche sans question », domaine `achats-groupes-v1` |
+| « regroupement » à l'écran (« Précise pour l'ajouter au regroupement », « En cours de regroupement », « Zone de regroupement », messages) | `precision.ts`, `cap-22-octobre.ts`, `mon-activite.ts`, `ag-v1-commun.tsx`, `ag-v1-besoins.tsx`, `lib/nom.ts`, services du groupé | e2e « groupé depuis la liste » (`/regroupement/i` : 0) |
+| « dans N jours » en heures arrondies, fuseau de l'appareil | `dansNJours` (`lib/ag-v1.ts`), alerte de clôture (API), carte de région | domaine `jours-a-paris` |
+| Les photos et l'icône du catalogue du groupé (toit d'ardoise, charpente, gros plans essayés, icône « paquet ») ; la date de session en tête de famille | `photoArticle` vide, fichiers `public/site/groupe/` retirés, `ag-v1-accueil.tsx`, `ag-v1-ajout-rapide.tsx` | e2e `accueil-groupes` (aucune image dans la liste des articles) |
+| Le petit tour blanc (3 vignettes dessinées, « On fait un essai ? », « Vignettes : fais glisser ») | `guide-premier-lancement.tsx` réécrit | e2e « Onboarding de la première connexion » (`On fait un essai ?` : 0), `missions` (4 écrans), `onboarding` |
+| L'ancien logo (casques de `logo-clair.png`, `logo-sombre.png`) dans l'appli et les e-mails | `logo.tsx`, `mise-en-page.ts`, pages régionales | API `logo-mobiiz` (les deux logos reconnus) |
+| Mission éteinte : entrée « Missions » avec « Bientôt » (ordinateur), tuile grisée du « + », écran « Missions : bientôt » | `app-nav.tsx`, `carte-creer.tsx`, `MissionsIndisponibles` supprimé (`missions.tsx`) | e2e « Mission éteinte : invisible partout » |
+
+## Deux retouches du 7 décembre 2026 (nuit) : résiliation, connexion
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| « Résilié : … Pour reprendre un abonnement, reviens ici après cette date et choisis ta formule. » (aucun bouton) | `abonnement/page.tsx` → « Ton abonnement s'arrête le … » + « Annuler la résiliation » | e2e « Abonnement … Annuler la résiliation » (phrase absente) |
+| « Recevoir un lien de connexion » et « ou avec ton mot de passe » sur Connexion | `connexion/page.tsx` | e2e « connexion (Greg, 7 décembre 2026) » |
+| Le lien de connexion artisan : plugin `magicLink`, route `/v1/auth/sign-in/magic-link`, e-mail « Ton lien de connexion Mobiiz », message « lien expiré » | `auth.ts`, `emails.ts` | API `onboarding-essai` et e2e (la route répond 404) |
+| Après un nouveau mot de passe, retour à Connexion pour le retaper | `nouveau-mot-de-passe/page.tsx`, crochet `/reset-password` (`auth.ts`) | API `onboarding-essai`, e2e « connexion » (connecté directement) |
+
+## « Mobiiz Pro », un seul panneau de paiement (7 décembre 2026, nuit)
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| Les cartes de formules de « Mon abonnement » (« Choisir Pro », « Au mois / À l'année », récapitulatif, « Continuer vers le paiement ») et le titre « Gratuit » avec sa phrase | `choix-formule.tsx` supprimé, `abonnement/page.tsx` | e2e « Abonnement (RÈGLE CHANGÉE…) » (boutons absents) |
+| Le paywall « Je continue » / « Pas maintenant » et ses cartes (quantitatif IA, toute action payante refusée) | `ContenuPaywall` supprimé, `offres-abonnement.tsx` supprimé (plus utilisé) | e2e-ag-v1 `creation-quantitatif` |
+| Le panneau « Ton site est prêt ! » (adresse, trois coches, « Passer en Pro et publier », « Plus tard ») | `PasserPro` (`publication-pro.tsx`) | e2e `mon-site-6-corrections` (textes absents) |
+| « Pour changer de formule ou changer de rythme… résilie… » sur la page d'un abonné | `abonnement/page.tsx` | e2e « Abonnement … » |
+
+## Trois décisions du 8 décembre 2026 : bac acier, modèle de lecture, « Pose ta question »
+
+| Ancien | Où | Preuve qu'il n'est plus là |
+|---|---|---|
+| Fenêtre de toit sur bac acier : aucune ligne de raccord (« question à Greg ; rien d'office en attendant ») | `roofing.ts` (règle `raccord-bac-acier`) | domaine `velux-raccords` (« bac acier → une ligne « à voir avec ton négoce » ») |
+| Opus 5.5, effort haut, valeur par défaut de la lecture des devis | `config.ts` (`AI_EXTRACTION_MODEL`, `AI_EXTRACTION_EFFORT`) | défaut du code : Sonnet 5.5, effort moyen |
+| « Pose ta question » de l'admin branché sur `ASSISTANT_IA` seul, sans l'interrupteur d'urgence | `admin-vue.module.ts`, `question-admin.service.ts` | API `assistant-ia-interrupteur` (« Pose ta question » suit l'interrupteur) |
+
+## Décisions de Greg du 8 décembre 2026 (groupé, accueil, onboarding, messages)
+
+| Ancien | Où | Preuve qu'il n'est plus là |
+|---|---|---|
+| Bouton « Publier un besoin » (en-tête des achats groupés, feuille de choix, création, fiche des besoins) | `ag-v1-accueil.tsx`, `choix-creation.tsx`, `ag-v1-besoins.tsx` | e2e `achats-groupes-v1.spec.ts` (« Publier un besoin » absent, « Ajouter au groupé » présent) |
+| Lien « Vérifier mon SIRET » qui quittait la feuille « Ajouter » pour le profil | `ag-v1-commun.tsx` | e2e « COMPTE NEUF » (SIRET vérifié dans la feuille, quantité et lieu gardés) |
+| Bouton grisé sans explication dans la feuille « Ajouter » | `ag-v1-ajout-rapide.tsx` | e2e « COMPTE NEUF » (« Complète ton entreprise ci-dessus. ») |
+| « Aucun achat groupé en cours » sur l'accueil quand un groupé du catalogue existe | `accueil.tsx` | e2e `accueil-groupes.spec.ts` |
+| Après la confirmation de l'e-mail, arrivée sur « Nouveau quantitatif » avec le guide par-dessus | `commencer/page.tsx`, `guide-premier-lancement.tsx` | e2e `onboarding.spec.ts` (arrivée sur l'accueil, guide seulement sur `/`) |
+
+## Check UX, étape 2 (Greg, 8 décembre 2026)
+
+| Ancien | Où | Preuve qu'il n'est plus là |
+|---|---|---|
+| Mot de passe aléatoire jamais montré à l'inscription (`motDePasseAleatoire`) | `commencer/page.tsx` | e2e `onboarding.spec.ts` (« Choisis ton mot de passe ») |
+| Aucun nom d'entreprise tant que le SIRET n'était pas validé ; le nom de l'annuaire écrasait celui de l'artisan | `tenancy.service.ts`, `identite.service.ts` | API `onboarding-essai.test.ts` (« le nom donné à l'inscription… ») |
+| Site publiable sans nom (« Couvreur », adresse « entreprise-2 ») | `page-entreprise.service.ts` | API `onboarding-essai.test.ts` (« un compte d'avant sans nom… ») |
+| « Vérifier mon SIRET » à ouvrir, puis « Je déclare être » et son bouton « Enregistrer » dans la feuille « Ajouter » | `ag-v1-commun.tsx` | e2e « COMPTE NEUF » (aucun « Vérifier mon SIRET », aucun « Enregistrer ») |
+| « Annuel » choisi d'office dans « Mobiiz Pro » ; « quantitatif par l'IA » | `offre-pro.tsx` | e2e `parcours-artisan.spec.ts` (Mensuel coché) |
+| Flèche « Retour » sans le mot | `ui.tsx` (`BackButton compact`) | e2e `responsive.spec.ts` |
+| Ordinateur : « Quantitatifs » et « Achats groupés » dans la colonne | `app-nav.tsx` | e2e `navigation-telephone.spec.ts` |
+| Fiche d'un besoin groupé sous l'onglet « Demandes » | `app-nav.tsx` | e2e `achats-groupes-v1.spec.ts` |
+| Nom d'entreprise en capitales forcées dans l'en-tête | `menu-artisan.tsx` | capture avant / après |
+| Texte brun (marron) des consignes du groupé | `ag-v1-choix.tsx`, `ag-v1-commun.tsx`, `ag-v1-quantitatif.tsx` | capture avant / après |
+
+## Lot du 8 décembre 2026 : lancement, grand test du quantitatif
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| Budget IA du jour à 2 € par défaut, sans alerte à 80 % | `config.ts`, `interpretation.module.ts` | API `lancement-budget-metiers` (alertes à 80 % puis au dépassement, refus au-delà) |
+| Peinture ouverte d'office au lancement (`METIERS_OUVERTS_AU_LANCEMENT` = couverture et peinture) | `catalogue/ouverture.ts` | domaine `ouverture-metiers` (couverture seule) |
+| Négoce qui refuse affiché « En attente » dans Messages | `boite.service.ts` | API `emails-bout-en-bout` (état « refuse ») |
+| « Couverture (gouttière) et (descente) » dans « Le chantier en bref » | `site-brief.ts` (`nomDe`) | API `bref-du-negoce` (« gouttières seules ») |
+| « À terminer » replié en bas de Demandes | `mes-demandes-negoces.tsx` | e2e `accueil-mes-listes` (« À terminer » juste sous les filtres) |
+| « Les matériaux, les quantités, les mesures, comme au comptoir. » (écran « À la voix ») | `nouveau-quantitatif.tsx` | e2e `parcours-artisan` (« Décris ton chantier au maximum », exemple) |
+| « Retour » de l'assistant ouvert depuis l'accueil (« Photo », « Mon devis », « À la voix ») qui menait toujours à « Nouveau quantitatif » | `porte-creation.tsx` (`router.replace`) | e2e `parcours-artisan` (« accueil → Photo … → Retour : de nouveau sur l'accueil ») |
+| Quantité perdue après « + » ou « − » puis « Enregistrer » tout de suite (la fiche jetait la seconde d'attente) | `supply-list.tsx` (`Stepper`) | e2e `parcours-artisan` (« check UX : « + » puis « Enregistrer » ») |
+| Feuille « Ajouter », fenêtre « Analyser ce document ? » et panneau « Ma liste » qui ne se fermaient pas au retour du navigateur (on quittait l'écran) | `nouveau-quantitatif.tsx`, `journey.tsx` | e2e `parcours-artisan` (« check UX : la feuille « Ajouter » se ferme d'abord ») |
+| Flèche des questions qui menait toujours à « Quantitatifs » | `journey.tsx` (`router.push("/chantiers")`) | `useBack` (même chemin que les autres retours) |
+
+
+## Check UX du quantitatif, réponses de Greg (8 décembre 2026)
+
+| Ancien | Où c'était (supprimé) | Test qui prouve |
+|---|---|---|
+| Rampant de 5,5 m pris par défaut (ardoise, bacs) | `roofing.ts` (`RAMPANT_PARAM.default`, rampant de l'ardoise) | domaine `devis-d2026-020` (le rampant est demandé) |
+| Deux valeurs de crochet (devis et calcul) dans la liste, le bref et le PDF | `lecture.ts`, `site-brief.ts` | API `commande-claire-negoce` (une seule valeur, question à deux boutons) |
+| « Je pars sur tes habitudes » pour un compte sans habitude | `journey.tsx` | e2e `parcours-artisan` (« check UX, point 8 ») |
+| Bouton « Analyser » quand il ne reste aucune analyse | `nouveau-quantitatif.tsx` | e2e `parcours-artisan` (« check UX, point 10 ») |
+| « Règle N points à valider » | `cap-22-octobre.ts`, `suivi-chantier.tsx` | domaine `cap-22-octobre` |
+| Réponses passées dessinées comme des boutons | `journey.tsx` (`BulleDeReponses`) | e2e `parcours-artisan` (bulle `data-reponses`) |
+| Retrait sans « Annuler » (§50.4) | `supply-list.tsx` (`putAside`) | e2e `parcours-artisan` (« Ligne retirée : Écran sous-toiture » › Annuler) |
+| Cartes du choix qui remplaçaient l'écran dans l'historique | `choix-creation.tsx` (`remplace`) | e2e `parcours-artisan` (« À la voix » : la flèche revient au choix) |
+| « Nouveau chantier » gardé quand le devis dit la commune | `takeoff.module.ts`, `quantitatifs.service.ts` | API `titre-par-la-commune` |
+## 8 décembre 2026 (soir) : Groupés et « Nos réalisations »
+
+- Ancien supprimé : le texte « Mobiiz est tout neuf : le catalogue grandit avec toi. » et « Merci ! On regarde pour l'ajouter. » (plus nulle part dans le code ni les tests).
+- Ancien supprimé : les grilles propres à chaque modèle pour les réalisations (grande photo d'abord, Héritage asymétrique, Impact sur deux colonnes, Perspective décalée) ne s'appliquent plus ; le carrousel commun passe devant (test : les 10 modèles mesurés au même format 4:3 sur le site publié).
+- Ancien supprimé (8 décembre 2026, soir) : la roue grise des modèles (« 2/10 », « Voir les 10 modèles », « Retour au carrousel », « OK ») et les pastilles jaunes du parcours en 8 étapes sur téléphone ; une seule barre noire des modèles à la place (`barre-modeles.tsx`).
+- Ancien supprimé (8 décembre 2026, soir) : l'aperçu inerte de « Mon site » (`inert` sur le petit téléphone, l'aperçu des Modèles et le parcours), les liens vidés dans l'aperçu (`lien()`), le formulaire, « Signaler », « Enregistrer le contact » et « Partager » désactivés dans l'aperçu, la phrase « Dans l'aperçu, rien ne part. Pour essayer le formulaire, publie ton site… », les gestionnaires de liens propres à chaque aperçu (remplacés par `lienDeLApercu` et `SuiviDefilement`).
+- Ancien supprimé (8 décembre 2026, nuit) : l'icône de Mobiiz sur les sites des artisans (`app/favicon.ico` → `public/favicon.ico`), le logo transparent des e-mails (`logo-actuel-clair.png` n'est plus utilisé par les e-mails), les objets « … d'un achat groupé », « Ton besoin est confirmé dans un achat groupé », « Achats groupés : … », « Ton nouveau mot de passe », « Votre site / Votre page Mobiiz … » (tests mis à jour).
+
+## 9 décembre 2026 : l'ancien écran des formules
+
+- Ancien supprimé : `components/paywall.tsx` (l'écran « Ton essai est terminé » / « Limite de ta formule atteinte » / « Nos formules », les formules par nombre de chantiers, le code d'activation, et la carte « Formule · Voir les formules » du Profil). `/formules` redirige vers `/abonnement` (la fenêtre « Mobiiz Pro », `OffrePro`). « Nouveau quantitatif » ne vérifie plus une limite de chantiers (supprimée le 15 novembre 2026). Aucun prix ni règle du serveur ne change. Tests : `parcours-artisan` (« /formules » mène à l'abonnement), `recette-13-novembre`.
+
+## 9 décembre 2026 : les alertes du groupé et l'installation
+
+- Ancien supprimé : l'alerte « Une entreprise vient de rejoindre ton besoin » (`prevenirLesParticipants`), l'alerte « Plus que N jours avant la clôture » / « Dernier jour avant la clôture » (`alertesDeCloture`), la cloche « Ton offre groupée est disponible » et l'e-mail de message « Bonne nouvelle ! Mobiiz a obtenu une offre… » à la validation (`extraitOffreGroupee`). Remplacés par les cinq alertes du groupé (`alertes-groupe.ts`, `alertes-groupe.service.ts`). Tests : `achats-groupes-v1` (plus aucune alerte « ag-rejoint »), `sessions-achats-groupes` (plus d'e-mail de message à la validation).
+- Ancien supprimé : l'encart « Ajouter à l'écran d'accueil » (`install-hint.tsx`), l'invitation « Active tes notifications… » après le premier envoi (`notifications-prompt.tsx`) et l'interrupteur « Activer les notifications » du Profil (`notifications-card.tsx`), qui ne branchaient pas le téléphone ; les routes `GET/POST /v1/me/notifications` et `POST /v1/me/notifications/prompted` répondent 404 (test `notifications.test.ts`). Remplacés par la carte et la feuille d'installation, « Sur ce téléphone » et la question « Être prévenu des groupés ? » (`installation.tsx`).
+
+## Codes fondateurs à usage unique (Greg, 10 décembre 2026) : le code commun FONDATEUR supprimé
+
+- Stripe (mode test) : le code promotionnel `FONDATEUR` désactivé (0 utilisation). Aucun coupon ni code n'avait été créé en production.
+- Le paiement : `avecCode` (la case « code promotionnel » de Stripe ouverte par le lien `/abonnement?code`) n'est plus accepté
+  (400) ; plus jamais `allow_promotion_codes` au paiement.
+- Le serveur : `PROMO_FONDATEUR`, la pose de la remise « 30 % à vie » après les 6 mois (`suivrePromo`), et les appels Stripe
+  `couponsDe` / `appliquerCoupon` retirés.
+- L'admin : « Codes promo » (`/admin/promos`, `GET /v1/admin/vue/promos`, qui listait qui utilisait FONDATEUR) remplacé par
+  « Codes fondateurs » ; l'ancienne page mène à la nouvelle, l'ancienne route répond 404.
+- L'écran : la lecture de `?code` dans l'adresse (`continuerAbonnement`, `OffrePro`) retirée.
+- Tests qui le prouvent : API `admin-vue` (`promos` → 404), `codes-fondateurs` (`avecCode` refusé, « FONDATEUR » inconnu),
+  `deux-formules` (jamais la case de Stripe).
+
+## 11 décembre 2026 : accueil allégé sur téléphone, choix du métier
+
+- Ancien supprimé (téléphone seulement ; l'ordinateur ne change pas) : sur l'accueil, la grande carte « Nouveau quantitatif » (image et trois boutons), « Mon activité », « Pour bien démarrer », la grande carte « Achats groupés » (« Rejoins les couvreurs de… »), l'encart d'invitation (remplacé par une ligne vers Profil › Inviter des artisans) et l'encart d'installation avant la première liste. Tests : `accueil-premium` (téléphone : aucune de ces zones), `accueil-mes-listes`, `ux-mobile`, `accueil-groupes`.
+- Ancien supprimé : `PHRASE_METIER_EN_RODAGE` (« Mobiiz est réglé d'abord pour les couvreurs… en rodage ») et la case « Préviens-moi quand Mobiiz ouvre pour les … » de l'inscription (`/commencer`) ; « Couvreur » choisi d'office (`METIER_PAR_DEFAUT` de `/inscription`). Tests : `onboarding` (la nouvelle phrase), `couvreurs-bretagne` (aucun métier d'office), `liste-attente-invitations` (plus de case), `choix-metier`.
+## 11 décembre 2026 : propositions UX validées (liste, ligne ouverte, habitudes, dictée)
+
+- Liste : le bandeau « Quantités à vérifier », le titre visible « Ton chantier » et « C'est ce que reçoit le négoce. », les ronds d'étapes sur téléphone, la variante de barre d'envoi sur deux lignes (`?barre=deux`, `barreDeuxLignes`, `data-barre-envoi`).
+- Ligne ouverte : le titre « Modifier la quantité » ; « Modifier le nom », « Ajouter une précision », « Croquis » en simples liens.
+- Dictée : l'ancienne carte « Décris ton chantier » (consigne longue, exemple toujours affiché, micro de 64 px).
+- Tests qui le prouvent : e2e `parcours-artisan.spec.ts` (« §48.4 » : plus de « Quantités à vérifier » ni de phrase sous le titre ; « la ligne compacte » : le titre n'est plus « Modifier la quantité » ; « châtia » : plus de « Décris ton chantier au maximum »).
+
+## 11 décembre 2026 : réseaux sociaux, e-mail au client, confirmation du formulaire
+
+- Ancien supprimé : le champ « Lien de ma fiche Google » des coordonnées (il vit dans le bloc « Réseaux sociaux », même donnée).
+- Ancien supprimé : le texte « Merci, votre demande est bien partie… » et sa petite coche (remplacés par « Demande envoyée » ; tests e2e mis à jour).
+- Ancien supprimé : le slogan, le logo Mobiiz et « Gérer tes e-mails » dans l'e-mail au client d'un artisan (test `demandes-clients-notifications`).
+- Ancien supprimé : « 8 étapes » partout (9 étapes).
+
+## 11 décembre 2026 : Messages, une seule liste (Greg)
+
+- Ancien supprimé : les titres de sections « Négoces » et « Autres messages » des Reçus (et la région « Réponses des négoces ») ; la liste est une seule, triée par dernier message reçu, épinglés en haut. Test : `e2e/messagerie.spec.ts` (« une seule liste » : ni région ni titre).
+- Ancien supprimé : les jours de la semaine (« lundi ») et « hier » en minuscule dans les dates des Messages : l'heure, « Hier », puis « 30 oct. » (`dateDuFil`).
+- Ancien supprimé : les titres sur deux lignes dans les Messages (Reçus, Envoyés, Indésirables) : une ligne, coupée avec « … ».
+
+## 11 décembre 2026 : classer les réponses le moins souvent possible (Greg)
+
+- Ancien supprimé : l'écran « Réponses à classer » (`/recus`, onglet Demandes) et sa liste de cartes (une par négoce × liste, « Réponse déjà reçue », dates « 2026-10-28 ») : composant `recus.tsx` (`RecuCard`, `Classer`) retiré. L'adresse `/recus` mène à Messages filtré sur les e-mails à relier. Test : `e2e/adresse-mobiiz.spec.ts` (« R7 » : `/recus` ne montre plus « Réponses à classer » ni « Rien à classer »).
+- Ancien supprimé : la carte « Réponses à classer » de Profil › Messages, le lien « Réponses à classer » de « Mon adresse Mobiiz » (devenu « Mes messages »), et `/recus` dans l'onglet Demandes du menu.
+- Ancien supprimé : le lien « Classer ce message dans une demande » du message ouvert (remplacé par le bandeau « Cette réponse va avec quelle demande ? » dans le message).
+- Ancien supprimé : le refus « Cet e-mail est déjà rattaché à une demande. » (remplacé par « Changer de demande ») ; la réponse `items` / `etat` de `GET /v1/recus/demandes` (remplacée par `devinees` et `demandes`, une ligne par demande). Test : `apps/api/test/adresse-mobiiz.test.ts`.
+- Ancien supprimé : la notification d'un e-mail non relié vers `/recus` et celle d'une réponse vers le chantier : les deux mènent au message (`/messages/negoce/<id>`). Test : `apps/api/test/classement-reponses.test.ts`.
+- Ancien supprimé : le préfixe « À classer · » dans le titre d'une ligne de Messages (la pastille « ? » le dit).
+
+## 11 décembre 2026 (nuit) : la dictée calme (vraie dictée de Greg, V3)
+
+- Ancien supprimé : les 5 pastilles du pense-bête pendant la dictée (Surface, Pente, Matériaux, Longueurs, Commune) et leur code `apps/web/src/lib/pense-bete.ts` (fichier retiré). Pendant la dictée : le micro, l'onde, le texte qui s'écrit ; avant de parler, une ligne d'exemple grise. Test : `e2e/parcours-artisan.spec.ts` (« À la voix » et « châtia » : plus de liste « Pense-bête », le texte « Ce que tu dis » à l'écran).
+- Ancien supprimé : les questions mot par mot avant l'envoi (« Tu as dit "coup" : c'est corps, coude, couv ou croupe ? ») : `dicteeAuPropre` ne rend plus de doutes, la route `POST /v1/quantitatifs/dictee/au-propre` ne renvoie plus `doutes`, l'écran « Relis et corrige » n'a plus de boutons de mots. Tests : domaine `dictee-v3-greg` (aucun doute sur la dictée de Greg), e2e « À la voix ».
+## 11 décembre 2026 (soir) : la page du négoce, le devis PDF d'abord
+
+- Ancien supprimé : les trois boutons « Votre réponse » de la page `/chiffrer/<jeton>` ; « Je vais répondre » n'existe plus (route `POST /v1/public/chiffrer/:jeton/intention` : 404, test API `parcours-negoce`) ; le badge « Va répondre » côté artisan (suivi et fiche d'une demande) est retiré ; « J'ai besoin d'une précision » et « Je ne peux pas chiffrer » deviennent deux liens.
+- Ancien supprimé : « Disponibilité : partielle (N lignes chiffrées sur M) » (remplacé par « N article chiffré sur M ») ; « € » seul à côté d'un prix (remplacé par « € / pièce », « € / m »…) ; « u » dans la liste vue par le négoce.
+- Ancien supprimé : « chiffrez en ligne en 2 minutes » dans l'e-mail de demande, « Vous pouvez aussi chiffrer en ligne » dans la relance, « Vous chiffrez en ligne, sans compte » sur la connexion négoce et dans l'aide de l'espace négoce.
+- Tests qui le prouvent : e2e `devis-negoce.spec.ts` (« Je vais répondre » absent, route 404, plan B replié), `accueil-mes-listes.spec.ts` (« Va répondre » absent).
+
+
+## 12 décembre 2026 : les coudes de descente et l'aperçu du fournisseur (Greg)
+
+- Ancien supprimé : la ligne « Jeux de coudes » à côté de « Coudes de descente » (une fourniture qui nomme des coudes est l'emplacement « coudes » de la descente, `lesCoudesDeLaDescente`, `par-le-code.ts`) et toute question du modèle sur les « jeux de coudes » ou le « dévoiement » (elle est la question de la fiche, posée une fois). Test : domaine `coudes-de-descente` (D-2026-015 comme chez Greg : une ligne, une question, jamais « Jeux de coudes »).
+- Ancien supprimé : les boutons « Aucun », « 2 (un dévoiement) », « 4 (deux dévoiements) » de la question des coudes (remplacés par 2 · 3 · 4 et « Autre »). Test : domaine `coudes-de-descente`.
+- Ancien supprimé : dans « Ce que reçoit le fournisseur », les boutons « Voir l'e-mail envoyé / Masquer l'e-mail » et « Voir le PDF » (remplacés par les onglets « L'e-mail » · « Le PDF »). Test : e2e `parcours-artisan.spec.ts` (« §50.7 : en bas, deux boutons figés » : ces boutons n'existent plus, les onglets changent le contenu sur place).
+
+## 12 décembre 2026 : la landing publique refaite
+
+- Supprimés : `components/landing-premium.tsx`, `components/presentation-images.tsx` (« Voir Mobiiz en images »), `components/landing-missions.tsx`, `e2e/presentation-publique.spec.ts` ; le bloc « Pourquoi Mobiiz ? », la démo des 20 artisans, la section Missions de la landing, le bouton « Commencer gratuitement » (devenu « Essayer gratuitement »). Test : e2e « La page d'accueil publique » (aucun de ces textes).
+
+## 12 décembre 2026 (après-midi) : la landing revient à la version sombre, les achats groupés d'abord (Greg)
+
+- Supprimés : la landing claire du matin (`decouvrir/landing-mobiiz.css`, `components/landing-apparition.tsx`, le titre « Dis ton chantier. Mobiiz prépare ta liste de matériaux. », les sections « Trois outils, une seule appli » et « Comment ça marche » avec la dictée d'exemple, « Mobiiz démarre avec les couvreurs » en section à part, le pied « Suivez Mobiiz ») et l'image de partage du quantitatif (`public/marque/partage.png`, refaite sur le groupé). Restent supprimés : Missions, « Voir Mobiiz en images », la démo des 20 artisans. Test : e2e « La page d'accueil publique » (nouveau titre, ordre des sections).
+- Ancien supprimé (même jour) : les paliers figés après un seul allumage, remplacés par les paliers vivants (casques, compteur, prix qui descend, « Rejouer »). Test : le même parcours (20 artisans, dernier palier allumé, « Rejouer »).
+
+## 12 décembre 2026 : un fil comme Apple Mail et Outlook (Greg)
+
+- Ancien supprimé : les bulles du fil dans l'ordre chronologique, toutes ouvertes, la page qui descendait seule sur la dernière réponse (`versLaReponse`) ; remplacées par des cartes, la plus récente en haut et ouverte, les autres repliées (`fil-email.tsx`, `FilEmails`). Test : `e2e/messagerie.spec.ts` (« fil de 3 messages »).
+- Ancien supprimé : `sansCitation` et `TexteSansCitation` (« Voir le message d'avant » / « Masquer le message d'avant »), qui ne reconnaissaient qu'une ligne « Le … a écrit : » seule sur sa ligne ; remplacés par `lireEmail` (domaine `messagerie/citation.ts` : Apple Mail, Gmail, Outlook web et appli, Orange, Free) et « Afficher le message précédent ». Test : le même parcours (le bouton « Voir le message d'avant » n'existe plus) et domaine `emails-cites`.
+- Ancien supprimé : le HTML reçu aplati sans retour à la ligne pour les « div » d'Outlook (`texteDuHtml` de l'API, qui collait le texte nouveau à la citation) : l'API passe par `texteDuHtml` du domaine.
+- Ancien supprimé : les pièces jointes sous le texte, sans taille, et les logos de signature (« image001.png ») listés comme pièces jointes.
+- Ancien supprimé : « [Mobiiz] » affiché dans l'objet, la citation et l'aperçu de la liste des Messages.
+
+## 12 décembre 2026 (suite) : quantités des fiches fabricants, rampant des tuiles, commune (Greg)
+
+- Ancien supprimé : la question « Quel produit pour : tuiles ? » (et la ligne orange « Produit pour : à préciser ») quand le modèle n'est pas reconnu : la valeur moyenne des tuiles de la table, avec l'ⓘ « Valeur moyenne, modèle non reconnu » (`tuile-emboitement-moyenne`, `usual.surLaLigne`). La question du modèle posée par l'IA (`produit_tuile`) n'est plus gardée. Tests : domaine `fiches-fabricants-12-decembre`, `autre-reponse-ecrite`, `quantitatif-a-la-voix`, banc des 179 lectures.
+- Ancien supprimé : la ligne orange « Quantité à préciser » sans quantité d'un modèle écrit sous « Autre » : la ligne porte le nom écrit et se calcule avec la valeur moyenne. Test : domaine `autre-reponse-ecrite`.
+- Ancien supprimé : la question et la confirmation « Longueur du rampant » d'un toit en tuiles lu sur un devis (« Valeur par défaut à confirmer : longueur du rampant Jusqu'à 5,5 m m ») : pente de la région et pureau du fabricant, ⓘ. Test : domaine `fiches-fabricants-12-decembre`.
+- Ancien supprimé : l'unité ajoutée en double après une valeur qui la porte déjà (« 5,5 m m ») : `valeurEtUnite` partout où une hypothèse se dit (liste, « à vérifier », conversation, récapitulatif). Test : domaine `fiches-fabricants-12-decembre` (« jamais l'unité en double »).
+- Ancien supprimé : la question « ton chantier est dans quelle commune ? » quand la commune est écrite en tête du devis (« 51100 Reims ») ou lue par l'IA dans la fiche. Test : domaine `fiches-fabricants-12-decembre`.
+
+## 12 décembre 2026 (soir) : le milieu de la fourchette de la fiche fabricant (Greg)
+
+- Ancien supprimé : le pureau des tuiles pris au PLUS LONG de la fiche (`tuile.pureau_max`) et le partage du rampant en rangs entiers (`whenGiven: longueur_rampant`) ; maintenant le milieu de la fourchette des tuiles au m² de la fiche, arrondi au dixième (HP 10 : 11 au m²), sauf pureau dit. Le rampant ne change plus la liste.
+- Ancien supprimé : la phrase « Pente 45° par défaut, pureau du fabricant (rampant non dit) » ; maintenant « Pente 45° par défaut » et, sur les tuiles et les liteaux, « Moyenne de la fiche Edilians (de 9,9 à 12 au m²). Ajuste selon ton pureau. » (« Modifier » rouvre le pureau).
+- Tests : domaine `fiches-fabricants-12-decembre` (« une fourchette de la fiche : le milieu… » : rampant dit = même liste, pureau dit = la phrase s'efface), `decisions-11-decembre`, `fixation-tuiles`, `hypotheses-par-defaut`, bancs couverture (C02, C12, C15) et conversationnel (C07, C30).
+
+## 12 décembre 2026 : l'offre Pro, « Accès complet à Mobiiz » (Greg)
+
+- Supprimé : le titre « Débloque tout Mobiiz », la liste courte du panneau (« Mobiiz lit tes devis et ta voix », « Ton site en ligne », « Toutes les fonctions à venir ») et la phrase « Toujours gratuit : achats groupés et ta liste de matériaux saisie à la main ».
+- Supprimé : les listes Pro propres à la landing (« Tout le Gratuit », …) et à la page Tarifs (`TARIFS.pro.points` n'est plus affiché ; gardé dans le domaine pour ses tests). Remplacés par `CONTENU_PRO`.
+- Test : e2e « Abonnement » (`parcours-artisan.spec.ts`) vérifie qu'il ne reste ni « Débloque tout Mobiiz » ni « Toujours gratuit ».
+
+
+## 12 décembre 2026 : Missions fermée mais annoncée (Greg)
+
+- Ancien supprimé : la carte du ＋ sans tuile Mission quand Mission est éteinte (règle du 7 décembre). Maintenant la tuile reste avec « Bientôt disponible » et ouvre la fiche courte, jamais l'écran Missions. Rien d'autre ne revient : ni onglet, ni écran « Bientôt », ni bloc d'accueil, ni Missions dans l'offre Pro (test e2e « Mission éteinte », API `missions-coupees`).
+
+## 12 décembre 2026 : aucun slogan dans les e-mails (Greg)
+
+- Ancien supprimé : « Mobiiz. Plus on est, moins on paie. » en pied de tous les e-mails (`miseEnPage`) ; « Plusieurs artisans du secteur achètent ensemble. Mobiiz regroupe leurs besoins et vous demande votre meilleur prix. » (consultation d'une session groupée) ; « C'est une demande groupée : … achètent ensemble. » (demande groupée par panier) ; « Mobiiz, des artisans qui achètent ensemble. » (relance groupée) ; « … achètent ensemble » sur la page négoce d'une session. Test : `slogan-jamais-dans-les-emails`.
+## 12 décembre 2026 (soir) : deux matériaux dictés ne fusionnent jamais
+
+- Ancien supprimé : la dictée sans ponctuation lue par le code seul en UNE ligne (« Ardoise 32 22 premier choix d'Espagne j'ai besoin d'une gouttière… ») ; le test serveur qui l'attendait (« la phrase dictée reste en une ligne ») est remplacé par deux lignes. Preuve : domaine `deux-materiaux-jamais-fusionnes.test.ts`, API `assistant-ia.test.ts`.
+
+## 12 décembre 2026 : landing, refonte ciblée (liste, site, Missions bientôt)
+
+- Supprimé : la section « Et aussi, dans la même appli · Ta liste de matériaux. Ton site pro. » (`#outils`, classes `.mz3-outils`, `.mz3-outil*`, `.mz3-modeles`, `.mz3-tel-liste`), son téléphone de la liste et ses trois petits téléphones de modèles (constante `MODELES`).
+- Supprimé : l'entrée de menu « Liste et site » (`#outils`), remplacée par « Liste » (`#liste`) et « Site » (`#site`).
+- Supprimé : la règle « la landing ne parle jamais de Mission » (test `missions.spec.ts` et `landing-coup-de-main.test.mjs`) : Missions y est « Bientôt disponible », jamais dans la grille de prix.
+- Test : e2e « La page d'accueil publique » (ordre des sections, pastilles, menu, liste animée, cinq modèles, « Préviens-moi ») et « page publique, missions ouvertes : la landing dit toujours « Bientôt disponible » ».
+
+## 12 décembre 2026 : nouveau logo officiel (Greg)
+
+- Ancien supprimé (plus servi par le site) : `marque/logo-actuel-clair.png`, `marque/logo-actuel-sombre.png`, `marque/logo-clair.png`, `marque/logo-sombre.png`, `marque/logo-mono.png`, `marque/og.png`, `landing/v3/logo-mobiiz.png` ; l'ancien logo des PDF (base64) ; l'icône seule devant le nom dans l'en-tête des pages publiques (doublon des casques du nouveau logo). Gardés seulement comme pièces de test de la reconnaissance (`apps/api/test/fixtures/anciens-logos-mobiiz`). Test : `logo-mobiiz.test.ts`.
+## 12 décembre 2026 (soir) : dictée zinc réelle de Greg (Z-Greg-1)
+
+- Supprimé : toute ligne ou mention « à façonner » vers le négoce (« Sortie zinc Ø 125 à façonner », « 17 m à façonner », « façonnage : sur place »). Ce que l'artisan façonne devient des feuilles de zinc (ou une bobine) ; `sansFaconnage` nettoie désignations, précisions, bref et e-mail. Tests : API `z-greg-1-zinc` (aperçu : objet, e-mail et PDF sans « façonn »), domaine `z-greg-1`.
+- Supprimé : la question « Tes pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » quand l'artisan vient de dire qu'il façonne (sa sortie de toit) ; valeur dite avec ⓘ.
+- Supprimé : le faîtage d'un toit à un pan, le Ø de la sortie de toit reporté sur la naissance et les tubes, le dauphin non dit, « Chantier Aucun » et « Livraison à Aucun ».
+- Supprimé : la bulle « Je pars sur tes habitudes, tu confirmes ? » (et « … ces valeurs courantes, tu confirmes ? ») qui ne disait pas lesquelles, au-dessus d'une carte qui pouvait s'écraser à zéro. Maintenant : « 0,65 mm, Zinc naturel : je garde ? » (ou « Je garde ces valeurs ? »), carte toujours visible. Test : e2e « les habitudes sur UNE carte ».
+- Supprimé : les questions longues. Raccourcies à 8 mots au plus (boutons gardés) : « Le chantier est-il en situation exposée (bord de mer à moins de 5 km, île, falaise) ? » → « Exposition du chantier ? » ; « Tu vas remanier. Je te prévois des ardoises ? Si oui, combien ? » → « Combien d'ardoises à prévoir ? » ; « Pour les clous : longueur totale de tes rives (en mètres) ? » → « Longueur totale des rives ? » ; « Tes pièces pliées : en longueurs de 2 m ou de 1 m ? » → « Pièces pliées : 2 m ou 1 m ? » ; « Pour le faîtage, combien de feuilles de zinc te faut-il ? » → « Combien de feuilles pour le faîtage ? » (noue, arêtier, bande, porte-solin, cuivre, cheminée de même) ; « Faîtage zinc : tu le façonnes toi-même ou tu le commandes façonné ? » → « Pliage : faîtage zinc ? » (noue, bandes cuivre de même) ; « Abergements, solins, bandes zinc : tu les façonnes… ? » → « Pliage des pièces zinc ? » ; « Tu façonnes tes bacs toi-même, ou tu les commandes façonnés ? » → « Tu façonnes tes bacs ? » ; « Raccord de fenêtre de toit : pour tuiles, pour ardoises ou pour tuiles plates ? » → « Raccord pour quelle couverture ? » ; « Tes fenêtres de toit : séparées, côte à côte ou l'une au-dessus de l'autre ? » → « Fenêtres séparées ou ensemble ? » ; « J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ? » → « Cheminée de 1 × 1 m ? » ; « Rampant de plus de 10 m : bobine profilée sur place, ou bacs en plusieurs longueurs ? » → « Rampant long : bobine ou bacs ? » ; « Crochets de gouttière : sur les chevrons ou en façade (bandeau) ? » → « Crochets : chevrons ou bandeau ? » ; « Tubes de descente en longueurs de 2 m ou de 4 m ? » → « Tubes de 2 m ou 4 m ? » ; « Toit à un pan ou à deux pans ? » → « Un pan ou deux ? » ; « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? » → « Devis 11 cm, calcul 14 cm : lequel ? » ; « Ta sortie de toit : tu la façonnes ? » → « Tu façonnes ta sortie ? ». Test : domaine `z-greg-1` (« QUESTIONS DE 8 MOTS AU PLUS » : toutes les questions de la fiche couverture).
+
+## 12 décembre 2026 : l'exemple de demande de prix en grand, sans fichier PDF (landing)
+
+- Règle changée : avant, l'image du PDF et « Voir le PDF en entier » ouvraient le fichier `exemple-demande-de-prix.pdf` (téléchargeable, on quittait la landing) → un aperçu en image par-dessus la landing (`ApercuPdf`), fermé par ✕, un toucher à côté, Échap ou le retour.
+- Supprimé : le fichier `public/landing/v4/exemple-demande-de-prix.pdf` (l'adresse répond 404), les deux liens vers lui, le bouton « Voir le PDF en entier ».
+- Test : `scripts/landing-coup-de-main.test.mjs` (aucun lien `.pdf`, fichier absent), e2e « La page d'accueil publique » (ouverture, fermeture de quatre façons, l'adresse ne change pas, l'ancien PDF en 404).
+## 12 décembre 2026 : un message ouvert, la barre d'Apple Mail et d'Outlook
+
+- Supprimé : le menu du bas pendant la lecture d'un message de négoce ou de client sur téléphone (`/messages/negoce/…`, `/messages/site/…`) : la barre Supprimer · Archiver · Répondre · Transférer prend sa place.
+- Supprimé : la carte « Répondre à … » avec son grand titre, remplacée par la zone de réponse « À : … » (curseur placé par « Répondre », pièce jointe possible).
+- Supprimé : le lien « Signaler comme indésirable » en bas du message (il est dans « ··· », avec Épingler et Marquer comme non lu).
+- Supprimé : « Chantier Chantier Reims » (le mot n'est plus ajouté quand le nom le porte déjà, `libelleChantier`).
+- Supprimé : « Gérer tes e-mails » au pied d'un e-mail à un négoce ou à un client (« Gérer vos e-mails », `vouvoie`).
+- Tests : e2e `messagerie.spec.ts` (« Reçus par chantier » : barre, menu du bas caché, R, F, Supprimer puis Annuler, pas de « Chantier Chantier »), `demandes-clients.spec.ts` (Transférer) ; API `messagerie.test.ts`, `emails-reels.test.ts`, `emails-bout-en-bout.test.ts` (aucun « Gérer tes e-mails » chez un négoce).
+- Suite (Greg, 12 décembre 2026) : l'ancien logo dans les captures de l'appli de la landing (`landing/v4/ecran-groupe`, `-ajout`, `-fiche`, 420 et 720) et dans le téléphone de l'image de partage (`marque/partage.png`) remplacé par le nouveau, à la même hauteur (voile sombre de la feuille reproduit). Les autres images de la landing (captures de liste, PDF, sites d'artisans) ne montrent aucun logo Mobiiz.
+
+## 12 décembre 2026 : l'exemple « Ta liste de matériaux » de la landing
+
+- Ancien supprimé : « 500 crochets » (crochets à pointe), « 4 longueurs de 4 m » (gouttière), le compteur « 0 articles » sous des lignes visibles, les anciennes images du PDF d'exemple (`public/landing/v4/pdf-demande-*`, remplacées par la version aux mêmes quantités que la liste). Vérifié par `scripts/landing-coup-de-main.test.mjs` et l'e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : le PDF entre dans l'animation de la landing
+
+- Ancien supprimé : la liste sombre « Ta liste de matériaux » de l'animation (remplacée par la demande de prix qui se construit), le PDF fixe en image sous la scène, le bouton « Voir en grand » et son aperçu par-dessus la page (`ApercuPdf`), les images `public/landing/v4/pdf-demande-640.webp`, `-1100.webp` et `-page-1240.webp`, la phrase « Les lignes de la liste sont celles du vrai PDF… ». Vérifié par `scripts/landing-coup-de-main.test.mjs` (aucune trace dans le code, fichiers absents) et l'e2e « La page d'accueil publique » (aucun bouton « Voir en grand », images en 404).
+
+
+## 12 décembre 2026 : l'animation de la landing en caméra continue
+
+- Ancien supprimé : `ListeAnimee` et ses constantes (`landing-sections.tsx`), le zoom CSS par étapes (scale 1,2 sur une feuille en `cqw`), le flash des cellules (`@keyframes mz4-ligne-lue`) et toutes les anciennes règles `.mz4-liste-anim`, `.mz4-cadre`, `.mz4-feuille`, `.mz4-fleche`, `.mz4-mesure` de `premium.css`, la barre « Demande de prix · PDF » (devenue « Du devis à la demande de prix »). Le test `landing-coup-de-main` vérifie que `ListeAnimee` n'existe plus.
+- Suite (Greg, 12 décembre 2026, icône A) : l'ancienne icône d'appli (favicon, icon-192, icon-512, maskable, apple-touch-icon, `marque/icone-1024.png`) et la pastille « casques jaunes sur noir » du pied des sites remplacées par les casques noirs sur jaune ; l'ancien script des icônes (il lisait `src/app/icon.svg`, supprimé depuis) réécrit.
+- Correction (Greg, 12 décembre 2026) : l'icône aux casques noirs sur jaune est retirée (favicon, écran d'accueil, ronde, pastille du pied des sites) ; l'icône d'origine revient à l'identique. Le nouveau logo reste.
+
+
+## 12 décembre 2026 : les prix seulement dans le menu de la landing
+
+- Ancien supprimé : la section « Les prix » de la landing (`#prix`, cartes Gratuit et Pro) et ses styles (`mz2-offre`, `mz3-formule`, `mz3-prix`, `mz3-pro`, `mz3-points`, `mz3-garantie`, `mz3-metiers`…), la lecture des prix pour la landing (`lirePrixLanding`, `PrixLanding`), le lien « Voir les prix » sous le bouton du haut, les montants de la réponse « Combien ça coûte ? », le lien « Tarifs » du pied de la landing, les `Offer` des données structurées (`offres` de `donneesOrganisation`). Le test e2e vérifie qu'il ne reste qu'un lien vers /tarifs, celui du menu.
+
+- Suite (12 décembre 2026) : ancien supprimé : « Gratuit, sans carte bancaire. » sans lien sous les deux « Essayer gratuitement » (devenu « Gratuit pour commencer, sans carte bancaire · Voir les tarifs »), « Les prix sont dans le menu, sous « Prix ». » dans la FAQ (devenu un lien « Voir les tarifs »).
+
+## 12 décembre 2026 : « Ton site pro », la scène moderne
+
+- Ancien supprimé : l'ordinateur portable de la landing (`.mz4-ordi`, `.mz4-ordi-cadre`, `.mz4-ordi-barre`, `.mz4-ordi-ecran`, `.mz4-ordi-pied`, `.mz4-ecrans`) et le téléphone posé à droite (`.mz4-tel`, `.mz4-tel-ecran`), remplacés par la scène `.mz6-…` (grand écran à bord fin derrière, téléphone devant à gauche).
+
+## 12 décembre 2026 : landing, scène du site premium et devis 2e version
+
+- La scène du devis filmée par une caméra (zoom / dézoom, `.mz5-*`, miniatures volantes, `.mz4-demande-barre`, « Réf. CH-… », pied « Merci d'envoyer… ») : remplacée par la scène côte à côte (`.mz8-*`).
+- L'écran à bord fin et l'ancien téléphone de « Ton site pro » (`.mz6` d'avant, `.mz4-notif`) : remplacés par l'ordinateur portable entier de biais et l'iPhone détaillé (`.mz7-*`). Test : e2e « La page d'accueil publique ».
+- « Ton site pro » (même jour, dossier « MOBIIZ_Animation ») : le fond ivoire de la section, le cadre noir arrondi de la scène, `.mz6-lueur`, la notification dans le téléphone (`.mz7-notif`, `NOTIF_SUR`) : remplacés par la section noire, l'entrée au défilement et la carte `.mz7-carte`. Test : e2e « La page d'accueil publique ».
+- « Ton site pro », suite (même jour, d'après l'animation de Greg) : la carte « Nouvelle demande de devis » (`.mz7-carte`) et les appareils de biais : remplacés par l'ordinateur de face et le téléphone droit, entrée avec flou de vitesse. Test : e2e « La page d'accueil publique ».
+
+## 12 décembre 2026 : « Ton site pro », le même site sur l'ordinateur et le téléphone
+
+- Ancien supprimé : le retard du téléphone sur l'ordinateur (`RETARD_TEL`, 380 ms) ; Horizon en premier modèle du défilé (Original passe en premier).
+
+## 12 décembre 2026 : animation « devis → liste » sur téléphone
+
+- Ancien supprimé (téléphone seulement) : l'en-tête de la demande de prix animée (logo, entreprise, titre, chantier) et « Le chantier en bref ».

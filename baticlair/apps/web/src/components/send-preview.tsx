@@ -1,9 +1,10 @@
 "use client";
 
-import { FileText, Send, X } from "lucide-react";
-import { useCallback, useEffect } from "react";
+import { Send, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PdfPages } from "@/components/pdf-pages";
 import { Button, ErrorNotice, Spinner } from "@/components/ui";
-import { api, type QuotePreview } from "@/lib/api";
+import { api, getActiveCompanyId, type QuotePreview } from "@/lib/api";
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
 
@@ -11,11 +12,43 @@ import { useResource } from "@/lib/use-resource";
  * « Aperçu » (retour du fondateur, 2026-10-10 : « un bouton pour prévisualiser le PDF et le mail envoyé ») : l'objet et le
  * mail mot pour mot, et le PDF joint, sortis du même générateur que ce qui part (§45.9). Rien ne part d'ici ; « Envoyer au
  * fournisseur » mène seulement à « À qui j'envoie ? ».
+ *
+ * RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « Voir l'e-mail » ouvrait l'e-mail sous le PDF, hors de l'écran, il a cru que ça
+ * ne marchait pas) : avant, le PDF en grand puis les boutons « Voir l'e-mail envoyé / Masquer l'e-mail » et « Voir le PDF »
+ * → deux onglets sous le titre, « L'e-mail » (affiché en premier) et « Le PDF » ; le contenu change sur place, en haut de
+ * l'écran. « Demander les prix à mes négoces » et « Revenir à ma liste » restent fixes en bas.
  */
 export function SendPreview({ projectId, onSend, onClose }: { projectId: string; onSend: () => void; onClose: () => void }) {
   const id = encodeURIComponent(projectId);
   const fetchPreview = useCallback((signal: AbortSignal) => api<QuotePreview>(`/v1/projects/${id}/price-requests/preview`, { method: "POST", body: {}, signal }), [id]);
   const { data, error, reload } = useResource(fetchPreview);
+  const urlPdf = `/v1/projects/${id}/demande-de-devis.pdf?apercu=1`;
+  const [pdf, setPdf] = useState<Blob | null>(null);
+  const [pdfEnPanne, setPdfEnPanne] = useState(false);
+  const [onglet, setOnglet] = useState<"email" | "pdf">("email");
+  const contenu = useRef<HTMLDivElement>(null);
+  // Le contenu de l'onglet choisi s'affiche en haut, jamais sous l'écran.
+  useEffect(() => {
+    contenu.current?.scrollTo({ top: 0 });
+  }, [onglet]);
+  useEffect(() => {
+    let annule = false;
+    const headers: Record<string, string> = {};
+    const companyId = getActiveCompanyId();
+    if (companyId) headers["x-company-id"] = companyId;
+    fetch(urlPdf, { headers, credentials: "same-origin" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        if (!annule) setPdf(blob);
+      })
+      .catch(() => {
+        if (!annule) setPdfEnPanne(true);
+      });
+    return () => {
+      annule = true;
+    };
+  }, [urlPdf]);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -23,43 +56,90 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
       document.body.style.overflow = previous;
     };
   }, []);
+  // Cause du glissement sur iPhone (Greg, 12 décembre 2026, captures 5 et 6) : un contenu de la page DERRIÈRE qui dépasse de la
+  // largeur élargit l'écran de Safari, et une fenêtre `fixed` prend alors cette largeur. Tant que l'aperçu est ouvert, la page
+  // ne peut plus déborder de côté (`overflow-x: clip`, qui ne touche ni au défilement vertical ni aux éléments collés).
+  useEffect(() => {
+    const cibles = [document.documentElement, document.body];
+    const avant = cibles.map((el) => el.style.overflowX);
+    for (const el of cibles) el.style.overflowX = "clip";
+    return () => cibles.forEach((el, i) => (el.style.overflowX = avant[i] ?? ""));
+  }, []);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Ce que reçoit le fournisseur" className="fixed top-0 left-0 z-50 flex h-dvh w-full flex-col bg-ground">
+    <div role="dialog" aria-modal="true" aria-label="Ce que reçoit le fournisseur" // Greg, 12 décembre 2026 (iPhone : l'écran débordait et glissait de gauche à droite) : la fenêtre ne dépasse jamais la
+      // largeur du téléphone et rien n'y défile de côté ; le PDF garde son zoom à deux doigts (dans son cadre).
+      className="fixed top-0 right-0 left-0 z-50 flex h-dvh w-full max-w-[100vw] flex-col overflow-x-hidden bg-ground">
       <div className="flex items-center justify-between gap-2 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2">
         <h2 className="font-display text-[20px] font-extrabold">Ce que reçoit le fournisseur</h2>
         <button type="button" onClick={onClose} aria-label="Revenir à mon chantier" className="inline-flex size-11 items-center justify-center rounded-xl">
           <X size={20} aria-hidden="true" />
         </button>
       </div>
-      <div className="min-h-0 grow overflow-y-auto px-3 pb-4">
-        <div className="mx-auto flex max-w-2xl flex-col gap-3">
+      <div role="tablist" aria-label="Ce que reçoit le fournisseur" className="mx-auto flex w-full max-w-2xl shrink-0 gap-1 px-3 pb-2">
+        {(
+          [
+            ["email", "L'e-mail"],
+            ["pdf", "Le PDF"],
+          ] as const
+        ).map(([cle, nom]) => (
+          <button
+            key={cle}
+            type="button"
+            role="tab"
+            id={`apercu-onglet-${cle}`}
+            aria-selected={onglet === cle}
+            aria-controls={`apercu-panneau-${cle}`}
+            onClick={() => setOnglet(cle)}
+            className={`min-h-11 grow rounded-xl px-4 text-[16px] font-bold transition-colors ${onglet === cle ? "border-2 border-accent bg-surface text-ink shadow-card" : "border border-line bg-transparent text-muted"}`}
+          >
+            {nom}
+          </button>
+        ))}
+      </div>
+      <div ref={contenu} className="min-h-0 min-w-0 grow overflow-x-hidden overflow-y-auto px-3 pb-4">
+        <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col gap-3">
           {error && !data ? <ErrorNotice error={error} onRetry={reload} /> : null}
           {!data && !error ? <Spinner /> : null}
-          {data ? (
-            <>
-              <section aria-label="Le mail" className="rounded-[20px] bg-surface p-4 shadow-card">
-                <p className="text-[15px]">
-                  <span className="font-bold">Objet : </span>
-                  {data.subject}
-                </p>
-                <pre className="mt-3 font-sans text-[14px] leading-snug whitespace-pre-wrap">{data.mail}</pre>
-              </section>
-              <Button
-                variant="secondary"
-                className="w-full"
-                onClick={() => openFile({ url: `/v1/projects/${id}/demande-de-devis.pdf?apercu=1`, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })}
-              >
-                <FileText size={18} aria-hidden="true" />
-                Voir le PDF
-              </Button>
-            </>
+          {data && onglet === "email" ? (
+            <section role="tabpanel" id="apercu-panneau-email" aria-labelledby="apercu-onglet-email" aria-label="Le mail" className="w-full max-w-full min-w-0 rounded-xl bg-surface p-4 shadow-card">
+              <p className="text-[15px] [overflow-wrap:anywhere]">
+                <span className="font-bold">Objet : </span>
+                {data.subject}
+              </p>
+              <pre className="mt-3 max-w-full font-sans text-[14px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{data.mail}</pre>
+            </section>
+          ) : null}
+          {data && onglet === "pdf" ? (
+            <section role="tabpanel" id="apercu-panneau-pdf" aria-labelledby="apercu-onglet-pdf" aria-label="Le PDF envoyé au négoce" className="w-full max-w-full min-w-0 overflow-hidden rounded-xl bg-surface shadow-card">
+              {pdf && !pdfEnPanne ? (
+                <>
+                  <PdfPages file={pdf} title="Le PDF envoyé au négoce" onError={() => setPdfEnPanne(true)} largeur />
+                  <div className="flex justify-center p-2">
+                    <button type="button" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })} className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-muted underline underline-offset-4">
+                      Ouvrir en plein écran
+                    </button>
+                  </div>
+                </>
+              ) : pdfEnPanne ? (
+                <div className="flex flex-col items-start gap-3 p-4">
+                  <p className="text-[15px] text-muted">Le PDF ne s&apos;affiche pas ici.</p>
+                  <Button variant="secondary" onClick={() => openFile({ url: urlPdf, title: "Le PDF joint", fileName: "demande-de-devis.pdf" })}>
+                    Ouvrir en plein écran
+                  </Button>
+                </div>
+              ) : (
+                <div className="p-6">
+                  <Spinner />
+                </div>
+              )}
+            </section>
           ) : null}
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-center gap-1 bg-ground px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-8px_16px_-12px_rgba(16,24,40,0.25)]">
+      <div className="flex shrink-0 flex-col items-center gap-1 bg-ground px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-line">
         <Button className="min-h-14 w-full max-w-2xl text-[17px]" onClick={onSend}>
           <Send size={18} aria-hidden="true" />
-          Envoyer au fournisseur
+          Demander les prix à mes négoces
         </Button>
         <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center text-sm font-bold text-muted">
           Revenir à ma liste

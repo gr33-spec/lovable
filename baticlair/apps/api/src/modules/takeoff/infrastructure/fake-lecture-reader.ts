@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   tradeIdOf,
   COMMON_LABOR,
   computeWithAnswers,
   containsKeyword,
+  BANC_C01_LECTURE, D2026_020_LECTURE,
   DE00000071_LECTURE,
   ficheDeCalcul,
   FICHE_PARAMS_CHANTIER,
@@ -10,6 +13,8 @@ import {
   LABOR_ONLY,
   lignesDeLecture,
   normalizeText,
+  ouvrageEcrit,
+  ouvragesCandidats,
   planDeLecture,
   readDimension,
   referentialFor,
@@ -33,7 +38,13 @@ import type { LectureReader, LectureRequest } from "../application/lecture-reade
  *    avec le vocabulaire du référentiel (mots des emplacements et des familles, noms des données), pour tester tout le
  *    parcours sans appel payant. Ce n'est pas la lecture de l'app : en ligne, seul le modèle lit (§51.5).
  */
-const RECORDED: { marker: RegExp; lecture: LectureDevis }[] = [{ marker: /\bDE0{4,8}71\b/, lecture: DE00000071_LECTURE }];
+const RECORDED: { marker: RegExp; lecture: LectureDevis }[] = [
+  { marker: /\bDE0{4,8}71\b/, lecture: DE00000071_LECTURE },
+  // Le chantier ardoise et zinguerie de Greg (17 novembre 2026), tel que le vrai modèle l'a lu : repère « JEU-D2026-020 ».
+  { marker: /\bJEU-D2026-020\b/, lecture: D2026_020_LECTURE },
+  // Le cas C01 du banc d'essai (faîtage zinc sans développé) : « Je ne sais pas » au développé, puis « Combien de feuilles ? ».
+  { marker: /\bJEU-BANC-C01\b/, lecture: BANC_C01_LECTURE },
+];
 
 export class FakeLectureReader implements LectureReader {
   readonly provider = "fake";
@@ -43,10 +54,16 @@ export class FakeLectureReader implements LectureReader {
   async lire(request: LectureRequest): Promise<ReadAttempt<LectureDevis> | null> {
     const text = request.document.numberedText;
     const hit = this.recorded.find((r) => r.marker.test(text));
-    const lecture = hit ? structuredClone(hit.lecture) : lectureSimulee(request);
+    // Le faux couvreur (tests en local) : un devis réel déjà lu par le vrai modèle, rendu tel quel (« JEU-FC-<nom> »).
+    const fc = process.env.FAUX_COUVREUR_LECTURES && process.env.NODE_ENV !== "production" ? /\bJEU-FC-([\w-]+)\b/.exec(text) : null;
+    const enregistree = fc ? avecLaLigneDuRepere(lectureDuFauxCouvreur(process.env.FAUX_COUVREUR_LECTURES!, fc[1]!), text) : null;
+    const lue = enregistree ?? (hit ? structuredClone(hit.lecture) : lectureSimulee(request));
+    // Comme le vrai lecteur : une tranche ne rend que ses lignes (modèle rapide), la synthèse tout sauf les lignes.
+    const lecture: LectureDevis =
+      request.etape === "lignes" ? { ...lue, metier: null, lots: [], fiche: { donnees: [] }, bref: [], questions: [], contexte: null, notes: [] } : request.etape === "synthese" ? { ...lue, lignes: [] } : lue;
     return {
       provider: this.provider,
-      model: "claude-opus-5-5",
+      model: request.etape === "lignes" ? "claude-sonnet-5-5" : "claude-opus-5-5",
       usage: { inputTokens: Math.ceil(text.length / 3) + 16000, outputTokens: 1200 },
       status: "success",
       output: lecture,
@@ -92,7 +109,9 @@ function donneesDe(ref: Referential, ouvrage: string, designation: string): Reco
     const labels = [...(p.textLabels ?? []), ...(/^developpe/.test(p.key) ? ["dev", "dev.", "developpe"] : []), ...(/^diametre/.test(p.key) ? ["ø", "diam", "diam.", "diametre"] : [])];
     for (const label of labels) {
       const l = normalizeText(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const m = new RegExp(`(?:^|[^a-z])${l}\\.?\\s*(?:de |: |:|= )?\\s*(\\d+(?:[.,]\\d+)?)\\s*(mm|cm|ml|m²|m2|m|%|°)?(?![a-z0-9])`).exec(text);
+      // « Crochet ardoise inox 90 mm » : des mots permis entre le mot et sa valeur (`labelGap`), jamais un nombre.
+      const ecart = p.labelGap ? `(?:\\s+[a-z]+){0,${p.labelGap}}` : "";
+      const m = new RegExp(`(?:^|[^a-z])${l}${ecart}\\.?\\s*(?:de |: |:|= )?\\s*(\\d+(?:[.,]\\d+)?)\\s*(mm|cm|ml|m²|m2|m|%|°)?(?![a-z0-9])`).exec(text);
       if (m && !out[p.key]) {
         const unit = m[2] ? UNITS[m[2]]! : p.unit;
         out[p.key] = `${m[1]!.replace(",", ".")} ${unit}`.trim();
@@ -321,9 +340,19 @@ export function lectureSimulee(request: LectureRequest): LectureDevis {
     }
   }
   // La fiche nomme l'ouvrage principal et sa surface (§51), comme le modèle : la première ligne mesurée (m², ml) d'un ouvrage.
-  const principal = lignes.flatMap((l) => l.fournitures.filter((f) => f.ouvrage && f.quantite && /^(m²|m2|ml|m)$/i.test(f.unite ?? "")).map((f) => ({ f, l }))).find(Boolean);
+  // (Greg, 11 novembre 2026) Seule une ligne qui écrit la fourniture PRINCIPALE d'un ouvrage le nomme, avec ses seuls mots
+  // écrits : « Liteau 18 × 40, 180 m », rangé dans le premier ouvrage du tiroir qui porte un liteau (la tuile), faisait dire
+  // « couverture en tuiles à emboîtement » à une liste d'ardoises. Une fiche de calcul (sans tiroir) garde son ouvrage.
+  // Les mots se cherchent sur les lignes de cet ouvrage, jamais sur un autre article (« à emboîtement » d'une faîtière).
+  const ecritsDe = (ouvrage: string) => lignes.filter((l) => l.fournitures.some((x) => x.ouvrage === ouvrage)).map((l) => l.designation).join(" \n ");
+  const nomme = (f: LectureFourniture) => (ref && ref.workItems.length > 0 ? ouvrageEcrit(ref, f.ouvrage!, f.emplacement ?? "", ecritsDe(f.ouvrage!)) : (ref?.workItems.find((w) => w.id === f.ouvrage)?.label ?? f.nom));
+  // Plusieurs ouvrages principaux écrits (ardoises ET tuiles) : la fiche n'en choisit aucun (jamais « le premier de la
+  // liste ») ; le bref les nomme alors tous les deux, ou reste neutre.
+  const candidats = ref && ref.workItems.length > 0 ? ouvragesCandidats(ref, lignes.flatMap((l) => l.fournitures.filter((f) => f.ouvrage).map((f) => ({ ouvrage: f.ouvrage!, emplacement: f.emplacement ?? "" })))) : null;
+  const seul = (f: LectureFourniture) => candidats === null || (candidats.length === 1 && candidats[0]!.id === f.ouvrage);
+  const principal = lignes.flatMap((l) => l.fournitures.filter((f) => f.ouvrage && f.quantite && /^(m²|m2|ml|m)$/i.test(f.unite ?? "") && seul(f) && nomme(f)).map((f) => ({ f, l }))).find(Boolean);
   if (principal && ref) {
-    const label = ref.workItems.find((w) => w.id === principal.f.ouvrage)?.label ?? principal.f.nom;
+    const label = nomme(principal.f)!;
     const preuve = `Devis, ligne ${principal.l.ref} : « ${principal.l.designation} »`;
     fiche.unshift({ cle: "ouvrage", libelle: "Ouvrage", valeur: label.charAt(0).toLowerCase() + label.slice(1), origine: "devis", preuve });
     if (/^(m²|m2)$/i.test(principal.f.unite ?? "")) fiche.splice(1, 0, { cle: "surface", libelle: "Surface", valeur: `${principal.f.quantite} m²`, origine: "devis", preuve });
@@ -370,4 +399,24 @@ export function lectureSimulee(request: LectureRequest): LectureDevis {
     }
   }
   return lecture;
+}
+
+/** La ligne du repère « JEU-FC-… » n'est pas du devis : elle est lue « hors quantitatif », pour qu'une ligne lue réponde à chaque ligne envoyée. */
+function avecLaLigneDuRepere(lecture: LectureDevis | null, text: string): LectureDevis | null {
+  if (!lecture) return null;
+  const envoyees = text.split("\n").filter((l) => l.trim()).length;
+  const lignes = [...lecture.lignes];
+  while (lignes.length < envoyees) lignes.push({ ref: String(lignes.length + 1), designation: "Référence du devis", quantite: null, unite: null, role: "hors_quantitatif", fournitures: [] });
+  return { ...lecture, lignes };
+}
+
+function lectureDuFauxCouvreur(dossier: string, nom: string): LectureDevis | null {
+  try {
+    const brut = JSON.parse(readFileSync(join(dossier, `${nom}.json`), "utf8")) as { lecture: LectureDevis };
+    // Les lectures enregistrées avant les lots (§52) n'ont ni « metier » ni « lots » : comme le vrai lecteur, un seul lot.
+    const lue = structuredClone(brut.lecture);
+    return { ...lue, metier: lue.metier ?? null, lots: lue.lots ?? [] };
+  } catch {
+    return null;
+  }
 }

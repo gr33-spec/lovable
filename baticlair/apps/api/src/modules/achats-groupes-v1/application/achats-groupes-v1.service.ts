@@ -1,0 +1,745 @@
+import {
+  CASE_PLUSIEURS_LIGNES,
+  CASE_UNE_LIGNE,
+  classerLigneV1,
+  cleProduitV1,
+  departement as departementConnu,
+  identiteAConfirmer,
+  estLotV1,
+  lotsComprisV1,
+  HABILITATIONS_V1,
+  LIBELLES_STATUT_V1,
+  manquantesV1,
+  lotOuvertV1,
+  libelleLot,
+  METIER_DU_LOT_V1,
+  LIBELLES_METIERS_CATALOGUE,
+  ouvertsDAbord,
+  type MetiersOuverts,
+  completerV1,
+  aPreciserPlusTardV1,
+  besoinUrgentV1,
+  PHRASE_BESOIN_URGENT,
+  MOTIFS_V1,
+  nomProduitV1,
+  peutBesoinV1,
+  peutCircuit,
+  phraseAPreciser,
+  PHRASE_BESOIN_IDENTIQUE,
+  PHRASE_MODIFICATION_TRANSMISE,
+  PHRASE_RETRAIT_TRANSMIS,
+  phrasesVolumesV1,
+  produitV1,
+  PRODUITS_V1,
+  quantiteAvecConversion,
+  quantiteLisible,
+  RAISONS_NE_CONVIENT_PAS,
+  statutAfficheV1,
+  transitionV1,
+  volumesV1,
+  SEUIL_ENTREPRISES_VOLUMES,
+  zoneDuCodePostal,
+  type AffichageV1,
+  type EtatAchatV1,
+  type EtatBesoinV1,
+  type LotV1,
+  type MotifV1,
+  type ProduitV1,
+  referencesDuBesoin,
+  referencesPossibles,
+} from "@baticlair/domain";
+import { cleVerrouCircuit, faitsDesLignes } from "../../../platform/cycle/lignes.js";
+import type { PrismaService } from "../../../platform/database/prisma.service.js";
+import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
+import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
+import { DomainError, notFound, validationFailed } from "../../../platform/errors/domain-error.js";
+import { isUuid } from "../../../platform/validation/ids.js";
+import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
+import type { SessionsGroupeesService } from "./sessions-groupees.service.js";
+
+/** Ce dont le service a besoin hors de son module : les lignes d'une liste (clé, désignation, quantité, unité). */
+export interface PortsAchatsV1 {
+  /** L'entreprise a-t-elle un abonnement payé en cours (Pro ou Pro Max) ? Absent : tout est ouvert (abonnement éteint). */
+  abonne?(companyId: string): Promise<boolean>;
+  lignesDeListe(tenant: TenantContext, projectId: string): Promise<{ nom: string; lignes: { key: string; designation: string; quantite: number | null; unite: string; aRegler: boolean }[] }>;
+  /** L'observatoire des prix (Greg, 21 novembre 2026) : l'offre (prix proposé) puis la commande (prix commandé), sans nom. */
+  observatoire?: { enregistrer(e: { type: "groupe"; sourceId: string; departement: string | null; statut: "propose" | "commande"; lignes: { designation: string; unite: string; quantite: number | null; prixHt: number }[] }): Promise<number> };
+}
+
+export interface BesoinSaisi {
+  type: string;
+  attributs: Record<string, string>;
+  quantite: number;
+  unite: string;
+  parUnite: number | null;
+  conversionConfirmee: boolean;
+  reception: "livraison" | "retrait";
+  lieu: string;
+  contraintes: string | null;
+  dateBesoin: Date;
+  /** Rejoindre cet achat (compatible) ; absent : en ouvrir un, seulement s'il n'y en a aucun de compatible. */
+  achatId: string | null;
+  clotureAttendue?: string | null;
+  projectId: string | null;
+  articleKey: string | null;
+}
+
+type Tx = Parameters<Extract<Parameters<PrismaService["$transaction"]>[0], (...a: never[]) => unknown>>[0];
+type Db = Tx | PrismaService;
+const violationUnique = (e: unknown) => typeof e === "object" && e !== null && (e as { code?: string }).code === "P2002";
+type AchatRow = Awaited<ReturnType<PrismaService["achatGroupeV1"]["findFirstOrThrow"]>>;
+type BesoinRow = Awaited<ReturnType<PrismaService["besoinGroupeV1"]["findFirstOrThrow"]>>;
+
+const n = (d: { toString(): string } | number | null | undefined) => (d === null || d === undefined ? null : Number(d));
+const jourIso = (d: Date) => d.toISOString().slice(0, 10);
+const conflit = (reason: string, message: string, extra: Record<string, unknown> = {}) => new DomainError("conflict", message, { reason, message, ...extra });
+
+/** Un produit hors du catalogue des sessions de son département (Greg, 29 novembre 2026 : catalogue réglé dans l'admin). */
+const PHRASE_HORS_CATALOGUE = "Ce produit n'est pas encore au catalogue des achats groupés de ton département : il reste dans ton quantitatif.";
+
+
+/**
+ * ACHATS GROUPÉS V1 (Greg, 7 novembre 2026, V5.2 validée). Un achat = un produit précis (clé stricte), le département de
+ * l'entreprise, un mode de réception, une période. Isolation : chaque lecture et chaque geste d'un besoin passent par
+ * `companyId` ; les autres entreprises ne voient que des totaux (rien sous 5 entreprises), jamais un lieu, un nom ni une
+ * quantité individuelle. RÈGLE CHANGÉE le 14 novembre 2026 (Greg, recette n° 2) : à l'offre, l'artisan décide, « Commander à
+ * ce prix » (son bon de commande part au fournisseur) ou « Non merci ». Avant : aucune commande, aucune acceptation.
+ */
+export class AchatsGroupesV1Service {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ports: PortsAchatsV1,
+    private readonly email: TransactionalEmailSender,
+    private readonly options: { actif: boolean; webAppUrl: string; env: string; /** Lot C : les métiers utilisables (l'interrupteur de l'admin depuis le 8 décembre 2026). */ metiersOuverts?: MetiersOuverts | (() => MetiersOuverts) },
+    private readonly now: () => Date = () => new Date(),
+    /** Les sessions (29 novembre 2026) : seul le catalogue actif de l'admin se groupe (l'ancien parcours libre est supprimé). */
+    private readonly sessions: SessionsGroupeesService | null = null,
+  ) {}
+
+  private alerte: (message: string) => void = () => undefined;
+  brancherAlerte(f: (message: string) => void): void {
+    this.alerte = f;
+  }
+
+  /**
+   * « PROPOSER UN ARTICLE » (Greg, 7 décembre 2026 : « Mobiiz est tout neuf : le catalogue grandit avec vous ») : quelques
+   * mots de l'artisan, gardés pour l'admin (Admin › Articles les plus fréquents) avec le département, jamais le nom de
+   * l'entreprise ; une alerte à Greg (sans le texte : jamais de donnée d'un client dans une alerte). 5 propositions par
+   * jour et par entreprise au plus ; supprimées 12 mois après (registre RGPD ligne 31).
+   */
+  async proposerArticle(tenant: TenantContext, texte: string): Promise<{ ok: true }> {
+    const propre = texte.replace(/\s+/g, " ").trim();
+    if (propre.length < 2) throw new DomainError("validation_failed", "Empty proposal", { reason: "proposition_vide", phrase: "Écris le nom de l'article." });
+    const depuis = new Date(this.now().getTime() - 86_400_000);
+    const deja = await this.prisma.agPropositionArticle.count({ where: { companyId: tenant.companyId, createdAt: { gte: depuis } } });
+    if (deja >= 5) throw new DomainError("too_many_requests", "Too many proposals", { reason: "propositions_du_jour", phrase: "Tu as déjà proposé 5 articles aujourd'hui. Merci ! Reviens demain pour en proposer d'autres." });
+    const zone = await this.zone(tenant.companyId);
+    await this.prisma.agPropositionArticle.create({ data: { companyId: tenant.companyId, texte: propre.slice(0, 200), departement: zone?.code ?? null } });
+    this.alerte(`un artisan${zone ? ` du ${zone.code}` : ""} propose un article pour les achats groupés. À lire dans l'espace admin, Articles les plus fréquents.`);
+    return { ok: true };
+  }
+
+  /** Toujours allumé depuis le 30 novembre 2026 (le réglage ACHATS_GROUPES_V1 n'est plus lu) ; gardé pour les tests. */
+  exigerActif(): void {
+    if (!this.options.actif) throw notFound("Route");
+  }
+
+  /* --------------------------------------------------------------------------------- l'entreprise */
+
+  private async zone(companyId: string): Promise<{ code: string; nom: string } | null> {
+    const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { address: true, departement: true } });
+    // Le département choisi par l'artisan (carte de l'inscription, ou son choix après le SIRET) d'abord ; sinon le code
+    // postal de l'adresse, comme avant (les comptes d'avant n'ont pas de département choisi).
+    const code = departementConnu(c?.departement)?.code ?? zoneDuCodePostal(c?.address);
+    if (!code) return null;
+    return { code, nom: departementConnu(code)?.nom ?? code };
+  }
+
+  private async verification(tenant: TenantContext) {
+    const [c, u] = await Promise.all([
+      this.prisma.company.findUniqueOrThrow({ where: { id: tenant.companyId }, select: { name: true, siret: true, siretVerifieLe: true, habilitationAg: true, habilitationAgLe: true, parcoursInscription: true, identiteConfirmeeLe: true } }),
+      this.prisma.user.findUnique({ where: { id: tenant.userId }, select: { email: true, emailVerified: true } }),
+    ]);
+    // Nouvel onboarding (19 novembre 2026) : pour le parcours « essai », le SIRET ne compte qu'une fois l'entreprise confirmée.
+    const siretVerifie = !!c.siretVerifieLe && !identiteAConfirmer(c);
+    const emailVerifie = !!u?.emailVerified;
+    // « Après un changement important » : un SIRET vérifié après la déclaration redemande la déclaration.
+    const habilitation = c.habilitationAg && c.habilitationAgLe && (!c.siretVerifieLe || c.habilitationAgLe >= c.siretVerifieLe) ? c.habilitationAg : null;
+    return {
+      entreprise: c.name,
+      siret: c.siret,
+      siretVerifie,
+      siretVerifieLe: c.siretVerifieLe?.toISOString() ?? null,
+      email: u?.email ?? null,
+      emailVerifie,
+      habilitation,
+      complete: siretVerifie && emailVerifie && !!habilitation,
+    };
+  }
+
+  async etat(tenant: TenantContext) {
+    this.exigerActif();
+    const zone = await this.zone(tenant.companyId);
+    const catalogue = zone && this.sessions ? await this.sessions.catalogueActif(zone.code) : null;
+    const typesActifs = new Set(catalogue?.references.map((r) => r.type));
+    const lotsActifs = new Set(PRODUITS_V1.filter((p) => typesActifs.has(p.type)).map((p) => p.lot));
+    return {
+      actif: true,
+      zone,
+      // Sessions (29 novembre 2026) : le département a son catalogue ; plus de date de besoin qui fixe une clôture.
+      // Greg, 29 novembre 2026 : le groupé se fait TOUJOURS par sessions (plus de date de besoin à choisir, nulle part).
+      sessions: true,
+      verification: await this.verification(tenant),
+      habilitations: HABILITATIONS_V1,
+      // Sessions : un seul regroupement par référence, département et session ; une autre date ou une autre réception ne
+      // font plus un autre achat (Greg, 29 novembre 2026). Seule une caractéristique différente change de référence.
+      raisons: RAISONS_NE_CONVIENT_PAS.filter((r) => r.id === "produit"),
+      motifs: MOTIFS_V1,
+      // Lot C : seuls les produits d'un métier ouvert se publient ; les filtres disent « Bientôt » pour les autres.
+      produits: PRODUITS_V1.filter((p) => typesActifs.has(p.type) || this.lotOuvert(p.lot)).map((p) => ({ type: p.type, libelle: p.libelle, lot: p.lot, unite: p.unite, conditionnements: p.conditionnements, caracteristiques: p.caracteristiques.map((c) => ({ attribut: c.attribut, libelle: c.libelle, options: c.options, importance: c.importance ?? "obligatoire" })) })),
+      filtres: ouvertsDAbord([...new Set(PRODUITS_V1.map((p) => p.lot))].map((lot) => ({ id: lot, libelle: this.libelleDuLot(lot), ouvert: lotsActifs.has(lot) || this.lotOuvert(lot) }))),
+    };
+  }
+
+  private lotOuvert(lot: string): boolean {
+    const o = this.options.metiersOuverts;
+    return lotOuvertV1(lot, (typeof o === "function" ? o() : o) ?? "tous");
+  }
+  /** Le nom du métier derrière un lot (« Plâtrerie et isolation », « Charpente ») : jamais « Isolation » ni « Bois » seuls. */
+  private libelleDuLot(lot: string): string {
+    const m = METIER_DU_LOT_V1[lot];
+    return m ? LIBELLES_METIERS_CATALOGUE[m] : estLotV1(lot) ? libelleLot(lot) : lot;
+  }
+
+  async declarerHabilitation(tenant: TenantContext, role: string) {
+    this.exigerActif();
+    assertCanWrite(tenant);
+    if (!HABILITATIONS_V1.some((h) => h.id === role)) throw validationFailed("Unknown role", { reason: "habilitation_inconnue" });
+    await this.prisma.company.update({ where: { id: tenant.companyId }, data: { habilitationAg: role, habilitationAgLe: this.now() } });
+    return this.verification(tenant);
+  }
+
+  /* --------------------------------------------------------------------- la vue publique d'un achat */
+
+  private affichage(a: Pick<AchatRow, "type" | "conditionnementUnite" | "conditionnementParUnite">): AffichageV1 {
+    const p = produitV1(a.type)!;
+    const c = a.conditionnementUnite ? p.conditionnements.find((x) => x.unite.code === a.conditionnementUnite) : null;
+    const par = n(a.conditionnementParUnite);
+    return c && par ? { unite: c.unite, parUnite: par } : { unite: p.unite, parUnite: 1 };
+  }
+
+  /**
+   * Ce que TOUTE entreprise voit d'un achat : le produit, la zone, la période et des totaux. Greg, 15 novembre 2026 (lots F
+   * et H) : le volume total et le nombre d'entreprises (créateur compris) dès la première publication, la date de la
+   * dernière évolution réelle, le badge « entreprises vérifiées » ; JAMAIS un nom d'entreprise, ni avant ni après avoir
+   * participé (seul l'admin voit l'identité et l'historique).
+   */
+  private async vuePublique(db: Db, a: AchatRow) {
+    const besoins = await db.besoinGroupeV1.findMany({ where: { achatId: a.id }, select: { companyId: true, statut: true, quantite: true, createdAt: true, updatedAt: true } });
+    // ANONYMES PAR DÉFAUT (Greg, 28 novembre 2026) : jamais un nom d'entreprise entre artisans ; ni le nom ni l'entreprise
+    // ne sont même lus ici.
+    const v = volumesV1(besoins.map((b) => ({ companyId: b.companyId, statut: b.statut as EtatBesoinV1, quantite: Number(b.quantite) })), { statut: a.statut as EtatAchatV1 });
+    const p = produitV1(a.type)!;
+    return {
+      id: a.id,
+      numero: a.numero,
+      nom: a.nom,
+      type: a.type,
+      // Les caractéristiques du PRODUIT (lues dans sa clé), jamais une donnée d'entreprise : pour préremplir « Rejoindre ».
+      attributs: Object.fromEntries(a.cle.split("|").slice(1).map((kv) => kv.split("=") as [string, string])),
+      lot: a.lot,
+      zone: { code: a.departement, nom: departementConnu(a.departement)?.nom ?? a.departement },
+      reception: a.reception,
+      dateBesoin: jourIso(a.dateBesoin),
+      ouvertJusquau: a.ouvertJusquau.toISOString(),
+      statut: a.statut,
+      conditionnement: a.conditionnementUnite && a.conditionnementParUnite ? { unite: a.conditionnementUnite, parUnite: Number(a.conditionnementParUnite), libelle: `1 ${p.conditionnements.find((c) => c.unite.code === a.conditionnementUnite)?.unite.singulier ?? a.conditionnementUnite} = ${quantiteLisible(Number(a.conditionnementParUnite), p.unite)}` } : null,
+      // Sessions : pas de reconfirmation, donc jamais « À reconfirmer avant consultation » (Greg, 29 novembre 2026).
+      volumes: ((x) => (a.sessionId && x.sous && /reconfirm/i.test(x.sous) ? { ...x, sous: null } : x))(phrasesVolumesV1(v, { statut: a.statut as EtatAchatV1 }, this.affichage(a))),
+      resume: {
+        entreprises: v.entreprises,
+        // Sous 3 entreprises : aucun volume (« En cours de regroupement »).
+        volume: v.visibles && v.confirmes > 0 ? quantiteLisible(v.confirmes, p.unite) : null,
+        regroupement: v.entreprises > 0 && !v.visibles,
+        // La dernière évolution RÉELLE : le dernier besoin ajouté, modifié ou retiré ; jamais une date fabriquée.
+        derniereEvolution: besoins.length ? new Date(Math.max(...besoins.map((b) => b.updatedAt.getTime()))).toISOString() : null,
+        // Un besoin n'entre dans un achat qu'après la vérification de l'entreprise (SIRET, e-mail, qualité).
+        verifiees: true,
+      },
+      urgent: a.statut === "ouvert" && !a.sessionId && besoinUrgentV1(a.dateBesoin, this.now()) ? PHRASE_BESOIN_URGENT : null,
+      aPreciser: aPreciserPlusTardV1(a.type, Object.fromEntries(a.cle.split("|").slice(1).map((kv) => kv.split("=") as [string, string]))).map((x) => x.libelle),
+    };
+  }
+
+  /** « +750 pièces depuis ta publication » : ce que les AUTRES entreprises ont confirmé après ce besoin. Des totaux seulement. */
+  private async depuisMaPublication(b: { id: string; achatId: string; companyId: string; createdAt: Date }, p: ProduitV1) {
+    const autres = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, companyId: { not: b.companyId }, createdAt: { gt: b.createdAt }, statut: { in: ["confirme", "reconfirme"] } }, select: { companyId: true, quantite: true } });
+    const total = Math.round(autres.reduce((t, x) => t + Number(x.quantite), 0) * 1000) / 1000;
+    const entreprises = new Set(autres.map((x) => x.companyId)).size;
+    // Jamais la quantité d'UNE entreprise : le total ajouté ne se dit qu'à partir de deux nouvelles entreprises, dans un
+    // achat qui en compte au moins trois.
+    const total3 = await this.prisma.besoinGroupeV1.findMany({ where: { achatId: b.achatId, statut: { in: ["confirme", "reconfirme"] } }, select: { companyId: true }, distinct: ["companyId"] });
+    return { entreprises, quantite: total > 0 && entreprises >= 2 && total3.length >= SEUIL_ENTREPRISES_VOLUMES ? `+${quantiteLisible(total, p.unite)}` : null };
+  }
+
+  /** Les achats ouverts du département de l'entreprise (accueil, filtres par lot). */
+  async achatsOuverts(tenant: TenantContext, lot: string | null) {
+    this.exigerActif();
+    const zone = await this.zone(tenant.companyId);
+    if (!zone) return { zone: null, achats: [], sessions: [] };
+    // Greg, 29 novembre 2026 : seuls les regroupements des SESSIONS se rejoignent ; un ancien achat libre n'est plus proposé.
+    const visibles = await this.prisma.achatGroupeV1.findMany({
+      where: {
+        departement: zone.code, statut: "ouvert", sessionId: { not: null }, ouvertJusquau: { gt: this.now() },
+        ...(lot && estLotV1(lot) ? { lot: { in: lotsComprisV1(lot) } } : {}),
+        // Un groupe en pause reste accessible à ses participants. Le catalogue décide des nouvelles inscriptions.
+        OR: [
+          { reference: { actif: true, famille: { actif: true, departements: { has: zone.code } } } },
+          { besoins: { some: { companyId: tenant.companyId } } },
+        ],
+      },
+      orderBy: { ouvertJusquau: "asc" },
+      take: 50,
+    });
+    // Onglet « Groupés » (Greg, 18 novembre 2026) : un seul bouton par carte, « Rejoindre » ou « Voir » ; « Voir » mène à
+    // MON besoin dans cet achat. Seulement l'identifiant de mon propre besoin, jamais celui d'une autre entreprise.
+    const miens = visibles.length
+      ? await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, achatId: { in: visibles.map((a) => a.id) } }, select: { id: true, achatId: true }, orderBy: { createdAt: "desc" } })
+      : [];
+    const monBesoin = new Map<string, string>();
+    for (const m of miens) if (m.achatId && !monBesoin.has(m.achatId)) monBesoin.set(m.achatId, m.id);
+    return { zone, achats: await Promise.all(visibles.map(async (a) => ({ ...(await this.vuePublique(this.prisma, a)), monBesoinId: monBesoin.get(a.id) ?? null }))), sessions: this.sessions ? await this.sessions.catalogueArtisan(zone.code) : [] };
+  }
+
+  /* ------------------------------------------------------------------------- la compatibilité */
+
+  private produitValide(type: string, attributs: Record<string, string>): { p: ProduitV1; cle: string; nom: string } {
+    const p = produitV1(type);
+    if (!p) throw validationFailed("Product not open to group purchases", { reason: "non_ouvert", message: "Ce produit n'est pas encore ouvert aux achats groupés : il reste dans ton quantitatif." });
+    // Lot D (15 novembre 2026) : une caractéristique recommandée non dite vaut « à préciser », elle ne bloque jamais.
+    const propres = completerV1(type, Object.fromEntries(p.caracteristiques.map((c) => [c.attribut, (attributs[c.attribut] ?? "").trim()]).filter(([, v]) => v)));
+    const manquantes = manquantesV1(type, propres);
+    if (manquantes.length) throw validationFailed("Missing characteristics", { reason: "a_preciser", manquantes: manquantes.map((m) => m.attribut), message: `${phraseAPreciser(manquantes)}. Précise-les pour rejoindre un achat groupé.` });
+    return { p, cle: cleProduitV1(type, propres)!, nom: nomProduitV1(type, propres) };
+  }
+
+  /** « Un achat groupé correspond » ou « Aucun achat groupé compatible pour le moment » : rien n'est créé ici. */
+  async compatibilite(tenant: TenantContext, b: { type: string; attributs: Record<string, string>; reception: "livraison" | "retrait"; dateBesoin: Date }) {
+    this.exigerActif();
+    const zone = await this.zone(tenant.companyId);
+    if (!zone) throw validationFailed("Company address required", { reason: "zone_inconnue", message: "Indique l'adresse de ton entreprise avec son code postal (Profil) : la zone du groupé est ton département." });
+    const { cle, nom } = this.produitValide(b.type, b.attributs);
+    // SESSIONS (29 novembre 2026) : un seul groupement par référence, département et session ; la clôture est celle de la
+    // session (plus de date choisie par l'artisan), et un produit hors catalogue reste dans le quantitatif.
+    // RÈGLE CHANGÉE (Greg, 29 novembre 2026, « l'ancien écran est encore actif ») : plus jamais d'achat groupé libre (date
+    // choisie, groupe par article) ; seul le catalogue ACTIF de l'admin se groupe, partout.
+    const ou = this.sessions ? await this.sessions.ouVaLeBesoin(this.prisma, zone.code, { type: b.type, attributs: b.attributs }) : null;
+    if (!ou?.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
+    {
+      const maintenant = this.now();
+      const s = await this.prisma.agSession.findFirst({ where: { familleId: ou.famille.id, departement: zone.code, statut: "ouverte", clotureLe: { gt: maintenant } }, orderBy: { clotureLe: "asc" } });
+      const g = s ? await this.prisma.achatGroupeV1.findFirst({ where: { sessionId: s.id, referenceId: ou.reference.id } }) : null;
+      const cloture = (s?.clotureLe ?? await this.sessions!.prochaineClotureDisponible(this.prisma, ou.famille, zone.code, maintenant)).toISOString();
+      return {
+        produit: { cle, nom },
+        zone,
+        compatible: g ? await this.vuePublique(this.prisma, g) : null,
+        urgent: null,
+        ouverture: { possible: true, ouvertJusquau: cloture },
+        phraseIdentique: PHRASE_BESOIN_IDENTIQUE,
+        session: { famille: ou.famille.nom, reference: ou.reference.libelle, clotureLe: cloture },
+      };
+    }
+  }
+
+  /* -------------------------------------------------------------------- la confirmation des besoins */
+
+  /**
+   * « Confirmer mon besoin » / « Confirmer mes 2 besoins » : tout ou rien, dans une transaction. Chaque ligne rejoint
+   * l'achat compatible (jamais un second achat identique) ou en ouvre un ; une ligne de quantitatif n'entre que si elle
+   * n'est ni commandée ni déjà dans un groupé (elle peut aussi être chez les négoces) ; la conversion de conditionnement est confirmée ; rien n'est dupliqué.
+   */
+  async confirmer(tenant: TenantContext, input: { besoins: BesoinSaisi[]; confirmation: boolean; cleIdempotence: string }) {
+    this.exigerActif();
+    assertCanWrite(tenant);
+    if (!input.confirmation) throw validationFailed("Confirmation required", { reason: "case_non_cochee", message: input.besoins.length > 1 ? CASE_PLUSIEURS_LIGNES : CASE_UNE_LIGNE("…") });
+    const verif = await this.verification(tenant);
+    if (!verif.complete) throw new DomainError("forbidden", "Company verification required", { reason: "verification_requise", verification: verif });
+    const zone = await this.zone(tenant.companyId);
+    if (!zone) throw validationFailed("Company address required", { reason: "zone_inconnue" });
+    // Idempotence : la même confirmation renvoyée (double appui, réseau) rend les besoins déjà créés, sans doublon.
+    const deja = await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, cleIdempotence: { startsWith: `${input.cleIdempotence}:` } } });
+    if (deja.length) return { besoins: await Promise.all(deja.map((b) => this.vueBesoin(tenant, b.id))) };
+    const maintenant = this.now();
+    const prepares = input.besoins.map((b) => {
+      const { p, cle, nom } = this.produitValide(b.type, b.attributs);
+      // RÈGLE CHANGÉE (Greg, 30 novembre 2026 : « palettes de 480 » était faux) : la quantité se dit dans l'unité de base
+      // du produit (ardoises, mètres, m², litres), jamais dans un conditionnement écrit par Mobiiz ; le négoce dit le sien.
+      if (b.unite !== p.unite.code) throw validationFailed("Unit not allowed", { reason: "unite", message: `La quantité de « ${nom} » doit être en ${p.unite.pluriel}.` });
+      if (!b.lieu.trim()) throw validationFailed("Delivery place required", { reason: "lieu_requis", message: "Indique le lieu de livraison ou de retrait." });
+      return { b, p, cle, nom, quantiteRef: b.quantite };
+    });
+    // Deux lignes identiques dans la même confirmation ne divisent pas les volumes : refus, la quantité se met sur une seule.
+    const vues = new Set<string>();
+    for (const x of prepares) {
+      const k = `${x.b.projectId}:${x.b.articleKey}`;
+      if (x.b.articleKey && vues.has(k)) throw validationFailed("Same line twice", { reason: "ligne_en_double" });
+      vues.add(k);
+    }
+    const ids: string[] = [];
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // Le verrou de chaque chantier concerné (le même que l'envoi d'une demande), pris d'abord et dans un ordre fixe
+        // (jamais d'interblocage) : un envoi de demande individuelle en cours sur ce chantier se termine avant.
+        for (const projectId of [...new Set(prepares.map((x) => x.b.projectId).filter((p): p is string => !!p && isUuid(p)))].sort())
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${cleVerrouCircuit(projectId)}))`;
+        // Catalogue stable jusqu'à la confirmation, sans bloquer les confirmations d'autres artisans.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('ag-catalogue'))`;
+        const routes = await Promise.all(prepares.map(async (x, i) => {
+          const ou = this.sessions ? await this.sessions.ouVaLeBesoin(tx, zone.code, { type: x.p.type, attributs: x.b.attributs }) : null;
+          if (!ou?.reference) throw validationFailed("Product not in catalogue", { reason: "non_ouvert", message: PHRASE_HORS_CATALOGUE });
+          return { x, i, famille: ou.famille, reference: ou.reference };
+        }));
+        // Les verrous de session sont toujours pris dans le même ordre pour les confirmations multi-matériaux.
+        routes.sort((a, b) => a.famille.id.localeCompare(b.famille.id));
+        for (const { i, x, famille, reference } of routes) {
+          const { b, nom } = x;
+          // Une ligne de quantitatif : elle doit appartenir à l'entreprise et être libre.
+          if (b.projectId || b.articleKey) {
+            if (!b.projectId || !b.articleKey || !isUuid(b.projectId)) throw validationFailed("Line reference incomplete", { reason: "ligne_invalide" });
+            const projet = await tx.project.findFirst({ where: { id: b.projectId, companyId: tenant.companyId }, select: { id: true } });
+            if (!projet) throw notFound("Project");
+            // Le verrou de la ligne : deux confirmations simultanées ne la font jamais entrer deux fois.
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-ligne:${b.projectId}:${b.articleKey}`}))`;
+            const f = (await faitsDesLignes(tx as unknown as PrismaService, tenant.companyId, b.projectId, maintenant))(b.articleKey);
+            const v = peutCircuit({ demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: false, dansUnAchatGroupe: !!f.groupe }, "rejoindre_achat_groupe", nom);
+            if (!v.permis) {
+              const r = v as { raison: string; message: string };
+              throw conflit(`circuit_${r.raison}`, r.message, { articleKey: b.articleKey });
+            }
+          }
+          const session = await this.sessions!.sessionOuverte(tx, famille, zone.code);
+          const achat: AchatRow = await this.sessions!.groupement(tx, session, reference);
+          if ((b.achatId && b.achatId !== achat.id) || (b.clotureAttendue && b.clotureAttendue !== session.clotureLe.toISOString()))
+            throw conflit("regroupement_modifie", "Ce groupé a changé ou a clôturé. Vérifie le nouvel aperçu avant de confirmer.");
+          const besoin = await tx.besoinGroupeV1.create({
+            data: {
+              achatId: achat.id,
+              companyId: tenant.companyId,
+              userId: tenant.userId,
+              projectId: b.projectId,
+              articleKey: b.articleKey,
+              designation: nom,
+              attributs: b.attributs,
+              quantite: x.quantiteRef,
+              quantiteSaisie: b.quantite,
+              uniteSaisie: b.unite,
+              parUnite: null,
+              conversionConfirmeeLe: null,
+              reception: b.reception,
+              lieu: b.lieu.trim(),
+              contraintes: b.contraintes?.trim() || null,
+              dateBesoin: b.dateBesoin,
+              statut: "confirme",
+              confirmeLe: maintenant,
+              cleIdempotence: `${input.cleIdempotence}:${i}`,
+            },
+          });
+          await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: besoin.id, companyId: tenant.companyId, type: achat.sessionId ? "session" : b.achatId ? "rejoint" : "ouvert", detail: { achat: achat.numero, quantite: x.quantiteRef } } });
+          ids[i] = besoin.id;
+        }
+      });
+    } catch (e) {
+      // L'index unique partiel (une ligne, un besoin actif) ou la clé d'idempotence : la course perdue se dit, sans doublon.
+      if (violationUnique(e)) {
+        const deja2 = await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, cleIdempotence: { startsWith: `${input.cleIdempotence}:` } } });
+        if (deja2.length) return { besoins: await Promise.all(deja2.map((b) => this.vueBesoin(tenant, b.id))) };
+        throw conflit("circuit_achat_groupe", "Cette ligne est déjà dans un achat groupé : une ligne ne rejoint qu'un seul achat groupé.");
+      }
+      throw e;
+    }
+    // Le récapitulatif par e-mail (complémentaire : un échec ne change rien au besoin, ni à « À faire »).
+    await this.envoyer(tenant.companyId, `C'est ajouté au groupé`, ["Bonjour,", "", `${ids.length > 1 ? `${ids.length} articles sont ajoutés` : "Ton article est ajouté"} au prochain groupé.`, "Ce n'est pas une commande : tu décides quand l'offre arrive.", "", `Voir mes besoins : ${this.options.webAppUrl}/demandes?type=groupees`]).catch(() => undefined);
+    // Les alertes du groupé (Greg, 9 décembre 2026) : « un couvreur du 22 vient de s'ajouter », « le groupé part ».
+    await this.sessions?.apresAjout(tenant.companyId, ids).catch(() => undefined);
+    return { besoins: await Promise.all(ids.map((id) => this.vueBesoin(tenant, id))) };
+  }
+
+  /* ---------------------------------------------------------------------------------- mes besoins */
+
+  private async besoinDe(db: Db, tenant: TenantContext, id: string): Promise<BesoinRow & { achat: AchatRow }> {
+    if (!isUuid(id)) throw notFound("Besoin");
+    // Isolation stricte : un besoin d'une autre entreprise n'existe pas pour celle-ci (404, jamais 403).
+    const b = await db.besoinGroupeV1.findFirst({ where: { id, companyId: tenant.companyId }, include: { achat: true } });
+    if (!b) throw notFound("Besoin");
+    return b;
+  }
+
+  /**
+   * UNE LIGNE PAR ARTICLE ET PAR SESSION (Greg, 5 décembre 2026) : les besoins actifs d'une entreprise dans un même
+   * groupement sont UNE ligne pour l'artisan (un total, une offre). Chaque chantier garde sa rangée en interne : son lieu
+   * de livraison (vu du négoce par commune) et le verrou de sa ligne de quantitatif.
+   */
+  private groupeActif(db: Db, companyId: string, achatId: string) {
+    return db.besoinGroupeV1.findMany({ where: { companyId, achatId, statut: { in: ["indicatif", "confirme", "reconfirme"] } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  }
+
+  async vueBesoin(tenant: TenantContext, id: string) {
+    const lu = await this.besoinDe(this.prisma, tenant, id);
+    const actifs = await this.groupeActif(this.prisma, tenant.companyId, lu.achatId);
+    // Une ligne retirée en entier reste UNE ligne (tous ses chantiers) ; un chantier retiré d'une ligne encore active
+    // (« Retirer ce chantier », Greg, 5 décembre 2026) se lit comme cette ligne active.
+    const groupe = lu.statut !== "retire" || actifs.length ? actifs : await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId, achatId: lu.achatId, statut: "retire" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+    // La ligne se lit toujours depuis sa première rangée (celle que suivent les liens et les gestes).
+    const b = groupe.length && groupe[0]!.id !== lu.id ? await this.besoinDe(this.prisma, tenant, groupe[0]!.id) : lu;
+    const rangees = groupe.length ? groupe : [lu];
+    const a = b.achat;
+    const p = produitV1(a.type)!;
+    const maintenant = this.now();
+    const etatA = a.statut as EtatAchatV1;
+    const etatB = b.statut as EtatBesoinV1;
+    const code = statutAfficheV1({ statut: etatA }, { statut: etatB });
+    const peut = (action: Parameters<typeof peutBesoinV1>[2]) => !figeeParLaSession(a, action) && peutBesoinV1({ statut: etatA, reconfirmerAvant: a.reconfirmerAvant }, { statut: etatB }, action, maintenant).permis;
+    const quantite = Math.round(rangees.reduce((t, r) => t + Number(r.quantite), 0) * 1000) / 1000;
+    const historique = await this.prisma.historiqueBesoinGroupeV1.findMany({ where: { besoinId: { in: rangees.map((r) => r.id) }, companyId: tenant.companyId }, orderBy: { le: "asc" } });
+    const projets = new Map(
+      (await this.prisma.project.findMany({ where: { id: { in: rangees.map((r) => r.projectId).filter((x): x is string => !!x) }, companyId: tenant.companyId }, select: { id: true, name: true } })).map((x) => [x.id, x.name]),
+    );
+    const transmis = ["consultation", "offre_a_examiner"].includes(a.statut) && etatB !== "retire";
+    const session = this.sessions ? await this.sessions.vuePourBesoin(tenant, b) : null;
+    return {
+      id: b.id,
+      nom: b.designation,
+      lot: a.lot,
+      // Dans une session, l'étape se dit avec les mots de la session (« Négoces consultés », « Offre disponible »).
+      statut: { code, libelle: session && etatB !== "retire" ? session.libelle : LIBELLES_STATUT_V1[code] },
+      session,
+      etat: etatB,
+      quantite: { valeur: quantite, saisie: rangees.length > 1 ? quantite : n(b.quantiteSaisie), unite: b.uniteSaisie, parUnite: rangees.length > 1 ? null : n(b.parUnite), lisible: rangees.length > 1 ? quantiteAvecConversion(p, quantite, null) : quantiteAvecConversion(p, n(b.quantiteSaisie)!, b.parUnite ? { unite: b.uniteSaisie, parUnite: n(b.parUnite)! } : null), reference: p.unite },
+      // Le détail par chantier (visible par l'artisan seul) : où livrer quoi.
+      chantiers: rangees.map((r) => ({ besoinId: r.id, projectId: r.projectId, nom: r.projectId ? (projets.get(r.projectId) ?? null) : null, quantite: Number(r.quantite), reception: r.reception, lieu: r.lieu })),
+      reception: b.reception,
+      lieu: b.lieu,
+      contraintes: b.contraintes,
+      projectId: b.projectId,
+      articleKey: b.articleKey,
+      achat: await this.vuePublique(this.prisma, a),
+      depuisPublication: await this.depuisMaPublication(b, p),
+      actions: { modifier: peut("modifier_quantite"), retirer: peut("retirer") },
+      avertissements: transmis ? { modification: PHRASE_MODIFICATION_TRANSMISE, retrait: PHRASE_RETRAIT_TRANSMIS } : null,
+      retrait: b.retireLe ? { le: b.retireLe.toISOString(), motif: MOTIFS_V1.find((m) => m.id === b.motifRetrait)?.libelle ?? b.motifRetrait, precision: b.precisionRetrait } : null,
+      historique: historique.map((h) => ({ type: h.type, le: h.le.toISOString(), transmis: h.transmis, detail: h.detail })),
+    };
+  }
+
+  async mesBesoins(tenant: TenantContext) {
+    this.exigerActif();
+    const rows = await this.prisma.besoinGroupeV1.findMany({ where: { companyId: tenant.companyId }, orderBy: { createdAt: "desc" }, select: { id: true }, take: 200 });
+    const vues = await Promise.all(rows.map((r) => this.vueBesoin(tenant, r.id)));
+    // Une ligne par article et par session : les chantiers d'un même groupement n'en font qu'une ; une rangée retirée
+    // d'un groupement encore actif n'est pas une ligne de plus.
+    const actifs = new Set(vues.filter((v) => v.etat !== "retire").map((v) => v.achat.id));
+    const vus = new Set<string>();
+    const besoins = vues.filter((v) => {
+      if (vus.has(v.id) || (v.etat === "retire" && actifs.has(v.achat.id))) return false;
+      vus.add(v.id);
+      return true;
+    });
+    // À faire : une offre de session à regarder.
+    const aFaire = besoins.filter((b) => b.statut.code === "offre_a_examiner" && b.etat !== "retire");
+    const enCours = besoins.filter((b) => !aFaire.includes(b) && b.etat !== "retire" && b.statut.code !== "achat_annule");
+    const termines = besoins.filter((b) => !aFaire.includes(b) && !enCours.includes(b));
+    return { aFaire, enCours, termines };
+  }
+
+  /* ------------------------------------------------------------------------- modifier, retirer */
+
+  private async geste(tenant: TenantContext, id: string, action: Parameters<typeof peutBesoinV1>[2], faire: (tx: Tx, b: BesoinRow & { achat: AchatRow }, transmis: boolean) => Promise<void>) {
+    this.exigerActif();
+    assertCanWrite(tenant);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-besoin:${id}`}))`;
+      const initial = await this.besoinDe(tx, tenant, id);
+      if (initial.achat.sessionId) {
+        const session = await tx.agSession.findUniqueOrThrow({ where: { id: initial.achat.sessionId }, select: { familleId: true, departement: true } });
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ag-session:${session.familleId}:${session.departement}`}))`;
+      }
+      // La clôture peut avoir figé ou reporté le besoin pendant l'attente du verrou.
+      const b = initial.achat.sessionId ? await this.besoinDe(tx, tenant, id) : initial;
+      const v = figeeParLaSession(b.achat, action) ?? peutBesoinV1({ statut: b.achat.statut as EtatAchatV1, reconfirmerAvant: b.achat.reconfirmerAvant }, { statut: b.statut as EtatBesoinV1 }, action, this.now());
+      if (!v.permis) {
+        const r = v as { raison: string; message: string };
+        throw conflit(r.raison, r.message);
+      }
+      if (v.vers && v.vers !== b.statut && !transitionV1("besoin", b.statut, v.vers)) throw conflit("transition_refusee", "Ce changement n'est pas possible dans cet état.");
+      await faire(tx, b, v.transmis);
+    });
+    return this.vueBesoin(tenant, id);
+  }
+
+  /** « Mettre à jour ma quantité » : ne retire jamais le besoin ; après la consultation, transmis aux négoces concernés. */
+  modifierQuantite(tenant: TenantContext, id: string, q: { quantite: number; parUnite: number | null; conversionConfirmee: boolean }) {
+    return this.geste(tenant, id, "modifier_quantite", async (tx, b, transmis) => {
+      // Unité de base seulement (30 novembre 2026) : la quantité saisie est la quantité.
+      // Greg, 5 décembre 2026 : la quantité dite est le TOTAL de la ligne ; les autres chantiers gardent la leur.
+      const autres = (await this.groupeActif(tx, b.companyId, b.achatId)).filter((r) => r.id !== b.id).reduce((t, r) => t + Number(r.quantite), 0);
+      const quantite = Math.round((q.quantite - autres) * 1000) / 1000;
+      if (quantite <= 0)
+        throw validationFailed("Below other sites", { reason: "autres_chantiers", message: `Tes autres chantiers en comptent déjà ${quantiteLisible(autres, produitV1(b.achat.type)!.unite)} : la ligne ne descend pas en dessous.` });
+      const avant = { quantite: Number(b.quantite), saisie: Number(b.quantiteSaisie) };
+      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { quantite, quantiteSaisie: quantite, parUnite: null } });
+      if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { increment: quantite - avant.quantite } } });
+      await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "quantite_modifiee", transmis, detail: { avant: avant.saisie, apres: q.quantite, motif: "quantite" } } });
+    });
+  }
+
+  /** « Confirmer le retrait » : le besoin sort des totaux ; après la consultation, retrait tardif (volumes transmis modifiés). */
+  retirer(tenant: TenantContext, id: string, motif: MotifV1, precision: string | null) {
+    if (!MOTIFS_V1.some((m) => m.id === motif && m.geste === "retirer")) throw validationFailed("Unknown withdrawal reason", { reason: "motif_inconnu" });
+    return this.geste(tenant, id, "retirer", async (tx, b, transmis) => {
+      // La ligne entière (tous ses chantiers) sort des totaux.
+      for (const r of await this.groupeActif(tx, b.companyId, b.achatId)) {
+        await tx.besoinGroupeV1.update({ where: { id: r.id }, data: { statut: "retire", retireLe: this.now(), motifRetrait: motif, precisionRetrait: precision?.trim() || null, retraitTardif: transmis } });
+        if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { decrement: Number(r.quantite) } } });
+        await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: r.id, companyId: b.companyId, type: "retire", transmis, detail: { motif, precision: precision?.trim() || null, quantite: Number(r.quantite) } } });
+      }
+    });
+  }
+
+  /**
+   * « Retirer ce chantier » (Greg, 5 décembre 2026) : dans une ligne de plusieurs chantiers, un seul chantier sort ; la
+   * quantité totale baisse d'autant, les autres chantiers gardent la leur. Le dernier chantier se retire par « Retirer ».
+   */
+  async retirerChantier(tenant: TenantContext, id: string) {
+    let reste: string | null = null;
+    await this.geste(tenant, id, "retirer", async (tx, b, transmis) => {
+      const autres = (await this.groupeActif(tx, b.companyId, b.achatId)).filter((r) => r.id !== b.id);
+      if (!autres.length) throw conflit("dernier_chantier", "C'est ton seul chantier sur cette ligne : utilise « Retirer » pour retirer le besoin.");
+      reste = autres[0]!.id;
+      await tx.besoinGroupeV1.update({ where: { id: b.id }, data: { statut: "retire", retireLe: this.now(), motifRetrait: "autre", precisionRetrait: "Chantier retiré de la ligne", retraitTardif: transmis } });
+      if (transmis && b.achat.volumeTransmis !== null) await tx.achatGroupeV1.update({ where: { id: b.achatId }, data: { volumeTransmis: { decrement: Number(b.quantite) } } });
+      await tx.historiqueBesoinGroupeV1.create({ data: { besoinId: b.id, companyId: b.companyId, type: "retire", transmis, detail: { motif: "autre", precision: "Chantier retiré de la ligne", quantite: Number(b.quantite), chantier: true } } });
+    });
+    return this.vueBesoin(tenant, reste ?? id);
+  }
+
+  /* --------------------------------------------------------------------- depuis un quantitatif */
+
+  /** Les lignes d'un quantitatif classées par lot, avec leur mention et sa raison ; rien n'est coché d'office. */
+  async lignesDuQuantitatif(tenant: TenantContext, projectId: string) {
+    this.exigerActif();
+    if (!isUuid(projectId)) throw notFound("Project");
+    const { nom, lignes } = await this.ports.lignesDeListe(tenant, projectId);
+    const faits = await faitsDesLignes(this.prisma, tenant.companyId, projectId, this.now());
+    const lots = await this.prisma.lotLigneV1.findMany({ where: { projectId, companyId: tenant.companyId } });
+    const lotDe = new Map(lots.map((l) => [l.articleKey, l.lot as LotV1]));
+    // RÈGLE CHANGÉE (Greg, 29 novembre 2026, capture iPhone : « c'est l'ancien groupé ») : avant, toute ligne d'un produit
+    // connu était proposée (tuiles, gouttières…), avec « À préciser » ; maintenant SEULES les lignes qui peuvent entrer dans
+    // le catalogue ACTIF du département (familles activées dans l'admin) apparaissent. Une ligne dont il manque une valeur
+    // de la référence est « À préciser » : elle ne se coche qu'après « Préciser » (le choix d'une référence du catalogue).
+    // Tout le reste n'apparaît pas : il reste dans le quantitatif, pour les négoces. Rien n'est écrit en dur.
+    const zone = await this.zone(tenant.companyId);
+    const catalogue = this.sessions && zone ? await this.sessions.catalogueActif(zone.code) : { familles: [], references: [] };
+    const maintenant = this.now();
+    const referencesActives = catalogue.references.map((r) => r.id);
+    const achats = zone && referencesActives.length ? await this.prisma.achatGroupeV1.findMany({
+      where: { departement: zone.code, statut: "ouvert", ouvertJusquau: { gt: maintenant }, referenceId: { in: referencesActives }, session: { statut: "ouverte", clotureLe: { gt: maintenant } } },
+      select: { referenceId: true },
+    }) : [];
+    const groupesOuverts = new Set(achats.map((g) => g.referenceId));
+    // « Aussi dans le groupé du [date] » (Greg, 7 décembre 2026) : la clôture de la session où la ligne est déjà.
+    const tenues = await this.prisma.besoinGroupeV1.findMany({
+      where: { companyId: tenant.companyId, projectId, articleKey: { not: null }, statut: { not: "retire" }, achat: { statut: { not: "annule" } } },
+      select: { articleKey: true, achat: { select: { ouvertJusquau: true, session: { select: { clotureLe: true } } } } },
+    });
+    const clotureDe = new Map(tenues.map((t) => [t.articleKey!, (t.achat.session?.clotureLe ?? t.achat.ouvertJusquau)?.toISOString() ?? null]));
+    const sorties = [];
+    for (const l of lignes) {
+      const f = faits(l.key);
+      const c = classerLigneV1({ designation: l.designation, quantite: l.quantite ?? 0, unite: l.unite, lotChoisi: lotDe.get(l.key) ?? null, faits: { demandeEnvoyee: f.demandeEnvoyee, commandee: f.commandeeSeule || f.groupe?.statut === "accepte", enRecherche: false, dansUnAchatGroupe: !!f.groupe } });
+      if (!c.produit) continue;
+      const attributs = (c.produit.attributs ?? {}) as Record<string, string>;
+      const correspondances = referencesDuBesoin(catalogue.references, { type: c.produit.type, attributs });
+      if (correspondances.length > 1) continue;
+      const ref = correspondances[0];
+      // Les références que cette ligne peut encore devenir : même produit, aucune valeur écrite qui la contredit.
+      const possibles = ref ? [] : referencesPossibles(catalogue.references, { type: c.produit.type, attributs });
+      if (!ref && !possibles.length) continue;
+      // Une ligne encore à régler dans la liste (question, quantité à vérifier) : à préciser d'abord.
+      const aRegler = l.aRegler && c.selectionnable ? { mention: "a_preciser" as const, texte: "À préciser : ligne à régler dans ta liste", pourquoi: "Réponds d'abord à la question de cette ligne dans ta liste.", selectionnable: false } : {};
+      const aChoisir = !ref && c.mention !== "deja_groupe" && c.mention !== "commandee" ? { mention: "a_preciser" as const, texte: "À préciser", pourquoi: "Précise l'article : choisis la référence du prochain achat groupé.", selectionnable: false } : {};
+      // Une ligne déjà envoyée aux négoces peut aussi rejoindre le groupé (RÈGLE CHANGÉE, 7 décembre 2026).
+      const libre = !f.commandeeSeule && !f.groupe;
+      const opportunite = !libre ? null : aRegler.mention || aChoisir.mention || c.mention === "a_preciser"
+        ? "preciser"
+        : ref && c.selectionnable ? (groupesOuverts.has(ref.id) ? "rejoindre" : "proposer") : null;
+      sorties.push({ key: l.key, designation: l.designation, quantiteListe: l.quantite, unite: l.unite, ...c, ...aRegler, ...aChoisir, opportunite, auGroupe: f.groupe ? { cloture: clotureDe.get(l.key) ?? null } : null, references: possibles.map((r) => ({ libelle: r.libelle, attributs: r.attributs })) });
+    }
+    return { projectId, nom, familles: catalogue.familles, lignes: sorties };
+  }
+
+  /** « Lot : Couverture ▾ » : la correction d'UNE ligne, sans déplacer les autres. */
+  async corrigerLot(tenant: TenantContext, projectId: string, key: string, lot: string) {
+    this.exigerActif();
+    assertCanWrite(tenant);
+    if (!estLotV1(lot)) throw validationFailed("Unknown lot", { reason: "lot_inconnu" });
+    if (!isUuid(projectId) || !(await this.prisma.project.findFirst({ where: { id: projectId, companyId: tenant.companyId }, select: { id: true } }))) throw notFound("Project");
+    await this.prisma.lotLigneV1.upsert({ where: { projectId_articleKey: { projectId, articleKey: key } }, create: { projectId, articleKey: key, companyId: tenant.companyId, lot }, update: { lot } });
+    return { key, lot };
+  }
+
+  /* ---------------------------------------------------------------------------------- l'admin */
+
+  /* ------------------------------------------------------------------- les alertes des participants */
+
+  /* ------------------------------------------------------------------------ les rappels (tâche) */
+
+  /**
+   * La tâche planifiée des sessions (clôture, relance, analyse), puis les alertes du groupé du jour. RÈGLE CHANGÉE (Greg,
+   * 9 décembre 2026) : « Plus que N jours avant la clôture » est remplacé par « Clôture dans 48 h » (alertes du groupé).
+   */
+  async rappels() {
+    if (!this.options.actif) return { alertes: 0, sessions: null };
+    const sessions = this.sessions ? await this.sessions.traiter() : null;
+    return { alertes: 0, sessions };
+  }
+
+
+  /** Un e-mail à l'entreprise ; false s'il n'est pas parti (jamais une exception qui casserait le parcours). */
+  /**
+   * LA CLOCHE À CHAQUE ÉTAPE (Greg, 18 novembre 2026 : « alerté à chaque étape d'un regroupement que j'ai rejoint ») :
+   * reconfirmation, clôture, offre reçue, commande, annulation. Une alerte par fait (`cle`), jamais un nom d'entreprise.
+   */
+  private async alerter(companyId: string, a: { titre: string; detail: string; action: string; href: string; cle: string; genre?: "action" | "information" }) {
+    await ecrireAlerte(this.prisma, companyId, { categorie: "groupe", genre: a.genre ?? "information", titre: a.titre, detail: a.detail.slice(0, 120), action: a.action, href: a.href, cle: a.cle }).catch(() => false);
+  }
+
+  private async envoyer(companyId: string, objet: string, lignes: string[]): Promise<boolean> {
+    // Réglages de notification (Greg, 18 novembre 2026) : « Achats groupés » ou les e-mails coupés, rien ne part (et rien
+    // n'est à réessayer : vrai). Avant : seule l'opposition en un clic était lue.
+    const reglage = await this.prisma.reglageAlertes.findUnique({ where: { companyId } }).catch(() => null);
+    if (reglage && (!reglage.groupe || !reglage.email)) return true;
+    const c = await this.prisma.company.findUnique({ where: { id: companyId }, select: { emailsCoupesLe: true, contactEmail: true, memberships: { take: 1, orderBy: { createdAt: "asc" }, select: { user: { select: { email: true } } } } } });
+    if (!c || c.emailsCoupesLe) return false;
+    const to = c.contactEmail ?? c.memberships[0]?.user.email;
+    if (!to) return false;
+    try {
+      await this.email.send({ to, subject: objet, text: [...lignes.filter((l, i, t) => l || t[i - 1]), "", "Mobiiz"].join("\n") });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/**
+ * SESSIONS (Greg, 29 novembre 2026) : à la clôture, les quantités partent aux négoces et l'offre de chaque artisan se
+ * calcule sur elles : ensuite on ne les modifie plus (le retrait reste toujours possible, l'artisan n'est jamais engagé).
+ */
+function figeeParLaSession(a: { sessionId: string | null; statut: string }, action: string): { permis: false; raison: string; message: string } | null {
+  if (!a.sessionId) return null;
+  // Pas de date dans une session (Greg, 29 novembre 2026) : « modifier la date » n'existe plus.
+  if (action === "modifier_date") return { permis: false, raison: "session", message: "Pas de date à choisir dans une session : la clôture est la même pour tous." };
+  if (a.statut === "ouvert" || !action.startsWith("modifier")) return null;
+  return { permis: false, raison: "session_close", message: "La session est close : ta quantité est partie aux négoces. Tu peux encore retirer ton besoin." };
+}

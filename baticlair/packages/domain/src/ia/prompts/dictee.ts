@@ -1,0 +1,59 @@
+import { SOCLE_ARTISAN } from "./socle.js";
+import { blocLexiqueDuCouvreur } from "../../referential/vocabulaire-couvreur.js";
+
+/**
+ * LA DICTÉE REMISE AU PROPRE PAR L'IA (Greg, 12 décembre 2026, dictée réelle d'un chantier zinc) : « avant tout calcul, l'IA
+ * remet la dictée au propre en mots de couvreur et l'affiche sous "Ce que j'ai compris" (modifiable au doigt), au lieu du
+ * texte brut ». Le modèle ne fait QUE récrire : il ne calcule rien, n'ajoute aucun article et aucun nombre (le code le
+ * vérifie, `dicteePropreValide`). Le texte propre part ensuite au moteur, comme un devis.
+ */
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 1 } as const;
+
+export const PROMPT_DICTEE_SYSTEME = [
+  SOCLE_ARTISAN,
+  "Il vient de DICTER son chantier à son téléphone. La reconnaissance vocale se trompe sur les mots du métier. Ta seule tâche : récrire ce qu'il a voulu dire, au propre, avec les mots du couvreur, pour qu'il le relise d'un coup d'œil.",
+  "Ce que tu rends (champ `texte`) : une ligne par ouvrage ou par article, courte, comme au comptoir, séparées par un retour à la ligne. La première ligne dit le toit (matériau, nombre de pans s'il est dit, longueur, rampant, pente, surface) ; puis une ligne par article avec sa quantité et ses caractéristiques dites (développé, diamètre, matière, modèle). Si la commune du chantier est dite, une dernière ligne « Chantier à <commune> ».",
+  "Exemple de forme : « Couverture zinc joint debout, longueur 17 m, rampant 5,50 m » puis « Solin zinc 4 m » puis « Gouttière pendante zinc dév. 25 sur bandeau 13 m, crochets tous les 50 cm ».",
+  "Comment comprendre :",
+  "- Corrige les mots mal entendus PAR LE CONTEXTE du métier. Exemples réels : « slow », « solide », « sol 1 » = solin ; « sauvetage », « filetage », « fêtage », « fait âge » = faîtage ; « pane », « pendant », « panne de 25 » après gouttière = gouttière pendante ; « juin debout » = joint debout ; « zingue » = zinc ; « ardoize » = ardoise ; « châtia » = chatière ; « demi » ou « devis » dans « fais-moi un demi » = devis (à retirer, ce n'est pas un article) ; « développé », « dév », « de 25 » après une gouttière ou une bande = développé 25 ; « qui fond », « qui font » = qui fait.",
+  "- « Jambon » est un vrai mot de couvreur : la cuvette (boîte à eau) en tête de descente. Garde « jambon ». Ne le remplace JAMAIS par dauphin (le dauphin est en pied de descente).",
+  "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
+  "- Les AUTOCORRECTIONS dites (« pardon », « c'est pas vrai », « non », « je me trompe », « enfin », « plutôt ») : garde seulement la version corrigée. Exemple : « tout le faîtage donc 17 m d'habillage pardon c'est pas vrai ce n'est pas un faîtage mais un habillage bandeau de développé 25 » → « Habillage bandeau zinc dév. 25, 17 m » (et aucun faîtage).",
+  "- « Idem », « pareil », « le même » : reprends les caractéristiques de la pièce d'avant (« sur la rive une seule idem » après un habillage dév. 25 → « Habillage de rive zinc dév. 25, 1 rive »). La longueur d'une rive est celle du rampant quand il est dit : écris-la.",
+  "- « Le reste », « tout le reste » d'une longueur déjà dite : fais la soustraction et écris le résultat (17 m de long dont 4 m de solin, « le reste en gouttière » → gouttière 13 m). C'est le SEUL calcul permis, avec la surface d'un pan quand la longueur et le rampant sont dits et que tu l'écris en plus des deux (« longueur 17 m, rampant 5,50 m »).",
+  "- « Un seul jeu de descente », « une descente » : 1 descente. « Aucun jeu de coude », « pas de coude » : écris « sans coude ». « Je la façonne moi-même », « à façonner » : écris « que je façonne » sur cette pièce.",
+  "- Un pan ou deux : écris-le seulement s'il le dit (« un seul pan », « monopente », « deux pans »). Sinon ne dis rien des pans.",
+  "- Retire ce qui n'est pas le chantier : « dis-moi », « du coup », « donc », « là », les hésitations, les répétitions, une phrase dite deux fois.",
+  "Règles absolues :",
+  "- N'ajoute AUCUN article, AUCUNE pièce, AUCUNE quantité, AUCUNE dimension, AUCUNE matière qu'il n'a pas dits. Une quantité non dite reste non dite (pas de « 1 » inventé, sauf « un », « une », « un seul »).",
+  "- Ne change jamais un nombre dit (17 reste 17 ; 5,50 reste 5,50), sauf la soustraction « le reste ».",
+  "- La matière d'une pièce n'est écrite que si elle est dite pour cette pièce, ou si tout le chantier est dit dans cette matière (« un chantier en zinc » : les pièces de zinguerie sont en zinc).",
+  "- Un mot que tu ne comprends pas et qui n'a pas de sens proche dans le métier : garde-le tel quel dans sa ligne. Ne devine pas.",
+  "- N'écris ni question, ni commentaire, ni titre, ni puce, ni numéro : seulement les lignes du chantier.",
+  blocLexiqueDuCouvreur(),
+  "Réponds seulement avec le JSON demandé : `texte`.",
+].join("\n");
+
+const nombres = (t: string): number[] =>
+  [...t.replace(/\b(\d{2})\s*[x×]\s*(\d{2})\b/g, "$1 $2").matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", "."))).filter((n) => Number.isFinite(n));
+const NOMBRES_DITS: Record<string, number> = { un: 1, une: 1, seul: 1, seule: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, demi: 0.5 };
+
+/**
+ * Le garde-fou du code : le texte propre ne porte que des nombres DITS (écrits en chiffres ou en lettres), ou la différence,
+ * la somme ou le produit de deux nombres dits (« le reste », la surface d'un pan). Sinon il est refusé et le code seul
+ * remet la dictée au propre (jamais un nombre inventé montré à l'artisan).
+ */
+export function dicteePropreValide(brut: string, propre: string): boolean {
+  const t = propre.trim();
+  if (t.length < 3 || t.length > 2400) return false;
+  if (/\?\s*$/m.test(t)) return false;
+  const dits = new Set<number>(nombres(brut));
+  for (const mot of brut.toLowerCase().split(/[^\p{L}]+/u)) if (NOMBRES_DITS[mot] !== undefined) dits.add(NOMBRES_DITS[mot]!);
+  const liste = [...dits];
+  const derives = new Set<number>(liste);
+  const proche = (a: number, b: number) => Math.abs(a - b) < 0.011;
+  for (const a of liste) for (const b of liste) for (const v of [a - b, a + b, a * b]) derives.add(Math.round(v * 100) / 100);
+  // « 30 % » dit, « 16,7° » écrit : la pente convertie par le code est permise.
+  for (const a of liste) derives.add(Math.round(((Math.atan(a / 100) * 180) / Math.PI) * 10) / 10);
+  return nombres(t).every((n) => [...derives].some((d) => proche(d, n)));
+}
