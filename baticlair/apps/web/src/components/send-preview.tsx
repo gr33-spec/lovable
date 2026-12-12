@@ -7,6 +7,7 @@ import { Button, ErrorNotice, Spinner } from "@/components/ui";
 import { api, getActiveCompanyId, type QuotePreview } from "@/lib/api";
 import { openFile } from "@/lib/open-document";
 import { useResource } from "@/lib/use-resource";
+import { figerLaPage } from "../lib/figer-page";
 
 /**
  * « Aperçu » (retour du fondateur, 2026-10-10 : « un bouton pour prévisualiser le PDF et le mail envoyé ») : l'objet et le
@@ -50,10 +51,9 @@ export function SendPreview({ projectId, onSend, onClose }: { projectId: string;
     };
   }, [urlPdf]);
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const previous = figerLaPage();
     return () => {
-      document.body.style.overflow = previous;
+      previous();
     };
   }, []);
   // Cause du glissement sur iPhone (Greg, 12 décembre 2026, captures 5 et 6) : un contenu de la page DERRIÈRE qui dépasse de la

@@ -8,6 +8,7 @@ import { useBrouillon } from "@/lib/brouillon";
 import { CatalogueListes, type LigneChoisie } from "./catalogue-listes";
 import { NouveauQuantitatif } from "./nouveau-quantitatif";
 import { INPUT } from "./ui";
+import { figerLaPage } from "../lib/figer-page";
 
 /**
  * « SAISIR MA LISTE » (Greg, 31 octobre 2026 : « réutilise exactement le mécanisme de sélection de l'achat groupé ») : le
@@ -81,10 +82,9 @@ export function SaisirMaListe({ onFermer, versListe = (id) => `/chantiers/${id}`
 
   // Plein écran : la page derrière est figée, la barre du menu ne recouvre rien (CLAUDE.md).
   useEffect(() => {
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     return () => {
-      document.body.style.overflow = avant;
+      avant();
     };
   }, []);
 

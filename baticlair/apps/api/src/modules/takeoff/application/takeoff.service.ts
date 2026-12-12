@@ -1743,7 +1743,10 @@ export class TakeoffService {
     // code : une donnée déjà répondue ou retirée n'est jamais redemandée (§51.2, §51.6).
     const donnees = relecture.donnees.map((d) => ({ ...d, preuve: "Tes réponses, relues" }));
     const lignes = [...reviewed.purchase.toBuy.map((i) => i.label), ...reviewed.purchase.toQuote.map((i) => i.label)];
-    const manque = relecture.manque && !doublonDe(relecture.manque, [...posees, ...open.map(toQuestion).map((q) => ({ key: q.key, text: q.text, options: q.options }))]) && !dejaEcritSurLaListe(relecture.manque, lignes) ? relecture.manque : null;
+    // Greg, 12 décembre 2026 (« Espacement des crochets ? » redemandé) : une donnée que la fiche du métier ne demande jamais
+    // (`neverAsk`) ou qui a sa valeur par défaut dite par une ⓘ n'est jamais rouverte par la relecture.
+    const parDefaut = ref.workItems.flatMap((w) => w.params.filter((p) => p.neverAsk || p.default).map((p) => ({ key: `param:${p.key}`, text: p.question ?? p.label, options: (p.choices ?? []).map((c) => ({ label: c.label, value: c.value })), donnee: p.label })));
+    const manque = relecture.manque && !doublonDe(relecture.manque, [...posees, ...parDefaut, ...open.map(toQuestion).map((q) => ({ key: q.key, text: q.text, options: q.options }))]) && !dejaEcritSurLaListe(relecture.manque, lignes) ? relecture.manque : null;
     await this.takeoffs.setFiche(tenant, takeoff.id, appliquerRelecture(takeoff.fiche, { donnees, reponses: [], manque }));
     return { reviewed: await this.reload(tenant, takeoff.id), opened: !!manque };
   }

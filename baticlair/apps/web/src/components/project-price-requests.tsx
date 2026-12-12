@@ -24,6 +24,7 @@ import { NEGOCES_PAR_DEMANDE } from "../../../../packages/domain/src/groupe/offr
 import { TON, phraseRelanceArtisan } from "../../../../packages/domain/src/groupe/ton";
 import { euros, type DemandePerso, type OffrePerso } from "@/lib/recentrage";
 import { dateHeureCourte, premiereLigneDuMessage } from "../../../../packages/domain/src/groupe/reponse-negoce";
+import { figerLaPage } from "../lib/figer-page";
 
 
 function toError(e: unknown): ApiError {
@@ -655,10 +656,9 @@ function DevisRecus({
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<ApiError | null>(null);
   useEffect(() => {
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     return () => {
-      document.body.style.overflow = avant;
+      avant();
     };
   }, []);
   if (choisi) {
@@ -1523,10 +1523,9 @@ function SendSheet({
   children: React.ReactNode;
 }) {
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const previous = figerLaPage();
     return () => {
-      document.body.style.overflow = previous;
+      previous();
     };
   }, []);
   return (

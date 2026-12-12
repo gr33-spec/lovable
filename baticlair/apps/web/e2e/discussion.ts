@@ -134,21 +134,21 @@ export async function repondreAuxQuestions(
     // Sans choix du parcours, l'artisan répond « Oui » (ses m² comprennent déjà l'égout et les coupes) : rien n'est ajouté.
     if (!voulu && question === QUESTION_EGOUT) {
       await boutons.getByRole("button", { name: "Oui", exact: true }).click();
-      await expect(reponses).toHaveCount(avant + 1);
+      await expect.poll(async () => (await reponses.count()) === avant + 1 || (await listePrete(page).first().isVisible()), { timeout: 15_000 }).toBe(true);
       continue;
     }
     // Greg, 23 novembre 2026 : « Je ne sais pas » au développé fait demander « Combien de feuilles ? » ; sans choix du
     // parcours, l'artisan dit un nombre (2), pour que la liste ait ses feuilles.
     if (!voulu && /combien de feuilles/i.test(question)) {
       await boutons.getByRole("button", { name: "2", exact: true }).click();
-      await expect(reponses).toHaveCount(avant + 1);
+      await expect.poll(async () => (await reponses.count()) === avant + 1 || (await listePrete(page).first().isVisible()), { timeout: 15_000 }).toBe(true);
       continue;
     }
     // Le rampant (check UX, point 9, Greg, 8 décembre 2026) : une mesure n'est jamais devinée ; « Je ne sais pas » laisse les
     // ardoises à préciser. Sans choix du parcours, l'artisan donne la sienne (le premier bouton).
     if (!voulu && /^Longueur du rampant/.test(question)) {
       await boutons.getByRole("button").first().click();
-      await expect(reponses).toHaveCount(avant + 1);
+      await expect.poll(async () => (await reponses.count()) === avant + 1 || (await listePrete(page).first().isVisible()), { timeout: 15_000 }).toBe(true);
       continue;
     }
     // La commune (Greg, 6 décembre 2026 : plus de « Je ne sais pas ») : elle ne sert qu'à la livraison ; sans choix du

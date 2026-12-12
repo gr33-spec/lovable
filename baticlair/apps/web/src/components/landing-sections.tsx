@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
+import { figerLaPage } from "../lib/figer-page";
 
 /**
  * LES TROIS PILIERS QUI BOUGENT (Greg, 12 décembre 2026, refonte ciblée de la landing) : la liste de matériaux tirée d'un
@@ -367,8 +368,7 @@ export function ApercuPdf() {
 
   useEffect(() => {
     if (!ouvert) return;
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     croix.current?.focus();
     const touche = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOuvert(false);
@@ -376,7 +376,7 @@ export function ApercuPdf() {
     window.addEventListener("keydown", touche);
     const bouton = declencheur.current;
     return () => {
-      document.body.style.overflow = avant;
+      avant();
       window.removeEventListener("keydown", touche);
       bouton?.focus({ preventScroll: true });
     };

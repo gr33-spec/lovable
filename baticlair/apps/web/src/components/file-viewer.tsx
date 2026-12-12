@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getActiveCompanyId } from "@/lib/api";
 import { OPEN_FILE_EVENT, type OpenFileRequest } from "@/lib/open-document";
 import { PdfPages } from "./pdf-pages";
+import { figerLaPage } from "../lib/figer-page";
 
 type Loaded = OpenFileRequest & { objectUrl: string; file: File };
 
@@ -86,10 +87,9 @@ export function FileViewer() {
   // 100dvh (jamais 100vh), et la page derrière ne défile plus tant que le document est ouvert.
   useEffect(() => {
     if (!request) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const previous = figerLaPage();
     return () => {
-      document.body.style.overflow = previous;
+      previous();
     };
   }, [request]);
 

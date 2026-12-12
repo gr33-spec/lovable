@@ -51,6 +51,7 @@ import { BarreModeles, useGlisserModele } from "./barre-modeles";
 import { lienDeLApercu } from "./navigation";
 import { ETAPES_VITRINE, ParcoursVitrine, type EtapeVitrine } from "./parcours-vitrine";
 import { LIBELLES, VuePage, initiales } from "./vue-page";
+import { figerLaPage } from "../../lib/figer-page";
 
 /**
  * « MON SITE » (Greg, 16 novembre 2026), onglet de la navigation principale. RÈGLE CHANGÉE (Greg, 17 novembre 2026 :
@@ -418,12 +419,11 @@ function ApercuPlein({ contenu, onFermer }: { contenu: ContenuPage; onFermer: ()
   // Le sélecteur bascule de l'un à l'autre.
   const [ecran, setEcran] = useState<"telephone" | "ordinateur">(() => (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches ? "ordinateur" : "telephone"));
   useEffect(() => {
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     const touche = (e: KeyboardEvent) => e.key === "Escape" && onFermer();
     window.addEventListener("keydown", touche);
     return () => {
-      document.body.style.overflow = avant;
+      avant();
       window.removeEventListener("keydown", touche);
     };
   }, [onFermer]);
@@ -1986,15 +1986,13 @@ const remonterApercu = () => requestAnimationFrame(() => document.querySelectorA
  */
 function RubriquePleinEcran({ titre, onRetour, onVoir, statut, children }: { titre: string; onRetour: () => void; onVoir: () => void; statut: React.ReactNode; children: React.ReactNode }) {
   useEffect(() => {
-    const html = document.documentElement;
-    const avant = html.style.overflow;
-    html.style.overflow = "hidden";
+    const avant = figerLaPage("html");
     const echap = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector('[aria-label="Aperçu de mon site"][role="dialog"], [aria-label="Fiche du chantier"]')) onRetour();
     };
     window.addEventListener("keydown", echap);
     return () => {
-      html.style.overflow = avant;
+      avant();
       window.removeEventListener("keydown", echap);
     };
   }, [onRetour]);

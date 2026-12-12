@@ -789,3 +789,13 @@ select {
 .micro-pulse {
   animation: micro-pulse 2.4s ease-in-out infinite;
 }
+
+/* Mobiiz réfléchit (Greg, 12 décembre 2026) : trois points qui respirent, la phrase qui arrive en douceur. */
+@keyframes reflexion-point {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+@keyframes reflexion-phrase {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}

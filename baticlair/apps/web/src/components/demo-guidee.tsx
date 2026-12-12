@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EXEMPLE } from "@/lib/exemple";
+import { figerLaPage } from "../lib/figer-page";
 
 /**
  * LA DÉMO GUIDÉE (plan 2 du 21 octobre 2026, bloc 3) : trois écrans qui montrent l'app avec un faux chantier, sans compte
@@ -50,8 +51,7 @@ function DemoPleinEcran({ onFermer }: { onFermer: () => void }) {
   const cadre = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Une vraie fenêtre : la page derrière est figée et inerte (ni touchée, ni lue par un lecteur d'écran).
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const avant = figerLaPage();
     const derriere = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== cadre.current && !el.inert);
     for (const el of derriere) {
       el.inert = true;
@@ -63,7 +63,7 @@ function DemoPleinEcran({ onFermer }: { onFermer: () => void }) {
     };
     window.addEventListener("keydown", touche);
     return () => {
-      document.body.style.overflow = avant;
+      avant();
       for (const el of derriere) {
         el.inert = false;
         el.removeAttribute("aria-hidden");

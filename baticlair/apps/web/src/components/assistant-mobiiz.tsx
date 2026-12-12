@@ -6,15 +6,10 @@ import {
   interpreter,
   LIVRAISON_CHANTIER,
   filALaReouverture,
-  messageOuverture,
-  questionsAssistant,
-  questionsDuDocument,
   reponsesLibres,
   resumeReponses,
-  texteQuestionLigne,
   type QuestionLigne,
   resumeConsignes,
-  type CleQuestion,
   type QuestionAssistant,
   type Consigne,
   type LigneAssistant,
@@ -25,7 +20,7 @@ import { useOrdinateur } from "@/lib/ordinateur";
 import { parseQuantity } from "@/lib/labels";
 import { fetchWhole } from "./file-viewer";
 import { PdfPages } from "./pdf-pages";
-import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, Puce, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "./chat-mobiiz";
+import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, PHRASES_REFLEXION, Puce, Reflexion, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "./chat-mobiiz";
 import type { LigneDecrite } from "../../../../packages/domain/src/assistant/assistant";
 
 /**
@@ -40,7 +35,7 @@ export type Message = { de: "mobiiz" | "moi"; texte: string };
 type Retour = { libelle: string; corps: unknown[] };
 type Zone = { cle: string; page: number; x: number; y: number; largeur: number; hauteur: number };
 
-const AIDE = "Réponds par écrit, utilise le micro ou passe directement à ta liste.";
+const AIDE = "Écris ou dicte ce que tu veux changer : Mobiiz recalcule ta liste.";
 
 function lireStockage(cle: string): string | null {
   try {
@@ -73,17 +68,12 @@ export function marquerAssistantOuvert(projectId: string) {
 /** Une question telle que l'assistant la montre : du document (ligne) ou du chantier. */
 type QuestionVue = { id: string; texte: string; choix: { libelle: string; valeur: string }[]; doc?: QuestionLigne; chantier?: QuestionAssistant };
 
-function toutesLesQuestions(t: Takeoff, passees: readonly string[]): QuestionVue[] {
-  const doc = questionsDuDocument(t.purchase.toBuy)
-    .filter((q) => !passees.includes(q.id))
-    .map((q) => ({ id: q.id, texte: texteQuestionLigne(q), choix: q.choix, doc: q }));
-  const chantier = questionsAssistant({ adresse: t.chantier?.adresse ?? null, livraison: t.chantier?.livraison ?? null, passees: passees.filter((p): p is CleQuestion => p === "adresse" || p === "livraison" || p === "date") }).map((q) => ({
-    id: q.cle,
-    texte: q.texte,
-    choix: q.choix.map((c) => ({ libelle: c, valeur: c })),
-    chantier: q,
-  }));
-  return [...doc, ...chantier];
+// RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « rien à préciser après la liste ») : avant, l'assistant reposait les questions
+// du document (« Il me manque 4 précisions », « Crochets … longueur ? ») et l'adresse du chantier. Toute question utile est
+// posée AVANT le calcul ; la commune se demande à l'envoi. L'assistant ne fait plus que les corrections dites.
+function toutesLesQuestions(..._ignores: [Takeoff, readonly string[]]): QuestionVue[] {
+  void _ignores;
+  return [];
 }
 
 /** Les lignes que l'assistant peut viser : celles de la liste, dans l'ordre du document. */
@@ -134,7 +124,7 @@ export function AssistantMobiiz({
   // seulement s'il dit autre chose que le dernier message de Mobiiz (audit UX, 1er novembre 2026 : il se répétait).
   const cleFil = `mobiiz-assistant-fil:${projectId}`;
   const [messages, setMessages] = useState<Message[]>(() => {
-    const ouverture: Message = { de: "mobiiz", texte: messageOuverture(lignesDe(takeoff).length, takeoff.purchase.screen.toCheck, toutesLesQuestions(takeoff, passees)) };
+    const ouverture: Message = { de: "mobiiz", texte: `Ta liste est prête : ${lignesDe(takeoff).length} ligne${lignesDe(takeoff).length > 1 ? "s" : ""}. Dis-moi ce que tu veux changer.` };
     if (historique) return filALaReouverture(historique, ouverture);
     try {
       const garde = JSON.parse(lireStockage(cleFil) ?? "null") as { messages?: Message[] } | null;
@@ -251,10 +241,6 @@ export function AssistantMobiiz({
   }, [retours, corriger]);
 
   /** Après chaque échange : la question suivante vient dans sa bulle ; plus rien : « tout est bon ». */
-  const suite = (t: Takeoff, passeesApres: string[]) => {
-    const reste = toutesLesQuestions(t, passeesApres);
-    return reste.length > 0 ? "" : " C'est tout bon de mon côté : relis le PDF, puis envoie-le à tes négoces.";
-  };
 
   /** Une proposition de « Décris ton chantier » ajoutée d'un tap (sa quantité seulement si elle a été dite). */
   const ajouterProposition = useCallback(
@@ -286,7 +272,7 @@ export function AssistantMobiiz({
       try {
         const r = await repondreDoc(q, valeur, courant);
         if (r.retour) setRetours((x) => [...x, r.retour!]);
-        setMessages((m) => [...m, { de: "mobiiz", texte: `C'est noté : ${resumeReponses([{ question: q, libelle }])}.${suite(r.t, passees)}` }]);
+        setMessages((m) => [...m, { de: "mobiiz", texte: `C'est noté : ${resumeReponses([{ question: q, libelle }])}.` }]);
       } catch (e) {
         setMessages((m) => [...m, { de: "mobiiz", texte: e instanceof ApiError && e.message ? `Ça n'est pas passé : ${e.message}` : "Ça n'est pas passé. Réessaie dans un instant." }]);
       } finally {
@@ -294,8 +280,7 @@ export function AssistantMobiiz({
         setVersion((v) => v + 1);
       }
     },
-     
-    [occupe, repondreDoc, courant, passees],
+    [occupe, repondreDoc, courant],
   );
 
   const envoyer = useCallback(
@@ -334,7 +319,6 @@ export function AssistantMobiiz({
       const ratees: string[] = [];
       const faites: Consigne[] = [];
       const nouveaux: Retour[] = [];
-      let probleme = false;
       let reseau = false;
       let passeesApres = passees;
       for (const r of libres.reponses) {
@@ -344,7 +328,6 @@ export function AssistantMobiiz({
           if (x.retour) nouveaux.push(x.retour);
           repondues.push(r);
         } catch (e) {
-          probleme = true;
           // Recette n° 2 du 14 novembre 2026 (G21) : une coupure de réseau n'est pas une réponse mal comprise.
           if (e instanceof ApiError && e.status === 0) reseau = true;
           else ratees.push(`« ${r.libelle} » n'est pas passé${e instanceof ApiError && e.message ? ` (${e.message})` : ""}`);
@@ -369,7 +352,6 @@ export function AssistantMobiiz({
           // Un doute de la fiche chantier : ses choix sont de vrais boutons, sous le message (Greg, 29 novembre 2026).
           setDoute(q.boutons ?? []);
         } catch (e) {
-          probleme = true;
           if (e instanceof ApiError && e.status === 0) reseau = true;
           else faites.push({ type: "incompris", texte: e instanceof ApiError && e.message ? `${resteTexte} (${e.message})` : resteTexte });
         }
@@ -389,7 +371,6 @@ export function AssistantMobiiz({
           if (r.retour) nouveaux.push(r.retour);
           faites.push(c);
         } catch (e) {
-          probleme = true;
           if (e instanceof ApiError && e.status === 0) {
             reseau = true;
             continue;
@@ -408,7 +389,7 @@ export function AssistantMobiiz({
         setMessages((m) => [...m, { de: "mobiiz", texte: [phrases, PAS_DE_RESEAU].filter(Boolean).join(" ") }]);
         return;
       }
-      setMessages((m) => [...m, { de: "mobiiz", texte: `${passe ? "Pas de souci, on passe." : phrases || "C'est noté."}${probleme ? "" : suite(t, passeesApres)}` }]);
+      setMessages((m) => [...m, { de: "mobiiz", texte: `${passe ? "Pas de souci, on passe." : phrases || "C'est noté."}` }]);
     },
      
     [occupe, dictee, questions, lignes, annuler, courant, passer, appliquer, repondreDoc, passees, setSaisie, qid, onUpdated],
@@ -530,7 +511,7 @@ export function AssistantMobiiz({
                 </Puce>
               </div>
             )}
-            {occupe ? <p className="pl-10 text-[14px] text-[var(--chat-texte)]/60">Je réfléchis…</p> : null}
+            {occupe ? <Reflexion phrases={PHRASES_REFLEXION.reponse} /> : null}
           </div>
           <BarreSaisie
             valeur={saisie}

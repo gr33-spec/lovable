@@ -8,13 +8,13 @@ import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
-import { AnalysisScreen, CalculScreen, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, RecapScreen, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
+import { AnalysisScreen, CalculScreen, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
 import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
-import { AssistantMobiiz, assistantDejaOuvert, marquerAssistantOuvert } from "@/components/assistant-mobiiz";
+import { AssistantMobiiz, marquerAssistantOuvert } from "@/components/assistant-mobiiz";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -95,8 +95,6 @@ export function ProjectTakeoff({
   const [commune, setCommune] = useState("");
   // Assistant Mobiiz (Greg, 31 octobre 2026) : la conversation et le PDF, par-dessus « Ton chantier ».
   const [assistant, setAssistant] = useState(false);
-  const [autoFermee, setAutoFermee] = useState(false);
-  const [recap, setRecap] = useState(false);
   // La liste a sa page (`?vue=fournitures`) ; sur le chantier, elle tient en une ligne. Après l'envoi, les réponses des
   // fournisseurs passent en haut du chantier (retour du fondateur, 2026-10-05).
   const [page, setPage] = useListPage();
@@ -278,10 +276,10 @@ export function ProjectTakeoff({
   const calculate = (answers: CounterAnswers) =>
     run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/calcul?ecran=1`, { method: "POST", body: answers })), (q) => {
       update(q);
-      // Greg, 16 novembre 2026 : après le calcul, un récapitulatif court DANS la discussion, puis « Voir ma liste ». La
-      // discussion a déjà posé ses questions : l'assistant de la liste ne se rouvre pas tout seul derrière.
+      // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « on passe directement à la liste ») : avant, un récapitulatif avec les
+      // réglages pièce par pièce, puis « Voir ma liste ». La discussion a déjà posé ses questions : l'assistant de la liste ne
+      // se rouvre pas tout seul derrière.
       if (q.phase === "questions") return;
-      setRecap(true);
       marquerAssistantOuvert(projectId);
     });
   // Étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cases, « Continuer », dès qu'il y a une suggestion.
@@ -317,8 +315,6 @@ export function ProjectTakeoff({
     );
   }
   if (phase === "calcul") return <CalculScreen />;
-  if (recap && takeoff.purchase.toBuy.length > 0)
-    return <RecapScreen takeoff={takeoff} pending={pending} onVoir={() => setRecap(false)} onChoix={(key, value, unit) => void repondre([{ question: key, valeur: value, unite: unit }])} onDire={dire} />;
 
   // Une liste lue avant la règle « rien ne part vide » et restée sans ligne : jamais de bouton d'envoi ; on repart du dépôt.
   if (takeoff.purchase.toBuy.length + takeoff.purchase.toQuote.length === 0 && takeoff.lines.length === 0) {
@@ -427,11 +423,8 @@ export function ProjectTakeoff({
     // Une ligne qui attend une réponse (ou qu'aucun article ne porte) : on retire la ou les lignes du devis d'où elle vient.
     else for (const id of row.lineIds) await call("corrections", { action: "retirer", id });
   };
-  // Contrôle de conformité (Greg, 31 octobre 2026, validé) : après la lecture d'un devis ou d'une photo, l'assistant s'ouvre
-  // de lui-même, une fois par liste, avant l'envoi ; « Fermer » ou « Voir ma liste » passent tout de suite. Une liste notée à
-  // la main ne l'ouvre pas (saisie manuelle indépendante).
-  const lueParMobiiz = takeoff.lines.some((l) => l.origin === "ai" || l.origin === "liste");
-  const ouvertureAuto = !autoFermee && editable && !sent && lueParMobiiz && !previewing && !showList && !assistantDejaOuvert(projectId);
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : la liste arrive prête, l'assistant ne s'ouvre plus tout seul (avant, 31 octobre :
+  // une fois par liste lue, avec ses précisions à donner). Il s'ouvre par « Mobiiz » dans la barre d'envoi.
   let body: React.ReactNode;
   if (showList) {
     body = (
@@ -467,7 +460,7 @@ export function ProjectTakeoff({
     // Assistant Mobiiz (Greg, 31 octobre 2026) : avant l'envoi, une carte ouvre l'assistant (conversation + PDF).
     body = (
       <>
-      {(assistant || ouvertureAuto) && quantitatif ? (
+      {assistant && quantitatif ? (
         <AssistantMobiiz
           takeoff={takeoff}
           projectId={projectId}
@@ -476,7 +469,6 @@ export function ProjectTakeoff({
           onClose={() => {
             marquerAssistantOuvert(projectId);
             setAssistant(false);
-            setAutoFermee(true);
           }}
           onSend={send}
         />
@@ -493,7 +485,8 @@ export function ProjectTakeoff({
         onPreview={preview}
         groupePreciser={lignesAPreciserPourGroupe(groupe)}
         auGroupe={lignesAuGroupe(groupe)}
-        onMobiiz={editable && !sent && quantitatif && !assistant && !ouvertureAuto ? () => setAssistant(true) : null}
+        groupeDispo={archived ? undefined : new Map(lignesAProposer(groupe).map((l) => [l.key, `/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(l.key)}&puis=chantier`] as const))}
+        onMobiiz={editable && !sent && quantitatif && !assistant ? () => setAssistant(true) : null}
         error={actionError}
         docked={false}
         sent={sent}
@@ -653,7 +646,6 @@ export function ProjectTakeoff({
               ))}
             </div>
           ) : null}
-          {!archived ? <CarteGroupeDuChantier projectId={projectId} groupe={groupe} /> : null}
           {body}
           {persoEtGroupe}
         </section>
@@ -904,7 +896,6 @@ function CarteGroupeDuChantier({ projectId, groupe }: { projectId: string; group
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-[16px] leading-snug font-bold">{`Ton chantier n'est pas pressé ? Mets ${texte.charAt(0).toLowerCase()}${texte.slice(1)} dans le groupé${date}.`}</p>
-          <p className="text-[14px] leading-snug text-muted">Tu peux aussi demander leurs prix à tes négoces : tu compares et tu choisis.</p>
           <ButtonLink href={`/achats-groupes/quantitatif/${encodeURIComponent(projectId)}?cles=${encodeURIComponent(aProposer.map((l) => l.key).join(","))}&puis=chantier`} variant="secondary" className="self-start">
             Ajouter au groupé
           </ButtonLink>

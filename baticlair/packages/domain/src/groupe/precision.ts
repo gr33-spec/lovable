@@ -104,7 +104,8 @@ const FAMILLES: readonly Famille[] = [
     sauf: /\bgouttiere|\bsecurite|\bechelle/,
     donnees: [
       { cle: "matiere", question: "Matière ?", options: ["Inox", "Galva", "Cuivre"], ecrite: /\b(inox|galva\w*|cuivre|teinte|noir\w*)\b/ },
-      { cle: "longueur", question: "Longueur ?", options: ["90 mm", "100 mm", "110 mm", "120 mm"], ecrite: /\b\d{2,3}\s*(mm|cm)\b/ },
+      // Greg, 12 décembre 2026 : « longueur 9 cm » écrit, puis « longueur ? » demandé (seuls 2 à 3 chiffres comptaient).
+      { cle: "longueur", question: "Longueur ?", options: ["90 mm", "100 mm", "110 mm", "120 mm"], ecrite: /\b\d{1,3}(?:[.,]\d)?\s*(mm|cm)\b/ },
     ],
   },
   {

@@ -56,16 +56,15 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
     const textes = vue.questions.map((q) => q.texte);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : l'espacement des crochets de gouttière ne se demande plus (un tous les 50 cm,
     // valeur de la région, ⓘ) : sept questions (avant, le 30 novembre : huit, avec « 50 ou 40 cm ? »).
-    expect(textes).toHaveLength(7);
-    expect(textes.join("\n")).not.toMatch(/tous les 40 cm/);
-    expect(textes.join("\n")).toMatch(/Gouttière de 25/);
+    // RÈGLE CHANGÉE (Greg, 12 décembre 2026, valeurs par défaut avec ⓘ) : la gouttière de 25 et le Ø 80 des descentes qui en
+    // découle ne se demandent plus : cinq questions (avant : sept).
+    expect(textes).toHaveLength(5);
+    expect(textes.join("\n")).not.toMatch(/tous les 40 cm|Gouttière de 25|Ø/);
     expect(textes.join("\n")).toMatch(/chevrons/);
-    expect(textes.join("\n")).toMatch(/descentes/);
+    expect(textes.join("\n")).toMatch(/Combien de descentes/);
     expect(textes.join("\n")).toMatch(/EPDM ou PVC/);
     expect(textes.join("\n")).toMatch(/ZWC .*Pratikal/);
     expect(textes.join("\n")).toMatch(/10 tôles ou 10 m²/);
-    // Le devis ne dit ni 25 ni 33 : les choix de la fiche (avant : deux boutons du modèle).
-    expect(vue.questions.find((q) => /Gouttière de 25/.test(q.texte))!.boutons).toEqual(["De 25", "De 28", "De 33", "De 40"]);
     // Jamais un identifiant interne, jamais une question sur les Velux eux-mêmes.
     for (const t of textes) expect(t).not.toMatch(/[a-f0-9]{8}-|__|param:|fenetre-de-toit/);
     expect(textes.filter((t) => /velux|fenêtre/i.test(t) && !/raccord/i.test(t))).toEqual([]);
@@ -79,7 +78,7 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
     const { projetId } = await depose(agent);
     const vue = await ecran(agent, projetId);
     expect(vue.lignes.map((l) => l.libelle)).toEqual([
-      "Gouttière demi-ronde zinc naturel",
+      "Gouttière demi-ronde zinc naturel dév. 25",
       expect.stringMatching(/^Crochets de gouttière Négrafix/),
       "Naissances",
       "Membrane de chéneau EPDM ou PVC",
@@ -91,23 +90,22 @@ describe("§51.5 : la lecture par le modèle, par l'API (DE00000071)", () => {
     ]);
     // Retour du fondateur (2026-10-12) : les crochets se choisissent au développé de la gouttière, orange tant qu'il manque (§49.2).
     expect(vue.lignes.map((l) => l.couleur)).toEqual(["orange", "orange", "orange", "orange", "vert", "orange", "vert", "orange", "orange"]);
-    expect(vue.lignes[1]!.raison).toMatch(/développé/i);
+    expect(vue.lignes[1]!.raison).toMatch(/pose/i);
     expect(vue.lignes[0]!.texte).toBe("5 longueurs de 4 m");
     expect(vue.lignes[4]!.texte).toBe("4 pièces");
     expect(vue.lignes[8]!.texte).toBe("10");
-    expect(vue.lignes[0]!.raison).toMatch(/développé/i);
+    expect(vue.lignes[0]!.raison).not.toMatch(/développé/i);
     expect(vue.lignes[5]!.raison).toMatch(/ZWC ou Pratikal/i);
     expect(vue.lignes[8]!.raison).toMatch(/unité|profil|teinte/i);
     expect(vue.sansFourniture).toHaveLength(5);
   });
 
-  it("une réponse règle sa ligne : développé 25 → gouttière verte ; raccord ZWC → raccords verts, « ZWC » en précision", async () => {
+  it("une réponse règle sa ligne : raccord ZWC → raccords verts, « ZWC » en précision ; la gouttière garde sa valeur de 25", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "greg@example.fr", "Toitures Test");
     const { id, projetId } = await depose(agent);
     const before = await ecran(agent, projetId);
-    const developpe = before.questions.find((q) => /Gouttière de 25/.test(q.texte))!;
     const raccord = before.questions.find((q) => /ZWC/.test(q.texte))!;
-    await agent.post(`/v1/quantitatifs/${id}/reponses`).send({ reponses: [{ question: developpe.id, valeur: "25" }, { question: raccord.id, valeur: "ZWC" }] }).expect(201);
+    await agent.post(`/v1/quantitatifs/${id}/reponses`).send({ reponses: [{ question: raccord.id, valeur: "ZWC" }] }).expect(201);
     const after = await ecran(agent, projetId);
     const gouttiere = after.lignes.find((l) => /^Gouttière/.test(l.libelle))!;
     // Greg, 4 décembre 2026 : la gouttière reste « À vérifier » (longueurs arrondies au-dessus, une de plus si le compte tombe

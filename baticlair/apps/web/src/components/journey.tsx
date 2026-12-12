@@ -1,6 +1,6 @@
 "use client";
 
-import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, Puce, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "@/components/chat-mobiiz";
+import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, EtapesIa, PHRASES_REFLEXION, Puce, Reflexion, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "@/components/chat-mobiiz";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { useBack } from "@/lib/history";
 import { api } from "@/lib/api";
@@ -16,6 +16,7 @@ import type { ApiError, Takeoff } from "@/lib/api";
 import { NOM_APP } from "@/lib/nom";
 import { origineDeLaLigne } from "@/lib/origine-ligne";
 import { PREFIXE_QUANTITATIF_EN_COURS, type DonneesQuantitatifEnCours } from "@/components/carte-quantitatif-en-cours";
+import { figerLaPage } from "../lib/figer-page";
 
 /*
  * §50 « Ce que voit l'artisan » (fondateur, 2026-10-09) : TROIS ÉCRANS, rien d'autre.
@@ -131,10 +132,9 @@ export function DropZone({
 function DiscussionEnCours({ region, phrase, etape, detail, children }: { region: string; phrase: string; etape: string; detail: string; children?: ReactNode }) {
   const router = useRouter();
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const previous = figerLaPage();
     return () => {
-      document.body.style.overflow = previous;
+      previous();
     };
   }, []);
   return (
@@ -303,122 +303,6 @@ function BoutonsDuDoute({ boutons, onChoisir, disabled }: { boutons: readonly st
   );
 }
 
-export function RecapScreen({ takeoff, onVoir, onChoix, pending = false, onDire }: { takeoff: Takeoff; onVoir: () => void; onChoix?: (key: string, value: string, unit: string) => void; pending?: boolean; /** « Ajoute un Velux » après le calcul (Greg, 28 novembre 2026) : la barre reste ouverte. */ onDire?: (texte: string) => Promise<ReponseDire | null> }) {
-  const router = useRouter();
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
-  const articles = takeoff.purchase.toBuy;
-  const champ = useChampDicte();
-  const dictee = useDictee(champ.surVoix);
-  const [echanges, setEchanges] = useState<{ de: "moi" | "mobiiz"; texte: string; boutons?: string[] }[]>([]);
-  const [occupeDire, setOccupeDire] = useState(false);
-  const parler = async (texte: string) => {
-    if (!texte || !onDire || occupeDire) return;
-    setEchanges((e) => [...e, { de: "moi", texte }]);
-    setOccupeDire(true);
-    const fait = await onDire(texte).catch(() => null);
-    setOccupeDire(false);
-    setEchanges((e) => [...e, { de: "mobiiz", texte: fait?.texte ?? "Je n'ai pas pu le faire. Réessaie dans un instant.", ...(fait?.boutons.length ? { boutons: fait.boutons } : {}) }]);
-  };
-  const dire = async () => {
-    const texte = champ.saisie.trim();
-    if (!texte || !onDire || occupeDire) return;
-    dictee.arreter();
-    champ.setSaisie("");
-    await parler(texte);
-  };
-  const compte = (o: ReturnType<typeof origineDeLaLigne>) => articles.filter((a) => origineDeLaLigne(a) === o).length;
-  const [dits, calcules, aVerifier] = [compte("Dit par toi"), compte("Calculé"), compte("Estimé")];
-  const detail = [dits ? `${dits} dit${dits > 1 ? "s" : ""} par toi` : null, calcules ? `${calcules} calculé${calcules > 1 ? "s" : ""}` : null, aVerifier ? `${aVerifier} estimé${aVerifier > 1 ? "s" : ""}` : null].filter(Boolean).join(", ");
-  return (
-    <section aria-label="Récapitulatif" className="fixed top-0 left-0 z-[45] flex h-dvh w-full flex-col overflow-hidden text-[var(--chat-texte)]" style={{ backgroundColor: COULEURS_CHAT.fond }}>
-      <EnTeteChat onFermer={() => router.push("/chantiers?vue=suivi")} libelleFermer="Revenir à mes listes" titreEnTexte />
-      <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto px-3 py-4">
-        <Bulle de="mobiiz" label="Message de MOBIIZ">
-          <TexteMobiiz>
-            {`Ta liste est prête : ${articles.length} article${articles.length > 1 ? "s" : ""}${detail ? ` (${detail})` : ""}.${feuillesDeZinc(articles)}\n${aVerifier ? "Les lignes estimées sont en haut de ta liste, avec leur hypothèse sous l'article." : "Vérifie-la, corrige ce que tu veux, puis envoie-la à tes négoces."}`}
-          </TexteMobiiz>
-        </Bulle>
-        {/* Greg, 17 novembre 2026 : « une seule réponse pour tout le devis ; il peut modifier ce choix pour une pièce dans le
-            récapitulatif ». Les pièces et leurs boutons viennent du serveur (la fiche du métier) : aucun mot de métier ici. */}
-        {onChoix && (takeoff.choixPieces?.length ?? 0) > 0 ? (
-          <>
-            <Bulle de="mobiiz" label="Message de MOBIIZ">
-              <TexteMobiiz>Ton choix vaut pour tout le devis. Tu peux le changer pour une pièce :</TexteMobiiz>
-            </Bulle>
-            <ul aria-label="Ton choix, pièce par pièce" className="flex flex-col gap-3 pl-10">
-              {(takeoff.choixPieces ?? []).map((c) => (
-                <li key={c.key} className="flex flex-col gap-1.5">
-                  <span className="text-[15px] font-semibold">{c.piece}</span>
-                  <div role="group" aria-label={c.piece} className="flex flex-wrap gap-2">
-                    {c.options.map((o) => (
-                      <button
-                        key={o.value}
-                        type="button"
-                        aria-pressed={o.value === c.value}
-                        disabled={pending}
-                        onClick={() => (o.value === c.value ? undefined : onChoix(c.key, o.value, c.unit))}
-                        className="pressable min-h-11 rounded-full border px-4 text-[15px] font-semibold disabled:opacity-60"
-                        style={o.value === c.value ? { backgroundColor: COULEURS_CHAT.jaune, borderColor: COULEURS_CHAT.jaune, color: "#111111" } : { borderColor: COULEURS_CHAT.trait, backgroundColor: "transparent", color: COULEURS_CHAT.ivoire }}
-                      >
-                        {o.label}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        <div className="pl-10">
-          <Button className="shadow-card!" onClick={onVoir}>
-            Voir ma liste
-          </Button>
-        </div>
-        {occupeDire ? (
-          <p role="status" className="order-last self-start pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/75">
-            Je réfléchis…
-          </p>
-        ) : null}
-        {echanges.map((m, i) =>
-          m.de === "mobiiz" ? (
-            <div key={i} className="flex flex-col gap-2">
-              <Bulle de="mobiiz" label="Message de MOBIIZ">
-                <TexteMobiiz>{m.texte}</TexteMobiiz>
-              </Bulle>
-              {m.boutons?.length && i === echanges.length - 1 ? <BoutonsDuDoute boutons={m.boutons} disabled={occupeDire || pending} onChoisir={(b) => void parler(b)} /> : null}
-            </div>
-          ) : (
-            <Bulle key={i} de="moi">
-              {m.texte}
-            </Bulle>
-          ),
-        )}
-      </div>
-      {onDire ? (
-        <BarreSaisie
-          valeur={champ.saisie}
-          onChange={champ.setSaisie}
-          onEnvoyer={() => void dire()}
-          occupe={occupeDire || pending}
-          ecoute={dictee.ecoute}
-          probleme={dictee.probleme}
-          onDicter={() => {
-            champ.avantDictee();
-            dictee.demarrer();
-          }}
-          onArreter={dictee.arreter}
-          invite="Ajoute, retire ou change un article…"
-        />
-      ) : null}
-    </section>
-  );
-}
 
 // ——— 3. Les questions de comptoir ———
 
@@ -532,7 +416,9 @@ export function counterQuestions(takeoff: Takeoff): CounterQuestion[] {
       // comme confirmée au calcul).
       const plain = (t: string) => t.toLowerCase().replace(",", ".").trim();
       const said = plain(a.value);
-      const usual = a.choices.find((c) => plain(c.label) === said || plain(c.value) === said || plain(c.label).startsWith(said) || plain(c.label).startsWith(`${said} `))?.value ?? null;
+      // « un tous les 50 cm » (la valeur dite par la fiche) = le bouton « Tous les 50 cm » (Greg, 12 décembre 2026 : sans ce
+      // rapprochement, l'espacement des crochets sortait de la carte et se posait en question).
+      const usual = a.choices.find((c) => plain(c.label) === said || plain(c.value) === said || plain(c.label).startsWith(said) || plain(c.label).startsWith(`${said} `) || said.endsWith(plain(c.label)))?.value ?? null;
       const unit = a.key.startsWith("param:") ? a.unit : null;
       const free = freeOf(a.key, null, unit, a.choices, a.named);
       return { key: a.key, kind: "assumption", text: `${a.label} ?`, nom: a.label, options: a.choices, unit, about: null, hint: a.note, numeric: false, usual, group: groupOf({ key: a.key, lineIds: [] }), ...(free ? { free } : {}) };
@@ -656,23 +542,7 @@ function cardErrors(error: ApiError | null, sent: readonly string[]): Map<string
 /** Annoncée une seule fois dans le fil, avant la première question du zinc. */
 const PHRASE_ZINC = "Je vais calculer tes feuilles de zinc, pièce par pièce.";
 
-/** « Environ 7 feuilles de zinc 2 × 1 m » au récapitulatif (Greg, 28 novembre 2026), quand la liste en compte. */
-function feuillesDeZinc(articles: readonly { label: string; quantity: string | null }[]): string {
-  const f = articles.find((a) => /^Feuilles .*zinc|^Feuilles zinc/i.test(a.label));
-  const n = f?.quantity ? /^(\d+)/.exec(f.quantity)?.[1] : undefined;
-  return n ? `\nZinc : environ ${n} feuille${Number(n) > 1 ? "s" : ""} de 2 × 1 m, ajustable${Number(n) > 1 ? "s" : ""} d'un toucher dans la liste.` : "";
-}
 
-/**
- * ON DOIT TOUJOURS SAVOIR OÙ ON EN EST (Greg, 28 novembre 2026 : « après Valider, il restait des questions, je ne les ai pas
- * vues ») : ce qui reste se dit, avec l'ouvrage concerné : « Il me manque 2 infos pour tes bandes de rive, ensuite ta liste. »
- */
-function ceQuiReste(restantes: readonly { group: string }[]): string {
-  const n = restantes.length;
-  const ouvrages = [...new Set(restantes.map((q) => q.group).filter((g) => g && g !== SITE_GROUP && g !== CONSUMABLES_GROUP))];
-  const pour = ouvrages.length === 1 ? ` pour ${ouvrages[0]!.charAt(0).toLowerCase()}${ouvrages[0]!.slice(1)}` : ouvrages.length > 1 ? ` (${ouvrages.map((o) => o.toLowerCase()).join(", ")})` : "";
-  return `Il me manque ${n > 1 ? `${n} infos` : "une info"}${pour}, ensuite ta liste.`;
-}
 
 /** Une réponse d'un toucher (une question, une valeur) : elle se range avec ses voisines dans une seule bulle. */
 const estReponseSimple = (m: { de: string; cle?: string; id?: string; carte?: unknown }) => m.de === "moi" && Boolean(m.cle) && !m.id && !m.carte;
@@ -772,10 +642,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   const aDesHabitudes = aConfirmer.some((q) => q.kind === "habit");
   const carteEnAttente = !habitudesOk && aConfirmer.some((q) => !retired.has(q.key));
   const [messages, setMessages] = useState<MessageQuestions[]>(() => {
-    const aPoser = questions.length - questions.filter((q) => (q.kind === "habit" || q.kind === "assumption") && q.usual !== null).length;
     // Greg, 22 novembre 2026 : « J'ai lu ton devis » seulement s'il y a vraiment un devis ; sinon, la liste de l'artisan.
     const lu = takeoff.devisLu === false ? "J'ai ta liste." : "J'ai lu ton devis.";
-    const tete = aPoser > 1 ? `${lu} Il me manque quelques infos pour ta commande.` : aPoser === 1 ? `${lu} Il me manque une info pour ta commande.` : lu;
+    // Greg, 12 décembre 2026 : jamais d'explication avant la question (avant : « Il me manque quelques infos… »).
+    const tete = lu;
     const premier: MessageQuestions = ouverture?.message ? { de: "mobiiz", texte: ouverture.message, ...(ouverture.boutons.length ? { boutons: ouverture.boutons } : {}) } : { de: "mobiiz", texte: tete };
     return [premier];
   });
@@ -797,7 +667,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // arrivait sous « 17 m, c'est la longueur ou les bacs ? ».
   const doute = Boolean(ouverture?.boutons.length);
   const enAttente = doute || carteEnAttente;
-  const restantes = enAttente ? [] : ordonnees.filter((q) => !given[q.key] && !retired.has(q.key));
+  // Une valeur par défaut (hypothèse de la fiche) ne se pose JAMAIS en question (Greg, 12 décembre 2026 : « Espacement des
+  // crochets ? » après la carte) : elle est sur la carte, ou elle reste une ⓘ modifiable sur sa ligne. Seule une donnée que
+  // l'artisan a choisi de « Modifier » sur la carte (hors carte) se pose.
+  const restantes = enAttente ? [] : ordonnees.filter((q) => !given[q.key] && !retired.has(q.key) && (q.kind !== "assumption" || horsCarte.has(q.key)));
   const courante = restantes[0] ?? null;
   // LA DISCUSSION SE GARDE (Greg, 6 décembre 2026 : un retour arrière par erreur, et il a dû chercher son quantitatif).
   // Chaque geste s'écrit en brouillon sur le serveur (« quantitatif:<id> ») ; en revenant, la discussion reprend exactement
@@ -841,6 +714,19 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // Les cases « Suggestions », quand elles arrivent après la dernière question : le fil descend jusqu'à elles.
   const aSuggerer = suggestionsAProposer(takeoff);
   const { fil, enBas } = useFil([messages.length, reflexion, courante?.key, pending, Boolean(aSuggerer)]);
+  // D4 (Greg, 12 décembre 2026) : quand les « Suggestions » arrivent, l'écran se place en haut de leur bloc (titre visible),
+  // jamais au milieu ni en bas.
+  const blocSuggestions = useRef<HTMLDivElement>(null);
+  const suggestionsVisibles = Boolean(aSuggerer) && !courante;
+  useEffect(() => {
+    if (!suggestionsVisibles) return;
+    const id = requestAnimationFrame(() => {
+      const f = fil.current;
+      const b = blocSuggestions.current;
+      if (f && b) f.scrollTo({ top: Math.max(0, b.getBoundingClientRect().top - f.getBoundingClientRect().top + f.scrollTop - 8), behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [suggestionsVisibles, fil]);
   const zone = useZoneVisible(enBas);
 
   // Un refus du serveur nomme la réponse fautive (`reponses.N`) : sa question revient dans le fil, avec la phrase.
@@ -1018,19 +904,17 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     setZincAnnonce(true);
     setMessages((m) => (m.some((x) => x.texte === PHRASE_ZINC) ? m : [...m, { de: "mobiiz", texte: PHRASE_ZINC }]));
   }
-  // Greg, 28 novembre 2026 : « Si rien ne manque, la liste s'ouvre directement. » Les cases « Suggestions » passées et plus
-  // aucune question : le calcul part tout seul (avant : il fallait encore toucher « Calculer ma liste »).
-  const suggereAvant = useRef(Boolean(aSuggerer));
-  useEffect(() => {
-    const avait = suggereAvant.current;
-    suggereAvant.current = Boolean(aSuggerer);
-    if (avait && !aSuggerer && !enAttente && restantes.length === 0 && !pending && !reflexion && !error) calculer();
-  });
   // « Quand tout est répondu, elle réfléchit, pose d'éventuelles dernières questions de la même façon, puis propose
   // "Calculer ma liste" » (Greg, 16 novembre 2026). Recette en ligne du même jour : une réponse peut faire naître une
   // question du calcul (le nombre de descentes, le façonnage d'une autre pièce). Dès que tout est répondu, les réponses
   // partent donc au serveur ; ce qu'il lui manque encore arrive dans le fil, AVANT « Calculer ma liste ». Chaque réponse
   // ne part qu'une fois ; « Je ne sais pas » ne part qu'au calcul.
+  // Le calcul attend que la liste renvoyée par le serveur après les réponses soit arrivée (une question de plus, la commune,
+  // peut y venir) : sinon il partait sur l'ancienne liste.
+  const attenteRetour = useRef(false);
+  useEffect(() => {
+    attenteRetour.current = false;
+  }, [takeoff]);
   const parties = useRef<Set<string>>(new Set());
   const dernierEnvoi = useRef<readonly string[]>([]);
   // Un envoi refusé n'a rien enregistré : ses réponses repartiront avec la réponse corrigée.
@@ -1049,13 +933,25 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     dernierEnvoi.current = nouvelles.map((r) => `${r.question}=${r.valeur}`);
     setSent(nouvelles.map((r) => r.question));
     setVerification(true);
+    attenteRetour.current = true;
     onReponses(nouvelles);
   }, [onReponses, toutRepondu, pending, reflexion, questions, given, retired]);
   // La vérification finie : s'il reste une question, elle se dit en une ligne ; sinon « Calculer ma liste » arrive.
   if (verification && !pending) {
     setVerification(false);
-    if (!error && courante) setMessages((m) => [...m, { de: "mobiiz", texte: ceQuiReste(restantes) }]);
   }
+  // CALCUL AUTOMATIQUE (Greg, 12 décembre 2026 : « dès que Mobiiz a toutes les réponses, il calcule tout seul ») : plus de
+  // bouton « Calculer ma liste ». Une fois par état des réponses : un refus du serveur ne relance pas en boucle.
+  const autoLance = useRef<string | null>(null);
+  const signature = JSON.stringify([Object.entries(given).map(([k, v]) => [k, v.value]), [...retired]]);
+  useEffect(() => {
+    if (!toutRepondu || aSuggerer || pending || reflexion || verification || error || courante || attenteRetour.current) return;
+    if (autoLance.current === signature) return;
+    // Des réponses pas encore parties : l'envoi de vérification passe d'abord (son retour relance cet effet).
+    if (onReponses && counterAnswers(questions, given, retired).reponses.some((r) => r.valeur !== null && !parties.current.has(`${r.question}=${r.valeur}`))) return;
+    autoLance.current = signature;
+    calculer();
+  });
   const invite = courante ? (autre ? "Écris ta réponse…" : courante.options.length === 0 ? `Écris ta réponse${courante.unit && courante.unit !== "u" ? ` (${courante.unit === "m2" ? "m²" : courante.unit})` : ""}…` : "Réponds ici…") : "Réponds ici…";
 
   return (
@@ -1148,9 +1044,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             ),
           )}
           {reflexion || verification ? (
-            <p role="status" className="self-start pl-10 text-[14px] font-semibold text-[var(--chat-texte)]/75">
-              {verification ? "Vérification de tes réponses…" : "Je réfléchis…"}
-            </p>
+            <Reflexion phrases={verification ? PHRASES_REFLEXION.verification : PHRASES_REFLEXION.reponse} />
           ) : carteEnAttente && !doute ? (
             <>
               <Bulle de="mobiiz" label="Question de MOBIIZ">
@@ -1243,25 +1137,27 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
             // Greg, 18 novembre 2026 : « J'aimerais que les suggestions arrivent à la fin, avant le quantitatif ». Une fois
             // toutes les questions répondues, la carte à cases ; « Continuer », puis « Calculer ma liste » (ou, si une case
             // cochée demande une précision, sa question d'abord).
-            <>
+            <div ref={blocSuggestions} className="flex scroll-mt-2 flex-col gap-3">
               <Bulle de="mobiiz" label="Message de MOBIIZ">
                 <TexteMobiiz>Avant de calculer, un coup d&apos;œil à ce qu&apos;on oublie souvent.</TexteMobiiz>
               </Bulle>
               <CasesSuggestions options={aSuggerer} pending={pending || verification} error={null} onContinuer={(valeur) => onReponses([{ question: CLE_SUGGESTIONS, valeur }])} />
-            </>
+            </div>
           ) : (
             <>
               <Bulle de="mobiiz" label="Message de MOBIIZ">
-                <TexteMobiiz>{pending ? "Je calcule ta liste…" : "J'ai tout ce qu'il me faut. Touche une de tes réponses pour la changer, sinon on y va."}</TexteMobiiz>
+                <TexteMobiiz>Toutes tes réponses sont là : je calcule.</TexteMobiiz>
               </Bulle>
-              {/* Greg, 23 novembre 2026 : « affiche quelque chose tout de suite pendant le calcul », sinon l'artisan croit que ça a
-                  planté. L'étape du serveur s'affiche dès le toucher, comme pendant la lecture. */}
-              {pending ? <EtapesIa etapes={[{ cle: "calcul", titre: "Vérification des quantités…", detail: "Chaque quantité est calculée avec les règles du métier, à partir de ton document et de tes réponses." }]} fini={false} /> : null}
-              <div className="pl-10">
-                <Button className="shadow-card!" pending={pending} onClick={calculer}>
-                  Calculer ma liste
-                </Button>
-              </div>
+              {error ? null : <Reflexion phrases={PHRASES_REFLEXION.calcul} />}
+              {/* Greg, 23 novembre 2026 : « affiche quelque chose tout de suite pendant le calcul ». Le calcul part tout seul
+                  (Greg, 12 décembre 2026) ; un refus du serveur laisse « Relancer le calcul ». */}
+              {error ? (
+                <div className="pl-10">
+                  <Button className="shadow-card!" pending={pending} onClick={calculer}>
+                    Relancer le calcul
+                  </Button>
+                </div>
+              ) : null}
             </>
           )}
         </section>

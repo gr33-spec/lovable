@@ -583,3 +583,18 @@ Ancien supprimé :
 - Supprimé : « Chantier Chantier Reims » (le mot n'est plus ajouté quand le nom le porte déjà, `libelleChantier`).
 - Supprimé : « Gérer tes e-mails » au pied d'un e-mail à un négoce ou à un client (« Gérer vos e-mails », `vouvoie`).
 - Tests : e2e `messagerie.spec.ts` (« Reçus par chantier » : barre, menu du bas caché, R, F, Supprimer puis Annuler, pas de « Chantier Chantier »), `demandes-clients.spec.ts` (Transférer) ; API `messagerie.test.ts`, `emails-reels.test.ts`, `emails-bout-en-bout.test.ts` (aucun « Gérer tes e-mails » chez un négoce).
+
+## 12 décembre 2026 (nuit) : retour terrain de Greg, dictée zinc et liste
+
+- Supprimé : le bouton « Calculer ma liste » : dès que tout est répondu, le calcul part seul (« Relancer le calcul » seulement après un refus du serveur).
+- Supprimé : « Je réfléchis… » figé (discussion des questions, assistant de la liste) : trois points qui respirent et des phrases qui défilent (`Reflexion`).
+- Supprimé : l'écran récapitulatif après le calcul (`RecapScreen`) avec les réglages pièce par pièce (« Ton choix vaut pour tout le devis. Tu peux le changer pour une pièce : », « À agrafe / À pointe », « 2 m / 1 m », « Je façonne / Je commande façonné ») et « Voir ma liste » : on arrive directement sur la liste.
+- Supprimé : la question « Teinte ? » (avec « Au choix du fournisseur ») sur un article en zinc : zinc naturel par défaut, une couleur dite reste dans le nom.
+- Supprimé : la question « Longueur ? » des crochets d'ardoise quand la longueur est écrite en centimètres (« longueur 9 cm »).
+- Supprimé : « Il me manque X précisions » et les questions du document reposées par l'assistant après la liste ; l'assistant ne s'ouvre plus tout seul après une lecture.
+- Supprimé : « J'ai lu ton devis. Il me manque quelques infos pour ta commande. » et « Il me manque N infos …, ensuite ta liste. » avant une question.
+- Supprimé : une valeur par défaut (espacement des crochets…) posée en question après la carte des valeurs courantes ; la relecture IA ne rouvre plus une donnée « jamais demandée » ou par défaut.
+- Supprimé : la grande carte « Ton chantier n'est pas pressé ? … tu compares et tu choisis » en haut de la liste : une étiquette « Dispo en groupé » sur les lignes concernées.
+- Supprimé : le bandeau jaune « Liste préparée à partir de ton devis… » (une petite ligne grise avec ⓘ, qui se ferme), le bouton « ? » à côté de « Fournitures », les valeurs à droite des postes de « Calcul proposé » (sauf un compte de pièces).
+- Supprimé : le figeage de la page laissé par une fenêtre fermée dans le désordre (`figerLaPage` compte les fenêtres ouvertes) : la liste défile de nouveau.
+- Tests : e2e « Z-Greg-1 sur un écran d'iPhone » (ni « Espacement », ni « Teinte », la page défile, pas de « ? » ni de carte du groupé, « N fournitures »).

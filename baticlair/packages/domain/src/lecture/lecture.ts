@@ -2142,7 +2142,14 @@ function finishPurchase(
     // une donnée du calcul répondue (« Espagne 1er choix ») ou retenue en habitude ferme aussi le sujet « qualité » de la
     // lecture. Avant : la désignation disait « Espagne 1er choix » et la ligne redemandait la qualité.
     const reponses = [...reponsesDeLaLigne(ctx.posees, ctx.answers, line, f, lignes), ...ctx.connues.filter((a) => f.ouvrage !== null && a.ouvrages.has(baseOf(f.ouvrage)) && f.aPreciser.some((t) => tranche(a, t))).map((a) => ({ a, valeur: a.q.boutons[0]?.label ?? "" }))];
-    const fournisseur = ctx.answers[preciserKey] === undefined ? f.aPreciser.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t))) : [];
+    // ZINC : COULEUR PAR DÉFAUT, JAMAIS « TEINTE ? » (Greg, 12 décembre 2026 : « Teinte ? » avec « Au choix du fournisseur » sur
+    // une gouttière zinc) : la teinte d'un article en zinc n'est plus un sujet à préciser ; sans couleur écrite (prépatiné,
+    // anthracite, quartz…), la ligne dit « zinc naturel ». Une couleur écrite au devis ou dite reste dans le nom.
+    const enZinc = /\bzinc\b/i.test(`${item.label} ${f.nom}`);
+    const sujetsZinc = enZinc ? f.aPreciser.filter((t) => /teinte|couleur|aspect|finition/i.test(t)) : [];
+    const aPreciserF = sujetsZinc.length ? f.aPreciser.filter((t) => !sujetsZinc.includes(t)) : f.aPreciser;
+    const zincNaturel = sujetsZinc.length > 0 && !/naturel|pr[ée]patin|anthracite|quartz|pigment|noir|ardois|bleu|rouge|vert|brun|gris|color|laqu|\bral\b/i.test(`${item.label} ${f.nom} ${f.precision ?? ""}`) ? "zinc naturel" : null;
+    const fournisseur = ctx.answers[preciserKey] === undefined ? aPreciserF.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t))) : [];
     const preciserAsk = fournisseur.length > 0 ? { key: preciserKey, text: raisonCourte(fournisseur).replace(/ à préciser$/, ""), unit: null, options: [...choixDuReferentiel(ctx.ref, workOfLine(line.id)?.workItemId, fournisseur), { label: "Au choix du fournisseur", value: "ok" }] } : null;
     const subjects = [...waits.map((a) => a.q.donnee), ...fournisseur];
     // Ce que l'artisan a répondu pour cette ligne : la réponse du calcul (« Espagne 1er choix ») avec le nom, celle d'une
@@ -2158,10 +2165,10 @@ function finishPurchase(
     }).filter((v): v is string => !!v);
     // Ce que l'artisan écrit pour une ligne « à préciser » (« Profil 1000 T, RAL 7016 ») part dans sa précision.
     const ecrit = ctx.answers[`a-preciser:${line.id}`];
-    const choisis = f.aPreciser.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t)));
+    const choisis = aPreciserF.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t)));
     const choisi = choisis.length > 0 && ecrit === "ok" ? `${raisonCourte(choisis).replace(/ à préciser$/, "")} au choix du fournisseur` : null;
     const precise = typeof ecrit === "string" && ecrit !== "ok" && ecrit !== "non" ? ecrit : choisi;
-    const precision = [f.precision, ...said].filter(Boolean).join(", ");
+    const precision = [f.precision, zincNaturel, ...said].filter(Boolean).join(", ");
     // Chaque réponse se lit dans sa ligne (§51.6) : celles que la ligne n'attendait pas nommément (la deuxième vague, une
     // question sur sa ligne), « Teinte : rouge vieilli », sauf si le nom ou la précision la disent déjà.
     const deja = normalizeText(`${item.label} ${f.nom} ${precision} ${saidFiche.join(" ")}`);

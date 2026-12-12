@@ -1446,28 +1446,17 @@ test("zinguerie : une seule question de pliage pour le devis, une pièce se chan
   await lancerLeCalcul(page);
   // Le développé de la bande de ventilation n'est pas connu (« Je ne sais pas ») : « Combien de feuilles ? » revient d'abord.
   await revenirAuxFeuilles(page);
-  // « Il peut modifier ce choix pour une pièce dans le récapitulatif » : chaque pièce avec son choix (« Je façonne », la
-  // réponse donnée pour tout le devis) ; la rive passe « commandé façonné », l'autre pièce ne bouge pas.
-  const recap = page.getByRole("region", { name: "Récapitulatif" });
-  const pieces = recap.getByRole("list", { name: "Ton choix, pièce par pièce" });
-  await expect(pieces).toBeVisible({ timeout: 60_000 });
-  const rive = pieces.getByRole("group", { name: /^Bande de rive/ });
-  const ventilation = pieces.getByRole("group", { name: /^Bande de ventilation/ });
-  await expect(rive.getByRole("button", { name: /^Je façonne/ })).toHaveAttribute("aria-pressed", "true");
-  await rive.getByRole("button", { name: /^Je commande façonné/ }).click();
-  await expect(rive.getByRole("button", { name: /^Je commande façonné/ })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
-  await expect(ventilation.getByRole("button", { name: /^Je façonne/ })).toHaveAttribute("aria-pressed", "true");
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus d'étape de réglages pièce par pièce ; le calcul part seul et la
+  // liste s'ouvre directement, le choix « Je façonne » fait une fois pour tout le devis (modifiable sur chaque ligne).
+  await expect(page.getByRole("list", { name: "Ton choix, pièce par pièce" })).toHaveCount(0);
   await voirMaListe(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(list).toBeVisible({ timeout: 60_000 });
-  // Plus de bulle flottante : une barre fine, collée en haut de l'écran quand on descend dans la liste.
-  // Point 2 (Greg, 28 octobre 2026) : « N lignes à vérifier », un bouton qui amène à la première ; rien d'autre.
-  // Proposition 01 (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » est retiré ; « N points à vérifier » et
-  // « Commencer », en haut du chantier, le remplacent (vérifiés plus bas).
+  await expect(page.getByRole("list", { name: "Ton choix, pièce par pièce" })).toHaveCount(0);
+  // Proposition 01 (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » est retiré.
   await expect(list.getByRole("button", { name: /^\d+ lignes? à vérifier$/ })).toHaveCount(0);
-  // La rive, changée au récapitulatif, n'est plus en feuilles : elle part en longueurs façonnées, à son nom.
-  await expect(list.getByText(/^Feuilles .*rive/i)).toHaveCount(0);
-  await expect(list.getByText("Bande de rive zinc quartz dév. 200, Quartz-Zinc 0,65 mm", { exact: true }).first()).toBeVisible();
+  // « Je façonne » pour tout le devis : les pièces pliées partent en feuilles de zinc.
+  await expect(list.getByText(/^Feuilles/).first()).toBeVisible();
   // Check UX, point 3 (Greg, 8 décembre 2026) : « N points à vérifier » et « Commencer », qui ouvre le premier point.
   await page.evaluate(() => window.scrollTo(0, 0));
   const suivi = page.getByRole("region", { name: "Suivi du chantier" });
@@ -1529,8 +1518,9 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   // seulement s'il y a des liteaux (ce devis n'en a pas) : huit cases (avant : neuf). Puis (A-INTEGRER §3, 22 novembre 2026)
   // « Clous d'ardoise (égout, rives, faîtage) » : neuf cases, rangées par catégorie.
   // Greg, 5 décembre 2026 (réponse B, G2-r11 et D46-r26) : liteaux, contre-liteaux, écran sous-toiture et colliers de descente
-  // proposés aussi : treize cases.
-  await expect(cases).toHaveCount(13);
+  // proposés aussi : treize cases. Greg, 12 décembre 2026 : les cuvettes (« jambons ») en tête de descente : quatorze.
+  await expect(cases).toHaveCount(14);
+  if (process.env.CAPTURES_SORTIE) await page.screenshot({ path: path.join(process.env.CAPTURES_SORTIE, "d4-suggestions.png") });
   await expect(carte.getByRole("checkbox", { name: "Clous d'ardoise (égout, rives, faîtage)" })).not.toBeChecked();
   await expect(carte.getByText("Fixations", { exact: true })).toBeVisible();
   await expect(carte.getByRole("checkbox", { name: /pointes/i })).toHaveCount(0);
@@ -1700,6 +1690,10 @@ test("§50 : trois écrans, et rien de ce que le §50.4 a retiré", async ({ pag
   // « Demander les prix à mes négoces » ne montre plus d'aperçu : seulement « À qui j'envoie ? ».
   await confirmDoubts(page);
   await list.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  // Greg, 12 décembre 2026 : sans commune, un champ simple la demande d'abord ; on peut envoyer sans.
+  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
+  await expect(commune).toBeVisible();
+  await commune.getByRole("button", { name: "Envoyer sans commune" }).click();
   const sheet = page.getByRole("dialog", { name: "À qui j'envoie ?" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("article", { name: "Demande de devis" })).toHaveCount(0);
@@ -1791,8 +1785,9 @@ test("la discussion des questions tient dans l'écran (Greg, 16 novembre 2026) :
     }
     return null;
   });
-  // « Calculer ma liste » arrive DANS le fil, visible, au-dessus de la barre.
-  await expect(calculerMaListe(page)).toBeInViewport({ ratio: 1 });
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de « Calculer ma liste » ; tout répondu, le calcul part seul.
+  await expect(calculerMaListe(page)).toHaveCount(0);
+  await expect(page.getByText("Toutes tes réponses sont là : je calcule.").or(page.getByRole("region", { name: "Liste des fournitures" })).first()).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -1889,8 +1884,8 @@ test("retour du fondateur (2026-10-12) : un refus du serveur se dit dans la disc
     return true;
   });
   expect(pente).toBe(2);
-  // La réponse corrigée repart avec les autres : « Calculer ma liste » arrive.
-  await expect(calculerMaListe(page)).toBeVisible();
+  // La réponse corrigée repart avec les autres ; tout répondu, le calcul part seul (Greg, 12 décembre 2026, nuit).
+  await expect(page.getByText("Toutes tes réponses sont là : je calcule.").or(page.getByRole("region", { name: "Liste des fournitures" })).first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poubelle) : la question part sans réponse, et se reprend d'un tap", async ({ page }) => {
@@ -1903,6 +1898,8 @@ test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poub
   await expect(questions).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
   let reprise = false;
+  // Tout répondu, le calcul part seul (Greg, 12 décembre 2026, nuit) : on l'écoute avant la dernière réponse.
+  const sent = page.waitForRequest((r) => r.url().includes("/calcul") && r.method() === "POST", { timeout: 60_000 });
   await repondreAuxQuestions(page, async (q, boutons) => {
     if (/façonnes|plies|Pliage/i.test(q)) {
       await expect(boutons.getByRole("button", { name: "Je ne sais pas" })).toHaveCount(0);
@@ -1919,7 +1916,6 @@ test("« Je ne sais pas » (RÈGLE CHANGÉE le 16 novembre 2026, avant : la poub
     return null;
   });
   expect(reprise).toBe(true);
-  const sent = page.waitForRequest((r) => r.url().includes("/calcul") && r.method() === "POST");
   await lancerLeCalcul(page);
   const body = (await sent).postDataJSON() as { reponses: { question: string; valeur: string | null }[] };
   expect(body.reponses.filter((r) => r.valeur === null).length).toBeGreaterThanOrEqual(1);
@@ -2266,13 +2262,13 @@ test("Aide « ? » : sur chaque écran, trois lignes au plus, tutoiement, un tap
     await aide.getByRole("button", { name: "Compris" }).click();
     await expect(aide).toHaveCount(0);
   }
-  // Sur « Ton chantier » (le quantitatif), le « ? » est à côté du titre de la liste.
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : sur « Ton chantier », plus de « ? » ; l'aide passe par les ⓘ des lignes.
   await createProject(page, "Toiture Aide", "M. Client", "3 quai Duguay-Trouin, 35400 Saint-Malo");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-client-couvreur.pdf"));
   await passQuestions(page);
-  await confirmDoubts(page);
-  await page.getByRole("region", { name: "Liste des fournitures" }).getByRole("button", { name: "Aide" }).click();
-  await expect(page.getByRole("dialog", { name: "Aide : Ton chantier" })).toBeVisible();
+  const liste = page.getByRole("region", { name: "Liste des fournitures" });
+  await expect(liste).toBeVisible({ timeout: 60_000 });
+  await expect(liste.getByRole("button", { name: "Aide" })).toHaveCount(0);
 });
 
 test("Onboarding de la première connexion (Greg, 7 décembre 2026, maquettes validées) : Quantitatif, Achats groupés, Site web (Mission coupée), « Passer » sur chaque écran, « Par quoi tu veux commencer ? », une seule fois, « Revoir le guide »", async ({ page }) => {
@@ -2600,6 +2596,10 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await openList(page);
   expect(await emailsVers(page, negoce)).toHaveLength(0);
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  // Greg, 12 décembre 2026 : sans commune, un champ simple la demande d'abord.
+  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
+  await commune.getByRole("textbox", { name: "Commune du chantier" }).fill("Paimpol");
+  await commune.getByRole("button", { name: "Continuer" }).click();
   const apercu = page.getByRole("dialog", { name: "À qui j'envoie ?" });
   await expect(apercu.getByRole("checkbox", { name: /Point.P Paimpol/ })).toBeChecked();
   await apercu.getByRole("button", { name: "Continuer" }).click();
@@ -3667,6 +3667,10 @@ test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'é
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  // Greg, 12 décembre 2026 : une dictée sans commune la fait demander d'abord, dans un champ simple.
+  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
+  await commune.getByRole("textbox", { name: "Commune du chantier" }).fill("Paimpol");
+  await commune.getByRole("button", { name: "Continuer" }).click();
   // L'envoi est bloqué : la question précise, en haut de la liste, et ses boutons (jamais « une chose ne va pas » seul).
   const aRegler = page.getByRole("alert", { name: "À régler avant l'envoi" });
   await expect(aRegler).toBeVisible({ timeout: 30_000 });
@@ -3692,8 +3696,12 @@ test("un doute de la fiche (« en plus, ou à la place ? ») : de vrais boutons 
   await quantitatifALaVoix(page, "50 m² d'ardoise 32x22");
   await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
   await lancerLeCalcul(page);
-  const recap = page.getByRole("region", { name: "Récapitulatif" });
-  await expect(recap).toBeVisible({ timeout: 60_000 });
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : plus de récapitulatif, la liste s'ouvre directement ; la correction se
+  // dit à Mobiiz, depuis la barre d'envoi.
+  await expect(page.getByRole("region", { name: "Liste des fournitures" })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Modifier avec Mobiiz" }).click();
+  const recap = page.getByRole("dialog", { name: "Assistant Mobiiz" });
+  await expect(recap).toBeVisible();
   await recap.getByRole("textbox").fill("ajoute 20 m² d'ardoise");
   await recap.getByRole("button", { name: "Envoyer le message" }).click();
   const choix = recap.getByRole("group", { name: "Choisis" });
@@ -4095,27 +4103,73 @@ test.describe("Z-Greg-1 sur un écran d'iPhone (390 × 844)", () => {
       "couverture zinc joint debout un pan longueur 17 m rampant 5,50 m, solin zinc 4 m, gouttière pendante zinc dév. 25 sur bandeau 13 m avec crochets tous les 50 cm, 1 descente zinc 3 m avec jambon sans coude, sortie de toit zinc Ø 125 que je façonne, habillage bandeau zinc dév. 25 17 m, rive zinc dév. 25 5,50 m, bande porte-solin zinc 10 m";
     await quantitatifALaVoix(page, DICTEE);
     const sortie = process.env.CAPTURES_SORTIE;
+    // Captures pour Greg seulement : le calcul retardé de 3 s, pour voir l'attente (A5).
+    if (sortie) await page.route("**/calcul**", async (r) => {
+      await new Promise((ok) => setTimeout(ok, 3_000));
+      await r.continue();
+    });
+    let premiere = true;
     const posees = await repondreAuxQuestions(page, async (q) => {
       if (sortie) await page.screenshot({ path: path.join(sortie, `zgreg-question-${q.slice(0, 20).replace(/[^\p{L}\d]+/gu, "-")}.png`) });
+      if (sortie && premiere) {
+        // B2 : le micro de la discussion, l'onde qui suit la voix au-dessus de la case.
+        premiere = false;
+        const barre = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+        await barre.getByRole("button", { name: "Dicter" }).click();
+        await expect(barre.locator("[data-onde-discussion]")).toBeVisible();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(sortie, "zgreg-b2-onde-discussion.png") });
+        await barre.getByRole("button", { name: "Arrêter la dictée" }).click();
+        await barre.getByRole("textbox").fill("");
+      }
       if (/Commune/.test(q)) {
         await ecrireDansLaDiscussion(page, "Lannion");
         return true;
       }
       return null;
     });
+    if (sortie && (await page.getByText("Toutes tes réponses sont là : je calcule.").isVisible())) await page.screenshot({ path: path.join(sortie, "zgreg-a5-attente.png") });
     // 8 mots au plus, jamais la question du pliage (il a dit façonner sa sortie), jamais deux sujets.
     for (const q of posees) expect(q.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length, q).toBeLessThanOrEqual(8);
     expect(posees.join(" | ")).not.toMatch(/pièces pliées|plies toi-même/);
+    // Greg, 12 décembre 2026 : l'écartement des crochets, dit « tous les 50 cm », n'est jamais redemandé ; ni la teinte du zinc.
+    expect(posees.join(" | ")).not.toMatch(/Espacement|Teinte/i);
     await calculerEtVoirMaListe(page);
     const liste = page.getByRole("region", { name: "Liste des fournitures" });
     await expect(liste).toBeVisible({ timeout: 60_000 });
+    // D1 (Greg, 12 décembre 2026 : « la liste ne descend plus ») : la page n'est plus figée derrière une discussion fermée, et
+    // elle défile jusqu'au bas de la liste.
+    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+    await page.mouse.wheel(0, 4000);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    // D2, D3 : ni bandeau jaune, ni grande carte du groupé, ni bouton « ? » ; « N fournitures » en tête.
+    await expect(page.getByText("tu compares et tu choisis")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Aide/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /^\d+ fournitures?$/ })).toBeVisible();
     await expect(liste.getByText(/à façonner/i)).toHaveCount(0);
     await expect(liste.getByText(/^Feuilles zinc/).first()).toBeVisible();
+    // Thème sombre (Greg, captures du 12 décembre 2026 : les noms des fournitures noirs sur fond noir) : le nom d'une ligne
+    // est écrit clair. Cause : l'effet d'appui `active:bg-surface` passait pour une surface claire et remettait l'encre noire.
+    const couleurDuNom = await liste.getByRole("button", { name: /^Modifier : / }).first().locator("span span").first().evaluate((e) => getComputedStyle(e).color);
+    expect(couleurDuNom).toBe("rgb(251, 248, 243)");
     // Un point à valider dit toujours pourquoi, et « Préciser » ouvre sa correction.
     const bloc = page.getByRole("region", { name: "À valider avant l'envoi" });
     if (await bloc.isVisible()) {
       for (const point of await bloc.getByRole("listitem").all()) await expect(point.getByRole("button", { name: /^À préciser, ouvrir : / })).toBeVisible();
     }
-    if (sortie) await page.screenshot({ path: path.join(sortie, "zgreg-liste.png"), fullPage: true });
+    if (sortie) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: path.join(sortie, "zgreg-liste.png"), fullPage: true });
+      await page.screenshot({ path: path.join(sortie, "zgreg-d2-haut-de-liste.png") });
+      // D5 : la fiche d'une ligne, « Calcul proposé » sans valeur obscure à droite.
+      await liste.getByRole("button", { name: /^Modifier la ligne : Gouttière/ }).first().click();
+      await expect(page.getByRole("region", { name: /^Calcul proposé/ }).first()).toBeVisible();
+      await page.screenshot({ path: path.join(sortie, "zgreg-d5-fiche-ligne.png") });
+      await page.keyboard.press("Escape");
+      if (await bloc.isVisible()) {
+        await bloc.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: path.join(sortie, "zgreg-d6-a-valider.png") });
+      }
+    }
   });
 });
