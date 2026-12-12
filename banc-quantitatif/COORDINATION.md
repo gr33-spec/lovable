@@ -456,3 +456,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T07:37Z · Landing · LIBRE (98f7544c en ligne, site et API)
 - 2026-12-12T07:46Z · Landing · JE POUSSE (PDF et paliers vivants)
 - 2026-12-12T07:48Z · Landing · LIBRE (9bd1551d en ligne, site et API)
+- 2026-12-12T07:57Z · Landing · JE POUSSE (landing neutre)
