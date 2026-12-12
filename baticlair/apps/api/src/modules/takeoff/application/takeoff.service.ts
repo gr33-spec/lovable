@@ -863,6 +863,8 @@ export class TakeoffService {
       // Le coût de chaque appel est noté (Greg, 12 décembre 2026 : « le banc doit toujours noter le coût exact de chaque
       // rejeu ») : avant, une lecture de lignes (partenaire, banc) ne laissait aucune trace dans ai_execution.
       const lu = await this.lireLeDevis(lecteur, { numberedText, imagePdf: null, imagePages: [] }, trade, siteNotes, async (n, r, prompt) => {
+        // Le lecteur de test (« fake ») ne coûte rien : seul un vrai appel au modèle est noté.
+        if (r.provider === "fake") return;
         try {
           await this.recorder.record({
             companyId: tenant.companyId,
