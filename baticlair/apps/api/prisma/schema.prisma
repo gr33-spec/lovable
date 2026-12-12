@@ -806,6 +806,8 @@ model PriceRequestRecipient {
   precisionDemandeeLe DateTime? @map("precision_demandee_le") @db.Timestamptz(3)
   precisionReponse    String?   @map("precision_reponse")
   precisionRepondueLe DateTime? @map("precision_repondue_le") @db.Timestamptz(3)
+  /// Greg, 11 décembre 2026 : le devis PDF (ou la photo) déposé par le négoce sur la page de la demande ; sert aussi de verrou contre le double envoi.
+  devisDeposeLe       DateTime? @map("devis_depose_le") @db.Timestamptz(3)
   /// Le coût réellement livré (Greg, 7 novembre 2026) : livraison unique ou plusieurs, minimum de commande s'il existe,
   /// contrainte de déchargement (facultative). La disponibilité se déduit des lignes chiffrées (jamais redemandée).
   livraisons          String?   @map("livraisons")

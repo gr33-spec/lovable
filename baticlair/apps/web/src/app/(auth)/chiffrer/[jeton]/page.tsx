@@ -1,7 +1,8 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check, FileText, Phone, Upload } from "lucide-react";
 import {
   Button,
   ButtonLink,
@@ -15,7 +16,23 @@ import {
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { euros, jourFr, type PageChiffrage } from "@/lib/recentrage";
 
-const unite = (u: string) => (u === "ml" ? "m" : u);
+/** L'unité en toutes lettres (Greg, 11 décembre 2026 : jamais « u ») : « 4 pièces », « 562 m », « 2 rouleaux ». */
+const PIECE = /^(u|u\.|unite|unité|unités|unites|pce|pces|pc|pcs|p|piece|pièce|pieces|pièces)$/i;
+const unite = (u: string, q = 2) => {
+  const t = u.trim();
+  if (t === "" || PIECE.test(t)) return q > 1 ? "pièces" : "pièce";
+  if (t === "ml") return "m";
+  if (t === "m2") return "m²";
+  return t;
+};
+/** L'unité du prix à côté du champ : « € / pièce », « € / m », « € / rouleau ». */
+const parUnite = (u: string) => {
+  const t = unite(u, 1);
+  if (/^(m|m²|m³|kg|l|t)$/i.test(t)) return `€ / ${t}`;
+  const singulier = t.replace(/^(\S+?)(aux|x|s)\b/, (_m, r: string, fin: string) => (fin === "aux" ? `${r}au` : r));
+  return `€ / ${singulier}`;
+};
+const DEVIS_MAX = 10 * 1024 * 1024;
 const lireNombre = (s: string) =>
   s.trim() === "" ? null : Number(s.replace(/\s/g, "").replace(",", "."));
 
@@ -51,7 +68,18 @@ export default function ChiffrerPage() {
     null,
   );
   const [modifier, setModifier] = useState(false);
-  // Le parcours du négoce (6 novembre 2026, point 13) : trois gestes avant (ou au lieu) du chiffrage.
+  // Greg, 11 décembre 2026 : le devis PDF d'abord ; la saisie ligne par ligne repliée (plan B), les options repliées.
+  const [planB, setPlanB] = useState(false);
+  const [options, setOptions] = useState(false);
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [mot, setMot] = useState("");
+  const [erreurDepot, setErreurDepot] = useState<string | null>(null);
+  const [depot, setDepot] = useState(false);
+  const [nouveauDevis, setNouveauDevis] = useState(false);
+  const [survol, setSurvol] = useState(false);
+  const enCours = useRef(false);
+  const choix = useRef<HTMLInputElement>(null);
+  // Deux liens discrets sous l'action principale (avant : trois boutons « Votre réponse », dont « Je vais répondre »).
   const [geste, setGeste] = useState<"precision" | "refus" | null>(null);
   const [texte, setTexte] = useState("");
   const chemin = `/v1/public/chiffrer/${encodeURIComponent(jeton)}`;
@@ -163,8 +191,50 @@ export default function ChiffrerPage() {
     }
   }
 
+  function choisir(f: File | null) {
+    setErreurDepot(null);
+    if (!f) return;
+    if (f.size > DEVIS_MAX) {
+      setFichier(null);
+      return setErreurDepot("Ce fichier dépasse 10 Mo. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.");
+    }
+    setFichier(f);
+  }
+
+  /** « Envoyer mon devis » : un seul envoi, même au double clic (bouton bloqué ici, verrou côté serveur). */
+  async function deposer() {
+    if (enCours.current) return;
+    if (!fichier) return setErreurDepot("Choisissez votre devis (PDF ou photo).");
+    enCours.current = true;
+    setDepot(true);
+    setErreurDepot(null);
+    try {
+      const corps = new FormData();
+      corps.append("devis", fichier, fichier.name);
+      if (mot.trim()) corps.append("mot", mot.trim());
+      await api(`${chemin}/devis`, { method: "POST", body: corps });
+      setFichier(null);
+      setMot("");
+      setNouveauDevis(false);
+      charger();
+    } catch (e) {
+      setErreurDepot(
+        messageErreur(e, {
+          demande_close: "La demande est close : la date de besoin est passée.",
+          deja_commande: "La commande est déjà passée.",
+          fichier_refuse: "Ce fichier n'est ni un PDF ni une photo (JPEG ou PNG).",
+          fichier_trop_lourd: "Ce fichier dépasse 10 Mo. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe.",
+          fichier_requis: "Choisissez votre devis (PDF ou photo).",
+        }),
+      );
+    } finally {
+      enCours.current = false;
+      setDepot(false);
+    }
+  }
+
   async function action(
-    quoi: "refuser" | "confirmer" | "intention" | "precision",
+    quoi: "refuser" | "confirmer" | "precision",
     corps?: Record<string, string | null>,
   ) {
     setPending(true);
@@ -205,9 +275,14 @@ export default function ChiffrerPage() {
         chiffres: page.lignes.filter((l) => page.reponse!.prix[l.cle] != null).length,
       }
     : null;
+  const ouverte = !page.close && !page.commande;
+  // Le plan B : déplié par le négoce, ou pour modifier une offre déjà saisie.
   const formulaire =
-    (page.etat === "a_chiffrer" || page.etat === "refuse" || modifier) &&
-    !page.close;
+    ((planB && (page.etat === "a_chiffrer" || page.etat === "refuse")) || modifier) &&
+    ouverte;
+  const devisParti = !!page.devis && !nouveauDevis;
+  const telephone = page.demande?.telephone ?? null;
+  const date = page.demande?.date ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date(page.demande.date)).replace(/^1 /, "1er ") : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -218,12 +293,61 @@ export default function ChiffrerPage() {
             : "Demande de prix"}
         </PageTitle>
         <p className="text-[16px] leading-relaxed text-muted">
-          {page.artisan} vous demande un prix
-          {page.ville ? `, livraison à ${page.ville}` : ""}
-          {page.dateBesoin ? `, pour le ${jourFr(page.dateBesoin)}` : ""}. Aucun
-          compte nécessaire.
+          {page.artisan} vous demande un prix. Aucun compte nécessaire.
         </p>
       </div>
+
+      {/* LE CHANTIER EN BREF (Greg, 11 décembre 2026) : la ville, la description courte, la date, le téléphone, le PDF
+          de la demande, et la liste des articles en dessous. */}
+      <section aria-label="Le chantier">
+        <Card className="flex flex-col gap-3 p-4">
+          <div className="flex flex-col gap-1">
+            {page.ville ? (
+              <p className="text-[17px] font-extrabold">Livraison à {page.ville}</p>
+            ) : null}
+            {(page.demande?.description ?? []).map((t) => (
+              <p key={t} className="text-[15px] leading-snug">{t}</p>
+            ))}
+            <p className="text-[14px] text-muted">
+              {date ? `Demande du ${date}` : null}
+              {page.dateBesoin ? `${date ? " · " : ""}pour le ${jourFr(page.dateBesoin)}` : null}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {page.demande?.pdf ? (
+              <a
+                href={`/v1/public/chiffrer/${encodeURIComponent(jeton)}/demande.pdf`}
+                target="_blank"
+                rel="noopener"
+                className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[15px] font-bold"
+              >
+                <FileText size={18} aria-hidden />
+                Voir la demande (PDF)
+              </a>
+            ) : null}
+            {telephone ? (
+              <a
+                href={`tel:${telephone.replace(/[^\d+]/g, "")}`}
+                aria-label={`Appeler ${page.artisan} : ${telephone}`}
+                className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[15px] font-bold"
+              >
+                <Phone size={18} aria-hidden />
+                {telephone}
+              </a>
+            ) : null}
+          </div>
+          <ul aria-label="Les articles demandés" className="flex flex-col divide-y divide-line border-t border-line">
+            {page.lignes.map((l) => (
+              <li key={l.cle} className="flex items-baseline justify-between gap-3 py-2 text-[15px]">
+                <span className="min-w-0">{l.designation}</span>
+                <span className="shrink-0 font-semibold tabular-nums">
+                  {l.quantite.toLocaleString("fr-FR")} {unite(l.unite, l.quantite)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </section>
 
       {compte ? (
         <Card className="flex flex-col gap-3 p-4">
@@ -255,6 +379,34 @@ export default function ChiffrerPage() {
         </Card>
       ) : null}
 
+      {page.close && !page.commande && page.etat === "a_chiffrer" && !page.devis ? (
+        <p className="rounded-xl bg-ground p-4 text-[15px]">
+          Cette demande est close : la date de besoin est passée.
+        </p>
+      ) : null}
+
+      {/* APRÈS LE DÉPÔT : « Devis envoyé », sobre. */}
+      {devisParti ? (
+        <section aria-label="Devis envoyé">
+          <Card className="flex flex-col items-center gap-2 p-6 text-center">
+            <span className="mb-1 flex size-14 items-center justify-center rounded-full bg-accent text-on-accent">
+              <Check size={28} strokeWidth={2.6} aria-hidden />
+            </span>
+            <h2 className="text-[22px] font-extrabold leading-tight">Devis envoyé à {page.artisan}</h2>
+            <p className="text-[16px] text-muted">{page.artisan} vous recontacte directement.</p>
+            {ouverte ? (
+              <button
+                type="button"
+                onClick={() => setNouveauDevis(true)}
+                className="mt-2 min-h-11 text-[15px] font-semibold underline underline-offset-4"
+              >
+                Envoyer une version corrigée
+              </button>
+            ) : null}
+          </Card>
+        </section>
+      ) : null}
+
       {page.precision ? (
         <section aria-label="Votre question">
           <Card className="flex flex-col gap-1.5 p-4">
@@ -276,107 +428,154 @@ export default function ChiffrerPage() {
         </section>
       ) : null}
 
-      {page.etat === "a_chiffrer" && !page.close && !page.commande ? (
-        <section aria-label="Votre réponse">
-          <Card className="flex flex-col gap-3 p-4">
-            <SectionTitle>Votre réponse</SectionTitle>
-            {page.vaRepondre ? (
-              <p className="text-[15px] font-semibold text-ok">
-                {page.artisan} sait que vous allez répondre.
-              </p>
-            ) : null}
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {!page.vaRepondre ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => void action("intention")}
-                  pending={pending && geste === null}
-                >
-                  Je vais répondre
-                </Button>
-              ) : null}
-              <Button
-                variant="secondary"
-                onClick={() => (
-                  setGeste(geste === "precision" ? null : "precision"),
-                  setTexte("")
-                )}
-                disabled={pending}
-              >
-                J&apos;ai besoin d&apos;une précision
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => (
-                  setGeste(geste === "refus" ? null : "refus"),
-                  setTexte("")
-                )}
-                disabled={pending}
-              >
-                Je ne peux pas chiffrer
-              </Button>
-            </div>
-            {geste ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (geste === "precision") {
-                    if (texte.trim().length < 3)
-                      return setErreur("Écrivez votre question.");
-                    void action("precision", { question: texte.trim() });
-                  } else
-                    void action("refuser", { motif: texte.trim() || null });
-                }}
-                className="flex flex-col gap-2"
-              >
-                <label
-                  htmlFor="geste-texte"
-                  className="text-[14px] font-semibold"
-                >
-                  {geste === "precision"
-                    ? "Votre question"
-                    : "Pourquoi ? (facultatif)"}
-                </label>
-                <textarea
-                  id="geste-texte"
-                  value={texte}
-                  onChange={(e) => setTexte(e.target.value)}
-                  maxLength={geste === "precision" ? 1000 : 300}
-                  rows={3}
-                  placeholder={
-                    geste === "precision"
-                      ? "Ex. : les liteaux, traités classe 2 ou classe 4 ?"
-                      : "Ex. : article pas en stock, hors de notre secteur…"
-                  }
-                  className="rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus-visible:border-accent"
-                />
-                <Button type="submit" pending={pending}>
-                  {geste === "precision"
-                    ? "Envoyer ma question"
-                    : "Confirmer : je ne chiffre pas"}
-                </Button>
-              </form>
-            ) : null}
-            {erreur && geste ? (
-              <p role="alert" className="text-[15px] font-semibold text-danger">
-                {erreur}
-              </p>
-            ) : null}
-          </Card>
-        </section>
-      ) : null}
-
-      {page.close && page.etat === "a_chiffrer" ? (
-        <p className="rounded-xl bg-ground p-4 text-[15px]">
-          Cette demande est close : la date de besoin est passée.
-        </p>
-      ) : null}
-      {page.etat === "refuse" ? (
+      {page.etat === "refuse" && !devisParti ? (
         <p className="rounded-xl bg-ground p-4 text-[15px]">
           Vous avez indiqué ne pas chiffrer cette demande
           {page.refusMotif ? ` (« ${page.refusMotif} »)` : ""}. Vous pouvez
-          encore envoyer une offre ci-dessous.
+          encore envoyer votre devis ci-dessous.
         </p>
+      ) : null}
+
+      {/* L'ACTION PRINCIPALE : déposer son devis PDF (ou une photo). */}
+      {ouverte && !devisParti && !page.reponse ? (
+        <section aria-label="Votre devis" className="flex flex-col gap-3">
+          <Card className="flex flex-col gap-4 p-4 sm:p-6">
+            <h2 id="titre-devis" className="text-[20px] font-extrabold leading-tight">
+              Envoyez votre devis
+            </h2>
+            <label
+              onDragOver={(e) => {
+                e.preventDefault();
+                setSurvol(true);
+              }}
+              onDragLeave={() => setSurvol(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setSurvol(false);
+                choisir(e.dataTransfer.files?.[0] ?? null);
+              }}
+              className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${survol ? "border-accent bg-accent/10" : "border-line bg-ground"}`}
+            >
+              <input
+                ref={choix}
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                className="sr-only"
+                onChange={(e) => {
+                  choisir(e.target.files?.[0] ?? null);
+                  e.target.value = "";
+                }}
+              />
+              {fichier ? (
+                <>
+                  <FileText size={28} aria-hidden />
+                  <span className="max-w-full truncate text-[16px] font-bold">{fichier.name}</span>
+                  <span className="text-[14px] text-muted underline underline-offset-4">Changer de fichier</span>
+                </>
+              ) : (
+                <>
+                  <Upload size={28} aria-hidden />
+                  <span className="text-[17px] font-extrabold">Déposer mon devis PDF</span>
+                  <span className="text-[14px] text-muted">
+                    <span className="hidden lg:inline">Glissez le fichier ici, ou cliquez pour le choisir. </span>
+                    PDF ou photo, 10 Mo au plus.
+                  </span>
+                </>
+              )}
+            </label>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="mot" className="text-[14px] font-semibold">
+                Un mot pour l&apos;artisan (facultatif)
+              </label>
+              <textarea
+                id="mot"
+                value={mot}
+                onChange={(e) => setMot(e.target.value)}
+                maxLength={1000}
+                rows={2}
+                placeholder="Ex. : disponible sous 5 jours, livraison offerte."
+                className="rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus-visible:border-accent"
+              />
+            </div>
+            {erreurDepot ? (
+              <p role="alert" className="text-[15px] font-semibold text-danger">
+                {erreurDepot}
+              </p>
+            ) : null}
+            <Button onClick={() => void deposer()} pending={depot} disabled={depot} className="w-full">
+              Envoyer mon devis
+            </Button>
+            <p className="text-center text-[14px] text-muted">
+              Ou répondez simplement à l&apos;e-mail avec votre devis en pièce jointe.
+            </p>
+          </Card>
+
+          {page.etat === "a_chiffrer" ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap justify-center gap-x-6 gap-y-1">
+                <button
+                  type="button"
+                  aria-expanded={geste === "precision"}
+                  onClick={() => (setGeste(geste === "precision" ? null : "precision"), setTexte(""), setErreur(null))}
+                  disabled={pending}
+                  className="min-h-11 text-[15px] font-semibold underline underline-offset-4"
+                >
+                  J&apos;ai besoin d&apos;une précision
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={geste === "refus"}
+                  onClick={() => (setGeste(geste === "refus" ? null : "refus"), setTexte(""), setErreur(null))}
+                  disabled={pending}
+                  className="min-h-11 text-[15px] font-semibold text-muted underline underline-offset-4"
+                >
+                  Je ne peux pas chiffrer
+                </button>
+              </div>
+              {geste ? (
+                <Card className="p-4">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (geste === "precision") {
+                        if (texte.trim().length < 3)
+                          return setErreur("Écrivez votre question.");
+                        void action("precision", { question: texte.trim() });
+                      } else
+                        void action("refuser", { motif: texte.trim() || null });
+                    }}
+                    className="flex flex-col gap-2"
+                  >
+                    <label htmlFor="geste-texte" className="text-[14px] font-semibold">
+                      {geste === "precision" ? "Votre question" : "Pourquoi ? (facultatif)"}
+                    </label>
+                    <textarea
+                      id="geste-texte"
+                      value={texte}
+                      onChange={(e) => setTexte(e.target.value)}
+                      maxLength={geste === "precision" ? 1000 : 300}
+                      rows={3}
+                      placeholder={
+                        geste === "precision"
+                          ? "Ex. : les liteaux, traités classe 2 ou classe 4 ?"
+                          : "Ex. : article pas en stock, hors de notre secteur…"
+                      }
+                      className="rounded-xl border border-line bg-surface p-3 text-[16px] outline-none focus-visible:border-accent"
+                    />
+                    {erreur ? (
+                      <p role="alert" className="text-[15px] font-semibold text-danger">
+                        {erreur}
+                      </p>
+                    ) : null}
+                    <Button type="submit" variant="secondary" pending={pending}>
+                      {geste === "precision" ? "Envoyer ma question" : "Confirmer : je ne chiffre pas"}
+                    </Button>
+                  </form>
+                </Card>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
       ) : null}
 
       {page.reponse && !formulaire && !page.commande ? (
@@ -407,9 +606,22 @@ export default function ChiffrerPage() {
         </Card>
       ) : null}
 
-      <form onSubmit={(e) => void envoyer(e)} className="flex flex-col gap-4">
+      {/* LE PLAN B, replié : la saisie des prix ligne par ligne. */}
+      {ouverte && !page.reponse && !devisParti && (page.etat === "a_chiffrer" || page.etat === "refuse") ? (
+        <button
+          type="button"
+          aria-expanded={planB}
+          onClick={() => setPlanB((v) => !v)}
+          className="self-center min-h-11 text-[15px] font-semibold underline underline-offset-4"
+        >
+          Pas de devis PDF ? Saisir mes prix ici
+        </button>
+      ) : null}
+
+      {formulaire ? (
+        <form onSubmit={(e) => void envoyer(e)} className="flex flex-col gap-4" aria-label="Saisir mes prix">
         <section aria-label="Les articles" className="flex flex-col gap-2">
-          <SectionTitle>Les articles (prix unitaire HT)</SectionTitle>
+          <SectionTitle>Vos prix (unitaire HT)</SectionTitle>
           <Card className="divide-y divide-line">
             {page.lignes.map((l) => (
               <div
@@ -421,7 +633,7 @@ export default function ChiffrerPage() {
                     {l.designation}
                   </span>
                   <span className="text-[13px] text-muted">
-                    {l.quantite.toLocaleString("fr-FR")} {unite(l.unite)}
+                    {l.quantite.toLocaleString("fr-FR")} {unite(l.unite, l.quantite)}
                   </span>
                   {/* Recette n° 2 du 14 novembre 2026 (« 620 € la pièce part sans alerte ») : le total de la ligne se lit
                       pendant la saisie. Un prix tapé pour le lot au lieu de l'unité saute aux yeux, sans rien montrer
@@ -446,7 +658,7 @@ export default function ChiffrerPage() {
                       placeholder="—"
                       className="min-h-11 w-24 rounded-xl border border-line bg-surface px-3 text-right text-[16px] outline-none focus-visible:border-accent"
                     />
-                    <span className="text-[14px] text-muted">€</span>
+                    <span className="w-[4.5rem] text-[13px] leading-tight text-muted">{parUnite(l.unite)}</span>
                   </label>
                 ) : (
                   <span className="shrink-0 text-[15px] font-semibold">
@@ -519,6 +731,15 @@ export default function ChiffrerPage() {
                 ))}
               </div>
             </fieldset>
+            <button
+              type="button"
+              aria-expanded={options}
+              onClick={() => setOptions((o) => !o)}
+              className="self-start text-[15px] font-semibold underline underline-offset-4"
+            >
+              Minimum de commande, déchargement
+            </button>
+            {options ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field
                 id="minimum"
@@ -535,14 +756,13 @@ export default function ChiffrerPage() {
                 onChange={(e) => setDechargement(e.target.value)}
               />
             </div>
+            ) : null}
             <p className="text-[14px] text-muted">
               {(() => {
                 const n = page.lignes.filter(
                   (l) => lireNombre(prix[l.cle] ?? "") != null,
                 ).length;
-                return n === page.lignes.length
-                  ? `Disponibilité : complète (${n} lignes chiffrées).`
-                  : `Disponibilité : partielle (${n} lignes chiffrées sur ${page.lignes.length}).`;
+                return `${n} article${n > 1 ? "s" : ""} chiffré${n > 1 ? "s" : ""} sur ${page.lignes.length}`;
               })()}
             </p>
             <p className="text-[16px] font-extrabold">
@@ -571,11 +791,7 @@ export default function ChiffrerPage() {
           </>
         ) : null}
       </form>
-      <p className="text-[13px] text-muted">
-        Vous préférez envoyer votre devis PDF ? Répondez simplement à
-        l&apos;e-mail de la demande, le PDF en pièce jointe : il arrive chez{" "}
-        {page.artisan}.
-      </p>
+      ) : null}
       <p className="text-[13px] text-muted">
         Votre prix n&apos;est vu que par {page.artisan}. Aucun autre négoce ne
         le voit, et rien ne vous est facturé.

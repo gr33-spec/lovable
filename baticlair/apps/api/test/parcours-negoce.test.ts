@@ -4,8 +4,8 @@ import { ARDOISE, LITEAU, couvreurAvecListe, mailsVers } from "./support/cycle.j
 import { createTestApp, resetDatabase, type Agent, type TestContext } from "./support/test-app.js";
 
 /**
- * LE PARCOURS DU NÉGOCE (Greg, 6 novembre 2026, prompt maître point 13) : par le lien sécurisé, « Je vais répondre »,
- * « Je ne peux pas chiffrer » (motif), « J'ai besoin d'une précision » ; l'artisan voit chaque intention dans son suivi
+ * LE PARCOURS DU NÉGOCE (Greg, 6 novembre 2026, prompt maître point 13) : par le lien sécurisé, le dépôt du devis PDF (11 décembre 2026 ;
+ * « Je vais répondre » est supprimé), « Je ne peux pas chiffrer » (motif), « J'ai besoin d'une précision » ; l'artisan voit chaque intention dans son suivi
  * et répond à la précision depuis MOBIIZ ; la réponse part au négoce et s'affiche sur sa page ; jamais un autre négoce.
  */
 let ctx: TestContext;
@@ -52,16 +52,47 @@ const destinataire = async (a: { agent: Agent; projectId: string }, demandeId: s
     .recipients.find((r: { supplier: { name: string } }) => r.supplier.name === nom);
 
 describe("le parcours du négoce", () => {
-  it("« Je vais répondre » se voit dans le suivi de l'artisan, sans e-mail ; une seconde fois ne change rien", async () => {
+  it("« Je vais répondre » est supprimé (Greg, 11 décembre 2026) : la route répond 404 et la page ne le dit plus", async () => {
+    await demandeEnvoyee();
+    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}/intention`).expect(404);
+    expect((await publique().get(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).expect(200)).body).not.toHaveProperty("vaRepondre");
+  });
+
+  it("LE DEVIS PDF D'ABORD (Greg, 11 décembre 2026) : le résumé du chantier, le PDF de la demande, le dépôt (type vérifié, double envoi, e-mail de confirmation) ; le devis arrive dans Messages, rangé avec sa demande, sans aucune lecture", async () => {
     const { a, demandeId } = await demandeEnvoyee();
-    const avantMails = mailsVers(ctx, "a@toitures.fr").length;
-    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}/intention`).expect(200);
-    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}/intention`).expect(200);
-    expect((await publique().get(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).expect(200)).body.vaRepondre).toBe(true);
+    const jeton = jetonPour("b@negoce.fr");
+    const page = (await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body;
+    expect(page.demande).toMatchObject({ date: expect.any(String), pdf: expect.any(Boolean) });
+    expect(page.devis).toBeNull();
+    // Un fichier qui n'est ni un PDF ni une photo : refusé sur son contenu, pas sur son nom.
+    const faux = await publique().post(`/v1/public/chiffrer/${jeton}/devis`).attach("devis", Buffer.from("pas un pdf"), { filename: "devis.pdf", contentType: "application/pdf" }).expect(400);
+    expect(faux.body.error?.details?.reason ?? faux.body.reason ?? JSON.stringify(faux.body)).toMatch(/fichier_refuse/);
+    await publique().post(`/v1/public/chiffrer/${jeton}/devis`).expect(400);
+    // Le bon fichier, un mot ; un second envoi dans la minute ne range rien de plus.
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n");
+    const avant = ctx.emails.sent.length;
+    const un = (await publique().post(`/v1/public/chiffrer/${jeton}/devis`).field("mot", "Dispo sous 5 jours.").attach("devis", pdf, { filename: "Devis 118.pdf", contentType: "application/pdf" }).expect(200)).body;
+    const deux = (await publique().post(`/v1/public/chiffrer/${jeton}/devis`).attach("devis", pdf, { filename: "Devis 118.pdf", contentType: "application/pdf" }).expect(200)).body;
+    expect(un).toEqual({ fait: true, deja: false });
+    expect(deux).toEqual({ fait: true, deja: true });
+    const recus = await ctx.prisma.emailRecuArtisan.findMany({ where: { companyId: a.companyId }, include: { fichiers: true } });
+    expect(recus).toHaveLength(1);
+    expect(recus[0]).toMatchObject({ texte: "Dispo sous 5 jours.", authentifie: true, indesirable: false, projectId: a.projectId });
+    expect(recus[0]!.fichiers.map((f) => [f.nom, f.type])).toEqual([["Devis 118.pdf", "application/pdf"]]);
+    // Rangé avec la bonne demande : le destinataire de Négoce B.
     const b = await destinataire(a, demandeId, "Négoce B");
-    expect(b.negoce.vaRepondreLe).toEqual(expect.any(String));
-    expect((await destinataire(a, demandeId, "Négoce C")).negoce.vaRepondreLe).toBeNull();
-    expect(mailsVers(ctx, "a@toitures.fr").length).toBe(avantMails);
+    expect(recus[0]!.recipientId).toBe(b.id);
+    // Le négoce reçoit sa confirmation (boîte de test), une seule fois.
+    expect(ctx.emails.sent.slice(avant).filter((m) => m.to === "b@negoce.fr" && m.subject === "Devis bien reçu · Toitures A")).toHaveLength(1);
+    expect((await publique().get(`/v1/public/chiffrer/${jeton}`).expect(200)).body.devis).toMatchObject({ depose: true });
+    // Côté artisan : dans Messages, avec le nom du négoce, le mot et la pièce jointe.
+    const liste = (await a.agent.get("/v1/recus").expect(200)).body;
+    const items = (Array.isArray(liste) ? liste : liste.items) as { negoce?: string | null; texte?: string | null; fichiers: { nom: string }[] }[];
+    const vu = items.find((e) => e.fichiers.some((f) => f.nom === "Devis 118.pdf"))!;
+    expect(vu).toBeTruthy();
+    expect(vu.texte).toBe("Dispo sous 5 jours.");
+    // Aucune lecture, aucune analyse comptée.
+    expect(await ctx.prisma.aiExecution.count({ where: { companyId: a.companyId } })).toBe(0);
   });
 
   it("« Je ne peux pas chiffrer » avec un motif : l'artisan est prévenu une fois, le motif s'affiche, la ligne passe « Ne chiffre pas »", async () => {

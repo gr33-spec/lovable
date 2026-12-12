@@ -269,6 +269,40 @@ export class ReponsesRecuesService {
     }
   }
 
+  /**
+   * LE DEVIS DÉPOSÉ SUR LA PAGE DE LA DEMANDE (Greg, 11 décembre 2026) : il arrive dans Messages exactement comme une
+   * réponse reçue par e-mail (même fil, même chantier, même pièce jointe), rattaché d'office : le lien sécurisé de la
+   * demande prouve le négoce. Un PDF devient le devis reçu de la demande ; une photo reste une pièce jointe. Mobiiz ne lit
+   * pas le fichier (aucun prix tiré, aucune IA).
+   */
+  async devisDepose(d: { companyId: string; recipientId: string; projectId: string; chantier: string | null; negoce: { nom: string; email: string }; fichier: { nom: string; type: string; contenu: Uint8Array }; mot: string | null }): Promise<{ id: string }> {
+    const adresse = await this.adresses.adresseDe(d.companyId);
+    const email = await this.prisma.emailRecuArtisan.create({
+      data: {
+        companyId: d.companyId,
+        adresse,
+        recipientId: d.recipientId,
+        projectId: d.projectId,
+        de: `${d.negoce.nom} <${d.negoce.email}>`,
+        objet: `Devis${d.chantier ? ` · ${d.chantier}` : ""}`,
+        texte: d.mot?.trim() || "Devis déposé sur la page de la demande de prix.",
+        recuLe: this.now(),
+        authentifie: true,
+        fichiers: { create: [{ nom: d.fichier.nom, type: d.fichier.type, taille: d.fichier.contenu.length, contenu: new Uint8Array(d.fichier.contenu) }] },
+      },
+      select: { id: true },
+    });
+    if (d.fichier.type === "application/pdf") await this.devisDepuisPdf(d.companyId, d.recipientId, email.id);
+    await ecrireAlerte(this.prisma, d.companyId, alertePropositionNegoce({ emailId: email.id, negoce: d.negoce.nom, chantier: null })).catch(() => false);
+    await this.notifications
+      .prevenir(d.companyId, { titre: `${d.negoce.nom} t'a envoyé son devis`, corps: "Son devis est dans tes messages, dans Mobiiz.", url: `/messages/negoce/${email.id}`, etiquette: `recu-${email.id}` }, undefined, { sansEmail: true })
+      .catch((err: unknown) => this.logger.warn({ err }, "devis déposé : artisan non prévenu"));
+    await this.messages
+      ?.signaler(d.companyId, `recu:${email.id}`, { sorte: "negoce", expediteur: d.negoce.nom, extrait: d.mot?.trim() ? extraitDuMessage(d.mot) : `A envoyé son devis${d.chantier ? ` (${d.chantier})` : ""}.`, href: `/messages/negoce/${email.id}` })
+      .catch((err: unknown) => this.logger.warn({ err }, "devis déposé : notification non envoyée"));
+    return { id: email.id };
+  }
+
   /** Le propriétaire de l'entreprise agit pour elle (le webhook n'a pas de session). */
   private async tenantDe(companyId: string): Promise<TenantContext | null> {
     const m = await this.prisma.membership.findFirst({ where: { companyId, role: "owner" }, include: { company: { select: { trades: true } } } });

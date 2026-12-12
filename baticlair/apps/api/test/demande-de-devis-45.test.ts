@@ -103,7 +103,7 @@ describe("§45.7 — la demande de devis du chantier Test", { timeout: 30_000 },
         "Voici une demande de prix pour un chantier de couverture zinc à joint debout à Brest (liste en pièce jointe, 7 articles).",
         // Greg, 30 novembre 2026 : toute demande part en livraison, le négoce chiffre la livraison à part.
         "Livraison sur chantier à Brest. Merci d'indiquer le prix de la livraison sur une ligne séparée.",
-        "Pour répondre : répondez simplement à cet e-mail avec votre devis, ou chiffrez en ligne en 2 minutes :\n(votre lien personnel)",
+        "Pour répondre : répondez simplement à cet e-mail avec votre devis PDF en pièce jointe, ou déposez-le sur cette page (sans compte) :\n(votre lien personnel)",
         "Une question ? 06 12 34 56 78.",
         "Merci d'avance,\nGreg, Bati invest",
       ].join("\n"),

@@ -375,16 +375,15 @@ test("Dossier d'une demande (Greg, 6 novembre 2026) : Suivi, Offres, Documents ;
   test.setTimeout(120_000);
   await inscrire(page);
   const { projectId, recipientId } = await demandeEnvoyee(page, "Toiture Le Goff");
-  // Le négoce, par son lien sécurisé (boîte de test) : « Je vais répondre », puis une question.
+  // Le négoce, par son lien sécurisé (boîte de test) : une question (« Je vais répondre » est supprimé, 11 décembre 2026).
   const demande = (await apiJson<{ items: { recipients: { id: string; supplier: { email: string } }[] }[] }>(page, "GET", `/v1/projects/${projectId}/price-requests`)).body.items[0]!;
   const emailNegoce = demande.recipients[0]!.supplier.email;
   const mails = await page.evaluate(async (to) => (await (await fetch(`/v1/internal/test/emails?to=${encodeURIComponent(to)}`, { headers: { authorization: "Bearer e2e-secret-de-la-tache" } })).json()).emails as { text: string }[], emailNegoce);
   const jeton = /\/chiffrer\/([A-Za-z0-9_-]+)/.exec(mails.at(-1)!.text)![1]!;
   const negoce = await page.context().newPage();
   await negoce.goto(`/chiffrer/${jeton}`);
-  const reponse = negoce.getByRole("region", { name: "Votre réponse" });
-  await reponse.getByRole("button", { name: "Je vais répondre" }).click();
-  await expect(reponse.getByText(/sait que vous allez répondre/)).toBeVisible();
+  const reponse = negoce.getByRole("region", { name: "Votre devis" });
+  await expect(negoce.getByRole("button", { name: "Je vais répondre" })).toHaveCount(0);
   await reponse.getByRole("button", { name: "J'ai besoin d'une précision" }).click();
   await reponse.getByLabel("Votre question").fill("Les liteaux : traités classe 2 ou classe 4 ?");
   await reponse.getByRole("button", { name: "Envoyer ma question" }).click();
@@ -397,7 +396,7 @@ test("Dossier d'une demande (Greg, 6 novembre 2026) : Suivi, Offres, Documents ;
   await expect(onglets.getByRole("tab", { name: "Suivi" })).toHaveAttribute("aria-selected", "true");
   // Suivi : le négoce, son intention, sa question ; l'artisan répond d'ici.
   const suivi = page.getByRole("region", { name: "Suivi de la demande" });
-  await expect(suivi.getByText("Va répondre")).toBeVisible();
+  await expect(suivi.getByText("Va répondre")).toHaveCount(0);
   await expect(suivi).toContainText("Les liteaux : traités classe 2 ou classe 4 ?");
   // Plus de « Écrire à » (mailto) : les échanges passent par la messagerie de Mobiiz (Greg, 22 novembre 2026).
   await expect(suivi.getByRole("link", { name: /^Écrire à/ })).toHaveCount(0);

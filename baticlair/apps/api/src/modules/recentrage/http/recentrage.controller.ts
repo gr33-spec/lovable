@@ -1,5 +1,8 @@
 import { IdentiteConfirmeeGuard } from "../../../platform/http/identite-confirmee.guard.js";
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { memoryStorage } from "multer";
+import type { Response } from "express";
 import { Throttle } from "@nestjs/throttler";
 import { BUTS_DEMANDE } from "@baticlair/domain";
 import { z } from "zod";
@@ -10,7 +13,7 @@ import { ZodPipe } from "../../../platform/http/zod.js";
 import { CONFIG } from "../../../platform/tokens.js";
 import { cookieNegoce, EspaceNegoceService } from "../../groupe/index.js";
 import { Tenant, TenantGuard, type TenantContext } from "../../tenancy/index.js";
-import { DemandePersoService } from "../application/demande-perso.service.js";
+import { DEVIS_MAX_OCTETS, DemandePersoService } from "../application/demande-perso.service.js";
 import { DroitsService } from "../application/droits.service.js";
 import { HypothesesService } from "../application/hypotheses.service.js";
 import { PilotageService } from "../../pilotage/index.js";
@@ -34,6 +37,7 @@ const destinataireBody = z.object({ recipientId: z.uuid() });
 /** Le parcours du négoce (6 novembre 2026) : motif d'un refus, question, réponse de l'artisan. */
 const refusBody = z.object({ motif: z.string().trim().max(300).nullable().optional() }).default({});
 const precisionBody = z.object({ question: z.string().trim().min(3).max(1000) });
+const depotBody = z.object({ mot: z.string().trim().max(1000).optional() }).default({});
 const reponsePrecisionBody = z.object({ reponse: z.string().trim().min(1).max(1000) });
 /** « Commander » : la date de livraison souhaitée, choisie par l'artisan. */
 const commanderBody = destinataireBody.extend({ livraisonSouhaitee: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((j) => !Number.isNaN(Date.parse(`${j}T00:00:00Z`))).nullable().optional() });
@@ -172,13 +176,30 @@ export class ChiffrageController {
     return this.demandes.refuser(jeton, body.motif ?? null);
   }
 
-  /** « Je vais répondre » (parcours du négoce, 6 novembre 2026). */
+  /**
+   * « DÉPOSER MON DEVIS PDF » (Greg, 11 décembre 2026) : un PDF ou une photo (10 Mo au plus, type vérifié sur le contenu),
+   * un mot facultatif pour l'artisan. Remplace « Je vais répondre » (supprimé : la route répond 404).
+   */
+  @Public()
+  @Throttle({ default: HOURLY(20) })
+  @Post(":jeton/devis")
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor("devis", { storage: memoryStorage(), limits: { fileSize: DEVIS_MAX_OCTETS + 1, files: 1, fields: 2 } }))
+  deposer(@Param("jeton") jeton: string, @Body(new ZodPipe(depotBody)) body: z.infer<typeof depotBody>, @UploadedFile() devis: { buffer: Buffer; originalname: string } | undefined) {
+    return this.demandes.deposerDevis(jeton, devis ? { nom: devis.originalname ?? "devis", octets: devis.buffer } : null, body.mot ?? null);
+  }
+
+  /** « Voir la demande (PDF) » : le PDF tel qu'il est parti, par le seul lien du négoce. */
   @Public()
   @Throttle({ default: HOURLY(60) })
-  @Post(":jeton/intention")
-  @HttpCode(200)
-  annoncer(@Param("jeton") jeton: string) {
-    return this.demandes.annoncer(jeton);
+  @Get(":jeton/demande.pdf")
+  async demandePdf(@Param("jeton") jeton: string, @Res() res: Response) {
+    const pdf = await this.demandes.pdfDemande(jeton);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename="${pdf.filename.replace(/[^\w.-]/g, "_")}"`);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.send(Buffer.from(pdf.bytes));
   }
 
   /** « J'ai besoin d'une précision » : la question part à l'artisan. */

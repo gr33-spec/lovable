@@ -472,3 +472,10 @@ Ancien supprimé :
 - Ancien supprimé : le texte « Merci, votre demande est bien partie… » et sa petite coche (remplacés par « Demande envoyée » ; tests e2e mis à jour).
 - Ancien supprimé : le slogan, le logo Mobiiz et « Gérer tes e-mails » dans l'e-mail au client d'un artisan (test `demandes-clients-notifications`).
 - Ancien supprimé : « 8 étapes » partout (9 étapes).
+
+## 11 décembre 2026 (soir) : la page du négoce, le devis PDF d'abord
+
+- Ancien supprimé : les trois boutons « Votre réponse » de la page `/chiffrer/<jeton>` ; « Je vais répondre » n'existe plus (route `POST /v1/public/chiffrer/:jeton/intention` : 404, test API `parcours-negoce`) ; le badge « Va répondre » côté artisan (suivi et fiche d'une demande) est retiré ; « J'ai besoin d'une précision » et « Je ne peux pas chiffrer » deviennent deux liens.
+- Ancien supprimé : « Disponibilité : partielle (N lignes chiffrées sur M) » (remplacé par « N article chiffré sur M ») ; « € » seul à côté d'un prix (remplacé par « € / pièce », « € / m »…) ; « u » dans la liste vue par le négoce.
+- Ancien supprimé : « chiffrez en ligne en 2 minutes » dans l'e-mail de demande, « Vous pouvez aussi chiffrer en ligne » dans la relance, « Vous chiffrez en ligne, sans compte » sur la connexion négoce et dans l'aide de l'espace négoce.
+- Tests qui le prouvent : e2e `devis-negoce.spec.ts` (« Je vais répondre » absent, route 404, plan B replié), `accueil-mes-listes.spec.ts` (« Va répondre » absent).

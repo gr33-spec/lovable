@@ -45,7 +45,7 @@ import { signalerException } from "../../../platform/supervision/exceptions.js";
 import { ecrireAlerte } from "../../../platform/notifications/alertes.js";
 import type { TransactionalEmailSender } from "../../../platform/email/email.port.js";
 import { mailEnHtml } from "../../../platform/email/mail-html.js";
-import type { PriceRequestsService } from "../../price-requests/index.js";
+import { packetDocument, type PriceRequestsService, type SupplierPacket } from "../../price-requests/index.js";
 import { assertCanWrite, type TenantContext } from "../../tenancy/index.js";
 import { isUuid } from "../../../platform/validation/ids.js";
 import type { DroitsService } from "./droits.service.js";
@@ -66,6 +66,15 @@ import { bonDeCommandePdf } from "../../../platform/pdf/bon-de-commande.js";
  * Jusqu'à cinq négoces par demande, pour toutes les formules (`DroitsService`, Greg, 11 novembre 2026).
  */
 
+/** Le devis déposé par le négoce : 10 Mo au plus, comme les autres dépôts. */
+export const DEVIS_MAX_OCTETS = 10 * 1024 * 1024;
+/** Le type du fichier lu sur son contenu (jamais sur son nom) : PDF, JPEG ou PNG ; null sinon. */
+export function typeDuDevis(o: Uint8Array): "application/pdf" | "image/jpeg" | "image/png" | null {
+  if (o.length >= 5 && o[0] === 0x25 && o[1] === 0x50 && o[2] === 0x44 && o[3] === 0x46 && o[4] === 0x2d) return "application/pdf";
+  if (o.length >= 3 && o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff) return "image/jpeg";
+  if (o.length >= 8 && o[0] === 0x89 && o[1] === 0x50 && o[2] === 0x4e && o[3] === 0x47 && o[4] === 0x0d && o[5] === 0x0a && o[6] === 0x1a && o[7] === 0x0a) return "image/png";
+  return null;
+}
 const hacher = (jeton: string) => createHash("sha256").update(jeton).digest("hex");
 const nombre = (q: unknown): number | null => {
   if (q === null || q === undefined) return null;
@@ -107,7 +116,7 @@ interface LigneDeDemande {
 export class DemandePersoService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly demandes: Pick<PriceRequestsService, "create" | "send" | "deliversEmail">,
+    private readonly demandes: Pick<PriceRequestsService, "create" | "send" | "deliversEmail"> & Partial<Pick<PriceRequestsService, "pdf">>,
     private readonly droits: Pick<DroitsService, "exiger" | "droits">,
     private readonly inviter: (negoce: { id: string; email: string; siret: string | null; nom: string; compteId: string | null }, o?: { sansEmail?: boolean }) => Promise<string>,
     private readonly mailer: TransactionalEmailSender,
@@ -122,6 +131,12 @@ export class DemandePersoService {
   private adresseEnvoi: (companyId: string) => Promise<string | null> = async () => null;
   brancherAdresseEnvoi(f: (companyId: string) => Promise<string | null>): void {
     this.adresseEnvoi = f;
+  }
+
+  /** Le devis déposé sur la page de la demande (Greg, 11 décembre 2026) : rangé dans Messages par le module de l'adresse. */
+  private devisDepose: ((d: { companyId: string; recipientId: string; projectId: string; chantier: string | null; negoce: { nom: string; email: string }; fichier: { nom: string; type: string; contenu: Uint8Array }; mot: string | null }) => Promise<{ id: string }>) | null = null;
+  brancherDevisDepose(f: NonNullable<typeof this.devisDepose>): void {
+    this.devisDepose = f;
   }
 
   /** Lot final, point 6 : l'expéditeur « Entreprise via Mobiiz » et l'adresse de réponse de la demande (étiquette). */
@@ -276,7 +291,6 @@ export class DemandePersoService {
         statut: r.refuseLe ? "refuse" : r.reponduLe ? "repondu" : r.relanceLe ? "relance" : r.status === "sent" ? "envoye" : "a_envoyer",
         suivi: r.suivi,
         // Le parcours du négoce (6 novembre 2026).
-        vaRepondre: r.intention === "repondra" && !r.reponduLe && !r.refuseLe,
         refusMotif: r.refuseLe ? r.refusMotif : null,
         precision: r.precisionQuestion ? { question: r.precisionQuestion, reponse: r.precisionReponse } : null,
       })),
@@ -512,10 +526,79 @@ export class DemandePersoService {
     if (typeof jeton !== "string" || jeton.length < 20 || jeton.length > 100) throw notFound("Link");
     const r = await this.prisma.priceRequestRecipient.findUnique({
       where: { tokenHash: hacher(jeton) },
-      include: { supplier: { select: { name: true, email: true } }, priceRequest: { include: { company: { select: { id: true, name: true, address: true } }, project: { select: { address: true, name: true } } } } },
+      include: { supplier: { select: { name: true, email: true } }, priceRequest: { include: { company: { select: { id: true, name: true, address: true, phone: true } }, project: { select: { address: true, name: true } } } } },
     });
     if (!r) throw notFound("Link");
     return r;
+  }
+
+  /**
+   * LE RÉSUMÉ DU CHANTIER EN HAUT DE LA PAGE (Greg, 11 décembre 2026) : ville de livraison, description courte (les deux
+   * ou trois lignes du PDF, sans quantité), date de la demande, téléphone de l'artisan. Rien d'autre que le PDF envoyé.
+   */
+  private resumeDemande(d: { packet: unknown; createdAt: Date; company: { phone: string | null } }, sentAt: Date | null) {
+    const p = (d.packet as SupplierPacket | null) ?? null;
+    const bref = p ? (packetDocument(p).blocs.find((b) => b.numero === 0 && b.kind === "list")?.lignes as string[] | undefined) ?? [] : [];
+    return {
+      description: bref.slice(0, 3),
+      date: (sentAt ?? d.createdAt).toISOString(),
+      telephone: p?.expediteur?.telephone?.trim() || d.company.phone?.trim() || null,
+      pdf: !!p,
+    };
+  }
+
+  /** Le PDF de la demande, tel qu'il est parti (« Voir la demande (PDF) »), par le seul lien du négoce. */
+  async pdfDemande(jeton: string): Promise<{ filename: string; bytes: Uint8Array }> {
+    const r = await this.parJeton(jeton);
+    const tenant = await this.tenantDe(r.priceRequest.company.id);
+    if (!tenant || !this.demandes.pdf || !r.priceRequest.packet) throw notFound("Link");
+    return this.demandes.pdf(tenant, r.priceRequestId, r.id);
+  }
+
+  /** Le propriétaire de l'entreprise agit pour elle (le négoce n'a pas de session). */
+  private async tenantDe(companyId: string): Promise<TenantContext | null> {
+    const m = await this.prisma.membership.findFirst({ where: { companyId, role: "owner" }, include: { company: { select: { trades: true } } } });
+    return m ? { companyId, userId: m.userId, role: "owner", trades: m.company.trades } : null;
+  }
+
+  /**
+   * « DÉPOSER MON DEVIS PDF » (Greg, 11 décembre 2026 : « presque tous font leur devis dans leur logiciel ») : un PDF ou une
+   * photo, 10 Mo au plus, type vérifié sur le contenu (jamais sur le nom), un mot facultatif. Il arrive dans Messages
+   * comme une réponse par e-mail ; Mobiiz ne le lit pas. Un double clic n'envoie qu'une fois (verrou sur la ligne). Le
+   * négoce reçoit un e-mail de confirmation.
+   */
+  async deposerDevis(jeton: string, fichier: { nom: string; octets: Buffer } | null, mot: string | null) {
+    const r = await this.parJeton(jeton);
+    const d = r.priceRequest;
+    const maintenant = this.now();
+    if (d.closLe && maintenant >= d.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
+    if (r.commandeLe) throw new DomainError("conflict", "Already ordered", { reason: "deja_commande" });
+    if (!fichier || fichier.octets.length === 0) throw validationFailed("File required", { reason: "fichier_requis", message: "Choisissez votre devis (PDF ou photo)." });
+    if (fichier.octets.length > DEVIS_MAX_OCTETS) throw validationFailed("File too large", { reason: "fichier_trop_lourd", message: "Ce fichier dépasse 10 Mo. Envoyez un PDF plus léger, ou répondez à l'e-mail avec le devis en pièce jointe." });
+    const type = typeDuDevis(fichier.octets);
+    if (!type) throw validationFailed("Unsupported file", { reason: "fichier_refuse", message: "Ce fichier n'est ni un PDF ni une photo (JPEG ou PNG)." });
+    if (!this.devisDepose) throw new DomainError("conflict", "Deposit unavailable", { reason: "depot_indisponible" });
+    // Le verrou : un second envoi dans la minute (double clic, réseau qui rejoue) ne range rien de plus.
+    const pris = await this.prisma.priceRequestRecipient.updateMany({ where: { id: r.id, OR: [{ devisDeposeLe: null }, { devisDeposeLe: { lt: new Date(maintenant.getTime() - 60_000) } }] }, data: { devisDeposeLe: maintenant } });
+    if (pris.count === 0) return { fait: true, deja: true };
+    const extension = type === "application/pdf" ? "pdf" : type === "image/png" ? "png" : "jpg";
+    const base = [...fichier.nom].filter((c) => c >= " " && c !== "/" && c !== "\\").join("").replace(/\.[a-z0-9]{1,5}$/i, "").trim().slice(0, 80) || "devis";
+    try {
+      await this.devisDepose({ companyId: d.company.id, recipientId: r.id, projectId: d.projectId, chantier: d.project.name ?? null, negoce: { nom: r.supplier.name, email: r.supplier.email }, fichier: { nom: `${base}.${extension}`, type, contenu: new Uint8Array(fichier.octets) }, mot: mot?.trim().slice(0, 1000) || null });
+    } catch (e) {
+      // Rien de rangé : le verrou se relâche, le négoce peut réessayer.
+      await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { devisDeposeLe: null } });
+      throw e;
+    }
+    await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { refuseLe: null, ...(r.status === "sent" || r.status === "declined" ? { status: "received" as const } : {}) } }).catch(() => undefined);
+    await this.mailer
+      .send({
+        to: r.supplier.email,
+        subject: `Devis bien reçu · ${d.company.name}`,
+        text: ["Bonjour,", "", `Votre devis est bien arrivé chez ${d.company.name}${d.project.name ? `, pour la demande « ${d.project.name} »` : ""}.`, `${d.company.name} vous recontacte directement.`, "", "Merci,", NOM_APP].join("\n"),
+      })
+      .catch(() => undefined);
+    return { fait: true, deja: false };
   }
 
   /**
@@ -551,20 +634,13 @@ export class DemandePersoService {
       reponse: r.reponduLe ? { prix: r.prix, livraisonHt: Number(r.livraisonHt ?? 0), delaiJours: r.delaiJours, validiteJours: r.validiteJours, valideJusquau: finDeValidite(r.reponduLe, r.validiteJours ?? VALIDITE_MIN_JOURS), ...this.conditions(r, this.lignes(r.priceRequest.lines).length) } : null,
       commande: r.commandeLe ? { le: r.commandeLe, suivi: r.suivi } : null,
       // Le parcours du négoce (6 novembre 2026, point 13).
-      vaRepondre: r.intention === "repondra" && !r.reponduLe && !r.refuseLe,
       refusMotif: r.refuseLe ? r.refusMotif : null,
       precision: r.precisionQuestion ? { question: r.precisionQuestion, reponse: r.precisionReponse, repondueLe: r.precisionRepondueLe } : null,
+      demande: this.resumeDemande(d, r.sentAt),
+      // Le devis du négoce est arrivé (déposé sur cette page, ou joint à sa réponse par e-mail).
+      devis: r.devisDeposeLe || r.documentId ? { le: (r.devisDeposeLe ?? r.updatedAt).toISOString(), depose: !!r.devisDeposeLe } : null,
       conditions: { version: CONDITIONS_NEGOCE_VERSION, aAccepter: !(await this.conditionsAJour(r.supplier.email)) },
     };
-  }
-
-  /** « Je vais répondre » : l'artisan le voit dans son suivi ; aucun e-mail (pas de bruit), la relance garde sa date. */
-  async annoncer(jeton: string) {
-    const r = await this.parJeton(jeton);
-    if (r.commandeLe || r.reponduLe || r.refuseLe) return { fait: true };
-    if (r.priceRequest.closLe && this.now() >= r.priceRequest.closLe) throw new DomainError("conflict", "Request closed", { reason: "demande_close" });
-    if (r.intention !== "repondra") await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { intention: "repondra", intentionLe: this.now() } });
-    return { fait: true };
   }
 
   /** « J'ai besoin d'une précision » : la question part à l'artisan (e-mail), qui répond depuis son suivi. */

@@ -191,6 +191,8 @@ test.describe("Recentrage du 25 octobre 2026", () => {
     const nctx = await browser.newContext();
     const npage = await nctx.newPage();
     await npage.goto(`/chiffrer/${jetonDe((await emailsVers(page, email)).at(-1)!.text)}`);
+    // Greg, 11 décembre 2026 : la saisie des prix est le plan B, repliée sous « Pas de devis PDF ? ».
+    await npage.getByRole("button", { name: "Pas de devis PDF ? Saisir mes prix ici" }).click();
     await npage.getByLabel(`Prix unitaire HT de ${ARDOISE}`).fill("1,10");
     await npage.getByLabel("Livraison HT (€)").fill("0");
     await npage.getByLabel(/^Validité/).fill("5");
