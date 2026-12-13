@@ -145,8 +145,9 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     const faitage = e.purchase.toBuy.find((b) => /^(Faîtage|Feuilles)/.test(b.label) && (b.hypotheses ?? []).some((h: string) => /Faîtage en bande de 33 cm, par défaut, modifiable/.test(h)));
     expect(faitage, JSON.stringify(e.purchase.toBuy.map((b) => [b.label, b.hypotheses]))).toBeTruthy();
     // Une question restante a toujours ses boutons (comme l'arêtier 25 / 33).
-    const rive = e.purchase.questions.find((q) => /Rive zinc joint debout : développé/.test(q.text))!;
-    expect(rive.question?.options?.length ?? 0).toBeGreaterThan(1);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : le développé des rives zinc ne se demande plus : 33 cm, ⓘ modifiable.
+    expect(textes).not.toMatch(/Rive zinc joint debout : développé/);
+    expect(JSON.stringify(e.purchase.toBuy)).toContain("Calculé avec un développé de 33 cm");
     const natte = e.purchase.toQuote.find((q) => /Natte/.test(q.label))!;
     expect(textes).toMatch(/Natte de structure sous zinc : un rouleau fait combien de m²/);
     const apres = calc(zincComplet({ [COMMUNE_KEY]: "Rostrenen", [`rouleau:${natte.lineIds[0]}`]: "25" })).purchase;

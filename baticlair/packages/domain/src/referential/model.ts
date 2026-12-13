@@ -279,7 +279,7 @@ export interface ParamDef {
    * plus proche des tables ; une ⓘ la dit (`dit`, « {v} » sa valeur, « {crochet} » la donnée), « Modifier » rouvre
    * `modifier` ; la ligne porte une alerte discrète, non bloquante (`alerte`, « J'ai compris »).
    */
-  horsTable?: { alerte: string; dit?: string; modifier?: string; depuis?: { param: string; formula: string; note: string } };
+  horsTable?: { alerte?: string; dit?: string; modifier?: string; depuis?: { param: string; formula: string; note: string } };
   /**
    * Valeur approchée faute de table officielle (la région ardoise prise égale à la zone climatique
    * du département) : dite « estimation » à l'artisan, avec cette raison.

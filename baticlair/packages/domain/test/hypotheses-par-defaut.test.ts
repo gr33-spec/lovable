@@ -98,19 +98,18 @@ describe("hypothèses par défaut : utilisées sans question, dites, modifiables
       expect(ard.status).toBe("calculated");
       expect(ard.hypothese).toMatch(/^Pureau [\d,]+ cm, d'après le format et les crochets de \d+ cm/);
       expect(ard.hypotheseCle).toBe("param:longueur_crochet");
-      expect(ard.toConfirm).toContainEqual(expect.objectContaining({ text: "Pente faible pour ce format : vérifie les règles de pose.", alerte: true }));
-      expect(bas.needs.filter((n) => (n.toConfirm ?? []).some((r) => r.alerte))).toHaveLength(1);
+      // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : plus aucune alerte « Pente faible ».
+      expect(bas.needs.filter((n) => (n.toConfirm ?? []).some((r) => r.alerte))).toHaveLength(0);
       expect(JSON.stringify(bas)).not.toMatch(/24\.23|24,23/);
     }
     // Des crochets écrits (11 cm) : le pureau en vient, (30 − (11 − 0,5)) ÷ 2 = 9,75 cm.
     const ecrit = computeWorkItem(REFERENTIEL_COMPLET, { ...ARDOISE, params: { ...ARDOISE.params, pente: { value: "20", unit: "°", origin: "artisan" }, zone: { value: "3", unit: "u", origin: "artisan" }, longueur_crochet: { value: "11", unit: "cm", origin: "devis" } } });
     expect(need(ecrit, "ardoises").status).toBe("calculated");
     expect(need(ecrit, "ardoises").hypothese).toMatch(/Pureau 9,8 cm, d'après le format et les crochets de 11 cm/);
-    // Le pureau dit : ardoises calculées, et UNE alerte discrète, non bloquante, sur les ardoises seulement.
+    // Le pureau dit : ardoises calculées, sans alerte (13 décembre 2026, soir).
     const dit = computeWorkItem(REFERENTIEL_COMPLET, { ...ARDOISE, params: { ...ARDOISE.params, pente: { value: "20", unit: "°", origin: "artisan" }, zone: { value: "3", unit: "u", origin: "artisan" }, pureau: { value: "9", unit: "cm", origin: "artisan" } } });
     expect(need(dit, "ardoises").status).toBe("calculated");
-    expect(need(dit, "ardoises").toConfirm).toContainEqual(expect.objectContaining({ text: "Pente faible pour ce format : vérifie les règles de pose.", alerte: true }));
-    expect(dit.needs.filter((n) => (n.toConfirm ?? []).some((r) => r.alerte))).toHaveLength(1);
+    expect(dit.needs.filter((n) => (n.toConfirm ?? []).some((r) => r.alerte))).toHaveLength(0);
     // La pente remise dans la table, avec un pureau dit : pas d'alerte (le pureau de l'artisan reste le sien).
     const remis = computeWorkItem(REFERENTIEL_COMPLET, { ...ARDOISE, params: { ...ARDOISE.params, pente: { value: "45", unit: "°", origin: "artisan" }, pureau: { value: "9", unit: "cm", origin: "artisan" } } });
     expect((need(remis, "ardoises").toConfirm ?? []).some((r) => r.alerte)).toBe(false);

@@ -48,12 +48,13 @@ describe("le vocabulaire du couvreur : chaque mot a son sens, un doute est une q
 
   // RÈGLE CHANGÉE (Greg, 13 décembre 2026, « 4 questions au plus ») : « en ardoise ou en zinc ? » ne se demande plus (zinc par
   // défaut, ⓘ) ; un arêtier mis en ardoise (« Modifier ») ouvre les biaises.
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : rien d'écrit → en ardoise à 3 biaises par défaut, ⓘ ; rien de demandé.
   it("croupe : « 13 m, c'est par arêtier ou pour les deux ? » ; en ardoise (modifié), les biaises", () => {
     const d = dicter("toiture ardoise 32x22 de 120 m² avec 2 croupes et 13 mètres d'arêtiers de croupe", (_q, c) => c[1]!);
     expect(d.doutes).toEqual(["13 m d'arêtiers : c'est la longueur de chaque arêtier, ou pour les 4 en tout ?"]);
     expect(repondre(d.fiche).posees).not.toContain("param:aretier_ferme");
     const r = repondre({ ...d.fiche, donnees: { ...d.fiche.donnees, "param:aretier_ferme": { value: "1", unit: "u" } } });
-    expect(r.posees).toContain("param:biaises_aretier");
+    expect(r.posees).not.toContain("param:biaises_aretier");
     // En ardoise : aucune question de bande zinc (développé), jamais avant la réponse.
     expect(r.posees).not.toContain("param:developpe_aretier");
     sansAPreciser(r.p);
@@ -65,9 +66,9 @@ describe("le vocabulaire du couvreur : chaque mot a son sens, un doute est une q
     expect(ardoises?.hypotheses?.[0]).toMatch(/^dont [\d  ]+ ardoises pour 13 m d'arêtiers$/);
   });
 
-  it("croupe en zinc (par défaut) : une bande de 33, ⓘ, sans question de développé ni de biaises", () => {
+  it("croupe en zinc (dit) : une bande de 33, ⓘ, sans question de développé ni de biaises", () => {
     const d = dicter("toiture ardoise 32x22 de 120 m² avec 2 croupes et 13 mètres d'arêtiers de croupe", (_q, c) => c[1]!);
-    const r = repondre(d.fiche);
+    const r = repondre({ ...d.fiche, donnees: { ...d.fiche.donnees, "param:aretier_ferme": { value: "0", unit: "u" } } });
     expect(r.posees).not.toContain("param:developpe_aretier");
     expect(JSON.stringify(r.p)).toContain("Arêtier en bande de 33 cm, par défaut, modifiable");
     expect(r.posees).not.toContain("param:biaises_aretier");

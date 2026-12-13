@@ -132,8 +132,9 @@ describe("ardoise fibres-ciment : pente sous le minimum, clous et crochets d'off
   let fiche: FicheDeChantier = { lecture: { ...lectureDeLaDictee(ref, "x"), lignes: [] }, donnees: {} };
   fiche = appliquerALaFiche(ref, fiche, [{ type: "ajouter", texte: "toiture 54 m² pente 30 % en ardoise fibrociment 40x24, 12 ml de gouttière zinc" }]);
   const e = calculerLaFiche(ref, fiche, { demanderLaCommune: true });
-  it("l'avertissement dit la pente, le minimum et sa source, sans bloquer", () => {
-    expect(e.purchase.warnings?.join(" ")).toMatch(/Pente 16,7° : sous le minimum courant de l'ardoise fibres-ciment \(17 à 22° selon la zone, NF DTU 40\.13\)/);
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie jamais la pente ») : plus d'avertissement.
+  it("aucun avertissement de pente, la liste se calcule", () => {
+    expect(e.purchase.warnings?.join(" ") ?? "").not.toMatch(/Pente 16,7°|minimum courant/);
     expect(e.purchase.toBuy.some((b) => /ardoise/i.test(b.label))).toBe(true);
   });
   it("clous inox et crochets d'antivent viennent avec les ardoises, sans case à cocher", () => {
