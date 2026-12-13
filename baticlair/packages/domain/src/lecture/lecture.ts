@@ -21,7 +21,7 @@ import { isWithoutSupplyUnit } from "../takeoff/supply.js";
 import { withoutLabour } from "../trust/marchandise.js";
 import { normalizeText } from "../trades/trade-profile.js";
 import { fournituresElectriques, pointElectrique, type ArticleElectrique } from "./electricite.js";
-import { lectureParLeCode, QUANTITE_DEMANDEE } from "./par-le-code.js";
+import { lectureParLeCode, lesFeuillesDites, QUANTITE_DEMANDEE } from "./par-le-code.js";
 import { ficheDeCalcul, fournituresDeFiche, questionsDeFiche, type ArticleFiche, type FicheMetier } from "../referential/fiches/index.js";
 
 /**
@@ -1070,7 +1070,8 @@ function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBr
     const mots = (w?.params ?? []).flatMap((p) => p.textLabels ?? []).map((x) => normalizeText(x)).filter((x) => x.length > 3);
     for (const l of input.lecture.lignes) {
       const t = normalizeText(l.designation);
-      const n = /\b(\d+(?:[.,]5)?)\s*(?:demi\s+)?feuilles?\b/.exec(t);
+      const dite = l.quantite && /^feuilles?$/.test(normalizeText(l.unite ?? "")) ? [l.quantite, l.quantite] : null;
+      const n = dite ?? /\b(\d+(?:[.,]5)?)\s*(?:demi\s+)?feuilles?\b/.exec(t);
       if (n && mots.some((x) => t.includes(x))) {
         ajouts[k] = { value: n[1]!.replace(",", "."), unit: "u" };
         const off = input.ref.workItems.flatMap((x) => x.params).find((p) => p.parDefautAvec?.param === m[1]);
@@ -1176,7 +1177,7 @@ function ecranDeLectureBrut(input: {
   // LE LEXIQUE DU MÉTIER (Greg, 12 décembre 2026) : la même résolution par poste pour la dictée et le devis, avant le
   // rangement par le code (`leLexiqueSurLesLignes`) : un mot d'atelier avec un indice est appliqué (ⓘ), sans indice demandé.
   const parLeLexique = leLexiqueSurLesLignes(ref, lectureParLeCode(ref, auPropre.lecture), input.answers ?? {});
-  const lecture = parLeLexique.lecture;
+  const lecture = lesFeuillesDites(ref, parLeLexique.lecture);
   const answers = input.answers ?? {};
   const lignes = lignesDeLecture(lecture, input.ids).map((l) => {
     const edited = input.lines?.get(l.id);

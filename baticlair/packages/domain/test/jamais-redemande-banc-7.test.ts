@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ROOFING_REFERENTIAL, ecranDeLecture, ficheDeLaDictee, lectureDeLaDictee, type Answers } from "../src/index.js";
+import { ROOFING_REFERENTIAL, ecranDeLecture, ficheDeLaDictee, lectureDeLaDictee, type EngineAnswer } from "../src/index.js";
+type Answers = Readonly<Record<string, EngineAnswer>>;
 
 /**
  * RÈGLE UNIQUE (Greg, 13 décembre 2026, tous métiers) : une information dite ne se redemande jamais ; la quantité de
@@ -60,5 +61,23 @@ describe("jamais redemandé : le texte de « Ce que j'ai compris » (rejeu vraie
   it("« 4 longueurs de gouttière zinc dév. 25 de 4 m » (quantité en tête) : 4 longueurs, jamais 5", () => {
     const e = ecranPropre("4 longueurs de gouttière zinc dév. 25 de 4 m\n2 descentes de 3 m");
     expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)[0]).toBe("Gouttière zinc dév 25, longueur unitaire 4 m · 4 longueurs");
+  });
+});
+
+describe("la quantité de l'artisan est finale : « N feuilles » sur toute pièce de zinc (Greg, 13 décembre 2026)", () => {
+  const cas: [string, string[]][] = [
+    ["noue zinc 2 feuilles, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 2 feuilles"]],
+    ["rive zinc 3 feuilles, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 3 feuilles"]],
+    ["porte-solin 1 feuille, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 1 feuille"]],
+    ["3 feuilles de zinc pour la noue", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 3 feuilles"]],
+    ["noue cuivre 2 feuilles", ["Feuilles cuivre 2 × 1 m · 2 feuilles"]],
+  ];
+  for (const [t, liste] of cas)
+    it(`« ${t} » : aucune question de longueur, de développé ni de pliage`, () => {
+      expect(questions(t)).toEqual([]);
+      expect(achats(t)).toEqual(liste);
+    });
+  it("l'abergement de cheminée sans nombre garde sa seule question « combien de feuilles ? »", () => {
+    expect(questions("abergement de cheminée en zinc, je façonne")).toEqual(["param:feuilles_cheminee"]);
   });
 });

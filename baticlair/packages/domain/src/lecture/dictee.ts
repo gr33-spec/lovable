@@ -161,6 +161,14 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
     const v = /^\d/.test(lg2[1]!) ? lg2[1]! : String(NOMBRES[lg2[1]!.toLowerCase()]);
     return { quantite: v, unite: `longueur${v === "1" ? "" : "s"}`, reste: `${lg2[2]!.trim()}, longueur unitaire ${lg2[3]!.replace(".", ",")} m` };
   }
+  // « noue zinc 2 feuilles », « 3 feuilles de zinc pour la rive » (Greg, 13 décembre 2026 : la quantité de l'artisan est finale,
+  // pour toute pièce, pas seulement la cheminée) : N feuilles, jamais un calcul ni une question de dimension derrière.
+  const fe = /(?:^|\s)(\d+(?:[.,]5)?|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt)\s+(?:demi[-\s])?feuilles?(?:\s+(?:de|d['’])\s*(?:zinc|cuivre))?(?![\p{L}])/iu.exec(t);
+  if (fe) {
+    const v = /^\d/.test(fe[1]!) ? fe[1]!.replace(",", ".") : fe[1]!.toLowerCase() === "une" ? "1" : String(NOMBRES[fe[1]!.toLowerCase()]);
+    const reste = (t.slice(0, fe.index) + " " + t.slice(fe.index + fe[0].length)).replace(/^\s*(?:pour|de)\s+(?:la|le|les|l['’])?\s*/i, "").replace(/\s*[:,]\s*$/, "").replace(/\s+/g, " ").trim();
+    return { quantite: v, unite: v === "1" ? "feuille" : "feuilles", reste };
+  }
   // Un nombre de pièces se dit EN TÊTE (« deux chatières », « 2 descentes de 5 mètres ») ; « gouttière de 25 », « 32x22 »
   // ne comptent rien. Une longueur dite après lui reste dans les mots de la ligne (la hauteur des descentes).
   const n = /^(\d{1,3}(?:[  ]\d{3})+|\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|cent)\s+(?=[\p{L}])(?!(?:m²|m2|ml|m|mètres?|metres?)(?![\p{L}]))/iu.exec(t);

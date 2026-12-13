@@ -29,7 +29,7 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const apres = new Set(lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
   const rangees2 = new Set(lignes.filter((l) => l.fournitures.some((f) => f.ouvrage === "rang-egout-ardoises")).map((l) => l.ref));
   const questions = lecture.questions.filter((q) => !(avant.has(q.cle) && !apres.has(q.cle) && q.ligne !== null && rangees2.has(q.ligne)));
-  return sansTeinteDArdoiseNaturelle({ ...lecture, questions, lignes: laQuantiteDiteEstFinale(lesBandesZincEnMetres(ref, lesCrochetsDesArdoisesDites(ref, lecture.source === "dictee", lesLignesEnMetresSurUneSurface(ref, lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))))))) });
+  return sansTeinteDArdoiseNaturelle({ ...lecture, questions, lignes: laQuantiteDiteEstFinale(ref, lesBandesZincEnMetres(ref, lesCrochetsDesArdoisesDites(ref, lecture.source === "dictee", lesLignesEnMetresSurUneSurface(ref, lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))))))) });
 }
 
 /**
@@ -37,7 +37,30 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
  * Tous métiers : un article donné avec sa quantité sur une ligne (« Crochets · 3 boîtes ») remplace le même article cité sans
  * quantité ailleurs (« ardoises posées au crochet ») : rien n'est calculé en plus, la quantité dite part telle quelle.
  */
-function laQuantiteDiteEstFinale(lignes: readonly LectureLigne[]): LectureLigne[] {
+/** Après le lexique (qui range « noue », « rive » sur leur ouvrage) : des feuilles dites restent des feuilles, telles quelles. */
+export function lesFeuillesDites(ref: Referential, lecture: LectureDevis): LectureDevis {
+  return { ...lecture, lignes: lesFeuillesDitesSurLesLignes(ref, lecture.lignes) };
+}
+
+function lesFeuillesDitesSurLesLignes(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  // Des feuilles dites pour une pièce (noue, rive, porte-solin…) : la ligne est des feuilles de zinc, telle quelle. L'ouvrage dont les
+  // mesures se taisent devant son nombre de feuilles (`parDefautAvec` : l'abergement de cheminée) le reçoit par sa question.
+  const aSaQuestionDeFeuilles = (o: string | null | undefined) => !!o && (ref.workItems.find((x) => x.id === baseOuvrage(o))?.params ?? []).some((p) => p.parDefautAvec?.param.startsWith("feuilles_"));
+  return lignes.map((l) => {
+    const fs = l.fournitures.map((f) => {
+      const seule = l.fournitures.length === 1;
+      const unite = f.quantite ? f.unite : seule ? l.unite : null;
+      const quantite = f.quantite ?? (seule ? l.quantite : null);
+      if (!quantite || !/^feuilles?$/.test(motsDeLaFiche(unite ?? "")) || aSaQuestionDeFeuilles(f.ouvrage)) return f;
+      const metal = /cuivre/i.test(l.designation) ? "cuivre" : "zinc naturel";
+      return { ...f, nom: `Feuilles ${metal} 2 × 1 m${metal === "zinc naturel" ? ", 0,65 mm" : ""}`, quantite, unite, ouvrage: null, emplacement: null, attend: [] };
+    });
+    return fs.every((f, i) => f === l.fournitures[i]) ? l : { ...l, fournitures: fs };
+  });
+}
+
+function laQuantiteDiteEstFinale(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  lignes = lesFeuillesDitesSurLesLignes(ref, lignes);
   const cle = (f: LectureLigne["fournitures"][number]) => (f.ouvrage && f.emplacement ? `${baseOuvrage(f.ouvrage)}/${f.emplacement}` : null);
   const dites = new Map<string, string>();
   for (const l of lignes) for (const f of l.fournitures) if (f.quantite && cle(f)) dites.set(cle(f)!, l.ref);
