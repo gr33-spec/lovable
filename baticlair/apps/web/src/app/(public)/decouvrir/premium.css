@@ -1135,7 +1135,8 @@ html .mz10 *,html .mz10 .mz10-tel{animation:none!important}
 
 /* ======================================================================================================================
    JOUR / NUIT (Greg, 12 décembre 2026). Le bouton de l'en-tête et la version claire de la landing : même réglage que
-   l'appli (`html[data-theme="clair"]`, posé avant l'affichage). Les scènes de démonstration gardent leur fond sombre.
+   l'appli (`html[data-theme="clair"]`, posé avant l'affichage). Depuis le 13 décembre 2026 (Greg : « que le mode jour
+   soit vraiment le mode jour partout ») : toutes les sections passent en clair, seule la bande jaune reste jaune.
    ====================================================================================================================== */
 .mzp .jour-nuit{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex-shrink:0;border-radius:12px;background:#201A14;border:1px solid var(--line);color:#FBF8F3}
 .mzp .jour-nuit svg{width:21px;height:21px}
@@ -1150,11 +1151,53 @@ html[data-theme="clair"] .mzp .mz2-lead{color:#4F4B45}
 html[data-theme="clair"] .mzp .mz2-hero .text-link,html[data-theme="clair"] .mzp .ligne-tarifs{color:#5E574D}
 html[data-theme="clair"] .mzp .site-header{background:rgba(251,248,243,.92);border-bottom-color:rgba(23,19,14,.1)}
 html[data-theme="clair"] .mzp .jour-nuit,html[data-theme="clair"] .mzp .menu-toggle{background:#FFFFFF;color:#17130E;border-color:rgba(23,19,14,.14)}
-/* Blocs qui restent sombres en mode jour (dessin du collectif, appel final, pied de page) : texte clair, logo blanc. */
-html[data-theme="clair"] .mzp .bridge,html[data-theme="clair"] .mzp .final-section,html[data-theme="clair"] .mzp .site-footer{color:#FBF8F3}
-html[data-theme="clair"] .mzp .site-footer .brand img.logo-nuit{display:block}
-html[data-theme="clair"] .mzp .site-footer .brand img.logo-jour{display:none}
 html[data-theme="clair"] .mzp .nav-links a{color:#3A352E}
 html[data-theme="clair"] .mzp .nav-links.open{background:#FBF8F3;border-bottom-color:#E4DCCF}
 html[data-theme="clair"] .mzp .nav-links.open a{border-bottom-color:#ECE5DA}
 html[data-theme="clair"] .mzp .nav-links.open .nav-mobile{color:#8A6A00}
+/* Mode jour partout (Greg, 13 décembre 2026) : liste, site, Missions, « Pourquoi », appel final, pied de page en clair. */
+html[data-theme="clair"] .mzp{--line:rgba(23,19,14,.12)}
+html[data-theme="clair"] .mzp .mz4-liste-section,html[data-theme="clair"] .mzp .mz4-missions,html[data-theme="clair"] .mzp .bridge,html[data-theme="clair"] .mzp .final-section{background:#FBF8F3;color:#17130E}
+html[data-theme="clair"] .mzp .mz4-site-section{background:#FFFFFF;color:#17130E;box-shadow:0 0 0 1px rgba(23,19,14,.08),0 30px 60px -40px rgba(60,44,0,.35)}
+html[data-theme="clair"] .mzp .mz4-liste-section:before{background:radial-gradient(50% 55% at 80% 40%,rgba(254,210,6,.12),transparent 65%)}
+html[data-theme="clair"] .mzp .mz4-site-section:before{background:radial-gradient(38% 55% at 70% 0%,rgba(254,210,6,.18),rgba(254,210,6,0) 70%)}
+html[data-theme="clair"] .mzp .mz4-liste-section .mz4-tete p,html[data-theme="clair"] .mzp .mz4-site-section .mz4-tete p,html[data-theme="clair"] .mzp .mz4-missions-tete p,html[data-theme="clair"] .mzp .bridge p,html[data-theme="clair"] .mzp .final-card p{color:#4F4B45}
+html[data-theme="clair"] .mzp .mz4-legende,html[data-theme="clair"] .mzp .mz9-exemple,html[data-theme="clair"] .mzp .final-card small{color:#6B655C}
+html[data-theme="clair"] .mzp .mz4-site-section .mz4-modele{color:#4F4B45}
+html[data-theme="clair"] .mzp .mz4-site-section .mz4-modele b,html[data-theme="clair"] .mzp .mz4-missions-tete .mz11-pilier{color:#17130E}
+html[data-theme="clair"] .mzp .mz4-site-section .mz4-points button:after{background:#CFC8BC}
+html[data-theme="clair"] .mzp .mz4-site-section .mz4-points button.on:after{background:#17130E}
+html[data-theme="clair"] .mzp .mz6-scene:after{background:radial-gradient(60% 55% at 50% 40%,rgba(23,19,14,.05),rgba(23,19,14,0) 72%)}
+html[data-theme="clair"] .mzp .mz7-ombre-mac{background:radial-gradient(closest-side,rgba(40,30,0,.45),rgba(40,30,0,0))}
+/* La scène du devis : un plateau clair au lieu du noir. */
+html[data-theme="clair"] .mzp .mz8-scene{background:linear-gradient(170deg,#F1ECE3 0%,#E9E3D8 100%);box-shadow:inset 0 0 0 1px rgba(23,19,14,.07),0 30px 60px -36px rgba(60,44,0,.35)}
+html[data-theme="clair"] .mzp .mz8-devis{box-shadow:0 18px 36px -18px rgba(60,44,0,.35),0 0 0 1px rgba(23,19,14,.06)}
+html[data-theme="clair"] .mzp .mz4-feuille{box-shadow:0 22px 44px -20px rgba(60,44,0,.35),0 0 0 1px rgba(23,19,14,.06)}
+html[data-theme="clair"] .mzp .mz8-pont-ligne{background:repeating-linear-gradient(90deg,rgba(23,19,14,.3) 0 5px,transparent 5px 10px)}
+@media(max-width:900px){html[data-theme="clair"] .mzp .mz8-pont-ligne{background:repeating-linear-gradient(180deg,rgba(23,19,14,.3) 0 5px,transparent 5px 10px)}}
+/* Missions : cartes blanches. */
+html[data-theme="clair"] .mzp .mz9-carte{background:#FFFFFF;border-color:rgba(23,19,14,.1);box-shadow:0 22px 44px -22px rgba(60,44,0,.35)}
+html[data-theme="clair"] .mzp .mz9-carte h3{color:#17130E}
+html[data-theme="clair"] .mzp .mz9-carte p{color:#4F4B45}
+html[data-theme="clair"] .mzp .mz9-tag{background:#EFEAE2;color:#3A352E}
+html[data-theme="clair"] .mzp .mz9-trait{box-shadow:none}
+html[data-theme="clair"] .mzp .mz9-lien{box-shadow:0 0 0 6px rgba(254,210,6,.22)}
+html[data-theme="clair"] .mzp .mz4-prevenir label{color:#17130E}
+html[data-theme="clair"] .mzp .mz4-prevenir input{background:#FFFFFF;border-color:rgba(23,19,14,.2);color:#17130E}
+html[data-theme="clair"] .mzp .mz4-prevenir-note{color:#6B655C}
+html[data-theme="clair"] .mzp .mz4-prevenir-note a{color:#17130E}
+html[data-theme="clair"] .mzp .mz4-prevenir-erreur{color:#C92A2A}
+/* « Pourquoi Mobiiz ? » : la phrase jaune devient surlignée, comme le titre du haut. */
+html[data-theme="clair"] .mzp .bridge:before{background:radial-gradient(60% 70% at 78% 100%,rgba(254,210,6,.12),transparent 70%),linear-gradient(180deg,#FBF8F3,#F4EFE6)}
+html[data-theme="clair"] .mzp .bridge .accent-underline,html[data-theme="clair"] .mzp .final-card h2 span{color:#17130E;background:linear-gradient(transparent 62%,rgba(254,210,6,.85) 62%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* Appel final : une carte jaune pâle. */
+html[data-theme="clair"] .mzp .final-card{border-color:rgba(23,19,14,.1);background:radial-gradient(circle at 92% 62%,rgba(254,210,6,.35),transparent 40%),linear-gradient(130deg,#FFFFFF,#FFF7D1)}
+html[data-theme="clair"] .mzp .final-card:before{display:none}
+/* Pied de page clair, logo à lettres noires. */
+html[data-theme="clair"] .mzp .site-footer{background:#F4EFE6;color:#17130E}
+html[data-theme="clair"] .mzp .footer-links a,html[data-theme="clair"] .mzp .footer-bottom{color:#4F4B45}
+html[data-theme="clair"] .mzp .footer-links a:hover{color:#17130E}
+html[data-theme="clair"] .mzp .sticky-cta{background:linear-gradient(0deg,rgba(251,248,243,.98) 0%,rgba(251,248,243,.96) 68%,transparent 100%)}
+html[data-theme="clair"] .mzp .sticky-cta .under{color:#4F4B45}
+html[data-theme="clair"] .mzp .btn-outline{border-color:rgba(23,19,14,.28);color:#17130E;background:#FFFFFF}
+html[data-theme="clair"] .mzp .btn-outline:hover{background:#F4EFE6}
