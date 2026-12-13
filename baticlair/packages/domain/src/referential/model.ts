@@ -311,6 +311,11 @@ export interface ParamDef {
    */
   askOnlyAfter?: { param: string; value: string };
   /**
+   * Éteinte par une autre question (Greg, 13 décembre 2026 : « j'ai donné le nombre de feuilles, on s'en fout de la taille ») :
+   * dès que `param` est posée ou répondue, cette donnée n'est plus demandée et prend `valeur` (dite en ⓘ, modifiable).
+   */
+  parDefautAvec?: { param: string; valeur: string };
+  /**
    * La valeur que prend la donnée quand l'artisan répond « Je ne sais pas » (Greg, 23 novembre 2026 : un développé inconnu
    * fait demander « Combien de feuilles ? »). Absente : « Je ne sais pas » laisse la donnée inconnue, comme avant.
    */

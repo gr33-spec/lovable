@@ -53,7 +53,8 @@ describe("les 3 défauts du 12 décembre 2026", () => {
   it("« 2 boîtes de crochets de gouttière » : le contenant est l'unité, l'article est ce qui suit « de »", () => {
     const l = lectureParLeCode(ref, lectureDeLaDictee(ref, "2 boîtes de crochets de gouttière")).lignes[0]!;
     expect([l.designation, l.quantite, l.unite]).toEqual(["Crochets de gouttière", "2", "boîtes"]);
-    expect(l.fournitures.map((f) => [f.emplacement, f.quantite])).toEqual([["crochet", "2"]]);
+    // La quantité de l'artisan est finale (Greg, 13 décembre 2026) : en boîtes, elle part telle quelle, jamais recalculée.
+    expect(l.fournitures.map((f) => [f.emplacement, f.quantite, f.unite])).toEqual([[null, "2", "boîtes"]]);
     expect(lectureDeLaDictee(ref, "1 rouleau d'écran sous toiture").lignes[0]!.unite).toBe("rouleau");
   });
 });

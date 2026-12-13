@@ -9,7 +9,7 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
  * vérifie, `dicteePropreValide`). Le texte propre part ensuite au moteur, comme un devis.
  */
 // v2 (Greg, 12 décembre 2026) : le lexique couverture / zinguerie donné au modèle ; un terme du lexique n'est jamais remplacé.
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 3 } as const;
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 4 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -20,6 +20,7 @@ export const PROMPT_DICTEE_SYSTEME = [
   "- Corrige les mots mal entendus PAR LE CONTEXTE du métier. Exemples réels : « slow », « solide », « sol 1 » = solin ; « sauvetage », « filetage », « fêtage », « fait âge » = faîtage ; « pane », « pendant », « panne de 25 » après gouttière = gouttière pendante ; « juin debout » = joint debout ; « zingue » = zinc ; « ardoize » = ardoise ; « châtia » = chatière ; « demi » ou « devis » dans « fais-moi un demi » = devis (à retirer, ce n'est pas un article) ; « développé », « dév », « de 25 » après une gouttière ou une bande = développé 25 ; « qui fond », « qui font » = qui fait.",
   "- « Jambon » est un vrai mot de couvreur : la cuvette (boîte à eau) en tête de descente. Garde « jambon ». Ne le remplace JAMAIS par dauphin (le dauphin est en pied de descente).",
   "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
+  "- Ce que l'artisan dit de son FAÇONNAGE (« je façonne », « je plie », « je commande façonné », « tout fait ») se garde, mot pour mot, à la fin de la ligne de l'ouvrage visé (« Couverture zinc joint debout, 102 m², je façonne les bacs ») ; dit pour tout le chantier, sur une ligne à part (« Je façonne »). Jamais retiré : sinon la question est reposée.",
   "- Les AUTOCORRECTIONS dites (« pardon », « c'est pas vrai », « non », « je me trompe », « enfin », « plutôt ») : garde seulement la version corrigée. Exemple : « tout le faîtage donc 17 m d'habillage pardon c'est pas vrai ce n'est pas un faîtage mais un habillage bandeau de développé 25 » → « Habillage bandeau zinc dév. 25, 17 m » (et aucun faîtage).",
   "- « Idem », « pareil », « le même » : reprends les caractéristiques de la pièce d'avant (« sur la rive une seule idem » après un habillage dév. 25 → « Habillage de rive zinc dév. 25, 1 rive »). La longueur d'une rive est celle du rampant quand il est dit : écris-la.",
   "- « Le reste », « tout le reste » d'une longueur déjà dite : fais la soustraction et écris le résultat (17 m de long dont 4 m de solin, « le reste en gouttière » → gouttière 13 m). C'est le SEUL calcul permis, avec la surface d'un pan quand la longueur et le rampant sont dits et que tu l'écris en plus des deux (« longueur 17 m, rampant 5,50 m »).",
@@ -52,6 +53,9 @@ export function dicteePropreValide(brut: string, propre: string): boolean {
   if (t.length < 3 || t.length > 2400) return false;
   if (/\?\s*$/m.test(t)) return false;
   if (termesPerdus(brut, t).length > 0) return false;
+  // Le façonnage dit ne se perd jamais (Greg, 13 décembre 2026 : « je façonne » dit, puis redemandé).
+  const fac = (x: string) => /\b(?:fa[cç]onn|pli(?:e|es|er)?\b|tout fait|toutes? faites?)/i.test(x);
+  if (fac(brut) && !fac(t)) return false;
   const dits = new Set<number>(nombres(brut));
   for (const mot of brut.toLowerCase().split(/[^\p{L}]+/u)) if (NOMBRES_DITS[mot] !== undefined) dits.add(NOMBRES_DITS[mot]!);
   const liste = [...dits];

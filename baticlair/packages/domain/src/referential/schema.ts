@@ -76,6 +76,7 @@ const param = z.object({
   fromWorks: z.array(z.object({ value: str, workItems: z.array(str).min(1) })).optional(),
   askOnlyAfter: z.object({ param: str, value: str }).optional(),
   toujoursDemandee: z.literal(true).optional(),
+  parDefautAvec: z.object({ param: z.string(), valeur: z.string() }).optional(),
   autre: str.optional(),
   rectangle: z.object({ largeur: str, profondeur: str, oui: z.object({ perimetre: str, largeur: str, profondeur: str }) }).optional(),
   demandee: z.literal(true).optional(),

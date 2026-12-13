@@ -437,7 +437,12 @@ export function ProjectTakeoff({
           Revenir à ma liste
         </button>
         {editable && quantitatif ? (
-          <AjouterUnArticle onDire={dire} onFini={() => setShowList(false)} />
+          <AjouterUnArticle
+            onAjouter={async (l) => {
+              await call("corrections", { action: "ajouter", ligne: l });
+            }}
+            onFini={() => setShowList(false)}
+          />
         ) : editable ? (
           <AddLine
             startOpen
@@ -736,23 +741,37 @@ interface LineFieldsInput {
  * chantier, puis le moteur). Un vrai doute revient en une question à boutons. RÈGLE CHANGÉE : avant, un formulaire à quatre
  * cases (désignation, quantité, unité, référence), gardé seulement pour une liste sans quantitatif.
  */
-function AjouterUnArticle({ onDire, onFini }: { onDire: (texte: string) => Promise<ReponseDire | null>; onFini: () => void }) {
+/**
+ * UN ARTICLE AJOUTÉ À LA MAIN PART TEL QU'ÉCRIT (Greg, 13 décembre 2026 : « Mobiiz n'a pas à savoir à quoi ça sert ») :
+ * le nombre en tête, son unité s'il la dit, le reste est la description ; aucune question, aucune IA. Tout se corrige
+ * ensuite sur la ligne (crayon). Avant (12 décembre) : la phrase passait par la fiche chantier, qui pouvait demander
+ * « Tes pattes inox, elles servent à quoi ? ».
+ */
+export function articleEcrit(texte: string): { libelle: string; quantite: string | null; unite: string | null; reference: null } {
+  const t = texte.trim().replace(/^(?:ajoute|rajoute|mets|il me faut)\s+/i, "");
+  const m = /^(\d+(?:[.,]\d+)?)\s*(bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|seaux?|palettes?|cartouches?|bidons?|pots?|longueurs?|feuilles?|m²|m2|ml|m|kg|litres?|l|pi[eè]ces?|u)?(?![\p{L}\d])\s*(?:de |d['’])?\s*(.*)$/iu.exec(t);
+  if (!m || !m[3]) return { libelle: t, quantite: null, unite: null, reference: null };
+  const u = m[2]?.toLowerCase();
+  const unite = !u ? "u" : u === "m2" ? "m²" : u === "m" ? "ml" : /^pi[eè]ce/.test(u) ? "u" : u;
+  const libelle = m[3].charAt(0).toUpperCase() + m[3].slice(1);
+  return { libelle, quantite: m[1]!.replace(",", "."), unite, reference: null };
+}
+
+function AjouterUnArticle({ onAjouter, onFini }: { onAjouter: (l: ReturnType<typeof articleEcrit>) => Promise<void>; onFini: () => void }) {
   const champ = useChampDicte();
   const dictee = useDictee(champ.surVoix);
   const [occupe, setOccupe] = useState(false);
-  const [reponse, setReponse] = useState<ReponseDire | null>(null);
   const [erreur, setErreur] = useState<ApiError | null>(null);
-  const envoyer = async (texte: string, deja = false) => {
+  const envoyer = async (texte: string) => {
     const t = texte.trim();
     if (!t || occupe) return;
     dictee.arreter();
     setOccupe(true);
     setErreur(null);
     try {
-      const r = await onDire(deja || /^(?:ajoute|rajoute|mets|il me faut)\b/i.test(t) ? t : `Ajoute ${t}`);
+      await onAjouter(articleEcrit(t));
       champ.setSaisie("");
-      if (r && r.boutons.length > 0) setReponse(r);
-      else onFini();
+      onFini();
     } catch (e) {
       setErreur(e instanceof ApiError ? e : new ApiError("network", 0));
     } finally {
@@ -792,18 +811,7 @@ function AjouterUnArticle({ onDire, onFini }: { onDire: (texte: string) => Promi
         </button>
       </form>
       {dictee.probleme ? <p className="text-[14px] text-muted">{dictee.probleme}</p> : null}
-      {reponse ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-ground p-3">
-          <p className="text-[15px] font-bold">{reponse.texte}</p>
-          <div className="flex flex-wrap gap-2">
-            {reponse.boutons.map((b) => (
-              <button key={b} type="button" disabled={occupe} onClick={() => { setReponse(null); void envoyer(b, true); }} className="pressable min-h-11 rounded-full border border-line bg-surface px-4 text-[15px] font-bold">
-                {b}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      <p className="text-[14px] text-muted">Écris l’article comme tu le commandes : le nombre, puis la description. Tu peux tout corriger ensuite sur la ligne.</p>
       {erreur ? <ErrorNotice error={erreur} /> : null}
       <Button pending={occupe} disabled={!champ.saisie.trim()} onClick={() => void envoyer(champ.saisie)}>
         <Plus size={18} aria-hidden="true" />

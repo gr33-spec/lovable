@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { ROOFING_REFERENTIAL, ecranDeLecture, lectureDeLaDictee, type Answers } from "../src/index.js";
+
+/**
+ * RÈGLE UNIQUE (Greg, 13 décembre 2026, tous métiers) : une information dite ne se redemande jamais ; la quantité de
+ * l'artisan est finale ; une réponse générale (« je façonne ») vaut pour tout ; une question n'est jamais posée deux fois.
+ * Les deux cas réels de Greg et cinq variantes, par le code (le banc vraie IA rejoue les mêmes : test/faux-couvreur/banc-redondance).
+ */
+const ecran = (t: string, answers: Answers = {}) => ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture: lectureDeLaDictee(ROOFING_REFERENTIAL, t), demanderLaCommune: true, answers });
+const questions = (t: string, answers: Answers = {}) => ecran(t, answers).purchase.questions.flatMap((q) => (q.question ? [q.question.key] : []));
+const achats = (t: string, answers: Answers = {}) => ecran(t, answers).purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`);
+
+describe("jamais redemandé : le banc des 7", () => {
+  it("cas réel 1 : « je façonne » dit, ni les bacs ni le pliage du zinc ne se redemandent", () => {
+    const q = questions("couverture zinc joint debout naturel 2 pans de 17 m par 6 m, je façonne, faîtage zinc 17 m, 2 rives de 6 m");
+    expect(q.filter((k) => k.includes("faconnage"))).toEqual([]);
+  });
+  it("cas réel 2 : « une feuille » pour la cheminée, la taille de la cheminée ne se demande plus (avant comme après la réponse)", () => {
+    const t = "abergement de cheminée en zinc, je façonne";
+    expect(questions(t)).toEqual(["param:feuilles_cheminee"]);
+    expect(questions(t, { "param:feuilles_cheminee": { value: "1", unit: "u" } })).toEqual([]);
+    expect(achats(t, { "param:feuilles_cheminee": { value: "1", unit: "u" } })).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 1 pièce"]);
+  });
+  it("« je façonne tout » vaut pour les bacs, les pièces et l'abergement", () => {
+    expect(questions("couverture zinc joint debout 60 m2 rampant 5 m, abergement de cheminée, noue zinc 6 m, je façonne tout").filter((k) => k.includes("faconnage"))).toEqual([]);
+  });
+  it("« je commande façonné » vaut pour les bacs et les pièces", () => {
+    const t = "couverture zinc joint debout 60 m2 rampant 5 m, rive zinc 10 m, faîtage zinc 8 m, je commande façonné";
+    expect(questions(t).filter((k) => k.includes("faconnage"))).toEqual([]);
+    expect(achats(t).some((a) => a.startsWith("Bacs joint debout"))).toBe(true);
+  });
+  it("« 3 feuilles » dites pour la cheminée : prises telles quelles, aucune question", () => {
+    expect(questions("abergement de cheminée en zinc 3 feuilles, je façonne")).toEqual([]);
+    expect(achats("abergement de cheminée en zinc 3 feuilles, je façonne")).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 3 pièces"]);
+  });
+  it("« 3 boîtes de crochets » : la quantité de l'artisan remplace le calcul (jamais 700 crochets en plus)", () => {
+    const a = achats("80 m2 d'ardoise 32x22 à Paimpol, 3 boîtes de crochets");
+    expect(a.filter((x) => /^Crochets/.test(x))).toEqual(["Crochets · 3 boîtes"]);
+  });
+  it("« 4 longueurs de 4 m » de gouttière : 4 longueurs, pas un calcul", () => {
+    const t = "gouttière zinc 25 : 4 longueurs de 4 m, 2 descentes de 3 m";
+    expect(achats(t)[0]).toBe("Gouttière zinc 25 · 4 longueurs de 4 m");
+    expect(questions(t)).toEqual([]);
+  });
+});

@@ -132,6 +132,6 @@ describe("mode humain", () => {
     expect(afficherPreviens({ aDejaReponduSurMobiiz: false, prevenuLe: null })).toBe(true);
     expect(afficherPreviens({ aDejaReponduSurMobiiz: true, prevenuLe: null })).toBe(false);
     expect(afficherPreviens({ aDejaReponduSurMobiiz: false, prevenuLe: new Date() })).toBe(false);
-    expect(lienSms("06 12 34 56 78")).toMatch(/^sms:0612345678\?&body=Salut%2C%20je%20t'envoie/);
+    expect(lienSms("06 12 34 56 78")).toMatch(/^sms:0612345678\?&body=Bonjour%2C%20je%20viens%20de%20t'envoyer/);
   });
 });

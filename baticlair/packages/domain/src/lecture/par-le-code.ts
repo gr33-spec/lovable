@@ -20,11 +20,36 @@ import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js
  */
 export function lectureParLeCode(ref: Referential, lecture: LectureDevis): LectureDevis {
   if (ref.workItems.length === 0) return lecture;
-  const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lArticleQuiSeCalculeSurSaMesure(ref, leForfaitDUnArticleCalcule(ref, lesBandesZincEnMetres(ref, lesRaccordsDesFenetres(ref, lecture.lignes))))))));
+  const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lArticleQuiSeCalculeSurSaMesure(ref, leForfaitDUnArticleCalcule(ref, lesBandesZincEnMetres(ref, lesRangsDEgout(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))))))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true, lecture.metier !== null && lecture.source !== "dictee"))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lesArticlesDesOuvragesDuDevis(ref, lues)))));
-  return sansTeinteDArdoiseNaturelle({ ...lecture, lignes: lesBandesZincEnMetres(ref, lesCrochetsDesArdoisesDites(ref, lecture.source === "dictee", lesLignesEnMetresSurUneSurface(ref, lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes))))))) });
+  // Une question du modèle qu'attendait une ligne de rang d'égout (« Quelle ardoise ? ») : l'ouvrage demande lui-même son format.
+  const avant = new Set(lecture.lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
+  const apres = new Set(lignes.flatMap((l) => l.fournitures.flatMap((f) => f.attend)));
+  const rangees2 = new Set(lignes.filter((l) => l.fournitures.some((f) => f.ouvrage === "rang-egout-ardoises")).map((l) => l.ref));
+  const questions = lecture.questions.filter((q) => !(avant.has(q.cle) && !apres.has(q.cle) && q.ligne !== null && rangees2.has(q.ligne)));
+  return sansTeinteDArdoiseNaturelle({ ...lecture, questions, lignes: laQuantiteDiteEstFinale(lesBandesZincEnMetres(ref, lesCrochetsDesArdoisesDites(ref, lecture.source === "dictee", lesLignesEnMetresSurUneSurface(ref, lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))))))) });
+}
+
+/**
+ * LA QUANTITÉ DE L'ARTISAN EST FINALE (Greg, 13 décembre 2026 : « 3 boîtes de crochets » donnait aussi 700 crochets calculés).
+ * Tous métiers : un article donné avec sa quantité sur une ligne (« Crochets · 3 boîtes ») remplace le même article cité sans
+ * quantité ailleurs (« ardoises posées au crochet ») : rien n'est calculé en plus, la quantité dite part telle quelle.
+ */
+function laQuantiteDiteEstFinale(lignes: readonly LectureLigne[]): LectureLigne[] {
+  const cle = (f: LectureLigne["fournitures"][number]) => (f.ouvrage && f.emplacement ? `${baseOuvrage(f.ouvrage)}/${f.emplacement}` : null);
+  const dites = new Map<string, string>();
+  for (const l of lignes) for (const f of l.fournitures) if (f.quantite && cle(f)) dites.set(cle(f)!, l.ref);
+  if (dites.size === 0) return [...lignes];
+  return lignes.map((l) => {
+    // Dite en contenants (« 3 boîtes ») : elle part telle quelle, jamais reconvertie par le calcul.
+    const CONTENANT = /^(?:longueurs? de .+|boites?|sacs?|cartons?|paquets?|rouleaux?|bottes?|seaux?|palettes?|bidons?|pots?|cartouches?)$/;
+    const garde = l.fournitures
+      .filter((f) => f.quantite || !cle(f) || !dites.has(cle(f)!) || dites.get(cle(f)!) === l.ref)
+      .map((f) => (f.quantite && cle(f) && CONTENANT.test(motsDeLaFiche(f.unite ?? "")) ? { ...f, nom: l.fournitures.length === 1 ? withoutLabour(l.designation).trim() || f.nom : f.nom, ouvrage: null, emplacement: null, attend: [] } : f));
+    return garde.every((f, i) => f === l.fournitures[i]) && garde.length === l.fournitures.length ? l : { ...l, fournitures: garde };
+  });
 }
 
 /**
@@ -119,6 +144,34 @@ function lesBandesZincEnMetres(ref: Referential, lignes: readonly LectureLigne[]
     const mesure = cible.params.find((p) => p.fromLineQuantity)?.key ?? "longueur_bande";
     const emplacement = cible.slots.find((sl) => !sl.formOf && !sl.measureOnly)?.key ?? cible.slots[0]!.key;
     return { ...l, fournitures: [{ ...l.fournitures[0]!, ouvrage: cible.id, emplacement, quantite: l.quantite, unite: l.unite, donnees: { ...donneesEcrites(cible.params.filter((p) => !p.fromLineQuantity), l.designation), [mesure]: String(l.quantite) } }] };
+  });
+}
+
+/**
+ * LE RANG D'ÉGOUT EN ARDOISES (Greg, 13 décembre 2026, recette R14 : « Ardoises pour reprise du rang d'égout · 10 ml »
+ * partait en mètres). Une ligne en mètres qui nomme un rang d'égout (ou un doublis) en ardoise va à l'ouvrage
+ * « rang-egout-ardoises » : 2 rangs par défaut (doublis + premier rang), ardoises = arrondi_sup(ml × rangs ÷ largeur), un
+ * crochet par ardoise. Le format est celui de la ligne, sinon celui d'une autre ligne d'ardoises du devis, sinon il se demande.
+ */
+function lesRangsDEgout(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const rang = ref.workItems.find((w) => w.id === "rang-egout-ardoises");
+  if (!rang) return [...lignes];
+  const enMetres = (u: string | null | undefined) => !/[²2]/.test(u ?? "") && /^(?:ml|m|metres? lineaires?)$/.test(motsDeLaFiche(u ?? ""));
+  const format = (t: string) => /\b(\d{2})\s*[x×*]\s*(\d{2})\b/.exec(t)?.[0];
+  const formatDuDevis = lignes
+    .filter((l) => !/\b(?:fibre|fibro)\b/.test(motsDeLaFiche(l.designation)))
+    .map((l) => (/\bardoises?\b/.test(motsDeLaFiche(l.designation)) ? format(l.designation) : undefined))
+    .find(Boolean);
+  return lignes.map((l) => {
+    if (l.role === "hors_quantitatif" || l.role === "pose" || !l.quantite || !enMetres(l.unite) || l.fournitures.length > 1) return l;
+    const t = motsDeLaFiche(`${l.designation} ${l.fournitures.map((f) => f.nom).join(" ")}`);
+    // `motsDeLaFiche` retire le pluriel : « doublis » s'y lit « doubli », « rangs » « rang ».
+    if (!/\b(?:rang d egout|doubli)\b/.test(t) || !/\bardoise\b/.test(t) || /\b(?:fibre|fibro|zinc|bande)\b/.test(t)) return l;
+    if (l.fournitures.some((f) => f.ouvrage && baseOuvrage(f.ouvrage) === rang.id)) return l;
+    const f0 = l.fournitures[0];
+    const leFormat = format(l.designation) ?? formatDuDevis;
+    const nom = `${f0?.nom ?? l.designation}${leFormat && !format(f0?.nom ?? "") ? ` ${leFormat}` : ""}`;
+    return { ...l, fournitures: [{ ...(f0 ?? { attend: [], aPreciser: [], precision: null }), nom, ouvrage: rang.id, emplacement: "ardoise", quantite: null, unite: null, attend: [], donnees: { longueur_egout_ardoise: String(l.quantite) } }] };
   });
 }
 

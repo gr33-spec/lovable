@@ -26,9 +26,9 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Ardoises fibres-ciment bleu-noir 40×24 | 2 846 pièces |  | chiffrable |
-| Clous inox d'ardoise | 5 977 pièces |  | chiffrable |
-| Crochets d'antivent | 2 989 pièces |  | chiffrable |
+| Ardoises fibres-ciment bleu-noir 40×24 | 2 709 pièces |  | chiffrable |
+| Clous inox d'ardoise | 5 689 pièces |  | chiffrable |
+| Crochets d'antivent | 2 845 pièces |  | chiffrable |
 
 ## Ardoises fibro-ciment sans format ni teinte
 
@@ -46,17 +46,17 @@ Questions du comptoir :
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Ardoises fibres-ciment 40×24 | 2 277 pièces | Teinte à préciser |
-| Clous inox d'ardoise | 4 782 pièces | Teinte à préciser |
-| Crochets d'antivent | 2 391 pièces | Teinte à préciser |
+| Ardoises fibres-ciment 40×24 | 2 168 pièces | Teinte à préciser |
+| Clous inox d'ardoise | 4 553 pièces | Teinte à préciser |
+| Crochets d'antivent | 2 277 pièces | Teinte à préciser |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Ardoises fibres-ciment noir 40×24 | 2 277 pièces |  | chiffrable |
-| Clous inox d'ardoise | 4 782 pièces |  | chiffrable |
-| Crochets d'antivent | 2 391 pièces |  | chiffrable |
+| Ardoises fibres-ciment noir 40×24 | 2 168 pièces |  | chiffrable |
+| Clous inox d'ardoise | 4 553 pièces |  | chiffrable |
+| Crochets d'antivent | 2 277 pièces |  | chiffrable |
 
 ## Le tableau de Brest (couverture), inchangé
 

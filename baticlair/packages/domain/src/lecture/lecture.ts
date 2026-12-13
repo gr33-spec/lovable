@@ -1041,6 +1041,47 @@ function lignesDeLaDonnee(ref: Referential, e: EcranDeLecture, controles: readon
  * L'écran de lecture : le calcul, puis les valeurs écrites qui ne vont pas avec lui (Greg, 6 décembre 2026 : un crochet écrit
  * incohérent avec le pureau du DTU fait UNE question), pour un devis comme pour une dictée.
  */
+/**
+ * L'ARTISAN MAÎTRISE SON QUANTITATIF (Greg, 13 décembre 2026) : une question qui répond déjà à son besoin (« combien de
+ * feuilles pour ta cheminée ? ») en éteint une autre (la taille de la cheminée) : `ParamDef.parDefautAvec`. La donnée
+ * éteinte prend sa valeur courante, dite en ⓘ sur sa ligne et modifiable ; elle n'est jamais demandée.
+ */
+function ecranDeLectureBrutSansDoublon(input: Parameters<typeof ecranDeLectureBrut>[0]): ReturnType<typeof ecranDeLectureBrut> {
+  const brut = ecranDeLectureBrut(input);
+  const answers = input.answers ?? {};
+  const cles = new Set([...Object.keys(answers).filter((k) => answers[k] != null), ...brut.purchase.questions.flatMap((q) => (q.question ? [q.question.key] : []))]);
+  const ajouts: Record<string, { value: string; unit: string }> = {};
+  for (const w of input.ref.workItems)
+    for (const p of w.params) {
+      if (!p.parDefautAvec) continue;
+      for (const k of cles) {
+        const m = new RegExp(`^param:${p.parDefautAvec.param}(@.+)?$`).exec(k);
+        if (!m) continue;
+        const cible = `param:${p.key}${m[1] ?? ""}`;
+        if (answers[cible] === undefined && answers[`param:${p.key}`] === undefined) ajouts[cible] = { value: p.parDefautAvec.valeur, unit: p.unit };
+      }
+    }
+  // LA QUANTITÉ DE L'ARTISAN EST FINALE (Greg, 13 décembre 2026) : « abergement de cheminée, 3 feuilles » répond d'avance à
+  // « combien de feuilles ? » ; rien d'autre ne se demande alors sur l'ouvrage (voir `parDefautAvec`).
+  for (const k of cles) {
+    const m = /^param:(feuilles_[a-z_]+)(@.+)?$/.exec(k);
+    if (!m || answers[k] != null) continue;
+    const w = input.ref.workItems.find((x) => x.params.some((p) => p.key === m[1]));
+    const mots = (w?.params ?? []).flatMap((p) => p.textLabels ?? []).map((x) => normalizeText(x)).filter((x) => x.length > 3);
+    for (const l of input.lecture.lignes) {
+      const t = normalizeText(l.designation);
+      const n = /\b(\d+(?:[.,]5)?)\s*(?:demi\s+)?feuilles?\b/.exec(t);
+      if (n && mots.some((x) => t.includes(x))) {
+        ajouts[k] = { value: n[1]!.replace(",", "."), unit: "u" };
+        const off = input.ref.workItems.flatMap((x) => x.params).find((p) => p.parDefautAvec?.param === m[1]);
+        if (off && answers[`param:${off.key}${m[2] ?? ""}`] === undefined) ajouts[`param:${off.key}${m[2] ?? ""}`] = { value: off.parDefautAvec!.valeur, unit: off.unit };
+        break;
+      }
+    }
+  }
+  return Object.keys(ajouts).length ? ecranDeLectureBrut({ ...input, answers: { ...answers, ...ajouts } }) : brut;
+}
+
 export function ecranDeLecture(input: {
   ref: Referential;
   lecture: LectureDevis;
@@ -1068,7 +1109,7 @@ export function ecranDeLecture(input: {
    */
   demanderLaCommune?: boolean;
 }): EcranDeLecture {
-  const brut = ecranDeLectureBrut(input);
+  const brut = ecranDeLectureBrutSansDoublon(input);
   const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU ni remise en question ; avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je
@@ -1223,6 +1264,33 @@ function ecranDeLectureBrut(input: {
     const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
     const matiereGouttiere = !gouttiere ? null : gouttiere.w === "gouttiere" ? "1" : plan.inputs.find((i) => i.workItemId === gouttiere.l.workItemId)?.params.matiere_gouttiere?.value === "2" ? "3" : "2";
     const MOTS_MATIERE: Record<string, string> = { "1": "zinc", "2": "PVC", "3": "alu" };
+    // Le façonnage DIT (voix ou devis) : une ligne qui nomme les bacs vaut pour les bacs, une ligne qui nomme une pièce
+    // pliée pour les pièces ; une phrase sans ouvrage (« je façonne ») vaut pour les deux.
+    const sortieFaconnee = () => plan.inputs.some((x) => baseOf(x.workItemId) === "sortie-de-toit" && x.params.sortie_faconnee?.value === "1");
+    const faconnageDit = (pour: "bacs" | "pieces"): string | null => {
+      const FAC = /\b(?:je (?:les |le |la )?(?:faconne|plie)|faconnage et pose|plie(?:e|es|s)? sur place|faconne(?:e|es|s)? sur place)\b/;
+      const CMD = /\b(?:je (?:les |le |la )?(?:commande|achete)|tout fait|toute faite|toutes faites|tout faits|deja faconne)/;
+      const BACS = /\b(?:joint debout|bacs?|tasseaux?|bobines?)\b/;
+      const PIECES = /\b(?:faitage|rives?|bandes?|solins?|noues?|abergements?|habillages?|egout|pieces?|zinguerie|aretiers?)\b/;
+      // UNE RÉPONSE GÉNÉRALE VAUT POUR TOUT (Greg, 13 décembre 2026) : « je façonne », « je façonne tout », « je commande
+      // façonné » dits comme une phrase à part valent pour toutes les pièces du chantier (bacs, zinc, abergements) ; seule une
+      // pièce précise (« la sortie que je façonne », « les bacs, je les commande ») garde sa propre réponse.
+      let general: string | null = null;
+      let precis: string | null = null;
+      for (const l of lecture.lignes) {
+        const t = normalizeText(l.designation).replace(/[^a-z0-9 ]/g, " ");
+        const dit = FAC.test(t) ? "1" : CMD.test(t) ? "2" : null;
+        if (!dit) continue;
+        const b = BACS.test(t);
+        const pc = PIECES.test(t);
+        const relatif = /\bque je\b/.test(t);
+        // Un devis écrit le façonnage d'UNE ligne (« façonnage et pose ») : il reste à elle ; l'artisan qui parle (« je ») parle
+        // pour tout le chantier.
+        if (!relatif && (/\bje\b/.test(t) || (!b && !pc))) general = dit;
+        else if ((pour === "bacs" && b) || (pour === "pieces" && (pc || relatif || !b))) precis = dit;
+      }
+      return precis ?? general;
+    };
     const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
       { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
@@ -1246,13 +1314,19 @@ function ecranDeLectureBrut(input: {
       // RÈGLE « FAÇONNÉ » (Greg, 12 décembre 2026) : l'artisan qui dit façonner lui-même une pièce (« une sortie Ø 125, je la
       // façonne ») plie aussi ses habillages, rives et solins : le pliage ne se redemande pas, ⓘ modifiable. Avant : « Tes
       // pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » alors qu'il venait de le dire.
+      // UNE INFORMATION DITE NE SE REDEMANDE JAMAIS (Greg, 13 décembre 2026, test iPhone : « je façonne les bacs », « je
+      // façonne » dits à la voix, puis « Tu façonnes tes bacs ? » et le pliage des pièces redemandés). Ce que l'artisan dit
+      // (devis ou voix) l'emporte ; ⓘ modifiable.
+      { cle: "faconnage", sur: /^(Feuilles|Bobine|Bacs)/i, ouvrages: /^couverture-zinc-(joint-debout|tasseaux)/, valeur: () => faconnageDit("bacs"), texte: (v) => (v === "1" ? "Tu façonnes tes bacs, comme tu l'as dit" : "Bacs commandés façonnés, comme tu l'as dit") },
       {
         cle: "faconnage",
         sur: /^Feuilles/i,
-        ouvrages: /^(bandes-zinc|bande-porte-solin|faitage-zinc|noue|abergement-cheminee|aretier)$/,
-        valeur: () => (plan.inputs.some((x) => baseOf(x.workItemId) === "sortie-de-toit" && x.params.sortie_faconnee?.value === "1") ? "1" : null),
-        texte: () => "Tu plies tes pièces toi-même, comme ta sortie",
+        ouvrages: /^(bandes-zinc|bande-porte-solin|faitage-zinc|noue|abergement-cheminee|aretier)/,
+        valeur: () => (sortieFaconnee() ? "1" : faconnageDit("pieces")),
+        texte: (v) => (sortieFaconnee() ? "Tu plies tes pièces toi-même, comme ta sortie" : v === "1" ? "Tu plies tes pièces toi-même, comme tu l'as dit" : "Pièces commandées toutes faites, comme tu l'as dit"),
       },
+      // RANG D'ÉGOUT (Greg, 13 décembre 2026) : 2 rangs (doublis + premier rang), ⓘ « Calculé sur 2 rangs », modifiable.
+      { cle: "rangs_egout", sur: /^Ardoises/i, ouvrages: /^rang-egout-ardoises$/, valeur: () => "2", texte: () => "Calculé sur 2 rangs" },
       { cle: "teinte_fc", sur: /^Ardoises fibres/i, valeur: () => "2", texte: () => "Teinte noire, par défaut" },
       { cle: "largeur_bobine", sur: /^(Bobine|Bacs)/i, valeur: () => (zoneDuPlan >= 3 ? "500" : "650"), texte: (v) => `Bacs de ${v} mm, par défaut${v === "500" ? " en zone 3" : " (500 en zone 3)"}` },
       { cle: "nb_rives_tasseau", sur: /tasseau|couvre-joint/i, valeur: () => "2", texte: () => "2 rives par pan, par défaut" },

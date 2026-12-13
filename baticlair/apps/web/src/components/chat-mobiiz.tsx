@@ -32,9 +32,14 @@ export function useZoneVisible(surChangement?: () => void) {
     const el = ref.current;
     if (!vv || !el) return;
     el.dataset.zoneVisible = "";
+    // Safari iPhone (Greg, 13 décembre 2026, capture : la discussion décalée vers le bas, coupée, sans bouton) : après la
+    // dictée ou le défilement, `offsetTop` peut garder un décalage alors que le clavier est fermé. Le décalage ne dépasse
+    // jamais la place que prend le clavier (hauteur de la fenêtre − zone visible) : sans clavier, la discussion reste en haut.
     const maj = () => {
-      el.style.height = `${vv.height}px`;
-      el.style.transform = vv.offsetTop ? `translateY(${vv.offsetTop}px)` : "";
+      const clavier = Math.max(0, window.innerHeight - vv.height);
+      const decalage = clavier > 80 ? Math.min(Math.max(0, vv.offsetTop), clavier) : 0;
+      el.style.height = clavier > 80 ? `${vv.height}px` : "";
+      el.style.transform = decalage ? `translateY(${decalage}px)` : "";
       rappel.current?.();
     };
     maj();

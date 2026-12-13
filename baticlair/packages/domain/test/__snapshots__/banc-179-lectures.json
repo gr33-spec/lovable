@@ -926,7 +926,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Bandes porte-solin 2 m",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Chatières de ventilation",
@@ -938,7 +945,6 @@
   ],
   "questions": [
    "param:longueur_rampant",
-   "param:perimetre_cheminee",
    "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
@@ -1336,12 +1342,11 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
    }
   ],
   "questions": [
    "param:feuilles_cheminee",
-   "param:perimetre_cheminee",
    "param:faconnage@pieces-pliees"
   ],
   "aChiffrer": []
@@ -1806,7 +1811,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Bandes porte-solin 2 m",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Chatières de ventilation",
@@ -1818,7 +1830,6 @@
   ],
   "questions": [
    "param:longueur_rampant",
-   "param:perimetre_cheminee",
    "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
@@ -2081,21 +2092,21 @@
   "lignes": [
    {
     "designation": "Ardoises fibres-ciment bleu-noir 40×24",
-    "quantite": "2 846 pièces",
+    "quantite": "2 709 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Clous inox d'ardoise",
-    "quantite": "5 977 pièces",
+    "quantite": "5 689 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Crochets d'antivent",
-    "quantite": "2 989 pièces",
+    "quantite": "2 845 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -2267,7 +2278,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Bandes porte-solin 2 m",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Chatières de ventilation",
@@ -2279,7 +2297,6 @@
   ],
   "questions": [
    "param:longueur_rampant",
-   "param:perimetre_cheminee",
    "param:egout_compris",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
@@ -3338,7 +3355,14 @@
     "quantite": "2 pièces",
     "unite": "pièces",
     "etat": "check",
-    "raison": "Façonnage, périmètre d'une cheminée à préciser"
+    "raison": "Façonnage à préciser"
+   },
+   {
+    "designation": "Bandes porte-solin 2 m",
+    "quantite": "4 pièces",
+    "unite": "pièces",
+    "etat": "ok",
+    "raison": null
    },
    {
     "designation": "Chatières de ventilation",
@@ -3350,7 +3374,6 @@
   ],
   "questions": [
    "param:longueur_rampant",
-   "param:perimetre_cheminee",
    "param:developpe",
    "param:feuilles_cheminee",
    "param:type_crochet@crochets-ardoise",
@@ -3812,21 +3835,21 @@
   "lignes": [
    {
     "designation": "Ardoises fibres-ciment bleu-noir 40×24",
-    "quantite": "2 846 pièces",
+    "quantite": "2 709 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Clous inox d'ardoise",
-    "quantite": "5 977 pièces",
+    "quantite": "5 689 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Crochets d'antivent",
-    "quantite": "2 989 pièces",
+    "quantite": "2 845 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
@@ -4922,21 +4945,21 @@
   "lignes": [
    {
     "designation": "Ardoises fibres-ciment 40×24",
-    "quantite": "2 277 pièces",
+    "quantite": "2 168 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Teinte à préciser"
    },
    {
     "designation": "Clous inox d'ardoise",
-    "quantite": "4 782 pièces",
+    "quantite": "4 553 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Teinte à préciser"
    },
    {
     "designation": "Crochets d'antivent",
-    "quantite": "2 391 pièces",
+    "quantite": "2 277 pièces",
     "unite": "pièces",
     "etat": "check",
     "raison": "Teinte à préciser"
@@ -5691,21 +5714,21 @@
   "lignes": [
    {
     "designation": "Ardoises fibres-ciment noir 60×40",
-    "quantite": "525 pièces",
+    "quantite": "504 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Clous inox d'ardoise",
-    "quantite": "1 103 pièces",
+    "quantite": "1 059 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null
    },
    {
     "designation": "Crochets d'antivent",
-    "quantite": "552 pièces",
+    "quantite": "530 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null

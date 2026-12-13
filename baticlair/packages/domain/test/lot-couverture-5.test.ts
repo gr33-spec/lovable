@@ -41,22 +41,22 @@ describeLot({
 });
 
 describe("ardoise fibres-ciment : le moteur de l'ardoise, ses formats, ses clous et ses antivents", () => {
-  it("100 m² de 40 × 24 : 2 846 ardoises (27,1/m² + 5 % ; Cedral et Cembrit, avant 27,8 : 2 919), 5 977 clous (× 2,1), 2 989 antivents (× 1,05), 734 ml de liteaux (6,67/m² + 10 % de chute)", () => {
+  it("100 m² de 40 × 24 : 2 709 ardoises (25,8/m², manuel Eternit à 45°, + 5 % ; avant 27,1 : 2 846), clous × 2,1, antivents × 1,05, 699 ml de liteaux (6,35/m² + 10 % de chute)", () => {
     // Règle changée (Greg, 22 novembre 2026) : 10 % de chute au total sur les liteaux, contre-liteaux 5 % ; avant (hier) 771 → 734 ml (100 × 6,67 × 1,10 = 733,7 → 734).
     const v = readQuoteComplet([{ ref: "1", designation: "Couverture en ardoises fibres-ciment 40x24 bleu-noir", quantity: "100", unit: "m²" }]);
     expect(v.questions).toEqual([]);
     expect(Object.fromEntries(v.toBuy.map((b) => [b.label, b.quantity]))).toMatchObject({
-      "Ardoises fibres-ciment bleu-noir 40×24": "2 846 pièces",
-      "Clous inox d'ardoise": "5 977 pièces",
-      "Crochets d'antivent": "2 989 pièces",
-      "Liteaux 18×40": "734 ml",
+      "Ardoises fibres-ciment bleu-noir 40×24": "2 709 pièces",
+      "Clous inox d'ardoise": "5 689 pièces",
+      "Crochets d'antivent": "2 845 pièces",
+      "Liteaux 18×40": "699 ml",
     });
   });
 
-  it("60 × 40 : 10 ardoises et 4 ml de liteaux au m² ; jamais de crochets d'ardoise naturelle", () => {
+  it("60 × 40 : 9,6 ardoises et 3,88 ml de liteaux au m² (Eternit, 85 mm) ; jamais de crochets d'ardoise naturelle", () => {
     const v = readQuoteComplet([{ ref: "1", designation: "Ardoises fibres-ciment 60x40 noires", quantity: "50", unit: "m²" }]);
     const got = Object.fromEntries(v.toBuy.map((b) => [b.label, b.quantity]));
-    expect(got["Ardoises fibres-ciment noir 60×40"]).toBe("525 pièces"); // 50 × 10 + 5 %
+    expect(got["Ardoises fibres-ciment noir 60×40"]).toBe("504 pièces"); // 50 × 9,6 + 5 %
     expect(v.toBuy.some((b) => /Crochets d'ardoise/.test(b.label))).toBe(false);
     // Une ardoise naturelle reste une ardoise naturelle (Brest).
     const naturelle = readQuoteComplet([{ ref: "1", designation: "Couverture en ardoises naturelles 30x22 posées au crochet", quantity: "200", unit: "m²" }]);
@@ -66,7 +66,7 @@ describe("ardoise fibres-ciment : le moteur de l'ardoise, ses formats, ses clous
 
 describe("règles changées (Greg, 22 novembre 2026) : 10 % de chute sur les liteaux, faîtière fibres-ciment", () => {
   const need = (r: ReturnType<typeof computeWorkItem>, id: string) => r.needs.find((n) => n.needId === id);
-  it("110 m² de 40 × 24 : 110 × 6,67 × 1,10 = 807,1 → 808 ml de liteaux (hier 848) ; contre-liteaux inchangés", () => {
+  it("110 m² de 40 × 24 : 110 × 6,35 × 1,10 = 768,4 → 769 ml de liteaux (avant 808) ; contre-liteaux inchangés", () => {
     const r = computeWorkItem(REFERENTIEL_COMPLET, {
       workItemId: "couverture-ardoises-fibres-ciment",
       params: { surface: { value: "110", unit: "m2", origin: "devis" }, teinte_fc: { value: "1", unit: "u", origin: "devis" } },
@@ -75,8 +75,8 @@ describe("règles changées (Greg, 22 novembre 2026) : 10 % de chute sur les lit
     });
     // Règle changée (Greg, 22 novembre 2026) : 10 % de chute au total sur les liteaux, contre-liteaux 5 % ; avant (hier) 848 → 808.
     // Besoin : 110 × 6,67 = 733,7 ml ; + 10 % propres aux liteaux = 807,07 → 808 ml commandés.
-    expect(need(r, "liteaux-ardoise")).toMatchObject({ purchase: { order: { count: "808" } } });
-    expect(Number(need(r, "liteaux-ardoise")!.quantity!.value)).toBeCloseTo(807.07, 1);
+    expect(need(r, "liteaux-ardoise")).toMatchObject({ purchase: { order: { count: "769" } } });
+    expect(Number(need(r, "liteaux-ardoise")!.quantity!.value)).toBeCloseTo(768.35, 1);
   });
 
   it("faîtage sur fibres-ciment : « Quelle faîtière ? » puis longueur ÷ longueur utile, arrondi au-dessus ; jamais de crochets de faîtière", () => {

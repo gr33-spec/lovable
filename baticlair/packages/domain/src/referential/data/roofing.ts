@@ -23,6 +23,8 @@ import type { LookupTable } from "../model.js";
  * DITE et modifiable ; une question n'est posée que si rien ne permet de
  * calculer et que la réponse change la commande.
  */
+/** Joint entre deux ardoises fibres-ciment, tiré des deux bornes du manuel Eternit (40×24 : 24,6 et 29 au m² à 70 et 120 mm). */
+const JOINT_ARDOISE_FC = 0.0063;
 const DRAFT = { status: "draft" } as const;
 /** Réponses du fondateur aux partiels (2026-10-04). */
 const FOUNDER_REPLY = { status: "verified", verifiedAt: "2026-10-04", verifiedBy: "Fondateur (couvreur)" } as const;
@@ -2106,6 +2108,15 @@ export const ROOFING_REFERENTIAL: Referential = {
       note: "Formules, tableau de recouvrement de l'ardoise (pente × zone), pertes, conditionnements courants, hypothèses par défaut. Les chiffres qu'il cite comme « valeurs courantes des DTU et fiches fabricants » restent à retrouver dans un document public : jusque-là, ils valent comme pratique validée par le fondateur (docs/ratios-a-valider.md).",
     },
     {
+      id: "eternit-manuel-pose-ardoises",
+      kind: "manufacturer",
+      title: "Eternit, manuel de pose des ardoises fibres-ciment",
+      publisher: "Eternit",
+      url: "https://www.distriartisan.fr/media/wysiwyg/documents/FK_ardoises/Eternit_Manuel-de-pose-Ardoises.pdf",
+      retrievedAt: "2026-12-13",
+      note: "40×24 : de 24,6 à 29 ardoises au m² selon le recouvrement (70 à 120 mm), relevé par Greg le 13 décembre 2026 ; à 45°, recouvrement de 80 à 90 mm, environ 26 au m². Les deux bornes donnent la même largeur utile (240 + 6,3 mm de joint) : ardoises au m² = 1 ÷ [(longueur − recouvrement) ÷ 2 × (largeur + 6,3 mm)], appliqué aux autres formats (PDF non relu ici : le site refuse la lecture automatique).",
+    },
+    {
       id: "cupa-pureau-ardoises-m2",
       kind: "manufacturer",
       title: "Cupa Pizarras, FAQ « Pureau et nombre d'ardoises au m² »",
@@ -2358,6 +2369,8 @@ export const ROOFING_REFERENTIAL: Referential = {
     },
     // Greg, 21 novembre 2026 (soir) : « Remaniage : aucune ardoise d'office. » Les ardoises d'un remaniage sont celles que
     // l'artisan dit ; aucune marge (ce qu'il dit est ce qu'il commande).
+    // Greg, 13 décembre 2026 : « X ml de reprise du rang d'égout » = 2 rangs d'ardoises (doublis + premier rang).
+    { code: "roof_slate_eaves", label: "Rang d'égout en ardoises", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["rang d egout", "rang d'egout", "rang d'égout", "rangs d egout", "rangs d'egout", "rangs d'égout", "doublis"] },
     { code: "roof_slate_rework", label: "Ardoises de remaniage", needUnit: "u", attributes: [], keyAttributes: [], keywords: ["remaniage", "remaniage ardoise", "remaniage ardoises", "remaniage d'ardoise", "remaniage d'ardoises", "remaniement"] },
     // §4 : l'ardoise fibres-ciment précise « ardoise » ; même calcul, ses formats, ses clous et ses crochets d'antivent.
     {
@@ -2370,6 +2383,8 @@ export const ROOFING_REFERENTIAL: Referential = {
         { key: "longueur", label: "Longueur", unit: "m" },
         { key: "ardoises_par_m2", label: "Ardoises au m²", unit: "u/m2" },
         { key: "liteaux_par_m2", label: "Liteaux au m²", unit: "m/m2" },
+        { key: "ardoises_par_m2_min", label: "Ardoises au m², fourchette basse", unit: "u/m2" },
+        { key: "ardoises_par_m2_max", label: "Ardoises au m², fourchette haute", unit: "u/m2" },
       ],
       keyAttributes: ["largeur", "longueur"],
       keywords: ["fibres ciment", "fibre ciment", "fibres-ciment", "fibre-ciment", "fibrociment", "fibro", "fibro ciment", "fibro-ciment", "artificielle", "artificielles", "eternit"],
@@ -2713,40 +2728,31 @@ export const ROOFING_REFERENTIAL: Referential = {
       },
       sellingUnits: [{ id: "rouleau", label: { one: "rouleau", many: "rouleaux" }, contains: packaging("75", "m2", F, FOUNDER_DOC, "1,5 × 50 m = 75 m²."), primary: true }],
     }),
-    // §4 : formats, recouvrement courant 100 mm, ardoises et liteaux au m² du référentiel du fondateur.
-    ...([
-      // Banc du calcul (C10, 22 novembre 2026) : 27,10 au m² à recouvrement 100 mm, pose au crochet (Cedral, manuel de pose
-      // du 15 avril 2026 ; Cembrit, documentation de septembre 2016 : même tableau). Avant 27,8 (ancien relevé).
-      [40, 24, "27.1", "6.67"],
-      [40, 27, "24.7", "6.67"],
-      [60, 30, "13.3", "4"],
-      [60, 40, "10", "4"],
-      // Recette du 13 décembre 2026 (Greg : « ajoute les formats courants, ne force jamais un format ») : 33×23 et 40×24 (Cedral
-      // Kergoat, TECTA), 32×23, 33×24 et 45×30 (Cembrit Dolmen, documentation de 2016 ; Cedral Orléane). Le nombre au m² se
-      // calcule comme les autres au recouvrement courant de 100 mm (§4) : 1 ÷ (pureau × largeur), pureau = (longueur − 100) ÷ 2 ;
-      // liteaux = 1 ÷ pureau. Vérifier sur la fiche du fabricant pour un autre recouvrement.
-      [32, 23, "39.5", "9.09"],
-      [33, 23, "37.8", "8.7"],
-      [33, 24, "36.2", "8.7"],
-      [45, 30, "19", "5.71"],
-      // Les formats de l'ardoise naturelle écrits pour de la fibres-ciment (32×22, 30×20) : même calcul, jamais un autre format.
-      [32, 22, "41.3", "9.09"],
-      [30, 20, "50", "10"],
-    ] as const).map(([h, l, parM2, liteaux]): Product => ({
-      id: `ardoise-fc-${h}x${l}`,
-      family: "roof_slate_fc",
-      label: `Ardoise fibres-ciment ${h} × ${l} cm`,
-      shortLabel: `Ardoises fibres-ciment ${h}×${l}`,
-      aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`, `${h} × ${l}`, `${h}×${l}`],
-      generic: true,
-      attributes: {
-        longueur: spec((h / 100).toFixed(2), "m", F, FOUNDER_DOC),
-        largeur: spec((l / 100).toFixed(2), "m", F, FOUNDER_DOC),
-        ardoises_par_m2: spec(parM2, "u/m2", F, FOUNDER_DOC, "Recouvrement courant 100 mm (§4)."),
-        liteaux_par_m2: spec(liteaux, "m/m2", F, FOUNDER_DOC, "Une file par pureau (§4)."),
-      },
-      sellingUnits: BY_PIECE,
-    })),
+    // Greg, 13 décembre 2026 : ardoise fibres-ciment d'après le manuel de pose Eternit (avant : recouvrement de 100 mm sans
+    // joint, 27,1 au m² en 40×24). 40×24 : de 24,6 à 29 au m² selon le recouvrement (70 à 120 mm). Les deux bornes donnent la
+    // même largeur utile, l'ardoise plus un joint de 6,3 mm : au m² = 1 ÷ [(longueur − recouvrement) ÷ 2 × (largeur + 6,3 mm)].
+    // Valeur retenue : à 45° (défaut de la Bretagne), recouvrement de 80 à 90 mm, soit 85 mm (milieu) ; liteaux = 1 ÷ pureau.
+    // Même méthode pour chaque format ; la fourchette 70 à 120 mm s'affiche dans la ⓘ de la ligne.
+    ...([[40, 24], [40, 22], [40, 27], [45, 30], [60, 30], [60, 40], [32, 23], [33, 23], [33, 24], [32, 22], [30, 20]] as const).map(([h, l]): Product => {
+      const parM2 = (r: number) => (1 / ((((h * 10 - r) / 2) / 1000) * (l / 100 + JOINT_ARDOISE_FC))).toFixed(1);
+      return {
+        id: `ardoise-fc-${h}x${l}`,
+        family: "roof_slate_fc",
+        label: `Ardoise fibres-ciment ${h} × ${l} cm`,
+        shortLabel: `Ardoises fibres-ciment ${h}×${l}`,
+        aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`, `${h} × ${l}`, `${h}×${l}`],
+        generic: true,
+        attributes: {
+          longueur: spec((h / 100).toFixed(2), "m", F, FOUNDER_DOC),
+          largeur: spec((l / 100).toFixed(2), "m", F, FOUNDER_DOC),
+          ardoises_par_m2: spec(parM2(85), "u/m2", "eternit-manuel-pose-ardoises", FOUNDER_CHECKED, "Recouvrement 85 mm (45°), joint de 6,3 mm."),
+          ardoises_par_m2_min: spec(parM2(70), "u/m2", "eternit-manuel-pose-ardoises", FOUNDER_CHECKED, "Recouvrement 70 mm."),
+          ardoises_par_m2_max: spec(parM2(120), "u/m2", "eternit-manuel-pose-ardoises", FOUNDER_CHECKED, "Recouvrement 120 mm."),
+          liteaux_par_m2: spec((2000 / (h * 10 - 85)).toFixed(2), "m/m2", "eternit-manuel-pose-ardoises", FOUNDER_CHECKED, "Une file par pureau."),
+        },
+        sellingUnits: BY_PIECE,
+      };
+    }),
     generic("ardoise-remaniage", "roof_slate_rework", "Ardoises identiques à l'existant, pour remaniage", "Ardoises pour remaniage"),
     generic("clou-ardoise-fc", "slate_nail", "Clou inox pour ardoise fibres-ciment", "Clous inox d'ardoise"),
     generic("antivent-ardoise-fc", "slate_wind_hook", "Crochet d'antivent inox pour ardoise fibres-ciment", "Crochets d'antivent"),
@@ -3811,7 +3817,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           formula: "surface * ardoise.ardoises_par_m2",
           unit: "u",
           core: true,
-          exclusions: "Recouvrement courant 100 mm ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
+          exclusions: "Recouvrement de 85 mm à 45° (manuel Eternit) ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
+          hypothese: "Fiche Eternit : de {~ ardoise.ardoises_par_m2_min} à {~ ardoise.ardoises_par_m2_max} au m² selon le recouvrement ; {~ ardoise.ardoises_par_m2} au m² à 45° (recouvrement 85 mm). Ajuste selon ta pose.",
           designation: "Ardoises fibres-ciment {teinte_fc} {ardoise.longueur|cm#}×{ardoise.largeur|cm#}",
           precisionRequires: ["teinte_fc"],
           source: F,
@@ -4882,6 +4889,8 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           autre: "Non, je donne les dimensions",
           rectangle: { largeur: "largeur_cheminee", profondeur: "profondeur_cheminee", oui: { perimetre: "4", largeur: "1", profondeur: "1" } },
           toujoursDemandee: true,
+          // Greg, 13 décembre 2026 : le nombre de feuilles dit, la taille de la cheminée ne se demande plus (1 × 1 m, ⓘ).
+          parDefautAvec: { param: "feuilles_cheminee", valeur: "4" },
           hint: "Largeur × profondeur de la souche, par exemple 1,2 × 0,8.",
         },
         LONGUEUR_PIECES_PARAM, feuillesDites("l'entourage de ta cheminée", "feuilles_cheminee"),
@@ -6384,9 +6393,57 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
       ],
     },
+    {
+      // RANG D'ÉGOUT (Greg, 13 décembre 2026) : « X ml de reprise du rang d'égout » = 2 rangs d'ardoises (doublis + premier
+      // rang). Ardoises = arrondi_sup(ml × rangs ÷ largeur), un crochet par ardoise. Avant : la ligne partait en mètres
+      // (« Ardoises pour reprise du rang d'égout · 10 ml »), illisible au comptoir.
+      id: "rang-egout-ardoises",
+      trade: "roofing",
+      section: "principal",
+      label: "Rang d'égout en ardoises",
+      triggers: ["roof_slate_eaves"],
+      params: [
+        { key: "longueur_egout_ardoise", label: "Longueur du rang d'égout", unit: "m", kind: "site_data", question: "Longueur du rang d'égout ?", fromLineQuantity: true, neverAsk: true, textLabels: ["rang d egout", "doublis"] },
+        {
+          key: "rangs_egout",
+          label: "Rangs à l'égout",
+          unit: "u",
+          kind: "site_data",
+          question: "Combien de rangs à l'égout ?",
+          choices: [
+            { label: "1 rang", value: "1" },
+            { label: "2 rangs (doublis + 1er rang)", value: "2" },
+            { label: "3 rangs", value: "3" },
+          ],
+          default: { value: "2", source: F, verification: FOUNDER_DOC, version: 1, note: "Doublis + premier rang (Greg, 13 décembre 2026)." },
+          neverAsk: true,
+        },
+      ],
+      slots: [
+        { key: "ardoise", family: "roof_slate", label: "Ardoises", ask: "Quelle ardoise ? Donne son format." },
+        { key: "crochet", family: "slate_hook", label: "Crochets d'ardoise", keywords: ["crochet"], usual: { text: "Un crochet inox par ardoise.", source: F, productId: "crochet-ardoise-standard" }, indissociable: true },
+      ],
+      constants: {},
+      needs: [
+        {
+          id: "ardoises",
+          slot: "ardoise",
+          formula: "arrondi_sup(longueur_egout_ardoise * rangs_egout / ardoise.largeur)",
+          unit: "u",
+          core: true,
+          exclusions: "Rangs entiers sur la longueur de l'égout, arrondis à l'ardoise au-dessus ; aucune perte en plus.",
+          source: F,
+          verification: FOUNDER_DOC,
+          version: 1,
+        },
+        { id: "crochets", slot: "crochet", formula: "commande.ardoises", unit: "u", core: true, exclusions: "Un crochet par ardoise du rang d'égout.", source: F, verification: FOUNDER_DOC, version: 1 },
+      ],
+    },
   ]),
   wasteRules: [
     // Pertes du référentiel du fondateur (pan simple) : appliquées après le calcul, avant l'arrondi au conditionnement.
+    // Rang d'égout (Greg, 13 décembre 2026) : rangs entiers arrondis à l'ardoise au-dessus, aucune perte en plus.
+    { family: "roof_slate", workItem: "rang-egout-ardoises", slot: "ardoise", rate: "0", source: F, verification: FOUNDER_DOC, version: 1, note: "Rang d'égout : ml × rangs ÷ largeur, arrondi au-dessus (Greg, 13 décembre 2026)." },
     { family: "roof_slate", rate: "5", source: F, verification: FOUNDER_DOC, version: 1, note: "Casse et coupes de rive, pans rectangulaires simples." },
     { family: "roof_slate_fc", rate: "5", source: F, verification: FOUNDER_DOC, version: 1, note: "Comme l'ardoise naturelle (§4 : « mêmes formules »)." },
     // Greg, 29 novembre 2026 : un toit compliqué (dit au devis ou à la voix) prend 10 % de perte au lieu de 5 %.

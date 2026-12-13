@@ -4231,6 +4231,13 @@ test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +
   await cliche("2-ajouter");
   await page.getByRole("button", { name: "Ajouter à ma liste" }).click();
   await expect(list).toBeVisible({ timeout: 30_000 });
+  await expect(list.getByRole("listitem").filter({ hasText: "Crochets de gouttière" }).first()).toBeVisible();
+  // Greg, 13 décembre 2026 : un article ajouté à la main part tel qu'écrit, sans jamais demander à quoi il sert.
+  await page.getByRole("button", { name: "Ajouter un article" }).click();
+  await page.getByRole("textbox", { name: "Article à ajouter" }).fill("10 pattes inox");
+  await page.getByRole("button", { name: "Ajouter à ma liste" }).click();
+  await expect(list.getByRole("listitem").filter({ hasText: "Pattes inox" }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/servent à quoi/)).toHaveCount(0);
 
   // Glisser à gauche : la ligne part, « Annuler » la remet.
   const ligne = list.getByRole("listitem").filter({ hasText: /^Gouttière .*zinc/ }).first();
@@ -4285,4 +4292,32 @@ test("la liste comme une liste de courses : ajouter, glisser et annuler, − / +
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.screenshot({ path: path.join(dossier, "iphone-6-bas-de-liste.png") });
   }
+});
+
+test("SAFARI IPHONE (Greg, 13 décembre 2026) : la carte « Suggestions » tient dans la zone visible, défile, et « Continuer » se touche, même quand Safari garde un décalage faussé", async ({ page }) => {
+  // Zone visible d'un iPhone avec les barres de Safari (390 × 664), et le décalage que Safari garde parfois après la dictée.
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addInitScript(() => {
+    const vrai = window.visualViewport!;
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: new Proxy(vrai, { get: (t, k) => (k === "offsetTop" ? 350 : k === "height" ? window.innerHeight : typeof Reflect.get(t, k) === "function" ? (Reflect.get(t, k) as (...a: unknown[]) => unknown).bind(t) : Reflect.get(t, k)) }),
+    });
+  });
+  await signUp(page);
+  await page.goto("/chantiers/nouveau?mode=assistant");
+  await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-ardoise-zinguerie.pdf"));
+  await repondreAuxQuestions(page, () => null, true);
+  const carte = carteSuggestions(page);
+  await expect(carte).toBeVisible();
+  const zone = page.getByRole("dialog", { name: "Questions de Mobiiz" });
+  const boite = (await zone.boundingBox())!;
+  expect(boite.y).toBeLessThanOrEqual(1);
+  expect(boite.y + boite.height).toBeLessThanOrEqual(664 + 1);
+  const continuer = carte.getByRole("button", { name: "Continuer", exact: true });
+  await continuer.scrollIntoViewIfNeeded();
+  await expect(continuer).toBeInViewport();
+  await page.screenshot({ path: "test-results/safari-suggestions.png" });
+  // L'ancien texte n'existe plus.
+  await expect(page.getByText("Réponds aux questions, puis « Calculer ma liste »")).toHaveCount(0);
 });

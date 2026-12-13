@@ -12,6 +12,7 @@ import { REFERENTIEL_COMPLET, readQuoteComplet } from "./support/complet.js";
 
 /** Les seules questions du catalogue couverture, chacune avec la raison pour laquelle Point.P la poserait. */
 const COMPTOIR: Record<string, string> = {
+  longueur_egout_ardoise: "les mètres de rang d'égout à reprendre, lus sur la ligne (Greg, 13 décembre 2026)",
   surface: "la surface à couvrir, quand le devis ne la donne pas",
   longueur_rives: "les mètres de rive à servir",
   recouvrement_canal: "à trancher par le fondateur : pas de défaut sourcé (tableau du DTU 40.22 non lu)",

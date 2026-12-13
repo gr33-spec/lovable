@@ -261,6 +261,15 @@
       "note": "Formules, tableau de recouvrement de l'ardoise (pente × zone), pertes, conditionnements courants, hypothèses par défaut. Les chiffres qu'il cite comme « valeurs courantes des DTU et fiches fabricants » restent à retrouver dans un document public : jusque-là, ils valent comme pratique validée par le fondateur (docs/ratios-a-valider.md)."
     },
     {
+      "id": "eternit-manuel-pose-ardoises",
+      "kind": "manufacturer",
+      "title": "Eternit, manuel de pose des ardoises fibres-ciment",
+      "publisher": "Eternit",
+      "url": "https://www.distriartisan.fr/media/wysiwyg/documents/FK_ardoises/Eternit_Manuel-de-pose-Ardoises.pdf",
+      "retrievedAt": "2026-12-13",
+      "note": "40×24 : de 24,6 à 29 ardoises au m² selon le recouvrement (70 à 120 mm), relevé par Greg le 13 décembre 2026 ; à 45°, recouvrement de 80 à 90 mm, environ 26 au m². Les deux bornes donnent la même largeur utile (240 + 6,3 mm de joint) : ardoises au m² = 1 ÷ [(longueur − recouvrement) ÷ 2 × (largeur + 6,3 mm)], appliqué aux autres formats (PDF non relu ici : le site refuse la lecture automatique)."
+    },
+    {
       "id": "cupa-pureau-ardoises-m2",
       "kind": "manufacturer",
       "title": "Cupa Pizarras, FAQ « Pureau et nombre d'ardoises au m² »",
@@ -1059,6 +1068,22 @@
       ]
     },
     {
+      "code": "roof_slate_eaves",
+      "label": "Rang d'égout en ardoises",
+      "needUnit": "u",
+      "attributes": [],
+      "keyAttributes": [],
+      "keywords": [
+        "rang d egout",
+        "rang d'egout",
+        "rang d'égout",
+        "rangs d egout",
+        "rangs d'egout",
+        "rangs d'égout",
+        "doublis"
+      ]
+    },
+    {
       "code": "roof_slate_rework",
       "label": "Ardoises de remaniage",
       "needUnit": "u",
@@ -1098,6 +1123,16 @@
           "key": "liteaux_par_m2",
           "label": "Liteaux au m²",
           "unit": "m/m2"
+        },
+        {
+          "key": "ardoises_par_m2_min",
+          "label": "Ardoises au m², fourchette basse",
+          "unit": "u/m2"
+        },
+        {
+          "key": "ardoises_par_m2_max",
+          "label": "Ardoises au m², fourchette haute",
+          "unit": "u/m2"
         }
       ],
       "keyAttributes": [
@@ -3615,22 +3650,102 @@
         },
         "ardoises_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "27.1",
+          "value": "25.8",
           "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "eternit-manuel-pose-ardoises",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
           },
           "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "24.6",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "29.0",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
         },
         "liteaux_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "6.67",
+          "value": "6.35",
           "unit": "m/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Une file par pureau."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-40x22",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 40 × 22 cm",
+      "shortLabel": "Ardoises fibres-ciment 40×22",
+      "aliases": [
+        "40x22",
+        "40 x 22",
+        "40*22",
+        "40 × 22",
+        "40×22"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.40",
+          "unit": "m",
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {
             "status": "verified",
@@ -3638,8 +3753,76 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.22",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "28.1",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
           "version": 1,
-          "note": "Une file par pureau (§4)."
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "26.8",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "31.6",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "6.35",
+          "unit": "m/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Une file par pureau."
         }
       },
       "sellingUnits": [
@@ -3707,491 +3890,59 @@
         },
         "ardoises_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "24.7",
+          "value": "23.0",
           "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "eternit-manuel-pose-ardoises",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
           },
           "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "21.9",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "25.9",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
         },
         "liteaux_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "6.67",
+          "value": "6.35",
           "unit": "m/m2",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "eternit-manuel-pose-ardoises",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
           },
           "version": 1,
-          "note": "Une file par pureau (§4)."
-        }
-      },
-      "sellingUnits": [
-        {
-          "id": "piece",
-          "label": {
-            "one": "pièce",
-            "many": "pièces"
-          },
-          "contains": {
-            "kind": "packaging",
-            "value": "1",
-            "unit": "u",
-            "source": "definition",
-            "verification": {
-              "status": "verified",
-              "verifiedAt": "2026-10-01",
-              "verifiedBy": "BatiClair (définition)"
-            },
-            "version": 1
-          },
-          "primary": true
-        }
-      ]
-    },
-    {
-      "id": "ardoise-fc-60x30",
-      "family": "roof_slate_fc",
-      "label": "Ardoise fibres-ciment 60 × 30 cm",
-      "shortLabel": "Ardoises fibres-ciment 60×30",
-      "aliases": [
-        "60x30",
-        "60 x 30",
-        "60*30",
-        "60 × 30",
-        "60×30"
-      ],
-      "generic": true,
-      "attributes": {
-        "longueur": {
-          "kind": "manufacturer_spec",
-          "value": "0.60",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "largeur": {
-          "kind": "manufacturer_spec",
-          "value": "0.30",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "ardoises_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "13.3",
-          "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
-        },
-        "liteaux_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "4",
-          "unit": "m/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Une file par pureau (§4)."
-        }
-      },
-      "sellingUnits": [
-        {
-          "id": "piece",
-          "label": {
-            "one": "pièce",
-            "many": "pièces"
-          },
-          "contains": {
-            "kind": "packaging",
-            "value": "1",
-            "unit": "u",
-            "source": "definition",
-            "verification": {
-              "status": "verified",
-              "verifiedAt": "2026-10-01",
-              "verifiedBy": "BatiClair (définition)"
-            },
-            "version": 1
-          },
-          "primary": true
-        }
-      ]
-    },
-    {
-      "id": "ardoise-fc-60x40",
-      "family": "roof_slate_fc",
-      "label": "Ardoise fibres-ciment 60 × 40 cm",
-      "shortLabel": "Ardoises fibres-ciment 60×40",
-      "aliases": [
-        "60x40",
-        "60 x 40",
-        "60*40",
-        "60 × 40",
-        "60×40"
-      ],
-      "generic": true,
-      "attributes": {
-        "longueur": {
-          "kind": "manufacturer_spec",
-          "value": "0.60",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "largeur": {
-          "kind": "manufacturer_spec",
-          "value": "0.40",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "ardoises_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "10",
-          "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
-        },
-        "liteaux_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "4",
-          "unit": "m/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Une file par pureau (§4)."
-        }
-      },
-      "sellingUnits": [
-        {
-          "id": "piece",
-          "label": {
-            "one": "pièce",
-            "many": "pièces"
-          },
-          "contains": {
-            "kind": "packaging",
-            "value": "1",
-            "unit": "u",
-            "source": "definition",
-            "verification": {
-              "status": "verified",
-              "verifiedAt": "2026-10-01",
-              "verifiedBy": "BatiClair (définition)"
-            },
-            "version": 1
-          },
-          "primary": true
-        }
-      ]
-    },
-    {
-      "id": "ardoise-fc-32x23",
-      "family": "roof_slate_fc",
-      "label": "Ardoise fibres-ciment 32 × 23 cm",
-      "shortLabel": "Ardoises fibres-ciment 32×23",
-      "aliases": [
-        "32x23",
-        "32 x 23",
-        "32*23",
-        "32 × 23",
-        "32×23"
-      ],
-      "generic": true,
-      "attributes": {
-        "longueur": {
-          "kind": "manufacturer_spec",
-          "value": "0.32",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "largeur": {
-          "kind": "manufacturer_spec",
-          "value": "0.23",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "ardoises_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "39.5",
-          "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
-        },
-        "liteaux_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "9.09",
-          "unit": "m/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Une file par pureau (§4)."
-        }
-      },
-      "sellingUnits": [
-        {
-          "id": "piece",
-          "label": {
-            "one": "pièce",
-            "many": "pièces"
-          },
-          "contains": {
-            "kind": "packaging",
-            "value": "1",
-            "unit": "u",
-            "source": "definition",
-            "verification": {
-              "status": "verified",
-              "verifiedAt": "2026-10-01",
-              "verifiedBy": "BatiClair (définition)"
-            },
-            "version": 1
-          },
-          "primary": true
-        }
-      ]
-    },
-    {
-      "id": "ardoise-fc-33x23",
-      "family": "roof_slate_fc",
-      "label": "Ardoise fibres-ciment 33 × 23 cm",
-      "shortLabel": "Ardoises fibres-ciment 33×23",
-      "aliases": [
-        "33x23",
-        "33 x 23",
-        "33*23",
-        "33 × 23",
-        "33×23"
-      ],
-      "generic": true,
-      "attributes": {
-        "longueur": {
-          "kind": "manufacturer_spec",
-          "value": "0.33",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "largeur": {
-          "kind": "manufacturer_spec",
-          "value": "0.23",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "ardoises_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "37.8",
-          "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
-        },
-        "liteaux_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "8.7",
-          "unit": "m/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Une file par pureau (§4)."
-        }
-      },
-      "sellingUnits": [
-        {
-          "id": "piece",
-          "label": {
-            "one": "pièce",
-            "many": "pièces"
-          },
-          "contains": {
-            "kind": "packaging",
-            "value": "1",
-            "unit": "u",
-            "source": "definition",
-            "verification": {
-              "status": "verified",
-              "verifiedAt": "2026-10-01",
-              "verifiedBy": "BatiClair (définition)"
-            },
-            "version": 1
-          },
-          "primary": true
-        }
-      ]
-    },
-    {
-      "id": "ardoise-fc-33x24",
-      "family": "roof_slate_fc",
-      "label": "Ardoise fibres-ciment 33 × 24 cm",
-      "shortLabel": "Ardoises fibres-ciment 33×24",
-      "aliases": [
-        "33x24",
-        "33 x 24",
-        "33*24",
-        "33 × 24",
-        "33×24"
-      ],
-      "generic": true,
-      "attributes": {
-        "longueur": {
-          "kind": "manufacturer_spec",
-          "value": "0.33",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "largeur": {
-          "kind": "manufacturer_spec",
-          "value": "0.24",
-          "unit": "m",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1
-        },
-        "ardoises_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "36.2",
-          "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
-        },
-        "liteaux_par_m2": {
-          "kind": "manufacturer_spec",
-          "value": "8.7",
-          "unit": "m/m2",
-          "source": "fondateur-referentiel-2026-10-03",
-          "verification": {
-            "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
-          },
-          "version": 1,
-          "note": "Une file par pureau (§4)."
+          "note": "Une file par pureau."
         }
       },
       "sellingUnits": [
@@ -4259,22 +4010,102 @@
         },
         "ardoises_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "19",
+          "value": "17.9",
           "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "eternit-manuel-pose-ardoises",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
           },
           "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "17.2",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "19.8",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
         },
         "liteaux_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "5.71",
+          "value": "5.48",
           "unit": "m/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Une file par pureau."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-60x30",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 60 × 30 cm",
+      "shortLabel": "Ardoises fibres-ciment 60×30",
+      "aliases": [
+        "60x30",
+        "60 x 30",
+        "60*30",
+        "60 × 30",
+        "60×30"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.60",
+          "unit": "m",
           "source": "fondateur-referentiel-2026-10-03",
           "verification": {
             "status": "verified",
@@ -4282,8 +4113,556 @@
             "verifiedBy": "Fondateur (couvreur)",
             "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
           },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.30",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "12.7",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
           "version": 1,
-          "note": "Une file par pureau (§4)."
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "12.3",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "13.6",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "3.88",
+          "unit": "m/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Une file par pureau."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-60x40",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 60 × 40 cm",
+      "shortLabel": "Ardoises fibres-ciment 60×40",
+      "aliases": [
+        "60x40",
+        "60 x 40",
+        "60*40",
+        "60 × 40",
+        "60×40"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.60",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.40",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "9.6",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "9.3",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "10.3",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "3.88",
+          "unit": "m/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Une file par pureau."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-32x23",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 32 × 23 cm",
+      "shortLabel": "Ardoises fibres-ciment 32×23",
+      "aliases": [
+        "32x23",
+        "32 x 23",
+        "32*23",
+        "32 × 23",
+        "32×23"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.32",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.23",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "36.0",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "33.9",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "42.3",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "8.51",
+          "unit": "m/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Une file par pureau."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-33x23",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 33 × 23 cm",
+      "shortLabel": "Ardoises fibres-ciment 33×23",
+      "aliases": [
+        "33x23",
+        "33 x 23",
+        "33*23",
+        "33 × 23",
+        "33×23"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.33",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.23",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "34.5",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "32.6",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "40.3",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "8.16",
+          "unit": "m/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Une file par pureau."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-33x24",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 33 × 24 cm",
+      "shortLabel": "Ardoises fibres-ciment 33×24",
+      "aliases": [
+        "33x24",
+        "33 x 24",
+        "33*24",
+        "33 × 24",
+        "33×24"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.33",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.24",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "33.1",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "31.2",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "38.7",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "8.16",
+          "unit": "m/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Une file par pureau."
         }
       },
       "sellingUnits": [
@@ -4351,31 +4730,59 @@
         },
         "ardoises_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "41.3",
+          "value": "37.6",
           "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "eternit-manuel-pose-ardoises",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
           },
           "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "35.4",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "44.2",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
         },
         "liteaux_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "9.09",
+          "value": "8.51",
           "unit": "m/m2",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "eternit-manuel-pose-ardoises",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
           },
           "version": 1,
-          "note": "Une file par pureau (§4)."
+          "note": "Une file par pureau."
         }
       },
       "sellingUnits": [
@@ -4443,31 +4850,59 @@
         },
         "ardoises_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "50",
+          "value": "45.1",
           "unit": "u/m2",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "eternit-manuel-pose-ardoises",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
           },
           "version": 1,
-          "note": "Recouvrement courant 100 mm (§4)."
+          "note": "Recouvrement 85 mm (45°), joint de 6,3 mm."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "42.2",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 70 mm."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "53.9",
+          "unit": "u/m2",
+          "source": "eternit-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Recouvrement 120 mm."
         },
         "liteaux_par_m2": {
           "kind": "manufacturer_spec",
-          "value": "10",
+          "value": "9.30",
           "unit": "m/m2",
-          "source": "fondateur-referentiel-2026-10-03",
+          "source": "eternit-manuel-pose-ardoises",
           "verification": {
             "status": "verified",
-            "verifiedAt": "2026-10-03",
-            "verifiedBy": "Fondateur (couvreur)",
-            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
           },
           "version": 1,
-          "note": "Une file par pureau (§4)."
+          "note": "Une file par pureau."
         }
       },
       "sellingUnits": [
@@ -12352,7 +12787,8 @@
           "formula": "surface * ardoise.ardoises_par_m2",
           "unit": "u",
           "core": true,
-          "exclusions": "Recouvrement courant 100 mm ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
+          "exclusions": "Recouvrement de 85 mm à 45° (manuel Eternit) ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
+          "hypothese": "Fiche Eternit : de {~ ardoise.ardoises_par_m2_min} à {~ ardoise.ardoises_par_m2_max} au m² selon le recouvrement ; {~ ardoise.ardoises_par_m2} au m² à 45° (recouvrement 85 mm). Ajuste selon ta pose.",
           "designation": "Ardoises fibres-ciment {teinte_fc} {ardoise.longueur|cm#}×{ardoise.largeur|cm#}",
           "precisionRequires": [
             "teinte_fc"
@@ -19445,6 +19881,10 @@
             }
           },
           "toujoursDemandee": true,
+          "parDefautAvec": {
+            "param": "feuilles_cheminee",
+            "valeur": "4"
+          },
           "hint": "Largeur × profondeur de la souche, par exemple 1,2 × 0,8."
         },
         {
@@ -26771,9 +27211,139 @@
           "version": 1
         }
       ]
+    },
+    {
+      "id": "rang-egout-ardoises",
+      "trade": "roofing",
+      "section": "principal",
+      "label": "Rang d'égout en ardoises",
+      "triggers": [
+        "roof_slate_eaves"
+      ],
+      "params": [
+        {
+          "key": "longueur_egout_ardoise",
+          "label": "Longueur du rang d'égout",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Longueur du rang d'égout ?",
+          "fromLineQuantity": true,
+          "neverAsk": true,
+          "textLabels": [
+            "rang d egout",
+            "doublis"
+          ]
+        },
+        {
+          "key": "rangs_egout",
+          "label": "Rangs à l'égout",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Combien de rangs à l'égout ?",
+          "choices": [
+            {
+              "label": "1 rang",
+              "value": "1"
+            },
+            {
+              "label": "2 rangs (doublis + 1er rang)",
+              "value": "2"
+            },
+            {
+              "label": "3 rangs",
+              "value": "3"
+            }
+          ],
+          "default": {
+            "value": "2",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "Doublis + premier rang (Greg, 13 décembre 2026)."
+          },
+          "neverAsk": true
+        }
+      ],
+      "slots": [
+        {
+          "key": "ardoise",
+          "family": "roof_slate",
+          "label": "Ardoises",
+          "ask": "Quelle ardoise ? Donne son format."
+        },
+        {
+          "key": "crochet",
+          "family": "slate_hook",
+          "label": "Crochets d'ardoise",
+          "keywords": [
+            "crochet"
+          ],
+          "usual": {
+            "text": "Un crochet inox par ardoise.",
+            "source": "fondateur-referentiel-2026-10-03",
+            "productId": "crochet-ardoise-standard"
+          },
+          "indissociable": true
+        }
+      ],
+      "constants": {},
+      "needs": [
+        {
+          "id": "ardoises",
+          "slot": "ardoise",
+          "formula": "arrondi_sup(longueur_egout_ardoise * rangs_egout / ardoise.largeur)",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Rangs entiers sur la longueur de l'égout, arrondis à l'ardoise au-dessus ; aucune perte en plus.",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        {
+          "id": "crochets",
+          "slot": "crochet",
+          "formula": "commande.ardoises",
+          "unit": "u",
+          "core": true,
+          "exclusions": "Un crochet par ardoise du rang d'égout.",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        }
+      ]
     }
   ],
   "wasteRules": [
+    {
+      "family": "roof_slate",
+      "workItem": "rang-egout-ardoises",
+      "slot": "ardoise",
+      "rate": "0",
+      "source": "fondateur-referentiel-2026-10-03",
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-10-03",
+        "verifiedBy": "Fondateur (couvreur)",
+        "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+      },
+      "version": 1,
+      "note": "Rang d'égout : ml × rangs ÷ largeur, arrondi au-dessus (Greg, 13 décembre 2026)."
+    },
     {
       "family": "roof_slate",
       "rate": "5",

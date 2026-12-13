@@ -168,7 +168,7 @@ export interface Suivi {
 export function suiviDuChantier(e: EtatDuChantier): Suivi {
   const etape = e.commande ? 3 : e.devis > 0 ? 2 : e.demandes > 0 ? 1 : e.liste ? 0 : -1;
   const etapes = ETAPES_SUIVI.map((nom, i) => ({ nom, fait: i <= etape }));
-  if (etape === -1 && e.questions) return { etape, etapes, phrase: "Ta liste se prépare.", aFaire: "Réponds aux questions, puis « Calculer ma liste »." };
+  if (etape === -1 && e.questions) return { etape, etapes, phrase: "Ta liste se prépare.", aFaire: "Réponds aux questions : ta liste se calcule toute seule." };
   if (etape === -1) return { etape, etapes, phrase: "Ta liste se prépare.", aFaire: "Donne ta liste de matériaux : une photo, un PDF ou une capture." };
   if (etape === 0) {
     return e.lignesARegler > 0

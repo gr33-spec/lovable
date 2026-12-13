@@ -55,7 +55,7 @@ describe("le suivi façon colis", () => {
     expect(suiviDuChantier({ ...vide, liste: true, lignesARegler: 2 })).toMatchObject({ etape: 0, phrase: "Ta liste est là.", aFaire: "2 points à vérifier, puis envoie-la à tes négoces.", aVerifier: 2 });
     expect(suiviDuChantier({ ...vide, liste: true })).toMatchObject({ etape: 0, aFaire: "Envoie-la à tes négoces, ou ajoute-la au groupé." });
     // Plan « finition », bloc 5 : devis lu, questions en attente : rien n'est coché, et on dit quoi faire.
-    expect(suiviDuChantier({ ...vide, questions: true })).toMatchObject({ etape: -1, phrase: "Ta liste se prépare.", aFaire: "Réponds aux questions, puis « Calculer ma liste »." });
+    expect(suiviDuChantier({ ...vide, questions: true })).toMatchObject({ etape: -1, phrase: "Ta liste se prépare.", aFaire: "Réponds aux questions : ta liste se calcule toute seule." });
     expect(suiviDuChantier({ ...vide, liste: true, demandes: 2 })).toMatchObject({ etape: 1, phrase: "Demande envoyée à 2 négoces. Tu seras prévenu à chaque réponse.", aFaire: null });
     const recu = suiviDuChantier({ ...vide, liste: true, demandes: 2, devis: 1, meilleur: "1 840,00 € HT" });
     expect(recu).toMatchObject({ etape: 2, phrase: "1 devis reçu sur 2 demandes. Meilleur prix : 1 840,00 € HT.", aFaire: "Ouvre les devis et choisis chez qui commander." });

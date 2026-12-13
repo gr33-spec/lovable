@@ -199,11 +199,24 @@ function boutonsNommes(q: QuestionNumerotee, morceau: string): { label: string; 
   return propres;
 }
 
+/**
+ * « 1 de 3 m », « 2 descentes de 4 m », « 3 x 6 m » : un compte suivi d'une longueur. Rend le compte et la longueur (en m),
+ * pour qu'une réponse à « Combien de… ? » donne aussi la longueur de l'ouvrage, jamais redemandée ensuite.
+ */
+export function mesureApresLeCompte(texte: string): { compte: string; longueur: string } | null {
+  const m = /^\s*(\d+)\s*(?:[a-zàâçéèêëîïôûù]+\s+){0,2}(?:de|x|×|\*)\s*(\d+(?:[.,]\d+)?)\s*(?:m|ml|m[eè]tres?(?:\s+lin[eé]aires?)?)\s*$/i.exec(texte);
+  return m ? { compte: m[1]!, longueur: m[2]!.replace(",", ".") } : null;
+}
+
 function interpreterUne(q: QuestionNumerotee, morceau: string | undefined): ReponseInterpretee {
   const base = { numero: q.numero, cle: q.cle };
   if (!morceau || !morceau.trim()) return { ...base, statut: "sans_reponse", valeur: null, libelle: null, libreEcrite: false, raison: null };
   const t = norm(morceau);
   if (NE_SAIT_PAS.test(t)) return { ...base, statut: "sans_reponse", valeur: null, libelle: null, libreEcrite: false, raison: "Tu ne sais pas encore : la ligne restera à vérifier dans ta liste." };
+  // « 1 de 3 m » à « Combien de descentes ? » (Greg, 13 décembre 2026, iPhone : « Noté : 3 », puis la question reposée) : le
+  // compte est le nombre qui vient avant « de », la longueur après est celle de l'ouvrage (`mesureApresLeCompte`).
+  const compte = (!q.unite || q.unite === "u") && mesureApresLeCompte(morceau);
+  if (compte) morceau = compte.compte;
   // Une unité écrite qui ne va pas (« 35 % » pour une pente en degrés) : reposée avant tout bouton, jamais convertie en silence.
   const u = uniteDeQuestion(q.unite);
   const ecrites = nombres(morceau).filter((n) => n.unite && u && n.unite !== u && (LONGUEURS[n.unite] === undefined || LONGUEURS[u] === undefined));

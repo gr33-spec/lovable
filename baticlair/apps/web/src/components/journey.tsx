@@ -5,7 +5,7 @@ import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { useBack } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
-import { interpreterReponsesNumerotees, phraseNotee, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
+import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Pencil, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -672,6 +672,17 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // l'artisan a choisi de « Modifier » sur la carte (hors carte) se pose.
   const restantes = enAttente ? [] : ordonnees.filter((q) => !given[q.key] && !retired.has(q.key) && (q.kind !== "assumption" || horsCarte.has(q.key)));
   const courante = restantes[0] ?? null;
+  const longueursDites = useRef<{ ouvrage: string; valeur: string }[]>([]);
+  useEffect(() => {
+    const q = courante;
+    if (!q || q.unit !== "m" || !/hauteur|longueur/.test(q.key)) return;
+    const ou = q.key.split("@")[1] ?? "";
+    const dite = longueursDites.current.find((d) => !d.ouvrage || !ou || d.ouvrage === ou);
+    if (!dite) return;
+    longueursDites.current = longueursDites.current.filter((d) => d !== dite);
+    setGiven((prev) => ({ ...prev, [q.key]: { value: dite.valeur, label: `${dite.valeur.replace(".", ",")} m` } }));
+    setMessages((m) => [...m, { de: "mobiiz", texte: `${q.simple.texte.replace(/\s*\?$/, "")} : ${dite.valeur.replace(".", ",")} m, comme tu l'as dit.` }]);
+  }, [courante]);
   // LA DISCUSSION SE GARDE (Greg, 6 décembre 2026 : un retour arrière par erreur, et il a dû chercher son quantitatif).
   // Chaque geste s'écrit en brouillon sur le serveur (« quantitatif:<id> ») ; en revenant, la discussion reprend exactement
   // où elle était, et l'accueil montre « Quantitatif en cours · … · N questions restantes ». Le calcul lancé, il s'efface.
@@ -868,6 +879,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       if (r.statut === "compris" && r.valeur !== null) prises[q.key] = { value: r.valeur, label: r.libelle ?? r.valeur, ...(r.libreEcrite ? { custom: true } : {}) };
       else if (r.statut === "sans_reponse" && r.raison && !mandatory(q)) laissees.push(q.key);
     }
+    // « 1 de 3 m » à « Combien de descentes ? » : la longueur dite est gardée pour la question qui la demande ensuite
+    // (« Hauteur d'une descente ? »), jamais redemandée (Greg, 13 décembre 2026).
+    const mc = mesureApresLeCompte(texte);
+    if (mc) for (const k of Object.keys(prises)) if (restantes.some((q) => q.key === k && (!q.unit || q.unit === "u"))) longueursDites.current.push({ ouvrage: k.split("@")[1] ?? "", valeur: mc.longueur });
     if (dites.length) setMemoire((m) => [...m.filter((q) => !dites.some((d) => d.key === q.key)), ...dites]);
     if (Object.keys(prises).length) setGiven((prev) => ({ ...prev, ...prises }));
     if (laissees.length) setRetired((prev) => new Set([...prev, ...laissees]));
@@ -952,6 +967,20 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     autoLance.current = signature;
     calculer();
   });
+  // FILET (Greg, 13 décembre 2026, iPhone : resté sur « Je prépare ta liste… » alors que la liste était prête) : si rien ne
+  // part dans les 6 secondes, l'attente du retour est levée et le calcul relancé, deux fois au plus ; ensuite le bouton
+  // « Calculer ma liste » s'affiche, jamais un écran sans issue.
+  const [relances, setRelances] = useState(0);
+  const enCalcul = toutRepondu && !aSuggerer && !courante && !error;
+  useEffect(() => {
+    if (!enCalcul || pending || relances >= 3) return;
+    const t = setTimeout(() => {
+      attenteRetour.current = false;
+      autoLance.current = null;
+      setRelances((n) => n + 1);
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [enCalcul, pending, relances]);
   const invite = courante ? (autre ? "Écris ta réponse…" : courante.options.length === 0 ? `Écris ta réponse${courante.unit && courante.unit !== "u" ? ` (${courante.unit === "m2" ? "m²" : courante.unit})` : ""}…` : "Réponds ici…") : "Réponds ici…";
 
   return (
@@ -1151,10 +1180,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
               {error ? null : <Reflexion phrases={PHRASES_REFLEXION.calcul} />}
               {/* Greg, 23 novembre 2026 : « affiche quelque chose tout de suite pendant le calcul ». Le calcul part tout seul
                   (Greg, 12 décembre 2026) ; un refus du serveur laisse « Relancer le calcul ». */}
-              {error ? (
+              {error || relances >= 3 ? (
                 <div className="pl-10">
                   <Button className="shadow-card!" pending={pending} onClick={calculer}>
-                    Relancer le calcul
+                    {error ? "Relancer le calcul" : "Calculer ma liste"}
                   </Button>
                 </div>
               ) : null}

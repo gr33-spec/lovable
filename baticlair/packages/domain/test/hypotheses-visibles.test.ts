@@ -20,7 +20,10 @@ const enM = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).
 
 describe("hypothèse = question, hypothèse visible (Greg, 5 décembre 2026)", () => {
   it("la cheminée : « J'ai vu une cheminée. J'ai pris 1 m × 1 m en moyenne, ça te va ? », « Oui, 1 × 1 m », « Non, je donne les dimensions »", () => {
-    const q = calc(devis()).purchase.questions.find((x) => x.question?.key === "param:perimetre_cheminee")!.question!;
+    // Greg, 13 décembre 2026 : quand l'artisan plie, « combien de feuilles ? » suffit et la taille ne se demande pas ; commandé
+    // façonné, la taille sert aux bandes et se demande.
+    expect(calc(devis()).purchase.questions.some((x) => x.question?.key === "param:perimetre_cheminee")).toBe(false);
+    const q = calc(devis({ "param:faconnage@pieces-pliees": { value: "2", unit: "u" } })).purchase.questions.find((x) => x.question?.key === "param:perimetre_cheminee")!.question!;
     // Le devis écrit 2 cheminées : la question dit le nombre (D46-r19).
     expect(q.text).toBe("J'ai vu 2 cheminées. J'ai pris 1 m × 1 m en moyenne pour chacune, ça te va ?");
     expect(q.options?.map((o) => o.label)).toEqual(["Oui, 1 × 1 m"]);

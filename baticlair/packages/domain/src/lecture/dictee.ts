@@ -171,6 +171,13 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
     }
     return { quantite: v, unite: "u", reste: t.slice(n[0].length).replace(/(\d+(?:[.,]\d+)?)\s*(?:mètres?|metres?)(?![\p{L}])/iu, "$1 m").trim() };
   }
+  // « 4 longueurs de 4 m » (Greg, 13 décembre 2026, la quantité de l'artisan est finale) : 4 longueurs, jamais 4 m.
+  const lg = /(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt)\s+longueurs?\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)(?![\p{L}\d])/iu.exec(t);
+  if (lg) {
+    const v = /^\d/.test(lg[1]!) ? lg[1]! : String(NOMBRES[lg[1]!.toLowerCase()]);
+    const reste = (t.slice(0, lg.index) + " " + t.slice(lg.index + lg[0].length)).replace(/\s*[:,]\s*$/, "").replace(/\s+/g, " ").trim();
+    return { quantite: v, unite: `longueur${v === "1" ? "" : "s"} de ${lg[2]!.replace(".", ",")} m`, reste };
+  }
   const m = /(?:\s(?:sur|de|d'|d’|à|en))?\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|mètres? carrés?|metres? carres?|ml|mètres? linéaires?|metres? lineaires?|mètres?|metres?|m)(?![\p{L}\d])/iu.exec(` ${t}`);
   if (m) {
     const u = normalizeText(m[2]!);
