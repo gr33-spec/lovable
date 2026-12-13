@@ -1113,7 +1113,17 @@ function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], pl
   const params = plan.inputs.find((i) => i.workItemId === planned.workItemId)?.params;
   const count = from && params?.[from.count];
   const length = from && params?.[from.length];
-  if (!count || !length || count.origin !== "devis" || length.origin !== "devis" || !sameDim(parseRefUnit(length.unit).dim, parseRefUnit("m").dim)) return null;
+  // Un total en mètres écrit sans le nombre de descentes ni leur hauteur (« Tuyaux de descente zinc Ø80, 6 ml », recette R16) :
+  // des tubes à leur longueur de vente, arrondi au-dessus (6 ml de zinc = 3 tubes de 2 m), jamais « 6 ml ».
+  if (from && (!count || !length || count.origin !== "devis" || length.origin !== "devis")) {
+    const ecriteT = params?.["longueur_tube"];
+    const pvcT = params?.["matiere_descente"]?.value === "2" || /\bpvc\b/i.test(designation);
+    const venteT = ecriteT && ecriteT.origin === "devis" ? new Decimal(ecriteT.value).times(parseRefUnit(ecriteT.unit).factor) : new Decimal(pvcT ? 4 : 2);
+    const nT = new Decimal(v.quantity).dividedBy(venteT).ceil();
+    const pieceT = from.piece ?? { one: "longueur", many: "longueurs" };
+    return { count: fr(nT), unit: `${nT.equals(1) ? pieceT.one : pieceT.many} de ${fr(venteT)} m` };
+  }
+  if (!count || !length || !sameDim(parseRefUnit(length.unit).dim, parseRefUnit("m").dim)) return null;
   const metres = new Decimal(length.value).times(parseRefUnit(length.unit).factor);
   if (!metres.times(count.value).equals(v.quantity)) return null;
   // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : un tube de descente se commande à sa longueur de vente, jamais à la hauteur

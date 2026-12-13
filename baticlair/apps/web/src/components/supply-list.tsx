@@ -1349,27 +1349,6 @@ function Row({
             Dispo en groupé
           </Link>
         ) : null}
-        {/* AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : une alerte technique (pente faible pour ce format), orange et discrète,
-            jamais bloquante ; « J'ai compris » ne règle qu'elle, la quantité reste calculée. */}
-        {item?.alerte && !open && !sentTo ? (
-          <div role="note" aria-label={`Alerte : ${label}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-mark-warn)] px-3 py-2">
-            <p className="min-w-0 flex-1 text-[13px] leading-snug">
-              <span aria-hidden="true">⚠ </span>
-              {item.alerte}
-            </p>
-            {editable ? (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => void handlers.onAnswer(`alerte:${item.key}`, "ok")}
-                aria-label={`J'ai compris : ${label}`}
-                className="pressable inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-4 text-[14px] font-semibold disabled:opacity-50"
-              >
-                J&apos;ai compris
-              </button>
-            ) : null}
-          </div>
-        ) : null}
         {/* Check UX, point 6 (Greg, 8 décembre 2026) : une règle marquée visible (agrafe et pointe) se lit aussi sur une ligne
             prête, sans l'ouvrir ; elle s'y lit seulement (le choix se change dans la discussion ou en ouvrant la ligne). */}
         {hypothese && !open && (!dot.ok || item?.hypotheseVisible) ? (
@@ -1442,7 +1421,7 @@ function Row({
                 aria-label={quick || okAsk ? `Valider : ${label}` : `À préciser, ouvrir : ${label}`}
                 className="pressable inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-white disabled:opacity-50"
               >
-                {quick ? (decision!.primary!.label === "J'ai compris" ? "J'ai compris" : "C'est bon") : okAsk ? "C'est bon" : "Préciser"}
+                {quick || okAsk ? "C'est bon" : "Préciser"}
               </button>
             ) : null}
           </div>
@@ -1830,9 +1809,9 @@ function CardActions({
             </button>
           </>
         ) : done ? (
-          <Button className={btn} variant="secondary" pending={pending} onClick={() => void handlers.onDecide(d)} aria-label={`${d?.primary?.label === "J'ai compris" ? "J'ai compris" : "C'est bon"} : ${label}`}>
+          <Button className={btn} variant="secondary" pending={pending} onClick={() => void handlers.onDecide(d)} aria-label={`C'est bon : ${label}`}>
             <Check size={18} aria-hidden="true" />
-            {d?.primary?.label === "J'ai compris" ? "J'ai compris" : "C'est bon"}
+            C&apos;est bon
           </Button>
         ) : null}
         {d?.suggestion && item ? (

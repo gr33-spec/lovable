@@ -23321,6 +23321,30 @@
             "version": 1,
             "note": "le faîtage fait la largeur d'un pan"
           }
+        },
+        {
+          "key": "longueur_rive_bac",
+          "label": "Longueur des rives",
+          "unit": "m",
+          "kind": "site_data",
+          "question": "Longueur des rives ?",
+          "fromLineQuantity": true,
+          "forSlots": [
+            "rive"
+          ],
+          "neverAsk": true,
+          "default": {
+            "formula": "nb_pans * 2 * longueur_rampant",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "deux rives par pan, au rampant"
+          }
         }
       ],
       "slots": [
@@ -23379,6 +23403,20 @@
           ],
           "usual": {
             "text": "Faîtière de bac en longueurs de 2 m (§8).",
+            "source": "fondateur-referentiel-2026-10-03",
+            "productId": "faitiere-bac-acier"
+          }
+        },
+        {
+          "key": "rive",
+          "family": "steel_ridge",
+          "label": "Rives bac acier",
+          "keywords": [
+            "rive",
+            "rives"
+          ],
+          "usual": {
+            "text": "Rive de bac en longueurs de 2 m, comme la faîtière (§8).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "faitiere-bac-acier"
           }
@@ -23609,6 +23647,27 @@
           "exclusions": "Faîtage de la largeur d'un pan, longueurs de 2 m utiles (recouvrement compris dans la pièce).",
           "designation": "Faîtières bac acier {teinte_bac}, longueur 2 m",
           "precision": "{largeur_pan|ml} de faîtage",
+          "precisionRequires": [
+            "teinte_bac"
+          ],
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        {
+          "id": "rives-bac",
+          "slot": "rive",
+          "core": false,
+          "formula": "arrondi_sup(longueur_rive_bac / regle.faitiere)",
+          "unit": "u",
+          "exclusions": "Rives au rampant, longueurs de 2 m utiles comme la faîtière, arrondi au-dessus.",
+          "designation": "Rives bac acier {teinte_bac}, longueur 2 m",
+          "precision": "{longueur_rive_bac|ml} de rive",
           "precisionRequires": [
             "teinte_bac"
           ],

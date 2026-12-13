@@ -25,8 +25,9 @@ export function withoutLabour(designation: string): string {
     .replace(/^\s*[-–—:;,]\s*/, "")
     .trim()
     // UN MOT QUI PEND (Greg, 12 décembre 2026 : « …pattes coulissantes à ») : une préposition ou une conjonction seule en
-    // fin de désignation (dictée coupée, phrase recopiée) ne dit rien au négoce ; retirée, une ou plusieurs fois.
-    .replace(/(?:\s+(?:à|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|un|une))+\s*$/iu, "")
+    // fin de désignation (dictée coupée, phrase recopiée) ne dit rien au négoce ; retirée, une ou plusieurs fois. En minuscules
+    // seulement : un nom de modèle (« Tuiles Romane Sans », recette R11) garde son dernier mot.
+    .replace(/(?:\s+(?:à|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|un|une))+\s*$/u, "")
     .trim();
   if (!text) return designation.trim();
   return text.charAt(0).toUpperCase() + text.slice(1);

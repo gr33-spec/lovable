@@ -315,8 +315,9 @@ function produitDansLeNom(ref: Referential, slot: Slot, nom: string, references 
   const texte = ` ${normalizeText(nom).replace(/(?<!\d)[,;:()]|[,;:()](?!\d)/g, " ")} `;
   // Un format (« 32 x 22 ») ; dans la désignation du devis seulement (`references`), aussi une référence de modèle qui porte un
   // chiffre (« HP 10 », banc du calcul C02, 21 novembre 2026). Jamais un mot courant, qui nommerait un produit par hasard, ni
-  // le nom d'un article proposé par l'appli (« Tuiles HP10 » tant que l'artisan n'a pas choisi).
-  const hits = ref.products.filter((p) => p.family === slot.family && p.aliases.some((a) => (references ? /\d/.test(a) : /\d\s*x\s*\d/.test(normalizeText(a))) && texte.includes(` ${normalizeText(a)} `)));
+  // le nom d'un article proposé par l'appli (« Tuiles HP10 » tant que l'artisan n'a pas choisi). Un nom de modèle en deux mots
+  // (« Romane Sans », recette R11, 13 décembre 2026) se lit aussi : un seul mot courant ne nomme jamais un modèle.
+  const hits = ref.products.filter((p) => p.family === slot.family && p.aliases.some((a) => (references ? /\d/.test(a) || normalizeText(a).split(/[\s-]+/).filter((m) => m.length > 2).length >= 2 : /\d\s*x\s*\d/.test(normalizeText(a))) && texte.includes(` ${normalizeText(a)} `)));
   return hits.length === 1 ? hits[0] : undefined;
 }
 
@@ -350,7 +351,9 @@ export function planDeLecture(
     if (!w || !slot || l.quantity === null) continue;
     const k = `${w.id}/${slot.key}`;
     bySlot.set(k, [...(bySlot.get(k) ?? []), { ref: l.ligne.ref, donnees: JSON.stringify(l.fourniture!.donnees) }]);
-    refsByWork.set(w.id, new Set([...(refsByWork.get(w.id) ?? []), l.ligne.ref]));
+    // Un accessoire écrit sur sa ligne (le volet roulant d'une fenêtre, recette R19) n'est pas une pièce de plus : seule la
+    // fourniture principale de l'ouvrage (sa famille déclenche l'ouvrage) compte une ligne.
+    if (w.triggers.length === 0 || w.triggers.includes(slot.family) || slot.formOf) refsByWork.set(w.id, new Set([...(refsByWork.get(w.id) ?? []), l.ligne.ref]));
   }
   // Le même emplacement écrit sur deux lignes avec des données différentes (deux tailles de fenêtre) : une pièce par ligne ;
   // avec les mêmes données (9 points simples + 3 va-et-vient), les lignes s'additionnent dans le même ouvrage.
@@ -1239,7 +1242,7 @@ function ecranDeLectureBrut(input: {
       // RIVES ET BANDES ZINC (Greg, 13 décembre 2026, soir : « 33 cm de développé par défaut ; même logique pour tous les
       // développés de zinc ») : avant, « Développé de la bande zinc ? » (250 à 400 mm au référentiel §7) → 33 cm, la bande du
       // comptoir, ⓘ « Calculé avec un développé de 33 cm » ; « Modifier » le change d'un toucher et les feuilles se recalculent.
-      { cle: "developpe", sur: /bande|rive|solin|^Feuilles/i, ouvrages: /^(bandes-zinc|bande-porte-solin)/, valeur: () => "330", texte: () => "Calculé avec un développé de 33 cm" },
+      { cle: "developpe", sur: /^(?!Mortier)[^]*(?:bande|rive|solin)|^Feuilles/i, ouvrages: /^(bandes-zinc|bande-porte-solin)/, valeur: () => "330", texte: () => "Calculé avec un développé de 33 cm" },
       // RÈGLE « FAÇONNÉ » (Greg, 12 décembre 2026) : l'artisan qui dit façonner lui-même une pièce (« une sortie Ø 125, je la
       // façonne ») plie aussi ses habillages, rives et solins : le pliage ne se redemande pas, ⓘ modifiable. Avant : « Tes
       // pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » alors qu'il venait de le dire.
@@ -2123,7 +2126,7 @@ function nomAvecCalcul(nom: string, calcule: string): string {
   const extra = common > 0 ? theirs.slice(common).filter((w) => !/\?/.test(w) && !mine.some((m) => m === same(w) || (same(w).length >= 2 && m.includes(same(w))))) : [];
   // Un mot qui ne dit rien seul (« dév. » sans sa valeur) ne s'ajoute pas ; ni un petit mot de liaison resté seul (Greg,
   // 12 décembre 2026 : « …pattes coulissantes à », le « à » de « Couverture zinc à joint debout » recollé au nom dit).
-  const LIAISON = /^(?:à|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|l['’]|un|une)$/i;
+  const LIAISON = /^(?:à|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|l['’]|un|une)$/;
   const kept = extra.filter((w, i) => !/\.$/.test(w) || (extra[i + 1] !== undefined && /\d/.test(extra[i + 1]!)));
   while (kept.length > 0 && LIAISON.test(kept[kept.length - 1]!)) kept.pop();
   // La virgule du calcul avant ce qu'il ajoute (« Ø100, longueur 4 m ») reste.

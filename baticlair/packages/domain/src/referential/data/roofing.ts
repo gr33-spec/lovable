@@ -5633,13 +5633,16 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         // Banc du calcul (C07, « faîtière BA, lg 12,50 m », 12,5 ML) : la longueur de faîtage écrite sur la ligne de la faîtière
         // fait foi ; sans elle, c'est la largeur d'un pan, comme avant. Jamais demandée.
         { key: "longueur_faitage", label: "Longueur du faîtage", unit: "m", kind: "site_data", question: "Longueur du faîtage ?", fromLineQuantity: true, forSlots: ["faitiere"], neverAsk: true, default: { formula: "largeur_pan", source: F, verification: FOUNDER_DOC, version: 1, note: "le faîtage fait la largeur d'un pan" } },
+        { key: "longueur_rive_bac", label: "Longueur des rives", unit: "m", kind: "site_data", question: "Longueur des rives ?", fromLineQuantity: true, forSlots: ["rive"], neverAsk: true, default: { formula: "nb_pans * 2 * longueur_rampant", source: F, verification: FOUNDER_DOC, version: 1, note: "deux rives par pan, au rampant" } },
       ],
       slots: [
         { key: "couverture", family: "steel_tray", label: "Bac acier", measureOnly: true },
         { key: "plaque", family: "steel_sheet", label: "Plaques bac acier", usual: { text: "Bac de largeur utile 1,00 m, une plaque par rampant (§8).", source: F, productId: "plaque-bac-acier" }, formOf: "couverture" },
         { key: "vis", family: "steel_screw", label: "Vis", keywords: ["vis"], usual: { text: "Vis autoperceuses avec rondelle EPDM (§8).", source: F, productId: "vis-bac-acier" } },
         { key: "closoir", family: "steel_closure", label: "Closoirs", keywords: ["closoir", "closoirs"], usual: { text: "Closoirs mousse profilés, en bas et en haut de chaque plaque (§8).", source: F, productId: "closoir-bac-acier" } },
-        { key: "faitiere", family: "steel_ridge", label: "Faîtières", keywords: ["faitiere", "faitieres", "faitage"], usual: { text: "Faîtière de bac en longueurs de 2 m (§8).", source: F, productId: "faitiere-bac-acier" } },
+        { key: "faitiere", family: "steel_ridge", label: "Faîtières", keywords: ["faitiere", "faitieres", "faitage"], usual: { text: "Faîtière de bac en longueurs de 2 m (§8).", source: F, productId: "faitiere-bac-acier" } },        // Greg, 13 décembre 2026 (recette R12 : « Rives bac acier 18 ml » partait « à chiffrer ») : la rive de bac se vend comme la
+        // faîtière, en longueurs de 2 m utiles (Bacacier, Joris Ide) ; seulement quand le devis l'écrit (règle numéro un).
+        { key: "rive", family: "steel_ridge", label: "Rives bac acier", keywords: ["rive", "rives"], usual: { text: "Rive de bac en longueurs de 2 m, comme la faîtière (§8).", source: F, productId: "faitiere-bac-acier" } },
       ],
       constants: {
         largeur_utile: condition("1", "m", F, FOUNDER_DOC, "« Largeur utile courante 1,00 m (bac 1000) » (§8)."),
@@ -5721,6 +5724,20 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           exclusions: "Faîtage de la largeur d'un pan, longueurs de 2 m utiles (recouvrement compris dans la pièce).",
           designation: "Faîtières bac acier {teinte_bac}, longueur 2 m",
           precision: "{largeur_pan|ml} de faîtage",
+          precisionRequires: ["teinte_bac"],
+          source: F,
+          verification: FOUNDER_DOC,
+          version: 1,
+        },
+        {
+          id: "rives-bac",
+          slot: "rive",
+          core: false,
+          formula: "arrondi_sup(longueur_rive_bac / regle.faitiere)",
+          unit: "u",
+          exclusions: "Rives au rampant, longueurs de 2 m utiles comme la faîtière, arrondi au-dessus.",
+          designation: "Rives bac acier {teinte_bac}, longueur 2 m",
+          precision: "{longueur_rive_bac|ml} de rive",
           precisionRequires: ["teinte_bac"],
           source: F,
           verification: FOUNDER_DOC,

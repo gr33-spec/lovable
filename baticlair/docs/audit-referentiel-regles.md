@@ -2,7 +2,7 @@
 
 Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.13-113`.
 
-271 règles de calcul : 108 constantes, 8 tables, 30 valeurs intermédiaires, 125 besoins. Règles sans test qui les cite : 6.
+272 règles de calcul : 108 constantes, 8 tables, 30 valeurs intermédiaires, 126 besoins. Règles sans test qui les cite : 6.
 
 Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à défaut, ceux qui citent sa section (« par §x »).
 
@@ -287,6 +287,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Besoin | `raccords-combines-tuiles-plates` | `arrondi_sup(nb_fenetres / 2)` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
 | Besoin | `raccords-tuiles` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
 | Besoin | `raccords-tuiles-plates` | `nb_fenetres` | §11 | fenetre-de-toit | deux-fenetres-de-toit.test.ts (par §11), lot-couverture-2.test.ts (par §11) |
+| Besoin | `rives-bac` | `arrondi_sup(longueur_rive_bac / regle.faitiere)` | §8 | couverture-bac-acier | lot-couverture-4.test.ts (par §8) |
 | Besoin | `rives-joint-debout` | `arrondi_sup(nb_pans * nb_rives_jd * longueur_rampant / (regle.longueur_bande_2m - regle.recouvrement_bandes))` | §3.4 | couverture-zinc-joint-debout | **aucun test** |
 | Besoin | `rouleaux-plomb` | `arrondi_sup(longueur_plomb * regle.marge_bandes / regle.rouleau_plomb)` | §12 | bandes-plomb | lot-couverture-8.test.ts (par §12) |
 | Besoin | `rouleaux-plomb-larges` | `arrondi_sup(longueur_plomb * regle.marge_bandes / regle.rouleau_plomb_large)` | §12 | bandes-plomb | lot-couverture-8.test.ts (par §12) |
