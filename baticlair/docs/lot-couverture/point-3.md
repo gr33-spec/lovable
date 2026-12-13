@@ -29,7 +29,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | --- | --- | --- | --- |
 | Gouttière PVC demi-ronde grise de 25 | 5 longueurs de 4 m (18 ml à couvrir) |  | chiffrable |
 | Naissances PVC grise de 25 Ø80 | 2 pièces |  | chiffrable |
-| Tubes de descente PVC gris Ø80, longueur 2 m | 6 pièces | 2 descentes × 5 m | chiffrable |
+| Tubes de descente PVC gris Ø80, longueur 4 m | 4 pièces | 2 descentes × 5 m | chiffrable |
 
 ## Gouttière alu anthracite sans développé
 

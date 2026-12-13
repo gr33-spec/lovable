@@ -81,7 +81,7 @@ describe("coudes de descente : la vraie lecture de D-2026-015 (banc vraie IA du 
     const apres = ecranDeLecture({ ref, lecture, ...PARCOURS, answers: { "param:coudes_par_descente": { value: "2", unit: "u" } } });
     expect(questionsCoudes(apres)).toEqual([]);
     const descente = apres.purchase.toBuy.filter((b) => /descente/i.test(b.label)).map((b) => `${b.label} · ${b.quantity}`);
-    expect(descente).toEqual(["Tubes de descente PVC Ø80, longueur 2 m · 4 pièces", "Coudes de descente PVC Ø80 · 4 pièces", "Colliers de descente PVC Ø80 · 6 pièces"]);
+    expect(descente).toEqual(["Tubes de descente PVC Ø80, longueur 4 m · 2 pièces", "Coudes de descente PVC Ø80 · 4 pièces", "Colliers de descente PVC Ø80 · 6 pièces"]);
     expect(lignesCoudes(apres).some((b) => /jeux?/i.test(b.label))).toBe(false);
   });
 });

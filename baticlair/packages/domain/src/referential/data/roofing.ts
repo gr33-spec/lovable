@@ -6187,8 +6187,16 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "m",
           kind: "site_data",
           question: "Tubes de descente en longueurs de 2 m ou de 4 m ?",
-          // Fiche couverture (2026-11-19) : 2 m, ta règle, vendu en zinc comme en PVC (avant 4 m).
-          default: { sur: true, value: constanteFiche("evacuation.longueur_tube_descente").valeur, source: FICHE, verification: FICHE_VERIFIEE, version: 2, note: "longueurs de 2 m (zinc et PVC)" },
+          // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « les tuyaux de descente en zinc sont en 2 ml, jamais en 3 ml ; en PVC,
+          // généralement 4 ml ». Avant : 2 m pour tout (fiche du 19 novembre), et la hauteur écrite au devis (« 2 tubes de 3 m »).
+          default: {
+            sur: true,
+            formula: "si(matiere_descente > 1.5, si(matiere_descente < 2.5, regle.tube_pvc, regle.tube_zinc), regle.tube_zinc)",
+            source: FICHE,
+            verification: FICHE_VERIFIEE,
+            version: 3,
+            note: "longueurs de 2 m en zinc, de 4 m en PVC",
+          },
           choices: [
             { label: "2 m", value: "2" },
             { label: "4 m", value: "4" },
@@ -6256,6 +6264,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "cuvette", family: "downpipe_hopper", label: "Cuvettes", charsFrom: "tube", usual: { text: "Une cuvette (jambon) en tête de chaque descente, au diamètre de la descente.", source: F, productId: "cuvette-descente-standard" }, suggested: { label: "Cuvettes (jambons) en tête de descente" } },
       ],
       constants: {
+        // Greg, 13 décembre 2026 : « les tuyaux de descente en zinc sont en 2 ml, jamais en 3 ml ; en PVC, généralement 4 ml ».
+        tube_zinc: condition(constanteFiche("evacuation.longueur_tube_descente").valeur, "m", F, FOUNDER_DOC, "Tube de descente zinc : longueurs de 2 m (Greg, 13 décembre 2026)."),
+        tube_pvc: condition("4", "m", F, FOUNDER_DOC, "Tube de descente PVC : généralement 4 m (Greg, 13 décembre 2026)."),
         espacement_collier: condition("2", "m", FR_REPLY_DESCENTES, FOUNDER_REPLY_DESCENTES, "« colliers tous les 2 m » (réponse du fondateur, 2026-10-05)."),
       },
       needs: [

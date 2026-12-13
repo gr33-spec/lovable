@@ -479,6 +479,14 @@ export class QuantitatifsService {
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, decision.key, r.valeur);
         continue;
       }
+      // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : le « J'ai compris » d'une alerte de la ligne (pente faible pour ce
+      // format) ne règle qu'elle ; la ligne doit porter cette alerte.
+      if (r.question.startsWith("alerte:")) {
+        const cle = r.question.slice("alerte:".length);
+        if (r.valeur !== "ok" || !reviewed.purchase.toBuy.some((b) => b.key === cle && b.alerte)) throw validationFailed("Unknown alert", [{ path: `reponses.${i}.question`, message: r.question }]);
+        reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, r.question, "ok");
+        continue;
+      }
       if (decision && decision.key.startsWith(RATIO)) {
         if (r.valeur !== "ok") throw validationFailed("This question takes « ok »", [{ path: `reponses.${i}.valeur`, message: r.question }]);
         reviewed = await this.takeoffs.answer(tenant, reviewed.takeoff.id, decision.key, "ok");

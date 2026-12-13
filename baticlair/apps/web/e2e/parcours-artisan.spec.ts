@@ -1816,23 +1816,17 @@ test("e-mail pas encore confirmé (ami de Greg, 23 novembre 2026) : la vraie phr
   await expect(lecture.getByRole("button", { name: "Réessayer" })).toBeVisible();
 });
 
-test("Autre : quand la bonne réponse n'est pas dans les boutons, elle s'écrit dans la barre (une pente de 38°)", async ({ page }) => {
+test("Autre : quand la bonne réponse n'est pas dans les boutons, elle s'écrit dans la barre (une ardoise qui se nomme)", async ({ page }) => {
   await signUp(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel(/^(Déposer mon devis|Choisir un PDF ou un fichier)$/).setInputFiles(path.join(__dirname, "fixtures", "devis-questions-comptoir.pdf"));
   const questions = zoneDesQuestions(page);
   await expect(questions).toBeVisible({ timeout: 60_000 });
   await passerLesSuggestions(page);
-  // La pente par défaut est sur la carte des habitudes (Greg, 6 décembre 2026) : « Modifier », puis « Autre » la fait poser.
-  await passerLaCarteDesHabitudes(page, "Pente du toit");
+  // La pente d'un toit d'ardoise n'est plus une question (Greg, 13 décembre 2026 : 4 questions au plus, ⓘ modifiable).
+  await passerLaCarteDesHabitudes(page);
   await repondreAuxQuestions(page, async (q, boutons) => {
-    // Retour du fondateur (2026-10-10) : une valeur à boutons a aussi « Autre », qui laisse écrire.
-    if (q === "Pente du toit ?") {
-      await boutons.getByRole("button", { name: "Autre", exact: true }).click();
-      await ecrireDansLaDiscussion(page, "38");
-      await expect(questions.getByText("Noté : 38°.")).toBeVisible();
-      return true;
-    }
+    expect(q).not.toBe("Pente du toit ?");
     // §51.4 : le façonnage a aussi « Autre ».
     if (/façonnes|plies|Pliage/i.test(q)) {
       await expect(boutons.getByRole("button", { name: "Autre", exact: true })).toHaveCount(1);

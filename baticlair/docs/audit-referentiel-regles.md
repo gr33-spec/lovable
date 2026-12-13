@@ -2,7 +2,7 @@
 
 Généré par `packages/domain/test/audit-regles-uniques.test.ts` (`npx vitest run -u`), tiroir `roofing-2026.12.13-113`.
 
-269 règles de calcul : 106 constantes, 8 tables, 30 valeurs intermédiaires, 125 besoins. Règles sans test qui les cite : 6.
+271 règles de calcul : 108 constantes, 8 tables, 30 valeurs intermédiaires, 125 besoins. Règles sans test qui les cite : 6.
 
 Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à défaut, ceux qui citent sa section (« par §x »).
 
@@ -135,6 +135,8 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Constante | `supplement_expose` | 10 mm | §5.1 | couverture-ardoises-crochet | ardoise-cupa.test.ts |
 | Constante | `surlongueur_bac` | 0,15 m | §7, §36 | couverture-zinc-tasseaux, couverture-zinc-joint-debout | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
 | Constante | `talons_par_ligne` | 2 u | §15 | gouttiere, gouttiere-pvc-alu | lot-couverture-3.test.ts (par §15), questions-3-pourcent.test.ts (par §15), regle-du-comptoir.test.ts (par §15) |
+| Constante | `tube_pvc` | 4 m | §7, §15 | descente | dernier-recours.test.ts (par §7, §15), joint-debout.test.ts (par §7, §15), lecture-de00000071.test.ts (par §7, §15) |
+| Constante | `tube_zinc` | 2 m | §7, §15 | descente | dernier-recours.test.ts (par §7, §15), joint-debout.test.ts (par §7, §15), lecture-de00000071.test.ts (par §7, §15) |
 | Constante | `un_m2` | 1 m2 | §5, §35 | couverture-tuiles-emboitement | lot-couverture-1.test.ts (par §5, §35), tuiles-canal.test.ts (par §5, §35) |
 | Constante | `utile_fc_aeration` | 0,49 m | §5 | faitage | lot-couverture-1.test.ts (par §5), tuiles-canal.test.ts (par §5) |
 | Constante | `utile_fc_angulaire` | 1,10 m | §5 | faitage | lot-couverture-1.test.ts (par §5), tuiles-canal.test.ts (par §5) |

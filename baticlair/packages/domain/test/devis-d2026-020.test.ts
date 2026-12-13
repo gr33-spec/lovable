@@ -138,7 +138,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
       ["Bande porte-solin zinc", null],
       // Le mortier n'est plus renommé « mortier d'étanchéité » (Greg, 17 novembre 2026 : « ne transforme pas mes mots »).
       ["Mortier de ciment pour solin", "1 sac de 25 kg"],
-      ["Tuyau de descente zinc diam. 80mm", "2 tubes de 3 m"],
+      ["Tuyau de descente zinc diam. 80mm", "4 tubes de 2 m"],
       ["Coude zinc diam. 80mm", "4 pièces"],
       ["Colliers de descente zinc Ø80", "6 pièces"],
     ]);
@@ -214,12 +214,12 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     expect(achete.toBuy.find((b) => b.lineIds.includes("8"))?.label).toMatch(/^Faîtage zinc naturel 0,65 mm, bande dév\. 25 cm/);
   });
 
-  it("§49.7 mortier du porte-solin : au nom du devis (« mortier de ciment », jamais renommé : Greg, 17 novembre 2026), 4 ml × 2 kg/ml = 8 kg ⇒ 1 sac de 25 kg, vert ; tuyau Ø80 en 2 tubes de 3 m ; 4 coudes ; colliers Ø80 orange (fixation non chiffrée)", () => {
+  it("§49.7 mortier du porte-solin : au nom du devis (« mortier de ciment », jamais renommé : Greg, 17 novembre 2026), 4 ml × 2 kg/ml = 8 kg ⇒ 1 sac de 25 kg, vert ; tuyau Ø80 en 4 tubes de 2 m (zinc : longueurs de 2 m, Greg, 13 décembre 2026) ; 4 coudes ; colliers Ø80 orange (fixation non chiffrée)", () => {
     const mortier = v.toBuy[8]!;
     expect(mortier).toMatchObject({ label: "Mortier de ciment pour solin", quantity: "1 sac de 25 kg", precision: "4 ml × 2 kg/ml", lineIds: ["10"] });
     expect(row(mortier.key)?.status).toBe("ok");
     for (const b of [v.toBuy[9]!, v.toBuy[10]!]) expect(row(b.key)?.status).toBe("ok");
-    expect(v.toBuy[9]!.order).toEqual({ count: "2", unit: "tubes de 3 m" });
+    expect(v.toBuy[9]!.order).toEqual({ count: "4", unit: "tubes de 2 m" });
     expect(v.toBuy[11]!).toMatchObject({ lineIds: ["14"] });
     expect(row(v.toBuy[11]!.key)).toMatchObject({ status: "check", reason: "Le devis parle de colliers de descente zinc sans les chiffrer : quantité calculée, à vérifier" });
   });

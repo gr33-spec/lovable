@@ -244,7 +244,8 @@ de ses choix. Les DTU et les fiches fabricants servent à des points de vigilanc
 ### Descente
 - Si ce n'est pas au devis, on demande : matière, diamètre (80, 100…),
   nombre de descentes, hauteur (ml).
-- Arrondi aux longueurs de vente de 2 m.
+- Arrondi aux longueurs de vente : 2 m en zinc, jamais 3 m ; 4 m en PVC
+  (Greg, 13 décembre 2026). Jamais la hauteur du devis comme longueur de tube.
 - Colliers : d'office, 1 tous les 2 m + 1 pour le premier morceau, par
   descente.
 - Coudes : on demande le nombre.
@@ -290,7 +291,7 @@ de ses choix. Les DTU et les fiches fabricants servent à des points de vigilanc
 - Petites pièces vendues en boîte (crochets, clous…) : nombre exact, pas
   d'arrondi à la boîte.
 - Pièces vendues en longueur : arrondi au nombre de longueurs (gouttière 4 m,
-  zinc façonné 2 m, descente 2 m).
+  zinc façonné 2 m, descente 2 m en zinc, 4 m en PVC).
 - Unité inconnue (ex. : clous d'ardoise, liteaux) : on la demande à
   l'artisan, puis on la retient pour ses prochains devis (pré-remplie,
   modifiable).

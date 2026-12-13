@@ -13,7 +13,7 @@ import { readDimension, type LinePlan, type QuotePlan } from "../referential/pla
 import { parseRefUnit, sameDim } from "../referential/units.js";
 import type { LineValidation, TakeoffIssue, TakeoffValidation } from "../takeoff/validation.js";
 import { artisanView, computeWithAnswers, groupeDe, lotLabel, piecewiseParams, questionDePiece, slotsGivenByQuote, scopedKey, scopedParam, type ArtisanView, type Decision, type EngineAnswer } from "../trust/artisan-view.js";
-import { applyPurchaseOverrides, applyRuleConfirmations, purchaseView, type PurchaseItem, type PurchaseView, type ScreenRow } from "../trust/purchase-view.js";
+import { applyPurchaseOverrides, applyRuleConfirmations, avecLesAlertes, purchaseView, type PurchaseItem, type PurchaseView, type ScreenRow } from "../trust/purchase-view.js";
 import { applyOrangeFlags } from "../trust/orange.js";
 import { forbiddenFlags } from "../trust/forbidden.js";
 import { subjectOf, withShortReasons } from "../trust/short-reason.js";
@@ -2451,7 +2451,7 @@ function finishPurchase(
   const purchase: PurchaseView = { ...raw, toBuy: sorted, questions: decisions, screen, canValidate: rows.length > 0 && rows.every((r) => r.status !== "check") && decisions.every((d) => ctx.answers[d.key] !== undefined) };
   const answers = ctx.answers as Record<string, string | { value: string; unit: string } | null>;
   const overridden = applyPurchaseOverrides(purchase, answers);
-  const confirmed = ctx.validated ? applyRuleConfirmations(overridden, answers, ctx.validated) : overridden;
+  const confirmed = avecLesAlertes(ctx.validated ? applyRuleConfirmations(overridden, answers, ctx.validated) : overridden, answers);
   // Les interdits du code (§41.3 : jamais de m² d'ardoises, de lot, de métal sans dimension) : orange, comme partout.
   const finished = withShortReasons(ctx.interdits ? applyOrangeFlags(confirmed, forbiddenFlags(confirmed), answers) : confirmed);
   // La raison d'une ligne orange : la donnée que le modèle demande, ou ce que le fournisseur précisera (§51.5).

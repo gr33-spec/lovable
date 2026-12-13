@@ -1365,7 +1365,7 @@ function Row({
                 aria-label={`J'ai compris : ${label}`}
                 className="pressable inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-4 text-[14px] font-semibold disabled:opacity-50"
               >
-                J'ai compris
+                J&apos;ai compris
               </button>
             ) : null}
           </div>

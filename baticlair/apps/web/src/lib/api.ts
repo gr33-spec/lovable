@@ -466,6 +466,8 @@ export interface PurchaseItem {
   defautsModifiables?: { texte: string; cle: string; choix: { label: string; value: string }[] }[];
   /** La règle se lit sur la ligne fermée, même verte (Greg, 8 décembre 2026 : agrafe et pointe). */
   hypotheseVisible?: boolean;
+  /** Alerte technique non bloquante de la ligne (« Pente faible pour ce format… »), jusqu'au « J'ai compris ». */
+  alerte?: string;
   /** Le détail du calcul sous la flèche, poste par poste ; jamais dans le PDF ni l'e-mail. */
   postes?: { id: string; texte: string; valeur: string; unite: string; cle: string | null; perte: boolean; info: boolean; mesure: { valeur: string; unite: string } | null; modifie: boolean }[];
   /** « 1 488 pièces », « 547 ml », « 2 rouleaux » ; null si la quantité n'est pas établie. */

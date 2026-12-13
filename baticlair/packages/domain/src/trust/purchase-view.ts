@@ -765,7 +765,7 @@ export function purchaseView(
     // Le test du fournisseur (§40) : une mesure n'est jamais une commande.
     // Des longueurs que le devis décrit (2 descentes de 3 m) passent le test : elles se commandent en tubes, jamais au
     // mètre (recette de lancement, R16, 13 décembre 2026 : « Tuyaux de descente zinc Ø80 », 6 ml, refusés au mètre).
-    const pieces = o.byArtisan ? null : writtenPieces(o.lineId, v, link.plan, link.ref);
+    const pieces = o.byArtisan ? null : writtenPieces(o.lineId, v, link.plan, link.ref, o.designation);
     const refused = pieces ? null : supplierTest(o.designation, o.read.unit, link.ref.trade);
     if (refused) {
       failedSupplierTest.push({ key: `line:${o.lineId}`, label: withoutLabour(o.designation), measure: [o.read.quantity, o.read.unit].filter(Boolean).join(" "), reason: refused, lineIds: [o.lineId] });
@@ -1099,7 +1099,7 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
  * « Tuyau de descente … (2 descentes de 3 mètres), 6 m » : la longueur se commande en longueurs, telles que le devis les
  * décrit (2 longueurs de 3 m), seulement quand le compte écrit tombe juste (D-2026-020).
  */
-function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], plan: QuotePlan, ref: Referential): { count: string; unit: string } | null {
+function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], plan: QuotePlan, ref: Referential, designation: string): { count: string; unit: string } | null {
   const planned = plan.lines.find((l) => l.ref === lineId);
   if (planned?.status !== "planned" || !v.quantity || !v.unit || LINE_UNITS[v.unit] !== "m") return null;
   const from = ref.workItems.find((w) => w.id === baseOf(planned.workItemId))?.slots.find((s) => s.key === planned.slot)?.piecesFrom;
@@ -1109,9 +1109,15 @@ function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], pl
   if (!count || !length || count.origin !== "devis" || length.origin !== "devis" || !sameDim(parseRefUnit(length.unit).dim, parseRefUnit("m").dim)) return null;
   const metres = new Decimal(length.value).times(parseRefUnit(length.unit).factor);
   if (!metres.times(count.value).equals(v.quantity)) return null;
-  const n = new Decimal(count.value);
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : un tube de descente se commande à sa longueur de vente, jamais à la hauteur
+  // écrite (« 2 descentes de 3 m » ne font plus « 2 tubes de 3 m ») : 2 m en zinc, 4 m en PVC ; une longueur de tube
+  // écrite au devis l'emporte.
+  const ecrite = params?.["longueur_tube"];
+  const pvc = params?.["matiere_descente"]?.value === "2" || /\bpvc\b/i.test(designation);
+  const vente = ecrite && ecrite.origin === "devis" ? new Decimal(ecrite.value).times(parseRefUnit(ecrite.unit).factor) : new Decimal(pvc ? 4 : 2);
+  const n = new Decimal(count.value).times(metres.dividedBy(vente).ceil());
   const piece = from.piece ?? { one: "longueur", many: "longueurs" };
-  return { count: fr(n), unit: `${n.equals(1) ? piece.one : piece.many} de ${fr(metres)} m` };
+  return { count: fr(n), unit: `${n.equals(1) ? piece.one : piece.many} de ${fr(vente)} m` };
 }
 
 /**
@@ -1270,6 +1276,17 @@ export function valeursConfirmees(item: PurchaseItem): string[] {
   return (item.toConfirm ?? item.rules ?? []).filter((r) => r.key.startsWith("defaut:")).flatMap((r) => r.key.slice("defaut:".length).split("&")).map((a) => `${CONFIRME}${a}`);
 }
 
+/** L'alerte technique d'une ligne (pente faible pour ce format), tant que l'artisan n'a pas dit « J'ai compris ». */
+function alerteDeLaLigne(item: PurchaseItem, answers: Record<string, unknown>): PurchaseItem {
+  const a = (item.rules ?? []).find((r) => r.alerte);
+  return a && !(`${ALERTE}${item.key}` in answers) ? { ...item, alerte: a.text } : item;
+}
+
+/** AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : chaque alerte technique se lit sur sa ligne, quel que soit le chemin. */
+export function avecLesAlertes(purchase: PurchaseView, answers: Record<string, unknown>): PurchaseView {
+  return { ...purchase, toBuy: purchase.toBuy.map((b) => alerteDeLaLigne(b, answers)) };
+}
+
 export function applyRuleConfirmations(
   purchase: PurchaseView,
   answers: Record<string, string | { value: string; unit: string } | null>,
@@ -1281,10 +1298,7 @@ export function applyRuleConfirmations(
   // confirmation de la ligne : elle se lit à part, sur la ligne, et son « J'ai compris » (`alerte:<ligne>`) ne règle qu'elle.
   const enAttente = (item: PurchaseItem) =>
     (item.rules ?? []).filter((r) => !r.alerte && !r.key.startsWith("manque:") && !r.key.startsWith("estimation:") && (r.local || !validated.has(r.key)));
-  const avecAlerte = (item: PurchaseItem): PurchaseItem => {
-    const a = (item.rules ?? []).find((r) => r.alerte);
-    return a && !(`${ALERTE}${item.key}` in answers) ? { ...item, alerte: a.text } : item;
-  };
+  const avecAlerte = (item: PurchaseItem): PurchaseItem => alerteDeLaLigne(item, answers);
   // Faux couvreur r3-G2 (30 novembre 2026) : « Valeur par défaut à confirmer : … » revenait une fois par ligne qui la porte
   // (ardoises, crochets à agrafe, crochets à pointe), avec la même phrase. Un « C'est bon » vaut pour toutes les lignes dont
   // il ne reste QUE ces mêmes défauts à confirmer : jamais la même question deux fois.
