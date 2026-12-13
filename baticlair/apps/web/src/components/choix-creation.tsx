@@ -1,7 +1,9 @@
 "use client";
 
-import { ChevronLeft, ClipboardList, Mic, PencilLine, Sparkles } from "lucide-react";
+import { ChevronLeft, ClipboardList, FileUp, Mic, PencilLine } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { mettreEnAttente } from "@/lib/fichiers-en-attente";
 import { useCallback } from "react";
 import { api } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
@@ -25,6 +27,7 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
   );
   const enCours = data?.brouillon?.donnees.lignes?.length ?? 0;
   const aideOuverte = useIaOuverte();
+  const router = useRouter();
   // Règle des retours (Greg, 8 décembre 2026 ; RÈGLE CHANGÉE : avant, chaque carte remplaçait cet écran dans l'historique, et
   // la flèche du navigateur sautait par-dessus) : une carte AJOUTE une étape ; « Retour » et la flèche reviennent ici.
   return (
@@ -47,19 +50,34 @@ export function ChoixCreation({ pour = null }: { /** Venu de « Publier un besoi
         {enCours > 0 ? (
           <div className="lg:col-span-3"><CarteLien href={`${base}?mode=manuel`} icone={ClipboardList} titre={`Reprendre ma liste en cours · ${enCours} matériau${enCours > 1 ? "x" : ""}`} sous="Tu la retrouves comme tu l'as laissée." /></div>
         ) : null}
-        <CarteLien jaune href={`${base}?mode=manuel`} icone={PencilLine} colonne titre="Je saisis ma liste" sous="Je choisis mes matériaux par métier et par famille, ou je les écris." />
+        {/* RÈGLE CHANGÉE (Greg, 13 décembre 2026) : avant, « Je saisis ma liste » en jaune, « Mobiiz m'aide » et « À la voix »
+            → trois choix dans cet ordre : « Déposer mon devis » (jaune : un toucher ouvre le choix du fichier du téléphone,
+            PDF ou photo, notes manuscrites comprises), « À la voix », « Je saisis ma liste ». */}
         {aideOuverte ? (
           <>
-            <CarteLien href={`${base}?mode=assistant`} icone={Sparkles} colonne titre="Mobiiz m'aide" sous="À partir d'un devis, d'une photo de ton devis ou de tes notes, d'un PDF ou de ce que je dis. Je vérifie tout." />
-            {/* « À la voix » (Greg, 27 novembre 2026) : décrire son chantier en parlant, à côté de la photo et du texte. */}
-            <CarteLien href={`${base}?mode=assistant&entree=voix`} icone={Mic} colonne titre="À la voix" sous="Je décris mon chantier en parlant. Je relis le texte avant de l'envoyer." />
+            <CarteLien
+              jaune
+              colonne
+              icone={FileUp}
+              titre="Déposer mon devis"
+              sous="PDF ou photo de ton devis."
+              fichier={{
+                accept: "application/pdf,.pdf,image/*",
+                onChoix: (fs) => {
+                  mettreEnAttente(fs);
+                  router.push(`${base}?mode=assistant&entree=fichier`);
+                },
+              }}
+            />
+            <CarteLien href={`${base}?mode=assistant&entree=voix`} icone={Mic} colonne titre="À la voix" sous="Je décris mon chantier en parlant." />
           </>
-        ) : (
+        ) : null}
+        <CarteLien jaune={!aideOuverte} href={`${base}?mode=manuel`} icone={PencilLine} colonne titre="Je saisis ma liste" sous="Je choisis mes matériaux moi-même." />
+        {aideOuverte ? null : (
           // Métier pas encore ouvert (Greg, 11 décembre 2026) : la saisie à la main reste, l'IA est « Bientôt ».
           <div className="lg:col-span-2"><CarteIaBientot /></div>
         )}
       </div>
-      {aideOuverte ? <p className="text-[13px] leading-relaxed text-muted">Tu peux changer en cours de route : l&apos;aide de Mobiiz reste disponible depuis ta liste, et rien n&apos;est ajouté sans ton accord.</p> : null}
     </div>
   );
 }

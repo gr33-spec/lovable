@@ -239,7 +239,11 @@ test("un artisan crée son compte et son premier chantier depuis le +", async ({
   await page.goto("/");
   await departQuantitatif(page).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
-  await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
+  // Ancien supprimé (Greg, 13 décembre 2026) : la carte « Mobiiz m'aide » ; l'assistant s'ouvre par son adresse (et par
+  // « Déposer mon devis » ou « À la voix »).
+  await expect(page.getByRole("link", { name: /Mobiiz m'aide/ })).toHaveCount(0);
+  await page.evaluate(() => location.replace("/chantiers/nouveau?mode=assistant"));
+  await expect(page).toHaveURL(/mode=assistant$/);
   // Deux parcours reliés (Greg, 7 novembre 2026) : une conversation ; le « + » ouvre « Ajouter » (photo, document,
   // catalogue), avec l'information de l'analyse en une phrase et son détail dans une fenêtre.
   await page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" }).click();
@@ -2564,7 +2568,11 @@ test("« + Nouvelle liste » : « Donne ta liste de matériaux » lit la photo s
   await page.goto("/");
   await departQuantitatif(page).click();
   await expect(page).toHaveURL(/\/chantiers\/nouveau(\?mode=assistant)?$/);
-  await page.getByRole("link", { name: /Mobiiz m'aide/ }).click();
+  // Ancien supprimé (Greg, 13 décembre 2026) : la carte « Mobiiz m'aide » ; l'assistant s'ouvre par son adresse (et par
+  // « Déposer mon devis » ou « À la voix »).
+  await expect(page.getByRole("link", { name: /Mobiiz m'aide/ })).toHaveCount(0);
+  await page.evaluate(() => location.replace("/chantiers/nouveau?mode=assistant"));
+  await expect(page).toHaveURL(/mode=assistant$/);
   // Deux parcours reliés (Greg, 7 novembre 2026) : une seule porte, la conversation ; le « + » ouvre « Ajouter ».
   await page.getByRole("button", { name: "Ajouter : photo de ton devis ou de tes notes, ou document" }).click();
   const feuille = page.getByRole("dialog", { name: "Ajouter" });

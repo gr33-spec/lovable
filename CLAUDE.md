@@ -1397,3 +1397,9 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Une ligne « fourniture » d'un devis lu par l'IA que la lecture n'a rangée nulle part ne va à un ouvrage que si son premier mot nomme un de ses articles (« Tuyaux de descente zinc ») ; une liste saisie à la main reste telle qu'écrite (« Profil de serrage aluminium » n'est pas une gouttière).
 - Reste : « Ardoises pour rang d'égout · 10 ml » (R14) part encore en mètres : il faut une règle de rangs d'égout, à valider par Greg.
 - Test : domaine `finition-lancement-13-decembre` (lectures réelles enregistrées).
+
+## Décisions du 13 décembre 2026 : l'écran « Nouveau quantitatif »
+
+- RÈGLE CHANGÉE : avant, « Je saisis ma liste » (jaune), « Mobiiz m'aide », « À la voix » et un paragraphe sous les cartes → trois choix dans cet ordre : « Déposer mon devis » (jaune, « PDF ou photo de ton devis. », un toucher ouvre le choix du fichier du téléphone, notes manuscrites comprises, et le fichier part à l'analyse sans écran entre deux), « À la voix » (« Je décris mon chantier en parlant. »), « Je saisis ma liste » (« Je choisis mes matériaux moi-même. »). Métier pas ouvert : « Je saisis ma liste » en jaune et « Bientôt ».
+- Test au format Safari iPhone (390 × 664) : sur le choix, la saisie à la main, « À la voix » et la liste d'un chantier, rien n'est sous la barre du bas ni sous le ＋ une fois en bas de page (`e2e/nouveau-quantitatif-choix.spec.ts`).
+

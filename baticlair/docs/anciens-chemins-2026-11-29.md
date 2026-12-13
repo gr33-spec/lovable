@@ -758,3 +758,7 @@ Ancien supprimé :
 - La question « Ton chantier est où ? » en fin de discussion (test `decisions-greg-5-decembre`).
 - Les questions « Développé de la bande zinc ? » sur les rives, bandes et porte-solin (test `faux-couvreur-r3`).
 - Le défaut « arêtiers en zinc » du matin (test `quatre-questions-gros-toits`).
+
+## Nouveau quantitatif, trois choix (Greg, 13 décembre 2026)
+
+- Ancien supprimé : la carte « Mobiiz m'aide » de l'écran « Nouveau quantitatif » (son contenu passe dans « Déposer mon devis ») et le paragraphe « Tu peux changer en cours de route… ». L'adresse `?mode=assistant` reste (assistant ouvert depuis la liste). Test : e2e `nouveau-quantitatif-choix.spec.ts`.
