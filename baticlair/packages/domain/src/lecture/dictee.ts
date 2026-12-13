@@ -155,6 +155,12 @@ const DEBUT_PARLE =
 /** Une quantité dite : « 50 m² », « 12 mètres », « deux chatières ». */
 function quantiteDite(segment: string): { quantite: string | null; unite: string | null; reste: string } {
   const t = segment.trim();
+  // « 4 longueurs de gouttière zinc dév. 25 de 4 m » (la remise au propre met la quantité en tête) : même chose.
+  const lg2 = /^(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt)\s+longueurs?\s+(?:de\s+|d['’])(.+?)\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)(?![\p{L}\d])\s*$/iu.exec(t);
+  if (lg2) {
+    const v = /^\d/.test(lg2[1]!) ? lg2[1]! : String(NOMBRES[lg2[1]!.toLowerCase()]);
+    return { quantite: v, unite: `longueur${v === "1" ? "" : "s"} de ${lg2[3]!.replace(".", ",")} m`, reste: lg2[2]!.trim() };
+  }
   // Un nombre de pièces se dit EN TÊTE (« deux chatières », « 2 descentes de 5 mètres ») ; « gouttière de 25 », « 32x22 »
   // ne comptent rien. Une longueur dite après lui reste dans les mots de la ligne (la hauteur des descentes).
   const n = /^(\d{1,3}(?:[  ]\d{3})+|\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|cent)\s+(?=[\p{L}])(?!(?:m²|m2|ml|m|mètres?|metres?)(?![\p{L}]))/iu.exec(t);

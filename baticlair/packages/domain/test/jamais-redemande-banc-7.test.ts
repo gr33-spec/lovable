@@ -56,4 +56,8 @@ describe("jamais redemandé : le texte de « Ce que j'ai compris » (rejeu vraie
     expect(e.purchase.questions.filter((q) => q.question)).toEqual([]);
     expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)).toEqual(["Gouttière zinc dév 25 · 4 longueurs de 4 m"]);
   });
+  it("« 4 longueurs de gouttière zinc dév. 25 de 4 m » (quantité en tête) : 4 longueurs, jamais 5", () => {
+    const e = ecranPropre("4 longueurs de gouttière zinc dév. 25 de 4 m\n2 descentes de 3 m");
+    expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)[0]).toBe("Gouttière zinc dév 25 · 4 longueurs de 4 m");
+  });
 });
