@@ -601,3 +601,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-13T16:32Z · Quantitatif · LIBRE (888ce850 en ligne, site et API)
 - 2026-12-13T16:49Z · Quantitatif · JE POUSSE (d0d2271f, plafond visible, IA indisponible)
 - 2026-12-13T16:51Z · Quantitatif · LIBRE (7c0b32ed en ligne, site et API)
+- JE POUSSE (381d5e4e, ajout à la main, fiche d'une ligne, losangée 40×40, lexique) — 13 décembre 2026
