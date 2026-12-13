@@ -2248,7 +2248,11 @@ function finishPurchase(
     const aPreciserF = sujetsZinc.length || sujetsArdoise.length ? f.aPreciser.filter((t) => !sujetsZinc.includes(t) && !sujetsArdoise.includes(t)) : f.aPreciser;
     const zincNaturel = sujetsZinc.length > 0 && !/naturel|pr[ée]patin|anthracite|quartz|pigment|noir|ardois|bleu|rouge|vert|brun|gris|color|laqu|\bral\b/i.test(`${item.label} ${f.nom} ${f.precision ?? ""}`) ? "zinc naturel" : null;
     const fournisseur = ctx.answers[preciserKey] === undefined ? aPreciserF.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t))) : [];
-    const preciserAsk = fournisseur.length > 0 ? { key: preciserKey, text: raisonCourte(fournisseur).replace(/ à préciser$/, ""), unit: null, options: [...choixDuReferentiel(ctx.ref, workOfLine(line.id)?.workItemId, fournisseur), { label: "Au choix du fournisseur", value: "ok" }] } : null;
+    // LA QUALITÉ D'UNE ARDOISE NATURELLE SE DEMANDE AU COUVREUR, JAMAIS « AU CHOIX DU FOURNISSEUR » (Greg, 13 décembre
+    // 2026 : le prix va du simple au double). Elle garde ses boutons (1er choix, 2e choix, NF) ; sans réponse, la ligne reste
+    // à préciser. Les autres sujets (profil d'un accessoire…) gardent « Au choix du fournisseur ».
+    const qualiteAuCouvreur = ardoiseNaturelle && fournisseur.some((t) => /qualit/i.test(t));
+    const preciserAsk = fournisseur.length > 0 ? { key: preciserKey, text: raisonCourte(fournisseur).replace(/ à préciser$/, ""), unit: null, options: [...choixDuReferentiel(ctx.ref, workOfLine(line.id)?.workItemId, fournisseur), ...(qualiteAuCouvreur ? [] : [{ label: "Au choix du fournisseur", value: "ok" }])] } : null;
     const subjects = [...waits.map((a) => a.q.donnee), ...fournisseur];
     // Ce que l'artisan a répondu pour cette ligne : la réponse du calcul (« Espagne 1er choix ») avec le nom, celle d'une
     // question de la fiche avec sa question (« Marque des ardoises : Cupa »), pour le comptoir.
@@ -2264,7 +2268,7 @@ function finishPurchase(
     // Ce que l'artisan écrit pour une ligne « à préciser » (« Profil 1000 T, RAL 7016 ») part dans sa précision.
     const ecrit = ctx.answers[`a-preciser:${line.id}`];
     const choisis = aPreciserF.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t)));
-    const choisi = choisis.length > 0 && ecrit === "ok" ? `${raisonCourte(choisis).replace(/ à préciser$/, "")} au choix du fournisseur` : null;
+    const choisi = choisis.length > 0 && ecrit === "ok" && !(ardoiseNaturelle && choisis.some((t) => /qualit/i.test(t))) ? `${raisonCourte(choisis).replace(/ à préciser$/, "")} au choix du fournisseur` : null;
     const precise = typeof ecrit === "string" && ecrit !== "ok" && ecrit !== "non" ? ecrit : choisi;
     const precision = [f.precision, zincNaturel, ...said].filter(Boolean).join(", ");
     // Chaque réponse se lit dans sa ligne (§51.6) : celles que la ligne n'attendait pas nommément (la deuxième vague, une

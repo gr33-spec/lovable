@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { ROOFING_REFERENTIAL, ecranDeLecture } from "../src/index.js";
 import type { LectureDevis } from "../src/lecture/lecture.js";
 import { lectureParLeCode, ouvrageNomme } from "../src/lecture/par-le-code.js";
+import { D2026_020_LECTURE } from "../src/lecture/exemples/d2026-020.js";
 import { dicteeAuPropre, lectureDeLaDictee } from "../src/lecture/dictee.js";
 import { baseDuMetier } from "../src/referential/base/index.js";
 import { zoneDeLaCommune } from "../src/referential/base/base.js";
@@ -102,6 +103,26 @@ describe("recette de lancement : jamais un nombre faux, jamais une question qu'u
     expect(tuiles.some((b) => /^Tuiles HP10.*rouge/.test(b.label))).toBe(true);
     expect(tuiles.filter((b) => /^(?:Écran|Liteaux)/.test(b.label)).length).toBeGreaterThan(0);
     expect(tuiles.filter((b) => /^(?:Écran|Liteaux)/.test(b.label)).every((b) => !/rouge/.test(b.label))).toBe(true);
+  });
+  it("la qualité d'une ardoise naturelle se demande au couvreur, jamais « au choix du fournisseur » (Greg, 13 décembre 2026)", () => {
+    // Le débutant répond « Je ne sais pas » partout : la qualité reste une question de la ligne, avec ses trois choix.
+    const reponses: Record<string, null | string | { value: string; unit: string }> = {};
+    let e = ecranDeLecture({ ref, lecture: D2026_020_LECTURE, answers: reponses });
+    for (let i = 0; i < 20; i++) {
+      const q = e.purchase.questions.find((x) => x.question && !(x.question.key in reponses))?.question;
+      if (!q) break;
+      reponses[q.key] = null;
+      e = ecranDeLecture({ ref, lecture: D2026_020_LECTURE, answers: reponses });
+    }
+    const ardoises = e.purchase.toBuy.find((b) => /^Ardoises naturelles/.test(b.label))!;
+    const qualite = ardoises.asks?.find((a) => /qualit/i.test(a.text));
+    expect(qualite?.options?.map((o) => o.label)).toEqual(["Espagne 1er choix", "Espagne 2e choix", "Ardoise NF (type Cupa)"]);
+    expect(JSON.stringify(e.purchase)).not.toMatch(/qualit[ée][^"]{0,20}au choix du fournisseur/i);
+    // Répondue sur la ligne : la qualité s'écrit dans la précision, la question part.
+    const apres = ecranDeLecture({ ref, lecture: D2026_020_LECTURE, answers: { ...reponses, [qualite!.key]: qualite!.options![1]!.value } });
+    const a2 = apres.purchase.toBuy.find((b) => /^Ardoises naturelles/.test(b.label))!;
+    expect(a2.precision).toMatch(/Espagne 2e choix/);
+    expect(a2.asks?.some((a) => /qualit/i.test(a.text)) ?? false).toBe(false);
   });
   it("une question de pente qui CITE l'ardoise (deux pentes écrites) reste posée : seul le sujet compte", () => {
     const base = lecture("Déplacement et mise en sécurité");
