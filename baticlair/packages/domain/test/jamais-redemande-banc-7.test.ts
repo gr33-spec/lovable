@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROOFING_REFERENTIAL, ecranDeLecture, lectureDeLaDictee, type Answers } from "../src/index.js";
+import { ROOFING_REFERENTIAL, ecranDeLecture, ficheDeLaDictee, lectureDeLaDictee, type Answers } from "../src/index.js";
 
 /**
  * RÈGLE UNIQUE (Greg, 13 décembre 2026, tous métiers) : une information dite ne se redemande jamais ; la quantité de
@@ -41,5 +41,19 @@ describe("jamais redemandé : le banc des 7", () => {
     const t = "gouttière zinc 25 : 4 longueurs de 4 m, 2 descentes de 3 m";
     expect(achats(t)[0]).toBe("Gouttière zinc 25 · 4 longueurs de 4 m");
     expect(questions(t)).toEqual([]);
+  });
+});
+
+describe("jamais redemandé : le texte de « Ce que j'ai compris » (rejeu vraie IA R5, R7)", () => {
+  const ecranPropre = (t: string) => ecranDeLecture({ ref: ROOFING_REFERENTIAL, lecture: ficheDeLaDictee(ROOFING_REFERENTIAL, t).lecture, demanderLaCommune: true, answers: {} });
+  it("« Abergement de cheminée zinc, 3 feuilles, je façonne » : 3 feuilles, aucune question", () => {
+    const e = ecranPropre("Abergement de cheminée zinc, 3 feuilles, je façonne");
+    expect(e.purchase.questions.filter((q) => q.question)).toEqual([]);
+    expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 3 pièces"]);
+  });
+  it("« Gouttière zinc dév. 25, 4 longueurs de 4 m » : 4 longueurs, la longueur de gouttière n'est pas redemandée", () => {
+    const e = ecranPropre("Gouttière zinc dév. 25, 4 longueurs de 4 m");
+    expect(e.purchase.questions.filter((q) => q.question)).toEqual([]);
+    expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)).toEqual(["Gouttière zinc dév 25 · 4 longueurs de 4 m"]);
   });
 });

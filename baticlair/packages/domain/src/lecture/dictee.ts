@@ -446,6 +446,19 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       return [s];
     })
     .map((s) => s.trim())
+    // LA QUANTITÉ DE L'ARTISAN EST FINALE (Greg, 13 décembre 2026, rejeu R5 et R7 à la vraie IA) : « Abergement de cheminée
+    // zinc, 3 feuilles, je façonne », « Gouttière zinc dév. 25, 4 longueurs de 4 m » : la quantité dite seule après une virgule
+    // (feuilles, longueurs, boîtes…) et ce qui la suit (« je façonne ») restent à l'ouvrage d'avant, jamais une ligne à part.
+    .reduce<string[]>((acc, s) => {
+      const avant = acc[acc.length - 1];
+      const quantiteSeule = /^(?:il (?:me|m['’]en) faut\s+|j['’]ai besoin de\s+)?\d+(?:[.,]\d+)?\s+(?:demi[-\s])?(?:feuilles?|longueurs?(?:\s+de\s+\d+(?:[.,]\d+)?\s*m)?|bo[iî]tes?|rouleaux?|sacs?)$/iu.test(s);
+      const faconnage = /^je\s+(?:les\s+|le\s+|la\s+)?(?:fa[cç]onne|plie)\b/i.test(s);
+      if (avant && (quantiteSeule || (faconnage && /\d+\s+(?:feuilles?|longueurs?)/i.test(avant))) && /\p{L}{3,}/u.test(avant)) {
+        acc[acc.length - 1] = `${avant} ${s.replace(/^(?:il (?:me|m['’]en) faut|j['’]ai besoin de)\s+/i, "")}`;
+        return acc;
+      }
+      return [...acc, s];
+    }, [])
     // « Jambon zinc pour descente, 2 » : un nombre seul après une ligne sans nombre en tête en est la quantité (rejeu J1 du
     // 12 décembre 2026 : la remise au propre par l'IA met parfois la quantité en fin de ligne).
     .reduce<string[]>((acc, s) => {
