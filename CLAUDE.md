@@ -1416,6 +1416,13 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - Ancien supprimé : la question d'usage à l'ajout manuel ; la question de taille de cheminée après le nombre de feuilles ; les crochets calculés en plus d'une quantité dite ; l'ancien texte « puis « Calculer ma liste » ».
 - Banc : domaine `jamais-redemande-banc-7` (2 cas réels + 5 variantes) ; vraie IA : `apps/api/test/faux-couvreur/banc-redondance` (R1 à R7).
 
+## Décisions du 13 décembre 2026 : changements d'avis dans la discussion (iPhone de Greg)
+
+- RÈGLE CHANGÉE : avant, « je vais pas faire sonner moi-même, je délègue… toutes façonnées » recevait « Je n'ai pas compris » → un message libre de plus de 6 mots qui ne répond à aucune question part à la compréhension du chantier (l'IA avec le lexique, sinon le code), comme la dictée de départ ; la dictée mal entendue se corrige par le contexte (« faire sonner » = façonner, « fête âge » = faîtage, « goûts tierce » = gouttière, « des sentes » = descentes ; prompts `cerveau` v20, `dictee_au_propre` v5, et le code `changementDeFaconnage`, `dicteeAuPropre`). Un changement de façonnage vaut pour toutes les pièces et se confirme en une phrase : « C'est noté : tu commandes les pièces façonnées. J'ai mis la liste à jour. »
+- RÈGLE CHANGÉE : jamais deux messages d'affilée : une réponse de Mobiiz qui demande quelque chose attend la réponse ; la question suivante ne s'affiche qu'après (`attend`, `journey.tsx`).
+- RÈGLE CHANGÉE : avant, « Noté : 1 u. » → « Noté : 1 feuille pour l'entourage de ta cheminée. » ; jamais d'abréviation dans la discussion (« 3 mètres », « 80 millimètres » ; `phraseNoteeDe`).
+- Banc : 5 changements d'avis réels (`apps/api/test/faux-couvreur/banc-redondance/CA1` à `CA5`, phrase `pendant` les questions), rejoués en vraie IA. Tests : domaine `changement-d-avis`.
+
 ## Décisions du 13 décembre 2026 : l'écran « Nouveau quantitatif »
 
 - RÈGLE CHANGÉE : avant, « Je saisis ma liste » (jaune), « Mobiiz m'aide », « À la voix » et un paragraphe sous les cartes → trois choix dans cet ordre : « Déposer mon devis » (jaune, « PDF ou photo de ton devis. », un toucher ouvre le choix du fichier du téléphone, notes manuscrites comprises, et le fichier part à l'analyse sans écran entre deux), « À la voix » (« Je décris mon chantier en parlant. »), « Je saisis ma liste » (« Je choisis mes matériaux moi-même. »). Métier pas ouvert : « Je saisis ma liste » en jaune et « Bientôt ».
