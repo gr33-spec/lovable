@@ -6,6 +6,10 @@ proposait des tuiles HP10 et une gouttière dév. 25 « À préciser ». C'étai
 Cause : le groupé par sessions ne s'appliquait que dans un département où une famille était déjà activée. Ailleurs (donc
 partout aujourd'hui, toutes les familles étant en pause), l'ancien groupé libre reprenait la main.
 
+## 13 décembre 2026 (nuit) : finition avant lancement
+
+- L'encadré « J'ai compris » de la liste (écran, bouton, libellé des décisions).
+
 ## Ancien supprimé (prouvé par un test)
 
 | Ancien chemin | Où | Ce qu'il contredisait | Ce qui est fait | Test |

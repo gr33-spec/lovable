@@ -1373,3 +1373,18 @@ Les sous-agents sont dans `.claude/agents/` (un fichier par agent). Greg ne parl
 - RÈGLE CHANGÉE (arêtiers) : zinc par défaut (matin) → on suit le devis ou la dictée ; rien d'écrit sur un toit d'ardoises : en ardoise à 3 biaises (Bretagne), ⓘ « Arêtiers en ardoise, par défaut » et « Arêtier à 3 biaises, par défaut ».
 - RÈGLE CHANGÉE (développés zinc) : « Développé de la bande zinc ? » (rives, bandes, porte-solin) → 33 cm, ⓘ « Calculé avec un développé de 33 cm », modifiable d'un toucher, feuilles recalculées. Gardés : faîtage et arêtier zinc (33 cm, déjà), solin (10 cm), gouttière (question : c'est le modèle de la gouttière).
 - Descentes alu : 2 m gardés. Pas de fiche fabricant lisible ; chez les vendeurs, 2 m (Castorama, aluminium sable) et 3 m (Leroy Merlin, ALUHOME) ; à trancher sur une vraie fiche.
+
+## Décisions du 13 décembre 2026 (nuit) : finition avant lancement (devis sous 8/10)
+
+- RÈGLE CHANGÉE : une ligne « forfait », « lot » ou « ensemble » qui nomme l'article d'un ouvrage du devis (« Visserie », « Mortier solin ») est cet article, calculé sur la mesure de l'ouvrage (vis au m², sacs de mortier au mètre de solin) ; avant, « à chiffrer » (`leForfaitDUnArticleCalcule`).
+- RÈGLE CHANGÉE : « Rive zinc » et « Bande d'égout zinc » écrites en mètres partent en bandes zinc (feuilles si l'artisan plie, 33 cm par défaut, ⓘ) ; avant, « à chiffrer » sur la couverture à joint debout (`lesBandesZincEnMetres`).
+- NOUVEAU : rives de bac acier, seulement écrites au devis, en longueurs de 2 m comme la faîtière (fiche couverture, `rives-bac`).
+- RÈGLE CHANGÉE : des tubes de descente écrits en mètres sans nombre ni hauteur partent en tubes à leur longueur de vente (6 ml de zinc = 3 tubes de 2 m) ; une ligne « fourniture » que la lecture n'a rangée nulle part est rangée par le code comme une ligne de fourniture et pose.
+- RÈGLE CHANGÉE : une ligne en mètres ne devient jamais la surface d'une couverture (bardelis, faîtage fibres-ciment) : elle part telle qu'écrite, une fois, sur sa ligne.
+- RÈGLE CHANGÉE : « Velux … + raccord pour tuiles » : la fenêtre, et un seul raccord calculé à sa taille ; un accessoire (volet) n'ajoute plus de fenêtre ni de raccord ; « Raccord ardoises autour des fenêtres, 4 m² » est de l'ardoise.
+- Un modèle en deux mots écrit au devis (« Romane Sans ») est reconnu et garde son nom (les mots de liaison en fin de nom ne sont retirés qu'en minuscules).
+- Dictée de réparation : les crochets suivent les ardoises comptées à la pièce (1 par ardoise).
+- Ancien supprimé : l'encadré « J'ai compris » de la liste (plus aucune alerte ne l'affichait).
+- Une ligne « fourniture » d'un devis lu par l'IA que la lecture n'a rangée nulle part ne va à un ouvrage que si son premier mot nomme un de ses articles (« Tuyaux de descente zinc ») ; une liste saisie à la main reste telle qu'écrite (« Profil de serrage aluminium » n'est pas une gouttière).
+- Reste : « Ardoises pour rang d'égout · 10 ml » (R14) part encore en mètres : il faut une règle de rangs d'égout, à valider par Greg.
+- Test : domaine `finition-lancement-13-decembre` (lectures réelles enregistrées).

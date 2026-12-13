@@ -15,6 +15,12 @@ const LECTURES: LectureDevis[] = readFileSync(new URL("./vraie-ia/recette-lancem
   .split("\n")
   .map((l) => ({ metier: null, lots: [], ...JSON.parse(l) }) as LectureDevis);
 const lecture = (motif: string) => LECTURES.find((l) => JSON.stringify(l).includes(motif))!;
+// Les lectures du rejeu du 13 décembre (aca0090e) : la même IA lit autrement ; les trois défauts restants y sont tenus.
+const REJEU: LectureDevis[] = readFileSync(new URL("./vraie-ia/recette-lancement-13-decembre-rejeu.jsonl", import.meta.url), "utf8")
+  .trim()
+  .split("\n")
+  .map((l) => ({ metier: null, lots: [], ...JSON.parse(l) }) as LectureDevis);
+const rejeu = (motif: string) => REJEU.find((l) => JSON.stringify(l).includes(motif))!;
 
 function liste(l: LectureDevis, imposees: Record<string, string> = {}) {
   const answers: Record<string, { value: string; unit: string }> = {};
@@ -89,5 +95,16 @@ describe("finition avant lancement : les défauts des devis sous 8/10 (Greg, 13 
     const r = liste(l);
     expect(r.lignes).toContain("Ardoises 30x20 · 30 pièces");
     expect(r.lignes).toContain("Crochets d'ardoise · 30 pièces");
+  });
+
+  it("rejeu : R05 le faîtage et l'égout zinc en feuilles, R12 une seule visserie, R27 pas de « Tuiles de rive » sans quantité", () => {
+    const r05 = liste(rejeu("Bande d'egout zinc"), { "param:faconnage@pieces-pliees": "1", "param:faconnage@couverture-zinc-joint-debout": "1" });
+    expect(r05.aChiffrer).toEqual([]);
+    const r12 = liste(rejeu("Visserie"), { "param:nb_pans": "2" });
+    expect(r12.lignes.filter((x) => /^Visserie/.test(x))).toHaveLength(1);
+    expect(r12.aChiffrer).toEqual([]);
+    const r27 = liste(rejeu("Tuiles HP10 vieilli"));
+    expect(r27.lignes.join("\n")).not.toMatch(/Tuiles de rive · \?/);
+    expect(r27.aChiffrer).toEqual([]);
   });
 });
