@@ -1201,3 +1201,8 @@ html[data-theme="clair"] .mzp .sticky-cta{background:linear-gradient(0deg,rgba(2
 html[data-theme="clair"] .mzp .sticky-cta .under{color:#4F4B45}
 html[data-theme="clair"] .mzp .btn-outline{border-color:rgba(23,19,14,.28);color:#17130E;background:#FFFFFF}
 html[data-theme="clair"] .mzp .btn-outline:hover{background:#F4EFE6}
+/* L'IA sur la carte Quantitatifs (Greg, 13 décembre 2026) : une petite pastille jaune à étincelles, à droite de l'icône. */
+.mz10-tete{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mz10-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:999px;background:linear-gradient(135deg,#FFE151,#FED206 55%,#F2C200);color:#111;font-size:12px;font-weight:900;letter-spacing:.04em;line-height:1;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 4px 12px rgba(254,210,6,.3)}
+.mz10-badge svg{width:12px;height:12px;fill:#111}
+@media(max-width:900px){.mz10-badge{font-size:10.5px;padding:3px 7px 3px 5px;gap:3px}.mz10-badge svg{width:10px;height:10px}}

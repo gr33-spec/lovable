@@ -2474,7 +2474,10 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   expect(JSON.stringify(graphe)).not.toMatch(/aggregateRating|review/i);
   // Les interdits : ni « IA », ni « automatique », « précis », « exact » ; ni Mission, ni magasin d'applications, ni Flouzeo,
   // ni comparaison automatique des devis ; ni avis, ni témoignage, ni chiffre d'utilisateurs.
-  const texte = await page.locator("main").innerText();
+  // Seule exception (Greg, 13 décembre 2026) : la pastille « IA » de la carte Quantitatifs du haut de page, une fois.
+  await expect(page.locator(".mz10-carte.c1 .mz10-badge")).toHaveText("IA");
+  await expect(page.locator(".mz10-badge")).toHaveCount(1);
+  const texte = (await page.locator("main").innerText()).replace(/^IA$/m, "");
   expect(texte).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
   expect(texte).not.toMatch(/App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
   // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied et ses liens utiles.

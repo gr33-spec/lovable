@@ -174,7 +174,7 @@ function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = 
  * puis fixe ; sans JavaScript comme sous « réduire les animations », l'état final.
  */
 const OUTILS = [
-  { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix" },
+  { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix", badge: "IA" },
   { cle: "c2", ico: "i-inbox", titre: "Négoces", sous: "Demande tes prix" },
   { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Plus on est, moins on paie" },
   { cle: "c4", ico: "i-globe", titre: "Mon site pro", sous: "Ton site en ligne" },
@@ -198,8 +198,16 @@ function HeroCouteau() {
       <ul className="mz10-cartes" aria-label="Ce que tu trouves dans Mobiiz">
         {OUTILS.map((o) => (
           <li key={o.cle} className={`mz10-carte ${o.cle}`}>
-            <span className="mz10-ico">
-              <Icone id={o.ico} />
+            <span className="mz10-tete">
+              <span className="mz10-ico">
+                <Icone id={o.ico} />
+              </span>
+              {"badge" in o && (
+                <span className="mz10-badge" aria-label="avec l'intelligence artificielle">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.7 5.1L15 7l-5.3 1.9L8 14l-1.7-5.1L1 7l5.3-1.9z" /><path d="M13.2 10.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" /></svg>
+                  <span aria-hidden="true">{o.badge}</span>
+                </span>
+              )}
             </span>
             <b>{o.titre}</b>
             <small>{o.sous}</small>
