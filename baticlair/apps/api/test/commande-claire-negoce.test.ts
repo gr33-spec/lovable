@@ -90,7 +90,7 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       // Point 7 : « mortier de ciment » reste « mortier de ciment ».
       ["Mortier de ciment pour solin", "1 sac de 25 kg"],
       // Point 8 : l'unité de vente, la même dans l'app et dans le document.
-      ["Tuyaux de descente zinc Ø 80", "2 tubes de 3 m"],
+      ["Tuyaux de descente zinc Ø 80", "4 tubes de 2 m"],
       ["Coudes zinc Ø 80", "4 pièces"],
     ]);
     expect(q.a_chiffrer).toEqual([]);
