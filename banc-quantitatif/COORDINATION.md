@@ -596,3 +596,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-13T15:57Z · Quantitatif · JE POUSSE (5471cc2d, « N feuilles » final)
 - 2026-12-13T16:00Z · Quantitatif · LIBRE (184e1a44 en ligne, site et API)
 - 2026-12-13T16:11Z · Quantitatif · JE POUSSE (68f10c30, feuilles sur une ligne)
+- 2026-12-13T16:13Z · Quantitatif · LIBRE (9bd27da6 en ligne, site et API)
