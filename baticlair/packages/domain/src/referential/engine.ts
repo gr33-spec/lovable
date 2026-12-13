@@ -1301,7 +1301,7 @@ function computeNeed(
           // la même, sans majuscule, au milieu d'une phrase (« pour habillage de rive… »). Sans pièce écrite : le nom de l'ouvrage.
           if (name === "piece" || name === "piece_min") {
             // Marchandise seule : « Fourniture de bandes de rive… » → « bandes de rive… ».
-            const piece = (input.label ?? work.label.replace(/\s*\(.*$/, "")).replace(/^(?:fourniture\s+(?:et\s+pose\s+)?(?:de\s+|d['’])|pose\s+(?:de\s+|d['’]))/i, "").replace(/\s*\([^)]*$/, "").trim();
+            const piece = (input.label ?? work.label.replace(/\s*\(.*$/, "")).replace(/^(?:fourniture\s+(?:et\s+pose\s+)?(?:de\s+|d['’])|pose\s+(?:de\s+|d['’]))/i, "").replace(/\s*\([^)]*$/, "").replace(/,?\s+je\s+(?:fa[cç]onne|plie)\b.*$/i, "").trim();
             return name === "piece" ? piece.charAt(0).toUpperCase() + piece.slice(1) : piece.charAt(0).toLowerCase() + piece.slice(1);
           }
           // Une donnée lue dans les mots d'un devis écrit (`luDansLesMots`) garde les mots du devis ; la désignation la dit

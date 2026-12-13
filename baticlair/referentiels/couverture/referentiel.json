@@ -13978,7 +13978,7 @@
             },
             {
               "id": "dites",
-              "libelle": "Ta réponse : {= feuilles_faitage} feuilles",
+              "libelle": "Faîtage : {feuilles_faitage|pluriel:feuille:feuilles}, ta réponse",
               "formule": "si(developpe / regle.largeur_feuille > 1, feuilles_faitage, si(developpe / regle.largeur_feuille > 0, 0, feuilles_faitage))",
               "cle": "feuilles_faitage"
             }
@@ -14773,7 +14773,7 @@
             },
             {
               "id": "dites",
-              "libelle": "Ta réponse : {= feuilles_noue} feuilles",
+              "libelle": "Noue : {feuilles_noue|pluriel:feuille:feuilles}, ta réponse",
               "formule": "si(developpe_noue / regle.largeur_feuille > 1, feuilles_noue, si(developpe_noue / regle.largeur_feuille > 0, 0, feuilles_noue))",
               "cle": "feuilles_noue"
             }
@@ -15751,7 +15751,7 @@
             },
             {
               "id": "dites",
-              "libelle": "Ta réponse : {= feuilles_aretier} feuilles",
+              "libelle": "Arêtier : {feuilles_aretier|pluriel:feuille:feuilles}, ta réponse",
               "formule": "si(developpe_aretier / regle.largeur_feuille > 1, feuilles_aretier, si(developpe_aretier / regle.largeur_feuille > 0, 0, feuilles_aretier))",
               "cle": "feuilles_aretier"
             }
@@ -18147,7 +18147,7 @@
             },
             {
               "id": "dites",
-              "libelle": "Ta réponse : {= feuilles_bande} feuilles",
+              "libelle": "{piece} : {feuilles_bande|pluriel:feuille:feuilles}, ta réponse",
               "formule": "si(developpe / regle.largeur_feuille > 1, feuilles_bande, si(developpe / regle.largeur_feuille > 0, 0, feuilles_bande))",
               "cle": "feuilles_bande"
             }
@@ -18955,7 +18955,7 @@
             },
             {
               "id": "dites",
-              "libelle": "Ta réponse : {= feuilles_porte_solin} feuilles",
+              "libelle": "Bande porte-solin : {feuilles_porte_solin|pluriel:feuille:feuilles}, ta réponse",
               "formule": "si(developpe / regle.largeur_feuille > 1, feuilles_porte_solin, si(developpe / regle.largeur_feuille > 0, 0, feuilles_porte_solin))",
               "cle": "feuilles_porte_solin"
             }
@@ -19785,7 +19785,7 @@
             },
             {
               "id": "dites",
-              "libelle": "Ta réponse : {= feuilles_cuivre} feuilles",
+              "libelle": "Cuivre : {feuilles_cuivre|pluriel:feuille:feuilles}, ta réponse",
               "formule": "si(developpe_cuivre / regle.largeur_feuille > 1, feuilles_cuivre, si(developpe_cuivre / regle.largeur_feuille > 0, 0, feuilles_cuivre))",
               "cle": "feuilles_cuivre"
             }
@@ -20752,7 +20752,7 @@
             },
             {
               "id": "dites",
-              "libelle": "Ta réponse : {= feuilles_cheminee} feuilles",
+              "libelle": "Cheminée : {feuilles_cheminee|pluriel:feuille:feuilles}, ta réponse",
               "formule": "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)",
               "cle": "feuilles_cheminee"
             }

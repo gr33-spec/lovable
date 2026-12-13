@@ -1252,7 +1252,8 @@ const postesDeFeuille = (ml: string, dev: string, dites: string, piece: string) 
     formule: siFeuillesDites(dev, calculDeFeuille(ml, dev), "0"),
     cle: ml,
   },
-  { id: "dites", libelle: `Ta réponse : {= ${dites}} feuilles`, formule: siFeuillesDites(dev, "0", dites), cle: dites },
+  // Greg, 13 décembre 2026 : sous la ligne qui réunit les feuilles, chaque pièce dit son nom (« Noue : 2 feuilles, ta réponse »).
+  { id: "dites", libelle: `${piece} : {${dites}|pluriel:feuille:feuilles}, ta réponse`, formule: siFeuillesDites(dev, "0", dites), cle: dites },
 ];
 /** La part de feuille d'une pièce (voir `LONGUEUR_PIECES_PARAM`) : additionnée sur la liste, arrondie une fois. */
 const calculDeFeuille = (ml: string, dev: string) =>
@@ -4962,7 +4963,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
             { id: "devant", libelle: "Cheminée, devant : {largeur_cheminee|m} + 2 retours de 11 cm, bande de 30 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DEVANT}, 0), 0)`, cle: "largeur_cheminee" },
             { id: "derriere", libelle: "Cheminée, derrière : {largeur_cheminee|m} + 2 retours de 13,5 cm, bande de 50 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_DERRIERE}, 0), 0)` },
             { id: "cotes", libelle: "Cheminée, côtés : 2 × ({profondeur_cheminee|m} + 20 cm), bandes de 25 cm", formule: `si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, ${ABERG_COTES}, 0), 0)`, cle: "profondeur_cheminee" },
-            { id: "dites", libelle: "Ta réponse : {= feuilles_cheminee} feuilles", formule: "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)", cle: "feuilles_cheminee" },
+            { id: "dites", libelle: "Cheminée : {feuilles_cheminee|pluriel:feuille:feuilles}, ta réponse", formule: "si(largeur_cheminee / regle.longueur_feuille > 0, si(profondeur_cheminee / regle.longueur_feuille > 0, 0, feuilles_cheminee), feuilles_cheminee)", cle: "feuilles_cheminee" },
           ],
           unit: "u",
           core: true,

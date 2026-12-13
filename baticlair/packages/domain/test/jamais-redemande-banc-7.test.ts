@@ -64,19 +64,37 @@ describe("jamais redemandé : le texte de « Ce que j'ai compris » (rejeu vraie
   });
 });
 
-describe("la quantité de l'artisan est finale : « N feuilles » sur toute pièce de zinc (Greg, 13 décembre 2026)", () => {
+describe("la quantité de l'artisan est finale : « N feuilles », une ligne par référence (Greg, 17 novembre et 13 décembre 2026)", () => {
+  const detail = (t: string) => ecran(t).purchase.toBuy.map((b) => (b.postes ?? []).map((p) => p.texte));
   const cas: [string, string[]][] = [
-    ["noue zinc 2 feuilles, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 2 feuilles"]],
-    ["rive zinc 3 feuilles, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 3 feuilles"]],
-    ["porte-solin 1 feuille, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 1 feuille"]],
-    ["3 feuilles de zinc pour la noue", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 3 feuilles"]],
-    ["noue cuivre 2 feuilles", ["Feuilles cuivre 2 × 1 m · 2 feuilles"]],
+    ["noue zinc 2 feuilles, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 2 pièces"]],
+    ["rive zinc 3 feuilles, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 3 pièces"]],
+    ["porte-solin 1 feuille, je façonne", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 1 pièce"]],
+    ["3 feuilles de zinc pour la noue", ["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 3 pièces"]],
+    ["noue cuivre 2 feuilles", ["Feuilles cuivre 2 × 1 m, 0,6 mm · 2 pièces"]],
   ];
   for (const [t, liste] of cas)
     it(`« ${t} » : aucune question de longueur, de développé ni de pliage`, () => {
       expect(questions(t)).toEqual([]);
       expect(achats(t)).toEqual(liste);
     });
+  it("« noue 2 feuilles, rive 3 feuilles » : UNE ligne de 5, le détail par pièce sous la flèche, chaque pièce modifiable", () => {
+    const t = "noue zinc 2 feuilles, rive zinc 3 feuilles";
+    expect(questions(t)).toEqual([]);
+    expect(achats(t)).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces"]);
+    expect(detail(t)).toEqual([["Noue : 2 feuilles, ta réponse", "Rive zinc : 3 feuilles, ta réponse"]]);
+    expect(ecran(t).purchase.toBuy[0]!.postes!.map((p) => p.cle)).toEqual(["param:feuilles_noue@noue", "param:feuilles_bande@bandes-zinc"]);
+  });
+  it("des feuilles dites et des feuilles calculées par Mobiiz se réunissent aussi : noue 6 m + rive 3 feuilles", () => {
+    const t = "noue zinc 6 m, rive zinc 3 feuilles, je façonne";
+    expect(achats(t)).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces"]);
+    expect(detail(t)[0]).toEqual(["Noue : 3 pièces de 2 m (6 ml), développé 50 cm, 2 par feuille", "Rive zinc : 3 feuilles, ta réponse"]);
+  });
+  it("cheminée 3 feuilles et noue 2 feuilles : une ligne de 5, aucune question", () => {
+    const t = "abergement de cheminée en zinc 3 feuilles, noue zinc 2 feuilles";
+    expect(questions(t)).toEqual([]);
+    expect(achats(t)).toEqual(["Feuilles zinc naturel 2 × 1 m, 0,65 mm · 5 pièces"]);
+  });
   it("l'abergement de cheminée sans nombre garde sa seule question « combien de feuilles ? »", () => {
     expect(questions("abergement de cheminée en zinc, je façonne")).toEqual(["param:feuilles_cheminee"]);
   });

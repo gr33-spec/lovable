@@ -43,15 +43,29 @@ export function lesFeuillesDites(ref: Referential, lecture: LectureDevis): Lectu
 }
 
 function lesFeuillesDitesSurLesLignes(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
-  // Des feuilles dites pour une pièce (noue, rive, porte-solin…) : la ligne est des feuilles de zinc, telle quelle. L'ouvrage dont les
-  // mesures se taisent devant son nombre de feuilles (`parDefautAvec` : l'abergement de cheminée) le reçoit par sa question.
-  const aSaQuestionDeFeuilles = (o: string | null | undefined) => !!o && (ref.workItems.find((x) => x.id === baseOuvrage(o))?.params ?? []).some((p) => p.parDefautAvec?.param.startsWith("feuilles_"));
+  // Des feuilles dites pour une pièce (noue, rive, porte-solin, cheminée…) : le nombre dit est la réponse à « combien de
+  // feuilles ? » de son ouvrage ; sans ouvrage qui compte des feuilles, la ligne est des feuilles telles quelles.
   return lignes.map((l) => {
     const fs = l.fournitures.map((f) => {
       const seule = l.fournitures.length === 1;
       const unite = f.quantite ? f.unite : seule ? l.unite : null;
       const quantite = f.quantite ?? (seule ? l.quantite : null);
-      if (!quantite || !/^feuilles?$/.test(motsDeLaFiche(unite ?? "")) || aSaQuestionDeFeuilles(f.ouvrage)) return f;
+      if (!quantite || !/^feuilles?$/.test(motsDeLaFiche(unite ?? ""))) return f;
+      // UNE LIGNE PAR RÉFÉRENCE (Greg, 17 novembre et 13 décembre 2026) : la pièce passe par le même calcul que les feuilles de
+      // Mobiiz, avec le nombre dit en réponse (développé et longueur à 0) : les feuilles identiques se réunissent sur une ligne,
+      // le détail par pièce sous la flèche, chaque pièce modifiable.
+      const w = f.ouvrage ? ref.workItems.find((x) => x.id === baseOuvrage(f.ouvrage!)) : undefined;
+      const regle = w?.needs.find((n) => n.slot === "feuille" && w.params.some((p) => p.key.startsWith("feuilles_") && n.formula.includes(p.key)));
+      const dites = regle && w!.params.find((p) => p.key.startsWith("feuilles_") && regle.formula.includes(p.key))?.key;
+      const dev = regle && /si\((\w+) \/ regle\.largeur_feuille/.exec(regle.formula)?.[1];
+      const len = regle && /arrondi_sup\((\w+) \/ longueur_pieces\)/.exec(regle.formula)?.[1];
+      if (dites) {
+        const n = String(quantite).replace(",", ".");
+        // Les mesures qui se taisent devant le nombre de feuilles (`parDefautAvec`) prennent leur valeur ; un nombre de pièces
+        // lu sur la ligne (cheminées) vaut 1 : le nombre de feuilles dit ne dépend pas de lui.
+        const taisees = Object.fromEntries(w!.params.flatMap((p) => (p.parDefautAvec?.param === dites ? [[p.key, p.parDefautAvec.valeur]] : p.fromLineQuantity && p.unit === "u" ? [[p.key, "1"]] : p.unit === "m" && new RegExp(`\\b${p.key}\\b`).test(regle!.when ?? "") ? [[p.key, "0"]] : [])));
+        return { ...f, emplacement: "feuille", quantite: null, unite: null, attend: [], donnees: { ...(f.donnees ?? {}), ...taisees, [dites]: n, ...(dev ? { [dev]: "0" } : {}), ...(len ? { [len]: "0" } : {}), faconnage: "1" } };
+      }
       const metal = /cuivre/i.test(l.designation) ? "cuivre" : "zinc naturel";
       return { ...f, nom: `Feuilles ${metal} 2 × 1 m${metal === "zinc naturel" ? ", 0,65 mm" : ""}`, quantite, unite, ouvrage: null, emplacement: null, attend: [] };
     });
