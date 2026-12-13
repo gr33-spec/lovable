@@ -93,6 +93,12 @@ export class RecentrageController {
     return this.droits.droits(tenant.companyId);
   }
 
+  /** Le plafond visible (Greg, 13 décembre 2026) : la part des analyses IA du mois déjà utilisée ; `null` sans plafond. */
+  @Get("analyses-du-mois")
+  async analysesDuMois(@Tenant() tenant: TenantContext) {
+    return { analyses: await this.droits.analysesDuMois(tenant.companyId) };
+  }
+
   @Get("projects/:projectId/demandes-perso/negoces")
   negoces(@Tenant() tenant: TenantContext, @Param("projectId") projectId: string) {
     return this.demandes.negocesProposes(tenant, projectId);

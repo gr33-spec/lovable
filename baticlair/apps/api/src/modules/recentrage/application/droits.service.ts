@@ -26,6 +26,11 @@ export interface ReglagesDroits {
   proMaxPropose?: boolean;
   /** Une analyse demande une adresse e-mail vérifiée (allumé quand un vrai fournisseur d'IA est branché : chaque appel coûte). */
   emailVerifieExige?: boolean;
+  /**
+   * COMPTES DE TEST SANS PLAFOND (Greg, 13 décembre 2026) : hors production, les comptes des admins (`GROUPE_ADMINS`)
+   * n'ont ni plafond du mois ni analyses offertes comptées ; seul `BUDGET_IA_JOUR` reste le garde-fou. Vide en production.
+   */
+  sansPlafond?: string[];
 }
 
 export const PHRASE_EMAIL_A_VERIFIER = "Confirme d'abord ton adresse e-mail : on t'a envoyé un lien à l'inscription. Ensuite, tu pourras faire analyser tes documents.";
@@ -193,15 +198,36 @@ export class DroitsService {
    * atteint, l'analyse est refusée AVANT tout appel (rien n'est dépensé) avec le seul message prévu, et l'admin est
    * prévenu une fois par mois et par compte. Rend null quand rien n'est plafonné (compte gratuit, abonnement éteint).
    */
-  async etatPlafond(companyId: string, maintenant = this.now()): Promise<{ atteint: boolean; phrase: string; renouvellement: Date } | null> {
+  async etatPlafond(companyId: string, maintenant = this.now()): Promise<{ atteint: boolean; proche: boolean; coutEur: number; plafondEur: number; phrase: string; renouvellement: Date } | null> {
     const f = await this.formule(companyId, maintenant);
     if (!f || f === "gratuit") return null;
+    if (await this.sansPlafond(companyId)) return null;
     const a = await this.prisma.abonnement.findUnique({ where: { companyId }, select: { periodeDebut: true } });
     const mois = moisDAbonnement(a?.periodeDebut ?? null, maintenant);
     const [cout, plafonds] = await Promise.all([this.coutEur(companyId, mois.debut), this.plafonds()]);
-    return { atteint: cout >= plafonds[f], phrase: phrasePlafondAtteint(f, mois.fin, this.reglages.proMaxPropose ?? false), renouvellement: mois.fin };
+    const plafond = plafonds[f];
+    return { atteint: cout >= plafond, proche: cout >= plafond * 0.8, coutEur: cout, plafondEur: plafond, phrase: phrasePlafondAtteint(f, mois.fin, this.reglages.proMaxPropose ?? false), renouvellement: mois.fin };
   }
 
+  /** Un compte d'admin hors production (`sansPlafond`) : aucune limite de compte, seul le budget IA du jour s'applique. */
+  async sansPlafond(companyId: string): Promise<boolean> {
+    const emails = this.reglages.sansPlafond ?? [];
+    if (!emails.length) return false;
+    const n = await this.prisma.membership.count({ where: { companyId, user: { email: { in: emails, mode: "insensitive" } } } }).catch(() => 0);
+    return n > 0;
+  }
+
+  /**
+   * LE PLAFOND VISIBLE (Greg, 13 décembre 2026 ; RÈGLE CHANGÉE, avant : plafond caché, dit seulement atteint) : la part du
+   * plafond du mois déjà utilisée, en pourcentage entier, et la date du renouvellement. Null sans plafond (compte gratuit,
+   * compte d'admin hors production, abonnement éteint).
+   */
+  async analysesDuMois(companyId: string, maintenant = this.now()): Promise<{ pourcent: number; renouvellement: string; atteint: boolean } | null> {
+    const e = await this.etatPlafond(companyId, maintenant);
+    if (!e) return null;
+    const pourcent = e.plafondEur <= 0 ? 100 : Math.min(e.atteint ? 100 : 99, Math.round((e.coutEur / e.plafondEur) * 100));
+    return { pourcent, renouvellement: e.renouvellement.toISOString(), atteint: e.atteint };
+  }
   /** Refuse l'analyse d'un abonné dont le plafond du mois est atteint ; signale aussi un compte qui consomme anormalement. */
   async verifierPlafond(companyId: string, maintenant = this.now()): Promise<void> {
     await this.surveiller(companyId, maintenant);
@@ -251,8 +277,11 @@ export class DroitsService {
       return false;
     }
     const f = await this.formule(companyId, maintenant);
-    if (!f) return true;
-    if (f !== "gratuit") return !(await this.etatPlafond(companyId, maintenant))?.atteint;
+    if (!f || (await this.sansPlafond(companyId))) return true;
+    if (f !== "gratuit") {
+      const e = await this.etatPlafond(companyId, maintenant);
+        return !e?.atteint;
+    }
     const l = await this.limiteGratuite(companyId);
     return !l || (await this.analysesFaites(companyId)) < l.limite;
   }
@@ -261,7 +290,7 @@ export class DroitsService {
   async verifierScan(companyId: string, maintenant = this.now()): Promise<void> {
     await this.verifierMetier(companyId);
     const f = await this.formule(companyId, maintenant);
-    if (!f) return;
+    if (!f || (await this.sansPlafond(companyId))) return;
     if (f !== "gratuit") return this.verifierPlafond(companyId, maintenant);
     const l = await this.limiteGratuite(companyId);
     if (l && (await this.analysesFaites(companyId)) >= l.limite) throw new DomainError("abonnement_requis", "Free analyses used", { action: "scan", refus: "scans", phrase: PHRASE_ANALYSES_OFFERTES_UTILISEES });
@@ -279,7 +308,7 @@ export class DroitsService {
    */
   async limiteGratuite(companyId: string): Promise<{ limite: number; phrase: (n: number) => string; total?: boolean } | null> {
     const f = await this.formule(companyId);
-    if (f !== "gratuit") return null;
+    if (f !== "gratuit" || (await this.sansPlafond(companyId))) return null;
     return { limite: Math.max(0, this.reglages.lecturesIaGratuitTotal - (await this.scansFaits(companyId))), total: true, phrase: () => PHRASE_ANALYSES_OFFERTES_UTILISEES };
   }
 

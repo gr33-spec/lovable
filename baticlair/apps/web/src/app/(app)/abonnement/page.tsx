@@ -1,5 +1,6 @@
 "use client";
 
+import { BarreAnalyses } from "@/components/barre-analyses";
 import { CalendarDays } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { continuerAbonnement, useAbonnement } from "@/components/abonnement";
@@ -293,6 +294,7 @@ function CarteAbonnement({ a, etat, children }: { a: Abonnement; etat: EtatCarte
           </p>
         ) : null}
       </div>
+      {etat !== "termine" ? <BarreAnalyses ou="abonnement" couleurs={{ texte: `${CREME}CC`, fond: `${CREME}26`, plein: JAUNE }} /> : null}
       <div className="flex items-center gap-4 rounded-2xl border-t px-4 py-4" style={{ background: `${CREME}0D`, borderColor: `${CREME}1A` }}>
         <CalendarDays size={26} strokeWidth={1.6} aria-hidden="true" className="shrink-0" style={{ color: `${CREME}CC` }} />
         <p className="flex flex-col">

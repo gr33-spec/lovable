@@ -47,6 +47,18 @@ export class CerveauService {
     return !!this.modele;
   }
 
+  /** Un vrai modèle (pas le double des tests) : c'est lui que l'artisan attend, jamais remplacé en silence par le code. */
+  get reel(): boolean {
+    return !!this.modele && this.modele.provider !== "fake";
+  }
+
+  /** Pourquoi l'IA ne répondra pas, AVANT de traiter (Greg, 13 décembre 2026) ; null quand elle peut répondre. */
+  async pourquoiPas(qui: { companyId: string; userId: string | null }): Promise<"compte" | "budget" | null> {
+    if (this.budget && !(await this.budget.autorise().catch(() => false))) return "budget";
+    if (!(await this.droit(qui).catch(() => false))) return "compte";
+    return null;
+  }
+
   /** Un tour du cerveau, ou `null` quand l'IA ne peut pas répondre (le code prend le relais). */
   async tour(
     qui: { companyId: string; userId: string | null },

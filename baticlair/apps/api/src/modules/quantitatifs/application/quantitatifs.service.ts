@@ -1,4 +1,4 @@
-import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour } from "@baticlair/domain";
+import { AI_ADDITION, AI_DOUBT, FORBIDDEN, isMandatoryQuestion, METIER_NAMES, MISSING_INFO, RATIO, REFERENTIALS, referentialFor, tradeIdOf, type EngineAnswer, A_PRECISER, UNITE_KEY, SUGGESTIONS_AUCUNE, SUGGESTIONS_KEY, ORTHOGRAPHE_KEY, LEXIQUE_KEY, dicteeAuPropre, dicteeVaAuMoteur, reponsesDuRectangle, vueDeLaFiche, douteEnAttente, boutonChoisi, comprendreEnCode, unTour, phraseIaIndisponible, type CauseIaIndisponible } from "@baticlair/domain";
 import type { CerveauService, ComprehensionService } from "../../interpretation/index.js";
 import { calculerLaFiche, CERVEAU_SYSTEME, confirmationOubliee, dossierDuCerveau, executerOutil, FIL_DE_LA_CONVERSATION, filApres, filDeLaConversation, finDuTour, messageDuCerveau, nouveauTour, OUTILS_CERVEAU, reponseConforme, reponseDuCerveau } from "@baticlair/domain";
 import type { FicheDeChantier } from "@baticlair/domain";
@@ -223,8 +223,21 @@ export class QuantitatifsService {
   async dire(tenant: TenantContext, id: string, texte: string, rendu: Rendu = {}) {
     const row = await this.row(tenant, id);
     const ready = await this.ready(tenant, row);
+    const qui = { companyId: tenant.companyId, userId: tenant.userId };
+    // JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026) : avec un vrai modèle, une phrase libre que l'IA ne peut pas
+    // lire (limite du compte, budget du jour, panne) n'est jamais comprise par le code seul : Mobiiz le dit AVANT de traiter,
+    // rien n'est touché, et la saisie à la main est proposée. Seul un bouton de la question en attente passe par le code.
+    const avant = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
+    const douteAvant = douteEnAttente(avant.fiche);
+    const unBouton = !!douteAvant && boutonChoisi(douteAvant, texte) !== undefined;
+    const sansIa = async (cause: CauseIaIndisponible) => ({ ...(await this.view(row, ready, rendu)), message: phraseIaIndisponible(cause), boutons: [], annulable: false, iaIndisponible: cause });
+    if (this.cerveau?.reel && !unBouton) {
+      const cause = await this.cerveau.pourquoiPas(qui);
+      if (cause) return sansIa(cause);
+    }
     const parLeCerveau = await this.direParLeCerveau(tenant, row, ready, texte, rendu);
     if (parLeCerveau) return parLeCerveau;
+    if (this.cerveau?.reel && !unBouton) return sansIa("panne");
     const { ref, fiche, ids, reviewed } = await this.takeoffs.ficheDuQuantitatif(tenant, ready.takeoff.id);
     const vue = vueDeLaFiche(ref, fiche, { purchase: reviewed.purchase }, ids);
     // Un bouton de la question en attente vaut ses modifications : le modèle n'est pas appelé pour lui.
@@ -309,6 +322,11 @@ export class QuantitatifsService {
    */
   async dicteeAuPropre(tenant: TenantContext, texte: string) {
     const ref = referentialFor(this.tradeFor(tenant, {})) ?? referentialFor("roofing")!;
+    // Greg, 13 décembre 2026 : sans IA, on le dit avant de traiter (jamais la dictée rangée en silence par le code seul).
+    if (ref.trade === "roofing" && this.comprehension?.reel) {
+      const cause = await this.comprehension.pourquoiPas({ companyId: tenant.companyId, userId: tenant.userId });
+      if (cause) return { texte, versLeMoteur: false, parLIa: false, iaIndisponible: phraseIaIndisponible(cause), cause };
+    }
     const parLIa = ref.trade === "roofing" && this.comprehension ? await this.comprehension.auPropre(texte, { companyId: tenant.companyId, userId: tenant.userId }).catch(() => null) : null;
     if (parLIa) return { texte: parLIa, versLeMoteur: true, parLIa: true };
     const propre = dicteeAuPropre(ref, texte);
@@ -317,6 +335,11 @@ export class QuantitatifsService {
 
   async fromDictee(tenant: TenantContext, texte: string, ctx: Contexte, rendu: Rendu = {}) {
     const trade = this.tradeFor(tenant, ctx);
+    // Greg, 13 décembre 2026 : une dictée brute que l'IA ne peut pas lire n'est jamais rangée par le code seul ; rien n'est créé.
+    if (this.cerveau?.reel && !ctx.propre) {
+      const cause = await this.cerveau.pourquoiPas({ companyId: tenant.companyId, userId: tenant.userId });
+      if (cause) throw new DomainError("ai_unavailable", "AI unavailable for a dictation", { reason: "ia_indisponible", cause, phrase: phraseIaIndisponible(cause) });
+    }
     await this.assertQuota(tenant, ctx);
     const projectId = await this.project(tenant, ctx);
     const reviewed = await this.takeoffs.fromDictee(tenant, projectId, trade, texte);
@@ -332,6 +355,7 @@ export class QuantitatifsService {
       const vide: FicheDeChantier = { lecture: { ...fiche.lecture, lignes: [] }, donnees: {} };
       const parLeCerveau = await this.direParLeCerveau(tenant, row, reviewed, texte, rendu, vide);
       if (parLeCerveau) return parLeCerveau;
+      if (this.cerveau.reel) throw new DomainError("ai_unavailable", "AI did not answer for a dictation", { reason: "ia_indisponible", cause: "panne", phrase: phraseIaIndisponible("panne") });
     }
     return this.view(row, reviewed, rendu);
   }

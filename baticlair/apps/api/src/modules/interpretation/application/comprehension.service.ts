@@ -51,6 +51,18 @@ export class ComprehensionService {
     return !!this.comprehenseur;
   }
 
+  /** Un vrai modèle (pas le double des tests) : jamais remplacé en silence par le code (Greg, 13 décembre 2026). */
+  get reel(): boolean {
+    return !!this.comprehenseur && this.comprehenseur.provider !== "fake";
+  }
+
+  /** Pourquoi l'IA ne répondra pas, AVANT de traiter ; null quand elle peut répondre. */
+  async pourquoiPas(qui: { companyId: string; userId: string | null }): Promise<"compte" | "budget" | null> {
+    if (this.budget && !(await this.budget.autorise().catch(() => false))) return "budget";
+    if (!(await this.droit(qui).catch(() => false))) return "compte";
+    return null;
+  }
+
   /**
    * LA DICTÉE AU PROPRE (Greg, 12 décembre 2026) : le texte dicté récrit par le modèle en mots du couvreur, relu par le code
    * (`dicteePropreValide` : aucun nombre qui ne soit dit). Null : éteint, hors budget, sans droit, en panne ou refusé ; le

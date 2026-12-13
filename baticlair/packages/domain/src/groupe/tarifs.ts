@@ -133,6 +133,29 @@ const jourEtMois = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Eu
  * Le SEUL message du plafond, dit quand il est atteint (Greg, 15 novembre 2026) : « Passe au Pro Max ou attends le
  * renouvellement le [date]. » ; en Pro Max, il n'y a rien au-dessus.
  */
+/**
+ * JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026, en test comme en prod) : quand l'IA ne peut pas lire une dictée
+ * ou un message libre (limite du compte, budget du jour, panne, crédit vide), Mobiiz le dit AVANT de traiter, en une phrase,
+ * et propose la saisie à la main ; il ne fait jamais semblant de comprendre avec le code seul.
+ */
+export type CauseIaIndisponible = "compte" | "budget" | "panne";
+export const SAISIE_A_LA_MAIN = "Ta liste commencée est gardée : complète-la à la main.";
+export function phraseIaIndisponible(cause: CauseIaIndisponible): string {
+  const pourquoi = {
+    compte: "Tu as utilisé toutes tes analyses IA du mois.",
+    budget: "L'IA de Mobiiz est en pause jusqu'à minuit.",
+    panne: "L'IA de Mobiiz ne répond pas pour l'instant.",
+  }[cause];
+  return `${pourquoi} ${SAISIE_A_LA_MAIN}`;
+}
+export const estCauseIaIndisponible = (x: unknown): x is CauseIaIndisponible => x === "compte" || x === "budget" || x === "panne";
+
+/** LE PLAFOND VISIBLE (Greg, 13 décembre 2026, comme chez Claude) : la barre du quantitatif n'apparaît qu'à partir de 80 %. */
+export const SEUIL_BARRE_ANALYSES = 80;
+export const phraseAnalysesDuMois = (pourcent: number, renouvellement: Date) => `Analyses IA du mois : ${pourcent} % utilisées · renouvellement le ${jourEtMois(renouvellement)}`;
+export const PHRASE_ANALYSES_80 = "Tu as utilisé 80 % de tes analyses du mois";
+
+
 export function phrasePlafondAtteint(formule: FormulePayante, renouvellement: Date, proMaxPropose: boolean = PRO_MAX_PROPOSE): string {
   const le = jourEtMois(renouvellement);
   return formule === "pro" && proMaxPropose

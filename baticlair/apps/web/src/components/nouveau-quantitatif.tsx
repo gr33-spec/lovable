@@ -196,7 +196,12 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
    */
   async function versLeMoteur(texte: string, dejaAuPropre?: boolean, parLIa?: boolean): Promise<boolean> {
     if (surAjout) return false;
-    const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
+    const propre = dejaAuPropre ? { texte, versLeMoteur: true } : await api<{ texte: string; versLeMoteur: boolean; iaIndisponible?: string; cause?: string }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte } }).catch(() => null);
+    // JAMAIS DE DÉGRADATION SILENCIEUSE (Greg, 13 décembre 2026) : sans IA, rien n'est commencé : « Je saisis ma liste » s'ouvre, avec la phrase.
+    if (propre && "iaIndisponible" in propre && propre.iaIndisponible) {
+      router.push(saisieSansIa(propre.cause));
+      return true;
+    }
     if (!propre?.versLeMoteur) return false;
     setOccupe(true);
     // PAS DE TEMPS MORT (Greg, 5 décembre 2026) : ce qui est dit s'affiche aussitôt en bulle, puis ce que fait Mobiiz
@@ -216,7 +221,8 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
       return true;
     } catch (e) {
       setElements((xs) => xs.flatMap((x) => (x.id === id ? [] : [x])));
-      ajouterElement({ de: "mobiiz", texte: `Rien n'est créé : ${messageErreur(e)}`, reessayer: () => void versLeMoteur(propre.texte, true, parLIa) });
+      if (e instanceof ApiError && e.reason === "ia_indisponible") router.push(saisieSansIa(/analyses/.test(e.phrase ?? "") ? "compte" : /minuit/.test(e.phrase ?? "") ? "budget" : "panne"));
+      else ajouterElement({ de: "mobiiz", texte: `Rien n'est créé : ${messageErreur(e)}`, reessayer: () => void versLeMoteur(propre.texte, true, parLIa) });
       return true;
     } finally {
       minuteurs.forEach(clearTimeout);
@@ -613,6 +619,10 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
  * ce qu'il a dit arrive dans une bulle qu'il corrige, puis « Envoyer à l'analyse ». Rien ne part tout seul : ni au silence
  * (Safari coupe l'écoute, elle repart et garde tout), ni à l'arrêt. « Annuler » efface ce qui a été dit.
  */
+/** La saisie à la main, proposée quand l'IA n'est pas disponible (Greg, 13 décembre 2026). */
+const LIEN_SAISIE_A_LA_MAIN = "/chantiers/nouveau?mode=manuel";
+const saisieSansIa = (cause: unknown) => `${LIEN_SAISIE_A_LA_MAIN}${typeof cause === "string" && /^(compte|budget|panne)$/.test(cause) ? `&ia=${cause}` : ""}`;
+
 function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boolean; onEnvoyer: (texte: string, auMoteur: boolean, parLIa: boolean) => void; onEcrire: () => void; /** Rien d'autre dans le fil : l'écran entier est à la voix. */ plein?: boolean }) {
   const [etape, setEtape] = useState<"pret" | "ecoute" | "relire">("pret");
   const [texte, setTexte] = useState("");
@@ -624,6 +634,8 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
   // RÈGLE CHANGÉE (Greg, 12 décembre 2026) : avant, le texte brut sous « Relis et corrige » → la dictée récrite par Mobiiz en
   // mots de couvreur, sous « Ce que j'ai compris », modifiable au doigt (`parLIa` : le serveur l'a récrite ; sinon le texte dit).
   const [parLIa, setParLIa] = useState(false);
+  // Greg, 13 décembre 2026 : l'IA indisponible se dit tout de suite, avec la saisie à la main (rien n'est rangé en silence).
+  const routeur = useRouter();
   const caseTexte = useRef<HTMLTextAreaElement>(null);
   // Le cadre « Relis et corrige » prend la hauteur de tout le texte (Safari ne connaît pas `field-sizing`).
   useEffect(() => {
@@ -641,15 +653,16 @@ function ALaVoix({ occupe, onEnvoyer, onEcrire, plein = false }: { occupe: boole
     setParLIa(false);
     if (!brut) return;
     setTranscrit(true);
-    void api<{ texte: string; versLeMoteur: boolean; parLIa?: boolean }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
+    void api<{ texte: string; versLeMoteur: boolean; parLIa?: boolean; iaIndisponible?: string; cause?: string }>("/v1/quantitatifs/dictee/au-propre", { method: "POST", body: { texte: brut } })
       .then((r) => {
+        if (r.iaIndisponible) return void routeur.push(saisieSansIa(r.cause));
         setTexte(r.texte);
         setAuMoteur(r.versLeMoteur);
         setParLIa(r.parLIa === true);
       })
       .catch(() => undefined)
       .finally(() => setTranscrit(false));
-  }, []);
+  }, [routeur]);
   const dit = useRef("");
   const annulee = useRef(false);
   // Ce qui a été entendu : il s'écrit à l'écran pendant qu'il parle (Greg, 11 décembre 2026, nuit).

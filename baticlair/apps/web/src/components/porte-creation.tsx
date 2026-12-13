@@ -9,6 +9,7 @@ import { SaisirMaListe } from "@/components/saisir-ma-liste";
 import { CarteIaBientot, useIaOuverte } from "@/components/communaute-accueil";
 import { ChevronLeft, PencilLine } from "lucide-react";
 import Link from "next/link";
+import { estCauseIaIndisponible, phraseIaIndisponible } from "@baticlair/domain";
 
 /** L'adresse du parcours « Publier un besoin groupé » : sous « Achats groupés », du début à la fin (lot E). */
 export const PUBLIER_BESOIN = "/achats-groupes/publier";
@@ -43,7 +44,9 @@ export function PorteCreation({ pour = null }: { pour?: "achat-groupe" | null })
   const fermer = params.get("depuis") === "accueil" ? versAccueil : versChoix;
   const ia = useIaOuverte();
   if (ancienne) return null;
-  if (mode === "manuel") return <SaisirMaListe onFermer={fermer} versListe={versListe} pourGroupe={pour === "achat-groupe"} />;
+  // Greg, 13 décembre 2026 : l'IA indisponible pendant une dictée ouvre la saisie à la main, avec la phrase qui le dit.
+  const sansIa = params.get("ia");
+  if (mode === "manuel") return <SaisirMaListe onFermer={fermer} versListe={versListe} pourGroupe={pour === "achat-groupe"} avis={estCauseIaIndisponible(sansIa) ? phraseIaIndisponible(sansIa) : undefined} />;
   // Métier pas encore ouvert (Greg, 11 décembre 2026) : devis, photo et voix « Bientôt », la saisie à la main à la place.
   if (mode === "assistant" && !ia) return <IaBientot base={pour ? PUBLIER_BESOIN : "/chantiers/nouveau"} onFermer={fermer} />;
   if (mode === "assistant") return <NouveauQuantitatif onFermer={fermer} versListe={versListe} />;
