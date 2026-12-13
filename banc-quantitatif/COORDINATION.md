@@ -583,3 +583,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-13T09:36Z · Quantitatif · LIBRE (47ef05db en ligne, site et API)
 - 2026-12-13T11:23Z · Quantitatif · JE POUSSE (Mobiiz ne vérifie pas le chantier, arêtiers ardoise, développé 33 cm, défauts en ⓘ)
 - 2026-12-13T11:26Z · Quantitatif · LIBRE (c035ade3 en ligne, site et API)
+- 2026-12-13T11:34Z · SaaS achat artisans · JE POUSSE (négoces : SMS avec lien, abonnement après devis, désinscription)
