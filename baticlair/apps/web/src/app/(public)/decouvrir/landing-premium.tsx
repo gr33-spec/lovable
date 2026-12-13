@@ -175,7 +175,7 @@ function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = 
  */
 const OUTILS = [
   { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix", badge: "IA" },
-  { cle: "c2", ico: "i-inbox", titre: "Négoces", sous: "Demande tes prix" },
+  { cle: "c2", ico: "i-upload", titre: "Demande de\u00a0prix", sous: "Ta liste chez 5\u00a0négoces" },
   { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Plus on est, moins on paie" },
   { cle: "c4", ico: "i-globe", titre: "Mon site pro", sous: "Ton site en ligne" },
 ] as const;
