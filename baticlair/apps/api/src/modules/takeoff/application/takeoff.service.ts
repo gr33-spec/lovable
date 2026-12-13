@@ -58,6 +58,7 @@ import {
   exportPourLecture,
   ficheAvecBref,
   lectureDepuisLignes,
+  MOT_INCONNU_KEY,
   lectureRecaleeSurLesLignes,
   lignesDeLecture,
   ajouterALaLecture,
@@ -1604,6 +1605,11 @@ export class TakeoffService {
     // Mémoire de l'entreprise : un produit choisi, ou une réponse d'habitude (« je façonne », épaisseur du zinc),
     // compte pour SON entreprise ; établie au deuxième chantier différent, elle n'est plus demandée (dite, modifiable).
     // « param:faconnage@noue » (§48.2, pièce par pièce) : l'habitude reste celle du chantier entier (« je façonne »).
+    // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : la réponse va dans le lexique de l'entreprise, établie tout de suite ;
+    // la question ne revient plus, sur aucun chantier.
+    if (key.startsWith(MOT_INCONNU_KEY) && typeof value === "string" && value.trim()) {
+      await this.memory.set(tenant, { kind: "param", key: `param:${key}`, value: value.trim(), projectId: takeoff.projectId });
+    }
     const [kind, scopedName] = key.split(":") as [string, string];
     const name = scopedName.split("@")[0]!;
     // Un modèle écrit sous « Autre » (« Tuile Romane Canal Monier ») n'est pas au référentiel : jamais une habitude.
@@ -1884,11 +1890,11 @@ export class TakeoffService {
       }
     }
     // Les lignes ajoutées à la main (§45.9) : telles qu'écrites, à la suite du devis.
-    const manual = lectureDepuisLignes(takeoff.lines.filter((l) => l.origin === "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })));
+    const manual = lectureDepuisLignes(takeoff.lines.filter((l) => l.origin === "manual").map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw })), { alaMain: true });
     // §50.7, §51.4 : la fiche corrigée sur le document (« Rampant : 6,5 m ») l'est pour le calcul aussi.
     const ficheLue = ficheCorrigee(takeoff.fiche ?? ficheAvecBref(lecture.fiche, lecture.bref), takeoff.answers) ?? lecture.fiche;
     const lue: LectureDevis = { ...lecture, fiche: ficheLue, lignes: [...lignesGardees(lecture, keys, ids), ...manual.lignes] };
-    const lines = new Map(takeoff.lines.map((l) => [l.id, { confirmed: l.confirmed, enteredByArtisan: l.origin !== "ai" || l.edited, ...(l.edited ? { designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw } : {}) }]));
+    const lines = new Map(takeoff.lines.map((l) => [l.id, { confirmed: l.confirmed, enteredByArtisan: l.origin !== "ai" || l.edited, aLaMain: l.origin === "manual" || l.edited, ...(l.edited ? { designation: l.designation, quantity: l.quantityRaw, unit: l.unitRaw } : {}) }]));
     const preferences = await this.memory.forEngine(tenant);
     const input = { ref, lecture: lue, answers: takeoff.answers, preferences, options: { acceptDraft: true }, extraFacts, ids, lines, demanderLaCommune: true };
     // §47.1 : une règle « à vérifier » sort orange (« Quantité à confirmer »), « C'est bon » la passe au vert ;

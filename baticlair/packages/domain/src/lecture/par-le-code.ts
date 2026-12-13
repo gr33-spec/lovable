@@ -255,19 +255,29 @@ function leForfaitDUnArticleCalcule(ref: Referential, lignes: readonly LectureLi
  * ouvrage déjà au devis, devient cet article, avec sa quantité écrite (§49.2) et ce que la ligne écrit (Ø). Plusieurs
  * ouvrages possibles : rien (jamais deviner).
  */
+/** Une couverture (elle se mesure en surface) : ses crochets passent devant ceux d'un accessoire (la gouttière). */
+const estUnToit = (w: WorkItemType) => w.section === "principal" && w.params.some((p) => p.key === "surface");
+
 function lesArticlesDesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
   const auDevis = new Set(lignes.flatMap((l) => l.fournitures.map((f) => (f.ouvrage ? baseOuvrage(f.ouvrage) : null)).filter((x): x is string => !!x)));
   if (auDevis.size === 0) return [...lignes];
   return lignes.map((l) => {
     // Une fourniture que ni la lecture ni le code n'ont rangée (« Liteaux 27x40 », 40 m², sous des tuiles plates) compte comme rien.
     // (Pas une ligne « 1 ens » : un ensemble ne mesure aucun article, ses fournitures lues restent pour la suite.)
-    if (l.fournitures.some((f) => f.ouvrage) || (l.fournitures.length > 0 && /^(?:ens|ensemble|fft|forfait|lot)$/.test(motsDeLaFiche(l.unite ?? ""))) || l.role === "hors_quantitatif" || l.role === "pose" || !l.quantite) return l;
+    if (l.fournitures.some((f) => f.ouvrage) || (l.fournitures.length > 0 && /^(?:ens|ensemble|fft|forfait|lot)$/.test(motsDeLaFiche(l.unite ?? ""))) || l.role === "hors_quantitatif" || l.role === "pose" || (!l.quantite && !l.dite)) return l;
+    // Une ligne DITE sans quantité (« Crochets cosinus inox 15 cm », dictée de Greg, 13 décembre 2026) : l'article de l'ouvrage
+    // qu'elle nomme, compté par le calcul (1 crochet par ardoise), jamais une quantité demandée (point 8).
     const titre = motsDeLaFiche(withoutLabour(titreDe(l.designation)).split(/ pour | avec /)[0]!);
     const trouves = ref.workItems
       .filter((w) => auDevis.has(w.id))
       .flatMap((w) => w.slots.filter((sl) => !sl.formOf && motsDEmplacement(ref, w, sl).some((k) => k.length > 3 && contient(titre, k))).map((sl) => ({ w, sl })));
     // Deux emplacements possibles d'un même ouvrage (liteaux et contre-liteaux) : celui dont le nom est écrit l'emporte.
-    const nommes = trouves.length > 1 ? trouves.filter((t) => contient(titre, motsDeLaFiche(t.sl.label))) : trouves;
+    // L'emplacement de la couverture d'abord (« crochets » sans « gouttière » : ceux de l'ardoise ; dictée losange de Greg,
+    // 13 décembre 2026), sauf quand la ligne nomme l'autre ouvrage (« crochets de gouttière »).
+    const nommeAutre = (w: WorkItemType) => w.triggers.some((f) => motsDeFamille(ref, f).some((k) => contient(titre, k)));
+    const auToit = trouves.length > 1 && !trouves.some((t) => !estUnToit(t.w) && nommeAutre(t.w)) ? trouves.filter((t) => estUnToit(t.w)) : [];
+    const candidats = auToit.length > 0 ? auToit : trouves;
+    const nommes = candidats.length > 1 ? candidats.filter((t) => contient(titre, motsDeLaFiche(t.sl.label))) : candidats;
     if (nommes.length !== 1) return l;
     const { w, sl } = nommes[0]!;
     // Le titre de la ligne (« Chatières de ventilation - tuiles chatières… » : « Chatières de ventilation »).
@@ -667,7 +677,11 @@ function dansLesOuvragesDuDevis(ref: Referential, lignes: readonly LectureLigne[
           });
         // Les mots propres d'une place d'abord (« liteau » : les liteaux, pas les contre-liteaux de la même famille).
         const parMots = candidates(true).filter((c, _, all) => !all.some((o) => o !== c && (o.sl.keywords ?? []).some((k) => contient(t, motsDeLaFiche(k)) && motsDeLaFiche(k).length > Math.max(...(c.sl.keywords ?? []).filter((kk) => contient(t, motsDeLaFiche(kk))).map((kk) => motsDeLaFiche(kk).length)))));
-        const places = parMots.length > 0 ? parMots : candidates(false);
+        const places0 = parMots.length > 0 ? parMots : candidates(false);
+        // Deux places possibles (« crochets » : ceux de l'ardoise ou de la gouttière) : celle de la couverture, quand la ligne ne
+        // nomme pas l'autre ouvrage (dictée losange de Greg, 13 décembre 2026 : les crochets cosinus partaient en gouttière).
+        const principales = places0.filter((c) => estUnToit(c.x));
+        const places = places0.length > 1 && principales.length === 1 && !places0.some((c) => !estUnToit(c.x) && ouvrageNomme(ref, l.designation)?.id === c.x.id) ? principales : places0;
         if (places.length === 1) {
           const { x, sl } = places[0]!;
           change = true;

@@ -27,6 +27,8 @@ import { withoutLabour } from "./marchandise.js";
  * quantités d'articles : elles servent au calcul, puis à la phrase « J'ai compris ».
  */
 export interface PurchaseItem {
+  /** AJOUT À LA MAIN (Greg, 13 décembre 2026) : écrite ou corrigée par l'artisan, elle part telle qu'écrite, jamais « à préciser ». */
+  parLArtisan?: true;
   /** Alerte technique de la ligne, non bloquante (« Pente faible pour ce format… »), tant que l'artisan n'a pas dit « J'ai compris ». */
   alerte?: string;
   /** Stable : produit, ou emplacement d'ouvrage, ou ligne du devis. */
@@ -125,6 +127,8 @@ export interface PurchaseView {
    * terminées, pour tous les métiers. Hors des questions du quantitatif : elle ne bloque jamais l'envoi.
    */
   livraison?: Decision;
+  /** La commune du chantier n'est pas connue (Greg, 12 décembre 2026) : elle se demande à l'envoi, jamais dans la discussion. */
+  communeInconnue?: true;
   /**
    * §45.8 « On ajoute ? » : les consommables que le devis ne cite pas, avec une quantité déjà proposée (Oui / Non d'un
    * tap, quantité modifiable). Jamais plus de huit ; vide = le bloc n'apparaît pas. Un « Oui » les fait passer en fin
@@ -773,7 +777,8 @@ export function purchaseView(
     // Des longueurs que le devis décrit (2 descentes de 3 m) passent le test : elles se commandent en tubes, jamais au
     // mètre (recette de lancement, R16, 13 décembre 2026 : « Tuyaux de descente zinc Ø80 », 6 ml, refusés au mètre).
     const pieces = o.byArtisan ? null : writtenPieces(o.lineId, v, link.plan, link.ref, o.designation);
-    const refused = pieces ? null : supplierTest(o.designation, o.read.unit, link.ref.trade);
+    // AJOUT À LA MAIN (Greg, 13 décembre 2026) : ce que l'artisan écrit ou corrige part tel qu'écrit, le négoce appellera.
+    const refused = pieces || o.aLaMain ? null : supplierTest(o.designation, o.read.unit, link.ref.trade);
     if (refused) {
       failedSupplierTest.push({ key: `line:${o.lineId}`, label: withoutLabour(o.designation), measure: [o.read.quantity, o.read.unit].filter(Boolean).join(" "), reason: refused, lineIds: [o.lineId] });
       continue;
@@ -790,7 +795,8 @@ export function purchaseView(
       kind: "direct",
       needIds: [],
       lineIds: [o.lineId],
-      state: item?.state === "verified" ? "ready" : "to_confirm",
+      state: item?.state === "verified" || o.aLaMain ? "ready" : "to_confirm",
+      ...(o.aLaMain ? { parLArtisan: true as const } : {}),
       ...(gap ? { rules: [gap], ...(gapValues(gap, pieces?.unit ?? written?.unit ?? "") ? { gap: gapValues(gap, pieces?.unit ?? written?.unit ?? "")! } : {}) } : {}),
       assumptionKeys: [],
     });
@@ -1016,6 +1022,12 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
         out = rules.length ? { ...sans, rules } : sans;
       }
       edited.push("quantity");
+      // ENREGISTRER ENREGISTRE VRAIMENT (Greg, 13 décembre 2026, point 6) : une quantité donnée par l'artisan sort la ligne de
+      // « à préciser » : elle est prête, sans question ni attente. Avant : le chiffre changeait, la ligne restait orange.
+      const { waitsOn: _w, asks: _a, ...libre } = out;
+      void _w;
+      void _a;
+      out = { ...libre, state: "ready", parLArtisan: true, rules: (libre.rules ?? []).filter((r) => !r.key.startsWith("manque:") && !r.key.startsWith("ratio:")) };
     }
     return edited.length > 0 ? { ...out, edited } : item;
   };
@@ -1079,6 +1091,7 @@ export function applyPurchaseOverrides(purchase: PurchaseView, answers: Record<s
       rows: g.rows
         .map((r): ScreenRow => (r.quoteKey && chiffrees.has(r.quoteKey) ? { key: `item:${r.quoteKey}`, status: "ok", itemKey: r.quoteKey, lineIds: r.lineIds } : r))
         .filter((r) => !r.itemKey || present.has(r.itemKey))
+        .map((r): ScreenRow => (r.itemKey && r.status === "check" && toBuy.find((b) => b.key === r.itemKey)?.parLArtisan && answers[`quantite:${r.itemKey}`] ? (({ decisionKey: _d, reason: _why, ...rest }) => ({ ...rest, status: "ok" as const }))(r) : r))
         .map((r): ScreenRow => {
           if (r.decisionKey && counterClosed.has(r.decisionKey)) {
             const { decisionKey: _closed, ...open } = r;

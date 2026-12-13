@@ -3,15 +3,14 @@
 import { dateCourte } from "@/lib/ag-v1";
 import { QUESTION_DE_MODELE, ReferencesCatalogue, useReferencesCatalogue } from "@/components/references-catalogue";
 import Link from "next/link";
-import { Check, ChevronDown, Eye, Info, ListChecks, Mic, Paperclip, Pencil, Plus, Send, Trash2, X } from "lucide-react";
-import { openDocument } from "@/lib/open-document";
+import { Check, ChevronDown, Eye, Info, ListChecks, Mic, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { type ItemEdit, type SketchHandlers } from "@/components/purchase-list";
+import { type ItemEdit } from "@/components/purchase-list";
 import { type DecisionHandlers } from "@/components/takeoff-view";
 import { SelectionBar, type SelectionSend } from "@/components/selection-send";
 import { Button, ErrorNotice } from "@/components/ui";
-import type { ApiError, ItemSketch, PurchaseItem, ScreenRow, Takeoff, TakeoffDecision } from "@/lib/api";
+import type { ApiError, PurchaseItem, ScreenRow, Takeoff, TakeoffDecision } from "@/lib/api";
 import { nombreDuCalcul, origineDeLaLigne } from "@/lib/origine-ligne";
 import { enMetres, parseQuantity, shortName } from "@/lib/labels";
 import { COMMENCER_LES_POINTS, noterLesLaissees, pasEncoreEnvoyes } from "@/lib/points-a-verifier";
@@ -36,8 +35,6 @@ export function SupplyList({
   onSetAside,
   onSend,
   onPreview,
-  sketches = [],
-  sketchHandlers,
   sent = false,
   docked = true,
   selection,
@@ -83,8 +80,6 @@ export function SupplyList({
   onSend: () => void;
   /** « Aperçu » (retour du fondateur, 2026-10-10) : le mail et le PDF tels que le fournisseur les reçoit. */
   onPreview?: () => void;
-  sketches?: readonly ItemSketch[];
-  sketchHandlers?: SketchHandlers;
 }) {
   const p = takeoff.purchase;
   const screen = p.screen;
@@ -305,8 +300,6 @@ export function SupplyList({
             ouvrir={enCours === r.key}
             onFerme={() => suivant(r.key)}
             error={error}
-            sketches={sketches.filter((s) => r.itemKey && s.article === r.itemKey)}
-            {...(sketchHandlers ? { sketchHandlers } : {})}
           />
   );
   const allChecked = selectable.length > 0 && selectable.every((k) => checked.has(k));
@@ -735,118 +728,8 @@ export function SupplyList({
   );
 }
 
-const toNumber = (q: string) => Number(q.replace(/\s/g, "").replace(",", "."));
-const shownNumber = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
-/**
- * Plus / moins sur la quantité d'une ligne orange (§48) : chaque appui bouge d'une unité, la quantité part une seconde
- * après le dernier appui (une seule correction au journal, pas une par appui).
- */
-function Stepper({ label, value, unit, pending, onChange }: { label: string; value: number; unit: string; pending: boolean; onChange: (n: number) => Promise<void> }) {
-  const [n, setN] = useState(value);
-  const [seen, setSeen] = useState(value);
-  // La liste revient du serveur avec une autre quantité : elle remplace la nôtre.
-  if (value !== seen) {
-    setSeen(value);
-    setN(value);
-  }
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // La quantité qui attend sa seconde part quand même si la fiche se ferme avant (« + » puis « Enregistrer » tout de suite :
-  // check UX du 8 décembre 2026, la quantité était perdue).
-  const enAttente = useRef<number | null>(null);
-  const envoyer = useRef(onChange);
-  useEffect(() => {
-    envoyer.current = onChange;
-  });
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-      if (enAttente.current !== null) void envoyer.current(enAttente.current);
-    },
-    [],
-  );
-  const bump = (d: number) => {
-    const next = Math.max(0, Math.round((n + d) * 100) / 100);
-    setN(next);
-    enAttente.current = next;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      enAttente.current = null;
-      void onChange(next);
-    }, 1000);
-  };
-  const [saisie, setSaisie] = useState<string | null>(null);
-  const valider = () => {
-    const v = Number((saisie ?? "").replace(",", "."));
-    setSaisie(null);
-    if (!Number.isFinite(v) || v < 0 || v === n) return;
-    setN(v);
-    if (timer.current) clearTimeout(timer.current);
-    enAttente.current = null;
-    void onChange(v);
-  };
-  // PROPOSITION 02 (validée par Greg, 11 décembre 2026) : la quantité en très gros au milieu, son unité dessous, − et + de
-  // 56 px de chaque côté. Avant : 16 px, des boutons de 44 px et l'unité à droite.
-  const btn = "flex size-14 shrink-0 items-center justify-center rounded-full bg-ground text-[26px] font-extrabold leading-none active:scale-90 disabled:opacity-40";
-  return (
-    <span role="group" aria-label={`Quantité : ${label}`} className="flex min-w-0 items-center justify-center gap-4 py-1">
-      <button type="button" className={btn} disabled={pending || n <= 0} onClick={() => bump(-1)} aria-label={`Moins : ${label}`}>
-        −
-      </button>
-      <span className="flex min-w-[6rem] flex-col items-center">
-        {saisie !== null ? (
-          <input
-            autoFocus
-            inputMode="decimal"
-            aria-label={`Taper la quantité : ${label}`}
-            value={saisie}
-            onChange={(e) => setSaisie(e.target.value)}
-            onBlur={valider}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") valider();
-              if (e.key === "Escape") setSaisie(null);
-            }}
-            className="h-14 w-32 rounded-xl border border-line bg-surface text-center text-[32px] font-extrabold tabular-nums"
-          />
-        ) : (
-          <button type="button" onClick={() => setSaisie(String(n))} aria-label={`Taper la quantité : ${label}`} className="min-h-14 min-w-[4rem] rounded-xl text-center text-[40px] leading-none font-extrabold tracking-[-0.02em] tabular-nums" aria-live="polite">
-            {shownNumber(n)}
-          </button>
-        )}
-        {unit ? <span className="max-w-[10rem] truncate text-[14px] font-semibold text-muted">{enMetres(unit)}</span> : null}
-      </span>
-      <button type="button" className={btn} disabled={pending} onClick={() => bump(1)} aria-label={`Plus : ${label}`}>
-        +
-      </button>
-    </span>
-  );
-}
 
-/** La quantité d'une ligne qui n'en a pas encore : un nombre, une unité, « OK ». */
-function QuantiteManquante({ label, unite, pending, onSave }: { label: string; unite: string; pending: boolean; onSave: (quantite: string, unite: string) => Promise<void> }) {
-  const [q, setQ] = useState("");
-  const [u, setU] = useState(unite);
-  const nombre = q.trim().replace(/\s/g, "").replace(",", ".");
-  const valide = /^\d+(\.\d+)?$/.test(nombre) && Number(nombre) > 0;
-  return (
-    <form
-      aria-label={`Quantité : ${label}`}
-      className="flex flex-wrap items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (valide) void onSave(nombre, u.trim());
-      }}
-    >
-      {/* Recette du 13 décembre 2026 : jamais trois cases vides sans titre ; la question est écrite au-dessus. */}
-      <p className="w-full text-[14px] font-bold text-ink">Pas encore de quantité : combien t&apos;en faut-il ?</p>
-      <input aria-label={`Quantité à ajouter : ${label}`} inputMode="decimal" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex. : 12" className="min-h-11 w-28 min-w-0 rounded-xl border-2 border-line bg-surface px-3 text-[16px] outline-none focus:border-accent" />
-      <input aria-label={`Unité : ${label}`} value={u} onChange={(e) => setU(e.target.value)} placeholder="pièces, m, m²…" maxLength={20} className="min-h-11 w-24 min-w-0 rounded-xl border-2 border-line bg-surface px-3 text-[16px] outline-none focus:border-accent" />
-      <button type="submit" disabled={pending || !valide} className="pressable inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-[14px] font-extrabold text-ink disabled:opacity-50">
-        OK
-      </button>
-    </form>
-  );
-}
 
 /**
  * Le repère dit l'état d'un coup d'œil (§50.3) : une coche verte franche, prête à commander ; un point orange vif, à
@@ -984,8 +867,6 @@ function Row({
   decision,
   onEdit,
   onSetAside,
-  sketches,
-  sketchHandlers,
   selectMode,
   sentTo,
   auGroupe,
@@ -1028,11 +909,8 @@ function Row({
   /** Les questions de cette ligne posées sur une autre ligne (clé → nom de la ligne qui porte les boutons). */
   onEdit: (item: PurchaseItem, edit: ItemEdit) => Promise<void>;
   onSetAside: () => void;
-  sketches: readonly ItemSketch[];
-  sketchHandlers?: SketchHandlers;
 }) {
   const [open, setOpen] = useState(false);
-  const [naming, setNaming] = useState(false);
   const [demande, setDemande] = useState(false);
   if (ouvrir !== demande) {
     setDemande(ouvrir);
@@ -1051,8 +929,10 @@ function Row({
   const voile = useRef<{ y: number; glisse: boolean } | null>(null);
   // Greg, 22 novembre 2026 : le crayon ouvre une feuille qui monte du bas (la ligne reste à sa place, la page ne défile plus).
   const [brouillon, setBrouillon] = useState<Record<string, string>>({});
+  /** LA FICHE D'UNE LIGNE (Greg, 13 décembre 2026) : nom, quantité, unité en boutons, enregistrés par UN « Enregistrer ». */
+  const [edition, setEdition] = useState<{ nom: string; quantite: string; unite: string } | null>(null);
+  const [sansQuantite, setSansQuantite] = useState(false);
   const [enregistre, setEnregistre] = useState(false);
-  const [precising, setPrecising] = useState(false);
   const [dx, setDx] = useState(0);
   /** Le doigt est posé : la ligne suit le doigt sans animation ; relâchée, elle revient en douceur. */
   const [glisse, setGlisse] = useState(false);
@@ -1062,13 +942,11 @@ function Row({
     setSeenStatus(row.status);
     if (seenStatus === "check" && open) {
       setOpen(false);
-      setNaming(false);
     }
   }
   const start = useRef<{ x: number; y: number } | null>(null);
   // Un glissement n'est pas un appui : il n'ouvre pas la ligne.
   const swiped = useRef(false);
-  const file = useRef<HTMLInputElement>(null);
   const item = row.itemKey ? takeoff.purchase.toBuy.find((b) => b.key === row.itemKey) : undefined;
   const quote = row.quoteKey ? takeoff.purchase.toQuote.find((q) => q.key === row.quoteKey) : undefined;
   const ajuste = item ? takeoff.ajustements?.find((a) => a.itemKey === item.key) : undefined;
@@ -1111,7 +989,6 @@ function Row({
     : null;
   const dot = sentTo ? DOT.supplier : vague ? { ok: false, label: "à préciser" } : DOT[row.status];
   const parsed = item?.quantity ? parseQuantity(item.quantity) : null;
-  const stepper = editable && !sentTo && item && parsed && Number.isFinite(toNumber(parsed.quantity)) ? { value: toNumber(parsed.quantity), unit: parsed.unit } : null;
   const removable = editable && (row.itemKey !== undefined || row.lineIds.length > 0);
   const postes = !sentTo && item?.kind === "computed" ? (item.postes ?? []) : [];
   const origine = item ? origineDeLaLigne(item) : null;
@@ -1119,8 +996,9 @@ function Row({
   const origineAffichee = item && !sentTo && (dot.ok || modifiee) && origine !== "Estimé" && takeoff.purchase.toBuy.some((x) => x.kind === "computed") ? origine : null;
   const raisons = item?.verification?.etat === "a_verifier" ? item.verification.raisons : [];
   const fermer = () => {
-    setNaming(false);
     setBrouillon({});
+    setEdition(null);
+    setSansQuantite(false);
     setOpen(false);
   };
   // Échap referme la ligne ouverte, comme le voile et la croix (recette du 13 décembre 2026 : au clavier, elle restait ouverte).
@@ -1128,8 +1006,9 @@ function Row({
     if (!open) return;
     const touche = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      setNaming(false);
       setBrouillon({});
+      setEdition(null);
+      setSansQuantite(false);
       setOpen(false);
     };
     window.addEventListener("keydown", touche);
@@ -1138,8 +1017,25 @@ function Row({
   // « Enregistrer » : les postes corrigés partent comme des réponses (la donnée du poste), puis la feuille se ferme.
   const enregistrer = async () => {
     const changes = postes.filter((x) => x.cle && x.mesure && brouillon[x.cle] !== undefined && plainNumber(brouillon[x.cle]!) !== plainNumber(x.mesure.valeur));
+    const e = edition;
+    const nomDepart = item?.label ?? nameLine?.article ?? nameLine?.designation ?? label;
+    const q = e ? e.quantite.trim().replace(",", ".") : "";
+    if (e && (!q || !(Number(q) > 0)) && (e.quantite !== (parsed?.quantity ?? "") || !quantity)) {
+      setSansQuantite(true);
+      return;
+    }
+    // Rien de touché, mais la ligne n'a pas de quantité : la case passe aussi en rouge (point 3 de Greg, 13 décembre 2026).
+    if (!e && editable && !sentTo && (item || nameLine) && !(Number((parsed?.quantity ?? "").replace(/\s/g, "").replace(",", ".")) > 0)) {
+      setSansQuantite(true);
+      return;
+    }
+    const change = e && (e.nom.trim() !== nomDepart || q !== (parsed?.quantity ?? "").replace(",", ".") || e.unite !== (parsed?.unit ?? ""));
     setEnregistre(true);
     try {
+      if (change && e) {
+        if (item) await onEdit(item, { libelle: e.nom.trim() || nomDepart, quantite: q, unite: e.unite || null });
+        else if (nameLine) await handlers.onSaveLine(nameLine.id, { designation: e.nom.trim() || nomDepart, quantity: q, unit: e.unite || null, reference: nameLine.reference });
+      }
       for (const x of changes) {
         const v = plainNumber(brouillon[x.cle!]!);
         if (v && Number.isFinite(Number(v))) await handlers.onAnswer(x.cle!, { value: v, unit: x.mesure!.unite });
@@ -1151,7 +1047,6 @@ function Row({
   };
   // Le nom se corrige sur l'article, sinon sur la ligne du devis (une seule) d'où vient la ligne.
   const nameLine = !item && lines.length === 1 ? lines[0] : undefined;
-  const renamable = editable && !sentTo && (item !== undefined || nameLine !== undefined);
   const opens = editable && !sentTo;
   // Une ligne orange qui se valide d'un geste (« C'est bon », garder la quantité du devis) ; jamais une question à trancher.
   const quick = row.status === "check" && decision?.primary && decision.primary.action !== "edit" && decision.primary.action !== "answer" && !decision.key.startsWith(AI_ADDITION);
@@ -1185,11 +1080,7 @@ function Row({
     const dit = cle === "developpe" && /^\d+$/.test(v) ? `dév. ${v}` : v;
     await onEdit(item, { libelle: `${item.label.trim()} ${dit}`, quantite: parsed?.quantity ?? null, unite: parsed?.unit ?? null });
   };
-  const rename = async (name: string) => {
-    if (item) await onEdit(item, { libelle: name, quantite: parsed?.quantity ?? null, unite: parsed?.unit ?? null });
-    else if (nameLine) await handlers.onSaveLine(nameLine.id, { designation: name, quantity: nameLine.quantity, unit: nameLine.unit, reference: nameLine.reference });
-    setNaming(false);
-  };
+
 
   // Les lignes du devis qu'un article réunit (jamais une ligne de pose, qui ne fait que citer l'article).
   const reunies = (it: PurchaseItem) => takeoff.lines.filter((l) => it.lineIds.includes(l.id) && !/^\s*(?:pose|repose|main)/i.test(l.designation)).map((l) => l.designation);
@@ -1253,7 +1144,7 @@ function Row({
   return (
     <li
       id={`ligne-${row.key}`}
-      className={`relative flex scroll-mt-24 flex-col gap-1 overflow-hidden border-b border-line py-2 transition-[background-color] duration-200 ${open ? "z-[51]" : ""}`}
+      className="relative flex scroll-mt-24 flex-col gap-1 overflow-hidden border-b border-line py-2 transition-[background-color] duration-200"
     >
       {/* Retour du fondateur (2026-10-11) : la ligne ouverte passe au premier plan, le reste est flouté derrière ; un tap sur le
           flou la referme. */}
@@ -1316,7 +1207,6 @@ function Row({
               type="button"
               onClick={() => {
                 if (swiped.current) return void (swiped.current = false);
-                setNaming(false);
                 setOpen(!open);
               }}
               aria-expanded={open}
@@ -1329,13 +1219,13 @@ function Row({
             <button
               type="button"
               onClick={() => {
-                setNaming(false);
                 setOpen(!open);
               }}
-              aria-label={`${open ? "Fermer la ligne" : "Modifier la ligne"} : ${label}`}
+              aria-label={`Modifier la ligne : ${label}`}
               className="pressable flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink active:bg-ground"
             >
-              {open ? <X size={20} aria-hidden="true" /> : <Pencil size={18} aria-hidden="true" />}
+              {/* UNE SEULE CROIX (Greg, 13 décembre 2026) : celle de la fiche ; la ligne garde son crayon sous le voile. */}
+              <Pencil size={18} aria-hidden="true" />
             </button>
           </div>
         ) : (
@@ -1360,7 +1250,6 @@ function Row({
             onModifier={() => {
               if (hypothese.cle) setModifierHypothese(!modifierHypothese);
               else {
-                setNaming(false);
                 setOpen(true);
               }
             }}
@@ -1389,7 +1278,6 @@ function Row({
               type="button"
               disabled={pending}
               onClick={() => {
-                setNaming(false);
                 setOpen(true);
               }}
               aria-label={`À préciser, ouvrir : ${label}`}
@@ -1414,7 +1302,6 @@ function Row({
                   if (quick) void handlers.onDecide(decision!);
                   else if (okAsk) void handlers.onAnswer(okAsk.key, "ok");
                   else {
-                    setNaming(false);
                     setOpen(true);
                   }
                 }}
@@ -1449,10 +1336,7 @@ function Row({
             <h3 className="text-[22px] leading-tight font-extrabold tracking-[-0.02em]">{questionTitre ?? label}</h3>
             <button
               type="button"
-              onClick={() => {
-                setNaming(false);
-                setOpen(false);
-              }}
+              onClick={fermer}
               aria-label={`Fermer la fiche : ${label}`}
               className="pressable -mr-1 flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink active:bg-ground"
             >
@@ -1494,80 +1378,23 @@ function Row({
           ) : null}
           {/* Retour du fondateur (2026-10-10) : « quand je clique sur un bouton, rien ne se passe ». Un geste refusé se dit ici. */}
           {error ? <ErrorNotice error={error} /> : null}
-          {stepper ? (
-            <Stepper label={label} value={stepper.value} unit={stepper.unit} pending={pending} onChange={(n) => onEdit(item!, { libelle: item!.label, quantite: String(n), unite: stepper.unit || null })} />
-          ) : null}
-          {/* Recette du 13 novembre 2026 (B9) : une ligne ajoutée SANS quantité la reçoit ici ; avant, rien ne permettait
-              de l'écrire et la demande partait chez le négoce sans quantité. */}
-          {!stepper && editable && !sentTo && item ? (
-            <QuantiteManquante label={label} unite={parsed?.unit ?? ""} pending={pending} onSave={(q, u) => onEdit(item, { libelle: item.label, quantite: q, unite: u || null })} />
+          {/* LA FICHE D'UNE LIGNE (Greg, 13 décembre 2026) : le nom, la quantité, l'unité en boutons ; « Enregistrer » en bas les
+              enregistre tous, la ligne quitte « à préciser ». RÈGLE CHANGÉE : avant, « OK » d'une quantité, « Modifier le nom »,
+              « Ajouter une précision » et « Croquis », et « Enregistrer » ne gardait que les postes du calcul. */}
+          {editable && !sentTo && (item || nameLine) ? (
+            <EditeurDeLigne
+              label={label}
+              valeur={edition ?? { nom: item?.label ?? nameLine?.article ?? nameLine?.designation ?? label, quantite: parsed?.quantity ?? "", unite: parsed?.unit ?? "u" }}
+              sansQuantite={sansQuantite}
+              onChange={(v) => {
+                setEdition(v);
+                setSansQuantite(false);
+              }}
+            />
           ) : null}
           {postes.length > 0 ? (
             <CalculPropose label={label} postes={postes} raisons={raisons} brouillon={brouillon} onChange={(cle, v) => setBrouillon((b) => ({ ...b, [cle]: v }))} />
           ) : null}
-          {/* Proposition 02 : les actions secondaires en vrais boutons encadrés, deux par rang. Avant : des liens jaunes, et
-              « Retirer » collé à « Joindre un croquis ». */}
-          <div className="grid grid-cols-2 gap-2">
-          {renamable ? (
-            naming ? (
-              <div className="col-span-2"><InlineText label={`Nom : ${label}`} value={item?.label ?? nameLine?.article ?? nameLine?.designation ?? label} pending={pending} onCancel={() => setNaming(false)} onSave={rename} /></div>
-            ) : (
-              <button type="button" onClick={() => setNaming(true)} aria-label={`Modifier le nom : ${label}`} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 text-[15px] font-bold text-ink active:bg-ground">
-                <Pencil size={18} aria-hidden="true" />
-                Modifier le nom
-              </button>
-            )
-          ) : null}
-          {item && editable && !sentTo ? (
-            precising ? (
-              <div className="col-span-2"><InlineText label={`Précision : ${label}`} value={item.precision ?? ""} pending={pending} onCancel={() => setPrecising(false)} onSave={async (v) => { await onEdit(item, { libelle: item.label, quantite: parsed?.quantity ?? null, unite: parsed?.unit ?? null, precision: v }); setPrecising(false); }} /></div>
-            ) : (
-              <button type="button" onClick={() => setPrecising(true)} aria-label={`${item.precision ? "Modifier la précision" : "Ajouter une précision"} : ${label}`} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 text-[15px] font-bold text-ink active:bg-ground">
-                <Pencil size={18} aria-hidden="true" />
-                {item.precision ? "Modifier la précision" : "Ajouter une précision"}
-              </button>
-            )
-          ) : null}
-          {sketches.length > 0 ? (
-            <ul aria-label={`Croquis joints : ${label}`} className="flex flex-wrap gap-2">
-              {sketches.map((sk) => (
-                <li key={sk.id} className="flex max-w-full items-center gap-1 rounded-xl bg-surface pl-2.5 text-[13px] font-bold text-accent-text">
-                  <button type="button" onClick={() => void openDocument(sk.id, sk.nom, sk.nom)} className="flex min-h-11 min-w-0 items-center gap-1.5 text-left">
-                    <Paperclip size={14} aria-hidden="true" className="shrink-0" />
-                    <span className="truncate">{sk.commentaire ? `${sk.nom} · ${sk.commentaire}` : sk.nom}</span>
-                  </button>
-                  {sketchHandlers ? (
-                    <button type="button" disabled={pending} onClick={() => void sketchHandlers.onDetach(sk.id)} aria-label={`Retirer le croquis ${sk.nom}`} className="flex size-9 shrink-0 items-center justify-center text-accent-text/70">
-                      <X size={14} aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <div className="contents">
-            {item && sketchHandlers ? (
-              <>
-                <input
-                  ref={file}
-                  type="file"
-                  accept="image/*,application/pdf"
-                  className="sr-only"
-                  aria-label={`Joindre un croquis : ${label}`}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void sketchHandlers.onAttach(item.key, f, "");
-                    e.target.value = "";
-                  }}
-                />
-                <button type="button" onClick={() => file.current?.click()} className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 text-[15px] font-bold text-ink active:bg-ground">
-                  <Paperclip size={18} aria-hidden="true" />
-                  Croquis
-                </button>
-              </>
-            ) : null}
-          </div>
-          </div>
           {/* Un geste clair pour finir, en bas, là où le pouce arrive : les postes corrigés partent, la feuille se ferme. */}
           {/* PROPOSITION 02 : « Enregistrer » toujours visible, collé en bas de la fiche ; « Retirer de la liste » en rouge, à part,
               dessous. Avant : le bouton jaune coupé sous l'écran quand la fiche était haute. */}
@@ -1602,6 +1429,94 @@ function Row({
         </div>
       ) : null}
     </li>
+  );
+}
+
+const UNITES_DE_LA_FICHE: readonly { label: string; valeur: string }[] = [
+  { label: "pièces", valeur: "u" },
+  { label: "ml", valeur: "ml" },
+  { label: "m²", valeur: "m²" },
+  { label: "boîtes", valeur: "boîtes" },
+];
+const estPiece = (u: string) => /^(?:u|pi[eè]ces?)$/i.test(u.trim());
+
+/** Nom, quantité (clavier chiffres) et unité en boutons d'un toucher (pièces, ml, m², boîtes, autre). */
+function EditeurDeLigne({
+  label,
+  valeur,
+  sansQuantite,
+  onChange,
+}: {
+  label: string;
+  valeur: { nom: string; quantite: string; unite: string };
+  sansQuantite: boolean;
+  onChange: (v: { nom: string; quantite: string; unite: string }) => void;
+}) {
+  const choisie = estPiece(valeur.unite) ? "u" : valeur.unite;
+  const rapide = UNITES_DE_LA_FICHE.some((u) => u.valeur === choisie);
+  const [autre, setAutre] = useState(!rapide);
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1">
+        <span className="text-[14px] font-bold">Nom</span>
+        <input
+          aria-label={`Nom : ${label}`}
+          value={valeur.nom}
+          maxLength={300}
+          onChange={(e) => onChange({ ...valeur, nom: e.target.value })}
+          className="min-h-12 rounded-2xl bg-ground px-3 text-[16px] outline-none"
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-[14px] font-bold">Quantité</span>
+        <input
+          aria-label={`Quantité : ${label}`}
+          inputMode="decimal"
+          value={valeur.quantite}
+          placeholder="Ex. : 12"
+          aria-invalid={sansQuantite || undefined}
+          onChange={(e) => onChange({ ...valeur, quantite: e.target.value.replace(/[^\d.,]/g, "") })}
+          className={`min-h-12 w-32 rounded-2xl bg-ground px-3 text-[16px] tabular-nums outline-none ${sansQuantite ? "ring-2 ring-danger" : ""}`}
+        />
+        {sansQuantite ? <span className="text-[14px] font-bold text-danger">Indique la quantité</span> : null}
+      </label>
+      <div role="radiogroup" aria-label={`Unité : ${label}`} className="flex flex-wrap gap-2">
+        {UNITES_DE_LA_FICHE.map((u) => (
+          <button
+            key={u.valeur}
+            type="button"
+            role="radio"
+            aria-checked={!autre && choisie === u.valeur}
+            onClick={() => {
+              setAutre(false);
+              onChange({ ...valeur, unite: u.valeur });
+            }}
+            className={`pressable min-h-11 rounded-full px-4 text-[15px] font-bold ${!autre && choisie === u.valeur ? "bg-accent text-black" : "bg-ground text-ink"}`}
+          >
+            {u.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={autre}
+          onClick={() => setAutre(true)}
+          className={`pressable min-h-11 rounded-full px-4 text-[15px] font-bold ${autre ? "bg-accent text-black" : "bg-ground text-ink"}`}
+        >
+          {autre && !rapide && valeur.unite ? valeur.unite : "autre"}
+        </button>
+      </div>
+      {autre ? (
+        <input
+          aria-label={`Autre unité : ${label}`}
+          value={rapide ? "" : valeur.unite}
+          placeholder="Ex. : sacs"
+          maxLength={40}
+          onChange={(e) => onChange({ ...valeur, unite: e.target.value })}
+          className="min-h-12 w-44 rounded-2xl bg-ground px-3 text-[16px] outline-none"
+        />
+      ) : null}
+    </div>
   );
 }
 

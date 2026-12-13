@@ -143,7 +143,8 @@ test("entrée directe : produit précis, quantité, aucun achat compatible, entr
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   await expect(nav.getByRole("link", { name: "Groupés", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Demandes", exact: true })).not.toHaveAttribute("aria-current", "page");
-  for (const nom of [/^Je saisis ma liste/, /^Mobiiz m'aide/]) await expect(page.getByRole("main").getByRole("link", { name: nom })).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « Mobiiz m'aide » → « Déposer mon devis » et « À la voix ».
+  for (const nom of [/^Je saisis ma liste/, /^À la voix/]) await expect(page.getByRole("main").getByRole("link", { name: nom })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Achats groupés", level: 1 })).toBeVisible();
   expect(await page.evaluate(async () => (await (await fetch("/v1/brouillons", { headers: { "x-company-id": localStorage.getItem("baticlair.companyId") ?? "" } })).text()))).toBe(brouillonsAvant);
@@ -346,7 +347,7 @@ test("« Saisir un nouveau besoin » (Greg, 16 novembre 2026) : le même outil q
     await page.goto(ancienne);
     await expect(page).toHaveURL(/\/achats-groupes\/publier$/);
   }
-  await expect(page.getByRole("main").getByRole("link", { name: /^Mobiiz m'aide/ })).toHaveAttribute("href", "/achats-groupes/publier?mode=assistant");
+  await expect(page.getByRole("main").getByRole("link", { name: /^À la voix/ })).toHaveAttribute("href", "/achats-groupes/publier?mode=assistant&entree=voix");
   // Le bouton précédent du navigateur garde le contexte : on revient aux achats groupés, jamais aux quantitatifs.
   // Le « Retour » de la création est un lien qui remplace l’historique (repris de Codex, 4 décembre 2026).
   await page.getByRole("link", { name: "Retour aux achats groupés" }).click();
@@ -394,7 +395,8 @@ test("depuis un quantitatif tapé : lots, mentions, correction d'une ligne, deux
   expect((await apiJson(page, "POST", `/v1/quantitatifs/${q.body.id}/validation`)).status).toBe(200);
   // Depuis la fiche du quantitatif, la carte du groupé (Greg, 7 décembre 2026) ; ici, l'écran de choix d'une liste.
   await page.goto(`/chantiers/${q.body.projetId}`);
-  await expect(page.getByRole("region", { name: "Achat groupé" }).getByRole("link", { name: "Ajouter au groupé" })).toBeVisible();
+  // RÈGLE CHANGÉE (Greg, 12 décembre 2026, nuit) : la carte du groupé est remplacée par l'étiquette « Dispo en groupé ».
+  await expect(page.getByRole("link", { name: "Dispo en groupé" }).first()).toBeVisible();
   await page.goto(`/achats-groupes/quantitatif/${q.body.projetId}`);
   await expect(page.getByRole("heading", { name: "Quels articles grouper ?" })).toBeVisible();
   for (const lot of ["Couverture", "Zinguerie", "Électricité"]) await expect(page.getByRole("heading", { name: lot, exact: true })).toBeVisible();

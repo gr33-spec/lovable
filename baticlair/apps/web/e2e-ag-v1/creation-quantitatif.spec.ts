@@ -46,7 +46,9 @@ test("nouveau quantitatif : deux choix entiers, la liste à la main, Mobiiz depu
   await page.getByRole("heading", { name: "Nouveau quantitatif" }).click();
   await expect(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).toHaveCount(0);
   if (telephone) {
-    const carte = (await page.getByRole("link", { name: /Mobiiz m'aide/ }).boundingBox())!;
+    // Greg, 13 décembre 2026 : trois choix ; une fois en bas de page, le dernier, « Je saisis ma liste », reste au-dessus du menu.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const carte = (await page.getByRole("link", { name: /Je saisis ma liste/ }).boundingBox())!;
     const menu = (await page.getByRole("navigation", { name: "Navigation principale" }).boundingBox())!;
     expect(carte.y + carte.height).toBeLessThanOrEqual(menu.y - 8);
   }

@@ -2096,20 +2096,6 @@
     "unite": "pièces",
     "etat": "ok",
     "raison": null
-   },
-   {
-    "designation": "Clous inox d'ardoise",
-    "quantite": "5 689 pièces",
-    "unite": "pièces",
-    "etat": "ok",
-    "raison": null
-   },
-   {
-    "designation": "Crochets d'antivent",
-    "quantite": "2 845 pièces",
-    "unite": "pièces",
-    "etat": "ok",
-    "raison": null
    }
   ],
   "questions": [],
@@ -3839,20 +3825,6 @@
     "unite": "pièces",
     "etat": "ok",
     "raison": null
-   },
-   {
-    "designation": "Clous inox d'ardoise",
-    "quantite": "5 689 pièces",
-    "unite": "pièces",
-    "etat": "ok",
-    "raison": null
-   },
-   {
-    "designation": "Crochets d'antivent",
-    "quantite": "2 845 pièces",
-    "unite": "pièces",
-    "etat": "ok",
-    "raison": null
    }
   ],
   "questions": [],
@@ -4949,20 +4921,6 @@
     "unite": "pièces",
     "etat": "check",
     "raison": "Teinte à préciser"
-   },
-   {
-    "designation": "Clous inox d'ardoise",
-    "quantite": "4 553 pièces",
-    "unite": "pièces",
-    "etat": "check",
-    "raison": "Teinte à préciser"
-   },
-   {
-    "designation": "Crochets d'antivent",
-    "quantite": "2 277 pièces",
-    "unite": "pièces",
-    "etat": "check",
-    "raison": "Teinte à préciser"
    }
   ],
   "questions": [
@@ -5715,20 +5673,6 @@
    {
     "designation": "Ardoises fibres-ciment noir 60×40",
     "quantite": "504 pièces",
-    "unite": "pièces",
-    "etat": "ok",
-    "raison": null
-   },
-   {
-    "designation": "Clous inox d'ardoise",
-    "quantite": "1 059 pièces",
-    "unite": "pièces",
-    "etat": "ok",
-    "raison": null
-   },
-   {
-    "designation": "Crochets d'antivent",
-    "quantite": "530 pièces",
     "unite": "pièces",
     "etat": "ok",
     "raison": null

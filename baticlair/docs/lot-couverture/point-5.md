@@ -7,8 +7,8 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Ardoises fibres-ciment 40 × 24 bleu-noir | 3 | 0 | 0 | 0 |
-| Ardoises fibro-ciment sans format ni teinte | 0 | 3 | 0 | 2 |
+| Ardoises fibres-ciment 40 × 24 bleu-noir | 1 | 0 | 0 | 0 |
+| Ardoises fibro-ciment sans format ni teinte | 0 | 1 | 0 | 2 |
 
 ## Ardoises fibres-ciment 40 × 24 bleu-noir
 
@@ -18,7 +18,7 @@ Devis de test :
 | --- | --- | --- |
 | 1 | Couverture en ardoises fibres-ciment 40x24 bleu-noir | 100 m² |
 
-**À l'ouverture : 3 vertes · 0 orange · 0 grise.**
+**À l'ouverture : 1 verte · 0 orange · 0 grise.**
 
 Questions du comptoir : aucune.
 
@@ -27,8 +27,6 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
 | Ardoises fibres-ciment bleu-noir 40×24 | 2 709 pièces |  | chiffrable |
-| Clous inox d'ardoise | 5 689 pièces |  | chiffrable |
-| Crochets d'antivent | 2 845 pièces |  | chiffrable |
 
 ## Ardoises fibro-ciment sans format ni teinte
 
@@ -38,7 +36,7 @@ Devis de test :
 | --- | --- | --- |
 | 1 | Couverture ardoises fibro-ciment | 80 m² |
 
-**À l'ouverture : 0 verte · 3 orange · 0 grise.**
+**À l'ouverture : 0 verte · 1 orange · 0 grise.**
 
 Questions du comptoir :
 - Ardoises fibres-ciment : anthracite (noir) ou brun ? (Anthracite / noir / Brun)
@@ -47,16 +45,12 @@ Questions du comptoir :
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
 | Ardoises fibres-ciment 40×24 | 2 168 pièces | Teinte à préciser |
-| Clous inox d'ardoise | 4 553 pièces | Teinte à préciser |
-| Crochets d'antivent | 2 277 pièces | Teinte à préciser |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
 | Ardoises fibres-ciment noir 40×24 | 2 168 pièces |  | chiffrable |
-| Clous inox d'ardoise | 4 553 pièces |  | chiffrable |
-| Crochets d'antivent | 2 277 pièces |  | chiffrable |
 
 ## Le tableau de Brest (couverture), inchangé
 

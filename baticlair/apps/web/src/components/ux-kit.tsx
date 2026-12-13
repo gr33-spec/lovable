@@ -3,7 +3,7 @@
 import { Check, ChevronLeft, ChevronRight, Search, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useBack } from "@/lib/history";
 
 /**
@@ -56,6 +56,8 @@ export function Etiquette({ ton = "jaune", children }: { ton?: Ton; children: Re
 
 /** Une grande carte cliquable : pastille d'icône, titre, sous-titre, chevron. `jaune` : l'action principale de l'écran. */
 export function CarteLien({ href, onClick, fichier, icone: Icone, titre, sous, jaune = false, pastille, etiquette, label, remplace = false, colonne = false }: { /** La carte ouvre directement le choix du fichier du téléphone (Fichiers, Photos, Appareil photo), sans écran entre deux. */ fichier?: { accept: string; onChoix: (fichiers: File[]) => void }; /** Sur ordinateur, la carte se tient debout (une colonne d'une grille de choix) ; le téléphone ne change pas. */ colonne?: boolean; /** Le lien remplace l'écran courant dans l'historique (un écran de choix ne se retrouve pas au retour arrière). */ remplace?: boolean; href?: string; onClick?: () => void; icone?: LucideIcon; titre: string; sous?: React.ReactNode; jaune?: boolean; pastille?: React.ReactNode; etiquette?: React.ReactNode; /** Le nom lu par un lecteur d'écran, quand il doit commencer par l'action et non par l'étiquette. */ label?: string }) {
+  // Le champ fichier est relié à sa carte (htmlFor) : la carte entière est son étiquette visible, à toucher.
+  const idFichier = useId();
   const classe = `pressable flex w-full items-center gap-3 rounded-[20px] p-4 text-left shadow-card ${colonne ? "lg:h-full lg:flex-col lg:items-start lg:gap-5 lg:p-7 " : ""}${jaune ? JAUNE : "bg-surface text-ink"}`;
   const contenu = (
     <>
@@ -75,8 +77,9 @@ export function CarteLien({ href, onClick, fichier, icone: Icone, titre, sous, j
   );
   if (fichier)
     return (
-      <label className={`${classe} cursor-pointer`}>
+      <label htmlFor={idFichier} className={`${classe} cursor-pointer`}>
         <input
+          id={idFichier}
           type="file"
           accept={fichier.accept}
           multiple

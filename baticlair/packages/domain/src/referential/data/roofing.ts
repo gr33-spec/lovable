@@ -1811,7 +1811,7 @@ function slate(h: number, l: number): Product {
     family: "roof_slate",
     label: `Ardoise ${h} × ${l} cm`,
     shortLabel: `Ardoises ${h}×${l}`,
-    aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`],
+    aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`, `${h}/${l}`, `${h}-${l}`, `${h} × ${l}`, `${h}×${l}`],
     generic: true,
     attributes: {
       longueur: spec((h / 100).toFixed(2), "m", "format-ardoise", FOUNDER_VALIDATED),
@@ -1845,7 +1845,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
       ...w,
       slots: [
         ...w.slots,
-        { key: "sortie_ventilation", family: "outlet_vent", label: "Sortie de ventilation", usual: { text: "Une sortie de ventilation adaptée à la couverture.", source: F, productId }, suggested: { label: SORTIE_VENTILATION_LABEL, unlessWorks: ["sortie-de-toit"], onlyOnMeasuredWork: true } },
+        { key: "sortie_ventilation", family: "outlet_vent", label: "Sortie de ventilation", keywords: ["ventilation", "vmc", "extraction"], usual: { text: "Une sortie de ventilation adaptée à la couverture.", source: F, productId }, suggested: { label: SORTIE_VENTILATION_LABEL, unlessWorks: ["sortie-de-toit"], onlyOnMeasuredWork: true } },
       ],
       needs: [
         ...w.needs,
@@ -2116,6 +2116,15 @@ export const ROOFING_REFERENTIAL: Referential = {
       url: "https://www.distriartisan.fr/media/wysiwyg/documents/FK_ardoises/Eternit_Manuel-de-pose-Ardoises.pdf",
       retrievedAt: "2026-12-13",
       note: "40×24 : de 24,6 à 29 ardoises au m² selon le recouvrement (70 à 120 mm), relevé par Greg le 13 décembre 2026 ; à 45°, recouvrement de 80 à 90 mm, environ 26 au m². Les deux bornes donnent la même largeur utile (240 + 6,3 mm de joint) : ardoises au m² = 1 ÷ [(longueur − recouvrement) ÷ 2 × (largeur + 6,3 mm)], appliqué aux autres formats (PDF non relu ici : le site refuse la lecture automatique).",
+    },
+    {
+      id: "cedral-manuel-pose-ardoises",
+      kind: "manufacturer",
+      title: "Cedral (Etex), manuel de pose des ardoises fibres-ciment",
+      publisher: "Cedral",
+      url: "https://media.cedral.world/doc_1140309_fr/original/-293360529/cedral-ardoises-manuel-de-pose-pt.pdf?brand=cedral&market=fr",
+      retrievedAt: "2026-12-13",
+      note: "Pose en diagonale 40 × 40 losangée (§4.3 à §4.5, p. 57-58) : standard 10,20 au m², crochet 120 mm, liteaux 5,18 m/m² ; n°1 10,32 au m², crochet 130 mm, liteaux 5,26 m/m² ; n°5 11,20 au m², 2 clous et 1 crampon tempête ; recouvrement 84 mm (100 mm en n°5). Palette : 1 080 ardoises (§1.3).",
     },
     {
       id: "cupa-pureau-ardoises-m2",
@@ -2741,7 +2750,7 @@ export const ROOFING_REFERENTIAL: Referential = {
         family: "roof_slate_fc",
         label: `Ardoise fibres-ciment ${h} × ${l} cm`,
         shortLabel: `Ardoises fibres-ciment ${h}×${l}`,
-        aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`, `${h} × ${l}`, `${h}×${l}`],
+        aliases: [`${h}x${l}`, `${h} x ${l}`, `${h}*${l}`, `${h} × ${l}`, `${h}×${l}`, `${h}/${l}`, `${h}-${l}`],
         generic: true,
         attributes: {
           longueur: spec((h / 100).toFixed(2), "m", F, FOUNDER_DOC),
@@ -2754,6 +2763,27 @@ export const ROOFING_REFERENTIAL: Referential = {
         sellingUnits: BY_PIECE,
       };
     }),
+    // ARDOISE FIBRES-CIMENT LOSANGÉE 40 × 40 (Greg, 13 décembre 2026 : « un format courant, et il manque »). Manuel de pose
+    // Cedral (Etex, 2024), §4.3 à §4.5, pose en diagonale : standard 10,20 au m² (2 clous + 1 crochet de 120 mm), n°1 10,32 au
+    // m² (crochet de 130 mm), n°5 11,20 au m² (2 clous + 1 crampon tempête) ; recouvrement 84 mm (100 mm en n°5) ; liteaux
+    // 5,18 à 5,26 m au m². Palette de 1 080 ardoises (même manuel, §1.3). Valeur retenue : la n°1 (Artoit), la plus vendue.
+    {
+      id: "ardoise-fc-40x40-losange",
+      family: "roof_slate_fc",
+      label: "Ardoise fibres-ciment losangée 40 × 40 cm",
+      shortLabel: "Ardoises fibres-ciment losangées 40×40",
+      aliases: ["40x40", "40 x 40", "40*40", "40 × 40", "40×40", "40/40", "40-40", "losange", "losangee", "losangée", "losangées", "artoit", "alterna"],
+      generic: true,
+      attributes: {
+        longueur: spec("0.40", "m", F, FOUNDER_DOC),
+        largeur: spec("0.40", "m", F, FOUNDER_DOC),
+        ardoises_par_m2: spec("10.32", "u/m2", "cedral-manuel-pose-ardoises", FOUNDER_CHECKED, "Pose en diagonale, n°1, recouvrement 84 mm (§4.4)."),
+        ardoises_par_m2_min: spec("10.20", "u/m2", "cedral-manuel-pose-ardoises", FOUNDER_CHECKED, "Losangée standard (§4.3)."),
+        ardoises_par_m2_max: spec("11.20", "u/m2", "cedral-manuel-pose-ardoises", FOUNDER_CHECKED, "Losangée n°5, recouvrement 100 mm (§4.5)."),
+        liteaux_par_m2: spec("5.26", "m/m2", "cedral-manuel-pose-ardoises", FOUNDER_CHECKED, "Pose en diagonale (§4.4)."),
+      },
+      sellingUnits: BY_PIECE,
+    },
     generic("ardoise-remaniage", "roof_slate_rework", "Ardoises identiques à l'existant, pour remaniage", "Ardoises pour remaniage"),
     generic("clou-ardoise-fc", "slate_nail", "Clou inox pour ardoise fibres-ciment", "Clous inox d'ardoise"),
     generic("antivent-ardoise-fc", "slate_wind_hook", "Crochet d'antivent inox pour ardoise fibres-ciment", "Crochets d'antivent"),
@@ -3792,10 +3822,12 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       params: [SURFACE_PARAM, TEINTE_FC_PARAM, ENTRAXE_PARAM, PENTE_PARAM, TOIT_COMPLIQUE_PARAM],
       slots: [
         { key: "ardoise", family: "roof_slate_fc", label: "Ardoises fibres-ciment", ask: "Format des ardoises fibres-ciment ?" },
-        { key: "clou", family: "slate_nail", label: "Clous", usual: { text: "Deux clous inox par ardoise (§4).", source: F, productId: "clou-ardoise-fc" }, indissociable: true },
+        // RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « rien de ce que l'artisan n'a pas dit n'entre dans la liste ; une fixation liée
+        // au modèle devient une SUGGESTION à cocher, déjà calculée ») : avant (12 décembre), clous et crochets d'antivent d'office.
+        { key: "clou", family: "slate_nail", label: "Clous", keywords: ["clou"], usual: { text: "Deux clous inox par ardoise (§4).", source: F, productId: "clou-ardoise-fc" }, suggested: { label: "Clous inox (2 par ardoise)" } },
         // Greg, 12 décembre 2026 : « ardoises fibres-ciment : crochets inox ajoutés automatiquement (quantité selon la fiche),
         // plus clous si la fiche les prévoit ». Avant : les clous en case « Suggestions », les crochets seulement écrits.
-        { key: "antivent", family: "slate_wind_hook", label: "Crochets d'antivent", keywords: ["antivent", "crochet"], usual: { text: "Un crochet d'antivent par ardoise (§4).", source: F, productId: "antivent-ardoise-fc" }, indissociable: true },
+        { key: "antivent", family: "slate_wind_hook", label: "Crochets d'antivent", keywords: ["antivent", "crochet", "cosinus"], usual: { text: "Un crochet d'antivent par ardoise (§4).", source: F, productId: "antivent-ardoise-fc" }, suggested: { label: "Crochets (1 par ardoise)" } },
         {
           key: "liteau",
           family: "batten",
@@ -3819,7 +3851,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           unit: "u",
           core: true,
           exclusions: "Recouvrement de 85 mm à 45° (manuel Eternit) ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
-          hypothese: "Fiche Eternit : de {~ ardoise.ardoises_par_m2_min} à {~ ardoise.ardoises_par_m2_max} au m² selon le recouvrement ; {~ ardoise.ardoises_par_m2} au m² à 45° (recouvrement 85 mm). Ajuste selon ta pose.",
+          hypothese: "Fiche du fabricant (Eternit, Cedral) : de {~ ardoise.ardoises_par_m2_min} à {~ ardoise.ardoises_par_m2_max} au m² selon la pose ; {~ ardoise.ardoises_par_m2} au m² retenu. Ajuste selon ta pose.",
           designation: "Ardoises fibres-ciment {teinte_fc} {ardoise.longueur|cm#}×{ardoise.largeur|cm#}",
           precisionRequires: ["teinte_fc"],
           source: F,

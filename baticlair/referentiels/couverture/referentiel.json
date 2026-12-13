@@ -270,6 +270,15 @@
       "note": "40×24 : de 24,6 à 29 ardoises au m² selon le recouvrement (70 à 120 mm), relevé par Greg le 13 décembre 2026 ; à 45°, recouvrement de 80 à 90 mm, environ 26 au m². Les deux bornes donnent la même largeur utile (240 + 6,3 mm de joint) : ardoises au m² = 1 ÷ [(longueur − recouvrement) ÷ 2 × (largeur + 6,3 mm)], appliqué aux autres formats (PDF non relu ici : le site refuse la lecture automatique)."
     },
     {
+      "id": "cedral-manuel-pose-ardoises",
+      "kind": "manufacturer",
+      "title": "Cedral (Etex), manuel de pose des ardoises fibres-ciment",
+      "publisher": "Cedral",
+      "url": "https://media.cedral.world/doc_1140309_fr/original/-293360529/cedral-ardoises-manuel-de-pose-pt.pdf?brand=cedral&market=fr",
+      "retrievedAt": "2026-12-13",
+      "note": "Pose en diagonale 40 × 40 losangée (§4.3 à §4.5, p. 57-58) : standard 10,20 au m², crochet 120 mm, liteaux 5,18 m/m² ; n°1 10,32 au m², crochet 130 mm, liteaux 5,26 m/m² ; n°5 11,20 au m², 2 clous et 1 crampon tempête ; recouvrement 84 mm (100 mm en n°5). Palette : 1 080 ardoises (§1.3)."
+    },
+    {
       "id": "cupa-pureau-ardoises-m2",
       "kind": "manufacturer",
       "title": "Cupa Pizarras, FAQ « Pureau et nombre d'ardoises au m² »",
@@ -1871,7 +1880,11 @@
       "aliases": [
         "40x25",
         "40 x 25",
-        "40*25"
+        "40*25",
+        "40/25",
+        "40-25",
+        "40 × 25",
+        "40×25"
       ],
       "generic": true,
       "attributes": {
@@ -1933,7 +1946,11 @@
       "aliases": [
         "40x22",
         "40 x 22",
-        "40*22"
+        "40*22",
+        "40/22",
+        "40-22",
+        "40 × 22",
+        "40×22"
       ],
       "generic": true,
       "attributes": {
@@ -1995,7 +2012,11 @@
       "aliases": [
         "35x25",
         "35 x 25",
-        "35*25"
+        "35*25",
+        "35/25",
+        "35-25",
+        "35 × 25",
+        "35×25"
       ],
       "generic": true,
       "attributes": {
@@ -2057,7 +2078,11 @@
       "aliases": [
         "35x22",
         "35 x 22",
-        "35*22"
+        "35*22",
+        "35/22",
+        "35-22",
+        "35 × 22",
+        "35×22"
       ],
       "generic": true,
       "attributes": {
@@ -2119,7 +2144,11 @@
       "aliases": [
         "33x23",
         "33 x 23",
-        "33*23"
+        "33*23",
+        "33/23",
+        "33-23",
+        "33 × 23",
+        "33×23"
       ],
       "generic": true,
       "attributes": {
@@ -2181,7 +2210,11 @@
       "aliases": [
         "32x22",
         "32 x 22",
-        "32*22"
+        "32*22",
+        "32/22",
+        "32-22",
+        "32 × 22",
+        "32×22"
       ],
       "generic": true,
       "attributes": {
@@ -2243,7 +2276,11 @@
       "aliases": [
         "30x22",
         "30 x 22",
-        "30*22"
+        "30*22",
+        "30/22",
+        "30-22",
+        "30 × 22",
+        "30×22"
       ],
       "generic": true,
       "attributes": {
@@ -2305,7 +2342,11 @@
       "aliases": [
         "30x20",
         "30 x 20",
-        "30*20"
+        "30*20",
+        "30/20",
+        "30-20",
+        "30 × 20",
+        "30×20"
       ],
       "generic": true,
       "attributes": {
@@ -2367,7 +2408,11 @@
       "aliases": [
         "30x18",
         "30 x 18",
-        "30*18"
+        "30*18",
+        "30/18",
+        "30-18",
+        "30 × 18",
+        "30×18"
       ],
       "generic": true,
       "attributes": {
@@ -3618,7 +3663,9 @@
         "40 x 24",
         "40*24",
         "40 × 24",
-        "40×24"
+        "40×24",
+        "40/24",
+        "40-24"
       ],
       "generic": true,
       "attributes": {
@@ -3738,7 +3785,9 @@
         "40 x 22",
         "40*22",
         "40 × 22",
-        "40×22"
+        "40×22",
+        "40/22",
+        "40-22"
       ],
       "generic": true,
       "attributes": {
@@ -3858,7 +3907,9 @@
         "40 x 27",
         "40*27",
         "40 × 27",
-        "40×27"
+        "40×27",
+        "40/27",
+        "40-27"
       ],
       "generic": true,
       "attributes": {
@@ -3978,7 +4029,9 @@
         "45 x 30",
         "45*30",
         "45 × 30",
-        "45×30"
+        "45×30",
+        "45/30",
+        "45-30"
       ],
       "generic": true,
       "attributes": {
@@ -4098,7 +4151,9 @@
         "60 x 30",
         "60*30",
         "60 × 30",
-        "60×30"
+        "60×30",
+        "60/30",
+        "60-30"
       ],
       "generic": true,
       "attributes": {
@@ -4218,7 +4273,9 @@
         "60 x 40",
         "60*40",
         "60 × 40",
-        "60×40"
+        "60×40",
+        "60/40",
+        "60-40"
       ],
       "generic": true,
       "attributes": {
@@ -4338,7 +4395,9 @@
         "32 x 23",
         "32*23",
         "32 × 23",
-        "32×23"
+        "32×23",
+        "32/23",
+        "32-23"
       ],
       "generic": true,
       "attributes": {
@@ -4458,7 +4517,9 @@
         "33 x 23",
         "33*23",
         "33 × 23",
-        "33×23"
+        "33×23",
+        "33/23",
+        "33-23"
       ],
       "generic": true,
       "attributes": {
@@ -4578,7 +4639,9 @@
         "33 x 24",
         "33*24",
         "33 × 24",
-        "33×24"
+        "33×24",
+        "33/24",
+        "33-24"
       ],
       "generic": true,
       "attributes": {
@@ -4698,7 +4761,9 @@
         "32 x 22",
         "32*22",
         "32 × 22",
-        "32×22"
+        "32×22",
+        "32/22",
+        "32-22"
       ],
       "generic": true,
       "attributes": {
@@ -4818,7 +4883,9 @@
         "30 x 20",
         "30*20",
         "30 × 20",
-        "30×20"
+        "30×20",
+        "30/20",
+        "30-20"
       ],
       "generic": true,
       "attributes": {
@@ -4903,6 +4970,134 @@
           },
           "version": 1,
           "note": "Une file par pureau."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-40x40-losange",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment losangée 40 × 40 cm",
+      "shortLabel": "Ardoises fibres-ciment losangées 40×40",
+      "aliases": [
+        "40x40",
+        "40 x 40",
+        "40*40",
+        "40 × 40",
+        "40×40",
+        "40/40",
+        "40-40",
+        "losange",
+        "losangee",
+        "losangée",
+        "losangées",
+        "artoit",
+        "alterna"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.40",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.40",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "10.32",
+          "unit": "u/m2",
+          "source": "cedral-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Pose en diagonale, n°1, recouvrement 84 mm (§4.4)."
+        },
+        "ardoises_par_m2_min": {
+          "kind": "manufacturer_spec",
+          "value": "10.20",
+          "unit": "u/m2",
+          "source": "cedral-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Losangée standard (§4.3)."
+        },
+        "ardoises_par_m2_max": {
+          "kind": "manufacturer_spec",
+          "value": "11.20",
+          "unit": "u/m2",
+          "source": "cedral-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Losangée n°5, recouvrement 100 mm (§4.5)."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "5.26",
+          "unit": "m/m2",
+          "source": "cedral-manuel-pose-ardoises",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-01",
+            "verifiedBy": "Fondateur (documentation officielle du fabricant)",
+            "note": "Page et version exactes à compléter à réception du PDF."
+          },
+          "version": 1,
+          "note": "Pose en diagonale (§4.4)."
         }
       },
       "sellingUnits": [
@@ -8585,6 +8780,11 @@
           "key": "sortie_ventilation",
           "family": "outlet_vent",
           "label": "Sortie de ventilation",
+          "keywords": [
+            "ventilation",
+            "vmc",
+            "extraction"
+          ],
           "usual": {
             "text": "Une sortie de ventilation adaptée à la couverture.",
             "source": "fondateur-referentiel-2026-10-03",
@@ -9091,6 +9291,11 @@
           "key": "sortie_ventilation",
           "family": "outlet_vent",
           "label": "Sortie de ventilation",
+          "keywords": [
+            "ventilation",
+            "vmc",
+            "extraction"
+          ],
           "usual": {
             "text": "Une sortie de ventilation adaptée à la couverture.",
             "source": "fondateur-referentiel-2026-10-03",
@@ -10283,6 +10488,11 @@
           "key": "sortie_ventilation",
           "family": "outlet_vent",
           "label": "Sortie de ventilation",
+          "keywords": [
+            "ventilation",
+            "vmc",
+            "extraction"
+          ],
           "usual": {
             "text": "Une sortie de ventilation adaptée à la couverture.",
             "source": "fondateur-referentiel-2026-10-03",
@@ -12627,12 +12837,17 @@
           "key": "clou",
           "family": "slate_nail",
           "label": "Clous",
+          "keywords": [
+            "clou"
+          ],
           "usual": {
             "text": "Deux clous inox par ardoise (§4).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "clou-ardoise-fc"
           },
-          "indissociable": true
+          "suggested": {
+            "label": "Clous inox (2 par ardoise)"
+          }
         },
         {
           "key": "antivent",
@@ -12640,14 +12855,17 @@
           "label": "Crochets d'antivent",
           "keywords": [
             "antivent",
-            "crochet"
+            "crochet",
+            "cosinus"
           ],
           "usual": {
             "text": "Un crochet d'antivent par ardoise (§4).",
             "source": "fondateur-referentiel-2026-10-03",
             "productId": "antivent-ardoise-fc"
           },
-          "indissociable": true
+          "suggested": {
+            "label": "Crochets (1 par ardoise)"
+          }
         },
         {
           "key": "liteau",
@@ -12696,6 +12914,11 @@
           "key": "sortie_ventilation",
           "family": "outlet_vent",
           "label": "Sortie de ventilation",
+          "keywords": [
+            "ventilation",
+            "vmc",
+            "extraction"
+          ],
           "usual": {
             "text": "Une sortie de ventilation adaptée à la couverture.",
             "source": "fondateur-referentiel-2026-10-03",
@@ -12788,7 +13011,7 @@
           "unit": "u",
           "core": true,
           "exclusions": "Recouvrement de 85 mm à 45° (manuel Eternit) ; hors rives, doublis et coupes de noue (la perte de 5 % couvre un pan simple).",
-          "hypothese": "Fiche Eternit : de {~ ardoise.ardoises_par_m2_min} à {~ ardoise.ardoises_par_m2_max} au m² selon le recouvrement ; {~ ardoise.ardoises_par_m2} au m² à 45° (recouvrement 85 mm). Ajuste selon ta pose.",
+          "hypothese": "Fiche du fabricant (Eternit, Cedral) : de {~ ardoise.ardoises_par_m2_min} à {~ ardoise.ardoises_par_m2_max} au m² selon la pose ; {~ ardoise.ardoises_par_m2} au m² retenu. Ajuste selon ta pose.",
           "designation": "Ardoises fibres-ciment {teinte_fc} {ardoise.longueur|cm#}×{ardoise.largeur|cm#}",
           "precisionRequires": [
             "teinte_fc"
@@ -21742,6 +21965,11 @@
           "key": "sortie_ventilation",
           "family": "outlet_vent",
           "label": "Sortie de ventilation",
+          "keywords": [
+            "ventilation",
+            "vmc",
+            "extraction"
+          ],
           "usual": {
             "text": "Une sortie de ventilation adaptée à la couverture.",
             "source": "fondateur-referentiel-2026-10-03",
@@ -22626,6 +22854,11 @@
           "key": "sortie_ventilation",
           "family": "outlet_vent",
           "label": "Sortie de ventilation",
+          "keywords": [
+            "ventilation",
+            "vmc",
+            "extraction"
+          ],
           "usual": {
             "text": "Une sortie de ventilation adaptée à la couverture.",
             "source": "fondateur-referentiel-2026-10-03",
@@ -23865,6 +24098,11 @@
           "key": "sortie_ventilation",
           "family": "outlet_vent",
           "label": "Sortie de ventilation",
+          "keywords": [
+            "ventilation",
+            "vmc",
+            "extraction"
+          ],
           "usual": {
             "text": "Une sortie de ventilation adaptée à la couverture.",
             "source": "fondateur-referentiel-2026-10-03",

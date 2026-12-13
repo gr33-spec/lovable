@@ -2,9 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { ArrowLeft, ChevronRight, CircleCheck, Mic, Plus, Users } from "lucide-react";
-import { useChampDicte } from "@/components/chat-mobiiz";
-import { useDictee } from "@/lib/dictee";
+import { ArrowLeft, ChevronRight, CircleCheck, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -27,7 +25,6 @@ import { type DecisionHandlers } from "@/components/takeoff-view";
 import { useProgressRefresh } from "@/components/project-progress";
 import { Button, ButtonLink, Card, ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError, type Project, type ProjectDocument, type PurchaseItem, type Quantitatif, type ReadingState, type ScreenRow, type Takeoff, type TakeoffLine } from "@/lib/api";
-import { attachFile } from "@/lib/upload";
 import { parseQuantity } from "@/lib/labels";
 import { unreadableMessage } from "@/lib/fr";
 import { useListPage } from "@/lib/list-page";
@@ -381,17 +378,6 @@ export function ProjectTakeoff({
       await call("corrections", { action: "fixer_quantite", id: item.key, quantite: e.quantite.replace(/\s/g, ""), unite: e.unite });
     }
   };
-  // Un croquis par article (couvertine, habillage…) : joint à la ligne, il part avec la commande ; la liste se relit ensuite.
-  const attachSketch = async (itemKey: string, file: File, commentaire: string) => {
-    const form = new FormData();
-    form.append("article", itemKey);
-    if (commentaire) form.append("commentaire", commentaire);
-    await attachFile(form, file);
-    await api(`/v1/projects/${encodeURIComponent(projectId)}/infos/croquis`, { method: "POST", body: form });
-    reload();
-  };
-  const detachSketch = (sketchId: string) =>
-    run(() => api<null>(`/v1/documents/${encodeURIComponent(sketchId)}`, { method: "DELETE" }), () => reload());
   // « Envoyer aux négoces » : la liste est validée (si elle ne l'est pas encore), puis l'aperçu s'ouvre (§45.9).
   const send = () => {
     setShowList(false);
@@ -409,7 +395,7 @@ export function ProjectTakeoff({
   // simple la demande juste avant l'envoi au négoce ; « Envoyer sans commune » reste possible (jamais bloquant).
   // Un chantier qui a déjà son adresse (« 5 rue du Port, Douarnenez ») ne la redemande pas : son négoce la lit déjà.
   const demanderLesPrix = async () => {
-    if (!takeoff?.purchase.livraison || !editable) return send();
+    if (!(takeoff?.purchase.livraison || takeoff?.purchase.communeInconnue) || !editable) return send();
     const projet = await api<Project>(`/v1/projects/${projectId}`).catch(() => null);
     if (projet?.address?.trim()) send();
     else setCommuneDemandee(true);
@@ -500,8 +486,6 @@ export function ProjectTakeoff({
         error={actionError}
         docked={false}
         sent={sent}
-        sketches={quantitatif?.infos?.croquis ?? []}
-        sketchHandlers={{ onAttach: attachSketch, onDetach: detachSketch }}
         {...(!archived ? { selection } : {})}
         {...(editable
           ? {
@@ -513,8 +497,9 @@ export function ProjectTakeoff({
       </>
     );
   }
-  if (communeDemandee && takeoff?.purchase.livraison) {
-    const cle = takeoff.purchase.livraison.key;
+  if (communeDemandee && (takeoff?.purchase.livraison || takeoff?.purchase.communeInconnue)) {
+    // RÈGLE CHANGÉE le 13 décembre 2026 (soir) : la commune ne se demande plus dans la discussion ; elle s'ouvre ici, à l'envoi.
+    const cle = takeoff.purchase.livraison?.key ?? "chantier:commune";
     const valide = commune.trim().length >= 2;
     body = (
       <>
@@ -735,43 +720,52 @@ interface LineFieldsInput {
   reference: string | null;
 }
 
-/**
- * AJOUTER UN ARTICLE COMME SUR UNE LISTE DE COURSES (Greg, 12 décembre 2026) : une seule case, on tape ou on dicte
- * (« 2 boîtes de crochets »), et Mobiiz range la ligne avec sa référence (le même chemin que toute phrase : la fiche du
- * chantier, puis le moteur). Un vrai doute revient en une question à boutons. RÈGLE CHANGÉE : avant, un formulaire à quatre
- * cases (désignation, quantité, unité, référence), gardé seulement pour une liste sans quantitatif.
- */
-/**
- * UN ARTICLE AJOUTÉ À LA MAIN PART TEL QU'ÉCRIT (Greg, 13 décembre 2026 : « Mobiiz n'a pas à savoir à quoi ça sert ») :
- * le nombre en tête, son unité s'il la dit, le reste est la description ; aucune question, aucune IA. Tout se corrige
- * ensuite sur la ligne (crayon). Avant (12 décembre) : la phrase passait par la fiche chantier, qui pouvait demander
- * « Tes pattes inox, elles servent à quoi ? ».
- */
-export function articleEcrit(texte: string): { libelle: string; quantite: string | null; unite: string | null; reference: null } {
-  const t = texte.trim().replace(/^(?:ajoute|rajoute|mets|il me faut)\s+/i, "");
-  const m = /^(\d+(?:[.,]\d+)?)\s*(bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|seaux?|palettes?|cartouches?|bidons?|pots?|longueurs?|feuilles?|m²|m2|ml|m|kg|litres?|l|pi[eè]ces?|u)?(?![\p{L}\d])\s*(?:de |d['’])?\s*(.*)$/iu.exec(t);
-  if (!m || !m[3]) return { libelle: t, quantite: null, unite: null, reference: null };
-  const u = m[2]?.toLowerCase();
-  const unite = !u ? "u" : u === "m2" ? "m²" : u === "m" ? "ml" : /^pi[eè]ce/.test(u) ? "u" : u;
-  const libelle = m[3].charAt(0).toUpperCase() + m[3].slice(1);
-  return { libelle, quantite: m[1]!.replace(",", "."), unite, reference: null };
-}
+/** Les unités en boutons d'un toucher (Greg, 13 décembre 2026) ; « autre » ouvre une petite case. */
+export const UNITES_RAPIDES: readonly { label: string; valeur: string }[] = [
+  { label: "pièces", valeur: "u" },
+  { label: "ml", valeur: "ml" },
+  { label: "m²", valeur: "m²" },
+  { label: "boîtes", valeur: "boîtes" },
+];
 
-function AjouterUnArticle({ onAjouter, onFini }: { onAjouter: (l: ReturnType<typeof articleEcrit>) => Promise<void>; onFini: () => void }) {
-  const champ = useChampDicte();
-  const dictee = useDictee(champ.surVoix);
+/**
+ * AJOUT À LA MAIN, ULTRA SIMPLE, SANS IA (Greg, 13 décembre 2026) : une case « Article » (texte libre), une case « Quantité »
+ * (clavier chiffres), l'unité en boutons (pièces d'office, ml, m², boîtes, autre), puis « Enregistrer ». La ligne part au
+ * négoce telle qu'écrite, ligne normale ; seule règle : sans quantité, la case passe en rouge « Indique la quantité ».
+ * RÈGLE CHANGÉE : avant, une seule case (« 2 boîtes de crochets ») lue par le code, avec un micro.
+ */
+export function FormulaireArticle({
+  initial,
+  titre,
+  onEnregistrer,
+  onRetirer,
+}: {
+  initial?: { libelle: string; quantite: string | null; unite: string | null };
+  titre?: string;
+  onEnregistrer: (l: { libelle: string; quantite: string; unite: string }) => Promise<void>;
+  onRetirer?: () => void;
+}) {
+  const uniteInitiale = initial?.unite ?? "u";
+  const connue = UNITES_RAPIDES.some((u) => u.valeur === uniteInitiale) || ["pièce", "pièces", "u"].includes(uniteInitiale);
+  const [libelle, setLibelle] = useState(initial?.libelle ?? "");
+  const [quantite, setQuantite] = useState(initial?.quantite ?? "");
+  const [unite, setUnite] = useState(connue ? (["pièce", "pièces"].includes(uniteInitiale) ? "u" : uniteInitiale) : "autre");
+  const [autre, setAutre] = useState(connue ? "" : uniteInitiale);
+  const [manque, setManque] = useState<{ article?: boolean; quantite?: boolean }>({});
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<ApiError | null>(null);
-  const envoyer = async (texte: string) => {
-    const t = texte.trim();
-    if (!t || occupe) return;
-    dictee.arreter();
+  const enregistrer = async () => {
+    const q = quantite.trim().replace(",", ".");
+    const sansQuantite = !q || !(Number(q) > 0);
+    if (!libelle.trim() || sansQuantite) {
+      setManque({ article: !libelle.trim(), quantite: sansQuantite });
+      return;
+    }
+    if (occupe) return;
     setOccupe(true);
     setErreur(null);
     try {
-      await onAjouter(articleEcrit(t));
-      champ.setSaisie("");
-      onFini();
+      await onEnregistrer({ libelle: libelle.trim(), quantite: q, unite: unite === "autre" ? autre.trim() || "u" : unite });
     } catch (e) {
       setErreur(e instanceof ApiError ? e : new ApiError("network", 0));
     } finally {
@@ -779,44 +773,88 @@ function AjouterUnArticle({ onAjouter, onFini }: { onAjouter: (l: ReturnType<typ
     }
   };
   return (
-    <Card className="flex flex-col gap-3 p-4">
-      <h2 className="text-[18px] font-extrabold">Ajouter un article</h2>
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void envoyer(champ.saisie);
-        }}
-      >
+    <form
+      className="flex flex-col gap-3"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void enregistrer();
+      }}
+    >
+      {titre ? <h2 className="text-[18px] font-extrabold">{titre}</h2> : null}
+      <label className="flex flex-col gap-1">
+        <span className="text-[14px] font-bold">Article</span>
         <input
-          autoFocus
-          aria-label="Article à ajouter"
-          value={champ.saisie}
-          onChange={(e) => champ.setSaisie(e.target.value)}
-          placeholder="Ex. : 2 boîtes de crochets"
-          maxLength={300}
-          className="min-h-12 min-w-0 flex-1 rounded-2xl bg-ground px-3 text-[16px] outline-none"
-        />
-        <button
-          type="button"
-          aria-label={dictee.ecoute ? "Arrêter la dictée" : "Dicter l'article"}
-          onClick={() => {
-            if (dictee.ecoute) return dictee.arreter();
-            champ.avantDictee();
-            dictee.demarrer();
+          autoFocus={!initial}
+          aria-label="Article"
+          value={libelle}
+          onChange={(e) => {
+            setLibelle(e.target.value);
+            setManque((m) => ({ ...m, article: false }));
           }}
-          className={`pressable flex size-12 shrink-0 items-center justify-center rounded-full ${dictee.ecoute ? "bg-danger text-white" : "bg-ground text-ink"}`}
-        >
-          <Mic size={20} aria-hidden="true" />
-        </button>
-      </form>
-      {dictee.probleme ? <p className="text-[14px] text-muted">{dictee.probleme}</p> : null}
-      <p className="text-[14px] text-muted">Écris l’article comme tu le commandes : le nombre, puis la description. Tu peux tout corriger ensuite sur la ligne.</p>
+          placeholder="Ex. : Ventilation 125 ardoise"
+          maxLength={300}
+          aria-invalid={manque.article || undefined}
+          className={`min-h-12 rounded-2xl bg-ground px-3 text-[16px] outline-none ${manque.article ? "ring-2 ring-danger" : ""}`}
+        />
+        {manque.article ? <span className="text-[14px] font-bold text-danger">Indique l’article</span> : null}
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-[14px] font-bold">Quantité</span>
+        <input
+          aria-label="Quantité"
+          inputMode="decimal"
+          value={quantite}
+          onChange={(e) => {
+            setQuantite(e.target.value.replace(/[^\d.,]/g, ""));
+            setManque((m) => ({ ...m, quantite: false }));
+          }}
+          placeholder="Ex. : 12"
+          aria-invalid={manque.quantite || undefined}
+          className={`min-h-12 w-32 rounded-2xl bg-ground px-3 text-[16px] tabular-nums outline-none ${manque.quantite ? "ring-2 ring-danger" : ""}`}
+        />
+        {manque.quantite ? <span className="text-[14px] font-bold text-danger">Indique la quantité</span> : null}
+      </label>
+      <div role="radiogroup" aria-label="Unité" className="flex flex-wrap gap-2">
+        {[...UNITES_RAPIDES, { label: "autre", valeur: "autre" }].map((u) => (
+          <button
+            key={u.valeur}
+            type="button"
+            role="radio"
+            aria-checked={unite === u.valeur}
+            onClick={() => setUnite(u.valeur)}
+            className={`pressable min-h-11 rounded-full px-4 text-[15px] font-bold ${unite === u.valeur ? "bg-accent text-black" : "bg-ground text-ink"}`}
+          >
+            {u.label}
+          </button>
+        ))}
+      </div>
+      {unite === "autre" ? (
+        <input aria-label="Autre unité" value={autre} onChange={(e) => setAutre(e.target.value)} placeholder="Ex. : sacs" maxLength={30} className="min-h-12 w-40 rounded-2xl bg-ground px-3 text-[16px] outline-none" />
+      ) : null}
       {erreur ? <ErrorNotice error={erreur} /> : null}
-      <Button pending={occupe} disabled={!champ.saisie.trim()} onClick={() => void envoyer(champ.saisie)}>
-        <Plus size={18} aria-hidden="true" />
-        Ajouter à ma liste
+      <Button type="submit" pending={occupe}>
+        Enregistrer
       </Button>
+      {onRetirer ? (
+        <button type="button" onClick={onRetirer} className="min-h-11 self-center text-[15px] font-bold text-danger">
+          Retirer de la liste
+        </button>
+      ) : null}
+    </form>
+  );
+}
+
+function AjouterUnArticle({ onAjouter, onFini }: { onAjouter: (l: { libelle: string; quantite: string; unite: string; reference: null }) => Promise<void>; onFini: () => void }) {
+  return (
+    <Card className="p-4">
+      <FormulaireArticle
+        titre="Ajouter un article"
+        onEnregistrer={async (l) => {
+          await onAjouter({ ...l, reference: null });
+          onFini();
+        }}
+      />
     </Card>
   );
 }

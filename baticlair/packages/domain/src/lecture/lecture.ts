@@ -61,6 +61,11 @@ export interface LectureLigne {
   ref: string;
   /** Une ligne DITE par l'artisan (dictée, « ajoute un Velux ») et non lue dans un devis écrit (Greg, 28 novembre 2026). */
   dite?: true;
+  /**
+   * AJOUT À LA MAIN (Greg, 13 décembre 2026) : une ligne écrite par l'artisan n'est jamais analysée ni rangée dans un ouvrage ;
+   * elle part au négoce telle qu'écrite (nom, quantité, unité), ligne normale, jamais « à préciser ».
+   */
+  alaMain?: true;
   designation: string;
   quantite: string | null;
   unite: string | null;
@@ -761,6 +766,15 @@ const unitWord = (unit: string | null) => (unit === "u" ? "pièces" : unit === "
  * RÈGLE CHANGÉE : §49.1 point 5 et point 3. Avant : aucune suggestion, et la naissance d'une gouttière ajoutée d'office.
  */
 /** La raison dite sur une ligne de fourniture que la lecture n'a pas su traduire en articles. */
+/** La clé de la question d'un mot inconnu (« mot:rives a noe de chaque cote »), propre aux mots, jamais à la ligne. */
+export const MOT_INCONNU_KEY = "mot:";
+export const cleDuMotInconnu = (designation: string) =>
+  `${MOT_INCONNU_KEY}${designation.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().slice(0, 80)}`;
+/** Les premiers mots d'une ligne, pour une question de 8 mots au plus (« Rives à Noé de chaque… »). */
+const motsCourts = (t: string) => {
+  const m = t.trim().split(/\s+/);
+  return m.length <= 4 ? m.join(" ") : `${m.slice(0, 4).join(" ")}…`;
+};
 export const LIGNE_NON_CHIFFREE = "Je n'ai pas su en tirer les articles : ajoute ce qu'il te faut, ou retire la ligne.";
 export const SUGGESTIONS_KEY = "suggestions:choisies";
 /**
@@ -966,42 +980,11 @@ export function suggestionsDuPlan(ref: Referential, plan: QuotePlan): { key: str
 const nombreDe = (v: string | undefined) => (v === undefined ? NaN : Number(v.replace(",", ".")));
 const enCm = (mm: number) => `${String(Math.round(mm) / 10).replace(".", ",")} cm`;
 
-/**
- * Une valeur écrite (devis, voix) qui ne va pas avec ce que le calcul tire de la fiche (`ParamDef.controleEcrit`) : UNE
- * question à deux boutons, « Le devis dit Y, le calcul donne X. Je garde lequel ? » (Greg, 8 décembre 2026 ; avant :
- * « Avec ce pureau, il faut des crochets de X. Je garde X ou tes crochets de Y ? »). Répondue, la réponse passe devant
- * l'écrit ; rien n'est changé en silence. Tant qu'elle attend, les lignes de cette donnée n'ont pas de quantité : elles
- * restent dans le bloc rouge « À valider avant l'envoi », et le négoce ne reçoit jamais deux versions.
- */
-const CONTROLES_METIER = false as boolean;
-function valeursEcritesIncoherentes(ref: Referential, e: EcranDeLecture, donnees: Answers): EcranDeLecture["questions"] {
-  const questions: EcranDeLecture["questions"] = [];
-  for (const input of e.plan?.inputs ?? []) {
-    const w = ref.workItems.find((x) => x.id === baseOf(input.workItemId));
-    for (const p of w?.params ?? []) {
-      const c = p.controleEcrit;
-      const ecrit = input.params[p.key];
-      if (!c || !ecrit || ecrit.origin !== "devis" || donnees[`param:${p.key}`] !== undefined) continue;
-      const derivee = nombreDe(e.purchase.assumptions?.find((a) => a.key === `derived:${c.derivee}`)?.value);
-      const marge = nombreDe(w!.constants?.[c.marge]?.value);
-      const pas = nombreDe(w!.constants?.[c.pas]?.value);
-      if (![derivee, marge, pas].every(Number.isFinite) || pas <= 0) continue;
-      const calculMm = Math.ceil((derivee + marge) / pas) * pas;
-      // « crochets 110 mm » lus « 110 » en cm : au-delà de la plage du référentiel (`textRange`, 20 cm), c'est des millimètres.
-      const brut = nombreDe(ecrit.value);
-      const ecritMm = p.unit === "cm" && !(brut > nombreDe(p.textRange?.max)) ? brut * 10 : brut;
-      if (!Number.isFinite(ecritMm) || Math.abs(ecritMm - calculMm) < 0.5) continue;
-      const calcul = enCm(calculMm);
-      const dit = enCm(ecritMm);
-      const remplir = (t: string) => t.replaceAll("{calcul}", calcul).replaceAll("{ecrit}", dit);
-      const valeur = (mm: number) => String(p.unit === "cm" ? mm / 10 : mm);
-      if (questions.some((q) => q.key === `param:${p.key}`)) continue;
-      questions.push({ key: `param:${p.key}`, kind: "param", text: remplir(c.question), unit: p.unit, options: [{ label: remplir(c.garder), value: valeur(calculMm) }, { label: remplir(c.changer), value: valeur(ecritMm) }] } as EcranDeLecture["questions"][number]);
-    }
-  }
-  return questions;
-}
 
+/**
+ * L'écran de lecture : le calcul, puis les valeurs écrites qui ne vont pas avec lui (Greg, 6 décembre 2026 : un crochet écrit
+ * incohérent avec le pureau du DTU fait UNE question), pour un devis comme pour une dictée.
+ */
 /**
  * Une mesure sans chiffre ne s'écrit jamais (Greg, 8 décembre 2026, check UX point 12 : « Crochets d'ardoise inox de 11
  * standard, longueur cm ») : « , longueur cm », « dév. mm » tombent tant que la valeur n'est pas connue.
@@ -1012,35 +995,6 @@ export const sansMesureVide = (label: string) =>
     .replace(/\s{2,}/g, " ")
     .trim();
 
-/**
- * Les lignes que règle une donnée écrite contestée : celles de son ouvrage (par le calcul ou par la ligne lue) dont le nom
- * porte un mot de la donnée (« crochet » pour la longueur des crochets). Les crochets de gouttière, d'un autre ouvrage,
- * ne sont jamais touchés.
- */
-function lignesDeLaDonnee(ref: Referential, e: EcranDeLecture, controles: readonly Question[]): Map<string, Question> {
-  const out = new Map<string, Question>();
-  for (const q of controles) {
-    const cle = q.key.replace(/^param:/, "").split("@")[0]!;
-    for (const input of e.plan?.inputs ?? []) {
-      const w = ref.workItems.find((x) => x.id === baseOf(input.workItemId));
-      const p = w?.params.find((x) => x.key === cle);
-      if (!w || !p?.controleEcrit) continue;
-      const mots = (p.textLabels ?? []).map(normalizeText);
-      const besoins = new Set(w.needs.map((n) => n.id));
-      for (const b of e.purchase.toBuy) {
-        const duCalcul = b.needIds.some((id) => besoins.has(id));
-        const deLaLigne = b.lineIds.some((id) => e.lignes.find((l) => l.id === id)?.fourniture?.ouvrage === w.id);
-        if ((duCalcul || deLaLigne) && mots.some((m) => normalizeText(b.label).includes(m))) out.set(b.key, q);
-      }
-    }
-  }
-  return out;
-}
-
-/**
- * L'écran de lecture : le calcul, puis les valeurs écrites qui ne vont pas avec lui (Greg, 6 décembre 2026 : un crochet écrit
- * incohérent avec le pureau du DTU fait UNE question), pour un devis comme pour une dictée.
- */
 /**
  * L'ARTISAN MAÎTRISE SON QUANTITATIF (Greg, 13 décembre 2026) : une question qui répond déjà à son besoin (« combien de
  * feuilles pour ta cheminée ? ») en éteint une autre (la taille de la cheminée) : `ParamDef.parDefautAvec`. La donnée
@@ -1093,7 +1047,7 @@ export function ecranDeLecture(input: {
   /** Les identifiants des lignes enregistrées (repère de lecture → identifiant), sinon les repères eux-mêmes. */
   ids?: ReadonlyMap<string, string>;
   /** Les lignes gardées telles quelles par l'artisan (« C'est bon »), corrigées par lui. */
-  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
+  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; aLaMain?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
   /** §47.4 : les règles « à vérifier » déjà validées par trois entreprises (vertes partout) ; absent : les règles se disent sur la ligne, sans « C'est bon ». */
   validated?: ReadonlySet<string>;
   /** §41.3 : les interdits du code (jamais de m² d'ardoises, de lot, de métal sans dimension), orange ; `false` pour un banc du calcul seul. */
@@ -1113,33 +1067,9 @@ export function ecranDeLecture(input: {
   const brut = ecranDeLectureBrutSansDoublon(input);
   const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
-  // n'est plus comparée au calcul du DTU ni remise en question ; avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je
-  // garde lequel ? ». Le contrôle reste dans le code, éteint.
-  const controles = CONTROLES_METIER ? valeursEcritesIncoherentes(input.ref, e, input.answers ?? {}) : [];
-  if (!controles.length) return e;
-  // L'écran de l'appli lit `purchase.questions` : la même question y entre, en premier, et la liste attend sa réponse.
-  const decisions: Decision[] = controles.map((q) => ({ key: `engine:${q.key}`, state: "missing", title: q.text, text: q.text, lineIds: [], primary: null, secondary: [], question: q }));
-  // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, point 5) : tant que l'artisan n'a pas tranché, les lignes de la donnée
-  // (les crochets d'ardoise de l'ouvrage) n'ont ni quantité ni taille : elles attendent la question, dans le bloc rouge.
-  const enAttente = lignesDeLaDonnee(input.ref, e, controles);
-  const toBuy = e.purchase.toBuy.map((b) => {
-    const q = enAttente.get(b.key);
-    if (!q) return b;
-    return { ...b, quantity: null, order: null, approx: null, state: "to_confirm" as const, waitsOn: [...new Set([q.key, ...(b.waitsOn ?? [])])], asks: [{ key: q.key, text: q.text.replace(/\s*\?$/, ""), unit: q.unit ?? null, options: q.options ?? [] }, ...(b.asks ?? []).filter((a) => a.key !== q.key)] };
-  });
-  const raison = (q: Question) => {
-    const [calcul, ecrit] = (q.options ?? []).map((o) => o.label.replace(/\s*\(.*\)$/, ""));
-    return ecrit && calcul ? `Devis ${ecrit}, calcul ${calcul}` : "Taille à choisir";
-  };
-  const screen = {
-    ...e.purchase.screen,
-    groups: e.purchase.screen.groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r.itemKey && enAttente.has(r.itemKey) ? { ...r, status: "check" as const, reason: raison(enAttente.get(r.itemKey)!) } : r)) })),
-  };
-  return {
-    ...e,
-    questions: [...controles, ...e.questions.filter((q) => !controles.some((c) => c.key === q.key))],
-    purchase: { ...e.purchase, toBuy, screen, canValidate: false, questions: [...decisions, ...e.purchase.questions.filter((d) => !controles.some((c) => c.key === d.question?.key))] },
-  };
+  // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
+  // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
+  return e;
 }
 
 function ecranDeLectureBrut(input: {
@@ -1152,7 +1082,7 @@ function ecranDeLectureBrut(input: {
   /** Les identifiants des lignes enregistrées (repère de lecture → identifiant), sinon les repères eux-mêmes. */
   ids?: ReadonlyMap<string, string>;
   /** Les lignes gardées telles quelles par l'artisan (« C'est bon »), corrigées par lui. */
-  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
+  lines?: ReadonlyMap<string, { confirmed?: boolean; enteredByArtisan?: boolean; aLaMain?: boolean; designation?: string; quantity?: string | null; unit?: string | null }>;
   /** §47.4 : les règles « à vérifier » déjà validées par trois entreprises (vertes partout) ; absent : les règles se disent sur la ligne, sans « C'est bon ». */
   validated?: ReadonlySet<string>;
   /** §41.3 : les interdits du code (jamais de m² d'ardoises, de lot, de métal sans dimension), orange ; `false` pour un banc du calcul seul. */
@@ -1173,11 +1103,33 @@ function ecranDeLectureBrut(input: {
   // les données d'une ligne sont décidés par le code d'après la fiche du métier, les questions par le calcul.
   const { ref } = input;
   // Greg, 22 novembre 2026 : le devis remis au propre (fautes d'orthographe) avant tout calcul ; les doutes sont des questions.
-  const auPropre = devisAuPropre(ref, input.lecture, input.answers ?? {});
+  // AJOUT À LA MAIN (Greg, 13 décembre 2026) : les lignes écrites par l'artisan sortent du rangement (remise au propre,
+  // code, lexique, feuilles) et reviennent telles qu'écrites, à la suite.
+  // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : la réponse à « « … » : c'est quoi ? » (ce chantier, ou l'habitude de
+  // l'entreprise) s'applique avant tout : « retirer » l'enlève, « garder » la fait partir telle quelle, un autre mot la remplace.
+  const motDit = (l: LectureLigne) => {
+    if (!l.dite || l.alaMain) return undefined;
+    const k = cleDuMotInconnu(l.designation);
+    const brut = input.answers?.[k] ?? input.preferences?.params?.[k];
+    const v = brut && typeof brut === "object" && "value" in (brut as object) ? (brut as { value: unknown }).value : brut;
+    return typeof v === "string" && v.trim() ? v.trim() : undefined;
+  };
+  const lignesDites = input.lecture.lignes.flatMap((l): LectureLigne[] => {
+    const v = motDit(l);
+    if (!v) return [l];
+    if (v === "retirer") return [];
+    if (v === "garder") return [{ ...l, alaMain: true as const, fournitures: [{ nom: l.designation, quantite: l.quantite, unite: l.unite, ouvrage: null, emplacement: null, donnees: {}, attend: [], aPreciser: [], precision: null }] }];
+    return [{ ...l, designation: v, fournitures: [] }];
+  });
+  const lectureDite = lignesDites.length === input.lecture.lignes.length && lignesDites.every((l, i) => l === input.lecture.lignes[i]) ? input.lecture : { ...input.lecture, lignes: lignesDites };
+  const aLaMain = lectureDite.lignes.filter((l) => l.alaMain);
+  const lue = aLaMain.length ? { ...lectureDite, lignes: lectureDite.lignes.filter((l) => !l.alaMain) } : lectureDite;
+  const auPropre = devisAuPropre(ref, lue, input.answers ?? {});
   // LE LEXIQUE DU MÉTIER (Greg, 12 décembre 2026) : la même résolution par poste pour la dictée et le devis, avant le
   // rangement par le code (`leLexiqueSurLesLignes`) : un mot d'atelier avec un indice est appliqué (ⓘ), sans indice demandé.
   const parLeLexique = leLexiqueSurLesLignes(ref, lectureParLeCode(ref, auPropre.lecture), input.answers ?? {});
-  const lecture = lesFeuillesDites(ref, parLeLexique.lecture);
+  const rangee = lesFeuillesDites(ref, parLeLexique.lecture);
+  const lecture = aLaMain.length ? { ...rangee, lignes: [...rangee.lignes, ...aLaMain] } : rangee;
   const answers = input.answers ?? {};
   const lignes = lignesDeLecture(lecture, input.ids).map((l) => {
     const edited = input.lines?.get(l.id);
@@ -1269,7 +1221,8 @@ function ecranDeLectureBrut(input: {
     // pliée pour les pièces ; une phrase sans ouvrage (« je façonne ») vaut pour les deux.
     const sortieFaconnee = () => plan.inputs.some((x) => baseOf(x.workItemId) === "sortie-de-toit" && x.params.sortie_faconnee?.value === "1");
     const faconnageDit = (pour: "bacs" | "pieces"): string | null => {
-      const FAC = /\b(?:je (?:les |le |la )?(?:faconne|plie)|faconnage et pose|plie(?:e|es|s)? sur place|faconne(?:e|es|s)? sur place)\b/;
+      // « je vais le faire moi-même » (dictée losange de Greg, 13 décembre 2026) = je façonne.
+      const FAC = /\b(?:je (?:les |le |la )?(?:faconne|plie)|je (?:vais |veux )?(?:les |le |la )?(?:faire|fais|plier|faconner) moi meme|faconnage et pose|plie(?:e|es|s)? sur place|faconne(?:e|es|s)? sur place)\b/;
       const CMD = /\b(?:je (?:les |le |la )?(?:commande|achete)|tout fait|toute faite|toutes faites|tout faits|deja faconne)/;
       const BACS = /\b(?:joint debout|bacs?|tasseaux?|bobines?)\b/;
       const PIECES = /\b(?:faitage|rives?|bandes?|solins?|noues?|abergements?|habillages?|egout|pieces?|zinguerie|aretiers?)\b/;
@@ -1282,6 +1235,8 @@ function ecranDeLectureBrut(input: {
         const t = normalizeText(l.designation).replace(/[^a-z0-9 ]/g, " ");
         const dit = FAC.test(t) ? "1" : CMD.test(t) ? "2" : null;
         if (!dit) continue;
+        // Un accessoire tout prêt (« ventilation toute prête, que je vais commander ») ne dit rien du zinc plié.
+        if (/\b(?:ventilation|chatieres?|velux|fenetres?|sorties? de toit)\b/.test(t) && !PIECES.test(t)) continue;
         const b = BACS.test(t);
         const pc = PIECES.test(t);
         const relatif = /\bque je\b/.test(t);
@@ -1760,7 +1715,7 @@ function ecranDeLectureBrut(input: {
   const questions = [...doutesOrthographe, ...live.filter((a) => !answered(a) && !doublon(a)).map((a) => a.question)];
   // Un article proposé par le cerveau de Mobiiz (`propose:<repère>`, Greg, 29 novembre 2026) : « À vérifier » avec son calcul.
   const proposeDe = (ref: string) => (typeof answers[`propose:${ref}`] === "string" ? (answers[`propose:${ref}`] as string) : undefined);
-  const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: input.lines?.get(l.id)?.enteredByArtisan ?? false, ...(proposeDe(l.ligne.ref) ? { propose: proposeDe(l.ligne.ref)! } : {}) }));
+  const viewLines = generiques().map((l) => ({ id: l.id, designation: l.designation, quantity: l.quantity, unit: l.unit, confirmed: input.lines?.get(l.id)?.confirmed ?? false, enteredByArtisan: (input.lines?.get(l.id)?.enteredByArtisan ?? false) || l.ligne.alaMain === true, aLaMain: (input.lines?.get(l.id)?.aLaMain ?? false) || l.ligne.alaMain === true, ...(proposeDe(l.ligne.ref) ? { propose: proposeDe(l.ligne.ref)! } : {}) }));
   const view = artisanView(viewLines, validation, { needs: engine.needs, questions, declined: engine.declined }, { plan, roles: roleOf, ref });
   const raw = purchaseView(view, { ...engine, questions }, { plan, roles: roleOf, ref, validation });
   const purchase = finishPurchase(raw, { ref, plan, lignes, asked: live, posees: asked, connues: donneesConnues(ref, answers, input.preferences), answers, validated: input.validated, interdits: input.interdits !== false, customProducts: engine.customProducts, engine: [...engine.needs, ...(engine.unknowns ?? [])], precisionWaits, answers_: answers, notes: lecture.notes, points });
@@ -1934,7 +1889,9 @@ function ecranDeLectureBrut(input: {
           ...sansCommuneAvecExposition,
           livraison: { key: `engine:${COMMUNE_KEY}`, state: "missing" as const, title: "Livraison", text: QUESTION_COMMUNE, lineIds: [], primary: null, secondary: [], question: { key: COMMUNE_KEY, kind: "param" as const, text: QUESTION_COMMUNE, named: true, options: [] } },
         }
-      : sansCommuneAvecExposition;
+      : !communeConnue && answers[COMMUNE_KEY] === undefined
+        ? { ...sansCommuneAvecExposition, communeInconnue: true as const }
+        : sansCommuneAvecExposition;
   // Étape « Suggestions » : tant que l'artisan n'a pas répondu, l'écran la montre avant les questions de précision (point 14),
   // qui ne portent ensuite que sur la liste, cases cochées comprises (point 16). Elle ne bloque rien : sans réponse, rien
   // n'est ajouté (« ce qui est coché s'ajoute, le reste est ignoré »).
@@ -1996,6 +1953,12 @@ function ecranDeLectureBrut(input: {
   const aUnArticle = (l: (typeof lignes)[number]) => lignes.some((o) => o.fourniture && o.ligne.ref === l.ligne.ref);
   const oubliees = lignes.filter((l) => !l.fourniture && !aUnArticle(l) && (l.ligne.role === "fourniture" || l.ligne.role === "fourniture_et_pose") && !SANS_ACHAT.test(normalizeText(l.designation)) && !final.toQuote.some((t) => t.lineIds.includes(l.id)) && !final.toBuy.some((b) => b.lineIds.includes(l.id)));
   const complet = oubliees.length === 0 ? final : { ...final, toQuote: [...final.toQuote, ...oubliees.map((l) => ({ key: `line:${l.id}`, label: l.designation.trim(), measure: mesureDe(l), reason: LIGNE_NON_CHIFFREE, lineIds: [l.id] }))] };
+  // UN MOT INCONNU (Greg, 13 décembre 2026, point 11) : une ligne DITE que rien ne range garde ses mots et UNE question courte à
+  // boutons ; la réponse va à l'entreprise (habitude) et la question ne revient plus.
+  const motsInconnus: Question[] = oubliees
+    .filter((l) => l.ligne.dite && !answers[cleDuMotInconnu(l.ligne.designation)])
+    .map((l) => ({ key: cleDuMotInconnu(l.ligne.designation), kind: "choose" as const, text: `« ${motsCourts(l.ligne.designation)} » : c'est quoi ?`, options: [{ label: "Garder tel quel", value: "garder" }, { label: "Retirer", value: "retirer" }] }));
+  doutesOrthographe.push(...motsInconnus.filter((q, i, a) => a.findIndex((x) => x.key === q.key) === i));
   const dites = new Set(oubliees.map((l) => l.id));
   const sansFourniture = lignes.filter((l) => !l.fourniture && !dites.has(l.id)).map((l) => ({ lineId: l.id, label: l.designation.trim(), measure: mesureDe(l) || null }));
   // Les doutes d'orthographe (Greg, 22 novembre 2026) sont des questions de la liste aussi : le serveur, l'écran et l'envoi
@@ -2202,7 +2165,10 @@ function nomAvecCalcul(nom: string, calcule: string): string {
   // Un mot qui ne dit rien seul (« dév. » sans sa valeur) ne s'ajoute pas ; ni un petit mot de liaison resté seul (Greg,
   // 12 décembre 2026 : « …pattes coulissantes à », le « à » de « Couverture zinc à joint debout » recollé au nom dit).
   const LIAISON = /^(?:à|au|aux|de|du|des|d['’]|en|et|ou|avec|pour|sur|sans|par|le|la|les|l['’]|un|une)$/;
-  const kept = extra.filter((w, i) => !/\.$/.test(w) || (extra[i + 1] !== undefined && /\d/.test(extra[i + 1]!)));
+  // Un artisan qui nomme son article en mots à lui (« Crochets cosinus inox 15 cm », Greg, 13 décembre 2026) : ses mots
+  // restent, le calcul n'y recolle jamais sa sorte (« d'antivent ») ; seules ses caractéristiques s'ajoutent.
+  const sesMots = mine.length >= 3;
+  const kept = extra.filter((w, i) => (!/\.$/.test(w) || (extra[i + 1] !== undefined && /\d/.test(extra[i + 1]!))) && !(sesMots && i === 0 && /^d['’]\p{L}+$/u.test(w)));
   while (kept.length > 0 && LIAISON.test(kept[kept.length - 1]!)) kept.pop();
   // La virgule du calcul avant ce qu'il ajoute (« Ø100, longueur 4 m ») reste.
   const before = kept.length > 0 ? theirs[theirs.indexOf(kept[0]!) - 1] : undefined;
@@ -2741,7 +2707,7 @@ function placesParOrdre(lues: readonly LectureLigne[], lines: readonly { designa
   return places;
 }
 
-export function lectureDepuisLignes(lines: readonly { id: string; designation: string; quantity: string | null; unit: string | null }[]): LectureDevis {
+export function lectureDepuisLignes(lines: readonly { id: string; designation: string; quantity: string | null; unit: string | null }[], options: { alaMain?: boolean } = {}): LectureDevis {
   return {
     metier: null,
     lots: [],
@@ -2756,6 +2722,7 @@ export function lectureDepuisLignes(lines: readonly { id: string; designation: s
       const reste = apres.join(" - ").trim();
       return {
         ref: l.id,
+        ...(options.alaMain ? { alaMain: true as const } : {}),
         designation: l.designation,
         quantite: l.quantity,
         unite: l.unit,

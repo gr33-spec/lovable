@@ -84,6 +84,6 @@ describe("ardoise fibres-ciment : la fiche Eternit (R07)", () => {
     const p = ecran(lecture("40x24"));
     const a = ligne(p, /^Ardoises fibres-ciment.*40×24/)!;
     expect(a.quantity).toBe("1 897 pièces");
-    expect(a.hypotheses?.some((h) => /Fiche Eternit : de 24,6 à 29 au m²/.test(h) && /25,8 au m² à 45°/.test(h))).toBe(true);
+    expect(a.hypotheses?.some((h) => /de 24,6 à 29 au m²/.test(h) && /25,8 au m² retenu/.test(h))).toBe(true);
   });
 });

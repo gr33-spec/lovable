@@ -276,6 +276,6 @@ export function changementDeFaconnage(texte: string): "1" | "2" | null {
   const t = normalizeText(texte).replace(/\bfaire? (?:sonner|sonne)\b/g, "faconner").replace(/\bfais sonner\b/g, "faconne").replace(/\bfa ?sonn?(e|er|es)\b/g, "facon$1").replace(/\bflacon\b/g, "facon");
   const verbe = "(?:faconn\\w*|pli\\w*)";
   if (new RegExp(`\\b(?:ne |n )?(?:vais |veux |peux |sais )?(?:pas|plus|jamais) (?:\\w+ ){0,2}${verbe}|\\bdelegu\\w*|\\b(?:tout|toutes?|tous)(?: \\w+){0,2} faconne\\w*|\\b(?:commande\\w*|achete\\w*|prend\\w*)(?: \\w+){0,3} (?:faconne\\w*|tout fait\\w*|toutes? faite?s?)|\\btout(?:es)? (?:fait|faite)s?\\b|\\bdeja faconne`).test(t)) return "2";
-  if (new RegExp(`\\bje (?:vais |veux |les |le |la |l )?(?:les |le |la )?${verbe}(?: (?:moi meme|tout|toutes?|tous))?\\b|\\bfinalement je ${verbe}`).test(t)) return "1";
+  if (new RegExp(`\\bje (?:vais |veux |les |le |la |l )?(?:les |le |la )?${verbe}(?: (?:moi meme|tout|toutes?|tous))?\\b|\\bfinalement je ${verbe}|\\bje (?:vais |veux )?(?:les |le |la )?(?:faire|fais) moi meme\\b`).test(t)) return "1";
   return null;
 }

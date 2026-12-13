@@ -137,9 +137,11 @@ describe("ardoise fibres-ciment : pente sous le minimum, clous et crochets d'off
     expect(e.purchase.warnings?.join(" ") ?? "").not.toMatch(/Pente 16,7°|minimum courant/);
     expect(e.purchase.toBuy.some((b) => /ardoise/i.test(b.label))).toBe(true);
   });
-  it("clous inox et crochets d'antivent viennent avec les ardoises, sans case à cocher", () => {
+  // Règle changée (Greg, 13 décembre 2026, point 16) : rien de non dit dans la liste ;
+  // clous et crochets passent en Suggestions, déjà calculés.
+  it("clous inox et crochets : en Suggestions, jamais d'office", () => {
     const noms = e.purchase.toBuy.map((b) => b.label).join(" | ");
-    expect(noms).toMatch(/Clous/);
-    expect(noms).toMatch(/antivent/i);
+    expect(noms).not.toMatch(/Clous inox/);
+    expect(JSON.stringify(e.suggestions ?? [])).toMatch(/Clous inox/);
   });
 });

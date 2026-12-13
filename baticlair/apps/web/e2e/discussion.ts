@@ -148,8 +148,13 @@ export async function repondreAuxQuestions(
     // Le rampant (check UX, point 9, Greg, 8 décembre 2026) : une mesure n'est jamais devinée ; « Je ne sais pas » laisse les
     // ardoises à préciser. Sans choix du parcours, l'artisan donne la sienne (le premier bouton).
     if (!voulu && /^Longueur du rampant/.test(question)) {
-      await boutons.getByRole("button").first().click();
-      await expect.poll(async () => (await reponses.count()) === avant + 1 || (await listePrete(page).first().isVisible()), { timeout: 15_000 }).toBe(true);
+      // Sans bouton chiffré (les bacs), l'artisan écrit sa mesure.
+      const chiffre = boutons.getByRole("button", { name: /\d/ });
+      if ((await chiffre.count()) > 0) await chiffre.first().click();
+      else await ecrireDansLaDiscussion(page, "6");
+      await expect
+        .poll(async () => (await reponses.count()) > avant || (await messagesMobiiz.count()) > dits || (await listePrete(page).first().isVisible()) || ((await boutons.count()) === 0 ? null : await boutons.getAttribute("aria-label")) !== question, { timeout: 15_000 })
+        .toBe(true);
       continue;
     }
     // La commune (Greg, 6 décembre 2026 : plus de « Je ne sais pas ») : elle ne sert qu'à la livraison ; sans choix du

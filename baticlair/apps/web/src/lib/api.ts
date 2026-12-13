@@ -493,6 +493,8 @@ export interface PurchaseItem {
   estimation?: boolean;
   /** Nouveau cap (22 octobre) : ce qui manque pour se grouper (format, origine, choix, marque), en boutons ; vide : précise. */
   aPreciserPourGroupe?: { cle: string; question: string; options: string[] }[];
+  /** Écrite ou corrigée par l'artisan (Greg, 13 décembre 2026) : ligne normale, jamais « à préciser ». */
+  parLArtisan?: boolean;
 }
 
 export interface PurchaseAssumption {
@@ -523,6 +525,8 @@ export interface TakeoffPurchase {
   warnings?: string[];
   /** La commune du chantier, demandée en dernier pour la livraison (texte libre), jamais bloquante. */
   livraison?: { key: string; text: string } | null;
+  /** La commune du chantier n'est pas connue : elle se demande juste avant l'envoi au négoce. */
+  communeInconnue?: boolean;
 }
 
 export interface ScreenRow {

@@ -29,6 +29,8 @@ export interface ViewLine {
   confirmed: boolean;
   /** Saisie ou corrigée par l'artisan. */
   enteredByArtisan: boolean;
+  /** Écrite à la main ou corrigée par l'artisan (Greg, 13 décembre 2026) : part telle qu'écrite, jamais « à préciser ». */
+  aLaMain?: boolean;
   /** Proposé par le cerveau de Mobiiz : son calcul (« À vérifier »). */
   propose?: string;
 }
@@ -136,6 +138,8 @@ export interface OuvrageLevels {
   state: TrustState;
   /** Quantité saisie ou corrigée par l'artisan : jamais remise en cause par le calcul. */
   byArtisan?: true;
+  /** Écrite à la main ou corrigée par l'artisan : part telle qu'écrite (jamais un lot d'une lecture ou d'un partenaire). */
+  aLaMain?: true;
 }
 
 export interface ArtisanView {
@@ -476,6 +480,7 @@ export function artisanView(
         pending,
         state: v.basis === "work" ? (needs.length > 0 ? worst(needs.map((n) => n.state)) : "missing") : worst([item.state, ...needs.map((n) => n.state)]),
         ...(line.enteredByArtisan ? { byArtisan: true as const } : {}),
+        ...(line.aLaMain ? { aLaMain: true as const } : {}),
       });
     }
   }

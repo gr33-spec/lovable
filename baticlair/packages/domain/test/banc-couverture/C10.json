@@ -429,23 +429,6 @@
    "unite": "n"
   },
   {
-   "article": "Clous inox d'ardoise",
-   "mots": [
-    "clou"
-   ],
-   "quantite": 6258,
-   "unite": "n"
-  },
-  {
-   "article": "Crochets d'antivent",
-   "mots": [
-    "crochet",
-    "antivent"
-   ],
-   "quantite": 3129,
-   "unite": "n"
-  },
-  {
    "article": "Faîtières fibres-ciment",
    "mots": [
     "faitiere"
@@ -495,5 +478,8 @@
    "ensemble": true
   }
  ],
- "suggestions": []
+ "suggestions": [
+  "clou",
+  "crochet"
+ ]
 }

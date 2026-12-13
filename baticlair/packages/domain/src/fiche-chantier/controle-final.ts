@@ -50,7 +50,9 @@ export function controleFinal(
   };
 
   // 1. Une phrase dite n'est jamais un article.
-  for (const b of [...p.toBuy, ...p.toQuote]) {
+  // AJOUT À LA MAIN (Greg, 13 décembre 2026) : une ligne écrite par l'artisan part telle qu'écrite (le négoce appellera).
+  const parLArtisan = (b: { parLArtisan?: true }) => b.parLArtisan === true;
+  for (const b of [...p.toBuy.filter((x) => !parLArtisan(x)), ...p.toQuote]) {
     const t = n(b.label);
     if (!PARLE.test(t) && t.split(" ").length <= 14) continue;
     problemes.push({
@@ -62,6 +64,7 @@ export function controleFinal(
   // 4. (Retiré le 13 décembre 2026, Greg : « Mobiiz ne vérifie jamais la pente ni les règles de pose ».)
   // 2. Des pièces comptées en m² (un article calculé, ou un article à chiffrer dont on n'a que la surface).
   for (const b of p.toBuy) {
+    if (parLArtisan(b)) continue;
     const unite = b.order?.unit ?? "";
     // Faux couvreur G2 (4 décembre 2026) : « crochets de rive · 11 ml » ; au mètre non plus.
     const enMetres = /^(?:ml|m)$/.test(unite) && !/^closoir/.test(n(b.label));

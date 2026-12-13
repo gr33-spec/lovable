@@ -53,8 +53,8 @@ def identify(phrase, terms):
 
 if __name__ == "__main__":
     from jsonschema import Draft202012Validator
-    data = read("lexique_couverture_zinguerie.json")
-    schema = read("schema_lexique.json")
+    data = read("couverture-zinguerie.json")
+    schema = read("schema.json")
     Draft202012Validator.check_schema(schema)
     Draft202012Validator(schema).validate(data)
     ids, aliases = set(), set()
@@ -67,7 +67,7 @@ if __name__ == "__main__":
             assert key == normalize(alias["forme"]) and key not in aliases, key
             assert alias["source"] in entry["sources"]
             aliases.add(key)
-    tests = read("cas_recette.json")
+    tests = read("cas-recette.json")
     assert len({c["id"] for c in tests["cas"]}) == len(tests["cas"])
     for case in tests["cas"]:
         got = identify(case["texte"], data["entrees"])

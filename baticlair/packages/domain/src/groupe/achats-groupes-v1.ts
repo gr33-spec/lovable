@@ -432,6 +432,7 @@ const ISOLANTS: readonly [RegExp, string][] = [
  * Ce que la V1 lit d'une ligne : le produit autorisé et ses caractéristiques écrites (même incomplètes), ou rien (famille
  * pas encore ouverte, accessoire, ligne ambiguë). Aucune caractéristique n'est inventée.
  */
+const ACCESSOIRE_EN_TETE = /^\s*(?:\d+(?:[.,]\d+)?\s+)?(?:(?:une?|des|les?|la)\s+)?(?:sorties?|ventilations?|chatieres?|closoirs?|raccords?|abergements?|abouts?|crochets?|clous?|pointes?|crampons?|solins?)\b/;
 export function lireProduitV1(designation: string): { type: string; attributs: Record<string, string> } | null {
   const t = texteDe(designation);
   // Le câble R2V : la seule famille électrique de la V1 (section « 3G2,5 »).
@@ -460,6 +461,10 @@ export function lireProduitV1(designation: string): { type: string; attributs: R
     const e = ESSENCES.find(([re]) => re.test(t))?.[1];
     return { type: "contre-liteau", attributs: { ...(f ? { format: `${f[1]}x${f[2]}` } : {}), ...(e ? { essence: e } : {}) } };
   }
+  // UN ACCESSOIRE N'EST PAS SA COUVERTURE (Greg, 13 décembre 2026 : « Sortie de ventilation pour ardoise 40/40 », « Ventilation
+  // 125 ardoise » demandaient l'origine et le choix d'une ardoise) : une ligne qui nomme d'abord un accessoire n'est jamais un
+  // article du groupé, même si elle cite l'ardoise ou le bois qu'elle accompagne.
+  if (ACCESSOIRE_EN_TETE.test(t)) return null;
   const lu = lireReference(designation);
   if (!lu.ok) return null;
   const p = produitV1(lu.type);

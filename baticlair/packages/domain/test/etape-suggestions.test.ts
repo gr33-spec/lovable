@@ -122,7 +122,10 @@ describe("l'étape « Suggestions » : des cases à cocher tirées de la fiche, 
       "couverture-ardoises-crochet/faitiere : Faîtage en faîtières",
       "couverture-ardoises-crochet/pointe : Pointes pour liteaux",
       "couverture-ardoises-crochet/clou : Clous d'ardoise (égout, rives, faîtage)",
-      // Greg, 12 décembre 2026 : les clous et les crochets de l'ardoise fibres-ciment viennent d'office (plus en case).
+      // RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « rien de ce que l'artisan n'a pas dit n'entre dans la liste ») : les clous et
+      // les crochets de l'ardoise fibres-ciment reviennent en case, déjà calculés (le 12 décembre : d'office).
+      "couverture-ardoises-fibres-ciment/clou : Clous inox (2 par ardoise)",
+      "couverture-ardoises-fibres-ciment/antivent : Crochets (1 par ardoise)",
       // Velux (skill du fondateur, 18/11/2026 ; BFX : tarif Velux France 2024) : un par fenêtre, à sa taille.
       "fenetre-de-toit/isolation : Kits d'isolation de fenêtre de toit (type BDX)",
       "fenetre-de-toit/pare_vapeur : Pare-vapeur de fenêtre de toit (type BBX)",

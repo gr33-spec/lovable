@@ -762,3 +762,11 @@ Ancien supprimé :
 ## Nouveau quantitatif, trois choix (Greg, 13 décembre 2026)
 
 - Ancien supprimé : la carte « Mobiiz m'aide » de l'écran « Nouveau quantitatif » (son contenu passe dans « Déposer mon devis ») et le paragraphe « Tu peux changer en cours de route… ». L'adresse `?mode=assistant` reste (assistant ouvert depuis la liste). Test : e2e `nouveau-quantitatif-choix.spec.ts`.
+
+## Ajout à la main, fiche d'une ligne, dictée losangée 40×40 (Greg, 13 décembre 2026)
+
+- Ancien supprimé : la case unique « Ex. : 2 boîtes de crochets » d'« Ajouter un article », son micro et sa lecture par le code (`articleEcrit`) ; remplacés par Article, Quantité, l'unité en boutons et « Enregistrer » (`FormulaireArticle`). Test : e2e « la liste comme une liste de courses ».
+- Ancien supprimé : dans la fiche d'une ligne, le « − / + » (`Stepper`), le formulaire « Pas encore de quantité » et son « OK » (`QuantiteManquante`), « Modifier le nom » (case à part), « Ajouter une précision », « Croquis » (joindre et retirer un croquis depuis la ligne) ; remplacés par `EditeurDeLigne` (nom, quantité, unité) et un seul « Enregistrer ». Test : e2e « § 41.4 », recette 13 novembre (B9).
+- Ancien supprimé : la croix de la ligne ouverte (le crayon devenait ✕ au-dessus du voile) ; seule la croix de la fiche reste. Test : e2e « Fermer la ligne » absent.
+- Ancien supprimé : les clous et les crochets d'antivent de l'ardoise fibres-ciment ajoutés d'office (12 décembre) ; ils sont en Suggestions, déjà calculés. Tests : domaine `dictee-losange-40x40`, `etape-suggestions`, banc C10.
+- Ancien supprimé : le contrôle « m² / pièces » et le refus « Le fournisseur proposera pour cette mesure » sur une ligne écrite ou corrigée par l'artisan. Test : domaine `dictee-losange-40x40` (ajout à la main).

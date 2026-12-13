@@ -13,10 +13,10 @@ const cas = (JSON.parse(readFileSync(new URL("../../../referentiels/lexique/cas-
 const statutMoteur = (s: string) => (s === "confirmer" ? "applique" : s);
 
 describe("lexique couverture / zinguerie : les 32 cas de recette", () => {
-  it("120 termes, 406 formes ; toutes validées par Greg (12 décembre 2026)", () => {
+  it("121 termes (crochet cosinus ajouté le 13 décembre 2026), 408 formes ; toutes validées par Greg", () => {
     const e = entreesDuLexique();
-    expect(e).toHaveLength(120);
-    expect(e.flatMap((x) => x.alias)).toHaveLength(406);
+    expect(e).toHaveLength(121);
+    expect(e.flatMap((x) => x.alias)).toHaveLength(408);
     expect(e.filter((x) => x.statut === "a_reviser")).toHaveLength(0);
   });
 

@@ -2,6 +2,54 @@
   "version": "1.0.0",
   "langue": "fr-FR",
   "note": "Termes ajoutés plus tard (mots régionaux, mots d'atelier). Une entrée par terme, au même format que couverture-zinguerie.json (schema.json). Une entrée nouvelle naît « a_reviser » : elle n'agit sur aucune liste tant que Greg ne l'a pas passée à « documente ». Mode des formes : « lexical » (le mot suffit), « contextuel » (il faut un indice du métier dans le même poste), « confirmation » (indice présent : appliqué avec un ⓘ ; sans indice : une question courte à boutons).",
-  "sources": {},
-  "entrees": []
+  "sources": {
+    "greg-2026-12-13": {
+      "categorie": "artisan",
+      "titre": "Greg (couvreur, fondateur de Mobiiz), test réel du 13 décembre 2026",
+      "url": null,
+      "repere": "Dictée losange 40×40 : « crochets cosinus », crochet légèrement coudé. Aucune page web ne cite ce terme (recherche du 13 décembre 2026) : mot d'atelier, validé par Greg."
+    }
+  },
+  "entrees": [
+    {
+      "id": "crochet_cosinus",
+      "libelle": "Crochet cosinus",
+      "famille": "fixations",
+      "definition": "Crochet d'ardoise légèrement coudé (mot d'atelier). Se commande avec ses mots : « crochets cosinus ».",
+      "metier": "couverture_zinguerie",
+      "statut": "documente",
+      "sources": [
+        "greg-2026-12-13"
+      ],
+      "alias": [
+        {
+          "forme": "crochet cosinus",
+          "normalisee": "crochet cosinus",
+          "mode": "lexical",
+          "source": "greg-2026-12-13",
+          "provenance": "mot_d_atelier"
+        },
+        {
+          "forme": "crochets cosinus",
+          "normalisee": "crochets cosinus",
+          "mode": "lexical",
+          "source": "greg-2026-12-13",
+          "provenance": "mot_d_atelier"
+        }
+      ],
+      "contexte": {
+        "positifs": [
+          "ardoise",
+          "ardoises",
+          "couverture",
+          "fibrociment",
+          "fibres ciment",
+          "toiture"
+        ],
+        "negatifs": []
+      },
+      "action": "identifier_le_terme_uniquement",
+      "question": null
+    }
+  ]
 }

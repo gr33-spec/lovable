@@ -47,6 +47,15 @@ export interface DicteeAuPropre {
  * un seul candidat : remplacé ; plusieurs : un doute à boutons. Les chiffres, les sigles et les mots courants ne bougent pas.
  * `choix` : les réponses de l'artisan aux doutes (mot tel qu'entendu → mot choisi).
  */
+/** Les nombres d'un format d'ardoise dits en lettres (« quarante quarante » = 40x40 ; point 12 du 13 décembre 2026). */
+const DIZAINES: Record<string, number> = { vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60 };
+const UNITES_DITES: Record<string, number> = { un: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9 };
+const NOMBRE_EN_LETTRES: Record<string, number> = Object.fromEntries(
+  Object.entries(DIZAINES).flatMap(([d, n]) => [[d, n] as const, ...Object.entries(UNITES_DITES).map(([u, m]) => [`${d} ${u === "un" ? "et un" : u}`, n + m] as const), ...Object.entries(UNITES_DITES).map(([u, m]) => [`${d} ${u}`, n + m] as const)]),
+);
+const UN_NOMBRE = `(?:${Object.keys(DIZAINES).join("|")})(?:[\\s-]+(?:et[\\s-]+un|${Object.keys(UNITES_DITES).join("|")}))?`;
+const FORMAT_EN_LETTRES = new RegExp(`\\b(${UN_NOMBRE})(?:\\s+(?:x|par|fois|sur)\\s+|[\\s-]+)(${UN_NOMBRE})\\b`, "giu");
+
 export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<Record<string, string>> = {}): DicteeAuPropre {
   const vocab = vocabulaireDuMetier(ref);
   const doutes: Doute[] = [];
@@ -64,8 +73,12 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
     .replace(/\bf[eêè]tes?[\s-]+[aâ]ges?\b|\bfait[\s-]+[aâ]ges?\b/giu, "faîtage")
     .replace(/\bgo[uû]t(?:s|tes?)?[\s-]+ti[eè]r(?:ce|e)s?\b/giu, "gouttière")
     .replace(/\bdes\s+sentes\b/giu, "descentes")
-    .replace(/\bfaire\s+sonner\b/giu, "façonner");
-  const formats = unites.replace(/\s+/g, " ").trim().replace(/\b(\d{2})\s*(?:x|par|fois|×|\s)\s*(\d{2})\b(?!\s*(?:m²|m2|ml|m\b|mètres?|metres?|cm|mm|%))/giu, "$1x$2");
+    .replace(/\bfaire\s+sonner\b/giu, "façonner")
+    // Dictée losange de Greg (13 décembre 2026) : « bonnes portes sur les rives et au faîtage » = bandes porte-solin.
+    .replace(/\bbonnes?[\s-]+portes?\b(?=\s+(?:sur|aux?|en|zinc|solin|de|pour)\b|\s*$)/giu, "bandes porte-solin")
+    // Les formats dits en lettres (« quarante quarante », « trente-deux vingt-deux ») s'écrivent en chiffres (point 12).
+    .replace(FORMAT_EN_LETTRES, (m, a: string, b: string) => `${NOMBRE_EN_LETTRES[sansAccent(a.toLowerCase().replace(/[\s-]+/g, " "))]}x${NOMBRE_EN_LETTRES[sansAccent(b.toLowerCase().replace(/[\s-]+/g, " "))]}`);
+  const formats = unites.replace(/\s+/g, " ").trim().replace(/\b(\d{2})\s*(?:x|par|fois|×|\*|\/|-|\s)\s*(\d{2})\b(?!\s*(?:m²|m2|ml|m\b|mètres?|metres?|cm|mm|%))/giu, "$1x$2");
   const ecrit = corrigerTexte(formats, vocab, doutes, choix);
   const texte = ecrit.replace(/[\p{L}]+/gu, (mot) => {
     if (mot.length < 4 || mot === mot.toUpperCase()) return mot;
@@ -595,11 +608,13 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     // du toit ? » et « Quel produit pour : tuiles ? » (couvreur testeur, 28 novembre 2026, chantier 7).
     const couverture = w && w.section === "principal" && w.slots.some((sl) => w.triggers.includes(sl.family));
     const precedente = lignes[lignes.length - 1];
-    if (w && couverture && quantite === null && precedente?.ouvrage && precedente.ouvrage !== w.id && precedente.quantite !== null && !lignes.some((l) => l.ouvrage === w.id)) {
+    // Le texte remis au propre (une ligne = un article, Greg, 13 décembre 2026, dictée losange 40×40) : jamais collé à la ligne
+    // d'avant ; « Crochets inox 15 cm, crochets cosinus » est un article à lui, jamais des mots de l'ardoise.
+    if (!unParLigne && w && couverture && quantite === null && precedente?.ouvrage && precedente.ouvrage !== w.id && precedente.quantite !== null && !lignes.some((l) => l.ouvrage === w.id)) {
       precedente.mots[precedente.mots.length - 1] += ` ${mots.charAt(0).toLowerCase()}${mots.slice(1)}`;
       continue;
     }
-    if (!w && quantite === null && lignes.length > 0) {
+    if (!unParLigne && !w && quantite === null && lignes.length > 0) {
       const porte = [...lignes].reverse().find((l) => l.ouvrage && ouvragePorte(ref, ref.workItems.find((x) => x.id === l.ouvrage)!, mots));
       const cible = porte ?? lignes[lignes.length - 1]!;
       cible.mots[cible.mots.length - 1] += ` ${mots.charAt(0).toLowerCase()}${mots.slice(1)}`;
@@ -607,7 +622,7 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     }
     // Un ouvrage pris pièce par pièce (les bandes zinc : solin, habillage, rive) : chaque pièce dite avec sa longueur est une
     // ligne à elle (Greg, 12 décembre 2026 : « solin 4 m, habillage bandeau 17 m, rive 5,50 m » fusionnés en « 4 m »).
-    const deja = w && !(w.perLine && quantite !== null) ? lignes.find((l) => l.ouvrage === w.id) : undefined;
+    const deja = w && !unParLigne && !(w.perLine && quantite !== null) ? lignes.find((l) => l.ouvrage === w.id) : undefined;
     if (deja) {
       deja.mots.push(mots.charAt(0).toLowerCase() + mots.slice(1));
       if (!deja.quantite && quantite) Object.assign(deja, { quantite, unite });

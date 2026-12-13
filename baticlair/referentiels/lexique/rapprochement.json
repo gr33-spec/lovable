@@ -50,6 +50,13 @@
    "familles": [],
    "catalogue": []
   },
+  "crochet_cosinus": {
+   "familles": [
+    "slate_hook",
+    "slate_wind_hook"
+   ],
+   "catalogue": []
+  },
   "crochet_ardoise": {
    "familles": [
     "slate_hook"
