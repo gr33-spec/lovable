@@ -900,6 +900,27 @@ html .mz7-ombre-mac{opacity:1}
 .mz8-envoi{flex-direction:column;align-items:stretch;gap:10px}
 .mz4-negoces li{flex-direction:column;align-items:flex-start;gap:5px;padding:8px}
 .mz8-puce{font-size:11px;padding:5px 10px}
+/* Plus compact en hauteur : l'animation tient entière sur un écran de téléphone (Greg, 13 décembre 2026). */
+.mz8-plateau{grid-template-rows:auto 28px auto;padding:12px 10px 10px}
+.mz8-devis{padding:10px 14px 4px}
+.mz8-devis-tete{padding-bottom:8px;font-size:11.5px}
+.mz8-devis-tete b{font-size:14px}
+.mz8-pdf{width:28px;height:34px;font-size:9.5px}
+.mz8-devis li{font-size:12px;padding:5px 0}
+.mz8-pont-marque{padding:5px 10px;font-size:11.5px}
+.mz4-feuille{padding:12px 12px 12px}
+.mz8-f-h{margin-bottom:6px;font-size:13px}
+.mz4-f-table{font-size:11px;line-height:1.3}
+.mz4-f-table th{padding:5px 6px}
+.mz4-f-table td{padding:5px 6px}
+.mz4-f-table th:first-child,.mz4-f-table td:first-child{width:56%}
+.mz4-f-table th:nth-child(2),.mz4-f-table td:nth-child(2){width:17%}
+.mz4-f-table th:nth-child(3),.mz4-f-table td:nth-child(3){padding-left:10px}
+.mz8-envoi{margin-top:10px;gap:8px}
+.mz4-envoyer{min-height:38px}
+.mz4-negoces li{display:block;position:relative;padding:6px 7px;font-size:9.5px;line-height:1.2}
+.mz4-negoces li b{font-size:10.5px;white-space:nowrap;margin-bottom:1px}
+.mz4-coche{position:absolute;top:5px;right:5px;width:15px;height:15px}
 }
 @media(prefers-reduced-motion:reduce){
 .mz8-devis li.on .mz8-texte:after,.mz4-f-table tbody tr.on,.mz4-envoyer.on,.mz4-negoces li.on,.mz4-negoces li.on .mz4-coche,.mz4-negoces li.on .mz4-coche path,.mz8-pont-marque{transition:none}
