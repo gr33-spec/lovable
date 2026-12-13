@@ -46,6 +46,24 @@ accord explicite. Les conflits :
 7. Plomb : 1,5 mm par défaut ici ; le fabricant conseille 2 mm pour une
    cheminée (recherche du 20 novembre 2026). Signalé, règle gardée.
 
+## Philosophie du moteur (Greg, 13 décembre 2026, prime sur tout ce qui suit)
+
+**Avertir sans imposer. Calculer sans inventer. Suggérer sans oublier. Bloquer uniquement ce qui ne peut pas être calculé
+correctement.** Mobiiz n'est ni un bureau d'études ni un contrôleur des DTU : l'artisan connaît son métier et reste maître
+de ses choix. Les DTU et les fiches fabricants servent à des points de vigilance, jamais à une validation réglementaire.
+
+- Alerte technique : orange discret sur la ligne, non bloquante, « J'ai compris » (ex. pente faible pour le format).
+- Donnée indispensable manquante : UNE question, seulement ce qu'il faut au calcul, et seulement s'il n'y a aucune valeur
+  par défaut sûre. Jamais imposer une autre valeur (une autre pente). Exemple (correction de Greg, 13 décembre 2026) : une
+  pente sous les tables NE fait PAS demander le pureau : il se déduit du format et du crochet (écrit, sinon la valeur la plus
+  proche des tables), ⓘ modifiable ; l'alerte « Pente faible » reste seule. Gros toits d'ardoise : 4 questions au plus.
+- Incohérence mathématique : bloque seulement le calcul concerné (unités, doublons, deux surfaces, phrase dite).
+- Oubli probable : en Suggestions, sans fourniture inutile.
+- Choix technique inhabituel : l'artisan confirme (« je garde »).
+- Calculable : on calcule.
+- Une info manquante ne bloque que ce qui en dépend ; un même problème ne s'affiche qu'une fois ; jamais de décimales dans
+  un seuil ; des pièces ne s'affichent jamais en m². Inventaire : `baticlair/docs/philosophie-controles-2026-12-13.md`.
+
 ## Principes communs (tous métiers)
 
 - Le cœur du quantitatif est commun à tous les métiers : rien de propre à un

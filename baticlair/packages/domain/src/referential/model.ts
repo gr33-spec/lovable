@@ -273,6 +273,14 @@ export interface ParamDef {
    */
   neverAsk?: true;
   /**
+   * AVERTIR SANS IMPOSER (Greg, 13 décembre 2026, corrigé le même jour) : quand la valeur par défaut de cette donnée sort
+   * des bornes d'une table (pente sous le premier seuil du NF DTU), elle n'arrête plus l'ouvrage et NE SE DEMANDE PAS :
+   * elle se déduit d'une autre donnée quand celle-ci est dite (`depuis` : le crochet écrit au devis), sinon de la valeur la
+   * plus proche des tables ; une ⓘ la dit (`dit`, « {v} » sa valeur, « {crochet} » la donnée), « Modifier » rouvre
+   * `modifier` ; la ligne porte une alerte discrète, non bloquante (`alerte`, « J'ai compris »).
+   */
+  horsTable?: { alerte: string; dit?: string; modifier?: string; depuis?: { param: string; formula: string; note: string } };
+  /**
    * Valeur approchée faute de table officielle (la région ardoise prise égale à la zone climatique
    * du département) : dite « estimation » à l'artisan, avec cette raison.
    */

@@ -14,7 +14,7 @@ import { Button, ErrorNotice } from "@/components/ui";
 import type { ApiError, ItemSketch, PurchaseItem, ScreenRow, Takeoff, TakeoffDecision } from "@/lib/api";
 import { nombreDuCalcul, origineDeLaLigne } from "@/lib/origine-ligne";
 import { enMetres, parseQuantity, shortName } from "@/lib/labels";
-import { COMMENCER_LES_POINTS } from "@/lib/points-a-verifier";
+import { COMMENCER_LES_POINTS, noterLesLaissees, pasEncoreEnvoyes } from "@/lib/points-a-verifier";
 
 /**
  * §50.7 L'ÉCRAN 3 EST LE DOCUMENT (fondateur, 2026-10-10) : « Ton chantier », ce que le fournisseur recevra.
@@ -128,6 +128,13 @@ export function SupplyList({
   const points = tout.filter(nonRegle);
   const rows = tout.filter((r) => !nonRegle(r));
   const toCheck = rows.filter((r) => r.status === "check");
+  // APRÈS L'ENVOI (Greg, 13 décembre 2026) : « 2 articles pas encore envoyés », un toucher pour les compléter, puis les
+  // envoyer chez les mêmes négoces. Avant : le bloc « À valider avant l'envoi » restait tel quel, sans dire qu'ils n'étaient
+  // pas partis.
+  const envoyee = sent || Boolean(selection?.parts.length);
+  const pretesApres = selection ? pasEncoreEnvoyes(takeoff, selection.sent, envoyee).pretes : [];
+  const [envoiApres, setEnvoiApres] = useState<"" | "envoi" | "fait">("");
+  const nonEnvoyes = points.length + pretesApres.length;
   // « Tout est bon, envoyer » (Greg, 13 décembre 2026) : chaque ligne orange gardée telle quelle d'un geste : la confirmation
   // de sa décision, ou « Au choix du fournisseur » pour ce qui reste à préciser (teinte, finition).
   const gardeDe = (r: ScreenRow): (() => Promise<void>) | null => {
@@ -316,7 +323,45 @@ export function SupplyList({
       ) : null}
       {/* PROPOSITION 01 (Greg, 11 décembre 2026) : le bandeau « Quantités à vérifier » est retiré ; « N points à vérifier ·
           Commencer », en haut du chantier, mène au premier point, puis au suivant. */}
-      {points.length > 0 && !selecting ? (
+      {envoyee && nonEnvoyes > 0 && !selecting ? (
+        <section id="points-a-valider" aria-label="Pas encore envoyés" className="mb-3 flex flex-col gap-2 rounded-[20px] border-2 border-accent bg-surface p-3">
+          <h3 className="flex items-center gap-2 px-1 text-[16px] font-extrabold text-ink">
+            <span className="size-2.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+            {`${nonEnvoyes} article${nonEnvoyes > 1 ? "s" : ""} pas encore envoyé${nonEnvoyes > 1 ? "s" : ""}`}
+          </h3>
+          <p className="px-1 text-[14px] leading-snug text-muted">
+            {points.length > 0 ? "Complète-les, puis envoie-les à tes négoces." : "Ils sont complétés : envoie-les à tes négoces."}
+          </p>
+          {points.length > 0 ? <ul aria-label="Articles à compléter" className="flex flex-col">{points.map((r) => rangee(r, true))}</ul> : null}
+          <div className="flex flex-wrap gap-2">
+            {points.length > 0 ? (
+              <Button variant={pretesApres.length > 0 ? "secondary" : "primary"} className="min-w-0 flex-1" onClick={() => setEnCours(points[0]!.key)}>
+                Les compléter
+              </Button>
+            ) : null}
+            {pretesApres.length > 0 && selection && selection.derniers.length > 0 ? (
+              <Button
+                className="min-w-0 flex-1"
+                pending={envoiApres === "envoi"}
+                onClick={() => {
+                  setEnvoiApres("envoi");
+                  void selection
+                    .send(pretesApres.map((r) => r.itemKey ?? `quote:${r.quoteKey}`), [...selection.derniers])
+                    .then(() => setEnvoiApres("fait"))
+                    .catch(() => setEnvoiApres(""));
+                }}
+              >
+                <Send size={18} aria-hidden="true" />
+                {`Les envoyer à mes négoces (${pretesApres.length})`}
+              </Button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+      {envoiApres === "fait" && nonEnvoyes === 0 ? (
+        <p role="status" className="mb-3 rounded-xl bg-ok-bg p-3 text-[15px] font-semibold text-ok">C&apos;est parti chez tes négoces : toute la liste est envoyée.</p>
+      ) : null}
+      {points.length > 0 && !selecting && !envoyee ? (
         // Greg, 5 décembre 2026 : « ce qui reste à régler dans un bloc ROUGE séparé, en haut : À valider avant l'envoi (1), avec
         // pour chaque point la question et un bouton Préciser ». La ligne garde ses gestes (Préciser ouvre sa question).
         <section id="points-a-valider" aria-label="À valider avant l'envoi" className="mb-3 flex flex-col gap-1 rounded-[20px] border-2 border-danger bg-surface p-3">
@@ -528,7 +573,7 @@ export function SupplyList({
               {unsentToCheck > 0 ? <p className="text-[13px] text-muted">{`Dont ${unsentToCheck} à vérifier d'abord.`}</p> : null}
             </>
           ) : (
-            <p className="text-[14px] text-muted">Toute la liste est partie.</p>
+            nonEnvoyes === 0 ? <p className="text-[14px] text-muted">Toute la liste est partie.</p> : null
           )}
         </section>
       ) : null}
@@ -634,6 +679,7 @@ export function SupplyList({
                       className="min-w-0 flex-1"
                       onClick={() => {
                         setAvertir(false);
+                        noterLesLaissees(takeoff.id, points);
                         // Les points sans quantité attendent une réponse : le serveur ne valide pas la liste entière ; ce qui
                         // est prêt part comme « une partie » (même contrôle avant l'envoi). Une ligne à chiffrer seule
                         // n'empêche rien : l'envoi normal part sans elle.
@@ -1303,6 +1349,27 @@ function Row({
             Dispo en groupé
           </Link>
         ) : null}
+        {/* AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : une alerte technique (pente faible pour ce format), orange et discrète,
+            jamais bloquante ; « J'ai compris » ne règle qu'elle, la quantité reste calculée. */}
+        {item?.alerte && !open && !sentTo ? (
+          <div role="note" aria-label={`Alerte : ${label}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-mark-warn)] px-3 py-2">
+            <p className="min-w-0 flex-1 text-[13px] leading-snug">
+              <span aria-hidden="true">⚠ </span>
+              {item.alerte}
+            </p>
+            {editable ? (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void handlers.onAnswer(`alerte:${item.key}`, "ok")}
+                aria-label={`J'ai compris : ${label}`}
+                className="pressable inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-4 text-[14px] font-semibold disabled:opacity-50"
+              >
+                J'ai compris
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {/* Check UX, point 6 (Greg, 8 décembre 2026) : une règle marquée visible (agrafe et pointe) se lit aussi sur une ligne
             prête, sans l'ouvrir ; elle s'y lit seulement (le choix se change dans la discussion ou en ouvrant la ligne). */}
         {hypothese && !open && (!dot.ok || item?.hypotheseVisible) ? (
@@ -1375,7 +1442,7 @@ function Row({
                 aria-label={quick || okAsk ? `Valider : ${label}` : `À préciser, ouvrir : ${label}`}
                 className="pressable inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-white disabled:opacity-50"
               >
-                {quick || okAsk ? "C'est bon" : "Préciser"}
+                {quick ? (decision!.primary!.label === "J'ai compris" ? "J'ai compris" : "C'est bon") : okAsk ? "C'est bon" : "Préciser"}
               </button>
             ) : null}
           </div>
@@ -1763,9 +1830,9 @@ function CardActions({
             </button>
           </>
         ) : done ? (
-          <Button className={btn} variant="secondary" pending={pending} onClick={() => void handlers.onDecide(d)} aria-label={`C'est bon : ${label}`}>
+          <Button className={btn} variant="secondary" pending={pending} onClick={() => void handlers.onDecide(d)} aria-label={`${d?.primary?.label === "J'ai compris" ? "J'ai compris" : "C'est bon"} : ${label}`}>
             <Check size={18} aria-hidden="true" />
-            C&apos;est bon
+            {d?.primary?.label === "J'ai compris" ? "J'ai compris" : "C'est bon"}
           </Button>
         ) : null}
         {d?.suggestion && item ? (

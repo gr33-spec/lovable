@@ -190,6 +190,8 @@ function motsDeLArticle(reste: string): string {
     // testeur, 28 novembre 2026 : « Remplacement du faîtage… » partait tel quel, sans faîtière). Jamais « dépose ».
     .replace(/^(?:remplacement|r[ée]fection|changement|mise en place|fourniture et pose|pose)\s+(?:(?:du|de la|de l['’]|des|de|d['’])\s*)?(?=\p{L})/iu, "")
     .replace(/^(?:une|un|des|les|le|la|de|du)\s+|^(?:l|d)['’]\s*/i, "")
+    // « réfection complète 180 m² ardoise » (Greg, 13 décembre 2026) : l'ampleur du travail n'est pas un article.
+    .replace(/^(?:compl[eè]te?|totale?|partielle?|g[ée]n[ée]rale?|enti[eè]re?)(?=\s|$)/iu, "")
     .replace(/\s+/g, " ")
     .trim()
     // « de l'ardoise 32x22 pour 54 m² » : la quantité partie, « pour » ne dit plus rien.
@@ -461,12 +463,20 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
       return [...acc, s];
     }, []));
   const lignes: { ouvrage: string | null; mots: string[]; quantite: string | null; unite: string | null }[] = [];
+  let mesureEnAttente: { quantite: string; unite: string | null } | null = null;
   for (const seg of segments) {
-    const parle = seg.replace(DEBUT_PARLE, "");
+    // « arêtiers 4 de 6 m » (Greg, 13 décembre 2026) : le nombre dit après le nom est celui des pièces, comme « 4 arêtiers de
+    // 6 m » (24 m) ; avant, 6 m seulement.
+    const parle = seg.replace(DEBUT_PARLE, "").replace(/^(\p{L}[\p{L}\s'’-]*?)\s+(\d{1,2})\s+(de\s+\d+(?:[.,]\d+)?\s*(?:m|ml|mètres?|metres?)(?![\p{L}\d²]).*)$/iu, "$2 $1 $3");
     // « sortie de toit zinc Ø 125 » (dictée remise au propre, sans article) : un nom au singulier en vaut un aussi.
     const unSeul = /^(?:une|un|l['’]|le|la)\s*(?=\p{L})/iu.test(parle) || /^\p{L}*[^sx\s\d]\s+(?:de|du|en|zinc|ø)\b/iu.test(parle);
     let lu = quantiteDite(parle.replace(/^(?:une|un)\s+(?=\p{L})/iu, ""));
     const mots = motsDeLArticle(lu.reste);
+    if (mesureEnAttente && mots && lu.quantite === null) {
+      const w1 = ouvrageNomme(ref, mots);
+      if (w1 && (uniteDeLOuvrage(ref, w1.id) ?? mesureEnAttente.unite) === mesureEnAttente.unite) lu = { ...lu, ...mesureEnAttente };
+    }
+    if (mots) mesureEnAttente = null;
     // « UN » = 1 (Greg, 12 décembre 2026 : « un jambon sur le chéneau » partait sans quantité) : un article du lexique dit en
     // tête avec « un » ou « une » en vaut un, sauf un ouvrage qui se mesure (« une gouttière de 25 » attend ses mètres).
     if (lu.quantite === null && /^(?:une|un)\s+(?=\p{L})/iu.test(parle)) {
@@ -481,6 +491,9 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
     if (!mots && lu.quantite !== null && lu.unite !== "u") {
       const sans = [...lignes].reverse().find((l) => l.quantite === null && l.ouvrage && (uniteDeLOuvrage(ref, l.ouvrage) ?? lu.unite) === lu.unite);
       if (sans) Object.assign(sans, { quantite: lu.quantite, unite: lu.unite });
+      // « 150 m² ardoise 32x22 » (sans « de ») : la mesure dite AVANT l'ouvrage va au suivant (Greg, 13 décembre 2026 ; avant :
+      // perdue, puis « Surface du toit ? » redemandée).
+      else mesureEnAttente = { quantite: lu.quantite, unite: lu.unite };
       continue;
     }
     if (!mots) continue;

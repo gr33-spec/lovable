@@ -359,7 +359,7 @@ test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc roug
   const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
     lignes: [
       { libelle: "Crochet ardoise inox 90 mm", quantite: "1250", unite: "pièces" },
-      { libelle: "Mortier bâtard", quantite: null, unite: null },
+      { libelle: "Closoir ventilé", quantite: null, unite: null },
     ],
   });
   expect(q.status).toBe(201);
@@ -367,9 +367,9 @@ test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc roug
   await page.goto(`/chantiers/${q.body.projetId}`);
   const bloc = page.getByRole("region", { name: "À valider avant l'envoi" });
   await expect(bloc.getByRole("heading", { name: "À valider avant l'envoi (1)" })).toBeVisible();
-  await expect(bloc.getByRole("list", { name: "Points à valider" }).getByRole("listitem").filter({ hasText: /Mortier/ })).toHaveCount(1);
+  await expect(bloc.getByRole("list", { name: "Points à valider" }).getByRole("listitem").filter({ hasText: /Closoir/ })).toHaveCount(1);
   // Le point n'est que dans le bloc rouge : jamais aussi dans la liste du négoce.
-  await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("listitem").filter({ hasText: /Mortier/ })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Liste des fournitures" }).getByRole("listitem").filter({ hasText: /Closoir/ })).toHaveCount(1);
   const envoyer = page.getByRole("button", { name: "Demander les prix à mes négoces" });
   await envoyer.click();
   const avertir = page.getByRole("alertdialog", { name: "Point non réglé" });
@@ -380,4 +380,48 @@ test("un point non réglé reste dans l'app (Greg, 5 décembre 2026) : bloc roug
   await envoyer.click();
   await avertir.getByRole("button", { name: "Envoyer sans" }).click();
   await expect(avertir).toHaveCount(0);
+});
+
+test("après l'envoi, ce qui n'est pas parti se voit (Greg, 13 décembre 2026) : « 1 article pas encore envoyé », un toucher pour le compléter", async ({ page }) => {
+  test.setTimeout(150_000);
+  await continuerQuandLesSuggestionsSOuvrent(page);
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
+    await page.getByRole("button", { name: "Passer", exact: true }).click();
+  });
+  await page.goto("/inscription?metier=roofing");
+  await page.getByLabel("Prénom et nom").fill("Alex Martin");
+  await page.getByLabel("Nom de ton entreprise").fill(`Toitures ${unique()}`);
+  await page.getByRole("button", { name: "Couverture, charpente, zinguerie" }).click();
+  await page.getByLabel("E-mail professionnel").fill(`reste-${unique()}@example.fr`);
+  await page.getByLabel("Mot de passe").fill("motdepasse-solide");
+  await page.getByRole("checkbox", { name: /J'accepte les conditions générales d'utilisation/ }).check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.getByRole("button", { name: "C'est compris" }).click();
+  await expect(page.getByRole("heading", { name: /^Bonjour Alex/ }).or(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" })).first()).toBeVisible();
+  expect((await apiJson(page, "POST", "/v1/suppliers", { name: `Négoce ${unique()}`, email: `ventes-${unique()}@negoce.example` })).status).toBe(201);
+  const q = await apiJson<{ id: string; projetId: string }>(page, "POST", "/v1/quantitatifs", {
+    adresse: "12 rue de Siam, 29200 Brest",
+    lignes: [
+      { libelle: "Crochet ardoise inox 90 mm", quantite: "1250", unite: "pièces" },
+      { libelle: "Closoir ventilé", quantite: null, unite: null },
+    ],
+  });
+  expect(q.status).toBe(201);
+  await continuerSansSuggestionParApi(page, q.body.id);
+  await page.goto(`/chantiers/${q.body.projetId}`);
+  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
+  await page.getByRole("alertdialog", { name: "Point non réglé" }).getByRole("button", { name: "Envoyer sans" }).click();
+  // « Envoyer sans » coche ce qui est prêt : seul le crochet part, le closoir reste.
+  await page.getByRole("region", { name: "Envoyer la sélection" }).getByRole("button", { name: "Envoyer", exact: true }).click();
+  // Juste après l'envoi, sans rien toucher : ce qui n'est pas parti se dit en haut de la liste, et encore après un rechargement.
+  await expect(page.getByText("Toute la liste est partie.")).toHaveCount(0);
+  for (const recharger of [false, true]) {
+    if (recharger) await page.reload();
+  const bloc = page.getByRole("region", { name: "Pas encore envoyés" });
+  await expect(bloc.getByRole("heading", { name: "1 article pas encore envoyé" })).toBeVisible();
+  await expect(bloc.getByRole("list", { name: "Articles à compléter" }).getByRole("listitem").filter({ hasText: /Closoir/ })).toHaveCount(1);
+  await expect(bloc.getByRole("button", { name: "Les compléter" })).toBeVisible();
+  // L'ancien bloc « À valider avant l'envoi » ne s'affiche plus une fois la liste partie : un même problème, une seule fois.
+  await expect(page.getByRole("region", { name: "À valider avant l'envoi" })).toHaveCount(0);
+  }
 });

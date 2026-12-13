@@ -10,6 +10,7 @@ import { useActionChantier } from "@/lib/actions-chantier";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssistantMessage, Say } from "@/components/chat";
 import { useSelectionSend } from "@/components/selection-send";
+import { COMMENCER_LES_POINTS, pasEncoreEnvoyes } from "@/lib/points-a-verifier";
 import { AnalysisScreen, CalculScreen, lectureAnnoncee, CLE_SUGGESTIONS, DouteAvantEnvoi, LotsCard, type ReponseDire, lotsAConfirmer, notifyReady, QuestionsStep, SuggestionsCard, suggestionsAProposer, type CounterAnswers } from "@/components/journey";
 import { DemandesPerso } from "@/components/demande-perso";
 import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domain/src/groupe/specialites";
@@ -580,6 +581,8 @@ export function ProjectTakeoff({
   // §48 ÉTAPE 5 : la liste EST l'écran du chantier tant qu'elle n'est pas partie ; ensuite, les réponses des fournisseurs
   // passent devant et la liste tient en une ligne.
   const listShown = page || (!sent && !overview);
+  const envoyee = sent || selection.parts.length > 0;
+  const resteApresEnvoi = pasEncoreEnvoyes(takeoff, selection.sent, envoyee);
   // La demande perso et le prix de groupe : sous la liste quand elle est l'écran du chantier, sinon sur le chantier ; montés
   // une seule fois (business model final, 25 octobre 2026 : l'e2e ne les trouvait pas sous la liste).
   // « Qui reçoit quoi » (Greg, 1er novembre 2026) : les lots de la liste, chacun avec la spécialité qui le chiffre. Un devis
@@ -691,6 +694,27 @@ export function ProjectTakeoff({
           <div className={sent ? "order-first" : undefined}>
             <ProjectPriceRequests projectId={projectId} archived={archived} canCreate={!draft} quantitatifId={quantitatif?.id ?? null} openSignal={sendSignal} refreshSignal={requestsSignal} onSentChange={setSent} onPreviewClosed={() => setOverview(false)} />
           </div>
+          {/* APRÈS L'ENVOI (Greg, 13 décembre 2026) : ce qui n'est pas parti se dit tout de suite, sous la confirmation, avec un
+              toucher pour le compléter et l'envoyer chez les mêmes négoces (sur la liste). */}
+          {envoyee && !archived && (resteApresEnvoi.aCompleter.length > 0 || resteApresEnvoi.pretes.length > 0) ? (
+            <button
+              type="button"
+              aria-label="Compléter les articles pas encore envoyés"
+              onClick={() => {
+                setOverview(false);
+                setPage(true);
+                if (resteApresEnvoi.aCompleter.length > 0) setTimeout(() => window.dispatchEvent(new CustomEvent(COMMENCER_LES_POINTS)), 50);
+              }}
+              className="order-first flex min-h-14 w-full items-center gap-3 rounded-[20px] border-2 border-accent bg-surface px-4 py-3 text-left shadow-card active:bg-ground"
+            >
+              <span className="size-3 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <span className="flex min-w-0 flex-1 flex-col leading-snug">
+                <span className="text-[16px] font-extrabold">{`${resteApresEnvoi.aCompleter.length + resteApresEnvoi.pretes.length} article${resteApresEnvoi.aCompleter.length + resteApresEnvoi.pretes.length > 1 ? "s" : ""} pas encore envoyé${resteApresEnvoi.aCompleter.length + resteApresEnvoi.pretes.length > 1 ? "s" : ""}`}</span>
+                <span className="text-[14px] text-muted">{resteApresEnvoi.aCompleter.length > 0 ? "Touche pour les compléter et les envoyer" : "Touche pour les envoyer à tes négoces"}</span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden="true" />
+            </button>
+          ) : null}
           {/* Recentrage (Greg, 25 octobre 2026) : la demande perso part sur les lignes de la liste, sans attendre la validation. */}
           {!listShown ? persoEtGroupe : null}
         </div>

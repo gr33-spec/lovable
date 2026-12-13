@@ -27,6 +27,8 @@ import { withoutLabour } from "./marchandise.js";
  * quantités d'articles : elles servent au calcul, puis à la phrase « J'ai compris ».
  */
 export interface PurchaseItem {
+  /** Alerte technique de la ligne, non bloquante (« Pente faible pour ce format… »), tant que l'artisan n'a pas dit « J'ai compris ». */
+  alerte?: string;
   /** Stable : produit, ou emplacement d'ouvrage, ou ligne du devis. */
   key: string;
   label: string;
@@ -238,7 +240,8 @@ function supplyScreen(
     const decision = waits[0] ?? lineDecision ?? precise;
     // Une ligne déjà orange pour une donnée qui manque ne ressort pas une 2e fois pour son doute de lecture (§49.8).
     for (const d of [decision, precise, ...waits, item.state === "to_confirm" ? decisionFor(item.lineIds) : undefined]) if (d) used.add(d.key);
-    const missing = item.rules?.length ? { text: toConfirmText(item.rules) } : undefined;
+    const sansAlerte = (item.rules ?? []).filter((r) => !r.alerte);
+    const missing = sansAlerte.length ? { text: toConfirmText(sansAlerte) } : undefined;
     groupOf(workId, item.consumable === true).rows.push({
       key: `item:${item.key}`,
       status: check ? "check" : "ok",
@@ -1218,6 +1221,8 @@ function gapValues(gap: RuleToConfirm, unit: string): PurchaseItem["gap"] | null
 
 /** Clé de la confirmation d'une quantité calculée avec une règle « à vérifier » (§47.3). */
 export const RATIO = "ratio:";
+/** Le « J'ai compris » d'une alerte technique de la ligne (Greg, 13 décembre 2026). */
+export const ALERTE = "alerte:";
 
 /**
  * La liste peut partir : elle n'est pas vide, aucune question n'est ouverte (ligne douteuse ou question du calcul),
@@ -1272,7 +1277,14 @@ export function applyRuleConfirmations(
 ): PurchaseView {
   const decisions: Decision[] = [];
   // Une quantité estimée (les feuilles de zinc) n'est plus une question « C'est bon » (Greg, 11 décembre 2026) : sa ⓘ le dit.
-  const enAttente = (item: PurchaseItem) => (item.rules ?? []).filter((r) => !r.key.startsWith("manque:") && !r.key.startsWith("estimation:") && (r.local || !validated.has(r.key)));
+  // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : une alerte technique (pente faible pour ce format) n'est jamais une
+  // confirmation de la ligne : elle se lit à part, sur la ligne, et son « J'ai compris » (`alerte:<ligne>`) ne règle qu'elle.
+  const enAttente = (item: PurchaseItem) =>
+    (item.rules ?? []).filter((r) => !r.alerte && !r.key.startsWith("manque:") && !r.key.startsWith("estimation:") && (r.local || !validated.has(r.key)));
+  const avecAlerte = (item: PurchaseItem): PurchaseItem => {
+    const a = (item.rules ?? []).find((r) => r.alerte);
+    return a && !(`${ALERTE}${item.key}` in answers) ? { ...item, alerte: a.text } : item;
+  };
   // Faux couvreur r3-G2 (30 novembre 2026) : « Valeur par défaut à confirmer : … » revenait une fois par ligne qui la porte
   // (ardoises, crochets à agrafe, crochets à pointe), avec la même phrase. Un « C'est bon » vaut pour toutes les lignes dont
   // il ne reste QUE ces mêmes défauts à confirmer : jamais la même question deux fois.
@@ -1303,7 +1315,7 @@ export function applyRuleConfirmations(
   const dejaPosees = new Map<string, string>();
   // Une ligne qui porte une confirmation déjà posée reste orange, rattachée à elle (un seul « C'est bon » les lève toutes).
   const rattachees = new Map<string, string>();
-  const toBuy = purchase.toBuy.map((item): PurchaseItem => {
+  const toBuy = purchase.toBuy.map(avecAlerte).map((item): PurchaseItem => {
     // §51.6, §49.4 : une ligne qui attend une réponse (« manque: ») se règle par sa question, jamais par un « C'est bon » en double.
     if (`${RATIO}${item.key}` in answers || item.edited?.includes("quantity")) return item;
     const pending = reste(enAttente(item));
@@ -1322,6 +1334,7 @@ export function applyRuleConfirmations(
       title: item.label,
       text: toConfirmText(pending),
       lineIds: [],
+      // Une alerte technique (pente faible pour ce format) : « J'ai compris », jamais une confirmation de quantité.
       primary: { action: "keep", label: "C'est bon" },
       secondary: ["edit"],
     });

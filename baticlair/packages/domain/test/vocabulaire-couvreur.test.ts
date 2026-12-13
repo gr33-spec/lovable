@@ -46,11 +46,13 @@ describe("le vocabulaire du couvreur : chaque mot a son sens, un doute est une q
     for (const mot of ["croupe", "demi-croupe", "noue", "arêtier", "faîtage", "égout", "rive", "abergement", "chatière", "solin", "porte-solin", "lucarne", "jacobine", "capucine", "rampante", "chien-assis", "brisis", "terrasson", "coyau", "doublis", "tranchis"]) expect(l).toContain(`- ${mot}`);
   });
 
-  it("croupe : « 13 m, c'est par arêtier ou pour les deux ? », puis « en ardoise ou en zinc ? », puis les biaises", () => {
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, « 4 questions au plus ») : « en ardoise ou en zinc ? » ne se demande plus (zinc par
+  // défaut, ⓘ) ; un arêtier mis en ardoise (« Modifier ») ouvre les biaises.
+  it("croupe : « 13 m, c'est par arêtier ou pour les deux ? » ; en ardoise (modifié), les biaises", () => {
     const d = dicter("toiture ardoise 32x22 de 120 m² avec 2 croupes et 13 mètres d'arêtiers de croupe", (_q, c) => c[1]!);
     expect(d.doutes).toEqual(["13 m d'arêtiers : c'est la longueur de chaque arêtier, ou pour les 4 en tout ?"]);
-    const r = repondre(d.fiche);
-    expect(r.posees).toContain("param:aretier_ferme");
+    expect(repondre(d.fiche).posees).not.toContain("param:aretier_ferme");
+    const r = repondre({ ...d.fiche, donnees: { ...d.fiche.donnees, "param:aretier_ferme": { value: "1", unit: "u" } } });
     expect(r.posees).toContain("param:biaises_aretier");
     // En ardoise : aucune question de bande zinc (développé), jamais avant la réponse.
     expect(r.posees).not.toContain("param:developpe_aretier");
@@ -63,18 +65,19 @@ describe("le vocabulaire du couvreur : chaque mot a son sens, un doute est une q
     expect(ardoises?.hypotheses?.[0]).toMatch(/^dont [\d  ]+ ardoises pour 13 m d'arêtiers$/);
   });
 
-  it("croupe en zinc : les questions de la zinguerie, une bande au développé choisi", () => {
+  it("croupe en zinc (par défaut) : une bande de 33, ⓘ, sans question de développé ni de biaises", () => {
     const d = dicter("toiture ardoise 32x22 de 120 m² avec 2 croupes et 13 mètres d'arêtiers de croupe", (_q, c) => c[1]!);
-    const r = repondre(d.fiche, { "param:aretier_ferme": { value: "0", unit: "u" } });
-    expect(r.posees).toContain("param:developpe_aretier");
+    const r = repondre(d.fiche);
+    expect(r.posees).not.toContain("param:developpe_aretier");
+    expect(JSON.stringify(r.p)).toContain("Arêtier en bande de 33 cm, par défaut, modifiable");
     expect(r.posees).not.toContain("param:biaises_aretier");
     sansAPreciser(r.p);
   });
 
-  it("demi-croupe : la longueur des arêtiers se demande une fois, puis ardoise ou zinc", () => {
+  it("demi-croupe : la longueur des arêtiers se demande une fois ; l'arêtier en zinc par défaut", () => {
     const r = repondre(dicter("80 m² d'ardoise 32x22 avec une demi-croupe").fiche);
     expect(r.posees.filter((k) => k.startsWith("param:longueur_aretier"))).toHaveLength(1);
-    expect(r.posees).toContain("param:aretier_ferme");
+    expect(r.posees).not.toContain("param:aretier_ferme");
     sansAPreciser(r.p);
   });
 

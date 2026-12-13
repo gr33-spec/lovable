@@ -168,12 +168,13 @@ describe("le contrôle final, avant tout envoi : chaque défaut revient aux ques
     expect(controle(apres.fiche)).toEqual([]);
   });
 
-  it("le format que la pente refuse : jamais « 60 m² d'ardoises » au négoce, la pente est redemandée", () => {
-    const p = controle(repondue("60 m² d'ardoise 32x22 avec une pente de 20°"));
-    expect(p.map((x) => x.code)).toContain("pente_format");
-    const q = p.find((x) => x.code === "pente_format")!.doute;
-    expect(q.question).toMatch(/il faut 25° au moins/);
-    expect(q.boutons.map((b) => b.label)).toEqual(["30°", "35°", "45°"]);
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « avertir sans imposer ») : avant, le contrôle bloquait l'envoi et redemandait la
+  // pente (« il faut 25° au moins », 30° / 35° / 45°) → la pente dite est gardée, le pureau déduit (aucune question), les ardoises calculées.
+  it("une pente faible pour le format n'est plus un blocage : rien au contrôle, la liste est calculée", () => {
+    const f = repondue("60 m² d'ardoise 32x22 avec une pente de 20°");
+    expect(controle(f)).toEqual([]);
+    expect(lignes(f).some((l) => /^Ardoises naturelles .*32×22 = \d/.test(l))).toBe(true);
+    expect(lignes(f).some((l) => /^Crochets.*m²/.test(l))).toBe(false);
   });
 
   it("deux surfaces pour la même couverture : une question, « En tout » ou l'une des deux", () => {

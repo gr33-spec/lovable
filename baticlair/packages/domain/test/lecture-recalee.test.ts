@@ -39,6 +39,13 @@ describe("la lecture recalée sur les lignes envoyées", () => {
     expect(r.lignes[2]!.fournitures[0]).toMatchObject({ nom: "Chatières de ventilation", quantite: "10", unite: "u" });
   });
 
+  it("une fourniture sautée SANS quantité reste « à préciser » ; seul un en-tête est hors quantitatif (Greg, 13 décembre 2026)", () => {
+    const envoi2 = [...envoi, { designation: "Closoir ventilé", quantity: null, unit: null }];
+    const r = lectureRecaleeSurLesLignes(lecture([ligne("2", "Gouttière PVC de 25 sable"), ligne("3", "Chatières de ventilation")]), envoi2)!;
+    expect(r.lignes.map((l) => [l.designation, l.role])).toEqual([["Chantier: 51100 Reims", "hors_quantitatif"], ["Gouttière PVC de 25 sable", "fourniture"], ["Chatières de ventilation", "fourniture"], ["Référence du devis JEU-FC-roofing-8e34", "hors_quantitatif"], ["Closoir ventilé", "fourniture"]]);
+    expect(r.lignes[4]!.fournitures[0]).toMatchObject({ nom: "Closoir ventilé", quantite: null });
+  });
+
   it("une lecture qui ne correspond pas aux lignes envoyées ne se recale pas (null : réessai, puis message)", () => {
     expect(lectureRecaleeSurLesLignes(lecture([ligne("1", "Ardoises naturelles 32x22"), ligne("2", "Crochets inox")]), envoi)).toBeNull();
     expect(lectureRecaleeSurLesLignes(lecture([]), envoi)).toBeNull();

@@ -182,7 +182,10 @@ describe("table Cupa (§34) : elle fait foi, la formule ne sert que hors table",
     const ardoises = need(r, "ardoises");
     expect(ardoises).toMatchObject({ status: "question", question: { key: "product:ardoise", kind: "choose_product" } });
     expect(ardoises.question!.text).toBe("Ardoises 30×22 non admis ici : recouvrement posé 119 mm, au-delà du maximum de 100 mm pour ce format (Cupa Pizarras). Quel format ?");
-    expect(ardoises.question!.options![0]).toEqual({ label: "Ardoises 40×22", value: "ardoise-40x22" });
+    // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : le format de l'artisan se garde d'un toucher, en premier ; puis les
+    // formats admis, le plus proche d'abord.
+    expect(ardoises.question!.options![0]).toEqual({ label: "Ardoises 30×22 (je garde)", value: "ardoise-30x22" });
+    expect(ardoises.question!.options![1]).toEqual({ label: "Ardoises 40×22", value: "ardoise-40x22" });
     // Les crochets attendent la même réponse ; rien n'est inventé entre-temps.
     expect(need(r, "crochets-ardoise")).toMatchObject({ status: "question", question: { key: "product:ardoise" } });
     // L'artisan choisit : plus de question, et son choix est gardé même hors plage.

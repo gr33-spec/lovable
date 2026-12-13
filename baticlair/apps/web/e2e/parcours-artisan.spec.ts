@@ -3702,38 +3702,29 @@ async function quantitatifALaVoix(page: Page, dictee: string) {
   await expect(zoneDesQuestions(page).or(page.getByRole("region", { name: "Récapitulatif" })).first()).toBeVisible({ timeout: 60_000 });
 }
 
-test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'écran de la liste, avec de vrais boutons ; un toucher règle tout", async ({ page }) => {
+// RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « avertir sans imposer ») : avant, l'envoi était bloqué par « il faut 25° au
+// moins » (30° / 35° / 45°) → la pente dite est gardée, le pureau NE SE DEMANDE PAS (il se déduit du format et du crochet,
+// ⓘ modifiable), la liste se calcule, et une alerte discrète sur les ardoises se ferme par « J'ai compris ».
+test("avertir sans imposer : ardoise 32×22 à 20°, aucune question sur le pureau, la liste se calcule, une alerte « J'ai compris »", async ({ page }) => {
   await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 avec une pente de 20°");
-  await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
+  const posees = await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
+  expect(posees.join(" | ")).not.toMatch(/pureau|il faut 25° au moins|Quelle est la pente/i);
   await calculerEtVoirMaListe(page);
   const liste = page.getByRole("region", { name: "Liste des fournitures" });
   await expect(liste).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
-  // Greg, 12 décembre 2026 : une dictée sans commune la fait demander d'abord, dans un champ simple.
-  // Le contrôle passe d'abord quand rien n'est prêt à partir (13 décembre 2026) ; la commune, si elle vient, se remplit.
-  const commune = page.getByRole("dialog", { name: "Commune du chantier" });
-  const aRegler = page.getByRole("alert", { name: "À régler avant l'envoi" });
-  await expect(commune.or(aRegler).first()).toBeVisible({ timeout: 30_000 });
-  if (await commune.isVisible()) {
-    await commune.getByRole("textbox", { name: "Commune du chantier" }).fill("Paimpol");
-    await commune.getByRole("button", { name: "Continuer" }).click();
-  }
-  // L'envoi est bloqué : la question précise, en haut de la liste, et ses boutons (jamais « une chose ne va pas » seul).
-  await expect(aRegler).toBeVisible({ timeout: 30_000 });
-  await expect(aRegler).toContainText("il faut 25° au moins");
-  const choix = aRegler.getByRole("group");
-  await expect(choix.getByRole("button")).toHaveText(["30°", "35°", "45°"]);
-  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-controle-avant-envoi.png`, fullPage: true });
-  await choix.getByRole("button", { name: "35°" }).click();
-  await expect(aRegler).toHaveCount(0, { timeout: 30_000 });
-  // La nouvelle pente rouvre ce que le calcul doit savoir (l'égout et les coupes) : la discussion reprend, sans l'ancien refus.
-  await expect(zoneDesQuestions(page).or(liste).first()).toBeVisible({ timeout: 30_000 });
-  if (await zoneDesQuestions(page).isVisible()) {
-    await expect(zoneDesQuestions(page).getByText(/il faut 25° au moins/)).toHaveCount(0);
-    await repondreAuxQuestions(page);
-    await calculerEtVoirMaListe(page);
-  }
   await expect(liste.getByText(/^Ardoises naturelles .*32×22/).first()).toBeVisible({ timeout: 30_000 });
+  // Le pureau déduit, dit par une ⓘ sur les ardoises.
+  await expect(liste.getByText(/Pureau [\d,]+ cm, d'après le format et les crochets de \d+ cm/).first()).toBeAttached();
+  // Jamais des crochets en m², jamais de décimales dans un seuil.
+  await expect(page.getByText(/24[.,]23/)).toHaveCount(0);
+  await expect(liste.getByText(/^Crochets[^\n]*m²/)).toHaveCount(0);
+  // L'alerte, une seule fois, sur la ligne des ardoises.
+  await expect(page.getByText("Pente faible pour ce format : vérifie les règles de pose.").or(page.getByText(/Pente faible pour ce format/)).first()).toBeVisible({ timeout: 30_000 });
+  const compris = page.getByRole("button", { name: /^J'ai compris/ });
+  await expect(compris).toHaveCount(1);
+  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-pente-faible.png`, fullPage: true });
+  await compris.click();
+  await expect(page.getByRole("button", { name: /^J'ai compris/ })).toHaveCount(0, { timeout: 30_000 });
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
   await expect(page.getByRole("alert", { name: "À régler avant l'envoi" })).toHaveCount(0);
 });

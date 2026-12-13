@@ -1246,6 +1246,19 @@ function ecranDeLectureBrut(input: {
       { cle: "pente", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\bpente\b/i, valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
       { cle: "longueur_rampant", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\brampants?\b/i, valeur: () => "5.5", texte: () => "Rampant jusqu'à 5,5 m, par défaut" },
       { cle: "type_crochet", sur: /^Crochets d'ardoise.*agrafe/i, ouvrages: /^couverture-ardoises/, valeur: () => "1", texte: () => "À agrafe, 1 crochet à pointe pour 5, par défaut" },
+      // Greg, 13 décembre 2026 (gros toits d'ardoise, « 4 questions au plus ») : les arêtiers en bande zinc, le plus courant sur
+      // l'ardoise (§3, §4 : « presque toujours en zinc »), ⓘ modifiable. Avant : « Tes arêtiers : en ardoise ou en zinc ? »,
+      // puis « Arêtier à 2 ou 3 biaises ? ». Un arêtier dit en ardoise (« biaises », « arêtier fermé ») l'emporte.
+      {
+        cle: "aretier_ferme",
+        sur: /ar[êe]ti|^Feuilles/i,
+        ouvrages: /^(couverture-ardoises|aretier)/,
+        valeur: () => (plan.inputs.some((x) => baseOf(x.workItemId) === "aretier") ? "0" : null),
+        texte: () => "Arêtiers en zinc, par défaut",
+      },
+      // Même raison que le faîtage zinc (Greg, 11 décembre 2026 : 33 cm, la bande du comptoir ; §3 : « dév. 25 à 33 cm ») : la
+      // bande d'arêtier de 33 par défaut, ⓘ modifiable (Greg, 13 décembre 2026). Avant : « Arêtier zinc : bande de 25 ou de 33 ? ».
+      { cle: "developpe_aretier", sur: /ar[êe]ti|^Feuilles/i, ouvrages: /^aretier/, valeur: () => "330", texte: () => "Arêtier en bande de 33 cm, par défaut, modifiable" },
     ];
     const texteEcritDuDevis = [
       ...lecture.lignes.map((l) => l.designation),
@@ -2578,7 +2591,12 @@ export function lectureRecaleeSurLesLignes(
     const lue = places.get(i + 1);
     if (lue) return lue;
     const quantite = l.quantity?.trim() || null;
-    if (!quantite) return { ref: String(i + 1), designation: l.designation.trim(), quantite: null, unite: l.unit?.trim() || null, role: "hors_quantitatif", fournitures: [] };
+    // SUGGÉRER SANS OUBLIER (Greg, 13 décembre 2026) : seul un EN-TÊTE sauté sans quantité (« Chantier : 51100 Reims »,
+    // « Référence du devis… », une ligne en « Libellé : valeur ») est hors quantitatif. Une fourniture écrite sans quantité
+    // (« Closoir ventilé ») reste, telle qu'écrite, « quantité à préciser » ; avant, elle disparaissait aussi.
+    const enTete = /:|^\s*(?:chantier|r[ée]f[ée]rence|r[ée]f\.?|devis|client|adresse|date|total|tva|sous-total|lot|objet)\b/i.test(l.designation);
+    if (!quantite && enTete) return { ref: String(i + 1), designation: l.designation.trim(), quantite: null, unite: l.unit?.trim() || null, role: "hors_quantitatif", fournitures: [] };
+    if (!quantite) return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: null, unit: l.unit?.trim() || null }]).lignes[0]!;
     return lectureDepuisLignes([{ id: String(i + 1), designation: l.designation.trim(), quantity: quantite, unit: l.unit?.trim() || null }]).lignes[0]!;
   });
   // Un repère en double après le recalage (une ligne lue « 2 » et une ligne remise « 2 ») : chaque ligne garde le sien.

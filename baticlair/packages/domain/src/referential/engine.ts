@@ -239,6 +239,11 @@ export interface RuleToConfirm {
   local?: true;
   /** Une phrase entière, dite telle quelle (« Le devis dit 20, le calcul donne 21 ») : pas de « Quantité à confirmer : » devant. */
   said?: true;
+  /**
+   * Une ALERTE technique (Greg, 13 décembre 2026 : « avertir sans imposer ») : la phrase dite telle quelle, orange discret,
+   * qui ne bloque rien ; le bouton dit « J'ai compris ». Jamais comptée pour valider une règle.
+   */
+  alerte?: true;
 }
 
 /** Libellé d'un conditionnement dans le calcul : « Contenu : 1 longueur de 3 m ». */
@@ -344,6 +349,8 @@ class Stop extends Error {
     super("stop");
   }
 }
+/** Une entrée de table sous son premier seuil (pente trop faible pour la table) : un arrêt qu'une donnée `horsTable` reprend. */
+class HorsTable extends Stop {}
 
 /** « 1 305,43 » : à la française, milliers séparés (texte montré à l'artisan). */
 const fr = (d: Decimal, places = 2) => {
@@ -743,6 +750,33 @@ function computeNeed(
     const expr = parseFormula(rule.formula);
     const missing: { key: string; label: string; question: Question }[] = [];
     const derivedCache = new Map<string, IntervalValue>();
+    let bornerLesTables = false;
+    let horsTableVu = false;
+    /** La phrase ⓘ d'une donnée prise hors table (le pureau tiré du format et du crochet), une fois par ouvrage. */
+    let horsTableDit: string | undefined;
+    /**
+     * La valeur que donnerait la formule par défaut d'une donnée si les tables s'arrêtaient à leur première ligne : la
+     * plus proche des tables (pureau proposé en bouton). Ses traces et ses valeurs intermédiaires ne restent pas.
+     */
+    const auBordDesTables = (def: ParamDef): { valeur: IntervalValue; hors: boolean } | null => {
+      if (!def.default?.formula) return null;
+      const avant = { trace: trace.length, assumptions: assumptions.length, toConfirm: toConfirm.length, missing: missing.length, cache: new Set(derivedCache.keys()), provisional };
+      bornerLesTables = true;
+      horsTableVu = false;
+      try {
+        return { valeur: evaluateInterval(parseFormula(def.default.formula), valueOf), hors: horsTableVu };
+      } catch {
+        return null;
+      } finally {
+        bornerLesTables = false;
+        trace.length = avant.trace;
+        assumptions.length = avant.assumptions;
+        toConfirm.length = avant.toConfirm;
+        missing.length = avant.missing;
+        for (const k of [...derivedCache.keys()]) if (!avant.cache.has(k)) derivedCache.delete(k);
+        provisional = avant.provisional;
+      }
+    };
     const valueOf = (name: string): IntervalValue => {
       const [head, attr] = name.split(".");
       if (attr !== undefined) {
@@ -832,7 +866,50 @@ function computeNeed(
       const expected = parseRefUnit(def.unit);
       const bounds = def.range ? { min: valueOf(def.range.min), max: valueOf(def.range.max) } : null;
       const given = input.params[name];
-      if (!given && def.default && !input.askInstead?.includes(name)) return useDefault(def, def.default, expected);
+      if (!given && def.default && !input.askInstead?.includes(name)) {
+        if (!def.horsTable) return useDefault(def, def.default, expected);
+        try {
+          return useDefault(def, def.default, expected);
+        } catch (e) {
+          if (!(e instanceof HorsTable)) throw e;
+          // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026, correction) : la pente dite est gardée et le pureau NE SE DEMANDE
+          // PAS : il se déduit du format et de la taille du crochet (écrite au devis, sinon la valeur la plus proche des tables),
+          // dit par une ⓘ modifiable (la taille du crochet) ; une alerte discrète, non bloquante, et le calcul part.
+          derivedCache.delete(`default:${def.key}`);
+          const ht = def.horsTable;
+          const crochetDit = ht.depuis && input.params[ht.depuis.param];
+          let v: IntervalValue;
+          if (crochetDit) {
+            v = useDefault(def, { ...def.default, formula: ht.depuis!.formula, note: ht.depuis!.note }, expected);
+          } else {
+            bornerLesTables = true;
+            try {
+              v = useDefault(def, def.default, expected);
+            } finally {
+              bornerLesTables = false;
+            }
+          }
+          const alerteCle = `${ref.id}/${work.id}/alerte:${def.key}`;
+          if (![...earlier.values()].some((x) => (x.result.toConfirm ?? []).some((t) => t.key === alerteCle))) {
+            if (!toConfirm.some((t) => t.key === alerteCle)) toConfirm.push({ key: alerteCle, text: ht.alerte, said: true, local: true, alerte: true });
+            if (ht.dit && isPoint(v)) {
+              let dit = ht.dit.replace("{v}", fr(v.lo.dividedBy(expected.factor), 1));
+              if (ht.depuis) {
+                try {
+                  const c = valueOf(ht.depuis.param);
+                  const cd = (work.params.find((p) => p.key === ht.depuis!.param) ?? null);
+                  const cu = cd ? parseRefUnit(cd.unit) : null;
+                  dit = dit.replace("{crochet}", isPoint(c) && cu ? fr(c.lo.dividedBy(cu.factor), 0) : "?");
+                } catch {
+                  dit = dit.replace("{crochet}", "?");
+                }
+              }
+              if (!/\?/.test(dit)) horsTableDit = dit;
+            }
+          }
+          return v;
+        }
+      }
       if (!given) {
         if (!missing.some((m) => m.key === name)) {
           missing.push({
@@ -874,6 +951,14 @@ function computeNeed(
         origin: given.origin === "devis" ? "devis" : "project",
         verified: true,
       });
+      // La donnée dite, alors que sa valeur par défaut sortirait des tables (pente faible pour ce format) : une alerte
+      // discrète sur la ligne, jamais un blocage (Greg, 13 décembre 2026).
+      // Une seule fois : sur la ligne principale de l'ouvrage (les ardoises), jamais sur chaque ligne qui en dépend.
+      const alerteCle = `${ref.id}/${work.id}/alerte:${def.key}`;
+      if (def.horsTable && ![...earlier.values()].some((e) => (e.result.toConfirm ?? []).some((t) => t.key === alerteCle)) && auBordDesTables(def)?.hors) {
+        const full = alerteCle;
+        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: def.horsTable.alerte, said: true, local: true, alerte: true });
+      }
       // « Je ne sais pas » à une donnée dont la valeur courante est une hypothèse (`inconnu.aVerifier`, Greg, 29 novembre
       // 2026 : égout et coupes) : la ligne est calculée et reste « À vérifier » jusqu'à son « C'est bon ».
       if (given.evidence === "Je ne sais pas" && def.inconnu?.aVerifier && read.value === def.inconnu.valeur) {
@@ -1018,12 +1103,14 @@ function computeNeed(
       const plage = `${what} ${fr(target, 0)} ${unit}, ${bound} pour ce format (${publisher})`;
       // Greg, 28 novembre 2026 : « Aucun format inventé ; jamais de "conseillé" sans raison réelle », et « ne jamais redemander
       // ce qui est déjà connu ». Les formats admis sont listés du plus proche au plus éloigné, sans étiquette.
-      const options = candidates.map((c) => ({ label: c.p.shortLabel, value: c.p.id }));
-      if (fromQuote && current) {
+      // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026) : le format en place se garde toujours d'un toucher (« je garde ») ; et
+      // sans autre format admis, il est gardé (calcul par la formule, dit comme estimation), jamais un ouvrage non calculé.
+      const options = [...(current ? [{ label: `${current.shortLabel} (je garde)`, value: current.id }] : []), ...candidates.map((c) => ({ label: c.p.shortLabel, value: c.p.id }))];
+      if (current && (fromQuote || candidates.length === 0)) {
         // Le devis (ou l'artisan) fait foi : le format est gardé, calcul par la formule, dit comme estimation sous la flèche.
         // Avant : une hypothèse à boutons « (devis) / (conseillé) », que l'écran posait comme une question « Ardoises ? ».
         const texte = `${what.charAt(0).toUpperCase()}${what.slice(1)} ${fr(target, 0)} ${unit} hors table ${publisher} (${bound} pour ce format).`;
-        trace.push({ label: "Estimation", value: texte, unit: "", from: `Format écrit sur le devis, gardé`, origin: "referential", estimation: true, verified: true, ...(provenanceLine(pts, sources).url ? { url: provenanceLine(pts, sources).url } : {}) });
+        trace.push({ label: "Estimation", value: texte, unit: "", from: fromQuote ? "Format écrit sur le devis, gardé" : "Format gardé (aucun autre format admis)", origin: "referential", estimation: true, verified: true, ...(provenanceLine(pts, sources).url ? { url: provenanceLine(pts, sources).url } : {}) });
         return;
       }
       const reason = `${name} non admis ici : ${plage}.`;
@@ -1066,9 +1153,17 @@ function computeNeed(
       const los = inputs.map((i) => index(i.axis, i.lo));
       const his = inputs.map((i) => index(i.axis, i.hi));
       if (his.some((i) => i < 0)) {
-        const which = inputs[his.findIndex((i) => i < 0)]!;
-        const def = (work.params.find((p) => p.key === which.axis.param) ?? work.derived?.find((d) => d.key === which.axis.param))!;
-        throw new Stop({ status: "unknown", reason: `${def.label} trop faible pour cet ouvrage (minimum ${which.axis.thresholds[0]} ${def.unit}).` });
+        // Sous la table, rien n'est deviné ; une donnée `horsTable` (le pureau) reprend l'arrêt et se demande. Pendant que le
+        // moteur cherche la valeur la plus proche à proposer en bouton, la première ligne de la table sert (`bornerLesTables`).
+        if (bornerLesTables) {
+          horsTableVu = true;
+          his.forEach((v, k) => (his[k] = Math.max(v, 0)));
+          los.forEach((v, k) => (los[k] = Math.max(v, 0)));
+        } else {
+          const which = inputs[his.findIndex((i) => i < 0)]!;
+          const def = (work.params.find((p) => p.key === which.axis.param) ?? work.derived?.find((d) => d.key === which.axis.param))!;
+          throw new HorsTable({ status: "unknown", reason: `${def.label} trop faible pour cet ouvrage (minimum ${fr(new Decimal(which.axis.thresholds[0]!), 0)} ${def.unit}).` });
+        }
       }
       // Entrées connues à un intervalle près : toutes les cellules entre les deux coins restent possibles.
       const candidates: Decimal[] = [];
@@ -1356,7 +1451,8 @@ function computeNeed(
     })();
     // Greg, 12 décembre 2026 : un modèle non reconnu se calcule avec la valeur moyenne de sa famille, dite sous l'article.
     const usuelle = (resolved?.choice.origin === "default" || resolved?.choice.origin === "declined") && slot.usual?.surLaLigne ? slot.usual.text.charAt(0).toUpperCase() + slot.usual.text.slice(1) : undefined;
-    const hypothese = [usuelle, hypothese0].filter(Boolean).join(" ; ") || undefined;
+    const hypothese = [usuelle, hypothese0, horsTableDit].filter(Boolean).join(" ; ") || undefined;
+    const hypotheseCle = rule.hypotheseCle ?? (horsTableDit && !hypothese0 ? work.params.find((p) => p.horsTable)?.horsTable?.modifier : undefined);
     // Une désignation calculée (« Bobineau 500 × 17 m, 0,65 ») remplace le nom du produit générique.
     // Elle s'écrit dès que SES données sont connues (le développé inconnu ne change pas un bobineau de 500 mm).
     // Le développé dit deux fois (« Bande de rive dév. 25, …, dév. 25 cm ») : celui que le devis écrit dans la pièce reste seul.
@@ -1377,7 +1473,7 @@ function computeNeed(
       ...(precision !== undefined ? { precision } : {}),
       ...(basis !== undefined ? { basis } : {}),
       ...(postes ? { postes } : {}),
-      ...(hypothese ? { hypothese, ...(rule.hypotheseCle ? { hypotheseCle: `param:${rule.hypotheseCle}` } : {}), ...(rule.hypotheseSupposee ? { hypotheseSupposee: true as const } : {}), ...(rule.hypotheseVisible ? { hypotheseVisible: true as const } : {}) } : {}),
+      ...(hypothese ? { hypothese, ...(hypotheseCle ? { hypotheseCle: `param:${hypotheseCle}` } : {}), ...(rule.hypotheseSupposee ? { hypotheseSupposee: true as const } : {}), ...(rule.hypotheseVisible ? { hypotheseVisible: true as const } : {}) } : {}),
       ...(rule.partage && exact ? { partage: need.lo.toDecimalPlaces(6).toFixed() } : {}),
       ...(unknownParams.length > 0 ? { unknownParams } : {}),
       status: "calculated",

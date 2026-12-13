@@ -3397,6 +3397,16 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           // fondateur, confirmée le 2026-11-19 : manuel CAP, ministère de la Culture, Cupa ; fiche couverture), jamais
           // contredits (D-2026-020) ; sans crochets écrits, le recouvrement vient du tableau du NF DTU 40.11 (fiche).
           neverAsk: true,
+          // AVERTIR SANS IMPOSER (Greg, 13 décembre 2026, corrigé le même jour : « on ne demande PAS le pureau ») : une pente
+          // sous la table du NF DTU (32×22 à 20°) ne bloque plus l'ouvrage ni n'impose une autre pente ; le pureau se déduit du
+          // format et du crochet (écrit au devis, sinon la valeur la plus proche des tables), ⓘ modifiable par la taille du
+          // crochet, et la ligne porte une alerte discrète. Avant : « Pente du toit trop faible (minimum 24.23 °) ».
+          horsTable: {
+            alerte: "Pente faible pour ce format : vérifie les règles de pose.",
+            dit: "Pureau {v} cm, d'après le format et les crochets de {crochet} cm",
+            modifier: "longueur_crochet",
+            depuis: { param: "longueur_crochet", formula: "(ardoise.longueur - (longueur_crochet - regle.jeu_tete_crochet)) / 2", note: "(hauteur de l'ardoise − crochet + jeu de tête) ÷ 2" },
+          },
           default: {
             formula: "(ardoise.longueur - recouvrement) / 2",
             // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : le pureau ne se tire JAMAIS de la taille du crochet (le crochet découle du

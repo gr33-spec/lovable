@@ -9011,6 +9011,16 @@
             "pureau"
           ],
           "neverAsk": true,
+          "horsTable": {
+            "alerte": "Pente faible pour ce format : vérifie les règles de pose.",
+            "dit": "Pureau {v} cm, d'après le format et les crochets de {crochet} cm",
+            "modifier": "longueur_crochet",
+            "depuis": {
+              "param": "longueur_crochet",
+              "formula": "(ardoise.longueur - (longueur_crochet - regle.jeu_tete_crochet)) / 2",
+              "note": "(hauteur de l'ardoise − crochet + jeu de tête) ÷ 2"
+            }
+          },
           "default": {
             "formula": "(ardoise.longueur - recouvrement) / 2",
             "source": "fondateur-referentiel-2026-10-03",

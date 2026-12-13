@@ -8,12 +8,12 @@ import { vueDeLaFiche, type DouteDeFiche, type EcranDeLaFiche, type FicheDeChant
  *  1. aucune ligne n'est une phrase dite (« Finalement la pente est à 45° ») ;
  *  2. les unités sont justes : des ardoises, des tuiles, des crochets se comptent en pièces, jamais en m² ;
  *  3. aucun article n'est en double ;
- *  4. la pente admet le format choisi (sinon le négoce recevrait « Ardoises 32×22, 50 m² » à chiffrer) ;
+ *  4. (retiré le 13 décembre 2026 : une pente faible avertit, elle ne bloque plus) ;
  *  5. une couverture n'a qu'une surface.
  * Chaque défaut revient aux questions : une question à boutons, dont chaque bouton vaut des modifications de la fiche.
  */
 export interface ProblemeDeControle {
-  code: "texte_brut" | "unite" | "doublon" | "pente_format" | "deux_surfaces";
+  code: "texte_brut" | "unite" | "doublon" | "deux_surfaces";
   texte: string;
   doute: DouteDeFiche;
 }
@@ -59,22 +59,9 @@ export function controleFinal(
       doute: { question: `« ${b.label} » : ce n'est pas un article que le négoce peut chiffrer. Je la retire ?`, boutons: [{ label: "Oui, retire-la", modifications: [retirerLigne(b.key, b.lineIds)] }] },
     });
   }
-  // 4. La pente qui n'admet pas le format : on redemande la pente (ou le format), jamais « 50 m² d'ardoises » au négoce.
-  const pente = vue.donnees.find((d) => d.nom === "pente");
-  for (const b of p.toQuote) {
-    const m = /pente du toit trop faible[^(]*\(minimum ([\d.,]+)/i.exec(b.reason);
-    if (!m) continue;
-    const mini = Math.ceil(Number(m[1]!.replace(",", ".")));
-    const choix = [30, 35, 45].filter((x) => x >= mini);
-    problemes.push({
-      code: "pente_format",
-      texte: `${b.label} : la pente est trop faible (${mini}° au moins).`,
-      doute: {
-        question: `À ${pente?.valeur ? pente.valeur.replace(/\s+°/, "°") : "cette pente"}, « ${b.label.replace(/\s*\([^)]*\)$/, "")} » ne se pose pas : il faut ${mini}° au moins. Quelle est la pente du toit ?`,
-        boutons: choix.map((x) => ({ label: `${x}°`, modifications: [{ type: "donnee", cle: pente?.cle ?? "param:pente", valeur: String(x), unite: "°" }] })),
-      },
-    });
-  }
+  // 4. (Retiré le 13 décembre 2026, Greg : « avertir sans imposer ».) Une pente faible pour le format ne bloque plus l'envoi
+  // ni ne fait redemander une autre pente : le moteur demande le pureau s'il manque, puis calcule, et la ligne porte une
+  // alerte discrète (« Pente faible pour ce format : vérifie les règles de pose. », « J'ai compris »).
   // 2. Des pièces comptées en m² (un article calculé, ou un article à chiffrer dont on n'a que la surface).
   for (const b of p.toBuy) {
     const unite = b.order?.unit ?? "";
@@ -90,7 +77,7 @@ export function controleFinal(
     }
   }
   for (const b of p.toQuote) {
-    if (/pente du toit trop faible/i.test(b.reason) || /calcul impossible tant que/i.test(b.reason)) continue;
+    if (/trop faible pour cet ouvrage/i.test(b.reason) || /calcul impossible tant que/i.test(b.reason)) continue;
     if (EN_PIECES.test(n(b.label)) && /m²|m2/.test(b.measure ?? "") && !garde(`unite:${b.key}`)) {
       problemes.push({
         code: "unite",

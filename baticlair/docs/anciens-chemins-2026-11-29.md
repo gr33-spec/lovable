@@ -718,3 +718,21 @@ Ancien supprimé : la barre d'état réduite du téléphone de « Tout arrive au
 - Ancien supprimé : des faîtières pour « Faîtage de lucarne zinc », « Ardoises · 8 ml » pour « Bardelis ardoise en rive », et des tubes de descente refusés « au mètre » quand le devis dit le nombre et la hauteur.
 - Ancien supprimé : les cases vides « Quantité / Unité / OK » sans titre dans une ligne ouverte ; les boutons de moins de 44 px dans le quantitatif.
 Tests : `recette-lancement-12-decembre.test.ts` (R16, R20, R23), `faux-couvreur-r3.test.ts`, `reprise-4-decembre.test.ts`.
+
+## 13 décembre 2026 : avertir sans imposer (pente faible pour le format d'ardoise)
+
+- Ancien supprimé : « Pente du toit trop faible pour cet ouvrage (minimum 24.23 °) » sur l'ardoise (l'ouvrage n'était pas calculé) ; un seuil encore dit ailleurs s'écrit sans décimale.
+- Ancien supprimé : le contrôle final `pente_format` et sa carte « À régler avant l'envoi : À 20°, « Ardoises 32×22 » ne se pose pas : il faut 25° au moins. Quelle est la pente du toit ? » (30° / 35° / 45°).
+- Ancien supprimé : les crochets « Calcul impossible tant que « ardoises » n'est pas calculé » affichés en m² dans « À valider ».
+- Ancien supprimé : la question de format hors table Cupa sans « je garde », et l'ardoise non calculée quand aucun autre format n'était admis.
+Tests : `hypotheses-par-defaut.test.ts` (table de recouvrement), `banc-conversationnel.test.ts` (« une pente faible pour le format n'est plus un blocage »), e2e « le contrôle avant l'envoi » (`parcours-artisan.spec.ts`).
+
+## 13 décembre 2026 (suite) : correction de Greg, 4 questions au plus, après l'envoi
+
+- Ancien supprimé : la question « Quel pureau pour tes ardoises ? » (pente hors table) et son bouton ; l'oubli du pureau répondu quand la pente change (`reponsesHorsTableAOublier`). Test : domaine `hypotheses-par-defaut`, e2e « avertir sans imposer ».
+- Ancien supprimé : « Tes arêtiers : en ardoise ou en zinc ? », « Arêtier à 2 ou 3 biaises ? » (sauf arêtier dit en ardoise) et « Arêtier zinc : bande de 25 ou de 33 ? » quand rien n'est dit. Test : domaine `quatre-questions-gros-toits`.
+- Ancien supprimé : la ligne « Complète » d'une « réfection complète » dictée et sa question « un paquet fait combien de m² ? ». Test : domaine `quatre-questions-gros-toits`.
+- Ancien supprimé : le bloc « À valider avant l'envoi » sur une liste déjà envoyée ; à la place « N articles pas encore envoyés ». Test : e2e « après l'envoi, ce qui n'est pas parti se voit ».
+- Ancien supprimé : l'alerte « Pente faible » mêlée au « C'est bon » des valeurs par défaut de la ligne (un seul bouton pour tout) : elle a son encadré orange et son propre « J'ai compris » (`alerte:<ligne>`), qui ne règle qu'elle. Test : e2e « avertir sans imposer ».
+- Ancien supprimé : une fourniture écrite SANS quantité qu'oubliait la lecture IA, repliée en « ligne sans fourniture » : seule une ligne d'en-tête (« Chantier : … », « Total », « Réf. ») y va ; une fourniture reste « à préciser ». Test : domaine `lecture-recalee`.
+- Ancien supprimé : « Toute la liste est partie. » quand une ligne à préciser n'était pas encore envoyée. Test : e2e « après l'envoi, ce qui n'est pas parti se voit ».

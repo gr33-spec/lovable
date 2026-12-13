@@ -21,6 +21,8 @@ export interface SelectionSend {
    * La commande répartie : chaque fournisseur qui a reçu une part, et combien de lignes.
    */
   parts: readonly { supplierId: string; name: string; lines: number }[];
+  /** Les négoces de la dernière demande envoyée : ceux qui reçoivent ce qui est complété après l'envoi (Greg, 13 décembre 2026). */
+  derniers: readonly string[];
 }
 
 export function useSelectionSend(projectId: string, onSent?: () => void): SelectionSend {
@@ -59,7 +61,12 @@ export function useSelectionSend(projectId: string, onSent?: () => void): Select
     requests.reload();
     onSent?.();
   };
-  return { sent, send, parts };
+  const derniers = useMemo(() => {
+    const envoyees = (requests.data?.items ?? []).filter((r) => r.recipients.length > 0);
+    const derniere = [...envoyees].sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")))[0];
+    return derniere ? derniere.recipients.map((x) => x.supplier.id) : [];
+  }, [requests.data]);
+  return { sent, send, parts, derniers };
 }
 
 /**
