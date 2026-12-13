@@ -55,7 +55,11 @@ test("l'app : trois choix, dans le même ordre ; la page Tarifs sans montant", (
 // jamais une adresse écrite en dur, les prix tirés du domaine (jamais écrits à la main), ni Mission, ni magasin
 // d'applications, ni Flouzeo, ni comparaison automatique, ni avis ; le pied discret.
 test("la landing : aucun prix hors du menu, aucun mot interdit, aucun lien en dur", () => {
-  const landing = sansCommentaires(lire("app/(public)/decouvrir/landing-premium.tsx"));
+  const landingBrute = sansCommentaires(lire("app/(public)/decouvrir/landing-premium.tsx"));
+  // « IA » sur la carte Quantitatifs (Greg, 13 décembre 2026 ; RÈGLE CHANGÉE : avant, jamais « IA » sur la landing) :
+  // seulement cette pastille, une fois ; partout ailleurs, toujours interdit.
+  assert.equal(landingBrute.split('badge: "IA"').length - 1, 1);
+  const landing = landingBrute.replace('badge: "IA"', "");
   assert.doesNotMatch(landing, INTERDITS);
   assert.doesNotMatch(landing, /automatisée?s?/i);
   assert.doesNotMatch(landing, /https?:\/\/[a-z.-]*mobiiz\.fr/);

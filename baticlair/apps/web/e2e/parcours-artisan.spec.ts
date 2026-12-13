@@ -2341,7 +2341,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await page.getByRole("button", { name: "Passer en mode nuit" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "sombre");
   const ordre = await Promise.all(
-    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Missions entre artisans", "Tout arrive au même endroit.", /^Les gros ont les prix des gros/, "Les prix", "Tu te poses des questions ?"].map(
+    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Missions entre artisans", "Tout arrive au même endroit.", /^Plus de volume/, "Tu te poses des questions ?"].map(
       async (t) => (await page.getByRole("heading", { name: t }).first().boundingBox())!.y,
     ),
   );
@@ -2412,7 +2412,9 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(missions.getByText("Besoin de renfort")).toBeVisible();
   const boite = page.locator(".mz9-messagerie");
   await boite.scrollIntoViewIfNeeded();
-  await expect(boite).toHaveAttribute("data-etape", "4", { timeout: 8000 });
+  await expect(boite).toHaveAttribute("data-etape", "8", { timeout: 9000 });
+  await expect(boite.locator(".mz9-msg.range")).toHaveCount(3);
+  await expect(boite.locator(".mz9-dossiers em")).toHaveText("3");
   await expect(boite.locator(".mz9-msg b")).toHaveText(["Ton offre groupée est arrivée", "Ton négoce a répondu", "Nouvelle demande de devis"]);
   await expect(boite.locator('img[src*="logo-mobiiz-sombre"]')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -2473,7 +2475,10 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   expect(JSON.stringify(graphe)).not.toMatch(/aggregateRating|review/i);
   // Les interdits : ni « IA », ni « automatique », « précis », « exact » ; ni Mission, ni magasin d'applications, ni Flouzeo,
   // ni comparaison automatique des devis ; ni avis, ni témoignage, ni chiffre d'utilisateurs.
-  const texte = await page.locator("main").innerText();
+  // Seule exception (Greg, 13 décembre 2026) : la pastille « IA » de la carte Quantitatifs du haut de page, une fois.
+  await expect(page.locator(".mz10-carte.c1 .mz10-badge")).toHaveText("IA");
+  await expect(page.locator(".mz10-badge")).toHaveCount(1);
+  const texte = (await page.locator("main").innerText()).replace(/^IA$/m, "");
   expect(texte).not.toMatch(/\b(IA|automatiques?|automatisée?s?|précise?s?|exacte?s?)\b/i);
   expect(texte).not.toMatch(/App Store|Google Play|Flouzeo|compar|avis|témoign|utilisateurs/i);
   // Les boutons : « Essayer gratuitement » mène à l'inscription ; « Se connecter » ; le pied et ses liens utiles.

@@ -174,8 +174,8 @@ function Cadre({ nom, alt, classe = "", exemple = false, tailles, prioritaire = 
  * puis fixe ; sans JavaScript comme sous « réduire les animations », l'état final.
  */
 const OUTILS = [
-  { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix" },
-  { cle: "c2", ico: "i-inbox", titre: "Négoces", sous: "Demande tes prix" },
+  { cle: "c1", ico: "i-list", titre: "Quantitatifs", sous: "Devis · photo · voix", badge: "IA" },
+  { cle: "c2", ico: "i-upload", titre: "Demande de\u00a0prix", sous: "Ta liste chez 5\u00a0négoces" },
   { cle: "c3", ico: "i-people", titre: "Achats groupés", sous: "Plus on est, moins on paie" },
   { cle: "c4", ico: "i-globe", titre: "Mon site pro", sous: "Ton site en ligne" },
 ] as const;
@@ -198,8 +198,16 @@ function HeroCouteau() {
       <ul className="mz10-cartes" aria-label="Ce que tu trouves dans Mobiiz">
         {OUTILS.map((o) => (
           <li key={o.cle} className={`mz10-carte ${o.cle}`}>
-            <span className="mz10-ico">
-              <Icone id={o.ico} />
+            <span className="mz10-tete">
+              <span className="mz10-ico">
+                <Icone id={o.ico} />
+              </span>
+              {"badge" in o && (
+                <span className="mz10-badge" aria-label="avec l'intelligence artificielle">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.7 5.1L15 7l-5.3 1.9L8 14l-1.7-5.1L1 7l5.3-1.9z" /><path d="M13.2 10.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" /></svg>
+                  <span aria-hidden="true">{o.badge}</span>
+                </span>
+              )}
             </span>
             <b>{o.titre}</b>
             <small>{o.sous}</small>
@@ -407,13 +415,16 @@ export function LandingPremium() {
             <div className="bridge-content">
               <span className="label">Pourquoi Mobiiz ?</span>
               <h2 id="pourquoiTitle">
-                Les gros ont les prix des gros. <span className="accent-underline">À plusieurs, on en est un.</span>
+                Plus de volume. <span className="accent-underline">Plus de poids pour négocier.</span>
               </h2>
               <div className="histoire">
-                <p>Dans le bâtiment, on l&apos;a tous vu : un excellent tarif quand le volume suit, et des conditions très différentes pour quelques palettes. Un artisan seul pèse peu face à son négoce.</p>
-                <p>Mobiiz est né de ce constat : mettre nos achats en commun, département par département, pour que chaque artisan profite du volume de tous. Des demandes claires pour les négoces, plus de poids pour les artisans.</p>
+                <p>Dans le bâtiment, les volumes d&apos;achat font souvent la différence sur les prix.</p>
+                <p>Avec Mobiiz, toutes les entreprises du bâtiment peuvent unir leurs forces, quelle que soit leur taille.</p>
+                <p>En regroupant les besoins des professionnels d&apos;un même secteur, nous créons des volumes plus importants.</p>
+                <p>Et les négoces y gagnent aussi : ces volumes leur permettent de négocier plus fort auprès de leurs propres fournisseurs, pour potentiellement proposer de meilleures conditions aux artisans.</p>
+                <p>Tout le monde a intérêt à jouer collectif. Et chacun reste libre de ses achats.</p>
               </div>
-              <p className="histoire-signature">Mobiiz. Par des artisans, pour les artisans.</p>
+              <p className="histoire-signature">Mobiiz. Plus on est, moins on paie.</p>
             </div>
           </div>
         </section>
