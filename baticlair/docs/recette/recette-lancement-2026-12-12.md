@@ -129,3 +129,29 @@ Gros chantier d'ardoise (R01, 85 m²), questions posées :
 - Partis en valeur par défaut avec ⓘ modifiable : pente 45° (Bretagne), rampant jusqu'à 5,5 m, à agrafe avec 1 crochet à pointe sur 5, site exposé (le plus prudent).
 
 Corrigé ensuite (13 décembre 2026) : mortier « 1 sac de 25 kg » calculé sur la mesure (R03) ; « teinté noir » gardé sur les crochets à agrafe et à pointe (R22), « rouge » sur les tuiles et jamais sur l'écran. Reste à trancher par Greg : réparation dictée sans crochets (V05 : « aucun crochet d'office » pour un remaniage ; les proposer en Suggestions ?).
+
+## Rejeu final du 13 décembre 2026 (soir), règle « Mobiiz ne vérifie pas le chantier »
+
+Les 40 (30 devis, 10 dictées) en vraie IA, sans agents, plafond 3 € vérifié avant chaque appel (`BUDGET_IA_JOUR=3`) :
+1,45 $ pour 86 appels (run GitHub 49097950504). Corrigés à la cause ensuite (défauts revenus plusieurs fois) : une valeur
+par défaut du tiroir n'est plus une ligne orange « à confirmer » (entraxe, bac acier : R01, R02, R12, V02) mais une ⓘ ;
+une question du modèle sur un développé de zinc (« developpe_rive », « developpe_du_faitage_zinc » : R18, V05) se range
+sur sa donnée, qui a sa valeur par défaut de 33 cm (rejoué sur les lectures enregistrées, sans IA).
+
+Notes sur 10 (justesse, lignes complètes, questions, rien d'inventé). Moyenne 8,3. Sous 8 :
+
+| Chantier | Note | Raison |
+|---|---|---|
+| R06 | 6 | les ardoises et crochets pour 4 m² autour des Velux manquent |
+| R16 | 6,5 | « Bardelis » deux fois sans quantité, tubes en « 6 ml » au lieu de tubes de 2 m |
+| R05 | 7 | rive et bande d'égout zinc « à chiffrer » (métal au mètre sans largeur), non rangées sur les bandes zinc |
+| R08 | 7 | mortier au « forfait », à chiffrer |
+| R12 | 7 | visserie au « forfait » et rives bac acier à chiffrer |
+| R14 | 7 | « Ardoises pour rang d'égout · 10 ml » au lieu d'un nombre d'ardoises |
+| R19 | 7 | raccord compté deux fois (« Velux + raccord » écrit, plus le raccord calculé) |
+| R07 | 7,5 | le faîtage (9 ml) rangé sur les ardoises fibres-ciment |
+| R11 | 7,5 | « Tuiles » sans le modèle Romane Sans, valeur moyenne |
+| V05 | 7,5 | 30 ardoises sans leurs crochets |
+
+Critère : envoyable tel quel 31/40 (78 %, cible 90 % non atteinte) ; 4 questions au plus 40/40 (moyenne 1,3) ; moins de
+2 minutes 40/40 (54 s au plus côté serveur). Profils iPhone (3) : 27 s, 46 s, 28 s jusqu'à l'envoi, 3 questions, note 8,5.

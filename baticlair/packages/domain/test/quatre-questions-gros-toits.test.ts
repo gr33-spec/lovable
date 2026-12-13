@@ -26,8 +26,9 @@ describe("gros toits d'ardoise : 4 questions au plus, le reste en ⓘ", () => {
     expect(posees.length).toBeLessThanOrEqual(4);
     expect(posees.join(" | ")).not.toMatch(/Surface du toit|paquet fait combien|ardoise ou en zinc|biaises|bande de 25 ou de 33/);
     const s = JSON.stringify(e.purchase);
-    expect(s).toContain("Arêtiers en zinc, par défaut");
-    expect(s).toContain("Arêtier en bande de 33 cm, par défaut, modifiable");
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : rien d'écrit sur l'arêtier → en ardoise à 3 biaises (Bretagne), ⓘ.
+    expect(s).toContain("Arêtiers en ardoise, par défaut");
+    expect(s).toContain("Arêtier à 3 biaises, par défaut");
     // « arêtiers 4 de 6 m » : 24 m d'arêtiers.
     expect(s).toMatch(/24 m d'arêtiers|Arêtier : 24 m/);
   });

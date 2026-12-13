@@ -891,7 +891,7 @@ function computeNeed(
           }
           const alerteCle = `${ref.id}/${work.id}/alerte:${def.key}`;
           if (![...earlier.values()].some((x) => (x.result.toConfirm ?? []).some((t) => t.key === alerteCle))) {
-            if (!toConfirm.some((t) => t.key === alerteCle)) toConfirm.push({ key: alerteCle, text: ht.alerte, said: true, local: true, alerte: true });
+            if (ht.alerte && !toConfirm.some((t) => t.key === alerteCle)) toConfirm.push({ key: alerteCle, text: ht.alerte, said: true, local: true, alerte: true });
             if (ht.dit && isPoint(v)) {
               let dit = ht.dit.replace("{v}", fr(v.lo.dividedBy(expected.factor), 1));
               if (ht.depuis) {
@@ -955,9 +955,9 @@ function computeNeed(
       // discrète sur la ligne, jamais un blocage (Greg, 13 décembre 2026).
       // Une seule fois : sur la ligne principale de l'ouvrage (les ardoises), jamais sur chaque ligne qui en dépend.
       const alerteCle = `${ref.id}/${work.id}/alerte:${def.key}`;
-      if (def.horsTable && ![...earlier.values()].some((e) => (e.result.toConfirm ?? []).some((t) => t.key === alerteCle)) && auBordDesTables(def)?.hors) {
+      if (def.horsTable?.alerte && ![...earlier.values()].some((e) => (e.result.toConfirm ?? []).some((t) => t.key === alerteCle)) && auBordDesTables(def)?.hors) {
         const full = alerteCle;
-        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: def.horsTable.alerte, said: true, local: true, alerte: true });
+        if (!toConfirm.some((t) => t.key === full)) toConfirm.push({ key: full, text: def.horsTable.alerte!, said: true, local: true, alerte: true });
       }
       // « Je ne sais pas » à une donnée dont la valeur courante est une hypothèse (`inconnu.aVerifier`, Greg, 29 novembre
       // 2026 : égout et coupes) : la ligne est calculée et reste « À vérifier » jusqu'à son « C'est bon ».

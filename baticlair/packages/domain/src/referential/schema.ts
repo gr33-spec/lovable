@@ -71,7 +71,7 @@ const param = z.object({
   display: z.record(str, z.string()).optional(),
   withinChoices: z.boolean().optional(),
   neverAsk: z.literal(true).optional(),
-  horsTable: z.object({ alerte: str, dit: str.optional(), modifier: str.optional(), depuis: z.object({ param: str, formula: str, note: str }).optional() }).optional(),
+  horsTable: z.object({ alerte: str.optional(), dit: str.optional(), modifier: str.optional(), depuis: z.object({ param: str, formula: str, note: str }).optional() }).optional(),
   textValues: z.array(z.object({ value: str, keywords: z.array(str).min(1) })).optional(),
   fromWorks: z.array(z.object({ value: str, workItems: z.array(str).min(1) })).optional(),
   askOnlyAfter: z.object({ param: str, value: str }).optional(),

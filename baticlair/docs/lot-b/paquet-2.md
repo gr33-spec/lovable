@@ -61,8 +61,8 @@ Questions du comptoir : aucune.
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Multicouche 16×2, barre 4 m | 19 barres de 4 m | Valeur par défaut à confirmer |
-| Tube d'alimentation PVC évacuation Ø40, barre 4 m | 5 barres de 4 m | Valeur par défaut à confirmer |
+| Multicouche 16×2, barre 4 m | 19 barres de 4 m | Quantité à confirmer |
+| Tube d'alimentation PVC évacuation Ø40, barre 4 m | 5 barres de 4 m | Quantité à confirmer |
 | PER-BAO 16×2, couronne 240 m | 3 couronnes de 240 m | Quantité à confirmer |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :

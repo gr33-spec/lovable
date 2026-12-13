@@ -9012,7 +9012,6 @@
           ],
           "neverAsk": true,
           "horsTable": {
-            "alerte": "Pente faible pour ce format : vérifie les règles de pose.",
             "dit": "Pureau {v} cm, d'après le format et les crochets de {crochet} cm",
             "modifier": "longueur_crochet",
             "depuis": {

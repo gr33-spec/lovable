@@ -55,17 +55,13 @@ describe("faux couvreur D46, passage 12", () => {
     expect(liste.find((b) => b.key === clous.key)?.quantity).toMatch(/^3 kg/);
   });
 
-  it("D46-r15 : contre-liteaux et écran ajoutés avec des valeurs à confirmer : ni quantités récapitulées, ni « Ta liste est prête »", { timeout: 60000 }, () => {
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : une valeur par défaut n'est plus « à confirmer » : elle est dite par une ⓘ.
+  it("D46-r15 : contre-liteaux et écran ajoutés : leurs valeurs par défaut en ⓘ, aucune nouvelle ligne « à confirmer »", { timeout: 60000 }, () => {
     const base = nouveauTour(devis({ "param:qualite_ardoise": { value: "1", unit: "u" } }));
-    const avant = { vue: vueDeLaFiche(ref, base.fiche, calc(base.fiche)), purchase: calc(base.fiche).purchase };
     const t = jouer(nouveauTour(base.fiche, "mets aussi les contre-liteaux et l'écran sous-toiture"), [{ modifications: [{ type: "ajouter", texte: "contre-liteaux et écran sous-toiture" }] }]);
     const p = calc(t.fiche).purchase;
-    const regles = (b: { toConfirm?: { key: string }[]; rules?: { key: string }[] }) => [...(b.toConfirm ?? []), ...(b.rules ?? []).filter((r) => r.key.startsWith("defaut:"))].map((r) => r.key);
-    const anciennes = new Set(avant.purchase.toBuy.flatMap(regles));
-    expect(p.toBuy.some((b) => regles(b).some((k) => !anciennes.has(k)))).toBe(true);
-    const r = reponseConforme("C'est noté. Ta liste est prête.", t, p, "mets aussi les contre-liteaux et l'écran sous-toiture", avant);
-    expect(r, r).not.toMatch(/Dans ta liste|Ta liste est prête/);
-    if (p.questions.length === 0) expect(r, r).toMatch(/Confirme juste en dessous les valeurs prises par défaut/);
+    expect(p.toBuy.some((b) => (b.rules ?? []).some((r) => r.key.startsWith("defaut:")))).toBe(false);
+    expect(p.toBuy.some((b) => /^Contre-liteaux/.test(b.label))).toBe(true);
   });
 
   it("D46-r16 : passer de 30x22 à 32x22 ne redemande pas les valeurs déjà confirmées", { timeout: 60000 }, () => {

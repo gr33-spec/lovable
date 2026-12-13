@@ -204,7 +204,7 @@ Colonne « Tests » : les fichiers de test qui citent la règle par son nom ; à
 | Besoin | `bobine-cuivre` | `ml_cuivre` | §12 | bandes-cuivre | lot-couverture-8.test.ts (par §12) |
 | Besoin | `bobineau-cheneau` | `arrondi_sup(ml_zinc / longueur_bobineau)` | §7, §36 | cheneau-encaisse | couverture-regions.test.ts (par §7, §36), dernier-recours.test.ts (par §7, §36), joint-debout.test.ts (par §7, §36) |
 | Besoin | `chapeau-sortie` | `nb_sorties` | §25 | sortie-de-toit | regles-sans-test-audit.test.ts |
-| Besoin | `chatieres` | `2 * arrondi_sup(surface * cos_deg(pente) * si(ecran_sous_toiture < 2, regle.ventilation_avec_ecran, regle.ventilation_sans_ecran) / (2 * tuile.section_chatiere))` | §5, §35 | couverture-tuiles-emboitement | hypotheses-par-defaut.test.ts, referential.test.ts |
+| Besoin | `chatieres` | `2 * arrondi_sup(surface * cos_deg(pente) * si(ecran_sous_toiture < 2, regle.ventilation_avec_ecran, regle.ventilation_sans_ecran) / (2 * tuile.section_chatiere))` | §5, §35 | couverture-tuiles-emboitement | hypotheses-par-defaut.test.ts, referential.test.ts, fiche-chantier-conversation.test.ts |
 | Besoin | `closoir` | `longueur_faitage` | §5 | faitage | characteristics.test.ts, lot-couverture-1.test.ts, retours-couvreur-testeur-29-novembre.test.ts, platform.test.ts, retours-couvreur-testeur-29-novembre.test.ts |
 | Besoin | `closoir-aretier` | `longueur_aretier` | §7 | aretier | dernier-recours.test.ts (par §7), joint-debout.test.ts (par §7), lecture-de00000071.test.ts (par §7) |
 | Besoin | `closoirs` | `nb_pans * arrondi_sup(largeur_pan / regle.largeur_utile) * regle.closoirs_par_plaque` | §8 | couverture-bac-acier | lot-couverture-4.test.ts |

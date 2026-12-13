@@ -75,7 +75,7 @@ describe("D-2026-020 : la longueur de crochet écrite au devis fait foi, et le r
     expect(pointes(v)?.label).toBe("Crochets d'ardoise inox à pointe standard, longueur 11 cm");
     expect(v.assumptions.find((a) => a.key === "param:pureau")?.value).toBe("12,35");
     expect(slates(v)!.quantity).toBe(slates(sans)!.quantity);
-    expect(v.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual(["Le devis dit 11 cm, le calcul donne 8 cm. Je garde lequel ?"]);
+    expect(v.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual([]); // plus de question de cohérence (13 décembre 2026, soir)
     // « inox » qualifie le crochet, pas l'ardoise.
     expect(slates(v)?.label).toBe("Ardoises naturelles Espagne 1er choix 32×22");
   });
@@ -125,7 +125,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
       ["Ardoises naturelles Espagne 1er choix 32×22", "2 112 pièces"],
       // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, check UX point 5) : le devis dit 11 cm, le calcul 10 cm ; tant que
       // « Je garde lequel ? » attend, la ligne n'a pas de quantité (avant : « 5 boîtes de 500 » sur les 11 cm du devis).
-      ["Crochets d'ardoise inox standard, longueur 11 cm", null],
+      ["Crochets d'ardoise inox standard, longueur 11 cm", "5 boîtes de 500"], // plus de question de cohérence : calculés tout de suite (13 décembre 2026, soir),
       ["Gouttière zinc Havraise", "3 longueurs de 4 m"],
       ["Naissances zinc havraise Ø80", "2 pièces"],
       ["Crochets de gouttière Havraise", "20 pièces"],
@@ -157,7 +157,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     // crochet par ardoise). Tant qu'elle attend : la ligne sans le type, un par ardoise, orange, avec sa question.
     expect(row(v.toBuy[1]!.key)).toMatchObject({ status: "check", decisionKey: "engine:param:type_crochet@crochets-ardoise" });
     // Point 5 (Greg, 8 décembre 2026) : la question de cohérence passe d'abord.
-    expect(v.toBuy[1]!.asks).toEqual([{ key: "param:longueur_crochet", text: "Le devis dit 11 cm, le calcul donne 10 cm. Je garde lequel", unit: "cm", options: [{ label: "10 cm (le calcul)", value: "10" }, { label: "11 cm (le devis)", value: "11" }] }, { key: "param:type_crochet@crochets-ardoise", text: "Tes crochets d'ardoise : à agrafe ou à pointe", unit: "u", options: [{ label: "À agrafe", value: "1" }, { label: "À pointe", value: "2" }] }]);
+    expect(v.toBuy[1]!.asks).toEqual([{ key: "param:type_crochet@crochets-ardoise", text: "Tes crochets d'ardoise : à agrafe ou à pointe", unit: "u", options: [{ label: "À agrafe", value: "1" }, { label: "À pointe", value: "2" }] }]);
     // « À agrafe » : 2 112 × 0,8 = 1 689,6 → 1 690 agrafes, 1 690 / 500 = 3,38 → 4 boîtes de 500 ; 2 112 × 0,2 = 422,4 → 423
     // pointes, comptées en pièces et arrondies à la centaine : 500 crochets (Greg, 7 décembre 2026 : la boîte dépend du modèle ;
     // avant : 1 boîte de 700). 1 690 + 423 = 2 113 ≥ 2 112. Avant (pureau d'après le crochet) : 1 767 et 442.
@@ -262,7 +262,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     for (const k of ["diametre_descente", "hauteur_descente", "nb_descentes", "pente"]) expect(keys(lu)).not.toContain(`engine:param:${k}`);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la longueur n'est jamais demandée, mais un crochet écrit qui ne va pas avec le
     // pureau du DTU (30°, zone 1 : crochets de 10 cm) fait UNE question de cohérence, avec les deux valeurs.
-    expect(lu.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual(["Le devis dit 11 cm, le calcul donne 10 cm. Je garde lequel ?"]);
+    expect(lu.questions.filter((q) => q.question?.key === "param:longueur_crochet").map((q) => q.question!.text)).toEqual([]); // plus de question de cohérence (13 décembre 2026, soir)
     // Le tiroir pose déjà le développé de la gouttière : « manque » ne le redemande pas.
     expect(textes.filter((t) => /d[ée]velopp|de 25, de 28/i.test(t) && /goutti/i.test(t))).toEqual(["Gouttière de 25, de 28, de 33 ou de 40 ?"]);
   });

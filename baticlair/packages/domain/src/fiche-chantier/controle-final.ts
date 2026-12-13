@@ -59,9 +59,7 @@ export function controleFinal(
       doute: { question: `« ${b.label} » : ce n'est pas un article que le négoce peut chiffrer. Je la retire ?`, boutons: [{ label: "Oui, retire-la", modifications: [retirerLigne(b.key, b.lineIds)] }] },
     });
   }
-  // 4. (Retiré le 13 décembre 2026, Greg : « avertir sans imposer ».) Une pente faible pour le format ne bloque plus l'envoi
-  // ni ne fait redemander une autre pente : le moteur demande le pureau s'il manque, puis calcule, et la ligne porte une
-  // alerte discrète (« Pente faible pour ce format : vérifie les règles de pose. », « J'ai compris »).
+  // 4. (Retiré le 13 décembre 2026, Greg : « Mobiiz ne vérifie jamais la pente ni les règles de pose ».)
   // 2. Des pièces comptées en m² (un article calculé, ou un article à chiffrer dont on n'a que la surface).
   for (const b of p.toBuy) {
     const unite = b.order?.unit ?? "";

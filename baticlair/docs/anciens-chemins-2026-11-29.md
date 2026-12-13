@@ -744,3 +744,13 @@ Tests : `hypotheses-par-defaut.test.ts` (table de recouvrement), `banc-conversat
 - Ancien supprimé : le branchement de l'adresse Mobiiz dans le SMS (`brancherAdresseEnvoi`).
 - Ancien supprimé : la carte « Créer mon compte négoce » après une réponse (inscription complète : SIRET, dépôts, paliers) ; à la place « Recevoir les prochaines demandes des artisans de votre secteur ? » en un geste. La page `/negoce/rejoindre` reste pour l'invitation de l'e-mail. Tests : API `demande-perso-recentrage`, e2e `devis-negoce.spec.ts`.
 - Ancien supprimé : le lien « Gérer vos e-mails » vers `/compte` (la page de l'ARTISAN) dans les e-mails aux négoces ; à la place leur vrai lien « Ne plus recevoir ces e-mails » (désabonnement s'ils sont inscrits, opposition sinon), aussi dans l'en-tête List-Unsubscribe. Test : API `demande-perso-recentrage`.
+
+## 13 décembre 2026 (soir) : Mobiiz ne vérifie pas le chantier
+
+Ancien supprimé :
+- L'alerte « Pente faible pour ce format : vérifie les règles de pose. » et son « J'ai compris » (plus aucune source dans le moteur ; test `hypotheses-par-defaut` : zéro alerte ; e2e « ardoise 32×22 à 20° »).
+- L'avertissement « Pente … : sous le minimum courant de l'ardoise fibres-ciment (NF DTU 40.13) » (test `z-greg-1`).
+- La question « Le devis dit X cm, le calcul donne Y cm. Je garde lequel ? » (contrôle éteint ; tests `valeurs-par-defaut-region`, `devis-d2026-020`, `commande-claire-negoce`).
+- La question « Ton chantier est où ? » en fin de discussion (test `decisions-greg-5-decembre`).
+- Les questions « Développé de la bande zinc ? » sur les rives, bandes et porte-solin (test `faux-couvreur-r3`).
+- Le défaut « arêtiers en zinc » du matin (test `quatre-questions-gros-toits`).

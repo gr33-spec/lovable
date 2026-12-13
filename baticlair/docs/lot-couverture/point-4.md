@@ -7,7 +7,7 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Bac acier deux pans, tout est écrit | 0 | 1 | 0 | 0 |
+| Bac acier deux pans, tout est écrit | 1 | 0 | 0 | 0 |
 | Bac acier monopente, rien d'écrit | 0 | 1 | 0 | 3 |
 
 ## Bac acier deux pans, tout est écrit
@@ -18,13 +18,9 @@ Devis de test :
 | --- | --- | --- |
 | 1 | Couverture bac acier anti-condensation RAL 7016, rampant 6 m | 120 m² |
 
-**À l'ouverture : 0 verte · 1 orange · 0 grise.**
+**À l'ouverture : 1 verte · 0 orange · 0 grise.**
 
 Questions du comptoir : aucune.
-
-| Ligne orange | Chiffre | Sous-ligne |
-| --- | --- | --- |
-| Plaques bac acier simple peau RAL 7016 avec feutre anti-condensation, longueur 6,05 m | 20 pièces | Valeur par défaut à confirmer |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 

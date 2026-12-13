@@ -118,6 +118,6 @@ Bande porte-solin zinc 10 m`;
     const lignes = (vue.lignes ?? fin.lignes ?? []).map((l) => `${l.libelle} · ${l.texte}`);
     expect(lignes.join("\n"), posees.join("\n")).toMatch(/Gouttière zinc demi-ronde dév\. 25 · 4/);
     expect(lignes.join("\n")).toMatch(/Crochets de gouttière bandeau dév\. 25 · 27/);
-    expect(lignes.find((l) => /^Feuilles/.test(l)), lignes.join("\n")).toMatch(/· 5/);
+    expect(lignes.find((l) => /^Feuilles/.test(l)), lignes.join("\n")).toMatch(/· 6/); // développé des bandes : 33 cm par défaut, plus demandé (13 décembre 2026, soir ; avant 25 répondu : 5)
   });
 });

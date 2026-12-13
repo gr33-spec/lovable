@@ -57,7 +57,9 @@ describe("Décisions de Greg du 5 décembre 2026", () => {
     expect(avant.questions.map((q) => q.question?.key)).not.toContain(EXPOSITION_KEY);
     expect(avant.livraison).toBeUndefined();
     const apres = calc({ ...f, donnees: { ...f.donnees, [`${ROULEAU_KEY}dit1:1`]: "10" } }).purchase;
-    expect(apres.livraison?.question?.key).toBe(COMMUNE_KEY);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : la commune ne se demande plus dans la discussion (à l'envoi seulement).
+    expect(apres.livraison).toBeUndefined();
+    void COMMUNE_KEY;
     expect(apres.questions.some((q) => q.question)).toBe(false);
   });
 });

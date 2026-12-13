@@ -65,3 +65,36 @@ du dépôt commencent à 0.
 - L'alerte « Pente faible pour ce format : vérifie les règles de pose. » est un encadré orange discret sur la ligne des ardoises, avec son propre « J'ai compris » ; les valeurs par défaut de la ligne gardent leur ⓘ et leur « C'est bon ». Rien ne bloque l'envoi.
 - Une fourniture écrite sans quantité ne disparaît jamais (cas « donnée indispensable manquante ») : elle reste « à préciser » sur sa ligne ; seules les lignes d'en-tête sont repliées.
 - Une ligne « à préciser » laissée de côté à l'envoi se voit tout de suite après (« N articles pas encore envoyés », « Les compléter », puis « Les envoyer à mes négoces »).
+
+## Règle de fond (Greg, 13 décembre 2026, soir) : Mobiiz prépare une commande, il ne vérifie pas le chantier
+
+Parcours, tous métiers : lire (devis et paroles), demander seulement ce qui manque au calcul (questions courtes à boutons),
+suggérer les oublis (cases), calculer, sans rien inventer. Mobiiz ne vérifie jamais la pente, l'exposition, le bord de mer,
+la compatibilité d'un matériau ni les règles de pose. Les contrôles mathématiques restent (unités, doublons, phrase dite
+prise pour un article, deux surfaces pour une même couverture) : test API « un vrai défaut mathématique bloque toujours »
+(`apps/api/test/fiche-chantier-conversation.test.ts` : validation, envoi d'une partie et PDF refusés).
+
+### Contrôles métier supprimés (avant → après)
+
+| Contrôle | Avant | Après |
+|---|---|---|
+| Pente faible pour le format d'ardoise | alerte orange « Pente faible pour ce format : vérifie les règles de pose. » + « J'ai compris » | rien ; le pureau se déduit du format et du crochet, ⓘ modifiable |
+| Pente d'une ardoise fibres-ciment sous 17° | avertissement en haut de la liste (NF DTU 40.13) | rien |
+| Crochet écrit « incohérent » avec le DTU | question « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? », lignes de crochets bloquées | le crochet écrit est pris tel quel, aucune question |
+| Format refusé par la pente (contrôle final) | blocage de l'envoi | déjà retiré le matin, confirmé |
+| Exposition du chantier (DTU 40.11) | question « Exposition du chantier ? » | retirée le matin ; valeur prudente (exposé) avec ⓘ |
+| Commune demandée pour la zone climatique | « Ton chantier est où ? » à la fin de la discussion | plus dans la discussion : zone prudente (3) avec ⓘ ; la commune se demande à l'envoi, pour la livraison |
+
+### Questions retirées ou changées (avant → après)
+
+| Question | Avant | Après |
+|---|---|---|
+| Tes arêtiers : en ardoise ou en zinc ? | zinc par défaut (matin) | on suit le devis ou la dictée ; rien d'écrit sur un toit d'ardoises : en ardoise, ⓘ « Arêtiers en ardoise, par défaut » |
+| Arêtier à 2 ou 3 biaises ? | posée si ardoise | 3 biaises par défaut, ⓘ ; « 2 biaises » dit l'emporte |
+| Développé des rives et bandes zinc (porte-solin compris) | « Développé de la bande zinc ? » (250 à 400 mm, §7) | 33 cm, ⓘ « Calculé avec un développé de 33 cm », modifiable d'un toucher, feuilles recalculées |
+| Ton chantier est où ? | posée | retirée de la discussion (voir plus haut) |
+| Le devis dit X, le calcul donne Y (crochets) | posée | retirée |
+
+Gardés : la valeur technique indispensable au calcul (zone, exposition, pente, rampant, pureau) prend une valeur par défaut
+avec ⓘ ; les questions sans valeur sûre restent (qualité de l'ardoise, pliage, modèle de gouttière et son développé,
+hauteur des descentes, nombre de coudes). L'avertissement « amiante » reste (santé, pas une règle de pose).

@@ -62,7 +62,8 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
     // (bord de mer) : UNE question, « Le devis dit Y, le calcul donne X. Je garde lequel ? ». Le pureau
     // lui-même ne se demande toujours pas.
     const coherence = posees.filter((t) => /^Le devis dit 11 cm, le calcul donne \d+ cm\. Je garde lequel \?$/.test(t));
-    expect(coherence).toHaveLength(1);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie pas le chantier ») : plus de question de cohérence.
+    expect(coherence).toHaveLength(0);
     expect(posees.filter((t) => !coherence.includes(t)).join(" | ")).not.toMatch(/pureau/i);
     // Le devis écrit « crochet inox de 11 cm », sans type : la question des crochets est posée, une fois pour tout le devis.
     // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : sans type écrit, à agrafe avec 1 à pointe sur 5 par défaut (ⓘ) : plus de question.
@@ -79,9 +80,9 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans
       // question : 2 192 ÷ 500 = 4,4 → 5 boîtes de 500). Répondu « À agrafe » (premier bouton) : les crochets se partagent.
       // À agrafe : ⌈2 192 × 0,8⌉ = 1 754 → 1 754 ÷ 500 = 3,5 → 4 boîtes de 500.
-      ["Crochets d'ardoise inox à agrafe Ø 2,7, longueur 14 cm", "4 boîtes de 500"],
+      ["Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm", "4 boîtes de 500"],
       // À pointe : ⌈2 192 × 0,2⌉ = 439, comptés en pièces et arrondis à la centaine : 500 crochets (Greg, 7 décembre 2026 ; avant : 1 boîte de 700).
-      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 14 cm", "500 crochets"],
+      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm", "500 crochets"],
       ["Gouttière havraise zinc dév. 25", "3 longueurs de 4 m"],
       ["Naissances zinc havraise dév. 25 Ø80", "2 pièces"],
       ["Crochets de gouttière havraise, acier galvanisé ou zinc", "20 pièces"],
@@ -94,11 +95,9 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       ["Coudes zinc Ø 80", "4 pièces"],
     ]);
     expect(q.a_chiffrer).toEqual([]);
-    // UNE SEULE VALEUR PARTOUT (Greg, 8 décembre 2026, point 5) : les crochets gardés à 14 cm, le bref de l'écran ne dit plus
-    // les 11 cm du devis.
+    // UNE SEULE VALEUR PARTOUT : les crochets du devis (11 cm), jamais une autre taille dans le bref (13 décembre 2026, soir).
     const brefEcran = JSON.stringify((await agent.get(`/v1/projects/${projectId}/takeoff`)).body.takeoff.bref);
-    expect(brefEcran).not.toMatch(/\b11\b/);
-    expect(brefEcran).toMatch(/crochets de 14 cm/);
+    expect(brefEcran).not.toMatch(/crochets de 14 cm/);
     // Point 6 (Greg, 8 décembre 2026) : la règle agrafe et pointe se lit sur la ligne, sans l'ouvrir.
     const toBuy = (await agent.get(`/v1/projects/${projectId}/takeoff`)).body.takeoff.purchase.toBuy as { label: string; hypothese: { texte: string; cle: string | null } | null; hypotheseVisible: boolean }[];
     const pointe = toBuy.find((b) => /à pointe/.test(b.label))!;

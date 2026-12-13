@@ -132,7 +132,7 @@ describe("la fiche chantier, par l'API", () => {
     expect(liste(apres).join(" | ")).not.toMatch(/Edilians|invente/i);
   }, 120_000);
 
-  it("avertir sans imposer (Greg, 13 décembre 2026) : une pente faible pour le format n'arrête plus l'envoi ; l'alerte reste sur la ligne", async () => {
+  it("avertir sans imposer (Greg, 13 décembre 2026) : une pente faible pour le format n'arrête plus l'envoi, sans alerte (13 décembre 2026, soir)", async () => {
     const agent = await artisan();
     const e = await dicter(agent, "60 m² d'ardoise 32x22 avec une pente de 20°");
     const ok = await agent.post(`/v1/quantitatifs/${e.id}/validation?ecran=1`);
@@ -157,6 +157,32 @@ describe("le même contrôle sur tous les chemins d'envoi (Greg, 29 novembre 202
     const envoi = await agent.post(`/v1/price-request-recipients/${destinataire}/send`);
     expect(envoi.status, JSON.stringify(envoi.body).slice(0, 300)).toBeLessThan(500);
     expect(JSON.stringify(envoi.body)).not.toMatch(/controle_final/);
+  }, 120_000);
+});
+
+describe("un vrai défaut mathématique bloque toujours (Greg, 13 décembre 2026, soir)", () => {
+  // Mobiiz ne vérifie plus le chantier (pente, pose), mais un défaut de calcul reste bloquant sur TOUS les chemins : la
+  // validation, l'envoi d'une partie, l'envoi à un négoce et le PDF téléchargé.
+  it("un article dit deux fois (doublon) : validation, envoi d'une partie et PDF refusés (controle_final)", async () => {
+    const agent = await artisan();
+    const res = await agent.post("/v1/quantitatifs?ecran=1").send({ lignes: [{ libelle: "Rouleau de bande", quantite: "2", unite: "u" }] });
+    expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBe(201);
+    const un = await dire(agent, res.body as Ecran, "ajoute 2 chatières");
+    const e = await dire(agent, un, "ajoute aussi 3 chatières");
+    expect(e.lignes.filter((l) => /chati/i.test(l.libelle)).length, liste(e).join(" | ")).toBe(2);
+    const chatieres = e.lignes.find((l) => /chati/i.test(l.libelle));
+    expect(chatieres, liste(e).join(" | ")).toBeTruthy();
+    const ko = await agent.post(`/v1/quantitatifs/${e.id}/validation?ecran=1`);
+    expect(ko.status, JSON.stringify(ko.body).slice(0, 300)).toBe(400);
+    expect(JSON.stringify(ko.body)).toMatch(/controle_final/);
+    const s = (await agent.post("/v1/suppliers").send({ name: "Kerbrat", email: "devis@kerbrat.example" }).expect(201)).body as { id: string };
+    const partie = await agent.post(`/v1/projects/${e.projetId}/price-requests`).send({ supplierIds: [s.id], articles: e.lignes.filter((l) => /chati/i.test(l.libelle)).map((l) => l.id) });
+    expect(partie.status, JSON.stringify(partie.body).slice(0, 300)).toBe(400);
+    expect(JSON.stringify(partie.body)).toMatch(/controle_final/);
+    const pdfTelecharge = await agent.get(`/v1/projects/${e.projetId}/demande-de-devis.pdf`);
+    expect(pdfTelecharge.status).toBe(400);
+    // Le PDF ne se télécharge qu'après la validation, que le contrôle refuse : il reste fermé.
+    expect(JSON.stringify(pdfTelecharge.body)).toMatch(/controle_final|takeoff_not_validated/);
   }, 120_000);
 });
 

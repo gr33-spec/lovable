@@ -548,10 +548,26 @@ export function rattacherQuestion(ref: Referential, plan: QuotePlan, q: LectureQ
   }
   const param = [...new Set(ref.workItems.flatMap((w) => w.params.filter((p) => (p.choices?.length ?? 0) > 0 && q.cle.startsWith(`${p.key}_`)).map((p) => p.key)))].sort((a, b) => b.length - a.length)[0];
   if (!param) return q;
-  const suite = q.cle.slice(param.length + 1).replace(/_/g, "-");
+  // « developpe_du_faitage_zinc » (rejeu du 13 décembre 2026, V05) : les petits mots de liaison ne nomment rien.
+  const suite = q.cle.slice(param.length + 1).replace(/_/g, "-").replace(/^(?:du|de|des|la|le|les|d)-/, "");
   const visees = plan.lines.filter((l) => l.status === "planned" && baseOf(l.workItemId).includes(suite) && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param));
   const ouvrages = new Set(visees.flatMap((l) => (l.status === "planned" ? [l.workItemId] : [])));
   if (ouvrages.size === 1) return { ...q, cle: param, ligne: q.ligne ?? visees[0]!.ref.split(".")[0]! };
+  // Rejeu à la vraie IA du 13 décembre 2026 (R18 : « developpe_rive », sans ligne) : la suite ne nomme aucun ouvrage, mais
+  // une seule ligne du devis la dit (« rives zinc ») et son ouvrage porte la donnée : c'est elle. Sa valeur par défaut
+  // (33 cm, ⓘ) s'applique alors au lieu d'une question en plus.
+  const parLeMot = (): LectureQuestion | null => {
+    if (ouvrages.size !== 0 || !lignes?.length) return null;
+    const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const mot = new RegExp(`\\b${suite.replace(/-/g, "[\\s-]")}s?\\b`, "i");
+    const trouvees = plan.lines.filter((l) => l.status === "planned" && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param) && mot.test(sansAccent(lignes.find((x) => l.ref === x.id || l.ref.startsWith(`${x.id}.`))?.ligne.designation ?? "")));
+    const seuls = new Set(trouvees.map((l) => (l.status === "planned" ? l.workItemId : "")));
+    return seuls.size === 1 ? { ...q, cle: param, ligne: trouvees[0]!.ref.split(".")[0]! } : null;
+  };
+  if (!q.ligne) {
+    const m = parLeMot();
+    if (m) return m;
+  }
   // Essai en ligne du 16 novembre 2026 (soir) : « faconnage_rive » visait la ligne de l'habillage de rive, une pièce de
   // l'ouvrage « bandes zinc ». La suite ne nomme aucun ouvrage, mais la LIGNE visée n'en a qu'un qui porte cette donnée :
   // c'est elle. Sans ligne, ou si la ligne en a plusieurs, la question reste telle quelle.
@@ -559,7 +575,7 @@ export function rattacherQuestion(ref: Referential, plan: QuotePlan, q: LectureQ
   // La ligne visée dans le plan : son repère, ou l'identifiant enregistré de cette ligne (comme `cleDeQuestion`).
   const ids = [q.ligne, ...(lignes ?? []).filter((l) => l.ligne.ref === q.ligne).map((l) => l.id)];
   const deLaLigne = new Set(plan.lines.flatMap((l) => (l.status === "planned" && ids.some((id) => l.ref === id || l.ref.startsWith(`${id}.`)) && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param) ? [l.workItemId] : [])));
-  return deLaLigne.size === 1 ? { ...q, cle: param } : q;
+  return deLaLigne.size === 1 ? { ...q, cle: param } : (parLeMot() ?? q);
 }
 
 /** La clé de réponse d'une question de la lecture : celle de la donnée du référentiel (par pièce quand elle vise une ligne), sinon « fiche:<clé> ». */
@@ -954,6 +970,7 @@ const enCm = (mm: number) => `${String(Math.round(mm) / 10).replace(".", ",")} c
  * l'écrit ; rien n'est changé en silence. Tant qu'elle attend, les lignes de cette donnée n'ont pas de quantité : elles
  * restent dans le bloc rouge « À valider avant l'envoi », et le négoce ne reçoit jamais deux versions.
  */
+const CONTROLES_METIER = false as boolean;
 function valeursEcritesIncoherentes(ref: Referential, e: EcranDeLecture, donnees: Answers): EcranDeLecture["questions"] {
   const questions: EcranDeLecture["questions"] = [];
   for (const input of e.plan?.inputs ?? []) {
@@ -1050,7 +1067,10 @@ export function ecranDeLecture(input: {
 }): EcranDeLecture {
   const brut = ecranDeLectureBrut(input);
   const e = brut.purchase.toBuy.some((b) => sansMesureVide(b.label) !== b.label) ? { ...brut, purchase: { ...brut.purchase, toBuy: brut.purchase.toBuy.map((b) => ({ ...b, label: sansMesureVide(b.label) })) } } : brut;
-  const controles = valeursEcritesIncoherentes(input.ref, e, input.answers ?? {});
+  // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
+  // n'est plus comparée au calcul du DTU ni remise en question ; avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je
+  // garde lequel ? ». Le contrôle reste dans le code, éteint.
+  const controles = CONTROLES_METIER ? valeursEcritesIncoherentes(input.ref, e, input.answers ?? {}) : [];
   if (!controles.length) return e;
   // L'écran de l'appli lit `purchase.questions` : la même question y entre, en premier, et la liste attend sa réponse.
   const decisions: Decision[] = controles.map((q) => ({ key: `engine:${q.key}`, state: "missing", title: q.text, text: q.text, lineIds: [], primary: null, secondary: [], question: q }));
@@ -1216,6 +1236,10 @@ function ecranDeLectureBrut(input: {
       // Un solin de zinc dit sans développé : la bande de solin du comptoir, développé 100 mm (référentiel §36.4, « bande de
       // solin à biseau, développé 100 mm »). Une bande porte-solin, elle, garde sa question (aucune valeur sourcée).
       { cle: "developpe", sur: /solin|^Feuilles/i, ouvrages: /^bandes-zinc/, ligne: /(?<!porte[\s-])\bsolins?\b/i, valeur: () => "100", texte: () => "Solin en bande de 10 cm, par défaut" },
+      // RIVES ET BANDES ZINC (Greg, 13 décembre 2026, soir : « 33 cm de développé par défaut ; même logique pour tous les
+      // développés de zinc ») : avant, « Développé de la bande zinc ? » (250 à 400 mm au référentiel §7) → 33 cm, la bande du
+      // comptoir, ⓘ « Calculé avec un développé de 33 cm » ; « Modifier » le change d'un toucher et les feuilles se recalculent.
+      { cle: "developpe", sur: /bande|rive|solin|^Feuilles/i, ouvrages: /^(bandes-zinc|bande-porte-solin)/, valeur: () => "330", texte: () => "Calculé avec un développé de 33 cm" },
       // RÈGLE « FAÇONNÉ » (Greg, 12 décembre 2026) : l'artisan qui dit façonner lui-même une pièce (« une sortie Ø 125, je la
       // façonne ») plie aussi ses habillages, rives et solins : le pliage ne se redemande pas, ⓘ modifiable. Avant : « Tes
       // pièces pliées : tu les plies toi-même, ou tu les achètes toutes faites ? » alors qu'il venait de le dire.
@@ -1246,15 +1270,22 @@ function ecranDeLectureBrut(input: {
       { cle: "pente", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\bpente\b/i, valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
       { cle: "longueur_rampant", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\brampants?\b/i, valeur: () => "5.5", texte: () => "Rampant jusqu'à 5,5 m, par défaut" },
       { cle: "type_crochet", sur: /^Crochets d'ardoise.*agrafe/i, ouvrages: /^couverture-ardoises/, valeur: () => "1", texte: () => "À agrafe, 1 crochet à pointe pour 5, par défaut" },
-      // Greg, 13 décembre 2026 (gros toits d'ardoise, « 4 questions au plus ») : les arêtiers en bande zinc, le plus courant sur
-      // l'ardoise (§3, §4 : « presque toujours en zinc »), ⓘ modifiable. Avant : « Tes arêtiers : en ardoise ou en zinc ? »,
-      // puis « Arêtier à 2 ou 3 biaises ? ». Un arêtier dit en ardoise (« biaises », « arêtier fermé ») l'emporte.
+      // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : avant (le matin), les arêtiers en bande zinc par défaut → on suit le devis
+      // ou la dictée (« arêtier zinc », « arêtier 3 biaises ») ; rien d'écrit : en ardoise à 3 biaises (le cas courant en
+      // Bretagne), ⓘ modifiable. Seulement sur un toit d'ardoises.
       {
         cle: "aretier_ferme",
-        sur: /ar[êe]ti|^Feuilles/i,
+        sur: /ar[êe]ti|^Ardoises (?!pour)|^Feuilles/i,
         ouvrages: /^(couverture-ardoises|aretier)/,
-        valeur: () => (plan.inputs.some((x) => baseOf(x.workItemId) === "aretier") ? "0" : null),
-        texte: () => "Arêtiers en zinc, par défaut",
+        valeur: () => (plan.inputs.some((x) => baseOf(x.workItemId) === "aretier") && plan.inputs.some((x) => /^couverture-ardoises/.test(baseOf(x.workItemId))) ? "1" : null),
+        texte: () => "Arêtiers en ardoise, par défaut",
+      },
+      {
+        cle: "biaises_aretier",
+        sur: /ar[êe]ti|^Ardoises (?!pour)/i,
+        ouvrages: /^(couverture-ardoises|aretier)/,
+        valeur: () => (plan.inputs.some((x) => baseOf(x.workItemId) === "aretier") ? "3" : null),
+        texte: () => "Arêtier à 3 biaises, par défaut",
       },
       // Même raison que le faîtage zinc (Greg, 11 décembre 2026 : 33 cm, la bande du comptoir ; §3 : « dév. 25 à 33 cm ») : la
       // bande d'arêtier de 33 par défaut, ⓘ modifiable (Greg, 13 décembre 2026). Avant : « Arêtier zinc : bande de 25 ou de 33 ? ».
@@ -1291,16 +1322,7 @@ function ecranDeLectureBrut(input: {
       }
     }
   }
-  // PENTE SOUS LE MINIMUM (Greg, 12 décembre 2026 : « avertissement clair sur la liste, sans bloquer, avec la source ») : une
-  // ardoise fibres-ciment sous 17° (référentiel du fondateur §28.1 : « 17 à 22° selon la zone, NF DTU 40.13 »). La liste se
-  // calcule quand même ; l'avertissement reste dans l'appli, jamais chez le négoce.
-  for (const i of plan.inputs) {
-    const dite = answers["param:pente"];
-    const pente = i.params.pente ?? (dite && typeof dite === "object" ? dite : undefined);
-    if (baseOf(i.workItemId) !== "couverture-ardoises-fibres-ciment" || !pente || !(Number(pente.value) > 0) || Number(pente.value) >= 17) continue;
-    const texte = `Pente ${String(Math.round(Number(pente.value) * 10) / 10).replace(".", ",")}° : sous le minimum courant de l'ardoise fibres-ciment (17 à 22° selon la zone, NF DTU 40.13). Vérifie la fiche du fabricant avant de commander.`;
-    plan.warnings = [...new Set([...(plan.warnings ?? []), texte])];
-  }
+  // PENTE SOUS LE MINIMUM : avertissement retiré (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie jamais la pente »).
   // « JE NE SAIS PAS » À UNE DONNÉE DU TOIT (18 novembre 2026) : l'ouvrage qui a une valeur courante pour elle la reprend (le
   // rampant d'une couverture en ardoises, qui ne règle que son recouvrement) ; celui qui n'en a pas reste à préciser (la
   // longueur des bacs d'un joint debout). Avant : la question, posée pour les bacs, bloquait aussi les ardoises.
@@ -1825,8 +1847,11 @@ function ecranDeLectureBrut(input: {
   const pasDite = (o: { key: string }) => !o.key.split("+").every((k) => casesDites.has(k));
   const suggestionsReglees = answers[SUGGESTIONS_KEY] !== undefined || suggestionsDuPlan(ref, plan).filter(pasDite).length === 0;
   const plusRienADemander = sansCommuneAvecExposition.questions.every((q) => !q.question) && suggestionsReglees;
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir) : la commune ne se demande plus dans la discussion (elle ne servait qu'à la
+  // zone du DTU, prise à défaut avec une ⓘ) ; elle se demande à l'envoi, pour la livraison (« Commune du chantier ? »).
+  const communeDansLaDiscussion = false as boolean;
   const final =
-    input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommuneAvecExposition.toBuy.length + sansCommuneAvecExposition.toQuote.length > 0
+    communeDansLaDiscussion && input.demanderLaCommune === true && !communeConnue && plusRienADemander && answers[COMMUNE_KEY] === undefined && sansCommuneAvecExposition.toBuy.length + sansCommuneAvecExposition.toQuote.length > 0
       ? {
           ...sansCommuneAvecExposition,
           livraison: { key: `engine:${COMMUNE_KEY}`, state: "missing" as const, title: "Livraison", text: QUESTION_COMMUNE, lineIds: [], primary: null, secondary: [], question: { key: COMMUNE_KEY, kind: "param" as const, text: QUESTION_COMMUNE, named: true, options: [] } },

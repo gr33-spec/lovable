@@ -40,7 +40,7 @@ const PAQUET: Metier[] = [
       },
     ],
     questions: [],
-    couleurs: { vert: 1, orange: 2, gris: 0 },
+    couleurs: { vert: 2, orange: 1, gris: 0 },
   },
   {
     nom: "Carrelage",
@@ -79,7 +79,7 @@ const PAQUET: Metier[] = [
       },
     ],
     questions: [],
-    couleurs: { vert: 0, orange: 5, gris: 0 },
+    couleurs: { vert: 1, orange: 4, gris: 0 },
   },
   {
     nom: "Peinture",
@@ -124,7 +124,7 @@ const PAQUET: Metier[] = [
       },
     ],
     questions: [],
-    couleurs: { vert: 0, orange: 5, gris: 0 },
+    couleurs: { vert: 1, orange: 4, gris: 0 },
   },
   {
     nom: "Maçonnerie",
