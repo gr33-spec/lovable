@@ -212,7 +212,11 @@ for (const p of PROFILS) {
       await expect(qui.or(partie).first()).toBeVisible({ timeout: 20_000 });
       if (await partie.isVisible().catch(() => false)) {
         await releve("envoyer-une-partie");
-        await touche(partie.getByRole("button", { name: /Ajouter un fournisseur/ }).first());
+        // Carnet vide : le formulaire est déjà ouvert ; sinon « Ajouter un fournisseur » l'ouvre.
+        if (!(await partie.getByPlaceholder("Nom du fournisseur").isVisible().catch(() => false))) {
+          await touche(partie.getByRole("button", { name: /négoces?$/ }).first());
+          await touche(partie.getByRole("button", { name: /Ajouter un fournisseur/ }).first());
+        }
         await partie.getByPlaceholder("Nom du fournisseur").fill("Négoce du Port");
         await partie.getByPlaceholder("E-mail du fournisseur").fill("negoce-du-port@example.fr");
         await touche(partie.getByRole("button", { name: /^Ajouter$/ }).first());
