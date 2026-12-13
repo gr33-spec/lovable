@@ -44,7 +44,6 @@ function useEtapes(heures: readonly number[]) {
 }
 
 const HEURES_MISSIONS = [100, 700, 1500, 2300, 3200] as const;
-const HEURES_MESSAGES = [300, 1200, 2100, 3300] as const;
 
 function Personne({ deux = false }: { deux?: boolean }) {
   return (
@@ -144,74 +143,124 @@ function Pastille({ sorte }: { sorte: (typeof MESSAGES)[number]["sorte"] }) {
   );
 }
 
-/** La messagerie : un téléphone, trois notifications qui arrivent l'une après l'autre, puis rangées dans la liste. */
+/**
+ * La messagerie (Greg, 13 décembre 2026 : « une véritable présentation produit ») : un iPhone incliné en perspective sur le
+ * jaune, trois notifications ivoire qui arrivent (gauche, droite, devant), flottent un instant, puis rejoignent chacune sa
+ * ligne de la vraie liste ; les compteurs de non-lus montent de 0 à 3. Une fois, à l'entrée dans l'écran, environ 5 s.
+ * Étapes : 1 le téléphone, 2 à 4 les notifications, 5 à 7 chacune se range, 8 état final.
+ */
+const HEURES_BOITE = [150, 1050, 1650, 2250, 3350, 3750, 4150, 5000] as const;
+/** Dans l'ordre d'arrivée : client (gauche), négoce (droite), groupé (devant). Leur ligne : m3, m2, m1. */
+const ARRIVEES = [2, 1, 0] as const;
+
 export function SceneMessagerie() {
-  const [ref, etape] = useEtapes(HEURES_MESSAGES);
+  const [ref, etape] = useEtapes(HEURES_BOITE);
+  const notifs = useRef<(HTMLDivElement | null)[]>([]);
+  const lignes = useRef<(HTMLLIElement | null)[]>([]);
+  const ranges = etape >= 8 ? 3 : Math.max(0, Math.min(3, etape - 4));
+  // Juste avant de se ranger, chaque notification mesure le chemin jusqu'à sa ligne (téléphone déjà posé).
+  useEffect(() => {
+    if (etape !== 4 || !ref.current) return;
+    const scene = ref.current.getBoundingClientRect();
+    ARRIVEES.forEach((ligne, k) => {
+      const n = notifs.current[k];
+      const l = lignes.current[ligne];
+      if (!n || !l) return;
+      const r = l.getBoundingClientRect();
+      const cx = n.offsetLeft + n.offsetWidth / 2;
+      const cy = n.offsetTop + n.offsetHeight / 2;
+      n.style.setProperty("--dx", `${(r.left + r.width / 2 - scene.left - cx).toFixed(1)}px`);
+      n.style.setProperty("--dy", `${(r.top + r.height / 2 - scene.top - cy).toFixed(1)}px`);
+      n.style.setProperty("--s", (r.width / n.offsetWidth).toFixed(3));
+    });
+  }, [etape, ref]);
+  const compteur = ranges > 0 ? String(ranges) : "";
   return (
-    <div ref={ref} className="mz9-messagerie" data-etape={etape} role="img" aria-label="Exemple de messagerie Mobiiz : une demande de devis d'un client, la réponse d'un négoce et une offre groupée.">
-      <div className="mz9-tel" aria-hidden="true">
-        <span className="mz9-tel-b1" />
-        <span className="mz9-tel-b2" />
-        <span className="mz9-tel-b3" />
-        <div className="mz9-tel-vitre">
-          <div className="mz9-tel-haut">
-            <span className="mz9-etat">
-              <b>9:41</b>
-              <i />
-              <span className="mz9-icones">
-                <svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
-                <svg viewBox="0 0 16 12" width="16" height="12"><path d="M8 2.2c2.4 0 4.6.9 6.3 2.5l1.3-1.4A10.8 10.8 0 0 0 8 .3 10.8 10.8 0 0 0 .4 3.3l1.3 1.4A9 9 0 0 1 8 2.2Zm0 3.7c1.4 0 2.7.5 3.7 1.4l1.3-1.4A7.2 7.2 0 0 0 8 4a7.2 7.2 0 0 0-5 1.9l1.3 1.4c1-.9 2.3-1.4 3.7-1.4Zm0 3.6c.5 0 1 .2 1.3.5L8 11.8 6.7 10c.3-.3.8-.5 1.3-.5Z" /></svg>
-                <span className="mz9-batterie"><span /></span>
+    <div ref={ref} className="mz9-messagerie" data-etape={etape} data-ranges={ranges} role="img" aria-label="Exemple de messagerie Mobiiz : une demande de devis d'un client, la réponse d'un négoce et une offre groupée.">
+      <div className="mz9-plan" aria-hidden="true">
+        <span className="mz9-ombre" />
+        <div className="mz9-tel">
+          <span className="mz9-tel-b1" />
+          <span className="mz9-tel-b2" />
+          <span className="mz9-tel-b3" />
+          <div className="mz9-tel-vitre">
+            <div className="mz9-tel-haut">
+              <span className="mz9-etat">
+                <b>9:41</b>
+                <i />
+                <span className="mz9-icones">
+                  <svg viewBox="0 0 18 12" width="17" height="11"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+                  <svg viewBox="0 0 16 12" width="15" height="11"><path d="M8 2.2c2.4 0 4.6.9 6.3 2.5l1.3-1.4A10.8 10.8 0 0 0 8 .3 10.8 10.8 0 0 0 .4 3.3l1.3 1.4A9 9 0 0 1 8 2.2Zm0 3.7c1.4 0 2.7.5 3.7 1.4l1.3-1.4A7.2 7.2 0 0 0 8 4a7.2 7.2 0 0 0-5 1.9l1.3 1.4c1-.9 2.3-1.4 3.7-1.4Zm0 3.6c.5 0 1 .2 1.3.5L8 11.8 6.7 10c.3-.3.8-.5 1.3-.5Z" /></svg>
+                  <span className="mz9-batterie"><span /></span>
+                </span>
               </span>
-            </span>
-            <span className="mz9-appbar">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/marque/logo-mobiiz-sombre-334.webp" alt="" aria-hidden="true" width={334} height={88} className="mz9-logo" />
-              <span className="mz9-cloche">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
-                <i>3</i>
+              <span className="mz9-appbar">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/marque/logo-mobiiz-sombre-334.webp" alt="" aria-hidden="true" width={334} height={88} className="mz9-logo" />
+                <span className="mz9-cloche">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
+                  {compteur && <i key={compteur}>{compteur}</i>}
+                </span>
+                <span className="mz9-avatar">LG</span>
               </span>
-              <span className="mz9-avatar">LG</span>
-            </span>
+            </div>
+            <div className="mz9-ecran">
+              <p className="mz9-titre">Messages</p>
+              <p className="mz9-recherche">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                Rechercher
+              </p>
+              <p className="mz9-dossiers">
+                <span className="on">Reçus{compteur && <em key={compteur}>{compteur}</em>}</span>
+                <span>Envoyés</span>
+                <span>Indésirables</span>
+              </p>
+              <ul className="mz9-liste">
+                {MESSAGES.map((m, k) => (
+                  <li key={m.titre} ref={(el) => { lignes.current[k] = el; }} className={`mz9-msg m${k + 1}${ranges > ARRIVEES.indexOf(k as 0 | 1 | 2) ? " range" : ""}`}>
+                    <Pastille sorte={m.sorte} />
+                    <span className="mz9-texte">
+                      <b>{m.titre}</b>
+                      <span>{m.sous}</span>
+                    </span>
+                    <span className="mz9-heure">
+                      {m.heure}
+                      <i className="mz9-point" />
+                    </span>
+                  </li>
+                ))}
+                <li className="mz9-ancien" />
+                <li className="mz9-ancien" />
+              </ul>
+            </div>
+            <div className="mz9-nav">
+              <span><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></svg>Accueil</span>
+              <span><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7" /></svg>Demandes</span>
+              <span className="plus"><b>+</b></span>
+              <span><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5" /><circle cx="17" cy="10" r="2.6" /><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 15c3 0 5.5 1.8 5.5 5" /></svg>Groupés</span>
+              <span className="on"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /></svg>{compteur && <i key={compteur}>{compteur}</i>}Messages</span>
+            </div>
+            <span className="mz9-barre-home" />
           </div>
-          <div className="mz9-ecran">
-            <p className="mz9-titre">Messages</p>
-            <p className="mz9-recherche">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              Rechercher
-            </p>
-            <p className="mz9-dossiers">
-              <span className="on">Reçus <em>3</em></span>
-              <span>Envoyés</span>
-              <span>Indésirables</span>
-            </p>
-            <ul className="mz9-liste">
-              {MESSAGES.map((m, k) => (
-                <li key={m.titre} className={`mz9-msg m${k + 1}`}>
-                  <Pastille sorte={m.sorte} />
-                  <span className="mz9-texte">
-                    <b>{m.titre}</b>
-                    <span>{m.sous}</span>
-                  </span>
-                  <span className="mz9-heure">
-                    {m.heure}
-                    <i className="mz9-point" />
-                  </span>
-                </li>
-              ))}
-              <li className="mz9-ancien" />
-            </ul>
-          </div>
-          <div className="mz9-nav">
-            <span><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></svg>Accueil</span>
-            <span><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7" /></svg>Demandes</span>
-            <span className="plus"><b>+</b></span>
-            <span><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5" /><circle cx="17" cy="10" r="2.6" /><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 15c3 0 5.5 1.8 5.5 5" /></svg>Groupés</span>
-            <span className="on"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /></svg><i>3</i>Messages</span>
-          </div>
-          <span className="mz9-barre-home" />
         </div>
       </div>
+      {ARRIVEES.map((ligne, k) => {
+        const m = MESSAGES[ligne];
+        const etat = ranges > k ? "range" : etape >= k + 2 ? "la" : "cache";
+        return (
+          <div key={m.titre} ref={(el) => { notifs.current[k] = el; }} className={`mz9-notif n${k + 1}`} data-etat={etat} aria-hidden="true">
+            <div className="mz9-notif-corps">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icon-192.png" alt="" aria-hidden="true" width={192} height={192} className="mz9-notif-icone" />
+              <span className="mz9-notif-texte">
+                <span className="mz9-notif-app">Mobiiz<small>maintenant</small></span>
+                <b>{m.titre}</b>
+                <span>{m.sous}</span>
+              </span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

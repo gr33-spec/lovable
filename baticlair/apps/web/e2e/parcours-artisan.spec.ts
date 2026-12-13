@@ -2411,7 +2411,9 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await expect(missions.getByText("Besoin de renfort")).toBeVisible();
   const boite = page.locator(".mz9-messagerie");
   await boite.scrollIntoViewIfNeeded();
-  await expect(boite).toHaveAttribute("data-etape", "4", { timeout: 8000 });
+  await expect(boite).toHaveAttribute("data-etape", "8", { timeout: 9000 });
+  await expect(boite.locator(".mz9-msg.range")).toHaveCount(3);
+  await expect(boite.locator(".mz9-dossiers em")).toHaveText("3");
   await expect(boite.locator(".mz9-msg b")).toHaveText(["Ton offre groupée est arrivée", "Ton négoce a répondu", "Nouvelle demande de devis"]);
   await expect(boite.locator('img[src*="logo-mobiiz-sombre"]')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
