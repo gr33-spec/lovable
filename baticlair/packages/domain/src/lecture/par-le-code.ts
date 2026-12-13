@@ -44,7 +44,7 @@ function laQuantiteDiteEstFinale(lignes: readonly LectureLigne[]): LectureLigne[
   if (dites.size === 0) return [...lignes];
   return lignes.map((l) => {
     // Dite en contenants (« 3 boîtes ») : elle part telle quelle, jamais reconvertie par le calcul.
-    const CONTENANT = /^(?:longueurs? de .+|boites?|sacs?|cartons?|paquets?|rouleaux?|bottes?|seaux?|palettes?|bidons?|pots?|cartouches?)$/;
+    const CONTENANT = /^(?:longueurs?(?: de .+)?|boites?|sacs?|cartons?|paquets?|rouleaux?|bottes?|seaux?|palettes?|bidons?|pots?|cartouches?)$/;
     const garde = l.fournitures
       .filter((f) => f.quantite || !cle(f) || !dites.has(cle(f)!) || dites.get(cle(f)!) === l.ref)
       .map((f) => (f.quantite && cle(f) && CONTENANT.test(motsDeLaFiche(f.unite ?? "")) ? { ...f, nom: l.fournitures.length === 1 ? withoutLabour(l.designation).trim() || f.nom : f.nom, ouvrage: null, emplacement: null, attend: [] } : f));

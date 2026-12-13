@@ -39,7 +39,8 @@ describe("jamais redemandé : le banc des 7", () => {
   });
   it("« 4 longueurs de 4 m » de gouttière : 4 longueurs, pas un calcul", () => {
     const t = "gouttière zinc 25 : 4 longueurs de 4 m, 2 descentes de 3 m";
-    expect(achats(t)[0]).toBe("Gouttière zinc 25 · 4 longueurs de 4 m");
+    expect(achats(t)[1]).toBe("Tubes de descente zinc Ø80, longueur 2 m · 4 pièces");
+    expect(achats(t)[0]).toBe("Gouttière zinc 25, longueur unitaire 4 m · 4 longueurs");
     expect(questions(t)).toEqual([]);
   });
 });
@@ -54,10 +55,10 @@ describe("jamais redemandé : le texte de « Ce que j'ai compris » (rejeu vraie
   it("« Gouttière zinc dév. 25, 4 longueurs de 4 m » : 4 longueurs, la longueur de gouttière n'est pas redemandée", () => {
     const e = ecranPropre("Gouttière zinc dév. 25, 4 longueurs de 4 m");
     expect(e.purchase.questions.filter((q) => q.question)).toEqual([]);
-    expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)).toEqual(["Gouttière zinc dév 25 · 4 longueurs de 4 m"]);
+    expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)).toEqual(["Gouttière zinc dév 25, longueur unitaire 4 m · 4 longueurs"]);
   });
   it("« 4 longueurs de gouttière zinc dév. 25 de 4 m » (quantité en tête) : 4 longueurs, jamais 5", () => {
     const e = ecranPropre("4 longueurs de gouttière zinc dév. 25 de 4 m\n2 descentes de 3 m");
-    expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)[0]).toBe("Gouttière zinc dév 25 · 4 longueurs de 4 m");
+    expect(e.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`)[0]).toBe("Gouttière zinc dév 25, longueur unitaire 4 m · 4 longueurs");
   });
 });

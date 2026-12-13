@@ -159,7 +159,7 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
   const lg2 = /^(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt)\s+longueurs?\s+(?:de\s+|d['’])(.+?)\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:m|mètres?|metres?)(?![\p{L}\d])\s*$/iu.exec(t);
   if (lg2) {
     const v = /^\d/.test(lg2[1]!) ? lg2[1]! : String(NOMBRES[lg2[1]!.toLowerCase()]);
-    return { quantite: v, unite: `longueur${v === "1" ? "" : "s"} de ${lg2[3]!.replace(".", ",")} m`, reste: lg2[2]!.trim() };
+    return { quantite: v, unite: `longueur${v === "1" ? "" : "s"}`, reste: `${lg2[2]!.trim()}, longueur unitaire ${lg2[3]!.replace(".", ",")} m` };
   }
   // Un nombre de pièces se dit EN TÊTE (« deux chatières », « 2 descentes de 5 mètres ») ; « gouttière de 25 », « 32x22 »
   // ne comptent rien. Une longueur dite après lui reste dans les mots de la ligne (la hauteur des descentes).
@@ -182,7 +182,7 @@ function quantiteDite(segment: string): { quantite: string | null; unite: string
   if (lg) {
     const v = /^\d/.test(lg[1]!) ? lg[1]! : String(NOMBRES[lg[1]!.toLowerCase()]);
     const reste = (t.slice(0, lg.index) + " " + t.slice(lg.index + lg[0].length)).replace(/\s*[:,]\s*$/, "").replace(/\s+/g, " ").trim();
-    return { quantite: v, unite: `longueur${v === "1" ? "" : "s"} de ${lg[2]!.replace(".", ",")} m`, reste };
+    return { quantite: v, unite: `longueur${v === "1" ? "" : "s"}`, reste: `${reste}, longueur unitaire ${lg[2]!.replace(".", ",")} m` };
   }
   const m = /(?:\s(?:sur|de|d'|d’|à|en))?\s*(\d+(?:[.,]\d+)?)\s*(m²|m2|mètres? carrés?|metres? carres?|ml|mètres? linéaires?|metres? lineaires?|mètres?|metres?|m)(?![\p{L}\d])/iu.exec(` ${t}`);
   if (m) {
