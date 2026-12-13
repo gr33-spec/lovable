@@ -567,3 +567,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-12T23:58Z · Quantitatif · LIBRE (176c9ff5 en ligne, site et API)
 - 2026-12-13T05:20Z · Landing · JE POUSSE (texte « Pourquoi Mobiiz ? »)
 - 2026-12-13T05:22Z · Landing · LIBRE (2a88d85d en ligne, site et API)
+- 2026-12-13T05:25Z · Landing · JE POUSSE (animation devis plus compacte)
