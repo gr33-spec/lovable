@@ -569,3 +569,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-13T05:22Z · Landing · LIBRE (2a88d85d en ligne, site et API)
 - 2026-12-13T05:25Z · Landing · JE POUSSE (animation devis plus compacte)
 - 2026-12-13T05:27Z · Landing · LIBRE (494e71c3 en ligne, site et API)
+- 2026-12-13T06:08Z · Landing · JE POUSSE (messagerie en présentation produit)
