@@ -193,12 +193,20 @@ describe("l'adresse Mobiiz de l'artisan", () => {
     expect(apercu).toContain("Chatière de ventilation");
   });
 
-  it("le SMS « Préviens ton négoce » nomme l'adresse Mobiiz qui envoie la demande", async () => {
+  it("le SMS « Préviens ton négoce » porte le lien direct de réponse, stable, qui ouvre la page du négoce (Greg, 13 décembre 2026)", async () => {
     const { agent } = await signUpWithCompany(ctx.app, "greg@example.fr", "Toitures Martin");
     const { requestId } = await demande(agent);
-    const res = await agent.get(`/v1/demandes-perso/${requestId}/prevenir`);
-    expect(res.status).toBe(200);
-    expect(res.body.sms).toBe("Salut, je t'envoie ma demande de prix par Mobiiz, tu vas recevoir un mail de toitures-martin@mobiiz.fr, c'est bien moi.");
+    const res = await agent.get(`/v1/demandes-perso/${requestId}/prevenir`).expect(200);
+    const n = res.body.negoces[0] as { texte: string; sms: string };
+    expect(n.texte).toMatch(/^Bonjour, je viens de t'envoyer une demande de prix par Mobiiz\. Si tu ne la vois pas, regarde tes spams\. Le lien direct : https?:\/\/\S+\/chiffrer\/[\w-]+$/);
+    expect(n.sms).toMatch(/^sms:/);
+    expect(decodeURIComponent(n.sms)).toContain(n.texte);
+    // Ancien supprimé : plus de bouton « L'appeler ».
+    expect(res.body.negoces[0]).not.toHaveProperty("tel");
+    const jeton = n.texte.split("/chiffrer/")[1]!;
+    // Le même lien à chaque ouverture de l'écran (un SMS déjà envoyé reste valable).
+    expect(((await agent.get(`/v1/demandes-perso/${requestId}/prevenir`).expect(200)).body.negoces[0] as { texte: string }).texte).toBe(n.texte);
+    await request(ctx.app.getHttpServer()).get(`/v1/public/chiffrer/${jeton}`).expect(200);
   });
 
   it("la réponse du négoce revient par l'adresse étiquetée : rattachée à sa demande, son PDF devient le devis reçu, l'artisan prévenu", async () => {

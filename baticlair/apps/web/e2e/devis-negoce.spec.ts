@@ -180,6 +180,21 @@ test("PAGE DU NÉGOCE, LE PDF D'ABORD : résumé, « Voir la demande (PDF) », d
   // Rechargée, la page dit toujours que le devis est parti.
   await n.reload();
   await expect(n.getByRole("heading", { name: "Devis envoyé à BATI invest" })).toBeVisible();
+  // « RECEVOIR LES PROCHAINES DEMANDES… » (Greg, 13 décembre 2026) : en un geste, l'e-mail connu, le département du
+  // chantier coché d'office, ses métiers, le consentement explicite ; « Oui » grisé sans la case.
+  const abo = n.getByLabel("Recevoir les prochaines demandes");
+  await expect(abo.getByText("Recevoir les prochaines demandes des artisans de votre secteur ?")).toBeVisible();
+  await expect(abo.getByText(`Avec votre adresse ${tuilerie!.email}.`, { exact: false })).toBeVisible();
+  const oui = abo.getByRole("button", { name: "Oui, recevoir les demandes" });
+  await expect(oui).toBeDisabled();
+  await abo.getByRole("checkbox", { name: /J'accepte de recevoir par e-mail les demandes de prix/ }).check();
+  await capture(n, "3b-abonnement", info.project.name);
+  await oui.click();
+  await expect(n.getByRole("status").filter({ hasText: /^C'est fait\. Vous recevrez par e-mail les demandes des artisans de votre secteur\./ })).toBeVisible();
+  // Ancien supprimé : « Créer mon compte négoce ».
+  await expect(n.getByRole("link", { name: "Créer mon compte négoce" })).toHaveCount(0);
+  await n.reload();
+  await expect(n.getByLabel("Recevoir les prochaines demandes")).toHaveCount(0);
 
   // « Je vais répondre » : la route est supprimée.
   const ancienne = await n.request.post(`${API}/v1/public/chiffrer/${tuilerie!.jeton}/intention`);

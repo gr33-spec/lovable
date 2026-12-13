@@ -1,3 +1,4 @@
+import { EspaceNegoceService } from "../groupe/index.js";
 import { ReglageMetiers } from "../../platform/reglages/reglage-metiers.js";
 import { Module } from "@nestjs/common";
 import type { AppConfig } from "../../platform/config/config.js";
@@ -31,15 +32,15 @@ import { SessionsAdminController, SessionsArtisanController, SessionsNegoceContr
     {
       // ACHATS GROUPÉS PAR SESSIONS (Greg, 29 novembre 2026) : catalogue de l'admin, sessions, consultation des négoces.
       provide: SessionsGroupeesService,
-      useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, push: PushSender) => {
-        const sessions = new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId) });
+      useFactory: (p: PrismaService, e: TransactionalEmailSender, c: AppConfig, droits: DroitsService, push: PushSender, espace: EspaceNegoceService) => {
+        const sessions = new SessionsGroupeesService(p, e, { webAppUrl: c.webAppUrl, secret: c.authSecret, abonne: (companyId) => droits.abonnePayant(companyId), stopNegoce: (email) => espace.lienStopPourEmail(email) });
         // LES ALERTES DU GROUPÉ (Greg, 9 décembre 2026) : téléphone, appli, et l'e-mail du matin à l'adresse des notifications.
         const lienStop = (companyId: string) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId);
         const adresses = new NotificationsMessagesService(p, e, c.webAppUrl, lienStop, c.emailDomaine);
         sessions.brancherAlertes(new AlertesGroupeService(p, push, e, { webAppUrl: c.webAppUrl, lienStop, adresseDe: (companyId) => adresses.adresseDe(companyId), actif: c.alertesGroupe }));
         return sessions;
       },
-      inject: [PrismaService, EMAIL_SENDER, CONFIG, DroitsService, PUSH_SENDER],
+      inject: [PrismaService, EMAIL_SENDER, CONFIG, DroitsService, PUSH_SENDER, EspaceNegoceService],
     },
     {
       provide: AchatsGroupesV1Service,

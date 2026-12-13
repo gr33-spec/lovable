@@ -41,7 +41,7 @@ import { ChiffrageController, RecentrageController, RecentrageNegoceController, 
     {
       provide: DemandePersoService,
       useFactory: (p: PrismaService, pr: PriceRequestsService, d: DroitsService, espace: EspaceNegoceService, e: TransactionalEmailSender, push: PushSender, c: AppConfig) => {
-        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
+        const s = new DemandePersoService(p, pr, d, (n) => espace.inviter(n), e, { webAppUrl: c.webAppUrl, secretSms: c.authSecret, stopNegoce: (email) => espace.lienStopPourEmail(email), abonnerZone: (e, m) => espace.abonnerZone(e, m), lienStop: (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), messages: new NotificationsMessagesService(p, e, c.webAppUrl, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine) });
         // Lot final, point 6 : les relances préviennent l'artisan comme les achats groupés (notification, puis e-mail).
         const notifs = new NotificationsGroupeService(p, push, e, (companyId) => lienEmailsCoupes(c.webAppUrl, c.authSecret, companyId), c.emailDomaine, c.webAppUrl);
         s.brancherPrevenir((companyId, m, courriel) => notifs.prevenir(companyId, m, courriel));
@@ -91,8 +91,6 @@ export class RecentrageModule implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    // R7 : le SMS « Préviens ton négoce » nomme l'adresse Mobiiz qui envoie la demande.
-    this.demandes.brancherAdresseEnvoi(async (companyId) => (await this.adresses.expediteur(companyId))?.from.match(/<([^>]+)>/)?.[1] ?? null);
     this.demandes.brancherExpediteur((companyId) => this.adresses.expediteur(companyId));
     // Greg, 11 décembre 2026 : le devis déposé par le négoce arrive dans Messages, comme une réponse par e-mail.
     this.demandes.brancherDevisDepose((d) => this.reponses.devisDepose(d));

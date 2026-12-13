@@ -159,6 +159,15 @@ export function mailClotureSansCompte(m: { mois: Mois; departement: string; lien
 /** Après l'inscription : la seule chose que le négoce voit. */
 /** Après l'inscription d'un négoce : ce qui arrive ensuite (les demandes de prix et les consultations d'achat groupé). */
 export const PHRASE_APRES_INSCRIPTION_NEGOCE = "C'est fait. Vous recevrez par e-mail les demandes de prix des artisans de votre secteur.";
+/**
+ * L'ABONNEMENT EN UN GESTE (Greg, 13 décembre 2026), sur la page de chiffrage après le devis : la question, le texte exact
+ * du consentement (gardé avec sa date, RGPD) et la phrase de fin.
+ */
+export const QUESTION_ABONNEMENT_ZONE = "Recevoir les prochaines demandes des artisans de votre secteur ?";
+export const CONSENTEMENT_ZONE =
+  "J'accepte de recevoir par e-mail les demandes de prix et les achats groupés des artisans de mes départements. Je peux me désinscrire en un clic dans chaque e-mail.";
+export const PHRASE_APRES_ABONNEMENT_ZONE =
+  "C'est fait. Vous recevrez par e-mail les demandes des artisans de votre secteur. Pour retrouver votre espace : « Recevoir un lien de connexion », avec cette adresse e-mail.";
 
 /** L'écran de réponse (point 5) : rappel au-dessus du bouton. */
 export const PHRASE_PRIX_FERMES_VOLUME = "Prix fermes, quel que soit le volume final.";

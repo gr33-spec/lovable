@@ -742,6 +742,13 @@ Tests : `hypotheses-par-defaut.test.ts` (table de recouvrement), `banc-conversat
 - Ancien supprimé : « Toute la liste est partie. » quand une ligne à préciser n'était pas encore envoyée. Test : e2e « après l'envoi, ce qui n'est pas parti se voit ».
 - Ancien supprimé : des tubes de descente à la hauteur écrite au devis (« 2 tubes de 3 m ») et des tubes PVC en longueurs de 2 m : zinc en 2 m, PVC en 4 m. Tests : domaine `devis-d2026-020`, `recette-lancement-12-decembre`, `coudes-de-descente`.
 
+## Négoces : prévenir, revenir, se désinscrire (Greg, 13 décembre 2026)
+
+- Ancien supprimé : le bouton « L'appeler » et le SMS sans lien (« Salut, je t'envoie ma demande de prix par Mobiiz, tu vas recevoir un mail de …, c'est bien moi. ») de « Préviens ton négoce » ; à la place « Envoyer le lien par SMS » (lien direct de réponse), « Je l'ai déjà prévenu », « Passer ». Tests : API `adresse-mobiiz` (« le SMS … porte le lien direct »), e2e `adresse-mobiiz.spec.ts`.
+- Ancien supprimé : le branchement de l'adresse Mobiiz dans le SMS (`brancherAdresseEnvoi`).
+- Ancien supprimé : la carte « Créer mon compte négoce » après une réponse (inscription complète : SIRET, dépôts, paliers) ; à la place « Recevoir les prochaines demandes des artisans de votre secteur ? » en un geste. La page `/negoce/rejoindre` reste pour l'invitation de l'e-mail. Tests : API `demande-perso-recentrage`, e2e `devis-negoce.spec.ts`.
+- Ancien supprimé : le lien « Gérer vos e-mails » vers `/compte` (la page de l'ARTISAN) dans les e-mails aux négoces ; à la place leur vrai lien « Ne plus recevoir ces e-mails » (désabonnement s'ils sont inscrits, opposition sinon), aussi dans l'en-tête List-Unsubscribe. Test : API `demande-perso-recentrage`.
+
 ## 13 décembre 2026 (soir) : Mobiiz ne vérifie pas le chantier
 
 Ancien supprimé :

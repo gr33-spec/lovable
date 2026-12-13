@@ -40,7 +40,7 @@ async function onboarding(page: Page, { metier = "Couvreur", region = "53", depa
   });
   const email = `essai-${unique()}@example.fr`;
   await page.goto("/");
-  await page.getByRole("link", { name: "Commencer gratuitement" }).first().click();
+  await page.getByRole("link", { name: /^(Commencer|Essayer) gratuitement/ }).first().click();
   await expect(page).toHaveURL(/\/commencer$/);
   await choisirDepartement(page, region, departement);
   await page.getByRole("button", { name: "Continuer" }).click();

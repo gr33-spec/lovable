@@ -109,7 +109,7 @@ export class SessionsGroupeesService {
     private readonly prisma: PrismaService,
     private readonly email: TransactionalEmailSender,
     /** `secret` : la clé qui signe les liens des négoces (le lien se refait à l'identique pour la relance, rien n'est gardé en clair). */
-    private readonly options: { webAppUrl: string; secret: string; abonne?: (companyId: string) => Promise<boolean> },
+    private readonly options: { webAppUrl: string; secret: string; abonne?: (companyId: string) => Promise<boolean>; stopNegoce?: (email: string) => Promise<string | null> },
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -845,7 +845,7 @@ export class SessionsGroupeesService {
       const pris = await this.prisma.agConsultation.updateMany({ where: { id: c.id, envoyeLe: null }, data: { envoyeLe: this.now() } });
       if (!pris.count) continue;
       try {
-        await this.email.send({ to: c.email, subject: this.objetConsultation(c.session), text: this.texteConsultation(c.session, jeton, false).join("\n"), mustDeliver: true });
+        await this.email.send({ to: c.email, subject: this.objetConsultation(c.session), text: (await this.avecStop(c.email, this.texteConsultation(c.session, jeton, false))).join("\n"), mustDeliver: true });
         envois++;
       } catch {
         await this.prisma.agConsultation.update({ where: { id: c.id }, data: { envoyeLe: null } });
@@ -857,6 +857,12 @@ export class SessionsGroupeesService {
   private objetConsultation(s: SessionRow & { famille: FamilleRow }) {
     const d = departementConnu(s.departement);
     return `Demande de prix groupée Mobiiz : ${s.famille.nom.toLowerCase()}, ${d ? `${d.nom} (${d.code})` : s.departement}`;
+  }
+
+  /** Le vrai lien « Ne plus recevoir ces e-mails » du négoce (Greg, 13 décembre 2026 ; avant : la page de l'artisan). */
+  private async avecStop(email: string, lignes: string[]): Promise<string[]> {
+    const stop = this.options.stopNegoce ? await this.options.stopNegoce(email).catch(() => null) : null;
+    return stop ? [...lignes, "", `Ne plus recevoir ces e-mails : ${stop}`] : lignes;
   }
 
   private texteConsultation(s: SessionRow & { famille: FamilleRow }, jeton: string, relance: boolean): string[] {
@@ -889,7 +895,7 @@ export class SessionsGroupeesService {
       const jeton = this.jetonDe(c.id);
       await this.prisma.agConsultation.update({ where: { id: c.id }, data: { relanceLe: this.now() } });
       try {
-        await this.email.send({ to: c.email, subject: `Rappel : ${this.objetConsultation(s)}`, text: this.texteConsultation(s, jeton, true).join("\n") });
+        await this.email.send({ to: c.email, subject: `Rappel : ${this.objetConsultation(s)}`, text: (await this.avecStop(c.email, this.texteConsultation(s, jeton, true))).join("\n") });
         n++;
       } catch {
         /* La relance est complémentaire : le lien de l'e-mail d'origine reste valable jusqu'à l'échéance. */

@@ -1,11 +1,15 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { NotificationsMessagesService } from "../../../platform/notifications/notifications-messages.js";
+import type { EspaceNegoceService } from "../../groupe/index.js";
+import { estExclu } from "../../privacy/index.js";
 import { filtreVisiteurs } from "../../../platform/demo-domaine.js";
 import {
   ACCORD_IDENTITE,
   BUTS_DEMANDE,
   NOM_APP,
   PHRASE_COMPTE_APRES_REPONSE,
+  QUESTION_ABONNEMENT_ZONE,
+  CONSENTEMENT_ZONE,
   blocLienChiffrage,
   clotureDeLaDemande,
   comparerLesReponses,
@@ -23,7 +27,6 @@ import {
   phrasePrixRepere,
   afficherPreviens,
   lienSms,
-  lienTel,
   PREVIENS_TITRE,
   previensSms,
   prixAVerifier,
@@ -128,17 +131,17 @@ export class DemandePersoService {
     private readonly inviter: (negoce: { id: string; email: string; siret: string | null; nom: string; compteId: string | null }, o?: { sansEmail?: boolean }) => Promise<string>,
     private readonly mailer: TransactionalEmailSender,
     /** `lienStop` : le lien « Ne plus recevoir ces e-mails » (RGPD, en bas de chaque e-mail ; absent en test unitaire). */
-    private readonly cfg: { webAppUrl: string; lienStop?: (companyId: string) => string; messages?: NotificationsMessagesService },
+    /**
+     * `secretSms` : le secret du lien direct du SMS « Préviens ton négoce » (HMAC, jamais gardé en clair) ; `stopNegoce` : le
+     * lien « Ne plus recevoir ces e-mails » d'un négoce (désabonnement s'il est inscrit, opposition sinon).
+     */
+    private readonly cfg: { webAppUrl: string; lienStop?: (companyId: string) => string; messages?: NotificationsMessagesService; secretSms?: string; stopNegoce?: (email: string) => Promise<string | null>; abonnerZone?: EspaceNegoceService["abonnerZone"] },
     private readonly now: () => Date = () => new Date(),
   ) {}
 
   /* ------------------------------------------------------------------- branchements (business model final, 25 octobre 2026) */
 
-  /** R7 : l'adresse Mobiiz de l'entreprise (celle qui envoie), pour le SMS « Préviens ton négoce » ; branchée par le module de l'adresse. */
-  private adresseEnvoi: (companyId: string) => Promise<string | null> = async () => null;
-  brancherAdresseEnvoi(f: (companyId: string) => Promise<string | null>): void {
-    this.adresseEnvoi = f;
-  }
+
 
   /** Le devis déposé sur la page de la demande (Greg, 11 décembre 2026) : rangé dans Messages par le module de l'adresse. */
   private devisDepose: ((d: { companyId: string; recipientId: string; projectId: string; chantier: string | null; negoce: { nom: string; email: string }; fichier: { nom: string; type: string; contenu: Uint8Array }; mot: string | null }) => Promise<{ id: string }>) | null = null;
@@ -239,7 +242,7 @@ export class DemandePersoService {
    * « Demander les prix à mes négoces » (sans but) chiffre un chantier : le lien y est aussi, pour que la comparaison
    * automatique reste quand le négoce répond par le lien (Greg, 28 octobre 2026, points 7 et 8).
    */
-  async complement(requestId: string, recipientId: string): Promise<{ bloc: string } | { lien: string; acces?: string | null } | null> {
+  async complement(requestId: string, recipientId: string): Promise<({ bloc: string } | { lien: string; acces?: string | null }) & { stop?: string | null } | null> {
     const r = await this.prisma.priceRequest.findUnique({ where: { id: requestId }, select: { but: true, company: { select: { address: true } }, project: { select: { address: true } } } });
     if (!r) return null;
     const jeton = randomBytes(24).toString("base64url");
@@ -248,11 +251,15 @@ export class DemandePersoService {
     const lien = `${this.cfg.webAppUrl}/chiffrer/${jeton}`;
     // Lot final, point 3 : la demande de la liste porte son lien dans le mail (« Répondre en ligne ») ; la demande perso
     // (avec un but) garde son bloc d'avant.
-    if (r.but) return { bloc: blocLienChiffrage({ but: r.but as ButDemande, lien, nomApp: NOM_APP }) };
     // Le lien pour créer son accès voyage dans le MÊME e-mail (Greg, 15 novembre 2026) ; rien pour un négoce déjà inscrit,
-    // exclu, ou sans département connu. Une panne ici ne retient jamais la demande.
+    // exclu, ou sans département connu. Une panne ici ne retient jamais la demande. Il crée aussi le compte du négoce,
+    // qui porte son lien de désinscription.
     const acces = await this.invitationCompte(dest.supplier, r.company.address, r.project.address).catch(() => null);
-    return { lien, acces: acces?.lien ?? null };
+    // RGPD et délivrabilité (Greg, 13 décembre 2026) : chaque e-mail au négoce porte son vrai lien « Ne plus recevoir ces
+    // e-mails » (avant : la page des réglages de l'ARTISAN).
+    const stop = this.cfg.stopNegoce ? await this.cfg.stopNegoce(dest.supplier.email).catch(() => null) : null;
+    if (r.but) return { bloc: blocLienChiffrage({ but: r.but as ButDemande, lien, nomApp: NOM_APP }), stop };
+    return { lien, acces: acces?.lien ?? null, stop };
   }
 
 
@@ -361,16 +368,31 @@ export class DemandePersoService {
 
   async aPrevenir(tenant: TenantContext, requestId: string) {
     const d = await this.demandeDe(tenant, requestId);
-    const sms = previensSms(await this.adresseEnvoi(tenant.companyId).catch(() => null));
+    // Greg, 13 décembre 2026 : le SMS porte le lien direct de réponse, propre à chaque négoce.
+    const sms = previensSms(null);
     const sortie = [];
     for (const r of d.recipients) {
       const email = r.supplier.email.toLowerCase();
       const dejaRepondu =
         !!(await this.prisma.priceRequestRecipient.findFirst({ where: { reponduLe: { not: null }, supplier: { email: { equals: email, mode: "insensitive" } } }, select: { id: true } })) ||
         !!(await this.prisma.compteNegoce.findFirst({ where: { email, inscritLe: { not: null } }, select: { id: true } }));
-      if (afficherPreviens({ aDejaReponduSurMobiiz: dejaRepondu, prevenuLe: r.supplier.prevenuLe })) sortie.push({ supplierId: r.supplier.id, nom: r.supplier.name, telephone: r.supplier.phone, tel: r.supplier.phone ? lienTel(r.supplier.phone) : null, sms: lienSms(r.supplier.phone, sms) });
+      if (!afficherPreviens({ aDejaReponduSurMobiiz: dejaRepondu, prevenuLe: r.supplier.prevenuLe })) continue;
+      const lien = await this.lienSmsDe(r.id);
+      const texte = previensSms(lien);
+      sortie.push({ supplierId: r.supplier.id, nom: r.supplier.name, telephone: r.supplier.phone, sms: lienSms(r.supplier.phone, texte), texte });
     }
     return { titre: PREVIENS_TITRE, sms, negoces: sortie };
+  }
+
+  /**
+   * Le lien direct du SMS (Greg, 13 décembre 2026) : un second lien de chiffrage, à part de celui de l'e-mail (qui change à
+   * chaque relance), toujours le même pour un destinataire (HMAC du secret du serveur), jamais gardé en clair.
+   */
+  private async lienSmsDe(recipientId: string): Promise<string | null> {
+    if (!this.cfg.secretSms) return null;
+    const jeton = createHmac("sha256", this.cfg.secretSms).update(`sms-chiffrage.${recipientId}`).digest("base64url");
+    await this.prisma.priceRequestRecipient.update({ where: { id: recipientId }, data: { jetonSmsHash: hacher(jeton) } });
+    return `${this.cfg.webAppUrl}/chiffrer/${jeton}`;
   }
 
   /** « Je l'ai déjà prévenu » : l'écran ne revient plus pour ce négoce. */
@@ -441,7 +463,8 @@ export class DemandePersoService {
     // Le lien pour confirmer : écrit avant le mail (le mail le porte). La commande, elle, n'est notée qu'UNE FOIS LE MAIL
     // PARTI : jamais « commandé » sans bon de commande réellement envoyé au négoce.
     const jeton = randomBytes(24).toString("base64url");
-    await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { tokenHash: hacher(jeton) } });
+    // Le lien du SMS s'arrête avec la commande, comme l'ancien lien de l'e-mail.
+    await this.prisma.priceRequestRecipient.update({ where: { id: r.id }, data: { tokenHash: hacher(jeton), jetonSmsHash: null } });
     await this.mailer.send({
       attachments: [{ filename: `bon-de-commande-${numero}.pdf`, contentType: "application/pdf", contentBase64: Buffer.from(pdf).toString("base64") }],
       to: r.supplier.email,
@@ -537,8 +560,10 @@ export class DemandePersoService {
 
   private async parJeton(jeton: string) {
     if (typeof jeton !== "string" || jeton.length < 20 || jeton.length > 100) throw notFound("Link");
-    const r = await this.prisma.priceRequestRecipient.findUnique({
-      where: { tokenHash: hacher(jeton) },
+    // Le lien de l'e-mail, ou celui du SMS « Préviens ton négoce » (Greg, 13 décembre 2026).
+    const h = hacher(jeton);
+    const r = await this.prisma.priceRequestRecipient.findFirst({
+      where: { OR: [{ tokenHash: h }, { jetonSmsHash: h }] },
       include: { supplier: { select: { name: true, email: true } }, priceRequest: { include: { company: { select: { id: true, name: true, address: true, phone: true } }, project: { select: { address: true, name: true } } } } },
     });
     if (!r) throw notFound("Link");
@@ -660,7 +685,7 @@ export class DemandePersoService {
         text: ["Bonjour,", "", `Votre devis est bien arrivé chez ${d.company.name}${d.project.name ? `, pour la demande « ${d.project.name} »` : ""}.`, `${d.company.name} vous recontacte directement.`, "", "Merci,", NOM_APP].join("\n"),
       })
       .catch(() => undefined);
-    return { fait: true, deja: false };
+    return { fait: true, deja: false, abonnement: await this.propositionAbonnement({ ...r, devisDeposeLe: maintenant }, r.priceRequest).catch(() => null) };
   }
 
   /**
@@ -683,7 +708,9 @@ export class DemandePersoService {
     const d = r.priceRequest;
     const maintenant = this.now();
     const ville = (d.project.address ?? "").replace(/^.*\b\d{5}\s*/, "").trim() || null;
+    const abonnement = await this.propositionAbonnement(r, d).catch(() => null);
     return {
+      abonnement,
       artisan: d.company.name,
       negoce: r.supplier.name,
       but: d.but ?? "chiffrer",
@@ -794,7 +821,6 @@ export class DemandePersoService {
       if (body.conditionsAcceptees !== true) throw validationFailed("Conditions must be accepted", { reason: "conditions_a_accepter", version: CONDITIONS_NEGOCE_VERSION });
       await this.prisma.acceptationConditionsNegoce.create({ data: { emailHash: createHash("sha256").update(r.supplier.email.trim().toLowerCase()).digest("hex"), version: CONDITIONS_NEGOCE_VERSION, accepteLe: maintenant, source: "chiffrage" } });
     }
-    const premiere = !r.reponduLe;
     await this.prisma.priceRequestRecipient.update({
       where: { id: r.id },
       data: { prix, livraisonHt: body.livraisonHt, delaiJours: body.delaiJours, validiteJours: body.validiteJours, livraisons: body.livraisons ?? null, minimumCommandeHt: body.minimumCommandeHt ?? null, dechargement: body.dechargement ?? null, reponduLe: maintenant, refuseLe: null, status: "received" },
@@ -822,10 +848,34 @@ export class DemandePersoService {
     await this.cfg.messages
       ?.signaler(d.company.id, `chiffrage:${r.id}`, { sorte: "negoce", expediteur: r.supplier.name, extrait: `A chiffré ta demande${d.project.name ? ` (${d.project.name})` : ""}. Compare les offres livraison comprise.`, href: `/chantiers/${d.projectId}` })
       .catch(() => undefined);
-    return { fait: true, compte: premiere ? await this.invitationCompte(r.supplier, d.company.address, d.project.address).catch(() => null) : null };
+    return { fait: true, abonnement: await this.propositionAbonnement({ ...r, reponduLe: maintenant }, d).catch(() => null) };
   }
 
   /** Après la première réponse : le lien d'inscription de l'espace négoce (le parcours existant), sauf compte déjà inscrit. */
+  /**
+   * « RECEVOIR LES PROCHAINES DEMANDES DES ARTISANS DE VOTRE SECTEUR ? » (Greg, 13 décembre 2026) : proposé au négoce
+   * qui vient de répondre (devis déposé ou prix saisis), pas encore inscrit, jamais à une adresse sur la liste
+   * d'exclusion. Département du chantier coché d'office ; il choisit ses métiers ; consentement explicite.
+   * RÈGLE CHANGÉE : avant, la carte « Créer mon compte négoce » menait à l'inscription complète (SIRET, dépôts, paliers).
+   */
+  private async propositionAbonnement(r: { supplier: { email: string }; reponduLe: Date | null; devisDeposeLe?: Date | null }, d: { company: { address: string | null }; project: { address: string | null } }) {
+    if (!r.reponduLe && !r.devisDeposeLe) return null;
+    if (!this.cfg.abonnerZone) return null;
+    const email = r.supplier.email.trim().toLowerCase();
+    if (await estExclu(this.prisma, { email, siret: null })) return null;
+    if (await this.prisma.compteNegoce.findFirst({ where: { email, inscritLe: { not: null } }, select: { id: true } })) return null;
+    const departement = zoneDuCodePostal(d.project.address) ?? zoneDuCodePostal(d.company.address);
+    return { question: QUESTION_ABONNEMENT_ZONE, consentement: CONSENTEMENT_ZONE, email, departements: departement ? [departement] : [] };
+  }
+
+  /** Le négoce dit oui : son compte, ses départements, ses métiers, son consentement (texte et date gardés). */
+  async abonnerZone(jeton: string, b: { departements: string[]; offre: "generaliste" | "specialiste"; familles?: string[]; consentement: boolean }) {
+    const r = await this.parJeton(jeton);
+    if (!r.reponduLe && !r.devisDeposeLe) throw new DomainError("conflict", "Answer first", { reason: "reponse_d_abord" });
+    if (!this.cfg.abonnerZone) throw new DomainError("conflict", "Unavailable", { reason: "indisponible" });
+    return this.cfg.abonnerZone({ email: r.supplier.email, enseigne: r.supplier.name, departements: b.departements, offre: b.offre, familles: b.familles, consentement: b.consentement }, this.now());
+  }
+
   private async invitationCompte(s: { name: string; email: string }, adresseEntreprise: string | null, adresseChantier: string | null): Promise<{ phrase: string; lien: string } | null> {
     const departement = zoneDuCodePostal(adresseChantier) ?? zoneDuCodePostal(adresseEntreprise);
     if (!departement) return null;

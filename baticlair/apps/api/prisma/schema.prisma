@@ -780,6 +780,9 @@ model PriceRequestRecipient {
   /// ligne, livraison, délai, validité qu'il fixe), la relance à 48 h ouvrées, puis la commande et son suivi
   /// (recue → confirmee → livree). `negoceId` : le négoce de la zone quand l'artisan l'a choisi là (ses résultats).
   tokenHash           String?             @unique
+  /// « Préviens ton négoce » (Greg, 13 décembre 2026) : le lien direct du SMS, à part de celui de l'e-mail (qui change à
+  /// chaque relance). Calculé par le serveur (HMAC du secret), jamais gardé en clair ; effacé à la commande.
+  jetonSmsHash        String?             @unique @map("jeton_sms_hash")
   prix                Json?
   livraisonHt         Decimal?            @db.Decimal(14, 2)
   delaiJours          Int?
@@ -1224,6 +1227,10 @@ model CompteNegoce {
   conditionsVersion     String?
   derniereConnexionLe   DateTime?
   desabonneLe           DateTime?
+  /// RGPD (Greg, 13 décembre 2026) : le consentement explicite à recevoir les demandes des artisans de ses départements,
+  /// donné sur la page de chiffrage (« Recevoir les prochaines demandes… »), avec le texte exact accepté.
+  consentementZoneLe    DateTime? @map("consentement_zone_le") @db.Timestamptz(3)
+  consentementZoneTexte String?   @map("consentement_zone_texte")
   /// Vérification (business model final, 25 octobre 2026) : valide | a_verifier | bloque ; null = compte d'avant la règle.
   verification          String?
   /// Code NAF lu dans l'API Recherche d'entreprises, et la raison sociale du registre.

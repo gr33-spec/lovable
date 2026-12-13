@@ -76,7 +76,7 @@ describe("le parcours du négoce", () => {
     const avant = ctx.emails.sent.length;
     const un = (await publique().post(`/v1/public/chiffrer/${jeton}/devis`).field("mot", "Dispo sous 5 jours.").attach("devis", pdf, { filename: "Devis 118.pdf", contentType: "application/pdf" }).expect(200)).body;
     const deux = (await publique().post(`/v1/public/chiffrer/${jeton}/devis`).attach("devis", pdf, { filename: "Devis 118.pdf", contentType: "application/pdf" }).expect(200)).body;
-    expect(un).toEqual({ fait: true, deja: false });
+    expect(un).toMatchObject({ fait: true, deja: false });
     // « En déposant votre devis, vous acceptez les conditions » : la version est gardée avec le dépôt (empreinte de l'e-mail).
     const acceptations = await ctx.prisma.acceptationConditionsNegoce.findMany({ where: { source: "depot" } });
     expect(acceptations).toHaveLength(1);
@@ -122,7 +122,7 @@ describe("le parcours du négoce", () => {
     // Le dernier morceau arrive : le dépôt recolle, range, efface les morceaux.
     await publique().post(`/v1/public/chiffrer/${jeton}/devis/morceau`).field("envoi", envoi).field("rang", String(morceaux - 1)).attach("morceau", pdf.subarray((morceaux - 1) * MORCEAU), { filename: "morceau" }).expect(200);
     await publique().post(`/v1/public/chiffrer/${jeton}/devis/morceau`).field("envoi", envoi).field("rang", "0").attach("morceau", pdf.subarray(0, MORCEAU), { filename: "morceau" }).expect(200);
-    expect((await publique().post(`/v1/public/chiffrer/${jeton}/devis`).field("envoi", envoi).field("morceaux", String(morceaux)).field("nom", "Devis Morellec .pdf").field("mot", "Bonjour, ci-joint ton devis").expect(200)).body).toEqual({ fait: true, deja: false });
+    expect((await publique().post(`/v1/public/chiffrer/${jeton}/devis`).field("envoi", envoi).field("morceaux", String(morceaux)).field("nom", "Devis Morellec .pdf").field("mot", "Bonjour, ci-joint ton devis").expect(200)).body).toMatchObject({ fait: true, deja: false });
     const recu = await ctx.prisma.emailRecuArtisan.findFirstOrThrow({ where: { companyId: a.companyId }, include: { fichiers: true } });
     expect(recu.fichiers[0]!.nom).toBe("Devis Morellec.pdf");
     expect(Buffer.from(recu.fichiers[0]!.contenu).equals(pdf)).toBe(true);

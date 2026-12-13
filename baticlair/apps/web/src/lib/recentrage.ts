@@ -56,6 +56,8 @@ export interface DemandePerso {
 }
 
 export interface PageChiffrage {
+  /** « Recevoir les prochaines demandes… » (Greg, 13 décembre 2026) : proposé après la réponse, sinon null. */
+  abonnement?: import("@/components/negoce/abonnement-zone").PropositionAbonnement | null;
   artisan: string;
   negoce: string;
   but: "chiffrer" | "commander";

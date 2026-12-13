@@ -2,7 +2,7 @@
 
 import { BellRing, Check, Ellipsis, ExternalLink, Menu, Share, Smartphone, SquarePlus, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import {
   appareil as lireAppareil,
@@ -67,14 +67,31 @@ export function FeuilleInstallation() {
   const [ouverte, setOuverte] = useState(false);
   const [sansFenetre, setSansFenetre] = useState(false);
   const chemin = usePathname();
+  // Greg, 13 décembre 2026 (« sans insistance ») : jamais par-dessus « Préviens ton négoce », qui suit l'envoi ; la feuille
+  // attend qu'il soit fermé (« Passer », « Je l'ai déjà prévenu ») avant de s'ouvrir.
+  const enAttente = useRef<number | null>(null);
+  const ouvrirQuandLibre = useCallback(() => {
+    if (enAttente.current) window.clearInterval(enAttente.current);
+    const essai = () => {
+      if (document.querySelector('[aria-label="Préviens ton négoce"]')) return false;
+      if (enAttente.current) window.clearInterval(enAttente.current);
+      enAttente.current = null;
+      setOuverte(true);
+      return true;
+    };
+    if (!essai()) enAttente.current = window.setInterval(essai, 800);
+  }, []);
+  useEffect(() => () => {
+    if (enAttente.current) window.clearInterval(enAttente.current);
+  }, []);
   useEffect(() => {
     if (!feuilleEnAttente()) return;
-    const t = window.setTimeout(() => setOuverte(true), 400);
+    const t = window.setTimeout(ouvrirQuandLibre, 400);
     return () => window.clearTimeout(t);
-  }, [chemin]);
+  }, [chemin, ouvrirQuandLibre]);
   useEffect(() => {
     ecouterLInstallation();
-    const ouvrir = () => setOuverte(true);
+    const ouvrir = () => ouvrirQuandLibre();
     window.addEventListener("mobiiz:installer", ouvrir);
     const fermer = () => setOuverte(false);
     window.addEventListener("mobiiz:installee", fermer);
@@ -82,7 +99,7 @@ export function FeuilleInstallation() {
       window.removeEventListener("mobiiz:installer", ouvrir);
       window.removeEventListener("mobiiz:installee", fermer);
     };
-  }, []);
+  }, [ouvrirQuandLibre]);
   const plusTard = () => {
     direPlusTard();
     setOuverte(false);

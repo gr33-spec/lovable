@@ -217,9 +217,16 @@ export const PHRASES_REFUS_NEGOCE: Readonly<Record<"inconnue" | "fermee" | "acti
 
 // ———————————————————————————————————————————————— « Préviens ton négoce »
 
-export const PREVIENS_TITRE = "Ton négoce ne connaît pas encore Mobiiz. Préviens-le, ça prend 2 minutes et tu auras ta réponse plus vite.";
-/** R7 (27 octobre 2026) : le SMS nomme l'adresse Mobiiz de l'artisan, celle qui envoie la demande (contact@ à défaut). */
-export const previensSms = (adresse: string | null) => `Salut, je t'envoie ma demande de prix par Mobiiz, tu vas recevoir un mail de ${adresse ?? "contact@mobiiz.fr"}, c'est bien moi.`;
+export const PREVIENS_TITRE = "Ton négoce ne connaît pas encore Mobiiz : un SMS et il verra ta demande.";
+/**
+ * RÈGLE CHANGÉE (Greg, 13 décembre 2026) : avant, « Salut, je t'envoie ma demande de prix par Mobiiz, tu vas recevoir un
+ * mail de …, c'est bien moi. » → le SMS porte le LIEN DIRECT de réponse (propre au négoce) et dit de regarder les spams.
+ * Il part du téléphone de l'artisan (app Messages) : Mobiiz n'envoie rien.
+ */
+export const previensSms = (lien: string | null) =>
+  lien
+    ? `Bonjour, je viens de t'envoyer une demande de prix par Mobiiz. Si tu ne la vois pas, regarde tes spams. Le lien direct : ${lien}`
+    : "Bonjour, je viens de t'envoyer une demande de prix par Mobiiz. Si tu ne la vois pas, regarde tes spams.";
 export const PREVIENS_SMS = previensSms(null);
 /** L'écran ne s'affiche que pour un négoce qui n'a jamais répondu sur Mobiiz et que l'artisan n'a pas déjà prévenu. */
 export const afficherPreviens = (n: { aDejaReponduSurMobiiz: boolean; prevenuLe: Date | null }) => !n.aDejaReponduSurMobiiz && !n.prevenuLe;
