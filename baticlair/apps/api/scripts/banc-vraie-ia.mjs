@@ -81,10 +81,13 @@ for (const fichier of fichiers) {
     }
   }
   if (s.depart || s.pdf) regler();
-  for (const p of s.phrases) {
+  // `pendant` (Greg, 13 décembre 2026) : la phrase suivante part PENDANT les questions, avant d'y répondre (un changement
+  // d'avis en cours de route) ; les autres partent une fois la liste faite.
+  s.phrases.forEach((p, i) => {
     cli("dire", s.id, p.texte);
-    regler();
-  }
+    if (s.phrases[i + 1]?.pendant) attendre();
+    else regler();
+  });
   cli("termine", s.id);
   writeFileSync(join(dossier, `${s.id}.fin.txt`), cli("fin", s.id));
   writeFileSync(join(dossier, `${s.id}.mesure.json`), JSON.stringify({ duree_ms: Date.now() - debutScenario, questions: questionsPosees }));
