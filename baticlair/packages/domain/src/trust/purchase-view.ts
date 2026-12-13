@@ -481,15 +481,14 @@ function phraseDesPiecesFaconnees(group: readonly OwnedNeed[]): string | null {
   return `Pour ce que tu façonnes : ${noms.map((n) => `${n.charAt(0).toLocaleLowerCase("fr-FR")}${n.slice(1)}`).join(", ")}`;
 }
 
-function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
-  const out: RuleToConfirm[] = [];
-  const cited = group.find((n) => n.citedAs)?.citedAs;
-  if (cited) out.push({ key: `cite:${key}`, text: `Le devis parle de ${cited} sans les chiffrer : quantité calculée, à vérifier`, local: true, said: true });
-  const aVerifier = group.find((n) => n.aVerifier)?.aVerifier;
-  if (aVerifier) out.push({ key: `averifier:${key}`, text: aVerifier, local: true, said: true });
-  if (group.some((n) => n.consumable)) out.push({ key: `consommable:${key}`, text: "Consommable ajouté sur ton oui : retire-le s'il ne sert pas", local: true, said: true });
-  // Seulement les défauts que l'écran des questions annonce, réglables d'un tap (« Je pars sur ces valeurs ») ; la zone
-  // climatique est un défaut affiché, jamais une question (§49.4.3).
+
+/**
+ * RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « une valeur par défaut avec une ⓘ modifiable ») : avant, une valeur par
+ * défaut du tiroir gardait la ligne orange « Valeur par défaut à confirmer : … » jusqu'au « C'est bon » (§49.2.5) → elle est
+ * dite par une ⓘ sur la ligne (« Entraxe des chevrons ou fermettes 60 cm, par défaut »), la ligne est prête, « Modifier »
+ * rouvre la donnée.
+ */
+function defautsDeLaLigne(group: readonly OwnedNeed[]): { texte: string; cle: string } | null {
   const defaults = [
     ...new Map(
       group
@@ -497,11 +496,19 @@ function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
         .filter((a) => a.key.startsWith("param:") && !a.fromQuote && !a.computed && !a.sur && (a.choices?.length ?? 0) > 1 && !SHOWN_ONLY.has(a.key) && !a.shownOnly)
         .map((a) => [a.key, a]),
     ).values(),
-  ].sort((a, b) => a.key.localeCompare(b.key)); // toujours le même ordre : la même phrase sur chaque ligne qui les porte
-  if (defaults.length > 0 && !estimee(group)) {
-    const said = defaults.map((a) => `${a.label.toLowerCase()} ${valeurEtUnite(a.value.replace(new RegExp(`^${a.label.toLowerCase().split(" ").pop()}\\s+`, "i"), ""), a.unit)}`).join(" ; ");
-    out.push({ key: `defaut:${defaults.map((a) => `${a.key}=${a.value}`).join("&")}`, text: `Valeur par défaut à confirmer : ${said}`, local: true, said: true });
-  }
+  ].sort((a, b) => a.key.localeCompare(b.key));
+  if (defaults.length === 0 || estimee(group)) return null;
+  const said = defaults.map((a) => `${a.label.toLowerCase()} ${valeurEtUnite(a.value.replace(new RegExp(`^${a.label.toLowerCase().split(" ").pop()}\\s+`, "i"), ""), a.unit)}`).join(" ; ");
+  return { texte: `${said.charAt(0).toLocaleUpperCase("fr-FR")}${said.slice(1)}, par défaut`, cle: defaults[0]!.key };
+}
+
+function lineRules(key: string, group: readonly OwnedNeed[]): RuleToConfirm[] {
+  const out: RuleToConfirm[] = [];
+  const cited = group.find((n) => n.citedAs)?.citedAs;
+  if (cited) out.push({ key: `cite:${key}`, text: `Le devis parle de ${cited} sans les chiffrer : quantité calculée, à vérifier`, local: true, said: true });
+  const aVerifier = group.find((n) => n.aVerifier)?.aVerifier;
+  if (aVerifier) out.push({ key: `averifier:${key}`, text: aVerifier, local: true, said: true });
+  if (group.some((n) => n.consumable)) out.push({ key: `consommable:${key}`, text: "Consommable ajouté sur ton oui : retire-le s'il ne sert pas", local: true, said: true });
   return out;
 }
 
@@ -613,14 +620,14 @@ function aggregate(
       assumptionKeys: [...new Set(group.flatMap((n) => n.assumptions.map((a) => a.key)))],
       ...(group.some((n) => n.postes?.length) ? { postes: group.flatMap((n) => n.postes ?? []) } : {}),
       // HYPOTHÈSES VISIBLES (Greg, 5 décembre 2026) : la dimension retenue, dite sous l'article (écran, PDF, e-mail).
-      ...(group.some((n) => n.hypothese) || estimee(group) ? { hypotheses: [...new Set([...(estimee(group) ? [phraseEstimation(label, group), ...(phraseDesPiecesFaconnees(group) ? [phraseDesPiecesFaconnees(group)!] : [])] : []), ...group.flatMap((n) => (n.hypothese ? [n.hypothese] : []))])] } : {}),
+      ...(group.some((n) => n.hypothese) || estimee(group) || defautsDeLaLigne(group) ? { hypotheses: [...new Set([...(estimee(group) ? [phraseEstimation(label, group), ...(phraseDesPiecesFaconnees(group) ? [phraseDesPiecesFaconnees(group)!] : [])] : []), ...group.flatMap((n) => (n.hypothese ? [n.hypothese] : [])), ...(defautsDeLaLigne(group) ? [defautsDeLaLigne(group)!.texte] : [])])] } : {}),
       ...(group.some((n) => n.hypothese && n.hypotheseVisible) ? { hypotheseVisible: true as const } : {}),
       ...(group.some((n) => n.hypothese && n.hypotheseSupposee) || estimee(group) ? { hypothesesNegoce: [...new Set([...group.flatMap((n) => (n.hypothese && n.hypotheseSupposee ? [hypothesePourLeNegoce(n.hypothese)] : [])), ...(estimee(group) ? ["quantité estimée"] : [])])] } : {}),
       // FEUILLES DE ZINC (Greg, 11 décembre 2026) : plus d'étape « C'est bon » (« Estimation d'après le développé : ajuste
       // selon ton façonnage. Valeur par défaut à confirmer : … ») ; la ligne dit « estimation » et une ⓘ en français simple.
       ...(estimee(group) ? { hypotheseVisible: true as const } : {}),
       // « Modifier » rouvre la dimension supposée (« Compté pour… ») d'abord, avant celle d'une autre pièce de la ligne.
-      ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); return n ? { hypotheseCle: n.hypotheseCle! } : {}; })()),
+      ...((() => { const n = group.find((x) => x.hypotheseCle && x.hypothese?.startsWith("Compté")) ?? group.find((x) => x.hypotheseCle); const d = defautsDeLaLigne(group); return n ? { hypotheseCle: n.hypotheseCle! } : d ? { hypotheseCle: d.cle } : {}; })()),
       ...(() => {
         const rules = [...group.flatMap((n) => n.toConfirm ?? []), ...lineRules(key, group)].filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i);
         return rules.length > 0 ? { rules } : {};

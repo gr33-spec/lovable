@@ -7,7 +7,7 @@ puis le PDF que lit le vendeur une fois les questions répondues (premier bouton
 
 | Devis de test | Vertes | Orange | Grises | Questions |
 | --- | --- | --- | --- | --- |
-| Bavette de plomb de 40 cm | 0 | 1 | 0 | 0 |
+| Bavette de plomb de 40 cm | 1 | 0 | 0 | 0 |
 | Bande cuivre de 33 | 0 | 1 | 0 | 1 |
 
 ## Bavette de plomb de 40 cm
@@ -18,13 +18,9 @@ Devis de test :
 | --- | --- | --- |
 | 1 | Bavette plomb largeur 40 cm | 8 ml |
 
-**À l'ouverture : 0 verte · 1 orange · 0 grise.**
+**À l'ouverture : 1 verte · 0 orange · 0 grise.**
 
 Questions du comptoir : aucune.
-
-| Ligne orange | Chiffre | Sous-ligne |
-| --- | --- | --- |
-| Plomb laminé 1,5 mm, rouleau largeur 40 cm × 5 m | 2 rouleaux | Valeur par défaut à confirmer |
 
 Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 

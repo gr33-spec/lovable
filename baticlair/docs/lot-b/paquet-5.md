@@ -128,7 +128,7 @@ Questions du comptoir : aucune.
 
 | Ligne orange | Chiffre | Sous-ligne |
 | --- | --- | --- |
-| Béton C25/30 (toupie) | 12 m³ | Valeur par défaut à confirmer |
+| Béton C25/30 (toupie) | 12 m³ | Quantité à confirmer : béton +5 % |
 | Blocs béton creux de 20 (50×20) | 1 155 blocs | Quantité à confirmer |
 | Carrelage grès cérame 60×60 | 58 cartons de 1,44 m² | Quantité à confirmer |
 | Peinture acrylique mate blanche, seau de 15 L | 4 seaux de 15 L | Quantité à confirmer |

@@ -66,6 +66,10 @@ de ses choix. Les DTU et les fiches fabricants servent à des points de vigilanc
 
 ## Principes communs (tous métiers)
 
+- Mobiiz prépare une commande, il ne vérifie pas le chantier (Greg, 13 décembre 2026) : jamais de contrôle de pente,
+  d'exposition, de bord de mer, de compatibilité ni de règles de pose. Lire, demander ce qui manque au calcul, suggérer,
+  calculer. Les contrôles mathématiques restent.
+
 - Le cœur du quantitatif est commun à tous les métiers : rien de propre à un
   métier dans le code commun. Les règles de couverture vivent dans les données
   et la configuration du métier couverture.
@@ -221,6 +225,9 @@ de ses choix. Les DTU et les fiches fabricants servent à des points de vigilanc
 ### Zinc façonné (tout prêt)
 - Une ligne par pièce, avec les mots de l'artisan. On demande seulement la
   longueur en ml (ni développé ni finition).
+- Développé non dit (rives, bandes, porte-solin) : 33 cm par défaut, ⓘ modifiable
+  (Greg, 13 décembre 2026).
+- Arêtier d'un toit d'ardoises non dit : en ardoise, 3 biaises (Greg, 13 décembre 2026).
 - Arrondi aux longueurs de vente de 2 m. Rien en plus pour les
   recouvrements : l'arrondi suffit.
 

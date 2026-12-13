@@ -21,7 +21,7 @@ const CAS: Metier[] = [
     metier: "couverture",
     bench: [{ ref: "1", designation: "Bavette plomb largeur 40 cm", quantity: "8", unit: "ml" }],
     questions: [],
-    couleurs: { vert: 0, orange: 1, gris: 0 },
+    couleurs: { vert: 1, orange: 0, gris: 0 },
   },
   {
     nom: "Bande cuivre de 33",

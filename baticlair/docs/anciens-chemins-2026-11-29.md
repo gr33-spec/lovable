@@ -737,3 +737,13 @@ Tests : `hypotheses-par-defaut.test.ts` (table de recouvrement), `banc-conversat
 - Ancien supprimé : une fourniture écrite SANS quantité qu'oubliait la lecture IA, repliée en « ligne sans fourniture » : seule une ligne d'en-tête (« Chantier : … », « Total », « Réf. ») y va ; une fourniture reste « à préciser ». Test : domaine `lecture-recalee`.
 - Ancien supprimé : « Toute la liste est partie. » quand une ligne à préciser n'était pas encore envoyée. Test : e2e « après l'envoi, ce qui n'est pas parti se voit ».
 - Ancien supprimé : des tubes de descente à la hauteur écrite au devis (« 2 tubes de 3 m ») et des tubes PVC en longueurs de 2 m : zinc en 2 m, PVC en 4 m. Tests : domaine `devis-d2026-020`, `recette-lancement-12-decembre`, `coudes-de-descente`.
+
+## 13 décembre 2026 (soir) : Mobiiz ne vérifie pas le chantier
+
+Ancien supprimé :
+- L'alerte « Pente faible pour ce format : vérifie les règles de pose. » et son « J'ai compris » (plus aucune source dans le moteur ; test `hypotheses-par-defaut` : zéro alerte ; e2e « ardoise 32×22 à 20° »).
+- L'avertissement « Pente … : sous le minimum courant de l'ardoise fibres-ciment (NF DTU 40.13) » (test `z-greg-1`).
+- La question « Le devis dit X cm, le calcul donne Y cm. Je garde lequel ? » (contrôle éteint ; tests `valeurs-par-defaut-region`, `devis-d2026-020`, `commande-claire-negoce`).
+- La question « Ton chantier est où ? » en fin de discussion (test `decisions-greg-5-decembre`).
+- Les questions « Développé de la bande zinc ? » sur les rives, bandes et porte-solin (test `faux-couvreur-r3`).
+- Le défaut « arêtiers en zinc » du matin (test `quatre-questions-gros-toits`).

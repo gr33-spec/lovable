@@ -548,10 +548,26 @@ export function rattacherQuestion(ref: Referential, plan: QuotePlan, q: LectureQ
   }
   const param = [...new Set(ref.workItems.flatMap((w) => w.params.filter((p) => (p.choices?.length ?? 0) > 0 && q.cle.startsWith(`${p.key}_`)).map((p) => p.key)))].sort((a, b) => b.length - a.length)[0];
   if (!param) return q;
-  const suite = q.cle.slice(param.length + 1).replace(/_/g, "-");
+  // « developpe_du_faitage_zinc » (rejeu du 13 décembre 2026, V05) : les petits mots de liaison ne nomment rien.
+  const suite = q.cle.slice(param.length + 1).replace(/_/g, "-").replace(/^(?:du|de|des|la|le|les|d)-/, "");
   const visees = plan.lines.filter((l) => l.status === "planned" && baseOf(l.workItemId).includes(suite) && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param));
   const ouvrages = new Set(visees.flatMap((l) => (l.status === "planned" ? [l.workItemId] : [])));
   if (ouvrages.size === 1) return { ...q, cle: param, ligne: q.ligne ?? visees[0]!.ref.split(".")[0]! };
+  // Rejeu à la vraie IA du 13 décembre 2026 (R18 : « developpe_rive », sans ligne) : la suite ne nomme aucun ouvrage, mais
+  // une seule ligne du devis la dit (« rives zinc ») et son ouvrage porte la donnée : c'est elle. Sa valeur par défaut
+  // (33 cm, ⓘ) s'applique alors au lieu d'une question en plus.
+  const parLeMot = (): LectureQuestion | null => {
+    if (ouvrages.size !== 0 || !lignes?.length) return null;
+    const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const mot = new RegExp(`\\b${suite.replace(/-/g, "[\\s-]")}s?\\b`, "i");
+    const trouvees = plan.lines.filter((l) => l.status === "planned" && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param) && mot.test(sansAccent(lignes.find((x) => l.ref === x.id || l.ref.startsWith(`${x.id}.`))?.ligne.designation ?? "")));
+    const seuls = new Set(trouvees.map((l) => (l.status === "planned" ? l.workItemId : "")));
+    return seuls.size === 1 ? { ...q, cle: param, ligne: trouvees[0]!.ref.split(".")[0]! } : null;
+  };
+  if (!q.ligne) {
+    const m = parLeMot();
+    if (m) return m;
+  }
   // Essai en ligne du 16 novembre 2026 (soir) : « faconnage_rive » visait la ligne de l'habillage de rive, une pièce de
   // l'ouvrage « bandes zinc ». La suite ne nomme aucun ouvrage, mais la LIGNE visée n'en a qu'un qui porte cette donnée :
   // c'est elle. Sans ligne, ou si la ligne en a plusieurs, la question reste telle quelle.
@@ -559,7 +575,7 @@ export function rattacherQuestion(ref: Referential, plan: QuotePlan, q: LectureQ
   // La ligne visée dans le plan : son repère, ou l'identifiant enregistré de cette ligne (comme `cleDeQuestion`).
   const ids = [q.ligne, ...(lignes ?? []).filter((l) => l.ligne.ref === q.ligne).map((l) => l.id)];
   const deLaLigne = new Set(plan.lines.flatMap((l) => (l.status === "planned" && ids.some((id) => l.ref === id || l.ref.startsWith(`${id}.`)) && ref.workItems.find((w) => w.id === baseOf(l.workItemId))?.params.some((p) => p.key === param) ? [l.workItemId] : [])));
-  return deLaLigne.size === 1 ? { ...q, cle: param } : q;
+  return deLaLigne.size === 1 ? { ...q, cle: param } : (parLeMot() ?? q);
 }
 
 /** La clé de réponse d'une question de la lecture : celle de la donnée du référentiel (par pièce quand elle vise une ligne), sinon « fiche:<clé> ». */

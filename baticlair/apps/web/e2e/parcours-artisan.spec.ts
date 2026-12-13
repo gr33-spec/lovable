@@ -3699,7 +3699,7 @@ async function quantitatifALaVoix(page: Page, dictee: string) {
 // RÈGLE CHANGÉE (Greg, 13 décembre 2026 : « avertir sans imposer ») : avant, l'envoi était bloqué par « il faut 25° au
 // moins » (30° / 35° / 45°) → la pente dite est gardée, le pureau NE SE DEMANDE PAS (il se déduit du format et du crochet,
 // ⓘ modifiable), la liste se calcule, et une alerte discrète sur les ardoises se ferme par « J'ai compris ».
-test("avertir sans imposer : ardoise 32×22 à 20°, aucune question sur le pureau, la liste se calcule, une alerte « J'ai compris »", async ({ page }) => {
+test("ardoise 32×22 à 20° : aucune question sur le pureau, aucune alerte de pente, la liste se calcule", async ({ page }) => {
   await quantitatifALaVoix(page, "60 m² d'ardoise 32x22 avec une pente de 20°");
   const posees = await repondreAuxQuestions(page, async (q) => (/(?:Quelle|Ton) ardoise|Qualité de l.ardoise/.test(q) ? "Je ne sais pas" : null));
   expect(posees.join(" | ")).not.toMatch(/pureau|il faut 25° au moins|Quelle est la pente/i);
@@ -3712,13 +3712,9 @@ test("avertir sans imposer : ardoise 32×22 à 20°, aucune question sur le pure
   // Jamais des crochets en m², jamais de décimales dans un seuil.
   await expect(page.getByText(/24[.,]23/)).toHaveCount(0);
   await expect(liste.getByText(/^Crochets[^\n]*m²/)).toHaveCount(0);
-  // L'alerte, une seule fois, sur la ligne des ardoises.
-  await expect(page.getByText("Pente faible pour ce format : vérifie les règles de pose.").or(page.getByText(/Pente faible pour ce format/)).first()).toBeVisible({ timeout: 30_000 });
-  const compris = page.getByRole("button", { name: /^J'ai compris/ });
-  await expect(compris).toHaveCount(1);
-  if (process.env.VOIX_CAPTURES) await page.screenshot({ path: `${process.env.VOIX_CAPTURES}/${test.info().project.name}-pente-faible.png`, fullPage: true });
-  await compris.click();
-  await expect(page.getByRole("button", { name: /^J'ai compris/ })).toHaveCount(0, { timeout: 30_000 });
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, soir : « Mobiiz ne vérifie jamais la pente ») : plus d'alerte « Pente faible ».
+  await expect(page.getByText(/Pente faible pour ce format/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^J'ai compris/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
   await expect(page.getByRole("alert", { name: "À régler avant l'envoi" })).toHaveCount(0);
 });
