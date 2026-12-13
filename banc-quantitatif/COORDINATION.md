@@ -593,3 +593,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-13T14:12Z · SaaS achat artisans · LIBRE (0130d94e en ligne, site et API)
 - 2026-12-13T14:40Z · Quantitatif · JE POUSSE (une information dite ne se redemande jamais, ajout à la main tel quel, rang d'égout, fibres-ciment)
 - 2026-12-13T15:16Z · Quantitatif · LIBRE (ff9c286c en ligne, site et API)
+- 2026-12-13T15:57Z · Quantitatif · JE POUSSE (5471cc2d, « N feuilles » final)
