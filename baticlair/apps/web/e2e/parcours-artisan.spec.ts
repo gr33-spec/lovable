@@ -1080,8 +1080,9 @@ test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quanti
   const crayon = list.getByRole("button", { name: /^Modifier la ligne : Ardoise/ }).first();
   const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
   const ligne = list.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Modifier la ligne : ${nom}` }) });
-  // Compacte : une ligne verte tient en peu de hauteur (nom, quantité, crayon).
-  expect((await ligne.boundingBox())!.height).toBeLessThan(120);
+  // Compacte : la ligne tient en peu de hauteur (nom, quantité, crayon ; l'ⓘ d'une valeur par défaut et, sur une ligne à
+  // préciser, le bouton « Préciser » de 44 px, Greg, 13 décembre 2026).
+  expect((await ligne.boundingBox())!.height).toBeLessThan(165);
   const avant = await ligne.innerText();
   // Le crayon : la feuille du bas, le nom, l'origine, la quantité (− / +), « Calcul proposé », « Enregistrer ».
   await crayon.click();
@@ -3704,11 +3705,15 @@ test("le contrôle avant l'envoi (Greg, 29 novembre 2026) : sa question sur l'é
   await expect(liste).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Demander les prix à mes négoces" }).click();
   // Greg, 12 décembre 2026 : une dictée sans commune la fait demander d'abord, dans un champ simple.
+  // Le contrôle passe d'abord quand rien n'est prêt à partir (13 décembre 2026) ; la commune, si elle vient, se remplit.
   const commune = page.getByRole("dialog", { name: "Commune du chantier" });
-  await commune.getByRole("textbox", { name: "Commune du chantier" }).fill("Paimpol");
-  await commune.getByRole("button", { name: "Continuer" }).click();
-  // L'envoi est bloqué : la question précise, en haut de la liste, et ses boutons (jamais « une chose ne va pas » seul).
   const aRegler = page.getByRole("alert", { name: "À régler avant l'envoi" });
+  await expect(commune.or(aRegler).first()).toBeVisible({ timeout: 30_000 });
+  if (await commune.isVisible()) {
+    await commune.getByRole("textbox", { name: "Commune du chantier" }).fill("Paimpol");
+    await commune.getByRole("button", { name: "Continuer" }).click();
+  }
+  // L'envoi est bloqué : la question précise, en haut de la liste, et ses boutons (jamais « une chose ne va pas » seul).
   await expect(aRegler).toBeVisible({ timeout: 30_000 });
   await expect(aRegler).toContainText("il faut 25° au moins");
   const choix = aRegler.getByRole("group");

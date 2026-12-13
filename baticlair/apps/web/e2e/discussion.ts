@@ -50,7 +50,8 @@ async function cocherEtContinuer(page: Page, carte: Locator, cocher: readonly (s
   const ventilation = carte.getByRole("checkbox", { name: /^Sortie de ventilation/ });
   if ((await ventilation.count()) > 0) {
     await expect(ventilation).toHaveCount(1);
-    await expect(carte.getByRole("checkbox", { name: SORTIE_DE_VENTILATION, exact: true })).not.toBeChecked();
+    // Greg, 11 décembre 2026 : une case dit sa quantité déjà calculée (« … 1 pièce ») après son nom.
+    await expect(carte.getByRole("checkbox", { name: new RegExp(`^${SORTIE_DE_VENTILATION.replace(/[()]/g, "\\$&")}`) })).not.toBeChecked();
   }
   for (const nom of cocher) {
     // Comme l'artisan : on touche la ligne (large), pas la case elle-même.
