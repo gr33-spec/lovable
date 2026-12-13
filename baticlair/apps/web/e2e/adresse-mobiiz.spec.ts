@@ -144,6 +144,25 @@ test("R7 : l'écran dédié, le bloc Compte (copier, modifier une fois), le rapp
   // Lot final, point 4 : « Voici ce que ton négoce va recevoir », puis « Envoyer ».
   await page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" }).getByRole("button", { name: "Envoyer", exact: true }).click();
   await expect(page.getByRole("region", { name: "Fournisseurs" })).toBeVisible();
+  // « PRÉVIENS TON NÉGOCE » (Greg, 13 décembre 2026) : juste après l'envoi, un écran court ; le SMS s'ouvre dans l'app
+  // Messages avec le lien direct de réponse (Mobiiz n'envoie rien) ; « Je l'ai déjà prévenu » ; « Passer ».
+  const previens = page.getByLabel("Préviens ton négoce");
+  await expect(previens).toBeVisible();
+  const sms = previens.getByRole("link", { name: "Envoyer le lien par SMS à Négoce Dupont" });
+  const href = (await sms.getAttribute("href"))!;
+  expect(href).toMatch(/^sms:/);
+  expect(decodeURIComponent(href)).toMatch(/Bonjour, je viens de t'envoyer une demande de prix par Mobiiz\. Si tu ne la vois pas, regarde tes spams\. Le lien direct : https?:\/\/\S+\/chiffrer\/[\w-]+$/);
+  await expect(previens.getByRole("button", { name: "Je l'ai déjà prévenu" })).toBeVisible();
+  await expect(previens.getByRole("link", { name: /L'appeler/ })).toHaveCount(0);
+  await page.screenshot({ path: `test-results/captures-negoces/${test.info().project.name}-previens.png`, fullPage: true });
+  // Le lien du SMS ouvre bien la page du négoce, sans compte.
+  const lienSms = decodeURIComponent(href).split("Le lien direct : ")[1]!;
+  const n = await page.context().browser()!.newPage();
+  await n.goto(lienSms.replace(/^https?:\/\/[^/]+/, ""));
+  await expect(n.getByRole("heading", { name: "Demande de prix", level: 1 })).toBeVisible();
+  await n.close();
+  await previens.getByRole("button", { name: "Passer" }).click();
+  await expect(page.getByLabel("Préviens ton négoce")).toHaveCount(0);
   // La demande est partie de l'adresse Mobiiz, « Répondre » vers l'adresse étiquetée, le repère dans l'objet.
   const mails = (await apiJson<{ emails: { to: string; subject: string; from: string | null; replyTo: string | null }[] }>(page, "GET", "/v1/internal/test/emails?to=ventes%40dupont.example", undefined, SECRET)).body.emails;
   expect(mails.length).toBeGreaterThan(0);

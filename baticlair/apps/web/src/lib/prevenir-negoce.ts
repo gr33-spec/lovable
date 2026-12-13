@@ -3,7 +3,8 @@
 export interface APrevenir {
   titre: string;
   sms: string;
-  negoces: { supplierId: string; nom: string; telephone: string | null; tel: string | null; sms: string }[];
+  /** `sms` : le lien « sms: » (app Messages, texte rempli) ; `texte` : le message, avec le lien direct de réponse. */
+  negoces: { supplierId: string; nom: string; telephone: string | null; sms: string; texte: string }[];
 }
 
 export interface PrixDuSecteur {

@@ -83,6 +83,10 @@ describe("la demande perso", () => {
     const mail = mailsVers(ctx, "b@negoce.fr").at(-1)!;
     expect(mail.text).toContain("Je compte commander");
     expect(mail.text).toContain("sans compte");
+    // Greg, 13 décembre 2026 : le vrai lien « Ne plus recevoir ces e-mails » du négoce (avant : la page de l'artisan).
+    expect(mail.text).toMatch(/Ne plus recevoir ces e-mails : https?:\/\/\S+\/negoce\/opposition\//);
+    expect(mail.headers?.["List-Unsubscribe"] ?? "").not.toContain("/compte>");
+    expect(mailsVers(ctx, "zone@negoce.fr").at(-1)!.text).toMatch(/Ne plus recevoir ces e-mails : https?:\/\/\S+\/negoce\/desabonner\//);
 
     // La page du négoce : la liste et le nom de l'artisan (il a donné son accord), sans aucun prix.
     const page = (await publique().get(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).expect(200)).body;
@@ -93,10 +97,24 @@ describe("la demande perso", () => {
     // Validité trop courte : refusée ; grille partielle : acceptée.
     await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1, [cles[1]!]: 1 }, livraisonHt: 80, delaiJours: 3, validiteJours: 6 }).expect(400);
     const b = (await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1, [cles[1]!]: 1 }, livraisonHt: 80, delaiJours: 3, validiteJours: 7 }).expect(200)).body;
-    // Première réponse sans compte : l'invitation à créer son compte négoce.
-    expect(b.compte).toMatchObject({ lien: expect.stringMatching(/\/negoce\/rejoindre\//) });
-    // Recette du 13 novembre 2026 (B8) : le lien est une seule adresse, jamais « …/rejoindre/http… ».
-    expect(b.compte.lien).toMatch(/^https?:\/\/[^/]+\/negoce\/rejoindre\/[^/:]+$/);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : avant, « Créer mon compte négoce » (inscription complète) → « Recevoir les
+    // prochaines demandes des artisans de votre secteur ? » en un geste : département du chantier, métiers, consentement.
+    expect(b.abonnement).toMatchObject({ question: "Recevoir les prochaines demandes des artisans de votre secteur ?", email: "b@negoce.fr", departements: ["22"] });
+    expect((await publique().get(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).expect(200)).body.abonnement).toMatchObject({ departements: ["22"] });
+    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}/abonnement`).send({ departements: ["22"], offre: "generaliste", consentement: false }).expect(400);
+    const oui = (await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}/abonnement`).send({ departements: ["22", "29"], offre: "specialiste", familles: ["couverture"], consentement: true }).expect(200)).body;
+    expect(oui.phrase).toMatch(/^C'est fait\./);
+    const cb = await ctx.prisma.compteNegoce.findUniqueOrThrow({ where: { email: "b@negoce.fr" }, include: { abonnements: true } });
+    expect(cb.inscritLe).not.toBeNull();
+    expect(cb.consentementZoneLe).not.toBeNull();
+    expect(cb.consentementZoneTexte).toMatch(/^J'accepte de recevoir par e-mail les demandes de prix/);
+    expect(cb.abonnements.filter((x) => !x.stopLe).map((x) => x.departement).sort()).toEqual(["22", "29"]);
+    expect(cb.abonnements.every((x) => !x.generaliste && x.familles.includes("couverture"))).toBe(true);
+    // Une fois inscrit : plus de proposition, et pas de second abonnement.
+    expect((await publique().get(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}`).expect(200)).body.abonnement).toBeNull();
+    await publique().post(`/v1/public/chiffrer/${jetonPour("b@negoce.fr")}/abonnement`).send({ departements: ["22"], offre: "generaliste", consentement: true }).expect(409);
+    // Un négoce qui n'a pas encore répondu ne peut pas s'abonner par ce lien.
+    await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}/abonnement`).send({ departements: ["22"], offre: "generaliste", consentement: true }).expect(409);
     await publique().post(`/v1/public/chiffrer/${jetonPour("c@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 1.05, [cles[1]!]: 1 }, livraisonHt: 0, delaiJours: 2, validiteJours: 14 }).expect(200);
     await publique().post(`/v1/public/chiffrer/${jetonPour("d@negoce.fr")}`).send({ conditionsAcceptees: true, prix: { [cles[0]!]: 0.5 }, livraisonHt: 0, delaiJours: null, validiteJours: 7 }).expect(200);
     await publique().post(`/v1/public/chiffrer/${jetonPour("e@negoce.fr")}/refuser`).expect(200);

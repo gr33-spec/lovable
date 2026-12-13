@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { Check, FileText, Phone, Upload } from "lucide-react";
 import {
   Button,
-  ButtonLink,
   Card,
   ErrorNotice,
   Field,
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui";
 import { api, ApiError, messageErreur } from "@/lib/api";
 import { euros, jourFr, type PageChiffrage } from "@/lib/recentrage";
+import { AbonnementZone } from "@/components/negoce/abonnement-zone";
 
 /** L'unité en toutes lettres (Greg, 11 décembre 2026 : jamais « u ») : « 4 pièces », « 562 m », « 2 rouleaux ». */
 const PIECE = /^(u|u\.|unite|unité|unités|unites|pce|pces|pc|pcs|p|piece|pièce|pieces|pièces)$/i;
@@ -92,9 +92,6 @@ export default function ChiffrerPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   // Greg, 30 novembre 2026 : la case des conditions, obligatoire à chaque version majeure.
   const [conditions, setConditions] = useState(false);
-  const [compte, setCompte] = useState<{ phrase: string; lien: string } | null>(
-    null,
-  );
   const [modifier, setModifier] = useState(false);
   // Greg, 11 décembre 2026 : le devis PDF d'abord ; la saisie ligne par ligne repliée (plan B), les options repliées.
   const [planB, setPlanB] = useState(false);
@@ -186,10 +183,7 @@ export default function ChiffrerPage() {
     setPending(true);
     setErreur(null);
     try {
-      const r = await api<{
-        fait: boolean;
-        compte: { phrase: string; lien: string } | null;
-      }>(chemin, {
+      await api<{ fait: boolean }>(chemin, {
         method: "POST",
         body: {
           prix: corps,
@@ -202,7 +196,6 @@ export default function ChiffrerPage() {
           ...(page.conditions?.aAccepter ? { conditionsAcceptees: conditions } : {}),
         },
       });
-      if (r.compte) setCompte(r.compte);
       setModifier(false);
       charger();
     } catch (e) {
@@ -439,12 +432,9 @@ export default function ChiffrerPage() {
         </Card>
       </section>
 
-      {compte ? (
-        <Card className="flex flex-col gap-3 p-4">
-          <p className="text-[15px] font-semibold">{compte.phrase}</p>
-          <ButtonLink href={compte.lien}>Créer mon compte négoce</ButtonLink>
-        </Card>
-      ) : null}
+      {/* Greg, 13 décembre 2026 : après le devis, « Recevoir les prochaines demandes… » en un geste (avant : « Créer mon
+          compte négoce », l'inscription complète avec SIRET, dépôts et paliers). */}
+      {page.abonnement ? <AbonnementZone jeton={jeton} proposition={page.abonnement} /> : null}
 
       {page.commande ? (
         <Card className="flex flex-col gap-3 p-4" aria-label="Commande">

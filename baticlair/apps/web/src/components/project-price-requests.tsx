@@ -1,5 +1,6 @@
 "use client";
 
+import { PrevenirNegoce } from "@/components/prevenir-negoce";
 import { FileUp, Loader2, Mail, MoreHorizontal, Plus, Send, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -187,6 +188,8 @@ function SuiviDemande({
   const deliversEmail = useResource(fetchSettings).data?.deliversEmail ?? false;
   // § 43.4 : après un envoi (jamais avant), l'écran « Active tes notifications » peut se proposer.
   const [sentCount, setSentCount] = useState(0);
+  // « Préviens ton négoce » (Greg, 13 décembre 2026) : juste après l'envoi, les demandes qui viennent de partir.
+  const [aPrevenir, setAPrevenir] = useState<string[] | null>(null);
   // LA PREMIÈRE ACTION UTILE (Greg, 9 décembre 2026) : le premier envoi aux négoces propose d'installer Mobiiz (une fois).
   // Avant : « Active tes notifications… » (Activer / Plus tard), qui ne branchait pas le téléphone. Ancien supprimé.
   useEffect(() => {
@@ -362,6 +365,7 @@ function SuiviDemande({
             deliversEmail={deliversEmail}
             onSent={() => setSentCount((n) => n + 1)}
             onCreated={replace}
+            onPrevenir={setAPrevenir}
           />
         </AssistantMessage>
       </section>
@@ -391,6 +395,7 @@ function SuiviDemande({
 
   return (
     <section {...(premier ? { id: "fournisseurs" } : {})} aria-label={titre ?? "Fournisseurs"} className="flex scroll-mt-4 flex-col gap-3">
+      {aPrevenir ? <PrevenirNegoce demandeIds={aPrevenir} onFini={() => setAPrevenir(null)} /> : null}
       {titre ? <h2 className="text-[15px] font-extrabold">{titre}</h2> : null}
       {retenus.length > 0 ? (
         <div role="status" aria-label="Commandé" className="flex flex-col gap-2 rounded-xl bg-ok-bg p-4 text-ok">
@@ -944,8 +949,10 @@ function NewRequest({
   deliversEmail,
   onSent,
   onCreated,
+  onPrevenir,
   onPreviewClosed,
 }: {
+  onPrevenir?: (demandeIds: string[]) => void;
   openAtStart: boolean;
   onPreviewClosed?: () => void;
   projectId: string;
@@ -1032,7 +1039,10 @@ function NewRequest({
         creees.push(request);
       }
       // Un envoi aux seuls négoces de démonstration (chantier fictif) n'est pas une « première action utile ».
-      if (deliversEmail && creees.some((c) => c.recipients.some((r) => !isDemoSupplier(r.supplier.email)))) onSent();
+      if (deliversEmail && creees.some((c) => c.recipients.some((r) => !isDemoSupplier(r.supplier.email)))) {
+        onSent();
+        onPrevenir?.(creees.map((c) => c.id));
+      }
       b.effacer();
       setPreviewing(false);
       for (const request of creees) onCreated(request);

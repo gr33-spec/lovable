@@ -32,7 +32,7 @@ export function DemandesPerso({ projectId, articles, lots, canCreate, archived, 
 
   return (
     <section aria-label="Mes demandes de prix" className="flex flex-col gap-3">
-      {aPrevenir ? <PrevenirNegoce demandeId={aPrevenir} onFini={() => setAPrevenir(null)} /> : null}
+      {aPrevenir ? <PrevenirNegoce demandeIds={[aPrevenir]} onFini={() => setAPrevenir(null)} /> : null}
       {(demandes ?? []).map((d) => (
         <Demande key={d.id} d={d} onChange={reload} />
       ))}

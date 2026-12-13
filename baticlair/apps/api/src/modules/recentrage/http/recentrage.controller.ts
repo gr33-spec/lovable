@@ -4,7 +4,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
 import type { Response } from "express";
 import { Throttle } from "@nestjs/throttler";
-import { BUTS_DEMANDE } from "@baticlair/domain";
+import { BUTS_DEMANDE, FAMILLES_GROUPE } from "@baticlair/domain";
 import { z } from "zod";
 import type { AppConfig } from "../../../platform/config/config.js";
 import { DomainError, forbidden, notFound } from "../../../platform/errors/domain-error.js";
@@ -168,6 +168,13 @@ export class RecentrageController {
 }
 
 /** Le CHIFFRAGE EN LIGNE SANS COMPTE (vouvoiement côté écran) : par le lien reçu, jamais un prix d'un autre négoce. */
+const abonnementBody = z.object({
+  departements: z.array(z.string().trim().regex(/^(\d{2}|2A|2B|97\d|98\d)$/)).min(1).max(20),
+  offre: z.enum(["generaliste", "specialiste"]),
+  familles: z.array(z.enum(FAMILLES_GROUPE)).max(FAMILLES_GROUPE.length).optional(),
+  consentement: z.literal(true),
+});
+
 @Controller("v1/public/chiffrer")
 export class ChiffrageController {
   constructor(@Inject(DemandePersoService) private readonly demandes: DemandePersoService) {}
@@ -185,6 +192,15 @@ export class ChiffrageController {
   @HttpCode(200)
   chiffrer(@Param("jeton") jeton: string, @Body(new ZodPipe(chiffrageBody)) body: z.infer<typeof chiffrageBody>) {
     return this.demandes.chiffrer(jeton, { prix: body.prix, livraisonHt: body.livraisonHt, delaiJours: body.delaiJours ?? null, validiteJours: body.validiteJours, livraisons: body.livraisons ?? null, minimumCommandeHt: body.minimumCommandeHt ?? null, dechargement: body.dechargement?.trim() || null, conditionsAcceptees: body.conditionsAcceptees });
+  }
+
+  /** « Recevoir les prochaines demandes des artisans de votre secteur ? » (Greg, 13 décembre 2026) : oui, en un geste. */
+  @Public()
+  @Throttle({ default: HOURLY(20) })
+  @Post(":jeton/abonnement")
+  @HttpCode(200)
+  abonner(@Param("jeton") jeton: string, @Body(new ZodPipe(abonnementBody)) body: z.infer<typeof abonnementBody>) {
+    return this.demandes.abonnerZone(jeton, body);
   }
 
   @Public()

@@ -6,6 +6,8 @@ import {
   mailLienDeConnexion,
   PALIERS_DEFAUT,
   PHRASE_APRES_INSCRIPTION_NEGOCE,
+  PHRASE_APRES_ABONNEMENT_ZONE,
+  CONSENTEMENT_ZONE,
   zoneDuCodePostal,
   type PaliersLivraison, FAMILLES_GROUPE } from "@baticlair/domain";
 import type { PrismaService } from "../../../platform/database/prisma.service.js";
@@ -325,6 +327,53 @@ export class EspaceNegoceService {
         if (profil) await tx.negoce.updateMany({ where: { compteId }, data: profil });
       }
     });
+  }
+
+  /**
+   * Le lien « Ne plus recevoir ces e-mails » d'une adresse de négoce (Greg, 13 décembre 2026) : le désabonnement de tous
+   * ses départements s'il est inscrit, sinon l'opposition (plus jamais contacté). Aucun compte : rien (lien générique).
+   */
+  async lienStopPourEmail(email: string, maintenant = new Date()): Promise<string | null> {
+    const c = await this.prisma.compteNegoce.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true, inscritLe: true } });
+    if (!c) return null;
+    return c.inscritLe ? this.lienDesabonnement(c.id, null, maintenant) : this.lienOpposition(c.id, maintenant);
+  }
+
+  /**
+   * L'ABONNEMENT EN UN GESTE (Greg, 13 décembre 2026) : depuis la page de chiffrage, après son devis. L'e-mail est celui
+   * de la demande (confirmé : le lien y a été reçu), les conditions viennent d'être acceptées sur la page ; il choisit ses
+   * départements et ses métiers et coche le consentement (texte et date gardés). Ni SIRET, ni dépôt, ni mot de passe : il
+   * complète dans son espace, où il entre par lien magique. Un compte déjà inscrit n'est pas touché.
+   */
+  async abonnerZone(e: { email: string; enseigne: string; departements: readonly string[]; offre: OffreNegoce; familles?: readonly string[]; consentement: boolean }, maintenant = new Date()): Promise<{ phrase: string; departements: string[] }> {
+    if (!e.consentement) throw validationFailed("Consent required", { reason: "consentement_requis" });
+    const email = e.email.trim().toLowerCase();
+    if (await estExclu(this.prisma, { email, siret: null })) throw new DomainError("conflict", "Opposed", { reason: "opposition" });
+    const departements = this.departementsChoisis(e.departements, [], []);
+    if (departements.length === 0) throw validationFailed("Department required", { reason: "departement_requis" });
+    const profil = profilChoisi(e.offre, e.familles);
+    const existant = await this.prisma.compteNegoce.findUnique({ where: { email } });
+    if (existant?.inscritLe) throw new DomainError("conflict", "Already registered", { reason: "deja_inscrit" });
+    const verif = this.verification ? await this.verification({ siret: existant?.siret ?? null, email, enseigne: e.enseigne }).catch(() => null) : null;
+    await this.prisma.$transaction(async (tx) => {
+      const data = {
+        enseigne: existant?.enseigne || e.enseigne,
+        departements,
+        ...(profil ?? {}),
+        inscritLe: maintenant,
+        conditionsAccepteesLe: maintenant,
+        conditionsVersion: CONDITIONS_NEGOCE_VERSION,
+        desabonneLe: null,
+        emailConfirmeLe: maintenant,
+        consentementZoneLe: maintenant,
+        consentementZoneTexte: CONSENTEMENT_ZONE,
+        ...(verif ? { verification: verif.verification, naf: verif.naf, raisonSociale: verif.raisonSociale } : {}),
+      };
+      const c = existant ? await tx.compteNegoce.update({ where: { id: existant.id }, data }) : await tx.compteNegoce.create({ data: { email, ...data } });
+      await this.alignerAbonnements(tx, c.id, { email, siret: c.siret, enseigne: c.enseigne }, departements, maintenant, profil);
+    });
+    if (verif?.verification === "a_verifier") this.alerte("un négoce vient de s'abonner à sa zone depuis la page de chiffrage et attend sa vérification. À valider dans l'espace admin, Négoces.");
+    return { phrase: PHRASE_APRES_ABONNEMENT_ZONE, departements };
   }
 
   /** Se désabonner d'un département, ou de tout : plus aucune grille ; le compte reste (ses commandes passées aussi). */

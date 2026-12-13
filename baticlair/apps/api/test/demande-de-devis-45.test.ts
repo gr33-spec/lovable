@@ -6,7 +6,9 @@ import { createTestApp, resetDatabase, signUp, type Agent, type TestContext } fr
 
 /** Le lien « Répondre en ligne » est propre à chaque négoce : l'aperçu le montre « (votre lien personnel) » (lot final, point 3). */
 // Les deux liens propres au négoce : répondre en ligne, et (Greg, 15 novembre 2026) créer son accès, dans le MÊME e-mail.
-const sansJeton = (t: string) => t.replace(/https?:\/\/\S+\/chiffrer\/[A-Za-z0-9_-]+/, "(votre lien personnel)").replace(/https?:\/\/\S+\/negoce\/rejoindre\/\S+/, "(son lien pour créer son accès)");
+// Greg, 13 décembre 2026 : la ligne « Ne plus recevoir ces e-mails » du négoce s'ajoute à l'envoi (la mise en page la range
+// dans le pied et l'en-tête List-Unsubscribe) ; l'aperçu montre le corps.
+const sansJeton = (t: string) => t.replace(/\n\nNe plus recevoir ces e-mails : \S+$/, "").replace(/https?:\/\/\S+\/chiffrer\/[A-Za-z0-9_-]+/, "(votre lien personnel)").replace(/https?:\/\/\S+\/negoce\/rejoindre\/\S+/, "(son lien pour créer son accès)");
 /** Le pied discret du mail (lot final, point 3) : le seul endroit où le nom de l'application apparaît. */
 const sansPied = (t: string) => t.replace(/\n\n--\nDemande de prix envoyée avec Mobiiz\.$/, "");
 
