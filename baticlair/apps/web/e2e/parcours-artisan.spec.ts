@@ -2340,7 +2340,7 @@ test("La page d'accueil publique : un visiteur la voit à la racine, un artisan 
   await page.getByRole("button", { name: "Passer en mode nuit" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "sombre");
   const ordre = await Promise.all(
-    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Missions entre artisans", "Tout arrive au même endroit.", /^Les gros ont les prix des gros/, "Les prix", "Tu te poses des questions ?"].map(
+    ["Les achats groupés, comment ça marche ?", "Plus on est, moins on paie", "Ton devis devient ta liste de matériaux.", /^Un vrai site pour ton entreprise/, "Missions entre artisans", "Tout arrive au même endroit.", /^Plus de volume/, "Tu te poses des questions ?"].map(
       async (t) => (await page.getByRole("heading", { name: t }).first().boundingBox())!.y,
     ),
   );
