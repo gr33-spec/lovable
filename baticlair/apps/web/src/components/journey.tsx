@@ -567,7 +567,7 @@ function BulleDeReponses({ reponses, onReprendre }: { reponses: { texte: string;
           <span className="flex flex-wrap items-baseline gap-x-2 text-[16px] whitespace-pre-line">
             <span>{r.texte}</span>
             {r.ouvrable ? (
-              <button type="button" onClick={() => onReprendre(r.cle)} aria-label={`Modifier ma réponse : ${r.texte}`} className="inline-flex min-h-8 items-center text-[13px] font-semibold underline underline-offset-2">
+              <button type="button" onClick={() => onReprendre(r.cle)} aria-label={`Modifier ma réponse : ${r.texte}`} className="inline-flex min-h-11 min-w-11 items-center text-[14px] font-semibold underline underline-offset-2">
                 Modifier
               </button>
             ) : null}
@@ -1015,7 +1015,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                     {m.carte.map((l) => (
                       <li key={l.cle}>
                         {given[l.cle] && !pending ? (
-                          <button type="button" onClick={() => reprendre(l.cle)} aria-label={`Modifier : ${l.texte}`} className="pressable text-left text-[15px] underline decoration-[var(--chat-texte)]/30 underline-offset-4">
+                          <button type="button" onClick={() => reprendre(l.cle)} aria-label={`Modifier : ${l.texte}`} className="pressable min-h-11 text-left text-[15px] underline decoration-[var(--chat-texte)]/30 underline-offset-4">
                             {l.texte}
                           </button>
                         ) : (

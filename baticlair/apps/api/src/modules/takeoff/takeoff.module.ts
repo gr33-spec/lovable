@@ -7,7 +7,7 @@ import { waitUntil } from "@vercel/functions";
 import type { Alerter } from "../../platform/alerts/alerter.js";
 import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import type { TenantContext } from "../tenancy/index.js";
-import { communeOf, DEFAULT_EXTRACTION_POLICY, loadReferential, NEW_PROJECT_NAME, ruleValidatedBy, siteNameFromQuote } from "@baticlair/domain";
+import { communeOf, DEFAULT_EXTRACTION_POLICY, loadReferential, NEW_PROJECT_NAME, nomDuJour, ruleValidatedBy, siteNameFromQuote } from "@baticlair/domain";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AppConfig } from "../../platform/config/config.js";
 import { PrismaService } from "../../platform/database/prisma.service.js";
@@ -145,7 +145,7 @@ import { PrismaTakeoffRepository } from "./infrastructure/prisma-takeoff.reposit
               const address = project.address ?? lue?.slice(0, 300) ?? null;
               // RGPD (Greg, 24 octobre 2026 ; RÈGLE CHANGÉE §48, avant : « Chantier Dupont ») : le chantier prend le nom de sa
               // commune, jamais celui du client lu dans le devis, et le nom du client n'est plus recopié.
-              const name = project.name === NEW_PROJECT_NAME ? siteNameFromQuote({ client: null, commune: communeOf(address) ?? communeOf(read.commune ?? null) }) : null;
+              const name = project.name === NEW_PROJECT_NAME ? (siteNameFromQuote({ client: null, commune: communeOf(address) ?? communeOf(read.commune ?? null) }) ?? nomDuJour()) : null;
               const data = {
                 ...(name ? { name } : {}),
                 ...(!project.address && lue ? { address: lue.slice(0, 300) } : {}),

@@ -1,6 +1,6 @@
 {
   "id": "roofing",
-  "version": "roofing-2026.12.12-112",
+  "version": "roofing-2026.12.13-113",
   "writtenOnly": true,
   "withoutSupplyUnits": [
     "h",
@@ -86,6 +86,15 @@
       "url": "https://www.wienerberger.be/content/dam/wienerberger/belgium/marketing/documents-magazines/commercial/Alegra%2010%20TE_FR.pdf",
       "note": "Fiche Wienerberger (Belgique), relue le 12/12/2026 : largeur utile ± 254 mm ; distance de lattage ± 333 à 370 mm ; ± 10,6 à 11,8 pièces au m² (EN 1024).",
       "retrievedAt": "2026-12-12"
+    },
+    {
+      "id": "edilians-plate-17x27",
+      "kind": "manufacturer",
+      "title": "Plate 17×27 Phalempin et Plate pressée 17×27 Ste Foy (Edilians)",
+      "publisher": "Edilians",
+      "url": "https://edilians.eu/media/productattach/5/0/500_plate-17x27_phalempin_23012023_bd.pdf",
+      "note": "Fiches Edilians (Plate 17×27 Phalempin, 23/01/2023 ; Plate pressée 17×27 Ste Foy), relues le 13/12/2026 par leurs reprises Batiproduits et Batiweb : 268 × 168 mm hors tout ; pureau 90, 95 ou 100 mm ; 59 à 65 tuiles au m² selon le recouvrement. Pose jointive : largeur utile = largeur (168 mm), contrôlé par 1 ÷ (0,168 × pureau) = 59,5 à 66,1.",
+      "retrievedAt": "2026-12-13"
     },
     {
       "id": "moyenne-tuiles-emboitement",
@@ -3933,6 +3942,558 @@
       ]
     },
     {
+      "id": "ardoise-fc-32x23",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 32 × 23 cm",
+      "shortLabel": "Ardoises fibres-ciment 32×23",
+      "aliases": [
+        "32x23",
+        "32 x 23",
+        "32*23",
+        "32 × 23",
+        "32×23"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.32",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.23",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "39.5",
+          "unit": "u/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Recouvrement courant 100 mm (§4)."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "9.09",
+          "unit": "m/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Une file par pureau (§4)."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-33x23",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 33 × 23 cm",
+      "shortLabel": "Ardoises fibres-ciment 33×23",
+      "aliases": [
+        "33x23",
+        "33 x 23",
+        "33*23",
+        "33 × 23",
+        "33×23"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.33",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.23",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "37.8",
+          "unit": "u/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Recouvrement courant 100 mm (§4)."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "8.7",
+          "unit": "m/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Une file par pureau (§4)."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-33x24",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 33 × 24 cm",
+      "shortLabel": "Ardoises fibres-ciment 33×24",
+      "aliases": [
+        "33x24",
+        "33 x 24",
+        "33*24",
+        "33 × 24",
+        "33×24"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.33",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.24",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "36.2",
+          "unit": "u/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Recouvrement courant 100 mm (§4)."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "8.7",
+          "unit": "m/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Une file par pureau (§4)."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-45x30",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 45 × 30 cm",
+      "shortLabel": "Ardoises fibres-ciment 45×30",
+      "aliases": [
+        "45x30",
+        "45 x 30",
+        "45*30",
+        "45 × 30",
+        "45×30"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.45",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.30",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "19",
+          "unit": "u/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Recouvrement courant 100 mm (§4)."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "5.71",
+          "unit": "m/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Une file par pureau (§4)."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-32x22",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 32 × 22 cm",
+      "shortLabel": "Ardoises fibres-ciment 32×22",
+      "aliases": [
+        "32x22",
+        "32 x 22",
+        "32*22",
+        "32 × 22",
+        "32×22"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.32",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.22",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "41.3",
+          "unit": "u/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Recouvrement courant 100 mm (§4)."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "9.09",
+          "unit": "m/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Une file par pureau (§4)."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "ardoise-fc-30x20",
+      "family": "roof_slate_fc",
+      "label": "Ardoise fibres-ciment 30 × 20 cm",
+      "shortLabel": "Ardoises fibres-ciment 30×20",
+      "aliases": [
+        "30x20",
+        "30 x 20",
+        "30*20",
+        "30 × 20",
+        "30×20"
+      ],
+      "generic": true,
+      "attributes": {
+        "longueur": {
+          "kind": "manufacturer_spec",
+          "value": "0.30",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "largeur": {
+          "kind": "manufacturer_spec",
+          "value": "0.20",
+          "unit": "m",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1
+        },
+        "ardoises_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "50",
+          "unit": "u/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Recouvrement courant 100 mm (§4)."
+        },
+        "liteaux_par_m2": {
+          "kind": "manufacturer_spec",
+          "value": "10",
+          "unit": "m/m2",
+          "source": "fondateur-referentiel-2026-10-03",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-10-03",
+            "verifiedBy": "Fondateur (couvreur)",
+            "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+          },
+          "version": 1,
+          "note": "Une file par pureau (§4)."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
       "id": "ardoise-remaniage",
       "family": "roof_slate_rework",
       "label": "Ardoises identiques à l'existant, pour remaniage",
@@ -4326,6 +4887,85 @@
           },
           "version": 1,
           "note": "Distance de lattage ± 370 mm."
+        }
+      },
+      "sellingUnits": [
+        {
+          "id": "piece",
+          "label": {
+            "one": "pièce",
+            "many": "pièces"
+          },
+          "contains": {
+            "kind": "packaging",
+            "value": "1",
+            "unit": "u",
+            "source": "definition",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-01",
+              "verifiedBy": "BatiClair (définition)"
+            },
+            "version": 1
+          },
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "edilians-plate-17x27",
+      "family": "roof_tile",
+      "label": "Tuile plate terre cuite 17 × 27 (petit moule)",
+      "shortLabel": "Tuiles plates 17×27",
+      "manufacturer": "Edilians",
+      "aliases": [
+        "17x27",
+        "17 x 27",
+        "17×27",
+        "tuile plate",
+        "tuiles plates",
+        "petit moule",
+        "plate 17x27"
+      ],
+      "attributes": {
+        "largeur_utile": {
+          "kind": "manufacturer_spec",
+          "value": "0.168",
+          "unit": "m",
+          "source": "edilians-plate-17x27",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-12",
+            "verifiedBy": "Fiche officielle du fabricant relue en ligne par Mobiiz (12 décembre 2026)"
+          },
+          "version": 1,
+          "note": "168 mm, pose jointive."
+        },
+        "pureau_min": {
+          "kind": "manufacturer_spec",
+          "value": "0.090",
+          "unit": "m",
+          "source": "edilians-plate-17x27",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-12",
+            "verifiedBy": "Fiche officielle du fabricant relue en ligne par Mobiiz (12 décembre 2026)"
+          },
+          "version": 1,
+          "note": "Pureau de 90 mm."
+        },
+        "pureau_max": {
+          "kind": "manufacturer_spec",
+          "value": "0.100",
+          "unit": "m",
+          "source": "edilians-plate-17x27",
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-12-12",
+            "verifiedBy": "Fiche officielle du fabricant relue en ligne par Mobiiz (12 décembre 2026)"
+          },
+          "version": 1,
+          "note": "Pureau de 100 mm."
         }
       },
       "sellingUnits": [
@@ -11537,7 +12177,7 @@
           "key": "ardoise",
           "family": "roof_slate_fc",
           "label": "Ardoises fibres-ciment",
-          "ask": "Ardoises fibres-ciment : 40 × 24, 40 × 27, 60 × 30 ou 60 × 40 ?"
+          "ask": "Format des ardoises fibres-ciment ?"
         },
         {
           "key": "clou",

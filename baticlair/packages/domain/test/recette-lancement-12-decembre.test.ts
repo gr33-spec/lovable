@@ -55,11 +55,28 @@ describe("recette de lancement : un article écrit seul va à l'ouvrage du devis
 });
 
 describe("recette de lancement : jamais un nombre faux, jamais une question qu'un couvreur ne comprend pas", () => {
-  it("R23 : la tuile plate n'est pas comptée comme une tuile à emboîtement, et aucun « paquet fait combien de m² »", () => {
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : avant, la tuile plate partait « à chiffrer » (pas de table sourcée) ; elle se
+  // compte avec la fiche Edilians 17×27 (59,5 à 66,1 au m², moyenne de la fourchette, ⓘ), jamais avec la moyenne des tuiles
+  // à emboîtement, et rien n'est laissé à chiffrer.
+  it("R23 : la tuile plate se compte avec sa fiche fabricant (moyenne de la fourchette, ⓘ), jamais « à chiffrer »", () => {
     const e = ecran(lecture("petit moule"));
+    const plates = e.purchase.toBuy.find((b) => /^Tuiles plates 17×27/.test(b.label));
+    expect(plates).toBeDefined();
+    expect(plates!.hypotheses?.join(" ") ?? "").toMatch(/Edilians/);
     expect(e.purchase.toBuy.some((b) => /^Tuiles?$/.test(b.label))).toBe(false);
-    expect(e.purchase.toQuote.some((b) => /tuiles plates/i.test(b.label))).toBe(true);
+    expect(e.purchase.toQuote.some((b) => /tuiles plates/i.test(b.label))).toBe(false);
     expect(e.purchase.questions.some((q) => /paquet/i.test(q.text))).toBe(false);
+  });
+  it("R20 : le faîtage zinc d'une lucarne est une pièce zinc, jamais des faîtières", () => {
+    const e = ecran(lecture("lucarne zinc 2 ml"), { "param:faconnage@pieces-pliees": { value: "1", unit: "u" } });
+    expect(e.purchase.toBuy.some((b) => /^Faîtières/.test(b.label))).toBe(false);
+    expect(e.purchase.toBuy.some((b) => /zinc/i.test(b.label) && /Faîtage/.test([b.label, ...(b.hypotheses ?? [])].join(" ")))).toBe(true);
+  });
+  it("R16 : « Bardelis ardoise en rive » garde ses mots (lexique), jamais « Ardoises 8 ml » ; les tubes en longueurs", () => {
+    const e = ecran(lecture("Bardelis ardoise en rive"));
+    expect(e.purchase.toBuy.some((b) => /^Ardoises/.test(b.label))).toBe(false);
+    expect([...e.purchase.toBuy, ...e.purchase.toQuote].some((b) => /^Bardelis ardoise en rive/.test(b.label))).toBe(true);
+    expect(e.purchase.toBuy.find((b) => /^Tubes de descente/.test(b.label))).toMatchObject({ label: "Tubes de descente zinc Ø80", quantity: "2 tubes de 3 m" });
   });
   it("R20 : un habillage en zinc au m² se commande en feuilles de 2 × 1 m, sans question", () => {
     const e = ecran(lecture("jouées de lucarne"));

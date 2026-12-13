@@ -1864,7 +1864,7 @@ function avecSortieDeVentilation(works: Referential["workItems"]): Referential["
 }
 export const ROOFING_REFERENTIAL: Referential = {
   id: "roofing",
-  version: "roofing-2026.12.12-112",
+  version: "roofing-2026.12.13-113",
   writtenOnly: true,
   // §49.9 : une unité h, fft ou jour n'est jamais une fourniture (la même liste que la lecture du code).
   withoutSupplyUnits: [...WITHOUT_SUPPLY_UNITS],
@@ -1931,6 +1931,15 @@ export const ROOFING_REFERENTIAL: Referential = {
       url: "https://www.wienerberger.be/content/dam/wienerberger/belgium/marketing/documents-magazines/commercial/Alegra%2010%20TE_FR.pdf",
       note: "Fiche Wienerberger (Belgique), relue le 12/12/2026 : largeur utile ± 254 mm ; distance de lattage ± 333 à 370 mm ; ± 10,6 à 11,8 pièces au m² (EN 1024).",
       retrievedAt: "2026-12-12",
+    },
+    {
+      id: "edilians-plate-17x27",
+      kind: "manufacturer",
+      title: "Plate 17×27 Phalempin et Plate pressée 17×27 Ste Foy (Edilians)",
+      publisher: "Edilians",
+      url: "https://edilians.eu/media/productattach/5/0/500_plate-17x27_phalempin_23012023_bd.pdf",
+      note: "Fiches Edilians (Plate 17×27 Phalempin, 23/01/2023 ; Plate pressée 17×27 Ste Foy), relues le 13/12/2026 par leurs reprises Batiproduits et Batiweb : 268 × 168 mm hors tout ; pureau 90, 95 ou 100 mm ; 59 à 65 tuiles au m² selon le recouvrement. Pose jointive : largeur utile = largeur (168 mm), contrôlé par 1 ÷ (0,168 × pureau) = 59,5 à 66,1.",
+      retrievedAt: "2026-12-13",
     },
     {
       id: "moyenne-tuiles-emboitement",
@@ -2712,6 +2721,17 @@ export const ROOFING_REFERENTIAL: Referential = {
       [40, 27, "24.7", "6.67"],
       [60, 30, "13.3", "4"],
       [60, 40, "10", "4"],
+      // Recette du 13 décembre 2026 (Greg : « ajoute les formats courants, ne force jamais un format ») : 33×23 et 40×24 (Cedral
+      // Kergoat, TECTA), 32×23, 33×24 et 45×30 (Cembrit Dolmen, documentation de 2016 ; Cedral Orléane). Le nombre au m² se
+      // calcule comme les autres au recouvrement courant de 100 mm (§4) : 1 ÷ (pureau × largeur), pureau = (longueur − 100) ÷ 2 ;
+      // liteaux = 1 ÷ pureau. Vérifier sur la fiche du fabricant pour un autre recouvrement.
+      [32, 23, "39.5", "9.09"],
+      [33, 23, "37.8", "8.7"],
+      [33, 24, "36.2", "8.7"],
+      [45, 30, "19", "5.71"],
+      // Les formats de l'ardoise naturelle écrits pour de la fibres-ciment (32×22, 30×20) : même calcul, jamais un autre format.
+      [32, 22, "41.3", "9.09"],
+      [30, 20, "50", "10"],
     ] as const).map(([h, l, parM2, liteaux]): Product => ({
       id: `ardoise-fc-${h}x${l}`,
       family: "roof_slate_fc",
@@ -2790,6 +2810,23 @@ export const ROOFING_REFERENTIAL: Referential = {
         largeur_utile: spec("0.254", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "± 254 mm (EN 1024)."),
         pureau_min: spec("0.333", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "Distance de lattage ± 333 mm."),
         pureau_max: spec("0.370", "m", "koramic-alegra-10", FICHES_RELEVEES_12_DEC, "Distance de lattage ± 370 mm."),
+      },
+      sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
+    },
+    // TUILE PLATE (recette du 13 décembre 2026, Greg : « elle ne doit plus partir à chiffrer ; fourchette → moyenne, avec une ⓘ ») :
+    // le petit moule 17×27, le format courant (Edilians Phalempin et Ste Foy) ; une tuile plate sans format écrit prend ses
+    // valeurs, dites par l'ⓘ de la fiche. Avant : la ligne partait « à chiffrer » (aucune table sourcée).
+    {
+      id: "edilians-plate-17x27",
+      family: "roof_tile",
+      label: "Tuile plate terre cuite 17 × 27 (petit moule)",
+      shortLabel: "Tuiles plates 17×27",
+      manufacturer: "Edilians",
+      aliases: ["17x27", "17 x 27", "17×27", "tuile plate", "tuiles plates", "petit moule", "plate 17x27"],
+      attributes: {
+        largeur_utile: spec("0.168", "m", "edilians-plate-17x27", FICHES_RELEVEES_12_DEC, "168 mm, pose jointive."),
+        pureau_min: spec("0.090", "m", "edilians-plate-17x27", FICHES_RELEVEES_12_DEC, "Pureau de 90 mm."),
+        pureau_max: spec("0.100", "m", "edilians-plate-17x27", FICHES_RELEVEES_12_DEC, "Pureau de 100 mm."),
       },
       sellingUnits: [{ id: "piece", label: { one: "pièce", many: "pièces" }, contains: ONE_PIECE, primary: true }],
     },
@@ -3737,7 +3774,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       triggers: ["roof_slate_fc"],
       params: [SURFACE_PARAM, TEINTE_FC_PARAM, ENTRAXE_PARAM, PENTE_PARAM, TOIT_COMPLIQUE_PARAM],
       slots: [
-        { key: "ardoise", family: "roof_slate_fc", label: "Ardoises fibres-ciment", ask: "Ardoises fibres-ciment : 40 × 24, 40 × 27, 60 × 30 ou 60 × 40 ?" },
+        { key: "ardoise", family: "roof_slate_fc", label: "Ardoises fibres-ciment", ask: "Format des ardoises fibres-ciment ?" },
         { key: "clou", family: "slate_nail", label: "Clous", usual: { text: "Deux clous inox par ardoise (§4).", source: F, productId: "clou-ardoise-fc" }, indissociable: true },
         // Greg, 12 décembre 2026 : « ardoises fibres-ciment : crochets inox ajoutés automatiquement (quantité selon la fiche),
         // plus clous si la fiche les prévoit ». Avant : les clous en case « Suggestions », les crochets seulement écrits.

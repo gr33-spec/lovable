@@ -49,6 +49,8 @@ function item(b: PurchaseView["toBuy"][number], assumptions: readonly Assumption
       return phraseDHypothese(b, v.etat === "a_verifier" ? v.raisons : []);
     })(),
     hypotheses: b.hypotheses ?? [],
+    /** Greg, 13 décembre 2026 : chaque valeur par défaut (ⓘ) avec sa question et ses choix ; « Modifier » les propose. */
+    defautsModifiables: b.defautsModifiables ?? [],
     /** La règle se lit sur la ligne fermée, même verte (Greg, 8 décembre 2026, check UX point 6 : agrafe et pointe). */
     hypotheseVisible: b.hypotheseVisible ?? false,
     postes: (b.postes ?? []).map((x) => ({ id: x.id, texte: x.texte, valeur: x.valeur, unite: x.unite, cle: x.cle ?? null, perte: x.perte ?? false, info: x.info ?? false, mesure: x.mesure ?? null, modifie: x.modifie ?? false })),

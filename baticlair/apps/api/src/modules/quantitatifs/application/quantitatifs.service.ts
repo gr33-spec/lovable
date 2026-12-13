@@ -819,7 +819,7 @@ export class QuantitatifsService {
     // 2026) : « Nouveau chantier » aussi (un devis déposé sans adresse lisible), jamais le nom du client (RGPD).
     const commune = reviewed.takeoff.answers[COMMUNE_KEY];
     const communeDite = typeof commune === "string" && commune.trim() && !nEstPasUneCommune(commune) ? commune.trim() : null;
-    if (project && communeDite && (/^Liste du /.test(project.name) || project.name === NEW_PROJECT_NAME || project.name === nomDApresLeContenu(reviewed.takeoff.lines.map((l) => l.designation)))) {
+    if (project && communeDite && (/^(?:Liste|Chantier) du (?:\d|1er)/.test(project.name) || project.name === NEW_PROJECT_NAME || project.name === nomDApresLeContenu(reviewed.takeoff.lines.map((l) => l.designation)))) {
       await this.prisma.project.updateMany({ where: { id: row.projectId, companyId: row.companyId }, data: { name: `Chantier ${communeDite}`.slice(0, 120) } });
     } else if (project && !communeDite && /^Liste du /.test(project.name) && reviewed.takeoff.lecture?.lignes.some((l) => l.dite)) {
       // SANS COMMUNE (Greg, 12 décembre 2026) : jamais « Chantier Aucun » ; le chantier dicté se nomme d'après son contenu

@@ -15,7 +15,7 @@
  */
 import type { Referential } from "../referential/model.js";
 import type { LectureDevis, LectureFourniture, LectureLigne } from "../lecture/lecture.js";
-import { famillesDuConcept, infoDuLexique, nomDuConcept, mentionsDuPoste, normaliserLexique, questionDuLexique, termesEcartes, type MentionDuLexique } from "./lexique.js";
+import { entreesDuLexique, famillesDuConcept, infoDuLexique, nomDuConcept, mentionsDuPoste, normaliserLexique, questionDuLexique, termesEcartes, type MentionDuLexique } from "./lexique.js";
 
 export const LEXIQUE_KEY = "lexique:";
 
@@ -121,6 +121,16 @@ export function leLexiqueSurLesLignes(
       let f = f0;
       const fam = familleDe(ref, f);
       if (fam && teteEnRevue && rangeSurLaDestination(poste, teteEnRevue, mentions, fam)) return detachee(f, l);
+      // Le poste COMMENCE par ce terme (« Bardelis ardoise en rive ») : c'est l'article. Rangé dans une autre famille par un
+      // mot qui le décrit (l'ardoise), il deviendrait « Ardoises · 8 ml » : il part tel qu'écrit, avec ses mots (recette de
+      // lancement, R16, 13 décembre 2026).
+      // (Sauf quand la fiche range ce mot dans cette famille : « couvertine cuivre » est une bande de cuivre.)
+      const motTete = teteEnRevue ? normaliserLexique(teteEnRevue.forme).replace(/s$/, "") : "";
+      const laFicheLeRange = !!motTete && (ref.families.find((x) => x.code === fam)?.keywords ?? []).some((k) => contient(normaliserLexique(k), motTete) || contient(normaliserLexique(k), `${motTete}s`));
+      // Seulement une PIÈCE (familles « tuiles » et « ep » du lexique : bardelis, jambonneau) : un brisis, une jouée sont des
+      // parties du toit dont le matériau dit bien l'article (« brisis en ardoise 30x20 » : des ardoises).
+      const unePiece = !!teteEnRevue && ["tuiles", "ep"].includes(entreesDuLexique().find((x) => x.id === teteEnRevue.id)?.famille ?? "");
+      if (fam && teteEnRevue && unePiece && !laFicheLeRange && !famillesDuConcept(teteEnRevue.id).includes(fam) && /^[\s\d,.]*$/.test(normaliserLexique(poste.slice(0, teteEnRevue.debut)).replace(/\b(?:un|une|des|les|le|la|l|deux|trois|quatre)\b/g, ""))) return detachee(f, l);
       // Un terme écarté par le poste ne range rien dans sa famille (sauf si un autre terme actif du poste la nomme).
       if (fam && !famillesActives.has(fam) && ecartes.some((id) => famillesDuConcept(id).includes(fam))) return detachee(f, l);
       for (const m of mentions) {

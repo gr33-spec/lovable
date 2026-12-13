@@ -23,22 +23,8 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
-  const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lues))));
-  return { ...lecture, lignes: laTuilePlate(lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes))))) };
-}
-
-/**
- * LA TUILE PLATE N'EST PAS UNE TUILE À EMBOÎTEMENT (recette de lancement, Greg, 12 décembre 2026, R23 : « Tuiles plates
- * petit moule 17×27 », 40 m², comptées avec la moyenne des tuiles à emboîtement : 483 tuiles au lieu de plusieurs milliers).
- * La fiche n'a pas encore de table sourcée pour la tuile plate : la ligne part telle qu'écrite (sa surface), le négoce compte,
- * jamais un nombre faux.
- */
-function laTuilePlate(lignes: readonly LectureLigne[]): LectureLigne[] {
-  return lignes.map((l) => {
-    if (!/\btuiles? plates?\b|\bpetit moule\b/.test(motsDeLaFiche(l.designation))) return l;
-    const garde = l.fournitures.filter((f) => !(f.ouvrage && baseOuvrage(f.ouvrage) === "couverture-tuiles-emboitement"));
-    return garde.length === l.fournitures.length ? l : { ...l, fournitures: garde };
-  });
+  const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lesArticlesDesOuvragesDuDevis(ref, lues)))));
+  return { ...lecture, lignes: lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))) };
 }
 
 /**
@@ -52,14 +38,19 @@ function lesArticlesDesOuvragesDuDevis(ref: Referential, lignes: readonly Lectur
   const auDevis = new Set(lignes.flatMap((l) => l.fournitures.map((f) => (f.ouvrage ? baseOuvrage(f.ouvrage) : null)).filter((x): x is string => !!x)));
   if (auDevis.size === 0) return [...lignes];
   return lignes.map((l) => {
-    if (l.fournitures.length > 0 || l.role === "hors_quantitatif" || l.role === "pose" || !l.quantite) return l;
+    // Une fourniture que ni la lecture ni le code n'ont rangée (« Liteaux 27x40 », 40 m², sous des tuiles plates) compte comme rien.
+    // (Pas une ligne « 1 ens » : un ensemble ne mesure aucun article, ses fournitures lues restent pour la suite.)
+    if (l.fournitures.some((f) => f.ouvrage) || (l.fournitures.length > 0 && /^(?:ens|ensemble|fft|forfait|lot)$/.test(motsDeLaFiche(l.unite ?? ""))) || l.role === "hors_quantitatif" || l.role === "pose" || !l.quantite) return l;
     const titre = motsDeLaFiche(withoutLabour(titreDe(l.designation)).split(/ pour | avec /)[0]!);
     const trouves = ref.workItems
       .filter((w) => auDevis.has(w.id))
       .flatMap((w) => w.slots.filter((sl) => !sl.formOf && motsDEmplacement(ref, w, sl).some((k) => k.length > 3 && contient(titre, k))).map((sl) => ({ w, sl })));
-    if (trouves.length !== 1) return l;
-    const { w, sl } = trouves[0]!;
-    const nom = withoutLabour(l.designation).trim() || sl.label;
+    // Deux emplacements possibles d'un même ouvrage (liteaux et contre-liteaux) : celui dont le nom est écrit l'emporte.
+    const nommes = trouves.length > 1 ? trouves.filter((t) => contient(titre, motsDeLaFiche(t.sl.label))) : trouves;
+    if (nommes.length !== 1) return l;
+    const { w, sl } = nommes[0]!;
+    // Le titre de la ligne (« Chatières de ventilation - tuiles chatières… » : « Chatières de ventilation »).
+    const nom = withoutLabour(l.designation.split(/\s+-\s+|\s*[:—–]\s*/)[0] ?? "").trim() || withoutLabour(l.designation).trim() || sl.label;
     return { ...l, fournitures: [{ nom, quantite: l.quantite, unite: l.unite, ouvrage: w.id, emplacement: sl.key, donnees: donneesEcrites(w.params.filter((p) => !p.fromLineQuantity), l.designation), attend: [], aPreciser: [], precision: null }] };
   });
 }
@@ -473,7 +464,11 @@ function ouvrageNommeSansSupport(ref: Referential, texte: string, lu?: string | 
   const t = motsDeLaFiche(texte.replace(/[\p{L}]+é(?:e|s|es)?(?![\p{L}])/gu, (m) => (/ées?$/u.test(m) && connus.has(motsDeLaFiche(m)) ? m : " ")));
   let best: { w: WorkItemType; n: number; len: number }[] = [];
   for (const w of ref.workItems) {
-    const propres = [...new Set(w.triggers.flatMap((f) => motsDeFamille(ref, f)))].filter((k) => contient(t, k));
+    // L'ouvrage rangé par la lecture compte aussi un mot de sa famille dont tous les mots sont écrits, même séparés :
+    // « Faîtage de lucarne zinc » est le faîtage en zinc que la lecture a lu, jamais des faîtières (recette de lancement,
+    // R20, 13 décembre 2026). Seulement pour lui : un autre ouvrage garde ses mots tels quels.
+    const tousLesMots = (k: string) => k.split(" ").every((m) => contient(t, m));
+    const propres = [...new Set(w.triggers.flatMap((f) => motsDeFamille(ref, f)))].filter((k) => contient(t, k) || (w.id === lu && tousLesMots(k)));
     if (propres.length === 0) continue;
     // Une famille qui en affine une autre (l'ardoise fibres-ciment affine l'ardoise) compte aussi les mots de la famille
     // affinée quand ses propres mots sont là : « ardoise fibro 40x24 » est l'ardoise fibres-ciment (recette de lancement, V07).
@@ -798,7 +793,10 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   // Une pièce prise ligne par ligne (une bande de rive, une bande de ventilation) se nomme comme le devis l'écrit, sans la
   // pose : « Habillages de rive » ; c'est le nom de sa question (« Habillages de rive : développé ? »).
   const piece = withoutLabour(titre).trim();
-  const nom = w.perLine && piece ? piece.charAt(0).toUpperCase() + piece.slice(1) : compte && !principal.measureOnly ? principal.label : ecrit;
+  // Un diamètre écrit (« Tuyaux de descente zinc Ø80 ») reste sur la ligne renommée par la fiche : le négoce sait quoi charger.
+  const diametre = /(?:Ø|diam\.?\s*)\s?(\d{2,3})\b/iu.exec(l.designation)?.[1];
+  const nomFiche = compte && !principal.measureOnly ? `${principal.label}${diametre ? ` Ø${diametre}` : ""}` : null;
+  const nom = w.perLine && piece ? piece.charAt(0).toUpperCase() + piece.slice(1) : nomFiche ?? ecrit;
   const article = (s: Slot, f: Partial<LectureFourniture>): LectureFourniture => ({ nom: s.label, quantite: null, unite: null, ouvrage: w.id, emplacement: s.key, donnees: {}, attend: [], aPreciser: [], precision: null, ...f });
   // Une ligne d'ouvrage comptée en pièces quand l'ouvrage se mesure autrement (« 20 tuiles », « bandes porte-solin, 2
   // unités ») : le nombre écrit se commande tel quel (§49.2) ; la ligne garde le nom de l'article et ce qu'il attend
@@ -810,6 +808,18 @@ function ligneParLeCode(ref: Referential, l0: LectureLigne, toutes: readonly Lec
   const connues = new Set(ref.workItems.flatMap((w) => w.params.map((p) => p.key)));
   // Jamais une quantité demandée (« longueur totale du porte-solin ? » pour « 2 unités ») : la ligne ne l'attend pas.
   const attend = [...new Set(l.fournitures.flatMap((f) => f.attend))].filter((k) => !connues.has(k) && !QUANTITE_DEMANDEE.test(k));
+  // Des pièces comptées par nombre × longueur (« Tuyaux de descente Ø80 », 6 ml : 2 descentes de 3 m) : quand la lecture a
+  // lu les deux et que leur produit redonne la longueur de la ligne, ils restent ; sans eux, les tubes partaient en « 6 ml »
+  // de métal sans dimension (recette de lancement, R16, 13 décembre 2026).
+  const pf = principal.piecesFrom;
+  const dl = premiere?.ouvrage && baseOuvrage(premiere.ouvrage) === w.id ? premiere.donnees : {};
+  const nb = pf ? Number(String(dl[pf.count] ?? "").replace(",", ".")) : NaN;
+  const lg = pf ? Number(String(dl[pf.length] ?? "").replace(",", ".")) : NaN;
+  const total = Number(String(l.quantite ?? "").replace(",", "."));
+  if (pf && dimLigne === "m" && nb > 0 && lg > 0 && total > 0 && Math.abs(nb * lg - total) <= 0.01 * total) {
+    donnees[pf.count] ??= String(nb);
+    donnees[pf.length] ??= String(lg);
+  }
   const telQuel = !compte && !mesure && premiere ? { attend: [...new Set([...premiere.attend, ...attend])], aPreciser: premiere.aPreciser } : { attend };
   return {
     ...l,

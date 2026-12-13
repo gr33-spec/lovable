@@ -1238,6 +1238,14 @@ function ecranDeLectureBrut(input: {
       // Greg, 11 décembre 2026 : « toit en tuiles dicté sans rampant → ne pas demander : calcul avec la pente par défaut de la
       // région et un ⓘ ». Greg, 12 décembre 2026 : le pureau est le milieu de la fiche, dit dans sa propre ⓘ (moteur).
       { cle: "pente", sur: /^Tuiles/i, ouvrages: /^couverture-tuiles/, siInconnu: "longueur_rampant", valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
+      // 4 QUESTIONS AU PLUS (Greg, 13 décembre 2026 : « tout ce qui a une valeur par défaut sûre part directement avec une ⓘ
+      // modifiable ; on ne pose que ce qui change vraiment la liste »). Avant : la pente, le rampant de l'ardoise et « Agrafe ou
+      // pointe ? » se demandaient sur les gros chantiers d'ardoise (6 à 8 questions). La pente : la valeur de la région (45°) ;
+      // le rampant : le cas courant, jusqu'à 5,5 m (il ne règle que le recouvrement) ; les crochets : à agrafe avec 1 à pointe
+      // pour 5 (la réponse « Je ne sais pas » du 4 décembre). Ce que le devis, la voix ou l'artisan dit l'emporte.
+      { cle: "pente", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
+      { cle: "longueur_rampant", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, valeur: () => "5.5", texte: () => "Rampant jusqu'à 5,5 m, par défaut" },
+      { cle: "type_crochet", sur: /^Crochets d'ardoise.*agrafe/i, ouvrages: /^couverture-ardoises/, valeur: () => "1", texte: () => "À agrafe, 1 crochet à pointe pour 5, par défaut" },
     ];
     for (const i of plan.inputs) {
       const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));
@@ -1246,7 +1254,7 @@ function ecranDeLectureBrut(input: {
         // Une donnée propre à une pièce (le développé d'une bande, son pliage) : la réponse d'une AUTRE pièce ne ferme pas
         // sa valeur par défaut (le développé du porte-solin répondu ne retire pas les 10 cm du solin).
         const dejaRepondu = d.ouvrages
-          ? [`param:${d.cle}`, `param:${d.cle}@${i.workItemId}`, `param:${d.cle}@${baseOf(i.workItemId)}`, ...(d.cle === "faconnage" ? ["param:faconnage@pieces-pliees"] : [])].some((k) => k in answers)
+          ? [`param:${d.cle}`, `param:${d.cle}@${i.workItemId}`, `param:${d.cle}@${baseOf(i.workItemId)}`, ...(d.cle === "faconnage" ? ["param:faconnage@pieces-pliees"] : []), ...(def?.groupe ? [`param:${d.cle}@${def.groupe.id}`] : [])].some((k) => k in answers)
           : repondu(d.cle);
         if (!def || i.params[d.cle] || dejaRepondu) continue;
         if (d.ouvrages && !d.ouvrages.test(work!.id)) continue;
@@ -1256,6 +1264,7 @@ function ecranDeLectureBrut(input: {
         if (v === null) continue;
         const texte = d.texte(v);
         i.params[d.cle] = { value: v, unit: def.unit, origin: "artisan", evidence: texte };
+        if (i.askInstead?.includes(d.cle)) i.askInstead = i.askInstead.filter((k) => k !== d.cle);
         tousLesDefautsDits.push({ texte, cle: `param:${d.cle}`, sur: d.sur });
         for (const l of plan.lines.filter((x) => x.status === "planned" && x.workItemId === i.workItemId)) defautsDits.set(l.ref, [...(defautsDits.get(l.ref) ?? []), { texte, cle: `param:${d.cle}`, sur: d.sur }]);
       }
@@ -1728,8 +1737,13 @@ function ecranDeLectureBrut(input: {
     questionsAvecChoix.splice(avant.length ? Math.max(...avant) + 1 : 0, 0, c);
   }
   const avecChoix = choixAPoser.length || motsDuChoix.size ? { ...sansCommune, canValidate: false, questions: questionsAvecChoix } : sansCommune;
+  // L'EXPOSITION NE SE DEMANDE PLUS (Greg, 13 décembre 2026 : « 4 questions au plus », « tout ce qui a une valeur par défaut
+  // sûre part directement avec une ⓘ modifiable ») : avant (30 novembre), « Exposition du chantier ? » à boutons, la liste
+  // orange « à vérifier » en attendant. Maintenant : le calcul en site exposé, le plus prudent (le seul qui majore le
+  // recouvrement : jamais une ardoise de moins), dit par une ⓘ ; « Modifier » rouvre les trois choix.
+  const expositionDemandee = false;
   const avecExposition =
-    input.demanderLaCommune === true && dependDeLExposition && !expositionDite
+    expositionDemandee && input.demanderLaCommune === true && dependDeLExposition && !expositionDite
       ? {
           ...avecChoix,
           canValidate: false,
@@ -1764,13 +1778,25 @@ function ecranDeLectureBrut(input: {
     toBuy: e.toBuy.map((b) => {
       const dits = [...(b.lineIds.length ? b.lineIds.flatMap((id) => defautsDits.get(id) ?? []) : tousLesDefautsDits), ...(zoneDite && b.lineIds.some((id) => ouvragesExposes.has(id)) ? [zoneDite] : [])].filter((d, n, tous) => d.sur.test(b.label) && tous.findIndex((x) => x.texte === d.texte) === n);
       if (dits.length === 0) return b;
-      return { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ...dits.map((d) => d.texte)])], ...(b.hypotheseCle ? {} : { hypotheseCle: dits[0]!.cle }) };
+      return { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ...dits.map((d) => d.texte)])], ...(b.hypotheseCle ? {} : { hypotheseCle: dits[0]!.cle }), defautsModifiables: [...(b.defautsModifiables ?? []), ...dits.flatMap((d) => { const choix = choixDuDefaut(d.cle); return choix.length ? [{ texte: d.texte, cle: d.cle, choix }] : []; })] };
     }),
   });
+  const expositionParDefaut = prudenceEnAttente && answers[EXPOSITION_KEY] === undefined;
+  const ditExposition = { texte: "Site exposé, le plus prudent, par défaut", cle: EXPOSITION_KEY, sur: /^(Ardoises (?!pour)|Tuiles)/i };
+  // Les choix d'une valeur par défaut : ceux de sa donnée dans la fiche du métier, ou les trois expositions.
+  function choixDuDefaut(cle: string): { label: string; value: string }[] {
+    if (cle === EXPOSITION_KEY) return CHOIX_EXPOSITION.map((c) => ({ label: c.label.replace(/ \(.*$/, ""), value: c.value }));
+    const nom = cle.replace(/^param:/, "").replace(/@.*$/, "");
+    if (nom === cle) return [];
+    const def = ref.workItems.flatMap((w) => w.params).find((p) => p.key === nom && (p.choices?.length ?? 0) > 0) ?? ref.workItems.flatMap((w) => w.params).find((p) => p.key === nom && p.groupe);
+    return (def?.choices ?? []).map((c) => ({ label: c.label, value: c.value }));
+  }
   const sansCommuneAvecExposition = avecLesDefautsDits(
-    prudente
+    prudente && !expositionParDefaut
       ? { ...avecExposition, toBuy: avecExposition.toBuy.map((b) => (b.lineIds.some((id) => ouvragesExposes.has(id)) ? { ...b, rules: [...(b.rules ?? []), regle], toConfirm: [...(b.toConfirm ?? []), regle] } : b)) }
-      : avecExposition,
+      : expositionParDefaut
+        ? { ...avecExposition, toBuy: avecExposition.toBuy.map((b) => (b.lineIds.some((id) => ouvragesExposes.has(id)) && ditExposition.sur.test(b.label) ? { ...b, hypotheses: [...new Set([...(b.hypotheses ?? []), ditExposition.texte])], defautsModifiables: [...(b.defautsModifiables ?? []), { texte: ditExposition.texte, cle: EXPOSITION_KEY, choix: choixDuDefaut(EXPOSITION_KEY) }] } : b)) }
+        : avecExposition,
   );
   // La commune vient EN DERNIER (Greg, 30 novembre 2026) : après les questions, ET après l'étape « Suggestions » (une case
   // cochée pose encore ses questions : la longueur des rives, le nombre de descentes).
@@ -2201,7 +2227,11 @@ function finishPurchase(
     // anthracite, quartz…), la ligne dit « zinc naturel ». Une couleur écrite au devis ou dite reste dans le nom.
     const enZinc = /\bzinc\b/i.test(`${item.label} ${f.nom}`);
     const sujetsZinc = enZinc ? f.aPreciser.filter((t) => /teinte|couleur|aspect|finition/i.test(t)) : [];
-    const aPreciserF = sujetsZinc.length ? f.aPreciser.filter((t) => !sujetsZinc.includes(t)) : f.aPreciser;
+    // ARDOISE NATURELLE : JAMAIS LA TEINTE (Greg, 13 décembre 2026) : une ardoise naturelle a la couleur de sa pierre ; la
+    // teinte (ou la couleur) n'est plus un sujet à préciser. L'ardoise fibres-ciment garde sa teinte (elle se choisit).
+    const ardoiseNaturelle = /\bardoises?\b/i.test(`${item.label} ${f.nom}`) && !/fibr|synth[ée]tique|composite/i.test(`${item.label} ${f.nom}`);
+    const sujetsArdoise = ardoiseNaturelle ? f.aPreciser.filter((t) => /teinte|couleur/i.test(t)) : [];
+    const aPreciserF = sujetsZinc.length || sujetsArdoise.length ? f.aPreciser.filter((t) => !sujetsZinc.includes(t) && !sujetsArdoise.includes(t)) : f.aPreciser;
     const zincNaturel = sujetsZinc.length > 0 && !/naturel|pr[ée]patin|anthracite|quartz|pigment|noir|ardois|bleu|rouge|vert|brun|gris|color|laqu|\bral\b/i.test(`${item.label} ${f.nom} ${f.precision ?? ""}`) ? "zinc naturel" : null;
     const fournisseur = ctx.answers[preciserKey] === undefined ? aPreciserF.filter((t) => !ecritDans(t, `${item.label} ${f.nom}`) && !reponses.some((r) => tranche(r.a, t))) : [];
     const preciserAsk = fournisseur.length > 0 ? { key: preciserKey, text: raisonCourte(fournisseur).replace(/ à préciser$/, ""), unit: null, options: [...choixDuReferentiel(ctx.ref, workOfLine(line.id)?.workItemId, fournisseur), { label: "Au choix du fournisseur", value: "ok" }] } : null;
@@ -2352,14 +2382,27 @@ function finishPurchase(
   // La raison d'une ligne orange : la donnée que le modèle demande, ou ce que le fournisseur précisera (§51.5).
   // Retour du fondateur (2026-10-12) : « une précision ne s'écrit que si elle apporte une info absente de la désignation ;
   // jamais de doublon » (« épaisseur : au choix du fournisseur » deux fois, alors que « 0,65 mm » est dans le nom).
-  const toBuyPropre = finished.toBuy.map((b) => {
+  // UN MOT DIT UNE FOIS (recette du 13 décembre 2026 : « Crochets antivent d'antivent ») : le complément « d'X » ou « de X »
+  // qui redit un mot déjà dans le nom tombe (« Crochets antivent »).
+  // « Crochets antivent d'antivent » : le mot redit juste après lui-même, par « de » ou « d' », tombe ; « fenêtre de toit,
+  // à la taille de la fenêtre de toit » reste (le mot n'est pas redit juste derrière).
+  const sansRedite = (label: string) => label.replace(/\b(\p{L}{4,})\s+d(?:e\s+|['’])\1\b/giu, "$1");
+  const toBuyPropre = finished.toBuy.map((b0) => {
+    const b = sansRedite(b0.label) === b0.label ? b0 : { ...b0, label: sansRedite(b0.label) };
     if (!b.precision) return b;
     const propre = precisionPropre(b.precision, b.label);
     if (propre === b.precision) return b;
     const { precision: _p, ...rest } = b;
     return propre ? { ...rest, precision: propre } : rest;
   });
-  return { ...finished, toBuy: toBuyPropre, warnings: [...new Set([...finished.warnings, ...ctx.notes])], screen: { ...finished.screen, groups: finished.screen.groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r.status === "check" && r.itemKey && reasons.has(r.itemKey) ? { ...r, reason: reasons.get(r.itemKey)! } : r)) })) } };
+  // RECETTE DU 13 DÉCEMBRE 2026 (Greg : « on n'affiche jamais ce qui n'apprend rien à l'artisan ») : les notes du modèle
+  // (« Page 3 : seulement la mention Bon pour accord… ») ne s'affichent plus ; seuls les avertissements du code restent
+  // (amiante, pente sous le minimum). Avant : les notes de la lecture s'ajoutaient en bulle jaune en haut de la liste.
+  // L'avertissement d'une famille (l'amiante, §18) vient du code : une ligne du devis qui en dit les mots, ou une note qui
+  // le recopie mot pour mot.
+  const textes = ctx.lignes.map((l) => ` ${normalizeText(l.ligne.designation)} `);
+  const avertis = ctx.ref.families.filter((f) => f.warning && (ctx.notes.includes(f.warning) || (f.keywords ?? []).some((k) => textes.some((t) => t.includes(` ${normalizeText(k)} `))))).map((f) => f.warning!);
+  return { ...finished, toBuy: toBuyPropre, warnings: [...new Set([...finished.warnings, ...avertis])], screen: { ...finished.screen, groups: finished.screen.groups.map((g) => ({ ...g, rows: g.rows.map((r) => (r.status === "check" && r.itemKey && reasons.has(r.itemKey) ? { ...r, reason: reasons.get(r.itemKey)! } : r)) })) } };
 }
 
 /**

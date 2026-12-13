@@ -179,11 +179,16 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
 
   // RÈGLE CHANGÉE (Greg, 9 décembre 2026) : la zone vient de la commune (ⓘ « Zone 2, d'après … ») ; seule l'EXPOSITION reste
   // une question, en trois boutons ; « Je ne sais pas » = site exposé. Avant : « Zone 1 / 2 / 3 / Site exposé ».
-  it("Greg, 9 décembre : l'exposition se demande en trois boutons et bloque l'envoi ; la zone vient de la commune, dite sur la ligne", () => {
-    const q = exposition(ardoise())!;
-    expect(q.options!.map((o) => o.value)).toEqual(["protegee", "normale", "exposee"]);
-    expect(q.options!.map((o) => o.label).join(" ")).not.toMatch(/Zone \d/);
-    expect(calc(ardoise()).purchase.canValidate).toBe(false);
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026, « 4 questions au plus ») : avant (9 décembre), l'exposition se demandait en trois
+  // boutons et bloquait l'envoi → jamais demandée : site exposé par défaut (le plus prudent), ⓘ sur les ardoises, « Modifier »
+  // rouvre les trois choix ; la zone vient toujours de la commune.
+  it("Greg, 13 décembre : l'exposition ne se demande plus ; site exposé par défaut (ⓘ modifiable), la zone vient de la commune", () => {
+    expect(exposition(ardoise())).toBeUndefined();
+    const p = calc(ardoise()).purchase;
+    expect(p.canValidate).toBe(true);
+    const ardoises = p.toBuy.find((b) => /^Ardoises/.test(b.label))!;
+    expect(ardoises.hypotheses?.join(" ")).toMatch(/Site exposé, le plus prudent, par défaut/);
+    expect(ardoises.defautsModifiables?.find((d) => d.cle === EXPOSITION_KEY)?.choix.map((c) => c.value)).toEqual(["protegee", "normale", "exposee"]);
     const regles = calc(ardoise({ [EXPOSITION_KEY]: "normale" })).purchase.toBuy.flatMap((b) => [...(b.rules ?? []).map((r) => r.text), ...(b.hypotheses ?? [])]).join(" ");
     expect(regles).toMatch(/d.après Rostrenen/);
   }, 20_000);
@@ -200,11 +205,11 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     }
   }, 90_000); // quinze calculs complets
 
-  it("Greg, 9 décembre : tant que l'exposition n'est pas dite, la liste montrée en attendant prend le site exposé et ne part pas", () => {
+  it("Greg, 13 décembre : sans exposition dite, la liste prend le site exposé et part", () => {
     const attente = calc(ardoise()).purchase;
     const ardoises = attente.toBuy.find((b) => /^Ardoises/.test(b.label))!;
-    expect(ardoises.quantity).toBe(calc(ardoise({ [EXPOSITION_KEY]: null })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity);
-    expect(attente.canValidate).toBe(false);
+    expect(ardoises.quantity).toBe(calc(ardoise({ [EXPOSITION_KEY]: "exposee" })).purchase.toBuy.find((b) => /^Ardoises/.test(b.label))!.quantity);
+    expect(attente.canValidate).toBe(true);
   }, 20_000);
 
   // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant (30 novembre), la taille des crochets se demandait en boutons et, choisie,
@@ -220,7 +225,8 @@ describe("faux couvreur r3 : les défauts du juge, en tests permanents", () => {
     expect(cles(t.fiche)[0]).toBe("param:qualite_ardoise");
     const avecChoix = { ...t.fiche, donnees: { ...t.fiche.donnees, "param:qualite_ardoise": "1" } };
     expect(cles(avecChoix)).not.toContain("param:longueur_crochet");
-    expect(cles(avecChoix)).toEqual([EXPOSITION_KEY]);
+    // L'exposition ne se demande plus (13 décembre 2026) : site exposé par défaut, ⓘ.
+    expect(cles(avecChoix)).toEqual([]);
     const dit = { ...avecChoix, donnees: { ...avecChoix.donnees, [EXPOSITION_KEY]: "1" } };
     expect(cles(dit)).toEqual([]);
     expect(calc(dit).purchase.canValidate).toBe(true);

@@ -69,6 +69,12 @@ export interface PurchaseItem {
   hypotheseVisible?: true;
   /** La question que « Modifier » rouvre sous l'hypothèse (`param:perimetre_cheminee`). */
   hypotheseCle?: string;
+  /**
+   * « Modifier » sur chaque valeur par défaut (Greg, 13 décembre 2026) : la phrase de l'ⓘ, la question qu'elle rouvre et ses
+   * choix, un toucher change la valeur et tout se recalcule. Avant : un seul « Modifier », qui ouvrait les dimensions d'une
+   * cheminée même pour la pente ou le rampant.
+   */
+  defautsModifiables?: { texte: string; cle: string; choix: { label: string; value: string }[] }[];
   /** §49.2.5 « Info manquante » : les questions dont la réponse manque à cette ligne (elle est orange, un tap ouvre la question). */
   waitsOn?: string[];
   /**
@@ -754,14 +760,16 @@ export function purchaseView(
     if (!o.read.quantity && travail && engine.needs.some((n) => baseOf(n.workItemId) !== travail.id && (n.postes ?? []).some((p) => p.cle && travail.params.some((x) => x.fromLineQuantity && p.cle!.startsWith(`param:${x.key}@`))))) continue;
     const written = o.read.quantity ? writtenQuantity(o.read.quantity, o.read.unit) : null;
     // Le test du fournisseur (§40) : une mesure n'est jamais une commande.
-    const refused = supplierTest(o.designation, o.read.unit, link.ref.trade);
+    // Des longueurs que le devis décrit (2 descentes de 3 m) passent le test : elles se commandent en tubes, jamais au
+    // mètre (recette de lancement, R16, 13 décembre 2026 : « Tuyaux de descente zinc Ø80 », 6 ml, refusés au mètre).
+    const pieces = o.byArtisan ? null : writtenPieces(o.lineId, v, link.plan, link.ref);
+    const refused = pieces ? null : supplierTest(o.designation, o.read.unit, link.ref.trade);
     if (refused) {
       failedSupplierTest.push({ key: `line:${o.lineId}`, label: withoutLabour(o.designation), measure: [o.read.quantity, o.read.unit].filter(Boolean).join(" "), reason: refused, lineIds: [o.lineId] });
       continue;
     }
     // Une quantité écrite par l'artisan lui-même fait foi : seule celle du devis se compare au calcul.
     const gap = o.byArtisan ? null : quantityGap(o.lineId, v, link.plan, engine.checks ?? []);
-    const pieces = o.byArtisan ? null : writtenPieces(o.lineId, v, link.plan, link.ref);
     toBuy.push({
       key: `line:${o.lineId}`,
       // Marchandise seule : la ligne du devis perd ses mentions de pose (« (Fourniture et pose) »).

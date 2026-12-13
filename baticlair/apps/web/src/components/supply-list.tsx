@@ -128,6 +128,18 @@ export function SupplyList({
   const points = tout.filter(nonRegle);
   const rows = tout.filter((r) => !nonRegle(r));
   const toCheck = rows.filter((r) => r.status === "check");
+  // « Tout est bon, envoyer » (Greg, 13 décembre 2026) : chaque ligne orange gardée telle quelle d'un geste : la confirmation
+  // de sa décision, ou « Au choix du fournisseur » pour ce qui reste à préciser (teinte, finition).
+  const gardeDe = (r: ScreenRow): (() => Promise<void>) | null => {
+    const d = r.decisionKey ? decisions.get(r.decisionKey) : undefined;
+    if (d?.primary && d.primary.action !== "edit" && d.primary.action !== "answer" && !d.key.startsWith(AI_ADDITION)) return () => handlers.onDecide(d);
+    const ask = r.itemKey ? items.get(r.itemKey)?.asks?.find((a) => a.options.some((o) => o.value === "ok")) : undefined;
+    return ask ? () => handlers.onAnswer(ask.key, "ok") : null;
+  };
+  const gardable = (r: ScreenRow) => gardeDe(r) !== null;
+  const toutGarder = async () => {
+    for (const r of toCheck) await gardeDe(r)?.();
+  };
   // « Demander les prix » avec un point non réglé : « 1 point n'est pas encore réglé : il ne partira pas au négoce. »
   const [avertir, setAvertir] = useState(false);
   // « N points à vérifier », puis « Commencer » (Greg, 8 décembre 2026) : la liste ouvre le premier point, et à chaque ligne
@@ -574,11 +586,9 @@ export function SupplyList({
                   className={`min-w-0 flex-[2] rounded-full! min-h-[52px] gap-1.5 px-4 py-1.5 text-center text-[16px] leading-tight font-bold! tracking-[-0.01em] text-balance shadow-card!`}
                   pending={pending}
                   onClick={() => {
-                    if (toCheck.length > 0) {
-                      setBlocked(true);
-                      document.getElementById(`ligne-${ordered[0]!.key}`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-                      return;
-                    }
+                    // RIEN NE BLOQUE L'ENVOI (Greg, 13 décembre 2026) : des lignes encore orange ouvrent une petite question,
+                    // « Tout est bon, envoyer » les garde telles quelles d'un toucher. Avant : « Règle d'abord N lignes orange ».
+                    if (toCheck.length > 0) return setBlocked(true);
                     // Rien de prêt : pas d'« Envoyer sans » (rien ne partirait) ; le contrôle du serveur dit ce qui bloque.
                     if (points.length > 0 && rows.length > 0) return setAvertir(true);
                     apresLesRetraits(onSend);
@@ -637,9 +647,38 @@ export function SupplyList({
                 </div>
               ) : null}
               {blocked && toCheck.length > 0 && !sent ? (
-                <p role="status" className="w-full text-center text-[13px] font-bold text-warn">
-                  {`Règle d'abord ${toCheck.length} ligne${toCheck.length > 1 ? "s" : ""} orange.`}
-                </p>
+                <div role="alertdialog" aria-label="Lignes à vérifier" className="w-full rounded-2xl border border-line bg-surface p-3 shadow-card">
+                  <p className="text-[15px] leading-snug font-bold text-ink">
+                    {toCheck.length > 1 ? `${toCheck.length} lignes ne sont pas encore vérifiées.` : "1 ligne n'est pas encore vérifiée."}
+                  </p>
+                  <p className="mt-0.5 text-[14px] leading-snug text-muted">Elles partent telles quelles si tu les gardes.</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      className="min-w-0 flex-1"
+                      onClick={() => {
+                        setBlocked(false);
+                        document.getElementById(`ligne-${toCheck[0]!.key}`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+                      }}
+                    >
+                      Les vérifier
+                    </Button>
+                    <Button
+                      className="min-w-0 flex-1"
+                      pending={pending}
+                      onClick={async () => {
+                        setBlocked(false);
+                        await toutGarder();
+                        // Une ligne qui ne se garde pas d'un toucher (une vraie question sans réponse par défaut) ne part pas :
+                        // le reste part comme « une partie » (même contrôle du serveur).
+                        if (toCheck.some((r) => !gardable(r)) && selection) startSelecting();
+                        else apresLesRetraits(onSend);
+                      }}
+                    >
+                      Tout est bon, envoyer
+                    </Button>
+                  </div>
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -752,8 +791,10 @@ function QuantiteManquante({ label, unite, pending, onSave }: { label: string; u
         if (valide) void onSave(nombre, u.trim());
       }}
     >
-      <input aria-label={`Quantité à ajouter : ${label}`} inputMode="decimal" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Quantité" className="min-h-11 w-28 min-w-0 rounded-xl border-2 border-line bg-surface px-3 text-[16px] outline-none focus:border-accent" />
-      <input aria-label={`Unité : ${label}`} value={u} onChange={(e) => setU(e.target.value)} placeholder="Unité" maxLength={20} className="min-h-11 w-24 min-w-0 rounded-xl border-2 border-line bg-surface px-3 text-[16px] outline-none focus:border-accent" />
+      {/* Recette du 13 décembre 2026 : jamais trois cases vides sans titre ; la question est écrite au-dessus. */}
+      <p className="w-full text-[14px] font-bold text-ink">Pas encore de quantité : combien t&apos;en faut-il ?</p>
+      <input aria-label={`Quantité à ajouter : ${label}`} inputMode="decimal" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex. : 12" className="min-h-11 w-28 min-w-0 rounded-xl border-2 border-line bg-surface px-3 text-[16px] outline-none focus:border-accent" />
+      <input aria-label={`Unité : ${label}`} value={u} onChange={(e) => setU(e.target.value)} placeholder="pièces, m, m²…" maxLength={20} className="min-h-11 w-24 min-w-0 rounded-xl border-2 border-line bg-surface px-3 text-[16px] outline-none focus:border-accent" />
       <button type="submit" disabled={pending || !valide} className="pressable inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-[14px] font-extrabold text-ink disabled:opacity-50">
         OK
       </button>
@@ -1056,6 +1097,9 @@ function Row({
   const opens = editable && !sentTo;
   // Une ligne orange qui se valide d'un geste (« C'est bon », garder la quantité du devis) ; jamais une question à trancher.
   const quick = row.status === "check" && decision?.primary && decision.primary.action !== "edit" && decision.primary.action !== "answer" && !decision.key.startsWith(AI_ADDITION);
+  // RIEN NE BLOQUE L'ENVOI (Greg, 13 décembre 2026) : une ligne « à préciser » (teinte, finition…) se ferme aussi d'un toucher,
+  // « C'est bon » = « Au choix du fournisseur ». Avant : seulement « Préciser », qui ouvrait la ligne.
+  const okAsk = row.status === "check" && !quick ? item?.asks?.find((a) => a.options.some((o) => o.value === "ok")) : undefined;
   const onPointerDown = (e: React.PointerEvent) => {
     swiped.current = false;
     if (!removable || open) return;
@@ -1267,6 +1311,11 @@ function Row({
         {hypothese?.cle && modifierHypothese && !open && !dot.ok ? (
           <ModifierHypothese
             label={label}
+            defauts={item?.defautsModifiables ?? []}
+            onChoix={async (cle, v) => {
+              await handlers.onAnswer(cle, v);
+              setModifierHypothese(false);
+            }}
             pending={pending}
             onValider={async (v) => {
               await handlers.onAnswer(hypothese.cle!, v);
@@ -1286,7 +1335,7 @@ function Row({
                 setOpen(true);
               }}
               aria-label={`À préciser, ouvrir : ${label}`}
-              className="pressable inline-flex min-h-10 shrink-0 items-center rounded-full bg-ink px-3.5 text-[13px] font-semibold text-white disabled:opacity-50"
+              className="pressable inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-white disabled:opacity-50"
             >
               Préciser
             </button>
@@ -1305,15 +1354,16 @@ function Row({
                 disabled={pending}
                 onClick={() => {
                   if (quick) void handlers.onDecide(decision!);
+                  else if (okAsk) void handlers.onAnswer(okAsk.key, "ok");
                   else {
                     setNaming(false);
                     setOpen(true);
                   }
                 }}
-                aria-label={quick ? `Valider : ${label}` : `À préciser, ouvrir : ${label}`}
-                className="pressable inline-flex min-h-10 shrink-0 items-center rounded-full bg-ink px-3.5 text-[13px] font-semibold text-white disabled:opacity-50"
+                aria-label={quick || okAsk ? `Valider : ${label}` : `À préciser, ouvrir : ${label}`}
+                className="pressable inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-white disabled:opacity-50"
               >
-                {quick ? "Valider" : "Préciser"}
+                {quick || okAsk ? "C'est bon" : "Préciser"}
               </button>
             ) : null}
           </div>
@@ -1371,6 +1421,11 @@ function Row({
           {hypothese?.cle && modifierHypothese ? (
             <ModifierHypothese
               label={label}
+              defauts={item?.defautsModifiables ?? []}
+              onChoix={async (cle, v) => {
+                await handlers.onAnswer(cle, v);
+                setModifierHypothese(false);
+              }}
               pending={pending}
               onValider={async (v) => {
                 await handlers.onAnswer(hypothese.cle!, v);
@@ -1419,7 +1474,7 @@ function Row({
             <ul aria-label={`Croquis joints : ${label}`} className="flex flex-wrap gap-2">
               {sketches.map((sk) => (
                 <li key={sk.id} className="flex max-w-full items-center gap-1 rounded-xl bg-surface pl-2.5 text-[13px] font-bold text-accent-text">
-                  <button type="button" onClick={() => void openDocument(sk.id, sk.nom, sk.nom)} className="flex min-h-9 min-w-0 items-center gap-1.5 text-left">
+                  <button type="button" onClick={() => void openDocument(sk.id, sk.nom, sk.nom)} className="flex min-h-11 min-w-0 items-center gap-1.5 text-left">
                     <Paperclip size={14} aria-hidden="true" className="shrink-0" />
                     <span className="truncate">{sk.commentaire ? `${sk.nom} · ${sk.commentaire}` : sk.nom}</span>
                   </button>
@@ -1817,7 +1872,7 @@ function LigneHypothese({ label, texte, modifiable, onModifier, compacte = false
         {modifiable ? (
           <>
             {" · "}
-            <button type="button" onClick={onModifier} aria-label={`Modifier l'hypothèse : ${label}`} className="inline min-h-0 font-semibold text-ink underline underline-offset-2">
+            <button type="button" onClick={onModifier} aria-label={`Modifier l'hypothèse : ${label}`} className="inline-flex min-h-11 min-w-11 items-center justify-center align-middle font-semibold text-ink underline underline-offset-2">
               Modifier
             </button>
           </>
@@ -1828,9 +1883,32 @@ function LigneHypothese({ label, texte, modifiable, onModifier, compacte = false
 }
 
 /** « Modifier » d'une dimension supposée : « 1 × 1 m » d'un toucher, ou les dimensions tapées (« 1,2 × 0,8 ») ; tout est recalculé. */
-function ModifierHypothese({ label, pending, onValider, onAnnuler }: { label: string; pending: boolean; onValider: (v: string) => Promise<void>; onAnnuler: () => void }) {
+function ModifierHypothese({ label, pending, onValider, onAnnuler, defauts = [], onChoix }: { label: string; pending: boolean; onValider: (v: string) => Promise<void>; onAnnuler: () => void; defauts?: readonly { texte: string; cle: string; choix: readonly { label: string; value: string }[] }[]; onChoix?: (cle: string, valeur: string) => Promise<void> }) {
   const [texte, setTexte] = useState("");
   const id = useId();
+  // VALEURS PAR DÉFAUT (Greg, 13 décembre 2026) : chaque ⓘ avec ses vrais choix, un toucher recalcule ; avant, « Modifier »
+  // ouvrait toujours les dimensions d'une cheminée.
+  if (defauts.length > 0 && onChoix) {
+    return (
+      <div className="mt-1 flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
+        {defauts.map((d) => (
+          <div key={d.cle} className="flex flex-col gap-1.5">
+            <p className="text-[14px] leading-snug font-semibold text-ink">{d.texte}</p>
+            <div className="flex flex-wrap gap-2">
+              {d.choix.map((c) => (
+                <button key={c.value} type="button" disabled={pending} onClick={() => void onChoix(d.cle, c.value)} aria-label={`${c.label} : ${label}`} className={`${OPTION}`}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        <button type="button" onClick={onAnnuler} className="min-h-11 self-start px-2 text-[14px] font-semibold text-muted underline">
+          Fermer
+        </button>
+      </div>
+    );
+  }
   return (
     <form
       className="mt-1 flex flex-col gap-2 rounded-xl border border-line bg-surface p-3"

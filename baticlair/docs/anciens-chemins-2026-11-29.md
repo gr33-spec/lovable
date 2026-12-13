@@ -704,3 +704,17 @@ Ancien supprimé : la barre d'état réduite du téléphone de « Tout arrive au
 - Ancien supprimé : la question « … : un paquet fait combien de m² ? » pour du zinc, des liteaux, des tuiles ou des ardoises (`parRouleaux`).
 - Ancien supprimé : le compte des tuiles plates avec la moyenne des tuiles à emboîtement.
 - Ancien supprimé : le modèle et la matière de la gouttière retirés de la désignation quand ils étaient lus au devis (« Gouttière dév. 40 », « Naissances dév. 33 Ø80 »).
+
+## 13 décembre 2026 : corrections de la recette de lancement
+
+- Ancien supprimé : le blocage de l'envoi par les lignes à vérifier (« Règle d'abord N lignes orange ») : un point à vérifier se ferme d'un toucher (« C'est bon ») ou s'envoie tel quel (« Tout est bon, envoyer »).
+- Ancien supprimé : la question de l'exposition (Protégé / Normal / Exposé) : site exposé par défaut, ⓘ modifiable.
+- Ancien supprimé : les questions « Pente du toit ? », « Longueur du rampant ? » et « Agrafe ou pointe ? » sur un toit d'ardoise : 45° (Bretagne), jusqu'à 5,5 m, à agrafe avec 1 crochet à pointe pour 5, chacun en ⓘ modifiable.
+- Ancien supprimé : la question de la teinte d'une ardoise naturelle.
+- Ancien supprimé : la bulle des notes du modèle en haut de la liste (« Page 3 : seulement la mention Bon pour accord… ») ; les avertissements du code (amiante, pente) restent.
+- Ancien supprimé : le nom « Nouveau chantier » d'un devis sans commune : « Chantier du 13 déc. ».
+- Ancien supprimé : la tuile plate partie « à chiffrer » (`laTuilePlate`) : comptée avec la fiche Edilians 17×27.
+- Ancien supprimé : « Ardoises fibres-ciment : quel format ? » quand le format est écrit (formats courants ajoutés à la fiche), et « Crochets antivent d'antivent ».
+- Ancien supprimé : des faîtières pour « Faîtage de lucarne zinc », « Ardoises · 8 ml » pour « Bardelis ardoise en rive », et des tubes de descente refusés « au mètre » quand le devis dit le nombre et la hauteur.
+- Ancien supprimé : les cases vides « Quantité / Unité / OK » sans titre dans une ligne ouverte ; les boutons de moins de 44 px dans le quantitatif.
+Tests : `recette-lancement-12-decembre.test.ts` (R16, R20, R23), `faux-couvreur-r3.test.ts`, `reprise-4-decembre.test.ts`.

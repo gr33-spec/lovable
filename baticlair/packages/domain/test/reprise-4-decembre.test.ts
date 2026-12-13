@@ -53,7 +53,10 @@ describe("reprise du 4 décembre 2026", () => {
     expect(e.suggestions.map((x) => x.key)).not.toContain("couverture-ardoises-crochet/crochet");
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : avant, la taille puis agrafe ou pointe → agrafe ou pointe seulement ; la taille
     // vient du pureau du NF DTU 40.11 (ⓘ), jamais demandée.
-    expect(e.purchase.questions.map((q) => q.key)).toContain("engine:param:type_crochet@crochets-ardoise");
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, « 4 questions au plus ») : « Agrafe ou pointe ? » ne se demande plus : à agrafe
+    // avec 1 crochet à pointe pour 5 (ⓘ, « Modifier » rouvre le choix).
+    expect(e.purchase.questions.map((q) => q.key)).not.toContain("engine:param:type_crochet@crochets-ardoise");
+    expect(e.purchase.toBuy.find((b) => /^Crochets d'ardoise.*agrafe/.test(b.label))?.hypotheses?.join(" ")).toMatch(/À agrafe, 1 crochet à pointe pour 5, par défaut/);
     expect(e.purchase.questions.map((q) => q.key)).not.toContain("engine:param:longueur_crochet");
   });
 
