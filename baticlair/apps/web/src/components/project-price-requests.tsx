@@ -299,7 +299,15 @@ function SuiviDemande({
   useActionChantier("supprimer-demande", "Supprimer la demande", () => (setSuppression(true), montrer("supprimer-demande")), actif);
 
   const request = whole[0] ?? null;
-  if (request && openSignal > 0) requestAnimationFrame(() => document.getElementById("fournisseurs")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  // Une seule fois par demande d'ouverture (Greg, 13 décembre 2026) : avant, relancé à chaque rendu, la page remontait seule
+  // à chaque rafraîchissement du bloc (le bouton qu'on visait filait sous le doigt).
+  const defile = useRef(0);
+  const aDefiler = !!request && openSignal > 0;
+  useEffect(() => {
+    if (!aDefiler || defile.current === openSignal) return;
+    defile.current = openSignal;
+    requestAnimationFrame(() => document.getElementById("fournisseurs")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [aDefiler, openSignal]);
   const offerOf = (recipientId: string) => offers.data?.items.find((o) => o.recipientId === recipientId) ?? null;
   const offerChanged = (offer: Offer) => {
     const items = (offers.data?.items ?? []).filter((o) => o.recipientId !== offer.recipientId);

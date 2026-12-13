@@ -154,6 +154,8 @@ test("R7 : l'écran dédié, le bloc Compte (copier, modifier une fois), le rapp
   expect(decodeURIComponent(href)).toMatch(/Bonjour, je viens de t'envoyer une demande de prix par Mobiiz\. Si tu ne la vois pas, regarde tes spams\. Le lien direct : https?:\/\/\S+\/chiffrer\/[\w-]+$/);
   await expect(previens.getByRole("button", { name: "Je l'ai déjà prévenu" })).toBeVisible();
   await expect(previens.getByRole("link", { name: /L'appeler/ })).toHaveCount(0);
+  // Le lien long passe à la ligne : jamais de défilement de côté.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.screenshot({ path: `test-results/captures-negoces/${test.info().project.name}-previens.png`, fullPage: true });
   // Le lien du SMS ouvre bien la page du négoce, sans compte.
   const lienSms = decodeURIComponent(href).split("Le lien direct : ")[1]!;
@@ -161,7 +163,12 @@ test("R7 : l'écran dédié, le bloc Compte (copier, modifier une fois), le rapp
   await n.goto(lienSms.replace(/^https?:\/\/[^/]+/, ""));
   await expect(n.getByRole("heading", { name: "Demande de prix", level: 1 })).toBeVisible();
   await n.close();
+  // Jamais deux propositions à la fois : la feuille « Mobiiz sur ton écran d'accueil » attend que cet écran soit fermé.
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("button", { name: "Plus tard" })).toHaveCount(0);
   await previens.getByRole("button", { name: "Passer" }).click();
+  const plusTard = page.getByRole("button", { name: "Plus tard" });
+  if (await plusTard.isVisible().catch(() => false)) await plusTard.click();
   await expect(page.getByLabel("Préviens ton négoce")).toHaveCount(0);
   // La demande est partie de l'adresse Mobiiz, « Répondre » vers l'adresse étiquetée, le repère dans l'objet.
   const mails = (await apiJson<{ emails: { to: string; subject: string; from: string | null; replyTo: string | null }[] }>(page, "GET", "/v1/internal/test/emails?to=ventes%40dupont.example", undefined, SECRET)).body.emails;

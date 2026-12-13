@@ -60,7 +60,7 @@ export function PrevenirNegoce({ demandeIds, onFini }: { demandeIds: string[]; o
           </Button>
         </div>
       ))}
-      <p className="text-[13px] leading-relaxed text-muted">Le SMS part de ton téléphone : « {restants[0]!.texte} »</p>
+      <p className="text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">Le SMS part de ton téléphone : « {restants[0]!.texte} »</p>
       <Button variant="ghost" onClick={onFini}>
         Passer
       </Button>
