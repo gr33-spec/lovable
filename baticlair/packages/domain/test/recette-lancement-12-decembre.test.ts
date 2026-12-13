@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { ROOFING_REFERENTIAL, ecranDeLecture } from "../src/index.js";
 import type { LectureDevis } from "../src/lecture/lecture.js";
-import { ouvrageNomme } from "../src/lecture/par-le-code.js";
+import { lectureParLeCode, ouvrageNomme } from "../src/lecture/par-le-code.js";
 import { dicteeAuPropre, lectureDeLaDictee } from "../src/lecture/dictee.js";
 import { baseDuMetier } from "../src/referential/base/index.js";
 import { zoneDeLaCommune } from "../src/referential/base/base.js";
@@ -66,6 +66,22 @@ describe("recette de lancement : jamais un nombre faux, jamais une question qu'u
     expect(e.purchase.toBuy.some((b) => /^Tuiles?$/.test(b.label))).toBe(false);
     expect(e.purchase.toQuote.some((b) => /tuiles plates/i.test(b.label))).toBe(false);
     expect(e.purchase.questions.some((q) => /paquet/i.test(q.text))).toBe(false);
+  });
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : la teinte d'une ardoise naturelle dont le format est écrit ne se demande jamais.
+  // Avant, R03 posait « Quelle ardoise ? » (modèle et teinte) pour « ardoise naturelle 32x22 identique ».
+  it("R03 : « Quelle ardoise ? » n'est pas posée pour une ardoise naturelle au format écrit", () => {
+    const e = ecran(lecture("Déplacement et mise en sécurité"));
+    expect(e.questions.some((q) => /modele_teinte_ardoise|Quelle ardoise/.test(`${q.key} ${q.text}`))).toBe(false);
+  });
+  it("une question de pente qui CITE l'ardoise (deux pentes écrites) reste posée : seul le sujet compte", () => {
+    const base = lecture("Déplacement et mise en sécurité");
+    const ardoise = base.lignes.find((l) => l.fournitures.some((f) => /ardoise/i.test(f.nom)))!;
+    const doute: LectureDevis = {
+      ...base,
+      questions: [...base.questions, { cle: "pente", texte: `Pente du toit : 40° (devis : « ${ardoise.designation} »), ou 35° (en-tête du devis) ?`, boutons: [{ label: "40°", valeur: "40" }, { label: "35°", valeur: "35" }], unite: "°", donnee: "pente du toit", ligne: null }],
+      lignes: base.lignes.map((l) => (l === ardoise ? { ...l, fournitures: l.fournitures.map((f) => (/ardoise/i.test(f.nom) ? { ...f, attend: [...f.attend, "pente"] } : f)) } : l)),
+    };
+    expect(lectureParLeCode(ref, doute).questions.some((q) => q.cle === "pente")).toBe(true);
   });
   it("R20 : le faîtage zinc d'une lucarne est une pièce zinc, jamais des faîtières", () => {
     const e = ecran(lecture("lucarne zinc 2 ml"), { "param:faconnage@pieces-pliees": { value: "1", unit: "u" } });

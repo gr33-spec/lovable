@@ -1200,7 +1200,7 @@ function ecranDeLectureBrut(input: {
     const gouttiere = plan.lines.filter((l) => l.status === "planned").map((l) => ({ l, w: baseOf(l.workItemId) })).find((x) => x.w === "gouttiere" || x.w === "gouttiere-pvc-alu");
     const matiereGouttiere = !gouttiere ? null : gouttiere.w === "gouttiere" ? "1" : plan.inputs.find((i) => i.workItemId === gouttiere.l.workItemId)?.params.matiere_gouttiere?.value === "2" ? "3" : "2";
     const MOTS_MATIERE: Record<string, string> = { "1": "zinc", "2": "PVC", "3": "alu" };
-    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp }[] = [
+    const DEFAUTS: { cle: string; sur: RegExp; valeur: (def: ParamDef) => string | null; texte: (v: string) => string; ouvrages?: RegExp; siInconnu?: string; ligne?: RegExp; siEcrit?: RegExp }[] = [
       { cle: "diametre_crochet", sur: /^Crochets d'ardoise/i, valeur: () => "1", texte: () => "Crochets standard, par défaut" },
       { cle: "egout_compris", sur: /^Ardoises (?!pour)/i, valeur: () => "1", texte: () => "Tes m² comprennent l'égout et les coupes, par défaut" },
       { cle: "matiere_descente", sur: /descente|coude|collier|dauphin/i, valeur: () => matiereGouttiere, texte: (v) => `Descentes en ${MOTS_MATIERE[v]} : même matière que la gouttière, par défaut` },
@@ -1243,9 +1243,14 @@ function ecranDeLectureBrut(input: {
       // pointe ? » se demandaient sur les gros chantiers d'ardoise (6 à 8 questions). La pente : la valeur de la région (45°) ;
       // le rampant : le cas courant, jusqu'à 5,5 m (il ne règle que le recouvrement) ; les crochets : à agrafe avec 1 à pointe
       // pour 5 (la réponse « Je ne sais pas » du 4 décembre). Ce que le devis, la voix ou l'artisan dit l'emporte.
-      { cle: "pente", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
-      { cle: "longueur_rampant", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, valeur: () => "5.5", texte: () => "Rampant jusqu'à 5,5 m, par défaut" },
+      { cle: "pente", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\bpente\b/i, valeur: (def) => def.default?.value ?? null, texte: (v) => `Pente ${v}° par défaut` },
+      { cle: "longueur_rampant", sur: /^Ardoises (?!pour)/i, ouvrages: /^couverture-ardoises/, siEcrit: /\brampants?\b/i, valeur: () => "5.5", texte: () => "Rampant jusqu'à 5,5 m, par défaut" },
       { cle: "type_crochet", sur: /^Crochets d'ardoise.*agrafe/i, ouvrages: /^couverture-ardoises/, valeur: () => "1", texte: () => "À agrafe, 1 crochet à pointe pour 5, par défaut" },
+    ];
+    const texteEcritDuDevis = [
+      ...lecture.lignes.map((l) => l.designation),
+      ...Object.values(lecture.contexte ?? {}).filter((v): v is string => typeof v === "string"),
+      ...(lecture.fiche?.donnees ?? []).filter((x) => x.origine === "devis").map((x) => `${x.cle} ${x.libelle} ${x.preuve ?? ""}`),
     ];
     for (const i of plan.inputs) {
       const work = ref.workItems.find((w) => w.id === baseOf(i.workItemId));
@@ -1260,6 +1265,9 @@ function ecranDeLectureBrut(input: {
         if (d.ouvrages && !d.ouvrages.test(work!.id)) continue;
         if (d.ligne && !plan.lines.some((x) => x.status === "planned" && x.workItemId === i.workItemId && d.ligne!.test(lignes.find((l) => l.id === x.ref)?.ligne.designation ?? lecture.lignes.find((l) => l.ref === x.ref || x.ref.endsWith(`:${l.ref}`))?.designation ?? ""))) continue;
         if (d.siInconnu && (i.params[d.siInconnu] || repondu(d.siInconnu) || i.askInstead?.includes(d.siInconnu))) continue;
+        // Une donnée que le devis écrit quelque part (une ligne, l'en-tête, la fiche lue) se lit au devis, ou fait la question
+        // « 40° ou 35° ? » quand deux valeurs se contredisent : jamais la valeur par défaut à sa place.
+        if (d.siEcrit && texteEcritDuDevis.some((t) => d.siEcrit!.test(t))) continue;
         const v = d.valeur(def);
         if (v === null) continue;
         const texte = d.texte(v);

@@ -12,15 +12,12 @@ export const CROCHETS_A_AGRAFE = { question: QUESTION_CROCHETS, valeur: "1" } as
 
 type Question = { id: string; texte?: string; boutons?: { label: string; valeur: string }[] };
 
-/** La question des crochets est posée, avec son texte et ses deux boutons. */
+/**
+ * RÈGLE CHANGÉE (Greg, 13 décembre 2026, recette de lancement) : « agrafe ou pointe ? » ne se demande plus ; à agrafe
+ * avec 1 crochet à pointe sur 5 par défaut, ⓘ modifiable sur la ligne. La question n'est donc jamais posée.
+ */
 export function attendreLaQuestionDesCrochets(questions: Question[]): void {
-  expect(questions.find((q) => q.id === QUESTION_CROCHETS)).toMatchObject({
-    texte: "Tes crochets d'ardoise : à agrafe ou à pointe ?",
-    boutons: [
-      { label: "À agrafe", valeur: "1" },
-      { label: "À pointe", valeur: "2" },
-    ],
-  });
+  expect(questions.map((q) => q.id)).not.toContain(QUESTION_CROCHETS);
 }
 
 /** Répond « À agrafe » et rend le quantitatif recalculé ; la question ne revient pas. */

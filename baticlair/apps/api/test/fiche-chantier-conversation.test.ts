@@ -76,7 +76,9 @@ describe("la fiche chantier, par l'API", () => {
   it("la dictée de Greg du 29 novembre : « finalement la pente est à 45° » change la pente, rien d'autre ; même liste qu'une dictée directe à 45°", async () => {
     const agent = await artisan();
     const e = await dicter(agent, GREG);
-    expect(liste(e).join(" | ")).toMatch(/longueur 13 cm/);
+    // RÈGLE CHANGÉE (13 décembre 2026) : l'exposition ne se demande plus, site exposé par défaut (le plus prudent) : à 30°, le
+    // recouvrement monte de 10 % et le crochet passe de 13 à 14 cm (avant : la réponse « 3 » à la question de l'exposition).
+    expect(liste(e).join(" | ")).toMatch(/longueur 14 cm/);
     const apres = await dire(agent, e, "finalement la pente est à 45°");
     expect(apres.message).toBe("Compris : pente 45° au lieu de 30°. Je recalcule.");
     // Jamais la phrase dans la liste, jamais un doublon, jamais de m².

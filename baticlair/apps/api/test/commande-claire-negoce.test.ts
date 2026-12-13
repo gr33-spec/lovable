@@ -65,7 +65,8 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
     expect(coherence).toHaveLength(1);
     expect(posees.filter((t) => !coherence.includes(t)).join(" | ")).not.toMatch(/pureau/i);
     // Le devis écrit « crochet inox de 11 cm », sans type : la question des crochets est posée, une fois pour tout le devis.
-    expect(posees.filter((t) => t === "Tes crochets d'ardoise : à agrafe ou à pointe ?")).toHaveLength(1);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : sans type écrit, à agrafe avec 1 à pointe sur 5 par défaut (ⓘ) : plus de question.
+    expect(posees.filter((t) => t === "Tes crochets d'ardoise : à agrafe ou à pointe ?")).toHaveLength(0);
     const liste = (q.lignes as { libelle: string; texte: string | null }[]).map((l) => [l.libelle, l.texte]);
     expect(liste).toEqual([
       // Règle changée (Greg, 21 novembre 2026) : un rang d'ardoises au faîtage (8 m, la bande de faîtage du devis) et à l'égout (10 m, la

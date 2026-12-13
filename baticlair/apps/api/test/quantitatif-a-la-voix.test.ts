@@ -41,11 +41,14 @@ describe("« Décris ton chantier » passe par le moteur", () => {
       expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
       e = r.body as Ecran;
     }
-    expect(posees.join(" | ")).toMatch(/agrafe ou à pointe/);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, 4 questions au plus) : « agrafe ou pointe ? » et l'exposition ne se demandent plus
+    // (à agrafe avec 1 à pointe sur 5, site exposé : valeurs par défaut, ⓘ) ; la commune se demande avant l'envoi s'il le faut.
+    expect(posees.join(" | ")).not.toMatch(/agrafe ou à pointe/);
+    expect(posees.length).toBeLessThanOrEqual(4);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : ni la taille des crochets d'ardoise ni l'espacement des crochets de gouttière ne se
     // demandent (valeurs de la région, ⓘ) ; le lieu se demande une fois, il règle le recouvrement du NF DTU 40.11. Avant (30 novembre) :
     // « Tes crochets d'ardoise font quelle taille ? », « 50 ou 40 cm ? », et la zone seulement sur « Je ne sais pas ».
-    expect(posees.filter((t) => /Exposition du chantier|Ton chantier est où|Commune du chantier/.test(t))).toHaveLength(1);
+    expect(posees.filter((t) => /Exposition du chantier|Ton chantier est où|Commune du chantier/.test(t)).length).toBeLessThanOrEqual(1);
     expect(posees.join(" | ")).not.toMatch(/Tes crochets d'ardoise font quelle taille/);
     expect(posees.join(" | ")).not.toMatch(/tous les 40 cm/);
     expect(posees.join(" | ")).toMatch(/Longueur de gouttière/);

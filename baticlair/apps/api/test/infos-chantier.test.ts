@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
-import { expositionDuQuantitatif, QUESTION_EXPOSITION } from "./support/exposition.js";
+import { attendreLaQuestionDesCrochets, crochetsAAgrafe } from "./support/crochets.js";
+import { expositionDuQuantitatif } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris } from "./support/egout.js";
 import { makePdf, type FixtureRow } from "./support/pdf-fixtures.js";
 import { createTestApp, resetDatabase, signUpWithCompany, type TestContext } from "./support/test-app.js";
@@ -39,7 +39,9 @@ describe("la note de l'artisan entre dans le calcul", () => {
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce sont les DEUX seules questions : ni la pente ni le rampant ne se demandent. Après « Oui » et « À agrafe », les ardoises sont comme avant.
     // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
-    expect(cree.questions.map((x) => x.id)).toEqual([QUESTION_CROCHETS, QUESTION_EXPOSITION]);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, 4 questions au plus) : ni « agrafe ou pointe ? » ni l'exposition (valeurs par
+    // défaut, ⓘ modifiable) : plus aucune question ici.
+    expect(cree.questions.map((x) => x.id)).toEqual([]);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus ; la zone (exposition) règle le recouvrement.
     attendreLaQuestionDeLEgout(cree.questions);
     attendreLaQuestionDesCrochets(cree.questions);
@@ -74,7 +76,8 @@ describe("la note de l'artisan entre dans le calcul", () => {
     expect(after.infos.texte).toBe("Pente 35°");
     // La lecture est faite une fois, par le modèle : une note tapée ensuite ne change le calcul que par la fiche (§51.4).
     expect(ardoises(after).quantite).toBe(9383);
-    expect(after.hypotheses.map((h) => h.cle)).toContain("param:pente");
+    // RÈGLE CHANGÉE (13 décembre 2026) : la pente de l'ardoise est la valeur de la région (45°), modifiable sur la ligne.
+    expect(ardoises(after).explication.morceaux).toContainEqual(expect.objectContaining({ cle: "param:pente", valeur: "45" }));
     expect((await agent.put(`/v1/projects/${q.projetId}/infos`).send({ texte: null })).status).toBe(204);
     expect(((await agent.get(`/v1/quantitatifs/${q.id}`)).body as Q).infos.texte).toBeNull();
     // Une quantité d'article dans la note n'est jamais lue comme une donnée.

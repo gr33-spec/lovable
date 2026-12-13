@@ -108,3 +108,24 @@ Où ils hésitent :
 8. La carte des valeurs courantes (« 2 m, Zinc naturel, 0,65 mm : je garde ? ») arrive au milieu des questions : le senior ne voit pas tout de suite qu'il faut toucher « Oui, c'est bon » plus bas.
 
 Rien de cela n'est corrigé (quantitatif gelé, à trancher par Greg) ; les captures sont dans le dossier de la session.
+
+## Corrections du 13 décembre 2026 (réponses de Greg) et nouveau score
+
+Rejeu à la vraie IA des 40 : lancé le 13 décembre, REFUSÉ par Anthropic (« crédit insuffisant ») sur chaque appel, 0 € dépensé.
+Le score ci-dessous est donc recalculé SANS IA, sur les 28 vraies lectures enregistrées le 12 décembre
+(`packages/domain/test/vraie-ia/recette-lancement-12-decembre.jsonl`), avec le code corrigé. R04 à R15 restent à passer
+dès que le crédit est rechargé.
+
+| Critère | Cible de Greg | 12 décembre | 13 décembre (28 lectures rejouées sans IA) |
+|---|---|---|---|
+| Envoyable tel quel | 95 % | 21 / 28 (75 %) | 22 / 28 (79 %) ; 25 / 28 (89 %) après un toucher « C'est bon » sur la ligne |
+| 4 questions au plus | 100 % | 23 / 28 | 28 / 28 |
+| Moins de 2 minutes | 100 % | 25 / 28 | 26 / 28 (R01 ≈ 2 min 25, R30 ≈ 2 min 05 : la lecture elle-même dure plus d'une minute) |
+
+Gros chantier d'ardoise (R01, 85 m²), questions posées :
+
+- Avant (8) : pente, rampant, « devis 10 cm, calcul 14 cm », agrafe ou pointe, pliage des pièces, développé des rives, hauteur d'une descente, exposition.
+- Après (4) : « Le devis dit 10 cm, le calcul donne 11 cm. Je garde lequel ? », pliage des pièces, développé des rives zinc, hauteur d'une descente.
+- Partis en valeur par défaut avec ⓘ modifiable : pente 45° (Bretagne), rampant jusqu'à 5,5 m, à agrafe avec 1 crochet à pointe sur 5, site exposé (le plus prudent).
+
+Toujours pas corrigé : mortier « 3 ml » (R03) ; crochets « teinté noir » (R22) ; réparation dictée sans crochets (V05).

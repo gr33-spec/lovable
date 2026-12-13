@@ -24,7 +24,32 @@ export function lectureParLeCode(ref: Referential, lecture: LectureDevis): Lectu
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lesArticlesDesOuvragesDuDevis(ref, lues)))));
-  return { ...lecture, lignes: lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))) };
+  return sansTeinteDArdoiseNaturelle({ ...lecture, lignes: lesDonneesDuToitEcrites(ref, laMatiereDeLaDescente(ref, lesCoudesDeLaDescente(ref, articlesQuiSuivent(ref, lignes)))) });
+}
+
+/**
+ * LA TEINTE D'UNE ARDOISE NATURELLE NE SE DEMANDE JAMAIS (Greg, 13 décembre 2026, recette R03 : « Quelle ardoise ? » posée
+ * alors que « ardoise naturelle 32x22 identique » est écrit). Une question du modèle sur le modèle ou la teinte d'une ardoise
+ * naturelle dont le format est écrit tombe, et la fourniture ne l'attend plus ; la ligne garde ses mots.
+ */
+function sansTeinteDArdoiseNaturelle(lecture: LectureDevis): LectureDevis {
+  const naturelle = (t: string) => /\bardoises?\b/.test(motsDeLaFiche(t)) && !/fibr|synthet|composite/.test(motsDeLaFiche(t));
+  const format = (t: string) => /\d{2}\s?[x×]\s?\d{2}/i.test(t);
+  const tombe = new Set<string>();
+  for (const q of lecture.questions ?? []) {
+    // Le SUJET de la question (sa clé, sa donnée), jamais son texte : « Pente du toit : 40° (devis : « Ardoises 30x22… ») ? »
+    // cite l'ardoise sans porter sur elle, et cette question d'un doute écrit doit rester.
+    const sujet = motsDeLaFiche(`${q.cle} ${q.donnee ?? ""}`);
+    if (!/teinte|couleur|modele|qualite|ardoise|produit/.test(sujet) || /pente|rampant|surface|longueur|crochet|pureau|format/.test(sujet)) continue;
+    const lignes = lecture.lignes.filter((l) => (q.ligne ? l.ref === q.ligne : true) && l.fournitures.some((f) => f.attend.includes(q.cle)));
+    if (lignes.length && lignes.every((l) => l.fournitures.filter((f) => f.attend.includes(q.cle)).every((f) => naturelle(`${f.nom} ${l.designation}`) && format(`${f.nom} ${l.designation}`)))) tombe.add(q.cle);
+  }
+  if (tombe.size === 0) return lecture;
+  return {
+    ...lecture,
+    questions: lecture.questions.filter((q) => !tombe.has(q.cle)),
+    lignes: lecture.lignes.map((l) => ({ ...l, fournitures: l.fournitures.map((f) => (f.attend.some((k) => tombe.has(k)) ? { ...f, attend: f.attend.filter((k) => !tombe.has(k)) } : f)) })),
+  };
 }
 
 /**

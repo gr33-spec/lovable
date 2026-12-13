@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { attendreLaQuestionDesCrochets, crochetsAAgrafe, QUESTION_CROCHETS } from "./support/crochets.js";
-import { expositionDuQuantitatif, CHOIX, QUESTION_EXPOSITION } from "./support/exposition.js";
+import { attendreLaQuestionDesCrochets, crochetsAAgrafe } from "./support/crochets.js";
+import { expositionDuQuantitatif, CHOIX } from "./support/exposition.js";
 import { attendreLaQuestionDeLEgout, egoutCompris } from "./support/egout.js";
 import { cocherLesNaissances } from "./support/suggestions.js";
 import { LECTURE_READER, type LectureReader, type LectureRequest } from "../src/modules/takeoff/application/lecture-reader.js";
@@ -88,12 +88,14 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     expect(ardoises).toMatchObject({ quantite: 9498, unite: "pièces", origine: "calcul" });
     // Un crochet par ardoise commandée (fiche couverture, 2026-11-19 ; avant × 1,02 = 9 384), longueur recouvrement + 3 mm
     // arrondie au cm (avant + 1 cm : 11 cm).
-    const crochets = ligne(res.body, "Crochets d'ardoise inox Ø 2,7, longueur 11 cm");
-    // Règle changée (Greg, 21 novembre 2026) : les crochets se commandent en boîtes de 500 (avant : à la pièce).
-    // 9 498 ÷ 500 = 18,996 → 19 boîtes (le nombre de boîtes ne bouge pas).
-    expect(crochets).toMatchObject({ quantite: 19, unite: "boîtes de 500" });
-    expect(crochets.quantite! * 500).toBeGreaterThanOrEqual(ardoises.quantite!);
-    expect(crochets.explication.phrase).toMatch(/^19 boîtes de 500 = ardoises après marge 9 498 · marge 0 %$/);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : « agrafe ou pointe ? » ne se demande plus : à agrafe, 1 crochet à pointe sur 5.
+    // 9 498 × 0,8 = 7 598,4 → 7 599 à agrafe = 16 boîtes de 500 ; 9 498 × 0,2 = 1 899,6 → 1 900 à pointe (à la centaine).
+    const crochets = ligne(res.body, "Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm");
+    expect(crochets).toMatchObject({ quantite: 16, unite: "boîtes de 500" });
+    expect(ligne(res.body, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm")).toMatchObject({ quantite: 1900, unite: "crochets" });
+    expect(crochets.quantite! * 500 + 1900).toBeGreaterThanOrEqual(ardoises.quantite!);
+    expect(crochets.explication.phrase).toMatch(/^16 boîtes de 500 = type de crochet à agrafe · ardoises après marge 9 498 · marge 0 %$/);
+    expect(res.body.questions).toEqual([]);
     // Le prix de la ligne de devis (85 €/m² de couverture) n'est pas celui d'une ardoise.
     expect(ardoises.prix).toBeUndefined();
     expect(res.body.devis).toEqual([
@@ -110,9 +112,10 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     expect(ardoises.explication.phrase).not.toMatch(/zone climatique/);
     expect(ardoises.explication.morceaux).toContainEqual({ texte: "région ardoise III (estimation)", cle: "param:zone", valeur: "3", confiance: "estimation" });
     expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "crochets Ø 2,7 mm", cle: "param:diametre_crochet", valeur: "2,7" }));
-    expect(ardoises.explication.morceaux).toContainEqual({ texte: "pente du toit 45°", cle: "param:pente", valeur: "45", unite: "°", confiance: "hypothese" });
+    expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "pente du toit 45°", cle: "param:pente", valeur: "45", unite: "°" }));
     expect(ardoises.explication.morceaux).toContainEqual(expect.objectContaining({ texte: "surface de toiture 200 m²", confiance: "devis" }));
-    expect(res.body.hypotheses).toContainEqual(expect.objectContaining({ cle: "param:pente", valeur: "45" }));
+    // RÈGLE CHANGÉE (13 décembre 2026) : la pente de l'ardoise (45° en Bretagne) est une valeur par défaut, modifiable sur
+    // la ligne (morceau `param:pente` ci-dessus), plus une hypothèse à confirmer.
 
     // Aucune IA appelée, aucune analyse décomptée ; un chantier créé avec la référence.
     expect(await ctx.prisma.aiExecution.count()).toBe(0);
@@ -182,8 +185,12 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     expect(ligne(back.body, "Ardoises naturelles Espagne 1er choix 30×22").quantite).toBe(9498);
     // Les crochets suivent toujours les ardoises corrigées.
     // La longueur du crochet suit le recouvrement (Cupa : R + 1 cm) : la désignation change avec la pente.
-    const crochetsDe = (b: typeof res.body) => b.lignes.find((l: { libelle: string }) => l.libelle.startsWith("Crochets d'ardoise")) as { quantite: number };
-    for (const b of [res.body, table.body, back.body]) expect(crochetsDe(b).quantite * 500).toBeGreaterThanOrEqual(ligne(b, "Ardoises naturelles Espagne 1er choix 30×22").quantite!);
+    // À agrafe (boîtes de 500) plus un crochet à pointe sur cinq (en pièces) : au moins un crochet par ardoise.
+    const crochetsDe = (b: typeof res.body) =>
+      (b.lignes as Ligne[])
+        .filter((l) => l.libelle.startsWith("Crochets d'ardoise"))
+        .reduce((n, l) => n + (l.quantite ?? 0) * (l.unite === "boîtes de 500" ? 500 : 1), 0);
+    for (const b of [res.body, table.body, back.body]) expect(crochetsDe(b)).toBeGreaterThanOrEqual(ligne(b, "Ardoises naturelles Espagne 1er choix 30×22").quantite!);
     // Une valeur qui n'existe pas n'est pas modifiable.
     expect((await agent.post(`/v1/quantitatifs/${before.id}/corrections`).send({ action: "modifier", cle: "param:inconnu", valeur: "3" })).status).toBe(400);
   });
@@ -224,7 +231,8 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     const ardoises = ligne(res.body, "Ardoises naturelles Espagne 1er choix 30×22");
     expect(ardoises.quantite).toBe(8662);
     expect(ardoises.explication.phrase).toMatch(/crochets standard/);
-    expect(ligne(res.body, "Crochets d'ardoise inox standard, longueur 9 cm").quantite).toBe(18);
+    // À agrafe par défaut (13 décembre 2026) : 8 662 × 0,8 = 6 930 → 14 boîtes de 500, et 1 crochet à pointe sur 5.
+    expect(ligne(res.body, "Crochets d'ardoise inox à agrafe standard, longueur 9 cm")).toMatchObject({ quantite: 14, unite: "boîtes de 500" });
   });
 
   it("range le quantitatif dans un chantier existant", async () => {
@@ -260,7 +268,9 @@ describe("POST /v1/quantitatifs en PDF", () => {
     // Règle changée (Greg, 22 novembre 2026) : sans type de crochet écrit, « Agrafe ou pointe ? » (avant : un crochet par ardoise, sans question).
     // Ce devis n'a que des ardoises : ce sont les deux seules questions (la pente, lue dans l'en-tête, ne se demande pas). « Oui » : rien n'est ajouté.
     // Greg, 30 novembre 2026 : plus la zone du NF DTU 40.11 (jamais devinée par la ville) ; Brest, site exposé.
-    expect(res.body.questions.map((q: { id: string }) => q.id)).toEqual([QUESTION_CROCHETS, QUESTION_EXPOSITION]);
+    // RÈGLE CHANGÉE (Greg, 13 décembre 2026, 4 questions au plus) : « agrafe ou pointe ? » (à agrafe, 1 à pointe sur 5) et
+    // l'exposition (site exposé, le plus prudent) sont des valeurs par défaut, ⓘ modifiable : plus aucune question ici.
+    expect(res.body.questions.map((q: { id: string }) => q.id)).toEqual([]);
     // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : la taille des crochets ne se demande plus ; la zone (exposition) règle le recouvrement.
     attendreLaQuestionDeLEgout(res.body.questions);
     attendreLaQuestionDesCrochets(res.body.questions);
