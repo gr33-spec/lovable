@@ -9,7 +9,8 @@ import { blocLexiquePourLaDictee, termesPerdus } from "../../lexique/lexique.js"
  * vérifie, `dicteePropreValide`). Le texte propre part ensuite au moteur, comme un devis.
  */
 // v2 (Greg, 12 décembre 2026) : le lexique couverture / zinguerie donné au modèle ; un terme du lexique n'est jamais remplacé.
-export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 4 } as const;
+// v5 (Greg, 13 décembre 2026, banc CA5) : « fête âge » = faîtage, « goûts tierce » = gouttière, « faire sonner » = façonner.
+export const PROMPT_DICTEE = { id: "dictee_au_propre", version: 5 } as const;
 
 export const PROMPT_DICTEE_SYSTEME = [
   SOCLE_ARTISAN,
@@ -17,7 +18,7 @@ export const PROMPT_DICTEE_SYSTEME = [
   "Ce que tu rends (champ `texte`) : une ligne par ouvrage ou par article, courte, comme au comptoir, séparées par un retour à la ligne. La première ligne dit le toit (matériau, nombre de pans s'il est dit, longueur, rampant, pente, surface) ; puis une ligne par article qui COMMENCE par sa quantité (« 2 cuvettes de descente zinc », jamais « …, 2 » ni « … : 2 ») et ses caractéristiques dites (développé, diamètre, matière, modèle). Si la commune du chantier est dite, une dernière ligne « Chantier à <commune> ».",
   "Exemple de forme : « Couverture zinc joint debout, longueur 17 m, rampant 5,50 m » puis « Solin zinc 4 m » puis « Gouttière pendante zinc dév. 25 sur bandeau 13 m, crochets tous les 50 cm ».",
   "Comment comprendre :",
-  "- Corrige les mots mal entendus PAR LE CONTEXTE du métier. Exemples réels : « slow », « solide », « sol 1 » = solin ; « sauvetage », « filetage », « fêtage », « fait âge » = faîtage ; « pane », « pendant », « panne de 25 » après gouttière = gouttière pendante ; « juin debout » = joint debout ; « zingue » = zinc ; « ardoize » = ardoise ; « châtia » = chatière ; « demi » ou « devis » dans « fais-moi un demi » = devis (à retirer, ce n'est pas un article) ; « développé », « dév », « de 25 » après une gouttière ou une bande = développé 25 ; « qui fond », « qui font » = qui fait.",
+  "- Corrige les mots mal entendus PAR LE CONTEXTE du métier. Exemples réels : « slow », « solide », « sol 1 » = solin ; « sauvetage », « filetage », « fêtage », « fait âge », « fête âge » = faîtage ; « goûts tierce », « goutte tière » = gouttière ; « des sentes » = descentes ; « faire sonner », « fasonner » = façonner ; « pane », « pendant », « panne de 25 » après gouttière = gouttière pendante ; « juin debout » = joint debout ; « zingue » = zinc ; « ardoize » = ardoise ; « châtia » = chatière ; « demi » ou « devis » dans « fais-moi un demi » = devis (à retirer, ce n'est pas un article) ; « développé », « dév », « de 25 » après une gouttière ou une bande = développé 25 ; « qui fond », « qui font » = qui fait.",
   "- « Jambon » est un vrai mot de couvreur : la cuvette (boîte à eau) en tête de descente. Garde « jambon ». Ne le remplace JAMAIS par dauphin (le dauphin est en pied de descente).",
   "- « Sortie diamètre 125 », « sortie de 125 » : une sortie de toit Ø 125. Son diamètre n'est jamais celui de la descente ni de la naissance.",
   "- Ce que l'artisan dit de son FAÇONNAGE (« je façonne », « je plie », « je commande façonné », « tout fait ») se garde, mot pour mot, à la fin de la ligne de l'ouvrage visé (« Couverture zinc joint debout, 102 m², je façonne les bacs ») ; dit pour tout le chantier, sur une ligne à part (« Je façonne »). Jamais retiré : sinon la question est reposée.",

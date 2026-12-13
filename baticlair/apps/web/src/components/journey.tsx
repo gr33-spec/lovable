@@ -5,7 +5,7 @@ import { useFermerAuRetour } from "@/lib/fermer-au-retour";
 import { useBack } from "@/lib/history";
 import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
-import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
+import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
 import { Check, ChevronDown, FileUp, ListChecks, Loader2, Pencil, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -581,7 +581,7 @@ function BulleDeReponses({ reponses, onReprendre }: { reponses: { texte: string;
 /** Ce que garde le brouillon d'une discussion de questions. */
 type BrouillonQuestions = DonneesQuantitatifEnCours & { messages: MessageQuestions[]; given: Record<string, Given>; retired: string[]; habitudesOk: boolean };
 
-type MessageQuestions = { de: "mobiiz" | "moi"; texte: string; /** La carte des habitudes validée : ses lignes, chacune se rouvre d'un toucher. */ carte?: { cle: string; texte: string }[]; /** Les boutons d'un doute de la fiche chantier, sous ce message. */ boutons?: string[]; cle?: string; /** Un message libre (écrit ou dicté) : son repère et les questions qu'il a réglées, pour le rouvrir d'un toucher. */ id?: string; cles?: string[] };
+type MessageQuestions = { de: "mobiiz" | "moi"; texte: string; /** La carte des habitudes validée : ses lignes, chacune se rouvre d'un toucher. */ carte?: { cle: string; texte: string }[]; /** Les boutons d'un doute de la fiche chantier, sous ce message. */ boutons?: string[]; cle?: string; /** Un message libre (écrit ou dicté) : son repère et les questions qu'il a réglées, pour le rouvrir d'un toucher. */ id?: string; cles?: string[]; /** Mobiiz a demandé quelque chose : il attend la réponse avant la question suivante. */ attend?: boolean };
 
 /** Les morceaux d'une réponse écrite (même découpe que le moteur) : pour savoir s'il reste du texte que le code n'a pas rangé. */
 const morceauxDe = (texte: string) => texte.split(/\n|;|,(?!\d)|\bet\b/).map((m) => m.trim()).filter(Boolean).length;
@@ -672,6 +672,8 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
   // l'artisan a choisi de « Modifier » sur la carte (hors carte) se pose.
   const restantes = enAttente ? [] : ordonnees.filter((q) => !given[q.key] && !retired.has(q.key) && (q.kind !== "assumption" || horsCarte.has(q.key)));
   const courante = restantes[0] ?? null;
+  const dernier = messages[messages.length - 1];
+  const attendReponse = dernier?.de === "mobiiz" && dernier.attend === true;
   const longueursDites = useRef<{ ouvrage: string; valeur: string }[]>([]);
   useEffect(() => {
     const q = courante;
@@ -811,7 +813,10 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     setReflexion(true);
     const fait = await onDire(texte).catch(() => null);
     setReflexion(false);
-    setMessages((m) => [...m, { de: "mobiiz", texte: fait?.texte ?? "Je n'ai pas pu le faire. Réessaie dans un instant.", ...(fait?.boutons.length ? { boutons: fait.boutons } : {}) }]);
+    // JAMAIS DEUX MESSAGES D'AFFILÉE (Greg, 13 décembre 2026) : une réponse de Mobiiz qui demande quelque chose (« Tu peux me le
+    // dire autrement ? ») attend la réponse ; la question suivante ne s'affiche qu'après.
+    const t = fait?.texte ?? "Je n'ai pas pu le faire. Réessaie dans un instant.";
+    setMessages((m) => [...m, { de: "mobiiz", texte: t, ...(fait?.boutons.length ? { boutons: fait.boutons } : {}), ...(/\?\s*$/.test(t) || !fait ? { attend: true } : {}) }]);
   };
 
   const envoyer = async (dit?: string) => {
@@ -822,7 +827,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     // faisait rien sans question en attente.
     // La fiche chantier (Greg, 29 novembre 2026) : une correction (« finalement la pente est à 45° », « je me suis trompé,
     // 7 m pas 5 m ») est une consigne aussi : elle change la fiche, jamais la réponse d'une autre question.
-    const consigne = /^(?:\+|ajoute|rajoute|ajouter|rajouter|retire|enl[eè]ve|supprime|vire|mets|met|passe|il me faut|il faut aussi|finalement|en fait|je me suis tromp|non,? c'est|garde|la pente|le rampant)\b/i.test(texte) || (messages[messages.length - 1]?.boutons?.length ?? 0) > 0;
+    const consigne = /^(?:\+|ajoute|rajoute|ajouter|rajouter|retire|enl[eè]ve|supprime|vire|mets|met|passe|il me faut|il faut aussi|finalement|en fait|je me suis tromp|non,? c'est|garde|la pente|le rampant)\b/i.test(texte) || (messages[messages.length - 1]?.boutons?.length ?? 0) > 0 || attendReponse;
     if (texte && onDire && !reflexion && !pending && (restantes.length === 0 || consigne)) {
       if (dit === undefined) dictee.arreter();
       champ.setSaisie("");
@@ -863,6 +868,8 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
       setReflexion(false);
     }
     const prises: Record<string, Given> = {};
+    // Ce que Mobiiz redit, sans abréviation (Greg, 13 décembre 2026 : « Noté : 1 u. ») : « 1 feuille pour l'entourage de ta cheminée ».
+    const ditesEnMots: string[] = [];
     const laissees: string[] = [];
     const dites: CounterQuestion[] = [];
     for (const r of lues) {
@@ -872,11 +879,15 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         const c = connues[r.numero - posees.length - 1]!;
         if (r.statut !== "compris" || r.valeur === null) continue;
         prises[c.q.key] = { value: r.valeur, label: r.libelle ?? r.valeur };
+        ditesEnMots.push(phraseNoteeDe(c.texte, r.libelle ?? r.valeur, c.q.nom));
         if (!dejaLa.has(c.q.key.replace(/^engine:/, ""))) dites.push(c.q);
         continue;
       }
       const q = restantes[r.numero - 1]!;
-      if (r.statut === "compris" && r.valeur !== null) prises[q.key] = { value: r.valeur, label: r.libelle ?? r.valeur, ...(r.libreEcrite ? { custom: true } : {}) };
+      if (r.statut === "compris" && r.valeur !== null) {
+        prises[q.key] = { value: r.valeur, label: r.libelle ?? r.valeur, ...(r.libreEcrite ? { custom: true } : {}) };
+        ditesEnMots.push(phraseNoteeDe(q.simple.texte, r.libelle ?? r.valeur, q.nom));
+      }
       else if (r.statut === "sans_reponse" && r.raison && !mandatory(q)) laissees.push(q.key);
     }
     // « 1 de 3 m » à « Combien de descentes ? » : la longueur dite est gardée pour la question qui la demande ensuite
@@ -891,14 +902,22 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
     if (reglees.length) setMessages((m) => m.map((x) => (x.id === id ? { ...x, cles: reglees } : x)));
     // UNE ligne : ce qui est compris ; sinon, pourquoi la question posée revient. Jamais la liste de tout.
     // Dans l'ordre où l'artisan les a dites, autant que possible : les questions posées, puis ce qu'il a ajouté.
-    const notee = phraseNotee(Object.values(prises).map((g) => g.label));
+    const notee = phraseNotee(ditesEnMots);
     const premiere = desPosees(lues)[0];
+    // UN MESSAGE LIBRE QUI NE RÉPOND À AUCUNE QUESTION (Greg, 13 décembre 2026 : un changement d'avis, « je vais pas façonner
+    // moi-même… ») : il part à la compréhension du chantier (l'IA, sinon le code), comme la dictée de départ ; jamais
+    // « Je n'ai pas compris » quand rien n'a été rangé. Une réponse courte garde sa raison précise (« L'unité ne va pas… »).
+    if (!notee && !laissees.length && onDire && texte.split(/\s+/).length > 6) {
+      setMessages((m) => m.filter((x) => x.id !== id));
+      await parler(texte);
+      return;
+    }
     const suite = notee
       ? notee
       : laissees.length
         ? "Pas de souci : la ligne restera à vérifier dans ta liste."
         : (premiere?.raison ?? "Je n'ai pas compris. Touche un bouton ou redis-le autrement.");
-    setMessages((m) => [...m, { de: "mobiiz", texte: suite }]);
+    setMessages((m) => [...m, { de: "mobiiz", texte: suite, ...(!notee && !laissees.length ? { attend: true } : {}) }]);
   };
 
 
@@ -1133,7 +1152,7 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
                 </Button>
               </div>
             </>
-          ) : enAttente ? null : courante ? (
+          ) : enAttente || attendReponse ? null : courante ? (
             <>
               <Bulle de="mobiiz" label="Question de MOBIIZ">
                 <TexteMobiiz>{courante.simple.texte}</TexteMobiiz>

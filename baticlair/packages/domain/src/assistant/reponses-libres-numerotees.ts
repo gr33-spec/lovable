@@ -126,7 +126,10 @@ function nombres(morceau: string): { valeur: number; unite: string | null }[] {
 }
 
 const affiche = (v: number) => String(Math.round(v * 1000) / 1000).replace(".", ",");
-const libelleUnite = (u: string | null) => (!u ? "" : u === "°" ? "°" : ` ${u === "m2" ? "m²" : u}`);
+// Jamais d'abréviation dans la discussion (Greg, 13 décembre 2026 : « Noté : 1 u. ») : « 3 mètres », « 1 » (le nom de la
+// chose se dit dans la phrase, `phraseNoteeDe`).
+const UNITES_EN_MOTS: Record<string, string> = { m: "mètres", ml: "mètres", m2: "m²", mm: "millimètres", cm: "centimètres", kg: "kilos", l: "litres" };
+const libelleUnite = (u: string | null) => (!u || u === "u" ? "" : u === "°" ? "°" : ` ${UNITES_EN_MOTS[u] ?? u}`);
 
 /** Une valeur chiffrée : un seul nombre, dans l'unité de la question (cm, mm et m convertis exactement). */
 function valeurChiffree(q: QuestionNumerotee, morceau: string): Omit<ReponseInterpretee, "numero" | "cle"> {
@@ -351,6 +354,23 @@ export function sansNombreNuHorsBouton(questions: readonly QuestionNumerotee[], 
 }
 
 /** « Noté : … » en UNE ligne (Greg, 16 novembre 2026 : elle confirme ce qu'elle a compris, elle ne reliste jamais tout). */
+/**
+ * La confirmation humaine d'une réponse chiffrée (Greg, 13 décembre 2026) : « Noté : 1 feuille de zinc pour l'entourage de ta
+ * cheminée. », « Noté : 2 descentes. », « Noté : hauteur d'une descente, 3 mètres. » ; un bouton en mots se redit tel quel.
+ */
+export function phraseNoteeDe(question: string, libelle: string, nom?: string | null): string {
+  if (!/^\d/.test(libelle)) return libelle;
+  const n = /^(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(libelle)!;
+  const un = Number(n[1]!.replace(",", ".")) <= 1;
+  const combien = /^(?:(pour [^,?]+),\s*)?combien de ([^?]+?)(?:\s+(?:te |vous )?faut-il| as-tu| y a-t-il| en tout)?\s*\??\s*$/i.exec(question.trim());
+  if (combien && !n[2]) {
+    const chose = combien[2]!.trim().replace(/^(\p{L}+?)s\b/u, (m, s: string) => (un ? s : m));
+    return `${n[1]} ${chose}${combien[1] ? ` ${combien[1].charAt(0).toLowerCase()}${combien[1].slice(1)}` : ""}`;
+  }
+  const sujet = (nom ?? question).replace(/\s*\?\s*$/, "").trim();
+  return `${sujet.charAt(0).toLowerCase()}${sujet.slice(1)}, ${libelle}`;
+}
+
 export function phraseNotee(libelles: readonly string[]): string {
   return libelles.length ? `Noté : ${libelles.join(", ")}.` : "";
 }

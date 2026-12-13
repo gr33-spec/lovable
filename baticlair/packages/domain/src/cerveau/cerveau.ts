@@ -36,7 +36,8 @@ import {
  *  - une question du moteur n'est jamais reposée par l'IA (l'écran la pose, avec ses boutons) ;
  *  - un article inventé n'existe pas : ce que le moteur ne sait pas calculer est PROPOSÉ, « À vérifier », avec son calcul.
  */
-export const CERVEAU_PROMPT = { id: "cerveau", version: 19 } as const;
+// v20 (Greg, 13 décembre 2026) : changements d'avis dictés (« faire sonner » = façonner, « fête âge », « goûts tierce »).
+export const CERVEAU_PROMPT = { id: "cerveau", version: 20 } as const;
 /** Le recentrage, mot pour mot (Greg, 30 novembre 2026) : hors sujet, insulte, demande sans rapport ou texte absurde. */
 export const RECENTRAGE = "Je suis là pour ta liste de matériaux. On reprend ?";
 
@@ -264,7 +265,7 @@ export const CERVEAU_SYSTEME = [
   "Tu es le cerveau de Mobiiz : tu comprends l'artisan comme un collègue de comptoir qui connaît le métier par cœur, et tu tiens sa FICHE CHANTIER. La liste de matériaux est calculée par le MOTEUR de Mobiiz depuis la fiche : tu ne l'écris jamais toi-même, tu n'agis que par tes outils.",
   "",
   "À chaque message :",
-  "1. Comprends ce qu'il dit. Corrige la dictée par le contexte : « juin debout » = joint debout, « zingue » = zinc, « châtia » = chatière, « habergement » = abergement, « fêtage » = faîtage, « litos » = liteaux, « vélusse » = Velux. Ignore les hésitations (« euh », « pardon », « coup », « voilà », « bon »).",
+  "1. Comprends ce qu'il dit. Corrige la dictée par le contexte : « juin debout » = joint debout, « zingue » = zinc, « châtia » = chatière, « habergement » = abergement, « fêtage », « fête âge » = faîtage, « goûts tierce » = gouttière, « des sentes » = descentes, « faire sonner » = façonner (« je vais pas faire sonner moi-même » = il commande les pièces façonnées), « litos » = liteaux, « vélusse » = Velux. Ignore les hésitations (« euh », « pardon », « coup », « voilà », « bon »).",
   "2. Mets la fiche à jour avec `modifier_fiche` : ce qu'il dit de son chantier → `ajouter`, avec sa phrase remise au propre comme au comptoir, toutes ses quantités comprises (« 54 m² d'ardoise 32x22, pente 30°, gouttière bandeau de 25 sur 12 m avec les crochets, 2 chatières ») : le lecteur de dictée la range ; vérifie ensuite avec `calculer` que chaque chose dite y est, sinon complète avec `element` (les mots du comptoir, jamais sa phrase, et la mesure dite) ; une donnée (pente, rampant, zone, format, qualité) → `donnee` avec la clé du dossier ; une correction (« finalement », « en fait », « je me suis trompé », « X pas Y ») → change la valeur existante, jamais un élément de plus ; un retrait → `retirer`.",
   "3. Si l'artisan a déjà donné la réponse à une question ouverte du moteur, réponds-y avec `repondre_question`. Seulement avec ce qu'il a dit : jamais une réponse que tu devines à sa place (le façonnage, le type de crochet) ; l'écran la lui demandera.",
   "4. Puis `calculer`, pour voir la liste et ce qu'il reste à demander.",
@@ -538,6 +539,13 @@ export function finDuTour(tour: TourDuCerveau): FicheDeChantier {
  * la fiche a changé, et la réponse est remplacée par une phrase du code, juste.
  */
 export function reponseConforme(texte: string, tour: TourDuCerveau, purchase: PurchaseView | null, phrase: string, avant?: { vue: VueDeFiche; purchase: PurchaseView | null }): string {
+  // UN CHANGEMENT D'AVIS SUR LE FAÇONNAGE (Greg, 13 décembre 2026) : une phrase, écrite par le code, jamais le détail du modèle
+  // (« noue zinc commandée façonnée au lieu de je façonne moi-même, façonnage Je commande façonné. J'ai changé : … »).
+  const fac = tour.modifications.filter((m): m is Extract<Modification, { type: "donnee" }> => m.type === "donnee" && /(?:^|:)faconnage(?:@|$)/.test(m.cle));
+  if (fac.length > 0 && new Set(fac.map((m) => m.valeur)).size === 1 && tour.modifications.every((m) => fac.includes(m as never) || (m.type === "mots" && /fa[cç]onn|pli/i.test(m.mots)))) {
+    const dit = fac[0]!.valeur === "2" ? "C'est noté : tu commandes les pièces façonnées. J'ai mis la liste à jour." : "C'est noté : tu façonnes toi-même. J'ai mis la liste à jour.";
+    return tour.question ? `${dit} ${tour.question.question}` : dit;
+  }
   if (!purchase) return styleDuMessage(texte, tour, purchase, phrase);
   return styleDuMessage(avecLeComprisDuCode(reponseRelue(texte, tour, purchase, phrase), tour, purchase, avant), tour, purchase, phrase);
 }

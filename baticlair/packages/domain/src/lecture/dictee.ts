@@ -59,7 +59,12 @@ export function dicteeAuPropre(ref: Referential, brut: string, choix: Readonly<R
     // Les erreurs d'écoute du couvreur que le son seul ne rattrape pas (grand test du 9 décembre 2026, dictée de Greg ;
     // les mêmes que celles que l'IA corrige, prompt `cerveau`) : « juin debout » = joint debout, « zingue » = zinc.
     .replace(/\bjuin(s?)\s+debout\b/giu, "joint$1 debout")
-    .replace(/\bzing(?:ue)?s?\b/giu, "zinc");
+    .replace(/\bzing(?:ue)?s?\b/giu, "zinc")
+    // Banc CA5 (Greg, 13 décembre 2026) : « fête âge », « goûts tierce », « des sentes », « faire sonner ».
+    .replace(/\bf[eêè]tes?[\s-]+[aâ]ges?\b|\bfait[\s-]+[aâ]ges?\b/giu, "faîtage")
+    .replace(/\bgo[uû]t(?:s|tes?)?[\s-]+ti[eè]r(?:ce|e)s?\b/giu, "gouttière")
+    .replace(/\bdes\s+sentes\b/giu, "descentes")
+    .replace(/\bfaire\s+sonner\b/giu, "façonner");
   const formats = unites.replace(/\s+/g, " ").trim().replace(/\b(\d{2})\s*(?:x|par|fois|×|\s)\s*(\d{2})\b(?!\s*(?:m²|m2|ml|m\b|mètres?|metres?|cm|mm|%))/giu, "$1x$2");
   const ecrit = corrigerTexte(formats, vocab, doutes, choix);
   const texte = ecrit.replace(/[\p{L}]+/gu, (mot) => {

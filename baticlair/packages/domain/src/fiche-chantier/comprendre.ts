@@ -82,6 +82,12 @@ function unMorceau(ref: Referential, vue: VueDeFiche, brut: string): Resultat {
     if (q) return q;
   }
   const mods: Modification[] = [];
+  // UN CHANGEMENT D'AVIS SUR LE FAÇONNAGE (Greg, 13 décembre 2026, iPhone : « je vais pas faire sonner moi-même, je vais le
+  // déléguer… compte des choses toutes façonnées ») : une réponse générale vaut pour toutes les pièces du chantier. La dictée
+  // entend « faire sonner » pour « façonner » : le contexte (une question de façonnage au chantier) la corrige.
+  const faconnage = changementDeFaconnage(t);
+  const pieces = faconnage ? vue.donnees.filter((d) => d.nom === "faconnage") : [];
+  for (const d of pieces) mods.push({ type: "donnee", cle: d.cle, valeur: faconnage!, unite: d.unite });
   // Les données du chantier dites (« la pente est à 45° », « rampant de 7 m »).
   const chantier = donneesDuChantierDites(ref, propre).donnees;
   for (const [cle, v] of Object.entries(chantier)) if (v && typeof v !== "string" && vue.donnees.some((d) => d.cle === cle || `param:${d.nom}` === cle)) mods.push({ type: "donnee", cle: vue.donnees.find((d) => `param:${d.nom}` === cle)?.cle ?? cle, valeur: v.value, unite: v.unit });
@@ -91,7 +97,7 @@ function unMorceau(ref: Referential, vue: VueDeFiche, brut: string): Resultat {
   if (zone && dZone) mods.push({ type: "donnee", cle: dZone.cle, valeur: /interieur|dans les terres/.test(zone) ? "1" : zone === "entre les deux" ? "2" : "3", unite: "u" });
   // Les autres données nommées par leurs mots (« à pointe », « Ø 100 », « je plie moi-même »).
   for (const d of vue.donnees) {
-    if (mods.some((m) => m.type === "donnee" && (m.cle === d.cle || m.cle === `param:${d.nom}`)) || d.nom === "zone" || d.nom === "pente") continue;
+    if (mods.some((m) => m.type === "donnee" && (m.cle === d.cle || m.cle === `param:${d.nom}`)) || d.nom === "zone" || d.nom === "pente" || (faconnage && d.nom === "faconnage")) continue;
     const lu = donneesEcrites([d.def], propre)[d.nom];
     if (lu !== undefined) {
       const [v, u] = lu.split(" ");
@@ -260,4 +266,16 @@ function sansDoublon(mods: Modification[]): Modification[] {
     vus.add(k);
     return true;
   });
+}
+
+/**
+ * « Je commande façonné » (2) ou « je façonne » (1) dit comme une réponse générale, négation comprise ; `null` sinon. La dictée
+ * entend « faire sonner », « fasonner » pour « façonner ».
+ */
+export function changementDeFaconnage(texte: string): "1" | "2" | null {
+  const t = normalizeText(texte).replace(/\bfaire? (?:sonner|sonne)\b/g, "faconner").replace(/\bfais sonner\b/g, "faconne").replace(/\bfa ?sonn?(e|er|es)\b/g, "facon$1").replace(/\bflacon\b/g, "facon");
+  const verbe = "(?:faconn\\w*|pli\\w*)";
+  if (new RegExp(`\\b(?:ne |n )?(?:vais |veux |peux |sais )?(?:pas|plus|jamais) (?:\\w+ ){0,2}${verbe}|\\bdelegu\\w*|\\b(?:tout|toutes?|tous)(?: \\w+){0,2} faconne\\w*|\\b(?:commande\\w*|achete\\w*|prend\\w*)(?: \\w+){0,3} (?:faconne\\w*|tout fait\\w*|toutes? faite?s?)|\\btout(?:es)? (?:fait|faite)s?\\b|\\bdeja faconne`).test(t)) return "2";
+  if (new RegExp(`\\bje (?:vais |veux |les |le |la |l )?(?:les |le |la )?${verbe}(?: (?:moi meme|tout|toutes?|tous))?\\b|\\bfinalement je ${verbe}`).test(t)) return "1";
+  return null;
 }

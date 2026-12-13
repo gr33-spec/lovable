@@ -506,6 +506,12 @@ export function appliquerALaFiche(ref: Referential, fiche: FicheDeChantier, mods
 /** Ce que Mobiiz a compris, en une phrase, écrite par le code d'après les modifications validées (jamais le texte du modèle). */
 export function phraseDeCompris(vue: VueDeFiche, mods: readonly Modification[]): string {
   if (mods.length === 0) return "";
+  // Un changement d'avis sur le façonnage (Greg, 13 décembre 2026) : une phrase humaine, jamais « façonnage Je commande
+  // façonné au lieu de Je façonne (feuilles ou bobineau) ».
+  const faconnage = mods.filter((m): m is Extract<Modification, { type: "donnee" }> => m.type === "donnee" && /(?:^|:)faconnage(?:@|$)/.test(m.cle));
+  if (faconnage.length === mods.length && new Set(faconnage.map((m) => m.valeur)).size === 1) {
+    return faconnage[0]!.valeur === "2" ? "C'est noté : tu commandes les pièces façonnées. J'ai mis la liste à jour." : "C'est noté : tu façonnes toi-même. J'ai mis la liste à jour.";
+  }
   // Faux couvreur G2 (4 décembre 2026, « « faîtage » au lieu de «  » ») : un élément ajouté puis renommé dans le même tour se
   // dit une fois, sous son nom final ; jamais l'ancien texte, jamais des guillemets vides.
   const renommesNeufs = mods.flatMap((m) => (m.type === "mots" && !vue.elements.some((x) => x.id === m.element) ? [m.mots] : []));

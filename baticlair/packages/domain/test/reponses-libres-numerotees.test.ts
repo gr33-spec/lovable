@@ -42,7 +42,7 @@ describe("réponses libres aux questions numérotées", () => {
     expect(pente[0]).toMatchObject({ statut: "ambigu", valeur: null });
     expect(pente[0]!.raison).toContain("degrés");
     const diam = interpreterReponsesNumerotees([{ ...Q[1]!, options: [] }], "8 cm");
-    expect(diam[0]).toMatchObject({ statut: "compris", valeur: "80", libelle: "80 mm" });
+    expect(diam[0]).toMatchObject({ statut: "compris", valeur: "80", libelle: "80 millimètres" });
   });
 
   it("deux boutons nommés ou deux valeurs : la question est reposée", () => {
