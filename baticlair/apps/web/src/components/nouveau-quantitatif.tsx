@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnalysisScreen } from "@/components/journey";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { fichiersEnAttente, reprendreLesFichiers } from "@/lib/fichiers-en-attente";
 import { lireDescription, type LigneDecrite } from "../../../../packages/domain/src/assistant/assistant";
 import { choisirProduit, choisirValeur, confirmer, designationFinale, etapeSuivante, laisserAPreciser, refuser, type ArticleCompris } from "../../../../packages/domain/src/assistant/article-compris";
 import { precisionsLisibles } from "../../../../packages/domain/src/groupe/precisions-lisibles";
@@ -122,7 +123,9 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
   const [elements, setElements] = useState<Element[]>([]);
   const [liste, setListe] = useState<{ id: string; projetId: string; n: number } | null>(null);
   const [occupe, setOccupe] = useState(false);
-  const [feuille, setFeuille] = useState(() => entree === "devis" || entree === "photo");
+  // « Déposer mon devis » (Greg, 13 décembre 2026) : le fichier choisi sur l'écran d'avant part à l'analyse ; sans lui
+  // (page rechargée), la feuille « Ajouter » s'ouvre.
+  const [feuille, setFeuille] = useState(() => entree === "devis" || entree === "photo" || (entree === "fichier" && !fichiersEnAttente()));
   // « À LA VOIX » (Greg, 27 novembre 2026) : décrire son chantier en parlant, dès le départ d'un nouveau quantitatif.
   const [aLaVoix, setALaVoix] = useState(() => !surAjout && (entree === "voix" || entree === "dictee"));
   const [catalogue, setCatalogue] = useState(reprise);
@@ -362,6 +365,15 @@ export function NouveauQuantitatif({ onFermer, surAjout, existantes = [], versLi
     }
     setAConfirmer({ fichiers: fs, nature });
   }
+  // « Déposer mon devis » : le fichier choisi sur l'écran d'avant part à l'analyse, une seule fois, à l'arrivée.
+  const fichierRepris = useRef(false);
+  useEffect(() => {
+    if (entree !== "fichier" || fichierRepris.current) return;
+    fichierRepris.current = true;
+    const fs = reprendreLesFichiers();
+    if (fs?.length) window.setTimeout(() => void fichiers(fs), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule fois, à l'arrivée
+  }, [entree]);
 
   // FILET DE SÉCURITÉ (Greg, 7 décembre 2026) : assistant éteint, une photo de toit part à la lecture de document ; si
   // elle n'y trouve rien de lisible, la même phrase qu'avec l'assistant, puis la saisie à la voix, jamais un échec muet.
