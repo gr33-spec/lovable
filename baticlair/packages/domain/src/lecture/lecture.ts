@@ -2056,6 +2056,12 @@ function raisonCourte(subjects: readonly string[]): string {
  * de la zone) suit, car le comptoir en a besoin : les segments du nom calculé que le nom du modèle ne dit pas, sans « ? ».
  */
 /** Les dimensions écrites « 18x38 », « 32 × 22 », « 27*40 » d'un texte, sous une seule forme (« 18x38 »). */
+/** Les couleurs écrites telles quelles (« teinté noir », « anthracite », « RAL 7016 ») ; une finition (prépatiné, laqué) n'en est pas une. */
+export function teintesEcrites(texte: string): string[] {
+  const re = /(?<![\p{L}])(?:teint[ée]e?s?\s+)?(?:noire?s?|anthracite|rouges?|brune?s?|grise?s?|blancs?|blanches?|vertes?|verts?|ardois[ée]e?s?|vieillie?s?|cuivr[ée]e?s?|bleue?s?)(?![\p{L}])|\bRAL\s?\d{4}\b/giu;
+  return [...new Set([...texte.matchAll(re)].map((m) => m[0].trim()))];
+}
+
 export function dimensionsEcrites(texte: string): string[] {
   return [...texte.matchAll(/(?<![\d,.])(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?![\d,.])/gi)].map((m) => `${m[1]!.replace(",", ".")}x${m[2]!.replace(",", ".")}`);
 }
@@ -2290,10 +2296,35 @@ function finishPurchase(
     const generique = item.kind === "direct" && f === line.ligne.fournitures[0] && ctx.ref.workItems.some((w) => w.id === baseOf(f.ouvrage ?? "") && w.slots.some((sl) => sl.label === f.nom));
     // Seulement quand les mots du devis disent ce que le nom de la fiche ne dit pas (un format, une section : « 32x22 »).
     const ecritAuDevis = generique && !choisiParLArtisan && dimensionsEcrites(item.label).length === 0 && dimensionsEcrites(line.ligne.designation).length > 0 ? withoutLabour(line.ligne.designation).trim() : "";
+    // UNE COULEUR ÉCRITE N'EST JAMAIS PERDUE (recette de lancement, R22, 13 décembre 2026 : « crochet inox teinté noir 110 »
+    // devenait « Crochets d'ardoise inox à agrafe, longueur 11 cm », le négoce livrait du brut). Tous métiers : la teinte ou la
+    // finition écrite sur la ligne va aux articles calculés de l'emplacement nommé juste avant elle, telle qu'écrite.
+    const label0 = ecritAuDevis || (contredit ? f.nom : custom || specific ? item.label : nomAvecCalcul(f.nom, item.label));
+    const slotsDeLArticle = item.needIds.flatMap((id) => ctx.ref.workItems.flatMap((w) => (w.needs ?? []).filter((n) => n.id === id).map((n) => w.slots.find((x) => x.key === n.slot)?.formOf ?? n.slot)));
+    const seulArticle = !!f.emplacement && slotsDeLArticle.length > 0 && slotsDeLArticle.every((sl) => sl === f.emplacement);
+    // La couleur va à l'article nommé juste avant elle (« tuiles HP10 rouge écran » : rouge est aux tuiles, jamais à l'écran).
+    const motsDeLEmplacement = (sl: string) => {
+      const w = ctx.ref.workItems.find((x) => x.id === baseOf(f.ouvrage ?? ""));
+      const slot = w?.slots.find((x) => x.key === sl);
+      return [...(slot?.keywords ?? []), ...(ctx.ref.families.find((x) => x.code === slot?.family)?.keywords ?? [])].map((k) => normalizeText(k)).filter((k) => k.length > 2);
+    };
+    const tousLesMots = [...new Set(ctx.ref.workItems.flatMap((w) => w.slots.flatMap((sl) => [...(sl.keywords ?? []), ...(ctx.ref.families.find((x) => x.code === sl.family)?.keywords ?? [])])).map((k) => normalizeText(k)).filter((k) => k.length > 2))];
+    const sienne = (t: string) => {
+      const d = normalizeText(line.ligne.designation);
+      const avant = d.slice(0, d.indexOf(normalizeText(t)));
+      const dernier = tousLesMots.map((k) => ({ k, i: avant.lastIndexOf(k) })).filter((x) => x.i >= 0).sort((a, b) => b.i - a.i || b.k.length - a.k.length)[0];
+      if (!dernier || !motsDeLEmplacement(f.emplacement ?? "").includes(dernier.k)) return false;
+      // La lecture a déjà mis la couleur au nom d'un autre article de la ligne, pas à celui-ci : elle est à l'autre.
+      const n = (x: string) => normalizeText(x);
+      if (!n(f.nom).includes(n(t)) && line.ligne.fournitures.some((g) => g !== f && n(g.nom).includes(n(t)))) return false;
+      // Un mot commun à deux articles de la ligne (« zinc anthracite » : la bobine, les couvre-joints, les tasseaux) : jamais deviné.
+      return !line.ligne.fournitures.some((g) => g !== f && g.emplacement && g.emplacement !== f.emplacement && motsDeLEmplacement(g.emplacement).includes(dernier.k));
+    };
+    const teintes = seulArticle ? teintesEcrites(line.ligne.designation).filter((t) => !normalizeText(label0).includes(normalizeText(t).replace(/^teinte?e?s?\s+/, "").slice(0, 4)) && sienne(t)) : [];
     return {
       ...rest,
       state,
-      label: ecritAuDevis || (contredit ? f.nom : custom || specific ? item.label : nomAvecCalcul(f.nom, item.label)),
+      label: teintes.length > 0 ? `${label0}, ${teintes.join(", ")}` : label0,
       // La précision du calcul (« 48 m² × 40,7 ardoises/m² ») d'abord ; sinon celle du modèle, et la réponse donnée.
       ...(item.precision || precision || saidFiche.length || precise || lues.length ? { precision: [...new Set([item.precision || precision, precise, ...saidFiche, ...lues])].filter(Boolean).join("; ") } : {}),
       ...(pending.length > 0 || preciserAsk
@@ -2305,6 +2336,25 @@ function finishPurchase(
       ...(rules?.length ? { rules } : {}),
     };
   });
+  // La teinte écrite vaut pour tout l'emplacement : les crochets à pointe calculés avec ceux à agrafe la prennent aussi.
+  // (Une forme d'achat d'un emplacement, `formOf`, compte comme lui : « crochet_pointe » est une forme de « crochet ».)
+  const racine = (w: string, sl: string) => ctx.ref.workItems.find((x) => x.id === baseOf(w))?.slots.find((x) => x.key === sl)?.formOf ?? sl;
+  const slotsDe = (it: PurchaseItem) =>
+    new Set(
+      it.needIds.flatMap((id) =>
+        ctx.ref.workItems.flatMap((w) => (w.needs ?? []).filter((n) => n.id === id).map((n) => `${w.id}/${racine(w.id, n.slot)}`)),
+      ),
+    );
+  for (const it of toBuy) {
+    const ajout = it.label.includes(", ") ? it.label.slice(it.label.lastIndexOf(", ") + 2) : undefined;
+    if (!ajout || teintesEcrites(ajout).join(", ") !== ajout) continue;
+    const s1 = slotsDe(it);
+    for (const autre of toBuy) {
+      if (autre === it || normalizeText(autre.label).includes(normalizeText(ajout))) continue;
+      const s2 = slotsDe(autre);
+      if (s2.size > 0 && [...s2].every((k) => s1.has(k))) autre.label = `${autre.label}, ${ajout}`;
+    }
+  }
   // Temps trois, électricité : une ligne par fourniture des points, la trace des lignes du devis dans sa précision ;
   // l'appareillage attend la teinte (§5), orange jusqu'à la réponse, puis vert.
   for (const a of ctx.points) {

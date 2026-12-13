@@ -62,7 +62,7 @@ describe("fiches fabricants : un même devis, une même liste", () => {
   it("un modèle de tuile non reconnu : la valeur moyenne de la famille, avec son ⓘ, jamais « Quel produit ? »", () => {
     const inconnu = brut.replace(/ type HP10| HP10|HP10 /g, "").replace(/"tuile_hp10": ?"1"/g, '"zz": "0"');
     const { e, lignes } = liste(inconnu);
-    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles ·|^Tuiles$/.test(`${b.label} ·`) || b.label === "Tuiles")!;
+    const tuiles = e.purchase.toBuy.find((b) => /^Tuiles(?:, [^·]+)?$/.test(b.label))!;
     expect(tuiles.quantity).toBe("1 449 pièces");
     expect(tuiles.hypotheses?.[0]).toBe("Valeur moyenne, modèle non reconnu ; Moyenne des fiches (de 10,8 à 12,2 au m²). Ajuste selon ton pureau.");
     expect(e.purchase.questions.map((q) => q.text).join(" ")).not.toMatch(/Quel produit/);

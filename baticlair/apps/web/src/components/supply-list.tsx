@@ -1077,6 +1077,18 @@ function Row({
     setBrouillon({});
     setOpen(false);
   };
+  // Échap referme la ligne ouverte, comme le voile et la croix (recette du 13 décembre 2026 : au clavier, elle restait ouverte).
+  useEffect(() => {
+    if (!open) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setNaming(false);
+      setBrouillon({});
+      setOpen(false);
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [open]);
   // « Enregistrer » : les postes corrigés partent comme des réponses (la donnée du poste), puis la feuille se ferme.
   const enregistrer = async () => {
     const changes = postes.filter((x) => x.cle && x.mesure && brouillon[x.cle] !== undefined && plainNumber(brouillon[x.cle]!) !== plainNumber(x.mesure.valeur));
@@ -1226,7 +1238,7 @@ function Row({
                 fermer();
               }}
               style={{ touchAction: "none" }}
-              className="fixed inset-0 z-50 cursor-default bg-[#130901]/35 backdrop-blur-[3px]"
+              className="fixed inset-0 z-50 cursor-default bg-[#111111]/35 backdrop-blur-[3px]"
             />,
             document.body,
           )

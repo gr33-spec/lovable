@@ -128,4 +128,4 @@ Gros chantier d'ardoise (R01, 85 m²), questions posées :
 - Après (4) : « Le devis dit 10 cm, le calcul donne 11 cm. Je garde lequel ? », pliage des pièces, développé des rives zinc, hauteur d'une descente.
 - Partis en valeur par défaut avec ⓘ modifiable : pente 45° (Bretagne), rampant jusqu'à 5,5 m, à agrafe avec 1 crochet à pointe sur 5, site exposé (le plus prudent).
 
-Toujours pas corrigé : mortier « 3 ml » (R03) ; crochets « teinté noir » (R22) ; réparation dictée sans crochets (V05).
+Corrigé ensuite (13 décembre 2026) : mortier « 1 sac de 25 kg » calculé sur la mesure (R03) ; « teinté noir » gardé sur les crochets à agrafe et à pointe (R22), « rouge » sur les tuiles et jamais sur l'écran. Reste à trancher par Greg : réparation dictée sans crochets (V05 : « aucun crochet d'office » pour un remaniage ; les proposer en Suggestions ?).

@@ -160,8 +160,17 @@ for (const p of PROFILS) {
           await releve(`ligne-a-preciser-${aRegler.length}`);
           const fiche = page.getByRole("dialog").last();
           const choix = fiche.getByRole("button").filter({ hasText: /C'est bon|Au choix du fournisseur|^[0-9]|Zinc|Acier|Oui/ }).first();
+          const quantite = fiche.getByPlaceholder(/^Ex\. :/).first();
           if (await choix.isVisible().catch(() => false)) await touche(choix);
-          else await page.keyboard.press("Escape");
+          else if (await quantite.isVisible().catch(() => false)) {
+            // « Pas encore de quantité » : il tape ce qu'il sait (60 m² de toit), comme au comptoir.
+            await quantite.fill("60");
+            await fiche.getByPlaceholder(/pièces/).first().fill("m²");
+            await touche(fiche.getByRole("button", { name: /^OK$/ }).first());
+            await page.waitForTimeout(600);
+            if (await fiche.isVisible().catch(() => false)) await page.keyboard.press("Escape");
+          } else await page.keyboard.press("Escape");
+          await expect(page.getByRole("button", { name: "Fermer la ligne ouverte" })).toHaveCount(0, { timeout: 10_000 });
         } else break;
         await page.waitForTimeout(500);
       }

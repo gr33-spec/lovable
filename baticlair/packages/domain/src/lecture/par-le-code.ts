@@ -20,7 +20,7 @@ import type { LectureDevis, LectureFourniture, LectureLigne } from "./lecture.js
  */
 export function lectureParLeCode(ref: Referential, lecture: LectureDevis): LectureDevis {
   if (ref.workItems.length === 0) return lecture;
-  const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lesRaccordsDesFenetres(ref, lecture.lignes)))));
+  const rangees = dansLesOuvragesDuDevis(ref, surLOuvrageDeSaLigne(ref, articleAvantPour(ref, lesArticlesDesOuvragesDuDevis(ref, lArticleQuiSeCalculeSurSaMesure(ref, lesRaccordsDesFenetres(ref, lecture.lignes))))));
   const lues = rangees.map((l) => motsJamaisDemandes(ref, sansMesureEnPieces(ref, ligneParLeCode(ref, l, rangees, lecture.source === "dictee" || l.dite === true))));
   // Une seconde fois, les lignes dictées rangées : ce qu'on dit sans mesure va à l'ouvrage mesuré qui le porte (faux couvreur G2).
   const lignes = piecesSurUnArticleMesure(sansRediteDeLaQuantite(ref, donneesDesAutresOuvrages(ref, dansLesOuvragesDuDevis(ref, lesArticlesDesOuvragesDuDevis(ref, lues)))));
@@ -40,7 +40,7 @@ function sansTeinteDArdoiseNaturelle(lecture: LectureDevis): LectureDevis {
     // Le SUJET de la question (sa clé, sa donnée), jamais son texte : « Pente du toit : 40° (devis : « Ardoises 30x22… ») ? »
     // cite l'ardoise sans porter sur elle, et cette question d'un doute écrit doit rester.
     const sujet = motsDeLaFiche(`${q.cle} ${q.donnee ?? ""}`);
-    if (!/teinte|couleur|modele|qualite|ardoise|produit/.test(sujet) || /pente|rampant|surface|longueur|crochet|pureau|format/.test(sujet)) continue;
+    if (!/teinte|couleur|modele/.test(sujet) || /pente|rampant|surface|longueur|crochet|pureau|format|qualite/.test(sujet)) continue;
     const lignes = lecture.lignes.filter((l) => (q.ligne ? l.ref === q.ligne : true) && l.fournitures.some((f) => f.attend.includes(q.cle)));
     if (lignes.length && lignes.every((l) => l.fournitures.filter((f) => f.attend.includes(q.cle)).every((f) => naturelle(`${f.nom} ${l.designation}`) && format(`${f.nom} ${l.designation}`)))) tombe.add(q.cle);
   }
@@ -77,6 +77,55 @@ function lesArticlesDesOuvragesDuDevis(ref: Referential, lignes: readonly Lectur
     // Le titre de la ligne (« Chatières de ventilation - tuiles chatières… » : « Chatières de ventilation »).
     const nom = withoutLabour(l.designation.split(/\s+-\s+|\s*[:—–]\s*/)[0] ?? "").trim() || withoutLabour(l.designation).trim() || sl.label;
     return { ...l, fournitures: [{ nom, quantite: l.quantite, unite: l.unite, ouvrage: w.id, emplacement: sl.key, donnees: donneesEcrites(w.params.filter((p) => !p.fromLineQuantity), l.designation), attend: [], aPreciser: [], precision: null }] };
+  });
+}
+
+/**
+ * UN ARTICLE QUI SE CALCULE SUR LA MESURE DE SA LIGNE (recette de lancement, Greg, 13 décembre 2026, R03 : « Reprise du solin
+ * de cheminée au mortier, 3 ml » partait au négoce en « Mortier · 3 ml » ; un comptoir vend le mortier en sacs). Tous métiers :
+ * une ligne mesurée (ml, m²) dont la lecture n'a rangé l'article nulle part, et dont la désignation écrit TOUS les mots d'un
+ * emplacement de la fiche (« Mortier de solin ») porté par UN SEUL ouvrage qui lit cette mesure (longueur, surface) : l'article
+ * est cet emplacement, la mesure de la ligne est celle de l'ouvrage, et le calcul fait les unités de vente (2 kg par mètre de
+ * solin, sacs de 25 kg, §49.7). Rien n'est ajouté (seul l'emplacement écrit sort, règle numéro un) ; deux possibles : rien.
+ */
+function lArticleQuiSeCalculeSurSaMesure(ref: Referential, lignes: readonly LectureLigne[]): LectureLigne[] {
+  const dimDe = (u: string | null | undefined) => (/^(?:ml|m|metres? lineaires?|metres?)$/.test(motsDeLaFiche(u ?? "")) ? "m" : /^(?:m2|m²|metres? carres?)$/.test(motsDeLaFiche(u ?? "").replace("²", "2")) ? "m2" : null);
+  const vides = new Set(["de", "du", "des", "la", "le", "les", "pour", "en", "et", "a", "au", "aux"]);
+  return lignes.map((l) => {
+    const dim = dimDe(l.unite);
+    // Une ligne d'UN SEUL article : « tuiles HP10, écran, liteaux » en nomme trois, chacun se range ailleurs.
+    if (!dim || !l.quantite || l.role === "hors_quantitatif" || l.role === "pose" || l.fournitures.length !== 1 || l.fournitures.some((f) => f.ouvrage)) return l;
+    const texte = motsDeLaFiche(l.designation);
+    const trouves = ref.workItems.flatMap((w) => {
+      if (!w.params.some((p) => p.fromLineQuantity && motsDeLaFiche(p.unit).replace("²", "2") === dim)) return [];
+      return w.slots
+        .filter((sl) => !sl.formOf && !w.triggers.includes(sl.family))
+        .filter((sl) => {
+          const mots = motsDeLaFiche(sl.label).split(" ").filter((m) => m.length > 2 && !vides.has(m));
+          return mots.length >= 2 && mots.every((m) => contient(texte, m) || contient(texte, `${m}s`));
+        })
+        .map((sl) => ({ w, sl }));
+    });
+    // Le même article dans deux ouvrages (le mortier de solin des bandes zinc et de la bande porte-solin) : l'ouvrage dont le
+    // nom partage le plus de mots avec la ligne, s'il est seul.
+    const score = (w: WorkItemType) => motsDeLaFiche(w.label).split(" ").filter((m) => m.length > 2 && !vides.has(m) && contient(texte, m)).length;
+    const meilleur = Math.max(0, ...trouves.map((t) => score(t.w)));
+    let retenus = trouves.length > 1 && new Set(trouves.map((t) => t.sl.family)).size === 1 ? trouves.filter((t) => score(t.w) === meilleur) : trouves;
+    // Encore à égalité, et la même formule pour cet article : le résultat ne dépend pas du choix ; l'ouvrage le plus simple.
+    const formule = (t: (typeof trouves)[number]) => JSON.stringify((t.w.needs ?? []).filter((n) => n.slot === t.sl.key).map((n) => n.formula));
+    if (retenus.length > 1 && new Set(retenus.map(formule)).size === 1) retenus = [[...retenus].sort((a, b) => a.w.slots.length - b.w.slots.length)[0]!];
+    if (retenus.length !== 1) return l;
+    const { w, sl } = retenus[0]!;
+    // Une ligne qui nomme plusieurs articles de cet ouvrage (« tuiles HP10 rouge, écran, liteaux ») n'est pas celle d'un seul
+    // article : la lecture la range telle qu'elle est.
+    const nommes = w.slots.filter((s2) => {
+      if (s2.formOf) return false;
+      const mots = motsDeLaFiche(s2.label).split(" ").filter((m) => m.length > 2 && !vides.has(m));
+      return mots.length >= 1 && mots.every((m) => contient(texte, m) || contient(texte, `${m}s`) || contient(texte, m.replace(/s$/, "")));
+    });
+    if (new Set(nommes.map((s2) => s2.key)).size > 1) return l;
+    const f = l.fournitures[0]!;
+    return { ...l, fournitures: [{ ...f, nom: f.nom || sl.label, quantite: null, unite: null, ouvrage: w.id, emplacement: sl.key, attend: [], aPreciser: [] }] };
   });
 }
 

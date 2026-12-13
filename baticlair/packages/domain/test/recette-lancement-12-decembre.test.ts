@@ -73,6 +73,36 @@ describe("recette de lancement : jamais un nombre faux, jamais une question qu'u
     const e = ecran(lecture("Déplacement et mise en sécurité"));
     expect(e.questions.some((q) => /modele_teinte_ardoise|Quelle ardoise/.test(`${q.key} ${q.text}`))).toBe(false);
   });
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : un article écrit avec la mesure de son ouvrage (« Reprise du solin au mortier,
+  // 3 ml ») partait tel quel, « Mortier · 3 ml » ; il se calcule sur la mesure (2 kg par mètre de solin, §49.7), en sacs.
+  it("R03 : « Reprise du solin de cheminée au mortier, 3 ml » : 1 sac de 25 kg, jamais « 3 ml » de mortier", () => {
+    const e = ecran(lecture("Déplacement et mise en sécurité"));
+    const mortier = e.purchase.toBuy.find((b) => /^Mortier/i.test(b.label));
+    expect(mortier?.quantity).toBe("1 sac de 25 kg");
+    expect(e.purchase.toBuy.some((b) => /^(?:Bandes porte-solin|Feuilles)/.test(b.label))).toBe(false);
+  });
+  // RÈGLE CHANGÉE (Greg, 13 décembre 2026) : une couleur écrite sur la ligne d'un article (« crochet inox teinté noir ») était
+  // perdue ; elle va aux articles de cet emplacement (agrafe ET pointe), jamais à un autre article de la ligne.
+  it("R22 : « crochet inox teinté noir » garde son noir, à agrafe comme à pointe ; « tuiles HP10 rouge écran » : l'écran reste sans couleur", () => {
+    const crochets = ecran(lecture("teinté noir")).purchase.toBuy.filter((b) => /^Crochets d'ardoise/.test(b.label));
+    expect(crochets.length).toBe(2);
+    for (const c of crochets) expect(c.label).toMatch(/teinté noir$/);
+    // Toutes les questions répondues par leur premier bouton, comme un artisan pressé.
+    const l = lecture("HP10 rouge écran");
+    const reponses: Record<string, { value: string; unit: string }> = {};
+    let e = ecran(l, reponses);
+    for (let i = 0; i < 14; i++) {
+      const q = e.purchase.questions.find((x) => x.question && !(x.question.key in reponses))?.question;
+      if (!q) break;
+      const c = (q.options ?? []).find((o) => o.value && !/sais pas|autre/i.test(o.label));
+      reponses[q.key] = { value: c?.value ?? (/rampant/i.test(q.text) ? "6" : "1"), unit: q.unit ?? "u" };
+      e = ecran(l, reponses);
+    }
+    const tuiles = lignes(e);
+    expect(tuiles.some((b) => /^Tuiles HP10.*rouge/.test(b.label))).toBe(true);
+    expect(tuiles.filter((b) => /^(?:Écran|Liteaux)/.test(b.label)).length).toBeGreaterThan(0);
+    expect(tuiles.filter((b) => /^(?:Écran|Liteaux)/.test(b.label)).every((b) => !/rouge/.test(b.label))).toBe(true);
+  });
   it("une question de pente qui CITE l'ardoise (deux pentes écrites) reste posée : seul le sujet compte", () => {
     const base = lecture("Déplacement et mise en sécurité");
     const ardoise = base.lignes.find((l) => l.fournitures.some((f) => /ardoise/i.test(f.nom)))!;
