@@ -166,7 +166,9 @@ export function SelectionBar({
             </Button>
           </div>
         </form>
-      ) : !ouvert ? null : (
+      ) : !ouvert && (suppliers === null || suppliers.length > 0) ? null : (
+        // Aucun négoce au carnet (un compte neuf) : « Ajouter un fournisseur » se voit tout de suite. Avant : rien à toucher,
+        // « Envoyer » restait gris (recette des 3 profils, 13 décembre 2026).
         <>
           <p className="text-[13px] text-muted">{`Jusqu'à ${NEGOCES_PAR_DEMANDE} négoces par demande.`}</p>
           <ul aria-label="Fournisseurs" className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">

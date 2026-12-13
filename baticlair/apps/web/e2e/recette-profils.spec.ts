@@ -25,12 +25,13 @@ const PROFILS = [
 
 for (const p of PROFILS) {
   test.describe(p.titre, () => {
-    test.use({ viewport: p.viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
+    // Texte agrandi comme le zoom de Safari (« aA », 125 %) : l'écran garde sa taille, la page voit une fenêtre plus petite
+    // (375 × 667 → 300 × 534), dessinée plus grande. Le zoom CSS de Chrome, lui, laissait 100dvh trop haut d'un quart.
+    test.use({ viewport: { width: Math.round(p.viewport.width / p.zoom), height: Math.round(p.viewport.height / p.zoom) }, deviceScaleFactor: 2 * p.zoom, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
 
     test(`parcours complet : ${p.titre}`, async ({ page }) => {
       test.setTimeout(600_000);
       await confirmerAnalyseDoffice(page);
-      if (p.zoom !== 1) await page.addInitScript((z) => document.addEventListener("DOMContentLoaded", () => ((document.documentElement.style as unknown as { zoom: string }).zoom = String(z))), p.zoom);
       await page.addLocatorHandler(page.getByRole("dialog", { name: "Bienvenue sur Mobiiz" }), async () => {
         await page.getByRole("button", { name: "Passer", exact: true }).first().click();
       });
@@ -52,7 +53,7 @@ for (const p of PROFILS) {
         await page.waitForTimeout(500);
         fs.mkdirSync(DOSSIER, { recursive: true });
         await page.screenshot({ path: path.join(DOSSIER, `${p.nom}-${String(releves.filter((r) => r.profil === p.nom).length + 1).padStart(2, "0")}-${etape}.png`) });
-        const audit = await page.evaluate(() => {
+        const audit = await page.evaluate((ZOOM) => {
           const vis = (e: Element) => {
             const r = e.getBoundingClientRect();
             const s = getComputedStyle(e);
@@ -70,12 +71,12 @@ for (const p of PROFILS) {
             const t = w.currentNode.textContent?.trim();
             const el = w.currentNode.parentElement;
             if (!t || t.length < 3 || !el || !vis(el)) continue;
-            const z = Number((document.documentElement.style as unknown as { zoom: string }).zoom || 1);
+            const z = ZOOM;
             const taille = parseFloat(getComputedStyle(el).fontSize) * z;
             if (taille < 14) textes.push(`${t.slice(0, 40)} (${taille.toFixed(1)} px)`);
           }
           return { debordement: document.documentElement.scrollWidth > innerWidth + 1, petites: [...new Set(petites)], textes: [...new Set(textes)] };
-        });
+        }, p.zoom);
         releves.push({ profil: p.nom, etape, ms: Date.now() - debut, touchers, debordement: audit.debordement, petitesCibles: audit.petites, petitTexte: audit.textes, ...(note ? { note } : {}) });
       };
 
@@ -185,39 +186,55 @@ for (const p of PROFILS) {
       }
       await touche(page.getByRole("button", { name: /^Demander les prix/ }).last());
       await page.waitForTimeout(800);
+      // Ce qui peut s'ouvrir avant « À qui j'envoie ? », dans n'importe quel ordre : la commune, les lignes à vérifier
+      // (jamais un blocage : « Tout est bon, envoyer » les garde), les points non réglés (« Envoyer sans »).
       const commune = page.getByRole("dialog").filter({ hasText: "Commune du chantier" });
-      if (await commune.isVisible()) {
-        await releve("commune-avant-envoi");
-        await commune.getByRole("textbox").fill("Paimpol");
-        await touche(commune.getByRole("button").filter({ hasText: /Continuer|Valider|OK/ }).first());
-      }
-      // Lignes encore à vérifier : jamais un blocage, « Tout est bon, envoyer » les garde telles quelles (Greg, 13 décembre 2026).
       const lignesAVerifier = page.getByRole("alertdialog", { name: /Lignes à vérifier/ });
-      if (await lignesAVerifier.isVisible().catch(() => false)) {
-        await releve("lignes-a-verifier-avant-envoi");
-        await touche(lignesAVerifier.getByRole("button", { name: /Tout est bon, envoyer/ }));
-        await page.waitForTimeout(800);
-      }
-      // Point à régler avant l'envoi : le profil choisit « Envoyer sans ».
       const sans = page.getByRole("button", { name: "Envoyer sans" });
-      if (await sans.isVisible().catch(() => false)) {
-        await releve("points-non-regles");
-        await touche(sans);
+      const qui = page.getByRole("dialog", { name: "À qui j'envoie ?" });
+      for (let i = 0; i < 6 && !(await qui.isVisible().catch(() => false)); i++) {
+        if (await commune.isVisible().catch(() => false)) {
+          await releve("commune-avant-envoi");
+          await commune.getByRole("textbox").fill("Paimpol");
+          await touche(commune.getByRole("button").filter({ hasText: /Continuer|Valider|OK/ }).first());
+        } else if (await lignesAVerifier.isVisible().catch(() => false)) {
+          await releve("lignes-a-verifier-avant-envoi");
+          await touche(lignesAVerifier.getByRole("button", { name: /Tout est bon, envoyer/ }));
+        } else if (await sans.isVisible().catch(() => false)) {
+          await releve("points-non-regles");
+          await touche(sans);
+        }
+        await page.waitForTimeout(1000);
       }
-      const feuille = page.getByRole("dialog", { name: "À qui j'envoie ?" });
-      await expect(feuille).toBeVisible({ timeout: 20_000 });
-      await releve("a-qui-j-envoie");
-      await touche(feuille.getByRole("button", { name: /Ajouter (un négoce|un fournisseur)/ }).first());
-      await releve("ajouter-un-negoce");
-      await feuille.getByLabel("Société").fill("Négoce du Port");
-      await feuille.getByLabel(/^E-mail de ton commercial/).fill("negoce-du-port@example.fr");
-      await touche(feuille.getByRole("button", { name: /^(Ajouter|Enregistrer)$/ }).first());
-      await expect(feuille.getByLabel("Société")).toBeHidden({ timeout: 20_000 });
-      await releve("negoce-ajoute");
-      await touche(feuille.getByRole("button", { name: /^Continuer$/ }).last());
-      const apercuEnvoi = page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" });
-      await touche(apercuEnvoi.getByRole("button", { name: /^Envoyer$/ }).last());
-      await expect(page.getByText(/Demande envoyée|envoyée à 1 négoce/i).first()).toBeVisible({ timeout: 30_000 });
+      // Deux chemins mènent au négoce : la feuille « À qui j'envoie ? » (liste prête), ou, quand des points ne sont pas réglés,
+      // « Envoyer une partie » (les lignes prêtes cochées, puis les négoces).
+      const partie = page.getByRole("region", { name: "Envoyer la sélection" });
+      await expect(qui.or(partie).first()).toBeVisible({ timeout: 20_000 });
+      if (await partie.isVisible().catch(() => false)) {
+        await releve("envoyer-une-partie");
+        await touche(partie.getByRole("button", { name: /Ajouter un fournisseur/ }).first());
+        await partie.getByPlaceholder("Nom du fournisseur").fill("Négoce du Port");
+        await partie.getByPlaceholder("E-mail du fournisseur").fill("negoce-du-port@example.fr");
+        await touche(partie.getByRole("button", { name: /^Ajouter$/ }).first());
+        await expect(partie.getByPlaceholder("Nom du fournisseur")).toBeHidden({ timeout: 20_000 });
+        await releve("negoce-ajoute");
+        await touche(partie.getByRole("button", { name: /^Envoyer$/ }).last());
+        await expect(page.getByText(/Commande répartie|Envoyé|envoyée/i).first()).toBeVisible({ timeout: 30_000 });
+      } else {
+        const feuille = qui;
+        await releve("a-qui-j-envoie");
+        await touche(feuille.getByRole("button", { name: /Ajouter (un négoce|un fournisseur)/ }).first());
+        await releve("ajouter-un-negoce");
+        await feuille.getByLabel("Société").fill("Négoce du Port");
+        await feuille.getByLabel(/^E-mail de ton commercial/).fill("negoce-du-port@example.fr");
+        await touche(feuille.getByRole("button", { name: /^(Ajouter|Enregistrer)$/ }).first());
+        await expect(feuille.getByLabel("Société")).toBeHidden({ timeout: 20_000 });
+        await releve("negoce-ajoute");
+        await touche(feuille.getByRole("button", { name: /^Continuer$/ }).last());
+        const apercuEnvoi = page.getByRole("dialog", { name: "Voici ce que ton négoce va recevoir" });
+        await touche(apercuEnvoi.getByRole("button", { name: /^Envoyer$/ }).last());
+        await expect(page.getByText(/Demande envoyée|envoyée à 1 négoce/i).first()).toBeVisible({ timeout: 30_000 });
+      }
       await releve("envoye", `durée totale ${Math.round((Date.now() - debut) / 1000)} s, ${touchers} touchers`);
     });
   });
