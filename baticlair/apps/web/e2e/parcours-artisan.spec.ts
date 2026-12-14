@@ -1073,16 +1073,17 @@ test("la ligne compacte (Greg, 5 décembre 2026) : le nom, le point et la quanti
   await passQuestions(page);
   await openList(page);
   const list = page.getByRole("region", { name: "Liste des fournitures" });
-  // ANCIEN SUPPRIMÉ : sous la ligne fermée, plus de « Voir le calcul », de bulle, de « Calculé » ni de − / +.
-  await expect(list.getByRole("button", { name: /^Voir le calcul : / })).toHaveCount(0);
+  // Sous la ligne fermée : plus de bulle, de « Calculé » ni de − / +. RÈGLE CHANGÉE (Greg, 14 décembre 2026) : la flèche
+  // « Voir le calcul » revient, FERMÉE par défaut (le détail ne se lit qu'en la touchant).
+  for (const f of await list.getByRole("button", { name: /^Voir le calcul : / }).all()) await expect(f).toHaveAttribute("aria-expanded", "false");
   await expect(list.getByText("Touche la flèche pour voir le calcul")).toHaveCount(0);
   await expect(list.getByText("Calculé", { exact: true })).toHaveCount(0);
   const crayon = list.getByRole("button", { name: /^Modifier la ligne : Ardoise/ }).first();
   const nom = (await crayon.getAttribute("aria-label"))!.replace(/^Modifier la ligne : /, "");
   const ligne = list.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Modifier la ligne : ${nom}` }) });
   // Compacte : la ligne tient en peu de hauteur (nom, quantité, crayon ; l'ⓘ d'une valeur par défaut et, sur une ligne à
-  // préciser, le bouton « Préciser » de 44 px, Greg, 13 décembre 2026).
-  expect((await ligne.boundingBox())!.height).toBeLessThan(165);
+  // préciser, le bouton « Préciser » de 44 px, Greg, 13 décembre 2026 ; la flèche fermée « Voir le calcul », 14 décembre).
+  expect((await ligne.boundingBox())!.height).toBeLessThan(210);
   const avant = await ligne.innerText();
   // Le crayon : la feuille du bas, le nom, l'origine, la quantité (− / +), « Calcul proposé », « Enregistrer ».
   await crayon.click();
