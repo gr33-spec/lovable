@@ -611,3 +611,4 @@ Textes candidats dans `baticlair/docs/legal/` (rien de publié). Ils annoncent t
 - 2026-12-14T16:54:58Z · Quantitatif · LIBRE (500f20ad en ligne, site et API)
 - 2026-12-14T17:58Z · SaaS achat artisans · JE POUSSE (admin : dernières connexions)
 - 2026-12-14T18:01Z · SaaS achat artisans · LIBRE (bb640aea en ligne, site et API)
+- 2026-12-14T18:42Z · SaaS achat artisans · JE POUSSE (menu : Mes négoces)
