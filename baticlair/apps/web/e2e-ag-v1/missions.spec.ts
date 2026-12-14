@@ -425,7 +425,8 @@ test("page publique, missions ouvertes : la landing dit toujours « Bientôt dis
   await expect(missions.getByText("Bientôt disponible")).toBeVisible();
   await expect(missions.getByRole("link")).toHaveCount(0);
   await expect(missions.getByRole("button", { name: "Préviens-moi" })).toBeVisible();
-  expect(await page.locator("#prix").innerText()).not.toMatch(/mission/i);
+  // Plus aucune section de prix sur la landing (Greg, 12 décembre 2026 : les prix sont sur la page Tarifs).
+  await expect(page.locator("#prix")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Voir Mobiiz en images" })).toHaveCount(0);
 });
 
