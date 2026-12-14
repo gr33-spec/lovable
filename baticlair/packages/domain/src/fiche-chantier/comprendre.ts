@@ -152,7 +152,12 @@ function quantiteNommee(ref: Referential, vue: VueDeFiche, t: string): Resultat 
   const tete = (x: string) => n(x).split(" ").find((w) => w.length >= 3)?.replace(/s$/, "");
   const parTete = e && tete(e.mots) === tete(cible);
   if (e && uniteCompatible(e.unite, mesure.unite) && (parTete || !article)) return { modifications: [{ type: "mesure", element: e.id, quantite: mesure.quantite, unite: mesure.unite }] };
-  if (article) return { modifications: [{ type: "quantite_article", article: article.cle, quantite: mesure.quantite, unite: article.unite }] };
+  if (article) {
+    // « mets 600 crochets » sur un article vendu en boîtes : 600 crochets, jamais 600 boîtes (Greg, 14 décembre 2026).
+    const contenant = /^(?:bo[iî]tes?|sacs?|rouleaux?|cartons?|paquets?|bottes?|palettes?)\b/i.test(article.unite ?? "") && !/\b(?:boites?|sacs?|rouleaux?|cartons?|paquets?|bottes?|palettes?)\b/.test(t);
+    const unite = contenant ? (n(article.libelle).split(" ")[0] ?? article.unite) : article.unite;
+    return { modifications: [{ type: "quantite_article", article: article.cle, quantite: mesure.quantite, unite }] };
+  }
   // « mets 3 joints mousse » sur une ligne comptée en mètres : jamais 3 m à la place de 20 m ; on redemande avec l'unité.
   if (e) {
     const u = e.unite === "ml" ? "m" : (e.unite ?? "");

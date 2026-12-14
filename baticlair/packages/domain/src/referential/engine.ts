@@ -1464,7 +1464,9 @@ function computeNeed(
     for (const name of blanked) if (!unknownParams.includes(name)) unknownParams.push(name);
     // L'unité de vente d'une pièce dont la longueur est une donnée du chantier (« 2 tubes de 4 m », jamais « 2 pièces ») :
     // dite seulement quand le compte est exact et que la longueur est connue.
-    const pieceUnit = !purchase && rule.pieceUnit && exact ? { one: render(rule.pieceUnit.one, true, true), many: render(rule.pieceUnit.many, true, true) } : null;
+    // Une unité de pièce générique (« pièces ») ne cache jamais l'unité de vente dite (« 3 tubes de 2 m », Greg, 14 décembre 2026).
+    const venduALaPiece = !purchase || (product?.sellingUnits ?? []).every((u) => u.id === "piece");
+    const pieceUnit = venduALaPiece && rule.pieceUnit && exact ? { one: render(rule.pieceUnit.one, true, true), many: render(rule.pieceUnit.many, true, true) } : null;
     const enPieces = pieceUnit?.one && pieceUnit.many && !/\?/.test(`${pieceUnit.one}${pieceUnit.many}`) ? { order: { count: need.lo.toDecimalPlaces(6).ceil().toFixed(), unit: { one: pieceUnit.one, many: pieceUnit.many } }, approx: [] } : null;
     return {
       ...base,

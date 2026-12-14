@@ -40,7 +40,7 @@ describe("jamais redemandé : le banc des 7", () => {
   });
   it("« 4 longueurs de 4 m » de gouttière : 4 longueurs, pas un calcul", () => {
     const t = "gouttière zinc 25 : 4 longueurs de 4 m, 2 descentes de 3 m";
-    expect(achats(t)[1]).toBe("Tubes de descente zinc Ø80, longueur 2 m · 4 pièces");
+    expect(achats(t)[1]).toBe("Tubes de descente zinc Ø80, longueur 2 m · 3 tubes de 2 m");
     expect(achats(t)[0]).toBe("Gouttière zinc 25, longueur unitaire 4 m · 4 longueurs");
     expect(questions(t)).toEqual([]);
   });

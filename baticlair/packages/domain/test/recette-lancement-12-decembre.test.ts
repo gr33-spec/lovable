@@ -51,7 +51,7 @@ describe("recette de lancement : un article écrit seul va à l'ouvrage du devis
     const e = ecran(lecture("Naissances Ø100"), { "param:hauteur_descente": { value: "5", unit: "m" }, "param:fixation_crochet": { value: "1", unit: "u" } });
     expect(lignes(e).find((x) => /naissance/i.test(x.label))).toEqual({ label: "Naissances Ø100", quantity: "3 pièces" });
     expect(e.purchase.toBuy.find((b) => /^Gouttière/.test(b.label))!.label).toBe("Gouttière zinc nantaise dév. 40");
-    expect(e.purchase.toBuy.find((b) => /^Tubes/.test(b.label))!.quantity).toBe("9 pièces");
+    expect(e.purchase.toBuy.find((b) => /^Tubes/.test(b.label))!.quantity).toBe("8 tubes de 2 m");
   });
 });
 
@@ -143,7 +143,7 @@ describe("recette de lancement : jamais un nombre faux, jamais une question qu'u
     const e = ecran(lecture("Bardelis ardoise en rive"));
     expect(e.purchase.toBuy.some((b) => /^Ardoises/.test(b.label))).toBe(false);
     expect([...e.purchase.toBuy, ...e.purchase.toQuote].some((b) => /^Bardelis ardoise en rive/.test(b.label))).toBe(true);
-    expect(e.purchase.toBuy.find((b) => /^Tubes de descente/.test(b.label))).toMatchObject({ label: "Tubes de descente zinc Ø80", quantity: "4 tubes de 2 m" });
+    expect(e.purchase.toBuy.find((b) => /^Tubes de descente/.test(b.label))).toMatchObject({ label: "Tubes de descente zinc Ø80", quantity: "3 tubes de 2 m" });
   });
   it("R20 : un habillage en zinc au m² se commande en feuilles de 2 × 1 m, sans question", () => {
     const e = ecran(lecture("jouées de lucarne"));
@@ -164,7 +164,7 @@ describe("recette de lancement : ce qui est dit n'est jamais redemandé (dictée
     const e = dictee("Trois descentes PVC de 100 de 5 mètres avec 2 coudes chacune et les dauphins, à Binic");
     expect(e.purchase.questions).toHaveLength(0);
     expect(lignes(e)).toEqual([
-      { label: "Tubes de descente PVC Ø100, longueur 4 m", quantity: "6 pièces" },
+      { label: "Tubes de descente PVC Ø100, longueur 4 m", quantity: "4 tubes de 4 m" },
       { label: "Coudes de descente PVC Ø100", quantity: "6 pièces" },
       { label: "Dauphins Ø100, 1 m", quantity: "3 pièces" },
     ]);

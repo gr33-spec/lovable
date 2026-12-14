@@ -52,7 +52,7 @@ describe("une ligne du texte propre = un article", () => {
     const de = (re: RegExp) => articles.filter(([l]) => re.test(l));
     expect(de(/^Gouttière/)).toEqual([["Gouttière zinc demi-ronde dév. 25", "4 longueurs de 4 m"]]);
     expect(de(/^Crochets de gouttière/)).toEqual([["Crochets de gouttière bandeau dév. 25", "27 pièces"]]);
-    expect(de(/^Tubes de descente/)).toEqual([["Tubes de descente zinc Ø80, longueur 2 m", "2 pièces"]]);
+    expect(de(/^Tubes de descente/)).toEqual([["Tubes de descente zinc Ø80, longueur 2 m", "2 tubes de 2 m"]]);
     expect(de(/jambon/i)).toEqual([["Cuvettes de descente (jambons) zinc Ø80", "1 pièce"]]);
     expect(de(/^Feuilles/)).toEqual([["Feuilles zinc naturel 2 × 1 m, 0,65 mm", "5 pièces"]]);
     expect(de(/fa[îi]tage|dauphin|coude|125|façonn/i)).toEqual([]);

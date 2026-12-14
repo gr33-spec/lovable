@@ -41,7 +41,7 @@ describe("Z-Greg-1 : la liste attendue du chantier zinc de Greg", () => {
 
   it("descente Ø 80 par défaut, jamais le Ø 125 de la sortie ; le jambon (cuvette) ; ni dauphin ni coude", () => {
     expect(de(/descente|naissance|collier/i).every(([l]) => !/125/.test(l))).toBe(true);
-    expect(de(/^Tubes de descente/)).toEqual([["Tubes de descente zinc Ø80, longueur 2 m", "2 pièces"]]);
+    expect(de(/^Tubes de descente/)).toEqual([["Tubes de descente zinc Ø80, longueur 2 m", "2 tubes de 2 m"]]);
     expect(de(/jambon/i)).toEqual([["Cuvettes de descente (jambons) zinc Ø80", "1 pièce"]]);
     expect(de(/dauphin|coude/i)).toEqual([]);
   });

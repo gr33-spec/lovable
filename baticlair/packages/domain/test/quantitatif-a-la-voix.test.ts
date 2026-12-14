@@ -46,7 +46,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
     expect(r.liste).toEqual([
       "Ardoises naturelles Espagne 1er choix 32×22 = 2 168 pièces", // table Cupa, crochet 10 cm (14 décembre 2026 ; avant 2 095)
       "Crochets d'ardoise inox à agrafe standard, longueur 10 cm = 4 boîtes de 500",
-      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 500 crochets",
+      "Crochets d'ardoise inox à pointe standard, longueur 10 cm = 1 boîte de 500",
       "Gouttière dév. 25 = 4 longueurs de 4 m",
       // RÈGLE CHANGÉE (Greg, 6 décembre 2026) : un crochet tous les 50 cm, défaut de la région (avant 40 cm en zone 3 : 31).
       "Crochets de gouttière bandeau dév. 25 = 25 pièces",

@@ -39,11 +39,11 @@ describe("ratios des ardoises : table Cupa, format et crochet", () => {
     // Liteaux : 48 / 0,1165 = 412,02 ml de base ; 10 % de chute UNE fois : 453,22 ml.
     expect(need(r, "liteaux-ardoise").quantity?.value).toBe("453.22");
     // Crochets : un par ardoise commandée (1 936), 4 sur 5 à agrafe : 1 549 → 4 boîtes de 500 (le conditionnement une fois),
-    // 1 sur 5 à pointe : 388 → 400 crochets.
+    // 1 sur 5 à pointe : 388 → 1 boîte de 500 (Greg, 14 décembre 2026).
     expect(Math.ceil(Number(need(r, "crochets-ardoise").quantity?.value))).toBe(1549);
     expect(need(r, "crochets-ardoise").purchase?.order.count).toBe("4");
     expect(Math.ceil(Number(need(r, "crochets-ardoise-pointe").quantity?.value))).toBe(388);
-    expect(need(r, "crochets-ardoise-pointe").purchase?.order.count).toBe("400");
+    expect(need(r, "crochets-ardoise-pointe").purchase?.order.count).toBe("1");
   });
 
   // Une valeur de la table Cupa par format courant et par crochet courant (référentiel §34, docs/tableau-ardoises.md).

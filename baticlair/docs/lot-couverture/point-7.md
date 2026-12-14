@@ -26,7 +26,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Tubes de descente zinc Ø100, longueur 2 m | 6 pièces | 2 descentes × 5 m | chiffrable |
+| Tubes de descente zinc Ø100, longueur 2 m | 5 tubes de 2 m | 2 descentes × 5 m | chiffrable |
 
 ## Une descente PVC en longueurs de 2 m, avec dauphin
 
@@ -44,7 +44,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 
 | Désignation | Quantité | Précision | Le vendeur |
 | --- | --- | --- | --- |
-| Tubes de descente PVC gris Ø80, longueur 2 m | 3 pièces | 1 descente × 4,5 m | chiffrable |
+| Tubes de descente PVC gris Ø80, longueur 2 m | 3 tubes de 2 m | 1 descente × 4,5 m | chiffrable |
 | Dauphins Ø80, 1 m | 1 pièce |  | chiffrable |
 
 ## Le tableau de Brest (couverture), inchangé
@@ -69,7 +69,7 @@ Le PDF lu par le vendeur (après les réponses et les « C'est bon ») :
 | --- | --- | --- | --- |
 | Ardoises naturelles Espagne 1er choix 30×22 | 9 376 pièces | 200 m² × 44,1 ardoises/m² (crochet 10 cm, pente 45°), arêtiers, noues, faîtage et égout du devis compris, + 5 % de marge | chiffrable |
 | Crochets d'ardoise inox à agrafe standard, longueur 10 cm | 16 boîtes de 500 (7 501 pièces) | 4 ardoises sur 5 (la cinquième au crochet à pointe) | chiffrable |
-| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 1 900 crochets |  | chiffrable |
+| Crochets d'ardoise inox à pointe standard, longueur 10 cm | 4 boîtes de 500 (1 876 pièces) |  | chiffrable |
 | Gouttière zinc demi-ronde dév. 33 | 7 longueurs de 4 m (24 ml à couvrir) |  | chiffrable |
 | Naissances zinc demi-ronde dév. 33 Ø80 | 1 pièce |  | chiffrable |
 

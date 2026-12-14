@@ -2866,9 +2866,9 @@ export const ROOFING_REFERENTIAL: Referential = {
     // Greg, 22 novembre 2026 : boîtes de 700 pour le crochet à pointe Ø 2,7 de 7 à 14 cm (Chausson, Frénéhard ; recherche du
     // 22 novembre). Le nombre de pièces s'écrit sur la ligne.
     generic("crochet-ardoise-pointe", "slate_hook_pointe", "Crochet d'ardoise inox à pointe", "Crochets d'ardoise à pointe", {
-      // Greg, 7 décembre 2026 : la boîte dépend du modèle (500, 700 ou 900 chez Frénéhard) ; le modèle n'est pas connu ici,
-      // donc compté en pièces, arrondi à la centaine supérieure, et le négoce donne sa boîte. Avant : boîtes de 700.
-      sellingUnits: [{ id: "piece", label: { one: "crochet", many: "crochets" }, contains: packaging("1", "u", F, FOUNDER_DOC, "Compté à la pièce, arrondi à la centaine (Greg, 7 décembre 2026)."), primary: true, arrondi: 100 }],
+      // RÈGLE CHANGÉE (Greg, 14 décembre 2026 : « même présentation que les crochets à agrafe ») : en boîtes de 500,
+      // arrondi à la boîte. Avant (7 décembre 2026) : en pièces, arrondi à la centaine ; avant encore : boîtes de 700.
+      sellingUnits: [{ id: "boite", label: { one: "boîte de 500", many: "boîtes de 500" }, contains: packaging("500", "u", F, FOUNDER_DOC, "Crochets d'ardoise à pointe en boîtes de 500, comme à agrafe (Greg, 14 décembre 2026)."), primary: true }],
     }),
     generic("crochet-ardoise-standard", "slate_hook", "Crochet d'ardoise inox (longueur = pureau + 10 à 20 mm)", "Crochets d'ardoise", {
       sellingUnits: [{ id: "boite", label: { one: "boîte de 500", many: "boîtes de 500" }, contains: packaging("500", "u", F, FOUNDER_DOC, "Crochets d'ardoise en boîtes de 500 (Greg, 21 novembre 2026)."), primary: true }],
@@ -6413,14 +6413,16 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "tubes",
           slot: "tube",
-          formula: "nb_descentes * arrondi_sup(hauteur_descente / longueur_tube)",
+          // RÈGLE CHANGÉE (Greg, 14 décembre 2026 : « 6 m → 3 tubes de 2 m ») : la longueur totale des descentes en tubes de
+          // vente, arrondie au-dessus (les chutes se raboutent). Avant : arrondi descente par descente (2 × 3 m = 4 tubes).
+          formula: "arrondi_sup(nb_descentes * hauteur_descente / longueur_tube)",
           unit: "u",
           precision: "{nb_descentes|pluriel:descente:descentes} × {hauteur_descente|m}",
           pieceUnit: { one: "tube de {longueur_tube|m}", many: "tubes de {longueur_tube|m}" },
           designation: "Tubes de descente {matiere_descente} {devis} Ø{diametre_descente|mm#}, longueur {longueur_tube|m}",
           precisionRequires: ["diametre_descente"],
           core: true,
-          exclusions: "Par descente, la hauteur du devis en longueurs entières, sans déduire les coudes ni le dauphin.",
+          exclusions: "Longueur totale des descentes en tubes entiers, sans déduire les coudes ni le dauphin.",
           source: FR_REPLY_DESCENTES,
           verification: FOUNDER_REPLY_DESCENTES,
           version: 1,

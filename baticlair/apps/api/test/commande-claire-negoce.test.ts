@@ -84,7 +84,7 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       // À agrafe : ⌈2 192 × 0,8⌉ = 1 754 → 1 754 ÷ 500 = 3,5 → 4 boîtes de 500.
       ["Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm", "4 boîtes de 500"],
       // À pointe : ⌈2 192 × 0,2⌉ = 439, comptés en pièces et arrondis à la centaine : 500 crochets (Greg, 7 décembre 2026 ; avant : 1 boîte de 700).
-      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm", "500 crochets"],
+      ["Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm", "1 boîte de 500"],
       ["Gouttière havraise zinc dév. 25", "3 longueurs de 4 m"],
       ["Naissances zinc havraise dév. 25 Ø80", "2 pièces"],
       ["Crochets de gouttière havraise, acier galvanisé ou zinc", "20 pièces"],
@@ -93,7 +93,7 @@ describe("ce qui part chez le négoce : une commande claire, rien d'autre", () =
       // Point 7 : « mortier de ciment » reste « mortier de ciment ».
       ["Mortier de ciment pour solin", "1 sac de 25 kg"],
       // Point 8 : l'unité de vente, la même dans l'app et dans le document.
-      ["Tuyaux de descente zinc Ø 80", "4 tubes de 2 m"],
+      ["Tuyaux de descente zinc Ø 80", "3 tubes de 2 m"],
       ["Coudes zinc Ø 80", "4 pièces"],
     ]);
     expect(q.a_chiffrer).toEqual([]);

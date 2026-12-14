@@ -545,7 +545,8 @@ function aggregate(
     if (sameOrderUnit && orders[0]) {
       // Plusieurs besoins du même article (un consommable de deux pièces) : quand le conditionnement dit sa contenance en
       // pièces (« boîte de 200 »), le compte se refait sur le besoin additionné (108 vis = 1 boîte, pas 1 + 1).
-      const contenance = /\bde (\d+)\b/.exec(orders[0].unit.one)?.[1];
+      // « tube de 2 m » dit une longueur, pas une contenance (Greg, 14 décembre 2026 : jamais « 3 tubes de 2 m (3 pièces) »).
+      const contenance = /\bde (\d+)\b(?![,.]?\d*\s*(?:m|cm|mm|kg|l)\b)/.exec(orders[0].unit.one)?.[1];
       const pieces = group.length > 1 && contenance && quantities.every((q) => q && q.unit === "u") ? quantities.reduce((sum, q) => sum.plus(q!.value), new Decimal(0)) : null;
       // Les parts de feuille (calculateur de feuilles, Greg, 22 novembre 2026) : additionnées, puis UN arrondi.
       const parts = group.length > 1 && group.every((n) => n.partage !== undefined) ? group.reduce((sum, n) => sum.plus(n.partage!), new Decimal(0)) : null;
@@ -773,7 +774,9 @@ export function purchaseView(
     // Le test du fournisseur (§40) : une mesure n'est jamais une commande.
     // Des longueurs que le devis décrit (2 descentes de 3 m) passent le test : elles se commandent en tubes, jamais au
     // mètre (recette de lancement, R16, 13 décembre 2026 : « Tuyaux de descente zinc Ø80 », 6 ml, refusés au mètre).
-    const pieces = o.byArtisan ? null : writtenPieces(o.lineId, v, link.plan, link.ref, o.designation);
+    // Tous les chemins (devis lu, dictée, liste) : jamais une descente en mètres (Greg, 14 décembre 2026). Seule une ligne
+    // ajoutée ou corrigée à la main part telle qu'écrite.
+    const pieces = o.aLaMain ? null : writtenPieces(o.lineId, v, link.plan, link.ref, o.designation);
     // AJOUT À LA MAIN (Greg, 13 décembre 2026) : ce que l'artisan écrit ou corrige part tel qu'écrit, le négoce appellera.
     const refused = pieces || o.aLaMain ? null : supplierTest(o.designation, o.read.unit, link.ref.trade);
     if (refused) {
@@ -1142,7 +1145,8 @@ function writtenPieces(lineId: string, v: TakeoffValidation["lines"][number], pl
   const ecrite = params?.["longueur_tube"];
   const pvc = params?.["matiere_descente"]?.value === "2" || /\bpvc\b/i.test(designation);
   const vente = ecrite && ecrite.origin === "devis" ? new Decimal(ecrite.value).times(parseRefUnit(ecrite.unit).factor) : new Decimal(pvc ? 4 : 2);
-  const n = new Decimal(count.value).times(metres.dividedBy(vente).ceil());
+  // Greg, 14 décembre 2026 : la longueur totale en tubes de vente (2 descentes de 3 m = 3 tubes de 2 m).
+  const n = new Decimal(count.value).times(metres).dividedBy(vente).ceil();
   const piece = from.piece ?? { one: "longueur", many: "longueurs" };
   return { count: fr(n), unit: `${n.equals(1) ? piece.one : piece.many} de ${fr(vente)} m` };
 }

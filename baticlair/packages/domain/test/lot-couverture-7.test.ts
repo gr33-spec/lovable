@@ -47,7 +47,7 @@ describe("descentes : longueurs de 2 m, coudes, colliers tous les 2 m, dauphin d
     const v = readQuoteComplet([{ ref: "1", designation: "Descente zinc Ø100, hauteur 5 m", quantity: "2", unit: "u" }], { "param:dauphin": { value: "1", unit: "u" } });
     expect(v.questions).toEqual([]);
     expect(got(v)).toEqual({
-      "Tubes de descente zinc Ø100, longueur 2 m": "6 pièces", // 2 × arrondi_sup(5 / 2)
+      "Tubes de descente zinc Ø100, longueur 2 m": "5 tubes de 2 m", // arrondi_sup(2 × 5 / 2) (Greg, 14 décembre 2026)
       "Coudes de descente zinc Ø100": "4 pièces",
       "Colliers de descente zinc Ø100": "8 pièces", // 2 × (arrondi_sup(5 / 2) + 1)
       "Dauphins Ø100, 1 m": "2 pièces",
@@ -59,7 +59,7 @@ describe("descentes : longueurs de 2 m, coudes, colliers tous les 2 m, dauphin d
   it("« en longueurs de 4 m » et « sans dauphin » lus au devis : aucune question", () => {
     const v = readQuoteComplet([{ ref: "1", designation: "Descente PVC Ø80 en longueurs de 4 m, hauteur 3 m, sans dauphin", quantity: "1", unit: "u" }]);
     expect(v.questions).toEqual([]);
-    expect(got(v)).toMatchObject({ "Tubes de descente PVC Ø80, longueur 4 m": "1 pièce" });
+    expect(got(v)).toMatchObject({ "Tubes de descente PVC Ø80, longueur 4 m": "1 tube de 4 m" });
     expect(v.toBuy.some((b) => /Dauphin/.test(b.label))).toBe(false);
   });
 });

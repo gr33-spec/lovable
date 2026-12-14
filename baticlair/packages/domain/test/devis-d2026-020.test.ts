@@ -144,7 +144,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
       ["Bande porte-solin zinc", null],
       // Le mortier n'est plus renommé « mortier d'étanchéité » (Greg, 17 novembre 2026 : « ne transforme pas mes mots »).
       ["Mortier de ciment pour solin", "1 sac de 25 kg"],
-      ["Tuyau de descente zinc diam. 80mm", "4 tubes de 2 m"],
+      ["Tuyau de descente zinc diam. 80mm", "3 tubes de 2 m"],
       ["Coude zinc diam. 80mm", "4 pièces"],
       ["Colliers de descente zinc Ø80", "6 pièces"],
     ]);
@@ -168,13 +168,13 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     // pointes, comptées en pièces et arrondies à la centaine : 500 crochets (Greg, 7 décembre 2026 : la boîte dépend du modèle ;
     // avant : 1 boîte de 700). 1 690 + 423 = 2 113 ≥ 2 112. Avant (pureau d'après le crochet) : 1 767 et 442.
     // 14 décembre 2026 (2 168 ardoises) : 2 168 × 0,8 = 1 734,4 → 1 735 agrafes, 4 boîtes ; 2 168 × 0,2 = 433,6 → 434 pointes,
-    // 500 crochets.
+    // 1 boîte de 500 (Greg, 14 décembre 2026 : à pointe en boîtes de 500, comme à agrafe ; avant : 500 crochets).
     const agrafe = read({ ...CROCHETS_A_AGRAFE, "param:longueur_crochet": "11" }); // point 5 : l'artisan garde les 11 cm du devis
     expect(liste(agrafe).slice(1, 3)).toEqual([
       ["Crochets d'ardoise inox à agrafe standard, longueur 11 cm", "4 boîtes de 500"],
-      ["Crochets d'ardoise inox à pointe standard, longueur 11 cm", "500 crochets"],
+      ["Crochets d'ardoise inox à pointe standard, longueur 11 cm", "1 boîte de 500"],
     ]);
-    expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 735 pièces", null]);
+    expect(agrafe.toBuy.slice(1, 3).map((b) => b.approx)).toEqual(["1 735 pièces", "434 pièces"]);
     expect(plan.inputs.find((i) => i.workItemId === "couverture-ardoises-crochet")?.params.pente?.value).toBe("30");
   });
 
@@ -227,7 +227,7 @@ describe("§49.6 D-2026-020 : la liste, ligne par ligne, dans l'ordre du devis",
     expect(mortier).toMatchObject({ label: "Mortier de ciment pour solin", quantity: "1 sac de 25 kg", precision: "4 ml × 2 kg/ml", lineIds: ["10"] });
     expect(row(mortier.key)?.status).toBe("ok");
     for (const b of [v.toBuy[9]!, v.toBuy[10]!]) expect(row(b.key)?.status).toBe("ok");
-    expect(v.toBuy[9]!.order).toEqual({ count: "4", unit: "tubes de 2 m" });
+    expect(v.toBuy[9]!.order).toEqual({ count: "3", unit: "tubes de 2 m" });
     expect(v.toBuy[11]!).toMatchObject({ lineIds: ["14"] });
     expect(row(v.toBuy[11]!.key)).toMatchObject({ status: "check", reason: "Le devis parle de colliers de descente zinc sans les chiffrer : quantité calculée, à vérifier" });
   });

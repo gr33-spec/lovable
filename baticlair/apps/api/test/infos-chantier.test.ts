@@ -51,9 +51,9 @@ describe("la note de l'artisan entre dans le calcul", () => {
     // Les crochets se partagent (Greg, 22 novembre 2026) : à agrafe ⌈10 537 × 0,8⌉ = 8 430 → 8 430 ÷ 500 = 16,9 → 17 boîtes ;
     // à pointe ⌈10 537 × 0,2⌉ = 2 108 → 2 108 → 2 200 crochets, comptés à la pièce, arrondis à la centaine (Greg, 7 décembre 2026 ; avant : 4 boîtes de 700). Avant : 10 537 crochets sans type, 22 boîtes de 500.
     // RÈGLE CHANGÉE (Greg, 14 décembre 2026) : recouvrement posé par le crochet (13 cm → 127 mm, formule Cupa hors table) :
-    // 10 902 ardoises ; ⌈10 902 × 0,8⌉ = 8 722 → 18 boîtes de 500 ; ⌈10 902 × 0,2⌉ = 2 181 → 2 200 crochets.
+    // 10 902 ardoises ; ⌈10 902 × 0,8⌉ = 8 722 → 18 boîtes de 500 ; ⌈10 902 × 0,2⌉ = 2 181 → 5 boîtes de 500 (Greg, 14 décembre 2026 : à pointe en boîtes).
     expect(q.lignes.find((l) => /^Crochets d'ardoise inox à agrafe/.test(l.libelle))?.quantite).toBe(18);
-    expect(q.lignes.find((l) => /^Crochets d'ardoise inox à pointe/.test(l.libelle))?.quantite).toBe(2200);
+    expect(q.lignes.find((l) => /^Crochets d'ardoise inox à pointe/.test(l.libelle))?.quantite).toBe(5);
     // Sans note : 45° et rampant 5,5 m par défaut, 9 408 ardoises (table Cupa au crochet, 14 décembre 2026 ; avant 9 383) (test de la porte ; Brest en situation exposée). À 35° et 6 m de rampant, le
     // recouvrement du NF DTU 40.11 (table de 5,50 à 11 m, fiche couverture) monte : 10 902 ardoises (Brest exposée, crochet 13 cm ; avant 10 537).
     expect(ardoises(q).quantite).toBe(10902);

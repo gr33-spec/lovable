@@ -94,7 +94,7 @@ describe("POST /v1/quantitatifs en lignes (Rappidos)", () => {
     // 9 523 × 0,8 = 7 618,4 → 7 619 à agrafe = 16 boîtes de 500 ; 9 523 × 0,2 = 1 904,6 → 1 905 → 2 000 à pointe (à la centaine).
     const crochets = ligne(res.body, "Crochets d'ardoise inox à agrafe Ø 2,7, longueur 11 cm");
     expect(crochets).toMatchObject({ quantite: 16, unite: "boîtes de 500" });
-    expect(ligne(res.body, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm")).toMatchObject({ quantite: 2000, unite: "crochets" });
+    expect(ligne(res.body, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 11 cm")).toMatchObject({ quantite: 4, unite: "boîtes de 500" });
     expect(crochets.quantite! * 500 + 2000).toBeGreaterThanOrEqual(ardoises.quantite!);
     expect(crochets.explication.phrase).toMatch(/^16 boîtes de 500 = type de crochet à agrafe · ardoises après marge 9 523 · marge 0 %$/);
     expect(res.body.questions).toEqual([]);
@@ -286,7 +286,7 @@ describe("POST /v1/quantitatifs en PDF", () => {
     // Les crochets se partagent (Greg, 22 novembre 2026), sur les 10 306 ardoises de ce devis : à agrafe ⌈10 306 × 0,8⌉ = 8 245
     // → 8 245 ÷ 500 = 16,5 → 17 boîtes ; à pointe ⌈10 306 × 0,2⌉ = 2 062 → 2 062 → 2 100 crochets à la pièce, arrondis à la centaine (Greg, 7 décembre 2026 ; avant : 3 boîtes de 700).
     expect(ligne(repondu, "Crochets d'ardoise inox à agrafe Ø 2,7, longueur 12 cm").quantite).toBe(17);
-    expect(ligne(repondu, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 12 cm").quantite).toBe(2100);
+    expect(ligne(repondu, "Crochets d'ardoise inox à pointe Ø 2,7, longueur 12 cm").quantite).toBe(5);
     const ardoises = ligne(repondu, "Ardoises naturelles Espagne 1er choix 30×22");
     // À 35° le recouvrement passe de 95 à 105 mm (région III, §34) : plus d'ardoises qu'à 45°, sans question posée.
     expect(ardoises.quantite).toBeGreaterThan(9200);

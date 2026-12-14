@@ -5279,14 +5279,14 @@
       "attributes": {},
       "sellingUnits": [
         {
-          "id": "piece",
+          "id": "boite",
           "label": {
-            "one": "crochet",
-            "many": "crochets"
+            "one": "boîte de 500",
+            "many": "boîtes de 500"
           },
           "contains": {
             "kind": "packaging",
-            "value": "1",
+            "value": "500",
             "unit": "u",
             "source": "fondateur-referentiel-2026-10-03",
             "verification": {
@@ -5296,10 +5296,9 @@
               "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
             },
             "version": 1,
-            "note": "Compté à la pièce, arrondi à la centaine (Greg, 7 décembre 2026)."
+            "note": "Crochets d'ardoise à pointe en boîtes de 500, comme à agrafe (Greg, 14 décembre 2026)."
           },
-          "primary": true,
-          "arrondi": 100
+          "primary": true
         }
       ]
     },
@@ -28004,7 +28003,7 @@
         {
           "id": "tubes",
           "slot": "tube",
-          "formula": "nb_descentes * arrondi_sup(hauteur_descente / longueur_tube)",
+          "formula": "arrondi_sup(nb_descentes * hauteur_descente / longueur_tube)",
           "unit": "u",
           "precision": "{nb_descentes|pluriel:descente:descentes} × {hauteur_descente|m}",
           "pieceUnit": {
@@ -28016,7 +28015,7 @@
             "diametre_descente"
           ],
           "core": true,
-          "exclusions": "Par descente, la hauteur du devis en longueurs entières, sans déduire les coudes ni le dauphin.",
+          "exclusions": "Longueur totale des descentes en tubes entiers, sans déduire les coudes ni le dauphin.",
           "source": "fondateur-reponses-2026-10-05",
           "verification": {
             "status": "verified",
