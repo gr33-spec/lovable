@@ -451,6 +451,9 @@ export function leMemeArticleRedit(ref: Referential, lignes: readonly string[]):
         const nom = mots[i]!.replace(/^,|,$/g, "");
         if (nom.length < 4 || cle(nom) !== cle(redit)) continue;
         const milieu = mots.slice(i + 1, j).join(" ").replace(/,\s*$/, "");
+        // Une seconde mention mesurée (« 10 m de gouttière et 8 m de gouttière ») ou la même description redite
+        // (« gouttière bandeau…, gouttière bandeau de 25 ») n'est pas un nom à lui.
+        if (/^(?:de|d['’]|du|des|et)$/i.test(mots[j - 1]!) || /\bet\b/i.test(milieu) || milieu.split(/[\s,]+/).some((m) => cle(m) === cle(mot))) continue;
         const fin = mots[j + 1]!.match(/[,.;]$/)?.[0] ?? "";
         return [...mots.slice(0, i), `${i === 0 ? majuscule(nom) : nom} ${mot} ${milieu}${fin}`, ...mots.slice(j + 2)].join(" ");
       }
