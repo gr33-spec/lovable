@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
 import { interpreterReponsesNumerotees, mesureApresLeCompte, phraseNotee, phraseNoteeDe, type ReponseInterpretee } from "../../../../packages/domain/src/assistant/reponses-libres-numerotees";
 import { questionEnMotsSimples } from "../../../../packages/domain/src/assistant/questions-simples";
-import { Check, ChevronDown, FileUp, ListChecks, Loader2, Pencil, Plus, X } from "lucide-react";
+import { Check, ChevronDown, FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button, ErrorNotice } from "@/components/ui";
@@ -1243,63 +1243,6 @@ export function QuestionsScreen({ takeoff, pending, error, onSubmit, onReponses,
         </div>
       </div>
     </div>
-  );
-}
-
-// ——— Le nom du chantier, renommable d'un tap ———
-
-export function EditableName({ name, onSave, className = "" }: { name: string; onSave: (name: string) => Promise<void>; className?: string }) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(name);
-  const [saving, setSaving] = useState(false);
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          setValue(name);
-          setEditing(true);
-        }}
-        aria-label={`Renommer le chantier : ${name}`}
-        className={`group inline-flex min-w-0 items-center gap-1.5 text-left ${className}`}
-      >
-        <span className="truncate">{name}</span>
-        <Pencil size={15} aria-hidden="true" className="shrink-0 text-muted" />
-      </button>
-    );
-  }
-  return (
-    <form
-      className="flex min-w-0 grow items-center gap-1.5"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const v = value.trim();
-        if (!v || v === name) return setEditing(false);
-        setSaving(true);
-        try {
-          await onSave(v);
-          setEditing(false);
-        } finally {
-          setSaving(false);
-        }
-      }}
-    >
-      <label htmlFor="nom-chantier" className="sr-only">
-        Nom du chantier
-      </label>
-      <input
-        id="nom-chantier"
-        autoFocus
-        value={value}
-        maxLength={120}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
-        className="min-h-11 min-w-0 grow rounded-xl bg-surface px-3 font-display text-[19px] font-extrabold shadow-card outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      />
-      <button type="submit" disabled={saving} aria-label="Enregistrer le nom" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-white disabled:opacity-60">
-        {saving ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Check size={18} aria-hidden="true" />}
-      </button>
-    </form>
   );
 }
 

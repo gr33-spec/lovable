@@ -176,11 +176,3 @@ export function validerAssistantIa(echanges: readonly EchangeAssistant[], wire: 
     .slice(0, 1);
   return { nature, lignes, questions, message: wire.message.replace(/\s+/g, " ").trim().slice(0, 300), ecartees };
 }
-
-/**
- * Le coût estimé d'un message (pour le dire à Greg AVANT d'allumer) : environ 700 jetons de consigne, la conversation
- * (≈ 1 jeton pour 3,5 caractères), 60 jetons de sortie par ligne et par question. Le prix vient de la grille du domaine.
- */
-export function jetonsEstimesAssistant(longueurConversation: number, nbLignes: number): { inputTokens: number; outputTokens: number } {
-  return { inputTokens: Math.ceil(700 + longueurConversation / 3.5), outputTokens: Math.ceil(60 + 60 * nbLignes) };
-}

@@ -739,11 +739,6 @@ export function lectureDeLaDictee(ref: Referential, texteDit: string): LectureDe
   };
 }
 
-/** Les lignes enregistrées d'une dictée (une par ligne de la lecture), pour le serveur. */
-export function lignesDeLaDictee(lecture: LectureDevis): { ref: string; designation: string; quantity: string | null; unit: string | null }[] {
-  return lecture.lignes.map((l) => ({ ref: l.ref, designation: l.designation, quantity: l.quantite, unit: l.unite }));
-}
-
 /**
  * Une dictée qui a quelque chose à CALCULER part au moteur : un ouvrage du métier dit avec sa mesure (« 50 m² d'ardoise »,
  * « 12 mètres de gouttière ») ; ce qui l'accompagne (« une gouttière bandeau de 25 ») part avec lui. Des articles comptés en

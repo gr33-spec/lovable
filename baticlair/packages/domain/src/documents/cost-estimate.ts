@@ -242,22 +242,6 @@ export function planReading(pages: readonly PageForEstimate[], policy: Extractio
   };
 }
 
-/**
- * Relecture d'un bloc dont la réponse a été coupée : jamais le même appel,
- * mais deux moitiés (pages consécutives), chacune avec son contexte. Une
- * page seule ne se coupe plus : `null`.
- */
-export function splitChunk(chunk: ReadingChunk, pages: readonly PageForEstimate[], policy: ExtractionPolicy): [ReadingChunk, ReadingChunk] | null {
-  if (chunk.pages.length < 2) return null;
-  const order = readableOrder(pages);
-  const byNumber = new Map(order.map((p) => [p.pageNumber!, p]));
-  const sizes = chunk.pages.map((n) => pageOutput(byNumber.get(n)!, policy));
-  const half = sizes.reduce((s, x) => s + x, 0) / 2;
-  let at = 1;
-  for (let acc = sizes[0]!; at < chunk.pages.length - 1 && acc + sizes[at]! <= half; at++) acc += sizes[at]!;
-  return [chunkFor(chunk.pages.slice(0, at), order, false), chunkFor(chunk.pages.slice(at), order, false)];
-}
-
 /** Une ligne lue, telle que le code la rattache à sa page. */
 export interface SourcedLine {
   sourceRefs: readonly string[];
@@ -272,44 +256,6 @@ export function linePage(line: SourcedLine): number | null {
     if (Number.isFinite(page)) return page;
   }
   return line.sourcePages[0] ?? null;
-}
-
-/**
- * RÉUNION DÉTERMINISTE des blocs : chaque ligne appartient au bloc de la
- * page où elle commence (une ligne lue dans le contexte d'un autre bloc est
- * écartée), une ligne qui reprend une référence déjà retenue par un autre
- * bloc est un doublon de frontière, l'ordre est celui des pages.
- */
-export function mergeChunkLines<T extends SourcedLine>(parts: readonly { chunk: ReadingChunk; lines: readonly T[] }[]): {
-  lines: T[];
-  dropped: number;
-  /** Lignes lues dans le contexte d'un autre bloc (elles commencent sur une page qui n'est pas la sienne). */
-  droppedOutsideBlock: number;
-  /** Lignes qui reprennent une référence déjà retenue par un autre bloc (doublon de frontière). */
-  droppedDuplicates: number;
-} {
-  const ordered = [...parts].sort((a, b) => a.chunk.pages[0]! - b.chunk.pages[0]!);
-  const taken = new Map<string, number>();
-  const lines: T[] = [];
-  let droppedOutsideBlock = 0;
-  let droppedDuplicates = 0;
-  ordered.forEach((part, index) => {
-    const owned = new Set(part.chunk.pages);
-    for (const line of part.lines) {
-      const page = linePage(line);
-      if (page !== null && !owned.has(page)) {
-        droppedOutsideBlock++;
-        continue;
-      }
-      if (line.sourceRefs.some((r) => taken.has(r) && taken.get(r) !== index)) {
-        droppedDuplicates++;
-        continue;
-      }
-      for (const r of line.sourceRefs) taken.set(r, index);
-      lines.push(line);
-    }
-  });
-  return { lines, dropped: droppedOutsideBlock + droppedDuplicates, droppedOutsideBlock, droppedDuplicates };
 }
 
 /** Risque de ligne coupée à la frontière de deux blocs scannés : seulement constaté, jamais corrigé. */

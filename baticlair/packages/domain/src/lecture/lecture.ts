@@ -901,13 +901,6 @@ export function zoneDuChantier(answers: Readonly<Record<string, unknown>>, lectu
   return lue ? zoneDeLaCommuneDite(lue.z, joli(lue.nom)) : null;
 }
 
-/** Les faits que donne la commune du chantier (zone, situation exposée), d'après la carte des régions de la fiche. */
-export function faitsDeLaCommune(z: ZoneCommune, preuve: string): SiteFact[] {
-  return [
-    { key: "zone", value: String(Math.max(z.zoneArdoise, z.zoneTuile)), unit: "u", evidence: preuve, origin: "artisan" },
-    ...(z.exposee ? [{ key: "situation", value: "2", unit: "u", evidence: `${preuve} : bord de mer, situation exposée`, origin: "artisan" as const }] : []),
-  ];
-}
 export const SUGGESTIONS_AUCUNE = "aucune";
 export const SUGGESTIONS_TEXTE = "Suggestions. Coche ce qu'il te faut, on l'ajoute à ta liste.";
 

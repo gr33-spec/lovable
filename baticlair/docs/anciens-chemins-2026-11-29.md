@@ -770,3 +770,11 @@ Ancien supprimé :
 - Ancien supprimé : la croix de la ligne ouverte (le crayon devenait ✕ au-dessus du voile) ; seule la croix de la fiche reste. Test : e2e « Fermer la ligne » absent.
 - Ancien supprimé : les clous et les crochets d'antivent de l'ardoise fibres-ciment ajoutés d'office (12 décembre) ; ils sont en Suggestions, déjà calculés. Tests : domaine `dictee-losange-40x40`, `etape-suggestions`, banc C10.
 - Ancien supprimé : le contrôle « m² / pièces » et le refus « Le fournisseur proposera pour cette mesure » sur une ligne écrite ou corrigée par l'artisan. Test : domaine `dictee-losange-40x40` (ajout à la main).
+
+## 14 décembre 2026 : une réponse vaut pour tout le chantier, grand nettoyage du quantitatif
+
+- Ancien supprimé : une donnée de groupe (le rampant, la couverture des fenêtres) reposée sous sa clé simple après « Je ne sais pas » ; une question n'est jamais posée deux fois (`ecranDeLecture`, filtre final). Tests : domaine `jamais-deux-fois-je-ne-sais-pas`, e2e « le rampant se demande une seule fois ».
+- Ancien supprimé : la réponse à « c'est quoi ? » (mot inconnu) refusée par le serveur, la question reposée sans fin ; elle est reçue, retenue pour l'entreprise, jamais reposée. Test : API `mot-inconnu-jamais-redemande`.
+- Ancien supprimé : « crochets inox 15 cm, crochets cosinus » en deux lignes ; une seule (« Crochets cosinus inox 15 cm »). Tests : domaine `dictee-losange-40x40`.
+- Ancien supprimé (assistant de la liste) : les questions « du document » et du chantier (`questionsDuDocument`, `questionsAssistant`, `reponsesLibres`, `resumeReponses`, `messageOuverture`, `texteQuestionLigne`), la bulle de question active et « Passer », l'ouverture automatique une fois par liste (`assistantDejaOuvert`, `marquerAssistantOuvert`, clés `mobiiz-assistant-vu`, `mobiiz-assistant-auto`) : plus appelées depuis le 12 décembre. Test : domaine `assistant-mobiiz`, e2e « Après la photo d'une liste ».
+- Ancien supprimé (code mort, jamais appelé) : `lignesDeLaDictee`, `faitsDeLaCommune`, `catalogueDuConcept`, `ficheLignes`, `motsDuCouvreur`, `MAX_SUGGESTIONS`, `COMMON_SUPPLY`, `jetonsEstimesAssistant`, `splitChunk`, `mergeChunkLines`, les schémas JSON en double `comprehensionWireSchema` et `interpretationWireSchema` (le serveur a les siens), le composant `EditableName` (renommer le chantier, remplacé depuis longtemps).

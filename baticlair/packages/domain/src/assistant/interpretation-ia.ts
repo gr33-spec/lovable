@@ -22,24 +22,6 @@ export interface InterpretationWire {
   reponses: { numero: number; statut: "compris" | "ambigu" | "sans_reponse"; valeur: string }[];
 }
 
-/** Le schéma JSON de la sortie (aucun champ « valeur ou vide » : une valeur vide est la chaîne vide). */
-export const interpretationWireSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["reponses"],
-  properties: {
-    reponses: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["numero", "statut", "valeur"],
-        properties: { numero: { type: "integer" }, statut: { type: "string", enum: ["compris", "ambigu", "sans_reponse"] }, valeur: { type: "string" } },
-      },
-    },
-  },
-} as const;
-
 /** Le message envoyé au modèle : les questions (numéro, texte, boutons ou unité), puis la réponse de l'artisan. */
 export function interpretationDossier(questions: readonly QuestionNumerotee[], texte: string): string {
   const qs = questions.map((q) => {

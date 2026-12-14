@@ -15,7 +15,7 @@ import { specialiteDuMetier, type LotAEnvoyer } from "../../../../packages/domai
 import { ProjectPriceRequests } from "@/components/project-price-requests";
 import { type ItemEdit } from "@/components/purchase-list";
 import { PREFIXE_QUANTITATIF_EN_COURS } from "@/components/carte-quantitatif-en-cours";
-import { AssistantMobiiz, marquerAssistantOuvert } from "@/components/assistant-mobiiz";
+import { AssistantMobiiz } from "@/components/assistant-mobiiz";
 import { SiteUnitsView } from "@/components/site-units-view";
 import { SendPreview } from "@/components/send-preview";
 import { SupplyList } from "@/components/supply-list";
@@ -274,14 +274,9 @@ export function ProjectTakeoff({
     return q.message ? { texte: q.message, boutons: q.boutons ?? [] } : null;
   };
   const calculate = (answers: CounterAnswers) =>
-    run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/calcul?ecran=1`, { method: "POST", body: answers })), (q) => {
-      update(q);
-      // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « on passe directement à la liste ») : avant, un récapitulatif avec les
-      // réglages pièce par pièce, puis « Voir ma liste ». La discussion a déjà posé ses questions : l'assistant de la liste ne
-      // se rouvre pas tout seul derrière.
-      if (q.phase === "questions") return;
-      marquerAssistantOuvert(projectId);
-    });
+    // RÈGLE CHANGÉE (Greg, 12 décembre 2026 : « on passe directement à la liste ») : l'assistant de la liste ne se rouvre
+    // jamais tout seul derrière la discussion.
+    run(() => relu(api<Quantitatif>(`/v1/quantitatifs/${qid0}/calcul?ecran=1`, { method: "POST", body: answers })), update);
   // Étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cases, « Continuer », dès qu'il y a une suggestion.
   // Règle changée (Greg, 18 novembre 2026, soir) : elle arrive À LA FIN, après les questions et juste avant le quantitatif.
   // Avant : après la lecture, avant les questions. Tant qu'une question reste à poser, la discussion la pose et montre les
@@ -462,10 +457,7 @@ export function ProjectTakeoff({
           projectId={projectId}
           quantitatifId={quantitatif.id}
           onUpdated={update}
-          onClose={() => {
-            marquerAssistantOuvert(projectId);
-            setAssistant(false);
-          }}
+          onClose={() => setAssistant(false)}
           onSend={send}
         />
       ) : null}

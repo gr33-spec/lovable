@@ -327,9 +327,6 @@ function measureDoubt(d: Decision, view: ArtisanView): boolean {
   return d.key.startsWith("line:") && view.ouvrages.some((o) => d.lineIds.includes(o.lineId) && o.needs.length > 0);
 }
 
-/** §45.8 : jamais plus de huit suggestions. */
-export const MAX_SUGGESTIONS = 8;
-
 /** « 1305.43 » → « 1 305,43 ». */
 const fr = (value: string | Decimal) => {
   const [int, dec] = new Decimal(value).toFixed().split(".");

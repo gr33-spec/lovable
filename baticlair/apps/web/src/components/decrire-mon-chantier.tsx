@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { lireDescription, type LigneDecrite } from "../../../../packages/domain/src/assistant/assistant";
 import { api, ApiError, type Quantitatif, type Takeoff } from "@/lib/api";
 import { useDictee } from "@/lib/dictee";
-import { AssistantMobiiz, marquerAssistantOuvert, type Message } from "./assistant-mobiiz";
+import { AssistantMobiiz, type Message } from "./assistant-mobiiz";
 import { BarreSaisie, Bulle, COULEURS_CHAT, EnTeteChat, Puce, TexteMobiiz, useChampDicte, useFil, useZoneVisible } from "./chat-mobiiz";
 
 /**
@@ -55,7 +55,6 @@ function DecrireMonChantier({ onFermer }: { onFermer: () => void }) {
     try {
       const q = await api<Quantitatif>("/v1/quantitatifs?ecran=1", { method: "POST", body: { lignes: lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite, unite: l.unite })) } });
       const complet = q.ecran ? q : await api<Quantitatif>(`/v1/quantitatifs/${encodeURIComponent(q.id)}?ecran=1`);
-      marquerAssistantOuvert(complet.projetId);
       if (complet.ecran) setListe({ q: complet, takeoff: complet.ecran, propositions: reste, historique: fil });
       else router.push(`/chantiers/${complet.projetId}`);
     } catch (e) {

@@ -210,11 +210,6 @@ export const VOCABULAIRE_COUVREUR: readonly MotDuCouvreur[] = [
 
 const sansAccent = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Tous les mots et leurs formes (minuscules, sans accent) : jamais pris pour un mot mal entendu. */
-export function motsDuCouvreur(): string[] {
-  return VOCABULAIRE_COUVREUR.flatMap((m) => [m.mot, ...m.formes]).flatMap((w) => w.split(/[\s-]+/)).map(sansAccent);
-}
-
 /** Le lexique en texte, pour le modèle : « croupe : sens. Entraîne : … ». */
 export function lexiqueDuCouvreur(): string {
   return VOCABULAIRE_COUVREUR.map((m) => `- ${m.mot}${m.formes.length ? ` (${m.formes.join(", ")})` : ""} : ${m.sens} Entraîne : ${m.entraine}${m.question ? ` Plusieurs possibilités : demande « ${m.question.texte} ».` : ""}`).join("\n");

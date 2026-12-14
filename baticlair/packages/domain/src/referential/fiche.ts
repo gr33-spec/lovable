@@ -323,11 +323,6 @@ export function appliquerRelecture(fiche: FicheChantier | null | undefined, rele
   return { donnees };
 }
 
-/** La fiche en lignes courtes, dans l'ordre (le chantier en bref, §50.7) : « Rampant : 7 m ». */
-export function ficheLignes(fiche: FicheChantier): string[] {
-  return fiche.donnees.filter((d) => d.origine !== "manquante" && d.valeur).map((d) => (d.libelle ? `${d.libelle} : ${d.valeur}` : d.valeur!));
-}
-
 /** §51.5 : la fiche du modèle, complétée par son bref en phrases (« bref-1 »…), chacune une ligne du document (§50.8). */
 export function ficheAvecBref(fiche: FicheChantier, bref: readonly string[]): FicheChantier {
   return { donnees: [...bref.map((texte, i) => ({ cle: `bref-${i + 1}`, libelle: "", valeur: texte, origine: "devis" as const })), ...fiche.donnees.filter((d) => !/^bref-\d+$/.test(d.cle))] };

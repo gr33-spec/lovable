@@ -161,7 +161,6 @@ test("Le clavier ouvert (iPhone SE) : la barre de saisie reste visible au-dessus
 test("Après la photo d'une liste (Greg, 12 décembre 2026, nuit) : la liste s'ouvre prête, l'assistant ne s'ouvre pas seul et ne pose aucune question", async ({ page }) => {
   test.setTimeout(180_000);
   // RÈGLE CHANGÉE : avant, l'assistant s'ouvrait seul et posait « les questions du document » (« Il me manque 5 précisions »).
-  await page.addInitScript(() => localStorage.setItem("mobiiz-assistant-auto", "oui"));
   await compteEtListe(page);
   await page.goto("/chantiers/nouveau?mode=assistant");
   await page.getByLabel("Choisir un PDF ou un fichier").setInputFiles(path.join(__dirname, "fixtures", "liste-manuscrite.png"));

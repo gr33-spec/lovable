@@ -86,12 +86,6 @@ export function famillesDuConcept(id: string): readonly string[] {
   return rapprochement[id]?.familles ?? [];
 }
 
-/** Les produits du catalogue déjà rapprochés d'un concept (revue seulement : rien n'est créé). */
-export function catalogueDuConcept(id: string): readonly string[] {
-  famillesDuConcept(id);
-  return rapprochement?.[id]?.catalogue ?? [];
-}
-
 /**
  * LES POSTES D'UN TEXTE : une ligne, un « ; », une phrase (point suivi d'une espace). Jamais la virgule (« Pour la descente
  * zinc, deux jambons » est UN poste).
