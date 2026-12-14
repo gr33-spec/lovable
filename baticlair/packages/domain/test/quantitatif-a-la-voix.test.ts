@@ -53,7 +53,7 @@ describe("le quantitatif à la voix passe par le moteur, comme un devis", () => 
       "Chatières = 2 pièces",
     ]);
     // Puis l'étape « Suggestions » par catégorie, comme un devis (sortie de ventilation comprise).
-    expect(r.suggestions).toEqual(expect.arrayContaining(["Naissances de gouttière", "Clous d'ardoise (égout, rives, faîtage)", "Sortie de ventilation (VMC, extraction d'air)"]));
+    expect(r.suggestions).toEqual(expect.arrayContaining(["Naissances (une par descente)", "Clous d'ardoise (égout, rives, faîtage)", "Sortie de ventilation (VMC, extraction d'air)"]));
     // Jamais un m² dans la liste, jamais une caractéristique qui n'a pas été dite ou choisie.
     expect(r.liste.join(" ")).not.toMatch(/m²|m2/);
     expect(r.aChiffrer).toEqual([]);

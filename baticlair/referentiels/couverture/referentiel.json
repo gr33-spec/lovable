@@ -25784,6 +25784,62 @@
           ]
         },
         {
+          "key": "nb_lignes",
+          "label": "Lignes de gouttière",
+          "unit": "u",
+          "kind": "site_data",
+          "question": "Combien de lignes de gouttière ?",
+          "default": {
+            "value": "1",
+            "source": "fondateur-referentiel-2026-10-03",
+            "verification": {
+              "status": "verified",
+              "verifiedAt": "2026-10-03",
+              "verifiedBy": "Fondateur (couvreur)",
+              "note": "Référentiel quantitatif couverture rédigé et validé par le fondateur."
+            },
+            "version": 1,
+            "note": "une ligne de gouttière"
+          },
+          "textValues": [
+            {
+              "value": "2",
+              "keywords": [
+                "2 x",
+                "2 ×",
+                "2 lignes",
+                "deux lignes",
+                "2 troncons",
+                "deux troncons",
+                "2 pans",
+                "deux pans",
+                "2 faces",
+                "deux faces"
+              ]
+            },
+            {
+              "value": "3",
+              "keywords": [
+                "3 x",
+                "3 ×",
+                "3 lignes",
+                "trois lignes",
+                "3 troncons",
+                "trois troncons"
+              ]
+            },
+            {
+              "value": "4",
+              "keywords": [
+                "4 x",
+                "4 ×",
+                "4 lignes",
+                "quatre lignes"
+              ]
+            }
+          ]
+        },
+        {
           "key": "espacement_crochets",
           "label": "Espacement des crochets",
           "unit": "m",
@@ -26161,7 +26217,7 @@
           },
           "indissociable": true,
           "suggested": {
-            "label": "Naissances de gouttière"
+            "label": "Naissances (une par descente)"
           }
         },
         {
@@ -26178,7 +26234,7 @@
             "productId": "talon-gouttiere"
           },
           "suggested": {
-            "label": "Talons de gouttière (si tu ne les fabriques pas)"
+            "label": "Talons (fonds) de gouttière, 2 par tronçon"
           }
         },
         {
@@ -26408,7 +26464,7 @@
         {
           "id": "talons",
           "slot": "talon",
-          "formula": "regle.talons_par_ligne",
+          "formula": "regle.talons_par_ligne * nb_lignes",
           "unit": "u",
           "core": true,
           "exclusions": "Deux talons pour une ligne droite (une ligne finissant en angle n'en a qu'un : à corriger d'un toucher).",
@@ -26705,6 +26761,8 @@
                 "2 ×",
                 "2 lignes",
                 "deux lignes",
+                "2 troncons",
+                "deux troncons",
                 "2 pans",
                 "deux pans",
                 "2 faces",
@@ -26717,7 +26775,9 @@
                 "3 x",
                 "3 ×",
                 "3 lignes",
-                "trois lignes"
+                "trois lignes",
+                "3 troncons",
+                "trois troncons"
               ]
             },
             {
@@ -27150,7 +27210,7 @@
             "productId": "talon-gouttiere"
           },
           "suggested": {
-            "label": "Talons de gouttière"
+            "label": "Talons (fonds) de gouttière, 2 par tronçon"
           }
         },
         {
@@ -27178,7 +27238,7 @@
           },
           "indissociable": true,
           "suggested": {
-            "label": "Naissances de gouttière"
+            "label": "Naissances (une par descente)"
           }
         },
         {

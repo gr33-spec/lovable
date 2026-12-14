@@ -44,8 +44,8 @@ describe("l'étape « Suggestions » : proposée par la fiche, répondue une foi
       { key: "couverture-ardoises-crochet/contre_liteau", label: "Contre-liteaux (sous l'écran)", categorie: "Couverture" },
       { key: "couverture-ardoises-crochet/ecran", label: "Écran sous-toiture", categorie: "Couverture" },
       // Zinguerie ; skill du fondateur : dauphin en Suggestion ; Greg, 18 novembre 2026 : les consommables en cases.
-      { key: "gouttiere/naissance", label: "Naissances de gouttière", categorie: "Zinguerie" },
-      { key: "gouttiere/talon", label: "Talons de gouttière (si tu ne les fabriques pas)", categorie: "Zinguerie" },
+      { key: "gouttiere/naissance", label: "Naissances (une par descente)", categorie: "Zinguerie" },
+      { key: "gouttiere/talon", label: "Talons (fonds) de gouttière, 2 par tronçon", categorie: "Zinguerie" },
       { key: "gouttiere/angle", label: "Angles de gouttière (si tu ne les fabriques pas)", categorie: "Zinguerie" },
       { key: "descente/collier", label: "Colliers de descente", categorie: "Zinguerie" },
       { key: "descente/dauphin", label: "Dauphins (pied de descente)", categorie: "Zinguerie" },

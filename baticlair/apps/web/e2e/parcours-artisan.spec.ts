@@ -1534,8 +1534,8 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   // sortie de toit au devis ; plus de limite de nombre (skill du fondateur) : les vis restent proposées.
   await expect(carte.getByRole("checkbox", { name: SORTIE_DE_VENTILATION, exact: true })).not.toBeChecked();
   await expect(carte.getByRole("checkbox", { name: /^Vis inox/ })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: "Naissances de gouttière" })).not.toBeChecked();
-  await expect(carte.getByRole("checkbox", { name: "Talons de gouttière (si tu ne les fabriques pas)" })).not.toBeChecked();
+  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).not.toBeChecked();
+  await expect(carte.getByRole("checkbox", { name: "Talons (fonds) de gouttière, 2 par tronçon" })).not.toBeChecked();
   await expect(carte.getByRole("checkbox", { name: "Angles de gouttière (si tu ne les fabriques pas)" })).not.toBeChecked();
   await expect(carte.getByRole("checkbox", { name: /crochet/i })).toHaveCount(0);
   // Tant que l'étape est ouverte : aucune question, et « Calculer ma liste » n'est pas encore proposé.
@@ -1550,8 +1550,8 @@ test("étape « Suggestions » (Greg, 17 et 18 novembre 2026) : une carte à cas
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(carte.getByText("Rien de coché : ta liste reste telle que ton devis la dit.")).toBeVisible();
-  await lignes.filter({ hasText: "Naissances de gouttière" }).click();
-  await expect(carte.getByRole("checkbox", { name: "Naissances de gouttière" })).toBeChecked();
+  await lignes.filter({ hasText: "Naissances (une par descente)" }).click();
+  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).toBeChecked();
   await expect(carte.getByText("1 article sera ajouté à ta liste.")).toBeVisible();
   await carte.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(carte).toBeHidden({ timeout: 15_000 });
@@ -1592,7 +1592,7 @@ test("étape « Suggestions » sans question à poser (Greg, 18 novembre 2026) :
   // Aucune question, mais des oublis probables : la carte passe avant la liste.
   const carte = carteSuggestions(page);
   await expect(carte).toBeVisible({ timeout: 30_000 });
-  await expect(carte.getByRole("checkbox", { name: "Naissances de gouttière" })).toBeVisible();
+  await expect(carte.getByRole("checkbox", { name: "Naissances (une par descente)" })).toBeVisible();
   await expect(boutonsDeLaQuestion(page)).toHaveCount(0);
   await carte.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(carte).toBeHidden({ timeout: 15_000 });
@@ -4395,7 +4395,7 @@ test.describe("format Safari iPhone", () => {
     const y = () => page.evaluate(() => Math.round(window.scrollY));
     // Ce que fait Safari : la page derrière la fenêtre défile (clavier, glissé au bout des cases).
     await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
-    for (const n of [/^Naissances de gouttière/, /^Talons de gouttière/]) await carte.locator("label").filter({ hasText: n }).first().tap();
+    for (const n of [/^Naissances \(une par descente\)/, /^Talons \(fonds\) de gouttière/]) await carte.locator("label").filter({ hasText: n }).first().tap();
     await carte.getByRole("button", { name: "Continuer" }).tap();
     await repondreAuxQuestions(page, () => null, true).catch(() => null);
     const liste = page.getByRole("region", { name: "Liste des fournitures" });

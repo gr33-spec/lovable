@@ -87,8 +87,33 @@ describe("suggestions qui manquaient (Greg, 14 décembre 2026) : cases déjà ca
   });
   it("gouttière et descentes : une seule case de naissances (celle de la gouttière), et les talons", () => {
     const r = sugg("12 m de gouttière zinc demi-ronde de 25, 2 descentes zinc de 3 m");
-    expect(r.cases.filter((c) => /^Naissances/.test(c))).toEqual(["Naissances de gouttière"]);
-    expect(r.cases.some((c) => /^Talons de gouttière/.test(c))).toBe(true);
+    expect(r.cases.filter((c) => /^Naissances/.test(c))).toEqual(["Naissances (une par descente)"]);
+    expect(r.cases.some((c) => /^Talons \(fonds\) de gouttière/.test(c))).toBe(true);
+  });
+  // Greg, 14 décembre 2026 (2e message) : « la naissance relie la gouttière à la descente : une par descente » ; « 2 talons par
+  // tronçon » ; les pointes aussi pour une liste de liteaux seuls. Cases déjà comptées, une fois les questions répondues.
+  const suggA = (texte: string, donnees: Record<string, unknown> = {}) => {
+    const f = ficheDeLaDictee(ROOFING_REFERENTIAL, texte);
+    Object.assign(f.donnees, donnees);
+    const c = calculerLaFiche(ROOFING_REFERENTIAL, f);
+    return { liste: c.purchase.toBuy.map((b) => `${b.label} · ${b.quantity}`), cases: (c.suggestions ?? []).map((s) => `${s.label}${s.quantite ? ` (${s.quantite})` : ""}`) };
+  };
+  it("gouttière et 2 descentes : 2 naissances ; 2 tronçons : 4 talons", () => {
+    const r = suggA("30 m de gouttière zinc demi-ronde de 25 en 2 tronçons, 2 descentes zinc Ø80 de 3 m");
+    expect(r.cases).toContain("Naissances (une par descente) (2 pièces)");
+    expect(r.cases).toContain("Talons (fonds) de gouttière, 2 par tronçon (4 pièces)");
+    expect(suggA("12 m de gouttière zinc demi-ronde de 25, 1 descente zinc Ø80 de 3 m").cases).toEqual(expect.arrayContaining(["Naissances (une par descente) (1 pièce)", "Talons (fonds) de gouttière, 2 par tronçon (2 pièces)"]));
+  });
+  it("naissances déjà comptées au devis : pas de case", () => {
+    const r = suggA("12 m de gouttière zinc demi-ronde de 25 avec 1 naissance, 1 descente zinc Ø80 de 3 m");
+    expect(r.cases.some((c) => /^Naissances/.test(c))).toBe(false);
+  });
+  it("une liste de liteaux seuls : « Pointes pour liteaux », comptées ; cochée, la ligne s'ajoute", () => {
+    expect(suggA("liteaux 18x38 200 ml").cases).toEqual(["Pointes pour liteaux (2 boîtes de 1 kg)"]);
+    expect(suggA("200 ml de liteaux 27x40").cases).toEqual(["Pointes pour liteaux (2 boîtes de 1 kg)"]);
+    const r = suggA("liteaux 18x38 200 ml", { "suggestions:choisies": "liteaux-seuls/pointe" });
+    expect(r.liste).toContain("Pointes galva annelées 2,8 × 60 pour liteaux, boîte de 1 kg · 2 boîtes de 1 kg");
+    expect(r.cases).toEqual([]);
   });
   it("un écran : « Adhésif pour l'écran sous-toiture », en rouleaux de 25 m ; des liteaux : « Pointes pour liteaux »", () => {
     expect(sugg("écran sous toiture 50 m²").cases).toContain("Adhésif pour l'écran sous-toiture (2 rouleaux de 25 m)");

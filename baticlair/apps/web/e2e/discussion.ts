@@ -31,7 +31,7 @@ export const carteSuggestions = (page: Page) => page.getByRole("group", { name: 
  * Passe l'étape « Suggestions » quand elle est là : coche les cases voulues (par défaut les naissances de la gouttière, ce
  * que la liste ajoutait d'office avant l'étape), puis « Continuer ».
  */
-export async function passerLesSuggestions(page: Page, cocher: readonly (string | RegExp)[] = [/^Naissances de gouttière/]) {
+export async function passerLesSuggestions(page: Page, cocher: readonly (string | RegExp)[] = [/^Naissances \(une par descente\)/]) {
   const carte = carteSuggestions(page);
   if (!(await carte.isVisible())) return;
   // Le « Continuer » automatique (`continuerQuandLesSuggestionsSOuvrent`) attend pendant qu'on coche : sinon il touchait

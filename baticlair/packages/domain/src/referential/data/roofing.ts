@@ -748,6 +748,22 @@ const EPAISSEUR_JOINT_DEBOUT_PARAM: ParamDef = {
     { label: "0,80 mm", value: "0.8" },
   ],
 };
+// Greg, 14 décembre 2026 : « 2 talons par tronçon de gouttière » ; « Longueur : 2 x 10 m » = deux tronçons.
+const NB_LIGNES_GOUTTIERE_PARAM: ParamDef = {
+  key: "nb_lignes",
+  label: "Lignes de gouttière",
+  unit: "u",
+  kind: "site_data",
+  question: "Combien de lignes de gouttière ?",
+  default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "une ligne de gouttière" },
+  // « Longueur : 2 x 10 m » : deux lignes de 10 m (deux fois les talons).
+  textValues: [
+    { value: "2", keywords: ["2 x", "2 ×", "2 lignes", "deux lignes", "2 troncons", "deux troncons", "2 pans", "deux pans", "2 faces", "deux faces"] },
+    { value: "3", keywords: ["3 x", "3 ×", "3 lignes", "trois lignes", "3 troncons", "trois troncons"] },
+    { value: "4", keywords: ["4 x", "4 ×", "4 lignes", "quatre lignes"] },
+  ],
+};
+
 /**
  * L'espacement des crochets de gouttière (Greg, 30 novembre 2026, « on DEMANDE au lieu de déduire »). RÈGLE CHANGÉE : avant,
  * 50 cm, ou 40 cm en zone 3 (déduit de la zone) → demandé ; la règle de zone ne sert que sur « Je ne sais pas ».
@@ -5967,6 +5983,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
           ],
         },
         ZONE_PARAM,
+        NB_LIGNES_GOUTTIERE_PARAM,
         ESPACEMENT_CROCHETS_PARAM,
         NB_ANGLES_PARAM,
         DEVELOPPE_GOUTTIERE_PARAM,
@@ -5976,9 +5993,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
       slots: [
         { key: "profil", family: "gutter", label: "Gouttière", usual: { text: "Longueurs de 4 m ; le profil (demi-ronde de 25, de 33…) suit le devis.", source: F, productId: "gouttiere-standard-4m" } },
         { key: "crochet", family: "gutter_hook", label: "Crochets", keywords: ["crochet"], usual: { text: "Un crochet tous les 50 cm (40 cm en bord de mer).", source: F, productId: "crochet-gouttiere-standard" }, suggested: { label: "Crochets de gouttière" } },
-        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "profil", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, indissociable: true, suggested: { label: "Naissances de gouttière" } },
+        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "profil", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, indissociable: true, suggested: { label: "Naissances (une par descente)" } },
         // Greg, 17 novembre 2026 (point 13) : talons et angles, des lignes à part, proposées seulement à l'étape « Suggestions ».
-        { key: "talon", family: "gutter_end", label: "Talons", keywords: ["talon", "fond"], usual: { text: "Deux talons par ligne droite (§15).", source: F, productId: "talon-gouttiere" }, suggested: { label: "Talons de gouttière (si tu ne les fabriques pas)" } },
+        { key: "talon", family: "gutter_end", label: "Talons", keywords: ["talon", "fond"], usual: { text: "Deux talons par ligne droite (§15).", source: F, productId: "talon-gouttiere" }, suggested: { label: "Talons (fonds) de gouttière, 2 par tronçon" } },
         { key: "angle", family: "gutter_angle", label: "Angles", keywords: ["angle"], usual: { text: "Un angle par angle de façade (§15).", source: F, productId: "angle-gouttiere" }, suggested: { label: "Angles de gouttière (si tu ne les fabriques pas)" } },
         // §49.1 point 4 : « étain et décapant si du zinc à souder est écrit » (« réalisation des soudures » à la pose).
         { key: "etain", family: "solder", label: "Étain à souder", citedBy: ["soudure", "soudures", "souder"], usual: { text: "Baguettes d'étain 33 % de 250 g (§25.3).", source: F, productId: "baguette-etain-250" } },
@@ -6058,7 +6075,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         {
           id: "talons",
           slot: "talon",
-          formula: "regle.talons_par_ligne",
+          formula: "regle.talons_par_ligne * nb_lignes",
           unit: "u",
           core: true,
           exclusions: "Deux talons pour une ligne droite (une ligne finissant en angle n'en a qu'un : à corriger d'un toucher).",
@@ -6145,20 +6162,7 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         },
         MATIERE_GOUTTIERE_PARAM,
         TEINTE_GOUTTIERE_PARAM,
-        {
-          key: "nb_lignes",
-          label: "Lignes de gouttière",
-          unit: "u",
-          kind: "site_data",
-          question: "Combien de lignes de gouttière ?",
-          default: { value: "1", source: F, verification: FOUNDER_DOC, version: 1, note: "une ligne de gouttière" },
-          // « Longueur : 2 x 10 m » : deux lignes de 10 m (deux fois les talons).
-          textValues: [
-            { value: "2", keywords: ["2 x", "2 ×", "2 lignes", "deux lignes", "2 pans", "deux pans", "2 faces", "deux faces"] },
-            { value: "3", keywords: ["3 x", "3 ×", "3 lignes", "trois lignes"] },
-            { value: "4", keywords: ["4 x", "4 ×", "4 lignes", "quatre lignes"] },
-          ],
-        },
+        NB_LIGNES_GOUTTIERE_PARAM,
         NB_ANGLES_PARAM,
         ZONE_PARAM,
         ESPACEMENT_CROCHETS_PARAM,
@@ -6170,9 +6174,9 @@ generic("tuile-canal-courant", "roof_tile_canal_part", "Tuile canal, courant (mo
         { key: "profil", family: "gutter_plastic", label: "Gouttière", usual: { text: "Longueurs de 4 m (§15).", source: F, productId: "gouttiere-pvc-alu-4m" } },
         { key: "crochet", family: "gutter_hook", label: "Crochets", keywords: ["crochet"], usual: { text: "Un crochet tous les 50 cm (40 cm en bord de mer), plus un en bout (§15).", source: F, productId: "crochet-gouttiere-standard" } },
         { key: "jonction", family: "gutter_joint", label: "Jonctions", usual: { text: "Une jonction entre deux longueurs (§15).", source: F, productId: "jonction-gouttiere" }, suggested: { label: "Jonctions de gouttière" } },
-        { key: "talon", family: "gutter_end", label: "Talons", usual: { text: "Deux talons par ligne droite (§15).", source: F, productId: "talon-gouttiere" }, suggested: { label: "Talons de gouttière" } },
+        { key: "talon", family: "gutter_end", label: "Talons", usual: { text: "Deux talons par ligne droite (§15).", source: F, productId: "talon-gouttiere" }, suggested: { label: "Talons (fonds) de gouttière, 2 par tronçon" } },
         { key: "angle", family: "gutter_angle", label: "Angles", usual: { text: "Un angle par angle de façade (§15).", source: F, productId: "angle-gouttiere" }, suggested: { label: "Angles de gouttière" } },
-        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "profil", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, indissociable: true, suggested: { label: "Naissances de gouttière" } },
+        { key: "naissance", family: "gutter_outlet", label: "Naissances", charsFrom: "profil", usual: { text: "Une naissance par descente.", source: F, productId: "naissance-standard" }, indissociable: true, suggested: { label: "Naissances (une par descente)" } },
         { key: "dilatation", family: "gutter_expansion", label: "Joints de dilatation", usual: { text: "Un joint de dilatation tous les 12 m de ligne droite en PVC (§15).", source: F, productId: "dilatation-gouttiere" } },
       ],
       constants: {

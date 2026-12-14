@@ -1087,7 +1087,47 @@ export function ecranDeLecture(input: {
   // MOBIIZ NE VÉRIFIE PAS LE CHANTIER (Greg, 13 décembre 2026, soir) : une valeur écrite au devis (la taille des crochets)
   // n'est plus comparée au calcul du DTU (avant : « Le devis dit 11 cm, le calcul donne 14 cm. Je garde lequel ? ») ; le
   // contrôle éteint est supprimé (grand nettoyage du 13 décembre).
-  return e;
+  return avecLesPointesDesLiteauxSeuls(e, input.lecture, input.answers ?? {});
+}
+
+/**
+ * POINTES POUR UNE LISTE DE LITEAUX SEULS (Greg, 14 décembre 2026) : des liteaux dits en mètres, sans couverture au chantier,
+ * proposent « Pointes pour liteaux » en case décochée, déjà comptée ; cochée, la ligne s'ajoute. Même règle que la fiche
+ * couverture : une pointe par croisement avec un chevron (entraxe courant 60 cm) et une par bout de liteau de 4 m
+ * (NF DTU 40.11 §4.2.1.4, DTU 40.21, Koramic) ; pointes galva annelées au kilo (Alsafix, ArcelorMittal) : 2,8 × 60 (≈ 335 au
+ * kg) sous un liteau de 18, 3,1 × 70 (≈ 230 au kg) sinon.
+ */
+export const CLE_POINTES_LITEAUX_SEULS = "liteaux-seuls/pointe";
+function avecLesPointesDesLiteauxSeuls(e: EcranDeLecture, lecture: LectureDevis, answers: Answers): EcranDeLecture {
+  const toBuy = e.purchase.toBuy;
+  if (toBuy.some((b) => /^pointes?\b/i.test(b.label)) || e.suggestions.some((x) => /pointes/i.test(x.label))) return e;
+  const seuls = lecture.lignes.filter((l) => /^liteaux?\b/.test(normalizeText(l.designation)) && l.fournitures.every((f) => !f.ouvrage) && /^(?:ml|m)$/.test(normalizeText(l.unite ?? "")) && Number(String(l.quantite ?? "").replace(",", ".")) > 0);
+  if (seuls.length === 0) return e;
+  const ml = seuls.reduce((s, l) => s + Number(String(l.quantite).replace(",", ".")), 0);
+  const fin = seuls.every((l) => /\b18\s*[x×]/.test(normalizeText(l.designation)));
+  const parKg = fin ? 335 : 230;
+  const pointes = Math.ceil(ml * (1 / 0.6 + 1 / 4));
+  const boites = Math.ceil(pointes / parKg);
+  const quantite = `${boites} ${boites === 1 ? "boîte de 1 kg" : "boîtes de 1 kg"}`;
+  const choisie = suggestionsDeLaFiche(answers).has(CLE_POINTES_LITEAUX_SEULS);
+  if (!choisie) {
+    if (answers[SUGGESTIONS_KEY] !== undefined) return e;
+    return { ...e, suggestions: [...e.suggestions, { key: CLE_POINTES_LITEAUX_SEULS, label: "Pointes pour liteaux", categorie: "Fixations", quantite }] };
+  }
+  const item: PurchaseItem = {
+    key: `need:${CLE_POINTES_LITEAUX_SEULS}`,
+    label: fin ? "Pointes galva annelées 2,8 × 60 pour liteaux, boîte de 1 kg" : "Pointes galva annelées 3,1 × 70 pour liteaux, boîte de 1 kg",
+    quantity: quantite,
+    order: { count: String(boites), unit: boites === 1 ? "boîte de 1 kg" : "boîtes de 1 kg" },
+    approx: null,
+    kind: "computed",
+    needIds: [],
+    lineIds: [],
+    state: "ready",
+    assumptionKeys: [],
+    hypotheses: [`${pointes} pointes pour ${String(ml).replace(".", ",")} m de liteaux : une par chevron (entraxe 60 cm), une par bout de liteau de 4 m ; ≈ ${parKg} au kg`],
+  };
+  return { ...e, purchase: { ...e.purchase, toBuy: [...toBuy, item] } };
 }
 
 function ecranDeLectureBrut(input: {
